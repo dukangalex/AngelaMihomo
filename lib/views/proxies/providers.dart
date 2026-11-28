@@ -32,14 +32,23 @@ Future<void> updateExternalProviders(
   final messages = [];
   final updateProviders = providers.map<Future>((provider) async {
     appController.setProvider(provider.copyWith(isUpdating: true));
-    final message = await clashCore.updateExternalProvider(
-      providerName: provider.name,
-    );
-    if (message.isNotEmpty) {
-      messages.add('${provider.name}: ${failureNoticeOf(message)} \n');
+    // T348: isolate each provider's failure like the batch profile
+    // update does — a throw here (bridge or decode error) must not
+    // leave isUpdating stuck or take down the whole batch; the
+    // failure joins the summary instead.
+    try {
+      final message = await clashCore.updateExternalProvider(
+        providerName: provider.name,
+      );
+      if (message.isNotEmpty) {
+        messages.add('${provider.name}: ${failureNoticeOf(message)} \n');
+      }
+      final updated = await clashCore.getExternalProvider(provider.name);
+      appController.setProvider(updated);
+    } on Object catch (e) {
+      messages.add('${provider.name}: ${failureNoticeOf(e)} \n');
+      appController.setProvider(provider.copyWith(isUpdating: false));
     }
-    final updated = await clashCore.getExternalProvider(provider.name);
-    appController.setProvider(updated);
   });
   final titleMedium = context.textTheme.titleMedium;
   await Future.wait(updateProviders);
