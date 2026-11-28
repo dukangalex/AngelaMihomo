@@ -43,7 +43,22 @@ class Request {
   String? userAgent;
 
   Request() {
-    _dio = Dio(BaseOptions(headers: {'User-Agent': browserUa}));
+    // T346: both clients carry per-purpose timeout floors so no
+    // network path can hang forever on a stalled server. The plain
+    // client serves small fetches (site icons, byte downloads) and
+    // uses the same 10/10/30 profile as the data-integrity and
+    // managed-script clients; the clash client carries subscription
+    // downloads, so its receive window is longer — but still bounded.
+    // Callers with tighter needs pass per-request timeouts, which
+    // override these base values.
+    _dio = Dio(
+      BaseOptions(
+        headers: {'User-Agent': browserUa},
+        connectTimeout: const Duration(seconds: 10),
+        sendTimeout: const Duration(seconds: 10),
+        receiveTimeout: const Duration(seconds: 30),
+      ),
+    );
     _dio.httpClientAdapter = IOHttpClientAdapter(
       createHttpClient: () {
         final client = HttpClient();
@@ -51,7 +66,13 @@ class Request {
         return client;
       },
     );
-    _clashDio = Dio();
+    _clashDio = Dio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 15),
+        sendTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(seconds: 120),
+      ),
+    );
     _clashDio.httpClientAdapter = IOHttpClientAdapter(
       createHttpClient: () {
         final client = HttpClient();
