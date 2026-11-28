@@ -47,26 +47,20 @@ const defaultWindowProps = WindowProps();
 const defaultAccessControl = AccessControl();
 const defaultThemeProps = ThemeProps();
 
-/// T337 (fusion): the default layouts present each readout once,
-/// arranged for reading — the exit node full-width (name on its
-/// own line, chain info under it), the speeds full-width, today
-/// traffic and subscription remaining side by side at equal
-/// width, the outbound mode (mode only; the delay lives in the
-/// hero's pill), then the full-width subscription card with the
-/// traffic statistics inside it and the speed test as an in-card
-/// button. The standalone traffic-usage tile stays in the
-/// catalog as an option but out of the defaults, so its numbers
-/// are not shown twice. Everything here is a grid tile: the user
-/// rearranges, resizes and removes freely in edit mode.
+/// T351: the default layouts present each readout once. The
+/// hero carries the exit node, outbound mode, live speeds,
+/// subscription remaining and the two running switches; the
+/// grid below it holds what the hero does not present — the
+/// subscription (profile) card, today's traffic, the session
+/// traffic totals (their only home now that the subscription
+/// card no longer repeats them), network detection, intranet
+/// IP, memory and connections. Everything here is a grid tile:
+/// the user rearranges, resizes and removes freely in edit
+/// mode.
 const List<DashboardWidget> defaultDashboardWidgets = [
-  DashboardWidget.exitNode,
-  DashboardWidget.networkSpeed,
-  DashboardWidget.todayTraffic,
-  DashboardWidget.subscriptionRemaining,
-  DashboardWidget.outboundMode,
   DashboardWidget.subscription,
-  DashboardWidget.systemProxyButton,
-  DashboardWidget.tunButton,
+  DashboardWidget.todayTraffic,
+  DashboardWidget.trafficUsage,
   DashboardWidget.networkDetection,
   DashboardWidget.intranetIp,
   DashboardWidget.memoryInfo,
@@ -74,12 +68,13 @@ const List<DashboardWidget> defaultDashboardWidgets = [
 ];
 
 const List<DashboardWidget> defaultAndroidDashboardWidgets = [
-  DashboardWidget.exitNode,
-  DashboardWidget.networkSpeed,
-  DashboardWidget.todayTraffic,
-  DashboardWidget.subscriptionRemaining,
-  DashboardWidget.outboundMode,
   DashboardWidget.subscription,
+  DashboardWidget.todayTraffic,
+  DashboardWidget.trafficUsage,
+  DashboardWidget.networkDetection,
+  DashboardWidget.intranetIp,
+  DashboardWidget.memoryInfo,
+  DashboardWidget.connectionsCount,
 ];
 
 final _dashboardWidgetNames = {
@@ -89,18 +84,29 @@ final _dashboardWidgetNames = {
 /// Names of dashboard widgets that no longer exist. Layouts
 /// saved before T147 named the profile and mode cards separately
 /// (profileInfo / outboundMode / outboundModeV2); T147 merged
-/// them into profileMode; T337 retired profileMode itself — its
-/// functions live on as separate tiles (exitNode, outboundMode,
-/// subscription) — and startButton, whose home is the hero's
-/// power core. Those names decode by being dropped: a saved
-/// layout simply loses the retired shapes and keeps every
-/// surviving widget in its saved relative order.
+/// them into profileMode; T337 retired profileMode itself and
+/// startButton, whose home is the hero's power core; T351
+/// retired the tiles the hero absorbed outright (networkSpeed,
+/// networkSpeedSmall, exitNode, subscriptionRemaining,
+/// tunButton, vpnButton, systemProxyButton — 'outboundMode'
+/// above already covers both its T147 and T337 incarnations).
+/// Those names decode by being dropped: a saved layout simply
+/// loses the retired shapes and keeps every surviving widget
+/// in its saved relative order.
 const _retiredDashboardWidgetNames = {
   'profileInfo',
   'outboundModeV2',
   'outboundMode',
   'profileMode',
   'startButton',
+  // T351: absorbed by the hero (see enum.dart).
+  'networkSpeed',
+  'networkSpeedSmall',
+  'exitNode',
+  'subscriptionRemaining',
+  'tunButton',
+  'vpnButton',
+  'systemProxyButton',
 };
 
 List<DashboardWidget> _decodeDashboardWidgets(List<dynamic> values) {

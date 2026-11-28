@@ -406,42 +406,23 @@ enum FunctionTag {
 
 /// T337 (fusion): the catalog carries every readout and function
 /// as its own tile — the user arranges the dashboard, so no
-/// option may be missing. The batch-2 hero's pinned readouts came
-/// back into the grid as tiles of their own (exit node, outbound
-/// mode, today's traffic, subscription remaining, subscription),
-/// beside the restored network-speed pair and traffic-usage tile.
-/// Only the two fused-away shapes stay retired: the merged
-/// profile/mode card (its functions live on the exit-node,
-/// outbound-mode and subscription tiles separately) and the
-/// start button (the hero's power core is its home). Layouts
-/// saved with their names decode by dropping them
-/// (models/config.dart).
+/// option may be missing. Layouts saved with retired names
+/// decode by dropping them (models/config.dart).
+///
+/// T351 (single-presentation rule, user 2026-11-28): the hero
+/// absorbed the high-frequency items — exit node, outbound
+/// mode, live speeds, subscription remaining, and the VPN/TUN
+/// and system-proxy switches — so their tiles retire from the
+/// catalog: on this page each data item and function has
+/// exactly one home, and for those items it is the hero. The
+/// tiles' widgets are deleted with the entries; saved layouts
+/// drop their names on decode like every retired shape before
+/// them.
 enum DashboardWidget {
-  networkSpeed(GridItem(crossAxisCellCount: 8, child: NetworkSpeed())),
-  networkSpeedSmall(
-    GridItem(crossAxisCellCount: 4, child: NetworkSpeedSmall()),
-  ),
-  exitNode(GridItem(crossAxisCellCount: 8, child: ExitNode())),
-  outboundMode(GridItem(crossAxisCellCount: 4, child: OutboundModeCard())),
   todayTraffic(GridItem(crossAxisCellCount: 4, child: TodayTraffic())),
-  subscriptionRemaining(
-    GridItem(crossAxisCellCount: 4, child: SubscriptionRemaining()),
-  ),
   subscription(GridItem(crossAxisCellCount: 8, child: SubscriptionCard())),
   trafficUsage(GridItem(crossAxisCellCount: 4, child: TrafficUsage())),
   networkDetection(GridItem(crossAxisCellCount: 4, child: NetworkDetection())),
-  tunButton(
-    GridItem(crossAxisCellCount: 4, child: TUNButton()),
-    platforms: desktopPlatforms,
-  ),
-  vpnButton(
-    GridItem(crossAxisCellCount: 4, child: VpnButton()),
-    platforms: [SupportPlatform.Android],
-  ),
-  systemProxyButton(
-    GridItem(crossAxisCellCount: 4, child: SystemProxyButton()),
-    platforms: desktopPlatforms,
-  ),
   intranetIp(GridItem(crossAxisCellCount: 4, child: IntranetIP())),
   memoryInfo(GridItem(crossAxisCellCount: 4, child: MemoryInfo())),
   connectionsCount(GridItem(crossAxisCellCount: 4, child: ConnectionsCount())),
@@ -465,9 +446,7 @@ enum DashboardWidget {
 
   const DashboardWidget(this.widget, {this.platforms = SupportPlatform.values});
 
-  static const _variantGroups = [
-    [networkSpeedSmall, networkSpeed],
-  ];
+  static const _variantGroups = <List<DashboardWidget>>[];
 
   List<DashboardWidget> get variants => _variantGroups.firstWhere(
     (group) => group.contains(this),
@@ -478,31 +457,15 @@ enum DashboardWidget {
       variants.reduce((a, b) => a.index <= b.index ? a : b);
 
   DashboardTileSize get nativeSize => switch (this) {
-    networkSpeed => DashboardTileSize.large,
-    exitNode => DashboardTileSize.wide,
     subscription => DashboardTileSize.wide,
     trafficUsage => DashboardTileSize.tall,
     _ => DashboardTileSize.small,
   };
 
   List<DashboardTileSize> get sizes => switch (family) {
-    networkSpeed => const [
-      DashboardTileSize.small,
-      DashboardTileSize.wide,
-      DashboardTileSize.tall,
-      DashboardTileSize.large,
-    ],
-    exitNode => const [
-      DashboardTileSize.small,
-      DashboardTileSize.wide,
-      DashboardTileSize.tall,
-      DashboardTileSize.large,
-    ],
     subscription => const [DashboardTileSize.wide, DashboardTileSize.large],
     trafficUsage => const [DashboardTileSize.tall, DashboardTileSize.wide],
-    outboundMode ||
     todayTraffic ||
-    subscriptionRemaining ||
     networkDetection ||
     intranetIp ||
     memoryInfo ||

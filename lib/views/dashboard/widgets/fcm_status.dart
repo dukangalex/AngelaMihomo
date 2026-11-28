@@ -99,37 +99,29 @@ class _FcmStatusState extends State<FcmStatus> {
     return SizedBox(
       height: getWidgetHeight(context, 1),
       child: CommonCard(
+        radius: commonCardRadius,
         onPressed: system.isAndroid ? () => app.openFcmDiagnostics() : null,
+        padding: EdgeInsets.zero,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              height: globalState.measure.titleMediumHeight + 16,
-              padding: baseInfoEdgeInsets.copyWith(bottom: 0),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 12, 0),
               child: Row(
-                mainAxisSize: MainAxisSize.max,
                 children: [
-                  Icon(
-                    Icons.cloud_outlined,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    flex: 1,
-                    child: TooltipText(
-                      text: Text(
-                        'FCM',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: context.colorScheme.onSurfaceVariant,
-                        ),
+                  Expanded(
+                    child: Text(
+                      'FCM',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.labelSmall?.copyWith(
+                        color: context.colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 2),
-                  AspectRatio(
-                    aspectRatio: 1,
+                  SizedBox.square(
+                    dimension: 28,
                     child: IconButton(
                       padding: EdgeInsets.zero,
                       onPressed: () => _showFcmInfoDialog(context),
@@ -144,7 +136,7 @@ class _FcmStatusState extends State<FcmStatus> {
               ),
             ),
             Container(
-              padding: baseInfoEdgeInsets.copyWith(top: 0),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: Align(
                 alignment: Alignment.bottomLeft,
                 child: ValueListenableBuilder<FcmStatusData>(

@@ -781,6 +781,79 @@ class MiniReadout extends StatelessWidget {
   }
 }
 
+/// The switch tile in the star-rail language (T342 dashboard
+/// pass): the same glass card as every other tile on the page,
+/// a text-only label line, then the status text and the switch.
+/// It replaces the upstream Info-header switch cards (IPv6,
+/// wakelock, sniffer / NTP override) — each tile keeps its own
+/// tap behaviour (toggle, dialog or settings sheet) and its own
+/// provider write; only the shell is shared.
+class SwitchTileCard extends StatelessWidget {
+  final String label;
+  final String statusText;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  final VoidCallback? onTap;
+
+  const SwitchTileCard({
+    super.key,
+    required this.label,
+    required this.statusText,
+    required this.value,
+    required this.onChanged,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.starRail;
+    return SizedBox(
+      height: getWidgetHeight(context, 1),
+      child: CommonCard(
+        radius: commonCardRadius,
+        onPressed: onTap,
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.textTheme.labelSmall?.copyWith(
+                color:
+                    tokens?.textSecondary ??
+                    context.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    statusText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.textTheme.bodyMedium?.copyWith(
+                      color:
+                          tokens?.textPrimary ?? context.colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+                Switch(
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  value: value,
+                  onChanged: onChanged,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class ReadoutTileCard extends StatelessWidget {
   final String label;
   final String value;
@@ -803,7 +876,6 @@ class ReadoutTileCard extends StatelessWidget {
     return CommonCard(
       radius: commonCardRadius,
       onPressed: onTap,
-      solidSurface: true,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -3,20 +3,14 @@ import 'dart:math' as math;
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
-import 'package:angelamihomo/providers/providers.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'connections_count.dart';
-import 'exit_node.dart';
 import 'intranet_ip.dart';
 import 'memory_info.dart';
 import 'network_detection.dart';
-import 'network_speed.dart';
-import 'outbound_mode.dart';
 import 'subscription_card.dart';
-import 'subscription_remaining.dart';
 import 'today_traffic.dart';
 import 'toolbox_shortcut.dart';
 import 'traffic_usage.dart';
@@ -43,12 +37,8 @@ Widget buildDashboardTile(DashboardTile tile) {
   final variant = widget.variants.where((item) => item.nativeSize == size);
   if (variant.isNotEmpty) return variant.first.widget.child;
   return switch (widget.family) {
-    DashboardWidget.networkSpeed => NetworkSpeed(size: size),
     DashboardWidget.trafficUsage => TrafficUsage(size: size),
-    DashboardWidget.exitNode => ExitNode(size: size),
-    DashboardWidget.outboundMode => OutboundModeCard(size: size),
     DashboardWidget.todayTraffic => TodayTraffic(size: size),
-    DashboardWidget.subscriptionRemaining => SubscriptionRemaining(size: size),
     DashboardWidget.subscription => SubscriptionCard(size: size),
     DashboardWidget.networkDetection => NetworkDetection(size: size),
     DashboardWidget.intranetIp => IntranetIP(size: size),
@@ -59,139 +49,80 @@ Widget buildDashboardTile(DashboardTile tile) {
   };
 }
 
-class DashboardDecor extends ConsumerWidget {
-  final Widget mark;
-  final bool bottom;
-  final double angle;
-  final double size;
-  final Widget child;
+/// T342/T351: the DashboardDecor watermark-mark layer that used
+/// to sit behind the standard tiles (a giant translucent icon
+/// or flag, gated by the dashboardWatermark setting) is removed
+/// — the new design language has no decorative marks inside
+/// cards. The dashboardWatermark setting itself is untouched in
+/// the settings store; it simply has no dashboard surface left
+/// to act on, which the delivery report flags for the user's
+/// call rather than silently dropping the setting.
 
-  const DashboardDecor({
-    super.key,
-    required this.mark,
-    required this.child,
-    this.bottom = false,
-    this.angle = 0,
-    this.size = 80,
-  });
-
-  static Widget icon(BuildContext context, IconData icon, double size) => Icon(
-    icon,
-    size: size,
-    color: context.colorScheme.onSurface.withValues(alpha: 0.06),
-  );
-
-  static Widget flag(String countryCode, double size) => Opacity(
-    opacity: 0.14,
-    child: ColorFiltered(
-      colorFilter: const ColorFilter.matrix([
-        0.33,
-        0.33,
-        0.33,
-        0,
-        0,
-        0.33,
-        0.33,
-        0.33,
-        0,
-        0,
-        0.33,
-        0.33,
-        0.33,
-        0,
-        0,
-        0,
-        0,
-        0,
-        1,
-        0,
-      ]),
-      child: Text(
-        utils.countryCodeToEmoji(countryCode),
-        style: TextStyle(
-          fontFamily: FontFamily.twEmoji.value,
-          fontFamilyFallback: [FontFamily.twEmoji.value],
-          fontSize: size * 0.86,
-          height: 1,
-        ),
-      ),
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final visible = ref.watch(
-      appSettingProvider.select((state) => state.dashboardWatermark),
-    );
-    if (!visible) return child;
-    final offset = -size * 0.17;
-    return Stack(
-      children: [
-        PositionedDirectional(
-          end: offset,
-          top: bottom ? null : offset,
-          bottom: bottom ? offset : null,
-          child: IgnorePointer(
-            child: Transform.rotate(angle: angle, child: mark),
-          ),
-        ),
-        Positioned.fill(child: child),
-      ],
-    );
-  }
-}
-
+/// Shared shell for the standard dashboard tiles (T342
+/// star-rail pass): the page-wide glass card, a text-only label
+/// line with the tile's actions on the right, then the tile's
+/// own content. The upstream shell it replaces — an icon-headed
+/// header band over a giant translucent watermark icon — is
+/// gone; the label survives as text. [mark], [markAngle] and
+/// [markBottom] are still accepted so the T337-era call sites
+/// compile unchanged, and are ignored.
 class DashboardTileCard extends StatelessWidget {
   final DashboardTileSize size;
   final Info info;
   final Widget? mark;
-  final bool markBottom;
   final double markAngle;
-  final VoidCallback? onPressed;
-  final VoidCallback? onLongPress;
+  final bool markBottom;
   final List<Widget> actions;
+  final VoidCallback? onPressed;
   final Widget child;
 
   const DashboardTileCard({
     super.key,
     required this.size,
     required this.info,
-    required this.child,
     this.mark,
+    this.markAngle = -0.3,
     this.markBottom = false,
-    this.markAngle = 0,
-    this.onPressed,
-    this.onLongPress,
     this.actions = const [],
+    this.onPressed,
+    required this.child,
   });
 
   @override
   Widget build(BuildContext context) {
-    final mark = this.mark;
-    final content = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        InfoHeader(
-          info: info,
-          actions: actions,
-          padding: baseInfoEdgeInsets.copyWith(bottom: 0),
-        ),
-        Expanded(child: child),
-      ],
-    );
+    final tokens = context.starRail;
     return SizedBox(
       height: getWidgetHeight(context, size.rows),
       child: CommonCard(
+        radius: commonCardRadius,
         onPressed: onPressed,
-        onLongPress: onLongPress,
-        child: mark == null
-            ? content
-            : DashboardDecor(
-                mark: mark,
-                bottom: markBottom,
-                angle: markAngle,
-                child: content,
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 12, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      info.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.labelSmall?.copyWith(
+                        color:
+                            tokens?.textSecondary ??
+                            context.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  ...actions,
+                ],
               ),
+            ),
+            Expanded(child: child),
+          ],
+        ),
       ),
     );
   }

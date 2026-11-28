@@ -1,9 +1,10 @@
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/providers/config.dart';
 import 'package:angelamihomo/views/config/network.dart';
-import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'profile_info.dart';
 
 class Ipv6Switch extends ConsumerWidget {
   const Ipv6Switch({super.key});
@@ -20,39 +21,12 @@ class Ipv6Switch extends ConsumerWidget {
     final ipv6 = ref.watch(
       patchClashConfigProvider.select((state) => state.ipv6),
     );
-    return SizedBox(
-      height: getWidgetHeight(context, 1),
-      child: CommonCard(
-        info: Info(label: 'IPv6', iconData: Icons.filter_6_rounded),
-        onPressed: () => _update(ref, !ipv6),
-        child: Container(
-          padding: baseInfoEdgeInsets.copyWith(top: 4, bottom: 8, right: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.max,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
-                flex: 1,
-                child: TooltipText(
-                  text: Text(
-                    appLocalizations.switchLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.titleSmall?.adjustSize(-2).toLight,
-                  ),
-                ),
-              ),
-              Switch(
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                value: ipv6,
-                onChanged: (value) => _update(ref, value),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return SwitchTileCard(
+      label: 'IPv6',
+      statusText: appLocalizations.switchLabel,
+      value: ipv6,
+      onChanged: (value) => _update(ref, value),
+      onTap: () => _update(ref, !ipv6),
     );
   }
 }

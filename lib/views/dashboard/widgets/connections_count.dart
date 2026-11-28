@@ -99,8 +99,6 @@ class _ConnectionsCountState extends State<ConnectionsCount> {
         iconData: Icons.cable_rounded,
         label: appLocalizations.connection,
       ),
-      mark: DashboardDecor.icon(context, Icons.cable_rounded, 80),
-      markAngle: -0.32,
       onPressed: _openConnections,
       child: isTall
           ? Padding(
@@ -119,7 +117,7 @@ class _ConnectionsCountState extends State<ConnectionsCount> {
               ),
             )
           : Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 72, 14),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -141,44 +139,6 @@ class _ConnectionsCountState extends State<ConnectionsCount> {
   @override
   Widget build(BuildContext context) {
     if (widget.size case final size?) return _buildTile(context, size);
-    return SizedBox(
-      height: getWidgetHeight(context, 1),
-      child: CommonCard(
-        info: Info(
-          iconData: Icons.cable_rounded,
-          label: appLocalizations.connection,
-        ),
-        onPressed: () {
-          showExtend(
-            context,
-            builder: (_, type) {
-              return const ConnectionsView(respectCurrentPage: false);
-            },
-          );
-        },
-        child: Container(
-          padding: baseInfoEdgeInsets.copyWith(top: 0),
-          child: Align(
-            alignment: Alignment.bottomLeft,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.start,
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text(
-                  '$_count',
-                  style: context.textTheme.bodyLarge?.toLight.adjustSize(2),
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  ' Connections',
-                  style: context.textTheme.bodyMedium?.toLight.adjustSize(0),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+    return _buildTile(context, DashboardTileSize.small);
   }
 }

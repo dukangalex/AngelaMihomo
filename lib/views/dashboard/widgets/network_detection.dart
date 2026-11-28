@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 
-import 'tile.dart';
 
 class NetworkDetection extends ConsumerStatefulWidget {
   final DashboardTileSize? size;
@@ -112,9 +111,9 @@ class _NetworkDetectionState extends ConsumerState<NetworkDetection> {
   }
 
   Widget _buildHeader(BuildContext context, IpInfo? ipInfo) {
-    return Container(
-      height: globalState.measure.titleMediumHeight + 16,
-      padding: baseInfoEdgeInsets.copyWith(bottom: 0),
+    final tokens = context.starRail;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: Row(
         children: [
           ipInfo != null
@@ -128,23 +127,28 @@ class _NetworkDetectionState extends ConsumerState<NetworkDetection> {
                 )
               : Icon(
                   Icons.network_check,
-                  color: context.colorScheme.onSurfaceVariant,
+                  size: 18,
+                  color:
+                      tokens?.textSecondary ??
+                      context.colorScheme.onSurfaceVariant,
                 ),
           const SizedBox(width: 8),
-          Flexible(
-            child: TooltipText(
-              text: Text(
-                appLocalizations.networkDetection,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.textTheme.titleSmall?.copyWith(
-                  color: context.colorScheme.onSurfaceVariant,
-                ),
+          Expanded(
+            child: Text(
+              appLocalizations.networkDetection,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.textTheme.labelSmall?.copyWith(
+                color:
+                    tokens?.textSecondary ??
+                    context.colorScheme.onSurfaceVariant,
               ),
             ),
           ),
-          const SizedBox(width: 2),
-          AspectRatio(aspectRatio: 1, child: _buildSettingsButton(context)),
+          SizedBox.square(
+            dimension: 28,
+            child: _buildSettingsButton(context),
+          ),
         ],
       ),
     );
@@ -197,7 +201,6 @@ class _NetworkDetectionState extends ConsumerState<NetworkDetection> {
                   ipInfo.asn,
                   ipInfo.asName ?? ipInfo.isp,
                 ].where((item) => item?.isNotEmpty ?? false).join(' ');
-          final countryCode = ipInfo?.countryCode ?? '';
           final ipText = ipInfo != null
               ? _buildRiskMark(
                   context,
@@ -232,13 +235,9 @@ class _NetworkDetectionState extends ConsumerState<NetworkDetection> {
                   ),
                 );
           return CommonCard(
+            radius: commonCardRadius,
             onPressed: ipInfo != null ? _showMoreIpInfoDialog : null,
-            child: DashboardDecor(
-              mark: countryCode.length == 2
-                  ? DashboardDecor.flag(countryCode, 80)
-                  : DashboardDecor.icon(context, Icons.public, 80),
-              angle: isTall ? 0.18 : -0.18,
-              child: Column(
+            child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: isTall
                     ? MainAxisAlignment.start
@@ -275,7 +274,7 @@ class _NetworkDetectionState extends ConsumerState<NetworkDetection> {
                     )
                   else
                     Padding(
-                      padding: baseInfoEdgeInsets.copyWith(top: 0),
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                       child: SizedBox(
                         height: globalState.measure.titleMediumHeight + 2,
                         child: Row(
@@ -303,8 +302,6 @@ class _NetworkDetectionState extends ConsumerState<NetworkDetection> {
                       ),
                     ),
                 ],
-              ),
-            ),
           );
         },
       ),
@@ -314,117 +311,6 @@ class _NetworkDetectionState extends ConsumerState<NetworkDetection> {
   @override
   Widget build(BuildContext context) {
     if (widget.size case final size?) return _buildTile(context, size);
-    return SizedBox(
-      height: getWidgetHeight(context, 1),
-      child: ValueListenableBuilder<NetworkDetectionState>(
-        valueListenable: detectionState.state,
-        builder: (_, state, _) {
-          final ipInfo = state.ipInfo;
-          final isLoading = state.isLoading;
-          return CommonCard(
-            onPressed: ipInfo != null ? _showMoreIpInfoDialog : null,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  height: globalState.measure.titleMediumHeight + 16,
-                  padding: baseInfoEdgeInsets.copyWith(bottom: 0),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.max,
-                    children: [
-                      ipInfo != null
-                          ? Text(
-                              _countryCodeToEmoji(ipInfo.countryCode),
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleMedium
-                                  ?.toLight
-                                  .copyWith(
-                                    fontFamily: FontFamily.twEmoji.value,
-                                    fontFamilyFallback: [
-                                      FontFamily.twEmoji.value,
-                                    ],
-                                  ),
-                            )
-                          : Icon(
-                              Icons.network_check,
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
-                            ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        flex: 1,
-                        child: TooltipText(
-                          text: Text(
-                            appLocalizations.networkDetection,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.titleSmall
-                                ?.copyWith(
-                                  color: context.colorScheme.onSurfaceVariant,
-                                ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: 2),
-                      AspectRatio(
-                        aspectRatio: 1,
-                        child: _buildSettingsButton(context),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: baseInfoEdgeInsets.copyWith(top: 0),
-                  child: SizedBox(
-                    height: globalState.measure.bodyMediumHeight + 2,
-                    child: FadeThroughBox(
-                      child: ipInfo != null
-                          ? _buildRiskMark(
-                              context,
-                              TooltipText(
-                                text: Text(
-                                  ipInfo.ip,
-                                  style: context.textTheme.bodyMedium?.toLight
-                                      .adjustSize(1),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            )
-                          : FadeThroughBox(
-                              child: isLoading == false && ipInfo == null
-                                  ? Text(
-                                      state.errorMessage ?? 'timeout',
-                                      style: context.textTheme.bodyMedium
-                                          ?.copyWith(color: Colors.red)
-                                          .adjustSize(1),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    )
-                                  : Container(
-                                      padding: const EdgeInsets.all(2),
-                                      child: Center(
-                                        child: OverflowBox(
-                                          maxWidth: 30,
-                                          maxHeight: 16,
-                                          child: SpinKitThreeBounce(
-                                            color: context.colorScheme.primary,
-                                            size: 16,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                            ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
+    return _buildTile(context, DashboardTileSize.small);
   }
 }

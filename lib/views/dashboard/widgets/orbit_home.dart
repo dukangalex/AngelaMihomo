@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
+import 'package:angelamihomo/pages/speed_test.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/profiles/add_profile.dart';
@@ -12,6 +13,8 @@ import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'node_status_light.dart';
+import 'profile_info.dart';
 import 'quick_options.dart';
 
 /// T334 batch 2: the star-rail home hero that heads the dashboard:
@@ -26,14 +29,22 @@ import 'quick_options.dart';
 /// relocation of the dashboard's existing capabilities, never a
 /// second implementation of them.
 ///
-/// T337 (fusion, final form): the hero stays fixed at the page
-/// head with only the orbit, the power core and the pills — the
-/// user keeps the final say over everything below it. Every
-/// readout the batch-2 hero used to pin here (exit node, outbound
-/// mode, speeds, today's traffic, subscription remaining, the
-/// subscription card) is an editable-grid tile again, arranged,
-/// resized and removed through the grid's own edit mode, exactly
-/// like the pre-hero tiles.
+/// T345 (hero integration): the orbit's three rings each carry
+/// data — the outer ring is the subscription's used-quota arc
+/// (same ProfileUsage source and #299 warning thresholds as the
+/// subscription bar), the middle ring carries the live up/down
+/// rates as opposed arcs off the same traffics stream the speed
+/// tile read, and the inner ring carries the exit / chain dots
+/// (the current node's state). Below the orbit, a console strip
+/// presents the current node (tap: the existing group sheet),
+/// the subscription remaining (days + bytes, same presentation
+/// helper as the retired tile), the live speed readout (tap: the
+/// speed-test page) and the VPN/TUN + system-proxy switches on
+/// their original provider paths. The orbit shrinks so the whole
+/// hero keeps its previous height. Every one of these data items
+/// lives exactly here on this page (T351): the grid tiles that
+/// used to present them are retired, their functions reproduced
+/// above, nothing of theirs left behind.
 class OrbitHomeHero extends StatelessWidget {
   const OrbitHomeHero({super.key});
 
@@ -197,18 +208,48 @@ Offset orbitDotOffset(Size size, double radiusFraction, double angle) {
   return center + Offset(math.cos(angle), math.sin(angle)) * radius;
 }
 
-/// The exit dot starts at the top of the outer ring and travels
-/// with the rotation phase.
+/// The exit dot starts at the top of the inner ring and travels
+/// with the rotation phase (T345: the inner ring is the node /
+/// delay ring; the outer and middle rings carry arcs now).
 double orbitExitAngle(double phase) => -math.pi / 2 + phase * 2 * math.pi;
 
-/// The chain dot rides the middle ring, offset from the exit dot
-/// so the two hops never overlap at phase 0.
+/// The chain dot rides the inner ring beside the exit dot,
+/// offset so the two hops never overlap at phase 0.
 double orbitChainAngle(double phase) => math.pi * 0.78 + phase * 2 * math.pi;
+
+/// Full-scale rate for the middle ring's speed arcs: 100 Mbps
+/// in bytes per second. The mapping is linear and clamped —
+/// the arc gauges the current rate against a broadband-scale
+/// ceiling, it is not a history chart.
+const orbitSpeedFullScaleBytes = 12500000;
+
+/// Fraction of the middle ring a byte rate fills (T345).
+double orbitSpeedFraction(num bytesPerSecond) {
+  if (bytesPerSecond <= 0) return 0;
+  return (bytesPerSecond / orbitSpeedFullScaleBytes).clamp(0.0, 1.0).toDouble();
+}
+
+/// Sweep (radians, clockwise from the top) of the outer ring's
+/// subscription arc for a used ratio (T345).
+double orbitSubscriptionSweep(double usedRatio) =>
+    usedRatio.clamp(0.0, 1.0).toDouble() * 2 * math.pi;
 
 class OrbitPainter extends CustomPainter {
   final double phase;
   final bool active;
   final bool hasChain;
+
+  /// Used-quota ratio of the current subscription, drawn as an
+  /// arc on the outer ring; null paints no arc (no profile, or
+  /// an unlimited plan with no ratio to draw).
+  final double? subscriptionUsed;
+  final Color subscriptionColor;
+
+  /// Live rate fractions for the middle ring's opposed arcs,
+  /// already mapped through [orbitSpeedFraction].
+  final double upFraction;
+  final double downFraction;
+
   final Color glowLine;
   final Color primary;
   final Color secondary;
@@ -217,6 +258,10 @@ class OrbitPainter extends CustomPainter {
     required this.phase,
     required this.active,
     required this.hasChain,
+    required this.subscriptionUsed,
+    required this.subscriptionColor,
+    required this.upFraction,
+    required this.downFraction,
     required this.glowLine,
     required this.primary,
     required this.secondary,
@@ -266,6 +311,41 @@ class OrbitPainter extends CustomPainter {
       canvas.drawLine(inner, outer, tickPaint);
     }
 
+    void arc(double ringFraction, double sweep, Color color) {
+      if (sweep == 0) return;
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: half * ringFraction),
+        -math.pi / 2,
+        sweep,
+        false,
+        Paint()
+          ..color = color.withValues(alpha: active ? 0.95 : 0.55)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+
+    // Outer ring: the subscription's used quota, clockwise from
+    // the top. It is drawn at rest too — the quota is a fact
+    // about the plan, not about the running core.
+    final used = subscriptionUsed;
+    if (used != null) {
+      arc(
+        orbitRingFractions[0],
+        orbitSubscriptionSweep(used),
+        subscriptionColor,
+      );
+    }
+
+    // Middle ring: the live rates as opposed arcs — download
+    // clockwise (secondary), upload counter-clockwise (primary).
+    // Rates exist only while the core runs.
+    if (active) {
+      arc(orbitRingFractions[1], downFraction * 2 * math.pi, secondary);
+      arc(orbitRingFractions[1], -upFraction * 2 * math.pi, primary);
+    }
+
     void dot(double fraction, double angle, Color color) {
       final offset = orbitDotOffset(size, fraction, angle);
       if (active) {
@@ -282,9 +362,11 @@ class OrbitPainter extends CustomPainter {
       );
     }
 
-    dot(orbitRingFractions[0], orbitExitAngle(phase), secondary);
+    // Inner ring: the node dots — exit, and the chain hop when
+    // the current profile runs one.
+    dot(orbitRingFractions[2], orbitExitAngle(phase), secondary);
     if (hasChain) {
-      dot(orbitRingFractions[1], orbitChainAngle(phase), primary);
+      dot(orbitRingFractions[2], orbitChainAngle(phase), primary);
     }
   }
 
@@ -293,6 +375,10 @@ class OrbitPainter extends CustomPainter {
       oldDelegate.phase != phase ||
       oldDelegate.active != active ||
       oldDelegate.hasChain != hasChain ||
+      oldDelegate.subscriptionUsed != subscriptionUsed ||
+      oldDelegate.subscriptionColor != subscriptionColor ||
+      oldDelegate.upFraction != upFraction ||
+      oldDelegate.downFraction != downFraction ||
       oldDelegate.glowLine != glowLine ||
       oldDelegate.primary != primary ||
       oldDelegate.secondary != secondary;
@@ -302,12 +388,20 @@ class _OrbitRings extends StatefulWidget {
   final bool rotating;
   final bool active;
   final bool hasChain;
+  final double? subscriptionUsed;
+  final Color subscriptionColor;
+  final double upFraction;
+  final double downFraction;
   final StarRailTokens tokens;
 
   const _OrbitRings({
     required this.rotating,
     required this.active,
     required this.hasChain,
+    required this.subscriptionUsed,
+    required this.subscriptionColor,
+    required this.upFraction,
+    required this.downFraction,
     required this.tokens,
   });
 
@@ -360,6 +454,10 @@ class _OrbitRingsState extends State<_OrbitRings>
             phase: _controller.value,
             active: widget.active,
             hasChain: widget.hasChain,
+            subscriptionUsed: widget.subscriptionUsed,
+            subscriptionColor: widget.subscriptionColor,
+            upFraction: widget.upFraction,
+            downFraction: widget.downFraction,
             glowLine: widget.tokens.glowLine,
             primary: widget.tokens.primary,
             secondary: widget.tokens.secondary,
@@ -457,68 +555,480 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
     final onScreen = TickerMode.valuesOf(context).enabled;
     final rotating = displayStart && !reduceMotion && onScreen;
 
+    // The outer ring's data: the current subscription's used
+    // ratio, coloured with the subscription bar's own warning
+    // thresholds and colours (#299, as _UsageBar paints them).
+    final usage = profile == null ? null : ProfileUsage.of(profile);
+    final usedRatio = usage?.ratio;
+    final subscriptionColor = usedRatio == null
+        ? tokens.secondary
+        : switch (usageWarningLevel(usedRatio)) {
+            UsageWarningLevel.normal => tokens.primary,
+            UsageWarningLevel.warning => const Color(0xFFF59E0B),
+            UsageWarningLevel.critical => const Color(0xFFE11D48),
+          };
+
     return Center(
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final diameter = math.min(constraints.maxWidth, 320.0);
+          // T345: the orbit gives up diameter to the console
+          // strip below it; the hero's total height is unchanged.
+          final diameter = math.min(constraints.maxWidth, 224.0);
           final coreDiameter = diameter * orbitCoreFraction;
-          return SizedBox.square(
-            dimension: diameter,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Positioned.fill(
-                  child: _OrbitRings(
-                    rotating: rotating,
-                    active: displayStart,
-                    hasChain: hasChain,
-                    tokens: tokens,
-                  ),
-                ),
-                Container(
-                  width: coreDiameter,
-                  height: coreDiameter,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: tokens.surface.withValues(alpha: 0.92),
-                    border: Border.all(
-                      color: displayStart
-                          ? tokens.secondary.withValues(alpha: 0.65)
-                          : tokens.glowLine.withValues(alpha: 0.18),
-                      width: 1.6,
-                    ),
-                  ),
-                  child: Material(
-                    type: MaterialType.transparency,
-                    shape: const CircleBorder(),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: canPress
-                          ? _handleStart
-                          : hasNoProfile
-                          ? _handleShowAddProfile
-                          : null,
-                      onLongPress: canPress && !isSmartStopped
-                          ? _handleLongPress
-                          : null,
-                      child: _CoreContent(
-                        state: state,
-                        displayStart: displayStart,
-                        isRestarting: isRestarting,
-                        isDisabled: _isDisabled,
-                        isSmartStopped: isSmartStopped,
-                        tokens: tokens,
-                        runTime: () => ref.read(runTimeProvider),
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox.square(
+                dimension: diameter,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Positioned.fill(
+                      child: ValueListenableBuilder<int>(
+                        valueListenable: dashboardRefreshManager.tick1s,
+                        builder: (_, _, _) {
+                          final traffics = ref.read(trafficsProvider).list;
+                          final last = traffics.isEmpty ? null : traffics.last;
+                          return _OrbitRings(
+                            rotating: rotating,
+                            active: displayStart,
+                            hasChain: hasChain,
+                            subscriptionUsed: usedRatio,
+                            subscriptionColor: subscriptionColor,
+                            upFraction: orbitSpeedFraction(last?.up.value ?? 0),
+                            downFraction: orbitSpeedFraction(
+                              last?.down.value ?? 0,
+                            ),
+                            tokens: tokens,
+                          );
+                        },
                       ),
                     ),
-                  ),
+                    Container(
+                      width: coreDiameter,
+                      height: coreDiameter,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: tokens.surface.withValues(alpha: 0.92),
+                        border: Border.all(
+                          color: displayStart
+                              ? tokens.secondary.withValues(alpha: 0.65)
+                              : tokens.glowLine.withValues(alpha: 0.18),
+                          width: 1.6,
+                        ),
+                      ),
+                      child: Material(
+                        type: MaterialType.transparency,
+                        shape: const CircleBorder(),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: canPress
+                              ? _handleStart
+                              : hasNoProfile
+                              ? _handleShowAddProfile
+                              : null,
+                          onLongPress: canPress && !isSmartStopped
+                              ? _handleLongPress
+                              : null,
+                          child: _CoreContent(
+                            state: state,
+                            displayStart: displayStart,
+                            isRestarting: isRestarting,
+                            isDisabled: _isDisabled,
+                            isSmartStopped: isSmartStopped,
+                            tokens: tokens,
+                            runTime: () => ref.read(runTimeProvider),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 6),
+              const _HeroNodeLine(),
+              const _HeroSubscriptionLine(),
+              const SizedBox(height: 4),
+              const _HeroControlRow(),
+            ],
           );
         },
       ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The console strip under the orbit (T345): the current node, the
+// subscription remaining, the live speed readout and the two
+// running switches — each the single presentation of its data on
+// this page, each wired to the very provider / sheet / page the
+// retired tiles used. Presentation only; no new state anywhere.
+// ---------------------------------------------------------------------------
+
+/// The current exit node: status light, node name and live delay
+/// in a pill that opens the existing group sheet (the two-step
+/// node selection, unchanged); the group · detected-region line
+/// under it is the retired exit tile's chain line, word for word
+/// the same DetectionState readout.
+class _HeroNodeLine extends ConsumerWidget {
+  const _HeroNodeLine();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tokens = context.starRail;
+    final colorScheme = context.colorScheme;
+    final mode = ref.watch(patchClashConfigProvider.select((s) => s.mode));
+    if (mode == Mode.direct) {
+      return Center(
+        child: _Pill(
+          child: Text(
+            appLocalizations.direct,
+            style: context.textTheme.labelSmall?.copyWith(
+              color: tokens?.textPrimary ?? colorScheme.onSurface,
+            ),
+          ),
+        ),
+      );
+    }
+    final groupName = ref.watch(currentMainGroupNameProvider);
+    if (groupName == null) return const SizedBox.shrink();
+    final nodeName = ref.watch(
+      getProxyCardStateProvider(groupName).select((state) => state.proxyName),
+    );
+    final delay = ref.watch(getDelayProvider(proxyName: groupName));
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Center(
+          child: _Pill(
+            onTap: () => showGroupProxySheet(context, groupName),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const NodeStatusLight(compact: true),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    nodeName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: tokens?.textPrimary ?? colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+                if (delay != null && delay > 0) ...[
+                  const SizedBox(width: 6),
+                  Text(
+                    '$delay ms',
+                    style: context.textTheme.labelSmall?.copyWith(
+                      color: tokens?.secondary ?? colorScheme.primary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 3),
+        ValueListenableBuilder<NetworkDetectionState>(
+          valueListenable: detectionState.state,
+          builder: (_, state, _) {
+            final ipInfo = state.ipInfo;
+            final location = ipInfo == null
+                ? ''
+                : [
+                    ipInfo.country,
+                    if (ipInfo.city != ipInfo.country) ipInfo.city,
+                  ].where((item) => item?.isNotEmpty ?? false).join(' · ');
+            final text = [
+              groupName,
+              if (location.isNotEmpty) location,
+            ].join(' · ');
+            if (text.isEmpty) return const SizedBox.shrink();
+            return Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.textTheme.labelSmall?.copyWith(
+                color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// The subscription remaining line: days left in the shared
+/// three-band threshold colours and the remaining bytes, both
+/// from the current profile's ProfileUsage — the retired
+/// subscription-remaining tile's exact presentation, relocated.
+/// Renders nothing when the profile carries no usage data.
+class _HeroSubscriptionLine extends ConsumerWidget {
+  const _HeroSubscriptionLine();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(currentProfileProvider);
+    final usage = profile == null ? null : ProfileUsage.of(profile);
+    if (usage == null) return const SizedBox.shrink();
+    final tokens = context.starRail;
+    final colorScheme = context.colorScheme;
+    final presentation = subscriptionRemainingPresentation(context, usage);
+    final remaining = usage.remaining;
+    final labelStyle = context.textTheme.labelSmall?.copyWith(
+      color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(appLocalizations.subscriptionRemaining, style: labelStyle),
+          const SizedBox(width: 6),
+          Text(
+            presentation.text,
+            style: context.textTheme.labelSmall?.copyWith(
+              fontWeight: FontWeight.w600,
+              color:
+                  presentation.color ??
+                  tokens?.textPrimary ??
+                  colorScheme.onSurface,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          if (remaining != null) ...[
+            Text(' · ', style: labelStyle),
+            Text(
+              TrafficValue(value: remaining).show,
+              style: context.textTheme.labelSmall?.copyWith(
+                color: tokens?.textPrimary ?? colorScheme.onSurface,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The control row: live speed readout on the left (tap opens
+/// the speed-test page, as the retired speed tile did), the
+/// VPN/TUN and system-proxy switches on the right.
+class _HeroControlRow extends StatelessWidget {
+  const _HeroControlRow();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        const _HeroSpeedReadout(),
+        const Spacer(),
+        const _HeroTunSwitch(),
+        const SizedBox(width: 10),
+        const _HeroSystemProxySwitch(),
+      ],
+    );
+  }
+}
+
+class _HeroSpeedReadout extends ConsumerWidget {
+  const _HeroSpeedReadout();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tokens = context.starRail;
+    final colorScheme = context.colorScheme;
+    Widget value(TrafficValue trafficValue, IconData icon, Color iconColor) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Icon(icon, size: 14, color: iconColor),
+          const SizedBox(width: 2),
+          Text(
+            trafficValue.showValue,
+            style: context.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w600,
+              height: 1,
+              color: tokens?.textPrimary ?? colorScheme.onSurface,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(width: 2),
+          Text(
+            '${trafficValue.showUnit}/s',
+            style: context.textTheme.labelSmall?.copyWith(
+              color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Material(
+      type: MaterialType.transparency,
+      borderRadius: BorderRadius.circular(StarRailRadius.pill),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => BaseNavigator.push(context, const SpeedTestPage()),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+          child: ValueListenableBuilder<int>(
+            valueListenable: dashboardRefreshManager.tick1s,
+            builder: (_, _, _) {
+              final traffics = ref.read(trafficsProvider).list;
+              final traffic = traffics.isEmpty ? Traffic() : traffics.last;
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  value(
+                    traffic.down,
+                    Icons.arrow_downward_rounded,
+                    tokens?.secondary ?? colorScheme.primary,
+                  ),
+                  const SizedBox(width: 10),
+                  value(
+                    traffic.up,
+                    Icons.arrow_upward_rounded,
+                    tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One labelled switch in the control row: the label opens the
+/// same settings sheet the retired quick-option buttons opened;
+/// the switch writes through the same provider call they used.
+class _HeroSwitch extends StatelessWidget {
+  final String label;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  final VoidCallback onLabelTap;
+
+  const _HeroSwitch({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    required this.onLabelTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.starRail;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Material(
+          type: MaterialType.transparency,
+          borderRadius: BorderRadius.circular(8),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onLabelTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              child: Text(
+                label,
+                style: context.textTheme.labelSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: tokens?.textPrimary ?? context.colorScheme.onSurface,
+                ),
+              ),
+            ),
+          ),
+        ),
+        Switch(
+          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          value: value,
+          onChanged: onChanged,
+        ),
+      ],
+    );
+  }
+}
+
+class _HeroTunSwitch extends ConsumerWidget {
+  const _HeroTunSwitch();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (system.isAndroid) {
+      final enable = ref.watch(
+        vpnSettingProvider.select((state) => state.enable),
+      );
+      return _HeroSwitch(
+        label: 'VPN',
+        value: enable,
+        onChanged: (value) {
+          ref
+              .read(vpnSettingProvider.notifier)
+              .updateState((state) => state.copyWith(enable: value));
+        },
+        onLabelTap: () => showVpnSheet(context),
+      );
+    }
+    final enable = ref.watch(
+      patchClashConfigProvider.select((state) => state.tun.enable),
+    );
+    return _HeroSwitch(
+      label: appLocalizations.tun,
+      value: enable,
+      onChanged: (value) {
+        ref
+            .read(patchClashConfigProvider.notifier)
+            .updateState((state) => state.copyWith.tun(enable: value));
+      },
+      onLabelTap: () => showTunSheet(context),
+    );
+  }
+}
+
+class _HeroSystemProxySwitch extends ConsumerWidget {
+  const _HeroSystemProxySwitch();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (system.isAndroid) {
+      final enable = ref.watch(
+        vpnSettingProvider.select((state) => state.systemProxy),
+      );
+      return _HeroSwitch(
+        label: appLocalizations.systemProxy,
+        value: enable,
+        onChanged: (value) {
+          ref
+              .read(vpnSettingProvider.notifier)
+              .updateState((state) => state.copyWith(systemProxy: value));
+        },
+        onLabelTap: () => showSystemProxySheet(context),
+      );
+    }
+    final enable = ref.watch(
+      networkSettingProvider.select((state) => state.systemProxy),
+    );
+    return _HeroSwitch(
+      label: appLocalizations.systemProxy,
+      value: enable,
+      onChanged: (value) {
+        ref
+            .read(networkSettingProvider.notifier)
+            .updateState((state) => state.copyWith(systemProxy: value));
+      },
+      onLabelTap: () => showSystemProxySheet(context),
     );
   }
 }

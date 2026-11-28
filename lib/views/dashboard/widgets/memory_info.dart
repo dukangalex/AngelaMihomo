@@ -160,8 +160,6 @@ class _MemoryInfoState extends State<MemoryInfo> {
     return DashboardTileCard(
       size: size,
       info: Info(label: appLocalizations.memoryInfo, iconData: Icons.memory),
-      mark: DashboardDecor.icon(context, Icons.memory, 80),
-      markAngle: 0.28,
       onPressed: () => showCoreStatusDialog(context),
       actions: [
         SizedBox.square(
@@ -192,7 +190,7 @@ class _MemoryInfoState extends State<MemoryInfo> {
               ),
             )
           : Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 72, 14),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -222,85 +220,6 @@ class _MemoryInfoState extends State<MemoryInfo> {
   @override
   Widget build(BuildContext context) {
     if (widget.size case final size?) return _buildTile(context, size);
-    return SizedBox(
-      height: getWidgetHeight(context, 1),
-      child: CommonCard(
-        onPressed: () => showCoreStatusDialog(context),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Container(
-              height: globalState.measure.titleMediumHeight + 16,
-              padding: baseInfoEdgeInsets.copyWith(bottom: 0),
-              child: Row(
-                mainAxisSize: MainAxisSize.max,
-                children: [
-                  Icon(
-                    Icons.memory,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    flex: 1,
-                    child: TooltipText(
-                      text: Text(
-                        appLocalizations.memoryInfo,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: context.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 2),
-                  AspectRatio(
-                    aspectRatio: 1,
-                    child: IconButton(
-                      padding: EdgeInsets.zero,
-                      onPressed: () => _showMemoryInfoDialog(context),
-                      icon: Icon(
-                        size: 16.ap,
-                        Icons.info_outline,
-                        color: context.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Container(
-              padding: baseInfoEdgeInsets.copyWith(top: 0),
-              child: Column(
-                mainAxisSize: MainAxisSize.max,
-                mainAxisAlignment: MainAxisAlignment.end,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    height: globalState.measure.bodyMediumHeight + 2,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.start,
-                      children: [
-                        Text(
-                          _memoryValue.showValue,
-                          style: context.textTheme.bodyMedium?.toLight
-                              .adjustSize(1),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          _memoryValue.showUnit,
-                          style: context.textTheme.bodyMedium?.toLight
-                              .adjustSize(1),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    return _buildTile(context, DashboardTileSize.small);
   }
 }

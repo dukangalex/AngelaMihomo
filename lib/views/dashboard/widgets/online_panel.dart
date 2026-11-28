@@ -1,9 +1,10 @@
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/providers/config.dart';
-import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/config/general.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
+
+import 'profile_info.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -15,9 +16,11 @@ class OnlinePanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return SizedBox(
       height: getWidgetHeight(context, 1),
-      child: CommonCard(
-        info: Info(label: appLocalizations.onlinePanel, iconData: Icons.launch),
-        onPressed: () async {
+      child: ReadoutTileCard(
+        label: appLocalizations.onlinePanel,
+        value: appLocalizations.openDashboard,
+        footnote: const SizedBox.shrink(),
+        onTap: () async {
           // Get external controller status and secret
           final clashConfig = ref.read(patchClashConfigProvider);
           final externalController = clashConfig.externalController;
@@ -56,32 +59,6 @@ class OnlinePanel extends ConsumerWidget {
             }
           }
         },
-        child: Container(
-          padding: baseInfoEdgeInsets.copyWith(top: 0),
-          child: Column(
-            mainAxisSize: MainAxisSize.max,
-            mainAxisAlignment: MainAxisAlignment.end,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                height: globalState.measure.bodyMediumHeight + 2,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  children: [
-                    Text(
-                      appLocalizations.openDashboard,
-                      style: context.textTheme.bodyMedium?.toLight.adjustSize(
-                        0,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

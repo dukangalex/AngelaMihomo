@@ -203,18 +203,10 @@ const _$MrsTapActionEnumMap = {
 };
 
 const _$DashboardWidgetEnumMap = {
-  DashboardWidget.networkSpeed: 'networkSpeed',
-  DashboardWidget.networkSpeedSmall: 'networkSpeedSmall',
-  DashboardWidget.exitNode: 'exitNode',
-  DashboardWidget.outboundMode: 'outboundMode',
   DashboardWidget.todayTraffic: 'todayTraffic',
-  DashboardWidget.subscriptionRemaining: 'subscriptionRemaining',
   DashboardWidget.subscription: 'subscription',
   DashboardWidget.trafficUsage: 'trafficUsage',
   DashboardWidget.networkDetection: 'networkDetection',
-  DashboardWidget.tunButton: 'tunButton',
-  DashboardWidget.vpnButton: 'vpnButton',
-  DashboardWidget.systemProxyButton: 'systemProxyButton',
   DashboardWidget.intranetIp: 'intranetIp',
   DashboardWidget.memoryInfo: 'memoryInfo',
   DashboardWidget.connectionsCount: 'connectionsCount',
