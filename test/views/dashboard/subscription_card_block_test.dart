@@ -5,7 +5,6 @@ import 'package:angelamihomo/common/theme.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/models/models.dart';
-import 'package:angelamihomo/pages/toolbox/traffic_stats.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/dashboard/widgets/widgets.dart';
 import 'package:flutter/services.dart';
@@ -13,10 +12,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// T355/T361: today's traffic presents as one unit with the
-/// subscription remaining — after T361 both live in the
-/// subscription card's right block (the hero line is gone).
-/// Same provider, same dash on missing data, same tap target.
+/// T355/T361: today's traffic presented as one unit with the
+/// subscription remaining in the card's right block.
+/// T391 (user, on-device): that line is deleted from the card
+/// — today's traffic has exactly one home on the orbit page,
+/// the readout band's traffic cell (T386), whose tap is the
+/// traffic-stats page's entrance (locked in readout_band_test).
+/// What this suite now locks: the remaining line under the
+/// name, the updated-time line alone in the right block, and
+/// the absence of any today-traffic presentation on the card.
 /// The INFO and online-panel tiles keep their pre-T345 font.
 
 bool _fontLoaded = false;
@@ -38,16 +42,6 @@ Future<void> _loadRealFont(WidgetTester tester) async {
   });
 }
 
-class _PushObserver extends NavigatorObserver {
-  var pushes = 0;
-
-  @override
-  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    if (previousRoute != null) pushes++;
-    super.didPush(route, previousRoute);
-  }
-}
-
 Profile _profile({bool withInfo = true}) {
   return Profile(
     id: 'p1',
@@ -67,16 +61,11 @@ Profile _profile({bool withInfo = true}) {
   );
 }
 
-Widget _harness({
-  required ProviderContainer container,
-  required Widget child,
-  NavigatorObserver? observer,
-}) {
+Widget _harness({required ProviderContainer container, required Widget child}) {
   return UncontrolledProviderScope(
     container: container,
     child: MaterialApp(
       locale: const Locale('zh'),
-      navigatorObservers: [?observer],
       localizationsDelegates: const [AppLocalizations.delegate],
       theme: ThemeData(
         fontFamily: 'NotoSansSC',
@@ -126,7 +115,7 @@ void main() {
     );
   }
 
-  testWidgets('订阅卡右栏：剩余天数＋剩余流量＋今日流量同呈', (tester) async {
+  testWidgets('订阅卡：剩余天数＋剩余流量同呈、今日流量不在卡上（T391）', (tester) async {
     await _loadRealFont(tester);
     useProfile(_profile());
     const todayBytes = 5 * 1024 * 1024 + 321 * 1024;
@@ -163,15 +152,26 @@ void main() {
       ),
       findsOneWidget,
     );
-    // Today's traffic, same unit, under the remaining.
-    expect(find.text(appLocalizations.todayTraffic), findsOneWidget);
-    expect(find.text(TrafficValue(value: todayBytes).show), findsOneWidget);
+    // T391: today's traffic is not on the card any more —
+    // neither its label nor its value, even with data present.
+    expect(
+      find.descendant(
+        of: find.byType(SubscriptionCard),
+        matching: find.text(appLocalizations.todayTraffic),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(SubscriptionCard),
+        matching: find.text(TrafficValue(value: todayBytes).show),
+      ),
+      findsNothing,
+    );
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('T365 对调：剩余整行在名下（流量在前天数在后）、更新时间到右栏上、今日流量右栏下', (
-    tester,
-  ) async {
+  testWidgets('T365 对调：剩余整行在名下（流量在前天数在后）、更新时间独占右栏（T391）', (tester) async {
     await _loadRealFont(tester);
     useProfile(_profile());
     const todayBytes = 5 * 1024 * 1024 + 321 * 1024;
@@ -207,21 +207,11 @@ void main() {
     expect(bytesRect.center.dx, lessThan(cardMidX));
     expect(daysRect.center.dx, greaterThan(bytesRect.center.dx));
     expect(daysRect.top, closeTo(bytesRect.top, 2));
-    // Today's traffic stays in the right block's lower row.
-    final todayLabelRect = tester.getRect(
-      find.text(appLocalizations.todayTraffic),
-    );
-    expect(todayLabelRect.center.dx, greaterThan(cardMidX));
     // The updated-time subtitle — the one card text that is
-    // none of the above — moved to the right block's top row:
-    // right half, above the today label.
-    final known = {
-      remainingText,
-      appLocalizations.todayTraffic,
-      TrafficValue(value: todayBytes).show,
-      tester.widget<Text>(daysFinder).data,
-      ' · ',
-    };
+    // none of the above — sits alone in the right block
+    // (T391: the today line under it is deleted): right half,
+    // aligned with the name's top row.
+    final known = {remainingText, tester.widget<Text>(daysFinder).data, ' · '};
     final subtitleWidgets = tester
         .widgetList<Text>(
           find.descendant(
@@ -234,13 +224,15 @@ void main() {
         .where((text) => text.data != null && !known.contains(text.data))
         .toList();
     expect(subtitleWidgets, hasLength(1));
-    final subtitleRect = tester.getRect(find.text(subtitleWidgets.single.data!));
+    final subtitleRect = tester.getRect(
+      find.text(subtitleWidgets.single.data!),
+    );
     expect(subtitleRect.center.dx, greaterThan(cardMidX));
-    expect(subtitleRect.bottom, lessThanOrEqualTo(todayLabelRect.top + 1));
+    expect(subtitleRect.top, lessThan(nameRect.bottom));
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('订阅卡右栏：今日无数据呈破折号（与退役瓦片同口径）', (tester) async {
+  testWidgets('T391：今日无数据时卡上也不出破折号占位', (tester) async {
     await _loadRealFont(tester);
     useProfile(_profile());
     final container = ProviderContainer(
@@ -262,12 +254,19 @@ void main() {
         of: find.byType(SubscriptionCard),
         matching: find.text('—'),
       ),
-      findsOneWidget,
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(SubscriptionCard),
+        matching: find.text(appLocalizations.todayTraffic),
+      ),
+      findsNothing,
     );
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('订阅卡右栏：无订阅信息且今日无数据时整块不渲染', (tester) async {
+  testWidgets('无订阅信息时右栏只呈更新时间行（T391）', (tester) async {
     await _loadRealFont(tester);
     useProfile(_profile(withInfo: false));
     final container = ProviderContainer(
@@ -291,62 +290,23 @@ void main() {
       ),
       findsNothing,
     );
+    // The updated-time line still renders on its own (the
+    // profile carries a last-update date): with no usage data
+    // it is the card's only data-carrying Text — the name is
+    // an EmojiText (data null) and the remaining line is gone.
+    // (Structural, not textual: the global l10n singleton's
+    // locale is not this harness's to set.)
+    final dataTexts = tester
+        .widgetList<Text>(
+          find.descendant(
+            of: find.byType(SubscriptionCard),
+            matching: find.byType(Text),
+          ),
+        )
+        .where((text) => text.data != null)
+        .toList();
+    expect(dataTexts, hasLength(1));
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('今日流量行点按进统计页，且与标题点按手势区域分开', (tester) async {
-    await _loadRealFont(tester);
-    useProfile(_profile());
-    final observer = _PushObserver();
-    final container = ProviderContainer(
-      overrides: [todayTrafficProvider.overrideWith((ref) async => 1024)],
-    );
-    addTearDown(container.dispose);
-    await tester.pumpWidget(
-      _harness(
-        container: container,
-        observer: observer,
-        child: const SizedBox(
-          width: 360,
-          child: SubscriptionCard(size: DashboardTileSize.wide),
-        ),
-      ),
-    );
-    await tester.pump();
-    // Structural separation: the today line's own InkWell (the
-    // nearest InkWell ancestor — the card shell wraps the whole
-    // card in one more) holds the today label and not the
-    // profile name; the title's InkWell holds the name and not
-    // the today label.
-    final todayInk = find
-        .ancestor(
-          of: find.text(appLocalizations.todayTraffic),
-          matching: find.byType(InkWell),
-        )
-        .first;
-    expect(
-      find.descendant(of: todayInk, matching: find.text('Kitty Network(1)')),
-      findsNothing,
-    );
-    final titleInk = find
-        .ancestor(
-          of: find.text('Kitty Network(1)'),
-          matching: find.byType(InkWell),
-        )
-        .first;
-    expect(
-      find.descendant(
-        of: titleInk,
-        matching: find.text(appLocalizations.todayTraffic),
-      ),
-      findsNothing,
-    );
-    // The today tap still lands on the traffic-stats page.
-    await tester.tap(find.text(appLocalizations.todayTraffic));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(observer.pushes, 1);
-    expect(find.byType(TrafficStatsPage), findsOneWidget);
   });
 
   testWidgets('hero 不再有订阅行：剩余与今日标签都不出现', (tester) async {

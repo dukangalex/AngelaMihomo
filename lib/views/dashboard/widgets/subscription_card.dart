@@ -1,9 +1,6 @@
-import 'dart:async';
-
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
-import 'package:angelamihomo/pages/toolbox/traffic_stats.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
@@ -13,9 +10,10 @@ import 'package:material_ui/material_ui.dart';
 import 'profile_info.dart';
 
 /// The subscription tile: the current profile's identity card —
-/// name, last-updated / source subtitle, tap for the switch
-/// sheet, and the zodiac-wheel refresh button. T351 took its
-/// borrowed presentations away: the plan usage lives on the
+/// name, last-updated / source subtitle, the whole body
+/// tappable through to the profiles page (T390), and the
+/// zodiac-wheel refresh button. T351 took its borrowed
+/// presentations away: the plan usage lives on the
 /// hero's outer ring (with the remaining days/bytes in the
 /// hero's subscription line), the session traffic totals live
 /// on the traffic-usage tile, and the speed test is the hero
@@ -52,6 +50,29 @@ import 'profile_info.dart';
 /// profiles page. The band's presented fields (profile name,
 /// last-update time) already live on this card, so nothing it
 /// showed is lost with it.
+///
+/// T390 (user, corrected on-device ruling): the card carried
+/// two presentations of one function — switching profiles.
+/// The title block's tap opened the switch sheet (a bottom
+/// sheet); taps everywhere else on the body, including the
+/// updated-time corner (「1 小时前」 position — the subtitle
+/// owns no gesture, its taps fell through to the shell),
+/// switched to the profiles page whole-page. The user keeps
+/// the whole-page display mode and transplants it onto the
+/// whole card body: the title block's own tap is cancelled
+/// (the sheet itself is deleted with it, see profile_info),
+/// so every point of the body — title included — takes the
+/// shell's whole-page route to the profiles page. The
+/// updated-time line itself is pure display: same place, same
+/// small type, same content, but its taps are absorbed
+/// instead of navigating (see _CardSideBlock).
+///
+/// T391 (user, on-device): the card's today-traffic line
+/// duplicated the readout band's today-traffic cell. It is
+/// deleted from the card — display and tap together; the
+/// traffic-stats page's entrance on this page is the band
+/// cell's tap (T386), exactly one home. The right block keeps
+/// only the updated-time line, in its T365 place.
 class SubscriptionCard extends ConsumerWidget {
   const SubscriptionCard({super.key, this.size});
 
@@ -133,38 +154,38 @@ class SubscriptionCard extends ConsumerWidget {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: InkWell(
-                  onTap: () => showProfileSwitchSheet(context),
-                  borderRadius: BorderRadius.circular(8),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 2,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        EmojiText(
-                          profile.label ?? profile.id,
-                          maxLines: 2,
-                          style: context.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
+                // T390: no gesture zone of its own any more —
+                // the title block is part of the card body, and
+                // the body goes whole-page to the profiles page
+                // (the shell's tap). Its switch sheet is gone.
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 2,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      EmojiText(
+                        profile.label ?? profile.id,
+                        maxLines: 2,
+                        style: context.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
                         ),
-                        // T365: the remaining line lives under the
-                        // name now (it traded places with the
-                        // updated-time subtitle).
-                        if (usage != null) ...[
-                          const SizedBox(height: 2),
-                          _RemainingLine(usage: usage),
-                        ],
+                      ),
+                      // T365: the remaining line lives under the
+                      // name now (it traded places with the
+                      // updated-time subtitle).
+                      if (usage != null) ...[
+                        const SizedBox(height: 2),
+                        _RemainingLine(usage: usage),
                       ],
-                    ),
+                    ],
                   ),
                 ),
               ),
               const SizedBox(width: 12),
-              _CardSideBlock(subtitle: subtitle, hasUsage: usage != null),
+              _CardSideBlock(subtitle: subtitle),
             ],
           ),
         ],
@@ -227,105 +248,40 @@ class _RemainingLine extends StatelessWidget {
   }
 }
 
-/// The card's right block. T361 put the subscription remaining
-/// here with today's traffic stacked under it; T365 swapped
-/// the remaining line out to under the profile name and moved
-/// the updated-time subtitle in at the top — today's traffic
-/// keeps the second row, exactly as it was. The today line
-/// keeps its own tap into the traffic-stats page; it is a
-/// sibling of the title's switch-sheet tap and the wheel's
-/// refresh, never nested in either, so the three gesture areas
-/// cannot eat each other. The block takes its natural width
-/// and the title flexes — at narrow widths the name ellipsises
-/// first, the block stays whole.
-class _CardSideBlock extends ConsumerStatefulWidget {
+/// The card's right block: since T365 the updated-time
+/// subtitle's home (it traded places with the remaining line),
+/// and since T391 its only content — the today-traffic line
+/// that stacked under it is deleted (its home is the readout
+/// band's traffic cell, T386/T391). The block takes its
+/// natural width and the title flexes — at narrow widths the
+/// name ellipsises first, the block stays whole.
+///
+/// T390: the line is pure display. It carries no gesture of
+/// its own, but without a shield its taps would fall through
+/// to the card shell's profiles tap — the same destination as
+/// the card body, which the user ruled redundant. An inert,
+/// opaque gesture detector absorbs taps on the line so the
+/// spot reads as what it is: information, not an entrance.
+class _CardSideBlock extends StatelessWidget {
   final String subtitle;
 
-  /// Whether the profile carries usage data. The today line's
-  /// visibility contract predates the swap: with no usage data
-  /// and no recorded traffic it does not render at all.
-  final bool hasUsage;
-
-  const _CardSideBlock({required this.subtitle, required this.hasUsage});
-
-  @override
-  ConsumerState<_CardSideBlock> createState() => _CardSideBlockState();
-}
-
-class _CardSideBlockState extends ConsumerState<_CardSideBlock> {
-  Timer? _statsTimer;
-
-  @override
-  void initState() {
-    super.initState();
-    // The 30 s cadence the today-traffic readout has kept at
-    // every home (tile, then the hero line) moves with it.
-    _statsTimer = Timer.periodic(const Duration(seconds: 30), (_) {
-      ref.invalidate(todayTrafficProvider);
-    });
-  }
-
-  @override
-  void dispose() {
-    _statsTimer?.cancel();
-    super.dispose();
-  }
+  const _CardSideBlock({required this.subtitle});
 
   @override
   Widget build(BuildContext context) {
-    final subtitle = widget.subtitle;
-    final todayTraffic = ref.watch(todayTrafficProvider).value;
-    final showToday = widget.hasUsage || todayTraffic != null;
-    if (subtitle.isEmpty && !showToday) {
+    if (subtitle.isEmpty) {
       return const SizedBox.shrink();
     }
-    final tokens = context.starRail;
-    final colorScheme = context.colorScheme;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        if (subtitle.isNotEmpty) ...[
-          Text(
-            subtitle,
-            maxLines: 1,
-            style: context.textTheme.labelMedium?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-          if (showToday) const SizedBox(height: 3),
-        ],
-        if (showToday)
-          InkWell(
-            onTap: () => BaseNavigator.push(context, const TrafficStatsPage()),
-            borderRadius: BorderRadius.circular(4),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  appLocalizations.todayTraffic,
-                  maxLines: 1,
-                  style: context.textTheme.labelSmall?.copyWith(
-                    color:
-                        tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  todayTraffic == null
-                      ? '—'
-                      : TrafficValue(value: todayTraffic).show,
-                  maxLines: 1,
-                  style: context.textTheme.labelSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: tokens?.textPrimary ?? colorScheme.onSurface,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {},
+      child: Text(
+        subtitle,
+        maxLines: 1,
+        style: context.textTheme.labelMedium?.copyWith(
+          color: context.colorScheme.onSurfaceVariant,
+        ),
+      ),
     );
   }
 }
