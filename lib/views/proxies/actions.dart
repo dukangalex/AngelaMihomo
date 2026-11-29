@@ -196,9 +196,11 @@ class _ProxyMenuHeader extends StatelessWidget {
           const SizedBox(width: 14),
           Flexible(
             child: EmojiText(
+              // T368: this header is the one surface that shows a
+              // node name in full — cards and the hero pill all
+              // ellipsize, so the name wraps here instead of
+              // truncating like everywhere else.
               name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: context.textTheme.bodyMedium?.copyWith(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
