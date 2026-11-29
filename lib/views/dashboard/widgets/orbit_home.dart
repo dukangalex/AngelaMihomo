@@ -383,10 +383,8 @@ const orbitSpeedLogFloorBytes = 1000;
 double orbitSpeedFraction(num bytesPerSecond) {
   if (bytesPerSecond <= orbitSpeedLogFloorBytes) return 0;
   final decades =
-      math.log(orbitSpeedFullScaleBytes / orbitSpeedLogFloorBytes) /
-      math.ln10;
-  final filled =
-      math.log(bytesPerSecond / orbitSpeedLogFloorBytes) / math.ln10;
+      math.log(orbitSpeedFullScaleBytes / orbitSpeedLogFloorBytes) / math.ln10;
+  final filled = math.log(bytesPerSecond / orbitSpeedLogFloorBytes) / math.ln10;
   return (filled / decades).clamp(0.0, 1.0).toDouble();
 }
 
@@ -536,9 +534,7 @@ class OrbitPainter extends CustomPainter {
           head,
           3.4,
           Paint()
-            ..color = subscriptionColor.withValues(
-              alpha: active ? 1 : 0.85,
-            ),
+            ..color = subscriptionColor.withValues(alpha: active ? 1 : 0.85),
         );
       }
     }
@@ -822,16 +818,13 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
           return Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // T371: the outer ring's two endpoints step off
-              // the ring — remaining days on the left, remaining
-              // traffic on the right, captioned and full-width
-              // at the ring's own width, never squeezed onto
-              // the arc.
-              SizedBox(
-                width: diameter,
-                child: const _OrbitEndpointLabels(),
-              ),
-              const SizedBox(height: 2),
+              // T392 (user, final ruling): the endpoint labels
+              // that stepped off the ring here — remaining days
+              // left, remaining traffic right — are deleted
+              // outright: both duplicate the subscription card's
+              // remaining line, which is their one display home
+              // now. No replacement readout takes the slot; the
+              // ring's arc still reads the same ProfileUsage.
               SizedBox.square(
                 dimension: diameter,
                 child: Stack(
@@ -935,85 +928,6 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
 /// it (detectionActions); with no detection result yet, the
 /// tap is the re-detect action itself. The detected location
 /// now presents exactly once on this page — here.
-
-/// The outer ring's endpoint labels (T371): the subscription's
-/// remaining days (left) and remaining traffic (right), read
-/// from the same ProfileUsage the ring's arc and the
-/// subscription card read — a second presentation of neither:
-/// the card is no longer in the default layout, so these labels
-/// are the remaining readout's home on this page. Days keep the
-/// shared three-band threshold colour; an unlimited plan shows
-/// its infinity mark instead of a byte count.
-class _OrbitEndpointLabels extends ConsumerWidget {
-  const _OrbitEndpointLabels();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final profile = ref.watch(currentProfileProvider);
-    final usage = profile == null ? null : ProfileUsage.of(profile);
-    if (usage == null) return const SizedBox.shrink();
-    final tokens = context.starRail;
-    final colorScheme = context.colorScheme;
-    final days = subscriptionRemainingPresentation(context, usage);
-    final remaining = usage.remaining;
-    Widget endpoint(String caption, String value, Color? valueColor) {
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            caption,
-            maxLines: 1,
-            style: context.textTheme.labelSmall?.copyWith(
-              color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
-              fontSize: 10,
-            ),
-          ),
-          Text(
-            value,
-            // T375 (worst-case audit): the value may wrap to a
-            // second line inside its endpoint column instead of
-            // pushing the row past the ring's label slot — a
-            // four-digit GB count at font scale 1.3 otherwise
-            // overflows the fixed slot outright.
-            maxLines: 2,
-            style: context.textTheme.labelMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-              color: valueColor ?? tokens?.textPrimary ?? colorScheme.onSurface,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-        ],
-      );
-    }
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Loose flex: each endpoint keeps its intrinsic width
-        // whenever both fit (the common case is pixel-identical);
-        // the constraint only bites in the worst case above.
-        Flexible(
-          fit: FlexFit.loose,
-          child: endpoint(
-            appLocalizations.subscriptionRemaining,
-            days.text,
-            days.color,
-          ),
-        ),
-        Flexible(
-          fit: FlexFit.loose,
-          child: endpoint(
-            appLocalizations.remainingTraffic,
-            remaining == null ? '∞' : TrafficValue(value: remaining).show,
-            null,
-          ),
-        ),
-      ],
-    );
-  }
-}
 
 /// The node pill's inner row (T364): status light, node name,
 /// delay readout. The layout contract is that the delay owns a

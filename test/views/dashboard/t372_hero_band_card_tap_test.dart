@@ -15,9 +15,15 @@ import 'package:flutter_test/flutter_test.dart';
 /// T372 (user, on-device): the slim subscription band under the
 /// hero ring duplicated the subscription card below it, so the
 /// band is retired and its one behavior — tap through to the
-/// profiles （星图） page — moves onto the card's shell. The card's
-/// own gestures keep their zones: wheel = refresh, title =
-/// switch sheet, today's-traffic row = stats page.
+/// profiles （星图） page — moves onto the card's shell.
+///
+/// T390 (user, corrected ruling): the card's two presentations
+/// of profile switching collapse into the whole-page one — the
+/// title block's switch sheet is cancelled (deleted), the
+/// whole body including the title goes to the profiles page,
+/// and the updated-time line is pure display (taps absorbed).
+/// T391: the card's today-traffic row is deleted; its home is
+/// the readout band's traffic cell.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -121,6 +127,78 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('T392: hero carries neither endpoint readout — '
+      'remaining days and traffic live only on the subscription card', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(800, 1000);
+    addTearDown(tester.view.reset);
+    seedState();
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: const Locale('zh'),
+          localizationsDelegates: const [AppLocalizations.delegate],
+          theme: theme(),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) {
+                globalState.theme = CommonTheme.of(context, 1);
+                globalState.measure = Measure.of(context, 1);
+                return const OrbitHomeHero();
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    final hero = find.byType(OrbitHomeHero);
+    expect(hero, findsOneWidget);
+    // Neither endpoint's caption survives on the hero.
+    expect(
+      find.descendant(
+        of: hero,
+        matching: find.text(appLocalizations.subscriptionRemaining),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: hero,
+        matching: find.text(appLocalizations.remainingTraffic),
+      ),
+      findsNothing,
+    );
+    // Nor do the figures themselves (remaining bytes / days):
+    // their one display home is the subscription card.
+    const remaining = 1024 * 1024 * 1024 * 1024 - (977 + 2410) * 1024;
+    expect(
+      find.descendant(
+        of: hero,
+        matching: find.text(TrafficValue(value: remaining).show),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: hero,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Text &&
+              RegExp(r'^\d+\s*(天|days?)$').hasMatch(widget.data ?? ''),
+        ),
+      ),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   Future<ProviderContainer> pumpCard(WidgetTester tester) async {
     seedState();
     final container = ProviderContainer(
@@ -166,15 +244,59 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('title tap still opens the switch sheet, not the page', (
+  testWidgets('T390: title tap goes whole-page to profiles, no switch sheet', (
     tester,
   ) async {
     final container = await pumpCard(tester);
     await tester.tap(find.text('Kitty Network(1)'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(container.read(currentPageLabelProvider), PageLabel.profiles);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('T390: the updated-time line is pure display — '
+      'tapping it navigates nowhere', (tester) async {
+    final container = await pumpCard(tester);
+    // The subtitle is the one card text that is neither the
+    // remaining line's parts (bytes / days / separator) nor the
+    // profile name (an EmojiText, data null).
+    const remaining = 1024 * 1024 * 1024 * 1024 - (977 + 2410) * 1024;
+    final bytesText = TrafficValue(value: remaining).show;
+    final daysPattern = RegExp(r'^\d+\s*(天|days?)$');
+    final subtitle = tester
+        .widgetList<Text>(
+          find.descendant(
+            of: find.byType(SubscriptionCard),
+            matching: find.byType(Text),
+          ),
+        )
+        .map((t) => t.data)
+        .whereType<String>()
+        .where(
+          (data) =>
+              data != bytesText && data != ' · ' && !daysPattern.hasMatch(data),
+        )
+        .toList();
+    expect(subtitle, hasLength(1));
+    await tester.tap(find.text(subtitle.single));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(container.read(currentPageLabelProvider), isNot(PageLabel.profiles));
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('T391: no today-traffic line on the card', (tester) async {
+    await pumpCard(tester);
+    expect(
+      find.descendant(
+        of: find.byType(SubscriptionCard),
+        matching: find.text(appLocalizations.todayTraffic),
+      ),
+      findsNothing,
+    );
     expect(tester.takeException(), isNull);
   });
 }
