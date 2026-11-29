@@ -66,7 +66,7 @@ import 'profile_info.dart';
 /// shell's whole-page route to the profiles page. The
 /// updated-time line itself is pure display: same place, same
 /// small type, same content, but its taps are absorbed
-/// instead of navigating (see _CardSideBlock).
+/// instead of navigating (see _UpdatedTimeLine).
 ///
 /// T391 (user, on-device): the card's today-traffic line
 /// duplicated the readout band's today-traffic cell. It is
@@ -80,6 +80,24 @@ import 'profile_info.dart';
 /// control row into the slot T391 freed. Right block =
 /// updated time + live speed; the readout's tap still opens
 /// the speed-test page.
+///
+/// T399 (user, on-device verdict on t398batch): the T396 fix
+/// for the right block's narrow-width overflow — a flexible
+/// slot plus a whole-block FittedBox scale-down — bought its
+/// fit by squeezing the left column: the profile name wrapped
+/// to two lines under the block's pressure, and the remaining
+/// line's days text ellipsised («985.26 GB · 357 …»), breaking
+/// the full-display rule (T373/T374: never an ellipsis). The
+/// card is rebuilt as two full-width segments instead. Upper
+/// segment: wheel, name, updated time — the name flexes across
+/// the whole row and wraps only when a name is truly long;
+/// the updated time keeps its T390 pure-display corner at the
+/// right end. Lower segment: the remaining line at the left
+/// and the live speed readout at the right, each at natural
+/// size; when the two cannot share one line at the extreme
+/// (320dp at 1.3 font with worst-case figures) the segment
+/// wraps to two lines — real layout space, no scale-down, no
+/// ellipsis anywhere on the card.
 class SubscriptionCard extends ConsumerWidget {
   const SubscriptionCard({super.key, this.size});
 
@@ -135,6 +153,10 @@ class SubscriptionCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // T399 upper segment: wheel + name + updated time.
+          // The name owns the row's flex — nothing competes
+          // with it for width any more, so ordinary names sit
+          // on one line and only a truly long name wraps.
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -170,37 +192,45 @@ class SubscriptionCard extends ConsumerWidget {
                     horizontal: 4,
                     vertical: 2,
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      EmojiText(
-                        profile.label ?? profile.id,
-                        maxLines: 2,
-                        style: context.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      // T365: the remaining line lives under the
-                      // name now (it traded places with the
-                      // updated-time subtitle).
-                      if (usage != null) ...[
-                        const SizedBox(height: 2),
-                        _RemainingLine(usage: usage),
-                      ],
-                    ],
+                  child: EmojiText(
+                    profile.label ?? profile.id,
+                    maxLines: 2,
+                    style: context.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
-              // T396: the right block is two lines now
-              // (updated time + speed readout); at narrow
-              // widths with large fonts it takes a flexible
-              // slot and scales down whole inside (the readout
-              // band's established treatment) instead of
-              // pushing the header row out of the card.
-              Flexible(child: _CardSideBlock(subtitle: subtitle)),
+              if (subtitle.isNotEmpty) ...[
+                const SizedBox(width: 12),
+                _UpdatedTimeLine(subtitle: subtitle),
+              ],
             ],
           ),
+          const SizedBox(height: 6),
+          // T399 lower segment: the remaining line (T365's
+          // content, off the name's column) at the left and
+          // the live speed readout (T396) at the right, both
+          // at natural size. The wrap is the segment's honest
+          // answer to the extreme corner (320dp, 1.3 font,
+          // worst-case figures): the readout drops to its own
+          // line rather than truncating or shrinking anything.
+          if (usage != null)
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 4,
+              children: [
+                _RemainingLine(usage: usage),
+                const _CardSpeedReadout(),
+              ],
+            )
+          else
+            const Align(
+              alignment: Alignment.centerRight,
+              child: _CardSpeedReadout(),
+            ),
         ],
       ),
     );
@@ -213,6 +243,12 @@ class SubscriptionCard extends ConsumerWidget {
 /// figures; the styles are the ones the line carried in the
 /// card's right block before the swap, only the order and the
 /// home changed.
+///
+/// T399: the line lives in the card's lower segment now, at
+/// natural width — the Flexible slot and the days text's
+/// ellipsis are gone (they were the truncation the user
+/// caught on-device: «985.26 GB · 357 …»). Nothing on this
+/// line may truncate; the segment's wrap is what makes room.
 class _RemainingLine extends StatelessWidget {
   final ProfileUsage usage;
 
@@ -248,26 +284,19 @@ class _RemainingLine extends StatelessWidget {
             ),
           ),
         ],
-        Flexible(
-          child: Text(
-            presentation.text,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: daysStyle,
-          ),
-        ),
+        Text(presentation.text, style: daysStyle),
       ],
     );
   }
 }
 
-/// The card's right block: since T365 the updated-time
-/// subtitle's home (it traded places with the remaining line),
-/// and since T391 its only content — the today-traffic line
-/// that stacked under it is deleted (its home is the readout
-/// band's traffic cell, T386/T391). The block takes its
-/// natural width and the title flexes — at narrow widths the
-/// name ellipsises first, the block stays whole.
+/// The updated-time line: since T365 the subtitle's home was
+/// the card's right block (it traded places with the remaining
+/// line); T391 left it the block's only content, T396 stacked
+/// the speed readout under it, and T399 dissolves the block —
+/// the line now closes the card's upper segment at the right
+/// end, beside the name, and the readout drops to the lower
+/// segment.
 ///
 /// T390: the line is pure display. It carries no gesture of
 /// its own, but without a shield its taps would fall through
@@ -275,44 +304,23 @@ class _RemainingLine extends StatelessWidget {
 /// the card body, which the user ruled redundant. An inert,
 /// opaque gesture detector absorbs taps on the line so the
 /// spot reads as what it is: information, not an entrance.
-class _CardSideBlock extends StatelessWidget {
+class _UpdatedTimeLine extends StatelessWidget {
   final String subtitle;
 
-  const _CardSideBlock({required this.subtitle});
+  const _UpdatedTimeLine({required this.subtitle});
 
   @override
   Widget build(BuildContext context) {
-    // T396 (user): the right block is two lines — the
-    // updated-time line (pure display, taps absorbed as
-    // before) and, under it, the live speed readout that used
-    // to sit on the hero's control row, in the slot the
-    // deleted today-traffic line (T391) left. The readout
-    // keeps its own tap into the speed-test page. The block
-    // scales down whole when its flexible slot runs narrow
-    // (320dp at 1.3 font), so both lines stay fully visible.
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.topRight,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          if (subtitle.isNotEmpty) ...[
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {},
-              child: Text(
-                subtitle,
-                maxLines: 1,
-                style: context.textTheme.labelMedium?.copyWith(
-                  color: context.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-            const SizedBox(height: 4),
-          ],
-          const _CardSpeedReadout(),
-        ],
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {},
+      child: Text(
+        subtitle,
+        maxLines: 1,
+        textAlign: TextAlign.right,
+        style: context.textTheme.labelMedium?.copyWith(
+          color: context.colorScheme.onSurfaceVariant,
+        ),
       ),
     );
   }
@@ -320,7 +328,10 @@ class _CardSideBlock extends StatelessWidget {
 
 /// The live speed readout (down/up pair), moved here from the
 /// hero's control row by T396 — same 1 s tick, same tap into
-/// the speed-test page it had there.
+/// the speed-test page it had there. T399: it sits in the
+/// card's lower segment at natural size; the scale-down
+/// FittedBox it carried is gone — the segment's wrap, not a
+/// shrink, is what makes room at the extreme corner.
 class _CardSpeedReadout extends ConsumerWidget {
   const _CardSpeedReadout();
 
@@ -363,32 +374,28 @@ class _CardSpeedReadout extends ConsumerWidget {
         onTap: () => BaseNavigator.push(context, const SpeedTestPage()),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerRight,
-            child: ValueListenableBuilder<int>(
-              valueListenable: dashboardRefreshManager.tick1s,
-              builder: (_, _, _) {
-                final traffics = ref.read(trafficsProvider).list;
-                final traffic = traffics.isEmpty ? Traffic() : traffics.last;
-                return Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    value(
-                      traffic.down,
-                      Icons.arrow_downward_rounded,
-                      tokens?.secondary ?? colorScheme.primary,
-                    ),
-                    const SizedBox(width: 10),
-                    value(
-                      traffic.up,
-                      Icons.arrow_upward_rounded,
-                      tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
-                    ),
-                  ],
-                );
-              },
-            ),
+          child: ValueListenableBuilder<int>(
+            valueListenable: dashboardRefreshManager.tick1s,
+            builder: (_, _, _) {
+              final traffics = ref.read(trafficsProvider).list;
+              final traffic = traffics.isEmpty ? Traffic() : traffics.last;
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  value(
+                    traffic.down,
+                    Icons.arrow_downward_rounded,
+                    tokens?.secondary ?? colorScheme.primary,
+                  ),
+                  const SizedBox(width: 10),
+                  value(
+                    traffic.up,
+                    Icons.arrow_upward_rounded,
+                    tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),

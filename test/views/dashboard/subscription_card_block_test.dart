@@ -18,9 +18,14 @@ import 'package:flutter_test/flutter_test.dart';
 /// — today's traffic has exactly one home on the orbit page,
 /// the readout band's traffic cell (T386), whose tap is the
 /// traffic-stats page's entrance (locked in readout_band_test).
-/// What this suite now locks: the remaining line under the
-/// name, the updated-time line alone in the right block, and
-/// the absence of any today-traffic presentation on the card.
+/// T399 (user, on-device verdict on t398batch): the card is
+/// two full-width segments — wheel + name + updated time
+/// above, remaining line + live speed readout below — and
+/// nothing on it may ellipsize or shrink-to-fit. What this
+/// suite now locks: the remaining line in the lower segment,
+/// the updated-time line at the upper segment's right end,
+/// the worst-case full display at 320dp/1.3, and the absence
+/// of any today-traffic presentation on the card.
 /// The INFO and online-panel tiles keep their pre-T345 font.
 
 bool _fontLoaded = false;
@@ -65,8 +70,22 @@ Widget _harness({required ProviderContainer container, required Widget child}) {
   return UncontrolledProviderScope(
     container: container,
     child: MaterialApp(
-      locale: const Locale('zh'),
-      localizationsDelegates: const [AppLocalizations.delegate],
+      // zh_CN, not bare 'zh': the l10n singleton's catalog is
+      // keyed zh_CN, and a bare 'zh' load silently falls back
+      // to English — which also widens every zh string the
+      // layout assertions are measured against.
+      locale: const Locale.fromSubtags(languageCode: 'zh', countryCode: 'CN'),
+      // Without this the framework resolves the app locale
+      // back to en_US (the default supported list), and every
+      // string in the tree — the l10n singleton included —
+      // silently renders English.
+      supportedLocales: const [
+        Locale.fromSubtags(languageCode: 'zh', countryCode: 'CN'),
+      ],
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
       theme: ThemeData(
         fontFamily: 'NotoSansSC',
         extensions: [
@@ -93,7 +112,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
-    await AppLocalizations.load(const Locale('zh'));
+    await AppLocalizations.load(
+      const Locale.fromSubtags(languageCode: 'zh', countryCode: 'CN'),
+    );
     globalState.appState = AppState(
       brightness: Brightness.dark,
       version: 0,
@@ -171,7 +192,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('T365 对调：剩余整行在名下（流量在前天数在后）、更新时间居右栏首行（T391/T396）', (tester) async {
+  testWidgets('T399 两段式：剩余行在下段（流量在前天数在后）、更新时间居上段右端', (tester) async {
     await _loadRealFont(tester);
     useProfile(_profile());
     const todayBytes = 5 * 1024 * 1024 + 321 * 1024;
@@ -201,17 +222,19 @@ void main() {
           RegExp(r'^\d+\s*(天|days?)$').hasMatch(widget.data ?? ''),
     );
     final daysRect = tester.getRect(daysFinder);
-    // The remaining line sits under the name, in the left
-    // column, bytes before days.
+    // The remaining line sits in the lower segment under
+    // the whole upper row, bytes before days.
     expect(bytesRect.top, greaterThanOrEqualTo(nameRect.bottom - 1));
     expect(bytesRect.center.dx, lessThan(cardMidX));
     expect(daysRect.center.dx, greaterThan(bytesRect.center.dx));
     expect(daysRect.top, closeTo(bytesRect.top, 2));
     // The updated-time subtitle — the one card text that is
-    // none of the above and none of the T396 speed readout's
-    // value/unit texts — heads the right block (T391 deleted
-    // the today line; T396 put the readout under the
-    // subtitle): right half, aligned with the name's top row.
+    // none of the above and none of the speed readout's
+    // value/unit texts — closes the upper segment at the
+    // right end (T399 dissolved the T396 right block: the
+    // subtitle rides the name's row, the readout dropped
+    // to the lower segment): right half, aligned with the
+    // name's top row.
     final known = {remainingText, tester.widget<Text>(daysFinder).data, ' · '};
     final subtitleWidgets = tester
         .widgetList<Text>(
@@ -273,7 +296,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('无订阅信息时右栏呈更新时间行＋速率读数（T391/T396）', (tester) async {
+  testWidgets('无订阅信息时上段呈更新时间行、下段右呈速率读数（T399）', (tester) async {
     await _loadRealFont(tester);
     useProfile(_profile(withInfo: false));
     final container = ProviderContainer(
@@ -299,9 +322,9 @@ void main() {
     );
     // The updated-time line still renders (the profile
     // carries a last-update date): with no usage data it is
-    // the card's only data-carrying Text besides the T396
-    // speed readout's four — the name is an EmojiText (data
-    // null) and the remaining line is gone.
+    // the card's only data-carrying Text besides the speed
+    // readout's four — the name is an EmojiText (data null)
+    // and the remaining line is gone.
     // (Structural, not textual: the global l10n singleton's
     // locale is not this harness's to set.)
     final dataTexts = tester
@@ -313,10 +336,10 @@ void main() {
         )
         .where((text) => text.data != null)
         .toList();
-    // T396: the right block also carries the live speed
-    // readout under the updated time (four texts: down value
-    // + unit, up value + unit). Excluding those, the
-    // updated-time line is still the only data text.
+    // T399: the lower segment carries the live speed readout
+    // alone at the right (four texts: down value + unit, up
+    // value + unit). Excluding those, the updated-time line
+    // is still the only data text.
     final readoutTexts = dataTexts
         .where(
           (text) =>
@@ -387,6 +410,119 @@ void main() {
         textDirection: TextDirection.ltr,
       )..layout();
       expect(painter.width, lessThanOrEqualTo(tileWidth - 32));
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('T399 最坏组合：长数值＋MB/s 速率在 320/288dp、字体 1.3 下全文呈现、无省略号无缩字', (
+    tester,
+  ) async {
+    await _loadRealFont(tester);
+    // The user's locale (zh_CN via the harness): the
+    // relative-time subtitle is "1 天前", far narrower than
+    // the English fallback's "1 day ago" — the name's
+    // one-line budget is measured in the real locale.
+    // Worst case the user can produce: a Kitty-class name,
+    // 1023.99 GB remaining of a 1024 GiB plan, 3650 days
+    // left, and live speeds in the hundreds of MB/s.
+    const total = 1024 * 1024 * 1024 * 1024;
+    const used = 10737418;
+    final expire = DateTime.now()
+        .add(const Duration(days: 3650, hours: 12))
+        .millisecondsSinceEpoch;
+    useProfile(
+      Profile(
+        id: 'p1',
+        label: 'Kitty Network(1)',
+        url: 'https://example.com/sub',
+        lastUpdateDate: DateTime(2026, 11, 28, 8, 0),
+        autoUpdateDuration: defaultUpdateDuration,
+        currentGroupName: 'GLOBAL',
+        subscriptionInfo: SubscriptionInfo(
+          upload: used ~/ 2,
+          download: used - used ~/ 2,
+          total: total,
+          expire: expire ~/ 1000,
+        ),
+      ),
+    );
+    globalState.appState.traffics.add(
+      Traffic(down: 537193677, up: 134742016),
+    );
+    addTearDown(globalState.appState.traffics.clear);
+    final container = ProviderContainer(
+      overrides: [todayTrafficProvider.overrideWith((ref) async => null)],
+    );
+    addTearDown(container.dispose);
+    final remainingText = TrafficValue(value: total - used).show;
+    expect(remainingText, '1023.99 GB');
+    // The dispatch's acceptance width is 320dp: there the
+    // name must also hold one line. At 288dp the upper row
+    // is genuinely full (wheel + name + subtitle at 1.3), so
+    // the name takes its permitted natural second line —
+    // what must still hold there is full display: nothing
+    // truncated, nothing shrunk.
+    for (final (width, nameOneLine) in [(320.0, true), (288.0, false)]) {
+      await tester.pumpWidget(
+        _harness(
+          container: container,
+          child: MediaQuery(
+            data: const MediaQueryData(
+              textScaler: TextScaler.linear(1.3),
+            ),
+            child: SizedBox(
+              width: width,
+              child: const SubscriptionCard(
+                size: DashboardTileSize.wide,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final card = find.byType(SubscriptionCard);
+      // No shrink-to-fit anywhere on the card, and no text
+      // may carry an ellipsis (T373/T374 full display).
+      expect(
+        find.descendant(of: card, matching: find.byType(FittedBox)),
+        findsNothing,
+      );
+      for (final text in tester.widgetList<Text>(
+        find.descendant(of: card, matching: find.byType(Text)),
+      )) {
+        expect(
+          text.overflow,
+          isNot(TextOverflow.ellipsis),
+          reason: 'card text "${text.data}" must never ellipsize',
+        );
+      }
+      // The whole lower-segment content is on the card, in
+      // full: remaining bytes, remaining days, both speeds.
+      expect(find.text(remainingText), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Text &&
+              RegExp(r'^3650\s*(天|days?)$').hasMatch(widget.data ?? ''),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(TrafficValue(value: 537193677).showValue),
+        findsOneWidget,
+      );
+      expect(
+        find.text(TrafficValue(value: 134742016).showValue),
+        findsOneWidget,
+      );
+      expect(find.text('MB/s'), findsNWidgets(2));
+      // The Kitty-class name keeps one line at the
+      // acceptance width even at 1.3 — two lines would
+      // roughly double this height.
+      if (nameOneLine) {
+        final nameRect = tester.getRect(find.text('Kitty Network(1)'));
+        expect(nameRect.height, lessThan(45));
+      }
       expect(tester.takeException(), isNull);
     }
   });

@@ -14,12 +14,16 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// T396 + T397 (user, on-device):
 /// - T396: the live speed readout leaves the hero's control
-///   row and lands in the subscription card's right block,
-///   under the updated-time line.
+///   row and lands in the subscription card, under the
+///   updated-time line.
 /// - T397: the mode pill leaves the hero's top-right corner
 ///   and lands in the control row's vacated left slot — mode
 ///   word only, no delay number (the node pill's ms is the
 ///   page's one delay display); its sheet tap stays.
+/// - T399: the card is rebuilt as two full-width segments —
+///   the updated-time line closes the upper segment, the
+///   readout sits in the lower segment — so "under the
+///   updated-time line" is still the geometry locked here.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -165,7 +169,7 @@ void main() {
     },
   );
 
-  testWidgets('card: speed readout sits under the updated-time line', (
+  testWidgets('card: speed readout sits in the lower segment, under the updated-time line', (
     tester,
   ) async {
     final container = ProviderContainer();
