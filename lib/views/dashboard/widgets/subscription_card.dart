@@ -36,6 +36,22 @@ import 'profile_info.dart';
 /// the profile name in the left column, and the updated time
 /// moves to the right block's top. Today's traffic keeps the
 /// right block's second row, untouched.
+///
+/// T372 (user, on-device): the hero's subscription band and
+/// this card were two presentations of the same current
+/// profile — the band is retired outright, and its one piece
+/// of logic moves here: the whole-card tap through to the
+/// profiles page (the null-profile branch of this card always
+/// had exactly that tap). Gesture map after the move: the
+/// wheel button keeps its own zone (refresh), the title block
+/// keeps its own InkWell (switch sheet), the today-traffic
+/// line keeps its own InkWell (traffic-stats page) — the three
+/// inner zones win their own areas as before — and every
+/// other point of the card shell (padding, the subtitle text,
+/// the remaining line's slack) takes the band's tap to the
+/// profiles page. The band's presented fields (profile name,
+/// last-update time) already live on this card, so nothing it
+/// showed is lost with it.
 class SubscriptionCard extends ConsumerWidget {
   const SubscriptionCard({super.key, this.size});
 
@@ -83,6 +99,10 @@ class SubscriptionCard extends ConsumerWidget {
 
     return CommonCard(
       radius: commonCardRadius,
+      // T372: the retired hero band's tap, now the card shell's
+      // own — the inner gesture zones (wheel, title, today
+      // line) keep theirs; see the class doc for the full map.
+      onPressed: () => globalState.appController.toProfiles(),
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

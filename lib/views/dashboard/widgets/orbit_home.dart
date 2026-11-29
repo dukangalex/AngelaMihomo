@@ -905,8 +905,6 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
               const _HeroNodeLine(),
               const SizedBox(height: 4),
               const _HeroControlRow(),
-              const SizedBox(height: 10),
-              const _HeroSubscriptionBand(),
             ],
           );
         },
@@ -973,7 +971,12 @@ class _OrbitEndpointLabels extends ConsumerWidget {
           ),
           Text(
             value,
-            maxLines: 1,
+            // T375 (worst-case audit): the value may wrap to a
+            // second line inside its endpoint column instead of
+            // pushing the row past the ring's label slot — a
+            // four-digit GB count at font scale 1.3 otherwise
+            // overflows the fixed slot outright.
+            maxLines: 2,
             style: context.textTheme.labelMedium?.copyWith(
               fontWeight: FontWeight.w600,
               color: valueColor ?? tokens?.textPrimary ?? colorScheme.onSurface,
@@ -988,84 +991,26 @@ class _OrbitEndpointLabels extends ConsumerWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        endpoint(
-          appLocalizations.subscriptionRemaining,
-          days.text,
-          days.color,
+        // Loose flex: each endpoint keeps its intrinsic width
+        // whenever both fit (the common case is pixel-identical);
+        // the constraint only bites in the worst case above.
+        Flexible(
+          fit: FlexFit.loose,
+          child: endpoint(
+            appLocalizations.subscriptionRemaining,
+            days.text,
+            days.color,
+          ),
         ),
-        endpoint(
-          appLocalizations.remainingTraffic,
-          remaining == null ? '∞' : TrafficValue(value: remaining).show,
-          null,
+        Flexible(
+          fit: FlexFit.loose,
+          child: endpoint(
+            appLocalizations.remainingTraffic,
+            remaining == null ? '∞' : TrafficValue(value: remaining).show,
+            null,
+          ),
         ),
       ],
-    );
-  }
-}
-
-/// The subscription band under the console strip (T371): the
-/// current profile's name and last-update time on one line,
-/// tapping through to the profiles page where the profile's
-/// sync and editing live — the concept's 环下订阅带. With no
-/// profile it carries the same add-profile invitation the
-/// subscription card's empty state carries.
-class _HeroSubscriptionBand extends ConsumerWidget {
-  const _HeroSubscriptionBand();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final tokens = context.starRail;
-    final colorScheme = context.colorScheme;
-    final profile = ref.watch(currentProfileProvider);
-    final name = profile?.label ?? profile?.id ?? appLocalizations.profile;
-    final updated = profile?.lastUpdateDate?.lastUpdateTimeDesc;
-    return _Pill(
-      onTap: () => globalState.appController.toProfiles(),
-      child: Row(
-        children: [
-          Icon(
-            Icons.folder_shared_outlined,
-            size: 14,
-            color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
-          ),
-          const SizedBox(width: 8),
-          Text(
-            appLocalizations.profile,
-            style: context.textTheme.labelSmall?.copyWith(
-              color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.textTheme.labelMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: tokens?.textPrimary ?? colorScheme.onSurface,
-              ),
-            ),
-          ),
-          if (updated != null) ...[
-            const SizedBox(width: 8),
-            Text(
-              updated,
-              maxLines: 1,
-              style: context.textTheme.labelSmall?.copyWith(
-                color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ],
-          const SizedBox(width: 4),
-          Icon(
-            Icons.chevron_right,
-            size: 16,
-            color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
-          ),
-        ],
-      ),
     );
   }
 }
