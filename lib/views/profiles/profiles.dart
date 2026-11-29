@@ -12,7 +12,6 @@ import 'package:angelamihomo/views/profile_chain.dart';
 import 'package:angelamihomo/views/profiles/edit_profile.dart';
 import 'package:angelamihomo/views/profiles/merge_profile.dart';
 import 'package:angelamihomo/views/profiles/override_profile.dart';
-import 'package:angelamihomo/views/profiles/scripts.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -279,32 +278,12 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
         icon: const Icon(Icons.sync),
         tooltip: appLocalizations.syncAll,
       ),
-      IconButton(
-        onPressed: () {
-          showExtend(
-            context,
-            builder: (_, type) {
-              return const ScriptsView();
-            },
-          );
-        },
-        tooltip: appLocalizations.script,
-        icon: Consumer(
-          builder: (_, ref, _) {
-            final isScriptMode =
-                ref.watch(currentProfileScriptProvider) != null ||
-                ref.watch(
-                  currentProfileProvider.select(
-                    (profile) => profile?.isManaged ?? false,
-                  ),
-                );
-            return Icon(
-              Icons.terminal_outlined,
-              color: isScriptMode ? context.colorScheme.primary : null,
-            );
-          },
-        ),
-      ),
+      // T377 (unique-entry rule): the app-bar script button is
+      // deleted — the override scripts' one entry is the hub
+      // data cabin's script row. The button's script-mode tint
+      // was the entry icon's own coloring, not a separate
+      // display; script state stays visible in the scripts
+      // view and on managed profiles themselves.
       IconButton(
         onPressed: () {
           final profiles = globalState.config.profiles;

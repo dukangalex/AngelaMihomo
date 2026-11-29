@@ -72,21 +72,13 @@ class Navigation {
             ScriptsView(key: const GlobalObjectKey(PageLabel.script)),
         modes: [NavigationItemMode.more],
       ),
-      NavigationItem(
-        icon: const Icon(Icons.handyman_outlined),
-        label: PageLabel.toolbox,
-        description: 'toolboxDesc',
-        builder: (_) =>
-            ToolboxView(key: const GlobalObjectKey(PageLabel.toolbox)),
-        modes: [NavigationItemMode.desktop, NavigationItemMode.more],
-      ),
-      NavigationItem(
-        icon: const Icon(Icons.adb_rounded),
-        label: PageLabel.logs,
-        builder: (_) => LogsView(key: const GlobalObjectKey(PageLabel.logs)),
-        description: 'logsDesc',
-        modes: [NavigationItemMode.desktop, NavigationItemMode.more],
-      ),
+      // T377 (user: 「每个功能项只有一个、且只能有一个入口」):
+      // the toolbox and logs navigation items are retired. The
+      // ten tools' one home is the hub tools cabin's star grid
+      // (the toolbox page is retired with this item), and the
+      // logs' one home is the trajectory page's logs tab — the
+      // top-bar robot icon (this item's adb icon) and the hub
+      // data cabin's logs row were its second entries.
       NavigationItem(
         icon: Icon(Icons.construction),
         label: PageLabel.tools,

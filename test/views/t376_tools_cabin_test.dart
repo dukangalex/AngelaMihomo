@@ -1,8 +1,11 @@
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/common/theme.dart';
+import 'package:angelamihomo/controller.dart';
+import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/pages/speed_test.dart';
+import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/dashboard/widgets/toolbox_shortcut.dart';
 import 'package:angelamihomo/views/toolbox.dart';
@@ -21,6 +24,11 @@ import 'package:flutter_test/flutter_test.dart';
 /// set of ten: the speed test, previously filtered out of the
 /// grid, has its cell back. The toolbox page itself and its
 /// dashboard entry are untouched.
+///
+/// T377 update: the toolbox page has since retired under the
+/// unique-entry rule; the dashboard tile (a homepage exhibit,
+/// exempt from the rule) now points at the tools' home face
+/// instead of the retired page.
 void main() {
   Future<ProviderContainer> pump(
     WidgetTester tester,
@@ -133,15 +141,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('dashboard toolbox entry still opens the toolbox page', (
+  testWidgets('dashboard toolbox tile goes to the tools home face', (
     tester,
   ) async {
-    await pump(tester, const ToolboxShortcut());
+    final container = await pump(
+      tester,
+      Consumer(
+        builder: (context, ref, _) {
+          globalState.appController = AppController(context, ref);
+          return const ToolboxShortcut();
+        },
+      ),
+    );
     expect(tester.takeException(), isNull);
+    expect(container.read(currentPageLabelProvider), isNot(PageLabel.tools));
     await tester.tap(find.byType(ToolboxShortcut));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.byType(ToolboxView), findsOneWidget);
+    // No page is pushed (the retired toolbox page is gone from
+    // the tree entirely); the tap lands on the tools face,
+    // where the star grid is the tools' home.
+    expect(container.read(currentPageLabelProvider), PageLabel.tools);
     expect(tester.takeException(), isNull);
   });
 }
