@@ -97,6 +97,87 @@ final _delayTestRequestPool = DelayTestRequestPool();
 void cancelDelayTests() {
   delayTestCoordinator.cancel();
   _delayTestRequestPool.clear();
+  switchDelayTestScheduler.cancel();
+}
+
+/// Coalesces delay tests triggered by node switches (T370). Rapid
+/// consecutive switches collapse into a single test for the final
+/// landing group: every [schedule] restarts the settle window, and
+/// only the most recently scheduled group is ever measured. The test
+/// itself runs through the same single-node path as a manual test, so
+/// this class only decides *when* and *for which group* — never *how*.
+class SwitchDelayTestScheduler {
+  SwitchDelayTestScheduler({
+    required Future<void> Function(String groupName) onSettled,
+    Duration settleWindow = const Duration(milliseconds: 500),
+  }) : _onSettled = onSettled,
+       _settleWindow = settleWindow;
+
+  final Future<void> Function(String groupName) _onSettled;
+  final Duration _settleWindow;
+  Timer? _timer;
+  String? _pendingGroupName;
+
+  /// The group whose switch most recently asked for a test, while its
+  /// settle window is still open. Null when nothing is pending.
+  String? get pendingGroupName => _pendingGroupName;
+
+  void schedule(String groupName) {
+    _pendingGroupName = groupName;
+    _timer?.cancel();
+    _timer = Timer(_settleWindow, _fire);
+  }
+
+  void _fire() {
+    _timer = null;
+    final groupName = _pendingGroupName;
+    _pendingGroupName = null;
+    if (groupName == null) return;
+    unawaited(_onSettled(groupName));
+  }
+
+  void cancel() {
+    _timer?.cancel();
+    _timer = null;
+    _pendingGroupName = null;
+  }
+}
+
+final switchDelayTestScheduler = SwitchDelayTestScheduler(
+  onSettled: testSwitchedGroupDelay,
+);
+
+/// Entry point for the controller's selection funnel: a switch of
+/// [groupName]'s current node just landed, so queue its delay test.
+/// The measurement is deferred to the scheduler's settle window, by
+/// which time selection state (selectedMap / group now) already
+/// reflects the new node.
+void scheduleSwitchDelayTest(String groupName) {
+  switchDelayTestScheduler.schedule(groupName);
+}
+
+/// T370: measures the node [groupName] currently lands on, once,
+/// through the exact path a manual single-node test takes (same
+/// target resolution as the delay readout itself, same request pool,
+/// same result store). Non-testable landings (REJECT/PASS plumbing,
+/// rematch leaves) are skipped, matching every other test entry point.
+Future<void> testSwitchedGroupDelay(String groupName) async {
+  final appController = globalState.appController;
+  final currentGroups = appController.getCurrentGroups();
+  if (currentGroups.getGroup(groupName) == null) return;
+  final state = appController.getProxyCardState(groupName);
+  final leafName = state.proxyName;
+  if (leafName.isEmpty || _isNonTestableProxyName(leafName)) return;
+  if (currentGroups.getGroup(leafName) == null &&
+      currentGroups.getRematchProxy(leafName) != null) {
+    return;
+  }
+  final url = delayTestUrlFor(
+    proxyType: proxyTypeOf(currentGroups, leafName),
+    resolvedTestUrl: state.testUrl.getSafeValue(''),
+    fallbackTestUrl: appController.getRealTestUrl(''),
+  );
+  await _testProxyDelay(DelayTestTarget(name: leafName, url: url));
 }
 
 double get listHeaderHeight {
@@ -137,11 +218,25 @@ Future<Delay> _testProxyDelay(DelayTestTarget target) {
   return _delayTestRequestPool.run(target, () async {
     final appController = globalState.appController;
     appController.setDelay(Delay(url: target.url, name: target.name, value: 0));
-    final delay = await clashCore.getDelay(target.url, target.name);
-    if (epoch == delayTestCoordinator.epoch) {
-      appController.setDelay(delay);
+    try {
+      final delay = await clashCore.getDelay(target.url, target.name);
+      if (epoch == delayTestCoordinator.epoch) {
+        appController.setDelay(delay);
+      }
+      return delay;
+    } catch (e) {
+      // A failed probe must stay visible as a failure (the cards render
+      // a non-positive value as "Timeout"), never as an endless testing
+      // placeholder or a silently missing readout. Core-side timeouts
+      // already arrive as a -1 value; this covers the remaining throw
+      // paths (empty or unparseable core replies).
+      commonPrint.warn('Delay test failed for ${target.name}: $e');
+      final failure = Delay(url: target.url, name: target.name, value: -1);
+      if (epoch == delayTestCoordinator.epoch) {
+        appController.setDelay(failure);
+      }
+      return failure;
     }
-    return delay;
   });
 }
 

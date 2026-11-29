@@ -43,7 +43,8 @@ import 'common/geo_data.dart';
 import 'common/update_installer.dart';
 import 'models/models.dart';
 import 'views/profiles/override_profile.dart';
-import 'views/proxies/common.dart' show cancelDelayTests;
+import 'views/proxies/common.dart'
+    show cancelDelayTests, scheduleSwitchDelayTest;
 
 class AppController {
   int? lastProfileModified;
@@ -1712,6 +1713,15 @@ class AppController {
       await clashCore.closeGroupConnections(groupName);
     }
     addCheckIp();
+    // T370: every explicit selection change funnels through here (the
+    // debounced UI path and the tray alike), so this is the single
+    // trigger for the switch delay test. It only queues the test —
+    // the scheduler's settle window collapses rapid consecutive
+    // switches into one measurement of the final landing node, off
+    // the switch's own critical path. Core-internal rotation (auto /
+    // url-test / fallback groups) never calls this method and is not
+    // re-measured; the core's own health checks feed those readouts.
+    scheduleSwitchDelayTest(groupName);
   }
 
   Future<void> handleBackOrExit() async {
