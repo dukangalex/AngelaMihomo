@@ -1,7 +1,6 @@
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/providers/providers.dart';
-import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/toolbox.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,14 +13,16 @@ class ToolboxShortcut extends ConsumerWidget {
 
   const ToolboxShortcut({super.key, this.size});
 
-  // T377: the toolbox page is retired (the tools' one home is
-  // the hub tools cabin's star grid). The dashboard is the
-  // user's showcase window (homepage exemption), so the tile
-  // itself stays — its tap now goes to the tools' home face
-  // instead of the retired page, and its preview entries keep
-  // opening their tools directly, as homepage exhibits do.
+  // T385: the tile opens the toolbox page (the tools' one
+  // home), pushed over the dashboard like any subpage. (T377
+  // had pointed it at the hub face, whose star grid was the
+  // tools' home at the time; T385 moved the home back to a
+  // page.) The dashboard is the user's showcase window
+  // (homepage exemption), so the tile itself stays, and its
+  // preview entries keep opening their tools directly, as
+  // homepage exhibits do.
   void _openToolbox(BuildContext context) {
-    globalState.appController.toPage(PageLabel.tools);
+    BaseNavigator.push(context, const ToolboxPage());
   }
 
   @override

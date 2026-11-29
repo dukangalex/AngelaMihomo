@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
-import 'package:angelamihomo/pages/pages.dart' show ToolNote;
 import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/providers/providers.dart';
@@ -316,210 +315,38 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     );
   }
 
-  /// T371 （天枢）: the tools cabin — the toolbox's tools as a
-  /// star grid. The grid reads the toolbox's own ordered entry
-  /// list (orderedToolboxEntries over the saved tile order), so
-  /// a cell opens exactly the page its ToolboxView tile opens.
-  ///
-  /// T376 (user, on-device; design ruling): the cabin carried
-  /// the same content twice — a 「工具箱」 entry row opening
-  /// the toolbox page, and the grid embedding that page's tool
-  /// set. The facade row is deleted; the grid stays as the one
-  /// presentation, and it now carries the full set of ten: the
-  /// speed test was previously filtered out of the grid by a
-  /// title comparison, which left it with no cell here at all —
-  /// a missing function point, backfilled by dropping the
-  /// filter. The toolbox page itself (the dashboard entry's
-  /// destination) is untouched; hub users now tap a cell
-  /// straight into the tool, one hop fewer.
-  ///
-  /// T377 (user: 「每个功能项只有一个、且只能有一个入口」):
-  /// the toolbox page now retires outright, so this grid is
-  /// the tools' only home — and the page's one unique function,
-  /// customizing the tool order, moves in with it: the cabin
-  /// header's edit button switches the grid into a drag-to-
-  /// reorder mode that saves through the same toolboxTiles
-  /// setting (each entry keeps its saved size suffix, which
-  /// only the retired page's mosaic read). The retired page's
-  /// tile-size editing does not move: it shaped that page's
-  /// mosaic, and this grid's cells are uniform by design.
-  Widget _buildToolsCabin(BuildContext context, WidgetRef ref) {
-    final tokens =
-        context.starRail ??
-        StarRailTokens.forBrightness(Theme.of(context).brightness);
-    final savedTiles = ref.watch(
-      appSettingProvider.select((state) => state.toolboxTiles),
-    );
-    final entries = orderedToolboxEntries(savedTiles);
-    final editing = _toolsEditing;
-    Widget cell(ToolboxEntry entry, {required bool tappable}) {
-      return CommonCard(
-        radius: StarRailRadius.sheetRow,
-        subtle: true,
-        type: CommonCardType.filled,
-        onPressed: tappable ? () => entry.open(context) : null,
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(entry.icon, size: 22, color: entry.color),
-              const SizedBox(height: 8),
-              Text(
-                entry.title,
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-                style: context.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    void saveOrder(List<ToolboxEntry> ordered) {
-      final suffixById = <String, String>{};
-      for (final saved in savedTiles) {
-        final parts = saved.split(':');
-        if (parts.length > 1) suffixById[parts.first] = parts[1];
-      }
-      ref
-          .read(appSettingProvider.notifier)
-          .updateState(
-            (state) => state.copyWith(
-              toolboxTiles: [
-                for (final entry in ordered)
-                  suffixById.containsKey(entry.id)
-                      ? '${entry.id}:${suffixById[entry.id]}'
-                      : entry.id,
-              ],
-            ),
-          );
-    }
-
+  /// T385 (user: 「是把工具箱做成列表，点开才是工具」): the
+  /// tools cabin's expanded star grid no longer sits on this
+  /// page. The toolbox is one entry row in the page's own row
+  /// language — the same card-wrapped ListItem.next the other
+  /// sections' rows use — and the tools themselves live on
+  /// the toolbox page it opens (ToolboxPage, list rows; the
+  /// T377 edit-mode ordering lives there now). This supersedes
+  /// the T371 grid presentation and the T376/T377 placement:
+  /// the tools' one home is the toolbox page, and this row is
+  /// its one entry on the hub.
+  Widget _buildToolboxEntryRow(BuildContext context) {
     return ListItemStyleScope(
       titleStyle: context.textTheme.titleMedium,
       subtitleStyle: context.textTheme.labelMedium?.toLight,
       circularTrailing: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(
-              left: 24,
-              right: 8,
-              top: 20,
-              bottom: 8,
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: tokens.secondary,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  appLocalizations.toolbox,
-                  style: StarRailType.labelSm.copyWith(
-                    color: tokens.textSecondary,
-                  ),
-                ),
-                const Spacer(),
-                if (editing) ...[
-                  IconButton(
-                    tooltip: appLocalizations.reset,
-                    onPressed: () {
-                      ref
-                          .read(appSettingProvider.notifier)
-                          .updateState(
-                            (state) =>
-                                state.copyWith(toolboxTiles: const []),
-                          );
-                    },
-                    icon: const Icon(Icons.restart_alt_rounded, size: 20),
-                  ),
-                  IconButton(
-                    tooltip: appLocalizations.save,
-                    onPressed: () => setState(() => _toolsEditing = false),
-                    icon: const Icon(Icons.check_rounded, size: 20),
-                  ),
-                ] else
-                  IconButton(
-                    tooltip: appLocalizations.edit,
-                    onPressed: () => setState(() => _toolsEditing = true),
-                    icon: const Icon(
-                      Icons.dashboard_customize_outlined,
-                      size: 20,
-                    ),
-                  ),
-              ],
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+        child: CommonCard(
+          radius: StarRailRadius.sheetRow,
+          subtle: true,
+          type: CommonCardType.filled,
+          child: ListItem.next(
+            leading: const Icon(Icons.construction),
+            title: Text(appLocalizations.toolbox),
+            subtitle: Text(appLocalizations.toolboxDesc),
+            delegate: NextDelegate(
+              title: appLocalizations.toolbox,
+              builder: (_) => const ToolboxPage(),
+              wrap: false,
             ),
           ),
-          if (editing)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: ToolNote(
-                icon: Icons.touch_app_outlined,
-                text: globalState.isAndroidTV
-                    ? appLocalizations.toolboxEditTipTv
-                    : system.isDesktop
-                    ? appLocalizations.toolboxEditTipDesktop
-                    : appLocalizations.toolboxEditTip,
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-            child: editing
-                ? EditableGrid<ToolboxEntry>(
-                    items: entries,
-                    editing: true,
-                    crossAxisCount: 3,
-                    crossAxisSpacing: 8,
-                    mainAxisSpacing: 8,
-                    mainAxisExtent: 112,
-                    keyOf: (entry) => entry.id,
-                    crossAxisCellCountOf: (_) => 1,
-                    mainAxisCellCountOf: (_) => 1,
-                    canDelete: (_) => false,
-                    onMove: (from, to) {
-                      final ordered = [...entries];
-                      final source = ordered.indexWhere(
-                        (entry) => entry.id == from.id,
-                      );
-                      final target = ordered.indexWhere(
-                        (entry) => entry.id == to.id,
-                      );
-                      if (source < 0 || target < 0 || source == target) {
-                        return;
-                      }
-                      ordered.insert(target, ordered.removeAt(source));
-                      saveOrder(ordered);
-                    },
-                    itemBuilder: (context, entry) =>
-                        cell(entry, tappable: false),
-                  )
-                : GridView.count(
-                    crossAxisCount: 3,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 8,
-                    crossAxisSpacing: 8,
-                    childAspectRatio: 0.92,
-                    children: [
-                      for (final entry in entries)
-                        cell(entry, tappable: true),
-                    ],
-                  ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -530,10 +357,6 @@ class _ToolViewState extends ConsumerState<ToolsView> {
   Timer? _searchTimer;
 
   final ScrollController _scrollController = ScrollController();
-
-  // T377: the tools cabin's edit mode (tool-order customization,
-  // moved in from the retired toolbox page).
-  bool _toolsEditing = false;
 
   @override
   void dispose() {
@@ -1692,7 +1515,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
                   if (system.isWindows) _LoopbackItem(),
                 ],
               ),
-              _buildToolsCabin(context, ref),
+              _buildToolboxEntryRow(context),
               _buildDomainSection(
                 context,
                 title: appLocalizations.toolsSectionDataPrivacy,
@@ -2053,9 +1876,7 @@ class _HubHeader extends ConsumerWidget {
                       size: const Size.square(92),
                       painter: ZodiacRingPainter(
                         ringColor: tokens.glowLine.withValues(alpha: 0.35),
-                        innerRingColor: tokens.glowLine.withValues(
-                          alpha: 0.14,
-                        ),
+                        innerRingColor: tokens.glowLine.withValues(alpha: 0.14),
                       ),
                     ),
                     Center(
@@ -2077,14 +1898,14 @@ class _HubHeader extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      zodiacGuardianSignName(def.id, locale),
+                      appLocalizations.theme,
                       style: context.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '$modeLabel · ${zodiacDateRangeLabel(def.id, locale)}',
+                      '${zodiacGuardianSignName(def.id, locale)} · $modeLabel',
                       style: context.textTheme.bodySmall?.copyWith(
                         color: tokens.textSecondary,
                         fontFeatures: const [FontFeature.tabularFigures()],
@@ -2092,6 +1913,12 @@ class _HubHeader extends ConsumerWidget {
                     ),
                   ],
                 ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.arrow_forward_ios,
+                size: 16,
+                color: tokens.textSecondary,
               ),
             ],
           ),

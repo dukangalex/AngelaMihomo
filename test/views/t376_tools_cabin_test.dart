@@ -16,24 +16,20 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// T376 (user, on-device; design ruling): the hub's tools cabin
-/// presented the same content twice — a 「工具箱」 entry row
-/// opening the toolbox page, and the star grid embedding that
-/// page's tool set. The facade row is deleted, the grid stays
-/// as the one presentation, and the grid now carries the full
-/// set of ten: the speed test, previously filtered out of the
-/// grid, has its cell back. The toolbox page itself and its
-/// dashboard entry are untouched.
+/// T385 (user: 「是把工具箱做成列表，点开才是工具」): the hub
+/// page no longer expands the toolbox into a tile-grid
+/// section — that panel read as a popup among the page's list
+/// rows. The toolbox is a single entry row in the page's own
+/// row language; tapping it opens the toolbox page, where the
+/// ten tools are list rows in the saved order. The dashboard
+/// shortcut tile (a homepage exhibit) opens the same page.
 ///
-/// T377 update: the toolbox page has since retired under the
-/// unique-entry rule; the dashboard tile (a homepage exhibit,
-/// exempt from the rule) now points at the tools' home face
-/// instead of the retired page.
+/// History: T376 deleted a toolbox facade row in favour of
+/// the grid; T377 retired the toolbox page and made the grid
+/// the tools' home. T385 supersedes both placements on the
+/// user's explicit ruling.
 void main() {
-  Future<ProviderContainer> pump(
-    WidgetTester tester,
-    Widget home,
-  ) async {
+  Future<ProviderContainer> pump(WidgetTester tester, Widget home) async {
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(400, 1600);
     addTearDown(tester.view.reset);
@@ -84,66 +80,68 @@ void main() {
     return container;
   }
 
-  testWidgets('hub tools cabin: no toolbox facade row, grid holds all ten', (
-    tester,
-  ) async {
+  List<String> rowTitles(WidgetTester tester, Finder scope) {
+    return tester
+        .widgetList<ListItem>(
+          find.descendant(of: scope, matching: find.byType(ListItem)),
+        )
+        .map(
+          (item) => tester
+              .widgetList<Text>(
+                find.descendant(
+                  of: find.byWidget(item),
+                  matching: find.byType(Text),
+                ),
+              )
+              .first
+              .data!,
+        )
+        .toList();
+  }
+
+  testWidgets('hub: toolbox is one entry row, no grid; the row opens the '
+      'toolbox page holding all ten rows', (tester) async {
     await pump(tester, const ToolsView());
     expect(tester.takeException(), isNull);
-    // No navigation ListItem carries the toolbox title anymore
-    // (other cabins' rows are ListItems too — only this one is
-    // retired).
-    final listItems = find.byType(ListItem);
-    for (final element in listItems.evaluate()) {
-      final texts = tester
-          .widgetList<Text>(
-            find.descendant(
-              of: find.byWidget(element.widget),
-              matching: find.byType(Text),
-            ),
-          )
-          .map((t) => t.data)
-          .toList();
-      expect(
-        texts,
-        isNot(contains(appLocalizations.toolbox)),
-        reason: 'no ListItem row may present the toolbox facade',
-      );
-    }
-    // The grid carries the toolbox's full ordered set, speed
-    // test included.
-    final grid = find.byType(GridView);
-    expect(grid, findsOneWidget);
-    final cellTitles = tester
-        .widgetList<Text>(
-          find.descendant(of: grid, matching: find.byType(Text)),
-        )
-        .map((t) => t.data)
-        .toList();
-    final expected = orderedToolboxEntries(
-      const [],
-    ).map((e) => e.title).toList();
-    expect(expected.length, 10);
-    expect(cellTitles, expected);
-    expect(cellTitles, contains(appLocalizations.speedTest));
+    // No tile grid anywhere on the hub page anymore.
+    expect(find.byType(GridView), findsNothing);
+    // Exactly one ListItem row carries the toolbox title.
+    final titles = rowTitles(tester, find.byType(ToolsView));
+    expect(
+      titles.where((t) => t == appLocalizations.toolbox).length,
+      1,
+      reason: 'the toolbox appears as exactly one entry row',
+    );
+    // Open it: the toolbox page lists all ten tools as rows,
+    // in the toolbox's own order.
+    await tester.ensureVisible(find.text(appLocalizations.toolbox));
+    await tester.tap(find.text(appLocalizations.toolbox));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(ToolboxPage), findsOneWidget);
+    final pageTitles = rowTitles(tester, find.byType(ToolboxPage));
+    expect(
+      pageTitles,
+      orderedToolboxEntries(const []).map((e) => e.title).toList(),
+    );
+    expect(pageTitles, contains(appLocalizations.speedTest));
+    expect(tester.takeException(), isNull);
   });
 
-  testWidgets('speed test cell opens the speed test page', (tester) async {
-    await pump(tester, const ToolsView());
-    final cell = find.descendant(
-      of: find.byType(GridView),
-      matching: find.text(appLocalizations.speedTest),
-    );
-    expect(cell, findsOneWidget);
-    await tester.tap(cell);
+  testWidgets('toolbox page: speed test row opens the speed test page', (
+    tester,
+  ) async {
+    await pump(tester, const ToolboxPage());
+    final row = find.text(appLocalizations.speedTest);
+    expect(row, findsOneWidget);
+    await tester.tap(row);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(SpeedTestPage), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('dashboard toolbox tile goes to the tools home face', (
-    tester,
-  ) async {
+  testWidgets('dashboard toolbox tile opens the toolbox page', (tester) async {
     final container = await pump(
       tester,
       Consumer(
@@ -154,14 +152,13 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull);
-    expect(container.read(currentPageLabelProvider), isNot(PageLabel.tools));
     await tester.tap(find.byType(ToolboxShortcut));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    // No page is pushed (the retired toolbox page is gone from
-    // the tree entirely); the tap lands on the tools face,
-    // where the star grid is the tools' home.
-    expect(container.read(currentPageLabelProvider), PageLabel.tools);
+    // The tap pushes the toolbox page; it does not switch to
+    // the hub face.
+    expect(find.byType(ToolboxPage), findsOneWidget);
+    expect(container.read(currentPageLabelProvider), isNot(PageLabel.tools));
     expect(tester.takeException(), isNull);
   });
 }

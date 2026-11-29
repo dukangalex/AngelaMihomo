@@ -1,17 +1,25 @@
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/pages/pages.dart';
+import 'package:angelamihomo/providers/providers.dart';
+import 'package:angelamihomo/state.dart';
+import 'package:angelamihomo/widgets/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-// T377 (user: 「每个功能项只有一个、且只能有一个入口」): the
-// toolbox page (ToolboxView) is retired — the ten tools' one
-// home is the hub tools cabin's star grid, which reads this
-// file's ordered entry list. What survives here is that list:
-// the tool inventory, its saved order/size resolution, and
-// each tool's opener. The page's own mosaic layout and its
-// descriptions retire with the page (descriptions are not
-// function items); the tile-order customization moves into
-// the cabin's edit mode, which saves through the same
-// toolboxTiles setting this list resolves.
+// The toolbox's ordered entry list: the tool inventory, its
+// saved order/size resolution, and each tool's opener.
+//
+// T377 (user: 「每个功能项只有一个、且只能有一个入口」)
+// retired the old toolbox page and made the hub tools cabin's
+// star grid the tools' home. T385 (user: 「是把工具箱做成
+// 列表，点开才是工具」) supersedes that placement: the hub
+// keeps a single toolbox entry row, and the tools live on
+// the toolbox page below as list rows. The old page's mosaic
+// layout and its tile-size editing stay retired (they shaped
+// the mosaic; rows have no size dimension) — the saved size
+// suffixes in toolboxTiles are still honored by
+// orderedToolboxEntries and preserved across reorders.
 
 enum _TileSize {
   small(1, 1),
@@ -60,6 +68,7 @@ typedef ToolboxEntry = ({
   IconData icon,
   Color color,
   String title,
+  String description,
   void Function(BuildContext context) open,
 });
 
@@ -70,6 +79,7 @@ List<ToolboxEntry> orderedToolboxEntries(List<String> saved) => [
       icon: tile.item.icon,
       color: tile.item.color,
       title: tile.item.title,
+      description: tile.item.description,
       open: tile.item.open,
     ),
 ];
@@ -181,4 +191,150 @@ List<_ToolItem> _buildTools() {
       open: (context) => push(context, const TrafficStatsPage()),
     ),
   ];
+}
+
+/// The toolbox page (T385): the ten tools as list rows, one
+/// row per tool, in the saved order — the same inventory the
+/// hub's retired star grid presented, in the list language
+/// every other hub subpage speaks. The edit mode the grid
+/// carried (T377) lives in the app bar: it switches the list
+/// into a drag-to-reorder mode that saves through the same
+/// toolboxTiles setting, instantly, on every move (each entry
+/// keeps its saved size suffix, which only the retired mosaic
+/// read). Back returns to whoever opened the page — the hub
+/// row or the dashboard shortcut tile — by the ordinary
+/// navigation stack (T378).
+class ToolboxPage extends ConsumerStatefulWidget {
+  const ToolboxPage({super.key});
+
+  @override
+  ConsumerState<ToolboxPage> createState() => _ToolboxPageState();
+}
+
+class _ToolboxPageState extends ConsumerState<ToolboxPage> {
+  bool _editing = false;
+
+  void _saveOrder(List<ToolboxEntry> ordered, List<String> savedTiles) {
+    final suffixById = <String, String>{};
+    for (final saved in savedTiles) {
+      final parts = saved.split(':');
+      if (parts.length > 1) suffixById[parts.first] = parts[1];
+    }
+    ref
+        .read(appSettingProvider.notifier)
+        .updateState(
+          (state) => state.copyWith(
+            toolboxTiles: [
+              for (final entry in ordered)
+                suffixById.containsKey(entry.id)
+                    ? '${entry.id}:${suffixById[entry.id]}'
+                    : entry.id,
+            ],
+          ),
+        );
+  }
+
+  Widget _row(ToolboxEntry entry, {required bool tappable}) {
+    return ListItem(
+      leading: Icon(entry.icon, color: entry.color),
+      title: Text(entry.title),
+      subtitle: Text(entry.description),
+      trailing: tappable ? listItemNavTrailing(context) : null,
+      onTap: tappable ? () => entry.open(context) : null,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final savedTiles = ref.watch(
+      appSettingProvider.select((state) => state.toolboxTiles),
+    );
+    final entries = orderedToolboxEntries(savedTiles);
+    return CommonScaffold(
+      title: appLocalizations.toolbox,
+      actions: [
+        if (_editing) ...[
+          IconButton(
+            tooltip: appLocalizations.reset,
+            onPressed: () {
+              ref
+                  .read(appSettingProvider.notifier)
+                  .updateState(
+                    (state) => state.copyWith(toolboxTiles: const []),
+                  );
+            },
+            icon: const Icon(Icons.restart_alt_rounded),
+          ),
+          IconButton(
+            tooltip: appLocalizations.save,
+            onPressed: () => setState(() => _editing = false),
+            icon: const Icon(Icons.check_rounded),
+          ),
+        ] else
+          IconButton(
+            tooltip: appLocalizations.edit,
+            onPressed: () => setState(() => _editing = true),
+            icon: const Icon(Icons.dashboard_customize_outlined),
+          ),
+      ],
+      body: _editing
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  child: ToolNote(
+                    icon: Icons.touch_app_outlined,
+                    text: globalState.isAndroidTV
+                        ? appLocalizations.toolboxEditTipTv
+                        : system.isDesktop
+                        ? appLocalizations.toolboxEditTipDesktop
+                        : appLocalizations.toolboxEditTip,
+                  ),
+                ),
+                Expanded(
+                  child: ReorderableListView.builder(
+                    buildDefaultDragHandles: false,
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+                    onReorderItem: (oldIndex, newIndex) {
+                      if (oldIndex == newIndex) return;
+                      final ordered = [...entries];
+                      ordered.insert(newIndex, ordered.removeAt(oldIndex));
+                      _saveOrder(ordered, savedTiles);
+                    },
+                    itemCount: entries.length,
+                    itemBuilder: (_, index) {
+                      final entry = entries[index];
+                      return Container(
+                        key: ValueKey(entry.id),
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: CommonCard(
+                          type: CommonCardType.filled,
+                          child: Row(
+                            children: [
+                              Expanded(child: _row(entry, tappable: false)),
+                              ReorderableDragStartListener(
+                                index: index,
+                                child: const Padding(
+                                  padding: EdgeInsets.only(right: 12),
+                                  child: Icon(Icons.drag_handle),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            )
+          : ListView(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              children: [
+                for (final entry in entries) _row(entry, tappable: true),
+              ],
+            ),
+    );
+  }
 }
