@@ -475,7 +475,7 @@ final class DashboardStateProvider
   }
 }
 
-String _$dashboardStateHash() => r'f9159592989464c198dea7bba5152a957643da90';
+String _$dashboardStateHash() => r'2739cc7ce8c3553f593f31fc75be58da117c485a';
 
 @ProviderFor(proxiesActionsState)
 final proxiesActionsStateProvider = ProxiesActionsStateProvider._();
@@ -1526,7 +1526,7 @@ final class GetDelayProvider extends $FunctionalProvider<int?, int?, int?>
   }
 }
 
-String _$getDelayHash() => r'541f25ef7ee423966a5e0d33a8522231c6ca12b1';
+String _$getDelayHash() => r'98d405aa919aac6d4e95e78059552d2ba147afec';
 
 final class GetDelayFamily extends $Family
     with
@@ -2319,7 +2319,7 @@ final class CheckIpProvider
   }
 }
 
-String _$checkIpHash() => r'07ebf8d032349e2b3adda483e68b1936ffbed68d';
+String _$checkIpHash() => r'f44fbacb373c85739a2c013e19b0696ae275ce1f';
 
 @ProviderFor(genColorScheme)
 final genColorSchemeProvider = GenColorSchemeFamily._();
@@ -2384,7 +2384,7 @@ final class GenColorSchemeProvider
   }
 }
 
-String _$genColorSchemeHash() => r'b4368fa3851af28067cb966c0716c026f061c264';
+String _$genColorSchemeHash() => r'823194d8d3f9d8f67ed02d48757c2d3308a82766';
 
 final class GenColorSchemeFamily extends $Family
     with

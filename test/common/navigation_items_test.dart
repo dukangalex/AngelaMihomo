@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// T122: the AI patrol page is gone. The navigation table must contain
 /// exactly the surviving pages — no patrol entry anywhere, and the four
 /// primary pages (dashboard / proxies / profiles / tools) intact.
+/// T371: the palace （星宫） joins as a first-class page.
 void main() {
   test('navigation items are exactly the surviving pages', () {
     final labels = navigation
@@ -21,6 +22,7 @@ void main() {
       PageLabel.script,
       PageLabel.toolbox,
       PageLabel.connections,
+      PageLabel.palace,
     });
   });
 }

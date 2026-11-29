@@ -122,27 +122,13 @@ void main() {
   });
 
   test('默认布局：每项读数只出现一次，按利于显示的顺序', () {
-    expect(defaultDashboardWidgets, [
-      DashboardWidget.subscription,
-      DashboardWidget.trafficUsage,
-      DashboardWidget.intranetIp,
-      DashboardWidget.memoryInfo,
-      DashboardWidget.connectionsCount,
-    ]);
-    expect(defaultAndroidDashboardWidgets, [
-      DashboardWidget.subscription,
-      DashboardWidget.trafficUsage,
-      DashboardWidget.intranetIp,
-      DashboardWidget.memoryInfo,
-      DashboardWidget.connectionsCount,
-    ]);
-    // T351: the traffic tile IS a default now — it is the single
-    // home of the session totals the subscription card used to
-    // duplicate.
-    expect(
-      defaultDashboardWidgets,
-      contains(DashboardWidget.trafficUsage),
-    );
+    // T371: the default presentation is the readout band — the
+    // four readouts （今日流量 / 活动连接 / 内存 / 内网） appear
+    // exactly once, as one band. The tiles they came from stay in
+    // the catalog and can be swapped back in edit mode; stored
+    // layouts are untouched by the new default.
+    expect(defaultDashboardWidgets, [DashboardWidget.readoutBand]);
+    expect(defaultAndroidDashboardWidgets, [DashboardWidget.readoutBand]);
     expect(dashboardWidgetsSafeFromJson(null), isNotEmpty);
   });
 }
