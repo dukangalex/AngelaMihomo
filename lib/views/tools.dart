@@ -1832,9 +1832,16 @@ class _DeveloperItem extends _ToolsItem {
 /// hub's four petals are deleted — each duplicated the section
 /// directly below it on this same page (appearance ↔ the theme
 /// row / palace face, network ↔ the network cabin, toolbox ↔
-/// the tools cabin, data ↔ the data cabin). The card keeps its
-/// one job, identity presentation; navigation belongs to the
-/// cabins themselves.
+/// the tools cabin, data ↔ the data cabin).
+///
+/// T389 (user: 「这里点击可以进入星宫，星宫没必要独立成项」 +
+/// 「标为主题」): the palace leaves the primary navigation (it
+/// was the theme's second entrance) and this card becomes its
+/// one entrance — a pushed page, back returns here. The card
+/// is labelled by its function, 主题， in the same language as
+/// the page's other rows; the current sign and mode
+/// （射手座 · 自动） are its status line, and the constellation
+/// ring stays as its mark.
 class _HubHeader extends ConsumerWidget {
   const _HubHeader();
 
@@ -1862,6 +1869,7 @@ class _HubHeader extends ConsumerWidget {
         radius: StarRailRadius.sheetRow,
         subtle: true,
         type: CommonCardType.filled,
+        onPressed: () => BaseNavigator.push(context, const PalaceView()),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(

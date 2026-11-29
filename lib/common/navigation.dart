@@ -2,7 +2,6 @@ import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/views/connection/trajectory_page.dart';
-import 'package:angelamihomo/views/theme.dart';
 import 'package:angelamihomo/views/views.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -46,9 +45,8 @@ class Navigation {
         // summary band, rail stations and the logs tab on one
         // line. ConnectionsView itself stays the destination of
         // the dashboard tile and the extend sheets, unchanged.
-        builder: (_) => TrajectoryPage(
-          key: const GlobalObjectKey(PageLabel.connections),
-        ),
+        builder: (_) =>
+            TrajectoryPage(key: const GlobalObjectKey(PageLabel.connections)),
         description: 'connectionsDesc',
         modes: [
           NavigationItemMode.desktop,
@@ -85,16 +83,14 @@ class Navigation {
         builder: (_) => ToolsView(key: const GlobalObjectKey(PageLabel.tools)),
         modes: [NavigationItemMode.desktop, NavigationItemMode.mobile],
       ),
-      NavigationItem(
-        // T371: the star palace is a first-class face — the
-        // theme view promoted out of the tools list into the
-        // orbit rail, sixth of six.
-        icon: const Icon(Icons.auto_awesome),
-        label: PageLabel.palace,
-        builder: (_) =>
-            PalaceView(key: const GlobalObjectKey(PageLabel.palace)),
-        modes: [NavigationItemMode.desktop, NavigationItemMode.mobile],
-      ),
+      // T389 (user: 「这里点击可以进入星宫，星宫没必要独立成项」):
+      // the star palace is NOT a navigation item any more — as
+      // a face it was the theme's second entrance. Its one home
+      // is now a pushed page whose only entrance is the hub's
+      // identity card (labelled 主题） in the tools face; the
+      // orbit rail and the desktop sidebar drop to five faces.
+      // PageLabel.palace stays in the enum for the pushed
+      // page's identity; nothing routes to it as a face.
     ];
   }
 
