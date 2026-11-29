@@ -618,16 +618,39 @@ class HomeBackScope extends ConsumerWidget {
             if (tvBack != null && tvBack()) return;
           }
 
+          // T378 (user: every subpage returns to the page that
+          // opened it, never straight out): back pops the
+          // innermost open subpage stack FIRST — the current
+          // face's own navigator where the face hosts one
+          // (desktop view), then the root navigator (mobile
+          // view's pushed pages) — whichever face is current.
+          // The old order consulted the face first: for a
+          // non-root current page it face-switched via
+          // toPage(), whose popUntil(isFirst) threw the whole
+          // subpage stack away, and for a root face it went
+          // straight to exit handling even with a subpage open
+          // inside the face's nested navigator. Only with
+          // nothing pushed anywhere does back fall through to
+          // the face rule and then to exit handling.
+          final faceContext = GlobalObjectKey(currentPage).currentContext;
+          if (faceContext != null && faceContext.mounted) {
+            final faceNavigator = Navigator.of(faceContext);
+            if (!identical(faceNavigator, navigatorState) &&
+                faceNavigator.canPop()) {
+              faceNavigator.pop();
+              return;
+            }
+          }
+          if (navigatorState != null && navigatorState.canPop()) {
+            navigatorState.pop();
+            return;
+          }
           if (!isCurrentRootPage) {
             globalState.appController.toPage(
               morePageLabels.contains(currentPage)
                   ? PageLabel.tools
                   : PageLabel.dashboard,
             );
-            return;
-          }
-          if (navigatorState != null && navigatorState.canPop()) {
-            navigatorState.pop();
             return;
           }
           await globalState.appController.handleBackOrExit();
