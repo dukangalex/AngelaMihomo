@@ -192,7 +192,13 @@ class SubscriptionCard extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              _CardSideBlock(subtitle: subtitle),
+              // T396: the right block is two lines now
+              // (updated time + speed readout); at narrow
+              // widths with large fonts it takes a flexible
+              // slot and scales down whole inside (the readout
+              // band's established treatment) instead of
+              // pushing the header row out of the card.
+              Flexible(child: _CardSideBlock(subtitle: subtitle)),
             ],
           ),
         ],
@@ -281,27 +287,33 @@ class _CardSideBlock extends StatelessWidget {
     // before) and, under it, the live speed readout that used
     // to sit on the hero's control row, in the slot the
     // deleted today-traffic line (T391) left. The readout
-    // keeps its own tap into the speed-test page.
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        if (subtitle.isNotEmpty) ...[
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () {},
-            child: Text(
-              subtitle,
-              maxLines: 1,
-              style: context.textTheme.labelMedium?.copyWith(
-                color: context.colorScheme.onSurfaceVariant,
+    // keeps its own tap into the speed-test page. The block
+    // scales down whole when its flexible slot runs narrow
+    // (320dp at 1.3 font), so both lines stay fully visible.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.topRight,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          if (subtitle.isNotEmpty) ...[
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {},
+              child: Text(
+                subtitle,
+                maxLines: 1,
+                style: context.textTheme.labelMedium?.copyWith(
+                  color: context.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 4),
+            const SizedBox(height: 4),
+          ],
+          const _CardSpeedReadout(),
         ],
-        const _CardSpeedReadout(),
-      ],
+      ),
     );
   }
 }
