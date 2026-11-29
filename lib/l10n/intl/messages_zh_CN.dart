@@ -1230,6 +1230,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "navConnections": MessageLookupByLibrary.simpleMessage("轨迹"),
     "navTools": MessageLookupByLibrary.simpleMessage("天枢"),
+    "navPalace": MessageLookupByLibrary.simpleMessage("星宫"),
     "network": MessageLookupByLibrary.simpleMessage("网络"),
     "networkDesc": MessageLookupByLibrary.simpleMessage("修改网络相关设置"),
     "networkDetection": MessageLookupByLibrary.simpleMessage("网络检测"),

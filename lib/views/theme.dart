@@ -975,3 +975,14 @@ class _SliderDefaultsM3 extends SliderThemeData {
   @override
   double? get trackGap => 6.0;
 }
+
+/// T371 placeholder — replaced by the star-palace page build
+/// (ring picker + guardian plate + detail rows) in this batch.
+class PalaceView extends StatelessWidget {
+  const PalaceView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const ThemeView();
+  }
+}

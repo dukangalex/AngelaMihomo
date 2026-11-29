@@ -608,6 +608,7 @@
   "hasCacheChange": "수정 사항을 캐시하시겠습니까?",
   "navConnections": "연결",
   "navTools": "도구",
+  "navPalace": "테마",
   "copySuccess": "복사 성공",
   "success": "성공",
   "copyLink": "링크 복사",

@@ -10,13 +10,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'tile.dart';
 
+/// The intranet detail sheet, shared by the tile and the
+/// T371 readout band's intranet cell — one destination.
+void showIntranetIpInfoSheet(BuildContext context) {
+  globalState.showAdaptiveSheet(child: const _IntranetIpInfoDialog());
+}
+
 class IntranetIP extends StatelessWidget {
   final DashboardTileSize? size;
 
   const IntranetIP({super.key, this.size});
 
   void _showMoreIpInfoDialog(BuildContext context) {
-    globalState.showAdaptiveSheet(child: const _IntranetIpInfoDialog());
+    showIntranetIpInfoSheet(context);
   }
 
   Widget _buildItem(BuildContext context, String label, String value) {

@@ -93,7 +93,7 @@ class _HomePageState extends State<HomePage> {
                   navigationItems: navigationItems,
                   currentIndex: currentIndex,
                 )
-              : GoogleBottomNavBar(
+              : OrbitRailNavBar(
                   navigationItems: navigationItems,
                   selectedIndex: currentIndex,
                   onTabChange: (index) {

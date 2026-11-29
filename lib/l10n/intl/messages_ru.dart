@@ -1707,6 +1707,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "navConnections": MessageLookupByLibrary.simpleMessage("Сессии"),
     "navTools": MessageLookupByLibrary.simpleMessage("Еще"),
+    "navPalace": MessageLookupByLibrary.simpleMessage("Темы"),
     "network": MessageLookupByLibrary.simpleMessage("Сеть"),
     "networkDesc": MessageLookupByLibrary.simpleMessage("Настройки сети"),
     "networkDetection": MessageLookupByLibrary.simpleMessage("IP сети"),

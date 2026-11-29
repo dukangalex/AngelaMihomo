@@ -822,6 +822,16 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
           return Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              // T371: the outer ring's two endpoints step off
+              // the ring — remaining days on the left, remaining
+              // traffic on the right, captioned and full-width
+              // at the ring's own width, never squeezed onto
+              // the arc.
+              SizedBox(
+                width: diameter,
+                child: const _OrbitEndpointLabels(),
+              ),
+              const SizedBox(height: 2),
               SizedBox.square(
                 dimension: diameter,
                 child: Stack(
@@ -895,6 +905,8 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
               const _HeroNodeLine(),
               const SizedBox(height: 4),
               const _HeroControlRow(),
+              const SizedBox(height: 10),
+              const _HeroSubscriptionBand(),
             ],
           );
         },
@@ -925,6 +937,138 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
 /// it (detectionActions); with no detection result yet, the
 /// tap is the re-detect action itself. The detected location
 /// now presents exactly once on this page — here.
+
+/// The outer ring's endpoint labels (T371): the subscription's
+/// remaining days (left) and remaining traffic (right), read
+/// from the same ProfileUsage the ring's arc and the
+/// subscription card read — a second presentation of neither:
+/// the card is no longer in the default layout, so these labels
+/// are the remaining readout's home on this page. Days keep the
+/// shared three-band threshold colour; an unlimited plan shows
+/// its infinity mark instead of a byte count.
+class _OrbitEndpointLabels extends ConsumerWidget {
+  const _OrbitEndpointLabels();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(currentProfileProvider);
+    final usage = profile == null ? null : ProfileUsage.of(profile);
+    if (usage == null) return const SizedBox.shrink();
+    final tokens = context.starRail;
+    final colorScheme = context.colorScheme;
+    final days = subscriptionRemainingPresentation(context, usage);
+    final remaining = usage.remaining;
+    Widget endpoint(String caption, String value, Color? valueColor) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            caption,
+            maxLines: 1,
+            style: context.textTheme.labelSmall?.copyWith(
+              color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
+              fontSize: 10,
+            ),
+          ),
+          Text(
+            value,
+            maxLines: 1,
+            style: context.textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: valueColor ?? tokens?.textPrimary ?? colorScheme.onSurface,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        endpoint(
+          appLocalizations.subscriptionRemaining,
+          days.text,
+          days.color,
+        ),
+        endpoint(
+          appLocalizations.remainingTraffic,
+          remaining == null ? '∞' : TrafficValue(value: remaining).show,
+          null,
+        ),
+      ],
+    );
+  }
+}
+
+/// The subscription band under the console strip (T371): the
+/// current profile's name and last-update time on one line,
+/// tapping through to the profiles page where the profile's
+/// sync and editing live — the concept's 环下订阅带. With no
+/// profile it carries the same add-profile invitation the
+/// subscription card's empty state carries.
+class _HeroSubscriptionBand extends ConsumerWidget {
+  const _HeroSubscriptionBand();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tokens = context.starRail;
+    final colorScheme = context.colorScheme;
+    final profile = ref.watch(currentProfileProvider);
+    final name = profile?.label ?? profile?.id ?? appLocalizations.profile;
+    final updated = profile?.lastUpdateDate?.lastUpdateTimeDesc;
+    return _Pill(
+      onTap: () => globalState.appController.toProfiles(),
+      child: Row(
+        children: [
+          Icon(
+            Icons.folder_shared_outlined,
+            size: 14,
+            color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 8),
+          Text(
+            appLocalizations.profile,
+            style: context.textTheme.labelSmall?.copyWith(
+              color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: tokens?.textPrimary ?? colorScheme.onSurface,
+              ),
+            ),
+          ),
+          if (updated != null) ...[
+            const SizedBox(width: 8),
+            Text(
+              updated,
+              maxLines: 1,
+              style: context.textTheme.labelSmall?.copyWith(
+                color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+          const SizedBox(width: 4),
+          Icon(
+            Icons.chevron_right,
+            size: 16,
+            color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 /// The node pill's inner row (T364): status light, node name,
 /// delay readout. The layout contract is that the delay owns a

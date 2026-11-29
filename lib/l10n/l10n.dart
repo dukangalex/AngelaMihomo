@@ -4931,6 +4931,11 @@ class AppLocalizations {
     return Intl.message('More', name: 'navTools', desc: '', args: []);
   }
 
+  /// `Theme`
+  String get navPalace {
+    return Intl.message('Theme', name: 'navPalace', desc: '', args: []);
+  }
+
   /// `Copy Successful`
   String get copySuccess {
     return Intl.message(

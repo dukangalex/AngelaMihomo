@@ -60,20 +60,20 @@ const defaultThemeProps = ThemeProps();
 /// presents inside the hero's subscription line.
 /// T360: network detection is not in the grid either — the
 /// hero's group · location line carries its whole function.
+// T371: the default grid is the readout band alone — the
+// hero carries the subscription (outer-ring endpoints and
+// the subscription band), the session traffic lives on the
+// traffic-usage tile a user can re-add, and today's traffic,
+// connections, memory and intranet present as band cells.
+// Every retired-by-default tile stays in the catalog and can
+// be restored from edit mode; stored user layouts are not
+// touched by this default.
 const List<DashboardWidget> defaultDashboardWidgets = [
-  DashboardWidget.subscription,
-  DashboardWidget.trafficUsage,
-  DashboardWidget.intranetIp,
-  DashboardWidget.memoryInfo,
-  DashboardWidget.connectionsCount,
+  DashboardWidget.readoutBand,
 ];
 
 const List<DashboardWidget> defaultAndroidDashboardWidgets = [
-  DashboardWidget.subscription,
-  DashboardWidget.trafficUsage,
-  DashboardWidget.intranetIp,
-  DashboardWidget.memoryInfo,
-  DashboardWidget.connectionsCount,
+  DashboardWidget.readoutBand,
 ];
 
 final _dashboardWidgetNames = {

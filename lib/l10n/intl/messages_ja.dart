@@ -1385,6 +1385,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "navConnections": MessageLookupByLibrary.simpleMessage("セッション"),
     "navTools": MessageLookupByLibrary.simpleMessage("ツール"),
+    "navPalace": MessageLookupByLibrary.simpleMessage("テーマ"),
     "network": MessageLookupByLibrary.simpleMessage("ネットワーク"),
     "networkDesc": MessageLookupByLibrary.simpleMessage("ネットワーク関連設定を変更"),
     "networkDetection": MessageLookupByLibrary.simpleMessage("ネットワーク検出"),

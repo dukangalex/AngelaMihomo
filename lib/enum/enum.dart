@@ -449,7 +449,8 @@ enum DashboardWidget {
   toolboxShortcut(
     GridItem(crossAxisCellCount: 4, child: ToolboxShortcut()),
     platforms: [SupportPlatform.Android],
-  );
+  ),
+  readoutBand(GridItem(crossAxisCellCount: 8, child: ReadoutBand()));
 
   final GridItem widget;
   final List<SupportPlatform> platforms;
@@ -468,6 +469,7 @@ enum DashboardWidget {
 
   DashboardTileSize get nativeSize => switch (this) {
     subscription => DashboardTileSize.wide,
+    readoutBand => DashboardTileSize.wide,
     trafficUsage => DashboardTileSize.tall,
     _ => DashboardTileSize.small,
   };
@@ -518,6 +520,7 @@ enum PageLabel {
   script,
   toolbox,
   connections,
+  palace,
 }
 
 extension PageLabelExtension on PageLabel {
@@ -541,6 +544,8 @@ extension PageLabelExtension on PageLabel {
         return appLocalizations.toolbox;
       case PageLabel.connections:
         return appLocalizations.navConnections;
+      case PageLabel.palace:
+        return appLocalizations.navPalace;
     }
   }
 }

@@ -1634,6 +1634,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "navConnections": MessageLookupByLibrary.simpleMessage("Connections"),
     "navTools": MessageLookupByLibrary.simpleMessage("More"),
+    "navPalace": MessageLookupByLibrary.simpleMessage("Theme"),
     "network": MessageLookupByLibrary.simpleMessage("Network"),
     "networkDesc": MessageLookupByLibrary.simpleMessage(
       "Modify network-related settings",
