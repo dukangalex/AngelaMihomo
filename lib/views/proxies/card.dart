@@ -236,7 +236,11 @@ class ProxyCard extends StatelessWidget {
     return SizedBox(
       height: measure.bodyMediumHeight * maxLines,
       child: EmojiText(
-        proxy.name,
+        // T374: the card renders the node name itself, so it
+        // takes the one shared flag-collapse (T362) too — a
+        // name repeating its leading flag segment shows one
+        // flag here as on the pill and the connection rows.
+        collapseRepeatedLeadingFlag(proxy.name),
         maxLines: maxLines,
         overflow: TextOverflow.ellipsis,
         // #015: the selected row's name takes weight; unselected

@@ -35,6 +35,19 @@ class TrajectoryPage extends ConsumerStatefulWidget {
   ConsumerState<TrajectoryPage> createState() => _TrajectoryPageState();
 }
 
+/// T374: single-line width of [text] at [style] under the
+/// ambient text scaler — the summary band's measured basis
+/// for its one-line / two-line decision.
+double _bandTextWidth(BuildContext context, String text, TextStyle? style) {
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    maxLines: 1,
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+  )..layout();
+  return painter.width;
+}
+
 class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
@@ -122,61 +135,144 @@ class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
           color: tokens.textSecondary,
           fontFeatures: const [FontFeature.tabularFigures()],
         );
+        final labelStyle = context.textTheme.titleSmall;
+        final countStyle = context.textTheme.titleLarge?.copyWith(
+          fontFeatures: const [FontFeature.tabularFigures()],
+        );
+        final totalsText = '↓ ${total.down.show}  ↑ ${total.up.show}';
+        final speedText = traffic?.toSpeedText();
+        final dot = Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: tokens.secondary,
+            boxShadow: [
+              BoxShadow(
+                color: tokens.secondary.withValues(alpha: 0.55),
+                blurRadius: 8,
+                spreadRadius: 1,
+              ),
+            ],
+          ),
+        );
+        final labelText = Text(
+          appLocalizations.connectionsActive,
+          style: labelStyle,
+        );
+        final countText = Text('$count', style: countStyle);
+        final closeAllButton = TextButton.icon(
+          onPressed: _handleCloseAll,
+          icon: const Icon(Icons.delete_sweep_outlined, size: 18),
+          label: Text(appLocalizations.closeAll),
+        );
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
           child: CommonCard(
             type: CommonCardType.filled,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Row(
-                children: [
-                  Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: tokens.secondary,
-                      boxShadow: [
-                        BoxShadow(
-                          color: tokens.secondary.withValues(alpha: 0.55),
-                          blurRadius: 8,
-                          spreadRadius: 1,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  // T374: the T373 rule on the summary band —
+                  // measured, never guessed. One line only when
+                  // the anchors (dot + active label + count +
+                  // close-all) plus the totals column genuinely
+                  // fit; otherwise the band reflows to two lines:
+                  // anchors complete on the first, totals and
+                  // speed in full on the second. No reading and
+                  // no button label is ever truncated, and no
+                  // digit string is squeezed into per-character
+                  // wrapping again.
+                  final totalsWidth = _bandTextWidth(
+                    context,
+                    totalsText,
+                    trafficStyle,
+                  );
+                  final speedWidth = speedText == null
+                      ? 0.0
+                      : _bandTextWidth(context, speedText, trafficStyle);
+                  // TextButton.icon chrome: 12 start padding +
+                  // 18 icon + 8 icon-label gap + 16 end padding.
+                  final buttonWidth =
+                      _bandTextWidth(
+                        context,
+                        appLocalizations.closeAll,
+                        context.textTheme.labelLarge,
+                      ) +
+                      54;
+                  final oneLineNeed =
+                      10 +
+                      10 +
+                      _bandTextWidth(
+                        context,
+                        appLocalizations.connectionsActive,
+                        labelStyle,
+                      ) +
+                      8 +
+                      _bandTextWidth(context, '$count', countStyle) +
+                      (totalsWidth > speedWidth ? totalsWidth : speedWidth) +
+                      8 +
+                      buttonWidth;
+                  if (oneLineNeed <= constraints.maxWidth) {
+                    return Row(
+                      children: [
+                        dot,
+                        const SizedBox(width: 10),
+                        labelText,
+                        const SizedBox(width: 8),
+                        countText,
+                        const Spacer(),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(totalsText, style: trafficStyle),
+                            if (speedText != null)
+                              Text(speedText, style: trafficStyle),
+                          ],
                         ),
+                        const SizedBox(width: 8),
+                        closeAllButton,
                       ],
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    appLocalizations.connectionsActive,
-                    style: context.textTheme.titleSmall,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '$count',
-                    style: context.textTheme.titleLarge?.copyWith(
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                  const Spacer(),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                    );
+                  }
+                  return Column(
                     mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        '↓ ${total.down.show}  ↑ ${total.up.show}',
-                        style: trafficStyle,
+                      Row(
+                        children: [
+                          dot,
+                          const SizedBox(width: 10),
+                          labelText,
+                          const SizedBox(width: 8),
+                          countText,
+                          const Spacer(),
+                          closeAllButton,
+                        ],
                       ),
-                      if (traffic != null)
-                        Text(traffic.toSpeedText(), style: trafficStyle),
+                      const SizedBox(height: 6),
+                      // A Wrap, not a Row: when the totals and
+                      // the speed fit side by side they share
+                      // the line (spaceBetween keeps the speed
+                      // at the right edge); at the narrowest
+                      // widths the speed wraps whole to its own
+                      // line instead of overflowing — neither
+                      // readout is ever truncated.
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        spacing: 16,
+                        runSpacing: 2,
+                        children: [
+                          Text(totalsText, style: trafficStyle),
+                          if (speedText != null)
+                            Text(speedText, style: trafficStyle),
+                        ],
+                      ),
                     ],
-                  ),
-                  const SizedBox(width: 8),
-                  TextButton.icon(
-                    onPressed: _handleCloseAll,
-                    icon: const Icon(Icons.delete_sweep_outlined, size: 18),
-                    label: Text(appLocalizations.closeAll),
-                  ),
-                ],
+                  );
+                },
               ),
             ),
           ),

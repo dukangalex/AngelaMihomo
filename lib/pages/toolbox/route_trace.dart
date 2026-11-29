@@ -455,7 +455,10 @@ class _TimelineCard extends StatelessWidget {
         icon: Icons.account_tree_outlined,
         title: appLocalizations.routeTraceChain,
         detail: result.chains
-            .map((chain) => '${chain.name}  (${chain.type})')
+            .map(
+              (chain) =>
+                  '${collapseRepeatedLeadingFlag(chain.name)}  (${chain.type})',
+            )
             .join('\n↓\n'),
       ),
     ];

@@ -311,12 +311,15 @@ class CurrentStarRow extends ConsumerWidget {
     );
     final typeText = leafProxy?.type ?? target.type;
     final viaMember = member != null && member.name != exitName;
+    // T374: the names this row displays take the one shared
+    // flag-collapse (T362); the raw names above stay untouched
+    // — they are lookup keys, not display strings.
     final subtitleParts = [
       typeText,
       viaMember
-          ? '${appLocalizations.chainTitle} ${member.name}'
+          ? '${appLocalizations.chainTitle} ${collapseRepeatedLeadingFlag(member.name)}'
           : appLocalizations.direct,
-      '${appLocalizations.exit} $exitName',
+      '${appLocalizations.exit} ${collapseRepeatedLeadingFlag(exitName)}',
     ];
     final colorScheme = context.colorScheme;
     final isLight = colorScheme.brightness == Brightness.light;
@@ -364,7 +367,7 @@ class CurrentStarRow extends ConsumerWidget {
                   // The current node's full name: this row is the
                   // one surface that never ellipsizes it (it wraps).
                   EmojiText(
-                    exitName,
+                    collapseRepeatedLeadingFlag(exitName),
                     style: context.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),

@@ -179,7 +179,13 @@ class TrackerInfoItem extends ConsumerWidget {
                   children: [
                     for (final chain in chains)
                       CommonChip(
-                        label: chain,
+                        // T374: the label takes the one shared
+                        // flag-collapse (T362) — a chain string
+                        // that repeats its leading flag segment
+                        // shows one flag here as everywhere. The
+                        // keyword handed to the filter stays the
+                        // raw chain string.
+                        label: collapseRepeatedLeadingFlag(chain),
                         labelStyle: labelStyle,
                         onPressed: () {
                           if (onClickKeyword == null) return;
@@ -571,7 +577,12 @@ class TrackerInfoDetailView extends ConsumerWidget {
             child: Text(appLocalizations.proxyChains),
           ),
           for (final chain in info.chains)
-            CommonChip(label: chain, onPressed: () {}),
+            CommonChip(
+              // T374: same shared flag-collapse as the row's
+              // chips (see above).
+              label: collapseRepeatedLeadingFlag(chain),
+              onPressed: () {},
+            ),
         ],
       ),
     );

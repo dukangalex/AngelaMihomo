@@ -1559,7 +1559,11 @@ class _OutboundCard extends StatelessWidget {
     if (!isStart) return appLocalizations.direct;
     if (chains.isEmpty) return '—';
     final node = chains.last;
-    return node == 'DIRECT' ? appLocalizations.direct : node;
+    // T374: the shared flag-collapse (T362), as on every
+    // surface that renders a chain's node name.
+    return node == 'DIRECT'
+        ? appLocalizations.direct
+        : collapseRepeatedLeadingFlag(node);
   }
 
   String _route(SpeedTestOutbound? outbound, List<String> chains) {
@@ -1579,7 +1583,9 @@ class _OutboundCard extends StatelessWidget {
         : payload.isEmpty
         ? rule
         : '$rule($payload)';
-    return chains.length > 1 ? '$head › ${chains.first}' : head;
+    return chains.length > 1
+        ? '$head › ${collapseRepeatedLeadingFlag(chains.first)}'
+        : head;
   }
 
   String _server(SpeedTestServer? server) {
@@ -3143,7 +3149,7 @@ class _HistoryItem extends StatelessWidget {
     final outbound = result.direct
         ? appLocalizations.direct
         : chains.isNotEmpty
-        ? chains.last
+        ? collapseRepeatedLeadingFlag(chains.last)
         : record.proxy.isEmpty
         ? appLocalizations.speedTestFollowRules
         : record.proxy;
@@ -3258,7 +3264,10 @@ class _HistoryDetails extends StatelessWidget {
       if (result.rpm > 0)
         (appLocalizations.speedTestResponsiveness, '${result.rpm} RPM'),
       if (chains.length > 1)
-        (appLocalizations.speedTestOutbound, chains.join(' › ')),
+        (
+          appLocalizations.speedTestOutbound,
+          chains.map(collapseRepeatedLeadingFlag).join(' › '),
+        ),
       if (server.isNotEmpty) (appLocalizations.speedTestServer, server),
       (
         appLocalizations.speedTestConnections,
