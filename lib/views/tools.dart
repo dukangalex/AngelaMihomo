@@ -316,30 +316,30 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     );
   }
 
-  /// T371 （天枢）: the tools cabin — the toolbox page entry
-  /// stays on as the cabin's header row (same navigation item,
-  /// same destination), and the toolbox's tools ride below it
-  /// as a 3×3 star grid. The grid reads the toolbox's own
-  /// ordered entry list (orderedToolboxEntries over the saved
-  /// tile order), so a cell opens exactly the page its
-  /// ToolboxView tile opens. The concept's nine are the
-  /// toolbox's nine query/test tools; the speed test keeps its
-  /// own homes (the toolbox page itself and the dashboard) and
-  /// is not one of the nine grid cells.
-  Widget _buildToolsCabin(
-    BuildContext context,
-    WidgetRef ref, {
-    required List<Widget> headerRow,
-  }) {
+  /// T371 （天枢）: the tools cabin — the toolbox's tools as a
+  /// star grid. The grid reads the toolbox's own ordered entry
+  /// list (orderedToolboxEntries over the saved tile order), so
+  /// a cell opens exactly the page its ToolboxView tile opens.
+  ///
+  /// T376 (user, on-device; design ruling): the cabin carried
+  /// the same content twice — a 「工具箱」 entry row opening
+  /// the toolbox page, and the grid embedding that page's tool
+  /// set. The facade row is deleted; the grid stays as the one
+  /// presentation, and it now carries the full set of ten: the
+  /// speed test was previously filtered out of the grid by a
+  /// title comparison, which left it with no cell here at all —
+  /// a missing function point, backfilled by dropping the
+  /// filter. The toolbox page itself (the dashboard entry's
+  /// destination) is untouched; hub users now tap a cell
+  /// straight into the tool, one hop fewer.
+  Widget _buildToolsCabin(BuildContext context, WidgetRef ref) {
     final tokens =
         context.starRail ??
         StarRailTokens.forBrightness(Theme.of(context).brightness);
     final savedTiles = ref.watch(
       appSettingProvider.select((state) => state.toolboxTiles),
     );
-    final entries = orderedToolboxEntries(
-      savedTiles,
-    ).where((entry) => entry.title != appLocalizations.speedTest).toList();
+    final entries = orderedToolboxEntries(savedTiles);
     return ListItemStyleScope(
       titleStyle: context.textTheme.titleMedium,
       subtitleStyle: context.textTheme.labelMedium?.toLight,
@@ -376,16 +376,6 @@ class _ToolViewState extends ConsumerState<ToolsView> {
               ],
             ),
           ),
-          for (final row in headerRow)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: CommonCard(
-                radius: StarRailRadius.sheetRow,
-                subtle: true,
-                type: CommonCardType.filled,
-                child: row,
-              ),
-            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
             child: GridView.count(
@@ -1631,11 +1621,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
               ),
               KeyedSubtree(
                 key: _toolsKey,
-                child: _buildToolsCabin(
-                  context,
-                  ref,
-                  headerRow: navigationRows([PageLabel.toolbox]),
-                ),
+                child: _buildToolsCabin(context, ref),
               ),
               KeyedSubtree(
                 key: _dataKey,
