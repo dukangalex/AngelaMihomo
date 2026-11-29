@@ -51,15 +51,15 @@ const defaultThemeProps = ThemeProps();
 /// hero carries the exit node, outbound mode, live speeds,
 /// subscription remaining and the two running switches; the
 /// grid below it holds what the hero does not present — the
-/// subscription (profile) card, today's traffic, the session
-/// traffic totals (their only home now that the subscription
-/// card no longer repeats them), network detection, intranet
-/// IP, memory and connections. Everything here is a grid tile:
-/// the user rearranges, resizes and removes freely in edit
-/// mode.
+/// subscription (profile) card, the session traffic totals
+/// (their only home now that the subscription card no longer
+/// repeats them), network detection, intranet IP, memory and
+/// connections. Everything here is a grid tile: the user
+/// rearranges, resizes and removes freely in edit mode.
+/// T355: today's traffic is not in the grid either — it
+/// presents inside the hero's subscription line.
 const List<DashboardWidget> defaultDashboardWidgets = [
   DashboardWidget.subscription,
-  DashboardWidget.todayTraffic,
   DashboardWidget.trafficUsage,
   DashboardWidget.networkDetection,
   DashboardWidget.intranetIp,
@@ -69,7 +69,6 @@ const List<DashboardWidget> defaultDashboardWidgets = [
 
 const List<DashboardWidget> defaultAndroidDashboardWidgets = [
   DashboardWidget.subscription,
-  DashboardWidget.todayTraffic,
   DashboardWidget.trafficUsage,
   DashboardWidget.networkDetection,
   DashboardWidget.intranetIp,
@@ -89,7 +88,9 @@ final _dashboardWidgetNames = {
 /// retired the tiles the hero absorbed outright (networkSpeed,
 /// networkSpeedSmall, exitNode, subscriptionRemaining,
 /// tunButton, vpnButton, systemProxyButton — 'outboundMode'
-/// above already covers both its T147 and T337 incarnations).
+/// above already covers both its T147 and T337 incarnations);
+/// T355 retired todayTraffic into the hero's subscription line
+/// the same way.
 /// Those names decode by being dropped: a saved layout simply
 /// loses the retired shapes and keeps every surviving widget
 /// in its saved relative order.
@@ -107,6 +108,8 @@ const _retiredDashboardWidgetNames = {
   'tunButton',
   'vpnButton',
   'systemProxyButton',
+  // T355: absorbed by the hero's subscription line.
+  'todayTraffic',
 };
 
 List<DashboardWidget> _decodeDashboardWidgets(List<dynamic> values) {

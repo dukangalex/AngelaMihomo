@@ -10,7 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// presentations the hero absorbed — networkSpeed,
 /// networkSpeedSmall, exitNode, outboundMode,
 /// subscriptionRemaining, tunButton, vpnButton and
-/// systemProxyButton. Layouts saved with any retired name decode
+/// systemProxyButton; T355 retired todayTraffic into the hero's
+/// subscription line. Layouts saved with any retired name decode
 /// by dropping it; every surviving widget keeps its saved
 /// relative order, and the size table drops retired keys the
 /// same way.
@@ -24,6 +25,7 @@ void main() {
       'outboundMode',
       'profileMode',
       'startButton',
+      'todayTraffic',
       'trafficUsage',
       'exitNode',
       'subscriptionRemaining',
@@ -44,6 +46,7 @@ void main() {
     expect(dashboardWidgetsSafeFromJson(['networkSpeed']), isEmpty);
     expect(dashboardWidgetsSafeFromJson(['exitNode']), isEmpty);
     expect(dashboardWidgetsSafeFromJson(['systemProxyButton']), isEmpty);
+    expect(dashboardWidgetsSafeFromJson(['todayTraffic']), isEmpty);
   });
 
   test('未知名称丢弃、其余部件不受影响', () {
@@ -58,6 +61,7 @@ void main() {
         'profileInfo': 'tall',
         'profileMode': 'tall',
         'networkSpeed': 'wide',
+        'todayTraffic': 'small',
         'networkDetection': 'tall',
       },
       'desktopDashboardSizes': {
@@ -115,7 +119,6 @@ void main() {
   test('默认布局：每项读数只出现一次，按利于显示的顺序', () {
     expect(defaultDashboardWidgets, [
       DashboardWidget.subscription,
-      DashboardWidget.todayTraffic,
       DashboardWidget.trafficUsage,
       DashboardWidget.networkDetection,
       DashboardWidget.intranetIp,
@@ -124,7 +127,6 @@ void main() {
     ]);
     expect(defaultAndroidDashboardWidgets, [
       DashboardWidget.subscription,
-      DashboardWidget.todayTraffic,
       DashboardWidget.trafficUsage,
       DashboardWidget.networkDetection,
       DashboardWidget.intranetIp,

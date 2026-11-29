@@ -203,7 +203,6 @@ const _$MrsTapActionEnumMap = {
 };
 
 const _$DashboardWidgetEnumMap = {
-  DashboardWidget.todayTraffic: 'todayTraffic',
   DashboardWidget.subscription: 'subscription',
   DashboardWidget.trafficUsage: 'trafficUsage',
   DashboardWidget.networkDetection: 'networkDetection',

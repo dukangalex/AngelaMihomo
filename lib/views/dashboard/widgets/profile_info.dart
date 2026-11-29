@@ -858,6 +858,13 @@ class ReadoutTileCard extends StatelessWidget {
   final String label;
   final String value;
   final Color? valueColor;
+
+  /// T355: a tile may pin its value text to its own style —
+  /// the INFO and online-panel tiles carry the body style they
+  /// had before the T345 shell, whose large semibold readout
+  /// truncated their values on a real phone. Null keeps the
+  /// shell's display readout.
+  final TextStyle? valueStyle;
   final Widget footnote;
   final VoidCallback? onTap;
 
@@ -866,6 +873,7 @@ class ReadoutTileCard extends StatelessWidget {
     required this.label,
     required this.value,
     this.valueColor,
+    this.valueStyle,
     required this.footnote,
     this.onTap,
   });
@@ -873,6 +881,10 @@ class ReadoutTileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.starRail;
+    var effectiveValueStyle = valueStyle;
+    if (effectiveValueStyle != null && valueColor != null) {
+      effectiveValueStyle = effectiveValueStyle.copyWith(color: valueColor);
+    }
     return CommonCard(
       radius: commonCardRadius,
       onPressed: onTap,
@@ -893,13 +905,15 @@ class ReadoutTileCard extends StatelessWidget {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: context.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w600,
-              color:
-                  valueColor ??
-                  tokens?.textPrimary ??
-                  context.colorScheme.onSurface,
-            ),
+            style:
+                effectiveValueStyle ??
+                context.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color:
+                      valueColor ??
+                      tokens?.textPrimary ??
+                      context.colorScheme.onSurface,
+                ),
           ),
           const SizedBox(height: 2),
           footnote,

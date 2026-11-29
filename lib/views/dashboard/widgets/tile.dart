@@ -11,7 +11,6 @@ import 'intranet_ip.dart';
 import 'memory_info.dart';
 import 'network_detection.dart';
 import 'subscription_card.dart';
-import 'today_traffic.dart';
 import 'toolbox_shortcut.dart';
 import 'traffic_usage.dart';
 
@@ -38,7 +37,6 @@ Widget buildDashboardTile(DashboardTile tile) {
   if (variant.isNotEmpty) return variant.first.widget.child;
   return switch (widget.family) {
     DashboardWidget.trafficUsage => TrafficUsage(size: size),
-    DashboardWidget.todayTraffic => TodayTraffic(size: size),
     DashboardWidget.subscription => SubscriptionCard(size: size),
     DashboardWidget.networkDetection => NetworkDetection(size: size),
     DashboardWidget.intranetIp => IntranetIP(size: size),

@@ -20,7 +20,7 @@ void main() {
       DashboardTileSize.tall,
     );
     expect(
-      resolveDashboardSize(DashboardWidget.todayTraffic, const {}),
+      resolveDashboardSize(DashboardWidget.networkDetection, const {}),
       DashboardTileSize.small,
     );
   });
@@ -47,13 +47,7 @@ void main() {
     expect((traffic as TrafficUsage).size, DashboardTileSize.wide);
   });
 
-  test('T351：hero 吸收的呈现已退役，其余瓦片一件不少', () {
-    final today = buildDashboardTile((
-      widget: DashboardWidget.todayTraffic,
-      size: DashboardTileSize.small,
-    ));
-    expect(today, isA<TodayTraffic>());
-
+  test('T351/T355：hero 吸收的呈现已退役，其余瓦片一件不少', () {
     final subscription = buildDashboardTile((
       widget: DashboardWidget.subscription,
       size: DashboardTileSize.wide,
@@ -75,6 +69,9 @@ void main() {
       'systemProxyButton',
       'profileMode',
       'startButton',
+      // T355: today's traffic presents in the hero's
+      // subscription line now.
+      'todayTraffic',
     ]) {
       expect(names, isNot(contains(retired)), reason: retired);
     }
@@ -83,7 +80,6 @@ void main() {
       names,
       containsAll([
         'subscription',
-        'todayTraffic',
         'trafficUsage',
         'networkDetection',
         'intranetIp',

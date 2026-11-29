@@ -19,6 +19,9 @@ class OnlinePanel extends ConsumerWidget {
       child: ReadoutTileCard(
         label: appLocalizations.onlinePanel,
         value: appLocalizations.openDashboard,
+        // T355: the value keeps the pre-T345 body style — the
+        // shell's display readout truncated it on a real phone.
+        valueStyle: context.textTheme.bodyMedium?.toLight.adjustSize(0),
         footnote: const SizedBox.shrink(),
         onTap: () async {
           // Get external controller status and secret

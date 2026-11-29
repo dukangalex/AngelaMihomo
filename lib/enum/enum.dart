@@ -418,8 +418,12 @@ enum FunctionTag {
 /// tiles' widgets are deleted with the entries; saved layouts
 /// drop their names on decode like every retired shape before
 /// them.
+///
+/// T355: todayTraffic retires the same way — its datum (the
+/// day total, todayTrafficProvider) now presents inside the
+/// hero's subscription line, tap to the traffic-stats page
+/// included, so the tile would be a second presentation.
 enum DashboardWidget {
-  todayTraffic(GridItem(crossAxisCellCount: 4, child: TodayTraffic())),
   subscription(GridItem(crossAxisCellCount: 8, child: SubscriptionCard())),
   trafficUsage(GridItem(crossAxisCellCount: 4, child: TrafficUsage())),
   networkDetection(GridItem(crossAxisCellCount: 4, child: NetworkDetection())),
@@ -465,7 +469,6 @@ enum DashboardWidget {
   List<DashboardTileSize> get sizes => switch (family) {
     subscription => const [DashboardTileSize.wide, DashboardTileSize.large],
     trafficUsage => const [DashboardTileSize.tall, DashboardTileSize.wide],
-    todayTraffic ||
     networkDetection ||
     intranetIp ||
     memoryInfo ||

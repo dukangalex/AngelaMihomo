@@ -15,6 +15,9 @@ class ProvidersInfo extends StatelessWidget {
       child: ReadoutTileCard(
         label: 'INFO',
         value: 'Geo & Providers',
+        // T355: the value keeps the pre-T345 body style — the
+        // shell's display readout truncated it on a real phone.
+        valueStyle: context.textTheme.bodyMedium?.toLight.adjustSize(0),
         footnote: const SizedBox.shrink(),
         onTap: () {
           showExtend(
