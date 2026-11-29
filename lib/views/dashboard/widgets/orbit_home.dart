@@ -45,6 +45,15 @@ import 'quick_options.dart';
 /// lives exactly here on this page (T351): the grid tiles that
 /// used to present them are retired, their functions reproduced
 /// above, nothing of theirs left behind.
+///
+/// T353 (readability): a true linear proportion was not enough
+/// for the rings to read as instruments on a real device — the
+/// outer ring is now a gauge (dark track, bright arc, head dot,
+/// still the true ratio), the middle ring's rate scale is
+/// logarithmic so KB/s traffic sweeps a visible arc, and the
+/// inner exit dot is filled in its delay-tier colour while the
+/// chain hop is a hollow ring, so the two hops differ in shape
+/// as well as colour.
 class OrbitHomeHero extends StatelessWidget {
   const OrbitHomeHero({super.key});
 
@@ -217,16 +226,43 @@ double orbitExitAngle(double phase) => -math.pi / 2 + phase * 2 * math.pi;
 /// offset so the two hops never overlap at phase 0.
 double orbitChainAngle(double phase) => math.pi * 0.78 + phase * 2 * math.pi;
 
-/// Full-scale rate for the middle ring's speed arcs: 100 Mbps
-/// in bytes per second. The mapping is linear and clamped —
-/// the arc gauges the current rate against a broadband-scale
-/// ceiling, it is not a history chart.
-const orbitSpeedFullScaleBytes = 12500000;
+/// Full-scale rate for the middle ring's speed arcs: 100 MB/s
+/// in bytes per second (T353). The mapping is logarithmic over
+/// the decades from [orbitSpeedLogFloorBytes] to this ceiling —
+/// a linear gauge left KB/s rates at a zero-length arc, which
+/// read as no function at all on a real device; on the log
+/// scale 5 KB/s already sweeps ~14% of the ring and 50 MB/s
+/// ~94%, while the fraction stays an honest gauge of the rate
+/// against the broadband ceiling, not a history chart.
+const orbitSpeedFullScaleBytes = 100000000;
 
-/// Fraction of the middle ring a byte rate fills (T345).
+/// Bottom of the middle ring's log scale: 1 KB/s in bytes per
+/// second. Rates at or below it paint no arc — a sub-KB/s
+/// trickle reads as idle.
+const orbitSpeedLogFloorBytes = 1000;
+
+/// Fraction of the middle ring a byte rate fills (T345, log
+/// scale since T353).
 double orbitSpeedFraction(num bytesPerSecond) {
-  if (bytesPerSecond <= 0) return 0;
-  return (bytesPerSecond / orbitSpeedFullScaleBytes).clamp(0.0, 1.0).toDouble();
+  if (bytesPerSecond <= orbitSpeedLogFloorBytes) return 0;
+  final decades =
+      math.log(orbitSpeedFullScaleBytes / orbitSpeedLogFloorBytes) /
+      math.ln10;
+  final filled =
+      math.log(bytesPerSecond / orbitSpeedLogFloorBytes) / math.ln10;
+  return (filled / decades).clamp(0.0, 1.0).toDouble();
+}
+
+/// Delay colour tiers for the inner ring's exit dot (T353):
+/// under 100 ms green, 100–300 ms amber, over 300 ms red —
+/// the same amber/red the subscription warning levels use.
+/// An unknown or untested delay keeps [fallback], the ring's
+/// neutral tone: no measurement, no verdict colour.
+Color orbitDelayColor(int? delayMs, Color fallback) {
+  if (delayMs == null || delayMs <= 0) return fallback;
+  if (delayMs < 100) return const Color(0xFF22C55E);
+  if (delayMs <= 300) return const Color(0xFFF59E0B);
+  return const Color(0xFFE11D48);
 }
 
 /// Sweep (radians, clockwise from the top) of the outer ring's
@@ -250,6 +286,11 @@ class OrbitPainter extends CustomPainter {
   final double upFraction;
   final double downFraction;
 
+  /// Colour of the inner ring's exit dot, resolved through
+  /// [orbitDelayColor] — the delay tier of the current node,
+  /// or the neutral tone while no delay is known.
+  final Color exitColor;
+
   final Color glowLine;
   final Color primary;
   final Color secondary;
@@ -262,6 +303,7 @@ class OrbitPainter extends CustomPainter {
     required this.subscriptionColor,
     required this.upFraction,
     required this.downFraction,
+    required this.exitColor,
     required this.glowLine,
     required this.primary,
     required this.secondary,
@@ -281,7 +323,11 @@ class OrbitPainter extends CustomPainter {
       );
     }
 
-    const ringAlphas = [0.45, 0.26, 0.38];
+    // T353: the outer ring is a gauge — a dark track band the
+    // bright subscription arc rides in, so even a sliver of arc
+    // reads against its track at a glance. The middle and inner
+    // rings keep their plain hairlines.
+    const ringAlphas = [0.16, 0.26, 0.38];
     for (final (index, fraction) in orbitRingFractions.indexed) {
       canvas.drawCircle(
         center,
@@ -291,14 +337,15 @@ class OrbitPainter extends CustomPainter {
             alpha: active ? ringAlphas[index] : 0.10,
           )
           ..style = PaintingStyle.stroke
-          ..strokeWidth = index == 0 ? 1.8 : 1.4,
+          ..strokeWidth = index == 0 ? 3.2 : 1.4,
       );
     }
 
     // Instrument ticks on the outer ring (no numerals — the ring
-    // is a state carrier, not a dial to read).
+    // is a state carrier, not a dial to read). Kept faint since
+    // T353: the gauge arc must read before the decoration does.
     final tickPaint = Paint()
-      ..color = glowLine.withValues(alpha: active ? 0.30 : 0.10)
+      ..color = glowLine.withValues(alpha: active ? 0.18 : 0.10)
       ..strokeWidth = 1.2;
     for (var i = 0; i < 24; i++) {
       final angle = i * math.pi / 12;
@@ -311,7 +358,12 @@ class OrbitPainter extends CustomPainter {
       canvas.drawLine(inner, outer, tickPaint);
     }
 
-    void arc(double ringFraction, double sweep, Color color) {
+    void arc(
+      double ringFraction,
+      double sweep,
+      Color color, {
+      double width = 3,
+    }) {
       if (sweep == 0) return;
       canvas.drawArc(
         Rect.fromCircle(center: center, radius: half * ringFraction),
@@ -319,23 +371,39 @@ class OrbitPainter extends CustomPainter {
         sweep,
         false,
         Paint()
-          ..color = color.withValues(alpha: active ? 0.95 : 0.55)
+          ..color = color.withValues(alpha: active ? 0.95 : 0.8)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 3
+          ..strokeWidth = width
           ..strokeCap = StrokeCap.round,
       );
     }
 
     // Outer ring: the subscription's used quota, clockwise from
     // the top. It is drawn at rest too — the quota is a fact
-    // about the plan, not about the running core.
+    // about the plan, not about the running core. T353: the arc
+    // runs a touch proud of its track and carries a head dot at
+    // its end, so a few-percent reading still lands as a mark
+    // on the gauge instead of vanishing into the ring. The
+    // proportion itself stays the true used ratio.
     final used = subscriptionUsed;
     if (used != null) {
-      arc(
-        orbitRingFractions[0],
-        orbitSubscriptionSweep(used),
-        subscriptionColor,
-      );
+      final sweep = orbitSubscriptionSweep(used);
+      arc(orbitRingFractions[0], sweep, subscriptionColor, width: 3.4);
+      if (sweep > 0) {
+        final head = orbitDotOffset(
+          size,
+          orbitRingFractions[0],
+          -math.pi / 2 + sweep,
+        );
+        canvas.drawCircle(
+          head,
+          3.4,
+          Paint()
+            ..color = subscriptionColor.withValues(
+              alpha: active ? 1 : 0.85,
+            ),
+        );
+      }
     }
 
     // Middle ring: the live rates as opposed arcs — download
@@ -346,27 +414,50 @@ class OrbitPainter extends CustomPainter {
       arc(orbitRingFractions[1], -upFraction * 2 * math.pi, primary);
     }
 
-    void dot(double fraction, double angle, Color color) {
+    // Inner ring dots (T353): the exit is a filled dot in its
+    // delay-tier colour; the chain hop is a hollow ring in the
+    // primary tone — shape, not just colour, tells the two
+    // apart, and the exit's colour is a reading, not decoration.
+    void exitDot(double fraction, double angle, Color color) {
       final offset = orbitDotOffset(size, fraction, angle);
       if (active) {
         canvas.drawCircle(
           offset,
-          8,
+          9,
           Paint()..color = color.withValues(alpha: 0.22),
         );
       }
       canvas.drawCircle(
         offset,
-        3.6,
+        4.4,
         Paint()..color = color.withValues(alpha: active ? 1 : 0.35),
+      );
+    }
+
+    void chainDot(double fraction, double angle, Color color) {
+      final offset = orbitDotOffset(size, fraction, angle);
+      if (active) {
+        canvas.drawCircle(
+          offset,
+          6.5,
+          Paint()..color = color.withValues(alpha: 0.18),
+        );
+      }
+      canvas.drawCircle(
+        offset,
+        3.8,
+        Paint()
+          ..color = color.withValues(alpha: active ? 1 : 0.35)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.2,
       );
     }
 
     // Inner ring: the node dots — exit, and the chain hop when
     // the current profile runs one.
-    dot(orbitRingFractions[2], orbitExitAngle(phase), secondary);
+    exitDot(orbitRingFractions[2], orbitExitAngle(phase), exitColor);
     if (hasChain) {
-      dot(orbitRingFractions[2], orbitChainAngle(phase), primary);
+      chainDot(orbitRingFractions[2], orbitChainAngle(phase), primary);
     }
   }
 
@@ -379,6 +470,7 @@ class OrbitPainter extends CustomPainter {
       oldDelegate.subscriptionColor != subscriptionColor ||
       oldDelegate.upFraction != upFraction ||
       oldDelegate.downFraction != downFraction ||
+      oldDelegate.exitColor != exitColor ||
       oldDelegate.glowLine != glowLine ||
       oldDelegate.primary != primary ||
       oldDelegate.secondary != secondary;
@@ -392,6 +484,7 @@ class _OrbitRings extends StatefulWidget {
   final Color subscriptionColor;
   final double upFraction;
   final double downFraction;
+  final Color exitColor;
   final StarRailTokens tokens;
 
   const _OrbitRings({
@@ -402,6 +495,7 @@ class _OrbitRings extends StatefulWidget {
     required this.subscriptionColor,
     required this.upFraction,
     required this.downFraction,
+    required this.exitColor,
     required this.tokens,
   });
 
@@ -458,6 +552,7 @@ class _OrbitRingsState extends State<_OrbitRings>
             subscriptionColor: widget.subscriptionColor,
             upFraction: widget.upFraction,
             downFraction: widget.downFraction,
+            exitColor: widget.exitColor,
             glowLine: widget.tokens.glowLine,
             primary: widget.tokens.primary,
             secondary: widget.tokens.secondary,
@@ -568,6 +663,18 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
             UsageWarningLevel.critical => const Color(0xFFE11D48),
           };
 
+    // The inner ring's exit dot carries the current node's
+    // delay tier (T353) — the same delay feed the status pill
+    // and the node line read, resolved through orbitDelayColor.
+    final mode = ref.watch(patchClashConfigProvider.select((s) => s.mode));
+    final groupName = mode == Mode.direct
+        ? null
+        : ref.watch(currentMainGroupNameProvider);
+    final delay = groupName == null
+        ? null
+        : ref.watch(getDelayProvider(proxyName: groupName));
+    final exitColor = orbitDelayColor(delay, tokens.secondary);
+
     return Center(
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -599,6 +706,7 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
                             downFraction: orbitSpeedFraction(
                               last?.down.value ?? 0,
                             ),
+                            exitColor: exitColor,
                             tokens: tokens,
                           );
                         },

@@ -66,6 +66,7 @@ void main() {
       double? subscriptionUsed,
       double upFraction = 0,
       double downFraction = 0,
+      Color exitColor = Colors.teal,
     }) => OrbitPainter(
       phase: phase,
       active: active,
@@ -74,6 +75,7 @@ void main() {
       subscriptionColor: Colors.blue,
       upFraction: upFraction,
       downFraction: downFraction,
+      exitColor: exitColor,
       glowLine: Colors.white,
       primary: Colors.purple,
       secondary: Colors.teal,
@@ -85,17 +87,41 @@ void main() {
     expect(make().shouldRepaint(make(subscriptionUsed: 0.5)), isTrue);
     expect(make().shouldRepaint(make(upFraction: 0.25)), isTrue);
     expect(make().shouldRepaint(make(downFraction: 0.25)), isTrue);
+    // T353: a delay-tier change recolours the exit dot — repaint.
+    expect(make().shouldRepaint(make(exitColor: Colors.amber)), isTrue);
   });
 
-  test('T345: speed fraction maps onto the 100 Mbps full scale', () {
+  test('T353: speed fraction is logarithmic over the rate decades', () {
     expect(orbitSpeedFraction(0), 0);
     expect(orbitSpeedFraction(-5), 0);
+    // At and below the 1 KB/s floor nothing paints.
+    expect(orbitSpeedFraction(orbitSpeedLogFloorBytes), 0);
+    // 5 KB/s already sweeps a clearly visible arc (~14%).
+    expect(orbitSpeedFraction(5000), closeTo(0.1398, 0.001));
+    // The user's real-device case: 5.76 KB/s must not read as zero.
+    expect(orbitSpeedFraction(5760), closeTo(0.1521, 0.001));
+    // 5 MB/s is past halfway; 50 MB/s is near the full arc.
+    expect(orbitSpeedFraction(5000000), closeTo(0.7398, 0.001));
+    expect(orbitSpeedFraction(50000000), closeTo(0.9398, 0.001));
     expect(orbitSpeedFraction(orbitSpeedFullScaleBytes), 1);
     expect(orbitSpeedFraction(orbitSpeedFullScaleBytes * 3), 1);
-    expect(
-      orbitSpeedFraction(orbitSpeedFullScaleBytes / 4),
-      closeTo(0.25, 1e-9),
-    );
+  });
+
+  test('T353: delay colour tiers for the exit dot', () {
+    const fallback = Colors.teal;
+    // No measurement yet: neutral tone, no verdict colour.
+    expect(orbitDelayColor(null, fallback), fallback);
+    expect(orbitDelayColor(0, fallback), fallback);
+    expect(orbitDelayColor(-1, fallback), fallback);
+    // Under 100 ms green; 100–300 amber (237 must read amber);
+    // over 300 red.
+    expect(orbitDelayColor(50, fallback), const Color(0xFF22C55E));
+    expect(orbitDelayColor(99, fallback), const Color(0xFF22C55E));
+    expect(orbitDelayColor(100, fallback), const Color(0xFFF59E0B));
+    expect(orbitDelayColor(237, fallback), const Color(0xFFF59E0B));
+    expect(orbitDelayColor(300, fallback), const Color(0xFFF59E0B));
+    expect(orbitDelayColor(301, fallback), const Color(0xFFE11D48));
+    expect(orbitDelayColor(900, fallback), const Color(0xFFE11D48));
   });
 
   test('T345: subscription sweep clamps the used ratio', () {
