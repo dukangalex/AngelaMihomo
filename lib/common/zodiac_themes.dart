@@ -490,9 +490,15 @@ Color? zodiacDelayColor(ZodiacVariant? variant, int? delay) {
 /// noise (mini previews, chooser tiles); every current call site is
 /// a full page background and leaves it on.
 ///
-/// This shared layer is the app's background watermark: the
-/// backgroundWatermark setting (T352) gates the whole of it — off,
-/// nothing here renders, on any page; on, it paints as described.
+/// The guardian layers of this shared layer are the app's
+/// background watermark: the backgroundWatermark setting (T352)
+/// gates those two layers only — off, the figure and its plate
+/// are gone on every page; on, they paint as described. The rest
+/// of the field — gradient base, glow spots, constellation
+/// element layer — is the page background itself and is never
+/// gated: T363 shipped as a whole-backdrop gate first, and a
+/// stored off value (the pre-T352 default, persisted by older
+/// builds) blacked out every page, hero-clean-field aside.
 class ZodiacBackdrop extends StatelessWidget {
   /// Whether the guardian figure and name plate ride in this
   /// backdrop (T159). Defaults to on; turn it off only for small or
@@ -505,10 +511,12 @@ class ZodiacBackdrop extends StatelessWidget {
   Widget build(BuildContext context) {
     // T352: the backgroundWatermark setting (AppSettingProps
     // .dashboardWatermark) is bound to this shared backdrop. It
-    // used to gate the DashboardDecor layer that T342 removed;
-    // it now gates the watermark layer itself, at this one shared
-    // point, so every page honours it identically: off renders
-    // nothing, on is the standing presentation.
+    // used to gate the DashboardDecor layer that T342 removed.
+    // T363: it gates ONLY the guardian (watermark) layers, at
+    // this one shared point, so every page honours it
+    // identically; the base field underneath is the page
+    // background and paints regardless — a stored off value
+    // must never black out the app.
     //
     // The backdrop is a shared visual layer and predates the
     // binding as a scope-free widget; trees without a
@@ -529,8 +537,9 @@ class ZodiacBackdrop extends StatelessWidget {
         final watermark = ref.watch(
           appSettingProvider.select((state) => state.dashboardWatermark),
         );
-        if (!watermark) return const SizedBox.expand();
-        return _ZodiacBackdropField(showGuardian: showGuardian);
+        return _ZodiacBackdropField(
+          showGuardian: showGuardian && watermark,
+        );
       },
     );
   }

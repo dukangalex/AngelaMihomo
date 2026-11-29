@@ -45,6 +45,24 @@ void main() {
         '⛓ 🇺🇸 US snell-v6',
       );
     });
+
+    // T363: the chain overlay renames provider nodes at the core
+    // level to "⛓/<provider> <name>" (profile_chain_overlay), so
+    // the pill's real input carries the slash form, not "⛓ <name>".
+    test('链式 ⛓/<provider> 真实形态：旗照常折叠，前缀原样', () {
+      final result = collapseRepeatedLeadingFlag(
+        '⛓/Provider 🇺🇸 US 🇺🇸 US node-1',
+      );
+      expect(result, '⛓/Provider 🇺🇸 US node-1');
+      expect(flagCount(result), 1);
+    });
+
+    test('链式 ⛓/<provider> 形态带旗不重复：原样', () {
+      expect(
+        collapseRepeatedLeadingFlag('⛓/Provider 🇺🇸 US node-1'),
+        '⛓/Provider 🇺🇸 US node-1',
+      );
+    });
   });
 
   group('stripLeadingFlagSegment（自带旗的显示处）', () {
@@ -70,6 +88,13 @@ void main() {
 
     test('链式 ⛓ 前缀保留', () {
       expect(stripLeadingFlagSegment('⛓ 🇺🇸 US snell-v6'), '⛓ snell-v6');
+    });
+
+    test('链式 ⛓/<provider> 真实形态：剥旗留名，前缀原样', () {
+      expect(
+        stripLeadingFlagSegment('⛓/Provider 🇺🇸 US node-1'),
+        '⛓/Provider node-1',
+      );
     });
   });
 }

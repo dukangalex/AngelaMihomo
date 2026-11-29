@@ -51,11 +51,35 @@ import '../state.dart';
 /// Splits an optional chain prefix (⛓) off a display name so the
 /// flag logic sees the name proper; the prefix is re-attached
 /// untouched by the callers of [_withChainPrefix].
+///
+/// Two prefix shapes exist: the bare "⛓ " form, and the chain
+/// overlay's real rename (profile_chain_overlay): a slash, the
+/// provider's name token and a space prefixed before the node
+/// name. T363: only the bare form was recognised, so on chained
+/// providers the flag logic saw a string starting with '/' and
+/// never engaged (and the re-attach inserted a stray space).
 (String, List<int>) _splitChainPrefix(String name) {
   final runes = name.runes.toList();
   if (runes.isNotEmpty && runes[0] == 0x26D3) {
     var i = 1;
     if (i < runes.length && runes[i] == 0xFE0F) i++;
+    if (i < runes.length && runes[i] == 0x2F) {
+      // "⛓/..." form: the slash belongs to the prefix. A token
+      // right after it is the provider's name and joins the
+      // prefix too — unless the token itself starts with a flag,
+      // which means the node name begins immediately.
+      i++;
+      var j = i;
+      while (j < runes.length && runes[j] != 0x20) {
+        j++;
+      }
+      bool isRegionalIndicator(int rune) => rune >= 0x1F1E6 && rune <= 0x1F1FF;
+      final tokenStartsWithFlag =
+          j - i >= 2 &&
+          isRegionalIndicator(runes[i]) &&
+          isRegionalIndicator(runes[i + 1]);
+      if (j > i && !tokenStartsWithFlag) i = j;
+    }
     final skipped = i;
     while (i < runes.length && runes[i] == 0x20) {
       i++;

@@ -12,9 +12,13 @@ import 'package:flutter_test/flutter_test.dart';
 /// T352: the backgroundWatermark setting (AppSettingProps
 /// .dashboardWatermark) is rebound from the DashboardDecor layer
 /// T342 removed to the shared ZodiacBackdrop watermark layer.
-/// These tests lock the binding (off renders nothing, on paints
-/// the standing presentation) and the default (shown, so an
-/// upgrade keeps the delivered look).
+/// T363: the binding as first shipped gated the WHOLE backdrop —
+/// base gradient, glows and constellation field included — so a
+/// stored `false` (the pre-T352 default, persisted by older
+/// builds) blacked out every page and hid the guardian at once.
+/// The contract now locked here: the setting gates ONLY the
+/// guardian (watermark) layers; the base field is the page
+/// background and always paints, in both brightnesses.
 
 class _FakeAppSetting extends AppSetting {
   _FakeAppSetting(this.watermark);
@@ -64,7 +68,12 @@ void main() {
   group('ZodiacBackdrop binding', () {
     final def = zodiacThemes.firstWhere((d) => d.id == zodiacDefaultThemeId);
 
-    Future<void> pumpBackdrop(WidgetTester tester, bool watermark) async {
+    Future<void> pumpBackdrop(
+      WidgetTester tester,
+      bool watermark, {
+      Brightness brightness = Brightness.dark,
+    }) async {
+      final variant = brightness == Brightness.dark ? def.dark : def.light;
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -75,8 +84,8 @@ void main() {
           ],
           child: MaterialApp(
             theme: ThemeData(
-              colorScheme: def.dark.toColorScheme(Brightness.dark),
-              extensions: [ZodiacThemeExtension.of(def, Brightness.dark)],
+              colorScheme: variant.toColorScheme(brightness),
+              extensions: [ZodiacThemeExtension.of(def, brightness)],
             ),
             home: const Scaffold(body: ZodiacBackdrop()),
           ),
@@ -98,14 +107,47 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('off renders nothing', (tester) async {
+    testWidgets('off keeps the base field, hides only the guardian', (
+      tester,
+    ) async {
       await pumpBackdrop(tester, false);
+      // The base field — gradient base and the constellation
+      // element layer — is the page background: always painted.
+      expect(
+        find.descendant(
+          of: find.byType(ZodiacBackdrop),
+          matching: find.byType(DecoratedBox),
+        ),
+        findsWidgets,
+      );
       expect(
         find.descendant(
           of: find.byType(ZodiacBackdrop),
           matching: find.byType(CustomPaint),
         ),
-        findsNothing,
+        findsWidgets,
+      );
+      // Only the guardian (watermark) layers are gated off.
+      expect(find.byType(ZodiacGuardianBackdropFigure), findsNothing);
+      expect(find.byType(ZodiacGuardianPlate), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('off keeps the base field in light too', (tester) async {
+      await pumpBackdrop(tester, false, brightness: Brightness.light);
+      expect(
+        find.descendant(
+          of: find.byType(ZodiacBackdrop),
+          matching: find.byType(DecoratedBox),
+        ),
+        findsWidgets,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(ZodiacBackdrop),
+          matching: find.byType(CustomPaint),
+        ),
+        findsWidgets,
       );
       expect(find.byType(ZodiacGuardianBackdropFigure), findsNothing);
       expect(find.byType(ZodiacGuardianPlate), findsNothing);
