@@ -218,13 +218,21 @@ func (c *trafficCollector) configure(options state.TrafficStatsOptions, profile 
 	if options.RetentionDays != c.options.RetentionDays {
 		c.cleaned = ""
 	}
+	// T366: the feature switch gates the detail breakdown only.
+	// Totals are recorded either way, so the stored options carry
+	// the effective detail flag; the caller's props keep the raw
+	// switch values and re-derive this on every configure.
+	options.Detail = options.Detail && options.Enable
 	c.options = options
 	c.profile = profile
 	c.updateTimerLocked()
 }
 
 func (c *trafficCollector) updateTimerLocked() {
-	enabled := c.dir != "" && c.options.Enable
+	// T366: the collector runs whenever it has a home dir — day
+	// totals accumulate independently of the detail feature
+	// switch, so sampling/flushing must not idle while it is off.
+	enabled := c.dir != ""
 	if c.enabled.Swap(enabled) == enabled {
 		return
 	}
@@ -367,7 +375,11 @@ func (c *trafficCollector) observe(id string, info *statistic.TrackerInfo, close
 }
 
 func (c *trafficCollector) observeLocked(id string, info *statistic.TrackerInfo, closed bool) {
-	if c.dir == "" || !c.options.Enable {
+	// T366: recording itself is not gated on the feature switch.
+	// The setting's own copy promises totals are kept while the
+	// feature is off ("关闭后只记总量"); the switch gates only
+	// the per-host detail breakdown (see configure).
+	if c.dir == "" {
 		return
 	}
 	up, down := info.UploadTotal.Load(), info.DownloadTotal.Load()

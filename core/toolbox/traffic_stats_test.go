@@ -59,9 +59,15 @@ func TestTrafficStatsDefaultsOffWithMonthLimit(t *testing.T) {
 	}
 	collector := newTrafficCollector()
 	collector.init(t.TempDir())
+	// T366: with the feature switch off the collector still runs
+	// and records day totals (the setting's "关闭后只记总量"
+	// promise); only the detail breakdown waits for the switch.
 	collector.observe("a", newTrafficInfo("example.com", "", nil, false, 1, 1), true)
-	if collector.enabled.Load() || collector.timer != nil || len(collector.days) != 0 {
-		t.Fatal("collector should stay idle while disabled")
+	if !collector.enabled.Load() || len(collector.days) != 1 {
+		t.Fatal("collector should record totals while the feature is off")
+	}
+	if collector.timer == nil {
+		t.Fatal("recorded traffic should arm the flush timer")
 	}
 	options.Enable = true
 	options.RetentionDays = 400
@@ -69,16 +75,13 @@ func TestTrafficStatsDefaultsOffWithMonthLimit(t *testing.T) {
 	if !collector.enabled.Load() || collector.options.RetentionDays != trafficMaxRetention {
 		t.Fatalf("unexpected enabled state: %+v", collector.options)
 	}
-	if collector.timer != nil {
-		t.Fatal("timer should wait for traffic")
-	}
 	collector.observe("b", newTrafficInfo("example.com", "", nil, false, 1, 1), true)
 	if collector.timer == nil {
 		t.Fatal("recorded traffic should arm the flush timer")
 	}
 	collector.configure(state.DefaultTrafficStatsOptions(), "")
-	if collector.enabled.Load() || collector.timer != nil {
-		t.Fatal("disabling should stop the timer")
+	if !collector.enabled.Load() {
+		t.Fatal("turning the feature off must not stop totals recording")
 	}
 }
 
@@ -213,11 +216,18 @@ func TestTrafficStatsDetailDisabledKeepsTotalsOnly(t *testing.T) {
 }
 
 func TestTrafficStatsDisabledIgnoresTraffic(t *testing.T) {
+	// T366: "disabled" now means detail-off. Totals are recorded;
+	// what the collector must ignore is the detail breakdown.
+	useTrafficNow(t, time.Date(2026, 10, 24, 3, 0, 0, 0, time.UTC))
 	collector := newTestTrafficCollector(t, 0)
 	collector.configure(state.DefaultTrafficStatsOptions(), "")
 	collector.observe("a", newTrafficInfo("example.com", "", nil, false, 1, 2), true)
-	if len(collector.days) != 0 || len(collector.dirty) != 0 {
-		t.Fatalf("disabled collector recorded traffic: %v", collector.days)
+	day := collector.days["2026-10-24"]
+	if day == nil || day.Total != (trafficPair{1, 2}) {
+		t.Fatalf("totals should be recorded while the feature is off: %+v", day)
+	}
+	if len(day.Hosts) != 0 || len(day.Processes) != 0 || len(day.Nodes) != 0 {
+		t.Fatalf("no detail may be recorded while the feature is off: %+v", day)
 	}
 }
 
@@ -505,8 +515,13 @@ func TestTrafficStatsDisableReleasesMemory(t *testing.T) {
 
 	collector.configure(state.DefaultTrafficStatsOptions(), "")
 	collector.flush()
-	if len(collector.days) != 0 || len(collector.conns) != 0 || collector.timer != nil {
-		t.Fatalf("disabled collector should hold nothing: %d days %d conns", len(collector.days), len(collector.conns))
+	// T366: turning the feature off no longer releases the totals
+	// machinery — the recorded day stays in memory and readable,
+	// and new totals keep accumulating (see the totals-only
+	// contract). Detail recorded while the feature was on is
+	// history and stays as recorded.
+	if len(collector.days) != 1 {
+		t.Fatalf("the recorded day should stay held for totals: %d days", len(collector.days))
 	}
 	result := collector.query(TrafficStatsQuery{Start: "2026-10-24", End: "2026-10-24"})
 	if result.Up != 4 || result.Down != 6 {
@@ -535,7 +550,40 @@ func TestTrafficStatsEnableCountsOnlyNewTraffic(t *testing.T) {
 	info.UploadTotal.Store(210)
 	info.DownloadTotal.Store(2100)
 	collector.sample()
-	if day := collector.days["2026-10-24"]; day == nil || day.Total != (trafficPair{60, 700}) {
-		t.Fatalf("re-enabling should neither recount nor count the paused period: %+v", day)
+	// T366: totals are never paused — the feature-off period
+	// counts toward the day total like any other traffic: the
+	// final sample attributes everything since the previous
+	// sample ({50,600} first sample + {60,500} second), because
+	// no sample ran while the switch was off. (In production
+	// the sampler runs continuously, so off-period traffic is
+	// sampled while off and lands in totals only.)
+	day := collector.days["2026-10-24"]
+	if day == nil || day.Total != (trafficPair{110, 1100}) {
+		t.Fatalf("totals should include the feature-off period: %+v", day)
+	}
+	if host := day.Hosts["example.com"]; host == nil || host.Traffic.sum() != 110+1100 {
+		t.Fatalf("detail should cover the sampled traffic: %+v", day.Hosts)
+	}
+}
+
+func TestTrafficStatsTotalsRecordedWhileFeatureOff(t *testing.T) {
+	// T366: the shipped setting copy promises "关闭后只记总量"
+	// (feature off still records totals). The collector must
+	// therefore accumulate day totals with Enable=false, while
+	// keeping no per-host detail — that promise is what the
+	// dashboard's today-traffic readout reads.
+	useTrafficNow(t, time.Date(2026, 10, 24, 3, 0, 0, 0, time.UTC))
+	collector := newTrafficCollector()
+	collector.init(t.TempDir())
+	options := state.DefaultTrafficStatsOptions()
+	options.Enable = false
+	collector.configure(options, "Sub")
+	collector.observe("a", newTrafficInfo("example.com", "", nil, false, 100, 50), true)
+	result := collector.query(TrafficStatsQuery{Start: "2026-10-24", End: "2026-10-24", Top: 10})
+	if result.Up != 100 || result.Down != 50 {
+		t.Fatalf("totals should be recorded while the feature is off: %+v", result)
+	}
+	if len(result.Hosts) != 0 || len(result.Processes) != 0 || len(result.Nodes) != 0 {
+		t.Fatalf("no detail may be kept while the feature is off: %+v", result)
 	}
 }

@@ -685,15 +685,18 @@ class _UsageBar extends StatelessWidget {
 
 /// Today's total traffic (bytes) over the same stats query the
 /// traffic-stats page runs for its current-day range. Null when
-/// the stats feature is off or the core cannot answer: readers
-/// show a dash instead of inventing a number. (T337: shared by
-/// the today-traffic tile; it lived inside the hero while the
-/// hero carried the readouts.)
+/// nothing is recorded for today or the core cannot answer:
+/// readers show a dash instead of inventing a number. (T337:
+/// shared by the today-traffic tile; it lived inside the hero
+/// while the hero carried the readouts.)
+///
+/// T366: this must not gate on the statistics feature switch.
+/// The core collector records day totals regardless of the
+/// switch (its setting copy promises 关闭后只记总量); the
+/// switch gates only the per-host detail breakdown. Gating
+/// here made the readout a permanent dash for everyone who
+/// never opened the statistics page.
 final todayTrafficProvider = FutureProvider.autoDispose<int?>((ref) async {
-  final enabled = ref.watch(
-    trafficStatsSettingProvider.select((state) => state.enable),
-  );
-  if (!enabled) return null;
   final now = DateTime.now();
   String two(int value) => value.toString().padLeft(2, '0');
   final day = '${now.year}-${two(now.month)}-${two(now.day)}';
