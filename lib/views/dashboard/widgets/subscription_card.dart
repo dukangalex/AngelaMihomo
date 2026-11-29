@@ -29,6 +29,13 @@ import 'profile_info.dart';
 /// today's traffic (T355's unit partner) stacked under it. The
 /// hero line is gone; the outer ring's arc keeps the same
 /// ProfileUsage source.
+///
+/// T365 (user-corrected layout): the remaining line and the
+/// updated-time subtitle trade places — the remaining line
+/// (bytes first, then days: 「986.44 GB · 358 天」) sits under
+/// the profile name in the left column, and the updated time
+/// moves to the right block's top. Today's traffic keeps the
+/// right block's second row, untouched.
 class SubscriptionCard extends ConsumerWidget {
   const SubscriptionCard({super.key, this.size});
 
@@ -124,14 +131,12 @@ class SubscriptionCard extends ConsumerWidget {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        if (subtitle.isNotEmpty) ...[
+                        // T365: the remaining line lives under the
+                        // name now (it traded places with the
+                        // updated-time subtitle).
+                        if (usage != null) ...[
                           const SizedBox(height: 2),
-                          Text(
-                            subtitle,
-                            style: context.textTheme.labelMedium?.copyWith(
-                              color: context.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
+                          _RemainingLine(usage: usage),
                         ],
                       ],
                     ),
@@ -139,7 +144,7 @@ class SubscriptionCard extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              _CardRemainingBlock(usage: usage),
+              _CardSideBlock(subtitle: subtitle, hasUsage: usage != null),
             ],
           ),
         ],
@@ -148,27 +153,86 @@ class SubscriptionCard extends ConsumerWidget {
   }
 }
 
-/// The card's right block (T361): the subscription remaining —
-/// days in the shared three-band threshold colours plus the
-/// remaining bytes — with today's traffic stacked under it
-/// (T355's presentation unit, moved with the remaining). The
-/// today line keeps its own tap into the traffic-stats page;
-/// it is a sibling of the title's switch-sheet tap and the
-/// wheel's refresh, never nested in either, so the three
-/// gesture areas cannot eat each other. The block takes its
-/// natural width and the title flexes — at narrow widths the
-/// name ellipsises first, the block stays whole.
-class _CardRemainingBlock extends ConsumerStatefulWidget {
-  final ProfileUsage? usage;
+/// The subscription-remaining line (T365): remaining bytes
+/// first, then the remaining days in the shared three-band
+/// threshold colours — 「986.44 GB · 358 天」. One line, tabular
+/// figures; the styles are the ones the line carried in the
+/// card's right block before the swap, only the order and the
+/// home changed.
+class _RemainingLine extends StatelessWidget {
+  final ProfileUsage usage;
 
-  const _CardRemainingBlock({required this.usage});
+  const _RemainingLine({required this.usage});
 
   @override
-  ConsumerState<_CardRemainingBlock> createState() =>
-      _CardRemainingBlockState();
+  Widget build(BuildContext context) {
+    final tokens = context.starRail;
+    final colorScheme = context.colorScheme;
+    final presentation = subscriptionRemainingPresentation(context, usage);
+    final remaining = usage.remaining;
+    final daysStyle = context.textTheme.titleSmall?.copyWith(
+      fontWeight: FontWeight.w600,
+      color: presentation.color ?? tokens?.textPrimary ?? colorScheme.onSurface,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (remaining != null) ...[
+          Text(
+            TrafficValue(value: remaining).show,
+            maxLines: 1,
+            style: context.textTheme.titleSmall?.copyWith(
+              color: tokens?.textPrimary ?? colorScheme.onSurface,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          Text(
+            ' · ',
+            style: context.textTheme.titleSmall?.copyWith(
+              color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+        Flexible(
+          child: Text(
+            presentation.text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: daysStyle,
+          ),
+        ),
+      ],
+    );
+  }
 }
 
-class _CardRemainingBlockState extends ConsumerState<_CardRemainingBlock> {
+/// The card's right block. T361 put the subscription remaining
+/// here with today's traffic stacked under it; T365 swapped
+/// the remaining line out to under the profile name and moved
+/// the updated-time subtitle in at the top — today's traffic
+/// keeps the second row, exactly as it was. The today line
+/// keeps its own tap into the traffic-stats page; it is a
+/// sibling of the title's switch-sheet tap and the wheel's
+/// refresh, never nested in either, so the three gesture areas
+/// cannot eat each other. The block takes its natural width
+/// and the title flexes — at narrow widths the name ellipsises
+/// first, the block stays whole.
+class _CardSideBlock extends ConsumerStatefulWidget {
+  final String subtitle;
+
+  /// Whether the profile carries usage data. The today line's
+  /// visibility contract predates the swap: with no usage data
+  /// and no recorded traffic it does not render at all.
+  final bool hasUsage;
+
+  const _CardSideBlock({required this.subtitle, required this.hasUsage});
+
+  @override
+  ConsumerState<_CardSideBlock> createState() => _CardSideBlockState();
+}
+
+class _CardSideBlockState extends ConsumerState<_CardSideBlock> {
   Timer? _statsTimer;
 
   @override
@@ -189,88 +253,58 @@ class _CardRemainingBlockState extends ConsumerState<_CardRemainingBlock> {
 
   @override
   Widget build(BuildContext context) {
-    final usage = widget.usage;
+    final subtitle = widget.subtitle;
     final todayTraffic = ref.watch(todayTrafficProvider).value;
-    if (usage == null && todayTraffic == null) {
+    final showToday = widget.hasUsage || todayTraffic != null;
+    if (subtitle.isEmpty && !showToday) {
       return const SizedBox.shrink();
     }
     final tokens = context.starRail;
     final colorScheme = context.colorScheme;
-    final presentation = usage == null
-        ? null
-        : subscriptionRemainingPresentation(context, usage);
-    final remaining = usage?.remaining;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        if (presentation != null)
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                presentation.text,
-                maxLines: 1,
-                style: context.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color:
-                      presentation.color ??
-                      tokens?.textPrimary ??
-                      colorScheme.onSurface,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-              if (remaining != null) ...[
+        if (subtitle.isNotEmpty) ...[
+          Text(
+            subtitle,
+            maxLines: 1,
+            style: context.textTheme.labelMedium?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+          if (showToday) const SizedBox(height: 3),
+        ],
+        if (showToday)
+          InkWell(
+            onTap: () => BaseNavigator.push(context, const TrafficStatsPage()),
+            borderRadius: BorderRadius.circular(4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
                 Text(
-                  ' · ',
-                  style: context.textTheme.titleSmall?.copyWith(
+                  appLocalizations.todayTraffic,
+                  maxLines: 1,
+                  style: context.textTheme.labelSmall?.copyWith(
                     color:
-                        tokens?.textSecondary ??
-                        colorScheme.onSurfaceVariant,
+                        tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
                   ),
                 ),
+                const SizedBox(width: 4),
                 Text(
-                  TrafficValue(value: remaining).show,
+                  todayTraffic == null
+                      ? '—'
+                      : TrafficValue(value: todayTraffic).show,
                   maxLines: 1,
-                  style: context.textTheme.titleSmall?.copyWith(
+                  style: context.textTheme.labelSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
                     color: tokens?.textPrimary ?? colorScheme.onSurface,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ],
-            ],
+            ),
           ),
-        if (presentation != null) const SizedBox(height: 3),
-        InkWell(
-          onTap: () =>
-              BaseNavigator.push(context, const TrafficStatsPage()),
-          borderRadius: BorderRadius.circular(4),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                appLocalizations.todayTraffic,
-                maxLines: 1,
-                style: context.textTheme.labelSmall?.copyWith(
-                  color:
-                      tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(width: 4),
-              Text(
-                todayTraffic == null
-                    ? '—'
-                    : TrafficValue(value: todayTraffic).show,
-                maxLines: 1,
-                style: context.textTheme.labelSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: tokens?.textPrimary ?? colorScheme.onSurface,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ],
-          ),
-        ),
       ],
     );
   }

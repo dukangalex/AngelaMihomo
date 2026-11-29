@@ -169,6 +169,77 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('T365 对调：剩余整行在名下（流量在前天数在后）、更新时间到右栏上、今日流量右栏下', (
+    tester,
+  ) async {
+    await _loadRealFont(tester);
+    useProfile(_profile());
+    const todayBytes = 5 * 1024 * 1024 + 321 * 1024;
+    final container = ProviderContainer(
+      overrides: [todayTrafficProvider.overrideWith((ref) async => todayBytes)],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      _harness(
+        container: container,
+        child: const SizedBox(
+          width: 360,
+          child: SubscriptionCard(size: DashboardTileSize.wide),
+        ),
+      ),
+    );
+    await tester.pump();
+    final cardRect = tester.getRect(find.byType(SubscriptionCard));
+    final cardMidX = cardRect.left + cardRect.width / 2;
+    const remaining = 1024 * 1024 * 1024 * 1024 - (977 + 2410) * 1024;
+    final remainingText = TrafficValue(value: remaining).show;
+    final nameRect = tester.getRect(find.text('Kitty Network(1)'));
+    final bytesRect = tester.getRect(find.text(remainingText));
+    final daysFinder = find.byWidgetPredicate(
+      (widget) =>
+          widget is Text &&
+          RegExp(r'^\d+\s*(天|days?)$').hasMatch(widget.data ?? ''),
+    );
+    final daysRect = tester.getRect(daysFinder);
+    // The remaining line sits under the name, in the left
+    // column, bytes before days.
+    expect(bytesRect.top, greaterThanOrEqualTo(nameRect.bottom - 1));
+    expect(bytesRect.center.dx, lessThan(cardMidX));
+    expect(daysRect.center.dx, greaterThan(bytesRect.center.dx));
+    expect(daysRect.top, closeTo(bytesRect.top, 2));
+    // Today's traffic stays in the right block's lower row.
+    final todayLabelRect = tester.getRect(
+      find.text(appLocalizations.todayTraffic),
+    );
+    expect(todayLabelRect.center.dx, greaterThan(cardMidX));
+    // The updated-time subtitle — the one card text that is
+    // none of the above — moved to the right block's top row:
+    // right half, above the today label.
+    final known = {
+      remainingText,
+      appLocalizations.todayTraffic,
+      TrafficValue(value: todayBytes).show,
+      tester.widget<Text>(daysFinder).data,
+      ' · ',
+    };
+    final subtitleWidgets = tester
+        .widgetList<Text>(
+          find.descendant(
+            of: find.byType(SubscriptionCard),
+            matching: find.byType(Text),
+          ),
+        )
+        // The profile name is an EmojiText (span-carried, data
+        // null) — the data filter skips it on its own.
+        .where((text) => text.data != null && !known.contains(text.data))
+        .toList();
+    expect(subtitleWidgets, hasLength(1));
+    final subtitleRect = tester.getRect(find.text(subtitleWidgets.single.data!));
+    expect(subtitleRect.center.dx, greaterThan(cardMidX));
+    expect(subtitleRect.bottom, lessThanOrEqualTo(todayLabelRect.top + 1));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('订阅卡右栏：今日无数据呈破折号（与退役瓦片同口径）', (tester) async {
     await _loadRealFont(tester);
     useProfile(_profile());
