@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:angelamihomo/common/common.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/models/models.dart';
@@ -1651,12 +1652,11 @@ class _ThemeItem extends ConsumerWidget implements HasLeadingWidget {
     } else {
       leading = ClipRRect(
         borderRadius: BorderRadius.circular(8),
-        child: Image.asset(
+        child: SvgPicture.asset(
           guardian.assetPathFor(Theme.of(context).brightness),
           width: 30,
           height: 30,
-          fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => const Icon(Icons.style_outlined),
+          fit: BoxFit.contain,
         ),
       );
       subtitle =

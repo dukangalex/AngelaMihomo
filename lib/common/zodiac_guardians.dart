@@ -1,8 +1,9 @@
-import 'dart:math' as math;
+
 
 import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/providers/app.dart';
@@ -28,8 +29,8 @@ class ZodiacGuardian {
   /// Latin name shown in the name plate's sub-line, in every locale.
   final String latinName;
 
-  /// Pre-faded artwork (radial alpha edge baked in); the figure carries
-  /// no constellation of its own — it gazes at the backdrop's chart.
+  /// The T338 watermark line art (SVG, transparent ground): the
+  /// sign's figure plus its constellation, nothing else.
   final String assetPath;
 
   const ZodiacGuardian({
@@ -38,16 +39,17 @@ class ZodiacGuardian {
     required this.assetPath,
   });
 
-  /// The artwork for [brightness] (T299, user direction 2026-11-25:
-  /// within one theme the watermark leans light on dark fields and
-  /// dark on light fields). The shipped art is bright starlight work
-  /// over a deep cosmic field — right on dark fields, washed out on
-  /// light ones — so every sign also ships a derived light-field
-  /// edition under guardians_light/: the same figure deepened into
-  /// the dark family, the field melted away, generated from the
-  /// original art (luminance-driven alpha, hues kept).
+  /// The artwork for [brightness] (T338, user-fixed art and spec
+  /// 2026-11-28, t338-art/SPEC.md): the watermark is the sign's
+  /// minimalist line art — figure woven from starlight, stars only
+  /// in the constellation, none on the figure. The dark edition is
+  /// white line work; the light edition under guardians_wm_light/
+  /// is the same drawing in the light anchor blues (core #4E8FD6,
+  /// star glow #96C3F5), derived from the dark edition by the
+  /// SPEC's colour rules and verified byte-for-byte against the
+  /// art set's own sagittarius pair.
   String assetPathFor(Brightness brightness) => brightness == Brightness.light
-      ? assetPath.replaceFirst('images/guardians/', 'images/guardians_light/')
+      ? assetPath.replaceFirst('svg/guardians_wm/', 'svg/guardians_wm_light/')
       : assetPath;
 
   /// The guardian's name in the active locale, resolved through the
@@ -78,62 +80,62 @@ const zodiacGuardians = <String, ZodiacGuardian>{
   'sagittarius': ZodiacGuardian(
     themeId: 'sagittarius',
     latinName: 'Zeus',
-    assetPath: 'assets/images/guardians/sagittarius.webp',
+    assetPath: 'assets/svg/guardians_wm/sagittarius.svg',
   ),
   'aries': ZodiacGuardian(
     themeId: 'aries',
     latinName: 'Ares',
-    assetPath: 'assets/images/guardians/aries.webp',
+    assetPath: 'assets/svg/guardians_wm/aries.svg',
   ),
   'taurus': ZodiacGuardian(
     themeId: 'taurus',
     latinName: 'Aphrodite',
-    assetPath: 'assets/images/guardians/taurus.webp',
+    assetPath: 'assets/svg/guardians_wm/taurus.svg',
   ),
   'gemini': ZodiacGuardian(
     themeId: 'gemini',
     latinName: 'Hermes',
-    assetPath: 'assets/images/guardians/gemini.webp',
+    assetPath: 'assets/svg/guardians_wm/gemini.svg',
   ),
   'cancer': ZodiacGuardian(
     themeId: 'cancer',
     latinName: 'Artemis',
-    assetPath: 'assets/images/guardians/cancer.webp',
+    assetPath: 'assets/svg/guardians_wm/cancer.svg',
   ),
   'leo': ZodiacGuardian(
     themeId: 'leo',
     latinName: 'Apollo',
-    assetPath: 'assets/images/guardians/leo.webp',
+    assetPath: 'assets/svg/guardians_wm/leo.svg',
   ),
   'virgo': ZodiacGuardian(
     themeId: 'virgo',
     latinName: 'Astraea',
-    assetPath: 'assets/images/guardians/virgo.webp',
+    assetPath: 'assets/svg/guardians_wm/virgo.svg',
   ),
   'libra': ZodiacGuardian(
     themeId: 'libra',
     latinName: 'Themis',
-    assetPath: 'assets/images/guardians/libra.webp',
+    assetPath: 'assets/svg/guardians_wm/libra.svg',
   ),
   'scorpio': ZodiacGuardian(
     themeId: 'scorpio',
     latinName: 'Hades',
-    assetPath: 'assets/images/guardians/scorpio.webp',
+    assetPath: 'assets/svg/guardians_wm/scorpio.svg',
   ),
   'capricorn': ZodiacGuardian(
     themeId: 'capricorn',
     latinName: 'Kronos',
-    assetPath: 'assets/images/guardians/capricorn.webp',
+    assetPath: 'assets/svg/guardians_wm/capricorn.svg',
   ),
   'aquarius': ZodiacGuardian(
     themeId: 'aquarius',
     latinName: 'Uranus',
-    assetPath: 'assets/images/guardians/aquarius.webp',
+    assetPath: 'assets/svg/guardians_wm/aquarius.svg',
   ),
   'pisces': ZodiacGuardian(
     themeId: 'pisces',
     latinName: 'Poseidon',
-    assetPath: 'assets/images/guardians/pisces.webp',
+    assetPath: 'assets/svg/guardians_wm/pisces.svg',
   ),
 };
 
@@ -251,13 +253,33 @@ const zodiacDateRanges = <String, (int, int, int, int)>{
 };
 
 const _monthAbbrEn = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
 ];
 
 const _monthGenitiveRu = [
-  'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
-  'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
+  'января',
+  'февраля',
+  'марта',
+  'апреля',
+  'мая',
+  'июня',
+  'июля',
+  'августа',
+  'сентября',
+  'октября',
+  'ноября',
+  'декабря',
 ];
 
 /// One date of a sign's span in [locale]'s convention, hand-rolled so
@@ -411,14 +433,26 @@ const zodiacGuardianFigureVariants = <PageLabel, GuardianFigureVariant>{
 GuardianFigureVariant zodiacGuardianVariantFor(PageLabel pageLabel) =>
     zodiacGuardianFigureVariants[pageLabel] ?? defaultGuardianFigureVariant;
 
-/// The guardian figure layer (T159). [ZodiacBackdrop] embeds it as its
-/// own top layer — directly above the backdrop's light field
-/// (background gradient, glow spots, constellation layer, sign
-/// watermark — all untouched) and below all page content — so every
-/// surface that paints the zodiac backdrop carries the figure with it:
-/// anchored lower-left raised, gazing up at the backdrop's
-/// constellation chart at the top, posed per page by
-/// [zodiacGuardianFigureVariants].
+/// The guardian figure layer. [ZodiacBackdrop] embeds it as its
+/// own top layer — directly above the backdrop's light field and
+/// below all page content — so every surface that paints the
+/// zodiac backdrop carries the figure with it.
+///
+/// T338 placement (user-fixed spec 2026-11-28, t338-art/SPEC.md;
+/// integration only, the art is not redrawn): the watermark is a
+/// quiet corner presence, not the old raised full-figure — lower
+/// right, above the bottom bar and clear of the name plate,
+/// right margin 4% of the page width, width 22.5% of the page
+/// width (inside the SPEC's 20–25% band), opacity 0.50 on dark
+/// fields and 0.38 on light fields (SPEC bands 0.40–0.55 /
+/// 0.30–0.45), the light fields taking the blue edition via
+/// [ZodiacGuardian.assetPathFor]. The per-page pose variants
+/// (flip / zoom / focal) belonged to the photographic art and no
+/// longer apply; the variant table stays for the mapping layer
+/// and its tests. No feather masks and no defocus: the line art
+/// is drawn at its fixed presence, and the glass cards blur
+/// whatever sits behind them exactly as they do for every other
+/// backdrop layer.
 class ZodiacGuardianFigureLayer extends StatelessWidget {
   /// The main page this layer instance presents the figure for.
   final PageLabel pageLabel;
@@ -429,83 +463,20 @@ class ZodiacGuardianFigureLayer extends StatelessWidget {
   Widget build(BuildContext context) {
     final active = _activeGuardian(context);
     if (active == null) return const SizedBox.expand();
-    // T299 (user 2026-11-25): the watermark adapts its tone family
-    // to the active mode — the light-toned artwork on dark fields,
-    // the derived dark-toned edition (assetPathFor) on light
-    // fields — at the same presence in both, so neither mode's
-    // watermark washes out against its own field.
     final brightness = Theme.of(context).brightness;
-    final variant = zodiacGuardianVariantFor(pageLabel);
     final size = MediaQuery.sizeOf(context);
     return IgnorePointer(
       child: Stack(
         children: [
           Positioned(
-            left: variant.left,
-            top: size.height * variant.topFraction,
-            width: math.min(size.width * variant.widthFactor, 400),
+            right: size.width * 0.04,
+            bottom: 84,
+            width: size.width * 0.225,
             child: Opacity(
-              // The figure is a background presence, never the scene's
-              // subject (user correction 2026-11-16): chain.26 weakens
-              // it (T160) and the edge-feather masks below sink it into
-              // the backdrop's light field — but at 0.45 with the
-              // stronger blur it read as too faint on the user's real
-              // device (2026-11-17, T193), so the presence is raised
-              // to 0.6 and the blur eased in the backdrop.
-              // T299: both modes take 0.6 — the per-mode artwork
-              // (see above) carries the adaptation now.
-              opacity: 0.6,
-              child: ShaderMask(
-                // T188: feather the artwork's edges into the
-                // background on both axes so the figure reads as grown
-                // into the backdrop rather than pasted on it. The
-                // earlier single radial dissolve (T160) left the
-                // asset's straight rectangular edges visible — alpha
-                // was still high where the rectangle's sides sat
-                // inside the radial falloff — and the user's real
-                // device still read it as a pasted picture
-                // (2026-11-17). A box feather drives alpha to exactly
-                // zero at every side of the asset rectangle, so no
-                // hard edge can survive anywhere on its perimeter.
-                blendMode: BlendMode.dstIn,
-                shaderCallback: (rect) => const LinearGradient(
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                  colors: [
-                    Colors.transparent,
-                    Colors.white,
-                    Colors.white,
-                    Colors.transparent,
-                  ],
-                  stops: [0, 0.22, 0.78, 1],
-                ).createShader(rect),
-                child: ShaderMask(
-                  blendMode: BlendMode.dstIn,
-                  shaderCallback: (rect) => const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.transparent,
-                      Colors.white,
-                      Colors.white,
-                      Colors.transparent,
-                    ],
-                    stops: [0, 0.12, 0.78, 1],
-                  ).createShader(rect),
-                  child: ClipRect(
-                    child: Transform.scale(
-                      scale: variant.zoom,
-                      alignment: variant.focal,
-                      child: Transform.flip(
-                        flipX: variant.flipX,
-                        child: Image.asset(
-                          active.guardian.assetPathFor(brightness),
-                          fit: BoxFit.fitWidth,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+              opacity: brightness == Brightness.dark ? 0.5 : 0.38,
+              child: SvgPicture.asset(
+                active.guardian.assetPathFor(brightness),
+                fit: BoxFit.fitWidth,
               ),
             ),
           ),

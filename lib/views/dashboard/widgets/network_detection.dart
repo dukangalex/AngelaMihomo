@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 
-
 class NetworkDetection extends ConsumerStatefulWidget {
   final DashboardTileSize? size;
 
@@ -145,10 +144,7 @@ class _NetworkDetectionState extends ConsumerState<NetworkDetection> {
               ),
             ),
           ),
-          SizedBox.square(
-            dimension: 28,
-            child: _buildSettingsButton(context),
-          ),
+          SizedBox.square(dimension: 28, child: _buildSettingsButton(context)),
         ],
       ),
     );
@@ -209,9 +205,7 @@ class _NetworkDetectionState extends ConsumerState<NetworkDetection> {
                     style: context.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                       height: 1.2,
-                      fontFeatures: const [
-                        FontFeature.tabularFigures(),
-                      ],
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -238,70 +232,72 @@ class _NetworkDetectionState extends ConsumerState<NetworkDetection> {
             radius: commonCardRadius,
             onPressed: ipInfo != null ? _showMoreIpInfoDialog : null,
             child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: isTall
-                    ? MainAxisAlignment.start
-                    : MainAxisAlignment.spaceBetween,
-                children: [
-                  _buildHeader(context, ipInfo),
-                  if (isTall)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 10, 12, 0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SizedBox(
-                            height: globalState.measure.titleMediumHeight + 2,
-                            child: Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: ipText,
-                            ),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: isTall
+                  ? MainAxisAlignment.start
+                  : MainAxisAlignment.spaceBetween,
+              children: [
+                _buildHeader(context, ipInfo),
+                if (isTall)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 12, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          height: globalState.measure.titleMediumHeight + 2,
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: ipText,
                           ),
-                          if (!masked && location.isNotEmpty)
-                            _buildDetail(
-                              context,
-                              appLocalizations.countryOrRegion,
-                              location,
-                            ),
-                          if (!masked && operator.isNotEmpty)
-                            _buildDetail(
-                              context,
-                              appLocalizations.operatorOrAsn,
-                              operator,
-                            ),
-                        ],
-                      ),
-                    )
-                  else
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                      child: SizedBox(
-                        height: globalState.measure.titleMediumHeight + 2,
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: [
-                            Flexible(child: ipText),
-                            if (!masked && ipInfo != null) ...[
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  [location, operator]
-                                      .where((item) => item.isNotEmpty)
-                                      .join(' · '),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.textTheme.bodySmall?.copyWith(
-                                    color: context.colorScheme.onSurfaceVariant,
-                                  ),
+                        ),
+                        if (!masked && location.isNotEmpty)
+                          _buildDetail(
+                            context,
+                            appLocalizations.countryOrRegion,
+                            location,
+                          ),
+                        if (!masked && operator.isNotEmpty)
+                          _buildDetail(
+                            context,
+                            appLocalizations.operatorOrAsn,
+                            operator,
+                          ),
+                      ],
+                    ),
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: SizedBox(
+                      height: globalState.measure.titleMediumHeight + 2,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Flexible(child: ipText),
+                          if (!masked && ipInfo != null) ...[
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                [
+                                  location,
+                                  operator,
+                                ].where((item) => item.isNotEmpty).join(' · '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.textTheme.bodySmall?.copyWith(
+                                  color: context.colorScheme.onSurfaceVariant,
                                 ),
                               ),
-                            ],
+                            ),
                           ],
-                        ),
+                        ],
                       ),
                     ),
-                ],
+                  ),
+              ],
+            ),
           );
         },
       ),

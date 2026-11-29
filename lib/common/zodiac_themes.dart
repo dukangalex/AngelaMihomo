@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 
 import 'color.dart';
+import 'design_tokens.dart';
 import 'zodiac_guardians.dart';
 
 part 'zodiac_themes_data.dart';
@@ -509,20 +510,27 @@ class ZodiacBackdrop extends StatelessWidget {
             gradient: background.isGradient ? background.gradient : null,
           ),
         ),
+        // T339 (light scheme, DESIGN-LANGUAGE section six): on
+        // light fields the top-right colour spot is not painted —
+        // the purple cast it threw over the light background is
+        // gone; light keeps only its soft centre-left ambience.
+        // Dark fields paint every spot as before.
         for (final spot in variant.glows)
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: spot.pos == ZodiacGlowPos.topRight
-                      ? const Alignment(0.85, -0.85)
-                      : const Alignment(-0.9, 0.1),
-                  radius: 0.9,
-                  colors: [spot.color, spot.color.withValues(alpha: 0)],
+          if (!(Theme.of(context).brightness == Brightness.light &&
+              spot.pos == ZodiacGlowPos.topRight))
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: spot.pos == ZodiacGlowPos.topRight
+                        ? const Alignment(0.85, -0.85)
+                        : const Alignment(-0.9, 0.1),
+                    radius: 0.9,
+                    colors: [spot.color, spot.color.withValues(alpha: 0)],
+                  ),
                 ),
               ),
             ),
-          ),
         // Every painted artwork layer in the backdrop is softly
         // blurred (T187, family-wide rule): backgrounds set the
         // mood, they never compete with the content. All artwork
@@ -557,20 +565,11 @@ class ZodiacBackdrop extends StatelessWidget {
         // Only the twelve-constellation series carries them; the
         // extension's own flag says so.
         if (showGuardian && zodiac.showGuardian)
-          Positioned.fill(
-            child: ImageFiltered(
-              // T187's stronger defocus (2.2) plus the figure's
-              // own dimming read as too faint on the user's real
-              // device (2026-11-17, T193): eased to 1.2 — still
-              // softened, never sharp, but with body.
-              imageFilter: ui.ImageFilter.blur(
-                sigmaX: 1.2,
-                sigmaY: 1.2,
-                tileMode: ui.TileMode.mirror,
-              ),
-              child: const ZodiacGuardianBackdropFigure(),
-            ),
-          ),
+          // T338: the figure is now fixed-presence line art (see
+          // ZodiacGuardianFigureLayer) — the defocus wrapper the
+          // photographic art needed (T187/T193) is gone; blurring
+          // line work would only grey it out.
+          const Positioned.fill(child: ZodiacGuardianBackdropFigure()),
         if (showGuardian && zodiac.showGuardian)
           const Positioned.fill(child: ZodiacGuardianPlate()),
       ],
@@ -644,8 +643,15 @@ class _ConstellationPainter extends CustomPainter {
     canvas.drawPath(
       linePath,
       Paint()
-        ..color = variant.primary.withValues(alpha: isDark ? 0.35 : 0.25)
-        ..strokeWidth = 1.1
+        // T339: light lines deepen to the solid tier in the anchor
+        // blue family — core #4E8FD6 at 0.60, width 1.3 — the same
+        // line family as the T338 watermark's light edition, for
+        // every sign; the dark chart keeps the variant's own hue
+        // at watermark strength.
+        ..color = isDark
+            ? variant.primary.withValues(alpha: 0.35)
+            : StarRailColors.lightCore.withValues(alpha: 0.6)
+        ..strokeWidth = isDark ? 1.1 : 1.3
         ..style = PaintingStyle.stroke,
     );
 
@@ -661,16 +667,27 @@ class _ConstellationPainter extends CustomPainter {
           center,
           radius * 2.8,
           Paint()
-            ..color =
-                (star.magnitude >= 3 ? variant.secondary : variant.primary)
-                    .withValues(alpha: star.magnitude >= 3 ? 0.22 : 0.13)
+            // T339: on light fields the halo is the anchor glow
+            // blue; dark keeps the variant's own hues.
+            ..color = isDark
+                ? (star.magnitude >= 3 ? variant.secondary : variant.primary)
+                      .withValues(alpha: star.magnitude >= 3 ? 0.22 : 0.13)
+                : StarRailColors.lightPrimaryBase.withValues(
+                    alpha: star.magnitude >= 3 ? 0.22 : 0.13,
+                  )
             ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
         );
       }
       canvas.drawCircle(
         center,
         radius,
-        Paint()..color = variant.textPrimary.withValues(alpha: 0.85),
+        Paint()
+          // T339: light star cores are the anchor core blue, not
+          // ink — the chart reads as blue line work on the light
+          // field, matching the watermark's light edition.
+          ..color = isDark
+              ? variant.textPrimary.withValues(alpha: 0.85)
+              : StarRailColors.lightCore.withValues(alpha: 0.85),
       );
     }
   }
