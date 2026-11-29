@@ -389,6 +389,30 @@ class Preferences {
       await preferences?.setBool(findProcessStrictMigratedKey, true);
     }
 
+    // AngelaMihomo (T400): dashboardWatermark spent its first
+    // month (2026-11-02 introduction → the T352 rebind on
+    // 2026-11-29) with @Default(false), so every config saved
+    // by those builds carries an explicit false — the old
+    // default baked in, not a user's choice. The default is
+    // true now (the guardian watermark is a fixed-presence
+    // design element, T338/T359), but a stored false is honoured
+    // as-is, so upgraded installs kept the watermark off
+    // forever — the user's device showed the backdrop's sign
+    // glyph (never gated) with the guardian figure and plate
+    // (the gated layers) missing on every page. Flip a stored
+    // false to true exactly once, the T309 discipline: the
+    // flag keeps it one-time, and a user who turns the
+    // watermark off afterwards — the switch lives in the
+    // theme page and the dashboard menu — stays off.
+    if (preferences?.getBool(watermarkDefaultMigratedKey) != true) {
+      if (selected != null && !selected.appSetting.dashboardWatermark) {
+        selected = selected.copyWith(
+          appSetting: selected.appSetting.copyWith(dashboardWatermark: true),
+        );
+      }
+      await preferences?.setBool(watermarkDefaultMigratedKey, true);
+    }
+
     if (selected != null && !identical(selected, fileConfig)) {
       await saveConfig(selected);
     } else if (preferences?.containsKey(configKey) == true) {
