@@ -925,6 +925,67 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
 /// it (detectionActions); with no detection result yet, the
 /// tap is the re-detect action itself. The detected location
 /// now presents exactly once on this page — here.
+
+/// The node pill's inner row (T364): status light, node name,
+/// delay readout. The layout contract is that the delay owns a
+/// fixed slot at the right — it is a plain non-flex child laid
+/// out at its intrinsic width before the name is sized, so a
+/// long node name can only ever ellipsize itself, never push
+/// the delay out or shrink it; no font-size shrinking anywhere.
+/// The name takes whatever width remains (Flexible, one line,
+/// ellipsis). The full name stays reachable: the proxies
+/// page's long-press menu header wraps it in full (T368).
+class NodePillRow extends StatelessWidget {
+  const NodePillRow({super.key, this.leading, required this.name, this.delay});
+
+  /// The status-light slot (the caller passes NodeStatusLight).
+  final Widget? leading;
+
+  /// The display name, already flag-collapsed by the caller.
+  final String name;
+
+  /// The latest measured delay in ms; the readout renders only
+  /// for a positive measurement, exactly as before.
+  final int? delay;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.starRail;
+    final colorScheme = context.colorScheme;
+    final delay = this.delay;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (leading != null) ...[leading!, const SizedBox(width: 4)],
+        Flexible(
+          child: Text(
+            name,
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.ellipsis,
+            style: context.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: tokens?.textPrimary ?? colorScheme.onSurface,
+            ),
+          ),
+        ),
+        if (delay != null && delay > 0) ...[
+          const SizedBox(width: 6),
+          Text(
+            '$delay ms',
+            maxLines: 1,
+            softWrap: false,
+            style: context.textTheme.labelSmall?.copyWith(
+              color: tokens?.secondary ?? colorScheme.primary,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 class _HeroNodeLine extends ConsumerWidget {
   const _HeroNodeLine();
 
@@ -957,35 +1018,12 @@ class _HeroNodeLine extends ConsumerWidget {
         Center(
           child: _Pill(
             onTap: () => showGroupProxySheet(context, groupName),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const NodeStatusLight(compact: true),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    // T362: a name that repeats its own leading
-                    // flag segment shows one flag in this row.
-                    collapseRepeatedLeadingFlag(nodeName),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: tokens?.textPrimary ?? colorScheme.onSurface,
-                    ),
-                  ),
-                ),
-                if (delay != null && delay > 0) ...[
-                  const SizedBox(width: 6),
-                  Text(
-                    '$delay ms',
-                    style: context.textTheme.labelSmall?.copyWith(
-                      color: tokens?.secondary ?? colorScheme.primary,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ],
-              ],
+            child: NodePillRow(
+              leading: const NodeStatusLight(compact: true),
+              // T362: a name that repeats its own leading flag
+              // segment shows one flag in this row.
+              name: collapseRepeatedLeadingFlag(nodeName),
+              delay: delay,
             ),
           ),
         ),
@@ -1013,8 +1051,7 @@ class _HeroNodeLine extends ConsumerWidget {
                     context,
                     rawIpInfo.ip,
                     preloaded: rawIpInfo,
-                    showRisk:
-                        detectionState.riskyIp.value == rawIpInfo.ip,
+                    showRisk: detectionState.riskyIp.value == rawIpInfo.ip,
                     detectionActions: true,
                   );
                 } else {
@@ -1027,8 +1064,7 @@ class _HeroNodeLine extends ConsumerWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: context.textTheme.labelSmall?.copyWith(
-                  color:
-                      tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
+                  color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
                 ),
               ),
             );
