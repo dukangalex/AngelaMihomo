@@ -53,10 +53,10 @@ Widget buildDashboardTile(DashboardTile tile) {
 /// to sit behind the standard tiles (a giant translucent icon
 /// or flag, gated by the dashboardWatermark setting) is removed
 /// — the new design language has no decorative marks inside
-/// cards. The dashboardWatermark setting itself is untouched in
-/// the settings store; it simply has no dashboard surface left
-/// to act on, which the delivery report flags for the user's
-/// call rather than silently dropping the setting.
+/// cards. T352: the dashboardWatermark setting was not dropped
+/// with its old surface; per the user's call it is rebound to
+/// the app-wide ZodiacBackdrop watermark layer (see
+/// zodiac_themes.dart), defaulting to shown.
 
 /// Shared shell for the standard dashboard tiles (T342
 /// star-rail pass): the page-wide glass card, a text-only label

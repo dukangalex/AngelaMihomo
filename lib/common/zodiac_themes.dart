@@ -1,5 +1,7 @@
 import 'dart:ui' as ui;
 
+import 'package:angelamihomo/providers/config.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'color.dart';
@@ -487,6 +489,10 @@ Color? zodiacDelayColor(ZodiacVariant? variant, int? delay) {
 /// small size or in a transient context where a figure would be
 /// noise (mini previews, chooser tiles); every current call site is
 /// a full page background and leaves it on.
+///
+/// This shared layer is the app's background watermark: the
+/// backgroundWatermark setting (T352) gates the whole of it — off,
+/// nothing here renders, on any page; on, it paints as described.
 class ZodiacBackdrop extends StatelessWidget {
   /// Whether the guardian figure and name plate ride in this
   /// backdrop (T159). Defaults to on; turn it off only for small or
@@ -494,6 +500,33 @@ class ZodiacBackdrop extends StatelessWidget {
   final bool showGuardian;
 
   const ZodiacBackdrop({super.key, this.showGuardian = true});
+
+  @override
+  Widget build(BuildContext context) {
+    // T352: the backgroundWatermark setting (AppSettingProps
+    // .dashboardWatermark) is bound to this shared backdrop. It
+    // used to gate the DashboardDecor layer that T342 removed;
+    // it now gates the watermark layer itself, at this one shared
+    // point, so every page honours it identically: off renders
+    // nothing, on is the standing presentation.
+    return Consumer(
+      builder: (context, ref, _) {
+        final watermark = ref.watch(
+          appSettingProvider.select((state) => state.dashboardWatermark),
+        );
+        if (!watermark) return const SizedBox.expand();
+        return _ZodiacBackdropField(showGuardian: showGuardian);
+      },
+    );
+  }
+}
+
+/// The painted backdrop itself, once the watermark setting has
+/// been honoured — see [ZodiacBackdrop].
+class _ZodiacBackdropField extends StatelessWidget {
+  final bool showGuardian;
+
+  const _ZodiacBackdropField({required this.showGuardian});
 
   @override
   Widget build(BuildContext context) {

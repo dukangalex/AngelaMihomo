@@ -232,7 +232,12 @@ abstract class AppSettingProps with _$AppSettingProps {
     @JsonKey(fromJson: sidebarFlyoutEntriesSafeFromJson)
     List<SidebarFlyoutEntry> sidebarFlyoutEntries,
     String? dashboardTitle,
-    @Default(false) bool dashboardWatermark,
+    // T352: rebound from the removed DashboardDecor layer to the
+    // app-wide ZodiacBackdrop watermark (T338). The default is ON
+    // so the watermark stays visible by default, matching the
+    // delivered presentation; a stored value keeps its meaning
+    // under the new binding (on = watermark shown, off = hidden).
+    @Default(true) bool dashboardWatermark,
     @Default(<String>[]) List<String> toolboxTiles,
     @Default(false) bool mrsCopyRawLink,
     @JsonKey(unknownEnumValue: MrsRawSource.angelamihomoGeo)

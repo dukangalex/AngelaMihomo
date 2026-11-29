@@ -73,7 +73,7 @@ _AppSettingProps _$AppSettingPropsFromJson(Map<String, dynamic> json) =>
               json['sidebarFlyoutEntries'] as List?,
             ),
       dashboardTitle: json['dashboardTitle'] as String?,
-      dashboardWatermark: json['dashboardWatermark'] as bool? ?? false,
+      dashboardWatermark: json['dashboardWatermark'] as bool? ?? true,
       toolboxTiles:
           (json['toolboxTiles'] as List<dynamic>?)
               ?.map((e) => e as String)
