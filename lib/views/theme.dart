@@ -1013,8 +1013,15 @@ class PalaceView extends ConsumerWidget {
     return CommonScaffold(
       title: appLocalizations.navPalace,
       body: generateListView([
+        // T384 (user, on-device; unique-entry rule): the
+        // dark/light preview card pair that used to sit under
+        // the ring is deleted — it was a second presentation of
+        // the same theme-mode choice (its tap wrote the same
+        // themeMode state, and it carried no auto option). The
+        // three mode tiles inside the ring picker
+        // (ThemeModeOptions: dark / light / auto, with the
+        // current selection shown) are the one selector.
         const _PalaceRingSection(),
-        const _PalaceModePreviews(),
         ...generateSection(items: detailItems),
       ]),
     );
@@ -1141,185 +1148,6 @@ class _PalaceRingSection extends ConsumerWidget {
   }
 }
 
-/// The dark/light preview pair under the ring (concept p6):
-/// each card is painted from the selected theme's own variant
-/// for that brightness — its background paint, surface step,
-/// primary→secondary rail and primary hex — so the pair previews
-/// the very paint the app would wear. Presentation only, except
-/// that tapping a card selects that theme mode through the one
-/// existing theme-mode state; no state of its own.
-class _PalaceModePreviews extends ConsumerWidget {
-  const _PalaceModePreviews();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final themeMode = ref.watch(
-      themeSettingProvider.select((state) => state.themeMode),
-    );
-    final selectedId = ref.watch(
-      themeSettingProvider.select((state) => state.zodiacTheme),
-    );
-    final def = resolveZodiacTheme(selectedId);
-
-    void select(ThemeMode mode) {
-      ref
-          .read(themeSettingProvider.notifier)
-          .updateState((state) => state.copyWith(themeMode: mode));
-    }
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: _previewCard(
-              context,
-              def: def,
-              brightness: Brightness.dark,
-              label: appLocalizations.dark,
-              isSelected: themeMode == ThemeMode.dark,
-              onTap: () => select(ThemeMode.dark),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: _previewCard(
-              context,
-              def: def,
-              brightness: Brightness.light,
-              label: appLocalizations.light,
-              isSelected: themeMode == ThemeMode.light,
-              onTap: () => select(ThemeMode.light),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _previewCard(
-    BuildContext context, {
-    required ZodiacThemeDef def,
-    required Brightness brightness,
-    required String label,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    final variant = def.variantFor(brightness);
-    final background = variant.background;
-    final tokens =
-        context.starRail ??
-        StarRailTokens.forBrightness(Theme.of(context).brightness);
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(StarRailRadius.card),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(StarRailRadius.card),
-            color: background.isAtmosphere
-                ? variant.surface
-                : background.isGradient
-                ? null
-                : background.solidColor,
-            gradient: background.isGradient ? background.gradient : null,
-            border: Border.all(
-              color: isSelected
-                  ? tokens.secondary
-                  : variant.outline.withValues(alpha: 0.5),
-              width: isSelected ? 1.6 : 1,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(
-                    brightness == Brightness.dark
-                        ? Icons.dark_mode_outlined
-                        : Icons.light_mode_outlined,
-                    size: 16,
-                    color: variant.secondary,
-                  ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.textTheme.titleSmall?.copyWith(
-                        color: variant.textPrimary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  if (isSelected)
-                    Icon(Icons.check_circle, size: 16, color: variant.secondary),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Container(
-                height: 26,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                decoration: BoxDecoration(
-                  color: variant.surface,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: variant.primary,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Container(
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: variant.textSecondary.withValues(alpha: 0.5),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-              Container(
-                height: 5,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [variant.primary, variant.secondary],
-                  ),
-                  borderRadius: BorderRadius.circular(3),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                variant.primary.hex,
-                style: context.textTheme.bodySmall?.copyWith(
-                  color: variant.textSecondary,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// The icon-sets detail row: opens the existing icon-sets sheet
 /// (showIconSets — the same surface the proxies icon picker
 /// reaches through IconSetsButton).
@@ -1369,7 +1197,9 @@ class _GuardianWatermarkItem extends ConsumerWidget {
         onChanged: (value) {
           ref
               .read(appSettingProvider.notifier)
-              .updateState((state) => state.copyWith(dashboardWatermark: value));
+              .updateState(
+                (state) => state.copyWith(dashboardWatermark: value),
+              );
         },
       ),
     );
