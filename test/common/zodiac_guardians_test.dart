@@ -199,10 +199,11 @@ void main() {
     tester,
   ) async {
     // T338 fixed placement, identical on every page: lower right,
-    // right margin 4% of the page width, width 22.5% of the page
-    // width, bottom 84 above the bottom bar, opacity 0.50 on dark
-    // fields. The per-page pose transforms of the photographic
-    // art are gone — no Transform wraps the figure any more.
+    // right margin 4% of the page width, bottom 84 above the
+    // bottom bar, opacity 0.50 on dark fields. The per-page pose
+    // transforms of the photographic art are gone — no Transform
+    // wraps the figure any more. T359: the width steps up one
+    // grade to 30% of the page width on the user's order.
     for (final label in [PageLabel.dashboard, PageLabel.proxies]) {
       await pumpBackdrop(
         tester,
@@ -228,7 +229,7 @@ void main() {
       final pageWidth =
           tester.view.physicalSize.width / tester.view.devicePixelRatio;
       expect(positioned.right, closeTo(pageWidth * 0.04, 0.001));
-      expect(positioned.width, closeTo(pageWidth * 0.225, 0.001));
+      expect(positioned.width, closeTo(pageWidth * 0.30, 0.001));
       expect(positioned.bottom, 84);
       final opacity = tester.widget<Opacity>(
         find
@@ -240,7 +241,8 @@ void main() {
       );
       expect(opacity.opacity, 0.5);
     }
-    // Light fields take the light presence (0.38) instead.
+    // Light fields take the light presence (0.60 since the
+    // T359 visibility fix) instead.
     await pumpBackdrop(
       tester,
       label: PageLabel.dashboard,
@@ -254,7 +256,7 @@ void main() {
           )
           .first,
     );
-    expect(lightOpacity.opacity, 0.38);
+    expect(lightOpacity.opacity, 0.60);
   });
 
   testWidgets('backdrop renders no guardian when switched off', (tester) async {

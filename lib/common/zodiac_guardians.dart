@@ -444,8 +444,9 @@ GuardianFigureVariant zodiacGuardianVariantFor(PageLabel pageLabel) =>
 /// right, above the bottom bar and clear of the name plate,
 /// right margin 4% of the page width, width 22.5% of the page
 /// width (inside the SPEC's 20–25% band), opacity 0.50 on dark
-/// fields and 0.38 on light fields (SPEC bands 0.40–0.55 /
-/// 0.30–0.45), the light fields taking the blue edition via
+/// fields and 0.60 on light fields (SPEC bands 0.40–0.55 /
+/// 0.30–0.45; the light value was re-fixed by T359, below),
+  /// the light fields taking the blue edition via
 /// [ZodiacGuardian.assetPathFor]. The per-page pose variants
 /// (flip / zoom / focal) belonged to the photographic art and no
 /// longer apply; the variant table stays for the mapping layer
@@ -453,6 +454,23 @@ GuardianFigureVariant zodiacGuardianVariantFor(PageLabel pageLabel) =>
 /// is drawn at its fixed presence, and the glass cards blur
 /// whatever sits behind them exactly as they do for every other
 /// backdrop layer.
+///
+/// T359 (user, 2026-11-28): the figure steps up one size grade —
+/// width 30% of the page width, superseding the SPEC's 20–25%
+/// band on the user's direct order. Anchor unchanged (right
+/// margin 4% of page width, bottom 84 above the bar and clear
+/// of the plate); the figure grows leftward and upward from
+/// the same corner. Where the taller figure reaches the
+/// dashboard hero's bounds, the hero's clean field (T357)
+/// masks it there — the hero exclusion wins.
+/// T359 visibility fix (same order): the light edition's lines
+/// were too faint to read — at 0.38 over the light field, and
+/// worse through the T358 glass cards. The light art's core
+/// line deepens #4E8FD6 → #2563A8 (halo #96C3F5 → #6496D2, in
+/// the asset files) and the light opacity rises 0.38 → 0.60;
+/// the fine-line weight is untouched. Dark fields were already
+/// legible and stay #FFFFFF at 0.50. SPEC.md and
+/// DESIGN-LANGUAGE.md carry the same new values.
 class ZodiacGuardianFigureLayer extends StatelessWidget {
   /// The main page this layer instance presents the figure for.
   final PageLabel pageLabel;
@@ -471,9 +489,9 @@ class ZodiacGuardianFigureLayer extends StatelessWidget {
           Positioned(
             right: size.width * 0.04,
             bottom: 84,
-            width: size.width * 0.225,
+            width: size.width * 0.30,
             child: Opacity(
-              opacity: brightness == Brightness.dark ? 0.5 : 0.38,
+              opacity: brightness == Brightness.dark ? 0.5 : 0.60,
               child: SvgPicture.asset(
                 active.guardian.assetPathFor(brightness),
                 fit: BoxFit.fitWidth,
