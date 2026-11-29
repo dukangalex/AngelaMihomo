@@ -56,14 +56,150 @@ import 'quick_options.dart';
 /// inner exit dot is filled in its delay-tier colour while the
 /// chain hop is a hollow ring, so the two hops differ in shape
 /// as well as colour.
+/// T357: the hero's clean field. The shared ZodiacBackdrop
+/// paints its asterism field across the top of every page, and
+/// the hero sits right in it — on a real phone the Sagittarius
+/// lines crossed the three rings and the constellation's stars
+/// dotted the whole hero area. The user ordered the
+/// constellation graphics out of the hero: stars, asterism
+/// lines and any guardian-figure element.
+///
+/// The hero therefore paints the backdrop's own base layers
+/// over itself — the variant's background and glow spots, the
+/// first two layers of the backdrop field and nothing else —
+/// so the asterism, the guardian figure and the plate never
+/// show through the hero, while the page outside it keeps them
+/// untouched (the bottom-right watermark and name plate are
+/// not in this widget's reach at all). The shared backdrop's
+/// art and parameters are not modified.
+///
+/// Alignment: the field is laid out at full page size,
+/// translated by the hero's measured page offset and clipped
+/// to the hero's bounds, so the background gradient and the
+/// glows land exactly where the page itself paints them — no
+/// seam at the hero's edge. The offset is re-measured every
+/// frame while the hero is mounted (it moves with the
+/// dashboard's scroll); the field is opaque at any offset, so
+/// even a one-frame-old alignment can never let the
+/// constellation leak through — at worst the near-flat
+/// gradient is a frame behind during a fast scroll.
+class HeroCleanField extends StatefulWidget {
+  const HeroCleanField({super.key});
+
+  @override
+  State<HeroCleanField> createState() => _HeroCleanFieldState();
+}
+
+class _HeroCleanFieldState extends State<HeroCleanField> {
+  final _anchorKey = GlobalKey();
+  Offset _pageOffset = Offset.zero;
+  bool _tracking = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _track();
+  }
+
+  void _track() {
+    if (_tracking) return;
+    _tracking = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _tracking = false;
+      if (!mounted) return;
+      final box = _anchorKey.currentContext?.findRenderObject() as RenderBox?;
+      if (box != null && box.hasSize) {
+        final offset = box.localToGlobal(Offset.zero);
+        if (offset != _pageOffset) {
+          setState(() => _pageOffset = offset);
+        }
+      }
+      _track();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final zodiac = context.zodiac;
+    if (zodiac == null) return const SizedBox.expand();
+    final variant = zodiac.variant;
+    final background = variant.background;
+    final pageSize = MediaQuery.sizeOf(context);
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    return SizedBox.expand(
+      key: _anchorKey,
+      child: ClipRect(
+        child: OverflowBox(
+          alignment: Alignment.topLeft,
+          minWidth: pageSize.width,
+          maxWidth: pageSize.width,
+          minHeight: pageSize.height,
+          maxHeight: pageSize.height,
+          child: Transform.translate(
+            offset: -_pageOffset,
+            child: SizedBox(
+              width: pageSize.width,
+              height: pageSize.height,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: background.isGradient
+                          ? null
+                          : variant.backgroundBase,
+                      gradient: background.isGradient
+                          ? background.gradient
+                          : null,
+                    ),
+                  ),
+                  // The backdrop's glow spots, same rule as the
+                  // backdrop itself (T339): light fields skip
+                  // the top-right spot.
+                  for (final spot in variant.glows)
+                    if (!(isLight && spot.pos == ZodiacGlowPos.topRight))
+                      Positioned.fill(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: RadialGradient(
+                              center: spot.pos == ZodiacGlowPos.topRight
+                                  ? const Alignment(0.85, -0.85)
+                                  : const Alignment(-0.9, 0.1),
+                              radius: 0.9,
+                              colors: [
+                                spot.color,
+                                spot.color.withValues(alpha: 0),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class OrbitHomeHero extends StatelessWidget {
   const OrbitHomeHero({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [_StatusPills(), SizedBox(height: 8), _OrbitCore()],
+    // T357: the clean field masks the shared backdrop's
+    // constellation graphics out of the hero's bounds; the
+    // hero's own content is unchanged.
+    return const Stack(
+      children: [
+        Positioned.fill(child: HeroCleanField()),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [_StatusPills(), SizedBox(height: 8), _OrbitCore()],
+        ),
+      ],
     );
   }
 }
