@@ -423,10 +423,16 @@ enum FunctionTag {
 /// day total, todayTrafficProvider) now presents inside the
 /// hero's subscription line, tap to the traffic-stats page
 /// included, so the tile would be a second presentation.
+///
+/// T360: networkDetection retires the same way — the hero's
+/// group · location line already presented its location, and
+/// the line now carries the tile's whole function: its tap
+/// opens the same IP detail dialog the tile opened, gear
+/// menu included (see _HeroNodeLine and showIpDetailDialog's
+/// detectionActions).
 enum DashboardWidget {
   subscription(GridItem(crossAxisCellCount: 8, child: SubscriptionCard())),
   trafficUsage(GridItem(crossAxisCellCount: 4, child: TrafficUsage())),
-  networkDetection(GridItem(crossAxisCellCount: 4, child: NetworkDetection())),
   intranetIp(GridItem(crossAxisCellCount: 4, child: IntranetIP())),
   memoryInfo(GridItem(crossAxisCellCount: 4, child: MemoryInfo())),
   connectionsCount(GridItem(crossAxisCellCount: 4, child: ConnectionsCount())),
@@ -469,7 +475,6 @@ enum DashboardWidget {
   List<DashboardTileSize> get sizes => switch (family) {
     subscription => const [DashboardTileSize.wide, DashboardTileSize.large],
     trafficUsage => const [DashboardTileSize.tall, DashboardTileSize.wide],
-    networkDetection ||
     intranetIp ||
     memoryInfo ||
     connectionsCount ||

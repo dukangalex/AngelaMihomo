@@ -9,7 +9,6 @@ import 'package:material_ui/material_ui.dart';
 import 'connections_count.dart';
 import 'intranet_ip.dart';
 import 'memory_info.dart';
-import 'network_detection.dart';
 import 'subscription_card.dart';
 import 'toolbox_shortcut.dart';
 import 'traffic_usage.dart';
@@ -38,7 +37,6 @@ Widget buildDashboardTile(DashboardTile tile) {
   return switch (widget.family) {
     DashboardWidget.trafficUsage => TrafficUsage(size: size),
     DashboardWidget.subscription => SubscriptionCard(size: size),
-    DashboardWidget.networkDetection => NetworkDetection(size: size),
     DashboardWidget.intranetIp => IntranetIP(size: size),
     DashboardWidget.memoryInfo => MemoryInfo(size: size),
     DashboardWidget.connectionsCount => ConnectionsCount(size: size),

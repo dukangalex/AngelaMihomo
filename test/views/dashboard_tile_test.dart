@@ -20,7 +20,7 @@ void main() {
       DashboardTileSize.tall,
     );
     expect(
-      resolveDashboardSize(DashboardWidget.networkDetection, const {}),
+      resolveDashboardSize(DashboardWidget.intranetIp, const {}),
       DashboardTileSize.small,
     );
   });
@@ -69,9 +69,13 @@ void main() {
       'systemProxyButton',
       'profileMode',
       'startButton',
-      // T355: today's traffic presents in the hero's
-      // subscription line now.
+      // T355: today's traffic presents with the subscription
+      // remaining now (the hero line first, the card block
+      // after T361).
       'todayTraffic',
+      // T360: network detection presents in the hero's
+      // group/location line now.
+      'networkDetection',
     ]) {
       expect(names, isNot(contains(retired)), reason: retired);
     }
@@ -81,7 +85,6 @@ void main() {
       containsAll([
         'subscription',
         'trafficUsage',
-        'networkDetection',
         'intranetIp',
         'memoryInfo',
         'connectionsCount',

@@ -53,15 +53,16 @@ const defaultThemeProps = ThemeProps();
 /// grid below it holds what the hero does not present — the
 /// subscription (profile) card, the session traffic totals
 /// (their only home now that the subscription card no longer
-/// repeats them), network detection, intranet IP, memory and
-/// connections. Everything here is a grid tile: the user
-/// rearranges, resizes and removes freely in edit mode.
+/// repeats them), intranet IP, memory and connections.
+/// Everything here is a grid tile: the user rearranges,
+/// resizes and removes freely in edit mode.
 /// T355: today's traffic is not in the grid either — it
 /// presents inside the hero's subscription line.
+/// T360: network detection is not in the grid either — the
+/// hero's group · location line carries its whole function.
 const List<DashboardWidget> defaultDashboardWidgets = [
   DashboardWidget.subscription,
   DashboardWidget.trafficUsage,
-  DashboardWidget.networkDetection,
   DashboardWidget.intranetIp,
   DashboardWidget.memoryInfo,
   DashboardWidget.connectionsCount,
@@ -70,7 +71,6 @@ const List<DashboardWidget> defaultDashboardWidgets = [
 const List<DashboardWidget> defaultAndroidDashboardWidgets = [
   DashboardWidget.subscription,
   DashboardWidget.trafficUsage,
-  DashboardWidget.networkDetection,
   DashboardWidget.intranetIp,
   DashboardWidget.memoryInfo,
   DashboardWidget.connectionsCount,
@@ -90,7 +90,8 @@ final _dashboardWidgetNames = {
 /// tunButton, vpnButton, systemProxyButton — 'outboundMode'
 /// above already covers both its T147 and T337 incarnations);
 /// T355 retired todayTraffic into the hero's subscription line
-/// the same way.
+/// the same way; T360 retired networkDetection into the hero's
+/// group · location line the same way.
 /// Those names decode by being dropped: a saved layout simply
 /// loses the retired shapes and keeps every surviving widget
 /// in its saved relative order.
@@ -110,6 +111,8 @@ const _retiredDashboardWidgetNames = {
   'systemProxyButton',
   // T355: absorbed by the hero's subscription line.
   'todayTraffic',
+  // T360: absorbed by the hero's group · location line.
+  'networkDetection',
 };
 
 List<DashboardWidget> _decodeDashboardWidgets(List<dynamic> values) {

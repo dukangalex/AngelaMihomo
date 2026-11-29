@@ -84,12 +84,13 @@ class GlobalState {
   final Lock _scriptEvaluateLock = Lock();
   bool isInit = false;
 
-  bool get hasNetworkDetectionWidget {
-    final widgets = system.isAndroid
-        ? config.appSetting.mobileDashboardWidgets
-        : config.appSetting.desktopDashboardWidgets;
-    return widgets.contains(DashboardWidget.networkDetection);
-  }
+  // T360: the network-detection tile retired into the hero's
+  // group/location line, which is part of the hero and always
+  // on the dashboard — the old "only detect while the tile is
+  // placed" gate (hasNetworkDetectionWidget) has no closed
+  // state anymore, so detection simply runs; its checks below
+  // keep their remaining conditions (risk-alert setting, IP
+  // category) untouched.
 
   String getCurrentOutboundNode() {
     final mode = config.patchClashConfig.mode;
@@ -1643,8 +1644,7 @@ class DetectionState {
     _riskToken?.cancel();
     debouncer.cancel(FunctionTag.checkIpRisk);
     riskyIp.value = null;
-    if (!globalState.hasNetworkDetectionWidget ||
-        !globalState.config.appSetting.ipRiskAlert ||
+    if (!globalState.config.appSetting.ipRiskAlert ||
         utils.classifyIp(ip) != IpCategory.public) {
       return;
     }
@@ -1673,8 +1673,7 @@ class DetectionState {
   }
 
   Future<void> _checkRisk(String ip) async {
-    if (!globalState.hasNetworkDetectionWidget ||
-        !globalState.config.appSetting.ipRiskAlert) {
+    if (!globalState.config.appSetting.ipRiskAlert) {
       return;
     }
     final token = _riskToken = CancelToken();
@@ -1726,7 +1725,6 @@ class DetectionState {
   }
 
   void tryStartCheck() {
-    if (!globalState.hasNetworkDetectionWidget) return;
     if (!state.value.isLoading &&
         state.value.ipInfo == null &&
         (_preIsStart == null || state.value.errorMessage != null)) {
@@ -1735,7 +1733,6 @@ class DetectionState {
   }
 
   void checkOnForegroundResume() {
-    if (!globalState.hasNetworkDetectionWidget) return;
     final currentNode = globalState.getCurrentOutboundNode();
     if (state.value.ipInfo != null &&
         _lastCheckedOutboundNode == currentNode &&

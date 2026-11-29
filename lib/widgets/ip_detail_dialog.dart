@@ -18,6 +18,7 @@ Future<void> showIpDetailDialog(
   IpInfo? preloaded,
   bool showRisk = false,
   bool followRiskSetting = true,
+  bool detectionActions = false,
 }) async {
   var cleanIp = rawIp.trim();
   if (cleanIp.startsWith('[') && cleanIp.contains(']')) {
@@ -60,6 +61,7 @@ Future<void> showIpDetailDialog(
       riskView: riskView,
       preloadedRisk: preloadedRisk,
       persistRisk: followRiskSetting,
+      detectionActions: detectionActions,
     ),
   );
 }
@@ -71,12 +73,20 @@ class _IpDetailDialog extends ConsumerStatefulWidget {
   final IpRisk? preloadedRisk;
   final bool persistRisk;
 
+  /// T360: the surface was opened as the network-detection
+  /// function surface (from the hero's group · location line),
+  /// so the retired detection tile's gear menu rides at the
+  /// top of the dialog. Other callers (speed test, DNS query)
+  /// look up arbitrary addresses — no detection actions there.
+  final bool detectionActions;
+
   const _IpDetailDialog({
     required this.ip,
     this.preloaded,
     this.riskView = false,
     this.preloadedRisk,
     this.persistRisk = true,
+    this.detectionActions = false,
   });
 
   @override
@@ -323,6 +333,57 @@ class _IpDetailDialogState extends ConsumerState<_IpDetailDialog> {
       icon: Icons.swap_horiz_rounded,
       tooltip: appLocalizations.toggle,
       onPressed: _toggleRisk,
+    );
+  }
+
+  /// T360: the retired network-detection tile's gear menu —
+  /// manual refresh, IP privacy protection and the IP risk
+  /// alert toggle, with their exact actions — shown at the top
+  /// of this surface when it serves as the detection surface.
+  Widget _buildDetectionSettingsButton() {
+    final ipRiskAlert = ref.watch(
+      appSettingProvider.select((state) => state.ipRiskAlert),
+    );
+    return CommonPopupBox(
+      targetBuilder: (open) => IconButton(
+        padding: EdgeInsets.zero,
+        onPressed: () => open(offset: const Offset(0, 20)),
+        icon: Icon(
+          size: 16.ap,
+          Icons.settings_outlined,
+          color: context.colorScheme.onSurfaceVariant,
+        ),
+      ),
+      popup: CommonPopupMenu(
+        items: [
+          PopupMenuItemData(
+            icon: Icons.sync,
+            label: appLocalizations.manualRefreshIp,
+            onPressed: detectionState.manualRefresh,
+          ),
+          PopupMenuItemData(
+            icon: detectionState.isIpMasked
+                ? Icons.check_circle_rounded
+                : Icons.security,
+            label: appLocalizations.ipPrivacyProtection,
+            onPressed: detectionState.toggleIpPrivacy,
+          ),
+          PopupMenuItemData(
+            icon: ipRiskAlert
+                ? Icons.check_circle_rounded
+                : Icons.circle_outlined,
+            label: appLocalizations.ipRiskAlert,
+            onPressed: () {
+              ref
+                  .read(appSettingProvider.notifier)
+                  .updateState(
+                    (state) => state.copyWith(ipRiskAlert: !ipRiskAlert),
+                  );
+              detectionState.refreshRiskCheck();
+            },
+          ),
+        ],
+      ),
     );
   }
 
@@ -794,11 +855,24 @@ class _IpDetailDialogState extends ConsumerState<_IpDetailDialog> {
               ),
             ],
       child: SingleChildScrollView(
-        child: AnimatedSize(
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeInOutCubic,
-          alignment: Alignment.topCenter,
-          child: _fadeSwitcher(content),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.detectionActions) ...[
+              Align(
+                alignment: Alignment.centerRight,
+                child: _buildDetectionSettingsButton(),
+              ),
+              const SizedBox(height: 2),
+            ],
+            AnimatedSize(
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeInOutCubic,
+              alignment: Alignment.topCenter,
+              child: _fadeSwitcher(content),
+            ),
+          ],
         ),
       ),
     );

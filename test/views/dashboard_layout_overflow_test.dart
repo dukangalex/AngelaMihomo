@@ -99,7 +99,7 @@ Future<void> _pumpGrid(WidgetTester tester, double width) async {
   const spacing = 12.0;
   final tiles = <DashboardTile>[
     (widget: DashboardWidget.subscription, size: DashboardTileSize.wide),
-    (widget: DashboardWidget.networkDetection, size: DashboardTileSize.small),
+    (widget: DashboardWidget.intranetIp, size: DashboardTileSize.small),
     (widget: DashboardWidget.trafficUsage, size: DashboardTileSize.tall),
   ];
   await tester.pumpWidget(
@@ -162,7 +162,7 @@ void main() {
       expect(tester.takeException(), isNull);
 
       // Every tile stays inside the padded content column.
-      for (final type in [SubscriptionCard, NetworkDetection, TrafficUsage]) {
+      for (final type in [SubscriptionCard, IntranetIP, TrafficUsage]) {
         final tileRect = tester.getRect(find.byType(type));
         expect(tileRect.left, greaterThanOrEqualTo(16 - 0.5));
         expect(tileRect.right, lessThanOrEqualTo(width - 16 + 0.5));
@@ -226,11 +226,11 @@ void main() {
 
       expect(
         resolvedBackgroundOf(SubscriptionCard),
-        resolvedBackgroundOf(NetworkDetection),
+        resolvedBackgroundOf(IntranetIP),
       );
       expect(
         resolvedBackgroundOf(TrafficUsage),
-        resolvedBackgroundOf(NetworkDetection),
+        resolvedBackgroundOf(IntranetIP),
       );
     });
   }

@@ -1142,13 +1142,12 @@ VM2? layoutChange(Ref ref) {
 @riverpod
 VM2<int, bool> checkIp(Ref ref) {
   final checkIpNum = ref.watch(checkIpNumProvider);
-  final containsDetection = ref.watch(
-    dashboardStateProvider.select(
-      (state) =>
-          state.dashboardWidgets.contains(DashboardWidget.networkDetection),
-    ),
-  );
-  return VM2(a: checkIpNum, b: containsDetection);
+  // T360: the b flag used to mean "the network-detection tile
+  // is placed on the dashboard". The detection surface is the
+  // hero's group/location line now — always placed — so the
+  // flag is constant true and the app manager's listener fires
+  // detection on every check-ip tick as it did for tile users.
+  return VM2(a: checkIpNum, b: true);
 }
 
 @riverpod

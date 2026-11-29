@@ -11,7 +11,9 @@ import 'package:flutter_test/flutter_test.dart';
 /// networkSpeedSmall, exitNode, outboundMode,
 /// subscriptionRemaining, tunButton, vpnButton and
 /// systemProxyButton; T355 retired todayTraffic into the hero's
-/// subscription line. Layouts saved with any retired name decode
+/// subscription line (T361 then moved it into the subscription
+/// card); T360 retired networkDetection into the hero's
+/// group/location line. Layouts saved with any retired name decode
 /// by dropping it; every surviving widget keeps its saved
 /// relative order, and the size table drops retired keys the
 /// same way.
@@ -27,6 +29,7 @@ void main() {
       'startButton',
       'todayTraffic',
       'trafficUsage',
+      'networkDetection',
       'exitNode',
       'subscriptionRemaining',
       'tunButton',
@@ -47,6 +50,7 @@ void main() {
     expect(dashboardWidgetsSafeFromJson(['exitNode']), isEmpty);
     expect(dashboardWidgetsSafeFromJson(['systemProxyButton']), isEmpty);
     expect(dashboardWidgetsSafeFromJson(['todayTraffic']), isEmpty);
+    expect(dashboardWidgetsSafeFromJson(['networkDetection']), isEmpty);
   });
 
   test('未知名称丢弃、其余部件不受影响', () {
@@ -63,6 +67,7 @@ void main() {
         'networkSpeed': 'wide',
         'todayTraffic': 'small',
         'networkDetection': 'tall',
+        'memoryInfo': 'small',
       },
       'desktopDashboardSizes': {
         'outboundModeV2': 'tall',
@@ -70,7 +75,7 @@ void main() {
         'memoryInfo': 'wide',
       },
     });
-    expect(props.mobileDashboardSizes, {'networkDetection': 'tall'});
+    expect(props.mobileDashboardSizes, {'memoryInfo': 'small'});
     expect(props.desktopDashboardSizes, {'memoryInfo': 'wide'});
     // Surviving widgets' saved sizes still resolve as saved.
     expect(
@@ -120,7 +125,6 @@ void main() {
     expect(defaultDashboardWidgets, [
       DashboardWidget.subscription,
       DashboardWidget.trafficUsage,
-      DashboardWidget.networkDetection,
       DashboardWidget.intranetIp,
       DashboardWidget.memoryInfo,
       DashboardWidget.connectionsCount,
@@ -128,7 +132,6 @@ void main() {
     expect(defaultAndroidDashboardWidgets, [
       DashboardWidget.subscription,
       DashboardWidget.trafficUsage,
-      DashboardWidget.networkDetection,
       DashboardWidget.intranetIp,
       DashboardWidget.memoryInfo,
       DashboardWidget.connectionsCount,

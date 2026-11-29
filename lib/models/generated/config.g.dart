@@ -205,7 +205,6 @@ const _$MrsTapActionEnumMap = {
 const _$DashboardWidgetEnumMap = {
   DashboardWidget.subscription: 'subscription',
   DashboardWidget.trafficUsage: 'trafficUsage',
-  DashboardWidget.networkDetection: 'networkDetection',
   DashboardWidget.intranetIp: 'intranetIp',
   DashboardWidget.memoryInfo: 'memoryInfo',
   DashboardWidget.connectionsCount: 'connectionsCount',
