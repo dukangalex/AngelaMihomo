@@ -16,6 +16,61 @@ import 'widgets/widgets.dart';
 
 typedef _IsEditWidgetBuilder = Widget Function(bool isEdit);
 
+/// T354: where the dashboard menu's light/dark quick flip lands.
+/// The flip is between the two explicit modes: dark goes to
+/// light, light goes to dark, and system lands on the explicit
+/// mode opposite the brightness actually in effect — a tap
+/// never resolves to the appearance already on screen.
+ThemeMode nextDashboardThemeMode(
+  ThemeMode current,
+  Brightness actualBrightness,
+) {
+  final isDark = switch (current) {
+    ThemeMode.dark => true,
+    ThemeMode.light => false,
+    ThemeMode.system => actualBrightness == Brightness.dark,
+  };
+  return isDark ? ThemeMode.light : ThemeMode.dark;
+}
+
+/// T354: the dashboard menu's light/dark quick-flip item,
+/// restored at its pre-T337 place in the menu (below edit,
+/// above the custom title). T337 moved theme choice into the
+/// star palace and took this shortcut with it; the item writes
+/// the one ThemeProps.themeMode through themeSettingProvider —
+/// the same state the star-palace selector reads and writes,
+/// so the two can never disagree. Labels and icons are the old
+/// item's (the destination mode is what is presented: from
+/// dark it offers light, from light it offers dark), and the
+/// confirmation toast keeps the old form.
+PopupMenuItemData dashboardThemeModeMenuItem({
+  required WidgetRef ref,
+  required ThemeMode themeMode,
+  required Brightness actualBrightness,
+}) {
+  final nextThemeMode = nextDashboardThemeMode(themeMode, actualBrightness);
+  return PopupMenuItemData(
+    icon: switch (nextThemeMode) {
+      ThemeMode.light => Icons.light_mode,
+      _ => Icons.dark_mode,
+    },
+    label: switch (nextThemeMode) {
+      ThemeMode.light => appLocalizations.light,
+      _ => appLocalizations.dark,
+    },
+    onPressed: () {
+      ref
+          .read(themeSettingProvider.notifier)
+          .updateState((state) => state.copyWith(themeMode: nextThemeMode));
+      final label = switch (nextThemeMode) {
+        ThemeMode.light => appLocalizations.light,
+        _ => appLocalizations.dark,
+      };
+      globalState.showNotifier('${appLocalizations.themeMode}: $label');
+    },
+  );
+}
+
 class DashboardView extends ConsumerStatefulWidget {
   const DashboardView({super.key});
 
@@ -103,7 +158,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     _saveWidgets(widgets);
   }
 
-  List<Widget> _buildActions(bool watermark) {
+  List<Widget> _buildActions(ThemeMode themeMode, bool watermark) {
     return [
       _buildIsEdit((isEdit) {
         if (!isEdit) return const SizedBox.shrink();
@@ -154,6 +209,11 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                 icon: Icons.edit,
                 label: appLocalizations.edit,
                 onPressed: _handleUpdateIsEdit,
+              ),
+              dashboardThemeModeMenuItem(
+                ref: ref,
+                themeMode: themeMode,
+                actualBrightness: Theme.of(context).brightness,
               ),
               PopupMenuItemData(
                 icon: Icons.title,
@@ -264,6 +324,9 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     final watermark = ref.watch(
       appSettingProvider.select((state) => state.dashboardWatermark),
     );
+    final themeMode = ref.watch(
+      themeSettingProvider.select((state) => state.themeMode),
+    );
 
     final spacing = 12.mAp;
     final sizes = ref.watch(
@@ -289,6 +352,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
         inset: math.max(0, (page.maxWidth - dashboardMaxGridWidth) / 2),
         isMobileView: isMobileView,
         watermark: watermark,
+        themeMode: themeMode,
         spacing: spacing,
         children: children,
       ),
@@ -300,6 +364,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     required double inset,
     required bool isMobileView,
     required bool watermark,
+    required ThemeMode themeMode,
     required double spacing,
     required List<DashboardTile> children,
   }) {
@@ -326,7 +391,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
             : EmojiText(title),
       ),
       actions: [
-        ..._buildActions(watermark),
+        ..._buildActions(themeMode, watermark),
         if (inset > 4) SizedBox(width: inset - 4),
       ],
       body: ScrollEdgeRise(
