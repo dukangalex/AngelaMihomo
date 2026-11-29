@@ -260,8 +260,9 @@ void main() {
       'tapping it navigates nowhere', (tester) async {
     final container = await pumpCard(tester);
     // The subtitle is the one card text that is neither the
-    // remaining line's parts (bytes / days / separator) nor the
-    // profile name (an EmojiText, data null).
+    // remaining line's parts (bytes / days / separator), the
+    // profile name (an EmojiText, data null), nor the T396
+    // speed readout's value/unit texts.
     const remaining = 1024 * 1024 * 1024 * 1024 - (977 + 2410) * 1024;
     final bytesText = TrafficValue(value: remaining).show;
     final daysPattern = RegExp(r'^\d+\s*(天|days?)$');
@@ -276,7 +277,11 @@ void main() {
         .whereType<String>()
         .where(
           (data) =>
-              data != bytesText && data != ' · ' && !daysPattern.hasMatch(data),
+              data != bytesText &&
+              data != ' · ' &&
+              !daysPattern.hasMatch(data) &&
+              !RegExp(r'^[\d.]+$').hasMatch(data) &&
+              !data.endsWith('/s'),
         )
         .toList();
     expect(subtitle, hasLength(1));

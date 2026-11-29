@@ -1,6 +1,7 @@
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
+import 'package:angelamihomo/pages/speed_test.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
@@ -73,6 +74,12 @@ import 'profile_info.dart';
 /// traffic-stats page's entrance on this page is the band
 /// cell's tap (T386), exactly one home. The right block keeps
 /// only the updated-time line, in its T365 place.
+///
+/// T396 (user): the right block gains a second line under the
+/// updated time — the live speed readout, moved off the hero's
+/// control row into the slot T391 freed. Right block =
+/// updated time + live speed; the readout's tap still opens
+/// the speed-test page.
 class SubscriptionCard extends ConsumerWidget {
   const SubscriptionCard({super.key, this.size});
 
@@ -269,17 +276,108 @@ class _CardSideBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (subtitle.isEmpty) {
-      return const SizedBox.shrink();
+    // T396 (user): the right block is two lines — the
+    // updated-time line (pure display, taps absorbed as
+    // before) and, under it, the live speed readout that used
+    // to sit on the hero's control row, in the slot the
+    // deleted today-traffic line (T391) left. The readout
+    // keeps its own tap into the speed-test page.
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        if (subtitle.isNotEmpty) ...[
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {},
+            child: Text(
+              subtitle,
+              maxLines: 1,
+              style: context.textTheme.labelMedium?.copyWith(
+                color: context.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+        ],
+        const _CardSpeedReadout(),
+      ],
+    );
+  }
+}
+
+/// The live speed readout (down/up pair), moved here from the
+/// hero's control row by T396 — same 1 s tick, same tap into
+/// the speed-test page it had there.
+class _CardSpeedReadout extends ConsumerWidget {
+  const _CardSpeedReadout();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tokens = context.starRail;
+    final colorScheme = context.colorScheme;
+    Widget value(TrafficValue trafficValue, IconData icon, Color iconColor) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Icon(icon, size: 14, color: iconColor),
+          const SizedBox(width: 2),
+          Text(
+            trafficValue.showValue,
+            style: context.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w600,
+              height: 1,
+              color: tokens?.textPrimary ?? colorScheme.onSurface,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(width: 2),
+          Text(
+            '${trafficValue.showUnit}/s',
+            style: context.textTheme.labelSmall?.copyWith(
+              color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      );
     }
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () {},
-      child: Text(
-        subtitle,
-        maxLines: 1,
-        style: context.textTheme.labelMedium?.copyWith(
-          color: context.colorScheme.onSurfaceVariant,
+
+    return Material(
+      type: MaterialType.transparency,
+      borderRadius: BorderRadius.circular(StarRailRadius.pill),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => BaseNavigator.push(context, const SpeedTestPage()),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: ValueListenableBuilder<int>(
+              valueListenable: dashboardRefreshManager.tick1s,
+              builder: (_, _, _) {
+                final traffics = ref.read(trafficsProvider).list;
+                final traffic = traffics.isEmpty ? Traffic() : traffics.last;
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    value(
+                      traffic.down,
+                      Icons.arrow_downward_rounded,
+                      tokens?.secondary ?? colorScheme.primary,
+                    ),
+                    const SizedBox(width: 10),
+                    value(
+                      traffic.up,
+                      Icons.arrow_upward_rounded,
+                      tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
         ),
       ),
     );

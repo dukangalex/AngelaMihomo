@@ -171,7 +171,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('T365 对调：剩余整行在名下（流量在前天数在后）、更新时间独占右栏（T391）', (tester) async {
+  testWidgets('T365 对调：剩余整行在名下（流量在前天数在后）、更新时间居右栏首行（T391/T396）', (tester) async {
     await _loadRealFont(tester);
     useProfile(_profile());
     const todayBytes = 5 * 1024 * 1024 + 321 * 1024;
@@ -208,9 +208,10 @@ void main() {
     expect(daysRect.center.dx, greaterThan(bytesRect.center.dx));
     expect(daysRect.top, closeTo(bytesRect.top, 2));
     // The updated-time subtitle — the one card text that is
-    // none of the above — sits alone in the right block
-    // (T391: the today line under it is deleted): right half,
-    // aligned with the name's top row.
+    // none of the above and none of the T396 speed readout's
+    // value/unit texts — heads the right block (T391 deleted
+    // the today line; T396 put the readout under the
+    // subtitle): right half, aligned with the name's top row.
     final known = {remainingText, tester.widget<Text>(daysFinder).data, ' · '};
     final subtitleWidgets = tester
         .widgetList<Text>(
@@ -221,7 +222,13 @@ void main() {
         )
         // The profile name is an EmojiText (span-carried, data
         // null) — the data filter skips it on its own.
-        .where((text) => text.data != null && !known.contains(text.data))
+        .where(
+          (text) =>
+              text.data != null &&
+              !known.contains(text.data) &&
+              !RegExp(r'^[\d.]+$').hasMatch(text.data!) &&
+              !text.data!.endsWith('/s'),
+        )
         .toList();
     expect(subtitleWidgets, hasLength(1));
     final subtitleRect = tester.getRect(
@@ -266,7 +273,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('无订阅信息时右栏只呈更新时间行（T391）', (tester) async {
+  testWidgets('无订阅信息时右栏呈更新时间行＋速率读数（T391/T396）', (tester) async {
     await _loadRealFont(tester);
     useProfile(_profile(withInfo: false));
     final container = ProviderContainer(
@@ -290,10 +297,11 @@ void main() {
       ),
       findsNothing,
     );
-    // The updated-time line still renders on its own (the
-    // profile carries a last-update date): with no usage data
-    // it is the card's only data-carrying Text — the name is
-    // an EmojiText (data null) and the remaining line is gone.
+    // The updated-time line still renders (the profile
+    // carries a last-update date): with no usage data it is
+    // the card's only data-carrying Text besides the T396
+    // speed readout's four — the name is an EmojiText (data
+    // null) and the remaining line is gone.
     // (Structural, not textual: the global l10n singleton's
     // locale is not this harness's to set.)
     final dataTexts = tester
@@ -305,7 +313,19 @@ void main() {
         )
         .where((text) => text.data != null)
         .toList();
-    expect(dataTexts, hasLength(1));
+    // T396: the right block also carries the live speed
+    // readout under the updated time (four texts: down value
+    // + unit, up value + unit). Excluding those, the
+    // updated-time line is still the only data text.
+    final readoutTexts = dataTexts
+        .where(
+          (text) =>
+              RegExp(r'^[\d.]+$').hasMatch(text.data!) ||
+              text.data!.endsWith('/s'),
+        )
+        .toList();
+    expect(readoutTexts, hasLength(4));
+    expect(dataTexts.length - readoutTexts.length, 1);
     expect(tester.takeException(), isNull);
   });
 
