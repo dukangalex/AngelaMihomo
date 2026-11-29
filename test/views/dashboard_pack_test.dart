@@ -49,13 +49,11 @@ void main() {
       final names = {for (final item in addable) item.name};
       expect(names, isNot(contains('profileMode')));
       expect(names, isNot(contains('startButton')));
-      // Every readout option is addable — the user has the final say.
-      expect(addable, contains(DashboardWidget.exitNode));
-      expect(addable, contains(DashboardWidget.outboundMode));
-      expect(addable, contains(DashboardWidget.networkSpeed));
+      // Every surviving readout option is addable — the user has
+      // the final say. (T351: the hero-absorbed tiles are not in
+      // the catalog at all, so they cannot come back here.)
       expect(addable, contains(DashboardWidget.trafficUsage));
       expect(addable, contains(DashboardWidget.todayTraffic));
-      expect(addable, contains(DashboardWidget.subscriptionRemaining));
       expect(addable, contains(DashboardWidget.subscription));
       expect(addable, contains(DashboardWidget.memoryInfo));
       expect(addable, contains(DashboardWidget.networkDetection));

@@ -13,22 +13,30 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// T341 regression: on a real device the T337 exit-node and
-/// subscription tiles rendered their content flush against the
-/// card borders — the tile title touched the left edge and the
-/// subscription card's usage value and speed-test button ran to
-/// the card's right edge, reading as clipped / overflowing.
-/// Root cause: those tiles pass their content inset as
-/// CommonCard's `padding`, which CommonCard never applied.
+/// T341 regression: on a real device the T337 tiles rendered
+/// their content flush against the card borders — the tile
+/// title touched the left edge and the subscription card's
+/// content ran to the card's right edge, reading as clipped /
+/// overflowing. Root cause: those tiles pass their content
+/// inset as CommonCard's `padding`, which CommonCard never
+/// applied.
 ///
-/// This pumps the dashboard's default-layout grid in the same
-/// composition DashboardView builds (scroll view with 16dp side
-/// padding, stretch column, 8-column editable grid, 12dp
-/// spacing) at common phone logical widths, with the app's
-/// bundled NotoSansSC loaded so text metrics match a device,
-/// and asserts: no layout overflow anywhere, every tile inside
-/// the padded column, and the new tiles' content inset by the
-/// padding they declare instead of flush with the card edge.
+/// T350/T351 update: the exit-node tile is retired (its
+/// presentation lives in the hero now) and the subscription
+/// card shed its usage bar and speed-test button to the hero
+/// and the traffic tile, so the inset assertions ride on the
+/// surviving tiles; the T341 solid-face assertions are replaced
+/// by the T350 rule — new and old tiles resolve the very same
+/// glass background colour.
+///
+/// This pumps the dashboard's grid in the same composition
+/// DashboardView builds (scroll view with 16dp side padding,
+/// stretch column, 8-column editable grid, 12dp spacing) at
+/// common phone logical widths, with the app's bundled
+/// NotoSansSC loaded so text metrics match a device, and
+/// asserts: no layout overflow anywhere, every tile inside the
+/// padded column, and the tiles' content inset by the padding
+/// they declare instead of flush with the card edge.
 const _widths = [320.0, 360.0, 393.0, 412.0];
 
 bool _fontLoaded = false;
@@ -90,15 +98,9 @@ Future<void> _pumpGrid(WidgetTester tester, double width) async {
   );
   const spacing = 12.0;
   final tiles = <DashboardTile>[
-    (widget: DashboardWidget.exitNode, size: DashboardTileSize.wide),
-    (widget: DashboardWidget.networkSpeed, size: DashboardTileSize.large),
-    (widget: DashboardWidget.todayTraffic, size: DashboardTileSize.small),
-    (
-      widget: DashboardWidget.subscriptionRemaining,
-      size: DashboardTileSize.small,
-    ),
-    (widget: DashboardWidget.outboundMode, size: DashboardTileSize.small),
     (widget: DashboardWidget.subscription, size: DashboardTileSize.wide),
+    (widget: DashboardWidget.todayTraffic, size: DashboardTileSize.small),
+    (widget: DashboardWidget.trafficUsage, size: DashboardTileSize.tall),
   ];
   await tester.pumpWidget(
     UncontrolledProviderScope(
@@ -160,44 +162,36 @@ void main() {
       expect(tester.takeException(), isNull);
 
       // Every tile stays inside the padded content column.
-      for (final type in [ExitNode, SubscriptionCard]) {
+      for (final type in [SubscriptionCard, TodayTraffic, TrafficUsage]) {
         final tileRect = tester.getRect(find.byType(type));
         expect(tileRect.left, greaterThanOrEqualTo(16 - 0.5));
         expect(tileRect.right, lessThanOrEqualTo(width - 16 + 0.5));
       }
 
-      // The exit-node tile's content is inset by the padding the
-      // tile declares (16dp), not flush with the card's edge.
-      final exitRect = tester.getRect(find.byType(ExitNode));
-      final exitLabel = tester.getRect(
+      // The subscription card's content stays inside the card,
+      // inset by its declared padding (16dp), not flush with the
+      // card's edge.
+      final subRect = tester.getRect(find.byType(SubscriptionCard));
+      final subLabel = tester.getRect(
         find
-            .descendant(of: find.byType(ExitNode), matching: find.byType(Text))
+            .descendant(
+              of: find.byType(SubscriptionCard),
+              matching: find.byType(Text),
+            )
             .first,
       );
       expect(
-        exitLabel.left,
-        greaterThanOrEqualTo(exitRect.left + 16 - 0.5),
-        reason: 'exit-node label must be inset from the card edge',
+        subLabel.left,
+        greaterThanOrEqualTo(subRect.left + 16 - 0.5),
+        reason: 'subscription label must be inset from the card edge',
       );
-
-      // The subscription card's content stays inside the card,
-      // inset by its declared padding: the speed-test button and
-      // the usage value must not reach the card's edges.
-      final subRect = tester.getRect(find.byType(SubscriptionCard));
-      final buttonRect = tester.getRect(
-        find.descendant(
-          of: find.byType(SubscriptionCard),
-          matching: find.byType(FilledButton),
-        ),
-      );
-      expect(buttonRect.left, greaterThanOrEqualTo(subRect.left + 16 - 0.5));
-      expect(buttonRect.right, lessThanOrEqualTo(subRect.right - 16 + 0.5));
-      for (final element in find
-          .descendant(
-            of: find.byType(SubscriptionCard),
-            matching: find.byType(Text),
-          )
-          .evaluate()) {
+      for (final element
+          in find
+              .descendant(
+                of: find.byType(SubscriptionCard),
+                matching: find.byType(Text),
+              )
+              .evaluate()) {
         final rect = tester.getRect(find.byWidget(element.widget));
         expect(
           rect.left,
@@ -211,24 +205,33 @@ void main() {
         );
       }
 
-      // The new tiles' card faces are solid (T341): the guardian
-      // watermark must not show through them.
-      for (final element in find
-          .descendant(
-            of: find.byType(ExitNode),
-            matching: find.byType(CommonCard),
-          )
-          .evaluate()) {
-        expect((element.widget as CommonCard).solidSurface, isTrue);
+      // T350 (supersedes the T341 solid faces): new and old tiles
+      // resolve the very same glass background — one surface for
+      // the whole page, so the watermark blurs behind every card
+      // alike instead of striking through the new ones.
+      final context = tester.element(find.byType(SubscriptionCard));
+      Color? resolvedBackgroundOf(Type tileType) {
+        final element = find
+            .descendant(
+              of: find.byType(tileType),
+              matching: find.byType(CommonCard),
+            )
+            .evaluate()
+            .first;
+        return (element.widget as CommonCard).getBackgroundColor(
+          context,
+          const <WidgetState>{},
+        );
       }
-      for (final element in find
-          .descendant(
-            of: find.byType(SubscriptionCard),
-            matching: find.byType(CommonCard),
-          )
-          .evaluate()) {
-        expect((element.widget as CommonCard).solidSurface, isTrue);
-      }
+
+      expect(
+        resolvedBackgroundOf(SubscriptionCard),
+        resolvedBackgroundOf(TodayTraffic),
+      );
+      expect(
+        resolvedBackgroundOf(TrafficUsage),
+        resolvedBackgroundOf(TodayTraffic),
+      );
     });
   }
 }

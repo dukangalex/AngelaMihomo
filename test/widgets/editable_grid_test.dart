@@ -186,7 +186,7 @@ void main() {
   testWidgets('编辑态：每张卡都有删除叉与缩放柄（T337，无固定卡）', (tester) async {
     // Wired with the same predicate expressions DashboardView uses.
     const tiles = <DashboardTile>[
-      (widget: DashboardWidget.exitNode, size: DashboardTileSize.wide),
+      (widget: DashboardWidget.subscription, size: DashboardTileSize.wide),
       (widget: DashboardWidget.memoryInfo, size: DashboardTileSize.small),
     ];
     await tester.pumpWidget(
@@ -223,11 +223,14 @@ void main() {
   });
 
   test('仪表盘组件按组归并并提供可选尺寸', () {
+    // T351: the only variant group the catalog ever had (the two
+    // network-speed shapes) retired with the hero integration —
+    // every surviving widget is its own family.
+    expect(DashboardWidget.memoryInfo.family, DashboardWidget.memoryInfo);
     expect(
-      DashboardWidget.networkSpeedSmall.family,
-      DashboardWidget.networkSpeed,
+      DashboardWidget.memoryInfo.variantFor(DashboardTileSize.tall),
+      DashboardWidget.memoryInfo,
     );
-    expect(DashboardWidget.exitNode.family, DashboardWidget.exitNode);
     // T337: every tile is a free grid citizen — deletable, and
     // resizable wherever it offers more than one size. The
     // subscription tile offers its two full-width slots.
@@ -236,22 +239,13 @@ void main() {
       DashboardTileSize.large,
     ]);
     expect(DashboardWidget.subscription.resizable, isTrue);
-    expect(DashboardWidget.exitNode.widget.isDeletable, isTrue);
+    expect(DashboardWidget.subscription.widget.isDeletable, isTrue);
     expect(DashboardWidget.memoryInfo.widget.isDeletable, isTrue);
-    expect(DashboardWidget.networkSpeed.sizes, [
+    expect(DashboardWidget.memoryInfo.sizes, [
       DashboardTileSize.small,
       DashboardTileSize.wide,
       DashboardTileSize.tall,
-      DashboardTileSize.large,
     ]);
-    expect(
-      DashboardWidget.networkSpeed.variantFor(DashboardTileSize.small),
-      DashboardWidget.networkSpeedSmall,
-    );
-    expect(
-      DashboardWidget.networkSpeed.variantFor(DashboardTileSize.wide),
-      DashboardWidget.networkSpeed,
-    );
     expect(DashboardWidget.trafficUsage.sizes, [
       DashboardTileSize.tall,
       DashboardTileSize.wide,

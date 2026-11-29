@@ -3,15 +3,11 @@ import 'package:angelamihomo/views/dashboard/widgets/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('尺寸表只对同组的主组件生效，无效值回退到原有尺寸', () {
-    const sizes = {'networkSpeed': 'wide', 'memoryInfo': 'large'};
+  test('尺寸表只对本组件生效，无效值回退到原有尺寸', () {
+    const sizes = {'trafficUsage': 'wide', 'memoryInfo': 'large'};
     expect(
-      resolveDashboardSize(DashboardWidget.networkSpeed, sizes),
+      resolveDashboardSize(DashboardWidget.trafficUsage, sizes),
       DashboardTileSize.wide,
-    );
-    expect(
-      resolveDashboardSize(DashboardWidget.networkSpeedSmall, sizes),
-      DashboardTileSize.small,
     );
     expect(
       resolveDashboardSize(DashboardWidget.memoryInfo, sizes),
@@ -24,35 +20,17 @@ void main() {
       DashboardTileSize.tall,
     );
     expect(
-      resolveDashboardSize(DashboardWidget.trafficUsage, const {}),
-      DashboardTileSize.tall,
+      resolveDashboardSize(DashboardWidget.todayTraffic, const {}),
+      DashboardTileSize.small,
     );
   });
 
   test('原有尺寸沿用原组件，新尺寸才使用新排版', () {
-    final small = buildDashboardTile((
-      widget: DashboardWidget.networkSpeed,
-      size: DashboardTileSize.small,
-    ));
-    expect(small, isA<NetworkSpeedSmall>());
-
-    final large = buildDashboardTile((
-      widget: DashboardWidget.networkSpeed,
-      size: DashboardTileSize.large,
-    ));
-    expect(large, isA<NetworkSpeed>());
-    expect((large as NetworkSpeed).size, isNull);
-
-    final wide = buildDashboardTile((
-      widget: DashboardWidget.networkSpeed,
-      size: DashboardTileSize.wide,
-    ));
-    expect((wide as NetworkSpeed).size, DashboardTileSize.wide);
-
     final memory = buildDashboardTile((
       widget: DashboardWidget.memoryInfo,
       size: DashboardTileSize.small,
     ));
+    expect(memory, isA<MemoryInfo>());
     expect((memory as MemoryInfo).size, isNull);
 
     final tallMemory = buildDashboardTile((
@@ -60,32 +38,21 @@ void main() {
       size: DashboardTileSize.tall,
     ));
     expect((tallMemory as MemoryInfo).size, DashboardTileSize.tall);
-  });
 
-  test('T337：新读数卡按尺寸经 tile 构建，退役形态不在目录中', () {
-    final exit = buildDashboardTile((
-      widget: DashboardWidget.exitNode,
+    final traffic = buildDashboardTile((
+      widget: DashboardWidget.trafficUsage,
       size: DashboardTileSize.wide,
     ));
-    expect(exit, isA<ExitNode>());
+    expect(traffic, isA<TrafficUsage>());
+    expect((traffic as TrafficUsage).size, DashboardTileSize.wide);
+  });
 
-    final mode = buildDashboardTile((
-      widget: DashboardWidget.outboundMode,
-      size: DashboardTileSize.small,
-    ));
-    expect(mode, isA<OutboundModeCard>());
-
+  test('T351：hero 吸收的呈现已退役，其余瓦片一件不少', () {
     final today = buildDashboardTile((
       widget: DashboardWidget.todayTraffic,
       size: DashboardTileSize.small,
     ));
     expect(today, isA<TodayTraffic>());
-
-    final remaining = buildDashboardTile((
-      widget: DashboardWidget.subscriptionRemaining,
-      size: DashboardTileSize.small,
-    ));
-    expect(remaining, isA<SubscriptionRemaining>());
 
     final subscription = buildDashboardTile((
       widget: DashboardWidget.subscription,
@@ -94,27 +61,42 @@ void main() {
     expect(subscription, isA<SubscriptionCard>());
 
     final names = {for (final item in DashboardWidget.values) item.name};
-    // Retired shapes are gone from the catalog entirely.
-    expect(names, isNot(contains('profileMode')));
-    expect(names, isNot(contains('startButton')));
-    // Every readout option exists as its own tile.
+    // Presentations the hero absorbed are gone from the catalog
+    // entirely (T351) — their functions live in the hero, on the
+    // same state sources.
+    for (final retired in [
+      'exitNode',
+      'outboundMode',
+      'networkSpeed',
+      'networkSpeedSmall',
+      'subscriptionRemaining',
+      'tunButton',
+      'vpnButton',
+      'systemProxyButton',
+      'profileMode',
+      'startButton',
+    ]) {
+      expect(names, isNot(contains(retired)), reason: retired);
+    }
+    // Every surviving tile is still in the catalog.
     expect(
       names,
       containsAll([
-        'exitNode',
-        'outboundMode',
-        'networkSpeed',
-        'networkSpeedSmall',
-        'todayTraffic',
-        'subscriptionRemaining',
         'subscription',
+        'todayTraffic',
         'trafficUsage',
         'networkDetection',
         'intranetIp',
         'memoryInfo',
         'connectionsCount',
-        'systemProxyButton',
-        'tunButton',
+        'ipv6Switch',
+        'wakelockSwitch',
+        'snifferOverride',
+        'ntpOverride',
+        'providersInfo',
+        'fcmStatus',
+        'onlinePanel',
+        'toolboxShortcut',
       ]),
     );
   });

@@ -5,16 +5,15 @@ import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/views/dashboard/widgets/tile.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// T337 (fusion): every readout is a tile again and the catalog
-/// is complete — but two shapes stay retired. profileMode (the
-/// T147 merge of profileInfo / outboundMode / outboundModeV2)
-/// was fused away into separate tiles (exitNode, outboundMode,
-/// subscription), and startButton's home is the hero's power
-/// core. Layouts saved with any of those names decode by
-/// dropping them; every surviving widget — including the
-/// restored networkSpeed / trafficUsage tiles — keeps its saved
-/// relative order. (This supersedes the T147/T153 expectations,
-/// under which the merged card was synthesized and pinned.)
+/// T337 (fusion) retired profileMode and startButton into the
+/// hero; T351 (hero integration) retired the eight tiles whose
+/// presentations the hero absorbed — networkSpeed,
+/// networkSpeedSmall, exitNode, outboundMode,
+/// subscriptionRemaining, tunButton, vpnButton and
+/// systemProxyButton. Layouts saved with any retired name decode
+/// by dropping it; every surviving widget keeps its saved
+/// relative order, and the size table drops retired keys the
+/// same way.
 void main() {
   test('退役部件名解码时丢弃，保留部件原序不变', () {
     final widgets = dashboardWidgetsSafeFromJson([
@@ -26,10 +25,12 @@ void main() {
       'profileMode',
       'startButton',
       'trafficUsage',
+      'exitNode',
+      'subscriptionRemaining',
+      'tunButton',
       'connectionsCount',
     ]);
     expect(widgets, [
-      DashboardWidget.networkSpeed,
       DashboardWidget.memoryInfo,
       DashboardWidget.trafficUsage,
       DashboardWidget.connectionsCount,
@@ -40,6 +41,9 @@ void main() {
     expect(dashboardWidgetsSafeFromJson(['profileMode']), isEmpty);
     expect(dashboardWidgetsSafeFromJson(['outboundMode']), isEmpty);
     expect(dashboardWidgetsSafeFromJson(['startButton']), isEmpty);
+    expect(dashboardWidgetsSafeFromJson(['networkSpeed']), isEmpty);
+    expect(dashboardWidgetsSafeFromJson(['exitNode']), isEmpty);
+    expect(dashboardWidgetsSafeFromJson(['systemProxyButton']), isEmpty);
   });
 
   test('未知名称丢弃、其余部件不受影响', () {
@@ -62,16 +66,13 @@ void main() {
         'memoryInfo': 'wide',
       },
     });
-    expect(props.mobileDashboardSizes, {
-      'networkSpeed': 'wide',
-      'networkDetection': 'tall',
-    });
+    expect(props.mobileDashboardSizes, {'networkDetection': 'tall'});
     expect(props.desktopDashboardSizes, {'memoryInfo': 'wide'});
     // Surviving widgets' saved sizes still resolve as saved.
     expect(
       resolveDashboardSize(
-        DashboardWidget.networkSpeed,
-        props.mobileDashboardSizes,
+        DashboardWidget.memoryInfo,
+        props.desktopDashboardSizes,
       ),
       DashboardTileSize.wide,
     );
@@ -79,9 +80,9 @@ void main() {
 
   test('无退役键时尺寸表原样保留', () {
     final props = AppSettingProps.safeFromJson({
-      'mobileDashboardSizes': {'networkSpeed': 'wide'},
+      'mobileDashboardSizes': {'memoryInfo': 'wide'},
     });
-    expect(props.mobileDashboardSizes, {'networkSpeed': 'wide'});
+    expect(props.mobileDashboardSizes, {'memoryInfo': 'wide'});
   });
 
   test('幂等：解码结果再解码不变', () {
@@ -95,11 +96,11 @@ void main() {
       for (final widget in once) widget.name,
     ]);
     expect(twice, once);
-    expect(once, [DashboardWidget.networkSpeed, DashboardWidget.memoryInfo]);
+    expect(once, [DashboardWidget.memoryInfo]);
 
     final propsOnce = AppSettingProps.safeFromJson({
       'mobileDashboardWidgets': ['memoryInfo', 'profileMode'],
-      'mobileDashboardSizes': {'profileMode': 'tall', 'networkSpeed': 'wide'},
+      'mobileDashboardSizes': {'profileMode': 'tall', 'memoryInfo': 'wide'},
     });
     // Round-trip through real JSON, as the persisted config does.
     final propsTwice = AppSettingProps.safeFromJson(
@@ -108,41 +109,34 @@ void main() {
     expect(propsTwice.mobileDashboardWidgets, propsOnce.mobileDashboardWidgets);
     expect(propsTwice.mobileDashboardSizes, propsOnce.mobileDashboardSizes);
     expect(propsOnce.mobileDashboardWidgets, [DashboardWidget.memoryInfo]);
-    expect(propsOnce.mobileDashboardSizes, {'networkSpeed': 'wide'});
+    expect(propsOnce.mobileDashboardSizes, {'memoryInfo': 'wide'});
   });
 
   test('默认布局：每项读数只出现一次，按利于显示的顺序', () {
     expect(defaultDashboardWidgets, [
-      DashboardWidget.exitNode,
-      DashboardWidget.networkSpeed,
-      DashboardWidget.todayTraffic,
-      DashboardWidget.subscriptionRemaining,
-      DashboardWidget.outboundMode,
       DashboardWidget.subscription,
-      DashboardWidget.systemProxyButton,
-      DashboardWidget.tunButton,
+      DashboardWidget.todayTraffic,
+      DashboardWidget.trafficUsage,
       DashboardWidget.networkDetection,
       DashboardWidget.intranetIp,
       DashboardWidget.memoryInfo,
       DashboardWidget.connectionsCount,
     ]);
     expect(defaultAndroidDashboardWidgets, [
-      DashboardWidget.exitNode,
-      DashboardWidget.networkSpeed,
-      DashboardWidget.todayTraffic,
-      DashboardWidget.subscriptionRemaining,
-      DashboardWidget.outboundMode,
       DashboardWidget.subscription,
+      DashboardWidget.todayTraffic,
+      DashboardWidget.trafficUsage,
+      DashboardWidget.networkDetection,
+      DashboardWidget.intranetIp,
+      DashboardWidget.memoryInfo,
+      DashboardWidget.connectionsCount,
     ]);
-    // The standalone traffic tile is an option, not a default:
-    // its numbers already show inside the subscription card.
+    // T351: the traffic tile IS a default now — it is the single
+    // home of the session totals the subscription card used to
+    // duplicate.
     expect(
       defaultDashboardWidgets,
-      isNot(contains(DashboardWidget.trafficUsage)),
-    );
-    expect(
-      defaultAndroidDashboardWidgets,
-      isNot(contains(DashboardWidget.trafficUsage)),
+      contains(DashboardWidget.trafficUsage),
     );
     expect(dashboardWidgetsSafeFromJson(null), isNotEmpty);
   });

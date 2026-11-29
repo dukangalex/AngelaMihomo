@@ -35,7 +35,7 @@ void main() {
       for (final theme in zodiacThemes) {
         final guardian = zodiacGuardianForTheme(theme.id);
         expect(guardian, isNotNull, reason: '${theme.id} needs a guardian');
-        expect(guardian!.assetPath, 'assets/images/guardians/${theme.id}.webp');
+        expect(guardian!.assetPath, 'assets/svg/guardians_wm/${theme.id}.svg');
         expect(
           File(guardian.assetPath).existsSync(),
           isTrue,
@@ -43,13 +43,10 @@ void main() {
         );
         // T299: every guardian also ships its dark-toned light-field
         // edition, and the path derivation must land on it.
-        expect(
-          guardian.assetPathFor(Brightness.dark),
-          guardian.assetPath,
-        );
+        expect(guardian.assetPathFor(Brightness.dark), guardian.assetPath);
         expect(
           guardian.assetPathFor(Brightness.light),
-          'assets/images/guardians_light/${theme.id}.webp',
+          'assets/svg/guardians_wm_light/${theme.id}.svg',
         );
         expect(
           File(guardian.assetPathFor(Brightness.light)).existsSync(),
@@ -103,12 +100,18 @@ void main() {
       const zh = Locale.fromSubtags(languageCode: 'zh', countryCode: 'CN');
       expect(zodiacDateRangeLabel('sagittarius', zh), '11月23日 - 12月21日');
       expect(zodiacDateRangeLabel('capricorn', zh), '12月22日 - 1月19日');
-      expect(zodiacDateRangeLabel('aries', const Locale('en')), 'Mar 21 - Apr 19');
+      expect(
+        zodiacDateRangeLabel('aries', const Locale('en')),
+        'Mar 21 - Apr 19',
+      );
       expect(
         zodiacDateRangeLabel('pisces', const Locale('ru')),
         '19 февраля - 20 марта',
       );
-      expect(zodiacDateRangeLabel('leo', const Locale('ko')), '7월 23일 - 8월 22일');
+      expect(
+        zodiacDateRangeLabel('leo', const Locale('ko')),
+        '7월 23일 - 8월 22일',
+      );
       expect(zodiacDateRangeLabel('unknown', const Locale('en')), '');
     });
   });
@@ -125,10 +128,12 @@ void main() {
       const Locale.fromSubtags(languageCode: 'zh', countryCode: 'CN'),
     );
     final theme = ThemeData(
-      extensions: [ZodiacThemeExtension.of(
-        resolveZodiacTheme('sagittarius'),
-        Brightness.dark,
-      )],
+      extensions: [
+        ZodiacThemeExtension.of(
+          resolveZodiacTheme('sagittarius'),
+          Brightness.dark,
+        ),
+      ],
     );
     await tester.pumpWidget(
       ProviderScope(
