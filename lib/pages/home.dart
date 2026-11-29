@@ -404,6 +404,15 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
   int _currentPageIndex = 0;
   List<int>? _order;
   int _slide = 0;
+
+  /// T393: counts programmatic page moves (_toPage) currently
+  /// in flight. onPageChanged also fires for those — including
+  /// the order-remap's starting slot, which still names the
+  /// OLD face — and the swipe handler must not mistake such
+  /// echoes for a user swipe and bounce the navigation back.
+  /// A user grab interrupts the animation, which completes its
+  /// future and drains the counter before the swipe settles.
+  int _programmaticMoves = 0;
   final ValueNotifier<Set<PageLabel>> _activeLabels = ValueNotifier(const {});
 
   @override
@@ -467,6 +476,15 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
     if (!mounted) {
       return;
     }
+    _programmaticMoves++;
+    try {
+      await _toPageInner(pageLabel, ignoreAnimateTo);
+    } finally {
+      _programmaticMoves--;
+    }
+  }
+
+  Future<void> _toPageInner(PageLabel pageLabel, bool ignoreAnimateTo) async {
     final index = widget.navigationItems.indexWhere(
       (item) => item.label == pageLabel,
     );
@@ -543,6 +561,27 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
     super.dispose();
   }
 
+  /// T393 (user: 「能否设计成左右滑动进入/返回下一页/上一页」):
+  /// a horizontal swipe on the face layer settles here. The
+  /// PageView already sits at the target page — all that is
+  /// left is syncing the navigation state to it (which also
+  /// moves the orbit rail's selection), through the same
+  /// toPage path rail taps and the back handler use. The
+  /// provider subscription's own _toPage then finds the
+  /// controller already in place and only refreshes the
+  /// active-label set. Slot indices map through the tap
+  /// animation's order remap exactly as the item builder
+  /// reads them, so a swipe that grabs a tap animation
+  /// mid-flight still names the face actually showing.
+  void _handlePageChanged(int page) {
+    if (_programmaticMoves > 0) return;
+    final index = _order?[page] ?? page;
+    if (index < 0 || index >= widget.navigationItems.length) return;
+    final label = widget.navigationItems[index].label;
+    if (label == ref.read(currentPageLabelProvider)) return;
+    globalState.appController.toPage(label);
+  }
+
   @override
   Widget build(BuildContext context) {
     final index = _pageIndex < 0 ? 0 : _pageIndex;
@@ -551,11 +590,22 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
       _pageController.dispose();
       _pageController = PageController(initialPage: index, keepPage: false);
     }
+    // T393: swiping is a touch-face behavior — the mobile
+    // (non-TV) face layer scrolls; desktop and TV keep the
+    // locked controller (tap navigation + back keys there,
+    // and a desktop drag would fight the faces' own drag
+    // targets). Sub-pages are routes above this shell, so a
+    // swipe can never fire inside one.
+    final swipeable =
+        ref.watch(isMobileViewProvider) && !globalState.isAndroidTV;
     return _ActivePageLabelsScope(
       activeLabels: _activeLabels,
       child: PageView.builder(
         controller: _pageController,
-        physics: const NeverScrollableScrollPhysics(),
+        physics: swipeable
+            ? const PageScrollPhysics()
+            : const NeverScrollableScrollPhysics(),
+        onPageChanged: swipeable ? _handlePageChanged : null,
         scrollBehavior: ScrollConfiguration.of(
           context,
         ).copyWith(scrollbars: false),
