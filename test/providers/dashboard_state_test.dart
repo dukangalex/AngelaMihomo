@@ -35,12 +35,12 @@ void main() {
     test('presents the saved layout exactly, in order', () {
       final state = _readState([
         DashboardWidget.memoryInfo,
-        DashboardWidget.networkDetection,
+        DashboardWidget.intranetIp,
         DashboardWidget.connectionsCount,
       ]);
       expect(state.dashboardWidgets, [
         DashboardWidget.memoryInfo,
-        DashboardWidget.networkDetection,
+        DashboardWidget.intranetIp,
         DashboardWidget.connectionsCount,
       ]);
     });
