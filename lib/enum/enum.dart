@@ -404,28 +404,35 @@ enum FunctionTag {
   delaySort,
 }
 
+/// T337 (fusion): the catalog carries every readout and function
+/// as its own tile — the user arranges the dashboard, so no
+/// option may be missing. Layouts saved with retired names
+/// decode by dropping them (models/config.dart).
+///
+/// T351 (single-presentation rule, user 2026-11-28): the hero
+/// absorbed the high-frequency items — exit node, outbound
+/// mode, live speeds, subscription remaining, and the VPN/TUN
+/// and system-proxy switches — so their tiles retire from the
+/// catalog: on this page each data item and function has
+/// exactly one home, and for those items it is the hero. The
+/// tiles' widgets are deleted with the entries; saved layouts
+/// drop their names on decode like every retired shape before
+/// them.
+///
+/// T355: todayTraffic retires the same way — its datum (the
+/// day total, todayTrafficProvider) now presents inside the
+/// hero's subscription line, tap to the traffic-stats page
+/// included, so the tile would be a second presentation.
+///
+/// T360: networkDetection retires the same way — the hero's
+/// group · location line already presented its location, and
+/// the line now carries the tile's whole function: its tap
+/// opens the same IP detail dialog the tile opened, gear
+/// menu included (see _HeroNodeLine and showIpDetailDialog's
+/// detectionActions).
 enum DashboardWidget {
-  networkSpeed(GridItem(crossAxisCellCount: 8, child: NetworkSpeed())),
-  networkSpeedSmall(
-    GridItem(crossAxisCellCount: 4, child: NetworkSpeedSmall()),
-  ),
-  profileMode(
-    GridItem(crossAxisCellCount: 8, isDeletable: false, child: ProfileModeCard()),
-  ),
+  subscription(GridItem(crossAxisCellCount: 8, child: SubscriptionCard())),
   trafficUsage(GridItem(crossAxisCellCount: 4, child: TrafficUsage())),
-  networkDetection(GridItem(crossAxisCellCount: 4, child: NetworkDetection())),
-  tunButton(
-    GridItem(crossAxisCellCount: 4, child: TUNButton()),
-    platforms: desktopPlatforms,
-  ),
-  vpnButton(
-    GridItem(crossAxisCellCount: 4, child: VpnButton()),
-    platforms: [SupportPlatform.Android],
-  ),
-  systemProxyButton(
-    GridItem(crossAxisCellCount: 4, child: SystemProxyButton()),
-    platforms: desktopPlatforms,
-  ),
   intranetIp(GridItem(crossAxisCellCount: 4, child: IntranetIP())),
   memoryInfo(GridItem(crossAxisCellCount: 4, child: MemoryInfo())),
   connectionsCount(GridItem(crossAxisCellCount: 4, child: ConnectionsCount())),
@@ -442,9 +449,6 @@ enum DashboardWidget {
   toolboxShortcut(
     GridItem(crossAxisCellCount: 4, child: ToolboxShortcut()),
     platforms: [SupportPlatform.Android],
-  ),
-  startButton(
-    GridItem(crossAxisCellCount: 4, isDeletable: false, child: StartButton()),
   );
 
   final GridItem widget;
@@ -452,9 +456,7 @@ enum DashboardWidget {
 
   const DashboardWidget(this.widget, {this.platforms = SupportPlatform.values});
 
-  static const _variantGroups = [
-    [networkSpeedSmall, networkSpeed],
-  ];
+  static const _variantGroups = <List<DashboardWidget>>[];
 
   List<DashboardWidget> get variants => _variantGroups.firstWhere(
     (group) => group.contains(this),
@@ -465,27 +467,18 @@ enum DashboardWidget {
       variants.reduce((a, b) => a.index <= b.index ? a : b);
 
   DashboardTileSize get nativeSize => switch (this) {
-    networkSpeed => DashboardTileSize.large,
-    profileMode => DashboardTileSize.large,
+    subscription => DashboardTileSize.wide,
     trafficUsage => DashboardTileSize.tall,
     _ => DashboardTileSize.small,
   };
 
   List<DashboardTileSize> get sizes => switch (family) {
-    networkSpeed => const [
-      DashboardTileSize.small,
-      DashboardTileSize.wide,
-      DashboardTileSize.tall,
-      DashboardTileSize.large,
-    ],
+    subscription => const [DashboardTileSize.wide, DashboardTileSize.large],
     trafficUsage => const [DashboardTileSize.tall, DashboardTileSize.wide],
-    profileMode => const [DashboardTileSize.large],
-    networkDetection ||
     intranetIp ||
     memoryInfo ||
     connectionsCount ||
-    toolboxShortcut ||
-    startButton => const [
+    toolboxShortcut => const [
       DashboardTileSize.small,
       DashboardTileSize.wide,
       DashboardTileSize.tall,
@@ -494,14 +487,6 @@ enum DashboardWidget {
   };
 
   bool get resizable => sizes.length > 1;
-
-  /// T153: a pinned widget always heads the dashboard at its native
-  /// size. It is present in every layout (decode normalization in
-  /// models/config.dart restores it), cannot be removed, resized or
-  /// moved in edit mode, and never appears in the add-widget surface.
-  /// Only the merged profile/mode card is pinned: resized to a narrow
-  /// size its content breaks down, so its size is fixed by design.
-  bool get pinned => this == DashboardWidget.profileMode;
 
   DashboardWidget variantFor(DashboardTileSize size) => variants.firstWhere(
     (item) => item.nativeSize == size,

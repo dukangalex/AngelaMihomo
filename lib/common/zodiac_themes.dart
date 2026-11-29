@@ -1,8 +1,11 @@
 import 'dart:ui' as ui;
 
+import 'package:angelamihomo/providers/config.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'color.dart';
+import 'design_tokens.dart';
 import 'zodiac_guardians.dart';
 
 part 'zodiac_themes_data.dart';
@@ -486,6 +489,16 @@ Color? zodiacDelayColor(ZodiacVariant? variant, int? delay) {
 /// small size or in a transient context where a figure would be
 /// noise (mini previews, chooser tiles); every current call site is
 /// a full page background and leaves it on.
+///
+/// The guardian layers of this shared layer are the app's
+/// background watermark: the backgroundWatermark setting (T352)
+/// gates those two layers only — off, the figure and its plate
+/// are gone on every page; on, they paint as described. The rest
+/// of the field — gradient base, glow spots, constellation
+/// element layer — is the page background itself and is never
+/// gated: T363 shipped as a whole-backdrop gate first, and a
+/// stored off value (the pre-T352 default, persisted by older
+/// builds) blacked out every page, hero-clean-field aside.
 class ZodiacBackdrop extends StatelessWidget {
   /// Whether the guardian figure and name plate ride in this
   /// backdrop (T159). Defaults to on; turn it off only for small or
@@ -493,6 +506,51 @@ class ZodiacBackdrop extends StatelessWidget {
   final bool showGuardian;
 
   const ZodiacBackdrop({super.key, this.showGuardian = true});
+
+  @override
+  Widget build(BuildContext context) {
+    // T352: the backgroundWatermark setting (AppSettingProps
+    // .dashboardWatermark) is bound to this shared backdrop. It
+    // used to gate the DashboardDecor layer that T342 removed.
+    // T363: it gates ONLY the guardian (watermark) layers, at
+    // this one shared point, so every page honours it
+    // identically; the base field underneath is the page
+    // background and paints regardless — a stored off value
+    // must never black out the app.
+    //
+    // The backdrop is a shared visual layer and predates the
+    // binding as a scope-free widget; trees without a
+    // ProviderScope (embedded surfaces, scope-less test harnesses
+    // around the navigator) keep the pre-binding behaviour —
+    // always paint — instead of failing to build. The app's root
+    // always carries a scope, so production trees all take the
+    // gated path.
+    var hasScope = true;
+    try {
+      ProviderScope.containerOf(context, listen: false);
+    } catch (_) {
+      hasScope = false;
+    }
+    if (!hasScope) return _ZodiacBackdropField(showGuardian: showGuardian);
+    return Consumer(
+      builder: (context, ref, _) {
+        final watermark = ref.watch(
+          appSettingProvider.select((state) => state.dashboardWatermark),
+        );
+        return _ZodiacBackdropField(
+          showGuardian: showGuardian && watermark,
+        );
+      },
+    );
+  }
+}
+
+/// The painted backdrop itself, once the watermark setting has
+/// been honoured — see [ZodiacBackdrop].
+class _ZodiacBackdropField extends StatelessWidget {
+  final bool showGuardian;
+
+  const _ZodiacBackdropField({required this.showGuardian});
 
   @override
   Widget build(BuildContext context) {
@@ -509,20 +567,27 @@ class ZodiacBackdrop extends StatelessWidget {
             gradient: background.isGradient ? background.gradient : null,
           ),
         ),
+        // T339 (light scheme, DESIGN-LANGUAGE section six): on
+        // light fields the top-right colour spot is not painted —
+        // the purple cast it threw over the light background is
+        // gone; light keeps only its soft centre-left ambience.
+        // Dark fields paint every spot as before.
         for (final spot in variant.glows)
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: spot.pos == ZodiacGlowPos.topRight
-                      ? const Alignment(0.85, -0.85)
-                      : const Alignment(-0.9, 0.1),
-                  radius: 0.9,
-                  colors: [spot.color, spot.color.withValues(alpha: 0)],
+          if (!(Theme.of(context).brightness == Brightness.light &&
+              spot.pos == ZodiacGlowPos.topRight))
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: spot.pos == ZodiacGlowPos.topRight
+                        ? const Alignment(0.85, -0.85)
+                        : const Alignment(-0.9, 0.1),
+                    radius: 0.9,
+                    colors: [spot.color, spot.color.withValues(alpha: 0)],
+                  ),
                 ),
               ),
             ),
-          ),
         // Every painted artwork layer in the backdrop is softly
         // blurred (T187, family-wide rule): backgrounds set the
         // mood, they never compete with the content. All artwork
@@ -557,20 +622,11 @@ class ZodiacBackdrop extends StatelessWidget {
         // Only the twelve-constellation series carries them; the
         // extension's own flag says so.
         if (showGuardian && zodiac.showGuardian)
-          Positioned.fill(
-            child: ImageFiltered(
-              // T187's stronger defocus (2.2) plus the figure's
-              // own dimming read as too faint on the user's real
-              // device (2026-11-17, T193): eased to 1.2 — still
-              // softened, never sharp, but with body.
-              imageFilter: ui.ImageFilter.blur(
-                sigmaX: 1.2,
-                sigmaY: 1.2,
-                tileMode: ui.TileMode.mirror,
-              ),
-              child: const ZodiacGuardianBackdropFigure(),
-            ),
-          ),
+          // T338: the figure is now fixed-presence line art (see
+          // ZodiacGuardianFigureLayer) — the defocus wrapper the
+          // photographic art needed (T187/T193) is gone; blurring
+          // line work would only grey it out.
+          const Positioned.fill(child: ZodiacGuardianBackdropFigure()),
         if (showGuardian && zodiac.showGuardian)
           const Positioned.fill(child: ZodiacGuardianPlate()),
       ],
@@ -644,8 +700,15 @@ class _ConstellationPainter extends CustomPainter {
     canvas.drawPath(
       linePath,
       Paint()
-        ..color = variant.primary.withValues(alpha: isDark ? 0.35 : 0.25)
-        ..strokeWidth = 1.1
+        // T339: light lines deepen to the solid tier in the anchor
+        // blue family — core #4E8FD6 at 0.60, width 1.3 — the same
+        // line family as the T338 watermark's light edition, for
+        // every sign; the dark chart keeps the variant's own hue
+        // at watermark strength.
+        ..color = isDark
+            ? variant.primary.withValues(alpha: 0.35)
+            : StarRailColors.lightCore.withValues(alpha: 0.6)
+        ..strokeWidth = isDark ? 1.1 : 1.3
         ..style = PaintingStyle.stroke,
     );
 
@@ -661,16 +724,27 @@ class _ConstellationPainter extends CustomPainter {
           center,
           radius * 2.8,
           Paint()
-            ..color =
-                (star.magnitude >= 3 ? variant.secondary : variant.primary)
-                    .withValues(alpha: star.magnitude >= 3 ? 0.22 : 0.13)
+            // T339: on light fields the halo is the anchor glow
+            // blue; dark keeps the variant's own hues.
+            ..color = isDark
+                ? (star.magnitude >= 3 ? variant.secondary : variant.primary)
+                      .withValues(alpha: star.magnitude >= 3 ? 0.22 : 0.13)
+                : StarRailColors.lightPrimaryBase.withValues(
+                    alpha: star.magnitude >= 3 ? 0.22 : 0.13,
+                  )
             ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
         );
       }
       canvas.drawCircle(
         center,
         radius,
-        Paint()..color = variant.textPrimary.withValues(alpha: 0.85),
+        Paint()
+          // T339: light star cores are the anchor core blue, not
+          // ink — the chart reads as blue line work on the light
+          // field, matching the watermark's light edition.
+          ..color = isDark
+              ? variant.textPrimary.withValues(alpha: 0.85)
+              : StarRailColors.lightCore.withValues(alpha: 0.85),
       );
     }
   }

@@ -348,10 +348,13 @@ DashboardState dashboardState(Ref ref) {
     ),
   );
   final viewWidth = ref.watch(viewWidthProvider);
-  final widgets = dashboardWidgets.contains(DashboardWidget.startButton)
-      ? dashboardWidgets
-      : [...dashboardWidgets, DashboardWidget.startButton];
-  return DashboardState(dashboardWidgets: widgets, viewWidth: viewWidth);
+  // T337: the layout is presented exactly as saved — the start
+  // button tile the state used to force-append was retired into
+  // the hero core, so nothing is synthesized here any more.
+  return DashboardState(
+    dashboardWidgets: dashboardWidgets,
+    viewWidth: viewWidth,
+  );
 }
 
 @riverpod
@@ -902,10 +905,7 @@ String getRealTestUrl(Ref ref, [String? testUrl]) {
 int? getDelay(Ref ref, {required String proxyName, String? testUrl}) {
   final proxyCardState = ref.watch(getProxyCardStateProvider(proxyName));
   final currentTestUrl = delayTestUrlFor(
-    proxyType: proxyTypeOf(
-      ref.watch(groupsProvider),
-      proxyCardState.proxyName,
-    ),
+    proxyType: proxyTypeOf(ref.watch(groupsProvider), proxyCardState.proxyName),
     resolvedTestUrl: proxyCardState.testUrl.getSafeValue(testUrl ?? ''),
     fallbackTestUrl: ref.watch(
       appSettingProvider.select((state) => state.testUrl),
@@ -1142,13 +1142,12 @@ VM2? layoutChange(Ref ref) {
 @riverpod
 VM2<int, bool> checkIp(Ref ref) {
   final checkIpNum = ref.watch(checkIpNumProvider);
-  final containsDetection = ref.watch(
-    dashboardStateProvider.select(
-      (state) =>
-          state.dashboardWidgets.contains(DashboardWidget.networkDetection),
-    ),
-  );
-  return VM2(a: checkIpNum, b: containsDetection);
+  // T360: the b flag used to mean "the network-detection tile
+  // is placed on the dashboard". The detection surface is the
+  // hero's group/location line now — always placed — so the
+  // flag is constant true and the app manager's listener fires
+  // detection on every check-ip tick as it did for tile users.
+  return VM2(a: checkIpNum, b: true);
 }
 
 @riverpod

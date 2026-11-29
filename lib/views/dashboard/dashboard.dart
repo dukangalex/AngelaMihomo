@@ -16,6 +16,61 @@ import 'widgets/widgets.dart';
 
 typedef _IsEditWidgetBuilder = Widget Function(bool isEdit);
 
+/// T354: where the dashboard menu's light/dark quick flip lands.
+/// The flip is between the two explicit modes: dark goes to
+/// light, light goes to dark, and system lands on the explicit
+/// mode opposite the brightness actually in effect — a tap
+/// never resolves to the appearance already on screen.
+ThemeMode nextDashboardThemeMode(
+  ThemeMode current,
+  Brightness actualBrightness,
+) {
+  final isDark = switch (current) {
+    ThemeMode.dark => true,
+    ThemeMode.light => false,
+    ThemeMode.system => actualBrightness == Brightness.dark,
+  };
+  return isDark ? ThemeMode.light : ThemeMode.dark;
+}
+
+/// T354: the dashboard menu's light/dark quick-flip item,
+/// restored at its pre-T337 place in the menu (below edit,
+/// above the custom title). T337 moved theme choice into the
+/// star palace and took this shortcut with it; the item writes
+/// the one ThemeProps.themeMode through themeSettingProvider —
+/// the same state the star-palace selector reads and writes,
+/// so the two can never disagree. Labels and icons are the old
+/// item's (the destination mode is what is presented: from
+/// dark it offers light, from light it offers dark), and the
+/// confirmation toast keeps the old form.
+PopupMenuItemData dashboardThemeModeMenuItem({
+  required WidgetRef ref,
+  required ThemeMode themeMode,
+  required Brightness actualBrightness,
+}) {
+  final nextThemeMode = nextDashboardThemeMode(themeMode, actualBrightness);
+  return PopupMenuItemData(
+    icon: switch (nextThemeMode) {
+      ThemeMode.light => Icons.light_mode,
+      _ => Icons.dark_mode,
+    },
+    label: switch (nextThemeMode) {
+      ThemeMode.light => appLocalizations.light,
+      _ => appLocalizations.dark,
+    },
+    onPressed: () {
+      ref
+          .read(themeSettingProvider.notifier)
+          .updateState((state) => state.copyWith(themeMode: nextThemeMode));
+      final label = switch (nextThemeMode) {
+        ThemeMode.light => appLocalizations.light,
+        _ => appLocalizations.dark,
+      };
+      globalState.showNotifier('${appLocalizations.themeMode}: $label');
+    },
+  );
+}
+
 class DashboardView extends ConsumerStatefulWidget {
   const DashboardView({super.key});
 
@@ -155,37 +210,10 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                 label: appLocalizations.edit,
                 onPressed: _handleUpdateIsEdit,
               ),
-              PopupMenuItemData(
-                icon: switch (themeMode) {
-                  ThemeMode.system => Icons.auto_mode,
-                  ThemeMode.light => Icons.light_mode,
-                  ThemeMode.dark => Icons.dark_mode,
-                },
-                label: switch (themeMode) {
-                  ThemeMode.system => appLocalizations.auto,
-                  ThemeMode.light => appLocalizations.light,
-                  ThemeMode.dark => appLocalizations.dark,
-                },
-                onPressed: () {
-                  final nextThemeMode = switch (themeMode) {
-                    ThemeMode.system => ThemeMode.light,
-                    ThemeMode.light => ThemeMode.dark,
-                    ThemeMode.dark => ThemeMode.system,
-                  };
-                  ref
-                      .read(themeSettingProvider.notifier)
-                      .updateState(
-                        (state) => state.copyWith(themeMode: nextThemeMode),
-                      );
-                  final label = switch (nextThemeMode) {
-                    ThemeMode.system => appLocalizations.auto,
-                    ThemeMode.light => appLocalizations.light,
-                    ThemeMode.dark => appLocalizations.dark,
-                  };
-                  globalState.showNotifier(
-                    '${appLocalizations.themeMode}: $label',
-                  );
-                },
+              dashboardThemeModeMenuItem(
+                ref: ref,
+                themeMode: themeMode,
+                actualBrightness: Theme.of(context).brightness,
               ),
               PopupMenuItemData(
                 icon: Icons.title,
@@ -293,11 +321,11 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     final customTitle = ref.watch(
       appSettingProvider.select((state) => state.dashboardTitle),
     );
-    final themeMode = ref.watch(
-      themeSettingProvider.select((state) => state.themeMode),
-    );
     final watermark = ref.watch(
       appSettingProvider.select((state) => state.dashboardWatermark),
+    );
+    final themeMode = ref.watch(
+      themeSettingProvider.select((state) => state.themeMode),
     );
 
     final spacing = 12.mAp;
@@ -323,8 +351,8 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
         title: title,
         inset: math.max(0, (page.maxWidth - dashboardMaxGridWidth) / 2),
         isMobileView: isMobileView,
-        themeMode: themeMode,
         watermark: watermark,
+        themeMode: themeMode,
         spacing: spacing,
         children: children,
       ),
@@ -335,8 +363,8 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     required String title,
     required double inset,
     required bool isMobileView,
-    required ThemeMode themeMode,
     required bool watermark,
+    required ThemeMode themeMode,
     required double spacing,
     required List<DashboardTile> children,
   }) {
@@ -420,9 +448,10 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                       ),
                       // T334 batch 2: the star-rail hero heads the
                       // page above the editable grid. It is a fixed
-                      // header, not a grid tile — the grid below
-                      // keeps every existing widget and the edit
-                      // mode exactly as before.
+                      // header, not a grid tile. T337: the grid
+                      // below keeps only the tiles the hero does
+                      // not present; the widgets it absorbed were
+                      // retired from the catalog entirely.
                       const OrbitHomeHero(),
                       SizedBox(height: spacing),
                       _buildIsEdit(
@@ -440,7 +469,6 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                           onResize: _resizeWidget,
                           canDelete: (tile) => tile.widget.widget.isDeletable,
                           onDelete: _deleteWidget,
-                          canMove: (tile) => !tile.widget.pinned,
                           onMove: _moveWidget,
                           overlayWrapper: (child) => DashboardWidgetMetrics(
                             unitHeight: unitHeight,
@@ -469,16 +497,15 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
   }
 }
 
-/// The add-widget surface's data source: widget families not already
-/// on the dashboard. T153: pinned widgets (the merged profile/mode
-/// card) are always present and can never be added, so they are
-/// excluded here even if a layout somehow lacks one.
+/// The add-widget surface's data source: widget families not
+/// already on the dashboard. (T337: the retired widgets are not
+/// in the enum at all, so nothing needs excluding here beyond
+/// families already placed.)
 List<DashboardWidget> addableDashboardWidgets(List<DashboardWidget> current) {
   final families = {for (final item in current) item.family};
   return [
     for (final item in DashboardWidget.values)
       if (item == item.family &&
-          !item.pinned &&
           !families.contains(item) &&
           item.platforms.contains(SupportPlatform.currentPlatform))
         item,

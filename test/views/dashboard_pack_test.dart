@@ -43,22 +43,33 @@ void main() {
     expect(packGridItems([], 8), isEmpty);
   });
 
-  group('addableDashboardWidgets (T153)', () {
-    test('增删面数据源不含合并卡，即使当前布局缺失它', () {
+  group('addableDashboardWidgets (T337)', () {
+    test('增删面含全部现存目录部件，退役形态无从加回', () {
       final addable = addableDashboardWidgets([]);
-      expect(addable, isNot(contains(DashboardWidget.profileMode)));
-      expect(addable.where((item) => item.pinned), isEmpty);
-      // The surface itself is alive: other families remain addable.
+      final names = {for (final item in addable) item.name};
+      expect(names, isNot(contains('profileMode')));
+      expect(names, isNot(contains('startButton')));
+      // T355: todayTraffic retired into the subscription
+      // presentation — not addable either.
+      expect(names, isNot(contains('todayTraffic')));
+      // T360: networkDetection retired into the hero's
+      // group/location line — not addable either.
+      expect(names, isNot(contains('networkDetection')));
+      // Every surviving readout option is addable — the user has
+      // the final say. (T351: the hero-absorbed tiles are not in
+      // the catalog at all, so they cannot come back here.)
+      expect(addable, contains(DashboardWidget.trafficUsage));
+      expect(addable, contains(DashboardWidget.subscription));
       expect(addable, contains(DashboardWidget.memoryInfo));
     });
 
-    test('已在场的部件不重复出现，合并卡恒不出现', () {
+    test('已在场的部件不重复出现', () {
       final addable = addableDashboardWidgets([
-        DashboardWidget.profileMode,
         DashboardWidget.memoryInfo,
+        DashboardWidget.connectionsCount,
       ]);
-      expect(addable, isNot(contains(DashboardWidget.profileMode)));
       expect(addable, isNot(contains(DashboardWidget.memoryInfo)));
+      expect(addable, isNot(contains(DashboardWidget.connectionsCount)));
       for (final item in addable) {
         expect(item, item.family);
       }

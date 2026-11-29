@@ -4,6 +4,145 @@ import 'package:material_ui/material_ui.dart';
 
 import '../state.dart';
 
+/// A node name's leading flag segment, parsed for display
+/// de-duplication (T362): the flag emoji, the country code it
+/// encodes, and the rune offset where the rest of the name
+/// begins (after the flag and an optional immediately following
+/// token equal to that same code — a different token is never
+/// consumed, so a name like "🇺🇸 HK relay" keeps its text).
+({String flag, String code, bool hadCode, int rest})? _leadingFlagOf(
+  List<int> runes,
+) {
+  if (runes.length < 2) return null;
+  bool isRegionalIndicator(int rune) => rune >= 0x1F1E6 && rune <= 0x1F1FF;
+  if (!isRegionalIndicator(runes[0]) || !isRegionalIndicator(runes[1])) {
+    return null;
+  }
+  final code = String.fromCharCodes([
+    0x41 + runes[0] - 0x1F1E6,
+    0x41 + runes[1] - 0x1F1E6,
+  ]);
+  final flag = String.fromCharCodes(runes.sublist(0, 2));
+  const separators = {' ', '·', '|', '-', '—', '/', ':', '：', '、'};
+  var i = 2;
+  while (i < runes.length && separators.contains(String.fromCharCode(runes[i]))) {
+    i++;
+  }
+  // An immediately following two-letter token equal to the
+  // flag's own code is part of the flag segment.
+  var hadCode = false;
+  if (i + 1 < runes.length) {
+    final token = String.fromCharCodes(runes.sublist(i, i + 2)).toUpperCase();
+    final after = i + 2;
+    if (token == code &&
+        (after >= runes.length ||
+            separators.contains(String.fromCharCode(runes[after])))) {
+      hadCode = true;
+      i = after;
+      while (i < runes.length &&
+          separators.contains(String.fromCharCode(runes[i]))) {
+        i++;
+      }
+    }
+  }
+  return (flag: flag, code: code, hadCode: hadCode, rest: i);
+}
+
+/// Splits an optional chain prefix (⛓) off a display name so the
+/// flag logic sees the name proper; the prefix is re-attached
+/// untouched by the callers of [_withChainPrefix].
+///
+/// Two prefix shapes exist: the bare "⛓ " form, and the chain
+/// overlay's real rename (profile_chain_overlay): a slash, the
+/// provider's name token and a space prefixed before the node
+/// name. T363: only the bare form was recognised, so on chained
+/// providers the flag logic saw a string starting with '/' and
+/// never engaged (and the re-attach inserted a stray space).
+(String, List<int>) _splitChainPrefix(String name) {
+  final runes = name.runes.toList();
+  if (runes.isNotEmpty && runes[0] == 0x26D3) {
+    var i = 1;
+    if (i < runes.length && runes[i] == 0xFE0F) i++;
+    if (i < runes.length && runes[i] == 0x2F) {
+      // "⛓/..." form: the slash belongs to the prefix. A token
+      // right after it is the provider's name and joins the
+      // prefix too — unless the token itself starts with a flag,
+      // which means the node name begins immediately.
+      i++;
+      var j = i;
+      while (j < runes.length && runes[j] != 0x20) {
+        j++;
+      }
+      bool isRegionalIndicator(int rune) => rune >= 0x1F1E6 && rune <= 0x1F1FF;
+      final tokenStartsWithFlag =
+          j - i >= 2 &&
+          isRegionalIndicator(runes[i]) &&
+          isRegionalIndicator(runes[i + 1]);
+      if (j > i && !tokenStartsWithFlag) i = j;
+    }
+    final skipped = i;
+    while (i < runes.length && runes[i] == 0x20) {
+      i++;
+    }
+    return (
+      String.fromCharCodes(runes.sublist(0, skipped)),
+      runes.sublist(i),
+    );
+  }
+  return ('', runes);
+}
+
+String _withChainPrefix(
+  String name,
+  String Function(List<int> runes) transform,
+) {
+  final (prefix, rest) = _splitChainPrefix(name);
+  if (rest.isEmpty) return name;
+  final body = transform(rest);
+  return prefix.isEmpty ? body : '$prefix $body';
+}
+
+/// T362, for displays that render ONLY the node name (the hero
+/// pill): when the name itself repeats its leading flag segment
+/// — "🇺🇸 US 🇺🇸 US snell-v6" — collapse the repeat so the row
+/// shows one flag. A single leading flag, a different second
+/// flag, or a flag followed by a different code token all pass
+/// through untouched; the stored name is never modified, this
+/// is display-only.
+String collapseRepeatedLeadingFlag(String name) {
+  return _withChainPrefix(name, (runes) {
+    final first = _leadingFlagOf(runes);
+    if (first == null) return String.fromCharCodes(runes);
+    final restRunes = runes.sublist(first.rest);
+    final second = _leadingFlagOf(restRunes);
+    if (second == null || second.code != first.code) {
+      return String.fromCharCodes(runes);
+    }
+    final tail = String.fromCharCodes(restRunes.sublist(second.rest));
+    if (tail.isEmpty) return String.fromCharCodes(runes);
+    return [
+      first.flag,
+      if (first.hadCode || second.hadCode) first.code,
+      tail,
+    ].join(' ');
+  });
+}
+
+/// T362, for displays that render their OWN flag beside the name
+/// (the proxies group header's route icon, the speed-test node
+/// title's country flag): strip the name's leading flag segment
+/// — flag plus an immediately following token equal to its code
+/// — so the row shows one flag, the rendered one. A flag
+/// followed by different text is left alone.
+String stripLeadingFlagSegment(String name) {
+  return _withChainPrefix(name, (runes) {
+    final first = _leadingFlagOf(runes);
+    if (first == null) return String.fromCharCodes(runes);
+    final rest = String.fromCharCodes(runes.sublist(first.rest));
+    return rest.isEmpty ? String.fromCharCodes(runes) : rest;
+  });
+}
+
 class TooltipText extends StatelessWidget {
   final Widget text;
 

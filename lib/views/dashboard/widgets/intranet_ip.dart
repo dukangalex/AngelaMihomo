@@ -63,9 +63,6 @@ class IntranetIP extends StatelessWidget {
             label: appLocalizations.intranetIP,
             iconData: Icons.devices,
           ),
-          mark: DashboardDecor.icon(context, Icons.devices, 80),
-          markBottom: isTall,
-          markAngle: isTall ? 0.3 : -0.3,
           onPressed: () => _showMoreIpInfoDialog(context),
           child: isTall
               ? Padding(
@@ -94,7 +91,7 @@ class IntranetIP extends StatelessWidget {
                   ),
                 )
               : Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 48, 10),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.end,
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -157,55 +154,7 @@ class IntranetIP extends StatelessWidget {
   Widget build(BuildContext context) {
     final size = this.size;
     if (size != null) return _buildTile(context, size);
-    return SizedBox(
-      height: getWidgetHeight(context, 1),
-      child: CommonCard(
-        info: Info(label: appLocalizations.intranetIP, iconData: Icons.devices),
-        onPressed: () => _showMoreIpInfoDialog(context),
-        child: Container(
-          padding: baseInfoEdgeInsets.copyWith(top: 0),
-          child: Column(
-            mainAxisSize: MainAxisSize.max,
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              SizedBox(
-                height: globalState.measure.bodyMediumHeight + 2,
-                child: Consumer(
-                  builder: (_, ref, _) {
-                    final localIp = ref.watch(
-                      localNetworkProvider.select((state) => state?.ip),
-                    );
-                    return FadeThroughBox(
-                      child: localIp != null
-                          ? TooltipText(
-                              text: Text(
-                                localIp.isNotEmpty
-                                    ? localIp
-                                    : appLocalizations.noNetwork,
-                                style: context.textTheme.bodyMedium?.toLight
-                                    .adjustSize(1),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            )
-                          : Container(
-                              padding: const EdgeInsets.all(2),
-                              child: const AspectRatio(
-                                aspectRatio: 1,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              ),
-                            ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    return _buildTile(context, DashboardTileSize.small);
   }
 }
 

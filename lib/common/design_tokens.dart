@@ -33,7 +33,18 @@ abstract final class StarRailColors {
 
   // Light skeleton.
   static const lightPrimaryBase = Color(0xFF96C3F5);
+
+  /// The light anchor core line (#4E8FD6): every line drawing on
+  /// a light field — the backdrop constellation chart, the T338
+  /// watermark's light edition, orbit lines — is drawn in this
+  /// blue at solid tier; [lightPrimaryBase] is its glow.
+  static const lightCore = Color(0xFF4E8FD6);
   static const lightBackground = Color(0xFFEAF3FE);
+
+  /// The light container step between background and surface
+  /// (T339: the light scheme is its own three-step ladder —
+  /// #EAF3FE field, this container, white surface).
+  static const lightSurfaceContainer = Color(0xFFDCEBFC);
   static const lightSurface = Color(0xFFFFFFFF);
   static const lightLine = Color(0xFF3B2E7A);
   static const lightTextPrimary = Color(0xFF221C4A);
@@ -112,18 +123,21 @@ abstract final class StarRailType {
 /// caller stay in force for the slots the table does not cover).
 TextTheme applyStarRailTypeScale(TextTheme base) {
   return base.copyWith(
-    headlineLarge: base.headlineLarge?.merge(StarRailType.headlineXl) ??
+    headlineLarge:
+        base.headlineLarge?.merge(StarRailType.headlineXl) ??
         StarRailType.headlineXl,
-    headlineSmall: base.headlineSmall?.merge(StarRailType.headlineLg) ??
+    headlineSmall:
+        base.headlineSmall?.merge(StarRailType.headlineLg) ??
         StarRailType.headlineLg,
-    titleLarge: base.titleLarge?.merge(StarRailType.headlineMd) ??
+    titleLarge:
+        base.titleLarge?.merge(StarRailType.headlineMd) ??
         StarRailType.headlineMd,
-    bodyLarge: base.bodyLarge?.merge(StarRailType.bodyLg) ??
-        StarRailType.bodyLg,
-    bodyMedium: base.bodyMedium?.merge(StarRailType.bodyMd) ??
-        StarRailType.bodyMd,
-    labelSmall: base.labelSmall?.merge(StarRailType.labelSm) ??
-        StarRailType.labelSm,
+    bodyLarge:
+        base.bodyLarge?.merge(StarRailType.bodyLg) ?? StarRailType.bodyLg,
+    bodyMedium:
+        base.bodyMedium?.merge(StarRailType.bodyMd) ?? StarRailType.bodyMd,
+    labelSmall:
+        base.labelSmall?.merge(StarRailType.labelSm) ?? StarRailType.labelSm,
   );
 }
 
@@ -178,9 +192,10 @@ class StarRailTokens extends ThemeExtension<StarRailTokens> {
     brightness: Brightness.light,
     background: StarRailColors.lightBackground,
     surface: StarRailColors.lightSurface,
-    // The light table names no second container tone; the base blue
-    // at low strength is the container step under the white surface.
-    surfaceContainer: StarRailColors.lightBackground,
+    // T339: the light ladder's middle step (see DESIGN-LANGUAGE
+    // section six) — a blue step under the white surface, so light
+    // cards separate from the light field by tone, not just blur.
+    surfaceContainer: StarRailColors.lightSurfaceContainer,
     glowLine: StarRailColors.lightLine,
     primary: StarRailColors.lightPrimaryBase,
     secondary: StarRailColors.lightLine,

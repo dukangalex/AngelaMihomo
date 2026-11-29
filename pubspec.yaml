@@ -104,6 +104,8 @@ flutter:
     - assets/images/guardians_light/
     - assets/scripts/
     - assets/svg/
+    - assets/svg/guardians_wm/
+    - assets/svg/guardians_wm_light/
     - assets/route_svg/
   fonts:
     - family: JetBrainsMono

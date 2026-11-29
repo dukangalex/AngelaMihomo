@@ -334,19 +334,12 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
             folded,
             chainHealth,
           );
-          // T334 batch 3 (star chart): the three import flows ride at
-          // the top of the page as a big-tile action group instead of
-          // living only behind the app-bar add button. The tiles run
-          // the identical AddProfile flows (see add_profile.dart);
-          // the URL form and merge stay in the add sheet.
-          items.insert(
-            0,
-            GridItem(
-              key: const ValueKey('profile-import-actions'),
-              crossAxisCellCount: columns,
-              child: const _ImportActionGroup(),
-            ),
-          );
+          // T340: the clipboard / QR / file tiles that used to ride
+          // at the top of this list are deleted — they duplicated
+          // the app-bar add button. The add page behind that button
+          // still offers every import flow (clipboard, QR scan,
+          // file, URL form, merge); nothing but the duplicate
+          // doorway is gone.
           return ScrollEdgeRise(
             builder: (context, rise) {
               final padding = EdgeInsets.only(
@@ -359,29 +352,44 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
                         ? getFloatingBottomBarReserveHeight(context)
                         : 0),
               );
-              return Align(
-                alignment: Alignment.topCenter,
-                child: columns == 1
-                    ? ListView.separated(
-                        key: profilesStoreKey,
-                        padding: padding,
-                        itemCount: items.length,
-                        itemBuilder: (_, index) => KeyedSubtree(
-                          key: items[index].key,
-                          child: items[index].child,
+              return DecoratedBox(
+                decoration: BoxDecoration(
+                  // T358: the list sheet is a card-family surface —
+                  // it takes the single glass token like every
+                  // CommonCard, not the composited solid, so the
+                  // backdrop reads through it on this page too.
+                  color:
+                      context.zodiac?.variant.surface ??
+                      context.colorScheme.surfaceContainerLow,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(24),
+                  ),
+                ),
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: columns == 1
+                      ? ListView.separated(
+                          key: profilesStoreKey,
+                          padding: padding,
+                          itemCount: items.length,
+                          itemBuilder: (_, index) => KeyedSubtree(
+                            key: items[index].key,
+                            child: items[index].child,
+                          ),
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 14),
+                        )
+                      : SingleChildScrollView(
+                          key: profilesStoreKey,
+                          padding: padding,
+                          child: Grid(
+                            mainAxisSpacing: 14,
+                            crossAxisSpacing: 14,
+                            crossAxisCount: columns,
+                            children: items,
+                          ),
                         ),
-                        separatorBuilder: (_, _) => const SizedBox(height: 14),
-                      )
-                    : SingleChildScrollView(
-                        key: profilesStoreKey,
-                        padding: padding,
-                        child: Grid(
-                          mainAxisSpacing: 14,
-                          crossAxisSpacing: 14,
-                          crossAxisCount: columns,
-                          children: items,
-                        ),
-                      ),
+                ),
               );
             },
           );
@@ -412,109 +420,6 @@ class _ProfileFold extends StatelessWidget {
         crossAxisSpacing: 14,
         crossAxisCount: columns,
         children: [for (final child in children) GridItem(child: child)],
-      ),
-    );
-  }
-}
-
-/// The import action group (T334 batch 3): paste, scan and file as
-/// three big tiles with the existing AddProfile wording and icons.
-/// Every tile runs the same flow the add sheet runs — the shared
-/// top-level handlers in add_profile.dart — so this group is purely
-/// a more prominent doorway, never a second import path.
-class _ImportActionGroup extends StatelessWidget {
-  const _ImportActionGroup();
-
-  @override
-  Widget build(BuildContext context) {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: _ImportActionTile(
-              icon: Icons.content_paste,
-              title: appLocalizations.clipboard,
-              subtitle: appLocalizations.clipboardDesc,
-              onTap: () => addProfileFromClipboard(context),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: _ImportActionTile(
-              icon: Icons.qr_code_sharp,
-              title: appLocalizations.qrcode,
-              subtitle: appLocalizations.qrcodeDesc,
-              onTap: () => addProfileFromScan(context),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: _ImportActionTile(
-              icon: Icons.upload_file_sharp,
-              title: appLocalizations.file,
-              subtitle: appLocalizations.fileDesc,
-              onTap: () => globalState.appController.addProfileFormFile(),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ImportActionTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  const _ImportActionTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    return CommonCard(
-      type: CommonCardType.filled,
-      radius: StarRailRadius.card,
-      onPressed: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(9),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: colorScheme.primary.withValues(alpha: 0.14),
-              ),
-              child: Icon(icon, size: 20, color: colorScheme.primary),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              subtitle,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: context.textTheme.labelSmall?.toLight,
-            ),
-          ],
-        ),
       ),
     );
   }

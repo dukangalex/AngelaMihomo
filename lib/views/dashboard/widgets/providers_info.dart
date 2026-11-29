@@ -3,6 +3,8 @@ import 'package:angelamihomo/views/resources.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'profile_info.dart';
+
 class ProvidersInfo extends StatelessWidget {
   const ProvidersInfo({super.key});
 
@@ -10,27 +12,20 @@ class ProvidersInfo extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       height: getWidgetHeight(context, 1),
-      child: CommonCard(
-        info: const Info(iconData: Icons.poll_outlined, label: 'INFO'),
-        onPressed: () {
+      child: ReadoutTileCard(
+        label: 'INFO',
+        value: 'Geo & Providers',
+        // T355: the value keeps the pre-T345 body style — the
+        // shell's display readout truncated it on a real phone.
+        valueStyle: context.textTheme.bodyMedium?.toLight.adjustSize(0),
+        footnote: const SizedBox.shrink(),
+        onTap: () {
           showExtend(
             context,
             props: const ExtendProps(forceFull: true),
             builder: (_, _) => const ResourcesView(),
           );
         },
-        child: Container(
-          padding: baseInfoEdgeInsets.copyWith(top: 0),
-          child: Align(
-            alignment: Alignment.bottomLeft,
-            child: Text(
-              'Geo & Providers',
-              style: context.textTheme.bodyMedium?.toLight.adjustSize(0),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ),
       ),
     );
   }

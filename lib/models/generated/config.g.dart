@@ -73,7 +73,7 @@ _AppSettingProps _$AppSettingPropsFromJson(Map<String, dynamic> json) =>
               json['sidebarFlyoutEntries'] as List?,
             ),
       dashboardTitle: json['dashboardTitle'] as String?,
-      dashboardWatermark: json['dashboardWatermark'] as bool? ?? false,
+      dashboardWatermark: json['dashboardWatermark'] as bool? ?? true,
       toolboxTiles:
           (json['toolboxTiles'] as List<dynamic>?)
               ?.map((e) => e as String)
@@ -203,14 +203,8 @@ const _$MrsTapActionEnumMap = {
 };
 
 const _$DashboardWidgetEnumMap = {
-  DashboardWidget.networkSpeed: 'networkSpeed',
-  DashboardWidget.networkSpeedSmall: 'networkSpeedSmall',
-  DashboardWidget.profileMode: 'profileMode',
+  DashboardWidget.subscription: 'subscription',
   DashboardWidget.trafficUsage: 'trafficUsage',
-  DashboardWidget.networkDetection: 'networkDetection',
-  DashboardWidget.tunButton: 'tunButton',
-  DashboardWidget.vpnButton: 'vpnButton',
-  DashboardWidget.systemProxyButton: 'systemProxyButton',
   DashboardWidget.intranetIp: 'intranetIp',
   DashboardWidget.memoryInfo: 'memoryInfo',
   DashboardWidget.connectionsCount: 'connectionsCount',
@@ -222,7 +216,6 @@ const _$DashboardWidgetEnumMap = {
   DashboardWidget.fcmStatus: 'fcmStatus',
   DashboardWidget.onlinePanel: 'onlinePanel',
   DashboardWidget.toolboxShortcut: 'toolboxShortcut',
-  DashboardWidget.startButton: 'startButton',
 };
 
 const _$SidebarFlyoutEntryEnumMap = {

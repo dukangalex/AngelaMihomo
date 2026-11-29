@@ -59,10 +59,6 @@ class ToolboxShortcut extends ConsumerWidget {
         iconData: Icons.handyman_outlined,
         label: appLocalizations.toolbox,
       ),
-      mark: size == DashboardTileSize.small
-          ? null
-          : DashboardDecor.icon(context, Icons.handyman_rounded, 80),
-      markAngle: -0.32,
       onPressed: () => _openToolbox(context),
       child: child,
     );

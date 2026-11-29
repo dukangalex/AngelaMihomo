@@ -47,77 +47,93 @@ const defaultWindowProps = WindowProps();
 const defaultAccessControl = AccessControl();
 const defaultThemeProps = ThemeProps();
 
+/// T351: the default layouts present each readout once. The
+/// hero carries the exit node, outbound mode, live speeds,
+/// subscription remaining and the two running switches; the
+/// grid below it holds what the hero does not present — the
+/// subscription (profile) card, the session traffic totals
+/// (their only home now that the subscription card no longer
+/// repeats them), intranet IP, memory and connections.
+/// Everything here is a grid tile: the user rearranges,
+/// resizes and removes freely in edit mode.
+/// T355: today's traffic is not in the grid either — it
+/// presents inside the hero's subscription line.
+/// T360: network detection is not in the grid either — the
+/// hero's group · location line carries its whole function.
 const List<DashboardWidget> defaultDashboardWidgets = [
-  DashboardWidget.profileMode,
-  DashboardWidget.networkSpeed,
-  DashboardWidget.systemProxyButton,
-  DashboardWidget.tunButton,
-  DashboardWidget.networkDetection,
-  DashboardWidget.intranetIp,
+  DashboardWidget.subscription,
   DashboardWidget.trafficUsage,
+  DashboardWidget.intranetIp,
   DashboardWidget.memoryInfo,
   DashboardWidget.connectionsCount,
-  DashboardWidget.startButton,
 ];
 
 const List<DashboardWidget> defaultAndroidDashboardWidgets = [
-  DashboardWidget.profileMode,
-  DashboardWidget.networkSpeed,
+  DashboardWidget.subscription,
   DashboardWidget.trafficUsage,
-  DashboardWidget.networkDetection,
-  DashboardWidget.connectionsCount,
+  DashboardWidget.intranetIp,
   DashboardWidget.memoryInfo,
-  DashboardWidget.startButton,
+  DashboardWidget.connectionsCount,
 ];
 
 final _dashboardWidgetNames = {
   for (final entry in _$DashboardWidgetEnumMap.entries) entry.value: entry.key,
 };
 
-/// T147: the profile card and the running-mode card merged into one
-/// widget. Layouts saved before the merge name the old widgets; they
-/// decode onto the merged widget, which appears exactly once.
-/// T153: the merged widget is pinned — normalization below restores
-/// exactly one of it at the head of every decoded layout (a layout
-/// that lost it, duplicated it or moved it is repaired here), while
-/// every other widget keeps its relative order.
-const _mergedDashboardWidgetLegacyNames = {
+/// Names of dashboard widgets that no longer exist. Layouts
+/// saved before T147 named the profile and mode cards separately
+/// (profileInfo / outboundMode / outboundModeV2); T147 merged
+/// them into profileMode; T337 retired profileMode itself and
+/// startButton, whose home is the hero's power core; T351
+/// retired the tiles the hero absorbed outright (networkSpeed,
+/// networkSpeedSmall, exitNode, subscriptionRemaining,
+/// tunButton, vpnButton, systemProxyButton — 'outboundMode'
+/// above already covers both its T147 and T337 incarnations);
+/// T355 retired todayTraffic into the hero's subscription line
+/// the same way; T360 retired networkDetection into the hero's
+/// group · location line the same way.
+/// Those names decode by being dropped: a saved layout simply
+/// loses the retired shapes and keeps every surviving widget
+/// in its saved relative order.
+const _retiredDashboardWidgetNames = {
   'profileInfo',
   'outboundModeV2',
   'outboundMode',
+  'profileMode',
+  'startButton',
+  // T351: absorbed by the hero (see enum.dart).
+  'networkSpeed',
+  'networkSpeedSmall',
+  'exitNode',
+  'subscriptionRemaining',
+  'tunButton',
+  'vpnButton',
+  'systemProxyButton',
+  // T355: absorbed by the hero's subscription line.
+  'todayTraffic',
+  // T360: absorbed by the hero's group · location line.
+  'networkDetection',
 };
 
 List<DashboardWidget> _decodeDashboardWidgets(List<dynamic> values) {
   final widgets = <DashboardWidget>[];
   for (final value in values) {
-    final widget = _mergedDashboardWidgetLegacyNames.contains(value)
-        ? DashboardWidget.profileMode
-        : _dashboardWidgetNames[value];
+    if (_retiredDashboardWidgetNames.contains(value)) continue;
+    final widget = _dashboardWidgetNames[value];
     if (widget == null) continue;
-    if (widget == DashboardWidget.profileMode &&
-        widgets.contains(DashboardWidget.profileMode)) {
-      continue;
-    }
     widgets.add(widget);
   }
-  widgets.remove(DashboardWidget.profileMode);
-  widgets.insert(0, DashboardWidget.profileMode);
   return widgets;
 }
 
-/// Size-table normalization for the dashboard layouts.
-/// T147: legacy keys of the pre-merge widgets are dropped; their
-/// sizes have no merged counterpart worth keeping.
-/// T153: the merged widget's size is fixed at its native (large)
-/// size, so any saved entry for it — a legacy tall carried over by
-/// the T147 mapping, or a tall saved while resizing was still
-/// possible — is dropped; with no entry the size resolves to the
-/// native size. Every other widget's entry is kept as saved.
+/// Size-table normalization for the dashboard layouts: entries
+/// naming retired widgets (see _retiredDashboardWidgetNames) are
+/// dropped — their tiles are gone, so a saved size for one could
+/// never resolve. Every surviving widget's entry is kept as saved.
 Map<String, String> _normalizeDashboardSizes(Map<String, String> sizes) {
   return {
     for (final entry in sizes.entries)
-      if (!_mergedDashboardWidgetLegacyNames.contains(entry.key) &&
-          entry.key != DashboardWidget.profileMode.name)
+      if (!_retiredDashboardWidgetNames.contains(entry.key))
         entry.key: entry.value,
   };
 }
@@ -222,7 +238,12 @@ abstract class AppSettingProps with _$AppSettingProps {
     @JsonKey(fromJson: sidebarFlyoutEntriesSafeFromJson)
     List<SidebarFlyoutEntry> sidebarFlyoutEntries,
     String? dashboardTitle,
-    @Default(false) bool dashboardWatermark,
+    // T352: rebound from the removed DashboardDecor layer to the
+    // app-wide ZodiacBackdrop watermark (T338). The default is ON
+    // so the watermark stays visible by default, matching the
+    // delivered presentation; a stored value keeps its meaning
+    // under the new binding (on = watermark shown, off = hidden).
+    @Default(true) bool dashboardWatermark,
     @Default(<String>[]) List<String> toolboxTiles,
     @Default(false) bool mrsCopyRawLink,
     @JsonKey(unknownEnumValue: MrsRawSource.angelamihomoGeo)

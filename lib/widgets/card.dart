@@ -222,7 +222,7 @@ class CommonCard extends StatelessWidget {
     // selected proxy was not recognisable at a glance on a real device.
     // The unselected fill stays the raw token; only the selected state
     // takes the tint, together with the 2px primary border above.
-    final base = glass
+    var base = glass
         ? (isSelected
               ? Color.alphaBlend(
                   colorScheme.primary.withValues(alpha: 0.30),
@@ -270,6 +270,16 @@ class CommonCard extends StatelessWidget {
       children.add(childWidget);
       children.add(Positioned.fill(child: selectWidget!));
       childWidget = Stack(children: children);
+    }
+
+    // The declared content inset. (T341: this parameter used to
+    // be accepted and silently dropped, so the tiles that rely
+    // on it — the T337 readout and subscription cards — rendered
+    // their content flush against the card borders. Every other
+    // caller either insets its own child or passes zero.)
+    final contentPadding = padding;
+    if (contentPadding != null) {
+      childWidget = Padding(padding: contentPadding, child: childWidget);
     }
 
     final isInteractive = onPressed != null || onLongPress != null;

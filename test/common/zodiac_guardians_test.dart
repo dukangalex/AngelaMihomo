@@ -6,6 +6,7 @@ import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// T159: every zodiac theme carries exactly one guardian, the artwork
@@ -35,7 +36,7 @@ void main() {
       for (final theme in zodiacThemes) {
         final guardian = zodiacGuardianForTheme(theme.id);
         expect(guardian, isNotNull, reason: '${theme.id} needs a guardian');
-        expect(guardian!.assetPath, 'assets/images/guardians/${theme.id}.webp');
+        expect(guardian!.assetPath, 'assets/svg/guardians_wm/${theme.id}.svg');
         expect(
           File(guardian.assetPath).existsSync(),
           isTrue,
@@ -43,13 +44,10 @@ void main() {
         );
         // T299: every guardian also ships its dark-toned light-field
         // edition, and the path derivation must land on it.
-        expect(
-          guardian.assetPathFor(Brightness.dark),
-          guardian.assetPath,
-        );
+        expect(guardian.assetPathFor(Brightness.dark), guardian.assetPath);
         expect(
           guardian.assetPathFor(Brightness.light),
-          'assets/images/guardians_light/${theme.id}.webp',
+          'assets/svg/guardians_wm_light/${theme.id}.svg',
         );
         expect(
           File(guardian.assetPathFor(Brightness.light)).existsSync(),
@@ -103,12 +101,18 @@ void main() {
       const zh = Locale.fromSubtags(languageCode: 'zh', countryCode: 'CN');
       expect(zodiacDateRangeLabel('sagittarius', zh), '11月23日 - 12月21日');
       expect(zodiacDateRangeLabel('capricorn', zh), '12月22日 - 1月19日');
-      expect(zodiacDateRangeLabel('aries', const Locale('en')), 'Mar 21 - Apr 19');
+      expect(
+        zodiacDateRangeLabel('aries', const Locale('en')),
+        'Mar 21 - Apr 19',
+      );
       expect(
         zodiacDateRangeLabel('pisces', const Locale('ru')),
         '19 февраля - 20 марта',
       );
-      expect(zodiacDateRangeLabel('leo', const Locale('ko')), '7월 23일 - 8월 22일');
+      expect(
+        zodiacDateRangeLabel('leo', const Locale('ko')),
+        '7월 23일 - 8월 22일',
+      );
       expect(zodiacDateRangeLabel('unknown', const Locale('en')), '');
     });
   });
@@ -120,15 +124,19 @@ void main() {
     WidgetTester tester, {
     PageLabel label = PageLabel.dashboard,
     bool showGuardian = true,
+    Brightness themeBrightness = Brightness.light,
   }) async {
     await AppLocalizations.load(
       const Locale.fromSubtags(languageCode: 'zh', countryCode: 'CN'),
     );
     final theme = ThemeData(
-      extensions: [ZodiacThemeExtension.of(
-        resolveZodiacTheme('sagittarius'),
-        Brightness.dark,
-      )],
+      brightness: themeBrightness,
+      extensions: [
+        ZodiacThemeExtension.of(
+          resolveZodiacTheme('sagittarius'),
+          Brightness.dark,
+        ),
+      ],
     );
     await tester.pumpWidget(
       ProviderScope(
@@ -164,7 +172,8 @@ void main() {
     await pumpBackdrop(tester);
     expect(find.byType(ZodiacGuardianFigureLayer), findsOneWidget);
     expect(find.byType(ZodiacGuardianPlate), findsOneWidget);
-    expect(find.byType(Image), findsOneWidget);
+    // T338: the figure is the fixed line-art SVG, not a raster image.
+    expect(find.byType(SvgPicture), findsOneWidget);
     expect(find.text('射手座'), findsOneWidget);
     expect(find.text('11月23日 - 12月21日'), findsOneWidget);
     // The plate is part of the backdrop, not a fixed overlay above
@@ -186,29 +195,68 @@ void main() {
     );
   });
 
-  testWidgets('backdrop poses the figure per page label', (tester) async {
-    // The x-scale baked into the Transforms wrapping the figure
-    // image: the proxies variant mirrors the artwork (a -1 entry),
-    // the dashboard variant never does — same guardian, different
-    // pose per page.
-    List<double> xScales() => tester
-        .widgetList<Transform>(
-          find.ancestor(
-            of: find.byType(Image),
-            matching: find.byType(Transform),
-          ),
-        )
-        .map((transform) => transform.transform.storage[0])
-        .toList();
-
-    await pumpBackdrop(tester, label: PageLabel.dashboard);
-    expect(find.byType(Image), findsOneWidget);
-    expect(xScales(), isNotEmpty);
-    expect(xScales().every((scale) => scale > 0), isTrue);
-
-    await pumpBackdrop(tester, label: PageLabel.proxies);
-    expect(find.byType(Image), findsOneWidget);
-    expect(xScales(), contains(-1.0));
+  testWidgets('backdrop places the watermark per the T338 spec', (
+    tester,
+  ) async {
+    // T338 fixed placement, identical on every page: lower right,
+    // right margin 4% of the page width, bottom 84 above the
+    // bottom bar, opacity 0.50 on dark fields. The per-page pose
+    // transforms of the photographic art are gone — no Transform
+    // wraps the figure any more. T359: the width steps up one
+    // grade to 30% of the page width on the user's order.
+    for (final label in [PageLabel.dashboard, PageLabel.proxies]) {
+      await pumpBackdrop(
+        tester,
+        label: label,
+        themeBrightness: Brightness.dark,
+      );
+      expect(find.byType(SvgPicture), findsOneWidget);
+      expect(
+        find.ancestor(
+          of: find.byType(SvgPicture),
+          matching: find.byType(Transform),
+        ),
+        findsNothing,
+      );
+      final positioned = tester.widget<Positioned>(
+        find
+            .ancestor(
+              of: find.byType(SvgPicture),
+              matching: find.byType(Positioned),
+            )
+            .first,
+      );
+      final pageWidth =
+          tester.view.physicalSize.width / tester.view.devicePixelRatio;
+      expect(positioned.right, closeTo(pageWidth * 0.04, 0.001));
+      expect(positioned.width, closeTo(pageWidth * 0.30, 0.001));
+      expect(positioned.bottom, 84);
+      final opacity = tester.widget<Opacity>(
+        find
+            .ancestor(
+              of: find.byType(SvgPicture),
+              matching: find.byType(Opacity),
+            )
+            .first,
+      );
+      expect(opacity.opacity, 0.5);
+    }
+    // Light fields take the light presence (0.60 since the
+    // T359 visibility fix) instead.
+    await pumpBackdrop(
+      tester,
+      label: PageLabel.dashboard,
+      themeBrightness: Brightness.light,
+    );
+    final lightOpacity = tester.widget<Opacity>(
+      find
+          .ancestor(
+            of: find.byType(SvgPicture),
+            matching: find.byType(Opacity),
+          )
+          .first,
+    );
+    expect(lightOpacity.opacity, 0.60);
   });
 
   testWidgets('backdrop renders no guardian when switched off', (tester) async {
