@@ -6,6 +6,7 @@ import 'dart:isolate';
 import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:shared_preferences_platform_interface/types.dart';
@@ -76,10 +77,118 @@ class Preferences {
       final decoded = json.decode(content);
       if (decoded is! Map<String, dynamic>) return null;
       await _unprotectConfigSecrets(decoded);
-      return Config.compatibleFromJson(decoded);
+      final config = Config.compatibleFromJson(decoded);
+      final migrated = await _applyBandLayoutMigration(config);
+      return await _applyConnectivityCardMigration(migrated);
     } catch (e, stackTrace) {
       commonPrint.error('Failed to parse config from $source: $e\n$stackTrace');
       return null;
+    }
+  }
+
+  /// T386: the readout band absorbs the traffic / memory /
+  /// intranet / connections tiles (the user's ruling: the four
+  /// cards go, their functions live in the band). The default
+  /// layouts have been band-only since T371, but layouts saved
+  /// before that still carry the four tiles, so a stored layout
+  /// is migrated exactly once: the four are stripped from all
+  /// three layout lists, everything else keeps its saved order,
+  /// and a preferences flag marks the migration done. The tiles
+  /// stay in the catalog — a layout edited after the migration
+  /// (including re-adding any of the four) is never touched
+  /// again. The size tables are deliberately left alone, so a
+  /// re-added tile comes back at its saved size.
+  static const bandLayoutMigrationKey = 't386BandLayoutMerged';
+
+  static const bandMergedTiles = {
+    DashboardWidget.trafficUsage,
+    DashboardWidget.intranetIp,
+    DashboardWidget.memoryInfo,
+    DashboardWidget.connectionsCount,
+  };
+
+  @visibleForTesting
+  static List<DashboardWidget> stripBandMergedTiles(
+    List<DashboardWidget> widgets,
+  ) {
+    return [
+      for (final widget in widgets)
+        if (!bandMergedTiles.contains(widget)) widget,
+    ];
+  }
+
+  Future<Config> _applyBandLayoutMigration(Config config) async {
+    try {
+      final preferences = await sharedPreferencesCompleter.future;
+      if (preferences == null) return config;
+      if (preferences.getBool(bandLayoutMigrationKey) == true) return config;
+      final setting = config.appSetting;
+      final migrated = config.copyWith(
+        appSetting: setting.copyWith(
+          dashboardWidgets: stripBandMergedTiles(setting.dashboardWidgets),
+          mobileDashboardWidgets: stripBandMergedTiles(
+            setting.mobileDashboardWidgets,
+          ),
+          desktopDashboardWidgets: stripBandMergedTiles(
+            setting.desktopDashboardWidgets,
+          ),
+        ),
+      );
+      await preferences.setBool(bandLayoutMigrationKey, true);
+      return migrated;
+    } catch (_) {
+      // A failed migration must never cost the user their
+      // config: load it as saved and try again next launch.
+      return config;
+    }
+  }
+
+  /// T388: the connectivity test card joins the shipped
+  /// defaults; stored layouts gain it exactly once, inserted
+  /// right after the readout band (the end of the list when
+  /// the band is absent). Same one-shot discipline as T386:
+  /// the flag is set on the first pass whether or not a given
+  /// list needed the insert, and a user who later removes the
+  /// card never gets it back from this migration.
+  static const connectivityCardMigrationKey = 't388ConnectivityCardAdded';
+
+  @visibleForTesting
+  static List<DashboardWidget> ensureConnectivityCard(
+    List<DashboardWidget> widgets,
+  ) {
+    if (widgets.contains(DashboardWidget.connectivityTest)) return widgets;
+    final bandIndex = widgets.indexOf(DashboardWidget.readoutBand);
+    if (bandIndex < 0) return [...widgets, DashboardWidget.connectivityTest];
+    return [
+      ...widgets.sublist(0, bandIndex + 1),
+      DashboardWidget.connectivityTest,
+      ...widgets.sublist(bandIndex + 1),
+    ];
+  }
+
+  Future<Config> _applyConnectivityCardMigration(Config config) async {
+    try {
+      final preferences = await sharedPreferencesCompleter.future;
+      if (preferences == null) return config;
+      if (preferences.getBool(connectivityCardMigrationKey) == true) {
+        return config;
+      }
+      final setting = config.appSetting;
+      final migrated = config.copyWith(
+        appSetting: setting.copyWith(
+          dashboardWidgets: ensureConnectivityCard(setting.dashboardWidgets),
+          mobileDashboardWidgets: ensureConnectivityCard(
+            setting.mobileDashboardWidgets,
+          ),
+          desktopDashboardWidgets: ensureConnectivityCard(
+            setting.desktopDashboardWidgets,
+          ),
+        ),
+      );
+      await preferences.setBool(connectivityCardMigrationKey, true);
+      return migrated;
+    } catch (_) {
+      return config;
     }
   }
 
@@ -106,7 +215,9 @@ class Preferences {
   /// user their whole configuration.
   Future<void> _protectConfigSecrets(Map<String, dynamic> json) async {
     Future<String> protect(Object? value) async {
-      if (value is! String || value.isEmpty) return value is String ? value : '';
+      if (value is! String || value.isEmpty) {
+        return value is String ? value : '';
+      }
       try {
         return await utils.encryptSecret(value);
       } catch (e) {
@@ -268,8 +379,7 @@ class Preferences {
     // the flag keeps this one-time, so users may pick always afterwards.
     if (preferences?.getBool(findProcessStrictMigratedKey) != true) {
       if (selected != null &&
-          selected.patchClashConfig.findProcessMode ==
-              FindProcessMode.always) {
+          selected.patchClashConfig.findProcessMode == FindProcessMode.always) {
         selected = selected.copyWith(
           patchClashConfig: selected.patchClashConfig.copyWith(
             findProcessMode: FindProcessMode.strict,
@@ -343,8 +453,7 @@ class Preferences {
     // walks them), the same conversion backupData uses. Key work
     // cannot run in an isolate, so it happens here; the final
     // encode still runs in one.
-    final configMap =
-        json.decode(json.encode(config)) as Map<String, dynamic>;
+    final configMap = json.decode(json.encode(config)) as Map<String, dynamic>;
     await _protectConfigSecrets(configMap);
     final jsonStr = await Isolate.run(() => json.encode(configMap));
     final path = await appPath.appConfigPath;

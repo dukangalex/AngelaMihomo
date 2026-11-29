@@ -12,8 +12,10 @@ import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core_status_dialog.dart';
 import 'intranet_ip.dart';
 import 'profile_info.dart';
+import 'tile.dart';
 
 /// T371 （星轨 · 读数带）: the dashboard's four live readouts —
 /// today's traffic, active connections, core memory, intranet
@@ -26,6 +28,20 @@ import 'profile_info.dart';
 /// → the intranet detail sheet. The tiles stay in the catalog;
 /// a user who prefers cards re-adds them in edit mode, and the
 /// band can be removed the same way.
+///
+/// T386 (user: 「去掉下面四个，但要把这四个的功能完整的融入到
+/// 圈起来的显示项中」): the band is now the four readouts' only
+/// default home — stored layouts are migrated once (see
+/// Preferences) and the tiles remain in the catalog for anyone
+/// who re-adds them. The merge is total, per the T386 mapping
+/// table: the memory cell's dialog carries the tile's whole
+/// surface — current value, the 10-minute average and the trend
+/// (the band samples memory on the same 2s tick, same window
+/// rule as the tile) and the explanation — plus the tile tap's
+/// destination, the core status sheet, as a dialog action (the
+/// tile was its only entry). The intranet cell keeps its
+/// privacy-shortened face by the user's ruling; its sheet
+/// shows the full address and gateway.
 class ReadoutBand extends ConsumerStatefulWidget {
   final DashboardTileSize? size;
 
@@ -41,6 +57,33 @@ class _ReadoutBandState extends ConsumerState<ReadoutBand> {
   late final VoidCallback _tickListener;
   Timer? _initTimer;
   bool _isUpdating = false;
+
+  // T386: the memory tile's average and trend move into the
+  // band — same sampling rule as the tile (a sample per 2s
+  // tick, a 10-minute average window, 30 points of trend).
+  // Static, like the tile's, so the figures survive the band
+  // being rebuilt as the page scrolls.
+  static final List<(DateTime, int)> _memorySamples = [];
+  static final List<double> _memoryHistory = [];
+  static const _averageWindow = Duration(minutes: 10);
+
+  static void _recordMemorySample(int value) {
+    final now = DateTime.now();
+    _memorySamples
+      ..add((now, value))
+      ..removeWhere((sample) => now.difference(sample.$1) > _averageWindow);
+    pushDashboardSample(_memoryHistory, value.toDouble(), max: 30);
+  }
+
+  int get _memoryAverage {
+    final now = DateTime.now();
+    final recent = [
+      for (final (time, value) in _memorySamples)
+        if (now.difference(time) <= _averageWindow) value,
+    ];
+    if (recent.isEmpty) return _memory?.value ?? 0;
+    return recent.reduce((a, b) => a + b) ~/ recent.length;
+  }
 
   @override
   void initState() {
@@ -66,7 +109,10 @@ class _ReadoutBandState extends ConsumerState<ReadoutBand> {
       if (mounted) {
         setState(() {
           _connections = summary.total;
-          if (memoryValue > 0) _memory = TrafficValue(value: memoryValue);
+          if (memoryValue > 0) {
+            _memory = TrafficValue(value: memoryValue);
+            _recordMemorySample(memoryValue);
+          }
         });
       }
     } catch (_) {
@@ -81,6 +127,17 @@ class _ReadoutBandState extends ConsumerState<ReadoutBand> {
       child: CommonDialog(
         title: appLocalizations.memoryInfo,
         actions: [
+          // T386: the memory tile's tap opened the core status
+          // sheet, and that tile was its only entry in the app —
+          // the destination moves into this dialog as an action
+          // so removing the tile loses nothing.
+          TextButton(
+            onPressed: () {
+              Navigator.of(context, rootNavigator: true).pop();
+              showCoreStatusDialog(context);
+            },
+            child: Text(appLocalizations.coreStatus),
+          ),
           TextButton(
             onPressed: () {
               Navigator.of(context, rootNavigator: true).pop();
@@ -95,6 +152,9 @@ class _ReadoutBandState extends ConsumerState<ReadoutBand> {
         // leads with the current value itself, so the cell's
         // tap reaches the full reading like every other cell's
         // tap reaches its page.
+        // T386: the tile's average line and trend join the
+        // value here — the tile face's whole content, one tap
+        // away from the cell.
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -106,6 +166,23 @@ class _ReadoutBandState extends ConsumerState<ReadoutBand> {
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
+            const SizedBox(height: 4),
+            Text(
+              appLocalizations.dashboardAverage(
+                TrafficValue(value: _memoryAverage).show,
+              ),
+              style: context.textTheme.bodySmall?.copyWith(
+                color: context.colorScheme.onSurfaceVariant,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            if (_memoryHistory.length > 1) ...[
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 36,
+                child: DashboardTrendLine(values: _memoryHistory),
+              ),
+            ],
             const SizedBox(height: 8),
             Text(appLocalizations.memoryInfoDesc),
           ],
