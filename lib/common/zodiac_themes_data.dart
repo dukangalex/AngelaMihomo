@@ -8,6 +8,17 @@
 // floor (5.5:1 worst-case card contrast) — the original light set
 // predated that floor and sat at 2.7–4.3:1. Hues are unchanged.
 // Keep the two sets in step when tokens change.
+//
+// T358 (user, 2026-11-28): every card on every page is glass in
+// BOTH brightnesses. The dark surface tokens were already glass
+// (0x12 white); the light surface / surfaceVariant tokens were
+// opaque solids, so light cards read as white slabs. The light
+// tokens now keep their per-sign hues at one uniform alpha —
+// 0xB3 (70%) — the family's single card-glass value for light
+// fields, inside the 66–78% band three signs already shipped.
+// Dark text tokens are untouched, and the composited
+// ColorScheme surfaces (toColorScheme) barely move, so card
+// text contrast stands.
 
 part of 'zodiac_themes.dart';
 
@@ -35,8 +46,8 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
     ),
     light: ZodiacVariant(
       background: ZodiacPaint.gradient([Color(0xFFFFF8EC), Color(0xFFFFEDD9)]),
-      surface: Color(0xFFFFFFFF),
-      surfaceVariant: Color(0xFFFDEEE3),
+      surface: Color(0xB3FFFFFF),
+      surfaceVariant: Color(0xB3FDEEE3),
       primary: Color(0xFFE63A17),
       secondary: Color(0xFFFF7A1A),
       accent: Color(0xFF0E9F6E),
@@ -107,8 +118,8 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
     ),
     light: ZodiacVariant(
       background: ZodiacPaint.gradient([Color(0xFFFBF6E9), Color(0xFFF3EBCB)]),
-      surface: Color(0xFFFBF6E9),
-      surfaceVariant: Color(0xFFF1EAD2),
+      surface: Color(0xB3FBF6E9),
+      surfaceVariant: Color(0xB3F1EAD2),
       primary: Color(0xFF0E7A4F),
       secondary: Color(0xFFC9962E),
       accent: Color(0xFF1E2B1C),
@@ -181,8 +192,8 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
     ),
     light: ZodiacVariant(
       background: ZodiacPaint.solid(Color(0xFFFFFBEA)),
-      surface: Color(0xFFFFFFFF),
-      surfaceVariant: Color(0xFFF3EFFF),
+      surface: Color(0xB3FFFFFF),
+      surfaceVariant: Color(0xB3F3EFFF),
       primary: Color(0xFF7C4DFF),
       secondary: Color(0xFFFFC400),
       accent: Color(0xFF0E9F6E),
@@ -243,8 +254,8 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
     ),
     light: ZodiacVariant(
       background: ZodiacPaint.gradient([Color(0xFFF4F8FC), Color(0xFFE2EDF8)]),
-      surface: Color(0xFFF4F8FC),
-      surfaceVariant: Color(0xFFE7EFF6),
+      surface: Color(0xB3F4F8FC),
+      surfaceVariant: Color(0xB3E7EFF6),
       primary: Color(0xFF3E6FA3),
       secondary: Color(0xFFFF7E67),
       accent: Color(0xFFFF7E67),
@@ -318,8 +329,8 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
     ),
     light: ZodiacVariant(
       background: ZodiacPaint.gradient([Color(0xFFFDF6E3), Color(0xFFF9EBC6)]),
-      surface: Color(0xFFFFFFFF),
-      surfaceVariant: Color(0xFFFAEFD2),
+      surface: Color(0xB3FFFFFF),
+      surfaceVariant: Color(0xB3FAEFD2),
       primary: Color(0xFFC07F0A),
       secondary: Color(0xFFF07818),
       accent: Color(0xFF0E9F6E),
@@ -392,8 +403,8 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
     ),
     light: ZodiacVariant(
       background: ZodiacPaint.gradient([Color(0xFFFAFBF4), Color(0xFFEEF3DC)]),
-      surface: Color(0xFFFAFBF4),
-      surfaceVariant: Color(0xFFEDF3E2),
+      surface: Color(0xB3FAFBF4),
+      surfaceVariant: Color(0xB3EDF3E2),
       primary: Color(0xFF5FA83C),
       secondary: Color(0xFFD9A62E),
       accent: Color(0xFFD9A62E),
@@ -461,8 +472,8 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
     ),
     light: ZodiacVariant(
       background: ZodiacPaint.gradient([Color(0xFFFDF3F6), Color(0xFFE9F2FC)]),
-      surface: Color(0xFFFDF3F6),
-      surfaceVariant: Color(0xFFFBE7EE),
+      surface: Color(0xB3FDF3F6),
+      surfaceVariant: Color(0xB3FBE7EE),
       primary: Color(0xFFF2668B),
       secondary: Color(0xFF3E9BE9),
       accent: Color(0xFF0E9F6E),
@@ -541,8 +552,8 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
     ),
     light: ZodiacVariant(
       background: ZodiacPaint.gradient([Color(0xFFFBF2F5), Color(0xFFF6EDF7)]),
-      surface: Color(0xBFFFFFFF),
-      surfaceVariant: Color(0x99FFFFFF),
+      surface: Color(0xB3FFFFFF),
+      surfaceVariant: Color(0xB3FFFFFF),
       primary: Color(0xFFA4133C),
       secondary: Color(0xFF7B2CBF),
       accent: Color(0xFF0B8A5F),
@@ -564,7 +575,7 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
     ),
     dark: ZodiacVariant(
       background: ZodiacPaint.gradient([Color(0xFF160710), Color(0xFF0D0512)]),
-      surface: Color(0x0FFFFFFF),
+      surface: Color(0x12FFFFFF),
       surfaceVariant: Color(0x14FFFFFF),
       primary: Color(0xFFC21840),
       secondary: Color(0xFFC77DFF),
@@ -619,8 +630,8 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
     ),
     light: ZodiacVariant(
       background: ZodiacPaint.gradient([Color(0xFFF2F1FE), Color(0xFFEDF9F6)]),
-      surface: Color(0xC7FFFFFF),
-      surfaceVariant: Color(0x99FFFFFF),
+      surface: Color(0xB3FFFFFF),
+      surfaceVariant: Color(0xB3FFFFFF),
       primary: Color(0xFF5B3DF0),
       secondary: Color(0xFF0CA678),
       accent: Color(0xFF221C4A),
@@ -694,8 +705,8 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
     ),
     light: ZodiacVariant(
       background: ZodiacPaint.gradient([Color(0xFFF4F2EC), Color(0xFFE9E3D3)]),
-      surface: Color(0xFFFFFFFF),
-      surfaceVariant: Color(0xFFE9E5DB),
+      surface: Color(0xB3FFFFFF),
+      surfaceVariant: Color(0xB3E9E5DB),
       primary: Color(0xFF3E6390),
       secondary: Color(0xFFB06A32),
       accent: Color(0xFF0B7A4B),
@@ -770,8 +781,8 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
     ),
     light: ZodiacVariant(
       background: ZodiacPaint.gradient([Color(0xFFEFFCFF), Color(0xFFDCF3FB)]),
-      surface: Color(0xFFFFFFFF),
-      surfaceVariant: Color(0xFFDFF4FB),
+      surface: Color(0xB3FFFFFF),
+      surfaceVariant: Color(0xB3DFF4FB),
       primary: Color(0xFF0090D9),
       secondary: Color(0xFF00B386),
       accent: Color(0xFF0B2B3A),
@@ -852,8 +863,8 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
         Color(0xFFE8F1FF),
         Color(0xFFE6FBF3),
       ]),
-      surface: Color(0xA8FFFFFF),
-      surfaceVariant: Color(0x8CFFFFFF),
+      surface: Color(0xB3FFFFFF),
+      surfaceVariant: Color(0xB3FFFFFF),
       primary: Color(0xFF7B61C9),
       secondary: Color(0xFF2FA98C),
       accent: Color(0xFFF472B6),

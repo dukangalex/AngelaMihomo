@@ -354,7 +354,13 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
               );
               return DecoratedBox(
                 decoration: BoxDecoration(
-                  color: context.colorScheme.surfaceContainerLow,
+                  // T358: the list sheet is a card-family surface —
+                  // it takes the single glass token like every
+                  // CommonCard, not the composited solid, so the
+                  // backdrop reads through it on this page too.
+                  color:
+                      context.zodiac?.variant.surface ??
+                      context.colorScheme.surfaceContainerLow,
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(24),
                   ),
