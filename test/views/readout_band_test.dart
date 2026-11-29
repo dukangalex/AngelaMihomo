@@ -5,7 +5,6 @@ import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/dashboard/widgets/profile_info.dart';
 import 'package:angelamihomo/views/dashboard/widgets/readout_band.dart';
-import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
