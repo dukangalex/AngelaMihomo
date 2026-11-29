@@ -10,13 +10,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Session traffic totals — the page's single home for
 /// cumulative traffic (T351): the hero carries the live rate,
-/// this tile carries the session's up / down / total from the
-/// same totalTrafficProvider the merged card read, and tapping
-/// it opens the traffic statistics page as before. T342
-/// reshaped the presentation: the upstream donut chart is gone
-/// — total readout, an up/down proportion bar and two legend
-/// rows in the star-rail type system carry the same three
-/// numbers with nothing lost.
+/// this tile carries the session's up / down from the same
+/// totalTrafficProvider the merged card read, and tapping it
+/// opens the traffic statistics page as before. T342 reshaped
+/// the presentation: the upstream donut chart is gone — an
+/// up/down proportion bar and two legend rows in the star-rail
+/// type system carry the numbers. T356: the total readout is
+/// gone too — the total is the sum of the two legend values,
+/// so stating it a third time was redundancy, not information.
 class TrafficUsage extends ConsumerWidget {
   final DashboardTileSize? size;
 
@@ -110,7 +111,6 @@ class TrafficUsage extends ConsumerWidget {
             final totalTraffic = ref.read(totalTrafficProvider);
             final up = totalTraffic.up;
             final down = totalTraffic.down;
-            final total = TrafficValue(value: up.value + down.value);
             final label = Text(
               appLocalizations.trafficUsage,
               maxLines: 1,
@@ -119,16 +119,6 @@ class TrafficUsage extends ConsumerWidget {
                 color:
                     tokens?.textSecondary ??
                     context.colorScheme.onSurfaceVariant,
-              ),
-            );
-            final totalText = Text(
-              total.show,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-                fontFeatures: const [FontFeature.tabularFigures()],
-                color: tokens?.textPrimary ?? context.colorScheme.onSurface,
               ),
             );
             final legends = Column(
@@ -153,11 +143,7 @@ class TrafficUsage extends ConsumerWidget {
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [label, const SizedBox(height: 6), totalText],
-                  ),
+                  label,
                   const SizedBox(width: 20),
                   Expanded(
                     child: Column(
@@ -176,8 +162,6 @@ class TrafficUsage extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 label,
-                const SizedBox(height: 6),
-                totalText,
                 const SizedBox(height: 10),
                 _proportionBar(context, up: up, down: down),
                 const SizedBox(height: 10),
