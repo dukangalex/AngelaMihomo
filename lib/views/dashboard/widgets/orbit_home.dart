@@ -173,6 +173,23 @@ class _HeroCleanFieldState extends State<HeroCleanField> {
                           ),
                         ),
                       ),
+                  // T394 (user, desktop screenshot: 「这块也要是
+                  // 半透明的」): the hero panel takes the same
+                  // glass tier as every card in the app — the
+                  // variant's raw surface token laid over the
+                  // field painting, the exact compositing
+                  // CommonCard performs over the page (card.dart
+                  // getBackgroundColor). One shared widget
+                  // serves both form factors, so desktop and
+                  // mobile land on the same standard in both
+                  // brightnesses; the T357 clean field still
+                  // masks the backdrop's constellation graphics
+                  // beneath the glass.
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(color: variant.surface),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -190,7 +207,10 @@ class OrbitHomeHero extends StatelessWidget {
   Widget build(BuildContext context) {
     // T357: the clean field masks the shared backdrop's
     // constellation graphics out of the hero's bounds; the
-    // hero's own content is unchanged.
+    // hero's own content is unchanged. T394: the field now
+    // wears the card-tier glass over its painting (see
+    // HeroCleanField), so the panel reads translucent like
+    // every other card while the mask still holds.
     return const Stack(
       children: [
         Positioned.fill(child: HeroCleanField()),
