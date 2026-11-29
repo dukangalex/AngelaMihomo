@@ -17,6 +17,36 @@ import 'trajectory.dart';
 
 enum _ConnectionsTab { active, closed, all }
 
+/// T371: the trajectory page's footer filter facet — proxy-only /
+/// direct-only on top of the stock search / keyword / UDP facets.
+/// It lives here (not in the providers file) so the facet stays a
+/// pure presentation filter of this view: it is applied by
+/// [ConnectionsView] only in embedded mode, so every existing
+/// standalone call site keeps its exact stock behaviour.
+enum ConnectionsRouteFilter { all, proxyOnly, directOnly }
+
+final connectionsRouteFilterProvider = StateProvider<ConnectionsRouteFilter>(
+  (ref) => ConnectionsRouteFilter.all,
+);
+
+/// A connection counts as direct when its outbound chain carries
+/// the DIRECT outbound (the same chain vocabulary the rows render).
+bool isDirectConnection(TrackerInfo info) =>
+    info.chains.any((chain) => chain.toUpperCase() == 'DIRECT');
+
+List<TrackerInfo> applyConnectionsRouteFilter(
+  List<TrackerInfo> items,
+  ConnectionsRouteFilter filter,
+) {
+  return switch (filter) {
+    ConnectionsRouteFilter.all => items,
+    ConnectionsRouteFilter.proxyOnly =>
+      items.where((item) => !isDirectConnection(item)).toList(),
+    ConnectionsRouteFilter.directOnly =>
+      items.where(isDirectConnection).toList(),
+  };
+}
+
 /// One row of the trajectory timeline: either a process group
 /// header (the glowing node) or one connection row under it.
 sealed class _TrajectoryEntry {
@@ -31,11 +61,20 @@ class _TrajectoryGroupEntry extends _TrajectoryEntry {
   final TrackerInfo firstInfo;
   final bool isFirst;
 
+  /// The group's hit (rule) type: the rule shared by the group, or
+  /// the first connection's rule when the group mixes rules.
+  final String ruleLabel;
+
+  /// The group's total traffic (upload + download), formatted.
+  final String trafficText;
+
   const _TrajectoryGroupEntry({
     required this.process,
     required this.count,
     required this.firstInfo,
     required this.isFirst,
+    required this.ruleLabel,
+    required this.trafficText,
   });
 
   @override
@@ -64,7 +103,19 @@ class _TrajectoryItemEntry extends _TrajectoryEntry {
 class ConnectionsView extends ConsumerStatefulWidget {
   final bool respectCurrentPage;
 
-  const ConnectionsView({super.key, this.respectCurrentPage = true});
+  /// T371: when embedded, the view returns only its body (no own
+  /// CommonScaffold, no own summary band) — the host page owns the
+  /// scaffold, the app-bar search (routed to the same providers)
+  /// and the summary band. The view's app-bar actions move into
+  /// its tab row so no action is lost, and the proxy/direct route
+  /// filter facet applies only in this mode.
+  final bool embedded;
+
+  const ConnectionsView({
+    super.key,
+    this.respectCurrentPage = true,
+    this.embedded = false,
+  });
 
   @override
   ConsumerState<ConnectionsView> createState() => _ConnectionsViewState();
@@ -404,15 +455,27 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
     ];
   }
 
+  /// Applies the trajectory route facet in embedded mode only;
+  /// standalone call sites always see the stock filtered lists.
+  List<TrackerInfo> _routeFiltered(WidgetRef ref, List<TrackerInfo> items) {
+    if (!widget.embedded) return items;
+    return applyConnectionsRouteFilter(
+      items,
+      ref.watch(connectionsRouteFilterProvider),
+    );
+  }
+
   Widget _buildTabs() {
     return Consumer(
       builder: (_, ref, _) {
-        final activeCount = ref.watch(
-          filteredConnectionsProvider.select((state) => state.length),
-        );
-        final closedCount = ref.watch(
-          filteredRequestsProvider.select((state) => state.length),
-        );
+        final activeCount = _routeFiltered(
+          ref,
+          ref.watch(filteredConnectionsProvider),
+        ).length;
+        final closedCount = _routeFiltered(
+          ref,
+          ref.watch(filteredRequestsProvider),
+        ).length;
         final udpOnly = ref.watch(connectionsUdpOnlyProvider);
         const tabs = _ConnectionsTab.values;
         return SingleChildScrollView(
@@ -447,6 +510,14 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
                 onTap: () =>
                     ref.read(connectionsUdpOnlyProvider.notifier).toggle(),
               ),
+              // Embedded mode has no app bar of its own: the actions
+              // that normally live there (close all / sort on the
+              // active side, clear / auto-scroll on the closed side)
+              // ride at the end of this row instead.
+              if (widget.embedded) ...[
+                const SizedBox(width: 8),
+                ..._buildActions(),
+              ],
             ],
           ),
         );
@@ -573,7 +644,10 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
   Widget _buildActiveList() {
     return Consumer(
       builder: (_, ref, _) {
-        final connections = ref.watch(filteredConnectionsProvider);
+        final connections = _routeFiltered(
+          ref,
+          ref.watch(filteredConnectionsProvider),
+        );
         final showSpeed =
             ref.watch(connectionsSortProvider) !=
             ConnectionsSortType.totalTraffic;
@@ -599,7 +673,10 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
   Widget _buildClosedList() {
     return Consumer(
       builder: (_, ref, _) {
-        final requests = ref.watch(filteredRequestsProvider);
+        final requests = _routeFiltered(
+          ref,
+          ref.watch(filteredRequestsProvider),
+        );
         ref.listen<List<TrackerInfo>>(filteredRequestsProvider, (prev, next) {
           if (prev == null || prev.isEmpty || next.isEmpty) return;
           if (_autoScrollToEnd ||
@@ -641,7 +718,19 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
   Widget _buildAllList() {
     return Consumer(
       builder: (_, ref, _) {
-        final items = ref.watch(filteredAllConnectionsProvider);
+        var items = ref.watch(filteredAllConnectionsProvider);
+        if (widget.embedded) {
+          final routeFilter = ref.watch(connectionsRouteFilterProvider);
+          if (routeFilter != ConnectionsRouteFilter.all) {
+            final kept = applyConnectionsRouteFilter([
+              for (final item in items) item.info,
+            ], routeFilter).map((info) => info.id).toSet();
+            items = [
+              for (final item in items)
+                if (kept.contains(item.info.id)) item,
+            ];
+          }
+        }
         final showSpeed =
             ref.watch(connectionsSortProvider) !=
             ConnectionsSortType.totalTraffic;
@@ -681,12 +770,21 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
     final entries = <_TrajectoryEntry>[];
     for (var g = 0; g < groups.length; g++) {
       final group = groups[g];
+      var totalTraffic = 0;
+      final rules = <String>{};
+      for (final item in group.items) {
+        final info = infoOf(item);
+        totalTraffic += info.upload + info.download;
+        if (info.rule.isNotEmpty) rules.add(info.rule);
+      }
       entries.add(
         _TrajectoryGroupEntry(
           process: group.process,
           count: group.items.length,
           firstInfo: infoOf(group.items.first),
           isFirst: g == 0,
+          ruleLabel: rules.isEmpty ? '' : rules.first,
+          trafficText: TrafficValue(value: totalTraffic).show,
         ),
       );
       for (var i = 0; i < group.items.length; i++) {
@@ -752,6 +850,8 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
                       process: entry.process,
                       count: entry.count,
                       isFirst: entry.isFirst,
+                      detail: entry.ruleLabel,
+                      trafficText: entry.trafficText,
                       icon: showProcessIcons
                           ? _buildGroupIcon(entry.firstInfo)
                           : null,
@@ -808,9 +908,10 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
   Widget _buildSummary() {
     return Consumer(
       builder: (context, ref, _) {
-        final count = ref.watch(
-          filteredConnectionsProvider.select((state) => state.length),
-        );
+        final count = _routeFiltered(
+          ref,
+          ref.watch(filteredConnectionsProvider),
+        ).length;
         final traffic = ref.watch(
           trafficsProvider.select(
             (state) => state.list.isEmpty ? null : state.list.last,
@@ -874,25 +975,29 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
 
   @override
   Widget build(BuildContext context) {
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Embedded hosts (the trajectory page) draw their own
+        // summary band; the stock band stays for standalone use.
+        if (!widget.embedded) _buildSummary(),
+        _buildTabs(),
+        Expanded(
+          child: switch (_tab) {
+            _ConnectionsTab.active => _buildActiveList(),
+            _ConnectionsTab.closed => _buildClosedList(),
+            _ConnectionsTab.all => _buildAllList(),
+          },
+        ),
+      ],
+    );
+    if (widget.embedded) return body;
     return CommonScaffold(
       title: appLocalizations.connections,
       onKeywordsUpdate: _onKeywordsUpdate,
       searchState: AppBarSearchState(onSearch: _onSearch),
       actions: _buildActions(),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildSummary(),
-          _buildTabs(),
-          Expanded(
-            child: switch (_tab) {
-              _ConnectionsTab.active => _buildActiveList(),
-              _ConnectionsTab.closed => _buildClosedList(),
-              _ConnectionsTab.all => _buildAllList(),
-            },
-          ),
-        ],
-      ),
+      body: body,
     );
   }
 }
