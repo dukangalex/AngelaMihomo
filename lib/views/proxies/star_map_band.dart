@@ -4,7 +4,6 @@ import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/providers/providers.dart';
-import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/proxies/providers.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -315,7 +314,7 @@ class CurrentStarRow extends ConsumerWidget {
     final subtitleParts = [
       typeText,
       viaMember
-          ? '${appLocalizations.chainTitle} ${member?.name ?? ''}'
+          ? '${appLocalizations.chainTitle} ${member.name}'
           : appLocalizations.direct,
       '${appLocalizations.exit} $exitName',
     ];

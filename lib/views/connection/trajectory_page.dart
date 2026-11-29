@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/enum/enum.dart';
+import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
@@ -202,7 +204,7 @@ class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
             : log.time.showFullMillis.substring(11, 19);
         final summary = log == null
             ? appLocalizations.nullTip(appLocalizations.logs)
-            : '[${log.tag}] ${log.payload}';
+            : '[${log.logLevel.label}] ${log.payload}';
         return InkWell(
           onTap: () => _tabController.animateTo(1),
           child: SizedBox(
