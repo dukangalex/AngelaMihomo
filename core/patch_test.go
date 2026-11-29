@@ -2178,3 +2178,43 @@ rules:
 		t.Errorf("patched config should load in the kernel: %v", err)
 	}
 }
+
+// T349: correctness at scale for the production rule merge in
+// applyPatch. The 5000/20000-rule fixtures previously existed only
+// as benchmarks (never run by `go test`); this pins the invariants:
+// prepend rules land first, override rules follow, every profile
+// rule survives in its original relative order, and MATCH stays
+// last.
+func TestApplyPatchHugeRuleSet(t *testing.T) {
+	const total = 20000
+	var sb strings.Builder
+	sb.WriteString("rules:\n")
+	for i := 0; i < total-1; i++ {
+		fmt.Fprintf(&sb, "  - DOMAIN-SUFFIX,site-%d.com,DIRECT\n", i)
+	}
+	sb.WriteString("  - MATCH,DIRECT\n")
+	rawCfg := parsePatchProfile(t, sb.String())
+	params := patchParams(t, `{"prepend-rules":["DOMAIN,vip.com,PROXY","DOMAIN,cdn.com,DIRECT"],"override-rules":{"rules":["DOMAIN-KEYWORD,google,PROXY"]}}`)
+	if _, err := applyPatch(rawCfg, params); err != nil {
+		t.Fatal(err)
+	}
+	rules := rawCfg.Rule
+	if len(rules) != total+3 {
+		t.Fatalf("merged rule count = %d, want %d", len(rules), total+3)
+	}
+	if rules[0] != "DOMAIN,vip.com,PROXY" || rules[1] != "DOMAIN,cdn.com,DIRECT" {
+		t.Errorf("prepend rules not first: %q, %q", rules[0], rules[1])
+	}
+	if rules[2] != "DOMAIN-KEYWORD,google,PROXY" {
+		t.Errorf("override rule not after prepend: %q", rules[2])
+	}
+	if rules[3] != "DOMAIN-SUFFIX,site-0.com,DIRECT" {
+		t.Errorf("first profile rule displaced: %q", rules[3])
+	}
+	if rules[len(rules)-2] != fmt.Sprintf("DOMAIN-SUFFIX,site-%d.com,DIRECT", total-2) {
+		t.Errorf("last profile rule displaced: %q", rules[len(rules)-2])
+	}
+	if rules[len(rules)-1] != "MATCH,DIRECT" {
+		t.Errorf("MATCH not last: %q", rules[len(rules)-1])
+	}
+}
