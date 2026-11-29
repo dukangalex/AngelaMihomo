@@ -534,7 +534,14 @@ class _GroupHeader extends ConsumerWidget {
                         ],
                         Flexible(
                           child: EmojiText(
-                            selectedProxyName,
+                            // T362: beside the header's own flag
+                            // icon the name's leading flag segment
+                            // is a repeat — strip it (rule: the
+                            // rendered flag stays). Without an
+                            // icon the name keeps its flag.
+                            selectedProxyIcon.isNotEmpty
+                                ? stripLeadingFlagSegment(selectedProxyName)
+                                : selectedProxyName,
                             style: labelLightStyle,
                             overflow: TextOverflow.ellipsis,
                           ),

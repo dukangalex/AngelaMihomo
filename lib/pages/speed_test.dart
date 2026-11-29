@@ -2290,7 +2290,9 @@ class _SettingsDialogState extends State<_SettingsDialog> {
 
 String _speedTestNodeTitle(SpeedTestNode node) => [
   if (node.cc.length == 2) utils.countryCodeToEmoji(node.cc.toUpperCase()),
-  node.name,
+  // T362: the rendered country flag above is the row's one flag;
+  // a name carrying the same leading flag segment drops it here.
+  if (node.cc.length == 2) stripLeadingFlagSegment(node.name) else node.name,
 ].join(' ');
 
 String _speedTestNodeSubtitle(SpeedTestNode node, {bool latency = false}) => [
