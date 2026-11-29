@@ -78,7 +78,15 @@ Future<void> _pumpGrid(WidgetTester tester, double width) async {
   tester.view.devicePixelRatio = 1.0;
   tester.view.physicalSize = Size(width, 1400);
   addTearDown(tester.view.reset);
-  final container = ProviderContainer();
+  final container = ProviderContainer(
+    overrides: [
+      // T366: the today-traffic provider now always queries the
+      // core (no feature-switch short-circuit); this layout
+      // harness has no core, so pin the readout to its no-data
+      // state like the subscription-card suite does.
+      todayTrafficProvider.overrideWith((ref) async => null),
+    ],
+  );
   addTearDown(container.dispose);
   globalState.appState = AppState(
     brightness: Brightness.dark,
