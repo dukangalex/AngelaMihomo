@@ -215,12 +215,57 @@ class OrbitHomeHero extends StatelessWidget {
     // core's is kept), and the mode pill moved down into the
     // control row without its delay number. The hero is the
     // clean field and the orbit, nothing above them.
-    return const Stack(
+    // T403 (user): the hero block takes the cards' corners —
+    // the whole stack is clipped to the CommonCard shape
+    // (RoundedSuperellipseBorder at the shared
+    // commonCardRadius token, never a look-alike number) and
+    // takes the same resting 1px outline a glass CommonCard
+    // paints, so the panel reads as one card among the page's
+    // cards. The wrapper adds no size: the card's top edge
+    // lands exactly where the hero field starts today
+    // (T398's risen placement is untouched), the glass token
+    // and the orbit inside are unchanged, and the T357 mask
+    // still covers the card's whole interior — only the four
+    // corner notches open onto the page backdrop, exactly as
+    // the gaps around every other card do (the T400 guardian
+    // watermark lives at the page's bottom right, far outside
+    // this header's bounds, and stays masked inside it).
+    final zodiac = context.zodiac;
+    final shape = RoundedSuperellipseBorder(
+      borderRadius: BorderRadius.circular(commonCardRadius),
+    );
+    return Stack(
+      fit: StackFit.passthrough,
       children: [
-        Positioned.fill(child: HeroCleanField()),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [_OrbitCore()],
+        ClipPath(
+          clipper: ShapeBorderClipper(shape: shape),
+          child: const Stack(
+            children: [
+              Positioned.fill(child: HeroCleanField()),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [_OrbitCore()],
+              ),
+            ],
+          ),
+        ),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
+                color: Colors.transparent,
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.circular(commonCardRadius),
+                  side: zodiac != null
+                      ? BorderSide(
+                          color: zodiac.variant.outline,
+                          strokeAlign: BorderSide.strokeAlignInside,
+                        )
+                      : BorderSide.none,
+                ),
+              ),
+            ),
+          ),
         ),
       ],
     );
