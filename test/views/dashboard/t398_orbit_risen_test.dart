@@ -1,0 +1,131 @@
+import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/common/theme.dart';
+import 'package:angelamihomo/controller.dart';
+import 'package:angelamihomo/l10n/l10n.dart';
+import 'package:angelamihomo/models/models.dart';
+import 'package:angelamihomo/state.dart';
+import 'package:angelamihomo/views/dashboard/widgets/widgets.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// T398 (user: 「然后将启动开关整体上移」): the orbit — rings
+/// and the center power switch as one body — rises into the
+/// space the T392/T395/T397 deletions freed at the hero's
+/// top. Measured against the pre-batch tree with this same
+/// harness: the core's top offset inside the hero was 149.1
+/// (pill row + endpoint-label row above the ring) and the
+/// hero stood 361 tall; after the deletions the offset is
+/// exactly the ring's own top arc segment — the ring's top
+/// edge is flush with the hero's top — and the hero is 274
+/// tall: the whole assembly rose 87, the deleted rows'
+/// combined height, and everything below rides up with it.
+/// This test locks the flush invariant (ring top == hero
+/// top) in both brightnesses. (The dark/light render pair
+/// was captured with this same harness — toImage inside a
+/// testWidgets body wedges this tree's teardown, so the
+/// captures live as files, not as a test step:
+/// files/ui-redesign/t398-hero-{dark,light}.png, 800x548.)
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async => AppLocalizations.load(const Locale('zh', 'CN')));
+
+  for (final brightness in Brightness.values) {
+    testWidgets('orbit top is flush with the hero top (${brightness.name})', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.physicalSize = const Size(400, 800);
+      addTearDown(tester.view.reset);
+      globalState.appState = AppState(
+        brightness: brightness,
+        isInit: true,
+        version: 0,
+        viewSize: const Size(400, 800),
+        requests: FixedList(maxLength),
+        logs: FixedList(maxLogLength),
+        traffics: FixedList(30),
+        totalTraffic: Traffic(),
+        systemUiOverlayStyle: const SystemUiOverlayStyle(),
+      );
+      globalState.config = Config(
+        themeProps: const ThemeProps(themeMode: ThemeMode.system),
+        currentProfileId: 'p1',
+        profiles: [
+          Profile(
+            id: 'p1',
+            label: 'Kitty Network(1)',
+            url: 'https://example.com/sub',
+            lastUpdateDate: DateTime(2026, 11, 28, 8, 0),
+            autoUpdateDuration: defaultUpdateDuration,
+            currentGroupName: 'GLOBAL',
+            subscriptionInfo: SubscriptionInfo(
+              upload: 977 * 1024,
+              download: 2410 * 1024,
+              total: 1024 * 1024 * 1024 * 1024,
+              expire: DateTime(2027, 11, 22).millisecondsSinceEpoch ~/ 1000,
+            ),
+          ),
+        ],
+        proxiesStyle: defaultProxiesStyle,
+      );
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: Consumer(
+            builder: (context, ref, _) {
+              globalState.appController = AppController(context, ref);
+              return MaterialApp(
+                locale: const Locale('zh', 'CN'),
+                localizationsDelegates: const [AppLocalizations.delegate],
+                theme: ThemeData(
+                  fontFamily: 'NotoSansSC',
+                  extensions: [
+                    ZodiacThemeExtension.of(
+                      resolveZodiacTheme('sagittarius'),
+                      brightness,
+                    ),
+                  ],
+                ),
+                home: Scaffold(
+                  body: Builder(
+                    builder: (context) {
+                      globalState.theme = CommonTheme.of(context, 1);
+                      globalState.measure = Measure.of(context, 1);
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [const OrbitHomeHero()],
+                      );
+                    },
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      final heroRect = tester.getRect(find.byType(OrbitHomeHero));
+      final coreRect = tester.getRect(
+        find.byWidgetPredicate(
+          (w) => w is InkWell && w.customBorder is CircleBorder,
+        ),
+      );
+      // The ring (diameter capped at 224) is centered on the
+      // core: ringTop = coreTop - (ring - core) / 2.
+      const ringDiameter = 224.0;
+      final ringTop =
+          coreRect.top - (ringDiameter - coreRect.width) / 2 - heroRect.top;
+      expect(
+        ringTop,
+        closeTo(0, 1.5),
+        reason: 'the orbit rose until its top met the hero top',
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+}
