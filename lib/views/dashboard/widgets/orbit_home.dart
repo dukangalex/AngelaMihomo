@@ -4,7 +4,6 @@ import 'dart:math' as math;
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
-import 'package:angelamihomo/pages/speed_test.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/profiles/add_profile.dart';
@@ -211,109 +210,17 @@ class OrbitHomeHero extends StatelessWidget {
     // wears the card-tier glass over its painting (see
     // HeroCleanField), so the panel reads translucent like
     // every other card while the mask still holds.
+    // T395+T397: the hero's top pill row is gone entirely —
+    // the state pill duplicated the core's own readout (the
+    // core's is kept), and the mode pill moved down into the
+    // control row without its delay number. The hero is the
+    // clean field and the orbit, nothing above them.
     return const Stack(
       children: [
         Positioned.fill(child: HeroCleanField()),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [_StatusPills(), SizedBox(height: 8), _OrbitCore()],
-        ),
-      ],
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Status pills: run state on the left, mode + live delay on the right.
-// ---------------------------------------------------------------------------
-
-class _StatusPills extends ConsumerWidget {
-  const _StatusPills();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final tokens = context.starRail;
-    final colorScheme = context.colorScheme;
-    final state = ref.watch(startButtonSelectorStateProvider);
-    final isSmartStopped = ref.watch(isSmartStoppedProvider);
-    final isStart = ref.watch(runTimeProvider.select((time) => time != null));
-    final mode = ref.watch(patchClashConfigProvider.select((s) => s.mode));
-    final groupName = mode == Mode.direct
-        ? null
-        : ref.watch(currentMainGroupNameProvider);
-    final delay = groupName == null
-        ? null
-        : ref.watch(getDelayProvider(proxyName: groupName));
-
-    final (dotColor, stateText) = isSmartStopped
-        ? (colorScheme.outline, appLocalizations.coreSuspended)
-        : state.isInit && !state.hasProfile
-        ? (colorScheme.outline, appLocalizations.checkOrAddProfile)
-        : isStart
-        ? (
-            tokens?.secondary ?? colorScheme.primary,
-            appLocalizations.coreConnected,
-          )
-        : (colorScheme.outline, appLocalizations.serviceReady);
-
-    return Row(
-      children: [
-        _Pill(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: dotColor,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                stateText,
-                style: context.textTheme.labelSmall?.copyWith(
-                  color: tokens?.textPrimary ?? colorScheme.onSurface,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const Spacer(),
-        _Pill(
-          onTap: () => showOutboundModeSheet(context),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                switch (mode) {
-                  Mode.rule => Icons.alt_route_rounded,
-                  Mode.global => Icons.language_rounded,
-                  Mode.direct => Icons.east_rounded,
-                },
-                size: 14,
-                color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                Intl.message(mode.name),
-                style: context.textTheme.labelSmall?.copyWith(
-                  color: tokens?.textPrimary ?? colorScheme.onSurface,
-                ),
-              ),
-              if (delay != null && delay > 0) ...[
-                const SizedBox(width: 6),
-                Text(
-                  '$delay ms',
-                  style: context.textTheme.labelSmall?.copyWith(
-                    color: tokens?.secondary ?? colorScheme.primary,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ],
-            ],
-          ),
+          children: [_OrbitCore()],
         ),
       ],
     );
@@ -1098,9 +1005,18 @@ class _HeroNodeLine extends ConsumerWidget {
   }
 }
 
-/// The control row: live speed readout on the left (tap opens
-/// the speed-test page, as the retired speed tile did), the
-/// VPN/TUN and system-proxy switches on the right.
+/// The control row: the outbound-mode chip on the left, the
+/// VPN/TUN and system-proxy switches on the right, the row's
+/// two groups balanced across its width.
+///
+/// T397 (user): the chip is the hero's old mode pill, moved
+/// down into the slot the speed readout vacated (T396) — the
+/// mode word only, no delay number (the node line's ms is the
+/// page's one delay display); its tap still opens the outbound
+/// mode sheet, as the pill's did.
+/// T396 (user): the live speed readout that sat on this row's
+/// left moved to the subscription card's right block, under
+/// the updated-time line.
 class _HeroControlRow extends StatelessWidget {
   const _HeroControlRow();
 
@@ -1108,7 +1024,7 @@ class _HeroControlRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const Expanded(child: _HeroSpeedReadout()),
+        const Expanded(child: _HeroModeChip()),
         const _HeroTunSwitch(),
         const SizedBox(width: 10),
         const _HeroSystemProxySwitch(),
@@ -1117,78 +1033,44 @@ class _HeroControlRow extends StatelessWidget {
   }
 }
 
-class _HeroSpeedReadout extends ConsumerWidget {
-  const _HeroSpeedReadout();
+/// The outbound-mode chip: mode icon + mode word, tappable
+/// into the mode sheet (the retired top-right pill's exact
+/// behavior, minus its delay readout).
+class _HeroModeChip extends ConsumerWidget {
+  const _HeroModeChip();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tokens = context.starRail;
     final colorScheme = context.colorScheme;
-    Widget value(TrafficValue trafficValue, IconData icon, Color iconColor) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Icon(icon, size: 14, color: iconColor),
-          const SizedBox(width: 2),
-          Text(
-            trafficValue.showValue,
-            style: context.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w600,
-              height: 1,
-              color: tokens?.textPrimary ?? colorScheme.onSurface,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-          const SizedBox(width: 2),
-          Text(
-            '${trafficValue.showUnit}/s',
-            style: context.textTheme.labelSmall?.copyWith(
-              color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      );
-    }
-
-    return Material(
-      type: MaterialType.transparency,
-      borderRadius: BorderRadius.circular(StarRailRadius.pill),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => BaseNavigator.push(context, const SpeedTestPage()),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-          // The two value groups keep their natural size wherever
-          // the control row has room; on narrow fields (or wide
-          // locales) the readout scales down as one unit instead
-          // of overflowing the row.
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: ValueListenableBuilder<int>(
-              valueListenable: dashboardRefreshManager.tick1s,
-              builder: (_, _, _) {
-                final traffics = ref.read(trafficsProvider).list;
-                final traffic = traffics.isEmpty ? Traffic() : traffics.last;
-                return Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    value(
-                      traffic.down,
-                      Icons.arrow_downward_rounded,
-                      tokens?.secondary ?? colorScheme.primary,
-                    ),
-                    const SizedBox(width: 10),
-                    value(
-                      traffic.up,
-                      Icons.arrow_upward_rounded,
-                      tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
-                    ),
-                  ],
-                );
-              },
-            ),
+    final mode = ref.watch(patchClashConfigProvider.select((s) => s.mode));
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: _Pill(
+        onTap: () => showOutboundModeSheet(context),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                switch (mode) {
+                  Mode.rule => Icons.alt_route_rounded,
+                  Mode.global => Icons.language_rounded,
+                  Mode.direct => Icons.east_rounded,
+                },
+                size: 14,
+                color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                Intl.message(mode.name),
+                style: context.textTheme.labelSmall?.copyWith(
+                  color: tokens?.textPrimary ?? colorScheme.onSurface,
+                ),
+              ),
+            ],
           ),
         ),
       ),
