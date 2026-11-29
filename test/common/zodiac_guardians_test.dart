@@ -6,6 +6,7 @@ import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// T159: every zodiac theme carries exactly one guardian, the artwork
@@ -123,11 +124,13 @@ void main() {
     WidgetTester tester, {
     PageLabel label = PageLabel.dashboard,
     bool showGuardian = true,
+    Brightness themeBrightness = Brightness.light,
   }) async {
     await AppLocalizations.load(
       const Locale.fromSubtags(languageCode: 'zh', countryCode: 'CN'),
     );
     final theme = ThemeData(
+      brightness: themeBrightness,
       extensions: [
         ZodiacThemeExtension.of(
           resolveZodiacTheme('sagittarius'),
@@ -169,7 +172,8 @@ void main() {
     await pumpBackdrop(tester);
     expect(find.byType(ZodiacGuardianFigureLayer), findsOneWidget);
     expect(find.byType(ZodiacGuardianPlate), findsOneWidget);
-    expect(find.byType(Image), findsOneWidget);
+    // T338: the figure is the fixed line-art SVG, not a raster image.
+    expect(find.byType(SvgPicture), findsOneWidget);
     expect(find.text('射手座'), findsOneWidget);
     expect(find.text('11月23日 - 12月21日'), findsOneWidget);
     // The plate is part of the backdrop, not a fixed overlay above
@@ -191,29 +195,66 @@ void main() {
     );
   });
 
-  testWidgets('backdrop poses the figure per page label', (tester) async {
-    // The x-scale baked into the Transforms wrapping the figure
-    // image: the proxies variant mirrors the artwork (a -1 entry),
-    // the dashboard variant never does — same guardian, different
-    // pose per page.
-    List<double> xScales() => tester
-        .widgetList<Transform>(
-          find.ancestor(
-            of: find.byType(Image),
-            matching: find.byType(Transform),
-          ),
-        )
-        .map((transform) => transform.transform.storage[0])
-        .toList();
-
-    await pumpBackdrop(tester, label: PageLabel.dashboard);
-    expect(find.byType(Image), findsOneWidget);
-    expect(xScales(), isNotEmpty);
-    expect(xScales().every((scale) => scale > 0), isTrue);
-
-    await pumpBackdrop(tester, label: PageLabel.proxies);
-    expect(find.byType(Image), findsOneWidget);
-    expect(xScales(), contains(-1.0));
+  testWidgets('backdrop places the watermark per the T338 spec', (
+    tester,
+  ) async {
+    // T338 fixed placement, identical on every page: lower right,
+    // right margin 4% of the page width, width 22.5% of the page
+    // width, bottom 84 above the bottom bar, opacity 0.50 on dark
+    // fields. The per-page pose transforms of the photographic
+    // art are gone — no Transform wraps the figure any more.
+    for (final label in [PageLabel.dashboard, PageLabel.proxies]) {
+      await pumpBackdrop(
+        tester,
+        label: label,
+        themeBrightness: Brightness.dark,
+      );
+      expect(find.byType(SvgPicture), findsOneWidget);
+      expect(
+        find.ancestor(
+          of: find.byType(SvgPicture),
+          matching: find.byType(Transform),
+        ),
+        findsNothing,
+      );
+      final positioned = tester.widget<Positioned>(
+        find
+            .ancestor(
+              of: find.byType(SvgPicture),
+              matching: find.byType(Positioned),
+            )
+            .first,
+      );
+      final pageWidth =
+          tester.view.physicalSize.width / tester.view.devicePixelRatio;
+      expect(positioned.right, closeTo(pageWidth * 0.04, 0.001));
+      expect(positioned.width, closeTo(pageWidth * 0.225, 0.001));
+      expect(positioned.bottom, 84);
+      final opacity = tester.widget<Opacity>(
+        find
+            .ancestor(
+              of: find.byType(SvgPicture),
+              matching: find.byType(Opacity),
+            )
+            .first,
+      );
+      expect(opacity.opacity, 0.5);
+    }
+    // Light fields take the light presence (0.38) instead.
+    await pumpBackdrop(
+      tester,
+      label: PageLabel.dashboard,
+      themeBrightness: Brightness.light,
+    );
+    final lightOpacity = tester.widget<Opacity>(
+      find
+          .ancestor(
+            of: find.byType(SvgPicture),
+            matching: find.byType(Opacity),
+          )
+          .first,
+    );
+    expect(lightOpacity.opacity, 0.38);
   });
 
   testWidgets('backdrop renders no guardian when switched off', (tester) async {

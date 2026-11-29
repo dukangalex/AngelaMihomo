@@ -37,14 +37,18 @@ class TrafficUsage extends ConsumerWidget {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 8),
-        Text(
-          label,
-          style: context.textTheme.bodySmall?.copyWith(
-            color:
-                tokens?.textSecondary ?? context.colorScheme.onSurfaceVariant,
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.textTheme.bodySmall?.copyWith(
+              color:
+                  tokens?.textSecondary ?? context.colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
-        const Spacer(),
+        const SizedBox(width: 8),
         Text(
           value.show,
           style: context.textTheme.bodyMedium?.copyWith(
