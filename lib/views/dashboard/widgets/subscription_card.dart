@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
+import 'package:angelamihomo/pages/toolbox/traffic_stats.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
@@ -19,6 +22,13 @@ import 'profile_info.dart';
 /// speed readout's tap — each exactly once on this page. Every
 /// action kept here is the original helper on the original
 /// flow; only the surface moved.
+///
+/// T361: the remaining days/bytes presentation moved again —
+/// from the hero's subscription line into this card's right
+/// block (the user marked the card's empty right side), with
+/// today's traffic (T355's unit partner) stacked under it. The
+/// hero line is gone; the outer ring's arc keeps the same
+/// ProfileUsage source.
 class SubscriptionCard extends ConsumerWidget {
   const SubscriptionCard({super.key, this.size});
 
@@ -128,10 +138,140 @@ class SubscriptionCard extends ConsumerWidget {
                   ),
                 ),
               ),
+              const SizedBox(width: 12),
+              _CardRemainingBlock(usage: usage),
             ],
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The card's right block (T361): the subscription remaining —
+/// days in the shared three-band threshold colours plus the
+/// remaining bytes — with today's traffic stacked under it
+/// (T355's presentation unit, moved with the remaining). The
+/// today line keeps its own tap into the traffic-stats page;
+/// it is a sibling of the title's switch-sheet tap and the
+/// wheel's refresh, never nested in either, so the three
+/// gesture areas cannot eat each other. The block takes its
+/// natural width and the title flexes — at narrow widths the
+/// name ellipsises first, the block stays whole.
+class _CardRemainingBlock extends ConsumerStatefulWidget {
+  final ProfileUsage? usage;
+
+  const _CardRemainingBlock({required this.usage});
+
+  @override
+  ConsumerState<_CardRemainingBlock> createState() =>
+      _CardRemainingBlockState();
+}
+
+class _CardRemainingBlockState extends ConsumerState<_CardRemainingBlock> {
+  Timer? _statsTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    // The 30 s cadence the today-traffic readout has kept at
+    // every home (tile, then the hero line) moves with it.
+    _statsTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      ref.invalidate(todayTrafficProvider);
+    });
+  }
+
+  @override
+  void dispose() {
+    _statsTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final usage = widget.usage;
+    final todayTraffic = ref.watch(todayTrafficProvider).value;
+    if (usage == null && todayTraffic == null) {
+      return const SizedBox.shrink();
+    }
+    final tokens = context.starRail;
+    final colorScheme = context.colorScheme;
+    final presentation = usage == null
+        ? null
+        : subscriptionRemainingPresentation(context, usage);
+    final remaining = usage?.remaining;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        if (presentation != null)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                presentation.text,
+                maxLines: 1,
+                style: context.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color:
+                      presentation.color ??
+                      tokens?.textPrimary ??
+                      colorScheme.onSurface,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              if (remaining != null) ...[
+                Text(
+                  ' · ',
+                  style: context.textTheme.titleSmall?.copyWith(
+                    color:
+                        tokens?.textSecondary ??
+                        colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                Text(
+                  TrafficValue(value: remaining).show,
+                  maxLines: 1,
+                  style: context.textTheme.titleSmall?.copyWith(
+                    color: tokens?.textPrimary ?? colorScheme.onSurface,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        if (presentation != null) const SizedBox(height: 3),
+        InkWell(
+          onTap: () =>
+              BaseNavigator.push(context, const TrafficStatsPage()),
+          borderRadius: BorderRadius.circular(4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                appLocalizations.todayTraffic,
+                maxLines: 1,
+                style: context.textTheme.labelSmall?.copyWith(
+                  color:
+                      tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Text(
+                todayTraffic == null
+                    ? '—'
+                    : TrafficValue(value: todayTraffic).show,
+                maxLines: 1,
+                style: context.textTheme.labelSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: tokens?.textPrimary ?? colorScheme.onSurface,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

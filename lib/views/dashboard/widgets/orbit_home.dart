@@ -5,7 +5,6 @@ import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/pages/speed_test.dart';
-import 'package:angelamihomo/pages/toolbox/traffic_stats.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/profiles/add_profile.dart';
@@ -894,7 +893,6 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
               ),
               const SizedBox(height: 6),
               const _HeroNodeLine(),
-              const _HeroSubscriptionLine(),
               const SizedBox(height: 4),
               const _HeroControlRow(),
             ],
@@ -918,6 +916,15 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
 /// node selection, unchanged); the group · detected-region line
 /// under it is the retired exit tile's chain line, word for word
 /// the same DetectionState readout.
+///
+/// T360: the line is also the network detection's single home
+/// now — the detection tile is retired into it. The line itself
+/// never had a tap (the pill above carries group selection,
+/// untouched), so the line's tap opens the very IP detail
+/// dialog the tile opened, with the tile's gear menu riding in
+/// it (detectionActions); with no detection result yet, the
+/// tap is the re-detect action itself. The detected location
+/// now presents exactly once on this page — here.
 class _HeroNodeLine extends ConsumerWidget {
   const _HeroNodeLine();
 
@@ -957,7 +964,9 @@ class _HeroNodeLine extends ConsumerWidget {
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(
-                    nodeName,
+                    // T362: a name that repeats its own leading
+                    // flag segment shows one flag in this row.
+                    collapseRepeatedLeadingFlag(nodeName),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: context.textTheme.titleSmall?.copyWith(
@@ -996,170 +1005,36 @@ class _HeroNodeLine extends ConsumerWidget {
               if (location.isNotEmpty) location,
             ].join(' · ');
             if (text.isEmpty) return const SizedBox.shrink();
-            return Text(
-              text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.textTheme.labelSmall?.copyWith(
-                color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
+            return InkWell(
+              onTap: () {
+                final rawIpInfo = detectionState.rawIpInfo;
+                if (rawIpInfo != null) {
+                  showIpDetailDialog(
+                    context,
+                    rawIpInfo.ip,
+                    preloaded: rawIpInfo,
+                    showRisk:
+                        detectionState.riskyIp.value == rawIpInfo.ip,
+                    detectionActions: true,
+                  );
+                } else {
+                  detectionState.manualRefresh();
+                }
+              },
+              borderRadius: BorderRadius.circular(4),
+              child: Text(
+                text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.textTheme.labelSmall?.copyWith(
+                  color:
+                      tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
+                ),
               ),
             );
           },
         ),
       ],
-    );
-  }
-}
-
-/// The today's-traffic segment of the subscription line
-/// (T355): the day total from todayTrafficProvider — the
-/// retired today-traffic tile's exact source, never the
-/// session totals — with the tile's tap to the traffic-stats
-/// page. A missing total (stats off, core silent) reads as a
-/// dash, as the tile read.
-class HeroTodayTraffic extends ConsumerWidget {
-  const HeroTodayTraffic({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final tokens = context.starRail;
-    final colorScheme = context.colorScheme;
-    final todayTraffic = ref.watch(todayTrafficProvider).value;
-    return InkWell(
-      onTap: () => BaseNavigator.push(context, const TrafficStatsPage()),
-      borderRadius: BorderRadius.circular(4),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(
-            child: Text(
-              appLocalizations.todayTraffic,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.textTheme.labelSmall?.copyWith(
-                color:
-                    tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              todayTraffic == null
-                  ? '—'
-                  : TrafficValue(value: todayTraffic).show,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.textTheme.labelSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: tokens?.textPrimary ?? colorScheme.onSurface,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The subscription remaining line: days left in the shared
-/// three-band threshold colours and the remaining bytes, both
-/// from the current profile's ProfileUsage — the retired
-/// subscription-remaining tile's exact presentation, relocated.
-/// T355: today's traffic presents in this same line (see
-/// [HeroTodayTraffic]); the line renders nothing when neither
-/// the profile usage nor the day total exists.
-class _HeroSubscriptionLine extends ConsumerStatefulWidget {
-  const _HeroSubscriptionLine();
-
-  @override
-  ConsumerState<_HeroSubscriptionLine> createState() =>
-      _HeroSubscriptionLineState();
-}
-
-class _HeroSubscriptionLineState extends ConsumerState<_HeroSubscriptionLine> {
-  Timer? _statsTimer;
-
-  @override
-  void initState() {
-    super.initState();
-    // T355: the 30 s cadence the today-traffic tile kept moves
-    // with its data — today's total is re-asked every 30 s.
-    _statsTimer = Timer.periodic(const Duration(seconds: 30), (_) {
-      ref.invalidate(todayTrafficProvider);
-    });
-  }
-
-  @override
-  void dispose() {
-    _statsTimer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final profile = ref.watch(currentProfileProvider);
-    final usage = profile == null ? null : ProfileUsage.of(profile);
-    final hasToday = ref.watch(todayTrafficProvider).value != null;
-    if (usage == null && !hasToday) return const SizedBox.shrink();
-    final tokens = context.starRail;
-    final colorScheme = context.colorScheme;
-    final presentation = usage == null
-        ? null
-        : subscriptionRemainingPresentation(context, usage);
-    final labelStyle = context.textTheme.labelSmall?.copyWith(
-      color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
-    );
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          if (usage != null) ...[
-            Flexible(
-              child: Text(
-                appLocalizations.subscriptionRemaining,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: labelStyle,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                presentation!.text,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.textTheme.labelSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color:
-                      presentation.color ??
-                      tokens?.textPrimary ??
-                      colorScheme.onSurface,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-            ),
-            if (usage.remaining != null) ...[
-              Text(' · ', style: labelStyle),
-              Flexible(
-                child: Text(
-                  TrafficValue(value: usage.remaining!).show,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.textTheme.labelSmall?.copyWith(
-                    color: tokens?.textPrimary ?? colorScheme.onSurface,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ),
-            ],
-            Text(' · ', style: labelStyle),
-          ],
-          const Flexible(child: HeroTodayTraffic()),
-        ],
-      ),
     );
   }
 }
