@@ -473,10 +473,13 @@ class _ProxyGroupViewState extends ConsumerState<ProxyGroupView> {
     }
     proxies = sortedProxies;
     testUrl = widget.group.testUrl;
-    final baseBottom =
-        sortedProxies.isNotEmpty && sortedProxies.length % widget.columns == 0
-        ? 88.0
-        : 16.0;
+    // T383 (desktop audit): the delay-test FAB floats over the
+    // grid's bottom-right in tab mode on every platform, with
+    // no bottom offset off-mobile — a part-full last row kept
+    // only 16dp of clearance and its trailing cards slid under
+    // the button. The clearance is unconditional now: the FAB
+    // is always present in tab mode, so its space always is.
+    final baseBottom = 88.0;
     final extra = isMobileView
         ? getFloatingBottomBarReserveHeight(context)
         : 0.0;

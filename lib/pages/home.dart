@@ -586,22 +586,32 @@ class HomeBackScope extends ConsumerWidget {
 
   const HomeBackScope({super.key, required this.child, this.onTvBack});
 
+  /// Widget tests cannot change the host OS that
+  /// [system.isAndroid] reads; setting this forces the Android
+  /// branch on (or off) so its back order can be pump-tested.
+  /// Production code never sets it.
+  @visibleForTesting
+  static bool? debugAndroidPlatformOverride;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (system.isAndroid) {
+    if (debugAndroidPlatformOverride ?? system.isAndroid) {
       final backBlock = ref.watch(backBlockProvider);
       final currentPage = ref.watch(currentPageLabelProvider);
-      final rootPageLabels = ref.watch(
-        currentNavigationItemsStateProvider.select(
-          (state) => state.value.map((item) => item.label).toSet(),
-        ),
-      );
       final morePageLabels = ref.watch(
         moreToolsSelectorStateProvider.select(
           (state) => state.navigationItems.map((item) => item.label).toSet(),
         ),
       );
-      final isCurrentRootPage = rootPageLabels.contains(currentPage);
+      // T383 (real-device regression of T378): the faces are
+      // siblings in a PageView, not a stack — the dashboard is
+      // the only root face for back purposes. The previous
+      // build treated EVERY navigation face as a root page
+      // (the full currentNavigationItemsState set), so on
+      // mobile this was always true, the face-switch level
+      // below never fired, and back fell straight through to
+      // exit handling from any non-dashboard face.
+      final isCurrentRootPage = currentPage == PageLabel.dashboard;
 
       return PopScope(
         canPop: false,
