@@ -689,6 +689,26 @@ class Request {
     return _enrichLocally(res);
   }
 
+  /// T388: the connectivity test's targets are checkIp's own
+  /// source lists — the test page walks these one by one
+  /// through the current exit with this same engine
+  /// ([checkIpTarget]); there is no second detector and no
+  /// second target list anywhere in the app.
+  List<String> get exitIpTargets => exitIpSourcesOverride ?? _exitIpSources;
+
+  List<String> get domesticIpTargets => _domesticIpSources;
+
+  /// One connectivity-test target: a single source through the
+  /// same engine [checkIp] races, so the page can report each
+  /// target's own result instead of the race's winner.
+  Future<Result<IpInfo?>> checkIpTarget(
+    String source, {
+    Duration? timeout,
+  }) async {
+    final res = await _checkIpFromSources([source], null, timeout);
+    return _enrichLocally(res);
+  }
+
   Future<Map<String, dynamic>?> readIpCache(String cacheKey) async {
     try {
       final raw = await clashCore.storeGet(StoreSpace.ip, cacheKey);
@@ -735,7 +755,10 @@ class Request {
     try {
       final geo = await clashCore
           .getIpGeo(ip)
-          .timeout(timeout ?? const Duration(seconds: 5), onTimeout: () => null);
+          .timeout(
+            timeout ?? const Duration(seconds: 5),
+            onTimeout: () => null,
+          );
       if (geo == null) return Result.error('query failed');
       await writeIpCache(_ipDetailCacheKey(ip), geo.toJson());
       return Result.success(geo);

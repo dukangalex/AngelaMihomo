@@ -127,8 +127,8 @@ void main() {
     // exactly once, as one band. The tiles they came from stay in
     // the catalog and can be swapped back in edit mode; stored
     // layouts are untouched by the new default.
-    expect(defaultDashboardWidgets, [DashboardWidget.readoutBand]);
-    expect(defaultAndroidDashboardWidgets, [DashboardWidget.readoutBand]);
+    expect(defaultDashboardWidgets, [DashboardWidget.readoutBand, DashboardWidget.connectivityTest]);
+    expect(defaultAndroidDashboardWidgets, [DashboardWidget.readoutBand, DashboardWidget.connectivityTest]);
     expect(dashboardWidgetsSafeFromJson(null), isNotEmpty);
   });
 }

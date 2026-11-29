@@ -7354,6 +7354,116 @@ class AppLocalizations {
     return Intl.message('Toolbox', name: 'toolbox', desc: '', args: []);
   }
 
+  /// `Connectivity test`
+  String get connectivityTest {
+    return Intl.message(
+      'Connectivity test',
+      name: 'connectivityTest',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All reachable`
+  String get connectivityAllReachable {
+    return Intl.message(
+      'All reachable',
+      name: 'connectivityAllReachable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Partially reachable`
+  String get connectivityPartiallyReachable {
+    return Intl.message(
+      'Partially reachable',
+      name: 'connectivityPartiallyReachable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `None reachable`
+  String get connectivityNoneReachable {
+    return Intl.message(
+      'None reachable',
+      name: 'connectivityNoneReachable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not tested yet`
+  String get connectivityNotTested {
+    return Intl.message(
+      'Not tested yet',
+      name: 'connectivityNotTested',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Testing…`
+  String get connectivityTesting {
+    return Intl.message(
+      'Testing…',
+      name: 'connectivityTesting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unreachable`
+  String get connectivityUnreachable {
+    return Intl.message(
+      'Unreachable',
+      name: 'connectivityUnreachable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exit checks`
+  String get connectivityExitTargets {
+    return Intl.message(
+      'Exit checks',
+      name: 'connectivityExitTargets',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Domestic checks`
+  String get connectivityDomesticTargets {
+    return Intl.message(
+      'Domestic checks',
+      name: 'connectivityDomesticTargets',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Timed out — check that the current exit node works, or switch nodes and retry`
+  String get connectivityTimeoutRemedy {
+    return Intl.message(
+      'Timed out — check that the current exit node works, or switch nodes and retry',
+      name: 'connectivityTimeoutRemedy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not connect — check the network and proxy state, make sure the core is running, then retry`
+  String get connectivityFailedRemedy {
+    return Intl.message(
+      'Could not connect — check the network and proxy state, make sure the core is running, then retry',
+      name: 'connectivityFailedRemedy',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Network diagnostics, debugging and utilities`
   String get toolboxDesc {
     return Intl.message(
@@ -10092,6 +10202,8 @@ class AppLocalizations {
       args: [],
     );
   }
+
+
 
   /// `{count, plural, one{{count} provider} other{{count} providers}}`
   String providersCount(num count) {

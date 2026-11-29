@@ -1,4 +1,5 @@
 export 'home.dart';
+export 'connectivity_test.dart';
 export 'scan.dart';
 export 'editor.dart';
 export 'toolbox/common.dart';

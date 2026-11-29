@@ -68,12 +68,25 @@ const defaultThemeProps = ThemeProps();
 // Every retired-by-default tile stays in the catalog and can
 // be restored from edit mode; stored user layouts are not
 // touched by this default.
+// T386: the user's ruling closes the T371 gap — the four
+// tiles' functions are fully merged into the band (see the
+// T386 mapping table), and stored layouts are migrated once
+// at config load (Preferences._applyBandLayoutMigration) so
+// the four cards leave saved layouts too. The catalog still
+// carries all four; re-adding after the migration is final.
+// T388: the connectivity test card joins both defaults right
+// after the readout band (beside the exit zone, per the user's
+// placement). It is a normal catalog card — removable,
+// re-addable, reorderable; stored layouts gain it once at load
+// (Preferences._applyConnectivityCardMigration).
 const List<DashboardWidget> defaultDashboardWidgets = [
   DashboardWidget.readoutBand,
+  DashboardWidget.connectivityTest,
 ];
 
 const List<DashboardWidget> defaultAndroidDashboardWidgets = [
   DashboardWidget.readoutBand,
+  DashboardWidget.connectivityTest,
 ];
 
 final _dashboardWidgetNames = {

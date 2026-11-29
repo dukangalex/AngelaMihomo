@@ -217,6 +217,7 @@ const _$DashboardWidgetEnumMap = {
   DashboardWidget.onlinePanel: 'onlinePanel',
   DashboardWidget.toolboxShortcut: 'toolboxShortcut',
   DashboardWidget.readoutBand: 'readoutBand',
+  DashboardWidget.connectivityTest: 'connectivityTest',
 };
 
 const _$SidebarFlyoutEntryEnumMap = {

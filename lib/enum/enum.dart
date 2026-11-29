@@ -450,7 +450,14 @@ enum DashboardWidget {
     GridItem(crossAxisCellCount: 4, child: ToolboxShortcut()),
     platforms: [SupportPlatform.Android],
   ),
-  readoutBand(GridItem(crossAxisCellCount: 8, child: ReadoutBand()));
+  readoutBand(GridItem(crossAxisCellCount: 8, child: ReadoutBand())),
+  // T388: the connectivity test card — the test page's one
+  // entrance, face showing the last run's summary. In the
+  // default layouts it sits right after the readout band
+  // (beside the exit zone); catalog rules apply as usual.
+  connectivityTest(
+    GridItem(crossAxisCellCount: 4, child: ConnectivityTestCard()),
+  );
 
   final GridItem widget;
   final List<SupportPlatform> platforms;
@@ -477,10 +484,7 @@ enum DashboardWidget {
   List<DashboardTileSize> get sizes => switch (family) {
     subscription => const [DashboardTileSize.wide, DashboardTileSize.large],
     trafficUsage => const [DashboardTileSize.tall, DashboardTileSize.wide],
-    intranetIp ||
-    memoryInfo ||
-    connectionsCount ||
-    toolboxShortcut => const [
+    intranetIp || memoryInfo || connectionsCount || toolboxShortcut => const [
       DashboardTileSize.small,
       DashboardTileSize.wide,
       DashboardTileSize.tall,
