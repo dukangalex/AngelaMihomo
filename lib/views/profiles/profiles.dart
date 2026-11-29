@@ -430,6 +430,48 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
   }
 }
 
+/// T373: single-line width of [text] at [style] under the
+/// ambient text scaler — the measured basis for the rows'
+/// one-line / two-line decision (never a character-count
+/// guess). With [emoji], the string is measured through
+/// [EmojiText.buildSpans] so emoji segments price at their
+/// emoji-font width, exactly as the name renders.
+double _textWidth(
+  BuildContext context,
+  String text,
+  TextStyle? style, {
+  bool emoji = false,
+}) {
+  final effective = style ?? const TextStyle();
+  final span = emoji
+      ? TextSpan(style: effective, children: EmojiText.buildSpans(text, effective))
+      : TextSpan(text: text, style: effective);
+  final painter = TextPainter(
+    text: span,
+    maxLines: 1,
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+  )..layout();
+  return painter.width;
+}
+
+/// T373: the badge pills' width — the shared pill geometry
+/// (8px horizontal padding each side) around the label text at
+/// the badges' own 11px bold style, plus a leading icon's
+/// width where the badge carries one (the chain badge).
+double _badgePillWidth(
+  BuildContext context,
+  String label, {
+  double iconWidth = 0,
+}) {
+  const badgeStyle = TextStyle(
+    fontSize: 11,
+    fontWeight: FontWeight.w700,
+    height: 1.2,
+  );
+  return 16 + iconWidth + _textWidth(context, label, badgeStyle);
+}
+
 class _ProfileFold extends StatelessWidget {
   final int columns;
   final List<Widget> children;
@@ -633,47 +675,110 @@ class ProfileItem extends StatelessWidget {
               tokens?.error ?? context.colorScheme.error,
           };
 
-    return Row(
-      children: [
-        Flexible(
-          child: EmojiText(
-            profile.label ?? profile.id,
-            style: context.textTheme.titleMedium,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        if (profile.id == groupValue) ...[
-          const SizedBox(width: 8),
-          const _CurrentProfileBadge(),
-        ],
-        // T152: status markers in the same pill language as the current
-        // badge — managed shows only when on (no color semantics), the
-        // chain marker only when a chain is enabled (green when both
-        // ends resolve, red when any end is stale).
-        if (profile.runsManagedScript) ...[
-          const SizedBox(width: 8),
-          const _ManagedProfileBadge(),
-        ],
-        if (chainHealth == ChainCardHealth.healthy ||
-            chainHealth == ChainCardHealth.stale) ...[
-          const SizedBox(width: 8),
-          _ChainProfileBadge(healthy: chainHealth == ChainCardHealth.healthy),
-        ],
-        if (subtitleText != null && subtitleText.isNotEmpty) ...[
-          const SizedBox(width: 6),
-          Text('·', style: context.textTheme.labelMedium?.toLight),
-          const SizedBox(width: 6),
-          Text(
-            subtitleText,
-            style: expiryColor != null
-                ? context.textTheme.labelMedium?.copyWith(color: expiryColor)
-                : context.textTheme.labelMedium?.toLight,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ],
+    // T373: the same measured one-line / two-line rule as the
+    // spine row (see _buildSpineLayout) — this row is the same
+    // construction (name + badges + trailing reading competing
+    // for one line), so it takes the same disposition: when the
+    // measured set fits, the row is the original single line;
+    // when it does not, the name takes its own line in full and
+    // the badges and the expiry reading flow onto a second
+    // line, nothing truncated.
+    final name = profile.label ?? profile.id;
+    final nameStyle = context.textTheme.titleMedium;
+    final subtitleStyle = expiryColor != null
+        ? context.textTheme.labelMedium?.copyWith(color: expiryColor)
+        : context.textTheme.labelMedium?.toLight;
+    final hasSubtitle = subtitleText != null && subtitleText.isNotEmpty;
+    final badges = <Widget>[
+      if (profile.id == groupValue) const _CurrentProfileBadge(),
+      // T152: status markers in the same pill language as the current
+      // badge — managed shows only when on (no color semantics), the
+      // chain marker only when a chain is enabled (green when both
+      // ends resolve, red when any end is stale).
+      if (profile.runsManagedScript) const _ManagedProfileBadge(),
+      if (chainHealth == ChainCardHealth.healthy ||
+          chainHealth == ChainCardHealth.stale)
+        _ChainProfileBadge(healthy: chainHealth == ChainCardHealth.healthy),
+    ];
+    var badgesWidth = 0.0;
+    if (profile.id == groupValue) {
+      badgesWidth +=
+          8 + _badgePillWidth(context, appLocalizations.profileCurrent);
+    }
+    if (profile.runsManagedScript) {
+      badgesWidth += 8 + _badgePillWidth(context, appLocalizations.managedMode);
+    }
+    if (chainHealth == ChainCardHealth.healthy ||
+        chainHealth == ChainCardHealth.stale) {
+      badgesWidth +=
+          8 +
+          _badgePillWidth(
+            context,
+            appLocalizations.chainBadge,
+            iconWidth: 11 + 3,
+          );
+    }
+    final subtitleWidth = hasSubtitle
+        ? 6 +
+              _textWidth(context, '·', context.textTheme.labelMedium?.toLight) +
+              6 +
+              _textWidth(context, subtitleText, subtitleStyle)
+        : 0.0;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final oneLineNeed =
+            _textWidth(context, name, nameStyle, emoji: true) +
+            badgesWidth +
+            subtitleWidth;
+        if (oneLineNeed <= constraints.maxWidth) {
+          return Row(
+            children: [
+              Flexible(
+                child: EmojiText(
+                  name,
+                  style: nameStyle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              for (final badge in badges) ...[
+                const SizedBox(width: 8),
+                badge,
+              ],
+              if (hasSubtitle) ...[
+                const SizedBox(width: 6),
+                Text('·', style: context.textTheme.labelMedium?.toLight),
+                const SizedBox(width: 6),
+                Text(
+                  subtitleText,
+                  style: subtitleStyle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ],
+          );
+        }
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            EmojiText(name, style: nameStyle),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                ...badges,
+                if (hasSubtitle)
+                  Text(subtitleText, style: subtitleStyle, maxLines: 1),
+              ],
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -1594,6 +1699,21 @@ class ProfileItem extends StatelessWidget {
   /// still switches through [onChanged], long-press still opens
   /// the runtime-config preview (the card's own handlers), and
   /// the trailing popup carries the full original menu.
+  ///
+  /// T373 (user, on-device; the rule now stands for every row of
+  /// this construction): the name is the row's primary key and
+  /// is never ellipsized away. When the name plus badges plus
+  /// scale plus days plus menu fit the row's real width, the
+  /// row stays exactly the one-line form below; when they do
+  /// not — measured with the actual styles, never guessed from
+  /// character counts — the row reflows to two lines: the name
+  /// alone on the first (full width, wraps rather than
+  /// truncates in the extreme case), the badges, scale and days
+  /// on the second, and the menu keeps its trailing slot,
+  /// reachable as before. No data item is dropped or truncated
+  /// by the reflow; the subline and failure lines keep their
+  /// existing single-line form in both modes (they are not part
+  /// of the competing set).
   Widget _buildSpineLayout(BuildContext context) {
     final usage = ProfileUsage.of(profile);
     final usages = profile.subscriptionUsages;
@@ -1619,13 +1739,120 @@ class ProfileItem extends StatelessWidget {
       if (bundle == null && profile.type == ProfileType.file)
         appLocalizations.localFile,
     ].join(' · ');
+    final name = profile.label ?? profile.id;
+    final nameStyle = context.textTheme.titleSmall?.copyWith(
+      fontWeight: FontWeight.w600,
+    );
+    final daysStyle = context.textTheme.bodyMedium?.copyWith(
+      fontWeight: FontWeight.w700,
+      color: days?.color,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final hasManaged = profile.runsManagedScript;
+    final hasChain =
+        chainHealth == ChainCardHealth.healthy ||
+        chainHealth == ChainCardHealth.stale;
+    final badges = <Widget>[
+      if (hasManaged) const _ManagedProfileBadge(),
+      if (hasChain)
+        _ChainProfileBadge(healthy: chainHealth == ChainCardHealth.healthy),
+    ];
+    final trailing = profile.isUpdating
+        ? _buildUpdatingSpinner(context)
+        : SizedBox(
+            height: 36,
+            width: 36,
+            child: _buildMorePopup(
+              context,
+              (open) => IconButton(
+                padding: EdgeInsets.zero,
+                onPressed: open,
+                tooltip: appLocalizations.more,
+                icon: const Icon(Icons.more_vert, size: 20),
+              ),
+            ),
+          );
+    final expandButton = onToggleExpanded != null
+        ? _buildExpandButton(size: 22)
+        : null;
+
+    List<Widget> belowNameLines() => [
+      if (subline.isNotEmpty) ...[
+        const SizedBox(height: 3),
+        Text(
+          subline,
+          style: context.textTheme.labelSmall?.toLight,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
+      if (failures > 0) ...[
+        const SizedBox(height: 3),
+        Text(
+          appLocalizations.bundleFailures(failures),
+          style: context.textTheme.labelSmall?.copyWith(
+            color: context.colorScheme.error,
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
+    ];
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      child: Row(
-        children: [
-          Container(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // The one-line need, measured: spine bar + gap, the
+          // name at its real style (emoji spans included), each
+          // badge (pill padding + content), the scale block, the
+          // days text (capped at its one-line slot of 96), the
+          // menu slot and the expand button when present.
+          var badgesWidth = 0.0;
+          if (hasManaged) {
+            badgesWidth +=
+                8 + _badgePillWidth(context, appLocalizations.managedMode);
+          }
+          if (hasChain) {
+            badgesWidth +=
+                8 +
+                _badgePillWidth(
+                  context,
+                  appLocalizations.chainBadge,
+                  iconWidth: 11 + 3,
+                );
+          }
+          final scaleWidth = usage == null
+              ? 0.0
+              : 12 +
+                    64 +
+                    8 +
+                    _textWidth(
+                      context,
+                      '${(((1 - (usage.ratio ?? 0)).clamp(0.0, 1.0)) * 100).round()}%',
+                      context.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    );
+          final daysWidth = math.min(
+            _textWidth(context, daysText, daysStyle),
+            96,
+          );
+          final oneLineNeed =
+              4 +
+              12 +
+              _textWidth(context, name, nameStyle, emoji: true) +
+              badgesWidth +
+              scaleWidth +
+              12 +
+              daysWidth +
+              36 +
+              (expandButton != null ? 22 : 0);
+          final fitsOneLine = oneLineNeed <= constraints.maxWidth;
+
+          final spineBar = Container(
             width: 4,
-            height: 46,
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
@@ -1637,101 +1864,103 @@ class ProfileItem extends StatelessWidget {
               ),
               borderRadius: BorderRadius.circular(2),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+          );
+
+          if (fitsOneLine) {
+            return Row(
               children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: EmojiText(
-                        profile.label ?? profile.id,
-                        style: context.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                SizedBox(height: 46, child: spineBar),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: EmojiText(
+                              name,
+                              style: nameStyle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          for (final badge in badges) ...[
+                            const SizedBox(width: 8),
+                            badge,
+                          ],
+                        ],
                       ),
-                    ),
-                    if (profile.runsManagedScript) ...[
-                      const SizedBox(width: 8),
-                      const _ManagedProfileBadge(),
+                      ...belowNameLines(),
                     ],
-                    if (chainHealth == ChainCardHealth.healthy ||
-                        chainHealth == ChainCardHealth.stale) ...[
-                      const SizedBox(width: 8),
-                      _ChainProfileBadge(
-                        healthy: chainHealth == ChainCardHealth.healthy,
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
-                if (subline.isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    subline,
-                    style: context.textTheme.labelSmall?.toLight,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                if (usage != null) ...[
+                  const SizedBox(width: 12),
+                  SpineScale(
+                    ratio: usage.ratio,
+                    fillColor: _aggregateBarColor(context, usage),
                   ),
                 ],
-                if (failures > 0) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    appLocalizations.bundleFailures(failures),
-                    style: context.textTheme.labelSmall?.copyWith(
-                      color: context.colorScheme.error,
-                    ),
+                const SizedBox(width: 12),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 96),
+                  child: Text(
+                    daysText,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: daysStyle,
                   ),
-                ],
+                ),
+                trailing,
+                ?expandButton,
+              ],
+            );
+          }
+
+          // Two-line form: name alone on line one (never
+          // ellipsized — it wraps in the extreme case), badges /
+          // scale / days flowing on line two, menu untouched at
+          // the trailing edge.
+          return IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                spineBar,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      EmojiText(name, style: nameStyle),
+                      const SizedBox(height: 5),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          ...badges,
+                          if (usage != null)
+                            SpineScale(
+                              ratio: usage.ratio,
+                              fillColor: _aggregateBarColor(context, usage),
+                            ),
+                          Text(daysText, maxLines: 1, style: daysStyle),
+                        ],
+                      ),
+                      ...belowNameLines(),
+                    ],
+                  ),
+                ),
+                trailing,
+                ?expandButton,
               ],
             ),
-          ),
-          if (usage != null) ...[
-            const SizedBox(width: 12),
-            SpineScale(
-              ratio: usage.ratio,
-              fillColor: _aggregateBarColor(context, usage),
-            ),
-          ],
-          const SizedBox(width: 12),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 96),
-            child: Text(
-              daysText,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.right,
-              style: context.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: days?.color,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-          if (profile.isUpdating)
-            _buildUpdatingSpinner(context)
-          else
-            SizedBox(
-              height: 36,
-              width: 36,
-              child: _buildMorePopup(
-                context,
-                (open) => IconButton(
-                  padding: EdgeInsets.zero,
-                  onPressed: open,
-                  tooltip: appLocalizations.more,
-                  icon: const Icon(Icons.more_vert, size: 20),
-                ),
-              ),
-            ),
-          if (onToggleExpanded != null) _buildExpandButton(size: 22),
-        ],
+          );
+        },
       ),
     );
   }
