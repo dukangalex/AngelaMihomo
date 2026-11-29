@@ -509,6 +509,21 @@ class ZodiacBackdrop extends StatelessWidget {
     // it now gates the watermark layer itself, at this one shared
     // point, so every page honours it identically: off renders
     // nothing, on is the standing presentation.
+    //
+    // The backdrop is a shared visual layer and predates the
+    // binding as a scope-free widget; trees without a
+    // ProviderScope (embedded surfaces, scope-less test harnesses
+    // around the navigator) keep the pre-binding behaviour —
+    // always paint — instead of failing to build. The app's root
+    // always carries a scope, so production trees all take the
+    // gated path.
+    var hasScope = true;
+    try {
+      ProviderScope.containerOf(context, listen: false);
+    } catch (_) {
+      hasScope = false;
+    }
+    if (!hasScope) return _ZodiacBackdropField(showGuardian: showGuardian);
     return Consumer(
       builder: (context, ref, _) {
         final watermark = ref.watch(
