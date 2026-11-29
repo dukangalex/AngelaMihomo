@@ -33,6 +33,7 @@ import 'backup_and_recovery.dart';
 import 'developer.dart';
 
 import 'theme.dart';
+import 'toolbox.dart';
 
 class _SearchItem {
   final String title;
@@ -315,14 +316,149 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     );
   }
 
+  /// T371 （天枢）: the tools cabin — the toolbox page entry
+  /// stays on as the cabin's header row (same navigation item,
+  /// same destination), and the toolbox's tools ride below it
+  /// as a 3×3 star grid. The grid reads the toolbox's own
+  /// ordered entry list (orderedToolboxEntries over the saved
+  /// tile order), so a cell opens exactly the page its
+  /// ToolboxView tile opens. The concept's nine are the
+  /// toolbox's nine query/test tools; the speed test keeps its
+  /// own homes (the toolbox page itself and the dashboard) and
+  /// is not one of the nine grid cells.
+  Widget _buildToolsCabin(
+    BuildContext context,
+    WidgetRef ref, {
+    required List<Widget> headerRow,
+  }) {
+    final tokens =
+        context.starRail ??
+        StarRailTokens.forBrightness(Theme.of(context).brightness);
+    final savedTiles = ref.watch(
+      appSettingProvider.select((state) => state.toolboxTiles),
+    );
+    final entries = orderedToolboxEntries(
+      savedTiles,
+    ).where((entry) => entry.title != appLocalizations.speedTest).toList();
+    return ListItemStyleScope(
+      titleStyle: context.textTheme.titleMedium,
+      subtitleStyle: context.textTheme.labelMedium?.toLight,
+      circularTrailing: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(
+              left: 24,
+              right: 8,
+              top: 20,
+              bottom: 8,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: tokens.secondary,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  appLocalizations.toolbox,
+                  style: StarRailType.labelSm.copyWith(
+                    color: tokens.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          for (final row in headerRow)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: CommonCard(
+                radius: StarRailRadius.sheetRow,
+                subtle: true,
+                type: CommonCardType.filled,
+                child: row,
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+            child: GridView.count(
+              crossAxisCount: 3,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              childAspectRatio: 0.92,
+              children: [
+                for (final entry in entries)
+                  CommonCard(
+                    radius: StarRailRadius.sheetRow,
+                    subtle: true,
+                    type: CommonCardType.filled,
+                    onPressed: () => entry.open(context),
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(entry.icon, size: 22, color: entry.color),
+                          const SizedBox(height: 8),
+                          Text(
+                            entry.title,
+                            maxLines: 2,
+                            textAlign: TextAlign.center,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.textTheme.labelMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   String _query = '';
   List<_SearchItem>? _cachedSearchItems;
   String _cachedMoreItemsKey = '';
   Timer? _searchTimer;
 
+  // T371 （天枢）: the pivot hub's petals scroll the page to
+  // their cabin. The list keeps its own controller so the
+  // cabins' anchors stay addressable; each cabin section is
+  // wrapped in a KeyedSubtree carrying one of these keys.
+  final ScrollController _scrollController = ScrollController();
+  final GlobalKey _networkKey = GlobalKey();
+  final GlobalKey _toolsKey = GlobalKey();
+  final GlobalKey _dataKey = GlobalKey();
+
+  void _scrollToSection(GlobalKey key) {
+    final target = key.currentContext;
+    if (target == null) return;
+    Scrollable.ensureVisible(
+      target,
+      duration: const Duration(milliseconds: 450),
+      curve: Curves.easeOutCubic,
+      alignment: 0.0,
+    );
+  }
+
   @override
   void dispose() {
     _searchTimer?.cancel();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -1432,6 +1568,9 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     // mobile more page and the desktop tools page can never drift
     // into two inventories. On mobile the logs entry stays in the
     // app bar (logsItem), so its section simply has no rows there.
+    final toolboxItem = moreItems
+        .where((item) => item.label == PageLabel.toolbox)
+        .firstOrNull;
     final items = [
       Consumer(
         builder: (_, ref, _) {
@@ -1446,54 +1585,76 @@ class _ToolViewState extends ConsumerState<ToolsView> {
               if (navigationItem(label) != null)
                 _buildNavigationMenuItem(navigationItem(label)!),
           ];
+          // T371 （天枢）: under the pivot hub the entries regroup
+          // into the concept's three cabins — network, tools,
+          // data. Every row is the same widget with the same
+          // delegate and destination it carried in the old
+          // appearance/network/data/backup/logs/app/about
+          // sections; only the grouping changed, and no entry
+          // was dropped: the appearance pair (theme, locale)
+          // rides at the head of the data cabin, which keeps the
+          // page's overall reading order closest to the old one.
           return Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildDomainSection(
-                context,
-                title: appLocalizations.toolsSectionAppearance,
-                isFirst: true,
-                items: [_ThemeItem(), _LocaleItem()],
+              _HubHeader(
+                onAppearance: () =>
+                    globalState.appController.toPage(PageLabel.palace),
+                onNetwork: () => _scrollToSection(_networkKey),
+                onData: () => _scrollToSection(_dataKey),
+                onToolbox: () {
+                  if (toolboxItem != null) {
+                    showExtend(
+                      context,
+                      props: const ExtendProps(forceFull: true),
+                      builder: (_, _) => _buildNavigationPage(toolboxItem),
+                    );
+                  } else {
+                    _scrollToSection(_toolsKey);
+                  }
+                },
               ),
-              _buildDomainSection(
-                context,
-                title: appLocalizations.network,
-                items: [
-                  ...navigationRows([PageLabel.connections, PageLabel.toolbox]),
-                  _ConfigItem(),
-                  _OtherSettingItem(),
-                  if (system.isAndroid) _AccessItem(),
-                  if (system.isWindows) _LoopbackItem(),
-                ],
+              KeyedSubtree(
+                key: _networkKey,
+                child: _buildDomainSection(
+                  context,
+                  title: appLocalizations.network,
+                  isFirst: true,
+                  items: [
+                    ...navigationRows([PageLabel.connections]),
+                    _ConfigItem(),
+                    _OtherSettingItem(),
+                    if (system.isAndroid) _AccessItem(),
+                    if (system.isWindows) _LoopbackItem(),
+                  ],
+                ),
               ),
-              _buildDomainSection(
-                context,
-                title: appLocalizations.toolsSectionDataPrivacy,
-                items: navigationRows([PageLabel.resources, PageLabel.script]),
+              KeyedSubtree(
+                key: _toolsKey,
+                child: _buildToolsCabin(
+                  context,
+                  ref,
+                  headerRow: navigationRows([PageLabel.toolbox]),
+                ),
               ),
-              _buildDomainSection(
-                context,
-                title: appLocalizations.backupAndRecovery,
-                items: [_BackupItem()],
-              ),
-              _buildDomainSection(
-                context,
-                title: appLocalizations.logs,
-                items: navigationRows([PageLabel.logs]),
-              ),
-              _buildDomainSection(
-                context,
-                title: appLocalizations.toolsSectionApp,
-                items: [_SettingItem(), if (system.isDesktop) _HotkeyItem()],
-              ),
-              _buildDomainSection(
-                context,
-                title: appLocalizations.about,
-                items: [
-                  _InfoItem(),
-                  _DisclaimerItem(),
-                  if (vm2.b) _DeveloperItem(),
-                ],
+              KeyedSubtree(
+                key: _dataKey,
+                child: _buildDomainSection(
+                  context,
+                  title: appLocalizations.toolsSectionDataPrivacy,
+                  items: [
+                    _ThemeItem(),
+                    _LocaleItem(),
+                    ...navigationRows([PageLabel.resources, PageLabel.script]),
+                    _BackupItem(),
+                    ...navigationRows([PageLabel.logs]),
+                    _SettingItem(),
+                    if (system.isDesktop) _HotkeyItem(),
+                    _InfoItem(),
+                    _DisclaimerItem(),
+                    if (vm2.b) _DeveloperItem(),
+                  ],
+                ),
               ),
             ],
           );
@@ -1531,6 +1692,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         child: ScrollEdgeRise(
           builder: (context, rise) => ListView.builder(
             key: _query.isEmpty ? toolsStoreKey : null,
+            controller: _scrollController,
             itemCount: _query.isEmpty ? items.length : searchResults.length,
             itemBuilder: (_, index) {
               return _query.isEmpty ? items[index] : searchResults[index];
@@ -1843,6 +2005,183 @@ class _DeveloperItem extends _ToolsItem {
       delegate: NextDelegate(
         title: appLocalizations.developerMode,
         builder: (_) => const DeveloperView(),
+      ),
+    );
+  }
+}
+
+/// T371 （天枢）: the pivot hub heading the tools page (concept
+/// p5) — a small guardian ring on the left (the shared ring
+/// painter and the selected theme's own asterism, the same data
+/// the star-palace ring paints), the current guardian's name and
+/// the theme-mode read-out beside it, and the four petals as
+/// direct routes: appearance goes to the palace page, network
+/// and data scroll to their cabins, and the toolbox petal opens
+/// the toolbox page (falling back to scrolling to the tools
+/// cabin when the navigation item is unavailable). Every petal
+/// lands somewhere real; none is decorative.
+class _HubHeader extends ConsumerWidget {
+  final VoidCallback onAppearance;
+  final VoidCallback onNetwork;
+  final VoidCallback onData;
+  final VoidCallback onToolbox;
+
+  const _HubHeader({
+    required this.onAppearance,
+    required this.onNetwork,
+    required this.onData,
+    required this.onToolbox,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tokens =
+        context.starRail ??
+        StarRailTokens.forBrightness(Theme.of(context).brightness);
+    final themeId = ref.watch(
+      themeSettingProvider.select((state) => state.zodiacTheme),
+    );
+    final themeMode = ref.watch(
+      themeSettingProvider.select((state) => state.themeMode),
+    );
+    final def = resolveZodiacTheme(themeId);
+    final locale = Localizations.localeOf(context);
+    final modeLabel = switch (themeMode) {
+      ThemeMode.dark => appLocalizations.dark,
+      ThemeMode.light => appLocalizations.light,
+      ThemeMode.system => appLocalizations.auto,
+    };
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: CommonCard(
+        radius: StarRailRadius.sheetRow,
+        subtle: true,
+        type: CommonCardType.filled,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 92,
+                height: 92,
+                child: Stack(
+                  children: [
+                    CustomPaint(
+                      size: const Size.square(92),
+                      painter: ZodiacRingPainter(
+                        ringColor: tokens.glowLine.withValues(alpha: 0.35),
+                        innerRingColor: tokens.glowLine.withValues(
+                          alpha: 0.14,
+                        ),
+                      ),
+                    ),
+                    Center(
+                      child: CustomPaint(
+                        size: const Size(52, 36),
+                        painter: GuardianConstellationPainter(
+                          constellation: def.constellation,
+                          lineColor: tokens.glowLine.withValues(alpha: 0.55),
+                          starColor: tokens.glowLine,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      zodiacGuardianSignName(def.id, locale),
+                      style: context.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '$modeLabel · ${zodiacDateRangeLabel(def.id, locale)}',
+                      style: context.textTheme.bodySmall?.copyWith(
+                        color: tokens.textSecondary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _petal(
+                          context,
+                          appLocalizations.toolsSectionAppearance,
+                          onAppearance,
+                          tokens,
+                        ),
+                        _petal(
+                          context,
+                          appLocalizations.network,
+                          onNetwork,
+                          tokens,
+                        ),
+                        _petal(
+                          context,
+                          appLocalizations.toolsSectionDataPrivacy,
+                          onData,
+                          tokens,
+                        ),
+                        _petal(
+                          context,
+                          appLocalizations.toolbox,
+                          onToolbox,
+                          tokens,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _petal(
+    BuildContext context,
+    String label,
+    VoidCallback onTap,
+    StarRailTokens tokens,
+  ) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(StarRailRadius.pill),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(StarRailRadius.pill),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(StarRailRadius.pill),
+            border: Border.all(color: tokens.glowLine.withValues(alpha: 0.3)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: context.textTheme.labelMedium?.copyWith(
+                  color: tokens.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(width: 2),
+              Icon(Icons.chevron_right, size: 14, color: tokens.textSecondary),
+            ],
+          ),
+        ),
       ),
     );
   }
