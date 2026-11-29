@@ -88,7 +88,28 @@ class _ReadoutBandState extends ConsumerState<ReadoutBand> {
             child: Text(appLocalizations.confirm),
           ),
         ],
-        child: Text(appLocalizations.memoryInfoDesc),
+        // T375 (worst-case audit): the band's memory cell can
+        // ellipsize its value at 320dp / font scale 1.3, and the
+        // explanation dialog was its only tap destination — a
+        // readout with no full view anywhere. The dialog now
+        // leads with the current value itself, so the cell's
+        // tap reaches the full reading like every other cell's
+        // tap reaches its page.
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _memory?.show ?? '—',
+              style: context.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(appLocalizations.memoryInfoDesc),
+          ],
+        ),
       ),
     );
   }
