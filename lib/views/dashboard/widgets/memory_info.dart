@@ -205,12 +205,19 @@ class _MemoryInfoState extends State<MemoryInfo> {
                       ],
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  SizedBox(
-                    width: 96,
-                    height: 28,
-                    child: DashboardTrendLine(values: _history),
-                  ),
+                  // The 96-wide trend cannot share a small tile with
+                  // the value readout (the old decor shell masked
+                  // this by laying the child out unbounded and
+                  // clipping it); it stays on wide/tall, and the
+                  // small tile keeps value + average.
+                  if (size != DashboardTileSize.small) ...[
+                    const SizedBox(width: 12),
+                    SizedBox(
+                      width: 96,
+                      height: 28,
+                      child: DashboardTrendLine(values: _history),
+                    ),
+                  ],
                 ],
               ),
             ),

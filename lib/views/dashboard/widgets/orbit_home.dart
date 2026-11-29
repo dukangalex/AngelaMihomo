@@ -789,28 +789,42 @@ class _HeroSubscriptionLine extends ConsumerWidget {
       padding: const EdgeInsets.only(top: 4),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(appLocalizations.subscriptionRemaining, style: labelStyle),
+          Flexible(
+            child: Text(
+              appLocalizations.subscriptionRemaining,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: labelStyle,
+            ),
+          ),
           const SizedBox(width: 6),
-          Text(
-            presentation.text,
-            style: context.textTheme.labelSmall?.copyWith(
-              fontWeight: FontWeight.w600,
-              color:
-                  presentation.color ??
-                  tokens?.textPrimary ??
-                  colorScheme.onSurface,
-              fontFeatures: const [FontFeature.tabularFigures()],
+          Flexible(
+            child: Text(
+              presentation.text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.textTheme.labelSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+                color:
+                    presentation.color ??
+                    tokens?.textPrimary ??
+                    colorScheme.onSurface,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
           if (remaining != null) ...[
             Text(' · ', style: labelStyle),
-            Text(
-              TrafficValue(value: remaining).show,
-              style: context.textTheme.labelSmall?.copyWith(
-                color: tokens?.textPrimary ?? colorScheme.onSurface,
-                fontFeatures: const [FontFeature.tabularFigures()],
+            Flexible(
+              child: Text(
+                TrafficValue(value: remaining).show,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.textTheme.labelSmall?.copyWith(
+                  color: tokens?.textPrimary ?? colorScheme.onSurface,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
             ),
           ],
@@ -830,8 +844,7 @@ class _HeroControlRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const _HeroSpeedReadout(),
-        const Spacer(),
+        const Expanded(child: _HeroSpeedReadout()),
         const _HeroTunSwitch(),
         const SizedBox(width: 10),
         const _HeroSystemProxySwitch(),
@@ -882,28 +895,36 @@ class _HeroSpeedReadout extends ConsumerWidget {
         onTap: () => BaseNavigator.push(context, const SpeedTestPage()),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-          child: ValueListenableBuilder<int>(
-            valueListenable: dashboardRefreshManager.tick1s,
-            builder: (_, _, _) {
-              final traffics = ref.read(trafficsProvider).list;
-              final traffic = traffics.isEmpty ? Traffic() : traffics.last;
-              return Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  value(
-                    traffic.down,
-                    Icons.arrow_downward_rounded,
-                    tokens?.secondary ?? colorScheme.primary,
-                  ),
-                  const SizedBox(width: 10),
-                  value(
-                    traffic.up,
-                    Icons.arrow_upward_rounded,
-                    tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
-                  ),
-                ],
-              );
-            },
+          // The two value groups keep their natural size wherever
+          // the control row has room; on narrow fields (or wide
+          // locales) the readout scales down as one unit instead
+          // of overflowing the row.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: ValueListenableBuilder<int>(
+              valueListenable: dashboardRefreshManager.tick1s,
+              builder: (_, _, _) {
+                final traffics = ref.read(trafficsProvider).list;
+                final traffic = traffics.isEmpty ? Traffic() : traffics.last;
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    value(
+                      traffic.down,
+                      Icons.arrow_downward_rounded,
+                      tokens?.secondary ?? colorScheme.primary,
+                    ),
+                    const SizedBox(width: 10),
+                    value(
+                      traffic.up,
+                      Icons.arrow_upward_rounded,
+                      tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
