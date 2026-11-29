@@ -21,14 +21,20 @@ import 'lucian_tokens.dart';
 class FirstRunEmptyState extends StatefulWidget {
   final String title;
   final String? description;
-  final String ctaLabel;
-  final VoidCallback onCta;
+
+  /// Optional call to action. Callers whose page already
+  /// carries the function's one entrance elsewhere (the
+  /// profiles page's app-bar add button, T340/T393-batch
+  /// redundancy rule: one entrance per function per page)
+  /// omit it and keep the artwork + wording only.
+  final String? ctaLabel;
+  final VoidCallback? onCta;
 
   const FirstRunEmptyState({
     super.key,
     required this.title,
-    required this.ctaLabel,
-    required this.onCta,
+    this.ctaLabel,
+    this.onCta,
     this.description,
   });
 
@@ -127,63 +133,65 @@ class _FirstRunEmptyStateState extends State<FirstRunEmptyState>
                 ),
               ),
             ],
-            const SizedBox(height: 16),
-            GestureDetector(
-              onTapDown: (_) => _press.animateTo(
-                0.94,
-                duration: const Duration(milliseconds: 100),
-                curve: lucianEase,
-              ),
-              onTapUp: (_) {
-                _press.animateTo(
+            if (widget.ctaLabel != null && widget.onCta != null) ...[
+              const SizedBox(height: 16),
+              GestureDetector(
+                onTapDown: (_) => _press.animateTo(
+                  0.94,
+                  duration: const Duration(milliseconds: 100),
+                  curve: lucianEase,
+                ),
+                onTapUp: (_) {
+                  _press.animateTo(
+                    1,
+                    duration: const Duration(milliseconds: 450),
+                    curve: const Cubic(0.34, 1.7, 0.5, 1),
+                  );
+                  widget.onCta!();
+                },
+                onTapCancel: () => _press.animateTo(
                   1,
                   duration: const Duration(milliseconds: 450),
                   curve: const Cubic(0.34, 1.7, 0.5, 1),
-                );
-                widget.onCta();
-              },
-              onTapCancel: () => _press.animateTo(
-                1,
-                duration: const Duration(milliseconds: 450),
-                curve: const Cubic(0.34, 1.7, 0.5, 1),
-              ),
-              child: AnimatedBuilder(
-                animation: _press,
-                builder: (context, child) =>
-                    Transform.scale(scale: _press.value, child: child),
-                child: Container(
-                  height: 44,
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  decoration: BoxDecoration(
-                    color: colorScheme.primary,
-                    borderRadius: BorderRadius.circular(22),
-                    boxShadow: [
-                      BoxShadow(
-                        color: colorScheme.primary.withValues(alpha: 0.5),
-                        blurRadius: 22,
-                        offset: const Offset(0, 10),
-                        spreadRadius: -12,
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.add, size: 15, color: colorScheme.onPrimary),
-                      const SizedBox(width: 7),
-                      Text(
-                        widget.ctaLabel,
-                        style: TextStyle(
-                          color: colorScheme.onPrimary,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
+                ),
+                child: AnimatedBuilder(
+                  animation: _press,
+                  builder: (context, child) =>
+                      Transform.scale(scale: _press.value, child: child),
+                  child: Container(
+                    height: 44,
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    decoration: BoxDecoration(
+                      color: colorScheme.primary,
+                      borderRadius: BorderRadius.circular(22),
+                      boxShadow: [
+                        BoxShadow(
+                          color: colorScheme.primary.withValues(alpha: 0.5),
+                          blurRadius: 22,
+                          offset: const Offset(0, 10),
+                          spreadRadius: -12,
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.add, size: 15, color: colorScheme.onPrimary),
+                        const SizedBox(width: 7),
+                        Text(
+                          widget.ctaLabel!,
+                          style: TextStyle(
+                            color: colorScheme.onPrimary,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
           ],
         ),
       ),

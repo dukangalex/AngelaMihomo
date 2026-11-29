@@ -316,14 +316,13 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
           final profiles = profilesSelectorState.profiles;
           if (profiles.isEmpty) {
             // Lucian UX/UI Prompt #440 · MIT License — first-run
-            // empty state: floating constellation artwork, the
-            // existing no-profile wording, and a call to action
-            // into the same add flow as the app-bar button.
-            return FirstRunEmptyState(
-              title: appLocalizations.nullProfileDesc,
-              ctaLabel: appLocalizations.addProfile,
-              onCta: _handleShowAddExtendPage,
-            );
+            // empty state: floating constellation artwork and
+            // the existing no-profile wording. No CTA button:
+            // the add function's one entrance on this page is
+            // the app-bar + (T340), and the redundancy rule
+            // (one entrance per function per page) retires the
+            // second one the empty state used to carry.
+            return FirstRunEmptyState(title: appLocalizations.nullProfileDesc);
           }
           final folded = profiles.collapsedMemberIds;
           final topLevel = profiles
@@ -423,7 +422,10 @@ double _textWidth(
 }) {
   final effective = style ?? const TextStyle();
   final span = emoji
-      ? TextSpan(style: effective, children: EmojiText.buildSpans(text, effective))
+      ? TextSpan(
+          style: effective,
+          children: EmojiText.buildSpans(text, effective),
+        )
       : TextSpan(text: text, style: effective);
   final painter = TextPainter(
     text: span,
@@ -721,10 +723,7 @@ class ProfileItem extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              for (final badge in badges) ...[
-                const SizedBox(width: 8),
-                badge,
-              ],
+              for (final badge in badges) ...[const SizedBox(width: 8), badge],
               if (hasSubtitle) ...[
                 const SizedBox(width: 6),
                 Text('·', style: context.textTheme.labelMedium?.toLight),
