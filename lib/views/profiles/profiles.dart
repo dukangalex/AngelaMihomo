@@ -20,6 +20,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 
 import 'add_profile.dart';
+import 'chart_frame.dart';
 
 class ProfilesView extends ConsumerStatefulWidget {
   const ProfilesView({super.key});
@@ -124,12 +125,31 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
     Map<String, ChainCardHealth> chainHealth,
   ) {
     final items = <GridItem>[];
+    // T371: the rack presents the in-use chart expanded at the top
+    // of the frame — the top-level group that is (or contains) the
+    // current profile is emitted first, every other group keeps
+    // its stored order. Presentation only; the stored profile
+    // order (and the sort sheet that writes it) is untouched.
+    final segments = <(int, int, bool)>[];
     for (final profile in profiles) {
       if (folded.contains(profile.id)) continue;
+      final segmentStart = items.length;
+      final segmentCurrent =
+          profile.id == currentProfileId ||
+          (profile.bundle?.members.any(
+                (member) => member.id == currentProfileId,
+              ) ??
+              false);
+      void endSegment() =>
+          segments.add((segmentStart, items.length, segmentCurrent));
       final bundle = profile.bundle;
       if (bundle == null || !bundle.collapsed || bundle.members.isEmpty) {
         items.add(
           GridItem(
+            // The expanded chart spans the rack's full width in
+            // the multi-column grid; on the single-column list
+            // path GridItem spans are ignored as before.
+            crossAxisCellCount: profile.id == currentProfileId ? columns : 1,
             key: ValueKey(profile.id),
             child: _buildProfileItem(
               profile,
@@ -139,6 +159,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
             ),
           ),
         );
+        endSegment();
         continue;
       }
       final expanded = _expanded.contains(profile.id);
@@ -160,7 +181,10 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
               when expanded || target.id == currentProfileId)
             target,
       ];
-      if (members.isEmpty) continue;
+      if (members.isEmpty) {
+        endSegment();
+        continue;
+      }
       final revealing = expanded && _expandingId == profile.id;
       var revealed = 0;
       items.add(
@@ -186,8 +210,15 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
           ),
         ),
       );
+      endSegment();
     }
-    return items;
+    if (!segments.any((segment) => segment.$3)) return items;
+    return [
+      for (final segment in segments)
+        if (segment.$3) ...items.sublist(segment.$1, segment.$2),
+      for (final segment in segments)
+        if (!segment.$3) ...items.sublist(segment.$1, segment.$2),
+    ];
   }
 
   void _handleShowAddExtendPage() {
@@ -1295,61 +1326,413 @@ class ProfileItem extends StatelessWidget {
     );
   }
 
-  Widget _buildNormalLayout(BuildContext context) {
-    final trailingWidget = SizedBox(
+  /// The updating indicator both rack layouts share (the same
+  /// spinner the pre-T371 card trailed with).
+  Widget _buildUpdatingSpinner(BuildContext context) {
+    return SizedBox(
       height: 36,
       width: 36,
-      child: FadeThroughBox(
-        child: profile.isUpdating
-            ? Padding(
-                padding: const EdgeInsets.all(6),
-                child: SyncedLoading(
-                  size: 24,
-                  child: SpinKitFadingCircle(
-                    color: context.colorScheme.primary,
-                    size: 24,
-                  ),
-                ),
-              )
-            : CommonPopupBox(
-                popup: CommonPopupMenu(items: _buildMenuItems(context)),
-                targetBuilder: (open) {
-                  return IconButton(
-                    padding: EdgeInsets.zero,
-                    onPressed: () {
-                      open();
-                    },
-                    tooltip: appLocalizations.more,
-                    icon: const Icon(Icons.more_vert, size: 20),
-                  );
-                },
-              ),
-      ),
-    );
-    return Stack(
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(right: 36),
-                child: _buildTitleRow(context),
-              ),
-              _buildContentInfo(context),
-            ],
+      child: Padding(
+        padding: const EdgeInsets.all(6),
+        child: SyncedLoading(
+          size: 24,
+          child: SpinKitFadingCircle(
+            color: context.colorScheme.primary,
+            size: 24,
           ),
         ),
-        Positioned(top: 6, right: 6, child: trailingWidget),
-        if (onToggleExpanded != null)
-          Positioned(
-            right: 6,
-            bottom: 4,
-            child: SizedBox.square(dimension: 36, child: _buildExpandButton()),
+      ),
+    );
+  }
+
+  /// The overflow popup both rack layouts share: the unchanged
+  /// [_buildMenuItems] (edit, sync, override, managed, chain,
+  /// export, usage style, delete — not one entry fewer).
+  Widget _buildMorePopup(
+    BuildContext context,
+    Widget Function(PopupOpen open) targetBuilder,
+  ) {
+    return CommonPopupBox(
+      popup: CommonPopupMenu(items: _buildMenuItems(context)),
+      targetBuilder: targetBuilder,
+    );
+  }
+
+  /// The aggregate meter tone for the chart and spine scales:
+  /// the frozen usage-warning table on the aggregate ratio, with
+  /// the T141 low-traffic state (under a tenth left) in the error
+  /// tone, mirroring [_usageBarColor] for single sources.
+  Color _aggregateBarColor(BuildContext context, ProfileUsage usage) {
+    final ratio = usage.ratio;
+    if (ratio == null) return context.colorScheme.primary;
+    final remaining = usage.remaining;
+    if (remaining != null && usage.total > 0 && remaining * 10 < usage.total) {
+      return context.starRail?.error ?? context.colorScheme.error;
+    }
+    return switch (usageWarningLevel(ratio)) {
+      UsageWarningLevel.warning =>
+        context.starRail?.warning ?? const Color(0xFFF59E0B),
+      UsageWarningLevel.critical =>
+        context.starRail?.error ?? context.colorScheme.error,
+      UsageWarningLevel.normal => context.colorScheme.primary,
+    };
+  }
+
+  /// T371: the in-use profile as the expanded chart （航图） — the
+  /// used-ratio ring, the readout rows (remaining days, the full
+  /// expiry date, last update, node count where the data exists),
+  /// the quota scale with its 80% warning tick and both ends
+  /// shown, and the chart foot: sync as the primary action, edit
+  /// beside it, and the full original menu behind More. Every
+  /// action calls the same handlers the old card used.
+  Widget _buildChartLayout(BuildContext context) {
+    final usage = ProfileUsage.of(profile);
+    final usages = profile.subscriptionUsages;
+    final singleInfo = usages.length <= 1
+        ? (usages.firstOrNull?.value ?? profile.subscriptionInfo)
+        : null;
+    final ratio =
+        usage?.ratio ?? (singleInfo != null ? _usageRatio(singleInfo) : null);
+    final fillColor = usage != null
+        ? _aggregateBarColor(context, usage)
+        : (singleInfo != null
+              ? _usageBarColor(context, singleInfo)
+              : context.colorScheme.primary);
+    final days = usage != null
+        ? chartDaysPresentation(context, usage)
+        : (singleInfo != null && singleInfo.expire > 0
+              ? singleInfoDaysPresentation(context, singleInfo)
+              : null);
+    final expireAt =
+        usage?.expireAt ??
+        (singleInfo != null && singleInfo.expire > 0
+            ? DateTime.fromMillisecondsSinceEpoch(singleInfo.expire * 1000)
+            : null);
+    final hasRing =
+        usage != null || (singleInfo != null && singleInfo.hasUsage);
+    final percentText = ratio == null ? '∞' : '${(ratio * 100).round()}%';
+    final bundle = profile.bundle;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildTitleRow(context),
+          if (mergedInto != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              appLocalizations.merged,
+              style: context.textTheme.labelSmall?.toLight,
+            ),
+          ],
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              if (hasRing)
+                RingChart(
+                  size: 96,
+                  strokeWidth: 8,
+                  total: 1,
+                  trackColor: context.colorScheme.primary.withValues(
+                    alpha: 0.15,
+                  ),
+                  segments: [RingSegment(value: ratio ?? 0, color: fillColor)],
+                  centerChild: Text(
+                    percentText,
+                    style: context.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                )
+              else
+                Text(
+                  appLocalizations.noUsageData,
+                  style: context.textTheme.labelMedium?.toLight,
+                ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (days != null)
+                      ChartReadoutRow(
+                        icon: Icons.hourglass_top_rounded,
+                        text: days.text,
+                        color: days.color,
+                      ),
+                    if (expireAt != null)
+                      ChartReadoutRow(
+                        icon: Icons.event_outlined,
+                        // The full expiry date, never just a day
+                        // count (concept self-check, star chart).
+                        text: expireAt.show,
+                      ),
+                    if (profile.lastUpdateDate case final updated?)
+                      ChartReadoutRow(
+                        icon: Icons.update_rounded,
+                        text: updated.lastUpdateTimeDesc,
+                      ),
+                    if (bundle != null)
+                      ChartReadoutRow(
+                        icon: Icons.hub_outlined,
+                        text:
+                            '${appLocalizations.proxiesCount} ${bundle.report.proxies}',
+                      ),
+                  ],
+                ),
+              ),
+              if (profile.isUpdating) _buildUpdatingSpinner(context),
+            ],
           ),
-      ],
+          const SizedBox(height: 14),
+          if (usages.length > 1 && usage != null) ...[
+            QuotaScale(
+              ratio: usage.ratio,
+              fillColor: fillColor,
+              usedText: TrafficValue(value: usage.used).show,
+              totalText: usage.totalText,
+            ),
+            const SizedBox(height: 10),
+            // The per-source breakdown keeps honouring the
+            // profile's usage-style choice (bar / ring /
+            // concentric), as the pre-T371 card did.
+            switch (profile.usageStyle) {
+              ProfileUsageStyle.bar => _buildBarUsages(
+                context,
+                usages.topByUsage(3),
+              ),
+              ProfileUsageStyle.ring => _buildRingUsages(
+                context,
+                usages.topByUsage(3),
+              ),
+              ProfileUsageStyle.concentric => _buildConcentricUsages(
+                context,
+                usages.topByUsage(3),
+              ),
+            },
+            if (usages.length > 3)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  '+${usages.length - 3}',
+                  textAlign: TextAlign.right,
+                  style: context.textTheme.labelSmall?.toLight,
+                ),
+              ),
+          ] else if (singleInfo != null &&
+              (singleInfo.upload + singleInfo.download > 0 ||
+                  singleInfo.total > 0))
+            QuotaScale(
+              ratio: _usageRatio(singleInfo),
+              fillColor: fillColor,
+              usedText: TrafficValue(
+                value: singleInfo.upload + singleInfo.download,
+              ).show,
+              totalText: singleInfo.total > 0
+                  ? TrafficValue(value: singleInfo.total).show
+                  : '∞',
+            )
+          else
+            Text(
+              appLocalizations.noUsageData,
+              style: context.textTheme.labelSmall?.toLight,
+            ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              if (profile.type != ProfileType.file) ...[
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: profile.isUpdating ? null : updateProfile,
+                    icon: profile.isUpdating
+                        ? SizedBox.square(
+                            dimension: 18,
+                            child: SpinKitFadingCircle(
+                              color: context.colorScheme.onPrimary,
+                              size: 18,
+                            ),
+                          )
+                        : const Icon(Icons.sync, size: 18),
+                    label: Text(appLocalizations.sync),
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _handleShowEditExtendPage(context),
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  label: Text(appLocalizations.edit),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildMorePopup(
+                  context,
+                  (open) => OutlinedButton.icon(
+                    onPressed: open,
+                    icon: const Icon(Icons.more_horiz, size: 18),
+                    label: Text(appLocalizations.more),
+                  ),
+                ),
+              ),
+              if (onToggleExpanded != null) _buildExpandButton(size: 22),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// T371: every non-current profile as a spine row （图卷书脊） —
+  /// only the name, the node count where the data exists, the
+  /// remaining-ratio mini scale and the remaining days show. Tap
+  /// still switches through [onChanged], long-press still opens
+  /// the runtime-config preview (the card's own handlers), and
+  /// the trailing popup carries the full original menu.
+  Widget _buildSpineLayout(BuildContext context) {
+    final usage = ProfileUsage.of(profile);
+    final usages = profile.subscriptionUsages;
+    final singleInfo = usages.length <= 1
+        ? (usages.firstOrNull?.value ?? profile.subscriptionInfo)
+        : null;
+    // No expiry datum (a local file, a plan without dates): the
+    // spine's right slot falls back to the last-update reading
+    // instead of claiming the plan never expires.
+    final days = usage != null
+        ? chartDaysPresentation(context, usage)
+        : (singleInfo != null && singleInfo.expire > 0
+              ? singleInfoDaysPresentation(context, singleInfo)
+              : null);
+    final daysText =
+        days?.text ?? profile.lastUpdateDate?.lastUpdateTimeDesc ?? '';
+    final bundle = profile.bundle;
+    final failures = bundle?.failures.length ?? 0;
+    final subline = [
+      if (bundle != null)
+        '${appLocalizations.bundleSummary(bundle.members.length)} · ${appLocalizations.bundleProxies(bundle.report.proxies)}',
+      if (mergedInto != null) appLocalizations.merged,
+      if (bundle == null && profile.type == ProfileType.file)
+        appLocalizations.localFile,
+    ].join(' · ');
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: Row(
+        children: [
+          Container(
+            width: 4,
+            height: 46,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  context.colorScheme.primary,
+                  context.colorScheme.secondary,
+                ],
+              ),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: EmojiText(
+                        profile.label ?? profile.id,
+                        style: context.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (profile.runsManagedScript) ...[
+                      const SizedBox(width: 8),
+                      const _ManagedProfileBadge(),
+                    ],
+                    if (chainHealth == ChainCardHealth.healthy ||
+                        chainHealth == ChainCardHealth.stale) ...[
+                      const SizedBox(width: 8),
+                      _ChainProfileBadge(
+                        healthy: chainHealth == ChainCardHealth.healthy,
+                      ),
+                    ],
+                  ],
+                ),
+                if (subline.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    subline,
+                    style: context.textTheme.labelSmall?.toLight,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+                if (failures > 0) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    appLocalizations.bundleFailures(failures),
+                    style: context.textTheme.labelSmall?.copyWith(
+                      color: context.colorScheme.error,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (usage != null) ...[
+            const SizedBox(width: 12),
+            SpineScale(
+              ratio: usage.ratio,
+              fillColor: _aggregateBarColor(context, usage),
+            ),
+          ],
+          const SizedBox(width: 12),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 96),
+            child: Text(
+              daysText,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.right,
+              style: context.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: days?.color,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          if (profile.isUpdating)
+            _buildUpdatingSpinner(context)
+          else
+            SizedBox(
+              height: 36,
+              width: 36,
+              child: _buildMorePopup(
+                context,
+                (open) => IconButton(
+                  padding: EdgeInsets.zero,
+                  onPressed: open,
+                  tooltip: appLocalizations.more,
+                  icon: const Icon(Icons.more_vert, size: 20),
+                ),
+              ),
+            ),
+          if (onToggleExpanded != null) _buildExpandButton(size: 22),
+        ],
+      ),
     );
   }
 
@@ -1388,7 +1771,17 @@ class ProfileItem extends StatelessWidget {
           : null,
       onPressed: isTV ? null : () => onChanged(profile.id),
       onLongPress: isTV ? null : () => _handlePreviewRuntimeConfig(context),
-      child: isTV ? _buildTVLayout(context) : _buildNormalLayout(context),
+      // T371: the in-use profile (id == [groupValue]) renders as
+      // the expanded chart on the rack （航图）; every other
+      // profile renders as a spine row （图卷书脊）. Presentation
+      // only — tap still switches through [onChanged], long-press
+      // still previews the runtime config, and the menu behind
+      // both layouts is the unchanged [_buildMenuItems].
+      child: isTV
+          ? _buildTVLayout(context)
+          : profile.id == groupValue
+          ? _buildChartLayout(context)
+          : _buildSpineLayout(context),
     );
     if (isTV) return card;
     return GestureDetector(
