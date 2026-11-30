@@ -25,11 +25,12 @@ import 'package:flutter_svg/svg.dart';
 ///   name, so existing layouts keep this card in place).
 ///
 /// Data and refresh follow upstream: the card reads the
-/// shared [mediaUnlockState] store the page writes. The
-/// card itself starts no run on mount — upstream populated
-/// its card from app-level triggers, and those stay
-/// unrestored (T409 terms); the first run is one tap of the
-/// refresh button or one visit to the page away.
+/// shared [mediaUnlockState] holder the page writes, and
+/// T437 aligned the trigger surface with upstream too —
+/// app-level preheat (start / node change / foreground
+/// resume, switch-gated) populates the card; the card
+/// itself starts no run on mount, its refresh button
+/// re-checks exactly the displayed platforms.
 class MediaUnlockCard extends ConsumerWidget {
   const MediaUnlockCard({super.key});
 
@@ -48,7 +49,7 @@ class MediaUnlockCard extends ConsumerWidget {
 
     return SizedBox(
       height: getWidgetHeight(context, 2),
-      child: ValueListenableBuilder<MediaUnlockStateData>(
+      child: ValueListenableBuilder<MediaUnlockState>(
         valueListenable: mediaUnlockState.state,
         builder: (context, state, _) {
           final isWidgetLoading = displayedPlatforms.any(

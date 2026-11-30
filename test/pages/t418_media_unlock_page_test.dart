@@ -1,9 +1,10 @@
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/common/media_unlock_state.dart';
 import 'package:angelamihomo/common/theme.dart';
 import 'package:angelamihomo/l10n/l10n.dart';
+import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
-import 'package:angelamihomo/pages/media_unlock_page.dart';
-import 'package:angelamihomo/pages/media_unlock_section.dart';
+import 'package:angelamihomo/pages/media_unlock.dart' as unlock;
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/dashboard/widgets/media_unlock_card.dart';
 import 'package:flutter/services.dart';
@@ -12,15 +13,32 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// T418: the connectivity page is gone in everything but
-/// its catalog slot — the page holds the unlock suite alone
-/// (no exit/domestic check rows, no group headers, no
-/// persisted last-run), and the dashboard card wears
-/// upstream's small unlock card form: header + refresh,
-/// three pinned platform rows with status text, tap opens
-/// the page.
+/// T418/T437: the unlock suite after the upstream alignment.
+/// The dashboard card keeps upstream's small form (header +
+/// refresh, three pinned rows, tap opens the page). The
+/// trigger discipline changed by the user's 2026-11-30 ruling:
+/// the app-level preheat is upstream's again (startup try,
+/// node-change refresh gated by its setting, foreground
+/// resume), and the page itself starts nothing on entry —
+/// population arrives via the preheat, exactly like upstream.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  Config testConfig({
+    List<DashboardWidget> mobileWidgets = const [],
+    AppSettingProps appSetting = const AppSettingProps(),
+  }) {
+    return Config(
+      themeProps: const ThemeProps(themeMode: ThemeMode.system),
+      currentProfileId: null,
+      profiles: const [],
+      proxiesStyle: defaultProxiesStyle,
+      appSetting: appSetting.copyWith(
+        mobileDashboardWidgets: mobileWidgets,
+        desktopDashboardWidgets: mobileWidgets,
+      ),
+    );
+  }
 
   Future<void> pumpApp(WidgetTester tester, Widget home) async {
     tester.view.devicePixelRatio = 1.0;
@@ -34,13 +52,11 @@ void main() {
       logs: FixedList(maxLogLength),
       traffics: FixedList(30),
       totalTraffic: Traffic(),
+      runTime: 1,
       systemUiOverlayStyle: const SystemUiOverlayStyle(),
     );
-    globalState.config = Config(
-      themeProps: const ThemeProps(themeMode: ThemeMode.system),
-      currentProfileId: null,
-      profiles: const [],
-      proxiesStyle: defaultProxiesStyle,
+    globalState.config = testConfig(
+      mobileWidgets: const [DashboardWidget.connectivityTest],
     );
     final container = ProviderContainer();
     addTearDown(container.dispose);
@@ -90,83 +106,133 @@ void main() {
     );
   }
 
-  testWidgets('page holds the unlock suite alone — no check '
-      'rows, no group headers, renamed title', (tester) async {
+  void ensureAppState() {
+    globalState.appState = AppState(
+      brightness: Brightness.dark,
+      version: 0,
+      viewSize: const Size(400, 1600),
+      requests: FixedList(maxLength),
+      logs: FixedList(maxLogLength),
+      traffics: FixedList(30),
+      totalTraffic: Traffic(),
+      runTime: 1,
+      systemUiOverlayStyle: const SystemUiOverlayStyle(),
+    );
+  }
+
+  setUp(() {
     SharedPreferences.setMockInitialValues({});
     mediaUnlockState.reset();
-    addTearDown(mediaUnlockState.reset);
-
-    await pumpApp(tester, MediaUnlockPage(unlockProbe: unlockedProbe));
-    for (var i = 0; i < 12; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    expect(tester.takeException(), isNull);
-    expect(find.byType(MediaUnlockSection), findsOneWidget);
-    // The old section's targets (checkIp's own hosts) are
-    // nowhere on the page.
-    for (final host in [
-      'www.qualcomm.cn',
-      'www.teamviewer.cn',
-      'www.cloudflare.com',
-      'cp.cloudflare.com',
-    ]) {
-      expect(find.text(host), findsNothing, reason: '$host row absent');
-    }
-    // Page title and section header both carry the new name.
-    expect(find.text(appLocalizations.mediaUnlockTitle), findsWidgets);
+    ensureAppState();
+  });
+  tearDown(() {
+    mediaUnlockState.debugProbe = null;
+    mediaUnlockState.reset();
   });
 
-  testWidgets('card wears the upstream form: pinned rows, '
-      'refresh probes only the displayed three, tap opens '
-      'the page', (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    mediaUnlockState.reset();
-    addTearDown(mediaUnlockState.reset);
-    final probed = <MediaPlatform>[];
-    mediaUnlockState.debugProbe = (platform) async {
-      probed.add(platform);
-      return unlockedProbe(platform);
-    };
-    addTearDown(() => mediaUnlockState.debugProbe = null);
+  testWidgets(
+    'card: pinned rows, refresh probes only the displayed '
+    'three, card itself starts nothing',
+    (tester) async {
+      final probed = <MediaPlatform>[];
+      mediaUnlockState.debugProbe = (platform) async {
+        probed.add(platform);
+        return unlockedProbe(platform);
+      };
 
+      await pumpApp(tester, const Scaffold(body: MediaUnlockCard()));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+
+      expect(find.text(appLocalizations.mediaUnlockTitle), findsOneWidget);
+      for (final platform in defaultPinnedMediaPlatforms) {
+        expect(
+          find.byKey(ValueKey(platform)),
+          findsOneWidget,
+          reason: '${platform.name} row',
+        );
+        expect(find.text(platform.defaultName), findsOneWidget);
+      }
+      expect(find.text('-'), findsNWidgets(3));
+      expect(probed, isEmpty);
+
+      await tester.tap(find.byIcon(Icons.sync));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(tester.takeException(), isNull);
+      expect(probed.toSet(), defaultPinnedMediaPlatforms.toSet());
+      expect(find.text('42ms'), findsNWidgets(3));
+    },
+  );
+
+  testWidgets('tapping the card opens the unlock page', (tester) async {
+    mediaUnlockState.debugProbe = unlockedProbe;
     await pumpApp(tester, const Scaffold(body: MediaUnlockCard()));
     await tester.pump();
-    expect(tester.takeException(), isNull);
-
-    // Header + the default pinned three, all untested ('-').
-    expect(find.text(appLocalizations.mediaUnlockTitle), findsOneWidget);
-    for (final platform in defaultPinnedMediaPlatforms) {
-      expect(
-        find.byKey(ValueKey(platform)),
-        findsOneWidget,
-        reason: '${platform.name} row',
-      );
-      expect(find.text(platform.defaultName), findsOneWidget);
-    }
-    expect(find.text('-'), findsNWidgets(3));
-    // The card starts no run on its own (upstream's
-    // app-level population triggers stay unrestored).
-    expect(probed, isEmpty);
-
-    // Refresh: exactly the displayed platforms, then the
-    // latency lands as the status text.
-    await tester.tap(find.byIcon(Icons.sync));
-    for (var i = 0; i < 8; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    expect(tester.takeException(), isNull);
-    expect(probed.toSet(), defaultPinnedMediaPlatforms.toSet());
-    expect(find.text('42ms'), findsNWidgets(3));
-
-    // Tap the card: the unlock page is pushed (its entry
-    // auto-run uses the same injected probe — no network).
-    probed.clear();
     await tester.tap(find.text(appLocalizations.mediaUnlockTitle));
     for (var i = 0; i < 12; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
     expect(tester.takeException(), isNull);
-    expect(find.byType(MediaUnlockPage), findsOneWidget);
-    expect(probed.toSet(), MediaPlatform.values.toSet());
+    expect(find.byType(unlock.MediaUnlockPage), findsOneWidget);
+  });
+
+  group('preheat triggers (T437, upstream-aligned)', () {
+    test('tryStartCheck: no unlock widget on the dashboard, no run', () async {
+      globalState.config = testConfig();
+      var probed = 0;
+      mediaUnlockState.debugProbe = (platform) async {
+        probed++;
+        return unlockedProbe(platform);
+      };
+      mediaUnlockState.tryStartCheck();
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(probed, 0);
+    });
+
+    test('tryStartCheck: widget placed, startup run happens', () async {
+      globalState.config = testConfig(
+        mobileWidgets: const [DashboardWidget.connectivityTest],
+      );
+      final probed = <MediaPlatform>{};
+      mediaUnlockState.debugProbe = (platform) async {
+        probed.add(platform);
+        return unlockedProbe(platform);
+      };
+      mediaUnlockState.tryStartCheck();
+      await Future<void>.delayed(const Duration(seconds: 2));
+      expect(probed, isNotEmpty);
+      expect(mediaUnlockState.state.value.results.length, probed.length);
+    });
+
+    test(
+      'node-change refresh honors the mediaUnlockRefreshOnNodeChange gate',
+      () async {
+        globalState.config = testConfig(
+          mobileWidgets: const [DashboardWidget.connectivityTest],
+          appSetting: const AppSettingProps(
+            mediaUnlockRefreshOnNodeChange: false,
+          ),
+        );
+        var probed = 0;
+        mediaUnlockState.debugProbe = (platform) async {
+          probed++;
+          return unlockedProbe(platform);
+        };
+        mediaUnlockState.startCheckOnNodeChange();
+        await Future<void>.delayed(const Duration(milliseconds: 1500));
+        expect(probed, 0);
+
+        globalState.config = testConfig(
+          mobileWidgets: const [DashboardWidget.connectivityTest],
+        );
+        mediaUnlockState.startCheckOnNodeChange();
+        // 800ms debounce + up to ~6s waiting for the network
+        // detection signal (absent in tests) before the run.
+        await Future<void>.delayed(const Duration(seconds: 9));
+        expect(probed, greaterThan(0));
+      },
+    );
   });
 }

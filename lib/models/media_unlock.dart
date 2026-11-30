@@ -1,14 +1,17 @@
 // Media unlock detection model — restored by T409 (user
 // ruling 2026-11-29) from the suite deleted in T101/T132
-// under the 2026-11-11 privacy cut. Two standing differences
-// from the deleted original: the alibaba platform is NOT
+// under the 2026-11-11 privacy cut. One standing difference
+// from upstream remains: the alibaba platform is NOT
 // restored — its check was the alicdn random-subdomain DNS
 // probe (the A6 item of the T101 audit), whose observation
-// surface is larger than an ordinary HTTPS probe — and the
-// list is shown in full, with no settings-gated subset (the
-// old more-streaming toggle lived on the deleted settings
-// surface). The platform list is compiled in, official
-// endpoints only; results live in memory only.
+// surface is larger than an ordinary HTTPS probe; in its
+// place this fork carries missav/ehentai, checked with
+// upstream's own Cloudflare-trace method. Everything else
+// is upstream-aligned (T437): the more-streaming gate, the
+// settings surface, the batch matrix test, the extra
+// details and the app-level preheat triggers. The platform
+// list is compiled in, official endpoints only; results
+// live in memory only.
 import 'package:material_ui/material_ui.dart';
 
 const monochromeColorFilter = ColorFilter.matrix(<double>[
@@ -96,6 +99,17 @@ enum MediaPlatform {
   rthk,
 }
 
+/// The platforms upstream gates behind the
+/// mediaUnlockMoreStreamingPlatforms switch (default off):
+/// hidden from the page, the pinned settings and every
+/// check run until the user turns the switch on (T437).
+const moreStreamingPlatforms = {
+  MediaPlatform.mytvsuper,
+  MediaPlatform.viutv,
+  MediaPlatform.hoytv,
+  MediaPlatform.rthk,
+};
+
 extension MediaPlatformExt on MediaPlatform {
   MediaCategory get category => switch (this) {
     MediaPlatform.openai ||
@@ -155,7 +169,7 @@ extension MediaPlatformExt on MediaPlatform {
   };
 
   String get defaultName => switch (this) {
-    MediaPlatform.openai => 'OpenAI',
+    MediaPlatform.openai => 'ChatGPT',
     MediaPlatform.claude => 'Claude',
     MediaPlatform.gemini => 'Gemini',
     MediaPlatform.grok => 'Grok',

@@ -1,5 +1,6 @@
 import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/pages/media_unlock.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/state.dart';
@@ -30,6 +31,19 @@ Future<void> showProxyActions(
       icon: Icons.shield_outlined,
       label: appLocalizations.ipRiskCheck,
       onPressed: coreRunning ? () => _checkIpRisk(context, proxy.name) : null,
+    ),
+    // T437: upstream's per-node unlock matrix entry, beside
+    // the IP risk check it mirrors (a per-node diagnostic
+    // action, not a page entrance).
+    PopupMenuItemData(
+      icon: Icons.travel_explore_rounded,
+      label: appLocalizations.mediaUnlock,
+      onPressed: coreRunning
+          ? () {
+              if (!context.mounted) return;
+              showNodeMediaUnlock(context, proxy.name);
+            }
+          : null,
     ),
     if (groupType.isComputedSelected)
       PopupMenuItemData(
@@ -117,7 +131,9 @@ PopupMenuItemData _buildGroupItem(
             0 => Text('...', style: delayStyle),
             final delay => Text(
               delay < 0 ? '×' : '$delay ms',
-              style: delayStyle?.copyWith(color: zodiacDelayColor(context.zodiac?.variant, delay)),
+              style: delayStyle?.copyWith(
+                color: zodiacDelayColor(context.zodiac?.variant, delay),
+              ),
             ),
           },
           onPressed: () {

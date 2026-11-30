@@ -40,7 +40,7 @@ void main() {
         4,
       );
 
-      expect(MediaPlatform.openai.defaultName, 'OpenAI');
+      expect(MediaPlatform.openai.defaultName, 'ChatGPT'); // T437: upstream name
       expect(MediaPlatform.openai.category, MediaCategory.ai);
       expect(MediaPlatform.claude.defaultName, 'Claude');
       expect(MediaPlatform.claude.category, MediaCategory.ai);
