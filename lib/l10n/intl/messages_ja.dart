@@ -196,6 +196,8 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m87(reason) => "アップデートのダウンロードに失敗しました。理由：\${reason}。対処：ネットワークを確認し、「アップデートを確認」から再試行してください。繰り返し失敗する場合は、GitHub のリリースページからパッケージをダウンロードしてください。";
   static String m88(reason) => "インストーラーを起動できませんでした。理由：\${reason}。対処：アプリのキャッシュフォルダーからダウンロードしたファイルを自分で開くか、GitHub のリリースページからパッケージをダウンロードして手動でインストールしてください。";
 
+  static String m89(count) => "解析できないノード ${count} 件を除外しました";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "about": MessageLookupByLibrary.simpleMessage("アプリについて"),
@@ -422,6 +424,31 @@ class MessageLookup extends MessageLookupByLibrary {
     "bundlePendingImport": MessageLookupByLibrary.simpleMessage("インポート待ち"),
     "bundleProxies": m5,
     "bundleReportDesc": m6,
+    "bundleDroppedDesc": m89,
+    "nodeLibrary": MessageLookupByLibrary.simpleMessage("ノードライブラリ"),
+    "nodeLibraryMountDesc": MessageLookupByLibrary.simpleMessage("保存した単体ノード、前置プロキシと共有"),
+    "nodeImport": MessageLookupByLibrary.simpleMessage("ノードを取り込む"),
+    "nodeImportClipboard": MessageLookupByLibrary.simpleMessage("クリップボードから"),
+    "nodeImportScan": MessageLookupByLibrary.simpleMessage("QRコードをスキャン"),
+    "nodeImportImage": MessageLookupByLibrary.simpleMessage("画像から読み取る"),
+    "nodeImportFile": MessageLookupByLibrary.simpleMessage("ファイルから"),
+    "nodeImportPaste": MessageLookupByLibrary.simpleMessage("テキストを貼り付け"),
+    "nodeImportPasteHint": MessageLookupByLibrary.simpleMessage("1行に1リンク、またはBase64・YAML"),
+    "nodeImportNothing": MessageLookupByLibrary.simpleMessage("取り込めるノードが見つかりませんでした"),
+    "nodeImportResultTitle": MessageLookupByLibrary.simpleMessage("取り込み結果"),
+    "nodeImportResultDesc": m90,
+    "nodeExportAll": MessageLookupByLibrary.simpleMessage("すべてYAMLで書き出す"),
+    "nodeShareUri": MessageLookupByLibrary.simpleMessage("ノードリンクをコピー"),
+    "nodeShareYaml": MessageLookupByLibrary.simpleMessage("YAMLをコピー"),
+    "nodeShareYamlOnly": MessageLookupByLibrary.simpleMessage("この種類のノードにはリンク形式がありません。コピーしませんでした。YAMLを使ってください"),
+    "nodeCopied": MessageLookupByLibrary.simpleMessage("コピーしました"),
+    "nodeLibraryEmpty": MessageLookupByLibrary.simpleMessage("ノードはまだありません。右上の + から最初のノードを取り込んでください"),
+    "nodeName": MessageLookupByLibrary.simpleMessage("ノード名"),
+    "nodeFrontProxy": MessageLookupByLibrary.simpleMessage("前置プロキシ"),
+    "nodeFrontProxyHint": MessageLookupByLibrary.simpleMessage("着地ノードはこのプロキシまたはグループ経由で接続します。空欄は直接接続"),
+    "nodeDefinition": MessageLookupByLibrary.simpleMessage("ノード定義（YAML）"),
+    "nodeInvalidDefinition": MessageLookupByLibrary.simpleMessage("完全なノードではありません：名前、種類、サーバー、ポートが必須です"),
+    "nodeAdd": MessageLookupByLibrary.simpleMessage("ノードを追加"),
     "bundleSummary": m7,
     "bypassDomain": MessageLookupByLibrary.simpleMessage("バイパスドメイン"),
     "bypassDomainDesc": MessageLookupByLibrary.simpleMessage("システムプロキシ有効時のみ適用"),
@@ -2140,17 +2167,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "ダウンロード・アップロード速度と遅延を測定",
     ),
     "toolbox": MessageLookupByLibrary.simpleMessage("ツールボックス"),
-    "connectivityTest": MessageLookupByLibrary.simpleMessage("接続テスト"),
-    "connectivityAllReachable": MessageLookupByLibrary.simpleMessage("すべて到達可能"),
-    "connectivityPartiallyReachable": MessageLookupByLibrary.simpleMessage("一部到達可能"),
-    "connectivityNoneReachable": MessageLookupByLibrary.simpleMessage("すべて到達不可"),
-    "connectivityNotTested": MessageLookupByLibrary.simpleMessage("未テスト"),
-    "connectivityTesting": MessageLookupByLibrary.simpleMessage("テスト中…"),
-    "connectivityUnreachable": MessageLookupByLibrary.simpleMessage("到達不可"),
-    "connectivityExitTargets": MessageLookupByLibrary.simpleMessage("出口チェック"),
-    "connectivityDomesticTargets": MessageLookupByLibrary.simpleMessage("国内チェック"),
-    "connectivityTimeoutRemedy": MessageLookupByLibrary.simpleMessage("タイムアウトしました。現在の出口ノードが使えるか確認するか、ノードを切り替えて再試行してください"),
-    "connectivityFailedRemedy": MessageLookupByLibrary.simpleMessage("接続できませんでした。ネットワークとプロキシの状態を確認し、コアが動作していることを確認してから再試行してください"),
     "categoryAi": MessageLookupByLibrary.simpleMessage("AI"),
     "categoryStreaming": MessageLookupByLibrary.simpleMessage("動画配信"),
     "categoryChina": MessageLookupByLibrary.simpleMessage("中国直通"),
@@ -2357,4 +2373,5 @@ class MessageLookup extends MessageLookupByLibrary {
       "このルールセットに配信されたファイルが、プロファイルで宣言された種類と一致しません。購読または変換サービスが生成したファイル側の問題であることがほとんどです。対処法：提供元へ連絡するか、別のソースに切り替えて再同期してください。",
     ),
   };
+  static String m90(added, skipped) => "${added} 件追加、${skipped} 件スキップ";
 }

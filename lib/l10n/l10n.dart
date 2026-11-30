@@ -7354,115 +7354,16 @@ class AppLocalizations {
     return Intl.message('Toolbox', name: 'toolbox', desc: '', args: []);
   }
 
-  /// `Connectivity test`
-  String get connectivityTest {
-    return Intl.message(
-      'Connectivity test',
-      name: 'connectivityTest',
-      desc: '',
-      args: [],
-    );
-  }
 
-  /// `All reachable`
-  String get connectivityAllReachable {
-    return Intl.message(
-      'All reachable',
-      name: 'connectivityAllReachable',
-      desc: '',
-      args: [],
-    );
-  }
 
-  /// `Partially reachable`
-  String get connectivityPartiallyReachable {
-    return Intl.message(
-      'Partially reachable',
-      name: 'connectivityPartiallyReachable',
-      desc: '',
-      args: [],
-    );
-  }
 
-  /// `None reachable`
-  String get connectivityNoneReachable {
-    return Intl.message(
-      'None reachable',
-      name: 'connectivityNoneReachable',
-      desc: '',
-      args: [],
-    );
-  }
 
-  /// `Not tested yet`
-  String get connectivityNotTested {
-    return Intl.message(
-      'Not tested yet',
-      name: 'connectivityNotTested',
-      desc: '',
-      args: [],
-    );
-  }
 
-  /// `Testing…`
-  String get connectivityTesting {
-    return Intl.message(
-      'Testing…',
-      name: 'connectivityTesting',
-      desc: '',
-      args: [],
-    );
-  }
 
-  /// `Unreachable`
-  String get connectivityUnreachable {
-    return Intl.message(
-      'Unreachable',
-      name: 'connectivityUnreachable',
-      desc: '',
-      args: [],
-    );
-  }
 
-  /// `Exit checks`
-  String get connectivityExitTargets {
-    return Intl.message(
-      'Exit checks',
-      name: 'connectivityExitTargets',
-      desc: '',
-      args: [],
-    );
-  }
 
-  /// `Domestic checks`
-  String get connectivityDomesticTargets {
-    return Intl.message(
-      'Domestic checks',
-      name: 'connectivityDomesticTargets',
-      desc: '',
-      args: [],
-    );
-  }
 
-  /// `Timed out — check that the current exit node works, or switch nodes and retry`
-  String get connectivityTimeoutRemedy {
-    return Intl.message(
-      'Timed out — check that the current exit node works, or switch nodes and retry',
-      name: 'connectivityTimeoutRemedy',
-      desc: '',
-      args: [],
-    );
-  }
 
-  /// `Could not connect — check the network and proxy state, make sure the core is running, then retry`
-  String get connectivityFailedRemedy {
-    return Intl.message(
-      'Could not connect — check the network and proxy state, make sure the core is running, then retry',
-      name: 'connectivityFailedRemedy',
-      desc: '',
-      args: [],
-    );
-  }
 
   /// `AI`
   String get categoryAi {
@@ -10615,6 +10516,141 @@ class AppLocalizations {
       name: 'bundleReportDesc',
       desc: '',
       args: [proxies, duplicates, time],
+    );
+  }
+
+  /// `{count} unparseable nodes dropped`
+  String bundleDroppedDesc(Object count) {
+    return Intl.message(
+      '$count unparseable nodes dropped',
+      name: 'bundleDroppedDesc',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Node library`
+  String get nodeLibrary {
+    return Intl.message('Node library', name: 'nodeLibrary', desc: '', args: []);
+  }
+
+  /// `Saved single nodes, front proxies and sharing`
+  String get nodeLibraryMountDesc {
+    return Intl.message('Saved single nodes, front proxies and sharing', name: 'nodeLibraryMountDesc', desc: '', args: []);
+  }
+
+  /// `Import nodes`
+  String get nodeImport {
+    return Intl.message('Import nodes', name: 'nodeImport', desc: '', args: []);
+  }
+
+  /// `From clipboard`
+  String get nodeImportClipboard {
+    return Intl.message('From clipboard', name: 'nodeImportClipboard', desc: '', args: []);
+  }
+
+  /// `Scan QR code`
+  String get nodeImportScan {
+    return Intl.message('Scan QR code', name: 'nodeImportScan', desc: '', args: []);
+  }
+
+  /// `From QR image`
+  String get nodeImportImage {
+    return Intl.message('From QR image', name: 'nodeImportImage', desc: '', args: []);
+  }
+
+  /// `From file`
+  String get nodeImportFile {
+    return Intl.message('From file', name: 'nodeImportFile', desc: '', args: []);
+  }
+
+  /// `Paste text`
+  String get nodeImportPaste {
+    return Intl.message('Paste text', name: 'nodeImportPaste', desc: '', args: []);
+  }
+
+  /// `One link per line, a Base64 blob, or YAML`
+  String get nodeImportPasteHint {
+    return Intl.message('One link per line, a Base64 blob, or YAML', name: 'nodeImportPasteHint', desc: '', args: []);
+  }
+
+  /// `Nothing importable was found`
+  String get nodeImportNothing {
+    return Intl.message('Nothing importable was found', name: 'nodeImportNothing', desc: '', args: []);
+  }
+
+  /// `Import result`
+  String get nodeImportResultTitle {
+    return Intl.message('Import result', name: 'nodeImportResultTitle', desc: '', args: []);
+  }
+
+  /// `Export all as YAML`
+  String get nodeExportAll {
+    return Intl.message('Export all as YAML', name: 'nodeExportAll', desc: '', args: []);
+  }
+
+  /// `Copy node link`
+  String get nodeShareUri {
+    return Intl.message('Copy node link', name: 'nodeShareUri', desc: '', args: []);
+  }
+
+  /// `Copy YAML`
+  String get nodeShareYaml {
+    return Intl.message('Copy YAML', name: 'nodeShareYaml', desc: '', args: []);
+  }
+
+  /// `This node type has no link form; nothing was copied. Use YAML instead`
+  String get nodeShareYamlOnly {
+    return Intl.message('This node type has no link form; nothing was copied. Use YAML instead', name: 'nodeShareYamlOnly', desc: '', args: []);
+  }
+
+  /// `Copied`
+  String get nodeCopied {
+    return Intl.message('Copied', name: 'nodeCopied', desc: '', args: []);
+  }
+
+  /// `No nodes yet. Import the first one from the + menu`
+  String get nodeLibraryEmpty {
+    return Intl.message('No nodes yet. Import the first one from the + menu', name: 'nodeLibraryEmpty', desc: '', args: []);
+  }
+
+  /// `Node name`
+  String get nodeName {
+    return Intl.message('Node name', name: 'nodeName', desc: '', args: []);
+  }
+
+  /// `Front proxy`
+  String get nodeFrontProxy {
+    return Intl.message('Front proxy', name: 'nodeFrontProxy', desc: '', args: []);
+  }
+
+  /// `Landing nodes dial through this proxy or group; empty means direct`
+  String get nodeFrontProxyHint {
+    return Intl.message('Landing nodes dial through this proxy or group; empty means direct', name: 'nodeFrontProxyHint', desc: '', args: []);
+  }
+
+  /// `Node definition (YAML)`
+  String get nodeDefinition {
+    return Intl.message('Node definition (YAML)', name: 'nodeDefinition', desc: '', args: []);
+  }
+
+  /// `Not a complete node: a name, type, server and port are required`
+  String get nodeInvalidDefinition {
+    return Intl.message('Not a complete node: a name, type, server and port are required', name: 'nodeInvalidDefinition', desc: '', args: []);
+  }
+
+  /// `Add node`
+  String get nodeAdd {
+    return Intl.message('Add node', name: 'nodeAdd', desc: '', args: []);
+  }
+
+  /// `{added} added, {skipped} skipped`
+  String nodeImportResultDesc(Object added, Object skipped) {
+    return Intl.message(
+      '$added added, $skipped skipped',
+      name: 'nodeImportResultDesc',
+      desc: '',
+      args: [added, skipped],
     );
   }
 

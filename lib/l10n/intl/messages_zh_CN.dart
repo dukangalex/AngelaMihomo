@@ -191,6 +191,8 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m87(reason) => "更新下载失败。原因：\${reason}。怎么办：检查网络后，在检查更新里重试；若一直失败，改从 GitHub 发布页下载安装包。";
   static String m88(reason) => "安装程序未能启动。原因：\${reason}。怎么办：到应用缓存目录里手动打开已下载的文件，或从 GitHub 发布页下载安装包手动安装。";
 
+  static String m89(count) => "已剔除 ${count} 个无法解析的节点";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "about": MessageLookupByLibrary.simpleMessage("关于"),
@@ -395,6 +397,31 @@ class MessageLookup extends MessageLookupByLibrary {
     "bundlePendingImport": MessageLookupByLibrary.simpleMessage("待导入"),
     "bundleProxies": m5,
     "bundleReportDesc": m6,
+    "bundleDroppedDesc": m89,
+    "nodeLibrary": MessageLookupByLibrary.simpleMessage("节点库"),
+    "nodeLibraryMountDesc": MessageLookupByLibrary.simpleMessage("保存的单节点、前置代理与分享"),
+    "nodeImport": MessageLookupByLibrary.simpleMessage("导入节点"),
+    "nodeImportClipboard": MessageLookupByLibrary.simpleMessage("从剪贴板"),
+    "nodeImportScan": MessageLookupByLibrary.simpleMessage("扫码导入"),
+    "nodeImportImage": MessageLookupByLibrary.simpleMessage("从图片识别"),
+    "nodeImportFile": MessageLookupByLibrary.simpleMessage("从文件导入"),
+    "nodeImportPaste": MessageLookupByLibrary.simpleMessage("手动粘贴"),
+    "nodeImportPasteHint": MessageLookupByLibrary.simpleMessage("一行一条链接，或 Base64、YAML"),
+    "nodeImportNothing": MessageLookupByLibrary.simpleMessage("没有找到可导入的节点"),
+    "nodeImportResultTitle": MessageLookupByLibrary.simpleMessage("导入结果"),
+    "nodeImportResultDesc": m90,
+    "nodeExportAll": MessageLookupByLibrary.simpleMessage("全部导出为 YAML"),
+    "nodeShareUri": MessageLookupByLibrary.simpleMessage("复制节点链接"),
+    "nodeShareYaml": MessageLookupByLibrary.simpleMessage("复制 YAML"),
+    "nodeShareYamlOnly": MessageLookupByLibrary.simpleMessage("这种节点没有链接形式，未复制；请改用 YAML"),
+    "nodeCopied": MessageLookupByLibrary.simpleMessage("已复制"),
+    "nodeLibraryEmpty": MessageLookupByLibrary.simpleMessage("暂无节点，从右上角 + 导入第一个"),
+    "nodeName": MessageLookupByLibrary.simpleMessage("节点名称"),
+    "nodeFrontProxy": MessageLookupByLibrary.simpleMessage("前置代理"),
+    "nodeFrontProxyHint": MessageLookupByLibrary.simpleMessage("落地节点经此代理或分组出去，留空为直连"),
+    "nodeDefinition": MessageLookupByLibrary.simpleMessage("节点定义（YAML）"),
+    "nodeInvalidDefinition": MessageLookupByLibrary.simpleMessage("不是完整的节点：名称、类型、服务器与端口必填"),
+    "nodeAdd": MessageLookupByLibrary.simpleMessage("添加节点"),
     "bundleSummary": m7,
     "bypassDomain": MessageLookupByLibrary.simpleMessage("排除域名"),
     "bypassDomainDesc": MessageLookupByLibrary.simpleMessage("仅在系统代理启用时生效"),
@@ -1897,17 +1924,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "toolHistoryClear": MessageLookupByLibrary.simpleMessage("清空历史"),
     "toolSpeedTestDesc": MessageLookupByLibrary.simpleMessage("测量下载、上传速度与网络延迟"),
     "toolbox": MessageLookupByLibrary.simpleMessage("工具箱"),
-    "connectivityTest": MessageLookupByLibrary.simpleMessage("连通性测试"),
-    "connectivityAllReachable": MessageLookupByLibrary.simpleMessage("全部可达"),
-    "connectivityPartiallyReachable": MessageLookupByLibrary.simpleMessage("部分可达"),
-    "connectivityNoneReachable": MessageLookupByLibrary.simpleMessage("全部不可达"),
-    "connectivityNotTested": MessageLookupByLibrary.simpleMessage("尚未测试"),
-    "connectivityTesting": MessageLookupByLibrary.simpleMessage("测试中…"),
-    "connectivityUnreachable": MessageLookupByLibrary.simpleMessage("不可达"),
-    "connectivityExitTargets": MessageLookupByLibrary.simpleMessage("出口检测"),
-    "connectivityDomesticTargets": MessageLookupByLibrary.simpleMessage("国内检测"),
-    "connectivityTimeoutRemedy": MessageLookupByLibrary.simpleMessage("连接超时：请检查当前出口节点是否可用，或切换节点后重试"),
-    "connectivityFailedRemedy": MessageLookupByLibrary.simpleMessage("无法连接：请检查网络与代理状态，确认核心正在运行后重试"),
     "categoryAi": MessageLookupByLibrary.simpleMessage("AI"),
     "categoryStreaming": MessageLookupByLibrary.simpleMessage("流媒体"),
     "categoryChina": MessageLookupByLibrary.simpleMessage("国内直连"),
@@ -2086,4 +2102,5 @@ class MessageLookup extends MessageLookupByLibrary {
       "该规则集下发的文件与配置声明的类型不一致，多半是订阅或转换服务生成的文件有误。解决办法：向来源方反馈，或改用其他来源后重新同步。",
     ),
   };
+  static String m90(added, skipped) => "已添加 ${added} 个，跳过 ${skipped} 个";
 }

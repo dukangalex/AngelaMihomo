@@ -204,6 +204,8 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m87(reason) => "دانلود به‌روزرسانی ناموفق بود. دلیل: \${reason}. چه باید کرد: شبکه را بررسی کنید و از بخش بررسی به‌روزرسانی دوباره تلاش کنید؛ اگر باز هم نشد، بسته را از صفحه انتشار GitHub دانلود کنید.";
   static String m88(reason) => "نصب‌کننده اجرا نشد. دلیل: \${reason}. چه باید کرد: فایل دانلودشده را خودتان از پوشه حافظه پنهان برنامه باز کنید، یا بسته را از صفحه انتشار GitHub دانلود و دستی نصب کنید.";
 
+  static String m89(count) => "${count} گره غیرقابل تجزیه حذف شد";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "about": MessageLookupByLibrary.simpleMessage("درباره"),
@@ -488,6 +490,31 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "bundleProxies": m5,
     "bundleReportDesc": m6,
+    "bundleDroppedDesc": m89,
+    "nodeLibrary": MessageLookupByLibrary.simpleMessage("کتابخانه گره‌ها"),
+    "nodeLibraryMountDesc": MessageLookupByLibrary.simpleMessage("گره‌های تکی ذخیره‌شده، پراکسی‌های جلو و اشتراک‌گذاری"),
+    "nodeImport": MessageLookupByLibrary.simpleMessage("وارد کردن گره‌ها"),
+    "nodeImportClipboard": MessageLookupByLibrary.simpleMessage("از کلیپ‌بورد"),
+    "nodeImportScan": MessageLookupByLibrary.simpleMessage("اسکن کد QR"),
+    "nodeImportImage": MessageLookupByLibrary.simpleMessage("از تصویر QR"),
+    "nodeImportFile": MessageLookupByLibrary.simpleMessage("از فایل"),
+    "nodeImportPaste": MessageLookupByLibrary.simpleMessage("چسباندن متن"),
+    "nodeImportPasteHint": MessageLookupByLibrary.simpleMessage("هر خط یک پیوند، یا Base64 یا YAML"),
+    "nodeImportNothing": MessageLookupByLibrary.simpleMessage("گره‌ای برای وارد کردن یافت نشد"),
+    "nodeImportResultTitle": MessageLookupByLibrary.simpleMessage("نتیجه وارد کردن"),
+    "nodeImportResultDesc": m90,
+    "nodeExportAll": MessageLookupByLibrary.simpleMessage("خروجی همه به YAML"),
+    "nodeShareUri": MessageLookupByLibrary.simpleMessage("کپی پیوند گره"),
+    "nodeShareYaml": MessageLookupByLibrary.simpleMessage("کپی YAML"),
+    "nodeShareYamlOnly": MessageLookupByLibrary.simpleMessage("این نوع گره فرم پیوند ندارد؛ کپی نشد. از YAML استفاده کنید"),
+    "nodeCopied": MessageLookupByLibrary.simpleMessage("کپی شد"),
+    "nodeLibraryEmpty": MessageLookupByLibrary.simpleMessage("هنوز گره‌ای نیست. اولین گره را از + بالای صفحه وارد کنید"),
+    "nodeName": MessageLookupByLibrary.simpleMessage("نام گره"),
+    "nodeFrontProxy": MessageLookupByLibrary.simpleMessage("پراکسی جلو"),
+    "nodeFrontProxyHint": MessageLookupByLibrary.simpleMessage("گره‌های فرود از این پراکسی یا گروه می‌گذرند؛ خالی یعنی مستقیم"),
+    "nodeDefinition": MessageLookupByLibrary.simpleMessage("تعریف گره (YAML)"),
+    "nodeInvalidDefinition": MessageLookupByLibrary.simpleMessage("گره کامل نیست: نام، نوع، سرور و پورت لازم است"),
+    "nodeAdd": MessageLookupByLibrary.simpleMessage("افزودن گره"),
     "bundleSummary": m7,
     "bypassDomain": MessageLookupByLibrary.simpleMessage("دامنه‌های استثنا"),
     "bypassDomainDesc": MessageLookupByLibrary.simpleMessage(
@@ -2572,17 +2599,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "سنجش سرعت دانلود، آپلود و تأخیر",
     ),
     "toolbox": MessageLookupByLibrary.simpleMessage("جعبه ابزار"),
-    "connectivityTest": MessageLookupByLibrary.simpleMessage("تست اتصال"),
-    "connectivityAllReachable": MessageLookupByLibrary.simpleMessage("همه در دسترس‌اند"),
-    "connectivityPartiallyReachable": MessageLookupByLibrary.simpleMessage("برخی در دسترس‌اند"),
-    "connectivityNoneReachable": MessageLookupByLibrary.simpleMessage("هیچ‌کدام در دسترس نیست"),
-    "connectivityNotTested": MessageLookupByLibrary.simpleMessage("هنوز آزمایش نشده است"),
-    "connectivityTesting": MessageLookupByLibrary.simpleMessage("در حال آزمایش…"),
-    "connectivityUnreachable": MessageLookupByLibrary.simpleMessage("در دسترس نیست"),
-    "connectivityExitTargets": MessageLookupByLibrary.simpleMessage("بررسی خروجی"),
-    "connectivityDomesticTargets": MessageLookupByLibrary.simpleMessage("بررسی داخلی"),
-    "connectivityTimeoutRemedy": MessageLookupByLibrary.simpleMessage("مهلت اتصال به پایان رسید: بررسی کنید گره خروجی فعلی کار می‌کند یا گره را عوض کرده و دوباره تلاش کنید"),
-    "connectivityFailedRemedy": MessageLookupByLibrary.simpleMessage("اتصال برقرار نشد: وضعیت شبکه و پروکسی را بررسی کنید، از در حال اجرا بودن هسته مطمئن شوید و دوباره تلاش کنید"),
     "categoryAi": MessageLookupByLibrary.simpleMessage("AI"),
     "categoryStreaming": MessageLookupByLibrary.simpleMessage("رسانه‌های جاری"),
     "categoryChina": MessageLookupByLibrary.simpleMessage("مستقیم چین"),
@@ -2831,4 +2847,5 @@ class MessageLookup extends MessageLookupByLibrary {
       "فایل دریافت‌شده برای این مجموعه‌قوانین با نوع اعلام‌شده در پروفایل مطابقت ندارد. معمولاً فایل ساخته‌شده توسط اشتراک یا سرویس مبدل مشکل دارد. راه‌حل: به منبع اطلاع دهید یا منبع را عوض کرده و دوباره همگام‌سازی کنید.",
     ),
   };
+  static String m90(added, skipped) => "${added} افزوده شد، ${skipped} رد شد";
 }

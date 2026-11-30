@@ -191,6 +191,8 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m87(reason) => "更新下載失敗。原因：\${reason}。怎麼辦：檢查網路後，在檢查更新裡重試；若一直失敗，改從 GitHub 發布頁下載安裝包。";
   static String m88(reason) => "安裝程式未能啟動。原因：\${reason}。怎麼辦：到應用程式快取目錄裡手動打開已下載的檔案，或從 GitHub 發布頁下載安裝包手動安裝。";
 
+  static String m89(count) => "已剔除 ${count} 個無法解析的節點";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "about": MessageLookupByLibrary.simpleMessage("關於"),
@@ -397,6 +399,31 @@ class MessageLookup extends MessageLookupByLibrary {
     "bundlePendingImport": MessageLookupByLibrary.simpleMessage("待匯入"),
     "bundleProxies": m5,
     "bundleReportDesc": m6,
+    "bundleDroppedDesc": m89,
+    "nodeLibrary": MessageLookupByLibrary.simpleMessage("節點庫"),
+    "nodeLibraryMountDesc": MessageLookupByLibrary.simpleMessage("保存的單節點、前置代理與分享"),
+    "nodeImport": MessageLookupByLibrary.simpleMessage("導入節點"),
+    "nodeImportClipboard": MessageLookupByLibrary.simpleMessage("從剪貼簿"),
+    "nodeImportScan": MessageLookupByLibrary.simpleMessage("掃碼導入"),
+    "nodeImportImage": MessageLookupByLibrary.simpleMessage("從圖片識別"),
+    "nodeImportFile": MessageLookupByLibrary.simpleMessage("從文件導入"),
+    "nodeImportPaste": MessageLookupByLibrary.simpleMessage("手動粘貼"),
+    "nodeImportPasteHint": MessageLookupByLibrary.simpleMessage("一行一條鏈接，或 Base64、YAML"),
+    "nodeImportNothing": MessageLookupByLibrary.simpleMessage("沒有找到可導入的節點"),
+    "nodeImportResultTitle": MessageLookupByLibrary.simpleMessage("導入結果"),
+    "nodeImportResultDesc": m90,
+    "nodeExportAll": MessageLookupByLibrary.simpleMessage("全部導出為 YAML"),
+    "nodeShareUri": MessageLookupByLibrary.simpleMessage("複製節點鏈接"),
+    "nodeShareYaml": MessageLookupByLibrary.simpleMessage("複製 YAML"),
+    "nodeShareYamlOnly": MessageLookupByLibrary.simpleMessage("這種節點沒有鏈接形式，未複製；請改用 YAML"),
+    "nodeCopied": MessageLookupByLibrary.simpleMessage("已複製"),
+    "nodeLibraryEmpty": MessageLookupByLibrary.simpleMessage("暫無節點，從右上角 + 導入第一個"),
+    "nodeName": MessageLookupByLibrary.simpleMessage("節點名稱"),
+    "nodeFrontProxy": MessageLookupByLibrary.simpleMessage("前置代理"),
+    "nodeFrontProxyHint": MessageLookupByLibrary.simpleMessage("落地節點經此代理或分組出去，留空為直連"),
+    "nodeDefinition": MessageLookupByLibrary.simpleMessage("節點定義（YAML）"),
+    "nodeInvalidDefinition": MessageLookupByLibrary.simpleMessage("不是完整的節點：名稱、類型、伺服器與端口必填"),
+    "nodeAdd": MessageLookupByLibrary.simpleMessage("添加節點"),
     "bundleSummary": m7,
     "bypassDomain": MessageLookupByLibrary.simpleMessage("排除網域"),
     "bypassDomainDesc": MessageLookupByLibrary.simpleMessage("僅在系統代理啟用時生效"),
@@ -1909,17 +1936,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "toolHistoryClear": MessageLookupByLibrary.simpleMessage("清空歷史"),
     "toolSpeedTestDesc": MessageLookupByLibrary.simpleMessage("測量下載、上傳速度與網路延遲"),
     "toolbox": MessageLookupByLibrary.simpleMessage("工具箱"),
-    "connectivityTest": MessageLookupByLibrary.simpleMessage("連通性測試"),
-    "connectivityAllReachable": MessageLookupByLibrary.simpleMessage("全部可達"),
-    "connectivityPartiallyReachable": MessageLookupByLibrary.simpleMessage("部分可達"),
-    "connectivityNoneReachable": MessageLookupByLibrary.simpleMessage("全部不可達"),
-    "connectivityNotTested": MessageLookupByLibrary.simpleMessage("尚未測試"),
-    "connectivityTesting": MessageLookupByLibrary.simpleMessage("測試中…"),
-    "connectivityUnreachable": MessageLookupByLibrary.simpleMessage("不可達"),
-    "connectivityExitTargets": MessageLookupByLibrary.simpleMessage("出口檢測"),
-    "connectivityDomesticTargets": MessageLookupByLibrary.simpleMessage("國內檢測"),
-    "connectivityTimeoutRemedy": MessageLookupByLibrary.simpleMessage("連接超時：請檢查當前出口節點是否可用，或切換節點後重試"),
-    "connectivityFailedRemedy": MessageLookupByLibrary.simpleMessage("無法連接：請檢查網絡與代理狀態，確認核心正在運行後重試"),
     "categoryAi": MessageLookupByLibrary.simpleMessage("AI"),
     "categoryStreaming": MessageLookupByLibrary.simpleMessage("串流媒體"),
     "categoryChina": MessageLookupByLibrary.simpleMessage("國內直連"),
@@ -2100,4 +2116,5 @@ class MessageLookup extends MessageLookupByLibrary {
       "該規則集下發的檔案與設定宣告的類型不一致，多半是訂閱或轉換服務產生的檔案有誤。解決辦法：向來源方反映，或改用其他來源後重新同步。",
     ),
   };
+  static String m90(added, skipped) => "已添加 ${added} 個，跳過 ${skipped} 個";
 }

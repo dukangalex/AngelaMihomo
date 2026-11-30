@@ -210,6 +210,8 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m87(reason) => "Не удалось загрузить обновление. Причина: \${reason}. Что делать: проверьте сеть и повторите из раздела проверки обновлений; если снова не получится, скачайте пакет со страницы релизов GitHub.";
   static String m88(reason) => "Не удалось запустить установщик. Причина: \${reason}. Что делать: откройте загруженный файл сами из папки кэша приложения или скачайте пакет со страницы релизов GitHub и установите вручную.";
 
+  static String m89(count) => "Удалено нераспознаваемых узлов: ${count}";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "about": MessageLookupByLibrary.simpleMessage("О программе"),
@@ -514,6 +516,31 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "bundleProxies": m5,
     "bundleReportDesc": m6,
+    "bundleDroppedDesc": m89,
+    "nodeLibrary": MessageLookupByLibrary.simpleMessage("Библиотека узлов"),
+    "nodeLibraryMountDesc": MessageLookupByLibrary.simpleMessage("Сохранённые одиночные узлы, передние прокси и обмен"),
+    "nodeImport": MessageLookupByLibrary.simpleMessage("Импорт узлов"),
+    "nodeImportClipboard": MessageLookupByLibrary.simpleMessage("Из буфера обмена"),
+    "nodeImportScan": MessageLookupByLibrary.simpleMessage("Сканировать QR-код"),
+    "nodeImportImage": MessageLookupByLibrary.simpleMessage("Из изображения QR"),
+    "nodeImportFile": MessageLookupByLibrary.simpleMessage("Из файла"),
+    "nodeImportPaste": MessageLookupByLibrary.simpleMessage("Вставить текст"),
+    "nodeImportPasteHint": MessageLookupByLibrary.simpleMessage("Одна ссылка на строку, Base64 или YAML"),
+    "nodeImportNothing": MessageLookupByLibrary.simpleMessage("Не найдено узлов для импорта"),
+    "nodeImportResultTitle": MessageLookupByLibrary.simpleMessage("Результат импорта"),
+    "nodeImportResultDesc": m90,
+    "nodeExportAll": MessageLookupByLibrary.simpleMessage("Экспорт всех в YAML"),
+    "nodeShareUri": MessageLookupByLibrary.simpleMessage("Копировать ссылку узла"),
+    "nodeShareYaml": MessageLookupByLibrary.simpleMessage("Копировать YAML"),
+    "nodeShareYamlOnly": MessageLookupByLibrary.simpleMessage("У этого типа узла нет формы ссылки; ничего не скопировано. Используйте YAML"),
+    "nodeCopied": MessageLookupByLibrary.simpleMessage("Скопировано"),
+    "nodeLibraryEmpty": MessageLookupByLibrary.simpleMessage("Пока нет узлов. Импортируйте первый через + вверху справа"),
+    "nodeName": MessageLookupByLibrary.simpleMessage("Имя узла"),
+    "nodeFrontProxy": MessageLookupByLibrary.simpleMessage("Передний прокси"),
+    "nodeFrontProxyHint": MessageLookupByLibrary.simpleMessage("Конечные узлы идут через этот прокси или группу; пусто — напрямую"),
+    "nodeDefinition": MessageLookupByLibrary.simpleMessage("Определение узла (YAML)"),
+    "nodeInvalidDefinition": MessageLookupByLibrary.simpleMessage("Неполный узел: нужны имя, тип, сервер и порт"),
+    "nodeAdd": MessageLookupByLibrary.simpleMessage("Добавить узел"),
     "bundleSummary": m7,
     "bypassDomain": MessageLookupByLibrary.simpleMessage("Исключить домены"),
     "bypassDomainDesc": MessageLookupByLibrary.simpleMessage(
@@ -2654,17 +2681,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "Скорость загрузки, отдачи и задержка",
     ),
     "toolbox": MessageLookupByLibrary.simpleMessage("Инструменты"),
-    "connectivityTest": MessageLookupByLibrary.simpleMessage("Тест подключения"),
-    "connectivityAllReachable": MessageLookupByLibrary.simpleMessage("Все доступны"),
-    "connectivityPartiallyReachable": MessageLookupByLibrary.simpleMessage("Доступны частично"),
-    "connectivityNoneReachable": MessageLookupByLibrary.simpleMessage("Нет доступных"),
-    "connectivityNotTested": MessageLookupByLibrary.simpleMessage("Ещё не проверялось"),
-    "connectivityTesting": MessageLookupByLibrary.simpleMessage("Проверка…"),
-    "connectivityUnreachable": MessageLookupByLibrary.simpleMessage("Недоступен"),
-    "connectivityExitTargets": MessageLookupByLibrary.simpleMessage("Проверка выхода"),
-    "connectivityDomesticTargets": MessageLookupByLibrary.simpleMessage("Проверка внутри страны"),
-    "connectivityTimeoutRemedy": MessageLookupByLibrary.simpleMessage("Истекло время ожидания: проверьте, работает ли текущий выходной узел, или смените узел и повторите"),
-    "connectivityFailedRemedy": MessageLookupByLibrary.simpleMessage("Не удалось подключиться: проверьте сеть и состояние прокси, убедитесь, что ядро запущено, и повторите"),
     "categoryAi": MessageLookupByLibrary.simpleMessage("AI"),
     "categoryStreaming": MessageLookupByLibrary.simpleMessage("Стриминг"),
     "categoryChina": MessageLookupByLibrary.simpleMessage("Китай (прямой)"),
@@ -2925,4 +2941,5 @@ class MessageLookup extends MessageLookupByLibrary {
       "Файл, полученный для этого набора правил, не соответствует типу, объявленному в профиле. Чаще всего виноват файл, созданный подпиской или сервисом конвертации. Что делать: сообщите источнику или смените источник и повторите синхронизацию.",
     ),
   };
+  static String m90(added, skipped) => "Добавлено: ${added}, пропущено: ${skipped}";
 }

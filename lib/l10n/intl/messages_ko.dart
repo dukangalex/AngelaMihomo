@@ -197,6 +197,8 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m87(reason) => "업데이트 다운로드에 실패했습니다. 이유: \${reason}. 해결 방법: 네트워크를 확인한 뒤 업데이트 확인에서 다시 시도하세요. 계속 실패하면 GitHub 릴리스 페이지에서 패키지를 다운로드하세요.";
   static String m88(reason) => "설치 프로그램을 시작할 수 없습니다. 이유: \${reason}. 해결 방법: 앱 캐시 폴더에서 다운로드한 파일을 직접 열거나, GitHub 릴리스 페이지에서 패키지를 다운로드해 수동으로 설치하세요.";
 
+  static String m89(count) => "해석할 수 없는 노드 ${count}개가 제외되었습니다";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "about": MessageLookupByLibrary.simpleMessage("정보"),
@@ -427,6 +429,31 @@ class MessageLookup extends MessageLookupByLibrary {
     "bundlePendingImport": MessageLookupByLibrary.simpleMessage("가져오기 대기"),
     "bundleProxies": m5,
     "bundleReportDesc": m6,
+    "bundleDroppedDesc": m89,
+    "nodeLibrary": MessageLookupByLibrary.simpleMessage("노드 라이브러리"),
+    "nodeLibraryMountDesc": MessageLookupByLibrary.simpleMessage("저장한 단일 노드, 전방 프록시와 공유"),
+    "nodeImport": MessageLookupByLibrary.simpleMessage("노드 가져오기"),
+    "nodeImportClipboard": MessageLookupByLibrary.simpleMessage("클립보드에서"),
+    "nodeImportScan": MessageLookupByLibrary.simpleMessage("QR 코드 스캔"),
+    "nodeImportImage": MessageLookupByLibrary.simpleMessage("이미지에서 인식"),
+    "nodeImportFile": MessageLookupByLibrary.simpleMessage("파일에서"),
+    "nodeImportPaste": MessageLookupByLibrary.simpleMessage("텍스트 붙여넣기"),
+    "nodeImportPasteHint": MessageLookupByLibrary.simpleMessage("한 줄에 링크 하나, 또는 Base64, YAML"),
+    "nodeImportNothing": MessageLookupByLibrary.simpleMessage("가져올 수 있는 노드를 찾지 못했습니다"),
+    "nodeImportResultTitle": MessageLookupByLibrary.simpleMessage("가져오기 결과"),
+    "nodeImportResultDesc": m90,
+    "nodeExportAll": MessageLookupByLibrary.simpleMessage("모두 YAML로 내보내기"),
+    "nodeShareUri": MessageLookupByLibrary.simpleMessage("노드 링크 복사"),
+    "nodeShareYaml": MessageLookupByLibrary.simpleMessage("YAML 복사"),
+    "nodeShareYamlOnly": MessageLookupByLibrary.simpleMessage("이 노드 종류는 링크 형식이 없어 복사하지 않았습니다. YAML을 사용하세요"),
+    "nodeCopied": MessageLookupByLibrary.simpleMessage("복사했습니다"),
+    "nodeLibraryEmpty": MessageLookupByLibrary.simpleMessage("아직 노드가 없습니다. 오른쪽 위 +에서 첫 노드를 가져오세요"),
+    "nodeName": MessageLookupByLibrary.simpleMessage("노드 이름"),
+    "nodeFrontProxy": MessageLookupByLibrary.simpleMessage("전방 프록시"),
+    "nodeFrontProxyHint": MessageLookupByLibrary.simpleMessage("착지 노드는 이 프록시나 그룹을 거쳐 연결됩니다. 비우면 직접 연결"),
+    "nodeDefinition": MessageLookupByLibrary.simpleMessage("노드 정의(YAML)"),
+    "nodeInvalidDefinition": MessageLookupByLibrary.simpleMessage("완전한 노드가 아닙니다: 이름, 종류, 서버, 포트가 필요합니다"),
+    "nodeAdd": MessageLookupByLibrary.simpleMessage("노드 추가"),
     "bundleSummary": m7,
     "bypassDomain": MessageLookupByLibrary.simpleMessage("우회 도메인"),
     "bypassDomainDesc": MessageLookupByLibrary.simpleMessage(
@@ -2137,17 +2164,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "다운로드·업로드 속도와 지연 측정",
     ),
     "toolbox": MessageLookupByLibrary.simpleMessage("도구상자"),
-    "connectivityTest": MessageLookupByLibrary.simpleMessage("연결 테스트"),
-    "connectivityAllReachable": MessageLookupByLibrary.simpleMessage("모두 연결됨"),
-    "connectivityPartiallyReachable": MessageLookupByLibrary.simpleMessage("일부 연결됨"),
-    "connectivityNoneReachable": MessageLookupByLibrary.simpleMessage("모두 연결 불가"),
-    "connectivityNotTested": MessageLookupByLibrary.simpleMessage("아직 테스트하지 않음"),
-    "connectivityTesting": MessageLookupByLibrary.simpleMessage("테스트 중…"),
-    "connectivityUnreachable": MessageLookupByLibrary.simpleMessage("연결 불가"),
-    "connectivityExitTargets": MessageLookupByLibrary.simpleMessage("출구 확인"),
-    "connectivityDomesticTargets": MessageLookupByLibrary.simpleMessage("국내 확인"),
-    "connectivityTimeoutRemedy": MessageLookupByLibrary.simpleMessage("시간 초과: 현재 출구 노드가 사용 가능한지 확인하거나 노드를 전환한 뒤 다시 시도하세요"),
-    "connectivityFailedRemedy": MessageLookupByLibrary.simpleMessage("연결할 수 없음: 네트워크와 프록시 상태를 확인하고 코어가 실행 중인지 확인한 뒤 다시 시도하세요"),
     "categoryAi": MessageLookupByLibrary.simpleMessage("AI"),
     "categoryStreaming": MessageLookupByLibrary.simpleMessage("스트리밍"),
     "categoryChina": MessageLookupByLibrary.simpleMessage("중국 다이렉트"),
@@ -2356,4 +2372,5 @@ class MessageLookup extends MessageLookupByLibrary {
       "이 규칙 세트에 제공된 파일이 프로필에 선언된 유형과 일치하지 않습니다. 대개 구독 또는 변환 서비스가 생성한 파일의 문제입니다. 해결 방법: 제공처에 알리거나 다른 소스로 전환한 뒤 다시 동기화하세요.",
     ),
   };
+  static String m90(added, skipped) => "${added}개 추가, ${skipped}개 건너뜀";
 }
