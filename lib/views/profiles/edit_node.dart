@@ -611,7 +611,7 @@ class EditNodeViewState extends ConsumerState<EditNodeView> {
       front = node.managed.front;
       if (front != null) source = appLocalizations.managedMode;
     }
-    final proxy = {...node.proxy, if (front != null) 'dialer-proxy': front};
+    final proxy = {...node.proxy, 'dialer-proxy': ?front};
     await Clipboard.setData(ClipboardData(text: nodeToYaml(proxy)));
     globalState.showNotifier(
       front == null
