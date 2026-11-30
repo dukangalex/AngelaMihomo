@@ -77,6 +77,15 @@ class _EditableGridState<T extends Object> extends State<EditableGrid<T>>
   // (the layout reflow on hover) is unchanged.
   bool _dragActive = false;
 
+  // T411: the same unclipped-slide doubling fires when an add or
+  // delete changes the item SET — every tile behind the gap
+  // FLIP-slides over its neighbour for 360ms, and a sliding tile's
+  // header over the stationary tile's body reads as one tile's
+  // name carrying another's content (the user's 2026-11-29
+  // recording report). Structural changes snap too; only a pure
+  // reorder of the same set keeps the slide.
+  bool _structuralChange = false;
+
   void _setDragActive(bool value) {
     if (_dragActive == value || !mounted) return;
     setState(() => _dragActive = value);
@@ -91,6 +100,10 @@ class _EditableGridState<T extends Object> extends State<EditableGrid<T>>
   @override
   void didUpdateWidget(EditableGrid<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final oldKeys = oldWidget.items.map(oldWidget.keyOf).toSet();
+    final newKeys = widget.items.map(widget.keyOf).toSet();
+    _structuralChange =
+        oldKeys.length != newKeys.length || !oldKeys.containsAll(newKeys);
     if (oldWidget.editing == widget.editing) return;
     if (widget.editing) {
       _shake.repeat(reverse: true);
@@ -174,7 +187,7 @@ class _EditableGridState<T extends Object> extends State<EditableGrid<T>>
               mainAxisCellCount: widget.mainAxisCellCountOf?.call(item),
               child: _FlipTile(
                 gridKey: _gridKey,
-                animate: !_dragActive,
+                animate: !_dragActive && !_structuralChange,
                 child: _buildTile(context, item, index),
               ),
             ),

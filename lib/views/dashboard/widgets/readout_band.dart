@@ -52,8 +52,18 @@ class ReadoutBand extends ConsumerStatefulWidget {
 }
 
 class _ReadoutBandState extends ConsumerState<ReadoutBand> {
-  int _connections = 0;
-  TrafficValue? _memory;
+  // T411: the last readings live in statics, like the sibling
+  // tiles' (ConnectionsCount._lastCount, MemoryInfo's
+  // _lastMemoryValue) — the band's face must survive a remount
+  // (an edit-mode add/delete/reorder ahead of it, a drag's
+  // feedback copy) instead of resetting to 0 / '—' until the
+  // next 2s tick lands. The user's 2026-11-29 recording shows
+  // exactly that reset while the band is dragged and after it
+  // drops (17 → 0 / '—' for ~2s, then back).
+  static int _lastConnections = 0;
+  static TrafficValue? _lastMemory;
+  int _connections = _lastConnections;
+  TrafficValue? _memory = _lastMemory;
   late final VoidCallback _tickListener;
   Timer? _initTimer;
   bool _isUpdating = false;
@@ -108,9 +118,9 @@ class _ReadoutBandState extends ConsumerState<ReadoutBand> {
       final memoryValue = await clashCore.getMemory();
       if (mounted) {
         setState(() {
-          _connections = summary.total;
+          _connections = _lastConnections = summary.total;
           if (memoryValue > 0) {
-            _memory = TrafficValue(value: memoryValue);
+            _memory = _lastMemory = TrafficValue(value: memoryValue);
             _recordMemorySample(memoryValue);
           }
         });
