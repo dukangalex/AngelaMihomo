@@ -913,6 +913,30 @@ class GlobalState {
     }
   }
 
+  /// T406: runs [script] over an already-materialized config file
+  /// and returns the output path. Bundle generation uses this to
+  /// execute each member's own custom script on that member's
+  /// config alone, after the managed pass and before the merge —
+  /// the nodes a member's script adds or renames are part of what
+  /// the member contributes, and skipping the script lost them.
+  Future<String> applyScriptToFile({
+    required String inputPath,
+    required Script script,
+  }) async {
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    final relayPath = await appPath.relayPath;
+    final separator = Platform.pathSeparator;
+    final outputPath = '$relayPath${separator}scripted-chain-$stamp.json';
+    await Directory(relayPath).create(recursive: true);
+    await JavaScriptRuntimeManager.evaluateScriptFile(
+      scriptContent: await script.readContent(),
+      inputPath: inputPath,
+      outputPath: outputPath,
+      customOptions: script.customOptions,
+    );
+    return outputPath;
+  }
+
   Future<void> validateScript(Script script, {required bool managed}) async {
     Profile? profile = config.currentProfile;
     if (profile == null || profile.bundle != null || !await profile.check()) {
@@ -1039,6 +1063,9 @@ class GlobalState {
           outputPath: file.path,
           customOptions: script.customOptions,
         );
+        if (managed) {
+          await _reportDroppedDialerProxies(exported.path, file.path);
+        }
         if (key != null) {
           if (await cacheKey.exists()) {
             await cacheKey.delete();
@@ -1055,6 +1082,36 @@ class GlobalState {
         }
       }
     });
+  }
+
+  /// T426 (T420 D8): surface dialer-proxy references the managed
+  /// script dropped while generating the config, one log line per
+  /// drop in the generation report (the app log). Best effort: a
+  /// reporting failure never affects config generation.
+  Future<void> _reportDroppedDialerProxies(
+    String inputPath,
+    String outputPath,
+  ) async {
+    try {
+      List<dynamic> proxiesOf(String raw) {
+        final decoded = json.decode(raw);
+        if (decoded is Map && decoded['proxies'] is List) {
+          return decoded['proxies'] as List;
+        }
+        return const [];
+      }
+
+      final dropped = droppedDialerProxyRefs(
+        proxiesOf(await File(inputPath).readAsString()),
+        proxiesOf(await File(outputPath).readAsString()),
+      );
+      for (final line in dropped) {
+        commonPrint.warn(
+          'Managed script dropped a dialer-proxy reference '
+          '(node now dials directly): $line',
+        );
+      }
+    } catch (_) {}
   }
 
   Future<void> _sweepRelay(String relayPath) async {

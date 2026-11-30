@@ -607,3 +607,38 @@ class ManagedScript {
     }
   }
 }
+
+/// T426 (T420 D8): dialer-proxy references the scripted-config pass
+/// dropped, as `proxyName → droppedTarget` lines.
+///
+/// The managed script's fixDialerProxy step silently removes a
+/// node's `dialer-proxy` when its target was filtered out of the
+/// generated config (inherited upstream behaviour; the node then
+/// dials directly). The script itself cannot report this, so the
+/// app compares the script's input and output proxy lists and logs
+/// every drop — a chained node must never degrade to a direct one
+/// without a trace in the generation report.
+List<String> droppedDialerProxyRefs(
+  List<dynamic> inputProxies,
+  List<dynamic> outputProxies,
+) {
+  final outputByName = <String, Map>{};
+  for (final proxy in outputProxies) {
+    if (proxy is Map && proxy['name'] is String) {
+      outputByName[proxy['name'] as String] = proxy;
+    }
+  }
+  final dropped = <String>[];
+  for (final proxy in inputProxies) {
+    if (proxy is! Map) continue;
+    final name = proxy['name'];
+    final target = proxy['dialer-proxy'];
+    if (name is! String || target is! String || target.isEmpty) continue;
+    final output = outputByName[name];
+    if (output == null) continue; // node itself was dropped; not this report
+    if (output['dialer-proxy'] != target) {
+      dropped.add('$name → $target');
+    }
+  }
+  return dropped;
+}

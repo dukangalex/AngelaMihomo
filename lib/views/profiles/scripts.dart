@@ -850,7 +850,10 @@ class _ScriptSettingsSheet extends ConsumerWidget {
   const _ScriptSettingsSheet({required this.type});
 
   String _valueOf(Profile profile, ScriptProps props) {
-    if (profile.isManaged) return managedScriptId;
+    // T406: bundles are isManaged too, but they choose a custom
+    // script like any other profile; only profiles run by the
+    // managed script itself are pinned to it.
+    if (profile.runsManagedScript) return managedScriptId;
     return props.findScript(profile.scriptId)?.id ?? _noScript;
   }
 

@@ -946,13 +946,26 @@ class AppController {
         final target = profiles.getProfile(member.id);
         if (target == null) continue;
         try {
-          final path = await globalState.writeScriptedConfig(
+          var path = await globalState.writeScriptedConfig(
             target,
             script,
             managed: true,
             refresh: refresh,
           );
           files.add(File(path));
+          // T406: a member's own custom script used to be skipped
+          // in bundle generation, so the nodes that script adds or
+          // renames never reached the merged result. Execute it on
+          // this member's config alone, before the merge (the
+          // per-member execution fix, upstream Bettbox v1.20.2).
+          final ownScript = globalState.config.scriptProps.scriptOf(target);
+          if (ownScript != null) {
+            path = await globalState.applyScriptToFile(
+              inputPath: path,
+              script: ownScript,
+            );
+            files.add(File(path));
+          }
           inputs.add((
             prefix: member.prefix ?? bundlePrefixOf(target.label ?? target.id),
             path: path,
