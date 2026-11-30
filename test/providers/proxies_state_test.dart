@@ -664,6 +664,12 @@ void main() {
   });
 
   group('DIRECT 专用测速尺子（T329）', () {
+    test('directTestUrl 端点钉死为苹果国内 CDN 端点（T408）', () {
+      // T402 查实：小米端点边缘落点随解析视角漂移（用户实测 ≈97ms），
+      // 苹果端点在国内走 CDN 边缘（同场实测 9–13ms）；换端点必须过此断言。
+      expect(directTestUrl, 'https://www.apple.com/library/test/success.html');
+    });
+
     test('delayTestUrlFor：DIRECT 恒用国内尺子，其余用解析值或回落值', () {
       expect(
         delayTestUrlFor(

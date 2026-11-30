@@ -85,13 +85,18 @@ const defaultTestUrl = 'https://www.gstatic.com/generate_204';
 // global default, a direct entry would report the bare round trip
 // from China to Google (~300 ms), which says nothing about the
 // direct path itself, so direct entries are always measured against
-// this domestic 204 endpoint instead — independently of the user's
-// test URL setting, which is a ruler for proxied exits. Endpoint:
-// Xiaomi's connectivity-check 204 (the generate_204 endpoint MIUI
-// devices themselves use), verified to answer 204 on 2026-11-27;
-// Huawei's connectivitycheck.platform.hicloud.com/generate_204 also
-// answers 204 and is the fallback candidate.
-const directTestUrl = 'http://connect.rom.miui.com/generate_204';
+// a domestically well-served endpoint instead — independently of
+// the user's test URL setting, which is a ruler for proxied exits.
+// Endpoint (T408, was Xiaomi's connect.rom.miui.com 204): the T402
+// comparison showed the Xiaomi endpoint's edge placement drifts
+// with the resolver's viewpoint (≈97 ms on the user's device while
+// the upstream build, which has no direct ruler and falls back to
+// its Apple default, read 9–13 ms on the same network at the same
+// time; both kernels time URLTest identically). Apple's test page
+// is served from domestic CDN edges with a measured track record,
+// so the direct ruler now uses the same endpoint the upstream
+// fallback lands on.
+const directTestUrl = 'https://www.apple.com/library/test/success.html';
 
 // Preset test URLs
 const presetTestUrls = [
