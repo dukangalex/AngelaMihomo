@@ -390,6 +390,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "back": MessageLookupByLibrary.simpleMessage("뒤로"),
     "backgroundWatermark": MessageLookupByLibrary.simpleMessage("배경 워터마크"),
+    "backgroundWatermarkDesc": MessageLookupByLibrary.simpleMessage("Show the faint constellation line art behind the home page."),
     "backup": MessageLookupByLibrary.simpleMessage("백업"),
     "backupAndRecovery": MessageLookupByLibrary.simpleMessage("백업 및 복구"),
     "backupAndRecoveryDesc": MessageLookupByLibrary.simpleMessage(
@@ -433,6 +434,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "blacklist": MessageLookupByLibrary.simpleMessage("블랙리스트"),
     "blacklistMode": MessageLookupByLibrary.simpleMessage("블랙리스트 모드"),
     "blockComment": MessageLookupByLibrary.simpleMessage("주석"),
+    "broadcastControl": MessageLookupByLibrary.simpleMessage("Broadcast Control"),
+    "broadcastControlDesc": MessageLookupByLibrary.simpleMessage(
+      "When on, other apps on this device or adb can start/stop the proxy and update subscriptions by broadcast. Delivery is not completion — see the app log for results.",
+    ),
     "builtIn": MessageLookupByLibrary.simpleMessage("내장"),
     "builtInManagedMode": MessageLookupByLibrary.simpleMessage("내장 모드"),
     "builtInScript": MessageLookupByLibrary.simpleMessage("내장 스크립트"),
@@ -470,6 +475,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "사설 네트워크 IP 주소 자동 우회",
     ),
     "cacheAlgorithm": MessageLookupByLibrary.simpleMessage("캐시 알고리즘"),
+    "cacheAlgorithmArcDesc": MessageLookupByLibrary.simpleMessage("Adaptive cache that balances recent and frequently used entries."),
+    "cacheAlgorithmLruDesc": MessageLookupByLibrary.simpleMessage("Evicts the least recently used entries first."),
     "cacheCorrupt": MessageLookupByLibrary.simpleMessage(
       "캐시가 손상되었습니다. 초기화하시겠습니까?",
     ),
@@ -623,6 +630,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "connectionsClosed": MessageLookupByLibrary.simpleMessage("종료됨"),
     "connectionsDesc": MessageLookupByLibrary.simpleMessage("활성 및 종료된 연결 보기"),
     "connectionsSort": MessageLookupByLibrary.simpleMessage("연결 정렬"),
+    "connectionsSortDefaultDesc": MessageLookupByLibrary.simpleMessage("Newest connections first."),
+    "connectionsSortRealTimeSpeedDesc": MessageLookupByLibrary.simpleMessage("Fastest connections first, by current speed."),
+    "connectionsSortTotalTrafficDesc": MessageLookupByLibrary.simpleMessage("Connections with the most total traffic first."),
     "connectivity": MessageLookupByLibrary.simpleMessage("연결 상태:"),
     "connectivityAllReachable": MessageLookupByLibrary.simpleMessage("모두 연결됨"),
     "connectivityDomesticTargets": MessageLookupByLibrary.simpleMessage(
@@ -787,6 +797,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "DNS가 IPv6 주소를 반환하도록 허용합니다. IPv6를 못 쓰는 네트워크에서는 끄는 게 좋습니다",
     ),
     "dnsMode": MessageLookupByLibrary.simpleMessage("DNS 모드"),
+    "dnsModeFakeIpDesc": MessageLookupByLibrary.simpleMessage("Hand out fake IPs and match rules by domain name. This is the default."),
+    "dnsModeHostsDesc": MessageLookupByLibrary.simpleMessage("Resolve names from the hosts configuration."),
+    "dnsModeNormalDesc": MessageLookupByLibrary.simpleMessage("Answer with real IPs and match rules by IP."),
+    "dnsModeRedirHostDesc": MessageLookupByLibrary.simpleMessage("Match rules by domain name like fake-ip, but answer with real IPs."),
     "dnsQuery": MessageLookupByLibrary.simpleMessage("DNS 조회"),
     "dnsQueryCompare": MessageLookupByLibrary.simpleMessage("비교"),
     "dnsQueryCompareDesc": MessageLookupByLibrary.simpleMessage(
@@ -902,10 +916,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "fadingCube": MessageLookupByLibrary.simpleMessage("페이딩 큐브"),
     "fadingFour": MessageLookupByLibrary.simpleMessage("페이딩 포 스퀘어"),
     "fadingGrid": MessageLookupByLibrary.simpleMessage("페이딩 그리드"),
+    "fakeIpFilterBlacklistDesc": MessageLookupByLibrary.simpleMessage("Listed domains get real IPs; all others get fake IPs."),
     "fakeIpFilterMode": MessageLookupByLibrary.simpleMessage("FakeIP 필터 모드"),
     "fakeIpFilterModeDesc": MessageLookupByLibrary.simpleMessage(
       "FakeIP 필터 동작 모드 지정",
     ),
+    "fakeIpFilterRuleDesc": MessageLookupByLibrary.simpleMessage("Use the filter list as rules to decide domain by domain."),
+    "fakeIpFilterWhitelistDesc": MessageLookupByLibrary.simpleMessage("Only listed domains get fake IPs; all others get real IPs."),
     "fakeipFilter": MessageLookupByLibrary.simpleMessage("FakeIP 필터 목록"),
     "fakeipFilterDesc": MessageLookupByLibrary.simpleMessage(
       "이 목록의 도메인은 FakeIP 대신 실제 주소로 연결합니다(LAN 기기, 일부 게임용)",
@@ -944,10 +961,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "파일이 수정되었습니다. 저장하시겠습니까?",
     ),
     "filterSystemApp": MessageLookupByLibrary.simpleMessage("시스템 앱 제외"),
+    "findProcessAlwaysDesc": MessageLookupByLibrary.simpleMessage("Look up the owning process for every connection; process rules match best, at slightly higher cost."),
     "findProcessMode": MessageLookupByLibrary.simpleMessage("프로세스 검색"),
     "findProcessModeDesc": MessageLookupByLibrary.simpleMessage(
       "활성화 시 프로세스 매칭 검색 가능",
     ),
+    "findProcessOffDesc": MessageLookupByLibrary.simpleMessage("Never look up processes; process-name rules never match, at the lowest cost."),
+    "findProcessStrictDesc": MessageLookupByLibrary.simpleMessage("Look up the process only when a rule needs a process name. This is the default."),
     "flagged": MessageLookupByLibrary.simpleMessage("표시됨"),
     "flushDnsOnNetworkChange": MessageLookupByLibrary.simpleMessage(
       "DNS 캐시 지우기",
@@ -1377,6 +1397,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "log": MessageLookupByLibrary.simpleMessage("로그"),
     "logLevel": MessageLookupByLibrary.simpleMessage("로그 수준"),
     "logLevelDebugHint": m44,
+    "logLevelDebugDesc": MessageLookupByLibrary.simpleMessage("The most verbose level, including debug output; for troubleshooting."),
+    "logLevelErrorDesc": MessageLookupByLibrary.simpleMessage("Errors only."),
+    "logLevelInfoDesc": MessageLookupByLibrary.simpleMessage("Routine running records and anything more severe."),
+    "logLevelSilentDesc": MessageLookupByLibrary.simpleMessage("No core logs at all."),
+    "logLevelWarningDesc": MessageLookupByLibrary.simpleMessage("Warnings and errors only."),
     "logcat": MessageLookupByLibrary.simpleMessage("로그 캡처"),
     "logcatDesc": MessageLookupByLibrary.simpleMessage("활성화 시 로그 진입점 표시"),
     "logs": MessageLookupByLibrary.simpleMessage("로그"),
@@ -1419,24 +1444,29 @@ class MessageLookup extends MessageLookupByLibrary {
     "mediaUnlockColorfulIcons": MessageLookupByLibrary.simpleMessage(
       "기본적으로 컬러 아이콘 표시",
     ),
+    "mediaUnlockColorfulIconsDesc": MessageLookupByLibrary.simpleMessage("Show platform icons in brand colors instead of monochrome."),
     "mediaUnlockDisplaySettings": MessageLookupByLibrary.simpleMessage("표시 설정"),
     "mediaUnlockExtraDetails": MessageLookupByLibrary.simpleMessage(
       "IP 상세 정보 더 보기",
     ),
+    "mediaUnlockExtraDetailsDesc": MessageLookupByLibrary.simpleMessage("Show extra details for each platform in the results, such as region and IP type."),
     "mediaUnlockFailed": MessageLookupByLibrary.simpleMessage("Timeout"),
     "mediaUnlockMiscSettings": MessageLookupByLibrary.simpleMessage("기타 설정"),
     "mediaUnlockMoreStreamingPlatforms": MessageLookupByLibrary.simpleMessage(
       "더 많은 스트리밍 잠금 해제 항목",
     ),
+    "mediaUnlockMoreStreamingPlatformsDesc": MessageLookupByLibrary.simpleMessage("Also check the extended streaming list, beyond the common platforms."),
     "mediaUnlockPinnedSettingsDesc": MessageLookupByLibrary.simpleMessage(
       "위젯에 최대 3개 항목 고정",
     ),
     "mediaUnlockRefreshByCategory": MessageLookupByLibrary.simpleMessage(
       "현재 카테고리를 기반으로 부분 새로고침",
     ),
+    "mediaUnlockRefreshByCategoryDesc": MessageLookupByLibrary.simpleMessage("Refresh one category at a time instead of all platforms at once."),
     "mediaUnlockRefreshOnNodeChange": MessageLookupByLibrary.simpleMessage(
       "노드 변경 시 자동 새로고침",
     ),
+    "mediaUnlockRefreshOnNodeChangeDesc": MessageLookupByLibrary.simpleMessage("Re-run the unlock checks automatically when the selected node changes."),
     "mediaUnlockRunAll": MessageLookupByLibrary.simpleMessage("전체 테스트"),
     "mediaUnlockSelectLimit": MessageLookupByLibrary.simpleMessage(
       "최대 3개 항목까지 선택할 수 있습니다",
@@ -1470,6 +1500,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "minutes": m50,
     "mixedPort": MessageLookupByLibrary.simpleMessage("혼합 포트 (Mixed)"),
     "mode": MessageLookupByLibrary.simpleMessage("모드"),
+    "modeDirectDesc": MessageLookupByLibrary.simpleMessage("Send all traffic directly without any proxy."),
+    "modeGlobalDesc": MessageLookupByLibrary.simpleMessage("Send all traffic through the selected proxy group."),
+    "modeRuleDesc": MessageLookupByLibrary.simpleMessage("Route by rules: each connection follows the rule it matches."),
     "monochromeScheme": MessageLookupByLibrary.simpleMessage("모노크롬"),
     "months": m51,
     "more": MessageLookupByLibrary.simpleMessage("더보기"),
@@ -1497,6 +1530,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "mrsTapAction": MessageLookupByLibrary.simpleMessage("탭 동작"),
     "mrsVia": m53,
     "mrsViewRules": MessageLookupByLibrary.simpleMessage("규칙 목록 보기"),
+    "mtuCustomDesc": MessageLookupByLibrary.simpleMessage("Enter an MTU value manually."),
+    "mtuJumboDesc": MessageLookupByLibrary.simpleMessage("Jumbo frames: fewer packets, but the whole link must support 9000."),
+    "mtuMediumDesc": MessageLookupByLibrary.simpleMessage("A larger MTU that balances overhead and compatibility."),
     "name": MessageLookupByLibrary.simpleMessage("이름"),
     "nameSort": MessageLookupByLibrary.simpleMessage("이름순 정렬"),
     "nameserver": MessageLookupByLibrary.simpleMessage("네임서버"),
@@ -1900,12 +1936,14 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "recoveryProfiles": MessageLookupByLibrary.simpleMessage("프로필만 복구"),
     "recoveryStrategy": MessageLookupByLibrary.simpleMessage("복구 전략"),
+    "recoveryStrategyCompatibleDesc": MessageLookupByLibrary.simpleMessage("Merge the backup into the current data, keeping what can be kept."),
     "recoveryStrategyDesc_compatible": MessageLookupByLibrary.simpleMessage(
       "기존 항목 유지 및 ID 기준 백업 병합",
     ),
     "recoveryStrategyDesc_override": MessageLookupByLibrary.simpleMessage(
       "기존 항목을 지우고 백업으로 전체 대체",
     ),
+    "recoveryStrategyOverrideDesc": MessageLookupByLibrary.simpleMessage("Replace the current data with the backup entirely."),
     "recoveryStrategy_compatible": MessageLookupByLibrary.simpleMessage("호환"),
     "recoveryStrategy_override": MessageLookupByLibrary.simpleMessage("덮어쓰기"),
     "recoverySuccess": MessageLookupByLibrary.simpleMessage("복구 성공"),
@@ -2090,6 +2128,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "shrink": MessageLookupByLibrary.simpleMessage("축소"),
     "sidebarFlyout": MessageLookupByLibrary.simpleMessage("호버 패널"),
     "sidebarFlyoutDelay": MessageLookupByLibrary.simpleMessage("표시 지연"),
+    "sidebarFlyoutDelayDesc": MessageLookupByLibrary.simpleMessage("How long the pointer hovers over the sidebar before the flyout opens."),
     "sidebarFlyoutDesc": MessageLookupByLibrary.simpleMessage("사이드바 호버 카드 표시"),
     "sidebarFlyoutEntries": MessageLookupByLibrary.simpleMessage("표시 항목"),
     "sidebarFlyoutOutsideTools": MessageLookupByLibrary.simpleMessage(
@@ -2399,6 +2438,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "testUrl": MessageLookupByLibrary.simpleMessage("테스트 URL"),
     "testing": MessageLookupByLibrary.simpleMessage("검사 중"),
     "textScale": MessageLookupByLibrary.simpleMessage("텍스트 배율"),
+    "textScaleDesc": MessageLookupByLibrary.simpleMessage("Scale the text size across the app; 100% is the design size."),
     "theme": MessageLookupByLibrary.simpleMessage("테마"),
     "themeColor": MessageLookupByLibrary.simpleMessage("테마 색상"),
     "themeDesc": MessageLookupByLibrary.simpleMessage("테마 색상 관련 설정"),
@@ -2485,6 +2525,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "tunEnableRequireAdmin": MessageLookupByLibrary.simpleMessage(
       "TUN 가상 어댑터 기능을 사용하려면 관리자(ROOT) 권한이 필요합니다",
     ),
+    "tunStackGvisorDesc": MessageLookupByLibrary.simpleMessage("The gVisor user-space stack: full-featured and well isolated."),
+    "tunStackMipsDesc": MessageLookupByLibrary.simpleMessage("A lightweight user-space stack with low overhead. This is the default."),
+    "tunStackMixedDesc": MessageLookupByLibrary.simpleMessage("TCP through the system stack, UDP through gVisor."),
+    "tunStackSystemDesc": MessageLookupByLibrary.simpleMessage("Use the network stack built into the operating system."),
     "tunVirtualAddress": MessageLookupByLibrary.simpleMessage(
       "TUN 가상 네트워크 어댑터",
     ),
@@ -2559,8 +2603,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "urlTip": m90,
     "usageStyle": MessageLookupByLibrary.simpleMessage("사용량 스타일"),
     "usageStyleBar": MessageLookupByLibrary.simpleMessage("막대"),
+    "usageStyleBarDesc": MessageLookupByLibrary.simpleMessage("Show subscription usage as a progress bar."),
     "usageStyleConcentric": MessageLookupByLibrary.simpleMessage("동심원"),
+    "usageStyleConcentricDesc": MessageLookupByLibrary.simpleMessage("Show subscription usage as concentric rings."),
     "usageStyleRing": MessageLookupByLibrary.simpleMessage("링"),
+    "usageStyleRingDesc": MessageLookupByLibrary.simpleMessage("Show subscription usage as a single ring."),
     "useGlobalScriptOverride": MessageLookupByLibrary.simpleMessage(
       "프로필별 스크립트",
     ),

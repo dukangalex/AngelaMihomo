@@ -321,6 +321,7 @@ class _LogsViewState extends ConsumerState<LogsView>
         options: LogLevel.values,
         value: currentLogLevel,
         textBuilder: (logLevel) => logLevel.label,
+        subtitleBuilder: (logLevel) => logLevel.desc,
       ),
     );
 

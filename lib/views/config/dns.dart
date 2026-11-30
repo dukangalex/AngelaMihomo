@@ -173,6 +173,7 @@ class DnsModeItem extends ConsumerWidget {
               .updateState((state) => state.copyWith.dns(enhancedMode: value));
         },
         textBuilder: (dnsMode) => dnsMode.name,
+        subtitleBuilder: (dnsMode) => dnsMode.desc,
         value: enhancedMode,
       ),
     );
@@ -261,6 +262,13 @@ class FakeIpFilterModeItem extends ConsumerWidget {
 
     return ListItem<FilterMode>.options(
       title: Text(appLocalizations.fakeIpFilterMode),
+      subtitle: Text(
+        switch (fakeIpFilterMode) {
+          FilterMode.blacklist => appLocalizations.blacklist,
+          FilterMode.whitelist => appLocalizations.whitelist,
+          FilterMode.rule => appLocalizations.rule,
+        },
+      ),
       delegate: OptionsDelegate(
         title: appLocalizations.fakeIpFilterMode,
         // Show only blacklist and whitelist, remove rule mode
@@ -284,6 +292,7 @@ class FakeIpFilterModeItem extends ConsumerWidget {
             FilterMode.rule => appLocalizations.rule, // Keep for config reading
           };
         },
+        subtitleBuilder: (filterMode) => filterMode.desc,
         value: fakeIpFilterMode,
       ),
     );
@@ -472,6 +481,7 @@ class CacheAlgorithmItem extends ConsumerWidget {
               );
         },
         textBuilder: (algorithm) => algorithm.name,
+        subtitleBuilder: (algorithm) => algorithm.desc,
         value: cacheAlgorithm,
       ),
     );

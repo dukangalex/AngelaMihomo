@@ -255,6 +255,13 @@ class _SidebarFlyoutDialogState extends State<_SidebarFlyoutDialog> {
             selected: _delay,
             onSelected: (delay) => setState(() => _delay = delay),
           ),
+          const SizedBox(height: 8),
+          Text(
+            appLocalizations.sidebarFlyoutDelayDesc,
+            style: context.textTheme.bodySmall?.copyWith(
+              color: context.colorScheme.onSurfaceVariant,
+            ),
+          ),
           const SizedBox(height: 12),
           Row(
             children: [

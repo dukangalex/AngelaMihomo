@@ -1055,6 +1055,393 @@ class AppLocalizations {
     );
   }
 
+  String get textScaleDesc {
+    return Intl.message(
+      'Scale the text size across the app; 100% is the design size.',
+      name: 'textScaleDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get backgroundWatermarkDesc {
+    return Intl.message(
+      'Show the faint constellation line art behind the home page.',
+      name: 'backgroundWatermarkDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get mediaUnlockMoreStreamingPlatformsDesc {
+    return Intl.message(
+      'Also check the extended streaming list, beyond the common platforms.',
+      name: 'mediaUnlockMoreStreamingPlatformsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get mediaUnlockExtraDetailsDesc {
+    return Intl.message(
+      'Show extra details for each platform in the results, such as region and IP type.',
+      name: 'mediaUnlockExtraDetailsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get mediaUnlockRefreshOnNodeChangeDesc {
+    return Intl.message(
+      'Re-run the unlock checks automatically when the selected node changes.',
+      name: 'mediaUnlockRefreshOnNodeChangeDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get mediaUnlockColorfulIconsDesc {
+    return Intl.message(
+      'Show platform icons in brand colors instead of monochrome.',
+      name: 'mediaUnlockColorfulIconsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get mediaUnlockRefreshByCategoryDesc {
+    return Intl.message(
+      'Refresh one category at a time instead of all platforms at once.',
+      name: 'mediaUnlockRefreshByCategoryDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get sidebarFlyoutDelayDesc {
+    return Intl.message(
+      'How long the pointer hovers over the sidebar before the flyout opens.',
+      name: 'sidebarFlyoutDelayDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get findProcessAlwaysDesc {
+    return Intl.message(
+      'Look up the owning process for every connection; process rules match best, at slightly higher cost.',
+      name: 'findProcessAlwaysDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get findProcessStrictDesc {
+    return Intl.message(
+      'Look up the process only when a rule needs a process name. This is the default.',
+      name: 'findProcessStrictDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get findProcessOffDesc {
+    return Intl.message(
+      'Never look up processes; process-name rules never match, at the lowest cost.',
+      name: 'findProcessOffDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get logLevelDebugDesc {
+    return Intl.message(
+      'The most verbose level, including debug output; for troubleshooting.',
+      name: 'logLevelDebugDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get logLevelInfoDesc {
+    return Intl.message(
+      'Routine running records and anything more severe.',
+      name: 'logLevelInfoDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get logLevelWarningDesc {
+    return Intl.message(
+      'Warnings and errors only.',
+      name: 'logLevelWarningDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get logLevelErrorDesc {
+    return Intl.message(
+      'Errors only.',
+      name: 'logLevelErrorDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get logLevelSilentDesc {
+    return Intl.message(
+      'No core logs at all.',
+      name: 'logLevelSilentDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get dnsModeNormalDesc {
+    return Intl.message(
+      'Answer with real IPs and match rules by IP.',
+      name: 'dnsModeNormalDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get dnsModeFakeIpDesc {
+    return Intl.message(
+      'Hand out fake IPs and match rules by domain name. This is the default.',
+      name: 'dnsModeFakeIpDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get dnsModeRedirHostDesc {
+    return Intl.message(
+      'Match rules by domain name like fake-ip, but answer with real IPs.',
+      name: 'dnsModeRedirHostDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get dnsModeHostsDesc {
+    return Intl.message(
+      'Resolve names from the hosts configuration.',
+      name: 'dnsModeHostsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get fakeIpFilterBlacklistDesc {
+    return Intl.message(
+      'Listed domains get real IPs; all others get fake IPs.',
+      name: 'fakeIpFilterBlacklistDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get fakeIpFilterRuleDesc {
+    return Intl.message(
+      'Use the filter list as rules to decide domain by domain.',
+      name: 'fakeIpFilterRuleDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get fakeIpFilterWhitelistDesc {
+    return Intl.message(
+      'Only listed domains get fake IPs; all others get real IPs.',
+      name: 'fakeIpFilterWhitelistDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get cacheAlgorithmArcDesc {
+    return Intl.message(
+      'Adaptive cache that balances recent and frequently used entries.',
+      name: 'cacheAlgorithmArcDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get cacheAlgorithmLruDesc {
+    return Intl.message(
+      'Evicts the least recently used entries first.',
+      name: 'cacheAlgorithmLruDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get tunStackSystemDesc {
+    return Intl.message(
+      'Use the network stack built into the operating system.',
+      name: 'tunStackSystemDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get tunStackGvisorDesc {
+    return Intl.message(
+      'The gVisor user-space stack: full-featured and well isolated.',
+      name: 'tunStackGvisorDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get tunStackMixedDesc {
+    return Intl.message(
+      'TCP through the system stack, UDP through gVisor.',
+      name: 'tunStackMixedDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get tunStackMipsDesc {
+    return Intl.message(
+      'A lightweight user-space stack with low overhead. This is the default.',
+      name: 'tunStackMipsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get mtuJumboDesc {
+    return Intl.message(
+      'Jumbo frames: fewer packets, but the whole link must support 9000.',
+      name: 'mtuJumboDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get mtuMediumDesc {
+    return Intl.message(
+      'A larger MTU that balances overhead and compatibility.',
+      name: 'mtuMediumDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get mtuCustomDesc {
+    return Intl.message(
+      'Enter an MTU value manually.',
+      name: 'mtuCustomDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get recoveryStrategyCompatibleDesc {
+    return Intl.message(
+      'Merge the backup into the current data, keeping what can be kept.',
+      name: 'recoveryStrategyCompatibleDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get recoveryStrategyOverrideDesc {
+    return Intl.message(
+      'Replace the current data with the backup entirely.',
+      name: 'recoveryStrategyOverrideDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get usageStyleBarDesc {
+    return Intl.message(
+      'Show subscription usage as a progress bar.',
+      name: 'usageStyleBarDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get usageStyleRingDesc {
+    return Intl.message(
+      'Show subscription usage as a single ring.',
+      name: 'usageStyleRingDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get usageStyleConcentricDesc {
+    return Intl.message(
+      'Show subscription usage as concentric rings.',
+      name: 'usageStyleConcentricDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get connectionsSortDefaultDesc {
+    return Intl.message(
+      'Newest connections first.',
+      name: 'connectionsSortDefaultDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get connectionsSortRealTimeSpeedDesc {
+    return Intl.message(
+      'Fastest connections first, by current speed.',
+      name: 'connectionsSortRealTimeSpeedDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get connectionsSortTotalTrafficDesc {
+    return Intl.message(
+      'Connections with the most total traffic first.',
+      name: 'connectionsSortTotalTrafficDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get modeRuleDesc {
+    return Intl.message(
+      'Route by rules: each connection follows the rule it matches.',
+      name: 'modeRuleDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get modeGlobalDesc {
+    return Intl.message(
+      'Send all traffic through the selected proxy group.',
+      name: 'modeGlobalDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get modeDirectDesc {
+    return Intl.message(
+      'Send all traffic directly without any proxy.',
+      name: 'modeDirectDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Log Capture`
   String get logcat {
     return Intl.message('Log Capture', name: 'logcat', desc: '', args: []);

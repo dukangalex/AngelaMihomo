@@ -1318,6 +1318,7 @@ class ProfileItem extends StatelessWidget {
         title: appLocalizations.usageStyle,
         options: ProfileUsageStyle.values,
         textBuilder: (style) => style.localizedName,
+        subtitleBuilder: (style) => style.desc,
         value: profile.usageStyle,
       ),
     );

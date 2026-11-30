@@ -203,6 +203,7 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
                     title: Text(
                       appLocalizations.mediaUnlockMoreStreamingPlatforms,
                     ),
+                    subtitle: Text(appLocalizations.mediaUnlockMoreStreamingPlatformsDesc),
                     delegate: SwitchDelegate(
                       value: setting.mediaUnlockMoreStreamingPlatforms,
                       onChanged: (value) {
@@ -217,6 +218,7 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
                   divider,
                   ListItem.switchItem(
                     title: Text(appLocalizations.mediaUnlockExtraDetails),
+                    subtitle: Text(appLocalizations.mediaUnlockExtraDetailsDesc),
                     delegate: SwitchDelegate(
                       value: setting.mediaUnlockExtraDetails,
                       onChanged: (value) {
@@ -231,6 +233,7 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
                     title: Text(
                       appLocalizations.mediaUnlockRefreshOnNodeChange,
                     ),
+                    subtitle: Text(appLocalizations.mediaUnlockRefreshOnNodeChangeDesc),
                     delegate: SwitchDelegate(
                       value: setting.mediaUnlockRefreshOnNodeChange,
                       onChanged: (value) {
@@ -244,6 +247,7 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
                   divider,
                   ListItem.switchItem(
                     title: Text(appLocalizations.mediaUnlockColorfulIcons),
+                    subtitle: Text(appLocalizations.mediaUnlockColorfulIconsDesc),
                     delegate: SwitchDelegate(
                       value: setting.mediaUnlockColorfulIcons,
                       onChanged: (value) {
@@ -256,6 +260,7 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
                   divider,
                   ListItem.switchItem(
                     title: Text(appLocalizations.mediaUnlockRefreshByCategory),
+                    subtitle: Text(appLocalizations.mediaUnlockRefreshByCategoryDesc),
                     delegate: SwitchDelegate(
                       value: setting.mediaUnlockRefreshByCategory,
                       onChanged: (value) {

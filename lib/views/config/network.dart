@@ -292,6 +292,7 @@ class TunStackItem extends ConsumerWidget {
         value: stack,
         options: TunStack.values,
         textBuilder: (value) => value.name,
+        subtitleBuilder: (value) => value.desc,
         onChanged: (value) async {
           if (value == null) {
             return;
@@ -467,6 +468,11 @@ class MtuItem extends ConsumerWidget {
             return '${appLocalizations.custom}...';
           }
           return value;
+        },
+        subtitleBuilder: (value) => switch (value) {
+          '9000' => appLocalizations.mtuJumboDesc,
+          '4064' => appLocalizations.mtuMediumDesc,
+          _ => appLocalizations.mtuCustomDesc,
         },
         onChanged: (value) async {
           if (value == null) return;

@@ -458,6 +458,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "backgroundWatermark": MessageLookupByLibrary.simpleMessage(
       "Фоновый водяной знак",
     ),
+    "backgroundWatermarkDesc": MessageLookupByLibrary.simpleMessage("Show the faint constellation line art behind the home page."),
     "backup": MessageLookupByLibrary.simpleMessage("Создать копию"),
     "backupAndRecovery": MessageLookupByLibrary.simpleMessage(
       "Резервное копирование",
@@ -517,6 +518,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Режим чёрного списка",
     ),
     "blockComment": MessageLookupByLibrary.simpleMessage("Комментарий"),
+    "broadcastControl": MessageLookupByLibrary.simpleMessage("Broadcast Control"),
+    "broadcastControlDesc": MessageLookupByLibrary.simpleMessage(
+      "When on, other apps on this device or adb can start/stop the proxy and update subscriptions by broadcast. Delivery is not completion — see the app log for results.",
+    ),
     "builtIn": MessageLookupByLibrary.simpleMessage("Встроенный"),
     "builtInManagedMode": MessageLookupByLibrary.simpleMessage(
       "Встроенный режим",
@@ -566,6 +571,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "cacheAlgorithm": MessageLookupByLibrary.simpleMessage(
       "Алгоритм кэширования",
     ),
+    "cacheAlgorithmArcDesc": MessageLookupByLibrary.simpleMessage("Adaptive cache that balances recent and frequently used entries."),
+    "cacheAlgorithmLruDesc": MessageLookupByLibrary.simpleMessage("Evicts the least recently used entries first."),
     "cacheCorrupt": MessageLookupByLibrary.simpleMessage(
       "Кэш повреждён. Очистить?",
     ),
@@ -735,6 +742,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "connectionsSort": MessageLookupByLibrary.simpleMessage(
       "Сортировка соединений",
     ),
+    "connectionsSortDefaultDesc": MessageLookupByLibrary.simpleMessage("Newest connections first."),
+    "connectionsSortRealTimeSpeedDesc": MessageLookupByLibrary.simpleMessage("Fastest connections first, by current speed."),
+    "connectionsSortTotalTrafficDesc": MessageLookupByLibrary.simpleMessage("Connections with the most total traffic first."),
     "connectivity": MessageLookupByLibrary.simpleMessage("Подключение: "),
     "connectivityAllReachable": MessageLookupByLibrary.simpleMessage(
       "Все доступны",
@@ -937,6 +947,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Разрешать ответы DNS с IPv6-адресами; отключите, если в сети нет IPv6",
     ),
     "dnsMode": MessageLookupByLibrary.simpleMessage("Режим DNS"),
+    "dnsModeFakeIpDesc": MessageLookupByLibrary.simpleMessage("Hand out fake IPs and match rules by domain name. This is the default."),
+    "dnsModeHostsDesc": MessageLookupByLibrary.simpleMessage("Resolve names from the hosts configuration."),
+    "dnsModeNormalDesc": MessageLookupByLibrary.simpleMessage("Answer with real IPs and match rules by IP."),
+    "dnsModeRedirHostDesc": MessageLookupByLibrary.simpleMessage("Match rules by domain name like fake-ip, but answer with real IPs."),
     "dnsQuery": MessageLookupByLibrary.simpleMessage("DNS-запрос"),
     "dnsQueryCompare": MessageLookupByLibrary.simpleMessage("Сравнение"),
     "dnsQueryCompareDesc": MessageLookupByLibrary.simpleMessage(
@@ -1074,12 +1088,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "fadingCube": MessageLookupByLibrary.simpleMessage("Затухающий куб"),
     "fadingFour": MessageLookupByLibrary.simpleMessage("Затухающие точки"),
     "fadingGrid": MessageLookupByLibrary.simpleMessage("Затухающая сетка"),
+    "fakeIpFilterBlacklistDesc": MessageLookupByLibrary.simpleMessage("Listed domains get real IPs; all others get fake IPs."),
     "fakeIpFilterMode": MessageLookupByLibrary.simpleMessage(
       "Режим фильтрации FakeIP",
     ),
     "fakeIpFilterModeDesc": MessageLookupByLibrary.simpleMessage(
       "Указать режим фильтрации FakeIP",
     ),
+    "fakeIpFilterRuleDesc": MessageLookupByLibrary.simpleMessage("Use the filter list as rules to decide domain by domain."),
+    "fakeIpFilterWhitelistDesc": MessageLookupByLibrary.simpleMessage("Only listed domains get fake IPs; all others get real IPs."),
     "fakeipFilter": MessageLookupByLibrary.simpleMessage("Фильтр FakeIP"),
     "fakeipFilterDesc": MessageLookupByLibrary.simpleMessage(
       "Домены из списка обходятся без FakeIP и подключаются по реальным адресам (для устройств LAN и некоторых игр)",
@@ -1128,12 +1145,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "filterSystemApp": MessageLookupByLibrary.simpleMessage(
       "Скрыть системные приложения",
     ),
+    "findProcessAlwaysDesc": MessageLookupByLibrary.simpleMessage("Look up the owning process for every connection; process rules match best, at slightly higher cost."),
     "findProcessMode": MessageLookupByLibrary.simpleMessage(
       "Определение процессов",
     ),
     "findProcessModeDesc": MessageLookupByLibrary.simpleMessage(
       "Включить определение процессов",
     ),
+    "findProcessOffDesc": MessageLookupByLibrary.simpleMessage("Never look up processes; process-name rules never match, at the lowest cost."),
+    "findProcessStrictDesc": MessageLookupByLibrary.simpleMessage("Look up the process only when a rule needs a process name. This is the default."),
     "flagged": MessageLookupByLibrary.simpleMessage("Помечен"),
     "flushDnsOnNetworkChange": MessageLookupByLibrary.simpleMessage(
       "Очистка кэша DNS",
@@ -1677,6 +1697,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "log": MessageLookupByLibrary.simpleMessage("Лог"),
     "logLevel": MessageLookupByLibrary.simpleMessage("Уровень логов"),
     "logLevelDebugHint": m44,
+    "logLevelDebugDesc": MessageLookupByLibrary.simpleMessage("The most verbose level, including debug output; for troubleshooting."),
+    "logLevelErrorDesc": MessageLookupByLibrary.simpleMessage("Errors only."),
+    "logLevelInfoDesc": MessageLookupByLibrary.simpleMessage("Routine running records and anything more severe."),
+    "logLevelSilentDesc": MessageLookupByLibrary.simpleMessage("No core logs at all."),
+    "logLevelWarningDesc": MessageLookupByLibrary.simpleMessage("Warnings and errors only."),
     "logcat": MessageLookupByLibrary.simpleMessage("Сбор логов"),
     "logcatDesc": MessageLookupByLibrary.simpleMessage("Показать раздел логов"),
     "logs": MessageLookupByLibrary.simpleMessage("Логи"),
@@ -1733,12 +1758,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "mediaUnlockColorfulIcons": MessageLookupByLibrary.simpleMessage(
       "Показывать цветные значки по умолчанию",
     ),
+    "mediaUnlockColorfulIconsDesc": MessageLookupByLibrary.simpleMessage("Show platform icons in brand colors instead of monochrome."),
     "mediaUnlockDisplaySettings": MessageLookupByLibrary.simpleMessage(
       "Настройки отображения",
     ),
     "mediaUnlockExtraDetails": MessageLookupByLibrary.simpleMessage(
       "Показывать больше сведений об IP",
     ),
+    "mediaUnlockExtraDetailsDesc": MessageLookupByLibrary.simpleMessage("Show extra details for each platform in the results, such as region and IP type."),
     "mediaUnlockFailed": MessageLookupByLibrary.simpleMessage("Timeout"),
     "mediaUnlockMiscSettings": MessageLookupByLibrary.simpleMessage(
       "Прочие настройки",
@@ -1746,15 +1773,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "mediaUnlockMoreStreamingPlatforms": MessageLookupByLibrary.simpleMessage(
       "Больше платформ стриминга",
     ),
+    "mediaUnlockMoreStreamingPlatformsDesc": MessageLookupByLibrary.simpleMessage("Also check the extended streaming list, beyond the common platforms."),
     "mediaUnlockPinnedSettingsDesc": MessageLookupByLibrary.simpleMessage(
       "Закрепить до 3 элементов в виджете",
     ),
     "mediaUnlockRefreshByCategory": MessageLookupByLibrary.simpleMessage(
       "Частичное обновление по текущей категории",
     ),
+    "mediaUnlockRefreshByCategoryDesc": MessageLookupByLibrary.simpleMessage("Refresh one category at a time instead of all platforms at once."),
     "mediaUnlockRefreshOnNodeChange": MessageLookupByLibrary.simpleMessage(
       "Автообновление при смене узла",
     ),
+    "mediaUnlockRefreshOnNodeChangeDesc": MessageLookupByLibrary.simpleMessage("Re-run the unlock checks automatically when the selected node changes."),
     "mediaUnlockRunAll": MessageLookupByLibrary.simpleMessage("Проверить все"),
     "mediaUnlockSelectLimit": MessageLookupByLibrary.simpleMessage(
       "Можно выбрать максимум 3 элемента",
@@ -1798,6 +1828,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "minutes": m50,
     "mixedPort": MessageLookupByLibrary.simpleMessage("Смешанный порт"),
     "mode": MessageLookupByLibrary.simpleMessage("Режим"),
+    "modeDirectDesc": MessageLookupByLibrary.simpleMessage("Send all traffic directly without any proxy."),
+    "modeGlobalDesc": MessageLookupByLibrary.simpleMessage("Send all traffic through the selected proxy group."),
+    "modeRuleDesc": MessageLookupByLibrary.simpleMessage("Route by rules: each connection follows the rule it matches."),
     "monochromeScheme": MessageLookupByLibrary.simpleMessage("Монохром"),
     "months": m51,
     "more": MessageLookupByLibrary.simpleMessage("Подробности"),
@@ -1833,6 +1866,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "mrsVia": m53,
     "mrsViewRules": MessageLookupByLibrary.simpleMessage("Список правил"),
+    "mtuCustomDesc": MessageLookupByLibrary.simpleMessage("Enter an MTU value manually."),
+    "mtuJumboDesc": MessageLookupByLibrary.simpleMessage("Jumbo frames: fewer packets, but the whole link must support 9000."),
+    "mtuMediumDesc": MessageLookupByLibrary.simpleMessage("A larger MTU that balances overhead and compatibility."),
     "name": MessageLookupByLibrary.simpleMessage("Имя"),
     "nameSort": MessageLookupByLibrary.simpleMessage("По имени"),
     "nameserver": MessageLookupByLibrary.simpleMessage("Основной DNS"),
@@ -2342,12 +2378,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "recoveryStrategy": MessageLookupByLibrary.simpleMessage(
       "Режим восстановления",
     ),
+    "recoveryStrategyCompatibleDesc": MessageLookupByLibrary.simpleMessage("Merge the backup into the current data, keeping what can be kept."),
     "recoveryStrategyDesc_compatible": MessageLookupByLibrary.simpleMessage(
       "Сохранить локальные и объединить по ID",
     ),
     "recoveryStrategyDesc_override": MessageLookupByLibrary.simpleMessage(
       "Удалить локальные и заменить копией",
     ),
+    "recoveryStrategyOverrideDesc": MessageLookupByLibrary.simpleMessage("Replace the current data with the backup entirely."),
     "recoveryStrategy_compatible": MessageLookupByLibrary.simpleMessage(
       "Совместимость",
     ),
@@ -2598,6 +2636,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "sidebarFlyoutDelay": MessageLookupByLibrary.simpleMessage(
       "Задержка появления",
     ),
+    "sidebarFlyoutDelayDesc": MessageLookupByLibrary.simpleMessage("How long the pointer hovers over the sidebar before the flyout opens."),
     "sidebarFlyoutDesc": MessageLookupByLibrary.simpleMessage(
       "Карточка настроек при наведении на панель",
     ),
@@ -2953,6 +2992,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "testUrl": MessageLookupByLibrary.simpleMessage("URL теста"),
     "testing": MessageLookupByLibrary.simpleMessage("Проверка"),
     "textScale": MessageLookupByLibrary.simpleMessage("Масштаб текста"),
+    "textScaleDesc": MessageLookupByLibrary.simpleMessage("Scale the text size across the app; 100% is the design size."),
     "theme": MessageLookupByLibrary.simpleMessage("Тема"),
     "themeColor": MessageLookupByLibrary.simpleMessage("Цвет темы"),
     "themeDesc": MessageLookupByLibrary.simpleMessage(
@@ -3063,6 +3103,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "tunEnableRequireAdmin": MessageLookupByLibrary.simpleMessage(
       "Для включения режима TUN требуются права администратора или ROOT.",
     ),
+    "tunStackGvisorDesc": MessageLookupByLibrary.simpleMessage("The gVisor user-space stack: full-featured and well isolated."),
+    "tunStackMipsDesc": MessageLookupByLibrary.simpleMessage("A lightweight user-space stack with low overhead. This is the default."),
+    "tunStackMixedDesc": MessageLookupByLibrary.simpleMessage("TCP through the system stack, UDP through gVisor."),
+    "tunStackSystemDesc": MessageLookupByLibrary.simpleMessage("Use the network stack built into the operating system."),
     "tunVirtualAddress": MessageLookupByLibrary.simpleMessage(
       "Адрес виртуального сетевого адаптера TUN",
     ),
@@ -3155,10 +3199,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "urlTip": m90,
     "usageStyle": MessageLookupByLibrary.simpleMessage("Стиль трафика"),
     "usageStyleBar": MessageLookupByLibrary.simpleMessage("Полосы"),
+    "usageStyleBarDesc": MessageLookupByLibrary.simpleMessage("Show subscription usage as a progress bar."),
     "usageStyleConcentric": MessageLookupByLibrary.simpleMessage(
       "Концентрические кольца",
     ),
+    "usageStyleConcentricDesc": MessageLookupByLibrary.simpleMessage("Show subscription usage as concentric rings."),
     "usageStyleRing": MessageLookupByLibrary.simpleMessage("Кольца"),
+    "usageStyleRingDesc": MessageLookupByLibrary.simpleMessage("Show subscription usage as a single ring."),
     "useGlobalScriptOverride": MessageLookupByLibrary.simpleMessage(
       "Скрипт для профилей",
     ),

@@ -93,6 +93,15 @@ enum LogLevel { debug, info, warning, error, silent }
 
 extension LogLevelExt on LogLevel {
   String get label => '${name[0].toUpperCase()}${name.substring(1)}';
+
+  /// T439: one-line description shown under the option in pickers.
+  String get desc => switch (this) {
+    LogLevel.debug => appLocalizations.logLevelDebugDesc,
+    LogLevel.info => appLocalizations.logLevelInfoDesc,
+    LogLevel.warning => appLocalizations.logLevelWarningDesc,
+    LogLevel.error => appLocalizations.logLevelErrorDesc,
+    LogLevel.silent => appLocalizations.logLevelSilentDesc,
+  };
 }
 
 enum LogSource { core, app }
@@ -150,6 +159,13 @@ enum FindProcessMode { always, strict, off }
 
 extension FindProcessModeExt on FindProcessMode {
   String get label => '${name[0].toUpperCase()}${name.substring(1)}';
+
+  /// T439: one-line description shown under the option in pickers.
+  String get desc => switch (this) {
+    FindProcessMode.always => appLocalizations.findProcessAlwaysDesc,
+    FindProcessMode.strict => appLocalizations.findProcessStrictDesc,
+    FindProcessMode.off => appLocalizations.findProcessOffDesc,
+  };
 }
 
 enum RecoveryOption { all, onlyProfiles }
@@ -635,6 +651,82 @@ extension ProfileUsageStyleExt on ProfileUsageStyle {
     ProfileUsageStyle.bar => appLocalizations.usageStyleBar,
     ProfileUsageStyle.ring => appLocalizations.usageStyleRing,
     ProfileUsageStyle.concentric => appLocalizations.usageStyleConcentric,
+  };
+
+  /// T439: one-line description shown under the option in pickers.
+  String get desc => switch (this) {
+    ProfileUsageStyle.bar => appLocalizations.usageStyleBarDesc,
+    ProfileUsageStyle.ring => appLocalizations.usageStyleRingDesc,
+    ProfileUsageStyle.concentric => appLocalizations.usageStyleConcentricDesc,
+  };
+}
+
+/// T439: one-line option descriptions for the remaining picker enums,
+/// shown under each option wherever these values are chosen. Wording
+/// follows each option's actual semantics; defaults and behaviour are
+/// unchanged — this extension family only adds explanations.
+extension ModeDescExt on Mode {
+  String get desc => switch (this) {
+    Mode.rule => appLocalizations.modeRuleDesc,
+    Mode.global => appLocalizations.modeGlobalDesc,
+    Mode.direct => appLocalizations.modeDirectDesc,
+  };
+}
+
+extension DnsModeDescExt on DnsMode {
+  String get desc => switch (this) {
+    DnsMode.normal => appLocalizations.dnsModeNormalDesc,
+    DnsMode.fakeIp => appLocalizations.dnsModeFakeIpDesc,
+    DnsMode.redirHost => appLocalizations.dnsModeRedirHostDesc,
+    DnsMode.hosts => appLocalizations.dnsModeHostsDesc,
+  };
+}
+
+extension FilterModeDescExt on FilterMode {
+  String get desc => switch (this) {
+    FilterMode.blacklist => appLocalizations.fakeIpFilterBlacklistDesc,
+    FilterMode.whitelist => appLocalizations.fakeIpFilterWhitelistDesc,
+    FilterMode.rule => appLocalizations.fakeIpFilterRuleDesc,
+  };
+}
+
+extension CacheAlgorithmDescExt on CacheAlgorithm {
+  String get desc => switch (this) {
+    CacheAlgorithm.arc => appLocalizations.cacheAlgorithmArcDesc,
+    CacheAlgorithm.lru => appLocalizations.cacheAlgorithmLruDesc,
+  };
+}
+
+extension TunStackDescExt on TunStack {
+  String get desc => switch (this) {
+    TunStack.system => appLocalizations.tunStackSystemDesc,
+    TunStack.gvisor => appLocalizations.tunStackGvisorDesc,
+    TunStack.mixed => appLocalizations.tunStackMixedDesc,
+    TunStack.mips => appLocalizations.tunStackMipsDesc,
+  };
+}
+
+extension RecoveryStrategyDescExt on RecoveryStrategy {
+  String get desc => switch (this) {
+    RecoveryStrategy.compatible =>
+      appLocalizations.recoveryStrategyCompatibleDesc,
+    RecoveryStrategy.override =>
+      appLocalizations.recoveryStrategyOverrideDesc,
+  };
+}
+
+extension ConnectionsSortTypeDescExt on ConnectionsSortType {
+  String get desc => switch (this) {
+    ConnectionsSortType.defaultSort =>
+      appLocalizations.connectionsSortDefaultDesc,
+    ConnectionsSortType.realTimeSpeed =>
+      appLocalizations.connectionsSortRealTimeSpeedDesc,
+    ConnectionsSortType.totalTraffic =>
+      appLocalizations.connectionsSortTotalTrafficDesc,
+    // The comparator orders creationTime exactly like defaultSort
+    // (both fall through to newest-first), so they share a line.
+    ConnectionsSortType.creationTime =>
+      appLocalizations.connectionsSortDefaultDesc,
   };
 }
 

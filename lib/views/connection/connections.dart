@@ -377,6 +377,7 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
                   appLocalizations.creationTime,
               };
             },
+            subtitleBuilder: (sortType) => sortType.desc,
           ),
         );
     if (selectedSortType == null || !mounted) return;

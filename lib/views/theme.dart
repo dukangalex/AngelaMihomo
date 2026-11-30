@@ -808,6 +808,7 @@ class _TextScaleFactorItem extends ConsumerWidget {
                 color: context.colorScheme.onSurfaceVariant,
               ),
             ),
+            subtitle: Text(appLocalizations.textScaleDesc),
             delegate: SwitchDelegate(
               value: enable,
               onChanged: (value) {
@@ -1192,6 +1193,7 @@ class _GuardianWatermarkItem extends ConsumerWidget {
         appLocalizations.backgroundWatermark,
         style: textTheme.titleSmall?.copyWith(color: onSurfaceVariant),
       ),
+      subtitle: Text(appLocalizations.backgroundWatermarkDesc),
       delegate: SwitchDelegate(
         value: watermark,
         onChanged: (value) {
