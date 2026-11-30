@@ -1,5 +1,5 @@
 export 'home.dart';
-export 'connectivity_test.dart';
+export 'media_unlock_page.dart';
 export 'scan.dart';
 export 'editor.dart';
 export 'toolbox/common.dart';

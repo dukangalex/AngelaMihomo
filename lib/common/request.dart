@@ -689,25 +689,15 @@ class Request {
     return _enrichLocally(res);
   }
 
-  /// T388: the connectivity test's targets are checkIp's own
-  /// source lists — the test page walks these one by one
-  /// through the current exit with this same engine
-  /// ([checkIpTarget]); there is no second detector and no
-  /// second target list anywhere in the app.
+  /// The detection engine's source lists, exposed for tests
+  /// and diagnostics. (T388's per-target walk of these lists
+  /// left with the connectivity page section in T418; the
+  /// engine itself — checkIp / checkIpDomestic — stays for
+  /// the IP lookup page, the speed test and the node IP-risk
+  /// check.)
   List<String> get exitIpTargets => exitIpSourcesOverride ?? _exitIpSources;
 
   List<String> get domesticIpTargets => _domesticIpSources;
-
-  /// One connectivity-test target: a single source through the
-  /// same engine [checkIp] races, so the page can report each
-  /// target's own result instead of the race's winner.
-  Future<Result<IpInfo?>> checkIpTarget(
-    String source, {
-    Duration? timeout,
-  }) async {
-    final res = await _checkIpFromSources([source], null, timeout);
-    return _enrichLocally(res);
-  }
 
   Future<Map<String, dynamic>?> readIpCache(String cacheKey) async {
     try {

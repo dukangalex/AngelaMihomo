@@ -2,7 +2,7 @@ import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/common/theme.dart';
 import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/models/models.dart';
-import 'package:angelamihomo/pages/connectivity_test.dart';
+import 'package:angelamihomo/pages/media_unlock_page.dart';
 import 'package:angelamihomo/pages/media_unlock_section.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:flutter/services.dart';
@@ -11,16 +11,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// T409: the restored media unlock suite is the connectivity
-/// page's lower section, under the privacy terms of the
-/// user's 2026-11-29 ruling. The load-bearing assertion is
-/// the first one: entering the page fires ZERO unlock probes
-/// (the deleted suite auto-probed on start / node change /
-/// foreground resume — that was the privacy cut's core
-/// reason), while the T388 section above it keeps its own
-/// behaviour and does run on entry. Probes may leave only
-/// from the user's taps: the section's test-all action, or
-/// one row's refresh.
+/// T409's suite, under T418's revised discipline (user
+/// rulings 2026-11-30). T409 originally asserted ZERO probes
+/// on page entry; the user reversed that for this page —
+/// upstream behaviour: entering the page runs the full test
+/// at once. What did NOT change: no app-level trigger exists
+/// (nothing probes on core start, node change or foreground
+/// resume — the store is wired to no app event), and results
+/// live in the shared store's memory only, never persisted.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -89,17 +87,12 @@ void main() {
   }
 
   testWidgets(
-    'entering the page fires no unlock probe; test-all and '
-    'single refresh probe only on tap',
+    'entering the page auto-runs the full suite; test-all '
+    're-runs, single refresh probes one, nothing persists',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
-      ConnectivityTestStore.reset();
-
-      var upperCalls = 0;
-      Future<Result<IpInfo?>> fakeChecker(String source) async {
-        upperCalls++;
-        return Result.success(IpInfo(ip: '1.2.3.4', countryCode: 'US'));
-      }
+      mediaUnlockState.reset();
+      addTearDown(mediaUnlockState.reset);
 
       final probed = <MediaPlatform>[];
       Future<MediaUnlockResult> countingProbe(MediaPlatform platform) async {
@@ -112,31 +105,30 @@ void main() {
         );
       }
 
-      await pumpApp(
-        tester,
-        ConnectivityTestPage(checker: fakeChecker, unlockProbe: countingProbe),
-      );
-      for (var i = 0; i < 12; i++) {
+      await pumpApp(tester, MediaUnlockPage(unlockProbe: countingProbe));
+      for (var i = 0; i < 20; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
       expect(tester.takeException(), isNull);
 
-      // The T388 section ran on entry (checkIp's own target
-      // lists: 3 exit + 3 domestic) — its behaviour is
-      // unchanged. The unlock section did not fire a single
-      // probe.
-      expect(
-        upperCalls,
-        request.exitIpTargets.length + request.domesticIpTargets.length,
-      );
-      expect(probed, isEmpty, reason: 'zero auto-trigger on entry');
+      // Page entry alone fired the whole zh set (54, china
+      // category included) — the T418 auto-run.
+      expect(probed.toSet(), MediaPlatform.values.toSet());
+      expect(probed.length, MediaPlatform.values.length);
       expect(find.byType(MediaUnlockSection), findsOneWidget);
-      expect(find.text(appLocalizations.mediaUnlockTitle), findsOneWidget);
+      expect(find.text(appLocalizations.mediaUnlockTitle), findsWidgets);
+      // Results are in the shared store's memory…
+      expect(
+        mediaUnlockState.state.value.results.length,
+        MediaPlatform.values.length,
+      );
+      // …and nowhere else: the deleted last-run store's key
+      // is never written again.
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('connectivityTestLastRun'), isNull);
 
-      // Test-all: exactly one probe per platform of the zh
-      // set (54, china category included), all landing as
-      // unlocked in the summary. The section holds exactly
-      // one TextButton — its test-all action.
+      // Test-all re-runs the full set. The section holds
+      // exactly one TextButton — its test-all action.
       final runAllButton = find.descendant(
         of: find.byType(MediaUnlockSection),
         matching: find.byType(TextButton),
@@ -147,12 +139,12 @@ void main() {
         120,
         scrollable: find.byType(Scrollable).first,
       );
+      probed.clear();
       await tester.tap(runAllButton);
       for (var i = 0; i < 20; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
       expect(tester.takeException(), isNull);
-      expect(probed.length, MediaPlatform.values.length);
       expect(probed.toSet(), MediaPlatform.values.toSet());
       expect(find.text('${MediaPlatform.values.length}'), findsWidgets);
 

@@ -10,36 +10,33 @@ import 'package:flutter_svg/svg.dart';
 import 'toolbox/common.dart';
 
 /// T409 (user ruling 2026-11-29): the media unlock suite
-/// returns as the lower section of the connectivity test
-/// page, restored from the implementation deleted in
-/// T101/T132 under the 2026-11-11 privacy cut — under the
-/// privacy terms the user approved this time:
+/// returns, restored from the implementation deleted in
+/// T101/T132 under the 2026-11-11 privacy cut.
 ///
-/// 1. Zero automatic triggering. The deleted suite probed on
-///    core start, on every node change and on foreground
-///    resume; that reporting-in was the cut's core reason.
-///    Here nothing is wired to any of those events — this
-///    section is referenced by the connectivity page alone,
-///    holds no subscription of any kind, and entering the
-///    page does not start a run. Probes leave only when the
-///    user taps the section's test action or a row's refresh.
+/// T418 (user rulings 2026-11-30): the suite is now the
+/// whole page (the T388 exit/domestic checks above it were
+/// removed), and its run discipline follows upstream again:
+///
+/// 1. Entering the page starts a full run — the one
+///    automatic trigger, and only that one. The deleted
+///    suite's app-level triggers (core start, node change,
+///    foreground resume — the 2026-11-11 cut's core reason)
+///    stay unrestored: this section holds no subscription
+///    of any kind, and the shared store it reads is wired
+///    to no app event.
 /// 2. The alicdn random-subdomain DNS probe (T101 audit item
 ///    A6) is not restored: the alibaba platform is absent
 ///    from the model, so the list is 54 platforms, 7
 ///    categories.
 /// 3. The list is compiled in (official endpoints only, via
-///    [MediaUnlockChecker]); results live in this section's
-///    memory only — nothing is persisted or reported.
-///
-/// The upper section of the page (T388's exit/domestic
-/// checks) is untouched and keeps its own behaviour.
-typedef MediaUnlockProbe =
-    Future<MediaUnlockResult> Function(MediaPlatform platform);
-
+///    [MediaUnlockChecker]); results live in the shared
+///    [mediaUnlockState] store's memory only — nothing is
+///    persisted or reported. The dashboard card reads the
+///    same store, so a run here is what the card shows.
 class MediaUnlockSection extends StatefulWidget {
   /// Test seam: widget tests inject a counting probe instead
   /// of touching the real checker, which is also how the
-  /// zero-auto-trigger acceptance is asserted.
+  /// page-entry auto-run acceptance is asserted.
   final MediaUnlockProbe? probe;
 
   const MediaUnlockSection({super.key, this.probe});
@@ -49,24 +46,44 @@ class MediaUnlockSection extends StatefulWidget {
 }
 
 class _MediaUnlockSectionState extends State<MediaUnlockSection> {
-  MediaUnlockChecker? _checker;
-  final Map<MediaPlatform, MediaUnlockResult> _results = {};
-  final Set<MediaPlatform> _testing = {};
   MediaCategory? _selectedCategory;
-  bool _runningAll = false;
-  int _serial = 0;
 
-  Future<MediaUnlockResult> _defaultProbe(MediaPlatform platform) {
-    _checker ??= MediaUnlockChecker();
-    return _checker!.checkPlatform(platform);
+  Map<MediaPlatform, MediaUnlockResult> get _results =>
+      mediaUnlockState.state.value.results;
+
+  Set<MediaPlatform> get _testing =>
+      mediaUnlockState.state.value.testingPlatforms;
+
+  bool get _runningAll => mediaUnlockState.state.value.isLoading;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.probe != null) mediaUnlockState.debugProbe = widget.probe;
+    mediaUnlockState.state.addListener(_onStoreChanged);
+    // T418: entering the page runs the full suite at once
+    // (upstream behaviour) — the section's only automatic
+    // trigger, fired by the user's own navigation.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final isChinese =
+          Localizations.localeOf(context).languageCode == 'zh';
+      unawaited(
+        mediaUnlockState.checkPlatforms(_visiblePlatforms(isChinese)),
+      );
+    });
   }
 
-  MediaUnlockProbe get _probe => widget.probe ?? _defaultProbe;
+  void _onStoreChanged() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void dispose() {
-    _serial++;
-    _checker?.cancel();
+    mediaUnlockState.state.removeListener(_onStoreChanged);
+    if (widget.probe != null && mediaUnlockState.debugProbe == widget.probe) {
+      mediaUnlockState.debugProbe = null;
+    }
     super.dispose();
   }
 
@@ -77,64 +94,11 @@ class _MediaUnlockSectionState extends State<MediaUnlockSection> {
       if (isChinese || platform.category != MediaCategory.china) platform,
   ];
 
-  Future<void> _runSingle(MediaPlatform platform) async {
-    if (_testing.contains(platform)) return;
-    final serial = _serial;
-    setState(() => _testing.add(platform));
-    MediaUnlockResult result;
-    try {
-      result = await _probe(platform);
-    } catch (_) {
-      result = MediaUnlockResult(
-        platform: platform,
-        status: MediaUnlockStatus.failed,
-      );
-    }
-    if (!mounted || serial != _serial) return;
-    setState(() {
-      _testing.remove(platform);
-      _results[platform] = result;
-    });
-  }
+  Future<void> _runSingle(MediaPlatform platform) =>
+      mediaUnlockState.checkPlatforms([platform], force: true);
 
-  Future<void> _runAll(List<MediaPlatform> platforms) async {
-    if (_runningAll) return;
-    final serial = _serial;
-    final queue = [
-      for (final platform in platforms)
-        if (!_testing.contains(platform)) platform,
-    ];
-    if (queue.isEmpty) return;
-    setState(() {
-      _runningAll = true;
-      _testing.addAll(queue);
-    });
-    const concurrency = 8;
-    Future<void> worker() async {
-      while (queue.isNotEmpty) {
-        if (!mounted || serial != _serial) return;
-        final platform = queue.removeAt(0);
-        MediaUnlockResult result;
-        try {
-          result = await _probe(platform);
-        } catch (_) {
-          result = MediaUnlockResult(
-            platform: platform,
-            status: MediaUnlockStatus.failed,
-          );
-        }
-        if (!mounted || serial != _serial) return;
-        setState(() {
-          _testing.remove(platform);
-          _results[platform] = result;
-        });
-      }
-    }
-
-    await Future.wait(List.generate(concurrency, (_) => worker()));
-    if (!mounted || serial != _serial) return;
-    setState(() => _runningAll = false);
-  }
+  Future<void> _runAll(List<MediaPlatform> platforms) =>
+      mediaUnlockState.checkPlatforms(platforms);
 
   String _categoryLabel(MediaCategory? category) {
     if (category == null) return appLocalizations.categoryAll;

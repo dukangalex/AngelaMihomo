@@ -451,12 +451,16 @@ enum DashboardWidget {
     platforms: [SupportPlatform.Android],
   ),
   readoutBand(GridItem(crossAxisCellCount: 8, child: ReadoutBand())),
-  // T388: the connectivity test card — the test page's one
-  // entrance, face showing the last run's summary. In the
-  // default layouts it sits right after the readout band
-  // (beside the exit zone); catalog rules apply as usual.
+  // The media unlock page's card — its one entrance. Born
+  // as T388's connectivity test card; T418 renamed the page
+  // and gave the card upstream's unlock form, but the enum
+  // value keeps its stored name so existing layouts hold
+  // this card in exactly the slot the user put it in (no
+  // migration, no duplicate). In the default layouts it
+  // sits right after the readout band; catalog rules apply
+  // as usual.
   connectivityTest(
-    GridItem(crossAxisCellCount: 4, child: ConnectivityTestCard()),
+    GridItem(crossAxisCellCount: 4, child: MediaUnlockCard()),
   );
 
   final GridItem widget;
