@@ -296,18 +296,69 @@ void main() {
     expect(CustomRuleSet.parse('domain:https://a.com/.mrs')?.tag, 'a_com');
   });
 
+  group('droppedDialerProxyRefs (T426)', () {
+    test('reports refs the script removed, keeps surviving ones', () {
+      final dropped = droppedDialerProxyRefs(
+        [
+          {'name': '落地', 'dialer-proxy': '前置'},
+          {'name': '保留', 'dialer-proxy': '前置'},
+          {'name': '普通'},
+        ],
+        [
+          {'name': '落地'},
+          {'name': '保留', 'dialer-proxy': '前置'},
+          {'name': '普通'},
+        ],
+      );
+      expect(dropped, ['落地 → 前置']);
+    });
+
+    test('a node dropped entirely is not this report', () {
+      final dropped = droppedDialerProxyRefs(
+        [
+          {'name': '没了', 'dialer-proxy': '前置'},
+        ],
+        const [],
+      );
+      expect(dropped, isEmpty);
+    });
+
+    test('a retargeted dialer-proxy counts as dropped', () {
+      final dropped = droppedDialerProxyRefs(
+        [
+          {'name': '甲', 'dialer-proxy': '旧前置'},
+        ],
+        [
+          {'name': '甲', 'dialer-proxy': '新前置'},
+        ],
+      );
+      expect(dropped, ['甲 → 旧前置']);
+    });
+  });
+
   test('bundled script carries the T325 absorption batch 1 markers', () async {
     const props = ManagedProps();
     final plain = await ManagedScript.script(props);
     // 地区负载均衡子组与保留名
     expect(plain.content, contains(r'`${name}-负载均衡`'));
     expect(plain.content, contains("region.name + '-负载均衡'"));
-    // DNS 补齐：双栈引导、直连双活、policy 闭环、hosts 钉址
+    // DNS 补齐：双栈引导、直连双活、hosts 钉址
     expect(plain.content, contains('tls://[2400:3200::1]#DIRECT'));
     expect(plain.content, contains('https://doh.pub/dns-query#DIRECT'));
-    expect(plain.content, contains("'direct-nameserver-follow-policy': true"));
+    // T419（T417 案 A）：follow-policy 已删，脚本本体不得再
+    // 写出此键（生成级断言在 managed_hiclash_script_test）。
+    expect(
+      plain.content,
+      isNot(contains("'direct-nameserver-follow-policy'")),
+    );
     expect(plain.content, contains("'disable-qtype-65': true"));
     expect(plain.content, contains("'dns.msftncsi.com'"));
+    // T423（T420 D5）：geodata 更新间隔 168 小时。
+    expect(plain.content, contains("'geo-update-interval': 168"));
+    // T427/T426（T420 D9/D8）：脚本头自述明示进程直连包与
+    // fixDialerProxy 静默删引用的兜底说明。
+    expect(plain.content, contains('T420 D9 明示'));
+    expect(plain.content, contains('T420 D8 明示'));
     // 规则补齐：微信直连、进程名直连包、STUN 域名正则
     expect(plain.content, contains('DOMAIN,szlong.weixin.qq.com,直连'));
     expect(plain.content, contains('const processDirectRules'));

@@ -291,26 +291,60 @@ void main() {
     );
     // 动作 3/4 与 respect-rules 定版
     expect(dns['disable-qtype-65'], isTrue);
-    expect(dns['direct-nameserver-follow-policy'], isTrue);
+    // T419（T417 案 A）：follow-policy 已删——直连解析恒走
+    // direct-nameserver 的国内口径，不再跟随主策略表被送去
+    // 境外 DoH。生成段不得再出现此键（回退即红）。
+    expect(dns.containsKey('direct-nameserver-follow-policy'), isFalse);
+    // direct-nameserver 仍为原国内口径四条（全量等值断言，
+    // 顺序与生成一致）。
+    expect(dns['direct-nameserver'], [
+      'https://doh.pub/dns-query#DIRECT',
+      'https://223.5.5.5/dns-query#DIRECT',
+      'https://1.12.12.12/dns-query#DIRECT',
+      'https://[2400:3200::1]/dns-query#DIRECT',
+    ]);
     expect(dns['respect-rules'], isFalse);
-    // 动作 14/15/16：nameserver-policy 扩表
+    // T421（T420 D2）：nameserver-policy 已收缩为国内侧九条——
+    // 境外钉条目与主解析默认 foreignDNS 冗余，全数删除（回退
+    // 扩表即红）。
     final policy = dns['nameserver-policy'] as Map;
-    expect(
-      policy.keys,
-      containsAll([
-        'rule-set:cn',
-        'rule-set:geolocation-cn',
-        'rule-set:bilibili',
-        '+.cn',
-        '+.gov.cn',
-        'geosite:google',
-        'geosite:telegram',
-        'geosite:geolocation-!cn',
-        '+.openai.com',
-        '+.claude.ai',
-        'recaptcha.google.com',
-      ]),
-    );
+    expect(policy.keys, {
+      'rule-set:cn',
+      'rule-set:geolocation-cn',
+      'rule-set:bilibili',
+      '+.cn',
+      '+.com.cn',
+      '+.net.cn',
+      '+.org.cn',
+      '+.edu.cn',
+      '+.gov.cn',
+    });
+    // T423（T420 D5）：geodata 更新间隔与源仓对齐为 168 小时。
+    expect(result['geo-update-interval'], 168);
+    // T422（T420 D3）：防泄漏六条（53/853×4、SSDP/mDNS×2）的
+    // NOT 条件同时豁免 cn_ip 与 private_ip。
+    final allRules = (result['rules'] as List).cast<String>();
+    final leakGuards = allRules
+        .where(
+          (rule) =>
+              rule.contains('REJECT-DROP') &&
+              (rule.contains('DST-PORT,53') ||
+                  rule.contains('DST-PORT,853') ||
+                  rule.contains('DST-PORT,1900') ||
+                  rule.contains('DST-PORT,5353')),
+        )
+        .toList();
+    expect(leakGuards, hasLength(6));
+    for (final rule in leakGuards) {
+      expect(
+        rule,
+        contains(
+          '(NOT,((OR,(RULE-SET,cn_ip,no-resolve),'
+          '(RULE-SET,private_ip,no-resolve))))',
+        ),
+        reason: rule,
+      );
+    }
     // 动作 17：fake-ip-filter 三类小批
     final fakeIpFilter = (dns['fake-ip-filter'] as List).cast<String>();
     expect(
