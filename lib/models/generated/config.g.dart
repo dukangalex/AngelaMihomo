@@ -26,7 +26,14 @@ _AppSettingProps _$AppSettingPropsFromJson(
   pinnedMediaPlatforms: json['pinnedMediaPlatforms'] == null
       ? defaultPinnedMediaPlatforms
       : pinnedMediaPlatformsSafeFromJson(json['pinnedMediaPlatforms'] as List?),
+  mediaUnlockMoreStreamingPlatforms:
+      json['mediaUnlockMoreStreamingPlatforms'] as bool? ?? false,
+  mediaUnlockExtraDetails: json['mediaUnlockExtraDetails'] as bool? ?? false,
+  mediaUnlockRefreshOnNodeChange:
+      json['mediaUnlockRefreshOnNodeChange'] as bool? ?? true,
   mediaUnlockColorfulIcons: json['mediaUnlockColorfulIcons'] as bool? ?? true,
+  mediaUnlockRefreshByCategory:
+      json['mediaUnlockRefreshByCategory'] as bool? ?? true,
   onlyStatisticsProxy: json['onlyStatisticsProxy'] as bool? ?? true,
   autoLaunch: json['autoLaunch'] as bool? ?? false,
   silentLaunch: json['silentLaunch'] as bool? ?? false,
@@ -135,7 +142,12 @@ Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
       'pinnedMediaPlatforms': instance.pinnedMediaPlatforms
           .map((e) => _$MediaPlatformEnumMap[e]!)
           .toList(),
+      'mediaUnlockMoreStreamingPlatforms':
+          instance.mediaUnlockMoreStreamingPlatforms,
+      'mediaUnlockExtraDetails': instance.mediaUnlockExtraDetails,
+      'mediaUnlockRefreshOnNodeChange': instance.mediaUnlockRefreshOnNodeChange,
       'mediaUnlockColorfulIcons': instance.mediaUnlockColorfulIcons,
+      'mediaUnlockRefreshByCategory': instance.mediaUnlockRefreshByCategory,
       'onlyStatisticsProxy': instance.onlyStatisticsProxy,
       'autoLaunch': instance.autoLaunch,
       'silentLaunch': instance.silentLaunch,
@@ -787,6 +799,11 @@ _Config _$ConfigFromJson(Map<String, dynamic> json) => _Config(
   managedProps: json['managedProps'] == null
       ? const ManagedProps()
       : ManagedProps.fromJson(json['managedProps'] as Map<String, dynamic>),
+  nodes:
+      (json['nodes'] as List<dynamic>?)
+          ?.map((e) => ProxyNode.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const [],
   nodeExcludeFilter: json['nodeExcludeFilter'] as String? ?? '',
   healthCheckTimeout: (json['healthCheckTimeout'] as num?)?.toInt() ?? 5000,
 );
@@ -811,6 +828,7 @@ Map<String, dynamic> _$ConfigToJson(_Config instance) => <String, dynamic>{
   'patchClashConfig': instance.patchClashConfig,
   'scriptProps': instance.scriptProps,
   'managedProps': instance.managedProps,
+  'nodes': instance.nodes,
   'nodeExcludeFilter': instance.nodeExcludeFilter,
   'healthCheckTimeout': instance.healthCheckTimeout,
 };

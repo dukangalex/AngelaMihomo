@@ -261,6 +261,7 @@ enum ActionMethod {
   resetConnections,
   closeConnection,
   closeGroupConnections,
+  getDialerDependents,
   getExternalProviders,
   getExternalProvider,
   updateGeoData,
@@ -310,6 +311,10 @@ enum ActionMethod {
   storeClear,
   startToolProxy,
   stopToolProxy,
+  parseNodes,
+  registerWarp,
+  testNode,
+  checkDialerUdp,
   ageCrypt,
   startIperfServer,
   stopIperfServer,
@@ -672,6 +677,8 @@ enum CacheTag { logs, rules, requests, proxiesList }
 enum Language { yaml, javaScript }
 
 enum ImportOption { code, url, file }
+
+enum NodeRole { landing, regular }
 
 enum ScrollPositionCacheKeys { tools, profiles, proxiesList, proxiesTabList }
 

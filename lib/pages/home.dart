@@ -101,6 +101,11 @@ class _HomePageState extends State<HomePage> {
                       navigationItems[index].label,
                     );
                   },
+                  onTabReselect: (index) {
+                    globalState.appController.reselectPage(
+                      navigationItems[index].label,
+                    );
+                  },
                 );
           if (child == null) {
             return const SizedBox();

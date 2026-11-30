@@ -2321,6 +2321,47 @@ final class CheckIpProvider
 
 String _$checkIpHash() => r'f44fbacb373c85739a2c013e19b0696ae275ce1f';
 
+@ProviderFor(checkMediaUnlock)
+final checkMediaUnlockProvider = CheckMediaUnlockProvider._();
+
+final class CheckMediaUnlockProvider
+    extends $FunctionalProvider<VM2<int, bool>, VM2<int, bool>, VM2<int, bool>>
+    with $Provider<VM2<int, bool>> {
+  CheckMediaUnlockProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'checkMediaUnlockProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$checkMediaUnlockHash();
+
+  @$internal
+  @override
+  $ProviderElement<VM2<int, bool>> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  VM2<int, bool> create(Ref ref) {
+    return checkMediaUnlock(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(VM2<int, bool> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<VM2<int, bool>>(value),
+    );
+  }
+}
+
+String _$checkMediaUnlockHash() => r'170b37efde1c8d721f33911ea06059656c37bd04';
+
 @ProviderFor(genColorScheme)
 final genColorSchemeProvider = GenColorSchemeFamily._();
 
@@ -2505,11 +2546,11 @@ final needSetupProvider = NeedSetupProvider._();
 final class NeedSetupProvider
     extends
         $FunctionalProvider<
-          VM5<String?, String?, String?, bool, String>,
-          VM5<String?, String?, String?, bool, String>,
-          VM5<String?, String?, String?, bool, String>
+          VM6<String?, String?, String?, bool, String, String>,
+          VM6<String?, String?, String?, bool, String, String>,
+          VM6<String?, String?, String?, bool, String, String>
         >
-    with $Provider<VM5<String?, String?, String?, bool, String>> {
+    with $Provider<VM6<String?, String?, String?, bool, String, String>> {
   NeedSetupProvider._()
     : super(
         from: null,
@@ -2526,30 +2567,29 @@ final class NeedSetupProvider
 
   @$internal
   @override
-  $ProviderElement<VM5<String?, String?, String?, bool, String>> $createElement(
-    $ProviderPointer pointer,
-  ) => $ProviderElement(pointer);
+  $ProviderElement<VM6<String?, String?, String?, bool, String, String>>
+  $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
 
   @override
-  VM5<String?, String?, String?, bool, String> create(Ref ref) {
+  VM6<String?, String?, String?, bool, String, String> create(Ref ref) {
     return needSetup(ref);
   }
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(
-    VM5<String?, String?, String?, bool, String> value,
+    VM6<String?, String?, String?, bool, String, String> value,
   ) {
     return $ProviderOverride(
       origin: this,
       providerOverride:
-          $SyncValueProvider<VM5<String?, String?, String?, bool, String>>(
-            value,
-          ),
+          $SyncValueProvider<
+            VM6<String?, String?, String?, bool, String, String>
+          >(value),
     );
   }
 }
 
-String _$needSetupHash() => r'fbc3483db13b60f4ef1095d2aef279183cec9b69';
+String _$needSetupHash() => r'14a88c54ccefdbf3428dba7914d6823924eb6fb7';
 
 @ProviderFor(currentBrightness)
 final currentBrightnessProvider = CurrentBrightnessProvider._();

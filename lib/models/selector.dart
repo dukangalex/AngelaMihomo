@@ -34,6 +34,18 @@ abstract class VM5<A, B, C, D, E> with _$VM5<A, B, C, D, E> {
 }
 
 @freezed
+abstract class VM6<A, B, C, D, E, F> with _$VM6<A, B, C, D, E, F> {
+  const factory VM6({
+    required A a,
+    required B b,
+    required C c,
+    required D d,
+    required E e,
+    required F f,
+  }) = _VM6;
+}
+
+@freezed
 abstract class StartButtonSelectorState with _$StartButtonSelectorState {
   const factory StartButtonSelectorState({
     required bool isInit,

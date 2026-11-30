@@ -91,6 +91,18 @@ class GlobalState {
   // state anymore, so detection simply runs; its checks below
   // keep their remaining conditions (risk-alert setting, IP
   // category) untouched.
+  bool get hasNetworkDetectionWidget => true;
+
+  // T437: upstream's media-unlock widget gate, on this fork's
+  // slot — the unlock card is the connectivityTest dashboard
+  // widget. The app-level preheat triggers consult this
+  // before probing anything.
+  bool get hasMediaUnlockWidget {
+    final widgets = system.isAndroid
+        ? config.appSetting.mobileDashboardWidgets
+        : config.appSetting.desktopDashboardWidgets;
+    return widgets.contains(DashboardWidget.connectivityTest);
+  }
 
   String getCurrentOutboundNode() {
     final mode = config.patchClashConfig.mode;
@@ -1342,6 +1354,25 @@ class GlobalState {
     };
 
     final scriptActive = profile.isManaged || _scriptActive(profile);
+    // T436: the node library rides the same patch channel —
+    // the core injects bound nodes into the generated config
+    // (core/nodes.go patchNodes), so stored nodes take effect
+    // with zero manual steps and survive subscription
+    // updates. Managed region anchoring is name-derived on
+    // the core side; the region names travel with the patch.
+    final nodesPatch = config.nodes.patchOf(
+      profile.id,
+      managed: profile.isManaged,
+    );
+    var regionNames = const <String>[];
+    if (profile.isManaged && nodesPatch.isNotEmpty) {
+      final catalog = await ManagedScript.catalog(config.managedProps);
+      regionNames = managedRegions(
+        catalog.catalog,
+        config.managedProps.regions,
+        config.managedProps.customRegions,
+      );
+    }
     final overrideData = profile.overrideData;
     final isRussian =
         config.appSetting.locale?.toLowerCase().startsWith('ru') ?? false;
@@ -1414,6 +1445,8 @@ class GlobalState {
       // rules; unrelated rules are preserved in their original order.
       'system-explicit-rules': SystemExplicitStore.instance.value
           .buildRuntimeRulesForMode(patchConfig.mode),
+      'nodes': nodesPatch,
+      'region-names': regionNames,
       'chain-policy': await buildChainPolicyParams(
         profile,
         chainOverride ??

@@ -50,6 +50,7 @@ const ipRiskAlertOffMigratedKey = 'ipRiskAlertOffMigrated';
 const findProcessStrictMigratedKey = 'findProcessStrictMigrated';
 const watermarkDefaultMigratedKey = 'watermarkDefaultMigrated';
 const testUrlDefaultMigratedKey = 'testUrlDefaultMigrated';
+const nodeLibraryMigratedKey = 'nodeLibraryMigrated';
 const customSidebarIconKey = 'custom_sidebar_icon';
 const customDashboardTitleKey = 'custom_dashboard_title';
 const lastManagedScriptVersionKey = 'last_managed_script_version';

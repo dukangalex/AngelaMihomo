@@ -436,6 +436,65 @@ class Preferences {
       await preferences?.setBool(testUrlDefaultMigratedKey, true);
     }
 
+    // AngelaMihomo (T436): the T407 node library kept its own
+    // SharedPreferences store ('nodeLibrary.v1', a list of
+    // {id, addedAt, proxy} where the front designation rode
+    // inside the proxy map as dialer-proxy). The upstream-
+    // aligned library lives in Config.nodes with a separate
+    // binding layer, so migrate once: each stored node keeps
+    // its id and proxy, its dialer-proxy is lifted out of the
+    // map and becomes the initial binding for the profile
+    // that is current at migration time — no stored node and
+    // no front designation is lost. The legacy key is left in
+    // place; the flag makes this run exactly once, so nodes
+    // deleted in the new library never resurrect.
+    if (preferences?.getBool(nodeLibraryMigratedKey) != true) {
+      if (selected != null) {
+        try {
+          final raw = preferences?.getString('nodeLibrary.v1');
+          final decoded = raw == null ? null : json.decode(raw);
+          if (decoded is Map && decoded['nodes'] is List) {
+            final existingIds = {for (final node in selected.nodes) node.id};
+            final migrated = <ProxyNode>[];
+            for (final item in decoded['nodes'] as List) {
+              if (item is! Map) continue;
+              final id = item['id'];
+              final rawProxy = item['proxy'];
+              if (id is! String ||
+                  rawProxy is! Map ||
+                  existingIds.contains(id)) {
+                continue;
+              }
+              final proxy = Map<String, dynamic>.from(rawProxy);
+              final front = proxy.remove('dialer-proxy');
+              final currentId = selected.currentProfileId;
+              migrated.add(
+                ProxyNode(
+                  id: id,
+                  proxy: proxy,
+                  bindings: {
+                    if (front is String &&
+                        front.isNotEmpty &&
+                        currentId != null)
+                      currentId: NodeBinding(front: front),
+                  },
+                ),
+              );
+            }
+            if (migrated.isNotEmpty) {
+              selected = selected.copyWith(
+                nodes: [...selected.nodes, ...migrated],
+              );
+            }
+          }
+        } catch (_) {
+          // A broken legacy store migrates as an empty
+          // library; it must never block startup.
+        }
+      }
+      await preferences?.setBool(nodeLibraryMigratedKey, true);
+    }
+
     if (selected != null && !identical(selected, fileConfig)) {
       await saveConfig(selected);
     } else if (preferences?.containsKey(configKey) == true) {

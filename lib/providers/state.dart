@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/common/chain_health.dart';
 import 'package:angelamihomo/common/explicit_policy.dart';
@@ -1149,6 +1151,20 @@ VM2<int, bool> checkIp(Ref ref) {
 }
 
 @riverpod
+VM2<int, bool> checkMediaUnlock(Ref ref) {
+  final checkIpNum = ref.watch(checkIpNumProvider);
+  // This fork's unlock dashboard card is the connectivityTest
+  // widget (upstream's mediaUnlock/mediaUnlockSmall slots).
+  final containsMediaUnlock = ref.watch(
+    dashboardStateProvider.select(
+      (state) =>
+          state.dashboardWidgets.contains(DashboardWidget.connectivityTest),
+    ),
+  );
+  return VM2(a: checkIpNum, b: containsMediaUnlock);
+}
+
+@riverpod
 ColorScheme genColorScheme(
   Ref ref,
   Brightness brightness, {
@@ -1207,8 +1223,27 @@ bool currentProfileScriptActive(Ref ref) {
 }
 
 @riverpod
-VM5<String?, String?, String?, bool, String> needSetup(Ref ref) {
+VM6<String?, String?, String?, bool, String, String> needSetup(Ref ref) {
   final profileId = ref.watch(currentProfileIdProvider);
+  // T436: the node library's patch payload for the current
+  // profile is part of the setup identity — any node or
+  // binding change re-runs setup so the core config picks it
+  // up, exactly like a script change does.
+  final nodes = ref.watch(nodesProvider);
+  final nodesDigest = profileId == null
+      ? ''
+      : jsonEncode(
+          nodes.patchOf(
+            profileId,
+            managed:
+                ref.watch(
+                  currentProfileProvider.select(
+                    (profile) => profile?.isManaged,
+                  ),
+                ) ??
+                false,
+          ),
+        );
   final runsManagedScript = ref.watch(
     currentProfileProvider.select(
       (profile) => profile?.runsManagedScript ?? false,
@@ -1235,12 +1270,13 @@ VM5<String?, String?, String?, bool, String> needSetup(Ref ref) {
   final interfaceName = ref.watch(
     patchClashConfigProvider.select((state) => state.interfaceName),
   );
-  return VM5(
+  return VM6(
     a: profileId,
     b: scriptDigest,
     c: loopbackPorts,
     d: ipv6,
     e: interfaceName,
+    f: nodesDigest,
   );
 }
 

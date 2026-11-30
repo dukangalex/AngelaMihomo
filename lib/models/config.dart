@@ -280,13 +280,20 @@ abstract class AppSettingProps with _$AppSettingProps {
     @JsonKey(fromJson: desktopDashboardWidgetsSafeFromJson)
     List<DashboardWidget> desktopDashboardWidgets,
     // T418: restored for the upstream-form unlock card (see
-    // defaultPinnedMediaPlatforms). The suite's old
-    // node-change/start/foreground auto triggers are NOT
-    // restored with them — probing stays user-initiated.
+    // defaultPinnedMediaPlatforms). T437 (user ruling
+    // 2026-11-30 05:05, superseding the T418 note that used
+    // to stand here): the suite's settings surface and its
+    // app-level preheat triggers are aligned with upstream
+    // after all — the five switches below are upstream's,
+    // with upstream's defaults.
     @Default(defaultPinnedMediaPlatforms)
     @JsonKey(fromJson: pinnedMediaPlatformsSafeFromJson)
     List<MediaPlatform> pinnedMediaPlatforms,
+    @Default(false) bool mediaUnlockMoreStreamingPlatforms,
+    @Default(false) bool mediaUnlockExtraDetails,
+    @Default(true) bool mediaUnlockRefreshOnNodeChange,
     @Default(true) bool mediaUnlockColorfulIcons,
+    @Default(true) bool mediaUnlockRefreshByCategory,
     @Default(true) bool onlyStatisticsProxy,
     @Default(false) bool autoLaunch,
     @Default(false) bool silentLaunch,
@@ -693,6 +700,10 @@ abstract class Config with _$Config {
     ClashConfig patchClashConfig,
     @Default(ScriptProps()) ScriptProps scriptProps,
     @Default(ManagedProps()) ManagedProps managedProps,
+    // T436: the node library (upstream Bettbox parity) — a
+    // global asset list; per-profile effect is carried by
+    // each node's bindings, not by this list's position.
+    @Default([]) List<ProxyNode> nodes,
     @Default('') String nodeExcludeFilter,
     @Default(5000) int healthCheckTimeout,
   }) = _Config;
@@ -840,11 +851,18 @@ abstract class Config with _$Config {
       final value = json[section];
       if (value == null) return null;
       if (value is Map) return Map<String, Object?>.from(value);
-      report(section, FormatException('expected an object, got ${value.runtimeType}'));
+      report(
+        section,
+        FormatException('expected an object, got ${value.runtimeType}'),
+      );
       return null;
     }
 
-    T section<T>(String name, T Function(Map<String, Object?>? map) parse, T fallback) {
+    T section<T>(
+      String name,
+      T Function(Map<String, Object?>? map) parse,
+      T fallback,
+    ) {
       try {
         return parse(asMap(name));
       } catch (e) {
@@ -857,7 +875,10 @@ abstract class Config with _$Config {
       final value = json[name];
       if (value == null) return false;
       if (value is bool) return value;
-      report(name, FormatException('expected a bool, got ${value.runtimeType}'));
+      report(
+        name,
+        FormatException('expected a bool, got ${value.runtimeType}'),
+      );
       return false;
     }
 
@@ -865,13 +886,19 @@ abstract class Config with _$Config {
       final value = json['profiles'];
       if (value == null) return const [];
       if (value is! List) {
-        report('profiles', FormatException('expected a list, got ${value.runtimeType}'));
+        report(
+          'profiles',
+          FormatException('expected a list, got ${value.runtimeType}'),
+        );
         return const [];
       }
       final kept = <Profile>[];
       for (final item in value) {
         if (item is! Map) {
-          report('profiles', const FormatException('profile entry is not an object'));
+          report(
+            'profiles',
+            const FormatException('profile entry is not an object'),
+          );
           continue;
         }
         try {
@@ -887,7 +914,10 @@ abstract class Config with _$Config {
       final value = json['hotKeyActions'];
       if (value == null) return const [];
       if (value is! List) {
-        report('hotKeyActions', FormatException('expected a list, got ${value.runtimeType}'));
+        report(
+          'hotKeyActions',
+          FormatException('expected a list, got ${value.runtimeType}'),
+        );
         return const [];
       }
       final kept = <HotKeyAction>[];
@@ -897,6 +927,31 @@ abstract class Config with _$Config {
           kept.add(HotKeyAction.fromJson(Map<String, Object?>.from(item)));
         } catch (e) {
           report('hotKeyActions', e);
+        }
+      }
+      return kept;
+    }
+
+    List<ProxyNode> nodes() {
+      final value = json['nodes'];
+      if (value == null) return const [];
+      if (value is! List) {
+        report(
+          'nodes',
+          FormatException('expected a list, got ${value.runtimeType}'),
+        );
+        return const [];
+      }
+      final kept = <ProxyNode>[];
+      for (final item in value) {
+        if (item is! Map) {
+          report('nodes', const FormatException('node entry is not an object'));
+          continue;
+        }
+        try {
+          kept.add(ProxyNode.fromJson(Map<String, Object?>.from(item)));
+        } catch (e) {
+          report('nodes', e);
         }
       }
       return kept;
@@ -1002,9 +1057,11 @@ abstract class Config with _$Config {
       scriptProps: scriptProps(),
       managedProps: section(
         'managedProps',
-        (map) => map == null ? const ManagedProps() : ManagedProps.fromJson(map),
+        (map) =>
+            map == null ? const ManagedProps() : ManagedProps.fromJson(map),
         const ManagedProps(),
       ),
+      nodes: nodes(),
       nodeExcludeFilter: rawExclude is String ? rawExclude : '',
       healthCheckTimeout: rawTimeout is num ? rawTimeout.toInt() : 5000,
     );

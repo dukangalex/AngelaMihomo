@@ -14,6 +14,14 @@ import 'string.dart';
 const managedScriptId = 'managed';
 const managedAnchorGroup = 'AdBlock';
 
+/// The managed script's two anchor groups — the default
+/// proxy group and the manual selection group. Node library
+/// managed bindings target them (upstream Bettbox names,
+/// T436); this fork's managed script builds groups with the
+/// same names.
+const managedDefaultGroup = '默认代理';
+const managedManualGroup = '手动选择';
+
 /// Id of the script-library record seeded by the scrapped chain.22 line
 /// (its `BuiltinScript.id`). That line is frozen and never ships; the
 /// record only survives in on-device data of builds that trialed it.
@@ -77,6 +85,7 @@ Profile profileWithScriptChoice(Profile profile, String? choice) {
     scriptId: choice == null || choice == managedScriptId ? null : choice,
   );
 }
+
 const _managedScriptAsset = 'assets/scripts/managed.js';
 const _routeCatalogAsset = 'assets/scripts/routing.json';
 const _routeIconBaseUrl =
@@ -96,6 +105,7 @@ String? _routeIconBaseOf(String url) {
   }
   return null;
 }
+
 const _routeIconCommonDir = 'common/';
 const _routeIconAssetDir = 'assets/route_svg/';
 final _versionPattern = RegExp(r'^//\s*@version\s+(\d+)\s*$', multiLine: true);

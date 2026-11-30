@@ -20,6 +20,7 @@ import 'package:flutter_spinkit/flutter_spinkit.dart';
 
 import 'add_profile.dart';
 import 'chart_frame.dart';
+import 'nodes.dart';
 
 class ProfilesView extends ConsumerStatefulWidget {
   const ProfilesView({super.key});
@@ -264,20 +265,45 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
     }
   }
 
+  bool get _showNodes => ref.read(profilesSlideProvider).showNodes;
+
+  void _handleSlideChanged(int index) {
+    final showNodes = index == 1;
+    if (_showNodes == showNodes) return;
+    ref.read(profilesSlideProvider.notifier).show(showNodes);
+  }
+
+  void _handleShowAddNode() {
+    final context = globalState.navigatorKey.currentState?.context;
+    if (context == null) return;
+    showEditNode(context);
+  }
+
+  void _handleSortNodes() {
+    final nodes = ref.read(nodesProvider);
+    showSheet(
+      context: context,
+      builder: (_, type) {
+        return ReorderableNodesSheet(type: type, nodes: nodes);
+      },
+    );
+  }
+
   List<Widget> _buildActions() {
     return [
       IconButton(
-        onPressed: _handleShowAddExtendPage,
+        onPressed: _showNodes ? _handleShowAddNode : _handleShowAddExtendPage,
         icon: const Icon(Icons.add),
-        tooltip: appLocalizations.add,
+        tooltip: _showNodes ? appLocalizations.addNode : appLocalizations.add,
       ),
-      IconButton(
-        onPressed: () {
-          _updateProfiles();
-        },
-        icon: const Icon(Icons.sync),
-        tooltip: appLocalizations.syncAll,
-      ),
+      if (!_showNodes)
+        IconButton(
+          onPressed: () {
+            _updateProfiles();
+          },
+          icon: const Icon(Icons.sync),
+          tooltip: appLocalizations.syncAll,
+        ),
       // T377 (unique-entry rule): the app-bar script button is
       // deleted — the override scripts' one entry is the hub
       // data cabin's script row. The button's script-mode tint
@@ -286,6 +312,10 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
       // view and on managed profiles themselves.
       IconButton(
         onPressed: () {
+          if (_showNodes) {
+            _handleSortNodes();
+            return;
+          }
           final profiles = globalState.config.profiles;
           showSheet(
             context: context,
@@ -298,111 +328,136 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
         icon: const Icon(Icons.sort),
         iconSize: 26,
       ),
+      // T436: the profiles/nodes slide switch — the node
+      // library's top-level entrance, level with the
+      // subscription list (upstream Bettbox's arrangement).
+      IconButton(
+        onPressed: () => ref.read(profilesSlideProvider.notifier).toggle(),
+        tooltip: _showNodes ? appLocalizations.profiles : appLocalizations.node,
+        icon: Icon(
+          _showNodes ? Icons.description_outlined : Icons.hive_outlined,
+        ),
+      ),
     ];
   }
 
   @override
   Widget build(BuildContext context) {
     ref.watch(appSettingProvider.select((state) => state.locale));
+    final (:showNodes, :animate) = ref.watch(profilesSlideProvider);
+    final nodesEmpty = ref.watch(
+      nodesProvider.select((nodes) => nodes.isEmpty),
+    );
     return CommonScaffold(
-      title: appLocalizations.profiles,
+      title: showNodes ? appLocalizations.node : appLocalizations.profiles,
       actions: _buildActions(),
-      body: ActiveConsumer(
-        builder: (_, ref) {
-          final profilesSelectorState = ref.watch(
-            profilesSelectorStateProvider,
-          );
-          final isMobileView = ref.watch(isMobileViewProvider);
-          final profiles = profilesSelectorState.profiles;
-          if (profiles.isEmpty) {
-            // Lucian UX/UI Prompt #440 · MIT License — first-run
-            // empty state: floating constellation artwork and
-            // the existing no-profile wording. No CTA button:
-            // the add function's one entrance on this page is
-            // the app-bar + (T340), and the redundancy rule
-            // (one entrance per function per page) retires the
-            // second one the empty state used to carry.
-            return FirstRunEmptyState(title: appLocalizations.nullProfileDesc);
-          }
-          final folded = profiles.collapsedMemberIds;
-          final topLevel = profiles
-              .where((profile) => !folded.contains(profile.id))
-              .length;
-          final columns = system.isAndroid
-              ? 1
-              : topLevel < profilesSelectorState.columns
-              ? topLevel
-              : profilesSelectorState.columns;
-          final chainHealth =
-              ref.watch(chainCardHealthProvider).value ??
-              const <String, ChainCardHealth>{};
-          final items = _buildGridItems(
-            profiles,
-            profilesSelectorState.currentProfileId,
-            columns,
-            folded,
-            chainHealth,
-          );
-          // T340: the clipboard / QR / file tiles that used to ride
-          // at the top of this list are deleted — they duplicated
-          // the app-bar add button. The add page behind that button
-          // still offers every import flow (clipboard, QR scan,
-          // file, URL form, merge); nothing but the duplicate
-          // doorway is gone.
-          return ScrollEdgeRise(
-            builder: (context, rise) {
-              final padding = EdgeInsets.only(
-                left: 16,
-                right: 16,
-                top: 16 + rise,
-                bottom:
-                    (topLevel % columns == 0 ? 88 : 16) +
-                    (isMobileView
-                        ? getFloatingBottomBarReserveHeight(context)
-                        : 0),
+      body: SlidePages(
+        index: showNodes ? 1 : 0,
+        animate: animate,
+        scrollable: !(system.isAndroid && nodesEmpty && !showNodes),
+        onChanged: _handleSlideChanged,
+        children: [
+          ActiveConsumer(
+            builder: (_, ref) {
+              final profilesSelectorState = ref.watch(
+                profilesSelectorStateProvider,
               );
-              return DecoratedBox(
-                decoration: BoxDecoration(
-                  // T358: the list sheet is a card-family surface —
-                  // it takes the single glass token like every
-                  // CommonCard, not the composited solid, so the
-                  // backdrop reads through it on this page too.
-                  color:
-                      context.zodiac?.variant.surface ??
-                      context.colorScheme.surfaceContainerLow,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(24),
-                  ),
-                ),
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  child: columns == 1
-                      ? ListView.separated(
-                          key: profilesStoreKey,
-                          padding: padding,
-                          itemCount: items.length,
-                          itemBuilder: (_, index) => KeyedSubtree(
-                            key: items[index].key,
-                            child: items[index].child,
-                          ),
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 14),
-                        )
-                      : SingleChildScrollView(
-                          key: profilesStoreKey,
-                          padding: padding,
-                          child: Grid(
-                            mainAxisSpacing: 14,
-                            crossAxisSpacing: 14,
-                            crossAxisCount: columns,
-                            children: items,
-                          ),
-                        ),
-                ),
+              final isMobileView = ref.watch(isMobileViewProvider);
+              final profiles = profilesSelectorState.profiles;
+              if (profiles.isEmpty) {
+                // Lucian UX/UI Prompt #440 · MIT License — first-run
+                // empty state: floating constellation artwork and
+                // the existing no-profile wording. No CTA button:
+                // the add function's one entrance on this page is
+                // the app-bar + (T340), and the redundancy rule
+                // (one entrance per function per page) retires the
+                // second one the empty state used to carry.
+                return FirstRunEmptyState(
+                  title: appLocalizations.nullProfileDesc,
+                );
+              }
+              final folded = profiles.collapsedMemberIds;
+              final topLevel = profiles
+                  .where((profile) => !folded.contains(profile.id))
+                  .length;
+              final columns = system.isAndroid
+                  ? 1
+                  : topLevel < profilesSelectorState.columns
+                  ? topLevel
+                  : profilesSelectorState.columns;
+              final chainHealth =
+                  ref.watch(chainCardHealthProvider).value ??
+                  const <String, ChainCardHealth>{};
+              final items = _buildGridItems(
+                profiles,
+                profilesSelectorState.currentProfileId,
+                columns,
+                folded,
+                chainHealth,
+              );
+              // T340: the clipboard / QR / file tiles that used to ride
+              // at the top of this list are deleted — they duplicated
+              // the app-bar add button. The add page behind that button
+              // still offers every import flow (clipboard, QR scan,
+              // file, URL form, merge); nothing but the duplicate
+              // doorway is gone.
+              return ScrollEdgeRise(
+                builder: (context, rise) {
+                  final padding = EdgeInsets.only(
+                    left: 16,
+                    right: 16,
+                    top: 16 + rise,
+                    bottom:
+                        (topLevel % columns == 0 ? 88 : 16) +
+                        (isMobileView
+                            ? getFloatingBottomBarReserveHeight(context)
+                            : 0),
+                  );
+                  return DecoratedBox(
+                    decoration: BoxDecoration(
+                      // T358: the list sheet is a card-family surface —
+                      // it takes the single glass token like every
+                      // CommonCard, not the composited solid, so the
+                      // backdrop reads through it on this page too.
+                      color:
+                          context.zodiac?.variant.surface ??
+                          context.colorScheme.surfaceContainerLow,
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(24),
+                      ),
+                    ),
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: columns == 1
+                          ? ListView.separated(
+                              key: profilesStoreKey,
+                              padding: padding,
+                              itemCount: items.length,
+                              itemBuilder: (_, index) => KeyedSubtree(
+                                key: items[index].key,
+                                child: items[index].child,
+                              ),
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: 14),
+                            )
+                          : SingleChildScrollView(
+                              key: profilesStoreKey,
+                              padding: padding,
+                              child: Grid(
+                                mainAxisSpacing: 14,
+                                crossAxisSpacing: 14,
+                                crossAxisCount: columns,
+                                children: items,
+                              ),
+                            ),
+                    ),
+                  );
+                },
               );
             },
-          );
-        },
+          ),
+          const NodesBody(),
+        ],
       ),
     );
   }
@@ -2276,6 +2331,109 @@ class _ReorderableProfilesSheetState extends State<ReorderableProfilesSheet> {
         itemCount: profiles.length,
       ),
       title: appLocalizations.profilesSort,
+    );
+  }
+}
+
+class ReorderableNodesSheet extends StatefulWidget {
+  final List<ProxyNode> nodes;
+  final SheetType type;
+
+  const ReorderableNodesSheet({
+    super.key,
+    required this.nodes,
+    required this.type,
+  });
+
+  @override
+  State<ReorderableNodesSheet> createState() => _ReorderableNodesSheetState();
+}
+
+class _ReorderableNodesSheetState extends State<ReorderableNodesSheet> {
+  late List<ProxyNode> nodes;
+
+  @override
+  void initState() {
+    super.initState();
+    nodes = List.from(widget.nodes);
+  }
+
+  Widget proxyDecorator(Widget child, int index, Animation<double> animation) {
+    final node = nodes[index];
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (_, Widget? child) {
+        final double animValue = Curves.easeInOut.transform(animation.value);
+        final double scale = lerpDouble(1, 1.02, animValue)!;
+        return Transform.scale(scale: scale, child: child);
+      },
+      child: Container(
+        key: Key(node.id),
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: CommonCard(
+          type: CommonCardType.filled,
+          child: ListTile(
+            contentPadding: const EdgeInsets.only(right: 44, left: 16),
+            title: EmojiText(node.name),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AdaptiveSheetScaffold(
+      type: widget.type,
+      actions: [
+        IconButton(
+          onPressed: () {
+            Navigator.of(context).pop();
+            globalState.appController.setNodes(nodes);
+          },
+          icon: Icon(Icons.save),
+        ),
+      ],
+      body: ReorderableListView.builder(
+        buildDefaultDragHandles: false,
+        padding: EdgeInsets.fromLTRB(
+          12,
+          16,
+          12,
+          32 + MediaQuery.paddingOf(context).bottom,
+        ),
+        proxyDecorator: proxyDecorator,
+        // ignore: deprecated_member_use
+        onReorder: (oldIndex, newIndex) {
+          setState(() {
+            if (oldIndex < newIndex) {
+              newIndex -= 1;
+            }
+            final node = nodes.removeAt(oldIndex);
+            nodes.insert(newIndex, node);
+          });
+        },
+        itemBuilder: (_, index) {
+          final node = nodes[index];
+          return Container(
+            key: Key(node.id),
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: CommonCard(
+              type: CommonCardType.filled,
+              child: ListTile(
+                contentPadding: const EdgeInsets.only(right: 16, left: 16),
+                title: EmojiText(node.name),
+                trailing: ReorderableDragStartListener(
+                  index: index,
+                  child: const Icon(Icons.drag_handle),
+                ),
+              ),
+            ),
+          );
+        },
+        itemCount: nodes.length,
+      ),
+      title: appLocalizations.nodesSort,
     );
   }
 }

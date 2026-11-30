@@ -21,6 +21,7 @@ export 'null_status.dart';
 export 'open_container.dart';
 export 'popup.dart';
 export 'scaffold.dart';
+export 'slide_pages.dart';
 export 'setting.dart';
 export 'sheet.dart';
 export 'side_sheet.dart';

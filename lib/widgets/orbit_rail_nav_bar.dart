@@ -19,12 +19,14 @@ class OrbitRailNavBar extends ConsumerWidget {
   final List<NavigationItem> navigationItems;
   final int selectedIndex;
   final ValueChanged<int> onTabChange;
+  final ValueChanged<int>? onTabReselect;
 
   const OrbitRailNavBar({
     super.key,
     required this.navigationItems,
     required this.selectedIndex,
     required this.onTabChange,
+    this.onTabReselect,
   });
 
   @override
@@ -82,6 +84,8 @@ class OrbitRailNavBar extends ConsumerWidget {
                           if (index != selectedIndex) {
                             haptic(enableFeedback);
                             onTabChange(index);
+                          } else {
+                            onTabReselect?.call(index);
                           }
                         },
                       ),

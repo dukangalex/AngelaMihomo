@@ -2435,11 +2435,17 @@ class _OutboundPicker extends StatefulWidget {
   final String selected;
   final List<Group> groups;
   final bool batch;
+  final bool pickGroup;
+  final Set<String> excluded;
+  final String? title;
 
   const _OutboundPicker({
     required this.selected,
     required this.groups,
     this.batch = false,
+    this.pickGroup = false,
+    this.excluded = const {},
+    this.title,
   });
 
   @override
@@ -2478,16 +2484,20 @@ class _OutboundPickerState extends State<_OutboundPicker> {
   Widget build(BuildContext context) {
     final batch = widget.batch;
     return CommonDialog(
-      title: batch
-          ? appLocalizations.mediaBatchScope
-          : appLocalizations.speedTestOutbound,
+      title:
+          widget.title ??
+          (batch
+              ? appLocalizations.mediaBatchScope
+              : appLocalizations.speedTestOutbound),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
       overrideScroll: true,
       child: ListView(
         shrinkWrap: true,
         padding: EdgeInsets.zero,
         children: [
-          if (batch)
+          if (widget.pickGroup)
+            const SizedBox.shrink()
+          else if (batch)
             _QuickOutboundCard(
               title: appLocalizations.mediaBatchAll,
               subtitle: appLocalizations.mediaBatchAllDesc,
@@ -2528,7 +2538,11 @@ class _OutboundPickerState extends State<_OutboundPicker> {
               isExpanded: _expandedGroups.contains(group.name),
               isSelected: !batch && widget.selected == group.name,
               onToggle: () => _toggleGroup(group.name),
-              onPick: batch ? () => _pickGroup(group.name) : null,
+              onPick: batch
+                  ? () => _pickGroup(group.name)
+                  : widget.pickGroup
+                  ? () => _select(group.name)
+                  : null,
             ),
             if (_expandedGroups.contains(group.name)) ...[
               const SizedBox(height: 8),
@@ -2538,6 +2552,7 @@ class _OutboundPickerState extends State<_OutboundPicker> {
                     .where(
                       (p) =>
                           !_hiddenProxyTypes.contains(p.type) &&
+                          !widget.excluded.contains(p.name) &&
                           !(batch &&
                               outboundBatchExcludedTypes.contains(p.type)),
                     )
@@ -3314,6 +3329,20 @@ Future<String?> showOutboundPicker({
   required List<Group> groups,
 }) => globalState.showAdaptiveSheet<String>(
   child: _OutboundPicker(selected: selected, groups: groups),
+);
+
+Future<String?> showFrontPicker({
+  required String selected,
+  required List<Group> groups,
+  required Set<String> excluded,
+}) => globalState.showAdaptiveSheet<String>(
+  child: _OutboundPicker(
+    selected: selected,
+    groups: groups,
+    title: appLocalizations.frontProxy,
+    pickGroup: true,
+    excluded: excluded,
+  ),
 );
 
 enum OutboundBatchScope { all, group, node }

@@ -335,6 +335,12 @@ class ClashCore {
     await clashInterface.closeGroupConnections(groupName);
   }
 
+  Future<List<String>> getDialerDependents(String groupName) async =>
+      await clashInterface.getDialerDependents(groupName);
+
+  Future<bool> checkDialerUdp(String name) async =>
+      await clashInterface.checkDialerUdp(name);
+
   void resetConnections() {
     _forget(clashInterface.resetConnections(), 'resetConnections');
   }
@@ -732,6 +738,20 @@ class ClashCore {
     final decoded = json.decode(value);
     return decoded is Map ? Map<String, Object?>.from(decoded) : {};
   }
+
+  Future<Map<String, Object?>> parseNodes(String text) =>
+      _toolboxJson(ActionMethod.parseNodes, data: text);
+
+  Future<Map<String, Object?>> testNode(
+    Map<String, dynamic> proxy, {
+    String? dialer,
+  }) => _toolboxJson(
+    ActionMethod.testNode,
+    data: json.encode({'proxy': proxy, 'dialer': ?dialer}),
+  );
+
+  Future<Map<String, Object?>> registerWarp() =>
+      _toolboxJson(ActionMethod.registerWarp);
 
   Future<RouteTraceResult> routeTrace({
     required String target,
