@@ -259,16 +259,18 @@ void main() {
     // 动作 7/9/10/11：STUN 补面、SSDP/mDNS、硬编码 DNS 守卫
     expect(rules, contains('AND,((NETWORK,TCP),(DST-PORT,19302-19309)),REJECT'));
     expect(rules, contains(r'DOMAIN-REGEX,^(stun|turn|stuns|turns)\.,REJECT'));
+    // T422（T420 D3）：NOT 豁免已扩为 cn_ip 与 private_ip 并集，
+    // 以下两条按新式断言（六条全量口径见本测试后段的 T422 断言组）。
     expect(
       rules,
       contains(
-        'AND,((NETWORK,UDP),(DST-PORT,1900),(NOT,((RULE-SET,cn_ip,no-resolve)))),REJECT-DROP',
+        'AND,((NETWORK,UDP),(DST-PORT,1900),(NOT,((OR,(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve))))),REJECT-DROP',
       ),
     );
     expect(
       rules,
       contains(
-        'AND,((NETWORK,UDP),(DST-PORT,53),(NOT,((RULE-SET,cn_ip,no-resolve)))),REJECT-DROP',
+        'AND,((NETWORK,UDP),(DST-PORT,53),(NOT,((OR,(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve))))),REJECT-DROP',
       ),
     );
 
