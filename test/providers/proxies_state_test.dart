@@ -663,33 +663,14 @@ void main() {
     });
   });
 
-  group('DIRECT 专用测速尺子（T329）', () {
-    test('directTestUrl 端点钉死为苹果国内 CDN 端点（T408）', () {
-      // T402 查实：小米端点边缘落点随解析视角漂移（用户实测 ≈97ms），
-      // 苹果端点在国内走 CDN 边缘（同场实测 9–13ms）；换端点必须过此断言。
-      expect(directTestUrl, 'https://www.apple.com/library/test/success.html');
-    });
-
-    test('delayTestUrlFor：DIRECT 恒用国内尺子，其余用解析值或回落值', () {
+  group('直连测速回落（T415 撤 T329 尺）', () {
+    // T329 曾给 DIRECT 叶子钉一把专用尺（directTestUrl，T408 换苹果
+    // 端点）；T412 全链审计定实它是与上游唯一的行为差异且实测更差，
+    // 用户裁决撤尺：DIRECT 与所有叶子同路——组/入口解析值优先，
+    // 解析不出回落全局尺子（用户 testUrl 设置）。
+    test('delayTestUrlFor：解析值优先，解析不出回落全局尺子', () {
       expect(
         delayTestUrlFor(
-          proxyType: 'Direct',
-          resolvedTestUrl: 'https://group',
-          fallbackTestUrl: 'https://global',
-        ),
-        directTestUrl,
-      );
-      expect(
-        delayTestUrlFor(
-          proxyType: 'DIRECT',
-          resolvedTestUrl: '',
-          fallbackTestUrl: 'https://global',
-        ),
-        directTestUrl,
-      );
-      expect(
-        delayTestUrlFor(
-          proxyType: 'Shadowsocks',
           resolvedTestUrl: 'https://group',
           fallbackTestUrl: 'https://global',
         ),
@@ -697,15 +678,6 @@ void main() {
       );
       expect(
         delayTestUrlFor(
-          proxyType: 'Shadowsocks',
-          resolvedTestUrl: '',
-          fallbackTestUrl: 'https://global',
-        ),
-        'https://global',
-      );
-      expect(
-        delayTestUrlFor(
-          proxyType: null,
           resolvedTestUrl: '',
           fallbackTestUrl: 'https://global',
         ),
@@ -726,24 +698,26 @@ void main() {
       ),
     ];
 
-    test('createDelayLookup：DIRECT 叶子读国内尺子，普通节点读全局尺子', () {
+    test('createDelayLookup：DIRECT 叶子与普通节点同读全局尺子', () {
       final delayOf = createDelayLookup(
         groups: directGroups,
         selectedMap: const {},
         delayMap: {
-          directTestUrl: {'DIRECT': 12},
+          // 旧直连尺下的存量读数（T329/T408 的苹果端点）：撤尺后
+          // 不再被任何读路径消费。
+          'https://www.apple.com/library/test/success.html': {'DIRECT': 12},
           'https://global': {'DIRECT': 300, 'a': 88},
         },
         defaultTestUrl: 'https://global',
       );
-      // 组名解析到其选中叶子 DIRECT，读到的是国内尺子的 12，
-      // 不是全局尺子下那个裸连 Google 的 300。
-      expect(delayOf('G', null), 12);
-      expect(delayOf('DIRECT', null), 12);
+      // 组名解析到其选中叶子 DIRECT，读到的是全局尺子的 300，
+      // 不是旧直连尺下的 12。
+      expect(delayOf('G', null), 300);
+      expect(delayOf('DIRECT', null), 300);
       expect(delayOf('a', null), 88);
     });
 
-    test('hideTimeoutProxies：DIRECT 的超时判定只看国内尺子', () {
+    test('hideTimeoutProxies：DIRECT 的超时判定与普通节点同尺', () {
       List<String> visible(DelayMap delayMap) => hideTimeoutProxies(
         groups: directGroups,
         allGroups: directGroups,
@@ -752,17 +726,18 @@ void main() {
         defaultTestUrl: 'https://global',
       ).getGroup('G')!.all.map((proxy) => proxy.name).toList();
 
-      // 国内尺子下超时 → 隐藏；全局尺子下的 -1 不再决定 DIRECT 的去留。
-      expect(
-        visible({
-          directTestUrl: {'DIRECT': -1},
-          'https://global': {'a': 50, 'b': 60},
-        }),
-        ['a', 'b'],
-      );
+      // 全局尺子下超时 → 隐藏（与普通节点同一把尺）。
       expect(
         visible({
           'https://global': {'DIRECT': -1, 'a': 50, 'b': 60},
+        }),
+        ['a', 'b'],
+      );
+      // 旧直连尺下的 -1 不再决定 DIRECT 的去留。
+      expect(
+        visible({
+          'https://www.apple.com/library/test/success.html': {'DIRECT': -1},
+          'https://global': {'a': 50, 'b': 60},
         }),
         ['DIRECT', 'a', 'b'],
       );

@@ -246,7 +246,7 @@ void main() {
     });
   });
 
-  testWidgets('DIRECT leaves are measured with the domestic ruler (T329)', (
+  testWidgets('DIRECT leaves resolve like every other leaf (T415)', (
     tester,
   ) async {
     ClashCore.setHandlerForTesting(_FakeHandler(const {}));
@@ -275,8 +275,9 @@ void main() {
     await _pumpHarness(tester, groups: directGroups);
     final groups = globalState.appController.getCurrentGroups();
 
-    // Plain members: both direct entries take the domestic ruler,
-    // the proxied entry keeps the global one.
+    // Plain members: with no group test URL anywhere, the direct
+    // entries fall back to the same global ruler as the proxied
+    // entry (T415 removed the T329 direct ruler).
     final directGroup = groups.getGroup('直连组')!;
     expect(
       buildDelayTestTargets(
@@ -285,15 +286,15 @@ void main() {
         currentGroups: groups,
       ),
       {
-        DelayTestTarget(name: 'DIRECT', url: directTestUrl),
-        DelayTestTarget(name: '直连 | 双栈', url: directTestUrl),
+        DelayTestTarget(name: 'DIRECT', url: defaultTestUrl),
+        DelayTestTarget(name: '直连 | 双栈', url: defaultTestUrl),
         DelayTestTarget(name: 'SS-01', url: defaultTestUrl),
       },
     );
 
-    // A group test URL governs its proxied members but never a
-    // direct leaf — and a group resolving to a direct leaf is
-    // measured with the domestic ruler too.
+    // A group test URL governs all its members, direct leaves
+    // included — and a group resolving to a direct leaf is measured
+    // with that group's URL too.
     final mixedGroup = groups.getGroup('混合组')!;
     expect(
       buildDelayTestTargets(
@@ -302,7 +303,7 @@ void main() {
         currentGroups: groups,
       ),
       {
-        DelayTestTarget(name: 'DIRECT', url: directTestUrl),
+        DelayTestTarget(name: 'DIRECT', url: 'https://group.example/204'),
         DelayTestTarget(name: 'SS-01', url: 'https://group.example/204'),
       },
     );
@@ -311,7 +312,7 @@ void main() {
         const [Proxy(name: '混合组', type: 'Selector')],
         currentGroups: groups,
       ),
-      {DelayTestTarget(name: 'DIRECT', url: directTestUrl)},
+      {DelayTestTarget(name: 'DIRECT', url: 'https://group.example/204')},
     );
   });
 

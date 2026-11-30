@@ -525,7 +525,6 @@ List<Group> hideTimeoutProxies({
         return false;
       }
       final url = delayTestUrlFor(
-        proxyType: proxyTypes[state.proxyName],
         resolvedTestUrl: state.testUrl.getSafeValue(group.testUrl ?? ''),
         fallbackTestUrl: defaultTestUrl,
       );
@@ -905,7 +904,6 @@ String getRealTestUrl(Ref ref, [String? testUrl]) {
 int? getDelay(Ref ref, {required String proxyName, String? testUrl}) {
   final proxyCardState = ref.watch(getProxyCardStateProvider(proxyName));
   final currentTestUrl = delayTestUrlFor(
-    proxyType: proxyTypeOf(ref.watch(groupsProvider), proxyCardState.proxyName),
     resolvedTestUrl: proxyCardState.testUrl.getSafeValue(testUrl ?? ''),
     fallbackTestUrl: ref.watch(
       appSettingProvider.select((state) => state.testUrl),
@@ -998,11 +996,6 @@ ProxyCardState resolveProxyCardState(
   );
 }
 
-/// Whether [type] — a proxy type string as reported by the core —
-/// is the direct outbound. Compared case-insensitively: the core
-/// spells it 'Direct', config plumbing uses other casings.
-bool isDirectProxyType(String? type) => type?.toUpperCase() == 'DIRECT';
-
 /// Name → type for every proxy appearing in any group's member list.
 /// Later groups win, matching how duplicate names resolve elsewhere.
 Map<String, String> proxyTypeMapOf(List<Group> groups) => {
@@ -1023,17 +1016,21 @@ String? proxyTypeOf(List<Group> groups, String name) {
 
 /// The URL a delay value for a leaf proxy is measured and read with.
 /// Writers and readers must agree on this, since delays are stored
-/// per (url, name): DIRECT leaves always use [directTestUrl] (T329 —
-/// the global ruler would measure the bare round trip to Google,
-/// not the direct path), everything else uses the resolved group or
-/// entry test URL, falling back to [fallbackTestUrl] (the user's
-/// test URL setting) when the resolution produced none.
+/// per (url, name): every leaf — DIRECT included — uses the resolved
+/// group or entry test URL, falling back to [fallbackTestUrl] (the
+/// user's test URL setting) when the resolution produced none.
+///
+/// T329 once pinned DIRECT leaves to a dedicated directTestUrl ruler
+/// (T408 later moved its endpoint); the T412 full-chain audit showed
+/// that override was the only behavioural difference from upstream,
+/// which has no direct ruler, and the ruler made direct readings
+/// worse on the user's device (≈180 ms vs upstream's 9–18 ms), so
+/// T415 removed it on the user's ruling: direct leaves now resolve
+/// exactly like every other leaf.
 String delayTestUrlFor({
-  required String? proxyType,
   required String resolvedTestUrl,
   required String fallbackTestUrl,
 }) {
-  if (isDirectProxyType(proxyType)) return directTestUrl;
   return resolvedTestUrl.isEmpty ? fallbackTestUrl : resolvedTestUrl;
 }
 
@@ -1043,7 +1040,6 @@ int? Function(String proxyName, String? testUrl) createDelayLookup({
   required DelayMap delayMap,
   required String defaultTestUrl,
 }) {
-  final proxyTypes = proxyTypeMapOf(groups);
   final cache = <(String, String?), int?>{};
   return (proxyName, testUrl) => cache.putIfAbsent((proxyName, testUrl), () {
     final state = resolveProxyCardState(
@@ -1052,7 +1048,6 @@ int? Function(String proxyName, String? testUrl) createDelayLookup({
       ProxyCardState(proxyName: proxyName),
     );
     final url = delayTestUrlFor(
-      proxyType: proxyTypes[state.proxyName],
       resolvedTestUrl: state.testUrl.getSafeValue(testUrl ?? ''),
       fallbackTestUrl: defaultTestUrl,
     );

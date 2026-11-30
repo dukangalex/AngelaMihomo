@@ -81,23 +81,6 @@ double getFloatingBottomBarFABReserveHeight(BuildContext context) {
 
 const defaultTestUrl = 'https://www.gstatic.com/generate_204';
 
-// Delay ruler for DIRECT-type proxies (T329). Measured against the
-// global default, a direct entry would report the bare round trip
-// from China to Google (~300 ms), which says nothing about the
-// direct path itself, so direct entries are always measured against
-// a domestically well-served endpoint instead — independently of
-// the user's test URL setting, which is a ruler for proxied exits.
-// Endpoint (T408, was Xiaomi's connect.rom.miui.com 204): the T402
-// comparison showed the Xiaomi endpoint's edge placement drifts
-// with the resolver's viewpoint (≈97 ms on the user's device while
-// the upstream build, which has no direct ruler and falls back to
-// its Apple default, read 9–13 ms on the same network at the same
-// time; both kernels time URLTest identically). Apple's test page
-// is served from domestic CDN edges with a measured track record,
-// so the direct ruler now uses the same endpoint the upstream
-// fallback lands on.
-const directTestUrl = 'https://www.apple.com/library/test/success.html';
-
 // Preset test URLs
 const presetTestUrls = [
   'https://g.cn/generate_204',
