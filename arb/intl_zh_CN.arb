@@ -1184,7 +1184,7 @@
   "trafficStatsSiteIconDesc": "从网站自身获取图标，并缓存到本地",
   "trafficStatsRetention": "数据保留",
   "trafficStatsClearTip": "确定清除全部流量统计数据吗？",
-  "trafficStatsDisabledTip": "默认关闭，开启后开始记录，数据只保存在本机",
+  "trafficStatsDisabledTip": "默认关闭。关闭时只记总量，开启后记录各网站、应用和节点的明细，数据只保存在本机",
   "subdomains": "子域名",
   "ipRiskCheck": "纯净度检测",
   "ipRiskScore": "欺诈值",

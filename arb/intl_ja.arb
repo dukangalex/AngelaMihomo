@@ -1184,7 +1184,7 @@
   "trafficStatsSiteIconDesc": "アイコンは各サイト自体から取得し、ローカルに保存します",
   "trafficStatsRetention": "データ保持期間",
   "trafficStatsClearTip": "すべての通信量統計を削除しますか？",
-  "trafficStatsDisabledTip": "既定ではオフです。オンにすると記録を開始し、データはこの端末にのみ保存されます",
+  "trafficStatsDisabledTip": "既定ではオフです。オフの間は合計のみ記録し、オンにするとサイト・アプリ・ノード別の明細を記録します。データはこの端末にのみ保存されます",
   "subdomains": "サブドメイン",
   "ipRiskCheck": "IP の純度を確認",
   "ipRiskScore": "不正スコア",

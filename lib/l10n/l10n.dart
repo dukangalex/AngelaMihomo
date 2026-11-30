@@ -9915,10 +9915,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Off by default. Once on, traffic is recorded on this device only`
+  /// `Off by default. While off, only totals are kept; when on, the breakdown by site, app and node is recorded. Data is stored on this device only`
   String get trafficStatsDisabledTip {
     return Intl.message(
-      'Off by default. Once on, traffic is recorded on this device only',
+      'Off by default. While off, only totals are kept; when on, the breakdown by site, app and node is recorded. Data is stored on this device only',
       name: 'trafficStatsDisabledTip',
       desc: '',
       args: [],

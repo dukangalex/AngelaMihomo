@@ -1943,7 +1943,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "记录域名、进程、节点和规则的去向，关闭后只记录总量",
     ),
     "trafficStatsDisabledTip": MessageLookupByLibrary.simpleMessage(
-      "默认关闭，开启后开始记录，数据只保存在本机",
+      "默认关闭。关闭时只记总量，开启后记录各网站、应用和节点的明细，数据只保存在本机",
     ),
     "trafficStatsEnable": MessageLookupByLibrary.simpleMessage("启用流量统计"),
     "trafficStatsEnableDesc": MessageLookupByLibrary.simpleMessage("开启后记录流量用在了哪些网站、应用和节点；关闭后只记总量"),

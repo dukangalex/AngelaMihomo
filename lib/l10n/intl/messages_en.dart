@@ -2595,7 +2595,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Record domains, processes, nodes and rules. When off, only totals are kept",
     ),
     "trafficStatsDisabledTip": MessageLookupByLibrary.simpleMessage(
-      "Off by default. Once on, traffic is recorded on this device only",
+      "Off by default. While off, only totals are kept; when on, the breakdown by site, app and node is recorded. Data is stored on this device only",
     ),
     "trafficStatsEnable": MessageLookupByLibrary.simpleMessage(
       "Traffic statistics",

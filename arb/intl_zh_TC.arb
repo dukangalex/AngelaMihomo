@@ -1184,7 +1184,7 @@
   "trafficStatsSiteIconDesc": "從網站自身取得圖示，並快取到本機",
   "trafficStatsRetention": "資料保留",
   "trafficStatsClearTip": "確定清除全部流量統計資料嗎？",
-  "trafficStatsDisabledTip": "預設關閉，開啟後開始記錄，資料只儲存在本機",
+  "trafficStatsDisabledTip": "預設關閉。關閉時只記總量，開啟後記錄各網站、應用和節點的明細，資料只儲存在本機",
   "subdomains": "子網域",
   "ipRiskCheck": "純淨度檢測",
   "ipRiskScore": "欺詐值",

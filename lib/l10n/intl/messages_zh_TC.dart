@@ -1955,7 +1955,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "記錄網域、進程、節點和規則的去向，關閉後只記錄總量",
     ),
     "trafficStatsDisabledTip": MessageLookupByLibrary.simpleMessage(
-      "預設關閉，開啟後開始記錄，資料只儲存在本機",
+      "預設關閉。關閉時只記總量，開啟後記錄各網站、應用和節點的明細，資料只儲存在本機",
     ),
     "trafficStatsEnable": MessageLookupByLibrary.simpleMessage("啟用流量統計"),
     "trafficStatsEnableDesc": MessageLookupByLibrary.simpleMessage("開啟後記錄流量用在了哪些網站、應用和節點；關閉後只記總量"),

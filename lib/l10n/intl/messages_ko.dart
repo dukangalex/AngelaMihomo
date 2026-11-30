@@ -2189,7 +2189,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "도메인·프로세스·노드·규칙별로 기록합니다. 끄면 총량만 기록합니다",
     ),
     "trafficStatsDisabledTip": MessageLookupByLibrary.simpleMessage(
-      "기본값은 꺼짐입니다. 켜면 기록을 시작하며 데이터는 이 기기에만 저장됩니다",
+      "기본값은 꺼짐입니다. 꺼진 동안은 합계만 기록하고, 켜면 사이트·앱·노드별 상세를 기록합니다. 데이터는 이 기기에만 저장됩니다",
     ),
     "trafficStatsEnable": MessageLookupByLibrary.simpleMessage("트래픽 통계 사용"),
     "trafficStatsEnableDesc": MessageLookupByLibrary.simpleMessage(

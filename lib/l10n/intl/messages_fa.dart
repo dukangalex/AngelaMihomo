@@ -2628,7 +2628,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "ثبت دامنه‌ها، فرایندها، گره‌ها و قوانین. در حالت خاموش فقط مجموع ذخیره می‌شود",
     ),
     "trafficStatsDisabledTip": MessageLookupByLibrary.simpleMessage(
-      "به‌طور پیش‌فرض خاموش است. پس از روشن کردن، ثبت آغاز می‌شود و داده‌ها فقط روی همین دستگاه ذخیره می‌شوند",
+      "به‌طور پیش‌فرض خاموش است. در حالت خاموش فقط مجموع ثبت می‌شود و پس از روشن کردن، جزئیات به تفکیک سایت، برنامه و گره ثبت می‌شود. داده‌ها فقط روی همین دستگاه ذخیره می‌شوند",
     ),
     "trafficStatsEnable": MessageLookupByLibrary.simpleMessage(
       "فعال‌سازی آمار ترافیک",

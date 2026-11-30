@@ -2192,7 +2192,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "ドメイン・プロセス・ノード・ルール別に記録します。オフにすると合計のみ記録します",
     ),
     "trafficStatsDisabledTip": MessageLookupByLibrary.simpleMessage(
-      "既定ではオフです。オンにすると記録を開始し、データはこの端末にのみ保存されます",
+      "既定ではオフです。オフの間は合計のみ記録し、オンにするとサイト・アプリ・ノード別の明細を記録します。データはこの端末にのみ保存されます",
     ),
     "trafficStatsEnable": MessageLookupByLibrary.simpleMessage("通信量統計を有効化"),
     "trafficStatsEnableDesc": MessageLookupByLibrary.simpleMessage(

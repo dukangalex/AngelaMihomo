@@ -1184,7 +1184,7 @@
   "trafficStatsSiteIconDesc": "각 사이트 자체에서 아이콘을 가져와 로컬에 저장합니다",
   "trafficStatsRetention": "데이터 보관 기간",
   "trafficStatsClearTip": "모든 트래픽 통계를 삭제할까요?",
-  "trafficStatsDisabledTip": "기본값은 꺼짐입니다. 켜면 기록을 시작하며 데이터는 이 기기에만 저장됩니다",
+  "trafficStatsDisabledTip": "기본값은 꺼짐입니다. 꺼진 동안은 합계만 기록하고, 켜면 사이트·앱·노드별 상세를 기록합니다. 데이터는 이 기기에만 저장됩니다",
   "subdomains": "하위 도메인",
   "ipRiskCheck": "IP 순도 확인",
   "ipRiskScore": "사기 점수",

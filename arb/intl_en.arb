@@ -1184,7 +1184,7 @@
   "trafficStatsSiteIconDesc": "Fetch icons from the sites themselves and cache them locally",
   "trafficStatsRetention": "Data retention",
   "trafficStatsClearTip": "Clear all traffic statistics?",
-  "trafficStatsDisabledTip": "Off by default. Once on, traffic is recorded on this device only",
+  "trafficStatsDisabledTip": "Off by default. While off, only totals are kept; when on, the breakdown by site, app and node is recorded. Data is stored on this device only",
   "subdomains": "Subdomains",
   "ipRiskCheck": "Check IP purity",
   "ipRiskScore": "Fraud score",
