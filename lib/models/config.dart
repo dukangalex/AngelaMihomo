@@ -180,6 +180,50 @@ List<DashboardWidget> desktopDashboardWidgetsSafeFromJson(
   return _decodeDashboardWidgets(dashboardWidgets);
 }
 
+/// T418: restored with the upstream-form unlock dashboard
+/// card — the platforms the card pins (its data source is the
+/// stored list, the default below when none is stored).
+/// Deleted in T101/T132 with the whole suite; the T409 page
+/// restoration did not need it, the card does.
+const List<MediaPlatform> defaultPinnedMediaPlatforms = [
+  MediaPlatform.reddit,
+  MediaPlatform.gemini,
+  MediaPlatform.cloudflare,
+];
+
+List<MediaPlatform> pinnedMediaPlatformsSafeFromJson(
+  List<dynamic>? pinnedMediaPlatforms,
+) {
+  try {
+    if (pinnedMediaPlatforms == null) return defaultPinnedMediaPlatforms;
+    final list = <MediaPlatform>[];
+    for (final e in pinnedMediaPlatforms) {
+      final str = e.toString();
+      if (str == 'chatgpt') {
+        list.add(MediaPlatform.openai);
+        continue;
+      }
+      if (str == 'qqnews') {
+        list.add(MediaPlatform.tencent);
+        continue;
+      }
+      // 'alidnsprobe' mapped to MediaPlatform.alibaba in the
+      // deleted helper; the T409 restoration dropped that
+      // platform from the model, so stored entries under the
+      // old name are skipped like any unknown value.
+      if (str == 'bytedance') {
+        list.add(MediaPlatform.douyin);
+        continue;
+      }
+      final p = MediaPlatform.values.where((v) => v.name == str).firstOrNull;
+      if (p != null) list.add(p);
+    }
+    return list.isEmpty ? defaultPinnedMediaPlatforms : list;
+  } catch (_) {
+    return defaultPinnedMediaPlatforms;
+  }
+}
+
 const List<SidebarFlyoutEntry> defaultSidebarFlyoutEntries = [
   SidebarFlyoutEntry.resources,
   SidebarFlyoutEntry.script,
@@ -204,6 +248,24 @@ List<SidebarFlyoutEntry> sidebarFlyoutEntriesSafeFromJson(
   }
 }
 
+/// T405: returns a copy of [json] with entries removed whose value
+/// is a string outside the field's known serialized enum values.
+/// A missing key decodes to the field's declared default, so one
+/// unrecognized enum value costs that one field, not the section.
+Map<String, Object?> _dropUnknownEnumValues(
+  Map<String, Object?> json,
+  Map<String, Iterable<Object?>> knownValuesByKey,
+) {
+  var result = json;
+  for (final entry in knownValuesByKey.entries) {
+    final value = json[entry.key];
+    if (value is String && !entry.value.contains(value)) {
+      result = Map<String, Object?>.of(result)..remove(entry.key);
+    }
+  }
+  return result;
+}
+
 @freezed
 abstract class AppSettingProps with _$AppSettingProps {
   const factory AppSettingProps({
@@ -217,6 +279,14 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(defaultDashboardWidgets)
     @JsonKey(fromJson: desktopDashboardWidgetsSafeFromJson)
     List<DashboardWidget> desktopDashboardWidgets,
+    // T418: restored for the upstream-form unlock card (see
+    // defaultPinnedMediaPlatforms). The suite's old
+    // node-change/start/foreground auto triggers are NOT
+    // restored with them — probing stays user-initiated.
+    @Default(defaultPinnedMediaPlatforms)
+    @JsonKey(fromJson: pinnedMediaPlatformsSafeFromJson)
+    List<MediaPlatform> pinnedMediaPlatforms,
+    @Default(true) bool mediaUnlockColorfulIcons,
     @Default(true) bool onlyStatisticsProxy,
     @Default(false) bool autoLaunch,
     @Default(false) bool silentLaunch,
@@ -278,6 +348,18 @@ abstract class AppSettingProps with _$AppSettingProps {
       _$AppSettingPropsFromJson(json);
 
   factory AppSettingProps.safeFromJson(Map<String, Object?>? json) {
+    // T405: enum fields without an unknownEnumValue guard throw on
+    // values written by a newer or foreign build, which used to cost
+    // the whole section. Drop just the unrecognized value beforehand
+    // so the field falls back to its default and every sibling
+    // setting survives.
+    if (json != null) {
+      json = _dropUnknownEnumValues(json, {
+        'startSwitchStyle': _$StartSwitchStyleEnumMap.values,
+        'recoveryStrategy': _$RecoveryStrategyEnumMap.values,
+        'sidebarFlyoutDelay': _$SidebarFlyoutDelayEnumMap.values,
+      });
+    }
     var props = json == null
         ? defaultAppSettingProps
         : AppSettingProps.fromJson(json);
@@ -510,8 +592,11 @@ extension ScriptPropsExt on ScriptProps {
   Script? findScript(String? id) =>
       scripts.where((script) => script.id == id).firstOrNull;
 
+  // T406: a merged subscription (bundle) may carry its own custom
+  // script like any other profile — only profiles run BY the
+  // managed script are excluded, since theirs is the managed one.
   Script? scriptOf(Profile profile) =>
-      profile.isManaged ? null : findScript(profile.scriptId);
+      profile.runsManagedScript ? null : findScript(profile.scriptId);
 
   Script? scriptById(String id) {
     final index = scripts.indexWhere((script) => script.id == id);
@@ -614,7 +699,15 @@ abstract class Config with _$Config {
 
   factory Config.fromJson(Map<String, Object?> json) => _$ConfigFromJson(json);
 
-  factory Config.compatibleFromJson(Map<String, Object?> json) {
+  /// T405: tolerant entry point for stored configs. A stored config
+  /// whose one section cannot be parsed (a value a newer or foreign
+  /// build wrote, a hand-edited file, a partially damaged backup)
+  /// must lose only that section, never the whole table — and the
+  /// loss must say which section and why (see [onSectionFailure]).
+  factory Config.compatibleFromJson(
+    Map<String, Object?> json, {
+    void Function(String section, Object error)? onSectionFailure,
+  }) {
     try {
       final accessControlMap = json['accessControl'];
       final isAccessControl = json['isAccessControl'];
@@ -697,7 +790,224 @@ abstract class Config with _$Config {
       }
     } catch (_) {}
 
-    return Config.fromJson(json);
+    // T405: themeProps and patchClashConfig parse through
+    // catch-all safeFromJson converters, so a broken one would
+    // reset silently inside the fast path below. Strictly
+    // pre-check both: a failure is reported with its reason and
+    // the section is dropped, which decodes to its defaults.
+    void preCheck(
+      String name,
+      void Function(Map<String, Object?> map) strictParse,
+    ) {
+      final value = json[name];
+      if (value is! Map) return;
+      try {
+        strictParse(Map<String, Object?>.from(value));
+      } catch (e) {
+        (onSectionFailure ?? _defaultSectionFailure)(name, e);
+        json.remove(name);
+      }
+    }
+
+    preCheck('themeProps', (map) => ThemeProps.fromJson(map));
+    preCheck('patchClashConfig', (map) => ClashConfig.fromJson(map));
+
+    try {
+      return Config.fromJson(json);
+    } catch (_) {
+      // T405: one bad section must not cost the whole stored
+      // config. Recover section by section; healthy sections keep
+      // their stored values verbatim, broken ones return to their
+      // defaults, and every reset is reported with its reason.
+      return Config._recoverSections(json, onSectionFailure);
+    }
+  }
+
+  static void _defaultSectionFailure(String section, Object error) {
+    commonPrint.error(
+      'Config section "$section" could not be parsed and was reset '
+      'to its defaults: $error',
+    );
+  }
+
+  static Config _recoverSections(
+    Map<String, Object?> json,
+    void Function(String section, Object error)? onSectionFailure,
+  ) {
+    final report = onSectionFailure ?? _defaultSectionFailure;
+
+    Map<String, Object?>? asMap(String section) {
+      final value = json[section];
+      if (value == null) return null;
+      if (value is Map) return Map<String, Object?>.from(value);
+      report(section, FormatException('expected an object, got ${value.runtimeType}'));
+      return null;
+    }
+
+    T section<T>(String name, T Function(Map<String, Object?>? map) parse, T fallback) {
+      try {
+        return parse(asMap(name));
+      } catch (e) {
+        report(name, e);
+        return fallback;
+      }
+    }
+
+    bool boolField(String name) {
+      final value = json[name];
+      if (value == null) return false;
+      if (value is bool) return value;
+      report(name, FormatException('expected a bool, got ${value.runtimeType}'));
+      return false;
+    }
+
+    List<Profile> profiles() {
+      final value = json['profiles'];
+      if (value == null) return const [];
+      if (value is! List) {
+        report('profiles', FormatException('expected a list, got ${value.runtimeType}'));
+        return const [];
+      }
+      final kept = <Profile>[];
+      for (final item in value) {
+        if (item is! Map) {
+          report('profiles', const FormatException('profile entry is not an object'));
+          continue;
+        }
+        try {
+          kept.add(Profile.fromJson(Map<String, Object?>.from(item)));
+        } catch (e) {
+          report('profiles', e);
+        }
+      }
+      return kept;
+    }
+
+    List<HotKeyAction> hotKeyActions() {
+      final value = json['hotKeyActions'];
+      if (value == null) return const [];
+      if (value is! List) {
+        report('hotKeyActions', FormatException('expected a list, got ${value.runtimeType}'));
+        return const [];
+      }
+      final kept = <HotKeyAction>[];
+      for (final item in value) {
+        if (item is! Map) continue;
+        try {
+          kept.add(HotKeyAction.fromJson(Map<String, Object?>.from(item)));
+        } catch (e) {
+          report('hotKeyActions', e);
+        }
+      }
+      return kept;
+    }
+
+    ScriptProps scriptProps() {
+      final map = asMap('scriptProps');
+      if (map == null) return const ScriptProps();
+      final rawScripts = map['scripts'];
+      if (rawScripts is! List) {
+        return section('scriptProps', (m) {
+          if (m == null) return const ScriptProps();
+          return ScriptProps.fromJson(m);
+        }, const ScriptProps());
+      }
+      final kept = <Script>[];
+      for (final item in rawScripts) {
+        if (item is! Map) continue;
+        try {
+          kept.add(Script.fromJson(Map<String, Object?>.from(item)));
+        } catch (e) {
+          report('scriptProps', e);
+        }
+      }
+      return ScriptProps(scripts: kept);
+    }
+
+    final rawProfileId = json['currentProfileId'];
+    final rawTimeout = json['healthCheckTimeout'];
+    if (rawTimeout != null && rawTimeout is! num) {
+      report(
+        'healthCheckTimeout',
+        FormatException('expected a number, got ${rawTimeout.runtimeType}'),
+      );
+    }
+    final rawExclude = json['nodeExcludeFilter'];
+    if (rawExclude != null && rawExclude is! String) {
+      report(
+        'nodeExcludeFilter',
+        FormatException('expected a string, got ${rawExclude.runtimeType}'),
+      );
+    }
+
+    return Config(
+      appSetting: section(
+        'appSetting',
+        (map) => AppSettingProps.safeFromJson(map),
+        defaultAppSettingProps,
+      ),
+      profiles: profiles(),
+      hotKeyActions: hotKeyActions(),
+      currentProfileId: rawProfileId is String
+          ? rawProfileId
+          : rawProfileId is int
+          ? rawProfileId.toString()
+          : null,
+      overrideDns: boolField('overrideDns'),
+      overrideNtp: boolField('overrideNtp'),
+      overrideSniffer: boolField('overrideSniffer'),
+      overrideTunnel: boolField('overrideTunnel'),
+      overrideExperimental: boolField('overrideExperimental'),
+      dav: section<DAV?>('dav', (map) {
+        if (map == null) return null;
+        return DAV.fromJson(map);
+      }, null),
+      networkProps: section(
+        'networkProps',
+        (map) => NetworkProps.fromJson(map),
+        defaultNetworkProps,
+      ),
+      vpnProps: section(
+        'vpnProps',
+        (map) => VpnProps.safeFromJson(map),
+        defaultVpnProps,
+      ),
+      themeProps: section(
+        'themeProps',
+        (map) => map == null ? defaultThemeProps : ThemeProps.fromJson(map),
+        defaultThemeProps,
+      ),
+      proxiesStyle: section(
+        'proxiesStyle',
+        (map) => ProxiesStyle.fromJson(map),
+        defaultProxiesStyle,
+      ),
+      trafficStatsProps: section(
+        'trafficStatsProps',
+        (map) => map == null
+            ? defaultTrafficStatsProps
+            : TrafficStatsProps.fromJson(map),
+        defaultTrafficStatsProps,
+      ),
+      windowProps: section(
+        'windowProps',
+        (map) => WindowProps.fromJson(map),
+        defaultWindowProps,
+      ),
+      patchClashConfig: section(
+        'patchClashConfig',
+        (map) => map == null ? defaultClashConfig : ClashConfig.fromJson(map),
+        defaultClashConfig,
+      ),
+      scriptProps: scriptProps(),
+      managedProps: section(
+        'managedProps',
+        (map) => map == null ? const ManagedProps() : ManagedProps.fromJson(map),
+        const ManagedProps(),
+      ),
+      nodeExcludeFilter: rawExclude is String ? rawExclude : '',
+      healthCheckTimeout: rawTimeout is num ? rawTimeout.toInt() : 5000,
+    );
   }
 }
 

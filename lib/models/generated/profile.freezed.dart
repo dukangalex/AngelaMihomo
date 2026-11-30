@@ -988,7 +988,7 @@ as String?,
 /// @nodoc
 mixin _$BundleReport {
 
- int get proxies; int get duplicates; int get groups;
+ int get proxies; int get duplicates; int get groups; int get dropped;
 /// Create a copy of BundleReport
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1002,20 +1002,20 @@ $BundleReportCopyWith<BundleReport> get copyWith => _$BundleReportCopyWithImpl<B
 @override
 bool operator ==(Object other) {
   final _this = this as BundleReport;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is BundleReport&&(identical(other.proxies, _this.proxies) || other.proxies == _this.proxies)&&(identical(other.duplicates, _this.duplicates) || other.duplicates == _this.duplicates)&&(identical(other.groups, _this.groups) || other.groups == _this.groups));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is BundleReport&&(identical(other.proxies, _this.proxies) || other.proxies == _this.proxies)&&(identical(other.duplicates, _this.duplicates) || other.duplicates == _this.duplicates)&&(identical(other.groups, _this.groups) || other.groups == _this.groups)&&(identical(other.dropped, _this.dropped) || other.dropped == _this.dropped));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as BundleReport;
-  return Object.hash(runtimeType,_this.proxies,_this.duplicates,_this.groups);
+  return Object.hash(runtimeType,_this.proxies,_this.duplicates,_this.groups,_this.dropped);
 }
 
 @override
 String toString() {
   final _this = this as BundleReport;
-  return 'BundleReport(proxies: ${_this.proxies}, duplicates: ${_this.duplicates}, groups: ${_this.groups})';
+  return 'BundleReport(proxies: ${_this.proxies}, duplicates: ${_this.duplicates}, groups: ${_this.groups}, dropped: ${_this.dropped})';
 }
 
 
@@ -1026,7 +1026,7 @@ abstract mixin class $BundleReportCopyWith<$Res>  {
   factory $BundleReportCopyWith(BundleReport value, $Res Function(BundleReport) _then) = _$BundleReportCopyWithImpl;
 @useResult
 $Res call({
- int proxies, int duplicates, int groups
+ int proxies, int duplicates, int groups, int dropped
 });
 
 
@@ -1043,11 +1043,12 @@ class _$BundleReportCopyWithImpl<$Res>
 
 /// Create a copy of BundleReport
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? proxies = null,Object? duplicates = null,Object? groups = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? proxies = null,Object? duplicates = null,Object? groups = null,Object? dropped = null,}) {
   return _then(BundleReport(
 proxies: null == proxies ? _self.proxies : proxies // ignore: cast_nullable_to_non_nullable
 as int,duplicates: null == duplicates ? _self.duplicates : duplicates // ignore: cast_nullable_to_non_nullable
 as int,groups: null == groups ? _self.groups : groups // ignore: cast_nullable_to_non_nullable
+as int,dropped: null == dropped ? _self.dropped : dropped // ignore: cast_nullable_to_non_nullable
 as int,
   ));
 }
@@ -1133,10 +1134,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int proxies,  int duplicates,  int groups)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int proxies,  int duplicates,  int groups,  int dropped)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _BundleReport() when $default != null:
-return $default(_that.proxies,_that.duplicates,_that.groups);case _:
+return $default(_that.proxies,_that.duplicates,_that.groups,_that.dropped);case _:
   return orElse();
 
 }
@@ -1154,10 +1155,10 @@ return $default(_that.proxies,_that.duplicates,_that.groups);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int proxies,  int duplicates,  int groups)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int proxies,  int duplicates,  int groups,  int dropped)  $default,) {final _that = this;
 switch (_that) {
 case _BundleReport():
-return $default(_that.proxies,_that.duplicates,_that.groups);case _:
+return $default(_that.proxies,_that.duplicates,_that.groups,_that.dropped);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1174,10 +1175,10 @@ return $default(_that.proxies,_that.duplicates,_that.groups);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int proxies,  int duplicates,  int groups)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int proxies,  int duplicates,  int groups,  int dropped)?  $default,) {final _that = this;
 switch (_that) {
 case _BundleReport() when $default != null:
-return $default(_that.proxies,_that.duplicates,_that.groups);case _:
+return $default(_that.proxies,_that.duplicates,_that.groups,_that.dropped);case _:
   return null;
 
 }
@@ -1189,12 +1190,13 @@ return $default(_that.proxies,_that.duplicates,_that.groups);case _:
 @JsonSerializable()
 
 class _BundleReport implements BundleReport {
-  const _BundleReport({this.proxies = 0, this.duplicates = 0, this.groups = 0});
+  const _BundleReport({this.proxies = 0, this.duplicates = 0, this.groups = 0, this.dropped = 0});
   factory _BundleReport.fromJson(Map<String, dynamic> json) => _$BundleReportFromJson(json);
 
 @override@JsonKey() final  int proxies;
 @override@JsonKey() final  int duplicates;
 @override@JsonKey() final  int groups;
+@override@JsonKey() final  int dropped;
 
 /// Create a copy of BundleReport
 /// with the given fields replaced by the non-null parameter values.
@@ -1209,18 +1211,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _BundleReport&&(identical(other.proxies, proxies) || other.proxies == proxies)&&(identical(other.duplicates, duplicates) || other.duplicates == duplicates)&&(identical(other.groups, groups) || other.groups == groups));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _BundleReport&&(identical(other.proxies, proxies) || other.proxies == proxies)&&(identical(other.duplicates, duplicates) || other.duplicates == duplicates)&&(identical(other.groups, groups) || other.groups == groups)&&(identical(other.dropped, dropped) || other.dropped == dropped));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,proxies,duplicates,groups);
+    return Object.hash(runtimeType,proxies,duplicates,groups,dropped);
 }
 
 @override
 String toString() {
-    return 'BundleReport(proxies: $proxies, duplicates: $duplicates, groups: $groups)';
+    return 'BundleReport(proxies: $proxies, duplicates: $duplicates, groups: $groups, dropped: $dropped)';
 }
 
 
@@ -1231,7 +1233,7 @@ abstract mixin class _$BundleReportCopyWith<$Res> implements $BundleReportCopyWi
   factory _$BundleReportCopyWith(_BundleReport value, $Res Function(_BundleReport) _then) = __$BundleReportCopyWithImpl;
 @override @useResult
 $Res call({
- int proxies, int duplicates, int groups
+ int proxies, int duplicates, int groups, int dropped
 });
 
 
@@ -1248,11 +1250,12 @@ class __$BundleReportCopyWithImpl<$Res>
 
 /// Create a copy of BundleReport
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? proxies = null,Object? duplicates = null,Object? groups = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? proxies = null,Object? duplicates = null,Object? groups = null,Object? dropped = null,}) {
   return _then(_BundleReport(
 proxies: null == proxies ? _self.proxies : proxies // ignore: cast_nullable_to_non_nullable
 as int,duplicates: null == duplicates ? _self.duplicates : duplicates // ignore: cast_nullable_to_non_nullable
 as int,groups: null == groups ? _self.groups : groups // ignore: cast_nullable_to_non_nullable
+as int,dropped: null == dropped ? _self.dropped : dropped // ignore: cast_nullable_to_non_nullable
 as int,
   ));
 }

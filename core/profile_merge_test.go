@@ -321,3 +321,70 @@ func TestHandleMergeProfilesWritesValidProfile(t *testing.T) {
 		t.Fatal("expected an error without members")
 	}
 }
+
+// T406: a member mixing valid nodes with unparseable ones merges
+// successfully — the bad nodes are dropped and counted, group
+// references to them are removed, and a kept node whose designated
+// pre-proxy was dropped loses just the dialer-proxy key.
+func TestMergeDropsUnparseableProxies(t *testing.T) {
+	badType := map[string]any{"name": "坏类型", "type": "not-a-protocol", "server": "x.com", "port": 443}
+	badSS := map[string]any{"name": "坏SS", "type": "ss", "server": "y.com", "port": 443}
+	viaBad := mergeProxy("经坏落地", "land.com")
+	viaBad["dialer-proxy"] = "坏SS"
+	merged, report := mergeProfileConfigs([]mergeInput{
+		{config: mergeConfig(
+			[]map[string]any{mergeProxy("好节点", "ok.com"), badType, badSS, viaBad},
+			mergeGroup("默认代理", "好节点", "坏类型", "坏SS", "经坏落地"),
+		), prefix: ""},
+		{config: mergeConfig(
+			[]map[string]any{mergeProxy("二号", "two.com")},
+			mergeGroup("默认代理", "二号"),
+		), prefix: ""},
+	})
+	if report.Dropped != 2 {
+		t.Fatalf("dropped = %d, want 2 (report %+v)", report.Dropped, report)
+	}
+	if got, want := mergedNames(merged), []string{"好节点", "经坏落地", "二号"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("names = %v, want %v", got, want)
+	}
+	if got, want := mergedGroups(merged)["默认代理"], []string{"好节点", "经坏落地", "二号"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("group = %v, want %v", got, want)
+	}
+	for _, proxy := range mapItems(merged["proxies"]) {
+		if proxy["name"] == "经坏落地" {
+			if _, ok := proxy["dialer-proxy"]; ok {
+				t.Fatalf("dialer-proxy to a dropped proxy must be removed: %v", proxy)
+			}
+		}
+	}
+	// The merged result must pass the kernel's own config parse —
+	// dropping replaced the old whole-merge failure, not validation.
+	data, err := marshalYamlNode(orderedYamlNode(merged, nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := config.Parse(data); err != nil {
+		t.Fatalf("merged config must parse: %v", err)
+	}
+}
+
+// T406 guard: when every input proxy is unparseable the merge
+// still fails (and keeps the previous profile) instead of writing
+// an empty bundle.
+func TestHandleMergeProfilesAllUnparseableRejected(t *testing.T) {
+	dir := t.TempDir()
+	member := filepath.Join(dir, "member.json")
+	output := filepath.Join(dir, "merged.yaml")
+	if err := os.WriteFile(member, []byte(`{"proxies":[{"name":"bad","type":"ss"},{"name":"worse","type":"nope"}]}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := handleMergeProfiles(&MergeProfilesParams{
+		Output:  output,
+		Members: []MergeMember{{Prefix: "A", Path: member}},
+	}); err == nil {
+		t.Fatal("a merge whose proxies are all unparseable must be rejected")
+	}
+	if _, err := os.Stat(output); !os.IsNotExist(err) {
+		t.Fatal("a rejected merge must not write an output profile")
+	}
+}

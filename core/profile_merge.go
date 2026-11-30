@@ -17,6 +17,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/metacubex/mihomo/adapter"
 	"github.com/metacubex/mihomo/log"
 	yamlv3 "go.yaml.in/yaml/v3"
 )
@@ -36,6 +37,9 @@ type MergeReport struct {
 	Proxies    int `json:"proxies"`
 	Duplicates int `json:"duplicates"`
 	Groups     int `json:"groups"`
+	// T406: proxies the kernel parser rejected, dropped instead of
+	// failing the whole merge (upstream Bettbox v1.20.0 behaviour).
+	Dropped int `json:"dropped"`
 }
 
 type mergeInput struct {
@@ -85,7 +89,21 @@ func handleMergeProfiles(params *MergeProfilesParams) (string, error) {
 		}
 		inputs = append(inputs, mergeInput{config: cfg, prefix: member.Prefix})
 	}
+	inputProxies := 0
+	for _, input := range inputs {
+		inputProxies += len(mapItems(input.config["proxies"]))
+	}
 	merged, report := mergeProfileConfigs(inputs)
+	if report.Dropped > 0 {
+		log.Warnln("[Merge] dropped %d unparseable proxies instead of failing the merge", report.Dropped)
+	}
+	if inputProxies > 0 && len(mapItems(merged["proxies"])) == 0 {
+		// T406 guard: dropping is per-node tolerance, not a licence
+		// to replace a working profile with an empty one — when
+		// every input proxy was unusable the merge still fails and
+		// the previous profile stays in place.
+		return "", fmt.Errorf("merge produced no usable proxies: all %d input proxies were dropped as unparseable", inputProxies)
+	}
 	data, err := marshalYamlNode(orderedYamlNode(merged, order))
 	if err != nil {
 		return "", err
@@ -137,9 +155,21 @@ func mergeProfileConfigs(inputs []mergeInput) (map[string]any, MergeReport) {
 
 	for _, input := range inputs {
 		rename := map[string]string{}
+		droppedNames := map[string]bool{}
 		var kept []map[string]any
 		var domains []string
 		for _, proxy := range mapItems(input.config["proxies"]) {
+			// T406: a proxy the kernel itself cannot parse would
+			// fail the merged config's final validation and cost
+			// every member's nodes. Drop just that proxy (and any
+			// group reference to it below) and count it instead.
+			if _, err := adapter.ParseProxy(proxy); err != nil {
+				report.Dropped++
+				if name := strings.TrimSpace(stringValue(proxy["name"])); name != "" {
+					droppedNames[name] = true
+				}
+				continue
+			}
 			if server, ok := proxy["server"].(string); ok && isDomainName(server) {
 				domains = append(domains, strings.ToLower(server))
 			}
@@ -167,6 +197,11 @@ func mergeProfileConfigs(inputs []mergeInput) (map[string]any, MergeReport) {
 			if dialer, ok := proxy["dialer-proxy"].(string); ok {
 				if mapped, ok := rename[dialer]; ok {
 					proxy["dialer-proxy"] = mapped
+				} else if droppedNames[dialer] {
+					// T406: the designated pre-proxy was dropped as
+					// unparseable; the node itself still works
+					// without it, a dangling name would not.
+					delete(proxy, "dialer-proxy")
 				}
 			}
 			if !isGeneratedProxy(proxy) {
@@ -186,7 +221,7 @@ func mergeProfileConfigs(inputs []mergeInput) (map[string]any, MergeReport) {
 				ordered[name] = true
 				order = append(order, name)
 			}
-			references := remapReferences(group["proxies"], rename)
+			references := remapReferences(group["proxies"], rename, droppedNames)
 			existing, ok := groups[name]
 			if !ok {
 				copied := copyMap(group)
@@ -508,7 +543,7 @@ func allocateProxyName(name string, used map[string]bool) string {
 	}
 }
 
-func remapReferences(value any, rename map[string]string) []any {
+func remapReferences(value any, rename map[string]string, excluded map[string]bool) []any {
 	list, ok := value.([]any)
 	if !ok {
 		return []any{}
@@ -521,6 +556,11 @@ func remapReferences(value any, rename map[string]string) []any {
 		name := fmt.Sprint(item)
 		if mapped, ok := rename[name]; ok {
 			name = mapped
+		} else if excluded[name] {
+			// T406: reference to a dropped unparseable proxy —
+			// keeping it would leave the group pointing at a node
+			// that no longer exists and fail final validation.
+			continue
 		}
 		result = append(result, name)
 	}
