@@ -7,6 +7,8 @@ import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'media_unlock_section.dart';
+
 /// T388 (user: 「加回连通性测试功能」): the connectivity test is a
 /// first-class feature again. Its home is this standalone page
 /// — deliberately not welded to the dashboard layout, so the
@@ -19,6 +21,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// The dashboard card (DashboardWidget.connectivityTest) is
 /// the entrance and shows the last run's summary, which this
 /// page persists through [ConnectivityTestStore].
+///
+/// T409 (user ruling 2026-11-29): the page is one page with
+/// two sections — the T388 checks above keep their behaviour
+/// exactly (this section still runs on entry), and the
+/// restored media unlock suite sits below as
+/// [MediaUnlockSection], which by contrast never runs on its
+/// own: it probes only on the user's tap.
 typedef ConnectivityChecker = Future<Result<IpInfo?>> Function(String source);
 
 /// The persisted summary of one finished run — what the
@@ -122,7 +131,12 @@ class ConnectivityTestPage extends StatefulWidget {
   /// instead of probing the real trace endpoints.
   final ConnectivityChecker? checker;
 
-  const ConnectivityTestPage({super.key, this.checker});
+  /// Test seam for the unlock section (T409): widget tests
+  /// inject a counting probe to assert the section's
+  /// zero-auto-trigger discipline.
+  final MediaUnlockProbe? unlockProbe;
+
+  const ConnectivityTestPage({super.key, this.checker, this.unlockProbe});
 
   @override
   State<ConnectivityTestPage> createState() => _ConnectivityTestPageState();
@@ -219,6 +233,11 @@ class _ConnectivityTestPageState extends State<ConnectivityTestPage> {
             for (final target in _targets.where((t) => t.group == group))
               _buildRow(context, target),
           ],
+          // T409: the restored media unlock suite is this
+          // page's lower section — one page, two sections, the
+          // card-catalog card stays the single entrance. The
+          // section never auto-runs; see media_unlock_section.
+          MediaUnlockSection(probe: widget.unlockProbe),
         ],
       ),
     );

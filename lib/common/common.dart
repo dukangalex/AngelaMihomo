@@ -27,6 +27,7 @@ export 'launch.dart';
 export 'link.dart';
 export 'managed_script.dart';
 export 'managed_script_update.dart';
+export 'media_unlock_checker.dart';
 export 'data_integrity.dart';
 export 'design_tokens.dart';
 export 'zodiac_themes.dart';
