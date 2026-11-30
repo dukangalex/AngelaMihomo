@@ -126,6 +126,11 @@ const _retiredDashboardWidgetNames = {
   'todayTraffic',
   // T360: absorbed by the hero's group · location line.
   'networkDetection',
+  // T435 reopen (user ruling 2026-11-30): the subscription
+  // card left the wall to become a fixed homepage fixture
+  // below the hero — saved layouts drop it from the grid;
+  // the card itself is always on the page.
+  'subscription',
 };
 
 List<DashboardWidget> _decodeDashboardWidgets(List<dynamic> values) {

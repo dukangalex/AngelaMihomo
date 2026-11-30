@@ -59,7 +59,10 @@ void main() {
       // the final say. (T351: the hero-absorbed tiles are not in
       // the catalog at all, so they cannot come back here.)
       expect(addable, contains(DashboardWidget.trafficUsage));
-      expect(addable, contains(DashboardWidget.subscription));
+      // T435 reopen (user ruling 2026-11-30): the subscription
+      // card is a fixed homepage fixture — not in the catalog,
+      // so it cannot be added to (or removed from) the wall.
+      expect(names, isNot(contains('subscription')));
       expect(addable, contains(DashboardWidget.memoryInfo));
     });
 

@@ -106,7 +106,6 @@ Future<void> _pumpGrid(WidgetTester tester, double width) async {
   );
   const spacing = 12.0;
   final tiles = <DashboardTile>[
-    (widget: DashboardWidget.subscription, size: DashboardTileSize.wide),
     (widget: DashboardWidget.intranetIp, size: DashboardTileSize.small),
     (widget: DashboardWidget.trafficUsage, size: DashboardTileSize.tall),
   ];
@@ -139,6 +138,13 @@ Future<void> _pumpGrid(WidgetTester tester, double width) async {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      // T435 reopen: the subscription card is
+                      // the fixed header above the wall now —
+                      // pumped as one, exactly where the page
+                      // puts it; its content-overflow checks
+                      // below are unchanged.
+                      const SubscriptionCard(),
+                      const SizedBox(height: spacing),
                       EditableGrid<DashboardTile>(
                         items: tiles,
                         editing: false,

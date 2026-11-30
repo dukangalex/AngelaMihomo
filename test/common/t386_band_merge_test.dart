@@ -14,7 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('strip removes exactly the four merged tiles, order kept', () {
     final stripped = Preferences.stripBandMergedTiles([
-      DashboardWidget.subscription,
+      DashboardWidget.fcmStatus,
       DashboardWidget.trafficUsage,
       DashboardWidget.readoutBand,
       DashboardWidget.intranetIp,
@@ -23,7 +23,7 @@ void main() {
       DashboardWidget.ipv6Switch,
     ]);
     expect(stripped, [
-      DashboardWidget.subscription,
+      DashboardWidget.fcmStatus,
       DashboardWidget.readoutBand,
       DashboardWidget.ipv6Switch,
     ]);

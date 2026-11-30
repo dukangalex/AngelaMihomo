@@ -98,6 +98,16 @@ import 'profile_info.dart';
 /// (320dp at 1.3 font with worst-case figures) the segment
 /// wraps to two lines — real layout space, no scale-down, no
 /// ellipsis anywhere on the card.
+///
+/// Item 11 (T435 reopen, user 2026-11-30) supersedes that
+/// wrap for the readout: the speed pair is a stacked column
+/// at the segment's right (down over up), the segment is a
+/// plain row, and the card's face is always the same two
+/// segments at a constant height — the two/three-line jump
+/// the wrap produced is the defect this closes. Full display
+/// still holds: nothing truncates or shrinks; the remaining
+/// line's tokens wrap inside their own cell at the extreme
+/// corner.
 class SubscriptionCard extends ConsumerWidget {
   const SubscriptionCard({super.key, this.size});
 
@@ -211,18 +221,28 @@ class SubscriptionCard extends ConsumerWidget {
           // T399 lower segment: the remaining line (T365's
           // content, off the name's column) at the left and
           // the live speed readout (T396) at the right, both
-          // at natural size. The wrap is the segment's honest
-          // answer to the extreme corner (320dp, 1.3 font,
-          // worst-case figures): the readout drops to its own
-          // line rather than truncating or shrinking anything.
+          // at natural size.
+          //
+          // T435 reopen, item 11 (user, 2026-11-30, on-device
+          // screenshots at 07:45 and 08:27): the segment's
+          // Wrap answered the tight corner by dropping the
+          // whole readout to a third line — so the card's
+          // face jumped between two and three lines with the
+          // live figures' widths. The user ruled the readout
+          // into a single stacked column at the segment's
+          // right (down over up, 「上下一样一个，这样会省
+          // 空间」): the segment is a plain row now, the
+          // card's face is always two segments and its height
+          // constant, with or without speed data. The
+          // remaining line keeps T399's no-truncation rule —
+          // its tokens wrap inside their own cell at the
+          // extreme corner instead of overflowing.
           if (usage != null)
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 12,
-              runSpacing: 4,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                _RemainingLine(usage: usage),
+                Expanded(child: _RemainingLine(usage: usage)),
+                const SizedBox(width: 12),
                 const _CardSpeedReadout(),
               ],
             )
@@ -248,7 +268,14 @@ class SubscriptionCard extends ConsumerWidget {
 /// natural width — the Flexible slot and the days text's
 /// ellipsis are gone (they were the truncation the user
 /// caught on-device: «985.26 GB · 357 …»). Nothing on this
-/// line may truncate; the segment's wrap is what makes room.
+/// line may truncate.
+///
+/// Item 11 (T435 reopen): the line's root is a Wrap, not a
+/// Row — inside the lower segment's left cell (an Expanded),
+/// the tokens take a second line within the cell at the
+/// extreme corner rather than overflowing it; at every
+/// ordinary width the wrap is a single run, identical to
+/// the row it replaces.
 class _RemainingLine extends StatelessWidget {
   final ProfileUsage usage;
 
@@ -265,8 +292,8 @@ class _RemainingLine extends StatelessWidget {
       color: presentation.color ?? tokens?.textPrimary ?? colorScheme.onSurface,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         if (remaining != null) ...[
           Text(
@@ -332,8 +359,16 @@ class _UpdatedTimeLine extends StatelessWidget {
 /// hero's control row by T396 — same 1 s tick, same tap into
 /// the speed-test page it had there. T399: it sits in the
 /// card's lower segment at natural size; the scale-down
-/// FittedBox it carried is gone — the segment's wrap, not a
-/// shrink, is what makes room at the extreme corner.
+/// FittedBox it carried is gone.
+///
+/// Item 11 (T435 reopen, user 2026-11-30): the pair is one
+/// stacked column — down over up, right-aligned — at the
+/// lower segment's right end, not a side-by-side row. The
+/// side-by-side form's width rode on the live figures, which
+/// is what pushed the segment's wrap into a third line; the
+/// column's width is one value's width, its height is the
+/// same with or without data (the empty state renders the
+/// same two rows at zero), so the card's height is constant.
 class _CardSpeedReadout extends ConsumerWidget {
   const _CardSpeedReadout();
 
@@ -381,15 +416,16 @@ class _CardSpeedReadout extends ConsumerWidget {
             builder: (_, _, _) {
               final traffics = ref.read(trafficsProvider).list;
               final traffic = traffics.isEmpty ? Traffic() : traffics.last;
-              return Row(
+              return Column(
                 mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   value(
                     traffic.down,
                     Icons.arrow_downward_rounded,
                     tokens?.secondary ?? colorScheme.primary,
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(height: 2),
                   value(
                     traffic.up,
                     Icons.arrow_upward_rounded,

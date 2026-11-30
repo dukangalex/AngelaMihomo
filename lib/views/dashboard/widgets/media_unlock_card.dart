@@ -1,4 +1,5 @@
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/pages/media_unlock_page.dart';
 import 'package:angelamihomo/providers/providers.dart';
@@ -31,8 +32,21 @@ import 'package:flutter_svg/svg.dart';
 /// resume, switch-gated) populates the card; the card
 /// itself starts no run on mount, its refresh button
 /// re-checks exactly the displayed platforms.
+///
+/// T435 reopen (user ruling 2026-11-30): the card is
+/// resizable in the grid (the subscription card is not).
+/// The native small form is exactly the card above — up to
+/// three pinned platforms in one column at the standing
+/// two-line height. Wider forms split the rows into two
+/// columns, taller forms stack more rows, and the large
+/// form does both; the refresh button always re-checks
+/// exactly the platforms on display, however many that is.
 class MediaUnlockCard extends ConsumerWidget {
-  const MediaUnlockCard({super.key});
+  const MediaUnlockCard({super.key, this.size});
+
+  /// Grid size slot, fed by buildDashboardTile for the
+  /// non-native sizes; null is the native small form.
+  final DashboardTileSize? size;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -42,13 +56,19 @@ class MediaUnlockCard extends ConsumerWidget {
     final colorfulIcons = ref.watch(
       appSettingProvider.select((state) => state.mediaUnlockColorfulIcons),
     );
+    final size = this.size ?? DashboardTileSize.small;
+    final isWide =
+        size == DashboardTileSize.wide || size == DashboardTileSize.large;
+    final isTall =
+        size == DashboardTileSize.tall || size == DashboardTileSize.large;
+    final rowsPerColumn = isTall ? 6 : 3;
     final displayedPlatforms =
         (pinned.isNotEmpty ? pinned : defaultPinnedMediaPlatforms)
-            .take(3)
+            .take(rowsPerColumn * (isWide ? 2 : 1))
             .toList();
 
     return SizedBox(
-      height: getWidgetHeight(context, 2),
+      height: getWidgetHeight(context, isTall ? 4 : 2),
       child: ValueListenableBuilder<MediaUnlockState>(
         valueListenable: mediaUnlockState.state,
         builder: (context, state, _) {
@@ -103,20 +123,54 @@ class MediaUnlockCard extends ConsumerWidget {
                 Expanded(
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(16.ap, 8.ap, 16.ap, 12.ap),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        for (final platform in displayedPlatforms)
-                          _buildPlatformRow(
-                            context,
-                            platform,
-                            state.results[platform],
-                            isTesting: state.testingPlatforms.contains(
-                              platform,
-                            ),
-                            colorfulIcons: colorfulIcons,
-                          ),
-                      ],
+                    child: Builder(
+                      builder: (context) {
+                        Widget columnFor(List<MediaPlatform> platforms) {
+                          return Column(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            children: [
+                              for (final platform in platforms)
+                                _buildPlatformRow(
+                                  context,
+                                  platform,
+                                  state.results[platform],
+                                  isTesting: state.testingPlatforms.contains(
+                                    platform,
+                                  ),
+                                  colorfulIcons: colorfulIcons,
+                                ),
+                            ],
+                          );
+                        }
+
+                        // Wide forms split the rows into two
+                        // columns once they outgrow one column;
+                        // every other form is the single column.
+                        if (isWide &&
+                            displayedPlatforms.length > rowsPerColumn) {
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(
+                                child: columnFor(
+                                  displayedPlatforms
+                                      .take(rowsPerColumn)
+                                      .toList(),
+                                ),
+                              ),
+                              SizedBox(width: 16.ap),
+                              Expanded(
+                                child: columnFor(
+                                  displayedPlatforms
+                                      .skip(rowsPerColumn)
+                                      .toList(),
+                                ),
+                              ),
+                            ],
+                          );
+                        }
+                        return columnFor(displayedPlatforms);
+                      },
                     ),
                   ),
                 ),

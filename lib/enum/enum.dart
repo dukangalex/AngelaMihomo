@@ -436,7 +436,6 @@ enum FunctionTag {
 /// menu included (see _HeroNodeLine and showIpDetailDialog's
 /// detectionActions).
 enum DashboardWidget {
-  subscription(GridItem(crossAxisCellCount: 8, child: SubscriptionCard())),
   trafficUsage(GridItem(crossAxisCellCount: 4, child: TrafficUsage())),
   intranetIp(GridItem(crossAxisCellCount: 4, child: IntranetIP())),
   memoryInfo(GridItem(crossAxisCellCount: 4, child: MemoryInfo())),
@@ -484,14 +483,22 @@ enum DashboardWidget {
       variants.reduce((a, b) => a.index <= b.index ? a : b);
 
   DashboardTileSize get nativeSize => switch (this) {
-    subscription => DashboardTileSize.wide,
     readoutBand => DashboardTileSize.wide,
     trafficUsage => DashboardTileSize.tall,
     _ => DashboardTileSize.small,
   };
 
   List<DashboardTileSize> get sizes => switch (family) {
-    subscription => const [DashboardTileSize.wide, DashboardTileSize.large],
+    // T435 reopen (user ruling 2026-11-30): the media unlock
+    // card takes the resize the subscription card gave up —
+    // wider/taller forms show more pinned platforms (see
+    // MediaUnlockCard).
+    connectivityTest => const [
+      DashboardTileSize.small,
+      DashboardTileSize.wide,
+      DashboardTileSize.tall,
+      DashboardTileSize.large,
+    ],
     trafficUsage => const [DashboardTileSize.tall, DashboardTileSize.wide],
     intranetIp || memoryInfo || connectionsCount || toolboxShortcut => const [
       DashboardTileSize.small,

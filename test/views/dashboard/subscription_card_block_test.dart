@@ -352,6 +352,114 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('T435-11 速率区纵向堆叠：下行在上、同列右对齐、在剩余行右侧', (tester) async {
+    await _loadRealFont(tester);
+    useProfile(_profile());
+    globalState.appState.traffics.add(
+      Traffic(down: 537193677, up: 134742016),
+    );
+    addTearDown(globalState.appState.traffics.clear);
+    final container = ProviderContainer(
+      overrides: [todayTrafficProvider.overrideWith((ref) async => null)],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      _harness(
+        container: container,
+        child: const SizedBox(
+          width: 360,
+          child: SubscriptionCard(size: DashboardTileSize.wide),
+        ),
+      ),
+    );
+    await tester.pump();
+    final card = find.byType(SubscriptionCard);
+    final cardRect = tester.getRect(card);
+    final downIcon = find.descendant(
+      of: card,
+      matching: find.byIcon(Icons.arrow_downward_rounded),
+    );
+    final upIcon = find.descendant(
+      of: card,
+      matching: find.byIcon(Icons.arrow_upward_rounded),
+    );
+    expect(downIcon, findsOneWidget);
+    expect(upIcon, findsOneWidget);
+    final downIconRect = tester.getRect(downIcon);
+    final upIconRect = tester.getRect(upIcon);
+    // Down over up: the down row sits entirely above the up
+    // row — a side-by-side pair would share its vertical
+    // range instead.
+    expect(downIconRect.bottom, lessThanOrEqualTo(upIconRect.top + 1));
+    final downValueRect = tester.getRect(
+      find.text(TrafficValue(value: 537193677).showValue),
+    );
+    final upValueRect = tester.getRect(
+      find.text(TrafficValue(value: 134742016).showValue),
+    );
+    expect(downValueRect.bottom, lessThanOrEqualTo(upValueRect.top + 1));
+    // One column at the card's right: both rows right-align
+    // (their unit texts end together) in the right half.
+    final unitRects = [
+      tester.getRect(find.text('MB/s').at(0)),
+      tester.getRect(find.text('MB/s').at(1)),
+    ];
+    expect(
+      (unitRects[0].right - unitRects[1].right).abs(),
+      lessThanOrEqualTo(2),
+    );
+    expect(
+      downValueRect.center.dx,
+      greaterThan(cardRect.left + cardRect.width / 2),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('T435-11 卡高恒定：无速率数据与大数值速率时卡高一致', (tester) async {
+    await _loadRealFont(tester);
+    useProfile(_profile());
+    addTearDown(globalState.appState.traffics.clear);
+    final container = ProviderContainer(
+      overrides: [todayTrafficProvider.overrideWith((ref) async => null)],
+    );
+    addTearDown(container.dispose);
+    // No speed data: the readout renders its two rows at
+    // zero — the card's height in that state is the base.
+    await tester.pumpWidget(
+      _harness(
+        container: container,
+        child: const SizedBox(
+          width: 360,
+          child: SubscriptionCard(size: DashboardTileSize.wide),
+        ),
+      ),
+    );
+    await tester.pump();
+    final heightEmpty = tester.getSize(find.byType(SubscriptionCard)).height;
+    // The widest live figures the card can show (hundreds of
+    // MB/s both ways): same height, no third line appears.
+    globalState.appState.traffics.add(
+      Traffic(down: 537193677, up: 134742016),
+    );
+    await tester.pumpWidget(
+      _harness(
+        container: container,
+        child: SizedBox(
+          width: 360,
+          child: SubscriptionCard(
+            key: UniqueKey(),
+            size: DashboardTileSize.wide,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('MB/s'), findsNWidgets(2));
+    final heightLive = tester.getSize(find.byType(SubscriptionCard)).height;
+    expect(heightLive, closeTo(heightEmpty, 0.5));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('hero 不再有订阅行：剩余与今日标签都不出现', (tester) async {
     await _loadRealFont(tester);
     globalState.config = Config(

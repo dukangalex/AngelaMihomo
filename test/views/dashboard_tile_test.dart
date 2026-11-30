@@ -48,12 +48,6 @@ void main() {
   });
 
   test('T351/T355：hero 吸收的呈现已退役，其余瓦片一件不少', () {
-    final subscription = buildDashboardTile((
-      widget: DashboardWidget.subscription,
-      size: DashboardTileSize.wide,
-    ));
-    expect(subscription, isA<SubscriptionCard>());
-
     final names = {for (final item in DashboardWidget.values) item.name};
     // Presentations the hero absorbed are gone from the catalog
     // entirely (T351) — their functions live in the hero, on the
@@ -76,6 +70,9 @@ void main() {
       // T360: network detection presents in the hero's
       // group/location line now.
       'networkDetection',
+      // T435 reopen (user ruling 2026-11-30): the subscription
+      // card is a fixed homepage fixture, out of the catalog.
+      'subscription',
     ]) {
       expect(names, isNot(contains(retired)), reason: retired);
     }
@@ -83,7 +80,6 @@ void main() {
     expect(
       names,
       containsAll([
-        'subscription',
         'trafficUsage',
         'intranetIp',
         'memoryInfo',
