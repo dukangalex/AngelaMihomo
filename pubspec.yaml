@@ -100,8 +100,6 @@ flutter:
     - assets/fonts/licenses/
     - assets/images/
     - assets/images/avatars/
-    - assets/images/guardians/
-    - assets/images/guardians_light/
     - assets/scripts/
     - assets/svg/
     - assets/svg/guardians_wm/

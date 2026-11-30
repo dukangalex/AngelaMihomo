@@ -298,12 +298,18 @@ class _RemainingLine extends StatelessWidget {
 /// end, beside the name, and the readout drops to the lower
 /// segment.
 ///
-/// T390: the line is pure display. It carries no gesture of
-/// its own, but without a shield its taps would fall through
-/// to the card shell's profiles tap — the same destination as
-/// the card body, which the user ruled redundant. An inert,
-/// opaque gesture detector absorbs taps on the line so the
-/// spot reads as what it is: information, not an entrance.
+/// T390: the line is pure display. It carried no gesture of
+/// its own, and an inert, opaque gesture detector absorbed
+/// taps on it so the spot would not navigate.
+///
+/// T432 (user, 2026-11-30, on-device recording): the absorbed
+/// corner read as a dead button — the user tapped it four
+/// times in one recording and ruled 「那个点击没反应，干脆不要
+/// 那个点击」. The shield is deleted: the line is still pure
+/// display text, but taps on it now fall through to the card
+/// shell exactly like every other point of the body (the
+/// whole-card tap to the profiles page, unchanged). There is
+/// no special dead zone anywhere on the card.
 class _UpdatedTimeLine extends StatelessWidget {
   final String subtitle;
 
@@ -311,16 +317,12 @@ class _UpdatedTimeLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () {},
-      child: Text(
-        subtitle,
-        maxLines: 1,
-        textAlign: TextAlign.right,
-        style: context.textTheme.labelMedium?.copyWith(
-          color: context.colorScheme.onSurfaceVariant,
-        ),
+    return Text(
+      subtitle,
+      maxLines: 1,
+      textAlign: TextAlign.right,
+      style: context.textTheme.labelMedium?.copyWith(
+        color: context.colorScheme.onSurfaceVariant,
       ),
     );
   }

@@ -21,7 +21,9 @@ import 'package:flutter_test/flutter_test.dart';
 /// of profile switching collapse into the whole-page one — the
 /// title block's switch sheet is cancelled (deleted), the
 /// whole body including the title goes to the profiles page,
-/// and the updated-time line is pure display (taps absorbed).
+/// and the updated-time line is pure display (taps absorbed —
+/// the absorption shield itself is later deleted by T432,
+/// whose test below supersedes that part).
 /// T391: the card's today-traffic row is deleted; its home is
 /// the readout band's traffic cell.
 void main() {
@@ -256,8 +258,12 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('T390: the updated-time line is pure display — '
-      'tapping it navigates nowhere', (tester) async {
+  // T432 (user, 2026-11-30) supersedes the T390 absorption
+  // shield: the corner read as a dead button on device, so the
+  // shield is deleted and the line's taps now take the card
+  // shell's route like every other point of the body.
+  testWidgets('T432: the updated-time line carries no shield — '
+      'tapping it takes the whole-card route', (tester) async {
     final container = await pumpCard(tester);
     // The subtitle is the one card text that is neither the
     // remaining line's parts (bytes / days / separator), the
@@ -288,7 +294,7 @@ void main() {
     await tester.tap(find.text(subtitle.single));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(container.read(currentPageLabelProvider), isNot(PageLabel.profiles));
+    expect(container.read(currentPageLabelProvider), PageLabel.profiles);
     expect(find.byType(BottomSheet), findsNothing);
     expect(tester.takeException(), isNull);
   });
