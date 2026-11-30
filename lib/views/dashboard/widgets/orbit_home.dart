@@ -869,7 +869,18 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
               const SizedBox(height: 6),
               const _HeroNodeLine(),
               const SizedBox(height: 4),
-              const _HeroControlRow(),
+              // T410 (user, on the t403batch build): the control
+              // row hugged the hero card's edges while every card
+              // below insets its content — the row takes the
+              // cards' own content inset (StarRailSpace.md, the
+              // 16 the subscription card declares as its
+              // horizontal padding), so the mode chip's left edge
+              // and the system-proxy switch's right edge land
+              // exactly on the subscription card's content edges.
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: StarRailSpace.md),
+                child: _HeroControlRow(),
+              ),
             ],
           );
         },
@@ -1052,7 +1063,10 @@ class _HeroNodeLine extends ConsumerWidget {
 
 /// The control row: the outbound-mode chip on the left, the
 /// VPN/TUN and system-proxy switches on the right, the row's
-/// two groups balanced across its width.
+/// two groups balanced across its width. The row itself is
+/// inset by the cards' content inset at its call site (T410),
+/// so its ends align with the content edges of the cards
+/// below instead of the hero card's own edges.
 ///
 /// T397 (user): the chip is the hero's old mode pill, moved
 /// down into the slot the speed readout vacated (T396) — the
