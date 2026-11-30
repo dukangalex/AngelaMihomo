@@ -5,7 +5,6 @@ import 'package:angelamihomo/common/theme.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/models/models.dart';
-import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/config/general.dart';
 import 'package:angelamihomo/widgets/dialog.dart';
@@ -119,12 +118,12 @@ void main() {
       expect(
         find.descendant(of: dialog, matching: find.text(mode.label)),
         findsOneWidget,
-        reason: '${mode.label}',
+        reason: mode.label,
       );
       expect(
         find.descendant(of: dialog, matching: find.text(mode.desc)),
         findsOneWidget,
-        reason: '${mode.label}',
+        reason: mode.label,
       );
     }
     // The strict line must say it is the current default.
@@ -142,7 +141,7 @@ void main() {
       expect(
         find.descendant(of: dialog, matching: find.text(level.desc)),
         findsOneWidget,
-        reason: '${level.label}',
+        reason: level.label,
       );
     }
     expect(tester.takeException(), isNull);
