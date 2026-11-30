@@ -203,14 +203,11 @@ void main() {
     final cardRect = tester.getRect(find.byType(CommonCard));
     expect(heroRect.width, cardRect.width);
     expect(heroRect.left, cardRect.left);
-    // The hero's console row has a pre-existing 31px overflow
-    // at 320dp in this isolated scene — reproduced identically
-    // on the pre-T403 tree (git stash check, 2026-11-29), so
-    // it is not this change's to answer for; anything else
-    // thrown here still fails.
-    final exception = tester.takeException();
-    if (exception != null) {
-      expect(exception.toString(), contains('RenderFlex overflowed'));
-    }
+    // T414: the hero's control row used to overflow at 320dp in
+    // this isolated scene (31px when recorded at T403 time) —
+    // the labelled switches are Flexible now and their labels
+    // scale down under squeeze, so the row must come through
+    // with no exception at all. This assertion is the lock.
+    expect(tester.takeException(), isNull);
   });
 }

@@ -1167,11 +1167,28 @@ class _HeroSwitch extends StatelessWidget {
             onTap: onLabelTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-              child: Text(
-                label,
-                style: context.textTheme.labelSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: tokens?.textPrimary ?? context.colorScheme.onSurface,
+              // T414: the label slot is capped and scales down
+              // past the cap (the mode chip's own FittedBox
+              // pattern, same row). Unbounded, a long label
+              // made the control row's fixed content wider
+              // than the row itself at 320dp — the chip was
+              // crushed to zero and the Row overflowed (31px
+              // in the T403 isolated scene). Labels under the
+              // cap render at natural size, so ordinary widths
+              // — and the T410 row-end alignment — are
+              // untouched.
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 72),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    style: context.textTheme.labelSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color:
+                          tokens?.textPrimary ?? context.colorScheme.onSurface,
+                    ),
+                  ),
                 ),
               ),
             ),
