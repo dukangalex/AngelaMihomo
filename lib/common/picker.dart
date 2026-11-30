@@ -91,6 +91,11 @@ class Picker {
     return result;
   }
 
+  /// T407: the raw text of a QR image, for importers whose
+  /// payload is not a URL (node share links).
+  Future<String?> decodeQrTextFromImage(String path) =>
+      _decodeQrCodeImage(path);
+
   Future<String?> _decodeQrCodeImage(String path) async {
     if (Platform.isAndroid || Platform.isIOS || Platform.isMacOS) {
       try {

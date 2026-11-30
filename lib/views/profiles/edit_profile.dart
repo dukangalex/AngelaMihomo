@@ -10,6 +10,7 @@ import 'package:angelamihomo/pages/editor.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/profiles/managed_options.dart';
+import 'package:angelamihomo/views/profiles/node_library.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -472,6 +473,30 @@ class EditProfileViewState extends State<EditProfileView> {
           ),
         ),
       ),
+      // T407: the node library's mount — one card in this
+      // detail page (the user's one-entrance ruling). The
+      // library itself is global and mount-independent; the
+      // one-page batch two moves this card, nothing else.
+      if (!widget.isNew)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: CommonCard(
+            type: CommonCardType.filled,
+            radius: 16,
+            onPressed: () {
+              BaseNavigator.push(
+                context,
+                NodeLibraryView(profile: widget.profile),
+              );
+            },
+            child: ListItem(
+              leading: const Icon(Icons.library_books_outlined),
+              title: Text(appLocalizations.nodeLibrary),
+              subtitle: Text(appLocalizations.nodeLibraryMountDesc),
+              trailing: const Icon(Icons.chevron_right),
+            ),
+          ),
+        ),
       if (!widget.isNew)
         ValueListenableBuilder<FileInfo?>(
           valueListenable: fileInfoNotifier,
