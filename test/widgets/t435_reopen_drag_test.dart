@@ -146,20 +146,33 @@ class _HarnessState extends State<_Harness> {
 }
 
 Future<void> _capture(WidgetTester tester, GlobalKey key, String name) async {
-  // toImage only completes on the real event loop — inside
-  // the fake-async test body it deadlocks, so the capture
-  // runs under runAsync.
-  await tester.runAsync(() async {
-    final boundary =
-        key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-    final image = await boundary.toImage(pixelRatio: 1.0);
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    final file = File(
-      '/home/hatch/workspace/goals/angelamihomo-bettbox-mihomo/'
-      'hidden_files/t435-reopen-shot-$name.png',
-    );
-    await file.writeAsBytes(bytes!.buffer.asUint8List());
-  });
+  // Screenshots are supporting evidence for local runs; the
+  // assertions are the proof. A capture must never fail the
+  // test — CI runners have no evidence directory (the first
+  // CI run of this suite failed on exactly that: a
+  // PathNotFoundException from the write below, with every
+  // drag assertion green). Best-effort, guarded end to end.
+  try {
+    // toImage only completes on the real event loop — inside
+    // the fake-async test body it deadlocks, so the capture
+    // runs under runAsync.
+    await tester.runAsync(() async {
+      final boundary =
+          key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await boundary.toImage(pixelRatio: 1.0);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      final evidenceDir = Directory(
+        '/home/hatch/workspace/goals/angelamihomo-bettbox-mihomo/hidden_files',
+      );
+      final dir = await evidenceDir.exists()
+          ? evidenceDir
+          : Directory.systemTemp;
+      final file = File('${dir.path}/t435-reopen-shot-$name.png');
+      await file.writeAsBytes(bytes!.buffer.asUint8List());
+    });
+  } catch (_) {
+    // Evidence capture only — see the note above.
+  }
 }
 
 void main() {
