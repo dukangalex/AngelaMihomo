@@ -114,6 +114,8 @@
   "silentLaunchDesc": "Start in the background",
   "autoRun": "Auto Run",
   "autoRunDesc": "Connect on app launch",
+  "broadcastControl": "Broadcast Control",
+  "broadcastControlDesc": "When on, other apps on this device or adb can start/stop the proxy and update subscriptions by broadcast. Delivery is not completion — see the app log for results.",
   "logcat": "Log Capture",
   "logcatDesc": "Show log capture entry",
   "autoCheckUpdate": "Auto Check Updates",

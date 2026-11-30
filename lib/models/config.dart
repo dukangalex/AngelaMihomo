@@ -354,6 +354,12 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(LocalPingOptions()) LocalPingOptions localPingOptions,
     @Default(<String, String>{}) Map<String, String> mobileDashboardSizes,
     @Default(<String, String>{}) Map<String, String> desktopDashboardSizes,
+    // T438 (user, 2026-11-30): broadcast control trial — when
+    // on, explicit broadcasts from other apps / adb may start
+    // and stop the proxy and update subscriptions. Default
+    // off; the Android receiver checks its own persisted copy
+    // of this gate before the Dart side ever sees an action.
+    @Default(false) bool broadcastControl,
   }) = _AppSettingProps;
 
   factory AppSettingProps.fromJson(Map<String, Object?> json) =>

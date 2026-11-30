@@ -427,6 +427,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "autoRunDesc": MessageLookupByLibrary.simpleMessage(
       "Connect on app launch",
     ),
+    "broadcastControl": MessageLookupByLibrary.simpleMessage("Broadcast Control"),
+    "broadcastControlDesc": MessageLookupByLibrary.simpleMessage(
+      "When on, other apps on this device or adb can start/stop the proxy and update subscriptions by broadcast. Delivery is not completion — see the app log for results.",
+    ),
     "autoScroll": MessageLookupByLibrary.simpleMessage("Auto Scroll"),
     "autoSetSystemDns": MessageLookupByLibrary.simpleMessage(
       "Auto Set System DNS",

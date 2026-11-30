@@ -1564,6 +1564,47 @@ class AppController {
     globalState.showNotifier(text);
   }
 
+  /// T438: update every URL subscription now — the broadcast
+  /// control trial's SUBSCRIPTION_UPDATE action. Local (file)
+  /// profiles are skipped, as are profiles already updating
+  /// (the per-profile guard in [updateProfile] would no-op
+  /// them anyway; counting them here keeps the summary
+  /// honest). Each profile goes through the same
+  /// [updateProfile] path the UI and the auto-updater use —
+  /// no second implementation. Runs regardless of whether
+  /// the proxy is started; the outcome lands in the event
+  /// log, because a broadcast has no UI to report to.
+  Future<({int updated, int failed, int skipped})>
+  updateAllUrlProfiles() async {
+    var updated = 0;
+    var failed = 0;
+    var skipped = 0;
+    for (final profile in _ref.read(profilesProvider)) {
+      if (profile.type != ProfileType.url ||
+          _updatingProfileIds.contains(profile.id)) {
+        skipped++;
+        continue;
+      }
+      try {
+        await updateProfile(profile);
+        updated++;
+      } catch (e) {
+        failed++;
+        appEventLog.record(
+          'broadcast-control',
+          'subscription update failed for profile '
+              '${profile.label ?? profile.id}: ${e.formatErrorLog}',
+        );
+      }
+    }
+    appEventLog.record(
+      'broadcast-control',
+      'subscription update finished: $updated updated, '
+          '$failed failed, $skipped skipped',
+    );
+    return (updated: updated, failed: failed, skipped: skipped);
+  }
+
   Future<void> checkAndUpdateMissedProfiles() async {
     final profilesToUpdate = <Profile>[];
     for (final profile in _ref.read(profilesProvider)) {

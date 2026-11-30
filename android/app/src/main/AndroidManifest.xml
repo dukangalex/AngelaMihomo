@@ -252,6 +252,21 @@
             </intent-filter>
         </receiver>
 
+        <!-- T438: broadcast control trial. Exported so explicit
+             broadcasts (adb shell am broadcast, automation apps)
+             can address it; the settings gate (default off) is
+             checked inside the receiver before anything runs. -->
+        <receiver
+            android:name="app.angelamihomo.plugins.BroadcastControlReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="app.angelamihomo.action.PROXY_START" />
+                <action android:name="app.angelamihomo.action.PROXY_STOP" />
+                <action android:name="app.angelamihomo.action.PROXY_TOGGLE" />
+                <action android:name="app.angelamihomo.action.SUBSCRIPTION_UPDATE" />
+            </intent-filter>
+        </receiver>
+
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />

@@ -125,6 +125,7 @@ _AppSettingProps _$AppSettingPropsFromJson(
         (k, e) => MapEntry(k, e as String),
       ) ??
       const <String, String>{},
+  broadcastControl: json['broadcastControl'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
@@ -193,6 +194,7 @@ Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
       'localPingOptions': instance.localPingOptions,
       'mobileDashboardSizes': instance.mobileDashboardSizes,
       'desktopDashboardSizes': instance.desktopDashboardSizes,
+      'broadcastControl': instance.broadcastControl,
     };
 
 const _$StartSwitchStyleEnumMap = {

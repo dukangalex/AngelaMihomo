@@ -114,6 +114,8 @@
   "silentLaunchDesc": "不打開軟體直接在背景啟動",
   "autoRun": "自動連線",
   "autoRunDesc": "應用打開後自動連線",
+  "broadcastControl": "廣播控制",
+  "broadcastControlDesc": "開啟後，本機其他應用或 adb 可透過廣播啟動、停止代理與更新訂閱。廣播送達不等於執行完成，執行結果見應用日誌。",
   "logcat": "日誌捕獲",
   "logcatDesc": "開啟後將會顯示日誌入口",
   "autoCheckUpdate": "自動檢查更新",

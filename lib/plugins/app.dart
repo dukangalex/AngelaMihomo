@@ -12,6 +12,7 @@ class App {
   Function()? onExit;
   void Function(String action)? onHomeWidgetAction;
   void Function(bool active)? onHomeWidgetsChanged;
+  void Function(String action)? onBroadcastControlAction;
 
   App._internal() {
     methodChannel = const MethodChannel('app');
@@ -21,6 +22,8 @@ class App {
           await onExit?.call();
         case 'homeWidgetAction':
           onHomeWidgetAction?.call(call.arguments as String);
+        case 'broadcastControlAction':
+          onBroadcastControlAction?.call(call.arguments as String);
         case 'homeWidgetsChanged':
           onHomeWidgetsChanged?.call(call.arguments as bool);
         case 'getText':
@@ -186,6 +189,29 @@ class App {
 
   Future<String?> consumeHomeWidgetAction() async {
     return await methodChannel.invokeMethod<String>('consumeHomeWidgetAction');
+  }
+
+  /// T438: mirror the broadcast-control setting into the
+  /// receiver's own persisted gate (the Android side checks
+  /// it before Dart ever sees an action, including when the
+  /// process is not running).
+  Future<void> setBroadcastControlEnabled(bool value) async {
+    if (!system.isAndroid) return;
+    try {
+      await methodChannel.invokeMethod<void>('setBroadcastControlEnabled', {
+        'value': value,
+      });
+    } catch (_) {
+      // The Dart-side gate in the router still applies; a
+      // failed mirror write must not break the settings flow.
+    }
+  }
+
+  Future<String?> consumeBroadcastControlAction() async {
+    if (!system.isAndroid) return null;
+    return await methodChannel.invokeMethod<String>(
+      'consumeBroadcastControlAction',
+    );
   }
 
   Future<bool> isAndroidTV() async {

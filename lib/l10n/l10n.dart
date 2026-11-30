@@ -1035,6 +1035,26 @@ class AppLocalizations {
     );
   }
 
+  /// `Broadcast Control`
+  String get broadcastControl {
+    return Intl.message(
+      'Broadcast Control',
+      name: 'broadcastControl',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `When on, other apps on this device or adb can start/stop the proxy and update subscriptions by broadcast. Delivery is not completion — see the app log for results.`
+  String get broadcastControlDesc {
+    return Intl.message(
+      'When on, other apps on this device or adb can start/stop the proxy and update subscriptions by broadcast. Delivery is not completion — see the app log for results.',
+      name: 'broadcastControlDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Log Capture`
   String get logcat {
     return Intl.message('Log Capture', name: 'logcat', desc: '', args: []);

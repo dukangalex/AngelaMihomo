@@ -353,6 +353,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "autoLaunchDesc": MessageLookupByLibrary.simpleMessage("跟随系统自启动"),
     "autoRun": MessageLookupByLibrary.simpleMessage("自动连接"),
     "autoRunDesc": MessageLookupByLibrary.simpleMessage("应用打开后自动连接"),
+    "broadcastControl": MessageLookupByLibrary.simpleMessage("广播控制"),
+    "broadcastControlDesc": MessageLookupByLibrary.simpleMessage(
+      "开启后，本机其它应用或 adb 可通过广播启动、停止代理与更新订阅。广播送达不等于执行完成，执行结果见应用日志。",
+    ),
     "autoScroll": MessageLookupByLibrary.simpleMessage("自动滚动"),
     "autoSetSystemDns": MessageLookupByLibrary.simpleMessage("自动设置系统 DNS"),
     "autoStickyHeader": MessageLookupByLibrary.simpleMessage("展开组吸顶"),
