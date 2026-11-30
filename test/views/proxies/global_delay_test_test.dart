@@ -316,6 +316,71 @@ void main() {
     );
   });
 
+  testWidgets('fallback lands on the Apple endpoint literally (T416)', (
+    tester,
+  ) async {
+    ClashCore.setHandlerForTesting(_FakeHandler(const {}));
+    const directGroups = [
+      Group(
+        type: GroupType.Selector,
+        name: '直连组',
+        now: '直连 | 双栈',
+        all: [
+          Proxy(name: 'DIRECT', type: 'Direct'),
+          Proxy(name: '直连 | 双栈', type: 'Direct'),
+          Proxy(name: 'SS-01', type: 'Shadowsocks'),
+        ],
+      ),
+      Group(
+        type: GroupType.Selector,
+        name: '混合组',
+        testUrl: 'https://group.example/204',
+        now: 'DIRECT',
+        all: [
+          Proxy(name: 'DIRECT', type: 'Direct'),
+          Proxy(name: 'SS-01', type: 'Shadowsocks'),
+        ],
+      ),
+    ];
+    await _pumpHarness(tester, groups: directGroups);
+    final groups = globalState.appController.getCurrentGroups();
+
+    // Written with the literal, not the defaultTestUrl symbol: the
+    // app-layer fallback itself is the thing T416 changed (it was
+    // the gstatic generate_204 endpoint until then, unreachable
+    // over a domestic direct connection). Reverting the constant
+    // turns this test red.
+    const apple = 'https://www.apple.com/library/test/success.html';
+    final directGroup = groups.getGroup('直连组')!;
+    expect(
+      buildDelayTestTargets(
+        directGroup.all,
+        testUrl: directGroup.testUrl,
+        currentGroups: groups,
+      ),
+      {
+        DelayTestTarget(name: 'DIRECT', url: apple),
+        DelayTestTarget(name: '直连 | 双栈', url: apple),
+        DelayTestTarget(name: 'SS-01', url: apple),
+      },
+    );
+
+    // A group test URL still outranks the app-layer default,
+    // direct leaves included.
+    final mixedGroup = groups.getGroup('混合组')!;
+    expect(
+      buildDelayTestTargets(
+        mixedGroup.all,
+        testUrl: mixedGroup.testUrl,
+        currentGroups: groups,
+      ),
+      {
+        DelayTestTarget(name: 'DIRECT', url: 'https://group.example/204'),
+        DelayTestTarget(name: 'SS-01', url: 'https://group.example/204'),
+      },
+    );
+  });
+
   testWidgets('result auto-dismisses after five seconds, failures included', (
     tester,
   ) async {

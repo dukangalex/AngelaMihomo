@@ -413,6 +413,29 @@ class Preferences {
       await preferences?.setBool(watermarkDefaultMigratedKey, true);
     }
 
+    // AngelaMihomo (T416): the testUrl setting's factory default
+    // was the gstatic generate_204 endpoint until T416, so every
+    // config saved by earlier builds carries it verbatim — the old
+    // default baked in, not a user's choice (nobody picks the
+    // factory value out of the preset list on purpose; and the
+    // setting page's own reset target is the default itself).
+    // T415 removed the T329 direct ruler, so direct leaves now
+    // fall back to this setting like every other leaf, and gstatic
+    // is unreachable over a domestic direct connection. Flip a
+    // stored legacy-default value to the new Apple default exactly
+    // once, the T309 discipline: any other stored value (a preset
+    // the user picked, a custom URL) is untouched, and a user who
+    // re-selects gstatic afterwards keeps it.
+    if (preferences?.getBool(testUrlDefaultMigratedKey) != true) {
+      if (selected != null &&
+          selected.appSetting.testUrl == legacyDefaultTestUrl) {
+        selected = selected.copyWith(
+          appSetting: selected.appSetting.copyWith(testUrl: defaultTestUrl),
+        );
+      }
+      await preferences?.setBool(testUrlDefaultMigratedKey, true);
+    }
+
     if (selected != null && !identical(selected, fileConfig)) {
       await saveConfig(selected);
     } else if (preferences?.containsKey(configKey) == true) {

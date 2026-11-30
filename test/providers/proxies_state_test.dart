@@ -744,6 +744,49 @@ void main() {
     });
   });
 
+  group('应用层默认回落（T416 苹果端点）', () {
+    // T415 撤尺后回落落点是 app 设置 testUrl，其出厂默认当时还是
+    // gstatic——国内直连不通，真机 306 ms＋全 Timeout。T416 把
+    // 出厂默认换成与上游 Bettbox v1.19.7 defaultTestUrl 逐字全等
+    // 的苹果端点；组 url 优先序不变（T415 组已锁）。这里用字面量
+    // 钉死默认值本身：常量回退 gstatic 即变红。
+    const apple = 'https://www.apple.com/library/test/success.html';
+
+    test('defaultTestUrl 常量与设置出厂默认均为苹果端点', () {
+      expect(defaultTestUrl, apple);
+      expect(const AppSettingProps().testUrl, apple);
+      expect(defaultAppSettingProps.testUrl, apple);
+    });
+
+    test('createDelayLookup：无组 url 时 DIRECT 与普通叶子同读苹果回落', () {
+      final groups = [
+        Group(
+          type: GroupType.Selector,
+          name: 'G',
+          now: 'DIRECT',
+          all: [
+            const Proxy(name: 'DIRECT', type: 'Direct'),
+            _proxy('a'),
+            _proxy('b'),
+          ],
+        ),
+      ];
+      final delayOf = createDelayLookup(
+        groups: groups,
+        selectedMap: const {},
+        delayMap: {
+          apple: {'DIRECT': 42, 'a': 43},
+          // 旧出厂默认（gstatic）下的存量读数：T416 后不再被
+          // 默认回落消费。
+          'https://www.gstatic.com/generate_204': {'DIRECT': 999, 'a': 999},
+        },
+        defaultTestUrl: defaultTestUrl,
+      );
+      expect(delayOf('DIRECT', null), 42);
+      expect(delayOf('a', null), 43);
+    });
+  });
+
   group('filterGroupsState 剥离 now', () {
     test('只有 now 变化时不通知，节点变化时通知', () {
       final source = StateProvider<List<Group>>(

@@ -1026,7 +1026,10 @@ String? proxyTypeOf(List<Group> groups, String name) {
 /// which has no direct ruler, and the ruler made direct readings
 /// worse on the user's device (≈180 ms vs upstream's 9–18 ms), so
 /// T415 removed it on the user's ruling: direct leaves now resolve
-/// exactly like every other leaf.
+/// exactly like every other leaf. The setting they fall back to
+/// defaults to upstream v1.19.7's Apple endpoint since T416 (it was
+/// gstatic until then — unreachable over domestic direct links, so
+/// the fallback itself became the failure once the ruler was gone).
 String delayTestUrlFor({
   required String resolvedTestUrl,
   required String fallbackTestUrl,

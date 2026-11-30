@@ -49,6 +49,7 @@ const configKey = 'config';
 const ipRiskAlertOffMigratedKey = 'ipRiskAlertOffMigrated';
 const findProcessStrictMigratedKey = 'findProcessStrictMigrated';
 const watermarkDefaultMigratedKey = 'watermarkDefaultMigrated';
+const testUrlDefaultMigratedKey = 'testUrlDefaultMigrated';
 const customSidebarIconKey = 'custom_sidebar_icon';
 const customDashboardTitleKey = 'custom_dashboard_title';
 const lastManagedScriptVersionKey = 'last_managed_script_version';
@@ -79,7 +80,23 @@ double getFloatingBottomBarFABReserveHeight(BuildContext context) {
   return 84.0 - min(viewBottom, 12.0);
 }
 
-const defaultTestUrl = 'https://www.gstatic.com/generate_204';
+// App-layer default delay-test URL (the testUrl setting's factory
+// default and the fallback every leaf resolves to when neither its
+// group nor the entry carries a test URL). Byte-identical to
+// upstream Bettbox v1.19.7's defaultTestUrl. T416: this used to be
+// the gstatic generate_204 endpoint; once T415 removed the T329
+// direct ruler, direct leaves fell back to it too, and gstatic is
+// unreachable over a domestic direct connection (306 ms / timeouts
+// on the user's device) — the very problem T329 was created for.
+// Upstream v1.20.2 later switched its factory default to gstatic,
+// but that default cannot be what produced upstream's 9–18 ms
+// direct readings in China, so v1.19.7's Apple endpoint stands.
+const defaultTestUrl = 'https://www.apple.com/library/test/success.html';
+
+// The pre-T416 factory default, kept only so the one-time migration
+// in preferences.dart can recognise a stored value that is the old
+// default baked in rather than a user's own choice.
+const legacyDefaultTestUrl = 'https://www.gstatic.com/generate_204';
 
 // Preset test URLs
 const presetTestUrls = [
