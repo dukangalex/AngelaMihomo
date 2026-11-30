@@ -354,6 +354,37 @@ func handleAction(action *Action, result ActionResult) {
 		}
 		result.success(toolbox.HandleStoreClear(data))
 		return
+	case parseNodesMethod:
+		data, ok := stringData()
+		if !ok {
+			return
+		}
+		result.success(handleParseNodes(data))
+		return
+	case registerWarpMethod:
+		result.success(toolbox.HandleRegisterWarp())
+		return
+	case testNodeMethod:
+		data, ok := stringData()
+		if !ok {
+			return
+		}
+		result.success(toolbox.HandleTestNode(data))
+		return
+	case checkDialerUDPMethod:
+		data, ok := stringData()
+		if !ok {
+			return
+		}
+		result.success(handleCheckDialerUDP(data))
+		return
+	case getDialerDependentsMethod:
+		data, ok := stringData()
+		if !ok {
+			return
+		}
+		result.success(handleGetDialerDependents(data))
+		return
 	case startToolProxyMethod:
 		result.success(toolbox.HandleStartToolProxy())
 		return
