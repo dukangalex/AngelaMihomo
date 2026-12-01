@@ -24,6 +24,7 @@ class ClashManager extends ConsumerStatefulWidget {
 class _ClashContainerState extends ConsumerState<ClashManager>
     with AppMessageListener {
   final List<TrackerInfo> _pendingRequests = [];
+  final ErrorToastDeduper _errorToastDeduper = ErrorToastDeduper();
   static const _flushDuration = Duration(milliseconds: 300);
 
   @override
@@ -145,7 +146,8 @@ class _ClashContainerState extends ConsumerState<ClashManager>
   @override
   void onLog(Log log) {
     globalState.appController.addLog(log);
-    if (log.logLevel == LogLevel.error) {
+    if (log.logLevel == LogLevel.error &&
+        _errorToastDeduper.shouldShow(log.payload)) {
       globalState.showNotifier(log.payload);
     }
     super.onLog(log);
