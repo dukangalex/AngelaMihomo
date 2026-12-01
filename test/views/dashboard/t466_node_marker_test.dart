@@ -30,7 +30,11 @@ import 'package:flutter_test/flutter_test.dart';
 /// anchor unresolved, so its dot sits at unknown), and the
 /// anchor delay lives in a mutable cell behind the
 /// getDelayProvider override so a test can move it between
-/// the in-flight 0 and a measured value mid-pump.
+/// the in-flight 0 and a measured value mid-pump. Like t458
+/// it stubs todayTrafficProvider to null: since T470 the
+/// middle band carries the stats runs, and the traffic leg
+/// must settle to its placeholder deterministically instead
+/// of riding the live provider's completion timing.
 bool _fontLoaded = false;
 
 Future<void> _loadRealFont(WidgetTester tester) async {
@@ -107,6 +111,7 @@ Future<ProviderContainer> _pumpHero(
   );
   final container = ProviderContainer(
     overrides: [
+      todayTrafficProvider.overrideWith((ref) async => null),
       currentMainGroupNameProvider.overrideWith((ref) => 'GLOBAL'),
       currentGroupsStateProvider.overrideWith(
         (ref) => const GroupsState(
