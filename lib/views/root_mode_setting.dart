@@ -128,15 +128,21 @@ class RootModeGuidePage extends StatelessWidget {
   }
 }
 
-Widget _guideButton(BuildContext context, RootGuideTopic topic) {
-  return Align(
-    alignment: Alignment.centerLeft,
-    child: TextButton.icon(
-      onPressed: () {
-        BaseNavigator.push(context, RootModeGuidePage(topic: topic));
-      },
-      icon: const Icon(Icons.menu_book_outlined, size: 18),
-      label: Text(appLocalizations.rootGuide),
+/// The per-item operation-guide entry (T448), rendered as a
+/// settings navigation row (T468): the ListItem.next form
+/// the settings hub uses (lib/views/config/config.dart) —
+/// chevron trailing, full-row tap — without a leading icon,
+/// like every other row on this page. The guide page passes
+/// through unwrapped: it is a full scaffold with its own
+/// title (and the T459 header contrast fix), not a sheet
+/// body waiting for the sheet's scaffold.
+Widget _guideRow(BuildContext context, RootGuideTopic topic) {
+  return ListItem.next(
+    title: Text(appLocalizations.rootGuide),
+    delegate: NextDelegate(
+      title: '${topic.title} · ${appLocalizations.rootGuide}',
+      wrap: false,
+      builder: (_) => RootModeGuidePage(topic: topic),
     ),
   );
 }
@@ -203,7 +209,6 @@ class _RunModeItemState extends ConsumerState<RunModeItem> {
       mainAxisSize: MainAxisSize.min,
       children: [
         ListItem<RunMode>.options(
-          leading: const Icon(Icons.alt_route_outlined),
           title: Text(appLocalizations.runMode),
           subtitle: Text(appLocalizations.runModeDesc),
           delegate: OptionsDelegate<RunMode>(
@@ -230,10 +235,10 @@ class _RunModeItemState extends ConsumerState<RunModeItem> {
           // looks up. In release builds the failed subtree
           // turned into a giant ErrorWidget blank swallowing
           // the rest of the page. ListItem is the fork-side
-          // row used by every other settings item.
+          // row used by every other settings item. T468: no
+          // leading icon and no dense shrink — the row takes
+          // the page's standard row rhythm like its neighbours.
           ListItem(
-            dense: true,
-            leading: const Icon(Icons.fact_check_outlined, size: 20),
             title: Text(
               probe.hasRoot
                   ? appLocalizations.rootStatusRooted
@@ -246,7 +251,7 @@ class _RunModeItemState extends ConsumerState<RunModeItem> {
             ),
           ),
         if (runMode.isRoot)
-          _guideButton(context, RootGuideTopicExt.forMode(runMode)),
+          _guideRow(context, RootGuideTopicExt.forMode(runMode)),
       ],
     );
   }
@@ -264,7 +269,6 @@ class RootDaemonWatchItem extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         ListItem.switchItem(
-          leading: const Icon(Icons.shield_outlined),
           title: Text(appLocalizations.rootDaemonWatch),
           subtitle: Text(appLocalizations.rootDaemonWatchDesc),
           delegate: SwitchDelegate(
@@ -276,7 +280,7 @@ class RootDaemonWatchItem extends ConsumerWidget {
             },
           ),
         ),
-        _guideButton(context, RootGuideTopic.daemon),
+        _guideRow(context, RootGuideTopic.daemon),
       ],
     );
   }
@@ -316,7 +320,6 @@ class _ZygiskEnhanceItemState extends ConsumerState<ZygiskEnhanceItem> {
       mainAxisSize: MainAxisSize.min,
       children: [
         ListItem.switchItem(
-          leading: const Icon(Icons.dns_outlined),
           title: Text(appLocalizations.zygiskEnhance),
           subtitle: Text(appLocalizations.zygiskEnhanceDesc),
           delegate: SwitchDelegate(
@@ -331,16 +334,16 @@ class _ZygiskEnhanceItemState extends ConsumerState<ZygiskEnhanceItem> {
         if (probe != null)
           // T452: same bare-ListTile defect as in RunModeItem
           // above — use the fork-side ListItem row instead.
+          // T468: standard row rhythm, no leading icon, no
+          // dense shrink, like the run-mode status row.
           ListItem(
-            dense: true,
-            leading: const Icon(Icons.extension_outlined, size: 20),
             title: Text(
               probe.zygiskPresent
                   ? appLocalizations.zygiskStatusOk
                   : appLocalizations.zygiskStatusMissing,
             ),
           ),
-        _guideButton(context, RootGuideTopic.zygisk),
+        _guideRow(context, RootGuideTopic.zygisk),
       ],
     );
   }
