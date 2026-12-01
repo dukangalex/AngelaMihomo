@@ -334,12 +334,17 @@ class Build {
   /// libcoreexec.so so the existing copyNativeLibs packaging
   /// extracts it into nativeLibraryDir where it can be
   /// executed.
-  static Future<void> buildAndroidCoreExec({String? coreVersion}) async {
+  static Future<void> buildAndroidCoreExec({
+    Arch? arch,
+    String? coreVersion,
+  }) async {
     final resolvedVersion = await resolveCoreVersion(
       explicitVersion: coreVersion,
     );
     final items = buildItems.where(
-      (element) => element.target == Target.android,
+      (element) =>
+          element.target == Target.android &&
+          (arch == null ? true : element.arch == arch),
     );
     for (final item in items) {
       final outPath = join(
@@ -1033,7 +1038,7 @@ class BuildCommand extends Command {
     );
 
     if (target == Target.android) {
-      await Build.buildAndroidCoreExec(coreVersion: coreVersion);
+      await Build.buildAndroidCoreExec(arch: arch, coreVersion: coreVersion);
     }
 
     if (actualOut == 'core-only') {
