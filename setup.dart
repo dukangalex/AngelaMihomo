@@ -353,14 +353,24 @@ class Build {
         item.archName,
         'libcoreexec.so',
       );
+      // android/amd64 and android/arm require external
+      // (cgo) linking for this dependency graph, so unlike
+      // the desktop core this executable builds with cgo and
+      // the NDK toolchain, entering through main_exec.go
+      // (tag `coreexec`). The API-26 clang is required:
+      // android_bride.go links mallopt, which only exists
+      // from API 26 — also the app's minSdk, so every
+      // supported device provides it.
       final Map<String, String> env = {
         'GOOS': 'android',
-        'CGO_ENABLED': '0',
+        'CGO_ENABLED': '1',
+        'CC': _getCc(item).replaceAll('21-clang', '26-clang'),
+        'CFLAGS': '-O3 -Werror',
       };
       if (item.arch != null) {
         env['GOARCH'] = item.arch!.name;
       }
-      final buildTags = getTags(item);
+      final buildTags = '${getTags(item)},coreexec';
       final ldflags = [
         '-w',
         '-s',
