@@ -16,11 +16,17 @@ import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
 
+import 'package:angelamihomo/clash/clash.dart';
+import 'package:angelamihomo/pages/toolbox/traffic_stats.dart';
+import 'package:angelamihomo/views/connection/connections.dart';
 import 'package:angelamihomo/views/proxies/common.dart' as proxies_common;
 
+import 'core_status_dialog.dart';
+import 'intranet_ip.dart';
 import 'node_status_light.dart';
 import 'profile_info.dart';
 import 'quick_options.dart';
+import 'tile.dart';
 
 /// T334 batch 2: the star-rail home hero that heads the dashboard:
 /// a multi-ring orbit whose core is the connection switch, ring
@@ -427,9 +433,10 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
 
   // T457: the hero's own connection-count poll (a tick2s
   // listener feeding the inner band's chip) is deleted with
-  // the chip it existed for. The count's single home is the
-  // readout band below, which keeps its own feed of the same
-  // getConnectionsSummary endpoint; nothing here polls.
+  // the chip it existed for. T470: the count's home is the
+  // middle band's stats item below (_ArcStatsItem), which
+  // keeps its own feed of the same getConnectionsSummary
+  // endpoint; the core itself still does not poll.
 
   void _handleStart() async {
     if (_isDisabled) return;
@@ -540,6 +547,15 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
                 Positioned.fill(child: _ArcTunItem(diameter: diameter)),
                 Positioned.fill(child: _ArcSysProxyItem(diameter: diameter)),
                 Positioned.fill(child: _ArcNodeItem(diameter: diameter)),
+                // T470: the four readouts ride the middle band
+                // (see _ArcStatsItem). Their hit targets sit
+                // above the node item's on purpose: the node
+                // target is a wide rectangle centred on the
+                // outer band, and its inner strip would
+                // otherwise swallow the bottom stats' taps —
+                // the stats glyphs sit at the middle band,
+                // clear of the node glyphs' own zone.
+                Positioned.fill(child: _ArcStatsItem(diameter: diameter)),
                 Container(
                   width: coreDiameter,
                   height: coreDiameter,
@@ -1384,6 +1400,363 @@ class _ArcNodeItemState extends ConsumerState<_ArcNodeItem>
               unawaited(proxies_common.globalDelayTest());
             }
           },
+        ),
+      ],
+    );
+  }
+}
+
+/// The intranet address's ring face (T470, the user's
+/// twice-stated privacy rule): the first six characters and
+/// an ellipsis — '192.16…' — never the full address. The
+/// detail sheet the tap opens keeps the full address and
+/// gateway, exactly as before.
+String _maskIntranetIp(String ip) =>
+    ip.length > 6 ? '${ip.substring(0, 6)}…' : ip;
+
+/// The four live readouts on the middle band (T470, user —
+/// mockup 23 approved): memory on the left arc, the intranet
+/// address (half-shown, see _maskIntranetIp) on the right
+/// arc, today's traffic and the active-connection count
+/// sharing the bottom arc; the band's top arc keeps the
+/// outbound mode. This item is the readout band's heir, not
+/// a new collector: it reads the very sources the band read
+/// (todayTrafficProvider, localNetworkProvider, and the
+/// tick2s poll of clashCore's connections summary + memory)
+/// and every tap lands where the band's cell landed —
+/// traffic → the traffic stats page, connections → the
+/// connections sheet, memory → the memory dialog (average,
+/// trend, core-status entry and all), intranet → the
+/// intranet detail sheet. With the band retired (T470) and
+/// the tiles gone (T469), each of the four data points now
+/// presents exactly once in the app: here.
+class _ArcStatsItem extends ConsumerStatefulWidget {
+  final double diameter;
+
+  const _ArcStatsItem({required this.diameter});
+
+  @override
+  ConsumerState<_ArcStatsItem> createState() => _ArcStatsItemState();
+}
+
+class _ArcStatsItemState extends ConsumerState<_ArcStatsItem> {
+  // The band's T411 discipline carries over: the last
+  // readings live in statics, so a remount (an edit-mode
+  // change ahead of the hero, a drag's feedback copy) never
+  // resets the face to 0 / '—' until the next tick lands.
+  static int _lastConnections = 0;
+  static TrafficValue? _lastMemory;
+  int _connections = _lastConnections;
+  TrafficValue? _memory = _lastMemory;
+  late final VoidCallback _tickListener;
+  Timer? _initTimer;
+  bool _isUpdating = false;
+
+  // The memory dialog's average and trend, sampled on the
+  // same rule the band (and the tile before it) used: one
+  // sample per 2s tick, a 10-minute average window, 30
+  // points of trend. Static, like the values above.
+  static final List<(DateTime, int)> _memorySamples = [];
+  static final List<double> _memoryHistory = [];
+  static const _averageWindow = Duration(minutes: 10);
+
+  static void _recordMemorySample(int value) {
+    final now = DateTime.now();
+    _memorySamples
+      ..add((now, value))
+      ..removeWhere((sample) => now.difference(sample.$1) > _averageWindow);
+    pushDashboardSample(_memoryHistory, value.toDouble(), max: 30);
+  }
+
+  int get _memoryAverage {
+    final now = DateTime.now();
+    final recent = [
+      for (final (time, value) in _memorySamples)
+        if (now.difference(time) <= _averageWindow) value,
+    ];
+    if (recent.isEmpty) return _memory?.value ?? 0;
+    return recent.reduce((a, b) => a + b) ~/ recent.length;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _tickListener = _update;
+    dashboardRefreshManager.tick2s.addListener(_tickListener);
+    _initTimer = Timer(const Duration(milliseconds: 1000), _update);
+  }
+
+  @override
+  void dispose() {
+    _initTimer?.cancel();
+    dashboardRefreshManager.tick2s.removeListener(_tickListener);
+    super.dispose();
+  }
+
+  Future<void> _update() async {
+    if (!mounted || _isUpdating) return;
+    _isUpdating = true;
+    try {
+      final summary = await clashCore.getConnectionsSummary();
+      final memoryValue = await clashCore.getMemory();
+      if (mounted) {
+        setState(() {
+          _connections = _lastConnections = summary.total;
+          if (memoryValue > 0) {
+            _memory = _lastMemory = TrafficValue(value: memoryValue);
+            _recordMemorySample(memoryValue);
+          }
+        });
+      }
+    } catch (_) {
+      // Keep the last values, exactly as the band did.
+    } finally {
+      _isUpdating = false;
+    }
+  }
+
+  void _showMemoryInfoDialog(BuildContext context) {
+    globalState.showCommonDialog<void>(
+      child: CommonDialog(
+        title: appLocalizations.memoryInfo,
+        actions: [
+          // The core status sheet's entry, inherited from the
+          // memory tile through the band: it lives here so
+          // retiring both loses nothing.
+          TextButton(
+            onPressed: () {
+              Navigator.of(context, rootNavigator: true).pop();
+              showCoreStatusDialog(context);
+            },
+            child: Text(appLocalizations.coreStatus),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(context, rootNavigator: true).pop();
+            },
+            child: Text(appLocalizations.confirm),
+          ),
+        ],
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _memory?.show ?? '—',
+              style: context.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              appLocalizations.dashboardAverage(
+                TrafficValue(value: _memoryAverage).show,
+              ),
+              style: context.textTheme.bodySmall?.copyWith(
+                color: context.colorScheme.onSurfaceVariant,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            if (_memoryHistory.length > 1) ...[
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 36,
+                child: DashboardTrendLine(values: _memoryHistory),
+              ),
+            ],
+            const SizedBox(height: 8),
+            Text(appLocalizations.memoryInfoDesc),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.starRail;
+    final colorScheme = context.colorScheme;
+    final diameter = widget.diameter;
+    final half = diameter / 2;
+    final scale = diameter / 348;
+    final radius = half * orbitMiddleBandFraction;
+    final todayTraffic = ref.watch(todayTrafficProvider).value;
+    final network = ref.watch(localNetworkProvider);
+    final intranet = network == null
+        ? '…'
+        : network.ip.isEmpty
+        ? appLocalizations.noNetwork
+        : _maskIntranetIp(network.ip);
+    final memoryText = _memory?.show ?? '—';
+    final trafficText = todayTraffic == null
+        ? '—'
+        : TrafficValue(value: todayTraffic).show;
+    final labelStyle = (context.textTheme.labelMedium ?? const TextStyle())
+        .copyWith(
+          fontSize: 12.5 * scale,
+          color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
+          letterSpacing: 0,
+        );
+    final valueStyle = (context.textTheme.labelMedium ?? const TextStyle())
+        .copyWith(
+          fontSize: 12.5 * scale,
+          fontWeight: FontWeight.w600,
+          color: tokens?.textPrimary ?? colorScheme.onSurface,
+          letterSpacing: 0,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        );
+
+    CustomPaint arcRun(_ArcLayout layout, double centerAngleDeg, bool bottom, String signature) {
+      return CustomPaint(
+        painter: _ArcTextPainter(
+          layout: layout,
+          radius: radius,
+          centerAngleDeg: centerAngleDeg,
+          bottom: bottom,
+          signature: signature,
+        ),
+      );
+    }
+
+    // Left arc: memory. Right arc: intranet. Both read along
+    // the band's curve (bottom: false) — the left run climbs,
+    // the right run descends, as in mockup 23.
+    final memorySegments = [
+      _ArcTextSegment('${appLocalizations.memoryInfo} ', labelStyle),
+      _ArcTextSegment(memoryText, valueStyle),
+    ];
+    final memoryLayout = _layoutArcText(
+      memorySegments,
+      letterSpacing: 1 * scale,
+      maxAdvance: radius * 1.05,
+      flexSegment: 1,
+    );
+    final intranetSegments = [
+      _ArcTextSegment('${appLocalizations.intranetIP} ', labelStyle),
+      _ArcTextSegment(intranet, valueStyle),
+    ];
+    final intranetLayout = _layoutArcText(
+      intranetSegments,
+      letterSpacing: 1 * scale,
+      maxAdvance: radius * 1.05,
+      flexSegment: 1,
+    );
+
+    // Bottom arc: today's traffic, then the connection
+    // count, one run with two tap zones.
+    final trafficLabel = _ArcTextSegment(
+      '${appLocalizations.todayTraffic} ',
+      labelStyle,
+    );
+    final trafficValue = _ArcTextSegment(trafficText, valueStyle);
+    final connectionsLabel = _ArcTextSegment(
+      '${appLocalizations.connection} ',
+      labelStyle,
+    );
+    final connectionsValue = _ArcTextSegment('$_connections', valueStyle);
+    final bottomLayout = _layoutArcText(
+      [
+        trafficLabel,
+        trafficValue,
+        _ArcTextSegment(' · ', labelStyle),
+        connectionsLabel,
+        connectionsValue,
+      ],
+      letterSpacing: 1 * scale,
+      maxAdvance: radius * 1.8,
+      flexSegment: 1,
+    );
+    final trafficAdvance = _layoutArcText(
+      [trafficLabel, trafficValue],
+      letterSpacing: 1 * scale,
+    ).total;
+    final connectionsAdvance = _layoutArcText(
+      [connectionsLabel, connectionsValue],
+      letterSpacing: 1 * scale,
+    ).total;
+    final trafficAngleDeg =
+        90 +
+        (bottomLayout.total / 2 - trafficAdvance / 2) /
+            radius *
+            180 /
+            math.pi;
+    final connectionsAngleDeg =
+        90 -
+        (bottomLayout.total / 2 - connectionsAdvance / 2) /
+            radius *
+            180 /
+            math.pi;
+
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: arcRun(
+            memoryLayout,
+            180,
+            false,
+            'statMem|$memoryText|${labelStyle.color}|${labelStyle.fontSize}',
+          ),
+        ),
+        Positioned.fill(
+          child: arcRun(
+            intranetLayout,
+            0,
+            false,
+            'statIp|$intranet|${labelStyle.color}|${labelStyle.fontSize}',
+          ),
+        ),
+        Positioned.fill(
+          child: arcRun(
+            bottomLayout,
+            90,
+            true,
+            'statBottom|$trafficText|$_connections|${labelStyle.color}|${labelStyle.fontSize}',
+          ),
+        ),
+        _ArcHitTarget(
+          key: const ValueKey('heroArcStatMemory'),
+          diameter: diameter,
+          bandFraction: orbitMiddleBandFraction,
+          angleDeg: 180,
+          width: math.min(memoryLayout.total + 28, diameter * 0.44),
+          height: 42,
+          onTap: () => _showMemoryInfoDialog(context),
+          semanticsLabel: '${appLocalizations.memoryInfo} $memoryText',
+        ),
+        _ArcHitTarget(
+          key: const ValueKey('heroArcStatIntranet'),
+          diameter: diameter,
+          bandFraction: orbitMiddleBandFraction,
+          angleDeg: 0,
+          width: math.min(intranetLayout.total + 28, diameter * 0.44),
+          height: 42,
+          onTap: () => showIntranetIpInfoSheet(context),
+          semanticsLabel: '${appLocalizations.intranetIP} $intranet',
+        ),
+        _ArcHitTarget(
+          key: const ValueKey('heroArcStatTraffic'),
+          diameter: diameter,
+          bandFraction: orbitMiddleBandFraction,
+          angleDeg: trafficAngleDeg,
+          width: trafficAdvance + 28,
+          height: 42,
+          onTap: () => BaseNavigator.push(context, const TrafficStatsPage()),
+          semanticsLabel: '${appLocalizations.todayTraffic} $trafficText',
+        ),
+        _ArcHitTarget(
+          key: const ValueKey('heroArcStatConnections'),
+          diameter: diameter,
+          bandFraction: orbitMiddleBandFraction,
+          angleDeg: connectionsAngleDeg,
+          width: connectionsAdvance + 28,
+          height: 42,
+          onTap: () => showExtend(
+            context,
+            builder: (_, _) =>
+                const ConnectionsView(respectCurrentPage: false),
+          ),
+          semanticsLabel: '${appLocalizations.connection} $_connections',
         ),
       ],
     );

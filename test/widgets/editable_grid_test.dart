@@ -282,7 +282,7 @@ void main() {
   testWidgets('编辑态：删除叉全员、缩放柄只给可变形卡（T337，T435 重开后）', (tester) async {
     // Wired with the same predicate expressions DashboardView uses.
     const tiles = <DashboardTile>[
-      (widget: DashboardWidget.readoutBand, size: DashboardTileSize.wide),
+      (widget: DashboardWidget.ipv6Switch, size: DashboardTileSize.small),
       (widget: DashboardWidget.toolboxShortcut, size: DashboardTileSize.small),
     ];
     await tester.pumpWidget(
@@ -314,7 +314,7 @@ void main() {
     await tester.pump();
     // T337: no tile is pinned any more — both tiles carry the
     // delete affordance. The resize handle follows each
-    // tile's own sizes: the readout band's form is fixed, so
+    // tile's own sizes: the IPv6 tile's form is fixed, so
     // of these two tiles only toolboxShortcut still offers one.
     expect(find.byIcon(Icons.close_rounded), findsNWidgets(2));
     expect(find.byIcon(Icons.open_in_full_rounded), findsNWidgets(1));

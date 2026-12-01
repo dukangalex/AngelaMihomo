@@ -104,8 +104,8 @@ void main() {
         isNot(contains('subscription')),
       );
       expect(
-        dashboardWidgetsSafeFromJson(['subscription', 'readoutBand']),
-        [DashboardWidget.readoutBand],
+        dashboardWidgetsSafeFromJson(['subscription', 'ipv6Switch']),
+        [DashboardWidget.ipv6Switch],
       );
       expect(
         mobileDashboardWidgetsSafeFromJson([
@@ -144,7 +144,7 @@ void main() {
     addTearDown(container.dispose);
     _setupGlobalState();
     final items = <DashboardTile>[
-      (widget: DashboardWidget.readoutBand, size: DashboardTileSize.wide),
+      (widget: DashboardWidget.ipv6Switch, size: DashboardTileSize.small),
       (widget: DashboardWidget.connectivityTest, size: DashboardTileSize.small),
     ];
     await tester.pumpWidget(
@@ -186,7 +186,7 @@ void main() {
       );
     }
 
-    final fixedItem = itemOf(DashboardWidget.readoutBand);
+    final fixedItem = itemOf(DashboardWidget.ipv6Switch);
     final unlockItem = itemOf(DashboardWidget.connectivityTest);
     expect(fixedItem, findsOneWidget);
     expect(unlockItem, findsOneWidget);

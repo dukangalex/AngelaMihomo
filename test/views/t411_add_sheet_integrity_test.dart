@@ -1,17 +1,11 @@
-import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
-import 'package:angelamihomo/clash/clash.dart';
-import 'package:angelamihomo/clash/interface.dart';
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/common/theme.dart';
-import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/dashboard/dashboard.dart';
-import 'package:angelamihomo/views/dashboard/widgets/readout_band.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:defer_pointer/defer_pointer.dart';
 import 'package:flutter/services.dart';
@@ -21,16 +15,16 @@ import 'package:material_ui/material_ui.dart';
 
 /// T411 regression guard (user recording, 2026-11-29): the add
 /// sheet's previews must stay exactly one-per-tile, unoverlapped
-/// and correctly paired through every manipulation, and the
-/// readout band's face must survive a remount.
+/// and correctly paired through every manipulation.
 ///
 /// The recording's panel frames and this composition test agree:
 /// the sheet itself composes correctly (see the T411 evidence
-/// file). The proven defect was the readout band resetting to
-/// 0 / '—' whenever it remounted — an edit ahead of it, a drag's
-/// feedback copy — because its readings lived in fresh State
-/// fields while every sibling tile kept statics. The band test
-/// below locks the fix.
+/// file). The recording's other defect — the readout band
+/// resetting to 0 / '—' whenever it remounted, because its
+/// readings lived in fresh State fields while every sibling
+/// tile kept statics — was locked here against the band; at
+/// T470 the band retired into the hero's ring stats item,
+/// statics and all, and that lock now lives in the T470 suite.
 ///
 /// The first test pumps the add-widget sheet with its real composition
 /// (showSheet + AdaptiveSheetScaffold + the modal's own build,
@@ -364,149 +358,4 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('T411: readout band face survives a remount', (tester) async {
-    ClashCore.setHandlerForTesting(_BandFakeHandler());
-    await tester.runAsync(
-      () => AppLocalizations.load(const Locale('zh', 'CN')),
-    );
-    await _loadRealFont(tester);
-    tester.view.devicePixelRatio = 1.0;
-    tester.view.physicalSize = const Size(393, 852);
-    addTearDown(tester.view.reset);
-    final container = ProviderContainer();
-    var containerDisposed = false;
-    addTearDown(() {
-      if (!containerDisposed) container.dispose();
-    });
-    globalState.appState = AppState(
-      brightness: Brightness.dark,
-      version: 0,
-      viewSize: const Size(393, 852),
-      requests: FixedList(maxLength),
-      logs: FixedList(maxLogLength),
-      traffics: FixedList(30),
-      totalTraffic: Traffic(),
-      systemUiOverlayStyle: const SystemUiOverlayStyle(),
-    );
-    globalState.config = Config(
-      themeProps: const ThemeProps(themeMode: ThemeMode.system),
-      currentProfileId: null,
-      profiles: const [],
-      proxiesStyle: defaultProxiesStyle,
-    );
-
-    Widget tree(Key bandKey) {
-      return UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          locale: const Locale('zh', 'CN'),
-          supportedLocales: AppLocalizations.delegate.supportedLocales,
-          theme: ThemeData(
-            fontFamily: 'NotoSansSC',
-            extensions: [
-              ZodiacThemeExtension.of(
-                resolveZodiacTheme('sagittarius'),
-                Brightness.dark,
-              ),
-            ],
-          ),
-          localizationsDelegates: const [
-            AppLocalizations.delegate,
-            ...GlobalMaterialLocalizations.delegates,
-          ],
-          home: Scaffold(
-            body: Builder(
-              builder: (context) {
-                globalState.theme = CommonTheme.of(context, 1);
-                globalState.measure = Measure.of(context, 1);
-                return DashboardWidgetMetrics(
-                  unitHeight: 84,
-                  spacing: 12,
-                  columns: 8,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: ReadoutBand(key: bandKey),
-                  ),
-                );
-              },
-            ),
-          ),
-        ),
-      );
-    }
-
-    final memoryShow = TrafficValue(value: 68157440).show;
-    Finder bandText(String text) => find.descendant(
-      of: find.byType(ReadoutBand),
-      matching: find.text(text),
-    );
-
-    await tester.pumpWidget(tree(const ValueKey('a')));
-    // Let the band's 1s init timer fire its first update against
-    // the fake core (17 connections, 65 MB), then settle a frame.
-    for (var i = 0; i < 80; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
-    }
-    await tester.pump();
-    expect(bandText('17'), findsOneWidget);
-    expect(bandText(memoryShow), findsOneWidget);
-
-    // Remount under a fresh key — the same State reset an edit
-    // ahead of the band or a drag's feedback copy performs. The
-    // face must show the last readings immediately, with no
-    // time advance for a new update to land.
-    await tester.pumpWidget(tree(const ValueKey('b')));
-    await tester.pump();
-    expect(bandText('17'), findsOneWidget);
-    expect(bandText(memoryShow), findsOneWidget);
-    expect(bandText('0'), findsNothing);
-    expect(tester.takeException(), isNull);
-
-    // Burn out the 90s invoke-timeout timers of the core calls
-    // the fake leaves unanswered (the today-traffic query).
-    for (var i = 0; i < 5; i++) {
-      await tester.pump(const Duration(seconds: 30));
-    }
-    dashboardRefreshManager.stop();
-    containerDisposed = true;
-    container.dispose();
-    await tester.pump();
-  });
-}
-
-/// Fake core transport for the band test: answers the two calls
-/// the band makes on its tick and leaves everything else
-/// unanswered.
-class _BandFakeHandler extends ClashHandlerInterface {
-  Object? channel = Object();
-
-  @override
-  Future<Object?> sendMessage(String message) async {
-    final decoded = json.decode(message) as Map<String, dynamic>;
-    final id = decoded['id'] as String;
-    final method = decoded['method']?.toString() ?? '';
-    String? data;
-    ActionMethod? action;
-    if (method == ActionMethod.getConnectionsSummary.name) {
-      action = ActionMethod.getConnectionsSummary;
-      data = json.encode({'total': 17, 'tcp': 10, 'udp': 7, 'fcm-start': 0});
-    } else if (method == ActionMethod.getMemory.name) {
-      action = ActionMethod.getMemory;
-      data = '68157440';
-    }
-    if (action != null && data != null) {
-      final reply = ActionResult(method: action, data: data, id: id);
-      Future.microtask(() => handleResult(reply));
-    }
-    return channel;
-  }
-
-  @override
-  Future<bool> preload() async => true;
-
-  @override
-  FutureOr<void> reStart() {}
-
-  @override
-  FutureOr<bool> destroy() => true;
 }

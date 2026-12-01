@@ -12,33 +12,32 @@ import 'package:flutter_test/flutter_test.dart';
 /// unchanged: the card sits in the same slot, only its face
 /// and its page changed. Page and card behaviour are covered
 /// by t409 (auto-run) and t418 (form and absence) tests.
+///
+/// T470: the insertion's original anchor — right after the
+/// readout band — is gone with the band itself; a layout
+/// without the card gains it at the end, and both defaults
+/// are the card alone (the band's readouts live in the hero
+/// now, not in the grid).
 void main() {
   group('stored-layout migration', () {
-    test('inserts the card right after the readout band', () {
+    test('appends the card at the end of a layout without it', () {
       expect(
         Preferences.ensureConnectivityCard([
           DashboardWidget.ipv6Switch,
-          DashboardWidget.readoutBand,
-          DashboardWidget.ipv6Switch,
+          DashboardWidget.snifferOverride,
         ]),
         [
           DashboardWidget.ipv6Switch,
-          DashboardWidget.readoutBand,
+          DashboardWidget.snifferOverride,
           DashboardWidget.connectivityTest,
-          DashboardWidget.ipv6Switch,
         ],
       );
     });
 
-    test('appends at the end when the band is absent, and is a '
-        'no-op when the card is already placed', () {
-      expect(
-        Preferences.ensureConnectivityCard([DashboardWidget.ipv6Switch]),
-        [DashboardWidget.ipv6Switch, DashboardWidget.connectivityTest],
-      );
+    test('is a no-op when the card is already placed', () {
       const placed = [
         DashboardWidget.connectivityTest,
-        DashboardWidget.readoutBand,
+        DashboardWidget.ipv6Switch,
       ];
       expect(Preferences.ensureConnectivityCard(placed), placed);
     });
@@ -48,12 +47,8 @@ void main() {
         DashboardWidget.values,
         contains(DashboardWidget.connectivityTest),
       );
-      expect(defaultDashboardWidgets, [
-        DashboardWidget.readoutBand,
-        DashboardWidget.connectivityTest,
-      ]);
+      expect(defaultDashboardWidgets, [DashboardWidget.connectivityTest]);
       expect(defaultAndroidDashboardWidgets, [
-        DashboardWidget.readoutBand,
         DashboardWidget.connectivityTest,
       ]);
     });

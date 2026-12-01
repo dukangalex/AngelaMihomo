@@ -77,6 +77,8 @@ void main() {
       'subscription',
       // T469: the four readout tiles retire — their functions
       // live in the readout band (T386), the catalog copies go.
+      // T470: the band itself retires into the hero's ring.
+      'readoutBand',
       'trafficUsage',
       'intranetIp',
       'memoryInfo',
@@ -88,7 +90,6 @@ void main() {
     expect(
       names,
       containsAll([
-        'readoutBand',
         'ipv6Switch',
         'wakelockSwitch',
         'snifferOverride',

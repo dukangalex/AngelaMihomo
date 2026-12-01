@@ -34,9 +34,15 @@ import 'package:flutter_test/flutter_test.dart';
 /// empty; each number keeps one home: rates on the card,
 /// the count in the band, the delay in the node pill.
 ///
+/// T470 (user, mockup 23): the readout band itself retires —
+/// its four readouts (today's traffic, connections, memory,
+/// intranet) move into the hero's middle band, so the first
+/// screen is now hero + subscription card and the card alone
+/// must end inside it.
+///
 /// The page composition mirrors DashboardView: status/header
 /// chrome (84) over a scroll view padded 16, hero, 12,
-/// subscription card, 12, readout band.
+/// subscription card.
 bool _fontLoaded = false;
 
 Future<void> _loadRealFont(WidgetTester tester) async {
@@ -163,8 +169,6 @@ Future<void> _pumpHome(
                               OrbitHomeHero(),
                               SizedBox(height: 12),
                               SubscriptionCard(),
-                              SizedBox(height: 12),
-                              ReadoutBand(),
                             ],
                           ),
                         ),
@@ -181,7 +185,7 @@ Future<void> _pumpHome(
   );
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 100));
-  // Flush the readout band's 1 s init timer and the log
+  // Flush the ring stats item's 1 s init timer and the log
   // throttler so no timer is left pending at teardown.
   await tester.pump(const Duration(seconds: 6));
   // The AppController's log flush runs on a root-zone 300 ms
@@ -197,7 +201,7 @@ void main() {
   setUpAll(() async => AppLocalizations.load(const Locale('zh', 'CN')));
 
   for (final brightness in Brightness.values) {
-    testWidgets('连接中: 固定件全在环内, 首屏容纳订阅卡与统计条 (${brightness.name})', (
+    testWidgets('连接中: 固定件全在环内, 首屏容纳订阅卡 (${brightness.name})', (
       tester,
     ) async {
       await _pumpHome(
@@ -210,29 +214,32 @@ void main() {
 
       final hero = tester.getRect(find.byType(OrbitHomeHero));
       final card = tester.getRect(find.byType(SubscriptionCard));
-      final band = tester.getRect(find.byType(ReadoutBand));
       debugPrint(
         'T456 ${brightness.name}: hero=${hero.height.toStringAsFixed(1)} '
         'card=[${card.top.toStringAsFixed(1)}, ${card.bottom.toStringAsFixed(1)}] '
-        'band=[${band.top.toStringAsFixed(1)}, ${band.bottom.toStringAsFixed(1)}] '
         'limit=${(_viewportHeight - _floatingBarReserve).toStringAsFixed(1)}',
       );
 
       // The hero is the orbit square alone (cap 320) — the
       // under-orbit rows are gone, so its height is the
       // square's, below the old orbit + rows stack (~335).
+      // T470: with the readout band retired, the subscription
+      // card is the last first-screen element and must itself
+      // end clear of the floating bar.
       expect(hero.height, closeTo(orbitDiameterCap, 1));
-      expect(card.bottom, lessThanOrEqualTo(band.top));
       expect(
-        band.bottom,
+        card.bottom,
         lessThanOrEqualTo(_viewportHeight - _floatingBarReserve),
       );
 
       // Every transplanted piece is present AND inside the
-      // hero's bounds. T457: no rate or connection readout remains in
-      // the hero — the rates' single home is the subscription
-      // card (value and unit as separate texts), the count's
-      // is the readout band.
+      // hero's bounds. T457: no rate readout is a text widget
+      // in the hero — the rates' single home is the
+      // subscription card (value and unit as separate texts).
+      // T470: the connection count joined the ring as a
+      // painted arc run — still not a Text widget anywhere,
+      // so the text-level absence below keeps holding; its
+      // presence is asserted on its tap target further down.
       for (final e in find.textContaining('KB/s').evaluate()) {
         final rect = tester.getRect(find.byWidget(e.widget));
         expect(
@@ -256,6 +263,12 @@ void main() {
         const ValueKey('heroArcTunLabel'),
         const ValueKey('heroArcSysProxySwitch'),
         const ValueKey('heroArcSysProxyLabel'),
+        // T470: the four readouts' tap targets ride the
+        // middle band, inside the hero like everything else.
+        const ValueKey('heroArcStatMemory'),
+        const ValueKey('heroArcStatIntranet'),
+        const ValueKey('heroArcStatTraffic'),
+        const ValueKey('heroArcStatConnections'),
       ]) {
         expect(find.byKey(key), findsOneWidget, reason: '$key');
         expect(

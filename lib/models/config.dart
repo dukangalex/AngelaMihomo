@@ -83,13 +83,15 @@ const defaultThemeProps = ThemeProps();
 // placement). It is a normal catalog card — removable,
 // re-addable, reorderable; stored layouts gain it once at load
 // (Preferences._applyConnectivityCardMigration).
+// T470: the readout band leaves the grid — its readouts live
+// in the hero's middle ring band — so both defaults are the
+// connectivity card alone, and stored layouts drop the band
+// on decode (see _retiredDashboardWidgetNames).
 const List<DashboardWidget> defaultDashboardWidgets = [
-  DashboardWidget.readoutBand,
   DashboardWidget.connectivityTest,
 ];
 
 const List<DashboardWidget> defaultAndroidDashboardWidgets = [
-  DashboardWidget.readoutBand,
   DashboardWidget.connectivityTest,
 ];
 
@@ -142,6 +144,10 @@ const _retiredDashboardWidgetNames = {
   'intranetIp',
   'memoryInfo',
   'connectionsCount',
+  // T470: the readout band retires too — its four readouts
+  // present inside the hero's middle ring band now, so the
+  // grid copy drops from saved layouts on decode.
+  'readoutBand',
 };
 
 List<DashboardWidget> _decodeDashboardWidgets(List<dynamic> values) {

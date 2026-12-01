@@ -78,7 +78,7 @@ class _Harness extends StatefulWidget {
 
 class _HarnessState extends State<_Harness> {
   List<DashboardTile> items = [
-    (widget: DashboardWidget.readoutBand, size: DashboardTileSize.wide),
+    (widget: DashboardWidget.fcmStatus, size: DashboardTileSize.wide),
     (widget: DashboardWidget.connectivityTest, size: DashboardTileSize.small),
     (widget: DashboardWidget.toolboxShortcut, size: DashboardTileSize.small),
   ];
@@ -258,15 +258,15 @@ void main() {
     final gridBefore = tester.getRect(find.byType(Grid));
     final headerBefore = tester.getRect(find.byType(SubscriptionCard));
     expect(headerBefore.bottom, lessThanOrEqualTo(gridBefore.top));
-    final bandBefore = tester.getRect(find.byType(ReadoutBand));
+    final wideBefore = tester.getRect(find.byType(FcmStatus));
     final unlockBefore = tester.getRect(find.byType(MediaUnlockCard));
     final toolboxBefore = tester.getRect(find.byType(ToolboxShortcut));
-    expect(bandBefore.top, lessThan(unlockBefore.top));
+    expect(wideBefore.top, lessThan(unlockBefore.top));
     expect(toolboxBefore.top, closeTo(unlockBefore.top, 1.0));
     await _capture(tester, captureKey, 'before');
 
     // Pick the wall's last tile (the toolbox) up and hover
-    // the readout band: the hover-reorder fires and the
+    // the wide FCM tile: the hover-reorder fires and the
     // tile heads for the top — every sibling sits behind
     // it in layout order, the user's film geometry.
     final gesture = await tester.startGesture(
@@ -276,9 +276,9 @@ void main() {
     await gesture.moveBy(const Offset(0, -20));
     await tester.pump();
     expect(tester.takeException(), isNull);
-    await gesture.moveTo(tester.getCenter(find.byType(ReadoutBand)));
+    await gesture.moveTo(tester.getCenter(find.byType(FcmStatus)));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(log, contains('move toolboxShortcut>readoutBand'));
+    expect(log, contains('move toolboxShortcut>fcmStatus'));
     expect(tester.takeException(), isNull);
 
     // Mid-drag, finger still down: every sibling is laid
@@ -289,38 +289,38 @@ void main() {
     expect(gridDuring.isFinite, isTrue);
     // No height invariance is asserted, here or after the
     // drop: the wall is a masonry grid, and moving the
-    // half-width toolbox ahead of the full-width band
+    // half-width toolbox ahead of the full-width tile
     // legitimately repacks it taller (276 → 372 in this
     // layout). The bug's signature was never a height
     // change — it was non-finite rects and vanished tiles.
     final headerDuring = tester.getRect(find.byType(SubscriptionCard));
     expect(headerDuring, headerBefore);
-    final bandDuring = tester.getRect(find.byType(ReadoutBand));
+    final wideDuring = tester.getRect(find.byType(FcmStatus));
     final unlockDuring = tester.getRect(find.byType(MediaUnlockCard));
-    for (final rect in [bandDuring, unlockDuring]) {
+    for (final rect in [wideDuring, unlockDuring]) {
       expect(rect.isFinite, isTrue);
       expect(rect.top, greaterThan(gridDuring.top + 50));
       expect(rect.bottom, lessThanOrEqualTo(gridDuring.bottom + 1));
     }
-    expect(unlockDuring.top, greaterThan(bandDuring.bottom - 1));
+    expect(unlockDuring.top, greaterThan(wideDuring.bottom - 1));
     await _capture(tester, captureKey, 'during-drag');
 
     await gesture.up();
     await tester.pump(const Duration(milliseconds: 700));
     expect(tester.takeException(), isNull);
 
-    // Dropped order: toolbox first, then the band, then
+    // Dropped order: toolbox first, then the wide tile, then
     // the unlock card — every tile finite and inside the
     // grid, the header still above it, and the order the
     // page would persist (its onMove result) matches.
     final toolboxAfter = tester.getRect(find.byType(ToolboxShortcut));
-    final bandAfter = tester.getRect(find.byType(ReadoutBand));
+    final wideAfter = tester.getRect(find.byType(FcmStatus));
     final unlockAfter = tester.getRect(find.byType(MediaUnlockCard));
     final gridAfter = tester.getRect(find.byType(Grid));
     expect(toolboxAfter.isFinite, isTrue);
     expect(toolboxAfter.top, closeTo(gridAfter.top, 1.0));
-    expect(bandAfter.top, greaterThan(toolboxAfter.bottom - 1));
-    expect(unlockAfter.top, greaterThan(bandAfter.bottom - 1));
+    expect(wideAfter.top, greaterThan(toolboxAfter.bottom - 1));
+    expect(unlockAfter.top, greaterThan(wideAfter.bottom - 1));
     expect(gridAfter.isFinite, isTrue);
     expect(
       tester.getRect(find.byType(SubscriptionCard)),
@@ -328,15 +328,14 @@ void main() {
     );
     expect(order, [
       DashboardWidget.toolboxShortcut,
-      DashboardWidget.readoutBand,
+      DashboardWidget.fcmStatus,
       DashboardWidget.connectivityTest,
     ]);
     await _capture(tester, captureKey, 'after-drop');
 
-    // Drain the harness: stop the refresh ticks first so
-    // the readout band stops calling the (absent) core,
-    // then run out the core call's 5 s timeout timer so no
-    // timer is left pending at teardown.
+    // Drain the harness: stop the refresh ticks first, then
+    // run out any core call's 5 s timeout timer so no timer
+    // is left pending at teardown.
     dashboardRefreshManager.stop();
     await tester.pump(const Duration(seconds: 6));
   });

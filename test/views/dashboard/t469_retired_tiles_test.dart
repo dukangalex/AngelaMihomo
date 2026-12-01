@@ -41,14 +41,14 @@ void main() {
   test('a stored layout carrying the four decodes without them', () {
     final widgets = dashboardWidgetsSafeFromJson([
       'trafficUsage',
-      'readoutBand',
+      'connectivityTest',
       'intranetIp',
       'ipv6Switch',
       'memoryInfo',
       'connectionsCount',
     ]);
     expect(widgets, [
-      DashboardWidget.readoutBand,
+      DashboardWidget.connectivityTest,
       DashboardWidget.ipv6Switch,
     ]);
     // A layout of nothing but retired names decodes empty,

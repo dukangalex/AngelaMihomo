@@ -38,9 +38,11 @@ import 'package:material_ui/material_ui.dart';
 /// subscription card when this regression was written; the
 /// user's ruling that day made the subscription card a
 /// fixed homepage fixture outside the wall, so the dragged
-/// tile is now the readout band — the wall's remaining
+/// tile became the readout band — the wall's remaining
 /// full-width card, sitting last in this layout exactly as
-/// the subscription tile did in his. The mechanism under
+/// the subscription tile did in his. T470 retired the band
+/// too; the dragged tile is now the FCM status tile at the
+/// wide size, in the same last slot. The mechanism under
 /// test (the drag placeholder in the shared grid) is
 /// tile-agnostic; the faithful new-composition proof lives
 /// in t435_reopen_drag_test.
@@ -88,7 +90,7 @@ class _HarnessState extends State<_Harness> {
   List<DashboardTile> items = [
     (widget: DashboardWidget.connectivityTest, size: DashboardTileSize.small),
     (widget: DashboardWidget.toolboxShortcut, size: DashboardTileSize.small),
-    (widget: DashboardWidget.readoutBand, size: DashboardTileSize.wide),
+    (widget: DashboardWidget.fcmStatus, size: DashboardTileSize.wide),
   ];
 
   @override
@@ -196,15 +198,15 @@ void main() {
     expect(tester.takeException(), isNull);
 
     final gridBefore = tester.getRect(find.byType(Grid));
-    final bandBefore = tester.getRect(find.byType(ReadoutBand));
+    final wideBefore = tester.getRect(find.byType(FcmStatus));
     final unlockBefore = tester.getRect(find.byType(MediaUnlockCard));
-    expect(unlockBefore.top, lessThan(bandBefore.top));
+    expect(unlockBefore.top, lessThan(wideBefore.top));
 
-    // Pick the last tile (the readout band) up and hover the
+    // Pick the last tile (the wide FCM tile) up and hover the
     // media unlock card: the hover-reorder fires and the
     // tile heads for the top.
     final gesture = await tester.startGesture(
-      tester.getCenter(find.byType(ReadoutBand)),
+      tester.getCenter(find.byType(FcmStatus)),
     );
     await tester.pump(const Duration(milliseconds: 600));
     await gesture.moveBy(const Offset(0, -20));
@@ -212,7 +214,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await gesture.moveTo(tester.getCenter(find.byType(MediaUnlockCard)));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(log, contains('move readoutBand>connectivityTest'));
+    expect(log, contains('move fcmStatus>connectivityTest'));
     expect(tester.takeException(), isNull);
 
     // Mid-drag, finger still down: the grid's layout is finite
@@ -236,13 +238,13 @@ void main() {
     // Dropped order: the band first, then the unlock card
     // and the toolbox side by side — every tile at a finite
     // rect inside the grid, the grid's extent unchanged.
-    final bandAfter = tester.getRect(find.byType(ReadoutBand));
+    final wideAfter = tester.getRect(find.byType(FcmStatus));
     final unlockAfter = tester.getRect(find.byType(MediaUnlockCard));
     final toolboxAfter = tester.getRect(find.byType(ToolboxShortcut));
     final gridAfter = tester.getRect(find.byType(Grid));
-    expect(bandAfter.isFinite, isTrue);
-    expect(bandAfter.top, closeTo(gridAfter.top, 1.0));
-    expect(unlockAfter.top, greaterThan(bandAfter.bottom - 1));
+    expect(wideAfter.isFinite, isTrue);
+    expect(wideAfter.top, closeTo(gridAfter.top, 1.0));
+    expect(unlockAfter.top, greaterThan(wideAfter.bottom - 1));
     expect(toolboxAfter.top, closeTo(unlockAfter.top, 1.0));
     expect(gridAfter.height, closeTo(gridBefore.height, 1.0));
 

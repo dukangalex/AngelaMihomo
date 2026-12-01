@@ -245,7 +245,6 @@ const _$DashboardWidgetEnumMap = {
   DashboardWidget.fcmStatus: 'fcmStatus',
   DashboardWidget.onlinePanel: 'onlinePanel',
   DashboardWidget.toolboxShortcut: 'toolboxShortcut',
-  DashboardWidget.readoutBand: 'readoutBand',
   DashboardWidget.connectivityTest: 'connectivityTest',
 };
 

@@ -127,13 +127,15 @@ void main() {
   });
 
   test('默认布局：每项读数只出现一次，按利于显示的顺序', () {
-    // T371: the default presentation is the readout band — the
-    // four readouts （今日流量 / 活动连接 / 内存 / 内网） appear
-    // exactly once, as one band. The tiles they came from stay in
-    // the catalog and can be swapped back in edit mode; stored
-    // layouts are untouched by the new default.
-    expect(defaultDashboardWidgets, [DashboardWidget.readoutBand, DashboardWidget.connectivityTest]);
-    expect(defaultAndroidDashboardWidgets, [DashboardWidget.readoutBand, DashboardWidget.connectivityTest]);
+    // T470: the four readouts （今日流量 / 活动连接 / 内存 / 内网）
+    // present exactly once, inside the hero's middle ring
+    // band — the readout band that carried them in the grid
+    // is retired, so the default grid is the connectivity
+    // card alone and a stored 'readoutBand' name drops on
+    // decode like every retired name above.
+    expect(defaultDashboardWidgets, [DashboardWidget.connectivityTest]);
+    expect(defaultAndroidDashboardWidgets, [DashboardWidget.connectivityTest]);
+    expect(dashboardWidgetsSafeFromJson(['readoutBand']), isEmpty);
     expect(dashboardWidgetsSafeFromJson(null), isNotEmpty);
   });
 }

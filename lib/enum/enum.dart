@@ -461,6 +461,12 @@ enum FunctionTag {
 /// band's own and stay untouched; the names join the retired
 /// set in config.dart, so a stored layout drops them on
 /// decode like every retirement before them.
+///
+/// T470: the readout band itself retires the same day — its
+/// four readouts move into the hero's middle ring band
+/// (mockup 23, approved by the user), same sources, same tap
+/// destinations, and the band leaves the grid so each data
+/// point presents exactly once, inside the dial.
 enum DashboardWidget {
   ipv6Switch(GridItem(crossAxisCellCount: 4, child: Ipv6Switch())),
   wakelockSwitch(
@@ -476,7 +482,6 @@ enum DashboardWidget {
     GridItem(crossAxisCellCount: 4, child: ToolboxShortcut()),
     platforms: [SupportPlatform.Android],
   ),
-  readoutBand(GridItem(crossAxisCellCount: 8, child: ReadoutBand())),
   // The media unlock page's card — its one entrance. Born
   // as T388's connectivity test card; T418 renamed the page
   // and gave the card upstream's unlock form, but the enum
@@ -504,10 +509,9 @@ enum DashboardWidget {
   DashboardWidget get family =>
       variants.reduce((a, b) => a.index <= b.index ? a : b);
 
-  DashboardTileSize get nativeSize => switch (this) {
-    readoutBand => DashboardTileSize.wide,
-    _ => DashboardTileSize.small,
-  };
+  // T470: with the readout band retired, every surviving
+  // tile's native form is the small one.
+  DashboardTileSize get nativeSize => DashboardTileSize.small;
 
   List<DashboardTileSize> get sizes => switch (family) {
     // T435 reopen (user ruling 2026-11-30): the media unlock

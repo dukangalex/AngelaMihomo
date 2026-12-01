@@ -107,13 +107,10 @@ class Preferences {
     List<DashboardWidget> widgets,
   ) {
     if (widgets.contains(DashboardWidget.connectivityTest)) return widgets;
-    final bandIndex = widgets.indexOf(DashboardWidget.readoutBand);
-    if (bandIndex < 0) return [...widgets, DashboardWidget.connectivityTest];
-    return [
-      ...widgets.sublist(0, bandIndex + 1),
-      DashboardWidget.connectivityTest,
-      ...widgets.sublist(bandIndex + 1),
-    ];
+    // T470: this used to insert right after the readout band;
+    // the band is retired and can no longer appear in a
+    // decoded layout, so the card simply joins at the end.
+    return [...widgets, DashboardWidget.connectivityTest];
   }
 
   Future<Config> _applyConnectivityCardMigration(Config config) async {

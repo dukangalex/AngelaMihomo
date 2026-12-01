@@ -41,7 +41,9 @@ import 'package:flutter_test/flutter_test.dart';
 ///
 /// The page composition mirrors DashboardView: status/header
 /// chrome (84) over a scroll view padded 16, hero, 12,
-/// subscription card, 12, readout band.
+/// subscription card. (T470: the readout band that used to
+/// close the composition is retired — its readouts ride the
+/// hero's middle band now.)
 bool _fontLoaded = false;
 
 Future<void> _loadRealFont(WidgetTester tester) async {
@@ -167,8 +169,6 @@ Future<ProviderContainer> _pumpHome(
                               OrbitHomeHero(),
                               SizedBox(height: 12),
                               SubscriptionCard(),
-                              SizedBox(height: 12),
-                              ReadoutBand(),
                             ],
                           ),
                         ),
@@ -185,8 +185,9 @@ Future<ProviderContainer> _pumpHome(
   );
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 100));
-  // Flush the readout band's 1 s init timer and the log
-  // throttler so no timer is left pending at teardown.
+  // Flush the ring stats item's 1 s init timer (the readout
+  // band's heir) and the log throttler so no timer is left
+  // pending at teardown.
   await tester.pump(const Duration(seconds: 6));
   // The AppController's log flush runs on a root-zone 300 ms
   // throttler: drain it in real time while this tree is still
