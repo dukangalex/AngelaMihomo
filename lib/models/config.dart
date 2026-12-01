@@ -74,6 +74,10 @@ const defaultThemeProps = ThemeProps();
 // at config load (Preferences._applyBandLayoutMigration) so
 // the four cards leave saved layouts too. The catalog still
 // carries all four; re-adding after the migration is final.
+// T469: the catalog copies retire too — the four names join
+// _retiredDashboardWidgetNames below, decode drops them
+// from stored layouts on every load, and the one-shot
+// migration is deleted as subsumed.
 // T388: the connectivity test card joins both defaults right
 // after the readout band (beside the exit zone, per the user's
 // placement). It is a normal catalog card — removable,
@@ -131,6 +135,13 @@ const _retiredDashboardWidgetNames = {
   // below the hero — saved layouts drop it from the grid;
   // the card itself is always on the page.
   'subscription',
+  // T469: the four readout tiles retire — their functions
+  // have lived in the readout band since T386; the catalog
+  // copies go now, and saved layouts drop them on decode.
+  'trafficUsage',
+  'intranetIp',
+  'memoryInfo',
+  'connectionsCount',
 };
 
 List<DashboardWidget> _decodeDashboardWidgets(List<dynamic> values) {

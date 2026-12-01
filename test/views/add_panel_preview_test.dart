@@ -104,9 +104,9 @@ void main() {
     const spacing = 12.0;
     const columns = 8;
     final items = [
-      DashboardWidget.trafficUsage.widget,
-      DashboardWidget.intranetIp.widget,
-      DashboardWidget.connectionsCount.widget,
+      DashboardWidget.ipv6Switch.widget,
+      DashboardWidget.snifferOverride.widget,
+      DashboardWidget.ntpOverride.widget,
     ];
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -165,8 +165,8 @@ void main() {
     // One title per preview — the tile's own header, and no
     // second copy contributed by the panel composition. (Card
     // headers render as rich text, hence findRichText.)
-    expect(find.text('流量统计', findRichText: true), findsOneWidget);
-    expect(find.text('内网 IP', findRichText: true), findsOneWidget);
-    expect(find.text('活跃连接', findRichText: true), findsOneWidget);
+    expect(find.text('IPv6', findRichText: true), findsOneWidget);
+    expect(find.text('Sniffer', findRichText: true), findsOneWidget);
+    expect(find.text('NTP', findRichText: true), findsOneWidget);
   });
 }

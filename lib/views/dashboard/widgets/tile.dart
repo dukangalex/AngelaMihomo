@@ -6,12 +6,8 @@ import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'connections_count.dart';
-import 'intranet_ip.dart';
 import 'media_unlock_card.dart';
-import 'memory_info.dart';
 import 'toolbox_shortcut.dart';
-import 'traffic_usage.dart';
 
 typedef DashboardTile = ({DashboardWidget widget, DashboardTileSize size});
 
@@ -35,10 +31,6 @@ Widget buildDashboardTile(DashboardTile tile) {
   final variant = widget.variants.where((item) => item.nativeSize == size);
   if (variant.isNotEmpty) return variant.first.widget.child;
   return switch (widget.family) {
-    DashboardWidget.trafficUsage => TrafficUsage(size: size),
-    DashboardWidget.intranetIp => IntranetIP(size: size),
-    DashboardWidget.memoryInfo => MemoryInfo(size: size),
-    DashboardWidget.connectionsCount => ConnectionsCount(size: size),
     DashboardWidget.toolboxShortcut => ToolboxShortcut(size: size),
     DashboardWidget.connectivityTest => MediaUnlockCard(size: size),
     _ => widget.widget.child,

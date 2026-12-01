@@ -451,11 +451,17 @@ enum FunctionTag {
 /// opens the same IP detail dialog the tile opened, gear
 /// menu included (see _HeroNodeLine and showIpDetailDialog's
 /// detectionActions).
+///
+/// T469: the four readout tiles (trafficUsage, intranetIp,
+/// memoryInfo, connectionsCount) retire outright — T386 had
+/// already merged their whole function into the readout band
+/// and left them in the catalog; the user now closes the
+/// duplicate presentation for good (「取消显示卡，但功能保留」).
+/// Their data sources, statistics and destinations are the
+/// band's own and stay untouched; the names join the retired
+/// set in config.dart, so a stored layout drops them on
+/// decode like every retirement before them.
 enum DashboardWidget {
-  trafficUsage(GridItem(crossAxisCellCount: 4, child: TrafficUsage())),
-  intranetIp(GridItem(crossAxisCellCount: 4, child: IntranetIP())),
-  memoryInfo(GridItem(crossAxisCellCount: 4, child: MemoryInfo())),
-  connectionsCount(GridItem(crossAxisCellCount: 4, child: ConnectionsCount())),
   ipv6Switch(GridItem(crossAxisCellCount: 4, child: Ipv6Switch())),
   wakelockSwitch(
     GridItem(crossAxisCellCount: 4, child: WakelockSwitch()),
@@ -500,7 +506,6 @@ enum DashboardWidget {
 
   DashboardTileSize get nativeSize => switch (this) {
     readoutBand => DashboardTileSize.wide,
-    trafficUsage => DashboardTileSize.tall,
     _ => DashboardTileSize.small,
   };
 
@@ -515,8 +520,7 @@ enum DashboardWidget {
       DashboardTileSize.tall,
       DashboardTileSize.large,
     ],
-    trafficUsage => const [DashboardTileSize.tall, DashboardTileSize.wide],
-    intranetIp || memoryInfo || connectionsCount || toolboxShortcut => const [
+    toolboxShortcut => const [
       DashboardTileSize.small,
       DashboardTileSize.wide,
       DashboardTileSize.tall,

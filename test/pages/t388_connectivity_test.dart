@@ -17,12 +17,12 @@ void main() {
     test('inserts the card right after the readout band', () {
       expect(
         Preferences.ensureConnectivityCard([
-          DashboardWidget.memoryInfo,
+          DashboardWidget.ipv6Switch,
           DashboardWidget.readoutBand,
           DashboardWidget.ipv6Switch,
         ]),
         [
-          DashboardWidget.memoryInfo,
+          DashboardWidget.ipv6Switch,
           DashboardWidget.readoutBand,
           DashboardWidget.connectivityTest,
           DashboardWidget.ipv6Switch,
@@ -33,8 +33,8 @@ void main() {
     test('appends at the end when the band is absent, and is a '
         'no-op when the card is already placed', () {
       expect(
-        Preferences.ensureConnectivityCard([DashboardWidget.memoryInfo]),
-        [DashboardWidget.memoryInfo, DashboardWidget.connectivityTest],
+        Preferences.ensureConnectivityCard([DashboardWidget.ipv6Switch]),
+        [DashboardWidget.ipv6Switch, DashboardWidget.connectivityTest],
       );
       const placed = [
         DashboardWidget.connectivityTest,

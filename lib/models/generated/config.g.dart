@@ -237,10 +237,6 @@ const _$MrsTapActionEnumMap = {
 };
 
 const _$DashboardWidgetEnumMap = {
-  DashboardWidget.trafficUsage: 'trafficUsage',
-  DashboardWidget.intranetIp: 'intranetIp',
-  DashboardWidget.memoryInfo: 'memoryInfo',
-  DashboardWidget.connectionsCount: 'connectionsCount',
   DashboardWidget.ipv6Switch: 'ipv6Switch',
   DashboardWidget.wakelockSwitch: 'wakelockSwitch',
   DashboardWidget.snifferOverride: 'snifferOverride',

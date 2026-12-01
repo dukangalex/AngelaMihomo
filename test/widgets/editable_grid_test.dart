@@ -283,7 +283,7 @@ void main() {
     // Wired with the same predicate expressions DashboardView uses.
     const tiles = <DashboardTile>[
       (widget: DashboardWidget.readoutBand, size: DashboardTileSize.wide),
-      (widget: DashboardWidget.memoryInfo, size: DashboardTileSize.small),
+      (widget: DashboardWidget.toolboxShortcut, size: DashboardTileSize.small),
     ];
     await tester.pumpWidget(
       MaterialApp(
@@ -315,7 +315,7 @@ void main() {
     // T337: no tile is pinned any more — both tiles carry the
     // delete affordance. The resize handle follows each
     // tile's own sizes: the readout band's form is fixed, so
-    // of these two tiles only memoryInfo still offers one.
+    // of these two tiles only toolboxShortcut still offers one.
     expect(find.byIcon(Icons.close_rounded), findsNWidgets(2));
     expect(find.byIcon(Icons.open_in_full_rounded), findsNWidgets(1));
   });
@@ -324,10 +324,13 @@ void main() {
     // T351: the only variant group the catalog ever had (the two
     // network-speed shapes) retired with the hero integration —
     // every surviving widget is its own family.
-    expect(DashboardWidget.memoryInfo.family, DashboardWidget.memoryInfo);
     expect(
-      DashboardWidget.memoryInfo.variantFor(DashboardTileSize.tall),
-      DashboardWidget.memoryInfo,
+      DashboardWidget.toolboxShortcut.family,
+      DashboardWidget.toolboxShortcut,
+    );
+    expect(
+      DashboardWidget.toolboxShortcut.variantFor(DashboardTileSize.tall),
+      DashboardWidget.toolboxShortcut,
     );
     // T337: every tile is a free grid citizen — deletable, and
     // resizable wherever it offers more than one size.
@@ -342,17 +345,14 @@ void main() {
       DashboardTileSize.large,
     ]);
     expect(DashboardWidget.connectivityTest.resizable, isTrue);
-    expect(DashboardWidget.memoryInfo.widget.isDeletable, isTrue);
-    expect(DashboardWidget.memoryInfo.sizes, [
+    expect(DashboardWidget.toolboxShortcut.widget.isDeletable, isTrue);
+    expect(DashboardWidget.toolboxShortcut.sizes, [
       DashboardTileSize.small,
       DashboardTileSize.wide,
       DashboardTileSize.tall,
     ]);
-    expect(DashboardWidget.trafficUsage.sizes, [
-      DashboardTileSize.tall,
-      DashboardTileSize.wide,
-    ]);
-    expect(DashboardWidget.memoryInfo.resizable, isTrue);
+    expect(DashboardWidget.ipv6Switch.sizes, [DashboardTileSize.small]);
+    expect(DashboardWidget.toolboxShortcut.resizable, isTrue);
     expect(DashboardWidget.ipv6Switch.resizable, isFalse);
   });
 }
