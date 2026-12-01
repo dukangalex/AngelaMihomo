@@ -1,13 +1,20 @@
 package app.angelamihomo.services
 
+import android.util.Log
 import java.util.concurrent.TimeUnit
 
 /**
  * T441: minimal root shell gateway for the root run modes.
- * Every failure carries a concrete reason so the Dart side
- * can surface cause + remedy instead of a bare failure.
+ *
+ * T453: probes and failures report stable reason CODES
+ * (see [RootReasons]), never user-facing prose — the Dart
+ * side maps codes to localized strings. Raw command output
+ * is kept for the Android log only, so no native English
+ * error text can leak into the UI.
  */
 object RootShell {
+
+    private const val TAG = "RootShell"
 
     data class Result(val exitCode: Int, val output: String)
 
@@ -39,27 +46,33 @@ object RootShell {
         }
     }
 
-    /** Returns (granted, reasonWhenDenied). */
+    /** Returns (granted, reasonCodeWhenDenied). */
     fun probeRoot(): Pair<Boolean, String?> {
         val result = exec("id", 15)
         return when {
             result.exitCode == 0 && result.output.contains("uid=0") -> true to null
-            result.exitCode == -2 ->
-                false to "No su binary found: this device does not appear to be rooted. Root a device with Magisk, KernelSU or APatch first, or keep using VPN mode."
-            result.exitCode != 0 ->
-                false to "Root was not granted (su exited ${result.exitCode}: ${result.output.take(200)}). Allow this app in your root manager's superuser list, then try again."
-            else ->
-                false to "su answered without uid=0 (${result.output.take(120)}): grant this app superuser rights in your root manager, then try again."
+            result.exitCode == -2 -> {
+                Log.w(TAG, "probeRoot: no su (${result.output.take(200)})")
+                false to RootReasons.NO_SU
+            }
+            result.exitCode != 0 -> {
+                Log.w(TAG, "probeRoot: su denied, exit ${result.exitCode}: ${result.output.take(200)}")
+                false to RootReasons.SU_DENIED
+            }
+            else -> {
+                Log.w(TAG, "probeRoot: su without uid=0: ${result.output.take(200)}")
+                false to RootReasons.SU_NOT_UID0
+            }
         }
     }
 
-    /** Returns (supported, reasonWhenUnsupported). */
+    /** Returns (supported, reasonCodeWhenUnsupported). */
     fun probeEbpf(): Pair<Boolean, String?> {
         val result = exec("[ -d /sys/fs/bpf ] && echo yes || echo no", 15)
         return if (result.exitCode == 0 && result.output.contains("yes")) {
             true to null
         } else {
-            false to "This kernel does not expose eBPF (/sys/fs/bpf missing), so BPF2SOCKS cannot run. Pick TPROXY or TUN (Root) instead, or use a kernel built with eBPF support."
+            false to RootReasons.EBPF_MISSING
         }
     }
 
@@ -75,4 +88,26 @@ object RootShell {
         val result = exec("magisk -v", 10)
         return if (result.exitCode == 0) result.output.lineSequence().firstOrNull()?.trim() ?: "" else ""
     }
+}
+
+/**
+ * T453: stable reason codes shared with the Dart side
+ * (rootStartErrorCodes / RootProbe codes in
+ * lib/common/root_mode.dart). Codes are the only failure
+ * information that crosses the channel as text.
+ */
+object RootReasons {
+    const val NO_SU = "no_su"
+    const val SU_DENIED = "su_denied"
+    const val SU_NOT_UID0 = "su_not_uid0"
+    const val EBPF_MISSING = "ebpf_missing"
+    const val CORE_EXEC_MISSING = "core_exec_missing"
+    const val CORE_LAUNCH_FAILED = "core_launch_failed"
+    const val RULES_APPLY_FAILED = "rules_apply_failed"
+    const val HEV_MISSING = "hev_missing"
+    const val HEV_START_FAILED = "hev_start_failed"
+    const val BPF_MISSING = "bpf_missing"
+    const val BPF_START_FAILED = "bpf_start_failed"
+    const val SERVICE_UNAVAILABLE = "service_unavailable"
+    const val START_FAILED = "start_failed"
 }

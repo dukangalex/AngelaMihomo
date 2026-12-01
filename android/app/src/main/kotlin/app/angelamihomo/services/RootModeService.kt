@@ -13,6 +13,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import app.angelamihomo.R
 import com.google.gson.JsonParser
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
@@ -61,7 +62,8 @@ class RootModeService : Service() {
                     context.startService(intent)
                 }
             } catch (e: Exception) {
-                completeStart(false, "Could not start the root mode service: ${e.message}")
+                Log.e(TAG, "could not start the root mode service", e)
+                completeStart(false, RootReasons.SERVICE_UNAVAILABLE)
             }
         }
 
@@ -153,14 +155,14 @@ class RootModeService : Service() {
 
             val (rooted, rootReason) = RootShell.probeRoot()
             if (!rooted) {
-                failStart(rootReason ?: "No root access.")
+                failStart(rootReason ?: RootReasons.NO_SU)
                 return
             }
 
             val nativeDir = applicationInfo.nativeLibraryDir
             val coreExec = File(nativeDir, "libcoreexec.so")
             if (!coreExec.exists()) {
-                failStart("The bundled core executable (libcoreexec.so) is missing from this build, so root modes cannot start. Reinstall a complete build, or keep using VPN mode.")
+                failStart(RootReasons.CORE_EXEC_MISSING)
                 return
             }
 
@@ -176,21 +178,19 @@ class RootModeService : Service() {
             launch.append("echo \$! > core.pid\n")
             val launchResult = RootShell.exec(launch.toString())
             if (launchResult.exitCode != 0) {
-                failStart("Failed to launch the core as root (su exited ${launchResult.exitCode}: ${launchResult.output.take(200)}).")
+                failStart(RootReasons.CORE_LAUNCH_FAILED, "su exited ${launchResult.exitCode}: ${launchResult.output.take(200)}")
                 return
             }
 
-            val setupResult = RootShell.exec(setupScript)
-            if (setupResult.exitCode != 0) {
-                failStart("Applying the mode's network rules failed (su exited ${setupResult.exitCode}: ${setupResult.output.take(300)}). The rules were rolled back; check the guide's troubleshooting section.")
-                teardownProcessesAndRules()
-                return
-            }
-
+            // TUN2SOCKS: hev starts BEFORE the setup script —
+            // it creates the TUN device the script's routes
+            // point at (the script itself waits for the
+            // device to appear). Other modes have no helper
+            // ordering constraint.
             if (hevConfig != null) {
                 val hevExec = File(nativeDir, "libhevsocks5tunnel.so")
                 if (!hevExec.exists()) {
-                    failStart("The hev-socks5-tunnel component is not bundled in this build, so TUN2SOCKS cannot start. Use TPROXY or TUN (Root) instead.")
+                    failStart(RootReasons.HEV_MISSING)
                     teardownProcessesAndRules()
                     return
                 }
@@ -199,25 +199,36 @@ class RootModeService : Service() {
                     "echo \$! > hev.pid\n"
                 val hevResult = RootShell.exec(hevLaunch)
                 if (hevResult.exitCode != 0) {
-                    failStart("Starting hev-socks5-tunnel failed (su exited ${hevResult.exitCode}: ${hevResult.output.take(200)}).")
+                    failStart(RootReasons.HEV_START_FAILED, "su exited ${hevResult.exitCode}: ${hevResult.output.take(200)}")
                     teardownProcessesAndRules()
                     return
                 }
             }
 
+            val setupResult = RootShell.exec(setupScript)
+            if (setupResult.exitCode != 0) {
+                failStart(RootReasons.RULES_APPLY_FAILED, "su exited ${setupResult.exitCode}: ${setupResult.output.take(300)}")
+                teardownProcessesAndRules()
+                return
+            }
+
             if (bpfConfig != null) {
                 val bpfExec = File(nativeDir, "libbpf2socks.so")
                 if (!bpfExec.exists()) {
-                    failStart("The bpf2socks loader is not bundled in this build, so BPF2SOCKS cannot start. Use TPROXY or TUN (Root) instead.")
+                    failStart(RootReasons.BPF_MISSING)
                     teardownProcessesAndRules()
                     return
                 }
+                // The loader's real CLI (third_party/bpf2socks
+                // main.c): --start --config FILE --pid FILE.
+                // It runs in the foreground under nohup and
+                // writes the pid file itself — no echo-$!
+                // line here, the pid file is the loader's.
                 val bpfLaunch = "cd ${dir.absolutePath}\n" +
-                    "nohup ${bpfExec.absolutePath} ${File(dir, "bpf.json").absolutePath} > bpf.log 2>&1 &\n" +
-                    "echo \$! > bpf.pid\n"
+                    "nohup ${bpfExec.absolutePath} --start --config ${File(dir, "bpf.json").absolutePath} --pid ${File(dir, "bpf.pid").absolutePath} > bpf.log 2>&1 &\n"
                 val bpfResult = RootShell.exec(bpfLaunch)
                 if (bpfResult.exitCode != 0) {
-                    failStart("Starting bpf2socks failed (su exited ${bpfResult.exitCode}: ${bpfResult.output.take(200)}).")
+                    failStart(RootReasons.BPF_START_FAILED, "su exited ${bpfResult.exitCode}: ${bpfResult.output.take(200)}")
                     teardownProcessesAndRules()
                     return
                 }
@@ -233,13 +244,18 @@ class RootModeService : Service() {
             completeStart(true, null)
         } catch (e: Exception) {
             Log.e(TAG, "start failed", e)
-            failStart("Root mode start failed: ${e.message}")
+            failStart(RootReasons.START_FAILED, e.message)
         }
     }
 
-    private fun failStart(reason: String) {
-        Log.e(TAG, "start aborted: $reason")
-        completeStart(false, reason)
+    /**
+     * T453: failures cross to Dart as a stable reason
+     * [code] only (see [RootReasons]); the human-readable
+     * [detail] stays in the Android log.
+     */
+    private fun failStart(code: String, detail: String? = null) {
+        Log.e(TAG, "start aborted: $code ${detail ?: ""}")
+        completeStart(false, code)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -258,6 +274,22 @@ class RootModeService : Service() {
 
     private fun teardownProcessesAndRules() {
         val dir = workDir ?: File(filesDir, "rootmode")
+        // bpf2socks gets its own graceful stop first: --stop
+        // signals the running loader and sweeps its pinned
+        // BPF objects, which a bare SIGKILL would leave
+        // behind. Best effort — the pid kills below remain
+        // the fallback.
+        if (File(dir, "bpf.json").exists()) {
+            val bpfExec = File(applicationInfo.nativeLibraryDir, "libbpf2socks.so")
+            if (bpfExec.exists()) {
+                runCatching {
+                    RootShell.exec(
+                        "${bpfExec.absolutePath} --stop --config ${File(dir, "bpf.json").absolutePath} --pid ${File(dir, "bpf.pid").absolutePath}",
+                        10,
+                    )
+                }
+            }
+        }
         val kill = StringBuilder()
         kill.append("cd ").append(dir.absolutePath).append('\n')
         kill.append("for f in core.pid hev.pid bpf.pid; do ")
@@ -350,14 +382,14 @@ class RootModeService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Root mode",
+                getString(R.string.root_mode_channel),
                 NotificationManager.IMPORTANCE_LOW,
             )
             manager?.createNotificationChannel(channel)
         }
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("AngelaMihomo")
-            .setContentText("Root mode running")
+            .setContentText(getString(R.string.root_mode_running))
             .setSmallIcon(applicationInfo.icon)
             .setOngoing(true)
             .build()

@@ -220,11 +220,17 @@ class ClashLibHandler {
           commonPrint.error('Root mode start failed: $e');
           // Same wire shape the FFI path returns on error:
           // code != 0 with the cause in data (failure must
-          // carry a reason, never fail silently).
+          // carry a reason, never fail silently). T453: the
+          // user-facing text always comes from localization
+          // resources — known Android reason codes map to
+          // their specific line, everything else to the
+          // generic one; raw error text stays in the log.
           return json.encode({
             'id': actionId ?? '',
             'method': method,
-            'data': 'Root mode (${mode.name}) failed to start: $e',
+            'data': e is RootStartException
+                ? rootStartErrorText(e.code)
+                : appLocalizations.rootErrStartFailed,
             'code': 1,
           });
         }

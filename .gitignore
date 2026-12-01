@@ -94,3 +94,8 @@ app.*.map.json
 # Self-built in CI from tools/loopback-manager; staged here for the
 # windows/CMakeLists.txt install rule, never committed.
 /windows/AngelaMihomoLoopbackManager.exe
+# Vendored root-mode helper build outputs (setup.dart builds
+# them into libclash/; never commit the intermediates)
+/third_party/bpf2socks/build/
+/third_party/hev-socks5-tunnel/obj/
+/third_party/hev-socks5-tunnel/libs/

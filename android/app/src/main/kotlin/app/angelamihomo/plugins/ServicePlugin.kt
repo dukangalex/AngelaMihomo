@@ -145,9 +145,9 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                     val (ebpf, ebpfReason) = RootShell.probeEbpf()
                     val probe = mapOf(
                         "hasRoot" to rooted.toString(),
-                        "rootError" to (rootReason ?: ""),
+                        "rootErrorCode" to (rootReason ?: ""),
                         "ebpfSupported" to ebpf.toString(),
-                        "ebpfError" to (ebpfReason ?: ""),
+                        "ebpfErrorCode" to (ebpfReason ?: ""),
                         "zygiskPresent" to RootShell.probeZygisk().toString(),
                         "magiskVersion" to RootShell.magiskVersion(),
                     )

@@ -1640,5 +1640,19 @@
   "zygiskGuideSteps": "1. 在 Root 管理器里安装 Zygisk Next 与增强模块，都启用后重启。\n2. 回到这里，在设置里打开 Zygisk DNS 增强；状态行应显示已检测到 Zygisk。\n3. 选一个 Root 运行模式（TPROXY、TUN2SOCKS 或 BPF2SOCKS）并启动代理。",
   "zygiskGuideScenes": "当系统 DNS 泄漏、或应用绕过代理 DNS 时用它：增强会按应用分流系统解析器，并隔离各应用的解析缓存，让域名解析与流量走同一套分流。",
   "zygiskGuideTroubles": "状态显示未检测到：模块没装/没启用，或装后没重启——重启后再看。\n增强开了但 DNS 没变化：它只对第 3 步列的 Root 模式生效；VPN 模式与 TUN（Root）自己管理 DNS。\n某个应用开了增强后断网：在模块的应用列表里对该应用关闭，或整体关掉增强。",
-  "zygiskGuideNotes": "增强在本应用之外（Zygisk 模块）：卸载本应用不会移除它，移除它也不影响本应用。开关变化在下一次启动代理时生效。"
+  "zygiskGuideNotes": "增强在本应用之外（Zygisk 模块）：卸载本应用不会移除它，移除它也不影响本应用。开关变化在下一次启动代理时生效。",
+  "rootErrNoSu": "未找到 su：这台设备似乎没有 Root。请先用 Magisk、KernelSU 或 APatch 为设备获取 Root，或继续使用 VPN 模式。",
+  "rootErrSuDenied": "Root 授权未通过：su 拒绝了本应用。请在 Root 管理器的超级用户列表中允许本应用，然后重试。",
+  "rootErrSuNotUid0": "su 已响应，但没有给本应用 Root 身份。请在 Root 管理器中授予本应用超级用户权限，然后重试。",
+  "rootErrCoreExecMissing": "本安装包缺少核心可执行文件，Root 模式无法启动。请重新安装完整的安装包，或继续使用 VPN 模式。",
+  "rootErrCoreLaunchFailed": "以 Root 身份启动核心失败。请确认 Root 授权仍然有效，然后重试；详细原因见应用日志。",
+  "rootErrRulesApplyFailed": "应用网络规则失败，已回滚全部规则。请查看操作说明中的常见问题，或改用其它模式；详细原因见应用日志。",
+  "rootErrHevMissing": "hev-socks5-tunnel 组件文件缺失（安装可能已损坏），TUN2SOCKS 无法启动。请重新安装本应用，或改用 TPROXY / TUN(Root) 模式。",
+  "rootErrHevStartFailed": "启动 hev-socks5-tunnel 失败。请重试，或改用其它模式；详细原因见应用日志。",
+  "rootErrBpfMissing": "bpf2socks 组件文件缺失（安装可能已损坏），BPF2SOCKS 无法启动。请重新安装本应用，或改用 TPROXY / TUN(Root) 模式。",
+  "rootErrBpfStartFailed": "启动 bpf2socks 失败。请重试，或改用其它模式；详细原因见应用日志。",
+  "rootErrStartFailed": "Root 模式启动失败。请确认已授予 Root 权限后重试，或切回 VPN 模式；详细原因见应用日志。",
+  "usageTotalLabel": "总量",
+  "usageRemainingLabel": "剩余",
+  "usageExpiryLabel": "到期"
 }

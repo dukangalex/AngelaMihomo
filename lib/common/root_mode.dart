@@ -38,6 +38,15 @@ const int rootModeDefaultMixedPort = 7890;
 const int rootModeDefaultTproxyPort = 7893;
 const int rootModeDefaultDnsPort = 1053;
 
+/// Loopback port the bpf2socks bridge listener binds; the
+/// TC/cgroup programs steer captured traffic into it and it
+/// relays onward to the core's SOCKS5 inbound.
+const int rootModeDefaultBpfBridgePort = 7896;
+
+/// bpffs directory the bpf2socks loader pins its objects
+/// into (its own namespace, removed again on stop).
+const String rootModeBpfPinnedDir = '/sys/fs/bpf/angela';
+
 /// Name of the TUN device created for TUN(root) mode and of
 /// the hev-socks5-tunnel device for TUN2SOCKS mode.
 const String rootModeTunDevice = 'AngelaMihomo';
@@ -219,14 +228,30 @@ misc:
 }
 
 String _bpfConfig(int socksPort) {
-  // Consumed by our bpf2socks loader wrapper: capture every
-  // interface except loopback, skip the core's marked
-  // traffic, deliver to the core SOCKS5 inbound.
+  // The real bpf2socks configuration schema
+  // (third_party/bpf2socks, core/config.c — the T445 draft
+  // contract predated the component and matched nothing the
+  // loader parses): the loader's bridge listens on
+  // bridgePort, captured traffic is relayed from there to
+  // the core's SOCKS5 inbound, and BPF objects are pinned
+  // under pinnedObjectDir. Policy mode 2 is GLOBAL capture;
+  // the private/reserved ranges bypass capture through the
+  // loader's LPM maps, mirroring the TPROXY bypass set. The
+  // core's own egress is never captured: the loader runs as
+  // root beside the core and its generated programs bypass
+  // its own egid (0), which is the core's group as well.
+  final bypass = _bypassCidrs.map((cidr) => '"$cidr"').join(', ');
   return '''
 {
-  "socks5": "127.0.0.1:$socksPort",
-  "skip_mark": $rootModeRoutingMark,
-  "interfaces": "all-non-loopback"
+  "socksHost": "127.0.0.1",
+  "socksPort": $socksPort,
+  "bridgeListenAddress": "127.0.0.1",
+  "bridgePort": $rootModeDefaultBpfBridgePort,
+  "pinnedObjectDir": "$rootModeBpfPinnedDir",
+  "policy": {
+    "mode": 2,
+    "bypassPrivateCidrsV4": [$bypass]
+  }
 }
 ''';
 }
@@ -322,16 +347,81 @@ String _tproxyCleanup() {
   return b.toString();
 }
 
+/// TUN2SOCKS routing: hev creates its TUN device when it
+/// starts (the service launches it before running this
+/// script — see RootModeService), but it deliberately does
+/// not touch host routes; steering traffic into the device
+/// is the caller's job, exactly like a mihomo TUN's
+/// auto-route. Everything goes to table
+/// [rootModeRouteTable] whose default route leaves via the
+/// hev device, except the core's marked traffic, which an
+/// earlier rule keeps on the main table so the core can
+/// never be routed into its own tunnel. Idempotent: the
+/// watchdog's refresh runs this again verbatim.
+String _tun2socksSetup() {
+  final b = StringBuffer();
+  b.writeln(
+    'for i in 1 2 3 4 5 6 7 8 9 10 11 12; do '
+    'ip link show $rootModeHevDevice >/dev/null 2>&1 && break; '
+    'sleep 0.25; done',
+  );
+  b.writeln(
+    'ip rule del fwmark $rootModeRoutingMark lookup main 2>/dev/null || true',
+  );
+  b.writeln(
+    'ip rule add fwmark $rootModeRoutingMark lookup main pref 9000',
+  );
+  b.writeln(
+    'ip route replace default dev $rootModeHevDevice table $rootModeRouteTable',
+  );
+  b.writeln('ip rule del lookup $rootModeRouteTable 2>/dev/null || true');
+  b.writeln('ip rule add lookup $rootModeRouteTable pref 9001');
+  b.writeln(
+    'ip -6 rule del fwmark $rootModeRoutingMark lookup main 2>/dev/null || true',
+  );
+  b.writeln(
+    'ip -6 rule add fwmark $rootModeRoutingMark lookup main pref 9000 2>/dev/null || true',
+  );
+  b.writeln(
+    'ip -6 route replace default dev $rootModeHevDevice table $rootModeRouteTable 2>/dev/null || true',
+  );
+  b.writeln(
+    'ip -6 rule del lookup $rootModeRouteTable 2>/dev/null || true',
+  );
+  b.writeln(
+    'ip -6 rule add lookup $rootModeRouteTable pref 9001 2>/dev/null || true',
+  );
+  return b.toString();
+}
+
+String _tun2socksCleanup() {
+  final b = StringBuffer();
+  b.writeln('ip rule del lookup $rootModeRouteTable 2>/dev/null || true');
+  b.writeln(
+    'ip rule del fwmark $rootModeRoutingMark lookup main 2>/dev/null || true',
+  );
+  b.writeln('ip route flush table $rootModeRouteTable 2>/dev/null || true');
+  b.writeln('ip -6 rule del lookup $rootModeRouteTable 2>/dev/null || true');
+  b.writeln(
+    'ip -6 rule del fwmark $rootModeRoutingMark lookup main 2>/dev/null || true',
+  );
+  b.writeln(
+    'ip -6 route flush table $rootModeRouteTable 2>/dev/null || true',
+  );
+  return b.toString();
+}
+
 String _setupScript(RunMode mode, int tproxyPort, int dnsPort) {
   switch (mode) {
     case RunMode.tproxy:
       return _tproxySetup(tproxyPort, dnsPort);
-    case RunMode.tunRoot:
     case RunMode.tun2socks:
+      return _tun2socksSetup();
+    case RunMode.tunRoot:
     case RunMode.bpf2socks:
       // TUN(root) lets the core manage routing itself;
-      // TUN2SOCKS/BPF2SOCKS helpers attach on their own.
-      // No host firewall state is created for these modes.
+      // BPF2SOCKS attaches its programs on its own. No host
+      // firewall state is created for these modes.
       return '# no host networking setup for ${mode.name}\n';
     case RunMode.vpn:
       return '';
@@ -342,8 +432,9 @@ String _cleanupScript(RunMode mode) {
   switch (mode) {
     case RunMode.tproxy:
       return _tproxyCleanup();
-    case RunMode.tunRoot:
     case RunMode.tun2socks:
+      return _tun2socksCleanup();
+    case RunMode.tunRoot:
     case RunMode.bpf2socks:
       return '# no host networking state to clean for ${mode.name}\n';
     case RunMode.vpn:
@@ -358,8 +449,10 @@ String _refreshScript(RunMode mode, int tproxyPort, int dnsPort) {
       // change is just the setup again (every rule is
       // idempotent or guarded).
       return _tproxySetup(tproxyPort, dnsPort);
-    case RunMode.tunRoot:
     case RunMode.tun2socks:
+      // Same: the routing setup is idempotent, re-assert it.
+      return _tun2socksSetup();
+    case RunMode.tunRoot:
     case RunMode.bpf2socks:
       return '# nothing to refresh for ${mode.name}\n';
     case RunMode.vpn:
@@ -370,20 +463,28 @@ String _refreshScript(RunMode mode, int tproxyPort, int dnsPort) {
 /// Outcome of the Android-side environment probes, parsed
 /// from the plugin's string replies so the gating logic is
 /// testable on the Dart side.
+///
+/// T453 (user, 2026-11-30): the Android side reports stable
+/// reason CODES, never prose. All user-facing text is
+/// produced here from localization resources, so a native
+/// English error string can never leak into the UI again
+/// (the raw native output goes to the Android log only).
 class RootProbe {
   /// Whether `su` answered and reported uid 0.
   final bool hasRoot;
 
-  /// Why root is unavailable, when it is (already a
-  /// user-facing reason produced by the Android side).
-  final String? rootError;
+  /// Why root is unavailable, as a stable code from the
+  /// Android side (`no_su`, `su_denied`, `su_not_uid0`);
+  /// mapped to localized text by [startBlocker].
+  final String? rootErrorCode;
 
   /// eBPF availability for BPF2SOCKS: true when the kernel
   /// exposes the bpf syscall and /sys/fs/bpf.
   final bool ebpfSupported;
 
-  /// Why eBPF is unavailable, when it is.
-  final String? ebpfError;
+  /// Why eBPF is unavailable, as a stable code from the
+  /// Android side (`ebpf_missing`).
+  final String? ebpfErrorCode;
 
   /// Magisk presence/version line, when detected.
   final String? magiskVersion;
@@ -394,9 +495,9 @@ class RootProbe {
 
   const RootProbe({
     required this.hasRoot,
-    this.rootError,
+    this.rootErrorCode,
     required this.ebpfSupported,
-    this.ebpfError,
+    this.ebpfErrorCode,
     this.magiskVersion,
     required this.zygiskPresent,
   });
@@ -411,13 +512,19 @@ class RootProbe {
 
   /// The reason [mode] cannot start, or null when it can.
   /// Failure reporting rule: always a concrete cause plus
-  /// the remedy, never a bare "failed".
+  /// the remedy, never a bare "failed" — and always from
+  /// localization resources (T453), never native prose.
   String? startBlocker(RunMode mode) {
     if (!hasRoot) {
-      return rootError ?? appLocalizations.rootNoRootHelp;
+      return switch (rootErrorCode) {
+        'no_su' => appLocalizations.rootErrNoSu,
+        'su_denied' => appLocalizations.rootErrSuDenied,
+        'su_not_uid0' => appLocalizations.rootErrSuNotUid0,
+        _ => appLocalizations.rootNoRootHelp,
+      };
     }
     if (mode == RunMode.bpf2socks && !ebpfSupported) {
-      return ebpfError ?? appLocalizations.rootEbpfHelp;
+      return appLocalizations.rootEbpfHelp;
     }
     return null;
   }
@@ -436,10 +543,60 @@ RootProbe parseRootProbe(Map<dynamic, dynamic> raw) {
 
   return RootProbe(
     hasRoot: flag('hasRoot'),
-    rootError: text('rootError'),
+    rootErrorCode: text('rootErrorCode'),
     ebpfSupported: flag('ebpfSupported'),
-    ebpfError: text('ebpfError'),
+    ebpfErrorCode: text('ebpfErrorCode'),
     magiskVersion: text('magiskVersion'),
     zygiskPresent: flag('zygiskPresent'),
   );
+}
+
+/// T453: every reason code the Android root-mode service
+/// may report when a start fails. The service sends the
+/// code as the platform error's message; anything else is
+/// treated as an unknown failure and mapped to the generic
+/// localized line, so raw native text never reaches the UI.
+const Set<String> rootStartErrorCodes = {
+  'no_su',
+  'su_denied',
+  'su_not_uid0',
+  'core_exec_missing',
+  'core_launch_failed',
+  'rules_apply_failed',
+  'hev_missing',
+  'hev_start_failed',
+  'bpf_missing',
+  'bpf_start_failed',
+  'service_unavailable',
+  'start_failed',
+};
+
+/// A root-mode start failure carrying its Android-side
+/// reason [code] (see [rootStartErrorCodes]).
+class RootStartException implements Exception {
+  final String code;
+
+  const RootStartException(this.code);
+
+  @override
+  String toString() => 'RootStartException($code)';
+}
+
+/// The localized, user-facing text for a root-mode start
+/// failure [code] (T453). Unknown codes get the generic
+/// cause-plus-remedy line.
+String rootStartErrorText(String? code) {
+  return switch (code) {
+    'no_su' => appLocalizations.rootErrNoSu,
+    'su_denied' => appLocalizations.rootErrSuDenied,
+    'su_not_uid0' => appLocalizations.rootErrSuNotUid0,
+    'core_exec_missing' => appLocalizations.rootErrCoreExecMissing,
+    'core_launch_failed' => appLocalizations.rootErrCoreLaunchFailed,
+    'rules_apply_failed' => appLocalizations.rootErrRulesApplyFailed,
+    'hev_missing' => appLocalizations.rootErrHevMissing,
+    'hev_start_failed' => appLocalizations.rootErrHevStartFailed,
+    'bpf_missing' => appLocalizations.rootErrBpfMissing,
+    'bpf_start_failed' => appLocalizations.rootErrBpfStartFailed,
+    _ => appLocalizations.rootErrStartFailed,
+  };
 }
