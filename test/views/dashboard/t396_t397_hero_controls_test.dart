@@ -147,7 +147,6 @@ void main() {
       // display, and it is not a Text).
       final modeWord = Intl.message(Mode.rule.name);
       final semantics = tester.ensureSemantics();
-      addTearDown(semantics.dispose);
       expect(
         find.descendant(of: hero, matching: find.bySemanticsLabel(modeWord)),
         findsOneWidget,
