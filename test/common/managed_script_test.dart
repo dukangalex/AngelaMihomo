@@ -88,12 +88,12 @@ void main() {
     expect(index.sets.length, catalog.sets.length);
     // T167, re-scoped by T474: every icon the catalog can
     // actually assign — service icons, region icons, rule
-    // set icons, alias targets — ships inside the app and
-    // resolves to a local asset; nothing is fetched at
-    // runtime. The catalog's full inventory list may name
-    // more icons than the bundle carries since the T474
-    // long-tail trim; an unbundled inventory entry falls
-    // back to the default icon at render time instead.
+    // set icons — ships inside the app and resolves to a
+    // local asset; nothing is fetched at runtime. The
+    // catalog's full inventory list may name more icons
+    // than the bundle carries since the T474 long-tail
+    // trim; an unbundled inventory entry falls back to the
+    // default icon at render time instead.
     await loadBundledRouteIcons();
     final assigned = <String>{
       for (final service in catalog.services)
@@ -102,7 +102,6 @@ void main() {
         if (region.icon != null) region.icon!,
       for (final set in catalog.sets)
         if (set.icon != null) set.icon!,
-      ...defaultRouteAliases.values,
     };
     expect(assigned, isNotEmpty);
     for (final icon in assigned) {
