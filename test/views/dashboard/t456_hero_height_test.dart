@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/common/theme.dart';
 import 'package:angelamihomo/controller.dart';
-import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/providers/providers.dart';
@@ -12,7 +11,6 @@ import 'package:angelamihomo/views/dashboard/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// T456 (user, on-device series): the hero is one
@@ -20,14 +18,21 @@ import 'package:flutter_test/flutter_test.dart';
 /// holds everything the deleted under-orbit rows carried —
 /// node pill (name + delay) and group · region line at the
 /// bottom centre, mode chip inside the inner ring's top,
-/// VPN / system-proxy switches at the left / right mid, the
-/// live-rate and connection-count chips in the bands — and
-/// nothing below the square repeats any of it. The two
+/// VPN / system-proxy switches at the left / right mid —
+/// and nothing below the square repeats any of it. The two
 /// orbiting dots and their rotation are deleted; the rings
 /// are plain tracks. At the user's device viewport
 /// (1080x2400 @ 2.625 → 411x914 logical) the subscription
 /// card and the readout band end fully inside the first
 /// screen, clear of the floating bar (reserve 96).
+///
+/// T457 (user, on-device, root2): the band readout chips
+/// T456 added (live rates in the outer band, connection
+/// count in the inner band) are deleted again — they
+/// duplicated the subscription card's rate stack and the
+/// readout band's active-connection count. The bands are
+/// empty; each number keeps one home: rates on the card,
+/// the count in the band, the delay in the node pill.
 ///
 /// The page composition mirrors DashboardView: status/header
 /// chrome (84) over a scroll view padded 16, hero, 12,
@@ -224,33 +229,48 @@ void main() {
       );
 
       // Every transplanted piece is present AND inside the
-      // hero's bounds: band rates, connection count, mode
-      // chip, both switches, node pill delay.
-      expect(find.textContaining('1.81 KB/s'), findsWidgets);
-      final readouts = tester.widget<OrbitBandReadouts>(
-        find.byType(OrbitBandReadouts),
-      );
-      expect(readouts.connectionsText, endsWith(' 0'));
-      expect(readouts.downText, '1.81 KB/s');
-      expect(find.text(Intl.message(Mode.rule.name)), findsOneWidget);
-      expect(find.byType(Switch), findsNWidgets(2));
-      expect(find.text('GLOBAL · United States · Boulder'), findsOneWidget);
-      final lineRect = tester.getRect(
-        find.text('GLOBAL · United States · Boulder'),
-      );
-      expect(hero.contains(lineRect.center), isTrue);
-      expect(find.text('node-1'), findsOneWidget);
-      final delayRect = tester.getRect(find.text('236 ms'));
-      expect(hero.contains(delayRect.center), isTrue);
-      final modeRect = tester.getRect(find.text(Intl.message(Mode.rule.name)));
-      expect(hero.contains(modeRect.center), isTrue);
-      for (final switchRect
-          in find
-              .byType(Switch)
-              .evaluate()
-              .map((e) => tester.getRect(find.byWidget(e.widget)))) {
-        expect(hero.contains(switchRect.center), isTrue);
+      // hero's bounds. T457: no rate or connection readout remains in
+      // the hero — the rates' single home is the subscription
+      // card (value and unit as separate texts), the count's
+      // is the readout band.
+      for (final e in find.textContaining('KB/s').evaluate()) {
+        final rect = tester.getRect(find.byWidget(e.widget));
+        expect(
+          hero.contains(rect.center),
+          isFalse,
+          reason: 'rate text inside the hero',
+        );
       }
+      expect(find.text('1.81'), findsOneWidget);
+      expect(card.contains(tester.getRect(find.text('1.81')).center), isTrue);
+      expect(find.textContaining('连接 0'), findsNothing);
+      // T458: the pieces are painted arc runs — presence is
+      // asserted on their tap targets (appearance and arc
+      // geometry are t458_arc_hero_test's goldens and checks).
+      for (final key in [
+        const ValueKey('heroArcMode'),
+        const ValueKey('heroArcGroup'),
+        const ValueKey('heroArcNode'),
+        const ValueKey('heroArcNodeLight'),
+        const ValueKey('heroArcTunSwitch'),
+        const ValueKey('heroArcTunLabel'),
+        const ValueKey('heroArcSysProxySwitch'),
+        const ValueKey('heroArcSysProxyLabel'),
+      ]) {
+        expect(find.byKey(key), findsOneWidget, reason: '$key');
+        expect(
+          hero.contains(tester.getCenter(find.byKey(key))),
+          isTrue,
+          reason: '$key inside the hero',
+        );
+      }
+      expect(
+        find.descendant(
+          of: find.byType(OrbitHomeHero),
+          matching: find.byType(Switch),
+        ),
+        findsNothing,
+      );
       expect(tester.takeException(), isNull);
 
       await expectLater(
@@ -262,11 +282,14 @@ void main() {
     testWidgets('未连接: 环带无读数, 固定件仍在环内 (${brightness.name})', (tester) async {
       await _pumpHome(tester, brightness: brightness, started: false);
 
-      expect(find.byType(OrbitBandReadouts), findsNothing);
       expect(find.textContaining('KB/s'), findsNothing);
       // The fixed pieces do not depend on the running state.
-      expect(find.text(Intl.message(Mode.rule.name)), findsOneWidget);
-      expect(find.byType(Switch), findsNWidgets(2));
+      expect(find.byKey(const ValueKey('heroArcMode')), findsOneWidget);
+      expect(find.byKey(const ValueKey('heroArcTunSwitch')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('heroArcSysProxySwitch')),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
 
       await expectLater(
@@ -275,7 +298,7 @@ void main() {
       );
     });
 
-    testWidgets('无流量: 速率读数为零, 延迟仍直读 (${brightness.name})', (tester) async {
+    testWidgets('无流量: 零速率只在订阅卡, 延迟仍直读 (${brightness.name})', (tester) async {
       await _pumpHome(
         tester,
         brightness: brightness,
@@ -284,9 +307,14 @@ void main() {
         delayMs: 236,
       );
 
-      expect(find.text('↓ 0.00 B/s'), findsOneWidget);
-      expect(find.text('↑ 0.00 B/s'), findsOneWidget);
-      expect(find.text('236 ms'), findsOneWidget);
+      // T457: the deleted hero chip's combined rate strings
+      // are gone from the page; the card's stacked readout
+      // shows the two zero values (value texts, unit apart).
+      expect(find.text('↓ 0.00 B/s'), findsNothing);
+      expect(find.text('↑ 0.00 B/s'), findsNothing);
+      expect(find.text('0.00'), findsNWidgets(2));
+      // The delay is painted on the node arc now (T458).
+      expect(find.byKey(const ValueKey('heroArcNode')), findsOneWidget);
       expect(tester.takeException(), isNull);
 
       await expectLater(
@@ -305,8 +333,12 @@ void main() {
       );
 
       final hero = tester.getRect(find.byType(OrbitHomeHero));
-      final delayRect = tester.getRect(find.text('850 ms'));
-      expect(hero.contains(delayRect.center), isTrue);
+      // The 850 ms readout is painted on the node arc (T458);
+      // its target centre stands in for the readout's place.
+      final nodeCenter = tester.getCenter(
+        find.byKey(const ValueKey('heroArcNode')),
+      );
+      expect(hero.contains(nodeCenter), isTrue);
       expect(tester.takeException(), isNull);
 
       await expectLater(

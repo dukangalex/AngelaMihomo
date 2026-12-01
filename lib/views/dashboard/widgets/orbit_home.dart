@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
@@ -11,8 +10,13 @@ import 'package:angelamihomo/views/profiles/add_profile.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
-import 'package:intl/intl.dart';
+// TextDirection is hidden from intl: the arc layout uses
+// dart:ui's (via the framework exports), intl's same-named
+// bidi class would shadow it.
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
+
+import 'package:angelamihomo/views/proxies/common.dart' as proxies_common;
 
 import 'node_status_light.dart';
 import 'profile_info.dart';
@@ -273,42 +277,6 @@ class OrbitHomeHero extends StatelessWidget {
   }
 }
 
-class _Pill extends StatelessWidget {
-  final Widget child;
-  final VoidCallback? onTap;
-
-  const _Pill({required this.child, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.starRail;
-    final decoration = BoxDecoration(
-      color: (tokens?.surface ?? context.colorScheme.surfaceContainerHigh)
-          .withValues(alpha: 0.72),
-      borderRadius: BorderRadius.circular(StarRailRadius.pill),
-      border: Border.all(
-        color: (tokens?.glowLine ?? Colors.white).withValues(alpha: 0.14),
-      ),
-    );
-    final padded = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-      child: child,
-    );
-    if (onTap == null) {
-      return DecoratedBox(decoration: decoration, child: padded);
-    }
-    return DecoratedBox(
-      decoration: decoration,
-      child: Material(
-        type: MaterialType.transparency,
-        borderRadius: BorderRadius.circular(StarRailRadius.pill),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(onTap: onTap, child: padded),
-      ),
-    );
-  }
-}
-
 // ---------------------------------------------------------------------------
 // The orbit: rings + dots painted, the core is the connection switch.
 // ---------------------------------------------------------------------------
@@ -322,12 +290,15 @@ class _Pill extends StatelessWidget {
 const orbitDiameterCap = 320.0;
 
 /// Ring radii as fractions of the orbit's half-size, outermost
-/// first. T456: the gaps between rings are readout bands —
-/// each band is ~0.16 of the half-size (~26 px at the capped
-/// diameter), wide enough for one line of direct-read text.
-/// The ring lines themselves are plain tracks: no arcs, no
-/// colour coding, no orbiting dots (user: the dots and their
-/// rotation are deleted outright, they only burned power).
+/// first. The ring lines are plain tracks: no arcs, no colour
+/// coding, no orbiting dots (user: the dots and their rotation
+/// are deleted outright, they only burned power). T457: the
+/// band readout chips T456 put between the rings (live rates,
+/// connection count) are deleted again — on a real device they
+/// read as duplicates of the subscription card's rate stack
+/// and the readout band's active-connection count below, so
+/// the bands are empty track space once more and each number
+/// keeps exactly one home on this page.
 const orbitRingFractions = [0.97, 0.81, 0.65];
 
 /// Radius of the tappable core, as a fraction of the half-size.
@@ -335,6 +306,31 @@ const orbitRingFractions = [0.97, 0.81, 0.65];
 /// (~106) at its pre-rework diameter, so the core's content
 /// (power, state, runtime) is untouched.
 const orbitCoreFraction = 0.33;
+
+/// Band mid radii as fractions of the half-size (T458): every
+/// fixed item lives at the radial middle of its band — the
+/// outer band (between ring 0.97 and ring 0.81) at 0.89, the
+/// middle band (0.81 / 0.65) at 0.73, the innermost band
+/// (inner ring 0.65 / core edge 0.33) at 0.49 — touching no
+/// ring line, per the user's 「所有显示在环空间的中间」.
+const orbitOuterBandFraction = 0.89;
+const orbitMiddleBandFraction = 0.73;
+const orbitInnerBandFraction = 0.49;
+
+/// The innermost band's two switch rows (T458, mockup v21):
+/// each row is laid out from its label's measured width and
+/// centred as a unit on the dial's top (VPN/TUN) or bottom
+/// (system proxy) point, so the pair stays in 180° rotation
+/// in every language — the top row reads switch-then-label,
+/// the bottom row label-first with its switch right after
+/// the last glyph. Angles are screen polar (0 = east,
+/// 90 = south, 270 = north). The switch segments keep the
+/// mockup's spans (30° top, 24° bottom) with a 6° gap
+/// between a label and its switch.
+const orbitTunSwitchSpanDeg = 30.0;
+const orbitSysProxySwitchSpanDeg = 24.0;
+const orbitSwitchLabelGapDeg = 6.0;
+const orbitSwitchRowMaxSpanDeg = 120.0;
 
 /// Delay colour tiers for the inner band's delay readout
 /// (T353 tiers, kept): under 100 ms green, 100–300 ms amber,
@@ -360,11 +356,12 @@ class OrbitPainter extends CustomPainter {
     final half = math.min(size.width, size.height) / 2;
 
     // T456: the rings are plain tracks now — three hairline
-    // circles and nothing else. All data lives in the bands
-    // between them as direct-read text (OrbitBandReadouts);
-    // the gauge arcs, instrument ticks and orbiting dots the
-    // painter used to draw are deleted with their rotation
-    // animation (user: pure decoration, and it burned power).
+    // circles and nothing else. The gauge arcs, instrument
+    // ticks and orbiting dots the painter used to draw are
+    // deleted with their rotation animation (user: pure
+    // decoration, and it burned power). T457: the band readout
+    // chips are deleted too (duplicates of the card and band
+    // below); the bands stay empty.
     const ringAlphas = [0.16, 0.26, 0.38];
     for (final (index, fraction) in orbitRingFractions.indexed) {
       canvas.drawCircle(
@@ -396,106 +393,12 @@ class _OrbitRings extends StatelessWidget {
     // T456: no AnimationController anywhere in the hero — the
     // 90-second rotation is deleted with its dots. The tracks
     // repaint only when the active flag or the theme tone
-    // changes (OrbitPainter.shouldRepaint); the band readouts
-    // rebuild only when their data values change.
+    // changes (OrbitPainter.shouldRepaint).
     return RepaintBoundary(
       child: CustomPaint(
         painter: OrbitPainter(active: active, glowLine: tokens.glowLine),
         child: const SizedBox.expand(),
       ),
-    );
-  }
-}
-
-/// The band readouts (T456, user: use the space between the
-/// rings and show the numbers directly — no arc-length or
-/// colour encoding on the rings themselves). Two chips in
-/// the core face's own material sit centred in the bands:
-/// the live rates (down/up pair, evenly split around the
-/// centre) in the outer band's top, the active-connection
-/// count in the inner band's top. One type level for both —
-/// 12.5 w600, tabular figures — a step below the core's
-/// state title, a step above its runtime line. A chip
-/// occludes the track lines behind its text, so a readout
-/// never strikes through a ring and never truncates. The
-/// exit delay is NOT here: its single home is the node
-/// pill's delay slot, inside the ring below the core.
-class OrbitBandReadouts extends StatelessWidget {
-  final String downText;
-  final String upText;
-  final String connectionsText;
-  final StarRailTokens tokens;
-
-  const OrbitBandReadouts({
-    super.key,
-    required this.downText,
-    required this.upText,
-    required this.connectionsText,
-    required this.tokens,
-  });
-
-  Widget _chip(Widget child) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
-      decoration: BoxDecoration(
-        color: tokens.surface.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: child,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final baseStyle = TextStyle(
-      fontSize: 12.5,
-      fontWeight: FontWeight.w600,
-      color: tokens.textSecondary,
-      fontFeatures: const [FontFeature.tabularFigures()],
-      height: 1.0,
-    );
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final half = constraints.maxWidth / 2;
-        // Band centre distances from the square's top/bottom
-        // edges: the mid-radius of each band, as a fraction
-        // of the half-size, mirrored off the edge.
-        final outerBandInset =
-            half * (1 - (orbitRingFractions[0] + orbitRingFractions[1]) / 2);
-        final innerBandInset =
-            half * (1 - (orbitRingFractions[1] + orbitRingFractions[2]) / 2);
-        // Half the chip height (12.5 text + 2*2.5 padding).
-        const chipHalf = 8.75;
-        return Stack(
-          children: [
-            Positioned(
-              top: outerBandInset - chipHalf,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: _chip(
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('↓ $downText', style: baseStyle),
-                      const SizedBox(width: 14),
-                      Text('↑ $upText', style: baseStyle),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              top: innerBandInset - chipHalf,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: _chip(Text(connectionsText, style: baseStyle)),
-              ),
-            ),
-          ],
-        );
-      },
     );
   }
 }
@@ -514,55 +417,11 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
   bool _isDisabled = false;
   bool? _optimisticStart;
 
-  // T456: the inner band's connection count. Fed by the same
-  // connections summary the readout band reads, polled on the
-  // dashboard's existing 2 s refresh tick (the manager that
-  // already drives the band) through the core's 4 s summary
-  // cache (shared with the FCM status tile), and applied only
-  // when the total actually changes — an idle hero rebuilds
-  // nothing and repaints nothing. First value lands on the
-  // first tick after the hero mounts (within one tick of the
-  // page opening, exactly like the band's own count).
-  int _connectionsTotal = 0;
-  bool _connectionsFetching = false;
-  // Captured in build (where ref is safe) for the tick-driven
-  // poll, which can fire while the widget is deactivating.
-  bool _isRunning = false;
-
-  @override
-  void initState() {
-    super.initState();
-    dashboardRefreshManager.tick2s.addListener(_pollConnections);
-  }
-
-  @override
-  void dispose() {
-    dashboardRefreshManager.tick2s.removeListener(_pollConnections);
-    super.dispose();
-  }
-
-  Future<void> _pollConnections() async {
-    if (!mounted || _connectionsFetching) return;
-    if (!_isRunning) {
-      if (_connectionsTotal != 0) {
-        setState(() => _connectionsTotal = 0);
-      }
-      return;
-    }
-    _connectionsFetching = true;
-    try {
-      final summary = await clashCore.getConnectionsSummary(
-        maxAge: const Duration(seconds: 4),
-      );
-      if (mounted && summary.total != _connectionsTotal) {
-        setState(() => _connectionsTotal = summary.total);
-      }
-    } catch (_) {
-      // Keep the last count, exactly as the readout band does.
-    } finally {
-      _connectionsFetching = false;
-    }
-  }
+  // T457: the hero's own connection-count poll (a tick2s
+  // listener feeding the inner band's chip) is deleted with
+  // the chip it existed for. The count's single home is the
+  // readout band below, which keeps its own feed of the same
+  // getConnectionsSummary endpoint; nothing here polls.
 
   void _handleStart() async {
     if (_isDisabled) return;
@@ -620,7 +479,6 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
     final isRestarting = ref.watch(isRestartingCoreProvider);
     final isStart = ref.watch(runTimeProvider.select((time) => time != null));
     final displayStart = isSmartStopped ? false : (_optimisticStart ?? isStart);
-    _isRunning = isStart;
     final canPress = state.isInit && state.hasProfile && !_isDisabled;
     final hasNoProfile =
         state.isInit && !state.hasProfile && !_isDisabled && !isSmartStopped;
@@ -629,37 +487,37 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
         context.starRail ??
         StarRailTokens.forBrightness(Theme.of(context).brightness);
 
-    // T456 band data — all from feeds the app already keeps:
-    // the live rates from the traffics feed (the core pushes
-    // a sample while it runs; the watch rebuilds this subtree
-    // only when a new sample lands), the connection count
-    // from _pollConnections above. The subscription's numbers
-    // are NOT here: the card below owns them alone. The exit
-    // delay is read by the node line itself, as it always was.
-    final traffics = ref.watch(trafficsProvider).list;
-    final lastTraffic = traffics.isEmpty ? null : traffics.last;
-
     return Center(
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // T456 final form: the hero is this square alone.
-          // Everything the retired under-orbit rows carried
-          // lives inside it now, each at its one home:
-          //   outer band top  — the live rates chip
-          //   inner band top  — the connection-count chip
-          //   inner ring top  — the outbound-mode chip
-          //   left / right mid — the VPN and system-proxy
-          //     switches (vertical, on the chips' material, so
-          //     no track line runs under a fingertip target)
-          //   bottom centre   — the node line: node pill
-          //     (name + delay, tap into group selection) over
-          //     the group · detected-region line (tap into the
-          //     IP detail dialog)
-          //   centre          — the core: power, state, runtime
-          // The rows below the orbit are deleted outright, not
-          // hidden — nothing under the square repeats them.
+          // T456 final form: the hero is this square alone;
+          // everything the retired under-orbit rows carried
+          // lives inside it. T458 (user, mockups v1-21): the
+          // fixed items stop being rectangular chips and pills
+          // parked in the circle — each now lives at the radial
+          // middle of its own band, its text bending glyph by
+          // glyph with the arc, the two switches drawn as a
+          // highlighted arc segment of the innermost band's own
+          // track with a bead riding it:
+          //   outer band top    — the group · detected-region
+          //     line (tap: IP detail / re-detect)
+          //   outer band bottom — the current node: status dot,
+          //     name, delay (tap: group selection; the dot keeps
+          //     its own tap into the global delay test)
+          //   middle band top   — the outbound mode's value
+          //     (tap: the mode sheet)
+          //   innermost band, top row    — VPN/TUN switch arc,
+          //     its label right after it along the arc
+          //   innermost band, bottom row — the system-proxy
+          //     label, its switch arc right after its last glyph
+          //     (the top row rotated 180°, centred on the
+          //     dial's bottom point)
+          //   centre            — the core: power, state, runtime
+          // Every item is the same presentation of the same
+          // provider data with the same tap behaviour it had as
+          // a chip or pill (T456 function table, items 1-6);
+          // only the presentation moved onto the arcs.
           final diameter = math.min(constraints.maxWidth, orbitDiameterCap);
-          final half = diameter / 2;
           final coreDiameter = diameter * orbitCoreFraction;
           return SizedBox.square(
             dimension: diameter,
@@ -669,59 +527,11 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
                 Positioned.fill(
                   child: _OrbitRings(active: displayStart, tokens: tokens),
                 ),
-                if (displayStart)
-                  Positioned.fill(
-                    child: OrbitBandReadouts(
-                      downText:
-                          '${(lastTraffic?.down ?? const TrafficValue()).show}/s',
-                      upText:
-                          '${(lastTraffic?.up ?? const TrafficValue()).show}/s',
-                      connectionsText:
-                          '${appLocalizations.connections} $_connectionsTotal',
-                      tokens: tokens,
-                    ),
-                  ),
-                // Mode chip: centred at -0.50 of the half-size,
-                // inside the inner ring's top.
-                Positioned(
-                  top: half * 0.5 - 15,
-                  left: 0,
-                  right: 0,
-                  child: const Center(child: _HeroModeChip()),
-                ),
-                // Switches: centred at (±0.65, 0) of the
-                // half-size. Each stack's chip is ~68x56, so
-                // the nearest approach is ~29 px from the
-                // core's edge and ~21 px inside the outer
-                // ring — no track line under the target, and
-                // the two targets sit a full core-width apart,
-                // so a thumb cannot land on both.
-                Positioned(
-                  left: half * 0.35 - 34,
-                  top: half - 28,
-                  child: const _HeroTunSwitch(),
-                ),
-                Positioned(
-                  right: half * 0.35 - 34,
-                  top: half - 28,
-                  child: const _HeroSystemProxySwitch(),
-                ),
-                // Node line: centred at +0.66 of the half-size;
-                // width-capped so its pill stays inside the
-                // outer ring's chord at that depth (the name
-                // ellipsises inside the pill, as it always has;
-                // the delay slot is fixed).
-                Positioned(
-                  top: half + half * 0.66 - 26,
-                  left: 0,
-                  right: 0,
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: diameter * 0.72),
-                      child: const _HeroNodeLine(),
-                    ),
-                  ),
-                ),
+                Positioned.fill(child: _ArcGroupItem(diameter: diameter)),
+                Positioned.fill(child: _ArcModeItem(diameter: diameter)),
+                Positioned.fill(child: _ArcTunItem(diameter: diameter)),
+                Positioned.fill(child: _ArcSysProxyItem(diameter: diameter)),
+                Positioned.fill(child: _ArcNodeItem(diameter: diameter)),
                 Container(
                   width: coreDiameter,
                   height: coreDiameter,
@@ -771,37 +581,13 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
 }
 
 // ---------------------------------------------------------------------------
-// The node line (T345's console strip, moved inside the orbit
-// by T456): the current node pill and the group · region line
-// under it — each the single presentation of its data on this
-// page, each wired to the very provider / sheet / page it
-// always used. Presentation only; no new state anywhere.
+// The node pill's inner row (T364) is retained as a widget: it
+// still carries its own layout contract test. On the hero
+// itself, T458 presents the node as a curved run on the outer
+// band's bottom arc (see _ArcNodeItem below) — same data, same
+// taps, no pill.
 // ---------------------------------------------------------------------------
 
-/// The current exit node: status light, node name and live delay
-/// in a pill that opens the existing group sheet (the two-step
-/// node selection, unchanged); the group · detected-region line
-/// under it is the retired exit tile's chain line, word for word
-/// the same DetectionState readout.
-///
-/// T360: the line is also the network detection's single home
-/// now — the detection tile is retired into it. The line itself
-/// never had a tap (the pill above carries group selection,
-/// untouched), so the line's tap opens the very IP detail
-/// dialog the tile opened, with the tile's gear menu riding in
-/// it (detectionActions); with no detection result yet, the
-/// tap is the re-detect action itself. The detected location
-/// now presents exactly once on this page — here.
-
-/// The node pill's inner row (T364): status light, node name,
-/// delay readout. The layout contract is that the delay owns a
-/// fixed slot at the right — it is a plain non-flex child laid
-/// out at its intrinsic width before the name is sized, so a
-/// long node name can only ever ellipsize itself, never push
-/// the delay out or shrink it; no font-size shrinking anywhere.
-/// The name takes whatever width remains (Flexible, one line,
-/// ellipsis). The full name stays reachable: the proxies
-/// page's long-press menu header wraps it in full (T368).
 class NodePillRow extends StatelessWidget {
   const NodePillRow({super.key, this.leading, required this.name, this.delay});
 
@@ -853,69 +639,449 @@ class NodePillRow extends StatelessWidget {
   }
 }
 
-class _HeroNodeLine extends ConsumerWidget {
-  const _HeroNodeLine();
+// ---------------------------------------------------------------------------
+// T458: the fixed items on the arcs. Every item sits at the
+// radial middle of its band and its text bends glyph by glyph
+// with the arc — top-arc glyphs stand on the arc (tops out),
+// bottom-arc glyphs hang from it (tops toward the centre) and
+// still read left to right. The two switches are not capsules:
+// each is a highlighted segment of the innermost band's own
+// track with a bead riding it — bead at the reading-downstream
+// end is on, at the upstream end is off, and the segment dims
+// when off. Everything is painted statically and repaints only
+// when the provider state it mirrors changes; there is no
+// animation anywhere in this section.
+// ---------------------------------------------------------------------------
+
+/// Splits [text] into grapheme-like clusters so arc layout
+/// never tears a flag (regional-indicator pair), a ZWJ sequence
+/// or a combining mark apart.
+List<String> _arcGraphemes(String text) {
+  bool isRegional(int r) => r >= 0x1F1E6 && r <= 0x1F1FF;
+  bool isExtender(int r) =>
+      (r >= 0x0300 && r <= 0x036F) ||
+      (r >= 0xFE00 && r <= 0xFE0F) ||
+      (r >= 0x1F3FB && r <= 0x1F3FF);
+  final runes = text.runes.toList();
+  final out = <String>[];
+  var i = 0;
+  while (i < runes.length) {
+    var end = i + 1;
+    if (isRegional(runes[i]) &&
+        end < runes.length &&
+        isRegional(runes[end])) {
+      end++;
+    }
+    while (end < runes.length &&
+        (isExtender(runes[end]) || runes[end] == 0x200D)) {
+      final joiner = runes[end] == 0x200D;
+      end++;
+      if (joiner && end < runes.length) end++;
+    }
+    out.add(String.fromCharCodes(runes.sublist(i, end)));
+    i = end;
+  }
+  return out;
+}
+
+class _ArcTextSegment {
+  final String text;
+  final TextStyle style;
+
+  const _ArcTextSegment(this.text, this.style);
+}
+
+class _ArcLaidItem {
+  final TextPainter? painter;
+  final Color? dotColor;
+  final double width;
+  double advance = 0;
+
+  _ArcLaidItem.text(this.painter, this.width) : dotColor = null;
+
+  _ArcLaidItem.dot(this.dotColor, this.width) : painter = null;
+}
+
+class _ArcLayout {
+  final List<_ArcLaidItem> items;
+  final double total;
+
+  const _ArcLayout(this.items, this.total);
+}
+
+/// Lays a run of styled segments out along an arc: one
+/// [TextPainter] per grapheme, advances in arc-length pixels.
+/// When the run exceeds [maxAdvance], the [flexSegment]'s
+/// glyphs are dropped from its end and an ellipsis takes their
+/// place (the node name's T364 contract: the name shrinks, the
+/// delay slot never does). [dotColor] prepends a status dot
+/// item of [dotDiameter].
+_ArcLayout _layoutArcText(
+  List<_ArcTextSegment> segments, {
+  required double letterSpacing,
+  double maxAdvance = double.infinity,
+  int flexSegment = 0,
+  Color? dotColor,
+  double dotDiameter = 0,
+}) {
+  final perSegment = <List<_ArcLaidItem>>[];
+  for (final segment in segments) {
+    final items = <_ArcLaidItem>[];
+    for (final glyph in _arcGraphemes(segment.text)) {
+      final painter = TextPainter(
+        text: TextSpan(text: glyph, style: segment.style),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      items.add(_ArcLaidItem.text(painter, painter.width));
+    }
+    perSegment.add(items);
+  }
+
+  List<_ArcLaidItem> flatten() => [
+    if (dotColor != null) _ArcLaidItem.dot(dotColor, dotDiameter),
+    for (final items in perSegment) ...items,
+  ];
+
+  double totalOf(List<_ArcLaidItem> items) {
+    var t = 0.0;
+    for (final (i, item) in items.indexed) {
+      t += item.width + (i < items.length - 1 ? letterSpacing : 0);
+    }
+    return t;
+  }
+
+  if (perSegment.isNotEmpty && totalOf(flatten()) > maxAdvance) {
+    final flex = perSegment[flexSegment];
+    final ellipsisPainter = TextPainter(
+      text: TextSpan(text: '…', style: segments[flexSegment].style),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    var truncated = false;
+    while (flex.isNotEmpty &&
+        totalOf(flatten()) + ellipsisPainter.width + letterSpacing >
+            maxAdvance) {
+      flex.removeLast();
+      truncated = true;
+    }
+    if (truncated) {
+      flex.add(_ArcLaidItem.text(ellipsisPainter, ellipsisPainter.width));
+    }
+    while (totalOf(flatten()) > maxAdvance && perSegment.last.isNotEmpty) {
+      perSegment.last.removeLast();
+    }
+  }
+
+  final items = flatten();
+  for (final (i, item) in items.indexed) {
+    item.advance = item.width + (i < items.length - 1 ? letterSpacing : 0);
+  }
+  return _ArcLayout(items, totalOf(items));
+}
+
+/// Paints a laid-out arc text run centred on [centerAngleDeg]
+/// (screen polar: 0 = east, 90 = south, 270 = north) at
+/// [radius]. Top runs ([bottom] false) read with increasing
+/// angle, glyph tops outward; bottom runs read left to right
+/// with decreasing angle, glyph tops toward the centre.
+class _ArcTextPainter extends CustomPainter {
+  final _ArcLayout layout;
+  final double radius;
+  final double centerAngleDeg;
+  final bool bottom;
+  final String signature;
+
+  const _ArcTextPainter({
+    required this.layout,
+    required this.radius,
+    required this.centerAngleDeg,
+    required this.bottom,
+    required this.signature,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final centerRad = centerAngleDeg * math.pi / 180;
+    var consumed = 0.0;
+    for (final item in layout.items) {
+      final offset = layout.total / 2 - consumed - item.width / 2;
+      final ang = bottom
+          ? centerRad + offset / radius
+          : centerRad - offset / radius;
+      final pos = center + Offset(math.cos(ang), math.sin(ang)) * radius;
+      final painter = item.painter;
+      if (painter == null) {
+        canvas.drawCircle(
+          pos,
+          item.width / 2,
+          Paint()..color = item.dotColor!,
+        );
+      } else {
+        canvas.save();
+        canvas.translate(pos.dx, pos.dy);
+        canvas.rotate(bottom ? ang - math.pi / 2 : ang + math.pi / 2);
+        painter.paint(
+          canvas,
+          Offset(-painter.width / 2, -painter.height / 2),
+        );
+        canvas.restore();
+      }
+      consumed += item.advance;
+    }
+  }
+
+  // The paint layers never take hits: each item's tap
+  // targets are separate widgets above them, and a full-dial
+  // paint layer that hit-tested true would swallow the taps
+  // meant for the items painted below it in the stack.
+  @override
+  bool hitTest(Offset position) => false;
+
+  @override
+  bool shouldRepaint(_ArcTextPainter oldDelegate) =>
+      oldDelegate.signature != signature ||
+      oldDelegate.radius != radius ||
+      oldDelegate.centerAngleDeg != centerAngleDeg ||
+      oldDelegate.bottom != bottom;
+}
+
+/// One arc switch: a highlighted segment of the band's own
+/// track plus the bead riding it (T458定版造型 — no capsule).
+class _ArcSwitchPainter extends CustomPainter {
+  final double radius;
+  final double startDeg;
+  final double endDeg;
+  final double beadDeg;
+  final double strokeWidth;
+  final double beadRadius;
+  final Color segmentColor;
+  final Color beadColor;
+
+  const _ArcSwitchPainter({
+    required this.radius,
+    required this.startDeg,
+    required this.endDeg,
+    required this.beadDeg,
+    required this.strokeWidth,
+    required this.beadRadius,
+    required this.segmentColor,
+    required this.beadColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      startDeg * math.pi / 180,
+      (endDeg - startDeg) * math.pi / 180,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth
+        ..strokeCap = StrokeCap.round
+        ..color = segmentColor,
+    );
+    final beadRad = beadDeg * math.pi / 180;
+    final beadPos =
+        center + Offset(math.cos(beadRad), math.sin(beadRad)) * radius;
+    canvas.drawCircle(beadPos, beadRadius, Paint()..color = beadColor);
+  }
+
+  @override
+  bool hitTest(Offset position) => false;
+
+  @override
+  bool shouldRepaint(_ArcSwitchPainter oldDelegate) =>
+      oldDelegate.beadDeg != beadDeg ||
+      oldDelegate.segmentColor != segmentColor ||
+      oldDelegate.beadColor != beadColor ||
+      oldDelegate.radius != radius ||
+      oldDelegate.startDeg != startDeg ||
+      oldDelegate.endDeg != endDeg;
+}
+
+/// A transparent tap target centred on a point of the dial
+/// ([angleDeg] at [bandFraction] of the half-size). The switch
+/// targets are 58 across — past the 48 dp floor the spec sets
+/// for the switches — while their painted segment stays at the
+/// mockup's visual length.
+class _ArcHitTarget extends StatelessWidget {
+  final double diameter;
+  final double bandFraction;
+  final double angleDeg;
+  final double width;
+  final double height;
+  final VoidCallback? onTap;
+  final String? semanticsLabel;
+  final bool? semanticsToggled;
+
+  const _ArcHitTarget({
+    super.key,
+    required this.diameter,
+    required this.bandFraction,
+    required this.angleDeg,
+    required this.width,
+    required this.height,
+    required this.onTap,
+    this.semanticsLabel,
+    this.semanticsToggled,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final half = diameter / 2;
+    final rad = angleDeg * math.pi / 180;
+    final c = Offset(
+      half + half * bandFraction * math.cos(rad),
+      half + half * bandFraction * math.sin(rad),
+    );
+    return Positioned(
+      left: c.dx - width / 2,
+      top: c.dy - height / 2,
+      width: width,
+      height: height,
+      child: Semantics(
+        container: true,
+        button: true,
+        label: semanticsLabel,
+        toggled: semanticsToggled,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+  }
+}
+
+/// The outbound mode's value on the middle band's top arc
+/// (function table item 4): the same mode word the retired
+/// chip showed, the same tap into the mode sheet — the chip's
+/// icon and pill are gone, the word itself bends with the arc.
+class _ArcModeItem extends ConsumerWidget {
+  final double diameter;
+
+  const _ArcModeItem({required this.diameter});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tokens = context.starRail;
-    final colorScheme = context.colorScheme;
     final mode = ref.watch(patchClashConfigProvider.select((s) => s.mode));
-    if (mode == Mode.direct) {
-      return Center(
-        child: _Pill(
-          child: Text(
-            appLocalizations.direct,
-            style: context.textTheme.labelSmall?.copyWith(
-              color: tokens?.textPrimary ?? colorScheme.onSurface,
+    final half = diameter / 2;
+    final scale = diameter / 348;
+    final text = Intl.message(mode.name);
+    final style = (context.textTheme.labelMedium ?? const TextStyle())
+        .copyWith(
+          fontSize: 13.5 * scale,
+          color: tokens?.textPrimary ?? context.colorScheme.onSurface,
+          letterSpacing: 0,
+        );
+    final layout = _layoutArcText(
+      [_ArcTextSegment(text, style)],
+      letterSpacing: 3 * scale,
+    );
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: CustomPaint(
+            painter: _ArcTextPainter(
+              layout: layout,
+              radius: half * orbitMiddleBandFraction,
+              centerAngleDeg: 270,
+              bottom: false,
+              signature: 'mode|$text|${style.color}|${style.fontSize}',
             ),
           ),
         ),
-      );
-    }
+        _ArcHitTarget(
+          key: const ValueKey('heroArcMode'),
+          diameter: diameter,
+          bandFraction: orbitMiddleBandFraction,
+          angleDeg: 270,
+          width: 104,
+          height: 46,
+          onTap: () => showOutboundModeSheet(context),
+          semanticsLabel: text,
+        ),
+      ],
+    );
+  }
+}
+
+/// The group · detected-region line on the outer band's top
+/// arc (function table item 3): same DetectionState readout,
+/// same tap — IP detail dialog when a result exists, the
+/// re-detect action when none does. Hidden in direct mode,
+/// where the node item alone presents the direct state,
+/// exactly as the retired node line behaved.
+class _ArcGroupItem extends ConsumerWidget {
+  final double diameter;
+
+  const _ArcGroupItem({required this.diameter});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(patchClashConfigProvider.select((s) => s.mode));
+    if (mode == Mode.direct) return const SizedBox.shrink();
     final groupName = ref.watch(currentMainGroupNameProvider);
     if (groupName == null) return const SizedBox.shrink();
-    final nodeName = ref.watch(
-      getProxyCardStateProvider(groupName).select((state) => state.proxyName),
-    );
-    final delay = ref.watch(getDelayProvider(proxyName: groupName));
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Center(
-          child: _Pill(
-            onTap: () => showGroupProxySheet(context, groupName),
-            child: NodePillRow(
-              leading: const NodeStatusLight(compact: true),
-              // T362: a name that repeats its own leading flag
-              // segment shows one flag in this row.
-              name: collapseRepeatedLeadingFlag(nodeName),
-              delay: delay,
+    final half = diameter / 2;
+    final scale = diameter / 348;
+    final radius = half * orbitOuterBandFraction;
+    return ValueListenableBuilder<NetworkDetectionState>(
+      valueListenable: detectionState.state,
+      builder: (ctx, state, _) {
+        final tokens = ctx.starRail;
+        final ipInfo = state.ipInfo;
+        final location = ipInfo == null
+            ? ''
+            : [
+                ipInfo.country,
+                if (ipInfo.city != ipInfo.country) ipInfo.city,
+              ].where((item) => item?.isNotEmpty ?? false).join(' · ');
+        final text = [
+          groupName,
+          if (location.isNotEmpty) location,
+        ].join(' · ');
+        if (text.isEmpty) return const SizedBox.shrink();
+        final style = (ctx.textTheme.labelMedium ?? const TextStyle())
+            .copyWith(
+              fontSize: 14 * scale,
+              color: tokens?.textPrimary ?? ctx.colorScheme.onSurface,
+              letterSpacing: 0,
+            );
+        final layout = _layoutArcText(
+          [_ArcTextSegment(text, style)],
+          letterSpacing: 1 * scale,
+          maxAdvance: radius * 2.2,
+        );
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _ArcTextPainter(
+                  layout: layout,
+                  radius: radius,
+                  centerAngleDeg: 270,
+                  bottom: false,
+                  signature: 'group|$text|${style.color}|${style.fontSize}',
+                ),
+              ),
             ),
-          ),
-        ),
-        const SizedBox(height: 3),
-        ValueListenableBuilder<NetworkDetectionState>(
-          valueListenable: detectionState.state,
-          builder: (_, state, _) {
-            final ipInfo = state.ipInfo;
-            final location = ipInfo == null
-                ? ''
-                : [
-                    ipInfo.country,
-                    if (ipInfo.city != ipInfo.country) ipInfo.city,
-                  ].where((item) => item?.isNotEmpty ?? false).join(' · ');
-            final text = [
-              groupName,
-              if (location.isNotEmpty) location,
-            ].join(' · ');
-            if (text.isEmpty) return const SizedBox.shrink();
-            return InkWell(
+            _ArcHitTarget(
+              key: const ValueKey('heroArcGroup'),
+              diameter: diameter,
+              bandFraction: orbitOuterBandFraction,
+              angleDeg: 270,
+              width: math.min(layout.total + 36, diameter * 0.94),
+              height: 46,
               onTap: () {
                 final rawIpInfo = detectionState.rawIpInfo;
                 if (rawIpInfo != null) {
                   showIpDetailDialog(
-                    context,
+                    ctx,
                     rawIpInfo.ip,
                     preloaded: rawIpInfo,
                     showRisk: detectionState.riskyIp.value == rawIpInfo.ip,
@@ -925,16 +1091,174 @@ class _HeroNodeLine extends ConsumerWidget {
                   detectionState.manualRefresh();
                 }
               },
-              borderRadius: BorderRadius.circular(4),
-              child: Text(
-                text,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.textTheme.labelSmall?.copyWith(
-                  color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
-                ),
+              semanticsLabel: text,
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// The current node on the outer band's bottom arc (function
+/// table items 1, 2 and 10): status dot, node name and live
+/// delay in one curved run. The run's tap opens the group
+/// sheet; the dot keeps the status light's own behaviour —
+/// its colour is [resolveNodeLightStatus] over the light's
+/// anchor-group delay, and its tap runs/cancels the global
+/// delay test, exactly as the light inside the retired pill
+/// did. In direct mode the run is the direct label alone.
+class _ArcNodeItem extends ConsumerWidget {
+  final double diameter;
+
+  const _ArcNodeItem({required this.diameter});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tokens = context.starRail;
+    final colorScheme = context.colorScheme;
+    final half = diameter / 2;
+    final scale = diameter / 348;
+    final radius = half * orbitOuterBandFraction;
+    final mode = ref.watch(patchClashConfigProvider.select((s) => s.mode));
+    if (mode == Mode.direct) {
+      final style = (context.textTheme.labelSmall ?? const TextStyle())
+          .copyWith(
+            fontSize: 13 * scale,
+            fontWeight: FontWeight.w600,
+            color: tokens?.textPrimary ?? colorScheme.onSurface,
+            letterSpacing: 0,
+          );
+      final text = appLocalizations.direct;
+      final layout = _layoutArcText(
+        [_ArcTextSegment(text, style)],
+        letterSpacing: 1 * scale,
+      );
+      return Stack(
+        children: [
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _ArcTextPainter(
+                layout: layout,
+                radius: radius,
+                centerAngleDeg: 90,
+                bottom: true,
+                signature: 'direct|${style.color}|${style.fontSize}',
               ),
-            );
+            ),
+          ),
+        ],
+      );
+    }
+    final groupName = ref.watch(currentMainGroupNameProvider);
+    if (groupName == null) return const SizedBox.shrink();
+    final nodeName = ref.watch(
+      getProxyCardStateProvider(groupName).select((state) => state.proxyName),
+    );
+    final delay = ref.watch(getDelayProvider(proxyName: groupName));
+    // The status dot's data path is the status light's own:
+    // running flag + the anchor group's delay, resolved by the
+    // same helper the light uses, coloured by the same variant
+    // status tokens.
+    final isRunning = ref.watch(
+      runTimeProvider.select((value) => value != null),
+    );
+    final visibleGroups = ref.watch(
+      currentGroupsStateProvider.select((state) => state.value),
+    );
+    final anchor = nodeLightAnchorGroup(
+      mode: mode,
+      visibleGroups: visibleGroups,
+    );
+    final anchorDelay = anchor == null
+        ? null
+        : ref.watch(getDelayProvider(proxyName: anchor.name));
+    final status = resolveNodeLightStatus(
+      isRunning: isRunning,
+      delay: anchorDelay,
+    );
+    final variant = context.zodiac?.variant;
+    final dotColor = variant != null
+        ? switch (status) {
+            NodeLightStatus.available => variant.success,
+            NodeLightStatus.unavailable => variant.error,
+            NodeLightStatus.testing => variant.warning,
+            NodeLightStatus.unknown => variant.disabled,
+          }
+        : switch (status) {
+            NodeLightStatus.available => const Color(0xFF2E9E4F),
+            NodeLightStatus.unavailable => colorScheme.error,
+            NodeLightStatus.testing => const Color(0xFFC57F0A),
+            NodeLightStatus.unknown => colorScheme.onSurfaceVariant
+                .withValues(alpha: 0.45),
+          };
+    final nameStyle = (context.textTheme.titleSmall ?? const TextStyle())
+        .copyWith(
+          fontSize: 15 * scale,
+          fontWeight: FontWeight.w600,
+          color: tokens?.textPrimary ?? colorScheme.onSurface,
+          letterSpacing: 0,
+        );
+    final delayStyle = (context.textTheme.labelSmall ?? const TextStyle())
+        .copyWith(
+          fontSize: 15 * scale,
+          fontWeight: FontWeight.w600,
+          color: tokens?.secondary ?? colorScheme.primary,
+          letterSpacing: 0,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        );
+    final displayName = collapseRepeatedLeadingFlag(nodeName);
+    final layout = _layoutArcText(
+      [
+        _ArcTextSegment(displayName, nameStyle),
+        if (delay != null && delay > 0)
+          _ArcTextSegment(' $delay ms', delayStyle),
+      ],
+      letterSpacing: 1 * scale,
+      maxAdvance: radius * 1.75,
+      dotColor: dotColor,
+      dotDiameter: diameter * 0.034,
+    );
+    final dotWidth = layout.items.first.width;
+    final dotAngleDeg =
+        90 + (layout.total - dotWidth) / 2 / radius * 180 / math.pi;
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: CustomPaint(
+            painter: _ArcTextPainter(
+              layout: layout,
+              radius: radius,
+              centerAngleDeg: 90,
+              bottom: true,
+              signature:
+                  'node|$displayName|$delay|$dotColor|${nameStyle.fontSize}',
+            ),
+          ),
+        ),
+        _ArcHitTarget(
+          key: const ValueKey('heroArcNode'),
+          diameter: diameter,
+          bandFraction: orbitOuterBandFraction,
+          angleDeg: 90,
+          width: math.min(layout.total + 36, diameter * 0.86),
+          height: 50,
+          onTap: () => showGroupProxySheet(context, groupName),
+          semanticsLabel: displayName,
+        ),
+        _ArcHitTarget(
+          key: const ValueKey('heroArcNodeLight'),
+          diameter: diameter,
+          bandFraction: orbitOuterBandFraction,
+          angleDeg: dotAngleDeg,
+          width: 46,
+          height: 46,
+          onTap: () {
+            if (proxies_common.globalDelayTestController.isRunning) {
+              proxies_common.cancelGlobalDelayTest();
+            } else {
+              unawaited(proxies_common.globalDelayTest());
+            }
           },
         ),
       ],
@@ -942,122 +1266,153 @@ class _HeroNodeLine extends ConsumerWidget {
   }
 }
 
-/// The outbound-mode chip: mode icon + mode word, tappable
-/// into the mode sheet (the retired top-right pill's exact
-/// behavior, minus its delay readout).
-class _HeroModeChip extends ConsumerWidget {
-  const _HeroModeChip();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final tokens = context.starRail;
-    final colorScheme = context.colorScheme;
-    final mode = ref.watch(patchClashConfigProvider.select((s) => s.mode));
-    return _Pill(
-      onTap: () => showOutboundModeSheet(context),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              switch (mode) {
-                Mode.rule => Icons.alt_route_rounded,
-                Mode.global => Icons.language_rounded,
-                Mode.direct => Icons.east_rounded,
-              },
-              size: 14,
-              color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              Intl.message(mode.name),
-              style: context.textTheme.labelSmall?.copyWith(
-                color: tokens?.textPrimary ?? colorScheme.onSurface,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// One labelled switch (T456: standing in the ring at the
-/// core's side): the label opens the same settings sheet the
-/// retired quick-option buttons opened; the switch writes
-/// through the same provider call they used.
-class _HeroSwitch extends StatelessWidget {
+/// One innermost-band switch row, shared by the VPN/TUN row
+/// (top: switch first, label after it) and the system-proxy
+/// row (bottom: label first, switch after its last glyph —
+/// the top row rotated 180°). The label's tap opens the same
+/// settings sheet the retired chips opened; the switch target
+/// writes through the same provider call (function table
+/// items 5 and 6).
+class _ArcSwitchRow extends StatelessWidget {
+  final double diameter;
   final String label;
   final bool value;
-  final ValueChanged<bool> onChanged;
+  final ValueChanged<bool> onToggle;
   final VoidCallback onLabelTap;
 
-  const _HeroSwitch({
+  /// True for the bottom row (system proxy): label first,
+  /// switch after it; false for the top row (VPN/TUN).
+  final bool bottom;
+  final double switchSpanDeg;
+  final double beadInsetDeg;
+  final Key switchKey;
+  final Key labelKey;
+
+  const _ArcSwitchRow({
+    required this.diameter,
     required this.label,
     required this.value,
-    required this.onChanged,
+    required this.onToggle,
     required this.onLabelTap,
+    required this.bottom,
+    required this.switchSpanDeg,
+    required this.beadInsetDeg,
+    required this.switchKey,
+    required this.labelKey,
   });
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.starRail;
-    // T456: in the ring the switch stands vertical — switch
-    // over label — on the band chips' own material, so the
-    // track lines never run under the fingertip target and
-    // the whole ~68x56 chip reads as one control. The label
-    // keeps its own tap into the settings sheet; the switch
-    // writes through the same provider call as always.
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      decoration: BoxDecoration(
-        color: tokens?.surface.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Switch(
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            value: value,
-            onChanged: onChanged,
-          ),
-          Material(
-            type: MaterialType.transparency,
-            borderRadius: BorderRadius.circular(8),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: onLabelTap,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 72),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      label,
-                      style: context.textTheme.labelSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color:
-                            tokens?.textPrimary ??
-                            context.colorScheme.onSurface,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+    final half = diameter / 2;
+    final scale = diameter / 348;
+    final radius = half * orbitInnerBandFraction;
+    final labelStyle = (context.textTheme.labelSmall ?? const TextStyle())
+        .copyWith(
+          fontSize: 12.5 * scale,
+          fontWeight: FontWeight.w600,
+          color: tokens?.textPrimary ?? context.colorScheme.onSurface,
+          letterSpacing: 0,
+        );
+    // The row (switch + gap + label) is centred as a unit on
+    // the dial's top or bottom point and laid out from the
+    // label's measured width, so a long localised label can
+    // never run into its switch — the switch always starts
+    // one gap after the label's last glyph.
+    final labelBudgetDeg =
+        orbitSwitchRowMaxSpanDeg - switchSpanDeg - orbitSwitchLabelGapDeg;
+    final labelLayout = _layoutArcText(
+      [_ArcTextSegment(label, labelStyle)],
+      letterSpacing: 1.5 * scale,
+      maxAdvance: radius * labelBudgetDeg * math.pi / 180,
+    );
+    final labelDeg = labelLayout.total / radius * 180 / math.pi;
+    final rowDeg = labelDeg + orbitSwitchLabelGapDeg + switchSpanDeg;
+    final double switchStartDeg;
+    final double switchEndDeg;
+    final double beadOnDeg;
+    final double beadOffDeg;
+    final double labelCenterDeg;
+    if (bottom) {
+      labelCenterDeg = 90 + rowDeg / 2 - labelDeg / 2;
+      switchStartDeg = 90 - rowDeg / 2;
+      switchEndDeg = switchStartDeg + switchSpanDeg;
+      beadOnDeg = switchStartDeg + beadInsetDeg;
+      beadOffDeg = switchEndDeg - beadInsetDeg;
+    } else {
+      switchStartDeg = 270 - rowDeg / 2;
+      switchEndDeg = switchStartDeg + switchSpanDeg;
+      labelCenterDeg = switchEndDeg + orbitSwitchLabelGapDeg + labelDeg / 2;
+      beadOnDeg = switchEndDeg - beadInsetDeg;
+      beadOffDeg = switchStartDeg + beadInsetDeg;
+    }
+    final segmentColor = context.colorScheme.primary.withValues(
+      alpha: value ? 0.78 : 0.30,
+    );
+    final beadColor = value
+        ? (tokens?.secondary ?? const Color(0xFF5EEAD4))
+        : (tokens?.textSecondary ?? context.colorScheme.onSurfaceVariant)
+              .withValues(alpha: 0.85);
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: CustomPaint(
+            painter: _ArcTextPainter(
+              layout: labelLayout,
+              radius: radius,
+              centerAngleDeg: labelCenterDeg,
+              bottom: bottom,
+              signature: 'swlabel|$label|${labelStyle.color}',
             ),
           ),
-        ],
-      ),
+        ),
+        Positioned.fill(
+          child: CustomPaint(
+            painter: _ArcSwitchPainter(
+              radius: radius,
+              startDeg: switchStartDeg,
+              endDeg: switchEndDeg,
+              beadDeg: value ? beadOnDeg : beadOffDeg,
+              strokeWidth: 10 * scale,
+              beadRadius: 9 * scale,
+              segmentColor: segmentColor,
+              beadColor: beadColor,
+            ),
+          ),
+        ),
+        _ArcHitTarget(
+          key: labelKey,
+          diameter: diameter,
+          bandFraction: orbitInnerBandFraction,
+          angleDeg: labelCenterDeg,
+          width: labelLayout.total + 32,
+          height: 48,
+          onTap: onLabelTap,
+        ),
+        _ArcHitTarget(
+          key: switchKey,
+          diameter: diameter,
+          bandFraction: orbitInnerBandFraction,
+          angleDeg: (switchStartDeg + switchEndDeg) / 2,
+          width: 58,
+          height: 58,
+          onTap: () => onToggle(!value),
+          semanticsLabel: label,
+          semanticsToggled: value,
+        ),
+      ],
     );
   }
 }
 
-class _HeroTunSwitch extends ConsumerWidget {
-  const _HeroTunSwitch();
+/// The VPN (Android) / TUN (desktop) switch row on the
+/// innermost band's top arc: switch segment first, its label
+/// right after it along the arc. Same providers, same writes,
+/// same sheets as the retired _HeroTunSwitch.
+class _ArcTunItem extends ConsumerWidget {
+  final double diameter;
+
+  const _ArcTunItem({required this.diameter});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1065,35 +1420,55 @@ class _HeroTunSwitch extends ConsumerWidget {
       final enable = ref.watch(
         vpnSettingProvider.select((state) => state.enable),
       );
-      return _HeroSwitch(
+      return _ArcSwitchRow(
+        diameter: diameter,
         label: 'VPN',
         value: enable,
-        onChanged: (value) {
+        onToggle: (value) {
           ref
               .read(vpnSettingProvider.notifier)
               .updateState((state) => state.copyWith(enable: value));
         },
         onLabelTap: () => showVpnSheet(context),
+        bottom: false,
+        switchSpanDeg: orbitTunSwitchSpanDeg,
+        beadInsetDeg: 5,
+        switchKey: const ValueKey('heroArcTunSwitch'),
+        labelKey: const ValueKey('heroArcTunLabel'),
       );
     }
     final enable = ref.watch(
       patchClashConfigProvider.select((state) => state.tun.enable),
     );
-    return _HeroSwitch(
+    return _ArcSwitchRow(
+      diameter: diameter,
       label: appLocalizations.tun,
       value: enable,
-      onChanged: (value) {
+      onToggle: (value) {
         ref
             .read(patchClashConfigProvider.notifier)
             .updateState((state) => state.copyWith.tun(enable: value));
       },
       onLabelTap: () => showTunSheet(context),
+      bottom: false,
+      switchSpanDeg: orbitTunSwitchSpanDeg,
+      beadInsetDeg: 5,
+      switchKey: const ValueKey('heroArcTunSwitch'),
+      labelKey: const ValueKey('heroArcTunLabel'),
     );
   }
 }
 
-class _HeroSystemProxySwitch extends ConsumerWidget {
-  const _HeroSystemProxySwitch();
+/// The system-proxy switch row on the innermost band's bottom
+/// arc: its label first, the switch segment right after the
+/// label's last glyph — the top row rotated 180°, the whole
+/// row centred on the dial's bottom point. Same providers,
+/// same writes, same sheet as the retired
+/// _HeroSystemProxySwitch.
+class _ArcSysProxyItem extends ConsumerWidget {
+  final double diameter;
+
+  const _ArcSysProxyItem({required this.diameter});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1101,29 +1476,41 @@ class _HeroSystemProxySwitch extends ConsumerWidget {
       final enable = ref.watch(
         vpnSettingProvider.select((state) => state.systemProxy),
       );
-      return _HeroSwitch(
+      return _ArcSwitchRow(
+        diameter: diameter,
         label: appLocalizations.systemProxy,
         value: enable,
-        onChanged: (value) {
+        onToggle: (value) {
           ref
               .read(vpnSettingProvider.notifier)
               .updateState((state) => state.copyWith(systemProxy: value));
         },
         onLabelTap: () => showSystemProxySheet(context),
+        bottom: true,
+        switchSpanDeg: orbitSysProxySwitchSpanDeg,
+        beadInsetDeg: 3,
+        switchKey: const ValueKey('heroArcSysProxySwitch'),
+        labelKey: const ValueKey('heroArcSysProxyLabel'),
       );
     }
     final enable = ref.watch(
       networkSettingProvider.select((state) => state.systemProxy),
     );
-    return _HeroSwitch(
+    return _ArcSwitchRow(
+      diameter: diameter,
       label: appLocalizations.systemProxy,
       value: enable,
-      onChanged: (value) {
+      onToggle: (value) {
         ref
             .read(networkSettingProvider.notifier)
             .updateState((state) => state.copyWith(systemProxy: value));
       },
       onLabelTap: () => showSystemProxySheet(context),
+      bottom: true,
+      switchSpanDeg: orbitSysProxySwitchSpanDeg,
+      beadInsetDeg: 3,
+      switchKey: const ValueKey('heroArcSysProxySwitch'),
+      labelKey: const ValueKey('heroArcSysProxyLabel'),
     );
   }
 }

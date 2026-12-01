@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/common/theme.dart';
 import 'package:angelamihomo/controller.dart';
@@ -137,69 +139,92 @@ void main() {
         findsNothing,
       );
 
-      // T397: the mode word is present exactly once, and its
-      // chip carries no delay text. (The word is looked up
-      // the same way the chip renders it — this harness's
-      // intl catalog resolves in English.)
+      // T397+T458: the mode word is present exactly once —
+      // as the arc item's semantics (the word itself is
+      // painted along the middle band's top arc now) — and
+      // no delay text rides with it anywhere in the hero
+      // (the node arc's painted ms is the page's one delay
+      // display, and it is not a Text).
       final modeWord = Intl.message(Mode.rule.name);
-      final modeText = find.descendant(of: hero, matching: find.text(modeWord));
-      expect(modeText, findsOneWidget);
-      final chip = find.ancestor(of: modeText, matching: find.byType(InkWell));
-      expect(chip, findsWidgets);
-      final chipSubtreeTexts = tester
-          .widgetList<Text>(
-            find.descendant(of: chip.first, matching: find.byType(Text)),
-          )
-          .map((t) => t.data ?? '')
-          .toList();
+      final semantics = tester.ensureSemantics();
+      addTearDown(semantics.dispose);
       expect(
-        chipSubtreeTexts.where((t) => t.contains('ms')),
-        isEmpty,
-        reason: 'the mode chip shows the word only, no delay',
+        find.descendant(of: hero, matching: find.bySemanticsLabel(modeWord)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: hero, matching: find.textContaining('ms')),
+        findsNothing,
       );
 
-      // T456 placement: the chip is centred over the core,
-      // inside the inner ring's top; the two switches flank
-      // the core at mid-height, TUN left, system proxy right.
-      // (Anchored on the core circle: in this harness the
-      // hero widget itself expands past the orbit square.)
+      // T458 placement, anchored on the core circle (in this
+      // harness the hero widget expands past the orbit
+      // square; the core sits at the square's centre): the
+      // mode target is centred over the core on the middle
+      // band; the two switch targets ride the innermost band
+      // — TUN at the top row's 254 degrees, system proxy at
+      // the bottom row's 67.5 degrees, both at 0.49 of the
+      // half-size from the centre.
       final coreRect = tester.getRect(
         find.byWidgetPredicate(
           (w) => w is InkWell && w.customBorder is CircleBorder,
         ),
       );
       final squareCenter = coreRect.center;
-      // The chip's own centre (the text sits right of it by
-      // the mode icon's half-width — by design).
-      final modeCenter = tester.getCenter(chip.first);
-      expect(
-        (modeCenter.dx - squareCenter.dx).abs(),
-        lessThan(2),
-        reason: 'mode chip centred over the core',
+      final modeCenter = tester.getCenter(
+        find.byKey(const ValueKey('heroArcMode')),
       );
+      expect((modeCenter.dx - squareCenter.dx).abs(), lessThan(2));
       expect(modeCenter.dy, lessThan(squareCenter.dy));
-      final switches = find.descendant(of: hero, matching: find.byType(Switch));
-      expect(switches, findsNWidgets(2));
-      final switchCenters =
-          switches
-              .evaluate()
-              .map((e) => tester.getCenter(find.byWidget(e.widget)))
-              .toList()
-            ..sort((a, b) => a.dx.compareTo(b.dx));
-      expect(switchCenters[0].dx, lessThan(squareCenter.dx));
-      expect(switchCenters[1].dx, greaterThan(squareCenter.dx));
-      for (final c in switchCenters) {
-        expect((c.dy - squareCenter.dy).abs(), lessThan(20));
+      double angleOf(Offset p) {
+        final deg =
+            math.atan2(p.dy - squareCenter.dy, p.dx - squareCenter.dx) *
+            180 /
+            math.pi;
+        return deg < 0 ? deg + 360 : deg;
       }
+
+      final tunCenter = tester.getCenter(
+        find.byKey(const ValueKey('heroArcTunSwitch')),
+      );
+      final sysCenter = tester.getCenter(
+        find.byKey(const ValueKey('heroArcSysProxySwitch')),
+      );
+      // The rows are laid out from their labels' measured
+      // widths, so the switch centres land in a range around
+      // the mockup's fixed-angle positions.
+      expect(angleOf(tunCenter), inInclusiveRange(238, 278));
+      expect(angleOf(sysCenter), inInclusiveRange(40, 80));
       expect(
-        find.descendant(of: hero, matching: find.text('TUN')),
+        (tunCenter - squareCenter).distance,
+        closeTo(0.49 * orbitDiameterCap / 2, 3),
+      );
+      expect(
+        (sysCenter - squareCenter).distance,
+        closeTo(0.49 * orbitDiameterCap / 2, 3),
+      );
+      expect(
+        find.descendant(of: hero, matching: find.byType(Switch)),
+        findsNothing,
+      );
+      expect(find.byKey(const ValueKey('heroArcTunLabel')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('heroArcSysProxyLabel')),
         findsOneWidget,
       );
       expect(
-        find.descendant(of: hero, matching: find.text('System Proxy')),
+        find.descendant(of: hero, matching: find.bySemanticsLabel('TUN')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: hero,
+          matching: find.bySemanticsLabel('System Proxy'),
+        ),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
+      semantics.dispose();
     },
   );
 

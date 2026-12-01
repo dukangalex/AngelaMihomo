@@ -101,9 +101,22 @@ class RootModeGuidePage extends StatelessWidget {
           for (final (header, body) in sections) ...[
             Text(
               header,
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                // T459 (user, on-device): the section headers were
+                // near-black on the dark ground. This file imports
+                // flutter/material, whose Theme.of resolves to the
+                // fallback LIGHT theme (the app runs on the
+                // material_ui fork's Theme), so the title style's
+                // own colour is the light theme's near-black text.
+                // Pin the colour to the app theme's onSurface —
+                // read through the common extension, which
+                // resolves the fork's theme — so the headers
+                // follow the active brightness in both modes;
+                // size and weight stay the title style's own, a
+                // clear step over the body text.
+                color: context.colorScheme.onSurface,
+              ),
             ),
             const SizedBox(height: 6),
             SelectableText(body),
