@@ -213,14 +213,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
         return true
     }
 
-    fun invokeBroadcastControl(action: String): Boolean {
-        if (!::channel.isInitialized) return false
-        android.os.Handler(android.os.Looper.getMainLooper()).post {
-            runCatching { channel.invokeMethod("broadcastControlAction", action) }
-        }
-        return true
-    }
-
     override fun onMethodCall(call: MethodCall, result: Result) {
         when (call.method) {
             "updateHomeWidget" -> {
@@ -235,18 +227,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
 
             "consumeHomeWidgetAction" -> {
                 result.success(HomeWidgets.consumePendingAction())
-            }
-
-            "setBroadcastControlEnabled" -> {
-                BroadcastControl.setEnabled(
-                    AngelaMihomoApplication.getAppContext(),
-                    call.argument<Boolean>("value") ?: false,
-                )
-                result.success(null)
-            }
-
-            "consumeBroadcastControlAction" -> {
-                result.success(BroadcastControl.consumePendingAction())
             }
 
             "moveTaskToBack" -> {

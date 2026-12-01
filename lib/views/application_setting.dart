@@ -1,4 +1,5 @@
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/views/root_mode_setting.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/providers/config.dart';
 import 'package:angelamihomo/state.dart';
@@ -117,35 +118,6 @@ class HiddenItem extends ConsumerWidget {
           ref
               .read(appSettingProvider.notifier)
               .updateState((state) => state.copyWith(hidden: value));
-        },
-      ),
-    );
-  }
-}
-
-/// T438: the broadcast control trial's switch. Default off;
-/// turning it on mirrors the gate to the Android receiver
-/// (AndroidManager's listener) — the receiver checks its
-/// persisted copy before Dart sees any action. The subtitle
-/// carries the delivery≠completion rule: results live in
-/// the app log.
-class BroadcastControlItem extends ConsumerWidget {
-  const BroadcastControlItem({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final broadcastControl = ref.watch(
-      appSettingProvider.select((state) => state.broadcastControl),
-    );
-    return ListItem.switchItem(
-      title: Text(appLocalizations.broadcastControl),
-      subtitle: Text(appLocalizations.broadcastControlDesc),
-      delegate: SwitchDelegate(
-        value: broadcastControl,
-        onChanged: (value) {
-          ref
-              .read(appSettingProvider.notifier)
-              .updateState((state) => state.copyWith(broadcastControl: value));
         },
       ),
     );
@@ -442,7 +414,11 @@ class ApplicationSettingView extends StatelessWidget {
       if (system.isDesktop) ...[SilentLaunchItem()],
       AutoRunItem(),
       if (system.isAndroid) ...[HiddenItem()],
-      if (system.isAndroid) const BroadcastControlItem(),
+      if (system.isAndroid) ...[
+        const RunModeItem(),
+        const RootDaemonWatchItem(),
+        const ZygiskEnhanceItem(),
+      ],
       if (system.isDesktop) ...[
         if (system.isWindows || system.isLinux) const AlwaysShowTitleBarItem(),
       ],

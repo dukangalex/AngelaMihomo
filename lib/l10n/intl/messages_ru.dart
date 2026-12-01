@@ -518,9 +518,20 @@ class MessageLookup extends MessageLookupByLibrary {
       "Режим чёрного списка",
     ),
     "blockComment": MessageLookupByLibrary.simpleMessage("Комментарий"),
-    "broadcastControl": MessageLookupByLibrary.simpleMessage("Broadcast Control"),
-    "broadcastControlDesc": MessageLookupByLibrary.simpleMessage(
-      "When on, other apps on this device or adb can start/stop the proxy and update subscriptions by broadcast. Delivery is not completion — see the app log for results.",
+    "bpf2socksGuideNotes": MessageLookupByLibrary.simpleMessage(
+      "BPF programs are detached when the proxy stops; the watchdog sweeps leftovers after a crash. The core own traffic is skipped by mark, exactly like the other root modes. This mode and VPN mode never run together.",
+    ),
+    "bpf2socksGuidePrereq": MessageLookupByLibrary.simpleMessage(
+      "A rooted device with superuser rights granted to this app, and a kernel with eBPF enabled (the mode picker greys this mode out and says why when eBPF is missing).",
+    ),
+    "bpf2socksGuideScenes": MessageLookupByLibrary.simpleMessage(
+      "The leanest capture path: eBPF programs on the interfaces hand traffic straight to the core SOCKS5 port, with no TUN device and no iptables chains. Pick it for the lowest overhead on kernels that support it.",
+    ),
+    "bpf2socksGuideSteps": MessageLookupByLibrary.simpleMessage(
+      "1. Open Settings and set Run Mode to BPF2SOCKS (Root).\n2. Go back and start the proxy as usual; grant the superuser prompt if one appears.\n3. To switch away, stop the proxy first, then pick another mode and start again.",
+    ),
+    "bpf2socksGuideTroubles": MessageLookupByLibrary.simpleMessage(
+      "The option is greyed out: your kernel does not expose eBPF — use TPROXY or TUN (Root) instead; there is no app-side fix.\nLoader fails at start: check the app log; some vendor kernels restrict BPF loading even with root.\nTraffic from one interface is not captured: tethering interfaces appear and disappear; the watchdog re-attaches on changes — toggle the watchdog setting if it was off.",
     ),
     "builtIn": MessageLookupByLibrary.simpleMessage("Встроенный"),
     "builtInManagedMode": MessageLookupByLibrary.simpleMessage(
@@ -836,6 +847,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "customScriptOptions": MessageLookupByLibrary.simpleMessage("Свои правила"),
     "customUrl": MessageLookupByLibrary.simpleMessage("Пользовательский URL"),
     "cut": MessageLookupByLibrary.simpleMessage("Вырезать"),
+    "daemonGuideNotes": MessageLookupByLibrary.simpleMessage(
+      "The watchdog only ever touches this app own chains, rules and programs; it never edits other apps firewall state. It stops together with the proxy.",
+    ),
+    "daemonGuidePrereq": MessageLookupByLibrary.simpleMessage(
+      "Only a root mode running: the watchdog is part of every root mode and does nothing in VPN mode. No extra install.",
+    ),
+    "daemonGuideScenes": MessageLookupByLibrary.simpleMessage(
+      "Leave it on whenever you use tethering or switch networks often: hotspot interfaces come and go, and without the watchdog the capture rules would silently miss the new interface.",
+    ),
+    "daemonGuideSteps": MessageLookupByLibrary.simpleMessage(
+      "1. It is on by default (Settings: Rule Watchdog).\n2. While a root mode runs, it watches local addresses and tethering interfaces and re-applies the mode rules when they change.\n3. Turn it off only for debugging; the mode keeps working, but rule refresh on network changes stops.",
+    ),
+    "daemonGuideTroubles": MessageLookupByLibrary.simpleMessage(
+      "Rules look stale after a network change: check the watchdog is on, then stop and start the proxy once.\nLeftovers after a crash: the watchdog runs the mode cleanup at the next start; if anything still remains, stopping the proxy from the dashboard runs the same cleanup.",
+    ),
     "dancingSquare": MessageLookupByLibrary.simpleMessage("Танцующий квадрат"),
     "dark": MessageLookupByLibrary.simpleMessage("Тёмная"),
     "darkIcon": MessageLookupByLibrary.simpleMessage("Тёмная иконка"),
@@ -2484,6 +2510,26 @@ class MessageLookup extends MessageLookupByLibrary {
     "rightClickBehavior": MessageLookupByLibrary.simpleMessage("Действие ПКМ"),
     "ring": MessageLookupByLibrary.simpleMessage("Кольцо"),
     "ripple": MessageLookupByLibrary.simpleMessage("Рябь"),
+    "rootDaemonWatch": MessageLookupByLibrary.simpleMessage("Rule Watchdog"),
+    "rootDaemonWatchDesc": MessageLookupByLibrary.simpleMessage(
+      "While a root mode runs, re-apply its rules when addresses or tethering interfaces change, and sweep leftovers after a crash.",
+    ),
+    "rootEbpfHelp": MessageLookupByLibrary.simpleMessage(
+      "This kernel does not expose eBPF, so BPF2SOCKS cannot run. Pick another root mode, or use a kernel with eBPF enabled.",
+    ),
+    "rootGuide": MessageLookupByLibrary.simpleMessage("Operation Guide"),
+    "rootGuideNotes": MessageLookupByLibrary.simpleMessage("Notes"),
+    "rootGuidePrereq": MessageLookupByLibrary.simpleMessage("Prerequisites"),
+    "rootGuideScenes": MessageLookupByLibrary.simpleMessage("When to use it"),
+    "rootGuideSteps": MessageLookupByLibrary.simpleMessage("How to enable and switch"),
+    "rootGuideTroubles": MessageLookupByLibrary.simpleMessage("Troubleshooting"),
+    "rootNoRootHelp": MessageLookupByLibrary.simpleMessage(
+      "No root access: grant this app superuser rights in your root manager (Magisk, KernelSU or APatch), then try again.",
+    ),
+    "rootStatusEbpfNo": MessageLookupByLibrary.simpleMessage("eBPF: not supported"),
+    "rootStatusEbpfOk": MessageLookupByLibrary.simpleMessage("eBPF: supported"),
+    "rootStatusNoRoot": MessageLookupByLibrary.simpleMessage("Root access: not available"),
+    "rootStatusRooted": MessageLookupByLibrary.simpleMessage("Root access: granted"),
     "rotatingCircle": MessageLookupByLibrary.simpleMessage("Вращающийся круг"),
     "rotatingPlain": MessageLookupByLibrary.simpleMessage(
       "Вращающаяся плоскость",
@@ -2576,6 +2622,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleSort": MessageLookupByLibrary.simpleMessage("Порядок правил"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("Цель правила"),
     "rulesCount": MessageLookupByLibrary.simpleMessage("Правила"),
+    "runMode": MessageLookupByLibrary.simpleMessage("Run Mode"),
+    "runModeBpf2socks": MessageLookupByLibrary.simpleMessage("BPF2SOCKS (Root)"),
+    "runModeBpf2socksDesc": MessageLookupByLibrary.simpleMessage("eBPF captures traffic into the core SOCKS5 port at low overhead. Needs an eBPF-capable kernel."),
+    "runModeDesc": MessageLookupByLibrary.simpleMessage(
+      "How the proxy runs on Android. VPN mode needs no root; the other modes run the core as root and must be picked explicitly.",
+    ),
+    "runModeTproxy": MessageLookupByLibrary.simpleMessage("TPROXY (Root)"),
+    "runModeTproxyDesc": MessageLookupByLibrary.simpleMessage("The core runs as root and iptables steers traffic to it transparently. Does not use the VPN slot."),
+    "runModeTun2socks": MessageLookupByLibrary.simpleMessage("TUN2SOCKS (Root)"),
+    "runModeTun2socksDesc": MessageLookupByLibrary.simpleMessage("A TUN device feeds traffic into the core SOCKS5 port. A fallback when TUN mode misbehaves."),
+    "runModeTunRoot": MessageLookupByLibrary.simpleMessage("TUN (Root)"),
+    "runModeTunRootDesc": MessageLookupByLibrary.simpleMessage("The core runs as root and manages its own TUN device and routes."),
+    "runModeVpn": MessageLookupByLibrary.simpleMessage("VPN Mode"),
+    "runModeVpnDesc": MessageLookupByLibrary.simpleMessage("Runs through the Android VPN service. No root needed; this is the default."),
     "runTime": MessageLookupByLibrary.simpleMessage("Время работы"),
     "runningMode": MessageLookupByLibrary.simpleMessage("Режим работы"),
     "runtimeConfig": MessageLookupByLibrary.simpleMessage(
@@ -3046,6 +3106,21 @@ class MessageLookup extends MessageLookupByLibrary {
       "Data & Privacy",
     ),
     "totalTraffic": MessageLookupByLibrary.simpleMessage("Общий трафик"),
+    "tproxyGuideNotes": MessageLookupByLibrary.simpleMessage(
+      "TPROXY and VPN mode never run at the same time; switching modes always goes through a full stop first. Stopping the proxy removes every ANGELA chain, rule and route this mode added — nothing is left behind. LAN and private addresses are never captured.",
+    ),
+    "tproxyGuidePrereq": MessageLookupByLibrary.simpleMessage(
+      "A rooted device (Magisk, KernelSU or APatch) with superuser rights granted to this app, and iptables with the TPROXY target in the kernel (most modern kernels have it). No extra module is needed.",
+    ),
+    "tproxyGuideScenes": MessageLookupByLibrary.simpleMessage(
+      "Pick TPROXY when another app already holds the VPN slot, or when you share the proxy through tethering. It captures both this device and forwarded (hotspot) traffic without a TUN device.",
+    ),
+    "tproxyGuideSteps": MessageLookupByLibrary.simpleMessage(
+      "1. Open Settings and set Run Mode to TPROXY (Root).\n2. Go back and start the proxy as usual; grant the superuser prompt if one appears.\n3. To switch away, stop the proxy first, then pick another mode and start again.",
+    ),
+    "tproxyGuideTroubles": MessageLookupByLibrary.simpleMessage(
+      "Start fails with a root error: the superuser grant is missing or was denied — re-grant it in your root manager.\nConnected but no traffic: some kernels or other firewall apps rewrite the mangle table; stop other proxy/firewall tools and retry.\nA few apps detect the transparent path and refuse to connect: exclude them in your rules, or use TUN (Root) instead.",
+    ),
     "tproxyPort": MessageLookupByLibrary.simpleMessage("Порт Tproxy"),
     "trafficRanking": MessageLookupByLibrary.simpleMessage("Рейтинг"),
     "trafficStatsClearTip": MessageLookupByLibrary.simpleMessage(
@@ -3097,11 +3172,41 @@ class MessageLookup extends MessageLookupByLibrary {
       "Обновите вручную",
     ),
     "tun": MessageLookupByLibrary.simpleMessage("Режим TUN"),
+    "tun2socksGuideNotes": MessageLookupByLibrary.simpleMessage(
+      "Only the core SOCKS5 port is used for capture; the rest of the core config is unchanged. Stopping the proxy stops the helper and removes its TUN device. This mode and VPN mode never run together.",
+    ),
+    "tun2socksGuidePrereq": MessageLookupByLibrary.simpleMessage(
+      "A rooted device with superuser rights granted to this app. The bundled hev-socks5-tunnel helper (MIT licensed, see credits) creates the TUN device; nothing else to install.",
+    ),
+    "tun2socksGuideScenes": MessageLookupByLibrary.simpleMessage(
+      "A compatibility fallback: the TUN device is provided by hev-socks5-tunnel and traffic enters the core through its SOCKS5 port. Pick it when TUN (Root) behaves badly on your kernel, or when you specifically want capture decoupled from the core.",
+    ),
+    "tun2socksGuideSteps": MessageLookupByLibrary.simpleMessage(
+      "1. Open Settings and set Run Mode to TUN2SOCKS (Root).\n2. Go back and start the proxy as usual; grant the superuser prompt if one appears.\n3. To switch away, stop the proxy first, then pick another mode and start again.",
+    ),
+    "tun2socksGuideTroubles": MessageLookupByLibrary.simpleMessage(
+      "Helper exits at start: check the app log for the hev-socks5-tunnel message; usually a stale TUN device from a crashed run — the watchdog removes it, then start again.\nUDP-heavy apps (games, calls) feel laggy: this path adds one extra hop; TUN (Root) or TPROXY is leaner.\nStart fails with a root error: re-grant superuser rights.",
+    ),
     "tunDesc": MessageLookupByLibrary.simpleMessage(
       "Использовать TUN для перехвата трафика устройства",
     ),
     "tunEnableRequireAdmin": MessageLookupByLibrary.simpleMessage(
       "Для включения режима TUN требуются права администратора или ROOT.",
+    ),
+    "tunRootGuideNotes": MessageLookupByLibrary.simpleMessage(
+      "TUN (Root) and VPN mode never run at the same time. Because the core runs as root, the Android VPN icon and per-app VPN controls do not apply. Stopping the proxy lets the core tear down its device and routes; the watchdog sweeps anything left after a crash.",
+    ),
+    "tunRootGuidePrereq": MessageLookupByLibrary.simpleMessage(
+      "A rooted device with superuser rights granted to this app. The core creates its TUN device itself, so no VPN permission dialog is involved.",
+    ),
+    "tunRootGuideScenes": MessageLookupByLibrary.simpleMessage(
+      "The closest root equivalent of VPN mode: full-device capture with the core managing routes itself (auto-route and auto-redirect). Pick it when VPN mode conflicts with another VPN app, or when you want the core — not Android — to own routing.",
+    ),
+    "tunRootGuideSteps": MessageLookupByLibrary.simpleMessage(
+      "1. Open Settings and set Run Mode to TUN (Root).\n2. Go back and start the proxy as usual; grant the superuser prompt if one appears.\n3. To switch away, stop the proxy first, then pick another mode and start again.",
+    ),
+    "tunRootGuideTroubles": MessageLookupByLibrary.simpleMessage(
+      "Start fails with a root error: re-grant superuser rights in your root manager.\nSome traffic bypasses the proxy: check that no other tool holds a conflicting route; strict-route in TUN settings tightens this.\nIPv6 leaks: enable IPv6 in settings, or exclude IPv6 routes in the TUN settings.",
     ),
     "tunStackGvisorDesc": MessageLookupByLibrary.simpleMessage("The gVisor user-space stack: full-featured and well isolated."),
     "tunStackMipsDesc": MessageLookupByLibrary.simpleMessage("A lightweight user-space stack with low overhead. This is the default."),
@@ -3267,5 +3372,26 @@ class MessageLookup extends MessageLookupByLibrary {
       "Файловая система не поддерживает file capabilities (xattr), выполнен откат на setuid",
     ),
     "years": m91,
+    "zygiskEnhance": MessageLookupByLibrary.simpleMessage("Zygisk DNS Enhancement"),
+    "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
+      "Split system DNS per app and isolate resolver caches. Needs root and Zygisk Next (or Magisk built-in Zygisk) with the enhancement module installed.",
+    ),
+    "zygiskStatusOk": MessageLookupByLibrary.simpleMessage("Zygisk detected"),
+    "zygiskStatusMissing": MessageLookupByLibrary.simpleMessage("Zygisk not detected"),
+    "zygiskGuidePrereq": MessageLookupByLibrary.simpleMessage(
+      "A rooted device, Zygisk Next installed (or Zygisk enabled in Magisk), the AsteriskEnhance-style module installed and enabled, then a reboot. This app detects the setup; the module itself is installed from your root manager.",
+    ),
+    "zygiskGuideSteps": MessageLookupByLibrary.simpleMessage(
+      "1. Install Zygisk Next and the enhancement module in your root manager, enable both, and reboot.\n2. Back here, open Settings and turn on Zygisk DNS Enhancement; the status line should say Zygisk detected.\n3. Pick a root run mode (TPROXY, TUN2SOCKS or BPF2SOCKS) and start the proxy.",
+    ),
+    "zygiskGuideScenes": MessageLookupByLibrary.simpleMessage(
+      "Use it when system DNS leaks or apps bypass the proxy DNS: the enhancement routes the system resolver per app and keeps each app resolver cache separate, so name resolution follows the same split as the traffic.",
+    ),
+    "zygiskGuideTroubles": MessageLookupByLibrary.simpleMessage(
+      "Status says not detected: the module is not installed/enabled, or the device was not rebooted after installing — reboot and check again.\nEnhancement on but DNS unchanged: it only applies to the root modes listed in step 3; VPN mode and TUN (Root) manage DNS themselves.\nAn app loses network with it on: turn the enhancement off for that app in the module app list, or disable the enhancement entirely.",
+    ),
+    "zygiskGuideNotes": MessageLookupByLibrary.simpleMessage(
+      "The enhancement lives outside the app (a Zygisk module): uninstalling this app does not remove it, and removing it does not affect the app. Changing the toggle takes effect on the next proxy start.",
+    ),
   };
 }

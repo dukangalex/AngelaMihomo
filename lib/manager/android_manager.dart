@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
-import 'package:angelamihomo/manager/broadcast_control.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/plugins/app.dart';
 import 'package:angelamihomo/providers/providers.dart';
@@ -25,7 +24,6 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
     with WidgetsBindingObserver {
   ProviderSubscription<HomeWidgetSnapshot>? _homeWidget;
   String? _lastHomeWidget;
-  BroadcastControlRouter? _broadcastRouter;
 
   @override
   void initState() {
@@ -36,24 +34,11 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
     ) {
       app.updateExcludeFromRecents(next);
     }, fireImmediately: true);
-    // T438: keep the broadcast receiver's persisted gate in
-    // step with the setting (fireImmediately also covers the
-    // app-start sync, so a reinstalled/updated gate can never
-    // drift from what the settings page shows).
-    ref.listenManual(
-      appSettingProvider.select((state) => state.broadcastControl),
-      (prev, next) {
-        app.setBroadcastControlEnabled(next);
-      },
-      fireImmediately: true,
-    );
     WidgetsBinding.instance.addObserver(this);
     app.onHomeWidgetAction = _handleHomeWidgetAction;
     app.onHomeWidgetsChanged = _setHomeWidgetsActive;
-    app.onBroadcastControlAction = _handleBroadcastControlAction;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _syncHomeWidgets();
-      _consumeBroadcastControlAction();
     });
   }
 
@@ -62,47 +47,8 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
     WidgetsBinding.instance.removeObserver(this);
     app.onHomeWidgetAction = null;
     app.onHomeWidgetsChanged = null;
-    app.onBroadcastControlAction = null;
     _homeWidget?.close();
     super.dispose();
-  }
-
-  BroadcastControlRouter get _router => _broadcastRouter ??=
-      BroadcastControlRouter(
-        isEnabled: () => ref.read(appSettingProvider).broadcastControl,
-        startProxy: () => globalState.appController.updateStatus(true),
-        stopProxy: () => globalState.appController.updateStatus(false),
-        toggleProxy: () async {
-          // The hero start button's own state computation —
-          // the broadcast toggle means exactly what a tap on
-          // it means.
-          final newState =
-              ref.read(isSmartStoppedProvider) ||
-              ref.read(runTimeProvider) == null;
-          await globalState.appController.updateStatus(newState);
-        },
-        updateSubscriptions: () =>
-            globalState.appController.updateAllUrlProfiles(),
-        log: (message) => appEventLog.record('broadcast-control', message),
-      );
-
-  Future<void> _consumeBroadcastControlAction() async {
-    final action = await app.consumeBroadcastControlAction();
-    if (action == null || !mounted) return;
-    _handleBroadcastControlAction(action);
-  }
-
-  void _handleBroadcastControlAction(String action) {
-    if (!ref.read(initProvider)) {
-      late final ProviderSubscription<bool> subscription;
-      subscription = ref.listenManual(initProvider, (_, isInit) {
-        if (!isInit) return;
-        subscription.close();
-        _handleBroadcastControlAction(action);
-      });
-      return;
-    }
-    unawaited(_router.handle(action));
   }
 
   @override

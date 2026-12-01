@@ -49,6 +49,33 @@ class Service {
 
   Future<bool?> stopVpn() => methodChannel.invokeMethod<bool>('stopVpn');
 
+  /// T441: ask the Android side to launch the core
+  /// executable as root (see RootModeService). [plan] carries
+  /// the mode, the socket transport port the core must dial,
+  /// helper configs and the networking scripts.
+  Future<bool> startRootCore(Map<String, dynamic> plan) async {
+    return await methodChannel.invokeMethod<bool>('startRootCore', {
+          'data': json.encode(plan),
+        }) ??
+        false;
+  }
+
+  /// T441: stop the root-run core and sweep its networking
+  /// state (idempotent cleanup lives on the Android side).
+  Future<void> stopRootCore() async {
+    await methodChannel.invokeMethod<bool>('stopRootCore');
+  }
+
+  /// T441/T445/T447: environment probes (root, eBPF, Magisk,
+  /// Zygisk) as a stringly-typed map; interpretation lives in
+  /// common/root_mode.dart (parseRootProbe).
+  Future<Map<dynamic, dynamic>> rootProbe() async {
+    return await methodChannel.invokeMethod<Map<dynamic, dynamic>>(
+          'rootProbe',
+        ) ??
+        const {};
+  }
+
   Future<bool> isSmartStopped() async {
     return await methodChannel.invokeMethod<bool>('isSmartStopped') ?? false;
   }

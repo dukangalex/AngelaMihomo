@@ -328,6 +328,59 @@ class Build {
     return corePaths;
   }
 
+  /// T441: the root run modes launch the standalone core
+  /// executable (core/main.go, !cgo) as root. Build it for
+  /// every Android ABI next to libmeta.so, named
+  /// libcoreexec.so so the existing copyNativeLibs packaging
+  /// extracts it into nativeLibraryDir where it can be
+  /// executed.
+  static Future<void> buildAndroidCoreExec({String? coreVersion}) async {
+    final resolvedVersion = await resolveCoreVersion(
+      explicitVersion: coreVersion,
+    );
+    final items = buildItems.where(
+      (element) => element.target == Target.android,
+    );
+    for (final item in items) {
+      final outPath = join(
+        outDir,
+        item.target.name,
+        item.archName,
+        'libcoreexec.so',
+      );
+      final Map<String, String> env = {
+        'GOOS': 'android',
+        'CGO_ENABLED': '0',
+      };
+      if (item.arch != null) {
+        env['GOARCH'] = item.arch!.name;
+      }
+      final buildTags = getTags(item);
+      final ldflags = [
+        '-w',
+        '-s',
+        '-X github.com/metacubex/mihomo/constant.Version=$resolvedVersion',
+        if (item.arch == Arch.arm64 || item.arch == Arch.amd64)
+          '-extldflags "-Wl,-z,max-page-size=16384"',
+      ].join(' ');
+      await exec(
+        [
+          'go',
+          'build',
+          '-trimpath',
+          '-ldflags=$ldflags',
+          '-tags=$buildTags',
+          '-o',
+          outPath,
+          '.',
+        ],
+        name: 'build core exec (${item.archName})',
+        environment: env,
+        workingDirectory: _coreDir,
+      );
+    }
+  }
+
   static Future<void> buildHelper(Target target, String token) async {
     await exec(
       ['cargo', 'build', '--release', '--features', 'windows-service'],
@@ -978,6 +1031,10 @@ class BuildCommand extends Command {
       lite: lite,
       coreVersion: coreVersion,
     );
+
+    if (target == Target.android) {
+      await Build.buildAndroidCoreExec(coreVersion: coreVersion);
+    }
 
     if (actualOut == 'core-only') {
       return;

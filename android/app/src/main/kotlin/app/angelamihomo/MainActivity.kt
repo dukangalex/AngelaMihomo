@@ -12,7 +12,6 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import app.angelamihomo.plugins.AppPlugin
-import app.angelamihomo.plugins.BroadcastControl
 import app.angelamihomo.plugins.ServicePlugin
 import app.angelamihomo.plugins.TilePlugin
 import app.angelamihomo.plugins.VpnPlugin
@@ -49,14 +48,12 @@ class MainActivity : FlutterActivity() {
         }
         super.onCreate(savedInstanceState)
         HomeWidgets.handleIntent(intent)
-        BroadcastControl.handleIntent(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         HomeWidgets.handleIntent(intent)
-        BroadcastControl.handleIntent(intent)
     }
 
     override fun onResume() {

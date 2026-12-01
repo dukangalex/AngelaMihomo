@@ -236,6 +236,13 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Proxy" />
         </service>
 
+        <service
+            android:name=".services.RootModeService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Root proxy" />
+        </service>
+
         <receiver
             android:name=".receivers.BootReceiver"
             android:exported="true">
@@ -249,21 +256,6 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-            </intent-filter>
-        </receiver>
-
-        <!-- T438: broadcast control trial. Exported so explicit
-             broadcasts (adb shell am broadcast, automation apps)
-             can address it; the settings gate (default off) is
-             checked inside the receiver before anything runs. -->
-        <receiver
-            android:name="app.angelamihomo.plugins.BroadcastControlReceiver"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="app.angelamihomo.action.PROXY_START" />
-                <action android:name="app.angelamihomo.action.PROXY_STOP" />
-                <action android:name="app.angelamihomo.action.PROXY_TOGGLE" />
-                <action android:name="app.angelamihomo.action.SUBSCRIPTION_UPDATE" />
             </intent-filter>
         </receiver>
 

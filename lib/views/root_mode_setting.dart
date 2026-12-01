@@ -1,0 +1,324 @@
+import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/common/root_mode.dart';
+import 'package:angelamihomo/enum/enum.dart';
+import 'package:angelamihomo/plugins/service.dart' as service_plugin;
+import 'package:angelamihomo/providers/providers.dart';
+import 'package:angelamihomo/state.dart';
+import 'package:angelamihomo/widgets/widgets.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// T448 (user, 2026-11-30): every root item carries an
+/// operation guide reachable from its own settings row. A
+/// guide always has the same five sections: prerequisites,
+/// enable/switch steps, when to use it, troubleshooting,
+/// notes.
+enum RootGuideTopic { tproxy, tunRoot, tun2socks, bpf2socks, daemon, zygisk }
+
+extension RootGuideTopicExt on RootGuideTopic {
+  String get title => switch (this) {
+    RootGuideTopic.tproxy => appLocalizations.runModeTproxy,
+    RootGuideTopic.tunRoot => appLocalizations.runModeTunRoot,
+    RootGuideTopic.tun2socks => appLocalizations.runModeTun2socks,
+    RootGuideTopic.bpf2socks => appLocalizations.runModeBpf2socks,
+    RootGuideTopic.daemon => appLocalizations.rootDaemonWatch,
+    RootGuideTopic.zygisk => appLocalizations.zygiskEnhance,
+  };
+
+  String get prereq => switch (this) {
+    RootGuideTopic.tproxy => appLocalizations.tproxyGuidePrereq,
+    RootGuideTopic.tunRoot => appLocalizations.tunRootGuidePrereq,
+    RootGuideTopic.tun2socks => appLocalizations.tun2socksGuidePrereq,
+    RootGuideTopic.bpf2socks => appLocalizations.bpf2socksGuidePrereq,
+    RootGuideTopic.daemon => appLocalizations.daemonGuidePrereq,
+    RootGuideTopic.zygisk => appLocalizations.zygiskGuidePrereq,
+  };
+
+  String get steps => switch (this) {
+    RootGuideTopic.tproxy => appLocalizations.tproxyGuideSteps,
+    RootGuideTopic.tunRoot => appLocalizations.tunRootGuideSteps,
+    RootGuideTopic.tun2socks => appLocalizations.tun2socksGuideSteps,
+    RootGuideTopic.bpf2socks => appLocalizations.bpf2socksGuideSteps,
+    RootGuideTopic.daemon => appLocalizations.daemonGuideSteps,
+    RootGuideTopic.zygisk => appLocalizations.zygiskGuideSteps,
+  };
+
+  String get scenes => switch (this) {
+    RootGuideTopic.tproxy => appLocalizations.tproxyGuideScenes,
+    RootGuideTopic.tunRoot => appLocalizations.tunRootGuideScenes,
+    RootGuideTopic.tun2socks => appLocalizations.tun2socksGuideScenes,
+    RootGuideTopic.bpf2socks => appLocalizations.bpf2socksGuideScenes,
+    RootGuideTopic.daemon => appLocalizations.daemonGuideScenes,
+    RootGuideTopic.zygisk => appLocalizations.zygiskGuideScenes,
+  };
+
+  String get troubles => switch (this) {
+    RootGuideTopic.tproxy => appLocalizations.tproxyGuideTroubles,
+    RootGuideTopic.tunRoot => appLocalizations.tunRootGuideTroubles,
+    RootGuideTopic.tun2socks => appLocalizations.tun2socksGuideTroubles,
+    RootGuideTopic.bpf2socks => appLocalizations.bpf2socksGuideTroubles,
+    RootGuideTopic.daemon => appLocalizations.daemonGuideTroubles,
+    RootGuideTopic.zygisk => appLocalizations.zygiskGuideTroubles,
+  };
+
+  String get notes => switch (this) {
+    RootGuideTopic.tproxy => appLocalizations.tproxyGuideNotes,
+    RootGuideTopic.tunRoot => appLocalizations.tunRootGuideNotes,
+    RootGuideTopic.tun2socks => appLocalizations.tun2socksGuideNotes,
+    RootGuideTopic.bpf2socks => appLocalizations.bpf2socksGuideNotes,
+    RootGuideTopic.daemon => appLocalizations.daemonGuideNotes,
+    RootGuideTopic.zygisk => appLocalizations.zygiskGuideNotes,
+  };
+
+  static RootGuideTopic forMode(RunMode mode) => switch (mode) {
+    RunMode.tproxy => RootGuideTopic.tproxy,
+    RunMode.tunRoot => RootGuideTopic.tunRoot,
+    RunMode.tun2socks => RootGuideTopic.tun2socks,
+    RunMode.bpf2socks => RootGuideTopic.bpf2socks,
+    RunMode.vpn => RootGuideTopic.tunRoot,
+  };
+}
+
+class RootModeGuidePage extends StatelessWidget {
+  final RootGuideTopic topic;
+
+  const RootModeGuidePage({super.key, required this.topic});
+
+  @override
+  Widget build(BuildContext context) {
+    final sections = <(String, String)>[
+      (appLocalizations.rootGuidePrereq, topic.prereq),
+      (appLocalizations.rootGuideSteps, topic.steps),
+      (appLocalizations.rootGuideScenes, topic.scenes),
+      (appLocalizations.rootGuideTroubles, topic.troubles),
+      (appLocalizations.rootGuideNotes, topic.notes),
+    ];
+    return CommonScaffold(
+      title: '${topic.title} · ${appLocalizations.rootGuide}',
+      body: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        children: [
+          for (final (header, body) in sections) ...[
+            Text(
+              header,
+              style: Theme.of(
+                context,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 6),
+            SelectableText(body),
+            const SizedBox(height: 20),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+Widget _guideButton(BuildContext context, RootGuideTopic topic) {
+  return Align(
+    alignment: Alignment.centerLeft,
+    child: TextButton.icon(
+      onPressed: () {
+        BaseNavigator.push(context, RootModeGuidePage(topic: topic));
+      },
+      icon: const Icon(Icons.menu_book_outlined, size: 18),
+      label: Text(appLocalizations.rootGuide),
+    ),
+  );
+}
+
+/// The run-mode picker plus live environment status. Picking
+/// a root mode probes first: when the environment cannot run
+/// it, the change is refused with the concrete reason and
+/// remedy instead of failing later at start time.
+class RunModeItem extends ConsumerStatefulWidget {
+  const RunModeItem({super.key});
+
+  @override
+  ConsumerState<RunModeItem> createState() => _RunModeItemState();
+}
+
+class _RunModeItemState extends ConsumerState<RunModeItem> {
+  RootProbe? _probe;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshProbe();
+  }
+
+  Future<void> _refreshProbe() async {
+    try {
+      final raw = await service_plugin.Service().rootProbe();
+      if (!mounted) return;
+      setState(() => _probe = parseRootProbe(raw));
+    } catch (_) {
+      // Probe is advisory in the settings page; start-time
+      // gating does not depend on it.
+    }
+  }
+
+  Future<void> _onChanged(RunMode? value) async {
+    if (value == null) return;
+    if (value.isRoot) {
+      final raw = await service_plugin.Service().rootProbe();
+      final probe = parseRootProbe(raw);
+      if (!mounted) return;
+      setState(() => _probe = probe);
+      final blocker = probe.startBlocker(value);
+      if (blocker != null) {
+        await globalState.showMessage(
+          message: TextSpan(text: blocker),
+          cancelable: false,
+        );
+        return;
+      }
+    }
+    ref
+        .read(appSettingProvider.notifier)
+        .updateState((state) => state.copyWith(runMode: value));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final runMode = ref.watch(
+      appSettingProvider.select((state) => state.runMode),
+    );
+    final probe = _probe;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ListItem<RunMode>.options(
+          leading: const Icon(Icons.alt_route_outlined),
+          title: Text(appLocalizations.runMode),
+          subtitle: Text(appLocalizations.runModeDesc),
+          delegate: OptionsDelegate<RunMode>(
+            title: appLocalizations.runMode,
+            options: RunMode.values,
+            onChanged: _onChanged,
+            textBuilder: (mode) => mode.localizedName,
+            subtitleBuilder: (mode) {
+              if (mode == RunMode.bpf2socks &&
+                  probe != null &&
+                  !probe.ebpfSupported) {
+                return appLocalizations.rootEbpfHelp;
+              }
+              return mode.desc;
+            },
+            value: runMode,
+          ),
+        ),
+        if (probe != null)
+          ListTile(
+            dense: true,
+            leading: const Icon(Icons.fact_check_outlined, size: 20),
+            title: Text(
+              probe.hasRoot
+                  ? appLocalizations.rootStatusRooted
+                  : appLocalizations.rootStatusNoRoot,
+            ),
+            subtitle: Text(
+              probe.ebpfSupported
+                  ? appLocalizations.rootStatusEbpfOk
+                  : appLocalizations.rootStatusEbpfNo,
+            ),
+          ),
+        if (runMode.isRoot)
+          _guideButton(context, RootGuideTopicExt.forMode(runMode)),
+      ],
+    );
+  }
+}
+
+class RootDaemonWatchItem extends ConsumerWidget {
+  const RootDaemonWatchItem({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final enabled = ref.watch(
+      appSettingProvider.select((state) => state.rootDaemonWatch),
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ListItem.switchItem(
+          leading: const Icon(Icons.shield_outlined),
+          title: Text(appLocalizations.rootDaemonWatch),
+          subtitle: Text(appLocalizations.rootDaemonWatchDesc),
+          delegate: SwitchDelegate(
+            value: enabled,
+            onChanged: (value) {
+              ref
+                  .read(appSettingProvider.notifier)
+                  .updateState((state) => state.copyWith(rootDaemonWatch: value));
+            },
+          ),
+        ),
+        _guideButton(context, RootGuideTopic.daemon),
+      ],
+    );
+  }
+}
+
+class ZygiskEnhanceItem extends ConsumerStatefulWidget {
+  const ZygiskEnhanceItem({super.key});
+
+  @override
+  ConsumerState<ZygiskEnhanceItem> createState() => _ZygiskEnhanceItemState();
+}
+
+class _ZygiskEnhanceItemState extends ConsumerState<ZygiskEnhanceItem> {
+  RootProbe? _probe;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshProbe();
+  }
+
+  Future<void> _refreshProbe() async {
+    try {
+      final raw = await service_plugin.Service().rootProbe();
+      if (!mounted) return;
+      setState(() => _probe = parseRootProbe(raw));
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = ref.watch(
+      appSettingProvider.select((state) => state.zygiskDnsEnhance),
+    );
+    final probe = _probe;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ListItem.switchItem(
+          leading: const Icon(Icons.dns_outlined),
+          title: Text(appLocalizations.zygiskEnhance),
+          subtitle: Text(appLocalizations.zygiskEnhanceDesc),
+          delegate: SwitchDelegate(
+            value: enabled,
+            onChanged: (value) {
+              ref
+                  .read(appSettingProvider.notifier)
+                  .updateState((state) => state.copyWith(zygiskDnsEnhance: value));
+            },
+          ),
+        ),
+        if (probe != null)
+          ListTile(
+            dense: true,
+            leading: const Icon(Icons.extension_outlined, size: 20),
+            title: Text(
+              probe.zygiskPresent
+                  ? appLocalizations.zygiskStatusOk
+                  : appLocalizations.zygiskStatusMissing,
+            ),
+          ),
+        _guideButton(context, RootGuideTopic.zygisk),
+      ],
+    );
+  }
+}

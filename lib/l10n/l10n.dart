@@ -1035,26 +1035,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Broadcast Control`
-  String get broadcastControl {
-    return Intl.message(
-      'Broadcast Control',
-      name: 'broadcastControl',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `When on, other apps on this device or adb can start/stop the proxy and update subscriptions by broadcast. Delivery is not completion — see the app log for results.`
-  String get broadcastControlDesc {
-    return Intl.message(
-      'When on, other apps on this device or adb can start/stop the proxy and update subscriptions by broadcast. Delivery is not completion — see the app log for results.',
-      name: 'broadcastControlDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
   String get textScaleDesc {
     return Intl.message(
       'Scale the text size across the app; 100% is the design size.',
@@ -13510,6 +13490,607 @@ class AppLocalizations {
       args: [],
     );
   }
+  /// `Run Mode`
+  String get runMode {
+    return Intl.message(
+      'Run Mode',
+      name: 'runMode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `How the proxy runs on Android. VPN mode needs no root; the other modes run the core as root and must be picked explicitly.`
+  String get runModeDesc {
+    return Intl.message(
+      'How the proxy runs on Android. VPN mode needs no root; the other modes run the core as root and must be picked explicitly.',
+      name: 'runModeDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `VPN Mode`
+  String get runModeVpn {
+    return Intl.message(
+      'VPN Mode',
+      name: 'runModeVpn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Runs through the Android VPN service. No root needed; this is the default.`
+  String get runModeVpnDesc {
+    return Intl.message(
+      'Runs through the Android VPN service. No root needed; this is the default.',
+      name: 'runModeVpnDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `TPROXY (Root)`
+  String get runModeTproxy {
+    return Intl.message(
+      'TPROXY (Root)',
+      name: 'runModeTproxy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The core runs as root and iptables steers traffic to it transparently. Does not use the VPN slot.`
+  String get runModeTproxyDesc {
+    return Intl.message(
+      'The core runs as root and iptables steers traffic to it transparently. Does not use the VPN slot.',
+      name: 'runModeTproxyDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `TUN (Root)`
+  String get runModeTunRoot {
+    return Intl.message(
+      'TUN (Root)',
+      name: 'runModeTunRoot',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The core runs as root and manages its own TUN device and routes.`
+  String get runModeTunRootDesc {
+    return Intl.message(
+      'The core runs as root and manages its own TUN device and routes.',
+      name: 'runModeTunRootDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `TUN2SOCKS (Root)`
+  String get runModeTun2socks {
+    return Intl.message(
+      'TUN2SOCKS (Root)',
+      name: 'runModeTun2socks',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A TUN device feeds traffic into the core SOCKS5 port. A fallback when TUN mode misbehaves.`
+  String get runModeTun2socksDesc {
+    return Intl.message(
+      'A TUN device feeds traffic into the core SOCKS5 port. A fallback when TUN mode misbehaves.',
+      name: 'runModeTun2socksDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `BPF2SOCKS (Root)`
+  String get runModeBpf2socks {
+    return Intl.message(
+      'BPF2SOCKS (Root)',
+      name: 'runModeBpf2socks',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `eBPF captures traffic into the core SOCKS5 port at low overhead. Needs an eBPF-capable kernel.`
+  String get runModeBpf2socksDesc {
+    return Intl.message(
+      'eBPF captures traffic into the core SOCKS5 port at low overhead. Needs an eBPF-capable kernel.',
+      name: 'runModeBpf2socksDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Operation Guide`
+  String get rootGuide {
+    return Intl.message(
+      'Operation Guide',
+      name: 'rootGuide',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Prerequisites`
+  String get rootGuidePrereq {
+    return Intl.message(
+      'Prerequisites',
+      name: 'rootGuidePrereq',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `How to enable and switch`
+  String get rootGuideSteps {
+    return Intl.message(
+      'How to enable and switch',
+      name: 'rootGuideSteps',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `When to use it`
+  String get rootGuideScenes {
+    return Intl.message(
+      'When to use it',
+      name: 'rootGuideScenes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Troubleshooting`
+  String get rootGuideTroubles {
+    return Intl.message(
+      'Troubleshooting',
+      name: 'rootGuideTroubles',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Notes`
+  String get rootGuideNotes {
+    return Intl.message(
+      'Notes',
+      name: 'rootGuideNotes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Root access: granted`
+  String get rootStatusRooted {
+    return Intl.message(
+      'Root access: granted',
+      name: 'rootStatusRooted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Root access: not available`
+  String get rootStatusNoRoot {
+    return Intl.message(
+      'Root access: not available',
+      name: 'rootStatusNoRoot',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `eBPF: supported`
+  String get rootStatusEbpfOk {
+    return Intl.message(
+      'eBPF: supported',
+      name: 'rootStatusEbpfOk',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `eBPF: not supported`
+  String get rootStatusEbpfNo {
+    return Intl.message(
+      'eBPF: not supported',
+      name: 'rootStatusEbpfNo',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No root access: grant this app superuser rights in your root manager (Magisk, KernelSU or APatch), then try again.`
+  String get rootNoRootHelp {
+    return Intl.message(
+      'No root access: grant this app superuser rights in your root manager (Magisk, KernelSU or APatch), then try again.',
+      name: 'rootNoRootHelp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This kernel does not expose eBPF, so BPF2SOCKS cannot run. Pick another root mode, or use a kernel with eBPF enabled.`
+  String get rootEbpfHelp {
+    return Intl.message(
+      'This kernel does not expose eBPF, so BPF2SOCKS cannot run. Pick another root mode, or use a kernel with eBPF enabled.',
+      name: 'rootEbpfHelp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rule Watchdog`
+  String get rootDaemonWatch {
+    return Intl.message(
+      'Rule Watchdog',
+      name: 'rootDaemonWatch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `While a root mode runs, re-apply its rules when addresses or tethering interfaces change, and sweep leftovers after a crash.`
+  String get rootDaemonWatchDesc {
+    return Intl.message(
+      'While a root mode runs, re-apply its rules when addresses or tethering interfaces change, and sweep leftovers after a crash.',
+      name: 'rootDaemonWatchDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Zygisk DNS Enhancement`
+  String get zygiskEnhance {
+    return Intl.message(
+      'Zygisk DNS Enhancement',
+      name: 'zygiskEnhance',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Split system DNS per app and isolate resolver caches. Needs root and Zygisk Next (or Magisk built-in Zygisk) with the enhancement module installed.`
+  String get zygiskEnhanceDesc {
+    return Intl.message(
+      'Split system DNS per app and isolate resolver caches. Needs root and Zygisk Next (or Magisk built-in Zygisk) with the enhancement module installed.',
+      name: 'zygiskEnhanceDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Zygisk detected`
+  String get zygiskStatusOk {
+    return Intl.message(
+      'Zygisk detected',
+      name: 'zygiskStatusOk',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Zygisk not detected`
+  String get zygiskStatusMissing {
+    return Intl.message(
+      'Zygisk not detected',
+      name: 'zygiskStatusMissing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A rooted device (Magisk, KernelSU or APatch) with superuser rights granted to this app, and iptables with the TPROXY target in the kernel (most modern kernels have it). No extra module is needed.`
+  String get tproxyGuidePrereq {
+    return Intl.message(
+      'A rooted device (Magisk, KernelSU or APatch) with superuser rights granted to this app, and iptables with the TPROXY target in the kernel (most modern kernels have it). No extra module is needed.',
+      name: 'tproxyGuidePrereq',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `1. Open Settings and set Run Mode to TPROXY (Root).`
+  String get tproxyGuideSteps {
+    return Intl.message(
+      '1. Open Settings and set Run Mode to TPROXY (Root).\n2. Go back and start the proxy as usual; grant the superuser prompt if one appears.\n3. To switch away, stop the proxy first, then pick another mode and start again.',
+      name: 'tproxyGuideSteps',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pick TPROXY when another app already holds the VPN slot, or when you share the proxy through tethering. It captures both this device and forwarded (hotspot) traffic without a TUN device.`
+  String get tproxyGuideScenes {
+    return Intl.message(
+      'Pick TPROXY when another app already holds the VPN slot, or when you share the proxy through tethering. It captures both this device and forwarded (hotspot) traffic without a TUN device.',
+      name: 'tproxyGuideScenes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start fails with a root error: the superuser grant is missing or was denied — re-grant it in your root manager.`
+  String get tproxyGuideTroubles {
+    return Intl.message(
+      'Start fails with a root error: the superuser grant is missing or was denied — re-grant it in your root manager.\nConnected but no traffic: some kernels or other firewall apps rewrite the mangle table; stop other proxy/firewall tools and retry.\nA few apps detect the transparent path and refuse to connect: exclude them in your rules, or use TUN (Root) instead.',
+      name: 'tproxyGuideTroubles',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `TPROXY and VPN mode never run at the same time; switching modes always goes through a full stop first. Stopping the proxy removes every ANGELA chain, rule and route this mode added — nothing is left behind. LAN and private addresses are never captured.`
+  String get tproxyGuideNotes {
+    return Intl.message(
+      'TPROXY and VPN mode never run at the same time; switching modes always goes through a full stop first. Stopping the proxy removes every ANGELA chain, rule and route this mode added — nothing is left behind. LAN and private addresses are never captured.',
+      name: 'tproxyGuideNotes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A rooted device with superuser rights granted to this app. The core creates its TUN device itself, so no VPN permission dialog is involved.`
+  String get tunRootGuidePrereq {
+    return Intl.message(
+      'A rooted device with superuser rights granted to this app. The core creates its TUN device itself, so no VPN permission dialog is involved.',
+      name: 'tunRootGuidePrereq',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `1. Open Settings and set Run Mode to TUN (Root).`
+  String get tunRootGuideSteps {
+    return Intl.message(
+      '1. Open Settings and set Run Mode to TUN (Root).\n2. Go back and start the proxy as usual; grant the superuser prompt if one appears.\n3. To switch away, stop the proxy first, then pick another mode and start again.',
+      name: 'tunRootGuideSteps',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The closest root equivalent of VPN mode: full-device capture with the core managing routes itself (auto-route and auto-redirect). Pick it when VPN mode conflicts with another VPN app, or when you want the core — not Android — to own routing.`
+  String get tunRootGuideScenes {
+    return Intl.message(
+      'The closest root equivalent of VPN mode: full-device capture with the core managing routes itself (auto-route and auto-redirect). Pick it when VPN mode conflicts with another VPN app, or when you want the core — not Android — to own routing.',
+      name: 'tunRootGuideScenes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start fails with a root error: re-grant superuser rights in your root manager.`
+  String get tunRootGuideTroubles {
+    return Intl.message(
+      'Start fails with a root error: re-grant superuser rights in your root manager.\nSome traffic bypasses the proxy: check that no other tool holds a conflicting route; strict-route in TUN settings tightens this.\nIPv6 leaks: enable IPv6 in settings, or exclude IPv6 routes in the TUN settings.',
+      name: 'tunRootGuideTroubles',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `TUN (Root) and VPN mode never run at the same time. Because the core runs as root, the Android VPN icon and per-app VPN controls do not apply. Stopping the proxy lets the core tear down its device and routes; the watchdog sweeps anything left after a crash.`
+  String get tunRootGuideNotes {
+    return Intl.message(
+      'TUN (Root) and VPN mode never run at the same time. Because the core runs as root, the Android VPN icon and per-app VPN controls do not apply. Stopping the proxy lets the core tear down its device and routes; the watchdog sweeps anything left after a crash.',
+      name: 'tunRootGuideNotes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A rooted device with superuser rights granted to this app. The bundled hev-socks5-tunnel helper (MIT licensed, see credits) creates the TUN device; nothing else to install.`
+  String get tun2socksGuidePrereq {
+    return Intl.message(
+      'A rooted device with superuser rights granted to this app. The bundled hev-socks5-tunnel helper (MIT licensed, see credits) creates the TUN device; nothing else to install.',
+      name: 'tun2socksGuidePrereq',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `1. Open Settings and set Run Mode to TUN2SOCKS (Root).`
+  String get tun2socksGuideSteps {
+    return Intl.message(
+      '1. Open Settings and set Run Mode to TUN2SOCKS (Root).\n2. Go back and start the proxy as usual; grant the superuser prompt if one appears.\n3. To switch away, stop the proxy first, then pick another mode and start again.',
+      name: 'tun2socksGuideSteps',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A compatibility fallback: the TUN device is provided by hev-socks5-tunnel and traffic enters the core through its SOCKS5 port. Pick it when TUN (Root) behaves badly on your kernel, or when you specifically want capture decoupled from the core.`
+  String get tun2socksGuideScenes {
+    return Intl.message(
+      'A compatibility fallback: the TUN device is provided by hev-socks5-tunnel and traffic enters the core through its SOCKS5 port. Pick it when TUN (Root) behaves badly on your kernel, or when you specifically want capture decoupled from the core.',
+      name: 'tun2socksGuideScenes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Helper exits at start: check the app log for the hev-socks5-tunnel message; usually a stale TUN device from a crashed run — the watchdog removes it, then start again.`
+  String get tun2socksGuideTroubles {
+    return Intl.message(
+      'Helper exits at start: check the app log for the hev-socks5-tunnel message; usually a stale TUN device from a crashed run — the watchdog removes it, then start again.\nUDP-heavy apps (games, calls) feel laggy: this path adds one extra hop; TUN (Root) or TPROXY is leaner.\nStart fails with a root error: re-grant superuser rights.',
+      name: 'tun2socksGuideTroubles',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only the core SOCKS5 port is used for capture; the rest of the core config is unchanged. Stopping the proxy stops the helper and removes its TUN device. This mode and VPN mode never run together.`
+  String get tun2socksGuideNotes {
+    return Intl.message(
+      'Only the core SOCKS5 port is used for capture; the rest of the core config is unchanged. Stopping the proxy stops the helper and removes its TUN device. This mode and VPN mode never run together.',
+      name: 'tun2socksGuideNotes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A rooted device with superuser rights granted to this app, and a kernel with eBPF enabled (the mode picker greys this mode out and says why when eBPF is missing).`
+  String get bpf2socksGuidePrereq {
+    return Intl.message(
+      'A rooted device with superuser rights granted to this app, and a kernel with eBPF enabled (the mode picker greys this mode out and says why when eBPF is missing).',
+      name: 'bpf2socksGuidePrereq',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `1. Open Settings and set Run Mode to BPF2SOCKS (Root).`
+  String get bpf2socksGuideSteps {
+    return Intl.message(
+      '1. Open Settings and set Run Mode to BPF2SOCKS (Root).\n2. Go back and start the proxy as usual; grant the superuser prompt if one appears.\n3. To switch away, stop the proxy first, then pick another mode and start again.',
+      name: 'bpf2socksGuideSteps',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The leanest capture path: eBPF programs on the interfaces hand traffic straight to the core SOCKS5 port, with no TUN device and no iptables chains. Pick it for the lowest overhead on kernels that support it.`
+  String get bpf2socksGuideScenes {
+    return Intl.message(
+      'The leanest capture path: eBPF programs on the interfaces hand traffic straight to the core SOCKS5 port, with no TUN device and no iptables chains. Pick it for the lowest overhead on kernels that support it.',
+      name: 'bpf2socksGuideScenes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The option is greyed out: your kernel does not expose eBPF — use TPROXY or TUN (Root) instead; there is no app-side fix.`
+  String get bpf2socksGuideTroubles {
+    return Intl.message(
+      'The option is greyed out: your kernel does not expose eBPF — use TPROXY or TUN (Root) instead; there is no app-side fix.\nLoader fails at start: check the app log; some vendor kernels restrict BPF loading even with root.\nTraffic from one interface is not captured: tethering interfaces appear and disappear; the watchdog re-attaches on changes — toggle the watchdog setting if it was off.',
+      name: 'bpf2socksGuideTroubles',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `BPF programs are detached when the proxy stops; the watchdog sweeps leftovers after a crash. The core own traffic is skipped by mark, exactly like the other root modes. This mode and VPN mode never run together.`
+  String get bpf2socksGuideNotes {
+    return Intl.message(
+      'BPF programs are detached when the proxy stops; the watchdog sweeps leftovers after a crash. The core own traffic is skipped by mark, exactly like the other root modes. This mode and VPN mode never run together.',
+      name: 'bpf2socksGuideNotes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only a root mode running: the watchdog is part of every root mode and does nothing in VPN mode. No extra install.`
+  String get daemonGuidePrereq {
+    return Intl.message(
+      'Only a root mode running: the watchdog is part of every root mode and does nothing in VPN mode. No extra install.',
+      name: 'daemonGuidePrereq',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `1. It is on by default (Settings: Rule Watchdog).`
+  String get daemonGuideSteps {
+    return Intl.message(
+      '1. It is on by default (Settings: Rule Watchdog).\n2. While a root mode runs, it watches local addresses and tethering interfaces and re-applies the mode rules when they change.\n3. Turn it off only for debugging; the mode keeps working, but rule refresh on network changes stops.',
+      name: 'daemonGuideSteps',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave it on whenever you use tethering or switch networks often: hotspot interfaces come and go, and without the watchdog the capture rules would silently miss the new interface.`
+  String get daemonGuideScenes {
+    return Intl.message(
+      'Leave it on whenever you use tethering or switch networks often: hotspot interfaces come and go, and without the watchdog the capture rules would silently miss the new interface.',
+      name: 'daemonGuideScenes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rules look stale after a network change: check the watchdog is on, then stop and start the proxy once.`
+  String get daemonGuideTroubles {
+    return Intl.message(
+      'Rules look stale after a network change: check the watchdog is on, then stop and start the proxy once.\nLeftovers after a crash: the watchdog runs the mode cleanup at the next start; if anything still remains, stopping the proxy from the dashboard runs the same cleanup.',
+      name: 'daemonGuideTroubles',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The watchdog only ever touches this app own chains, rules and programs; it never edits other apps firewall state. It stops together with the proxy.`
+  String get daemonGuideNotes {
+    return Intl.message(
+      'The watchdog only ever touches this app own chains, rules and programs; it never edits other apps firewall state. It stops together with the proxy.',
+      name: 'daemonGuideNotes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A rooted device, Zygisk Next installed (or Zygisk enabled in Magisk), the AsteriskEnhance-style module installed and enabled, then a reboot. This app detects the setup; the module itself is installed from your root manager.`
+  String get zygiskGuidePrereq {
+    return Intl.message(
+      'A rooted device, Zygisk Next installed (or Zygisk enabled in Magisk), the AsteriskEnhance-style module installed and enabled, then a reboot. This app detects the setup; the module itself is installed from your root manager.',
+      name: 'zygiskGuidePrereq',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `1. Install Zygisk Next and the enhancement module in your root manager, enable both, and reboot.`
+  String get zygiskGuideSteps {
+    return Intl.message(
+      '1. Install Zygisk Next and the enhancement module in your root manager, enable both, and reboot.\n2. Back here, open Settings and turn on Zygisk DNS Enhancement; the status line should say Zygisk detected.\n3. Pick a root run mode (TPROXY, TUN2SOCKS or BPF2SOCKS) and start the proxy.',
+      name: 'zygiskGuideSteps',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Use it when system DNS leaks or apps bypass the proxy DNS: the enhancement routes the system resolver per app and keeps each app resolver cache separate, so name resolution follows the same split as the traffic.`
+  String get zygiskGuideScenes {
+    return Intl.message(
+      'Use it when system DNS leaks or apps bypass the proxy DNS: the enhancement routes the system resolver per app and keeps each app resolver cache separate, so name resolution follows the same split as the traffic.',
+      name: 'zygiskGuideScenes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Status says not detected: the module is not installed/enabled, or the device was not rebooted after installing — reboot and check again.`
+  String get zygiskGuideTroubles {
+    return Intl.message(
+      'Status says not detected: the module is not installed/enabled, or the device was not rebooted after installing — reboot and check again.\nEnhancement on but DNS unchanged: it only applies to the root modes listed in step 3; VPN mode and TUN (Root) manage DNS themselves.\nAn app loses network with it on: turn the enhancement off for that app in the module app list, or disable the enhancement entirely.',
+      name: 'zygiskGuideTroubles',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The enhancement lives outside the app (a Zygisk module): uninstalling this app does not remove it, and removing it does not affect the app. Changing the toggle takes effect on the next proxy start.`
+  String get zygiskGuideNotes {
+    return Intl.message(
+      'The enhancement lives outside the app (a Zygisk module): uninstalling this app does not remove it, and removing it does not affect the app. Changing the toggle takes effect on the next proxy start.',
+      name: 'zygiskGuideNotes',
+      desc: '',
+      args: [],
+    );
+  }
+
+
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {
@@ -13542,4 +14123,5 @@ class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {
     }
     return false;
   }
+
 }

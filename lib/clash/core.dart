@@ -73,6 +73,16 @@ class ClashCore {
     _instance!.clashInterface = handler;
   }
 
+  /// T441: swap the live core transport. Used by the Android
+  /// service isolate when a root run mode is selected: the
+  /// core then lives in a root process reached over the
+  /// socket transport instead of the in-process FFI library.
+  /// Callers must swap before the first core call.
+  static void setHandler(ClashHandlerInterface handler) {
+    _instance ??= ClashCore._withHandler(handler);
+    _instance!.clashInterface = handler;
+  }
+
   factory ClashCore() {
     _instance ??= ClashCore._internal();
     return _instance!;
