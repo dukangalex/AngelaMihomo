@@ -165,6 +165,43 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('T471：总量与剩余同排，到期独占第二排', (tester) async {
+    const total = 500 * 1024 * 1024 * 1024;
+    const used = 100 * 1024 * 1024 * 1024;
+    await _pumpCard(
+      tester,
+      _profile(
+        info: SubscriptionInfo(
+          upload: used ~/ 2,
+          download: used - used ~/ 2,
+          total: total,
+          expire: DateTime(2027, 11, 22).millisecondsSinceEpoch ~/ 1000,
+        ),
+      ),
+    );
+    Rect groupRect(String label) {
+      final finder = find.byWidgetPredicate(
+        (widget) =>
+            widget is Text &&
+            (widget.textSpan?.toPlainText() ?? widget.data ?? '')
+                .startsWith(label),
+      );
+      expect(finder, findsOneWidget, reason: label);
+      return tester.getRect(finder);
+    }
+
+    final totalRect = groupRect(appLocalizations.usageTotalLabel);
+    final remainingRect = groupRect(appLocalizations.usageRemainingLabel);
+    final expiryRect = groupRect(appLocalizations.usageExpiryLabel);
+    // First line: total and remaining share a baseline row.
+    expect(totalRect.top, closeTo(remainingRect.top, 1.0));
+    expect(totalRect.left, lessThan(remainingRect.left));
+    // Second line: expiry below the first, at its left edge.
+    expect(expiryRect.top, greaterThan(totalRect.bottom - 1));
+    expect(expiryRect.left, closeTo(totalRect.left, 1.0));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('缺字段：不限量套餐无剩余项，总量呈 ∞、到期仍显日期', (tester) async {
     await _pumpCard(
       tester,

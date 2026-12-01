@@ -279,6 +279,17 @@ class SubscriptionCard extends ConsumerWidget {
 /// — at ordinary widths one run, at the extreme corner the
 /// groups wrap inside the cell instead of overflowing, and
 /// nothing truncates (T399).
+///
+/// T471 (user: 「总量、剩余弄一排」): the figures take two
+/// fixed lines instead of one wrapping run — total and
+/// remaining share the first line (both labels kept, the
+/// card's figures are never unlabelled), expiry takes the
+/// second. On the user's phone the old single Wrap folded
+/// into three lines; the two-line form saves that line, and
+/// the height is the same two lines in every state (a
+/// missing remaining figure leaves the first line shorter,
+/// never emptier). The first line still wraps internally at
+/// the extreme corner rather than truncating (T399).
 class _RemainingLine extends StatelessWidget {
   final ProfileUsage usage;
 
@@ -327,7 +338,7 @@ class _RemainingLine extends StatelessWidget {
       );
     }
 
-    final groups = <Widget>[
+    final firstLine = <Widget>[
       group(
         appLocalizations.usageTotalLabel,
         usage.totalText,
@@ -339,15 +350,21 @@ class _RemainingLine extends StatelessWidget {
           TrafficValue(value: remaining).show,
           valueStyle,
         ),
-      group(appLocalizations.usageExpiryLabel, _expiryValue, expiryStyle),
     ];
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        for (var i = 0; i < groups.length; i++) ...[
-          if (i > 0) Text(' · ', style: separatorStyle),
-          groups[i],
-        ],
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            for (var i = 0; i < firstLine.length; i++) ...[
+              if (i > 0) Text(' · ', style: separatorStyle),
+              firstLine[i],
+            ],
+          ],
+        ),
+        group(appLocalizations.usageExpiryLabel, _expiryValue, expiryStyle),
       ],
     );
   }
