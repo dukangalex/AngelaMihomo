@@ -85,7 +85,11 @@ void main() {
     tester.view.physicalSize = const Size(800, 1000);
     addTearDown(tester.view.reset);
     seedState();
-    final container = ProviderContainer();
+    final container = ProviderContainer(
+      overrides: [
+        todayTrafficProvider.overrideWith((ref) async => null),
+      ],
+    );
     addTearDown(container.dispose);
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -129,15 +133,20 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('T392: hero carries neither endpoint readout — '
-      'remaining days and traffic live only on the subscription card', (
+  testWidgets('T392: hero carries neither endpoint readout as rows — '
+      'remaining days live only on the card; the traffic figure '
+      'moved into the ring as a reading (T470)', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(800, 1000);
     addTearDown(tester.view.reset);
     seedState();
-    final container = ProviderContainer();
+    final container = ProviderContainer(
+      overrides: [
+        todayTrafficProvider.overrideWith((ref) async => null),
+      ],
+    );
     addTearDown(container.dispose);
     await tester.pumpWidget(
       UncontrolledProviderScope(

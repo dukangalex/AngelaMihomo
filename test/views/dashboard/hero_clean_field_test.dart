@@ -84,7 +84,11 @@ void main() {
       profiles: const [],
       proxiesStyle: defaultProxiesStyle,
     );
-    final container = ProviderContainer();
+    final container = ProviderContainer(
+      overrides: [
+        todayTrafficProvider.overrideWith((ref) async => null),
+      ],
+    );
     addTearDown(container.dispose);
     await tester.pumpWidget(
       UncontrolledProviderScope(

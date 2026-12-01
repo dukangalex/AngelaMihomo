@@ -95,6 +95,7 @@ void main() {
     );
     final container = ProviderContainer(
       overrides: [
+        todayTrafficProvider.overrideWith((ref) async => null),
         currentMainGroupNameProvider.overrideWith((ref) => 'GLOBAL'),
         getProxyCardStateProvider(
           'GLOBAL',
@@ -142,6 +143,9 @@ void main() {
     final info = _info();
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [
+          todayTrafficProvider.overrideWith((ref) async => null),
+        ],
         child: MaterialApp(
           locale: const Locale('zh'),
           localizationsDelegates: const [AppLocalizations.delegate],
@@ -204,6 +208,9 @@ void main() {
     final info = _info();
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [
+          todayTrafficProvider.overrideWith((ref) async => null),
+        ],
         child: MaterialApp(
           locale: const Locale('zh'),
           localizationsDelegates: const [AppLocalizations.delegate],

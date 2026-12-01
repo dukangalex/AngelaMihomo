@@ -118,7 +118,11 @@ void main() {
   testWidgets(
     'hero: no speed readout; mode chip inside the ring, word only (T456)',
     (tester) async {
-      final container = ProviderContainer();
+      final container = ProviderContainer(
+      overrides: [
+        todayTrafficProvider.overrideWith((ref) async => null),
+      ],
+    );
       addTearDown(container.dispose);
       await pump(tester, container, const OrbitHomeHero());
       final hero = find.byType(OrbitHomeHero);
@@ -230,7 +234,11 @@ void main() {
   testWidgets(
     'card: speed readout sits in the lower segment, under the updated-time line',
     (tester) async {
-      final container = ProviderContainer();
+      final container = ProviderContainer(
+      overrides: [
+        todayTrafficProvider.overrideWith((ref) async => null),
+      ],
+    );
       addTearDown(container.dispose);
       await pump(tester, container, const SubscriptionCard());
       final card = find.byType(SubscriptionCard);

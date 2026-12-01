@@ -502,7 +502,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('hero 不再有订阅行：剩余与今日标签都不出现', (tester) async {
+  testWidgets('hero 不再有订阅行：剩余不入盘，今日流量只在环带（T470）', (
+    tester,
+  ) async {
     await _loadRealFont(tester);
     globalState.config = Config(
       themeProps: const ThemeProps(themeMode: ThemeMode.system),
@@ -510,15 +512,31 @@ void main() {
       profiles: const [],
       proxiesStyle: defaultProxiesStyle,
     );
-    final container = ProviderContainer();
+    final container = ProviderContainer(
+      overrides: [todayTrafficProvider.overrideWith((ref) async => null)],
+    );
     addTearDown(container.dispose);
     await tester.pumpWidget(
       _harness(container: container, child: const OrbitHomeHero()),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
+    // The subscription row stays off the hero: the remaining
+    // quota is the card's alone, in text and in semantics.
     expect(find.text(appLocalizations.subscriptionRemaining), findsNothing);
-    expect(find.text(appLocalizations.todayTraffic), findsNothing);
+    expect(
+      find.bySemanticsLabel(RegExp(appLocalizations.subscriptionRemaining)),
+      findsNothing,
+    );
+    // T470 supersedes the old 'no today label on the hero'
+    // half: today's traffic is now a ring reading — present
+    // as the bottom arc's semantics, never as a card row.
+    final semantics = tester.ensureSemantics();
+    expect(
+      find.bySemanticsLabel(RegExp(appLocalizations.todayTraffic)),
+      findsWidgets,
+    );
+    semantics.dispose();
     expect(tester.takeException(), isNull);
   });
 

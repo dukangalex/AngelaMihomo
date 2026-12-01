@@ -101,7 +101,11 @@ void main() {
   testWidgets('stopped: the ready wording appears once (the core only)', (
     tester,
   ) async {
-    final container = ProviderContainer();
+    final container = ProviderContainer(
+      overrides: [
+        todayTrafficProvider.overrideWith((ref) async => null),
+      ],
+    );
     addTearDown(container.dispose);
     await pumpHero(tester, container);
     final hero = find.byType(OrbitHomeHero);
@@ -139,7 +143,11 @@ void main() {
       }
     };
     addTearDown(() => FlutterError.onError = previousOnError);
-    final container = ProviderContainer();
+    final container = ProviderContainer(
+      overrides: [
+        todayTrafficProvider.overrideWith((ref) async => null),
+      ],
+    );
     addTearDown(container.dispose);
     // A live subscription keeps runTimeProvider mounted (a
     // bare read leaves its dispose-scheduling timer pending
