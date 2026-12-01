@@ -558,6 +558,7 @@ func setupConfig(params *SetupParams) (global string, err error) {
 	currentRawConfig = residentRawConfig(prepared.rawCfg)
 	hub.ApplyConfig(currentConfig)
 	closeIdleOutbounds(oldProxies, oldProviders)
+	closeStaleWireGuardOutbounds(oldProxies, oldProviders, tunnel.Proxies(), tunnel.Providers())
 	resetGroupShapes()
 	resetDelayState()
 	selectedMap := params.SelectedMap
