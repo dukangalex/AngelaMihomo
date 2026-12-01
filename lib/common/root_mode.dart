@@ -591,6 +591,8 @@ String rootStartErrorText(String? code) {
     'su_denied' => appLocalizations.rootErrSuDenied,
     'su_not_uid0' => appLocalizations.rootErrSuNotUid0,
     'core_exec_missing' => appLocalizations.rootErrCoreExecMissing,
+    'core_exec_unpack_failed' =>
+      appLocalizations.rootErrCoreExecUnpackFailed,
     'core_launch_failed' => appLocalizations.rootErrCoreLaunchFailed,
     'rules_apply_failed' => appLocalizations.rootErrRulesApplyFailed,
     'hev_missing' => appLocalizations.rootErrHevMissing,

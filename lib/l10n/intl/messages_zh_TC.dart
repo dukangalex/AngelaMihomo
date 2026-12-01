@@ -2480,7 +2480,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "rootErrCoreExecMissing": MessageLookupByLibrary.simpleMessage(
       "本安裝包缺少核心可執行檔，Root 模式無法啟動。請重新安裝完整的安裝包，或繼續使用 VPN 模式。",
     ),
-    "rootErrCoreLaunchFailed": MessageLookupByLibrary.simpleMessage(
+    "rootErrCoreExecUnpackFailed": MessageLookupByLibrary.simpleMessage(
+      "為 Root 模式解壓核心可執行檔失敗（安裝包內的副本可能已損壞）。請清理一些儲存空間後重試；若仍失敗，請重新安裝本應用，或繼續使用 VPN 模式。",
+    ),
+"rootErrCoreLaunchFailed": MessageLookupByLibrary.simpleMessage(
       "以 Root 身分啟動核心失敗。請確認 Root 授權仍然有效，然後重試；詳細原因見應用日誌。",
     ),
     "rootErrRulesApplyFailed": MessageLookupByLibrary.simpleMessage(

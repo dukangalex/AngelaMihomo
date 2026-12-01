@@ -50,6 +50,13 @@ class Service {
 
   Future<bool?> stopVpn() => methodChannel.invokeMethod<bool>('stopVpn');
 
+  /// T473: the Android code cache directory — the one
+  /// app-private directory meant for code the app runs,
+  /// where the root modes' core executable is unpacked on
+  /// first use (see common/core_exec_provision.dart).
+  Future<String?> codeCacheDir() =>
+      methodChannel.invokeMethod<String>('codeCacheDir');
+
   /// T441: ask the Android side to launch the core
   /// executable as root (see RootModeService). [plan] carries
   /// the mode, the socket transport port the core must dial,

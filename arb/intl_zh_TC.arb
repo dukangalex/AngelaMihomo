@@ -1645,6 +1645,7 @@
   "rootErrSuDenied": "Root 授權未通過：su 拒絕了本應用。請在 Root 管理器的超級使用者清單中允許本應用，然後重試。",
   "rootErrSuNotUid0": "su 已回應，但沒有給本應用 Root 身分。請在 Root 管理器中授予本應用超級使用者權限，然後重試。",
   "rootErrCoreExecMissing": "本安裝包缺少核心可執行檔，Root 模式無法啟動。請重新安裝完整的安裝包，或繼續使用 VPN 模式。",
+  "rootErrCoreExecUnpackFailed": "為 Root 模式解壓核心可執行檔失敗（安裝包內的副本可能已損壞）。請清理一些儲存空間後重試；若仍失敗，請重新安裝本應用，或繼續使用 VPN 模式。",
   "rootErrCoreLaunchFailed": "以 Root 身分啟動核心失敗。請確認 Root 授權仍然有效，然後重試；詳細原因見應用日誌。",
   "rootErrRulesApplyFailed": "套用網路規則失敗，已復原全部規則。請查看操作說明中的常見問題，或改用其它模式；詳細原因見應用日誌。",
   "rootErrHevMissing": "hev-socks5-tunnel 元件檔案缺失（安裝可能已損壞），TUN2SOCKS 無法啟動。請重新安裝本應用，或改用 TPROXY / TUN(Root) 模式。",

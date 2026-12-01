@@ -14130,6 +14130,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Unpacking the core executable for root modes failed (the bundled copy may be damaged). Free up storage space, then try again; if it keeps failing, reinstall the app or keep using VPN mode.`
+  String get rootErrCoreExecUnpackFailed {
+    return Intl.message(
+      'Unpacking the core executable for root modes failed (the bundled copy may be damaged). Free up storage space, then try again; if it keeps failing, reinstall the app or keep using VPN mode.',
+      name: 'rootErrCoreExecUnpackFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Launching the core as root failed. Make sure root access is still granted, then try again. Details are in the app log.`
   String get rootErrCoreLaunchFailed {
     return Intl.message(

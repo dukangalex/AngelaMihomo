@@ -56,6 +56,10 @@ val copyNativeLibs by tasks.register<Copy>("copyNativeLibs") {
     }
     from("../../libclash/android")
     into("src/main/jniLibs")
+    // T473: libcoreexec.so ships as a compressed Flutter
+    // asset instead (unpacked by the app on first root-mode
+    // use), so it must not enter the APK's lib/ tree.
+    exclude("**/libcoreexec.so")
 }
 
 afterEvaluate {

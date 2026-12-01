@@ -122,6 +122,11 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 VpnPlugin.restoreNotification()
                 result.success(true)
             }
+            "codeCacheDir" -> {
+                result.success(
+                    AngelaMihomoApplication.getAppContext().codeCacheDir.absolutePath
+                )
+            }
             "startRootCore" -> {
                 val data = call.argument<String>("data")
                 if (data.isNullOrBlank()) {

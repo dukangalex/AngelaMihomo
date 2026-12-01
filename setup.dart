@@ -331,9 +331,10 @@ class Build {
   /// T441: the root run modes launch the standalone core
   /// executable (core/main.go, !cgo) as root. Build it for
   /// every Android ABI next to libmeta.so, named
-  /// libcoreexec.so so the existing copyNativeLibs packaging
-  /// extracts it into nativeLibraryDir where it can be
-  /// executed.
+  /// libcoreexec.so. T473: it no longer rides copyNativeLibs
+  /// into nativeLibraryDir — after each build it is packaged
+  /// as a compressed asset (see [packageAndroidCoreExecAsset])
+  /// and unpacked by the app on first root-mode use.
   static Future<void> buildAndroidCoreExec({
     Arch? arch,
     String? coreVersion,
@@ -393,7 +394,31 @@ class Build {
         environment: env,
         workingDirectory: _coreDir,
       );
+      await packageAndroidCoreExecAsset(outPath);
     }
+  }
+
+  /// T473: package the just-built core executable as a
+  /// compressed Flutter asset plus the SHA-256 of the raw
+  /// file. The app unpacks and verifies it on first
+  /// root-mode use (lib/common/core_exec_provision.dart);
+  /// copyNativeLibs excludes the .so, so it never reaches
+  /// the APK's lib/ tree and no install pays its 65.6 MB
+  /// extraction. Release builds are per-arch (CI passes
+  /// --arch), so the single asset always matches the APK
+  /// being built; an all-arch local build leaves the last
+  /// arch's asset in place.
+  static Future<void> packageAndroidCoreExecAsset(String outPath) async {
+    final assetsDir = Directory(join(current, 'assets', 'data'));
+    await assetsDir.create(recursive: true);
+    final hash = await calcSha256(outPath);
+    await File(
+      join(assetsDir.path, 'libcoreexec.so.sha256'),
+    ).writeAsString('$hash\n');
+    final packed = GZipCodec().encode(await File(outPath).readAsBytes());
+    await File(
+      join(assetsDir.path, 'libcoreexec.so.gz'),
+    ).writeAsBytes(packed, flush: true);
   }
 
   /// T449/T450: the TUN2SOCKS and BPF2SOCKS helpers

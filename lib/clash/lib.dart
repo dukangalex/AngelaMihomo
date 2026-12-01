@@ -264,10 +264,21 @@ class ClashLibHandler {
       patch: {...patch, 'general': plan.patchGeneral},
     );
 
+    // T473: the root modes' core executable is unpacked from
+    // its compressed asset and hash-verified here, on first
+    // root-mode use — never for VPN mode. A provisioning
+    // failure throws RootStartException and surfaces through
+    // the same localized failure path as a service-side
+    // start failure.
+    final coreExecPath = await ensureCoreExecProvisioned(
+      directoryProvider: () => Service().codeCacheDir(),
+    );
+
     final service = ClashService.rootMode(
       launcher: (arg) => Service().startRootCore({
         'mode': mode.name,
         'port': arg,
+        'coreExecPath': coreExecPath,
         'hevConfig': plan.hevConfig,
         'bpfConfig': plan.bpfConfig,
         'setupScript': plan.setupScript,

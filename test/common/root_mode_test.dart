@@ -270,6 +270,17 @@ void main() {
       }
     });
 
+    test('T473: the Dart-side unpack code maps to its own line', () {
+      // core_exec_unpack_failed is raised by the Dart
+      // provisioning step, never by the Android service, so
+      // it is not in rootStartErrorCodes — but its text must
+      // still come from the localized resources.
+      expect(
+        rootStartErrorText('core_exec_unpack_failed'),
+        appLocalizations.rootErrCoreExecUnpackFailed,
+      );
+    });
+
     test('unknown codes collapse to the generic localized line', () {
       expect(rootStartErrorText('bogus'), appLocalizations.rootErrStartFailed);
       expect(rootStartErrorText(null), appLocalizations.rootErrStartFailed);

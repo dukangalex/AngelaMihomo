@@ -160,11 +160,25 @@ class RootModeService : Service() {
             }
 
             val nativeDir = applicationInfo.nativeLibraryDir
-            val coreExec = File(nativeDir, "libcoreexec.so")
+            // T473: the core executable no longer lives in the
+            // native library directory — the Dart side unpacks
+            // it from the compressed asset into the code cache
+            // directory on first root-mode use and passes its
+            // path in the plan (hash-verified there). The
+            // native path remains as a fallback for plans that
+            // carry no path.
+            val plannedExec = plan.get("coreExecPath")
+                ?.takeIf { !it.isJsonNull }?.asString
+            val coreExec = if (!plannedExec.isNullOrBlank()) {
+                File(plannedExec)
+            } else {
+                File(nativeDir, "libcoreexec.so")
+            }
             if (!coreExec.exists()) {
                 failStart(RootReasons.CORE_EXEC_MISSING)
                 return
             }
+            coreExec.setExecutable(true, false)
 
             // Sweep leftovers from any previous crashed session
             // before installing fresh rules.
