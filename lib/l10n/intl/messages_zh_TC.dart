@@ -2468,5 +2468,41 @@ class MessageLookup extends MessageLookupByLibrary {
       "狀態顯示未檢測到：模組沒裝/沒啟用，或裝後沒重啟——重啟後再看。\n增強開了但 DNS 沒變化：它只對第 3 步列的 Root 模式生效；VPN 模式與 TUN（Root）自己管理 DNS。\n某個應用開了增強後斷網：在模組的應用列表裡對該應用關閉，或整體關掉增強。",
     ),
     "zygiskGuideNotes": MessageLookupByLibrary.simpleMessage("增強在本應用之外（Zygisk 模組）：卸載本應用不會移除它，移除它也不影響本應用。開關變化在下一次啟動代理時生效。"),
+    "rootErrNoSu": MessageLookupByLibrary.simpleMessage(
+      "未找到 su：這台裝置似乎沒有 Root。請先用 Magisk、KernelSU 或 APatch 為裝置取得 Root，或繼續使用 VPN 模式。",
+    ),
+    "rootErrSuDenied": MessageLookupByLibrary.simpleMessage(
+      "Root 授權未通過：su 拒絕了本應用。請在 Root 管理器的超級使用者清單中允許本應用，然後重試。",
+    ),
+    "rootErrSuNotUid0": MessageLookupByLibrary.simpleMessage(
+      "su 已回應，但沒有給本應用 Root 身分。請在 Root 管理器中授予本應用超級使用者權限，然後重試。",
+    ),
+    "rootErrCoreExecMissing": MessageLookupByLibrary.simpleMessage(
+      "本安裝包缺少核心可執行檔，Root 模式無法啟動。請重新安裝完整的安裝包，或繼續使用 VPN 模式。",
+    ),
+    "rootErrCoreLaunchFailed": MessageLookupByLibrary.simpleMessage(
+      "以 Root 身分啟動核心失敗。請確認 Root 授權仍然有效，然後重試；詳細原因見應用日誌。",
+    ),
+    "rootErrRulesApplyFailed": MessageLookupByLibrary.simpleMessage(
+      "套用網路規則失敗，已復原全部規則。請查看操作說明中的常見問題，或改用其它模式；詳細原因見應用日誌。",
+    ),
+    "rootErrHevMissing": MessageLookupByLibrary.simpleMessage(
+      "hev-socks5-tunnel 元件檔案缺失（安裝可能已損壞），TUN2SOCKS 無法啟動。請重新安裝本應用，或改用 TPROXY / TUN(Root) 模式。",
+    ),
+    "rootErrHevStartFailed": MessageLookupByLibrary.simpleMessage(
+      "啟動 hev-socks5-tunnel 失敗。請重試，或改用其它模式；詳細原因見應用日誌。",
+    ),
+    "rootErrBpfMissing": MessageLookupByLibrary.simpleMessage(
+      "bpf2socks 元件檔案缺失（安裝可能已損壞），BPF2SOCKS 無法啟動。請重新安裝本應用，或改用 TPROXY / TUN(Root) 模式。",
+    ),
+    "rootErrBpfStartFailed": MessageLookupByLibrary.simpleMessage(
+      "啟動 bpf2socks 失敗。請重試，或改用其它模式；詳細原因見應用日誌。",
+    ),
+    "rootErrStartFailed": MessageLookupByLibrary.simpleMessage(
+      "Root 模式啟動失敗。請確認已授予 Root 權限後重試，或切回 VPN 模式；詳細原因見應用日誌。",
+    ),
+    "usageTotalLabel": MessageLookupByLibrary.simpleMessage("總量"),
+    "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("剩餘"),
+    "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("到期"),
   };
 }

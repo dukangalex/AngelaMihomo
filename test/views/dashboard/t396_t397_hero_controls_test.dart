@@ -114,7 +114,7 @@ void main() {
   }
 
   testWidgets(
-    'hero: no speed readout; mode chip in the control row, word only',
+    'hero: no speed readout; mode chip inside the ring, word only (T456)',
     (tester) async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
@@ -158,53 +158,88 @@ void main() {
         reason: 'the mode chip shows the word only, no delay',
       );
 
-      // Same row as the switches: the chip's center is level
-      // with the TUN switch label's center.
-      final tunLabel = find.descendant(of: hero, matching: find.text('TUN'));
-      expect(tunLabel, findsOneWidget);
-      final dy = (tester.getCenter(modeText).dy - tester.getCenter(tunLabel).dy)
-          .abs();
-      expect(dy, lessThan(24), reason: 'mode chip and switches share the row');
+      // T456 placement: the chip is centred over the core,
+      // inside the inner ring's top; the two switches flank
+      // the core at mid-height, TUN left, system proxy right.
+      // (Anchored on the core circle: in this harness the
+      // hero widget itself expands past the orbit square.)
+      final coreRect = tester.getRect(
+        find.byWidgetPredicate(
+          (w) => w is InkWell && w.customBorder is CircleBorder,
+        ),
+      );
+      final squareCenter = coreRect.center;
+      // The chip's own centre (the text sits right of it by
+      // the mode icon's half-width — by design).
+      final modeCenter = tester.getCenter(chip.first);
+      expect(
+        (modeCenter.dx - squareCenter.dx).abs(),
+        lessThan(2),
+        reason: 'mode chip centred over the core',
+      );
+      expect(modeCenter.dy, lessThan(squareCenter.dy));
+      final switches = find.descendant(of: hero, matching: find.byType(Switch));
+      expect(switches, findsNWidgets(2));
+      final switchCenters =
+          switches
+              .evaluate()
+              .map((e) => tester.getCenter(find.byWidget(e.widget)))
+              .toList()
+            ..sort((a, b) => a.dx.compareTo(b.dx));
+      expect(switchCenters[0].dx, lessThan(squareCenter.dx));
+      expect(switchCenters[1].dx, greaterThan(squareCenter.dx));
+      for (final c in switchCenters) {
+        expect((c.dy - squareCenter.dy).abs(), lessThan(20));
+      }
+      expect(
+        find.descendant(of: hero, matching: find.text('TUN')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: hero, matching: find.text('System Proxy')),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     },
   );
 
-  testWidgets('card: speed readout sits in the lower segment, under the updated-time line', (
-    tester,
-  ) async {
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
-    await pump(tester, container, const SubscriptionCard());
-    final card = find.byType(SubscriptionCard);
+  testWidgets(
+    'card: speed readout sits in the lower segment, under the updated-time line',
+    (tester) async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await pump(tester, container, const SubscriptionCard());
+      final card = find.byType(SubscriptionCard);
 
-    final down = find.descendant(
-      of: card,
-      matching: find.byIcon(Icons.arrow_downward_rounded),
-    );
-    final up = find.descendant(
-      of: card,
-      matching: find.byIcon(Icons.arrow_upward_rounded),
-    );
-    expect(down, findsOneWidget);
-    expect(up, findsOneWidget);
+      final down = find.descendant(
+        of: card,
+        matching: find.byIcon(Icons.arrow_downward_rounded),
+      );
+      final up = find.descendant(
+        of: card,
+        matching: find.byIcon(Icons.arrow_upward_rounded),
+      );
+      expect(down, findsOneWidget);
+      expect(up, findsOneWidget);
 
-    // Below the updated-time line: the readout's top is at or
-    // below the subtitle text's bottom. (The relative-time
-    // wording is locale-shaped: "1 day ago" / 「1 天前」.)
-    final subtitleText = tester
-        .widgetList<Text>(
-          find.descendant(of: card, matching: find.byType(Text)),
-        )
-        .map((t) => t.data ?? '')
-        .firstWhere((t) => RegExp(r'ago|前').hasMatch(t), orElse: () => '');
-    expect(subtitleText, isNotEmpty, reason: 'updated-time line present');
-    final subtitleRect = tester.getRect(find.text(subtitleText));
-    final readoutRect = tester.getRect(down);
-    expect(readoutRect.top, greaterThanOrEqualTo(subtitleRect.bottom - 1));
+      // Below the updated-time line: the readout's top is at or
+      // below the subtitle text's bottom. (The relative-time
+      // wording is locale-shaped: "1 day ago" / 「1 天前」.)
+      final subtitleText = tester
+          .widgetList<Text>(
+            find.descendant(of: card, matching: find.byType(Text)),
+          )
+          .map((t) => t.data ?? '')
+          .firstWhere((t) => RegExp(r'ago|前').hasMatch(t), orElse: () => '');
+      expect(subtitleText, isNotEmpty, reason: 'updated-time line present');
+      final subtitleRect = tester.getRect(find.text(subtitleText));
+      final readoutRect = tester.getRect(down);
+      expect(readoutRect.top, greaterThanOrEqualTo(subtitleRect.bottom - 1));
 
-    // Its tap survives the move (an enabled InkWell wraps it).
-    final ink = find.ancestor(of: down, matching: find.byType(InkWell));
-    expect(tester.widget<InkWell>(ink.first).onTap, isNotNull);
-    expect(tester.takeException(), isNull);
-  });
+      // Its tap survives the move (an enabled InkWell wraps it).
+      final ink = find.ancestor(of: down, matching: find.byType(InkWell));
+      expect(tester.widget<InkWell>(ink.first).onTap, isNotNull);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

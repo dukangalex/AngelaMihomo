@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:angelamihomo/common/root_mode.dart';
 import 'package:angelamihomo/common/system.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:flutter/services.dart';
@@ -54,10 +55,24 @@ class Service {
   /// the mode, the socket transport port the core must dial,
   /// helper configs and the networking scripts.
   Future<bool> startRootCore(Map<String, dynamic> plan) async {
-    return await methodChannel.invokeMethod<bool>('startRootCore', {
-          'data': json.encode(plan),
-        }) ??
-        false;
+    try {
+      return await methodChannel.invokeMethod<bool>('startRootCore', {
+            'data': json.encode(plan),
+          }) ??
+          false;
+    } on PlatformException catch (e) {
+      // T453: the Android service reports a stable reason
+      // code as the error message (see rootStartErrorCodes).
+      // Re-throw it as a typed exception so the caller can
+      // localize it; anything unrecognized collapses to the
+      // generic code — raw native text never travels upward.
+      final code = e.code == 'ROOT_START_FAILED' &&
+              e.message != null &&
+              rootStartErrorCodes.contains(e.message)
+          ? e.message!
+          : 'start_failed';
+      throw RootStartException(code);
+    }
   }
 
   /// T441: stop the root-run core and sweep its networking

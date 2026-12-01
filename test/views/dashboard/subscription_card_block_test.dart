@@ -108,6 +108,33 @@ Widget _harness({required ProviderContainer container, required Widget child}) {
   );
 }
 
+/// T455: the figures line renders each figure as a
+/// span-carried group (label + value in one Text.rich), so
+/// plain find.text no longer sees the values. These helpers
+/// read the card's rendered plain text and locate a group
+/// widget by the text it carries.
+String _cardPlainText(WidgetTester tester) {
+  return tester
+      .widgetList<Text>(
+        find.descendant(
+          of: find.byType(SubscriptionCard),
+          matching: find.byType(Text),
+        ),
+      )
+      .map((text) => text.textSpan?.toPlainText() ?? text.data ?? '')
+      .join('\n');
+}
+
+Finder _groupContaining(String needle) {
+  return find.byWidgetPredicate(
+    (widget) =>
+        widget is Text &&
+        (widget.textSpan?.toPlainText() ?? widget.data ?? '').contains(
+          needle,
+        ),
+  );
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -154,41 +181,39 @@ void main() {
       ),
     );
     await tester.pump();
-    // Remaining days (threshold-coloured presentation text) —
-    // "<n> 天" in Chinese locales, "<n> days" in English ones.
+    // T455: the figures line carries three labelled groups —
+    // total, remaining (= total − upload − download) and
+    // expiry as a concrete date with the remaining-days
+    // count appended.
+    const total = 1024 * 1024 * 1024 * 1024;
+    const remaining = total - (977 + 2410) * 1024;
+    final cardText = _cardPlainText(tester);
     expect(
-      find.byWidgetPredicate(
-        (widget) =>
-            widget is Text &&
-            RegExp(r'^\d+\s*(天|days?)$').hasMatch(widget.data ?? ''),
+      cardText,
+      contains(
+        '${appLocalizations.usageTotalLabel} '
+        '${TrafficValue(value: total).show}',
       ),
-      findsOneWidget,
     );
-    // Remaining bytes = total − upload − download, tabular.
-    const remaining = 1024 * 1024 * 1024 * 1024 - (977 + 2410) * 1024;
     expect(
-      find.descendant(
-        of: find.byType(SubscriptionCard),
-        matching: find.text(TrafficValue(value: remaining).show),
+      cardText,
+      contains(
+        '${appLocalizations.usageRemainingLabel} '
+        '${TrafficValue(value: remaining).show}',
       ),
-      findsOneWidget,
+    );
+    expect(
+      cardText,
+      contains('${appLocalizations.usageExpiryLabel} 2027-11-22'),
+    );
+    expect(
+      cardText,
+      matches(RegExp(r'2027-11-22 \(\d+\s*(天|days?)\)')),
     );
     // T391: today's traffic is not on the card any more —
     // neither its label nor its value, even with data present.
-    expect(
-      find.descendant(
-        of: find.byType(SubscriptionCard),
-        matching: find.text(appLocalizations.todayTraffic),
-      ),
-      findsNothing,
-    );
-    expect(
-      find.descendant(
-        of: find.byType(SubscriptionCard),
-        matching: find.text(TrafficValue(value: todayBytes).show),
-      ),
-      findsNothing,
-    );
+    expect(cardText, isNot(contains(appLocalizations.todayTraffic)));
+    expect(cardText, isNot(contains(TrafficValue(value: todayBytes).show)));
     expect(tester.takeException(), isNull);
   });
 
@@ -215,19 +240,33 @@ void main() {
     const remaining = 1024 * 1024 * 1024 * 1024 - (977 + 2410) * 1024;
     final remainingText = TrafficValue(value: remaining).show;
     final nameRect = tester.getRect(find.text('Kitty Network(1)'));
-    final bytesRect = tester.getRect(find.text(remainingText));
-    final daysFinder = find.byWidgetPredicate(
-      (widget) =>
-          widget is Text &&
-          RegExp(r'^\d+\s*(天|days?)$').hasMatch(widget.data ?? ''),
+    // T455: the figures are span-carried groups — locate the
+    // remaining group and the expiry group by their labels
+    // (the total and remaining values round to the same
+    // string at this magnitude, so the label is the
+    // discriminator).
+    final bytesRect = tester.getRect(
+      _groupContaining(
+        '${appLocalizations.usageRemainingLabel} $remainingText',
+      ),
     );
-    final daysRect = tester.getRect(daysFinder);
-    // The remaining line sits in the lower segment under
-    // the whole upper row, bytes before days.
+    final daysRect = tester.getRect(
+      _groupContaining(appLocalizations.usageExpiryLabel),
+    );
+    // The figures line sits in the lower segment under the
+    // whole upper row, groups in total → remaining → expiry
+    // order (T455). At this width the expiry group wraps to
+    // a second run inside the cell (item 11's in-cell wrap),
+    // so order is judged in wrap order (run first, then
+    // left), not by a shared baseline.
+    final totalRect = tester.getRect(
+      _groupContaining(appLocalizations.usageTotalLabel),
+    );
     expect(bytesRect.top, greaterThanOrEqualTo(nameRect.bottom - 1));
-    expect(bytesRect.center.dx, lessThan(cardMidX));
-    expect(daysRect.center.dx, greaterThan(bytesRect.center.dx));
-    expect(daysRect.top, closeTo(bytesRect.top, 2));
+    expect(totalRect.top, closeTo(bytesRect.top, 2));
+    expect(totalRect.left, lessThan(bytesRect.left));
+    double wrapOrder(Rect r) => r.top * 100000 + r.left;
+    expect(wrapOrder(daysRect), greaterThan(wrapOrder(bytesRect)));
     // The updated-time subtitle — the one card text that is
     // none of the above and none of the speed readout's
     // value/unit texts — closes the upper segment at the
@@ -235,7 +274,10 @@ void main() {
     // subtitle rides the name's row, the readout dropped
     // to the lower segment): right half, aligned with the
     // name's top row.
-    final known = {remainingText, tester.widget<Text>(daysFinder).data, ' · '};
+    // T455: the figure groups are span-carried (data null),
+    // so among data-carrying texts only the ' · ' separators
+    // need excluding here.
+    final known = {' · '};
     final subtitleWidgets = tester
         .widgetList<Text>(
           find.descendant(
@@ -605,15 +647,18 @@ void main() {
         );
       }
       // The whole lower-segment content is on the card, in
-      // full: remaining bytes, remaining days, both speeds.
-      expect(find.text(remainingText), findsOneWidget);
+      // full: the three labelled figures (T455) and both
+      // speeds. The figures are span-carried groups, so they
+      // are matched on the card's rendered plain text.
+      final cardText = _cardPlainText(tester);
       expect(
-        find.byWidgetPredicate(
-          (widget) =>
-              widget is Text &&
-              RegExp(r'^3650\s*(天|days?)$').hasMatch(widget.data ?? ''),
-        ),
-        findsOneWidget,
+        cardText,
+        contains('${appLocalizations.usageRemainingLabel} $remainingText'),
+      );
+      expect(cardText, contains(appLocalizations.usageTotalLabel));
+      expect(
+        cardText,
+        matches(RegExp(r'\(\s*3650\s*(天|days?)\)')),
       );
       expect(
         find.text(TrafficValue(value: 537193677).showValue),

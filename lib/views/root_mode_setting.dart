@@ -210,7 +210,15 @@ class _RunModeItemState extends ConsumerState<RunModeItem> {
           ),
         ),
         if (probe != null)
-          ListTile(
+          // T452: a bare ListTile from package:flutter throws
+          // "No Material widget found" here — the app tree is
+          // built on the material_ui fork, whose Material is a
+          // different class than the one Flutter's ListTile
+          // looks up. In release builds the failed subtree
+          // turned into a giant ErrorWidget blank swallowing
+          // the rest of the page. ListItem is the fork-side
+          // row used by every other settings item.
+          ListItem(
             dense: true,
             leading: const Icon(Icons.fact_check_outlined, size: 20),
             title: Text(
@@ -308,7 +316,9 @@ class _ZygiskEnhanceItemState extends ConsumerState<ZygiskEnhanceItem> {
           ),
         ),
         if (probe != null)
-          ListTile(
+          // T452: same bare-ListTile defect as in RunModeItem
+          // above — use the fork-side ListItem row instead.
+          ListItem(
             dense: true,
             leading: const Icon(Icons.extension_outlined, size: 20),
             title: Text(

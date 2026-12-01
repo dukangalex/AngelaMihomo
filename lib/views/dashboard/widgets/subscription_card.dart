@@ -257,29 +257,42 @@ class SubscriptionCard extends ConsumerWidget {
   }
 }
 
-/// The subscription-remaining line (T365): remaining bytes
-/// first, then the remaining days in the shared three-band
-/// threshold colours — 「986.44 GB · 358 天」. One line, tabular
-/// figures; the styles are the ones the line carried in the
-/// card's right block before the swap, only the order and the
-/// home changed.
+/// The subscription figures line (T365, reshaped by T455):
+/// three labelled figures — total, remaining (total − used)
+/// and expiry — because the unlabelled pair it used to show
+/// («978.43 GB · 356 天», user screenshot 2026-11-30) could
+/// not be told apart: nobody could say whether the bytes
+/// were the total or the remainder, and the expiry was a
+/// bare day count with no date. T455 (user, verbatim):
+/// 「这里有总量.剩余.到期」.
 ///
-/// T399: the line lives in the card's lower segment now, at
-/// natural width — the Flexible slot and the days text's
-/// ellipsis are gone (they were the truncation the user
-/// caught on-device: «985.26 GB · 357 …»). Nothing on this
-/// line may truncate.
-///
-/// Item 11 (T435 reopen): the line's root is a Wrap, not a
-/// Row — inside the lower segment's left cell (an Expanded),
-/// the tokens take a second line within the cell at the
-/// extreme corner rather than overflowing it; at every
-/// ordinary width the wrap is a single run, identical to
-/// the row it replaces.
+/// Rules (T455): the expiry figure is the concrete date,
+/// with the remaining-days count appended in brackets (the
+/// three-band threshold colours ride on the expiry figure,
+/// as before); a plan with no expiry reads with the
+/// long-term wording, never a fabricated date; a figure
+/// whose source data is missing is omitted, never invented
+/// (the remaining figure exists only for limited plans).
+/// The card keeps its two-segment face and constant height:
+/// the groups are Wrap children inside the lower segment's
+/// left cell, exactly as item 11 of the T435 reopen arranged
+/// — at ordinary widths one run, at the extreme corner the
+/// groups wrap inside the cell instead of overflowing, and
+/// nothing truncates (T399).
 class _RemainingLine extends StatelessWidget {
   final ProfileUsage usage;
 
   const _RemainingLine({required this.usage});
+
+  String get _expiryValue {
+    final at = usage.expireAt;
+    if (at == null) return appLocalizations.infiniteTime;
+    final date = at.show;
+    if (usage.isExpired) return '$date (${appLocalizations.expired})';
+    final days = usage.daysLeft;
+    if (days != null) return '$date ($days ${appLocalizations.days(days)})';
+    return date;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -287,31 +300,54 @@ class _RemainingLine extends StatelessWidget {
     final colorScheme = context.colorScheme;
     final presentation = subscriptionRemainingPresentation(context, usage);
     final remaining = usage.remaining;
-    final daysStyle = context.textTheme.titleSmall?.copyWith(
+    final labelStyle = context.textTheme.labelMedium?.copyWith(
+      color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
+    );
+    final valueStyle = context.textTheme.titleSmall?.copyWith(
       fontWeight: FontWeight.w600,
-      color: presentation.color ?? tokens?.textPrimary ?? colorScheme.onSurface,
+      color: tokens?.textPrimary ?? colorScheme.onSurface,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
+    final expiryStyle = valueStyle?.copyWith(
+      color:
+          presentation.color ?? tokens?.textPrimary ?? colorScheme.onSurface,
+    );
+    final separatorStyle = context.textTheme.titleSmall?.copyWith(
+      color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
+    );
+
+    Widget group(String label, String value, TextStyle? style) {
+      return Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(text: '$label ', style: labelStyle),
+            TextSpan(text: value, style: style),
+          ],
+        ),
+      );
+    }
+
+    final groups = <Widget>[
+      group(
+        appLocalizations.usageTotalLabel,
+        usage.totalText,
+        valueStyle,
+      ),
+      if (remaining != null)
+        group(
+          appLocalizations.usageRemainingLabel,
+          TrafficValue(value: remaining).show,
+          valueStyle,
+        ),
+      group(appLocalizations.usageExpiryLabel, _expiryValue, expiryStyle),
+    ];
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        if (remaining != null) ...[
-          Text(
-            TrafficValue(value: remaining).show,
-            maxLines: 1,
-            style: context.textTheme.titleSmall?.copyWith(
-              color: tokens?.textPrimary ?? colorScheme.onSurface,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-          Text(
-            ' · ',
-            style: context.textTheme.titleSmall?.copyWith(
-              color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
-            ),
-          ),
+        for (var i = 0; i < groups.length; i++) ...[
+          if (i > 0) Text(' · ', style: separatorStyle),
+          groups[i],
         ],
-        Text(presentation.text, style: daysStyle),
       ],
     );
   }

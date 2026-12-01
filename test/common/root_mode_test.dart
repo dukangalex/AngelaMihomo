@@ -1,7 +1,10 @@
 import 'dart:convert';
 
+import 'package:angelamihomo/common/app_localizations.dart';
 import 'package:angelamihomo/common/root_mode.dart';
 import 'package:angelamihomo/enum/enum.dart';
+import 'package:angelamihomo/l10n/l10n.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Map<String, dynamic> _general() => {
@@ -74,13 +77,60 @@ void main() {
       expect(plan.hevConfig, contains("udp: 'udp'"));
     });
 
-    test('bpf2socks emits loader config json with skip mark', () {
+    test('tun2socks setup steers traffic into the hev device', () {
+      final plan = buildRootModePlan(RunMode.tun2socks, _general());
+      // The core's marked traffic keeps the main table; all
+      // other traffic resolves through the capture table
+      // whose default route leaves via hev0.
+      expect(
+        plan.setupScript,
+        contains(
+          'ip rule add fwmark $rootModeRoutingMark lookup main pref 9000',
+        ),
+      );
+      expect(
+        plan.setupScript,
+        contains(
+          'ip route replace default dev $rootModeHevDevice '
+          'table $rootModeRouteTable',
+        ),
+      );
+      expect(
+        plan.setupScript,
+        contains('ip rule add lookup $rootModeRouteTable pref 9001'),
+      );
+      expect(plan.refreshScript, plan.setupScript);
+      expect(
+        plan.cleanupScript,
+        contains('ip route flush table $rootModeRouteTable'),
+      );
+      expect(
+        plan.cleanupScript,
+        contains('ip rule del lookup $rootModeRouteTable'),
+      );
+    });
+
+    test('bpf2socks emits the real loader config schema', () {
       final plan = buildRootModePlan(RunMode.bpf2socks, _general());
       expect(plan.bpfConfig, isNotNull);
       final config = jsonDecode(plan.bpfConfig!) as Map<String, dynamic>;
-      expect(config['socks5'], '127.0.0.1:7890');
-      expect(config['skip_mark'], rootModeRoutingMark);
-      expect(config['interfaces'], 'all-non-loopback');
+      // third_party/bpf2socks core/config.c: these keys are
+      // the loader's required/typed fields — the pre-T450
+      // draft keys (socks5/skip_mark/interfaces) parse to
+      // nothing and must never come back.
+      expect(config['socksHost'], '127.0.0.1');
+      expect(config['socksPort'], 7890);
+      expect(config['bridgeListenAddress'], '127.0.0.1');
+      expect(config['bridgePort'], rootModeDefaultBpfBridgePort);
+      expect(config['pinnedObjectDir'], rootModeBpfPinnedDir);
+      expect(config.containsKey('socks5'), isFalse);
+      expect(config.containsKey('skip_mark'), isFalse);
+      final policy = config['policy'] as Map<String, dynamic>;
+      expect(policy['mode'], 2);
+      expect(
+        policy['bypassPrivateCidrsV4'],
+        containsAll(<String>['127.0.0.0/8', '10.0.0.0/8', '192.168.0.0/16']),
+      );
     });
 
     test('the input patch is never mutated', () {
@@ -93,37 +143,88 @@ void main() {
   });
 
   group('RootProbe', () {
+    setUpAll(() async {
+      // T453: blockers are produced from localization
+      // resources; pin the Chinese resources for the
+      // assertions below.
+      await AppLocalizations.load(
+        const Locale.fromSubtags(languageCode: 'zh', countryCode: 'CN'),
+      );
+    });
+
     test('parses the plugin string map', () {
       final probe = parseRootProbe({
         'hasRoot': 'true',
         'ebpfSupported': 'false',
-        'ebpfError': 'no bpf fs',
+        'ebpfErrorCode': 'ebpf_missing',
         'zygiskPresent': 'true',
         'magiskVersion': '30.6',
       });
       expect(probe.hasRoot, isTrue);
       expect(probe.ebpfSupported, isFalse);
+      expect(probe.ebpfErrorCode, 'ebpf_missing');
       expect(probe.zygiskPresent, isTrue);
       expect(probe.magiskVersion, '30.6');
     });
 
-    test('no root blocks every root mode with the probe reason', () {
+    test('no su blocks every root mode with the localized no-su line', () {
       final probe = parseRootProbe({
         'hasRoot': 'false',
-        'rootError': 'denied by manager',
+        'rootErrorCode': 'no_su',
         'ebpfSupported': 'true',
       });
-      expect(probe.startBlocker(RunMode.tproxy), 'denied by manager');
-      expect(probe.startBlocker(RunMode.tunRoot), 'denied by manager');
+      for (final mode in RunMode.values.where((m) => m.isRoot)) {
+        final blocker = probe.startBlocker(mode);
+        expect(blocker, appLocalizations.rootErrNoSu, reason: mode.name);
+        // The exact regression from the user's recording:
+        // the native English original must never surface.
+        expect(blocker, isNot(contains('No su binary found')));
+        expect(blocker, contains('未找到 su'));
+      }
     });
 
-    test('missing ebpf blocks only bpf2socks', () {
+    test('su denial reasons map to their localized lines', () {
+      final denied = parseRootProbe({
+        'hasRoot': 'false',
+        'rootErrorCode': 'su_denied',
+        'ebpfSupported': 'true',
+      });
+      expect(
+        denied.startBlocker(RunMode.tproxy),
+        appLocalizations.rootErrSuDenied,
+      );
+      final notUid0 = parseRootProbe({
+        'hasRoot': 'false',
+        'rootErrorCode': 'su_not_uid0',
+        'ebpfSupported': 'true',
+      });
+      expect(
+        notUid0.startBlocker(RunMode.tunRoot),
+        appLocalizations.rootErrSuNotUid0,
+      );
+      // Unknown or missing codes fall back to the generic
+      // localized help, never to native text.
+      final unknown = parseRootProbe({
+        'hasRoot': 'false',
+        'rootErrorCode': 'something_new',
+        'ebpfSupported': 'true',
+      });
+      expect(
+        unknown.startBlocker(RunMode.tproxy),
+        appLocalizations.rootNoRootHelp,
+      );
+    });
+
+    test('missing ebpf blocks only bpf2socks with the localized line', () {
       final probe = parseRootProbe({
         'hasRoot': 'true',
         'ebpfSupported': 'false',
-        'ebpfError': 'kernel lacks ebpf',
+        'ebpfErrorCode': 'ebpf_missing',
       });
-      expect(probe.startBlocker(RunMode.bpf2socks), 'kernel lacks ebpf');
+      expect(
+        probe.startBlocker(RunMode.bpf2socks),
+        appLocalizations.rootEbpfHelp,
+      );
       expect(probe.startBlocker(RunMode.tproxy), isNull);
       expect(probe.startBlocker(RunMode.tun2socks), isNull);
     });
@@ -136,6 +237,50 @@ void main() {
       for (final mode in RunMode.values.where((m) => m.isRoot)) {
         expect(probe.startBlocker(mode), isNull);
       }
+    });
+  });
+
+  group('rootStartErrorText (T453)', () {
+    setUpAll(() async {
+      await AppLocalizations.load(
+        const Locale.fromSubtags(languageCode: 'zh', countryCode: 'CN'),
+      );
+    });
+
+    test('every Android reason code maps to its Chinese resource', () {
+      final expected = <String, String>{
+        'no_su': appLocalizations.rootErrNoSu,
+        'su_denied': appLocalizations.rootErrSuDenied,
+        'su_not_uid0': appLocalizations.rootErrSuNotUid0,
+        'core_exec_missing': appLocalizations.rootErrCoreExecMissing,
+        'core_launch_failed': appLocalizations.rootErrCoreLaunchFailed,
+        'rules_apply_failed': appLocalizations.rootErrRulesApplyFailed,
+        'hev_missing': appLocalizations.rootErrHevMissing,
+        'hev_start_failed': appLocalizations.rootErrHevStartFailed,
+        'bpf_missing': appLocalizations.rootErrBpfMissing,
+        'bpf_start_failed': appLocalizations.rootErrBpfStartFailed,
+      };
+      for (final entry in expected.entries) {
+        expect(rootStartErrorCodes, contains(entry.key));
+        final text = rootStartErrorText(entry.key);
+        expect(text, entry.value, reason: entry.key);
+        // Chinese environment: the surfaced line is the
+        // Chinese resource, not an English original.
+        expect(text, isNot(contains('failed to start')), reason: entry.key);
+      }
+    });
+
+    test('unknown codes collapse to the generic localized line', () {
+      expect(rootStartErrorText('bogus'), appLocalizations.rootErrStartFailed);
+      expect(rootStartErrorText(null), appLocalizations.rootErrStartFailed);
+      expect(
+        rootStartErrorText('service_unavailable'),
+        appLocalizations.rootErrStartFailed,
+      );
+      expect(
+        rootStartErrorText('start_failed'),
+        appLocalizations.rootErrStartFailed,
+      );
     });
   });
 }

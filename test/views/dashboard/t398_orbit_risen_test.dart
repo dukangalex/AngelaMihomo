@@ -115,9 +115,10 @@ void main() {
           (w) => w is InkWell && w.customBorder is CircleBorder,
         ),
       );
-      // The ring (diameter capped at 224) is centered on the
-      // core: ringTop = coreTop - (ring - core) / 2.
-      const ringDiameter = 224.0;
+      // The ring (diameter capped at orbitDiameterCap, 184
+      // since T456) is centered on the core:
+      // ringTop = coreTop - (ring - core) / 2.
+      const ringDiameter = orbitDiameterCap;
       final ringTop =
           coreRect.top - (ringDiameter - coreRect.width) / 2 - heroRect.top;
       expect(

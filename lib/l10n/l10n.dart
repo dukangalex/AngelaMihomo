@@ -14090,6 +14090,141 @@ class AppLocalizations {
     );
   }
 
+  /// `No su binary found: this device does not appear to be rooted. Root the device with Magisk, KernelSU or APatch first, or keep using VPN mode.`
+  String get rootErrNoSu {
+    return Intl.message(
+      'No su binary found: this device does not appear to be rooted. Root the device with Magisk, KernelSU or APatch first, or keep using VPN mode.',
+      name: 'rootErrNoSu',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Root was not granted: su refused this app. Allow this app in your root manager's superuser list, then try again.`
+  String get rootErrSuDenied {
+    return Intl.message(
+      'Root was not granted: su refused this app. Allow this app in your root manager\'s superuser list, then try again.',
+      name: 'rootErrSuDenied',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `su answered, but did not give this app a root identity. Grant this app superuser rights in your root manager, then try again.`
+  String get rootErrSuNotUid0 {
+    return Intl.message(
+      'su answered, but did not give this app a root identity. Grant this app superuser rights in your root manager, then try again.',
+      name: 'rootErrSuNotUid0',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The core executable is missing from this build, so root modes cannot start. Reinstall a complete build, or keep using VPN mode.`
+  String get rootErrCoreExecMissing {
+    return Intl.message(
+      'The core executable is missing from this build, so root modes cannot start. Reinstall a complete build, or keep using VPN mode.',
+      name: 'rootErrCoreExecMissing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Launching the core as root failed. Make sure root access is still granted, then try again. Details are in the app log.`
+  String get rootErrCoreLaunchFailed {
+    return Intl.message(
+      'Launching the core as root failed. Make sure root access is still granted, then try again. Details are in the app log.',
+      name: 'rootErrCoreLaunchFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Applying the network rules failed, and all rules were rolled back. See the operation guide's troubleshooting section, or pick another mode. Details are in the app log.`
+  String get rootErrRulesApplyFailed {
+    return Intl.message(
+      'Applying the network rules failed, and all rules were rolled back. See the operation guide\'s troubleshooting section, or pick another mode. Details are in the app log.',
+      name: 'rootErrRulesApplyFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The hev-socks5-tunnel component file is missing (the installation may be damaged), so TUN2SOCKS cannot start. Reinstall the app, or use TPROXY or TUN (Root) instead.`
+  String get rootErrHevMissing {
+    return Intl.message(
+      'The hev-socks5-tunnel component file is missing (the installation may be damaged), so TUN2SOCKS cannot start. Reinstall the app, or use TPROXY or TUN (Root) instead.',
+      name: 'rootErrHevMissing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Starting hev-socks5-tunnel failed. Try again, or pick another mode. Details are in the app log.`
+  String get rootErrHevStartFailed {
+    return Intl.message(
+      'Starting hev-socks5-tunnel failed. Try again, or pick another mode. Details are in the app log.',
+      name: 'rootErrHevStartFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The bpf2socks component file is missing (the installation may be damaged), so BPF2SOCKS cannot start. Reinstall the app, or use TPROXY or TUN (Root) instead.`
+  String get rootErrBpfMissing {
+    return Intl.message(
+      'The bpf2socks component file is missing (the installation may be damaged), so BPF2SOCKS cannot start. Reinstall the app, or use TPROXY or TUN (Root) instead.',
+      name: 'rootErrBpfMissing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Starting bpf2socks failed. Try again, or pick another mode. Details are in the app log.`
+  String get rootErrBpfStartFailed {
+    return Intl.message(
+      'Starting bpf2socks failed. Try again, or pick another mode. Details are in the app log.',
+      name: 'rootErrBpfStartFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Root mode failed to start. Make sure root access is granted, then try again, or switch back to VPN mode. Details are in the app log.`
+  String get rootErrStartFailed {
+    return Intl.message(
+      'Root mode failed to start. Make sure root access is granted, then try again, or switch back to VPN mode. Details are in the app log.',
+      name: 'rootErrStartFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Total`
+  String get usageTotalLabel {
+    return Intl.message('Total', name: 'usageTotalLabel', desc: '', args: []);
+  }
+
+  /// `Remaining`
+  String get usageRemainingLabel {
+    return Intl.message(
+      'Remaining',
+      name: 'usageRemainingLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Expires`
+  String get usageExpiryLabel {
+    return Intl.message(
+      'Expires',
+      name: 'usageExpiryLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
 
 }
 

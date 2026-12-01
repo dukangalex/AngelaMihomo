@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
@@ -312,59 +313,34 @@ class _Pill extends StatelessWidget {
 // The orbit: rings + dots painted, the core is the connection switch.
 // ---------------------------------------------------------------------------
 
-/// Ring radii as fractions of the orbit's half-size, outermost first.
-const orbitRingFractions = [0.97, 0.80, 0.63];
+/// Widest orbit diameter. T456 final form: the orbit grows
+/// to 320 and swallows the fixed rows that used to sit under
+/// it (node line, mode chip, both switches), so the hero's
+/// total height — the square alone — lands below the old
+/// orbit + rows stack (~335), and the subscription card and
+/// readout band sit fully in the first screen.
+const orbitDiameterCap = 320.0;
+
+/// Ring radii as fractions of the orbit's half-size, outermost
+/// first. T456: the gaps between rings are readout bands —
+/// each band is ~0.16 of the half-size (~26 px at the capped
+/// diameter), wide enough for one line of direct-read text.
+/// The ring lines themselves are plain tracks: no arcs, no
+/// colour coding, no orbiting dots (user: the dots and their
+/// rotation are deleted outright, they only burned power).
+const orbitRingFractions = [0.97, 0.81, 0.65];
 
 /// Radius of the tappable core, as a fraction of the half-size.
-const orbitCoreFraction = 0.46;
+/// T456: at the 320 cap this keeps the core's absolute size
+/// (~106) at its pre-rework diameter, so the core's content
+/// (power, state, runtime) is untouched.
+const orbitCoreFraction = 0.33;
 
-/// Where a dot sits on its ring: [angle] in radians, standard
-/// canvas orientation (0 = east, positive angles clockwise).
-Offset orbitDotOffset(Size size, double radiusFraction, double angle) {
-  final center = Offset(size.width / 2, size.height / 2);
-  final radius = math.min(size.width, size.height) / 2 * radiusFraction;
-  return center + Offset(math.cos(angle), math.sin(angle)) * radius;
-}
-
-/// The exit dot starts at the top of the inner ring and travels
-/// with the rotation phase (T345: the inner ring is the node /
-/// delay ring; the outer and middle rings carry arcs now).
-double orbitExitAngle(double phase) => -math.pi / 2 + phase * 2 * math.pi;
-
-/// The chain dot rides the inner ring beside the exit dot,
-/// offset so the two hops never overlap at phase 0.
-double orbitChainAngle(double phase) => math.pi * 0.78 + phase * 2 * math.pi;
-
-/// Full-scale rate for the middle ring's speed arcs: 100 MB/s
-/// in bytes per second (T353). The mapping is logarithmic over
-/// the decades from [orbitSpeedLogFloorBytes] to this ceiling —
-/// a linear gauge left KB/s rates at a zero-length arc, which
-/// read as no function at all on a real device; on the log
-/// scale 5 KB/s already sweeps ~14% of the ring and 50 MB/s
-/// ~94%, while the fraction stays an honest gauge of the rate
-/// against the broadband ceiling, not a history chart.
-const orbitSpeedFullScaleBytes = 100000000;
-
-/// Bottom of the middle ring's log scale: 1 KB/s in bytes per
-/// second. Rates at or below it paint no arc — a sub-KB/s
-/// trickle reads as idle.
-const orbitSpeedLogFloorBytes = 1000;
-
-/// Fraction of the middle ring a byte rate fills (T345, log
-/// scale since T353).
-double orbitSpeedFraction(num bytesPerSecond) {
-  if (bytesPerSecond <= orbitSpeedLogFloorBytes) return 0;
-  final decades =
-      math.log(orbitSpeedFullScaleBytes / orbitSpeedLogFloorBytes) / math.ln10;
-  final filled = math.log(bytesPerSecond / orbitSpeedLogFloorBytes) / math.ln10;
-  return (filled / decades).clamp(0.0, 1.0).toDouble();
-}
-
-/// Delay colour tiers for the inner ring's exit dot (T353):
-/// under 100 ms green, 100–300 ms amber, over 300 ms red —
-/// the same amber/red the subscription warning levels use.
-/// An unknown or untested delay keeps [fallback], the ring's
-/// neutral tone: no measurement, no verdict colour.
+/// Delay colour tiers for the inner band's delay readout
+/// (T353 tiers, kept): under 100 ms green, 100–300 ms amber,
+/// over 300 ms red — the same tiers the node pill's delay
+/// text uses. An unknown or untested delay keeps [fallback],
+/// the neutral tone: no measurement, no verdict colour.
 Color orbitDelayColor(int? delayMs, Color fallback) {
   if (delayMs == null || delayMs <= 0) return fallback;
   if (delayMs < 100) return const Color(0xFF22C55E);
@@ -372,68 +348,23 @@ Color orbitDelayColor(int? delayMs, Color fallback) {
   return const Color(0xFFE11D48);
 }
 
-/// Sweep (radians, clockwise from the top) of the outer ring's
-/// subscription arc for a used ratio (T345).
-double orbitSubscriptionSweep(double usedRatio) =>
-    usedRatio.clamp(0.0, 1.0).toDouble() * 2 * math.pi;
-
 class OrbitPainter extends CustomPainter {
-  final double phase;
   final bool active;
-  final bool hasChain;
-
-  /// Used-quota ratio of the current subscription, drawn as an
-  /// arc on the outer ring; null paints no arc (no profile, or
-  /// an unlimited plan with no ratio to draw).
-  final double? subscriptionUsed;
-  final Color subscriptionColor;
-
-  /// Live rate fractions for the middle ring's opposed arcs,
-  /// already mapped through [orbitSpeedFraction].
-  final double upFraction;
-  final double downFraction;
-
-  /// Colour of the inner ring's exit dot, resolved through
-  /// [orbitDelayColor] — the delay tier of the current node,
-  /// or the neutral tone while no delay is known.
-  final Color exitColor;
-
   final Color glowLine;
-  final Color primary;
-  final Color secondary;
 
-  const OrbitPainter({
-    required this.phase,
-    required this.active,
-    required this.hasChain,
-    required this.subscriptionUsed,
-    required this.subscriptionColor,
-    required this.upFraction,
-    required this.downFraction,
-    required this.exitColor,
-    required this.glowLine,
-    required this.primary,
-    required this.secondary,
-  });
+  const OrbitPainter({required this.active, required this.glowLine});
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final half = math.min(size.width, size.height) / 2;
 
-    // Soft lit field behind the core while traffic flows.
-    if (active) {
-      canvas.drawCircle(
-        center,
-        half * orbitCoreFraction * 1.25,
-        Paint()..color = secondary.withValues(alpha: 0.07),
-      );
-    }
-
-    // T353: the outer ring is a gauge — a dark track band the
-    // bright subscription arc rides in, so even a sliver of arc
-    // reads against its track at a glance. The middle and inner
-    // rings keep their plain hairlines.
+    // T456: the rings are plain tracks now — three hairline
+    // circles and nothing else. All data lives in the bands
+    // between them as direct-read text (OrbitBandReadouts);
+    // the gauge arcs, instrument ticks and orbiting dots the
+    // painter used to draw are deleted with their rotation
+    // animation (user: pure decoration, and it burned power).
     const ringAlphas = [0.16, 0.26, 0.38];
     for (final (index, fraction) in orbitRingFractions.indexed) {
       canvas.drawCircle(
@@ -444,227 +375,127 @@ class OrbitPainter extends CustomPainter {
             alpha: active ? ringAlphas[index] : 0.10,
           )
           ..style = PaintingStyle.stroke
-          ..strokeWidth = index == 0 ? 3.2 : 1.4,
+          ..strokeWidth = index == 0 ? 2.2 : 1.4,
       );
-    }
-
-    // Instrument ticks on the outer ring (no numerals — the ring
-    // is a state carrier, not a dial to read). Kept faint since
-    // T353: the gauge arc must read before the decoration does.
-    final tickPaint = Paint()
-      ..color = glowLine.withValues(alpha: active ? 0.18 : 0.10)
-      ..strokeWidth = 1.2;
-    for (var i = 0; i < 24; i++) {
-      final angle = i * math.pi / 12;
-      final outer = orbitDotOffset(size, orbitRingFractions[0], angle);
-      final inner = orbitDotOffset(
-        size,
-        orbitRingFractions[0] - (i % 6 == 0 ? 0.055 : 0.03),
-        angle,
-      );
-      canvas.drawLine(inner, outer, tickPaint);
-    }
-
-    void arc(
-      double ringFraction,
-      double sweep,
-      Color color, {
-      double width = 3,
-    }) {
-      if (sweep == 0) return;
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: half * ringFraction),
-        -math.pi / 2,
-        sweep,
-        false,
-        Paint()
-          ..color = color.withValues(alpha: active ? 0.95 : 0.8)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = width
-          ..strokeCap = StrokeCap.round,
-      );
-    }
-
-    // Outer ring: the subscription's used quota, clockwise from
-    // the top. It is drawn at rest too — the quota is a fact
-    // about the plan, not about the running core. T353: the arc
-    // runs a touch proud of its track and carries a head dot at
-    // its end, so a few-percent reading still lands as a mark
-    // on the gauge instead of vanishing into the ring. The
-    // proportion itself stays the true used ratio.
-    final used = subscriptionUsed;
-    if (used != null) {
-      final sweep = orbitSubscriptionSweep(used);
-      arc(orbitRingFractions[0], sweep, subscriptionColor, width: 3.4);
-      if (sweep > 0) {
-        final head = orbitDotOffset(
-          size,
-          orbitRingFractions[0],
-          -math.pi / 2 + sweep,
-        );
-        canvas.drawCircle(
-          head,
-          3.4,
-          Paint()
-            ..color = subscriptionColor.withValues(alpha: active ? 1 : 0.85),
-        );
-      }
-    }
-
-    // Middle ring: the live rates as opposed arcs — download
-    // clockwise (secondary), upload counter-clockwise (primary).
-    // Rates exist only while the core runs.
-    if (active) {
-      arc(orbitRingFractions[1], downFraction * 2 * math.pi, secondary);
-      arc(orbitRingFractions[1], -upFraction * 2 * math.pi, primary);
-    }
-
-    // Inner ring dots (T353): the exit is a filled dot in its
-    // delay-tier colour; the chain hop is a hollow ring in the
-    // primary tone — shape, not just colour, tells the two
-    // apart, and the exit's colour is a reading, not decoration.
-    void exitDot(double fraction, double angle, Color color) {
-      final offset = orbitDotOffset(size, fraction, angle);
-      if (active) {
-        canvas.drawCircle(
-          offset,
-          9,
-          Paint()..color = color.withValues(alpha: 0.22),
-        );
-      }
-      canvas.drawCircle(
-        offset,
-        4.4,
-        Paint()..color = color.withValues(alpha: active ? 1 : 0.35),
-      );
-    }
-
-    void chainDot(double fraction, double angle, Color color) {
-      final offset = orbitDotOffset(size, fraction, angle);
-      if (active) {
-        canvas.drawCircle(
-          offset,
-          6.5,
-          Paint()..color = color.withValues(alpha: 0.18),
-        );
-      }
-      canvas.drawCircle(
-        offset,
-        3.8,
-        Paint()
-          ..color = color.withValues(alpha: active ? 1 : 0.35)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.2,
-      );
-    }
-
-    // Inner ring: the node dots — exit, and the chain hop when
-    // the current profile runs one.
-    exitDot(orbitRingFractions[2], orbitExitAngle(phase), exitColor);
-    if (hasChain) {
-      chainDot(orbitRingFractions[2], orbitChainAngle(phase), primary);
     }
   }
 
   @override
   bool shouldRepaint(OrbitPainter oldDelegate) =>
-      oldDelegate.phase != phase ||
-      oldDelegate.active != active ||
-      oldDelegate.hasChain != hasChain ||
-      oldDelegate.subscriptionUsed != subscriptionUsed ||
-      oldDelegate.subscriptionColor != subscriptionColor ||
-      oldDelegate.upFraction != upFraction ||
-      oldDelegate.downFraction != downFraction ||
-      oldDelegate.exitColor != exitColor ||
-      oldDelegate.glowLine != glowLine ||
-      oldDelegate.primary != primary ||
-      oldDelegate.secondary != secondary;
+      oldDelegate.active != active || oldDelegate.glowLine != glowLine;
 }
 
-class _OrbitRings extends StatefulWidget {
-  final bool rotating;
+class _OrbitRings extends StatelessWidget {
   final bool active;
-  final bool hasChain;
-  final double? subscriptionUsed;
-  final Color subscriptionColor;
-  final double upFraction;
-  final double downFraction;
-  final Color exitColor;
   final StarRailTokens tokens;
 
-  const _OrbitRings({
-    required this.rotating,
-    required this.active,
-    required this.hasChain,
-    required this.subscriptionUsed,
-    required this.subscriptionColor,
-    required this.upFraction,
-    required this.downFraction,
-    required this.exitColor,
+  const _OrbitRings({required this.active, required this.tokens});
+
+  @override
+  Widget build(BuildContext context) {
+    // T456: no AnimationController anywhere in the hero — the
+    // 90-second rotation is deleted with its dots. The tracks
+    // repaint only when the active flag or the theme tone
+    // changes (OrbitPainter.shouldRepaint); the band readouts
+    // rebuild only when their data values change.
+    return RepaintBoundary(
+      child: CustomPaint(
+        painter: OrbitPainter(active: active, glowLine: tokens.glowLine),
+        child: const SizedBox.expand(),
+      ),
+    );
+  }
+}
+
+/// The band readouts (T456, user: use the space between the
+/// rings and show the numbers directly — no arc-length or
+/// colour encoding on the rings themselves). Two chips in
+/// the core face's own material sit centred in the bands:
+/// the live rates (down/up pair, evenly split around the
+/// centre) in the outer band's top, the active-connection
+/// count in the inner band's top. One type level for both —
+/// 12.5 w600, tabular figures — a step below the core's
+/// state title, a step above its runtime line. A chip
+/// occludes the track lines behind its text, so a readout
+/// never strikes through a ring and never truncates. The
+/// exit delay is NOT here: its single home is the node
+/// pill's delay slot, inside the ring below the core.
+class OrbitBandReadouts extends StatelessWidget {
+  final String downText;
+  final String upText;
+  final String connectionsText;
+  final StarRailTokens tokens;
+
+  const OrbitBandReadouts({
+    super.key,
+    required this.downText,
+    required this.upText,
+    required this.connectionsText,
     required this.tokens,
   });
 
-  @override
-  State<_OrbitRings> createState() => _OrbitRingsState();
-}
-
-class _OrbitRingsState extends State<_OrbitRings>
-    with SingleTickerProviderStateMixin {
-  // One revolution per 90 s: the slowest motion that still reads
-  // as an orbit. The controller is the hero's only continuous
-  // animation; it runs solely while connected, on-screen
-  // (TickerMode) and allowed by the system reduce-motion setting —
-  // in every other state the painter is fully static.
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 90),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.rotating) _controller.repeat();
-  }
-
-  @override
-  void didUpdateWidget(_OrbitRings oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.rotating == oldWidget.rotating) return;
-    if (widget.rotating) {
-      _controller.repeat();
-    } else {
-      _controller.stop();
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
+  Widget _chip(Widget child) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+      decoration: BoxDecoration(
+        color: tokens.surface.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: child,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return RepaintBoundary(
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (_, _) => CustomPaint(
-          painter: OrbitPainter(
-            phase: _controller.value,
-            active: widget.active,
-            hasChain: widget.hasChain,
-            subscriptionUsed: widget.subscriptionUsed,
-            subscriptionColor: widget.subscriptionColor,
-            upFraction: widget.upFraction,
-            downFraction: widget.downFraction,
-            exitColor: widget.exitColor,
-            glowLine: widget.tokens.glowLine,
-            primary: widget.tokens.primary,
-            secondary: widget.tokens.secondary,
-          ),
-          child: const SizedBox.expand(),
-        ),
-      ),
+    final baseStyle = TextStyle(
+      fontSize: 12.5,
+      fontWeight: FontWeight.w600,
+      color: tokens.textSecondary,
+      fontFeatures: const [FontFeature.tabularFigures()],
+      height: 1.0,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final half = constraints.maxWidth / 2;
+        // Band centre distances from the square's top/bottom
+        // edges: the mid-radius of each band, as a fraction
+        // of the half-size, mirrored off the edge.
+        final outerBandInset =
+            half * (1 - (orbitRingFractions[0] + orbitRingFractions[1]) / 2);
+        final innerBandInset =
+            half * (1 - (orbitRingFractions[1] + orbitRingFractions[2]) / 2);
+        // Half the chip height (12.5 text + 2*2.5 padding).
+        const chipHalf = 8.75;
+        return Stack(
+          children: [
+            Positioned(
+              top: outerBandInset - chipHalf,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: _chip(
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('↓ $downText', style: baseStyle),
+                      const SizedBox(width: 14),
+                      Text('↑ $upText', style: baseStyle),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              top: innerBandInset - chipHalf,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: _chip(Text(connectionsText, style: baseStyle)),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -682,6 +513,56 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
   // optimistic state until the real provider lands.
   bool _isDisabled = false;
   bool? _optimisticStart;
+
+  // T456: the inner band's connection count. Fed by the same
+  // connections summary the readout band reads, polled on the
+  // dashboard's existing 2 s refresh tick (the manager that
+  // already drives the band) through the core's 4 s summary
+  // cache (shared with the FCM status tile), and applied only
+  // when the total actually changes — an idle hero rebuilds
+  // nothing and repaints nothing. First value lands on the
+  // first tick after the hero mounts (within one tick of the
+  // page opening, exactly like the band's own count).
+  int _connectionsTotal = 0;
+  bool _connectionsFetching = false;
+  // Captured in build (where ref is safe) for the tick-driven
+  // poll, which can fire while the widget is deactivating.
+  bool _isRunning = false;
+
+  @override
+  void initState() {
+    super.initState();
+    dashboardRefreshManager.tick2s.addListener(_pollConnections);
+  }
+
+  @override
+  void dispose() {
+    dashboardRefreshManager.tick2s.removeListener(_pollConnections);
+    super.dispose();
+  }
+
+  Future<void> _pollConnections() async {
+    if (!mounted || _connectionsFetching) return;
+    if (!_isRunning) {
+      if (_connectionsTotal != 0) {
+        setState(() => _connectionsTotal = 0);
+      }
+      return;
+    }
+    _connectionsFetching = true;
+    try {
+      final summary = await clashCore.getConnectionsSummary(
+        maxAge: const Duration(seconds: 4),
+      );
+      if (mounted && summary.total != _connectionsTotal) {
+        setState(() => _connectionsTotal = summary.total);
+      }
+    } catch (_) {
+      // Keep the last count, exactly as the readout band does.
+    } finally {
+      _connectionsFetching = false;
+    }
+  }
 
   void _handleStart() async {
     if (_isDisabled) return;
@@ -739,149 +620,149 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
     final isRestarting = ref.watch(isRestartingCoreProvider);
     final isStart = ref.watch(runTimeProvider.select((time) => time != null));
     final displayStart = isSmartStopped ? false : (_optimisticStart ?? isStart);
+    _isRunning = isStart;
     final canPress = state.isInit && state.hasProfile && !_isDisabled;
     final hasNoProfile =
         state.isInit && !state.hasProfile && !_isDisabled && !isSmartStopped;
 
-    final profile = ref.watch(currentProfileProvider);
-    final chainHealth = ref.watch(chainCardHealthProvider).value;
-    final hasChain =
-        profile != null && (chainHealth?.containsKey(profile.id) ?? false);
-
     final tokens =
         context.starRail ??
         StarRailTokens.forBrightness(Theme.of(context).brightness);
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
-    final onScreen = TickerMode.valuesOf(context).enabled;
-    final rotating = displayStart && !reduceMotion && onScreen;
 
-    // The outer ring's data: the current subscription's used
-    // ratio, coloured with the subscription bar's own warning
-    // thresholds and colours (#299, as _UsageBar paints them).
-    final usage = profile == null ? null : ProfileUsage.of(profile);
-    final usedRatio = usage?.ratio;
-    final subscriptionColor = usedRatio == null
-        ? tokens.secondary
-        : switch (usageWarningLevel(usedRatio)) {
-            UsageWarningLevel.normal => tokens.primary,
-            UsageWarningLevel.warning => const Color(0xFFF59E0B),
-            UsageWarningLevel.critical => const Color(0xFFE11D48),
-          };
-
-    // The inner ring's exit dot carries the current node's
-    // delay tier (T353) — the same delay feed the status pill
-    // and the node line read, resolved through orbitDelayColor.
-    final mode = ref.watch(patchClashConfigProvider.select((s) => s.mode));
-    final groupName = mode == Mode.direct
-        ? null
-        : ref.watch(currentMainGroupNameProvider);
-    final delay = groupName == null
-        ? null
-        : ref.watch(getDelayProvider(proxyName: groupName));
-    final exitColor = orbitDelayColor(delay, tokens.secondary);
+    // T456 band data — all from feeds the app already keeps:
+    // the live rates from the traffics feed (the core pushes
+    // a sample while it runs; the watch rebuilds this subtree
+    // only when a new sample lands), the connection count
+    // from _pollConnections above. The subscription's numbers
+    // are NOT here: the card below owns them alone. The exit
+    // delay is read by the node line itself, as it always was.
+    final traffics = ref.watch(trafficsProvider).list;
+    final lastTraffic = traffics.isEmpty ? null : traffics.last;
 
     return Center(
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // T345: the orbit gives up diameter to the console
-          // strip below it; the hero's total height is unchanged.
-          final diameter = math.min(constraints.maxWidth, 224.0);
+          // T456 final form: the hero is this square alone.
+          // Everything the retired under-orbit rows carried
+          // lives inside it now, each at its one home:
+          //   outer band top  — the live rates chip
+          //   inner band top  — the connection-count chip
+          //   inner ring top  — the outbound-mode chip
+          //   left / right mid — the VPN and system-proxy
+          //     switches (vertical, on the chips' material, so
+          //     no track line runs under a fingertip target)
+          //   bottom centre   — the node line: node pill
+          //     (name + delay, tap into group selection) over
+          //     the group · detected-region line (tap into the
+          //     IP detail dialog)
+          //   centre          — the core: power, state, runtime
+          // The rows below the orbit are deleted outright, not
+          // hidden — nothing under the square repeats them.
+          final diameter = math.min(constraints.maxWidth, orbitDiameterCap);
+          final half = diameter / 2;
           final coreDiameter = diameter * orbitCoreFraction;
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // T392 (user, final ruling): the endpoint labels
-              // that stepped off the ring here — remaining days
-              // left, remaining traffic right — are deleted
-              // outright: both duplicate the subscription card's
-              // remaining line, which is their one display home
-              // now. No replacement readout takes the slot; the
-              // ring's arc still reads the same ProfileUsage.
-              SizedBox.square(
-                dimension: diameter,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Positioned.fill(
-                      child: ValueListenableBuilder<int>(
-                        valueListenable: dashboardRefreshManager.tick1s,
-                        builder: (_, _, _) {
-                          final traffics = ref.read(trafficsProvider).list;
-                          final last = traffics.isEmpty ? null : traffics.last;
-                          return _OrbitRings(
-                            rotating: rotating,
-                            active: displayStart,
-                            hasChain: hasChain,
-                            subscriptionUsed: usedRatio,
-                            subscriptionColor: subscriptionColor,
-                            upFraction: orbitSpeedFraction(last?.up.value ?? 0),
-                            downFraction: orbitSpeedFraction(
-                              last?.down.value ?? 0,
-                            ),
-                            exitColor: exitColor,
-                            tokens: tokens,
-                          );
-                        },
-                      ),
-                    ),
-                    Container(
-                      width: coreDiameter,
-                      height: coreDiameter,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: tokens.surface.withValues(alpha: 0.92),
-                        border: Border.all(
-                          color: displayStart
-                              ? tokens.secondary.withValues(alpha: 0.65)
-                              : tokens.glowLine.withValues(alpha: 0.18),
-                          width: 1.6,
-                        ),
-                      ),
-                      child: Material(
-                        type: MaterialType.transparency,
-                        shape: const CircleBorder(),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: canPress
-                              ? _handleStart
-                              : hasNoProfile
-                              ? _handleShowAddProfile
-                              : null,
-                          onLongPress: canPress && !isSmartStopped
-                              ? _handleLongPress
-                              : null,
-                          child: _CoreContent(
-                            state: state,
-                            displayStart: displayStart,
-                            isRestarting: isRestarting,
-                            isDisabled: _isDisabled,
-                            isSmartStopped: isSmartStopped,
-                            tokens: tokens,
-                            runTime: () => ref.read(runTimeProvider),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+          return SizedBox.square(
+            dimension: diameter,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Positioned.fill(
+                  child: _OrbitRings(active: displayStart, tokens: tokens),
                 ),
-              ),
-              const SizedBox(height: 6),
-              const _HeroNodeLine(),
-              const SizedBox(height: 4),
-              // T410 (user, on the t403batch build): the control
-              // row hugged the hero card's edges while every card
-              // below insets its content — the row takes the
-              // cards' own content inset (StarRailSpace.md, the
-              // 16 the subscription card declares as its
-              // horizontal padding), so the mode chip's left edge
-              // and the system-proxy switch's right edge land
-              // exactly on the subscription card's content edges.
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: StarRailSpace.md),
-                child: _HeroControlRow(),
-              ),
-            ],
+                if (displayStart)
+                  Positioned.fill(
+                    child: OrbitBandReadouts(
+                      downText:
+                          '${(lastTraffic?.down ?? const TrafficValue()).show}/s',
+                      upText:
+                          '${(lastTraffic?.up ?? const TrafficValue()).show}/s',
+                      connectionsText:
+                          '${appLocalizations.connections} $_connectionsTotal',
+                      tokens: tokens,
+                    ),
+                  ),
+                // Mode chip: centred at -0.50 of the half-size,
+                // inside the inner ring's top.
+                Positioned(
+                  top: half * 0.5 - 15,
+                  left: 0,
+                  right: 0,
+                  child: const Center(child: _HeroModeChip()),
+                ),
+                // Switches: centred at (±0.65, 0) of the
+                // half-size. Each stack's chip is ~68x56, so
+                // the nearest approach is ~29 px from the
+                // core's edge and ~21 px inside the outer
+                // ring — no track line under the target, and
+                // the two targets sit a full core-width apart,
+                // so a thumb cannot land on both.
+                Positioned(
+                  left: half * 0.35 - 34,
+                  top: half - 28,
+                  child: const _HeroTunSwitch(),
+                ),
+                Positioned(
+                  right: half * 0.35 - 34,
+                  top: half - 28,
+                  child: const _HeroSystemProxySwitch(),
+                ),
+                // Node line: centred at +0.66 of the half-size;
+                // width-capped so its pill stays inside the
+                // outer ring's chord at that depth (the name
+                // ellipsises inside the pill, as it always has;
+                // the delay slot is fixed).
+                Positioned(
+                  top: half + half * 0.66 - 26,
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: diameter * 0.72),
+                      child: const _HeroNodeLine(),
+                    ),
+                  ),
+                ),
+                Container(
+                  width: coreDiameter,
+                  height: coreDiameter,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: tokens.surface.withValues(alpha: 0.92),
+                    border: Border.all(
+                      color: displayStart
+                          ? tokens.secondary.withValues(alpha: 0.65)
+                          : tokens.glowLine.withValues(alpha: 0.18),
+                      width: 1.6,
+                    ),
+                  ),
+                  child: Material(
+                    type: MaterialType.transparency,
+                    shape: const CircleBorder(),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: canPress
+                          ? _handleStart
+                          : hasNoProfile
+                          ? _handleShowAddProfile
+                          : null,
+                      onLongPress: canPress && !isSmartStopped
+                          ? _handleLongPress
+                          : null,
+                      child: _CoreContent(
+                        state: state,
+                        displayStart: displayStart,
+                        isRestarting: isRestarting,
+                        isDisabled: _isDisabled,
+                        isSmartStopped: isSmartStopped,
+                        tokens: tokens,
+                        runTime: () => ref.read(runTimeProvider),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           );
         },
       ),
@@ -890,11 +771,11 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
 }
 
 // ---------------------------------------------------------------------------
-// The console strip under the orbit (T345): the current node, the
-// subscription remaining, the live speed readout and the two
-// running switches — each the single presentation of its data on
-// this page, each wired to the very provider / sheet / page the
-// retired tiles used. Presentation only; no new state anywhere.
+// The node line (T345's console strip, moved inside the orbit
+// by T456): the current node pill and the group · region line
+// under it — each the single presentation of its data on this
+// page, each wired to the very provider / sheet / page it
+// always used. Presentation only; no new state anywhere.
 // ---------------------------------------------------------------------------
 
 /// The current exit node: status light, node name and live delay
@@ -1061,37 +942,6 @@ class _HeroNodeLine extends ConsumerWidget {
   }
 }
 
-/// The control row: the outbound-mode chip on the left, the
-/// VPN/TUN and system-proxy switches on the right, the row's
-/// two groups balanced across its width. The row itself is
-/// inset by the cards' content inset at its call site (T410),
-/// so its ends align with the content edges of the cards
-/// below instead of the hero card's own edges.
-///
-/// T397 (user): the chip is the hero's old mode pill, moved
-/// down into the slot the speed readout vacated (T396) — the
-/// mode word only, no delay number (the node line's ms is the
-/// page's one delay display); its tap still opens the outbound
-/// mode sheet, as the pill's did.
-/// T396 (user): the live speed readout that sat on this row's
-/// left moved to the subscription card's right block, under
-/// the updated-time line.
-class _HeroControlRow extends StatelessWidget {
-  const _HeroControlRow();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const Expanded(child: _HeroModeChip()),
-        const _HeroTunSwitch(),
-        const SizedBox(width: 10),
-        const _HeroSystemProxySwitch(),
-      ],
-    );
-  }
-}
-
 /// The outbound-mode chip: mode icon + mode word, tappable
 /// into the mode sheet (the retired top-right pill's exact
 /// behavior, minus its delay readout).
@@ -1103,43 +953,41 @@ class _HeroModeChip extends ConsumerWidget {
     final tokens = context.starRail;
     final colorScheme = context.colorScheme;
     final mode = ref.watch(patchClashConfigProvider.select((s) => s.mode));
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: _Pill(
-        onTap: () => showOutboundModeSheet(context),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                switch (mode) {
-                  Mode.rule => Icons.alt_route_rounded,
-                  Mode.global => Icons.language_rounded,
-                  Mode.direct => Icons.east_rounded,
-                },
-                size: 14,
-                color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
+    return _Pill(
+      onTap: () => showOutboundModeSheet(context),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              switch (mode) {
+                Mode.rule => Icons.alt_route_rounded,
+                Mode.global => Icons.language_rounded,
+                Mode.direct => Icons.east_rounded,
+              },
+              size: 14,
+              color: tokens?.textSecondary ?? colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              Intl.message(mode.name),
+              style: context.textTheme.labelSmall?.copyWith(
+                color: tokens?.textPrimary ?? colorScheme.onSurface,
               ),
-              const SizedBox(width: 6),
-              Text(
-                Intl.message(mode.name),
-                style: context.textTheme.labelSmall?.copyWith(
-                  color: tokens?.textPrimary ?? colorScheme.onSurface,
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// One labelled switch in the control row: the label opens the
-/// same settings sheet the retired quick-option buttons opened;
-/// the switch writes through the same provider call they used.
+/// One labelled switch (T456: standing in the ring at the
+/// core's side): the label opens the same settings sheet the
+/// retired quick-option buttons opened; the switch writes
+/// through the same provider call they used.
 class _HeroSwitch extends StatelessWidget {
   final String label;
   final bool value;
@@ -1156,50 +1004,54 @@ class _HeroSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.starRail;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Material(
-          type: MaterialType.transparency,
-          borderRadius: BorderRadius.circular(8),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onLabelTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-              // T414: the label slot is capped and scales down
-              // past the cap (the mode chip's own FittedBox
-              // pattern, same row). Unbounded, a long label
-              // made the control row's fixed content wider
-              // than the row itself at 320dp — the chip was
-              // crushed to zero and the Row overflowed (31px
-              // in the T403 isolated scene). Labels under the
-              // cap render at natural size, so ordinary widths
-              // — and the T410 row-end alignment — are
-              // untouched.
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 72),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    label,
-                    style: context.textTheme.labelSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color:
-                          tokens?.textPrimary ?? context.colorScheme.onSurface,
+    // T456: in the ring the switch stands vertical — switch
+    // over label — on the band chips' own material, so the
+    // track lines never run under the fingertip target and
+    // the whole ~68x56 chip reads as one control. The label
+    // keeps its own tap into the settings sheet; the switch
+    // writes through the same provider call as always.
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(
+        color: tokens?.surface.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Switch(
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            value: value,
+            onChanged: onChanged,
+          ),
+          Material(
+            type: MaterialType.transparency,
+            borderRadius: BorderRadius.circular(8),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onLabelTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 72),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      style: context.textTheme.labelSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color:
+                            tokens?.textPrimary ??
+                            context.colorScheme.onSurface,
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-        Switch(
-          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          value: value,
-          onChanged: onChanged,
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -1330,8 +1182,8 @@ class _CoreContent extends StatelessWidget {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(Icons.power_settings_new, size: 34, color: tokens.secondary),
-        const SizedBox(height: 6),
+        Icon(Icons.power_settings_new, size: 30, color: tokens.secondary),
+        const SizedBox(height: 4),
         Text(
           appLocalizations.coreConnected,
           style: context.textTheme.titleMedium?.copyWith(
