@@ -186,6 +186,7 @@ Future<void> _service(List<String> flags) async {
     }
 
     Future<void> startCore() async {
+      sweepStaleProviderCacheInAppData();
       await ClashCore.initGeo();
       app.tip(appLocalizations.startVpn);
       final homeDirPath = await appPath.homeDirPath;

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:angelamihomo/models/common.dart' show redactSensitiveText;
@@ -19,6 +20,11 @@ import 'path.dart';
 ///
 /// Retention is a rolling three days: day files older than the cutoff
 /// (today minus three days) are deleted opportunistically on write.
+/// A per-day size cap (8 MiB by default, T465) mirrors RuntimeLogStore's
+/// discipline: app events are terse and low-frequency, but a pathological
+/// loop (e.g. a core restart failing once per second) must not be able
+/// to grow a day file without bound inside the retention window; once
+/// the cap is hit, appends are dropped for the rest of the day.
 /// Every line passes through [redactSensitiveText] before it is written;
 /// unredacted content never reaches disk. The log never leaves the
 /// device except as part of a user-initiated log export.
@@ -26,8 +32,12 @@ class AppEventLog {
   AppEventLog({
     Future<Directory> Function()? directoryProvider,
     DateTime Function()? clock,
+    int maxDailyBytes = defaultMaxDailyBytes,
   }) : _directoryProvider = directoryProvider ?? _defaultDirectory,
-       _clock = clock ?? DateTime.now;
+       _clock = clock ?? DateTime.now,
+       _maxDailyBytes = maxDailyBytes;
+
+  static const defaultMaxDailyBytes = 8 * 1024 * 1024;
 
   static Future<Directory> _defaultDirectory() async {
     final home = await appPath.homeDirPath;
@@ -36,6 +46,7 @@ class AppEventLog {
 
   final Future<Directory> Function() _directoryProvider;
   final DateTime Function() _clock;
+  final int _maxDailyBytes;
   final Lock _lock = Lock();
   String? _lastCleanupDay;
 
@@ -65,10 +76,18 @@ class AppEventLog {
       await dir.create(recursive: true);
       final safe = redactSensitiveText(message).replaceAll('\n', ' ');
       final line = '${now.toIso8601String()} [$category] $safe\n';
-      await dayFile(
-        dir,
-        now,
-      ).writeAsString(line, mode: FileMode.append, flush: true);
+      final file = dayFile(dir, now);
+      // Daily size cap: a non-empty day file that would overflow the
+      // cap drops the append (a single oversized line on an empty file
+      // still lands, so the cap can never silence the log entirely).
+      var currentBytes = 0;
+      try {
+        currentBytes = await file.length();
+      } catch (_) {}
+      if (currentBytes == 0 ||
+          currentBytes + utf8.encode(line).length <= _maxDailyBytes) {
+        await file.writeAsString(line, mode: FileMode.append, flush: true);
+      }
       final today = dayStamp(now);
       if (_lastCleanupDay != today) {
         _lastCleanupDay = today;
