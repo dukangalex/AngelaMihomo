@@ -25,6 +25,24 @@ void main() {
       }
     });
 
+    test('T472: past day archived on rollover, export reads it back',
+        () async {
+      final log = store();
+      await log.recordAndFlush('service', 'day one event');
+      now = DateTime(2026, 11, 16, 9, 0);
+      await log.recordAndFlush('service', 'day two event');
+      final names =
+          (await dir.list().toList()).whereType<File>()
+              .map((f) => p.basename(f.path))
+              .toList();
+      expect(names, contains('event-2026-11-15.log.gz'));
+      expect(names, isNot(contains('event-2026-11-15.log')));
+      expect(names, contains('event-2026-11-16.log'));
+      final all = await log.readAllRetained();
+      expect(all, contains('day one event'));
+      expect(all, contains('day two event'));
+    });
+
     test('records are appended to the per-day file', () async {
       final log = store();
       await log.recordAndFlush('service', 'started');
@@ -63,11 +81,13 @@ void main() {
           (await dir.list().toList()).whereType<File>().map((f) => p.basename(f.path)).toList()
             ..sort();
       // Cutoff is 2026-11-12 (today minus three days): files strictly
-      // older than the cutoff are deleted.
+      // older than the cutoff are deleted. T472: the retained set is
+      // unchanged, but surviving past days are gzip-archived; today
+      // stays plain.
       expect(remaining, [
-        'event-2026-11-12.log',
-        'event-2026-11-13.log',
-        'event-2026-11-14.log',
+        'event-2026-11-12.log.gz',
+        'event-2026-11-13.log.gz',
+        'event-2026-11-14.log.gz',
         'event-2026-11-15.log',
       ]);
     });

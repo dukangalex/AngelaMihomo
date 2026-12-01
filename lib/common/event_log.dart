@@ -6,6 +6,7 @@ import 'package:angelamihomo/models/common.dart' show redactSensitiveText;
 import 'package:path/path.dart' as p;
 import 'package:synchronized/synchronized.dart';
 
+import 'log_file_codec.dart';
 import 'path.dart';
 
 /// T148: persistent on-device app event log.
@@ -58,8 +59,10 @@ class AppEventLog {
   static File dayFile(Directory dir, DateTime time) =>
       File(p.join(dir.path, 'event-${dayStamp(time)}.log'));
 
+  /// Retained day files, plain (`.log`, today) or
+  /// gzip-archived (`.log.gz`, past days — T472).
   static final _dayFilePattern = RegExp(
-    r'^event-(\d{4})-(\d{2})-(\d{2})\.log$',
+    r'^event-(\d{4})-(\d{2})-(\d{2})\.log(\.gz)?$',
   );
 
   /// Records one event. Fire-and-forget: logging must never break or
@@ -96,13 +99,13 @@ class AppEventLog {
     });
   }
 
-  /// Deletes day files outside the rolling three-day retention window.
+  /// Deletes day files outside the rolling three-day retention
+  /// window, and gzip-archives the surviving past days' files in
+  /// place (T472 — today's file stays plain, it is still being
+  /// appended to).
   static Future<void> cleanupExpired(Directory dir, DateTime now) async {
-    final cutoff = DateTime(
-      now.year,
-      now.month,
-      now.day,
-    ).subtract(const Duration(days: 3));
+    final today = DateTime(now.year, now.month, now.day);
+    final cutoff = today.subtract(const Duration(days: 3));
     await for (final entity in dir.list()) {
       if (entity is! File) continue;
       final match = _dayFilePattern.firstMatch(p.basename(entity.path));
@@ -116,6 +119,9 @@ class AppEventLog {
         try {
           await entity.delete();
         } catch (_) {}
+      } else if (date.isBefore(today) &&
+          !isCompressedLogFile(entity.path)) {
+        await archiveLogFile(entity);
       }
     }
   }
@@ -136,7 +142,7 @@ class AppEventLog {
       final buffer = StringBuffer();
       for (final file in files) {
         try {
-          buffer.write(await file.readAsString());
+          buffer.write(await readLogFileText(file));
         } catch (_) {}
       }
       return buffer.toString();

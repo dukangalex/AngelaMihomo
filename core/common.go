@@ -552,6 +552,7 @@ func setupConfig(params *SetupParams) (global string, err error) {
 		return "", err
 	}
 	preloadBundledRuleSets(prepared.rawCfg)
+	reclaimUnreferencedBundledRuleSets(prepared.rawCfg)
 	applyStart := time.Now()
 	oldProxies, oldProviders := tunnel.Proxies(), tunnel.Providers()
 	currentConfig = prepared.cfg
