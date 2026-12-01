@@ -332,6 +332,30 @@ void main() {
         expect(sysLabelAngle, greaterThan(90));
         expect(sysSwitchAngle, lessThan(90));
 
+        // T467: one switch spec for both rows (the mockup had
+        // drawn them 30°/24°). A row's segment span is
+        // recoverable from its label target alone: the label
+        // centre sits at dialPoint + (rowDeg - labelDeg) / 2
+        // with rowDeg = labelDeg + gap + span, hence
+        // span = 2 * (labelCentre - dialPoint) - gap. The bead
+        // diameter and stroke width are single shared
+        // expressions inside the row builder, and both switch
+        // targets were radius-checked against the inner band
+        // above — the span is the one value that could drift.
+        double spanOf(Key labelKey, double dialPoint) =>
+            2 * (angleOf(centerOf(labelKey), center) - dialPoint) -
+            orbitSwitchLabelGapDeg;
+        expect(
+          spanOf(const ValueKey('heroArcTunLabel'), 270),
+          closeTo(orbitSwitchSpanDeg, 0.5),
+          reason: 'TUN switch span',
+        );
+        expect(
+          spanOf(const ValueKey('heroArcSysProxyLabel'), 90),
+          closeTo(orbitSwitchSpanDeg, 0.5),
+          reason: 'system-proxy switch span',
+        );
+
         // Switch targets clear the 48 dp floor.
         for (final key in [
           const ValueKey('heroArcTunSwitch'),

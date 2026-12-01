@@ -324,11 +324,19 @@ const orbitInnerBandFraction = 0.49;
 /// in every language — the top row reads switch-then-label,
 /// the bottom row label-first with its switch right after
 /// the last glyph. Angles are screen polar (0 = east,
-/// 90 = south, 270 = north). The switch segments keep the
-/// mockup's spans (30° top, 24° bottom) with a 6° gap
-/// between a label and its switch.
-const orbitTunSwitchSpanDeg = 30.0;
-const orbitSysProxySwitchSpanDeg = 24.0;
+/// 90 = south, 270 = north).
+///
+/// T467 (the user's call): one switch spec for both rows.
+/// The mockup itself had drawn the segments unequal (30°
+/// top, 24° bottom) and the build had copied that, bead
+/// insets included (5° / 3°) — on the real device the pair
+/// read as two different switches. Both rows now share the
+/// single span and bead inset below (with the stroke width
+/// and bead radius already shared inside _ArcSwitchRow);
+/// the label width still only centres the row, it never
+/// sizes the segment.
+const orbitSwitchSpanDeg = 30.0;
+const orbitSwitchBeadInsetDeg = 5.0;
 const orbitSwitchLabelGapDeg = 6.0;
 const orbitSwitchRowMaxSpanDeg = 120.0;
 
@@ -790,13 +798,66 @@ class _ArcTextPainter extends CustomPainter {
   final bool bottom;
   final String signature;
 
+  /// Spin source for the status marker's ring (T466): the node
+  /// item's animation controller, listened to through the
+  /// painter's repaint stream so a spinning ring repaints this
+  /// layer only, never the widget tree. Null for runs without
+  /// a marker.
+  final Animation<double>? dotSpin;
+
+  /// Whether a delay test is running: the marker's ring is a
+  /// gapped arc rotating with [dotSpin]; at rest it is a plain
+  /// concentric ring and nothing animates.
+  final bool dotSpinning;
+
   const _ArcTextPainter({
     required this.layout,
     required this.radius,
     required this.centerAngleDeg,
     required this.bottom,
     required this.signature,
-  });
+    this.dotSpin,
+    this.dotSpinning = false,
+  }) : super(repaint: dotSpin);
+
+  /// The status marker (T466, the user's call): a concentric
+  /// pair inside the dot's existing slot — the status colour's
+  /// solid centre dot, ringed by a softer circle of the same
+  /// colour. While a delay test runs the ring opens into a
+  /// gapped arc and rotates (the gap is what makes the turn
+  /// visible); the moment the test ends it closes and stops.
+  void _paintStatusMarker(Canvas canvas, Offset pos, _ArcLaidItem item) {
+    final color = item.dotColor!;
+    final radius = item.width / 2;
+    final strokeWidth = math.max(1.1, radius * 0.3);
+    final ringRect = Rect.fromCircle(
+      center: pos,
+      radius: radius - strokeWidth / 2,
+    );
+    if (dotSpinning) {
+      final ringPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth
+        ..strokeCap = StrokeCap.round
+        ..color = color.withValues(alpha: 0.95);
+      canvas.save();
+      canvas.translate(pos.dx, pos.dy);
+      canvas.rotate((dotSpin?.value ?? 0) * math.pi * 2);
+      canvas.translate(-pos.dx, -pos.dy);
+      canvas.drawArc(ringRect, -math.pi / 2, math.pi * 1.5, false, ringPaint);
+      canvas.restore();
+    } else {
+      canvas.drawCircle(
+        pos,
+        radius - strokeWidth / 2,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth
+          ..color = color.withValues(alpha: 0.55),
+      );
+    }
+    canvas.drawCircle(pos, radius * 0.42, Paint()..color = color);
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -811,11 +872,7 @@ class _ArcTextPainter extends CustomPainter {
       final pos = center + Offset(math.cos(ang), math.sin(ang)) * radius;
       final painter = item.painter;
       if (painter == null) {
-        canvas.drawCircle(
-          pos,
-          item.width / 2,
-          Paint()..color = item.dotColor!,
-        );
+        _paintStatusMarker(canvas, pos, item);
       } else {
         canvas.save();
         canvas.translate(pos.dx, pos.dy);
@@ -842,7 +899,9 @@ class _ArcTextPainter extends CustomPainter {
       oldDelegate.signature != signature ||
       oldDelegate.radius != radius ||
       oldDelegate.centerAngleDeg != centerAngleDeg ||
-      oldDelegate.bottom != bottom;
+      oldDelegate.bottom != bottom ||
+      oldDelegate.dotSpinning != dotSpinning ||
+      oldDelegate.dotSpin != dotSpin;
 }
 
 /// One arc switch: a highlighted segment of the band's own
@@ -1101,22 +1160,76 @@ class _ArcGroupItem extends ConsumerWidget {
 }
 
 /// The current node on the outer band's bottom arc (function
-/// table items 1, 2 and 10): status dot, node name and live
+/// table items 1, 2 and 10): status marker, node name and live
 /// delay in one curved run. The run's tap opens the group
-/// sheet; the dot keeps the status light's own behaviour —
+/// sheet; the marker keeps the status light's own behaviour —
 /// its colour is [resolveNodeLightStatus] over the light's
 /// anchor-group delay, and its tap runs/cancels the global
 /// delay test, exactly as the light inside the retired pill
 /// did. In direct mode the run is the direct label alone.
-class _ArcNodeItem extends ConsumerWidget {
+///
+/// T466 (the user's call): the marker is a concentric pair —
+/// centre dot plus ring, in the status colour — and its ring
+/// rotates while a delay test runs (the global test controller
+/// running, or the anchor's delay entry sitting at the
+/// in-flight 0 — the status light's own spin condition), then
+/// stops the moment the run ends. Nothing animates at rest.
+class _ArcNodeItem extends ConsumerStatefulWidget {
   final double diameter;
 
   const _ArcNodeItem({required this.diameter});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_ArcNodeItem> createState() => _ArcNodeItemState();
+}
+
+class _ArcNodeItemState extends ConsumerState<_ArcNodeItem>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _spinController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1300),
+  );
+
+  /// The global delay test's running flag, mirrored from its
+  /// ChangeNotifier so this item rebuilds only when the flag
+  /// flips, not on every progress report.
+  bool _testRunning = proxies_common.globalDelayTestController.isRunning;
+
+  @override
+  void initState() {
+    super.initState();
+    proxies_common.globalDelayTestController.addListener(_onTestStateChanged);
+  }
+
+  @override
+  void dispose() {
+    proxies_common.globalDelayTestController.removeListener(
+      _onTestStateChanged,
+    );
+    _spinController.dispose();
+    super.dispose();
+  }
+
+  void _onTestStateChanged() {
+    final running = proxies_common.globalDelayTestController.isRunning;
+    if (running != _testRunning) {
+      setState(() => _testRunning = running);
+    }
+  }
+
+  void _applySpin(bool wantSpin) {
+    if (wantSpin && !_spinController.isAnimating) {
+      _spinController.repeat();
+    } else if (!wantSpin && _spinController.isAnimating) {
+      _spinController.stop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final tokens = context.starRail;
     final colorScheme = context.colorScheme;
+    final diameter = widget.diameter;
     final half = diameter / 2;
     final scale = diameter / 348;
     final radius = half * orbitOuterBandFraction;
@@ -1134,6 +1247,7 @@ class _ArcNodeItem extends ConsumerWidget {
         [_ArcTextSegment(text, style)],
         letterSpacing: 1 * scale,
       );
+      _applySpin(false);
       return Stack(
         children: [
           Positioned.fill(
@@ -1151,7 +1265,10 @@ class _ArcNodeItem extends ConsumerWidget {
       );
     }
     final groupName = ref.watch(currentMainGroupNameProvider);
-    if (groupName == null) return const SizedBox.shrink();
+    if (groupName == null) {
+      _applySpin(false);
+      return const SizedBox.shrink();
+    }
     final nodeName = ref.watch(
       getProxyCardStateProvider(groupName).select((state) => state.proxyName),
     );
@@ -1222,6 +1339,11 @@ class _ArcNodeItem extends ConsumerWidget {
     final dotWidth = layout.items.first.width;
     final dotAngleDeg =
         90 + (layout.total - dotWidth) / 2 / radius * 180 / math.pi;
+    // The marker's spin condition is the status light's own:
+    // the global test is running, or the anchor's delay entry
+    // sits at the in-flight 0 (status testing).
+    final spinning = _testRunning || status == NodeLightStatus.testing;
+    _applySpin(spinning);
     return Stack(
       children: [
         Positioned.fill(
@@ -1233,6 +1355,8 @@ class _ArcNodeItem extends ConsumerWidget {
               bottom: true,
               signature:
                   'node|$displayName|$delay|$dotColor|${nameStyle.fontSize}',
+              dotSpin: _spinController,
+              dotSpinning: spinning,
             ),
           ),
         ),
@@ -1283,8 +1407,6 @@ class _ArcSwitchRow extends StatelessWidget {
   /// True for the bottom row (system proxy): label first,
   /// switch after it; false for the top row (VPN/TUN).
   final bool bottom;
-  final double switchSpanDeg;
-  final double beadInsetDeg;
   final Key switchKey;
   final Key labelKey;
 
@@ -1295,8 +1417,6 @@ class _ArcSwitchRow extends StatelessWidget {
     required this.onToggle,
     required this.onLabelTap,
     required this.bottom,
-    required this.switchSpanDeg,
-    required this.beadInsetDeg,
     required this.switchKey,
     required this.labelKey,
   });
@@ -1319,15 +1439,16 @@ class _ArcSwitchRow extends StatelessWidget {
     // label's measured width, so a long localised label can
     // never run into its switch — the switch always starts
     // one gap after the label's last glyph.
-    final labelBudgetDeg =
-        orbitSwitchRowMaxSpanDeg - switchSpanDeg - orbitSwitchLabelGapDeg;
+    final labelBudgetDeg = orbitSwitchRowMaxSpanDeg -
+        orbitSwitchSpanDeg -
+        orbitSwitchLabelGapDeg;
     final labelLayout = _layoutArcText(
       [_ArcTextSegment(label, labelStyle)],
       letterSpacing: 1.5 * scale,
       maxAdvance: radius * labelBudgetDeg * math.pi / 180,
     );
     final labelDeg = labelLayout.total / radius * 180 / math.pi;
-    final rowDeg = labelDeg + orbitSwitchLabelGapDeg + switchSpanDeg;
+    final rowDeg = labelDeg + orbitSwitchLabelGapDeg + orbitSwitchSpanDeg;
     final double switchStartDeg;
     final double switchEndDeg;
     final double beadOnDeg;
@@ -1336,15 +1457,15 @@ class _ArcSwitchRow extends StatelessWidget {
     if (bottom) {
       labelCenterDeg = 90 + rowDeg / 2 - labelDeg / 2;
       switchStartDeg = 90 - rowDeg / 2;
-      switchEndDeg = switchStartDeg + switchSpanDeg;
-      beadOnDeg = switchStartDeg + beadInsetDeg;
-      beadOffDeg = switchEndDeg - beadInsetDeg;
+      switchEndDeg = switchStartDeg + orbitSwitchSpanDeg;
+      beadOnDeg = switchStartDeg + orbitSwitchBeadInsetDeg;
+      beadOffDeg = switchEndDeg - orbitSwitchBeadInsetDeg;
     } else {
       switchStartDeg = 270 - rowDeg / 2;
-      switchEndDeg = switchStartDeg + switchSpanDeg;
+      switchEndDeg = switchStartDeg + orbitSwitchSpanDeg;
       labelCenterDeg = switchEndDeg + orbitSwitchLabelGapDeg + labelDeg / 2;
-      beadOnDeg = switchEndDeg - beadInsetDeg;
-      beadOffDeg = switchStartDeg + beadInsetDeg;
+      beadOnDeg = switchEndDeg - orbitSwitchBeadInsetDeg;
+      beadOffDeg = switchStartDeg + orbitSwitchBeadInsetDeg;
     }
     final segmentColor = context.colorScheme.primary.withValues(
       alpha: value ? 0.78 : 0.30,
@@ -1431,8 +1552,6 @@ class _ArcTunItem extends ConsumerWidget {
         },
         onLabelTap: () => showVpnSheet(context),
         bottom: false,
-        switchSpanDeg: orbitTunSwitchSpanDeg,
-        beadInsetDeg: 5,
         switchKey: const ValueKey('heroArcTunSwitch'),
         labelKey: const ValueKey('heroArcTunLabel'),
       );
@@ -1451,8 +1570,6 @@ class _ArcTunItem extends ConsumerWidget {
       },
       onLabelTap: () => showTunSheet(context),
       bottom: false,
-      switchSpanDeg: orbitTunSwitchSpanDeg,
-      beadInsetDeg: 5,
       switchKey: const ValueKey('heroArcTunSwitch'),
       labelKey: const ValueKey('heroArcTunLabel'),
     );
@@ -1487,8 +1604,6 @@ class _ArcSysProxyItem extends ConsumerWidget {
         },
         onLabelTap: () => showSystemProxySheet(context),
         bottom: true,
-        switchSpanDeg: orbitSysProxySwitchSpanDeg,
-        beadInsetDeg: 3,
         switchKey: const ValueKey('heroArcSysProxySwitch'),
         labelKey: const ValueKey('heroArcSysProxyLabel'),
       );
@@ -1507,8 +1622,6 @@ class _ArcSysProxyItem extends ConsumerWidget {
       },
       onLabelTap: () => showSystemProxySheet(context),
       bottom: true,
-      switchSpanDeg: orbitSysProxySwitchSpanDeg,
-      beadInsetDeg: 3,
       switchKey: const ValueKey('heroArcSysProxySwitch'),
       labelKey: const ValueKey('heroArcSysProxyLabel'),
     );
