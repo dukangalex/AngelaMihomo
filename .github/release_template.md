@@ -12,34 +12,29 @@
   不符按缺陷处理（见 PRIVACY-GUIDELINES.md 发版门槛）。
 -->
 
-# Angela Mihomo 正式版本发布 / Stable Release
+# AngelaMihomo 正式版本发布
 
-### 浅色纯色十二生肖：纯色主题补齐浅色一组 / Light solid zodiac: the solid-color family gains its light set
+### 星盘三环等距定版：六面整体改版，功能一项不少
 
-chain.29 自有化定型之后，本版的夺目点是视觉：纯色十二生肖补齐浅色一组——与深色纯色一一对应的十二件，浅底、同生肖深色线条水印，在设置页「纯色生肖」组内分深色 / 浅色两组选用。同一版里，首页合并卡重新排版、每项信息完整显示；两轮外部安全审计的整改与 chain.28 审计遗留一并清零；出厂默认 DNS 改为跟随系统。内核不变，仍为 Mihomo 1.19.34。
-(After chain.29's self-ownership edition, this release leads with a visual: the solid zodiac family gains a light set — twelve themes one-to-one with the dark solids, light backgrounds with the same zodiac line-art watermark in a deeper tone, selectable in Settings under the solid zodiac group, now split into dark and light. The same release re-lays out the merged home card so every item shows in full, lands both rounds of external security-audit fixes plus the remaining chain.28 audit items, and makes the factory-default DNS follow the system. The core stays at Mihomo 1.19.34.)
+chain.30 正式版完成首页星盘与六个主界面的整体改版。星盘采用三环等距布局，内存信息、今日流量、活跃连接与内网地址四项读数进入中环带；除内网地址按隐私口径半显示外，其余读数完整显示。改版只调整呈现方式与操作位置，现有功能一项不少。内核仍为 Mihomo 1.19.34，Android、Windows、macOS 与 Linux 四平台同版发布。
 
 > 仍在 chain.25 或更早版本的用户请注意 chain.26 的一次性迁移：应用标识已改为 app.angelamihomo，升级前请先在旧版导出配置、装新版后导入。详见 chain.26 发布说明。
-> (Still on chain.25 or earlier? See the chain.26 release notes for the one-time app-identity migration: export your configuration before upgrading and import it afterwards.)
 
-### ✨ 本版亮点 / What's new in this build
+### 本版亮点
 
-- **浅色纯色十二生肖 / Light solid zodiac series（本版夺目点）**：纯色主题新增浅色一组，与深色纯色十二生肖一一对应——浅底、同生肖深色线条水印，在设置页「纯色生肖」组内分深色 / 浅色两组选用。
-  (The solid-color theme family gains a light set, one-to-one with the dark solid zodiac twelve — light backgrounds with the same zodiac line-art watermark in a deeper tone. Pick them in Settings under the solid zodiac group, now split into dark and light.)
-- **首页卡片新版式 / Home card, redesigned**：首页顶部合并卡重新排版，配置名、更新时间、到期日与用量完整显示不截断；合并配置的到期日与流量改为跟随同一家订阅并标明来源，不再出现日期是这家、流量是那家的对不上。
-  (The merged home card is re-laid out so name, update time, expiry and usage always show in full; for merged profiles the expiry date and traffic now come from the same member subscription, with the source named.)
-- **安全审计整改 / Security audit fixes**：两轮外部安全审计的整改全部并入——Windows 助手服务密钥权限收紧、命名管道与配置导入边界加固、本地落盘字段加密、发布流水线签名材料隔离、构建工具钉版校验等。
-  (Both rounds of external security-audit fixes land here: tightened Windows helper service key ACLs, hardened named-pipe and config-import boundaries, field-level encryption for on-disk preferences, release-signing material isolation in CI, and pinned, hash-verified build tools.)
-- **默认更注重隐私 / Privacy-first defaults**：出厂默认 DNS 改为跟随系统，不再写死公共解析服务；规则数据的运行时完整性校验与脚本完整性校验补齐，校验不过的内容一律拒用。
-  (The factory-default DNS now follows the system instead of hard-coded public resolvers; runtime integrity checks for bundled rule data and managed scripts are completed — anything that fails verification is refused.)
-- **内核 / Core**：Mihomo 1.19.34（与 chain.29 同内核）
+- **星盘三环等距定版**：外环、中环与内环按等距关系重新排布，节点、模式、开关与各项状态各归其位。
+- **六个主界面整体改版**：六面统一版式与信息层级，只搬呈现、不改原有逻辑，功能入口与既有能力全部保留。
+- **四项读数进入中环带**：内存信息、今日流量、活跃连接与内网地址集中到星盘中环带，首页不再另设统计条重复呈现同一批数据。
+- **点按分工更清楚**：点同心圆标记启动或停止测速；点节点名称与延迟宽区显示当前代理组。标记已移到延迟数之后并放大，与节点文字留出空档，减少误点。
+- **读数完整显示**：除内网地址继续只显示前六位并以省略号收尾外，其余读数与单位完整显示，不再被无声截断。
+- **订阅卡固定两行**：订阅总量与剩余量在第一行同排显示，到期信息独占第二行，卡面信息完整，不再忽多忽少。
+- **下级页返回上级页**：T378 返回逻辑完成主线收口——工具页、设置子页、订阅子页与详情页返回时，一律回到实际打开它的上级页；同一页从多处打开时，回到本次打开者。
+- **WARP 霸屏修复**：关闭会反复报错的僵尸 WireGuard 出站；相同错误提示在短时间内自动去重；应用事件日志设置单日上限，并清扫长期闲置的订阅服务缓存，避免日志、缓存与重复提示持续累积。
+- **核心执行文件改为压缩随包**：Android 的 libcoreexec 改为 gzip 资产随包，使用前校验并解压，不再作为原生库直接放进各 ABI 的安装目录。
+- **包体清理**：删除 970 个经可达性核查确认零引用的 route_svg 图标，保留所有仍可达与仍被引用的图标。
+- **内核**：Mihomo 1.19.34。
 
-### ⚠️ 已知问题 / Known issues
-
-- **Windows 静默升级的安装目录（修复中）**：在自定义目录（如 D 盘）安装后，通过静默方式升级可能不沿用原目录、落到默认目录，并使旧目录被移除；遇到时请运行新目录下的程序，配置数据不受影响（配置在用户目录下独立保存）。修复完成前，建议升级时运行安装包并确认安装目录为原目录。
-  (On Windows, if you installed into a custom directory (e.g. drive D:), a silent upgrade may not keep that directory and may install into the default location instead, removing the old one. Your configuration is unaffected (it lives separately under your user profile); until the fix ships, run the installer and confirm the target directory when upgrading.)
-
-### ✍️ 签名说明 / Signing
+### 签名说明 / Signing
 
 - Windows 安装包暂未签名，安装时 Windows SmartScreen 会提示，请点击"更多信息" → "仍要运行"。
   (Windows installer is currently unsigned. Click "More info" → "Run anyway" on SmartScreen.)
