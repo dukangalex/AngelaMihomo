@@ -319,11 +319,12 @@ void main() {
       ClashCore.setHandlerForTesting(handler);
       await _pumpHero(tester, delay: _DelayCell(236));
 
-      // T479: the marker's tap zone grew 46 -> 52 so the two
-      // zones read as separate targets.
+      // T479 grew the marker's tap zone 46 -> 52 so the two
+      // zones read as separate targets; T480 grows it again
+      // to 56 with the marker's move to the run's tail.
       expect(
         tester.getSize(find.byKey(const ValueKey('heroArcNodeLight'))),
-        const Size(52, 52),
+        const Size(56, 56),
       );
 
       // The marker starts the global delay test (T479's

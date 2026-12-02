@@ -564,16 +564,30 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
                 Positioned.fill(child: _ArcModeItem(diameter: diameter)),
                 Positioned.fill(child: _ArcTunItem(diameter: diameter)),
                 Positioned.fill(child: _ArcSysProxyItem(diameter: diameter)),
-                Positioned.fill(child: _ArcNodeItem(diameter: diameter)),
                 // T470: the four readouts ride the middle band
-                // (see _ArcStatsItem). Their hit targets sit
-                // above the node item's on purpose: the node
-                // target is a wide rectangle centred on the
-                // outer band, and its inner strip would
-                // otherwise swallow the bottom stats' taps —
-                // the stats glyphs sit at the middle band,
-                // clear of the node glyphs' own zone.
+                // (see _ArcStatsItem).
                 Positioned.fill(child: _ArcStatsItem(diameter: diameter)),
+                // T480: the node item sits above the stats
+                // item — the reverse of T470's order, for the
+                // marker's sake. T470 feared the node target's
+                // wide rectangle swallowing the bottom stats'
+                // taps; that fear was about centres, and the
+                // centres are safe by geometry: the stats
+                // targets ride the middle circle (their
+                // centres never pass the dial's bottom point
+                // of that circle), while the node rectangle's
+                // top edge stops below it, so every stats
+                // centre stays hittable. What the old order
+                // did swallow was the marker itself: moved to
+                // the node run's tail and enlarged (T480), its
+                // centre lands in the connections target's
+                // corner padding on long node names — a
+                // precise target losing to a neighbour's
+                // padding is exactly the mis-tap the user
+                // reported. Only padding slivers change hands
+                // here; no painted glyph of either item sits
+                // in the contested strip.
+                Positioned.fill(child: _ArcNodeItem(diameter: diameter)),
                 Container(
                   width: coreDiameter,
                   height: coreDiameter,
@@ -748,18 +762,42 @@ class _ArcLayout {
   final List<_ArcLaidItem> items;
   final double total;
 
-  const _ArcLayout(this.items, this.total);
+  /// The factor the run's text was scaled by (T480's
+  /// fit-to-span, on top of any caller-passed fontScale):
+  /// 1 when nothing had to shrink. A caller that lays a
+  /// fitted run out in pieces reads it back so the pieces
+  /// share the parent run's scale.
+  final double fitScale;
+
+  const _ArcLayout(this.items, this.total, [this.fitScale = 1]);
 }
+
+/// T480's fit floor: a run that fits its span shrinks its
+/// text to the span instead of truncating (the user's word:
+/// every readout shows in full), but never below this
+/// factor — past it the flex truncation takes over again,
+/// so an absurd input degrades the old way instead of
+/// shrinking to illegibility.
+const _minArcFitScale = 0.7;
 
 /// Lays a run of styled segments out along an arc: one
 /// [TextPainter] per grapheme, advances in arc-length pixels.
 /// When the run exceeds [maxAdvance], the [flexSegment]'s
 /// glyphs are dropped from its end and an ellipsis takes their
 /// place (the node name's T364 contract: the name shrinks, the
-/// delay slot never does). [dotColor] prepends a status dot
-/// item of [dotDiameter]; [dotGap] adds extra advance after
-/// the dot item, on top of the letter spacing, so the marker
-/// can stand clear of the run's first glyph (T479).
+/// delay slot never does) — unless [fitToMax] is set, in which
+/// case the run first shrinks its text to the span and shows
+/// in full (T480: every readout but the half-shown intranet
+/// address shows whole; truncation is the fallback past
+/// [_minArcFitScale]). [dotColor] adds a status dot item of
+/// [dotDiameter] — at the run's head, or at its tail when
+/// [dotTrailing] (T480: the node marker stands after the
+/// delay, clear of the name the sheet tap owns); [dotGap]
+/// adds extra advance on top of the letter spacing just
+/// before the dot, so the marker stands clear of the glyph
+/// beside it (T479). [fontScale] pre-scales the text (a
+/// sub-run matching a fitted parent run's scale); the dot
+/// itself never scales — its size is spec (T479).
 _ArcLayout _layoutArcText(
   List<_ArcTextSegment> segments, {
   required double letterSpacing,
@@ -768,50 +806,110 @@ _ArcLayout _layoutArcText(
   Color? dotColor,
   double dotDiameter = 0,
   double dotGap = 0,
+  bool dotTrailing = false,
+  bool fitToMax = false,
+  double fontScale = 1,
 }) {
-  final perSegment = <List<_ArcLaidItem>>[];
-  for (final segment in segments) {
-    final items = <_ArcLaidItem>[];
-    for (final glyph in _arcGraphemes(segment.text)) {
-      final painter = TextPainter(
-        text: TextSpan(text: glyph, style: segment.style),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      items.add(_ArcLaidItem.text(painter, painter.width));
+  TextStyle scaledStyle(TextStyle style, double f) =>
+      f == 1 || style.fontSize == null
+      ? style
+      : style.copyWith(fontSize: style.fontSize! * f);
+
+  List<List<_ArcLaidItem>> buildSegments(double f) {
+    final perSegment = <List<_ArcLaidItem>>[];
+    for (final segment in segments) {
+      final style = scaledStyle(segment.style, f);
+      final items = <_ArcLaidItem>[];
+      for (final glyph in _arcGraphemes(segment.text)) {
+        final painter = TextPainter(
+          text: TextSpan(text: glyph, style: style),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        items.add(_ArcLaidItem.text(painter, painter.width));
+      }
+      perSegment.add(items);
     }
-    perSegment.add(items);
+    return perSegment;
   }
 
-  List<_ArcLaidItem> flatten() => [
-    if (dotColor != null) _ArcLaidItem.dot(dotColor, dotDiameter),
+  List<_ArcLaidItem> flatten(List<List<_ArcLaidItem>> perSegment) => [
+    if (dotColor != null && !dotTrailing)
+      _ArcLaidItem.dot(dotColor, dotDiameter),
     for (final items in perSegment) ...items,
+    if (dotColor != null && dotTrailing)
+      _ArcLaidItem.dot(dotColor, dotDiameter),
   ];
 
-  // Advance taken by item [i]: its width plus the spacing
-  // after it — the letter spacing, and for the leading dot
-  // item the extra [dotGap] as well.
-  double advanceOf(List<_ArcLaidItem> items, int i) =>
-      items[i].width +
-      (i < items.length - 1 ? letterSpacing : 0) +
-      (i == 0 && dotColor != null ? dotGap : 0);
+  // Advance taken by item [i] at text scale [f]: its width
+  // plus the spacing after it — the letter spacing, and for
+  // the item just before the dot the extra [dotGap] as well
+  // (the dot itself when it leads, the last glyph when it
+  // trails).
+  double advanceOf(List<_ArcLaidItem> items, int i, double f) {
+    var advance =
+        items[i].width + (i < items.length - 1 ? letterSpacing * f : 0);
+    if (dotColor != null && items.length > 1) {
+      final gapIndex = dotTrailing ? items.length - 2 : 0;
+      if (i == gapIndex) advance += dotGap * f;
+    }
+    return advance;
+  }
 
-  double totalOf(List<_ArcLaidItem> items) {
+  double totalOf(List<_ArcLaidItem> items, double f) {
     var t = 0.0;
     for (final (i, _) in items.indexed) {
-      t += advanceOf(items, i);
+      t += advanceOf(items, i, f);
     }
     return t;
   }
 
-  if (perSegment.isNotEmpty && totalOf(flatten()) > maxAdvance) {
+  var f = fontScale;
+  var perSegment = buildSegments(f);
+  var total = totalOf(flatten(perSegment), f);
+
+  if (fitToMax && total > maxAdvance) {
+    // Shrink to fit, the dot keeping its size: the scaled
+    // part of the total is everything but the dot's own
+    // width, so the factor that lands the run on the span
+    // solves directly — except glyph advances do not scale
+    // perfectly linearly (hinting rounds them, and a long
+    // run accumulates the rounding), so the solved factor
+    // can land a few pixels over and the truncation below
+    // would eat whole glyphs for a rounding error. Iterate
+    // on the measured total, aiming a hair under the span,
+    // until the run truly fits or the floor is reached.
+    final dotWidth = dotColor != null ? dotDiameter : 0.0;
+    final target = maxAdvance * 0.999;
+    for (
+      var pass = 0;
+      pass < 6 && total > target && f > _minArcFitScale;
+      pass++
+    ) {
+      final scaled = total - dotWidth;
+      if (scaled <= 0) break;
+      var next = f * (target - dotWidth) / scaled;
+      if (next < _minArcFitScale) next = _minArcFitScale;
+      if (next >= f) break;
+      f = next;
+      perSegment = buildSegments(f);
+      total = totalOf(flatten(perSegment), f);
+    }
+  }
+
+  if (perSegment.isNotEmpty && total > maxAdvance) {
     final flex = perSegment[flexSegment];
     final ellipsisPainter = TextPainter(
-      text: TextSpan(text: '…', style: segments[flexSegment].style),
+      text: TextSpan(
+        text: '…',
+        style: scaledStyle(segments[flexSegment].style, f),
+      ),
       textDirection: TextDirection.ltr,
     )..layout();
     var truncated = false;
     while (flex.isNotEmpty &&
-        totalOf(flatten()) + ellipsisPainter.width + letterSpacing >
+        totalOf(flatten(perSegment), f) +
+                ellipsisPainter.width +
+                letterSpacing * f >
             maxAdvance) {
       flex.removeLast();
       truncated = true;
@@ -819,16 +917,18 @@ _ArcLayout _layoutArcText(
     if (truncated) {
       flex.add(_ArcLaidItem.text(ellipsisPainter, ellipsisPainter.width));
     }
-    while (totalOf(flatten()) > maxAdvance && perSegment.last.isNotEmpty) {
+    while (totalOf(flatten(perSegment), f) > maxAdvance &&
+        perSegment.last.isNotEmpty) {
       perSegment.last.removeLast();
     }
+    total = totalOf(flatten(perSegment), f);
   }
 
-  final items = flatten();
+  final items = flatten(perSegment);
   for (final (i, item) in items.indexed) {
-    item.advance = advanceOf(items, i);
+    item.advance = advanceOf(items, i, f);
   }
-  return _ArcLayout(items, totalOf(items));
+  return _ArcLayout(items, totalOf(items, f), f);
 }
 
 /// Paints a laid-out arc text run centred on [centerAngleDeg]
@@ -1160,6 +1260,7 @@ class _ArcGroupItem extends ConsumerWidget {
           [_ArcTextSegment(text, style)],
           letterSpacing: 1 * scale,
           maxAdvance: radius * 2.2,
+          fitToMax: true,
         );
         return Stack(
           children: [
@@ -1170,7 +1271,8 @@ class _ArcGroupItem extends ConsumerWidget {
                   radius: radius,
                   centerAngleDeg: 270,
                   bottom: false,
-                  signature: 'group|$text|${style.color}|${style.fontSize}',
+                  signature:
+                      'group|$text|${style.color}|${style.fontSize}|${layout.fitScale}',
                 ),
               ),
             ),
@@ -1205,8 +1307,9 @@ class _ArcGroupItem extends ConsumerWidget {
 }
 
 /// The current node on the outer band's bottom arc (function
-/// table items 1, 2 and 10): status marker, node name and live
-/// delay in one curved run. The marker's colour is
+/// table items 1, 2 and 10): node name, live delay and the
+/// status marker in one curved run, the marker standing
+/// after the delay (T480). The marker's colour is
 /// [resolveNodeLightStatus] over the status light's
 /// anchor-group delay, as the light inside the retired pill
 /// resolved it. Tap division (T479, the user's word at
@@ -1223,10 +1326,17 @@ class _ArcGroupItem extends ConsumerWidget {
 /// running, or the anchor's delay entry sitting at the
 /// in-flight 0 — the status light's own spin condition), then
 /// stops the moment the run ends. Nothing animates at rest.
-/// T479 also enlarges the marker (slot 0.034 → 0.054 of the
-/// diameter, tap zone 46 → 52) and stands it clear of the
-/// name with an extra gap after its slot, so the two tap
-/// zones read — and land — as separate targets.
+/// T479 enlarges the marker (slot 0.034 → 0.054 of the
+/// diameter, tap zone 46 → 52). T480 (the user's word at
+/// final4 acceptance: the marker still caught stray taps at
+/// the run's head) moves it to the run's tail — after the
+/// delay, with the same clear gap before it — and grows it
+/// again to 0.084 of the diameter (tap zone 52 → 56): as
+/// large as the outer band holds, the band spanning 0.2133
+/// of the half-size between its ring lines, so at the 320
+/// cap the 26.9 dp marker keeps ~3.6 dp of air on either
+/// side. The run fits its span by shrinking, never by
+/// truncating the name.
 class _ArcNodeItem extends ConsumerStatefulWidget {
   final double diameter;
 
@@ -1385,14 +1495,16 @@ class _ArcNodeItemState extends ConsumerState<_ArcNodeItem>
           _ArcTextSegment(' $delay ms', delayStyle),
       ],
       letterSpacing: 1 * scale,
-      maxAdvance: radius * 1.75,
+      maxAdvance: radius * 2.2,
       dotColor: dotColor,
-      dotDiameter: diameter * 0.054,
+      dotDiameter: diameter * 0.084,
       dotGap: 16 * scale,
+      dotTrailing: true,
+      fitToMax: true,
     );
-    final dotWidth = layout.items.first.width;
+    final dotWidth = layout.items.last.width;
     final dotAngleDeg =
-        90 + (layout.total - dotWidth) / 2 / radius * 180 / math.pi;
+        90 - (layout.total - dotWidth) / 2 / radius * 180 / math.pi;
     // The marker's spin condition is the status light's own:
     // the global test is running, or the anchor's delay entry
     // sits at the in-flight 0 (status testing).
@@ -1408,7 +1520,7 @@ class _ArcNodeItemState extends ConsumerState<_ArcNodeItem>
               centerAngleDeg: 90,
               bottom: true,
               signature:
-                  'node|$displayName|$delay|$dotColor|${nameStyle.fontSize}',
+                  'node|$displayName|$delay|$dotColor|${nameStyle.fontSize}|${layout.fitScale}',
               dotSpin: _spinController,
               dotSpinning: spinning,
             ),
@@ -1419,7 +1531,7 @@ class _ArcNodeItemState extends ConsumerState<_ArcNodeItem>
           diameter: diameter,
           bandFraction: orbitOuterBandFraction,
           angleDeg: 90,
-          width: math.min(layout.total + 36, diameter * 0.86),
+          width: math.min(layout.total + 36, diameter * 0.94),
           height: 50,
           onTap: () => showGroupProxySheet(context, groupName),
           semanticsLabel: displayName,
@@ -1429,8 +1541,8 @@ class _ArcNodeItemState extends ConsumerState<_ArcNodeItem>
           diameter: diameter,
           bandFraction: orbitOuterBandFraction,
           angleDeg: dotAngleDeg,
-          width: 52,
-          height: 52,
+          width: 56,
+          height: 56,
           onTap: () {
             if (proxies_common.globalDelayTestController.isRunning) {
               proxies_common.cancelGlobalDelayTest();
@@ -1468,6 +1580,14 @@ String _maskIntranetIp(String ip) =>
 /// intranet detail sheet. With the band retired (T470) and
 /// the tiles gone (T469), each of the four data points now
 /// presents exactly once in the app: here.
+///
+/// T480 (user, final4 acceptance): the memory and bottom
+/// runs fit their spans by shrinking — never by dropping
+/// the unit to an ellipsis, as the real device showed —
+/// and their spans widen a notch (1.05 → 1.10, 1.8 → 1.85
+/// of the radius). The intranet run is the standing
+/// exception: its face is the T470 half-showing itself,
+/// mask first, and it keeps the old layout untouched.
 class _ArcStatsItem extends ConsumerStatefulWidget {
   final double diameter;
 
@@ -1667,8 +1787,9 @@ class _ArcStatsItemState extends ConsumerState<_ArcStatsItem> {
     final memoryLayout = _layoutArcText(
       memorySegments,
       letterSpacing: 1 * scale,
-      maxAdvance: radius * 1.05,
+      maxAdvance: radius * 1.10,
       flexSegment: 1,
+      fitToMax: true,
     );
     final intranetSegments = [
       _ArcTextSegment('${appLocalizations.intranetIP} ', labelStyle),
@@ -1702,16 +1823,23 @@ class _ArcStatsItemState extends ConsumerState<_ArcStatsItem> {
         connectionsValue,
       ],
       letterSpacing: 1 * scale,
-      maxAdvance: radius * 1.8,
+      maxAdvance: radius * 1.85,
       flexSegment: 1,
+      fitToMax: true,
     );
+    // The two tap zones split the bottom run between them,
+    // so their advances are laid out at the parent run's
+    // fitted scale (T480) — at any other scale the zone
+    // centres would drift off the painted glyphs.
     final trafficAdvance = _layoutArcText(
       [trafficLabel, trafficValue],
       letterSpacing: 1 * scale,
+      fontScale: bottomLayout.fitScale,
     ).total;
     final connectionsAdvance = _layoutArcText(
       [connectionsLabel, connectionsValue],
       letterSpacing: 1 * scale,
+      fontScale: bottomLayout.fitScale,
     ).total;
     final trafficAngleDeg =
         90 +
@@ -1733,7 +1861,7 @@ class _ArcStatsItemState extends ConsumerState<_ArcStatsItem> {
             memoryLayout,
             180,
             false,
-            'statMem|$memoryText|${labelStyle.color}|${labelStyle.fontSize}',
+            'statMem|$memoryText|${labelStyle.color}|${labelStyle.fontSize}|${memoryLayout.fitScale}',
           ),
         ),
         Positioned.fill(
@@ -1749,7 +1877,7 @@ class _ArcStatsItemState extends ConsumerState<_ArcStatsItem> {
             bottomLayout,
             90,
             true,
-            'statBottom|$trafficText|$_connections|${labelStyle.color}|${labelStyle.fontSize}',
+            'statBottom|$trafficText|$_connections|${labelStyle.color}|${labelStyle.fontSize}|${bottomLayout.fitScale}',
           ),
         ),
         _ArcHitTarget(
@@ -1857,6 +1985,7 @@ class _ArcSwitchRow extends StatelessWidget {
       [_ArcTextSegment(label, labelStyle)],
       letterSpacing: 1.5 * scale,
       maxAdvance: radius * labelBudgetDeg * math.pi / 180,
+      fitToMax: true,
     );
     final labelDeg = labelLayout.total / radius * 180 / math.pi;
     final rowDeg = labelDeg + orbitSwitchLabelGapDeg + orbitSwitchSpanDeg;
@@ -1894,7 +2023,8 @@ class _ArcSwitchRow extends StatelessWidget {
               radius: radius,
               centerAngleDeg: labelCenterDeg,
               bottom: bottom,
-              signature: 'swlabel|$label|${labelStyle.color}',
+              signature:
+                  'swlabel|$label|${labelStyle.color}|${labelLayout.total}',
             ),
           ),
         ),
