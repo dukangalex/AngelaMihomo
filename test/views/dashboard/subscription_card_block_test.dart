@@ -255,16 +255,24 @@ void main() {
     );
     // The figures line sits in the lower segment under the
     // whole upper row, groups in total → remaining → expiry
-    // order (T455). At this width the expiry group wraps to
-    // a second run inside the cell (item 11's in-cell wrap),
-    // so order is judged in wrap order (run first, then
-    // left), not by a shared baseline.
+    // order (T455). Since T477 the total and remaining
+    // figures are spans of one rich text on the first of two
+    // fixed lines (the expiry group is the second), so the
+    // total/remaining order is judged in the text itself and
+    // the line order by position.
     final totalRect = tester.getRect(
       _groupContaining(appLocalizations.usageTotalLabel),
     );
     expect(bytesRect.top, greaterThanOrEqualTo(nameRect.bottom - 1));
     expect(totalRect.top, closeTo(bytesRect.top, 2));
-    expect(totalRect.left, lessThan(bytesRect.left));
+    final firstLineText = tester
+        .widget<Text>(_groupContaining(appLocalizations.usageTotalLabel))
+        .textSpan!
+        .toPlainText();
+    expect(
+      firstLineText.indexOf(appLocalizations.usageTotalLabel),
+      lessThan(firstLineText.indexOf(appLocalizations.usageRemainingLabel)),
+    );
     double wrapOrder(Rect r) => r.top * 100000 + r.left;
     expect(wrapOrder(daysRect), greaterThan(wrapOrder(bytesRect)));
     // The updated-time subtitle — the one card text that is
@@ -582,7 +590,7 @@ void main() {
     }
   });
 
-  testWidgets('T399 最坏组合：长数值＋MB/s 速率在 320/288dp、字体 1.3 下全文呈现、无省略号无缩字', (
+  testWidgets('T399 最坏组合：长数值＋MB/s 速率在 320/288dp、字体 1.3 下全文呈现、无省略号（T477：仅数据首行许等比缩小兜底）', (
     tester,
   ) async {
     await _loadRealFont(tester);
@@ -649,11 +657,24 @@ void main() {
       );
       await tester.pump();
       final card = find.byType(SubscriptionCard);
-      // No shrink-to-fit anywhere on the card, and no text
-      // may carry an ellipsis (T373/T374 full display).
+      // No shrink-to-fit anywhere on the card except the
+      // one T477-sanctioned fallback: the total/remaining
+      // line's scaleDown FittedBox, which keeps that line
+      // whole on one line at any width. No text may carry
+      // an ellipsis (T373/T374 full display).
       expect(
         find.descendant(of: card, matching: find.byType(FittedBox)),
-        findsNothing,
+        findsOneWidget,
+      );
+      final firstLine = find.byWidgetPredicate(
+        (w) =>
+            w is RichText &&
+            w.text.toPlainText().contains(appLocalizations.usageTotalLabel),
+      );
+      expect(firstLine, findsOneWidget);
+      expect(
+        find.ancestor(of: firstLine, matching: find.byType(FittedBox)),
+        findsOneWidget,
       );
       for (final text in tester.widgetList<Text>(
         find.descendant(of: card, matching: find.byType(Text)),

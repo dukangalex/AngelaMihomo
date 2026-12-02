@@ -235,8 +235,9 @@ class SubscriptionCard extends ConsumerWidget {
           // card's face is always two segments and its height
           // constant, with or without speed data. The
           // remaining line keeps T399's no-truncation rule —
-          // its tokens wrap inside their own cell at the
-          // extreme corner instead of overflowing.
+          // since T477 its first line scales down inside its
+          // own cell instead of wrapping or overflowing (see
+          // _RemainingLine).
           if (usage != null)
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -274,11 +275,10 @@ class SubscriptionCard extends ConsumerWidget {
 /// whose source data is missing is omitted, never invented
 /// (the remaining figure exists only for limited plans).
 /// The card keeps its two-segment face and constant height:
-/// the groups are Wrap children inside the lower segment's
-/// left cell, exactly as item 11 of the T435 reopen arranged
-/// — at ordinary widths one run, at the extreme corner the
-/// groups wrap inside the cell instead of overflowing, and
-/// nothing truncates (T399).
+/// the figures live inside the lower segment's left cell,
+/// exactly as item 11 of the T435 reopen arranged, and
+/// nothing truncates (T399) — for how the first line holds
+/// its single line at any width, see T477 below.
 ///
 /// T471 (user: 「总量、剩余弄一排」): the figures take two
 /// fixed lines instead of one wrapping run — total and
@@ -288,8 +288,22 @@ class SubscriptionCard extends ConsumerWidget {
 /// into three lines; the two-line form saves that line, and
 /// the height is the same two lines in every state (a
 /// missing remaining figure leaves the first line shorter,
-/// never emptier). The first line still wraps internally at
-/// the extreme corner rather than truncating (T399).
+/// never emptier).
+///
+/// T477 (user, 2026-12-01, real-device recording): the T471
+/// first line was still built as a Wrap, and at the phone's
+/// real width — the speed column takes its share of the
+/// segment — real-magnitude figures («总量 1024.00 GB ·
+/// 剩余 972.22 GB») did not fit it: the remaining group
+/// folded onto its own line and the separator dangled at
+/// the first line's end, so the figures stood three lines
+/// tall again. (The T455/T471 tests used short figures and
+/// never fired the wrap.) The first line is now one
+/// continuous rich text in a scale-down FittedBox: it
+/// cannot wrap, and where its natural width exceeds the
+/// cell it scales down whole — never truncated (T399) —
+/// so the figures are exactly two lines at any realistic
+/// width and the card height stays constant.
 class _RemainingLine extends StatelessWidget {
   final ProfileUsage usage;
 
@@ -338,31 +352,43 @@ class _RemainingLine extends StatelessWidget {
       );
     }
 
-    final firstLine = <Widget>[
-      group(
-        appLocalizations.usageTotalLabel,
-        usage.totalText,
-        valueStyle,
+    // T477: the first line is one continuous rich text —
+    // total, separator and remaining as spans of a single
+    // Text — inside a scale-down FittedBox. It cannot wrap
+    // (there is no Wrap and the box gives the text its
+    // natural one-line width), and it is never truncated
+    // (T399): at widths where the natural line does not
+    // fit, the box scales the whole line down instead.
+    final firstLine = Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: '${appLocalizations.usageTotalLabel} ',
+            style: labelStyle,
+          ),
+          TextSpan(text: usage.totalText, style: valueStyle),
+          if (remaining != null) ...[
+            TextSpan(text: ' · ', style: separatorStyle),
+            TextSpan(
+              text: '${appLocalizations.usageRemainingLabel} ',
+              style: labelStyle,
+            ),
+            TextSpan(
+              text: TrafficValue(value: remaining).show,
+              style: valueStyle,
+            ),
+          ],
+        ],
       ),
-      if (remaining != null)
-        group(
-          appLocalizations.usageRemainingLabel,
-          TrafficValue(value: remaining).show,
-          valueStyle,
-        ),
-    ];
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            for (var i = 0; i < firstLine.length; i++) ...[
-              if (i > 0) Text(' · ', style: separatorStyle),
-              firstLine[i],
-            ],
-          ],
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: firstLine,
         ),
         group(appLocalizations.usageExpiryLabel, _expiryValue, expiryStyle),
       ],

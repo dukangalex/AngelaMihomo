@@ -190,15 +190,89 @@ void main() {
       return tester.getRect(finder);
     }
 
-    final totalRect = groupRect(appLocalizations.usageTotalLabel);
-    final remainingRect = groupRect(appLocalizations.usageRemainingLabel);
+    // T477: total and remaining are spans of ONE rich text —
+    // the whole first line is a single Text starting with the
+    // total label and carrying the remaining figure after the
+    // separator, in order.
+    final firstLineFinder = find.byWidgetPredicate(
+      (widget) =>
+          widget is Text &&
+          (widget.textSpan?.toPlainText() ?? widget.data ?? '')
+              .startsWith(appLocalizations.usageTotalLabel),
+    );
+    expect(firstLineFinder, findsOneWidget);
+    expect(
+      tester.widget<Text>(firstLineFinder).textSpan!.toPlainText(),
+      '${appLocalizations.usageTotalLabel} '
+      '${TrafficValue(value: total).show} · '
+      '${appLocalizations.usageRemainingLabel} '
+      '${TrafficValue(value: total - used).show}',
+    );
+    final firstRect = tester.getRect(firstLineFinder);
     final expiryRect = groupRect(appLocalizations.usageExpiryLabel);
-    // First line: total and remaining share a baseline row.
-    expect(totalRect.top, closeTo(remainingRect.top, 1.0));
-    expect(totalRect.left, lessThan(remainingRect.left));
+    // The first line is exactly one line tall (the expiry
+    // group is one line of the same value style; a wrapped
+    // first line would stand two lines tall).
+    expect(firstRect.height, lessThan(expiryRect.height * 1.3));
     // Second line: expiry below the first, at its left edge.
-    expect(expiryRect.top, greaterThan(totalRect.bottom - 1));
-    expect(expiryRect.left, closeTo(totalRect.left, 1.0));
+    expect(expiryRect.top, greaterThan(firstRect.bottom - 1));
+    expect(expiryRect.left, closeTo(firstRect.left, 1.0));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('T477：真机量级数值下数据区恰两行（不折行、不吊分隔符）', (tester) async {
+    // The user's phone: total 1024.00 GB, remaining
+    // 972.22 GB — the figures that folded the T471 Wrap into
+    // three lines on the real device. Byte counts chosen so
+    // TrafficValue renders exactly those strings.
+    const total = 1024 * 1024 * 1024 * 1024;
+    const remaining = 1043913276129; // 972.22 GiB in bytes
+    const used = total - remaining;
+    await _pumpCard(
+      tester,
+      _profile(
+        info: SubscriptionInfo(
+          upload: used ~/ 2,
+          download: used - used ~/ 2,
+          total: total,
+          expire: DateTime(2027, 11, 22).millisecondsSinceEpoch ~/ 1000,
+        ),
+      ),
+    );
+    final firstLineFinder = find.byWidgetPredicate(
+      (widget) =>
+          widget is Text &&
+          (widget.textSpan?.toPlainText() ?? widget.data ?? '')
+              .startsWith(appLocalizations.usageTotalLabel),
+    );
+    expect(firstLineFinder, findsOneWidget);
+    // One continuous line: separator inside the line, the
+    // remaining figure after it — nothing folded, nothing
+    // dangling at a line end.
+    expect(
+      tester.widget<Text>(firstLineFinder).textSpan!.toPlainText(),
+      '${appLocalizations.usageTotalLabel} 1024.00 GB · '
+      '${appLocalizations.usageRemainingLabel} 972.22 GB',
+    );
+    final expiryFinder = find.byWidgetPredicate(
+      (widget) =>
+          widget is Text &&
+          (widget.textSpan?.toPlainText() ?? widget.data ?? '')
+              .startsWith(appLocalizations.usageExpiryLabel),
+    );
+    expect(expiryFinder, findsOneWidget);
+    expect(
+      tester.widget<Text>(expiryFinder).textSpan!.toPlainText(),
+      matches(RegExp(r'2027-11-22 \(\d+\s*(天|days?)\)')),
+    );
+    final firstRect = tester.getRect(firstLineFinder);
+    final expiryRect = tester.getRect(expiryFinder);
+    // Exactly two rows, by geometry: the first line stands
+    // one line tall (not two), and the expiry row sits
+    // directly beneath it at the same left edge.
+    expect(firstRect.height, lessThan(expiryRect.height * 1.3));
+    expect(expiryRect.top, greaterThan(firstRect.bottom - 1));
+    expect(expiryRect.left, closeTo(firstRect.left, 1.0));
     expect(tester.takeException(), isNull);
   });
 
