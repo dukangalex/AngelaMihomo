@@ -19,6 +19,7 @@ import (
 	"github.com/metacubex/mihomo/config"
 	LC "github.com/metacubex/mihomo/listener/config"
 	"github.com/metacubex/mihomo/log"
+	"github.com/metacubex/mihomo/tunnel"
 )
 
 type PatchHost struct {
@@ -256,6 +257,26 @@ func applyPatch(raw *config.RawConfig, params *PatchParams) (string, error) {
 				rules[i] = parsed.String()
 			}
 		}
+	}
+
+	// T87: China-routing invariant (rule mode). The assembled rule
+	// list must end at a proxy choice: the kernel falls back to
+	// DIRECT for any connection no rule matches (tunnel match()), so
+	// a subscription that omits MATCH, points it at DIRECT, or routes
+	// it through a disabled/direct-only group would silently send
+	// non-China traffic direct. The guard is armed by default in rule
+	// mode (see tailGuardArmed); the China-direct pair is not the
+	// trigger — when present, the pair itself already sits ahead of
+	// every surviving profile rule via
+	// replaceExplicitRuleCategories. Only the tail needs the guard,
+	// and it runs last so it sees the final group universe and the
+	// disabled-group retargeting above.
+	if tailGuardArmed(raw, params.SystemExplicitRules) {
+		disabledNames := make(map[string]bool, len(params.DisabledGroups))
+		for _, name := range params.DisabledGroups {
+			disabledNames[name] = true
+		}
+		rules = enforceChinaRoutingTail(rules, raw, disabledNames)
 	}
 
 	global := ""
@@ -2120,6 +2141,116 @@ func patchProxies(raw *config.RawConfig) {
 			realityOpts["short-id"] = strconv.FormatUint(shortId, 10)
 		}
 	}
+}
+
+// tailGuardArmed reports whether the T87 tail guard is in force for
+// this assembly. The guard is armed by default whenever the core
+// will run in rule mode: raw.Mode is the effective runtime mode at
+// this point (the Dart general section has already been applied
+// above, and Dart derives it from the user's selected mode). The
+// guard is not tied to the China-direct pair — the pair's precedence
+// is the other half of the invariant, enforced separately by
+// replaceExplicitRuleCategories, and a rule-mode user who never
+// enabled China adaptation needs the tail guarantee just the same.
+//
+// The one exception is Dart's synthesized-mode tail. Outside rule
+// mode with interception options on, the core is switched to rule
+// mode under the hood and the system-explicit rules end with a
+// synthesized MATCH,GLOBAL / MATCH,DIRECT that keeps every
+// non-intercepted flow on the user-selected mode's path (see
+// buildRuntimeRulesForMode in lib/common/system_explicit.dart).
+// That MATCH is the selected mode's own tail, not a profile tail:
+// rewriting it would silently turn the user's direct mode into
+// proxy mode. Rule-mode explicit rules never contain a MATCH, so a
+// MATCH among the additions is exactly that synthesized tail.
+func tailGuardArmed(raw *config.RawConfig, additions []string) bool {
+	if raw.Mode != tunnel.Rule {
+		return false
+	}
+	for _, rule := range additions {
+		if parseRule(rule).action == "MATCH" {
+			return false
+		}
+	}
+	return true
+}
+
+// enforceChinaRoutingTail guarantees the first MATCH rule of the
+// assembled list resolves to a proxy choice. A MATCH whose target
+// already carries a proxy choice is kept verbatim (the subscription's
+// own tail is authoritative when it satisfies the invariant); a MATCH
+// pointing at a builtin action (DIRECT/REJECT/PASS/...), at a group
+// that carries no proxy choice, or no MATCH at all is rewritten /
+// appended with the first proxy-carrying group in configuration
+// order — the same "first eligible group is the main selector"
+// convention the chain patch uses (T85). When no group carries a
+// proxy choice there is nothing lawful to point at and the list is
+// left untouched. Rules after the first MATCH are unreachable and
+// irrelevant to the guarantee.
+func enforceChinaRoutingTail(rules []string, raw *config.RawConfig, disabled map[string]bool) []string {
+	idx := newProxyChoiceIndex(raw, raw.ProxyGroup)
+	target := ""
+	for _, group := range raw.ProxyGroup {
+		name, ok := groupName(group)
+		if ok && !disabled[name] && idx.carriesProxyChoice(group) {
+			target = name
+			break
+		}
+	}
+	if target == "" {
+		return rules
+	}
+	for i, rule := range rules {
+		parsed := parseRule(rule)
+		if parsed.action != "MATCH" {
+			continue
+		}
+		if matchTargetCarriesProxy(parsed.target, idx, disabled) {
+			return rules
+		}
+		rules[i] = "MATCH," + target
+		return rules
+	}
+	return append(rules, "MATCH,"+target)
+}
+
+// matchTargetCarriesProxy classifies a MATCH target. Builtin actions
+// never qualify; a group qualifies when it carries a proxy choice
+// (T85 predicate — a selector whose members are all direct is a
+// direct route wearing a group's name); a leaf proxy qualifies when
+// its type is not direct-capable. The kernel-synthesized GLOBAL
+// (absent from the raw group list) qualifies when any real group
+// carries a proxy choice. Unknown names follow the chain predicate's
+// standing assumption: they resolve against proxy providers at
+// runtime and count as proxy evidence.
+func matchTargetCarriesProxy(target string, idx *proxyChoiceIndex, disabled map[string]bool) bool {
+	target = strings.TrimSpace(target)
+	if target == "" {
+		return false
+	}
+	for _, name := range protectedProxyNames {
+		if target == name {
+			return false
+		}
+	}
+	if disabled[target] {
+		return false
+	}
+	if group, isGroup := idx.groups[target]; isGroup {
+		return idx.carriesProxyChoice(group)
+	}
+	if typ, isProxy := idx.proxyTypes[target]; isProxy {
+		return typ != "direct" && typ != "pass" && typ != "compatible"
+	}
+	if target == "GLOBAL" {
+		for _, group := range idx.groups {
+			if idx.carriesProxyChoice(group) {
+				return true
+			}
+		}
+		return false
+	}
+	return true
 }
 
 func selectGlobalTarget(groups []map[string]any, rules []string) string {
