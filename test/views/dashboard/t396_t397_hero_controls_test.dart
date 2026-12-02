@@ -166,8 +166,9 @@ void main() {
       // mode target is centred over the core on the middle
       // band; the two switch targets ride the innermost band
       // — TUN at the top row's 254 degrees, system proxy at
-      // the bottom row's 67.5 degrees, both at 0.49 of the
-      // half-size from the centre.
+      // the bottom row's 67.5 degrees, both at the innermost
+      // band fraction of the half-size from the centre
+      // (0.4367 since T478's equal band spacing).
       final coreRect = tester.getRect(
         find.byWidgetPredicate(
           (w) => w is InkWell && w.customBorder is CircleBorder,
@@ -200,11 +201,11 @@ void main() {
       expect(angleOf(sysCenter), inInclusiveRange(40, 80));
       expect(
         (tunCenter - squareCenter).distance,
-        closeTo(0.49 * orbitDiameterCap / 2, 3),
+        closeTo(orbitInnerBandFraction * orbitDiameterCap / 2, 3),
       );
       expect(
         (sysCenter - squareCenter).distance,
-        closeTo(0.49 * orbitDiameterCap / 2, 3),
+        closeTo(orbitInnerBandFraction * orbitDiameterCap / 2, 3),
       );
       expect(
         find.descendant(of: hero, matching: find.byType(Switch)),

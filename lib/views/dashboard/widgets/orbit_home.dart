@@ -304,8 +304,10 @@ const orbitDiameterCap = 320.0;
 /// read as duplicates of the subscription card's rate stack
 /// and the readout band's active-connection count below, so
 /// the bands are empty track space once more and each number
-/// keeps exactly one home on this page.
-const orbitRingFractions = [0.97, 0.81, 0.65];
+/// keeps exactly one home on this page. T478: the two inner
+/// lines stand at thirds of the core-to-rim span, so the
+/// three bands take equal space (see the band mids below).
+const orbitRingFractions = [0.97, 0.7567, 0.5433];
 
 /// Radius of the tappable core, as a fraction of the half-size.
 /// T456: at the 320 cap this keeps the core's absolute size
@@ -315,13 +317,28 @@ const orbitCoreFraction = 0.33;
 
 /// Band mid radii as fractions of the half-size (T458): every
 /// fixed item lives at the radial middle of its band — the
-/// outer band (between ring 0.97 and ring 0.81) at 0.89, the
-/// middle band (0.81 / 0.65) at 0.73, the innermost band
-/// (inner ring 0.65 / core edge 0.33) at 0.49 — touching no
-/// ring line, per the user's 「所有显示在环空间的中间」.
-const orbitOuterBandFraction = 0.89;
-const orbitMiddleBandFraction = 0.73;
-const orbitInnerBandFraction = 0.49;
+/// outer band (between ring 0.97 and ring 0.7567) at 0.8633,
+/// the middle band (0.7567 / 0.5433) at 0.65, the innermost
+/// band (inner ring 0.5433 / core edge 0.33) at 0.4367 —
+/// touching no ring line, per the user's 「所有显示在环空
+/// 间的中间」.
+///
+/// T478 (user, 2026-12-01, real-device screenshot: make the
+/// ring outside the switches smaller, the three rings
+/// equidistant, every band's space the same, taps easier):
+/// the span from the core edge (0.33) to the outer ring
+/// (0.97) is tiled in thirds — 0.2133 of radial space per
+/// band — so the band mids are equally spaced by the same
+/// 0.2133. Before, the innermost band took 0.32 of space
+/// against the other bands' 0.16, which read loose around
+/// the switches. The outer ring, the dial diameter and the
+/// core keep their sizes; only the two inner ring lines and
+/// the band mids move. The switch bead and track (T467's
+/// shared spec) still sit well inside the innermost band,
+/// and the band's inner edge keeps a clear gap to the core.
+const orbitOuterBandFraction = 0.8633;
+const orbitMiddleBandFraction = 0.65;
+const orbitInnerBandFraction = 0.4367;
 
 /// The innermost band's two switch rows (T458, mockup v21):
 /// each row is laid out from its label's measured width and
