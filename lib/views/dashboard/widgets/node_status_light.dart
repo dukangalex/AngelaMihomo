@@ -230,9 +230,9 @@ class _NodeStatusLightState extends ConsumerState<NodeStatusLight>
                     const SizedBox(width: 7),
                     Flexible(
                       child: Text(
+                        // T492: the current node name shows in
+                        // full beside the status light.
                         label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: context.textTheme.labelMedium?.copyWith(
                           color: statusColor,
                           fontWeight: FontWeight.w600,

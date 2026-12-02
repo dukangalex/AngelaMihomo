@@ -322,10 +322,10 @@ class ProviderItem extends StatelessWidget {
       children: [
         Flexible(
           child: EmojiText(
+            // T492: provider names wrap in full instead of
+            // ellipsizing on one line.
             provider.name,
             style: context.textTheme.titleMedium,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
         ),
         if (subtitleText != null && subtitleText.isNotEmpty) ...[

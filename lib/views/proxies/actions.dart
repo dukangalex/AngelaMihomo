@@ -104,13 +104,18 @@ PopupMenuItemData _buildGroupItem(
               ),
               const SizedBox(width: 6),
               Flexible(
-                child: EmojiText(
-                  current,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodyMedium?.copyWith(
-                    fontSize: 14,
-                    color: colorScheme.onSurfaceVariant,
+                // T492: the current node name stays one line in
+                // the menu, but long-press reveals it in full
+                // instead of a silent ellipsis.
+                child: TooltipText(
+                  text: EmojiText(
+                    current,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodyMedium?.copyWith(
+                      fontSize: 14,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ),

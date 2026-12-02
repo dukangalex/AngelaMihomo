@@ -224,17 +224,16 @@ class _IpDetailDialogState extends ConsumerState<_IpDetailDialog> {
                         style: context.textTheme.labelSmall?.copyWith(
                           color: context.colorScheme.onSurfaceVariant,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 1),
+                      // T492: detail values are readouts — they
+                      // wrap in full, never clip at one line.
                       customValue ??
                           SelectableText(
                             value,
                             style: context.textTheme.titleSmall?.copyWith(
                               fontWeight: FontWeight.bold,
                             ),
-                            maxLines: 1,
                           ),
                     ],
                   )
@@ -244,7 +243,6 @@ class _IpDetailDialogState extends ConsumerState<_IpDetailDialog> {
                         style: context.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
-                        maxLines: 1,
                       )),
           ),
           if (action != null) ...[const SizedBox(width: 4), action],
@@ -437,10 +435,10 @@ class _IpDetailDialogState extends ConsumerState<_IpDetailDialog> {
                 children: [
                   Flexible(
                     child: Text(
+                      // T492: the public IP is a readout — full
+                      // display, wrapping when long (IPv6).
                       ip,
                       style: valueStyle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   const SizedBox(width: 4),
@@ -789,7 +787,6 @@ class _IpDetailDialogState extends ConsumerState<_IpDetailDialog> {
                     style: context.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
-                    maxLines: 1,
                   ),
                 ),
               ],

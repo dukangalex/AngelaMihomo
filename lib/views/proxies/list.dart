@@ -509,10 +509,10 @@ class _GroupHeader extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   EmojiText(
+                    // T492: group names show in full — the header
+                    // wraps instead of silently ellipsizing.
                     group.name,
                     style: textTheme.titleMedium,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 4),
                   Row(
@@ -543,7 +543,8 @@ class _GroupHeader extends ConsumerWidget {
                                 ? stripLeadingFlagSegment(selectedProxyName)
                                 : selectedProxyName,
                             style: labelLightStyle,
-                            overflow: TextOverflow.ellipsis,
+                            // T492 (T481): the selected node name
+                            // wraps in full — no silent ellipsis.
                           ),
                         ),
                       ],

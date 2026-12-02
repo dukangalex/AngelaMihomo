@@ -327,9 +327,8 @@ class _DnsResultCard extends StatelessWidget {
                     ),
                     if (result.server.isNotEmpty && result.server != 'system')
                       Text(
+                        // T492: the answering server shows in full.
                         result.server,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: textTheme.labelSmall?.copyWith(
                           color: colorScheme.outline,
                         ),
@@ -484,8 +483,8 @@ class _DnsRecordRow extends StatelessWidget {
                   if (meta.isNotEmpty)
                     Text(
                       meta,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      // T492: two lines in full.
+                      maxLines: 2,
                       style: textTheme.labelSmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),

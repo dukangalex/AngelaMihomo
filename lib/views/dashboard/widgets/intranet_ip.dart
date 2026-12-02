@@ -76,17 +76,20 @@ class _IntranetIpInfoDialogState extends ConsumerState<_IntranetIpInfoDialog> {
                         style: context.textTheme.labelSmall?.copyWith(
                           color: context.colorScheme.onSurfaceVariant,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 1),
+                      // T492: both value paths render the same
+                      // way — full text, wrapping (a long IPv6
+                      // no longer clips at one line). The sheet
+                      // is the detail destination: the ring face
+                      // half-shows the address, here it stays
+                      // whole, as T470 designed.
                       customValue ??
                           SelectableText(
                             value,
                             style: context.textTheme.titleSmall?.copyWith(
                               fontWeight: FontWeight.bold,
                             ),
-                            maxLines: 1,
                           ),
                     ],
                   )
@@ -96,7 +99,6 @@ class _IntranetIpInfoDialogState extends ConsumerState<_IntranetIpInfoDialog> {
                         style: context.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
-                        maxLines: 1,
                       )),
           ),
           if (action != null) ...[const SizedBox(width: 4), action],
@@ -132,8 +134,6 @@ class _IntranetIpInfoDialogState extends ConsumerState<_IntranetIpInfoDialog> {
                 color: context.colorScheme.onSurfaceVariant,
                 fontWeight: FontWeight.w600,
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
           Switch(

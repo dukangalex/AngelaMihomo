@@ -391,9 +391,8 @@ class NodeItem extends ConsumerWidget {
                     children: [
                       Flexible(
                         child: EmojiText(
+                          // T492: node names wrap in full.
                           node.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: context.textTheme.titleMedium,
                         ),
                       ),
@@ -414,9 +413,10 @@ class NodeItem extends ConsumerWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: EmojiText(
+                            // T492: the node detail line gets two
+                            // lines in full.
                             detail,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            maxLines: 2,
                             style: missing
                                 ? muted?.copyWith(color: scheme.error)
                                 : muted,

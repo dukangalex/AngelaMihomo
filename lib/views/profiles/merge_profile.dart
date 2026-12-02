@@ -436,7 +436,9 @@ class _MergeProfileViewState extends ConsumerState<MergeProfileView> {
               ),
             ),
           ),
-          title: EmojiText(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+          // T492: member names and their status line show in
+          // full (two lines).
+          title: EmojiText(label, maxLines: 2),
           subtitle: Text(
             url != null
                 ? appLocalizations.bundlePendingImport
@@ -446,7 +448,6 @@ class _MergeProfileViewState extends ConsumerState<MergeProfileView> {
                 ? appLocalizations.noNodePrefix
                 : appLocalizations.nodePrefixValue(prefix),
             maxLines: 2,
-            overflow: TextOverflow.ellipsis,
             style: failure != null ? TextStyle(color: error) : null,
           ),
           trailing: IconButton(
@@ -518,8 +519,8 @@ class _MergeProfileViewState extends ConsumerState<MergeProfileView> {
       leading: const Icon(Icons.add_circle_outline),
       title: EmojiText(
         profile.label ?? profile.id,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
+        // T492: candidate profile names get two lines in full.
+        maxLines: 2,
       ),
       onTap: () {
         if (_reachedLimit()) return;
