@@ -173,9 +173,8 @@ class ChartReadoutRow extends StatelessWidget {
           const SizedBox(width: 8),
           Flexible(
             child: Text(
+              // T492: chart readouts wrap in full.
               text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: context.textTheme.bodyMedium?.copyWith(
                 fontWeight: FontWeight.w600,
                 color: color,

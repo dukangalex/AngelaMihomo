@@ -449,8 +449,8 @@ class _Legend extends StatelessWidget {
         Expanded(
           child: Text(
             value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+            // T492: two lines in full.
+            maxLines: 2,
             textAlign: TextAlign.end,
             style: context.textTheme.bodyMedium?.copyWith(
               fontWeight: FontWeight.w600,
@@ -563,8 +563,9 @@ class _RuleCard extends StatelessWidget {
             const SizedBox(height: 8),
             EmojiText(
               payload.isEmpty ? type : payload,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              // T492: rule payloads and their hit line get two
+              // lines in full.
+              maxLines: 2,
               style: context.textTheme.bodySmall?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
@@ -573,8 +574,7 @@ class _RuleCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               '${appLocalizations.hitCount(rule.hits)} · ${_bytes(rule.total)}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              maxLines: 2,
               style: muted,
             ),
           ],
@@ -834,8 +834,8 @@ class _RankRow extends StatelessWidget {
                       Expanded(
                         child: EmojiText(
                           name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          // T492: two lines in full.
+                          maxLines: 2,
                           style: context.textTheme.bodyMedium?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),

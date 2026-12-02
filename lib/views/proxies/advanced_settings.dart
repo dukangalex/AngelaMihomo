@@ -340,10 +340,14 @@ class _IconConfigView extends ConsumerWidget {
         clipBehavior: Clip.antiAlias,
         child: CommonTargetIcon(src: item.value, size: 42),
       ),
-      subtitleBuilder: (item) => Text(
-        iconFileStem(item.value),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
+      // T492: the icon file stem is a path-class string — one
+      // line in the list, full text on long-press.
+      subtitleBuilder: (item) => TooltipText(
+        text: Text(
+          iconFileStem(item.value),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
       editor: (item) => showSheet<MapEntry<String, String>>(
         context: context,

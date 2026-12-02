@@ -128,9 +128,9 @@ class _GroupSheetHeader extends ConsumerWidget {
         children: [
           Flexible(
             child: Text(
+              // T492: the sheet header's group name wraps in
+              // full instead of ellipsizing.
               groupName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: context.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.4,
@@ -633,9 +633,8 @@ class MiniReadout extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         Text(
+          // T492: tile values are readouts — full display.
           value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: context.textTheme.bodyMedium?.copyWith(
             fontWeight: FontWeight.w600,
             color: valueColor,
@@ -774,6 +773,10 @@ class ReadoutTileCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
+            // T492 exception, pinned by subscription_card_block
+            // _test: the T345 baseline sizes this value so the
+            // full string fits the tile on one line (asserted
+            // against the tile width) — maxLines stays 1.
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,

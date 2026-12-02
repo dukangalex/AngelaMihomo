@@ -1133,9 +1133,8 @@ class _MediaBatchSheetState extends ConsumerState<_MediaBatchSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       EmojiText(
+                        // T492: the batch subject wraps in full.
                         widget.subject,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: context.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
@@ -1220,8 +1219,8 @@ class _MediaBatchSheetState extends ConsumerState<_MediaBatchSheet> {
                                 widget.byPlatform
                                     ? item.platform.defaultName
                                     : item.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                                // T492: two lines in full.
+                                maxLines: 2,
                                 style: context.textTheme.bodyMedium,
                               ),
                             ),

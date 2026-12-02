@@ -806,7 +806,9 @@ class ProfileItem extends StatelessWidget {
               children: [
                 ...badges,
                 if (hasSubtitle)
-                  Text(subtitleText, style: subtitleStyle, maxLines: 1),
+                  // T492: the subtitle wraps in the flow instead
+                  // of clipping at one line.
+                  Text(subtitleText, style: subtitleStyle),
               ],
             ),
           ],
@@ -837,8 +839,8 @@ class ProfileItem extends StatelessWidget {
             if (mergedInto != null) appLocalizations.merged,
         ].join(' · '),
         style: style,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
+        // T492: the summary line gets two lines in full.
+        maxLines: 2,
       );
     }
     final failures = bundle.failures.length;
@@ -861,8 +863,8 @@ class ProfileItem extends StatelessWidget {
         ],
       ),
       style: style,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
+      // T492: the bundle summary gets two lines in full.
+      maxLines: 2,
     );
     if (onToggleExpanded == null) return summary;
     return Padding(padding: const EdgeInsets.only(right: 28), child: summary);
@@ -918,8 +920,9 @@ class ProfileItem extends StatelessWidget {
   Widget _buildProviderName(BuildContext context, String name) {
     return EmojiText(
       name,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
+      // T492: provider names in the usage breakdown get two
+      // lines in full.
+      maxLines: 2,
       style: context.textTheme.labelSmall?.copyWith(
         fontWeight: FontWeight.w600,
       ),
@@ -1816,8 +1819,8 @@ class ProfileItem extends StatelessWidget {
         Text(
           subline,
           style: context.textTheme.labelSmall?.toLight,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+          // T492: below-name lines get two lines in full.
+          maxLines: 2,
         ),
       ],
       if (failures > 0) ...[
@@ -1827,8 +1830,7 @@ class ProfileItem extends StatelessWidget {
           style: context.textTheme.labelSmall?.copyWith(
             color: context.colorScheme.error,
           ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+          maxLines: 2,
         ),
       ],
     ];

@@ -569,8 +569,9 @@ class _RuleRowState extends State<RuleRow> {
                                   Flexible(
                                     child: EmojiText(
                                       parts.target,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+                                      // T492: the chain target name
+                                      // gets two lines in full.
+                                      maxLines: 2,
                                       style: context.textTheme.labelLarge
                                           ?.copyWith(
                                             color: context
@@ -1056,11 +1057,15 @@ class _PickerField extends StatelessWidget {
           errorText: errorText,
           suffixIcon: const Icon(Icons.arrow_drop_down),
         ),
-        child: Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: context.textTheme.bodyLarge,
+        // T492: the field keeps its single line, but the full
+        // value is a long-press away instead of a silent cut.
+        child: TooltipText(
+          text: Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.textTheme.bodyLarge,
+          ),
         ),
       ),
     );

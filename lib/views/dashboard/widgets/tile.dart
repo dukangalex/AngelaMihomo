@@ -95,8 +95,8 @@ class DashboardTileCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       info.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      // T492: tile titles get two lines in full.
+                      maxLines: 2,
                       style: context.textTheme.labelSmall?.copyWith(
                         color:
                             tokens?.textSecondary ??
@@ -253,8 +253,8 @@ class DashboardChip extends StatelessWidget {
         Flexible(
           child: Text(
             label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+            // T492: chip labels get two lines in full.
+            maxLines: 2,
             style: context.textTheme.labelSmall?.copyWith(color: primary),
           ),
         ),

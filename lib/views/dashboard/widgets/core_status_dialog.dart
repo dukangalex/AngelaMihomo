@@ -318,17 +318,14 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
                   style: context.textTheme.labelSmall?.copyWith(
                     color: context.colorScheme.onSurfaceVariant,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 1),
                 Text(
+                  // T492: metric labels and values show in full.
                   value,
                   style: context.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
@@ -370,8 +367,6 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
           style: context.textTheme.titleSmall?.copyWith(
             fontWeight: FontWeight.bold,
           ),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
         );
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -397,8 +392,6 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
                   style: context.textTheme.labelSmall?.copyWith(
                     color: context.colorScheme.onSurfaceVariant,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
                 if (!isFullWidth) ...[const SizedBox(height: 1), valueWidget],
               ],

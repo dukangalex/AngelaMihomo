@@ -358,10 +358,11 @@ class _MatchList extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(height: 2),
+                          // T492: the bundle path gets two lines
+                          // in full; the meta line does the same.
                           Text(
                             'path-in-bundle: "${match.file}"',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            maxLines: 2,
                             style: textTheme.labelSmall?.copyWith(
                               color: colorScheme.onSurfaceVariant,
                             ),
@@ -373,8 +374,7 @@ class _MatchList extends ConsumerWidget {
                               if (match.kind == 'geoip')
                                 appLocalizations.mrsVia(match.via),
                             ].join(' · '),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            maxLines: 2,
                             style: textTheme.labelSmall?.copyWith(
                               color: colorScheme.onSurfaceVariant,
                             ),
