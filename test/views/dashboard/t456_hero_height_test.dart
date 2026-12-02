@@ -95,7 +95,7 @@ Future<void> _pumpHome(
         id: 'p1',
         label: 'Kitty Network(1)',
         url: 'https://example.com/sub',
-        lastUpdateDate: DateTime(2026, 11, 28, 8, 0),
+        lastUpdateDate: DateTime.now().subtract(Duration(days: 3, hours: 1)),
         autoUpdateDuration: defaultUpdateDuration,
         currentGroupName: 'GLOBAL',
         subscriptionInfo: SubscriptionInfo(
