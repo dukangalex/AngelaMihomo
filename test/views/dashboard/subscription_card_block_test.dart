@@ -129,9 +129,7 @@ Finder _groupContaining(String needle) {
   return find.byWidgetPredicate(
     (widget) =>
         widget is Text &&
-        (widget.textSpan?.toPlainText() ?? widget.data ?? '').contains(
-          needle,
-        ),
+        (widget.textSpan?.toPlainText() ?? widget.data ?? '').contains(needle),
   );
 }
 
@@ -206,10 +204,7 @@ void main() {
       cardText,
       contains('${appLocalizations.usageExpiryLabel} 2027-11-22'),
     );
-    expect(
-      cardText,
-      matches(RegExp(r'2027-11-22 \(\d+\s*(天|days?)\)')),
-    );
+    expect(cardText, matches(RegExp(r'2027-11-22 \(\d+\s*(天|days?)\)')));
     // T391: today's traffic is not on the card any more —
     // neither its label nor its value, even with data present.
     expect(cardText, isNot(contains(appLocalizations.todayTraffic)));
@@ -405,9 +400,7 @@ void main() {
   testWidgets('T435-11 速率区纵向堆叠：下行在上、同列右对齐、在剩余行右侧', (tester) async {
     await _loadRealFont(tester);
     useProfile(_profile());
-    globalState.appState.traffics.add(
-      Traffic(down: 537193677, up: 134742016),
-    );
+    globalState.appState.traffics.add(Traffic(down: 537193677, up: 134742016));
     addTearDown(globalState.appState.traffics.clear);
     final container = ProviderContainer(
       overrides: [todayTrafficProvider.overrideWith((ref) async => null)],
@@ -488,9 +481,7 @@ void main() {
     final heightEmpty = tester.getSize(find.byType(SubscriptionCard)).height;
     // The widest live figures the card can show (hundreds of
     // MB/s both ways): same height, no third line appears.
-    globalState.appState.traffics.add(
-      Traffic(down: 537193677, up: 134742016),
-    );
+    globalState.appState.traffics.add(Traffic(down: 537193677, up: 134742016));
     await tester.pumpWidget(
       _harness(
         container: container,
@@ -510,9 +501,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('hero 不再有订阅行：剩余不入盘，今日流量只在环带（T470）', (
-    tester,
-  ) async {
+  testWidgets('hero 不再有订阅行：剩余不入盘，今日流量只在环带（T470）', (tester) async {
     await _loadRealFont(tester);
     globalState.config = Config(
       themeProps: const ThemeProps(themeMode: ThemeMode.system),
@@ -548,174 +537,131 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('INFO 与在线面板：值字体对回 T345 前基线（bodyMedium）', (tester) async {
-    await _loadRealFont(tester);
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
-    for (final tile in [const ProvidersInfo(), const OnlinePanel()]) {
-      await tester.pumpWidget(_harness(container: container, child: tile));
-      await tester.pump();
-      final valueText = tester
-          .widgetList<Text>(
-            find.descendant(
-              of: find.byType(ReadoutTileCard),
-              matching: find.byType(Text),
-            ),
-          )
-          .firstWhere(
-            (text) =>
-                text.data == 'Geo & Providers' ||
-                text.data == appLocalizations.openDashboard,
-          );
-      final ambient = Theme.of(
-        tester.element(find.byType(ReadoutTileCard).first),
-      ).textTheme;
-      // Baseline (bfb8311a): bodyMedium.toLight.adjustSize(0) —
-      // body size, regular weight, not the shell's titleLarge
-      // semibold readout that truncated both values.
-      expect(valueText.style?.fontSize, ambient.bodyMedium?.fontSize);
-      expect(valueText.style?.fontSize, isNot(ambient.titleLarge?.fontSize));
-      expect(valueText.style?.fontWeight, isNot(FontWeight.w600));
-      expect(valueText.maxLines, 1);
-      // The full value fits the small tile's content width at
-      // this size — no ellipsis on a real phone either.
-      final tileWidth = tester.getSize(find.byType(ReadoutTileCard)).width;
-      final painter = TextPainter(
-        text: TextSpan(text: valueText.data, style: valueText.style),
-        maxLines: 1,
-        textDirection: TextDirection.ltr,
-      )..layout();
-      expect(painter.width, lessThanOrEqualTo(tileWidth - 32));
-      expect(tester.takeException(), isNull);
-    }
-  });
+  // T510: the INFO / online-panel value-style test that stood
+  // here retired with its subjects — both cards left the
+  // dashboard for the toolbox page, where the entries carry
+  // the same faces (see t510_retired_cards_test).
 
-  testWidgets('T399 最坏组合：长数值＋MB/s 速率在 320/288dp、字体 1.3 下全文呈现、无省略号（T477：仅数据首行许等比缩小兜底）', (
-    tester,
-  ) async {
-    await _loadRealFont(tester);
-    // The user's locale (zh_CN via the harness): the
-    // relative-time subtitle is "1 天前", far narrower than
-    // the English fallback's "1 day ago" — the name's
-    // one-line budget is measured in the real locale.
-    // Worst case the user can produce: a Kitty-class name,
-    // 1023.99 GB remaining of a 1024 GiB plan, 3650 days
-    // left, and live speeds in the hundreds of MB/s.
-    const total = 1024 * 1024 * 1024 * 1024;
-    const used = 10737418;
-    final expire = DateTime.now()
-        .add(const Duration(days: 3650, hours: 12))
-        .millisecondsSinceEpoch;
-    useProfile(
-      Profile(
-        id: 'p1',
-        label: 'Kitty Network(1)',
-        url: 'https://example.com/sub',
-        lastUpdateDate: DateTime(2026, 11, 28, 8, 0),
-        autoUpdateDuration: defaultUpdateDuration,
-        currentGroupName: 'GLOBAL',
-        subscriptionInfo: SubscriptionInfo(
-          upload: used ~/ 2,
-          download: used - used ~/ 2,
-          total: total,
-          expire: expire ~/ 1000,
-        ),
-      ),
-    );
-    globalState.appState.traffics.add(
-      Traffic(down: 537193677, up: 134742016),
-    );
-    addTearDown(globalState.appState.traffics.clear);
-    final container = ProviderContainer(
-      overrides: [todayTrafficProvider.overrideWith((ref) async => null)],
-    );
-    addTearDown(container.dispose);
-    final remainingText = TrafficValue(value: total - used).show;
-    expect(remainingText, '1023.99 GB');
-    // The dispatch's acceptance width is 320dp: there the
-    // name must also hold one line. At 288dp the upper row
-    // is genuinely full (wheel + name + subtitle at 1.3), so
-    // the name takes its permitted natural second line —
-    // what must still hold there is full display: nothing
-    // truncated, nothing shrunk.
-    for (final (width, nameOneLine) in [(320.0, true), (288.0, false)]) {
-      await tester.pumpWidget(
-        _harness(
-          container: container,
-          child: MediaQuery(
-            data: const MediaQueryData(
-              textScaler: TextScaler.linear(1.3),
-            ),
-            child: SizedBox(
-              width: width,
-              child: const SubscriptionCard(
-                size: DashboardTileSize.wide,
-              ),
-            ),
+  testWidgets(
+    'T399 最坏组合：长数值＋MB/s 速率在 320/288dp、字体 1.3 下全文呈现、无省略号（T477：仅数据首行许等比缩小兜底）',
+    (tester) async {
+      await _loadRealFont(tester);
+      // The user's locale (zh_CN via the harness): the
+      // relative-time subtitle is "1 天前", far narrower than
+      // the English fallback's "1 day ago" — the name's
+      // one-line budget is measured in the real locale.
+      // Worst case the user can produce: a Kitty-class name,
+      // 1023.99 GB remaining of a 1024 GiB plan, 3650 days
+      // left, and live speeds in the hundreds of MB/s.
+      const total = 1024 * 1024 * 1024 * 1024;
+      const used = 10737418;
+      final expire = DateTime.now()
+          .add(const Duration(days: 3650, hours: 12))
+          .millisecondsSinceEpoch;
+      useProfile(
+        Profile(
+          id: 'p1',
+          label: 'Kitty Network(1)',
+          url: 'https://example.com/sub',
+          lastUpdateDate: DateTime(2026, 11, 28, 8, 0),
+          autoUpdateDuration: defaultUpdateDuration,
+          currentGroupName: 'GLOBAL',
+          subscriptionInfo: SubscriptionInfo(
+            upload: used ~/ 2,
+            download: used - used ~/ 2,
+            total: total,
+            expire: expire ~/ 1000,
           ),
         ),
       );
-      await tester.pump();
-      final card = find.byType(SubscriptionCard);
-      // No shrink-to-fit anywhere on the card except the
-      // one T477-sanctioned fallback: the total/remaining
-      // line's scaleDown FittedBox, which keeps that line
-      // whole on one line at any width. No text may carry
-      // an ellipsis (T373/T374 full display).
-      expect(
-        find.descendant(of: card, matching: find.byType(FittedBox)),
-        findsOneWidget,
+      globalState.appState.traffics.add(
+        Traffic(down: 537193677, up: 134742016),
       );
-      final firstLine = find.byWidgetPredicate(
-        (w) =>
-            w is RichText &&
-            w.text.toPlainText().contains(appLocalizations.usageTotalLabel),
+      addTearDown(globalState.appState.traffics.clear);
+      final container = ProviderContainer(
+        overrides: [todayTrafficProvider.overrideWith((ref) async => null)],
       );
-      expect(firstLine, findsOneWidget);
-      expect(
-        find.ancestor(of: firstLine, matching: find.byType(FittedBox)),
-        findsOneWidget,
-      );
-      for (final text in tester.widgetList<Text>(
-        find.descendant(of: card, matching: find.byType(Text)),
-      )) {
-        expect(
-          text.overflow,
-          isNot(TextOverflow.ellipsis),
-          reason: 'card text "${text.data}" must never ellipsize',
+      addTearDown(container.dispose);
+      final remainingText = TrafficValue(value: total - used).show;
+      expect(remainingText, '1023.99 GB');
+      // The dispatch's acceptance width is 320dp: there the
+      // name must also hold one line. At 288dp the upper row
+      // is genuinely full (wheel + name + subtitle at 1.3), so
+      // the name takes its permitted natural second line —
+      // what must still hold there is full display: nothing
+      // truncated, nothing shrunk.
+      for (final (width, nameOneLine) in [(320.0, true), (288.0, false)]) {
+        await tester.pumpWidget(
+          _harness(
+            container: container,
+            child: MediaQuery(
+              data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
+              child: SizedBox(
+                width: width,
+                child: const SubscriptionCard(size: DashboardTileSize.wide),
+              ),
+            ),
+          ),
         );
+        await tester.pump();
+        final card = find.byType(SubscriptionCard);
+        // No shrink-to-fit anywhere on the card except the
+        // one T477-sanctioned fallback: the total/remaining
+        // line's scaleDown FittedBox, which keeps that line
+        // whole on one line at any width. No text may carry
+        // an ellipsis (T373/T374 full display).
+        expect(
+          find.descendant(of: card, matching: find.byType(FittedBox)),
+          findsOneWidget,
+        );
+        final firstLine = find.byWidgetPredicate(
+          (w) =>
+              w is RichText &&
+              w.text.toPlainText().contains(appLocalizations.usageTotalLabel),
+        );
+        expect(firstLine, findsOneWidget);
+        expect(
+          find.ancestor(of: firstLine, matching: find.byType(FittedBox)),
+          findsOneWidget,
+        );
+        for (final text in tester.widgetList<Text>(
+          find.descendant(of: card, matching: find.byType(Text)),
+        )) {
+          expect(
+            text.overflow,
+            isNot(TextOverflow.ellipsis),
+            reason: 'card text "${text.data}" must never ellipsize',
+          );
+        }
+        // The whole lower-segment content is on the card, in
+        // full: the three labelled figures (T455) and both
+        // speeds. The figures are span-carried groups, so they
+        // are matched on the card's rendered plain text.
+        final cardText = _cardPlainText(tester);
+        expect(
+          cardText,
+          contains('${appLocalizations.usageRemainingLabel} $remainingText'),
+        );
+        expect(cardText, contains(appLocalizations.usageTotalLabel));
+        expect(cardText, matches(RegExp(r'\(\s*3650\s*(天|days?)\)')));
+        expect(
+          find.text(TrafficValue(value: 537193677).showValue),
+          findsOneWidget,
+        );
+        expect(
+          find.text(TrafficValue(value: 134742016).showValue),
+          findsOneWidget,
+        );
+        expect(find.text('MB/s'), findsNWidgets(2));
+        // The Kitty-class name keeps one line at the
+        // acceptance width even at 1.3 — two lines would
+        // roughly double this height.
+        if (nameOneLine) {
+          final nameRect = tester.getRect(find.text('Kitty Network(1)'));
+          expect(nameRect.height, lessThan(45));
+        }
+        expect(tester.takeException(), isNull);
       }
-      // The whole lower-segment content is on the card, in
-      // full: the three labelled figures (T455) and both
-      // speeds. The figures are span-carried groups, so they
-      // are matched on the card's rendered plain text.
-      final cardText = _cardPlainText(tester);
-      expect(
-        cardText,
-        contains('${appLocalizations.usageRemainingLabel} $remainingText'),
-      );
-      expect(cardText, contains(appLocalizations.usageTotalLabel));
-      expect(
-        cardText,
-        matches(RegExp(r'\(\s*3650\s*(天|days?)\)')),
-      );
-      expect(
-        find.text(TrafficValue(value: 537193677).showValue),
-        findsOneWidget,
-      );
-      expect(
-        find.text(TrafficValue(value: 134742016).showValue),
-        findsOneWidget,
-      );
-      expect(find.text('MB/s'), findsNWidgets(2));
-      // The Kitty-class name keeps one line at the
-      // acceptance width even at 1.3 — two lines would
-      // roughly double this height.
-      if (nameOneLine) {
-        final nameRect = tester.getRect(find.text('Kitty Network(1)'));
-        expect(nameRect.height, lessThan(45));
-      }
-      expect(tester.takeException(), isNull);
-    }
-  });
+    },
+  );
 }

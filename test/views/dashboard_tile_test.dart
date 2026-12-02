@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('尺寸表只对本组件生效，无效值回退到原有尺寸', () {
-    const sizes = {'toolboxShortcut': 'wide', 'ipv6Switch': 'large'};
+    const sizes = {'toolboxShortcut': 'wide', 'wakelockSwitch': 'large'};
     expect(
       resolveDashboardSize(DashboardWidget.toolboxShortcut, sizes),
       DashboardTileSize.wide,
@@ -22,7 +22,7 @@ void main() {
       DashboardTileSize.tall,
     );
     expect(
-      resolveDashboardSize(DashboardWidget.ipv6Switch, const {}),
+      resolveDashboardSize(DashboardWidget.wakelockSwitch, const {}),
       DashboardTileSize.small,
     );
   });
@@ -49,7 +49,7 @@ void main() {
     expect((unlock as MediaUnlockCard).size, DashboardTileSize.wide);
   });
 
-  test('T351/T355/T469：被吸收/退役的呈现已退役，其余瓦片一件不少', () {
+  test('T351/T355/T469/T510：被吸收/退役的呈现已退役，其余瓦片一件不少', () {
     final names = {for (final item in DashboardWidget.values) item.name};
     // Presentations the hero absorbed are gone from the catalog
     // entirely (T351) — their functions live in the hero, on the
@@ -83,22 +83,21 @@ void main() {
       'intranetIp',
       'memoryInfo',
       'connectionsCount',
+      // T510: the switch tiles retire and INFO / FCM / the
+      // online panel move to the toolbox page.
+      'ipv6Switch',
+      'snifferOverride',
+      'ntpOverride',
+      'providersInfo',
+      'fcmStatus',
+      'onlinePanel',
     ]) {
       expect(names, isNot(contains(retired)), reason: retired);
     }
     // Every surviving tile is still in the catalog.
     expect(
       names,
-      containsAll([
-        'ipv6Switch',
-        'wakelockSwitch',
-        'snifferOverride',
-        'ntpOverride',
-        'providersInfo',
-        'fcmStatus',
-        'onlinePanel',
-        'toolboxShortcut',
-      ]),
+      containsAll(['wakelockSwitch', 'toolboxShortcut', 'connectivityTest']),
     );
   });
 }

@@ -237,13 +237,7 @@ const _$MrsTapActionEnumMap = {
 };
 
 const _$DashboardWidgetEnumMap = {
-  DashboardWidget.ipv6Switch: 'ipv6Switch',
   DashboardWidget.wakelockSwitch: 'wakelockSwitch',
-  DashboardWidget.snifferOverride: 'snifferOverride',
-  DashboardWidget.ntpOverride: 'ntpOverride',
-  DashboardWidget.providersInfo: 'providersInfo',
-  DashboardWidget.fcmStatus: 'fcmStatus',
-  DashboardWidget.onlinePanel: 'onlinePanel',
   DashboardWidget.toolboxShortcut: 'toolboxShortcut',
   DashboardWidget.connectivityTest: 'connectivityTest',
 };

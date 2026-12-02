@@ -204,7 +204,7 @@ void main() {
     // TV / desktop / mobile — the test host takes the desktop
     // variant, so assert the note itself, not one string).
     expect(find.byType(ToolNote), findsOneWidget);
-    // All ten tools are present as rows in edit mode too —
+    // All thirteen entries are present as rows in edit mode too —
     // titles only (each row's first Text; the second Text is
     // the tool's description line).
     final rowTitles = <String?>[];
@@ -258,9 +258,9 @@ void main() {
 
   test('ordered entries carry ids and honor the saved order', () {
     final entries = orderedToolboxEntries(const ['trafficStats', 'speedTest']);
-    expect(entries.length, 10);
+    expect(entries.length, 13);
     expect(entries.first.id, 'trafficStats');
     expect(entries[1].id, 'speedTest');
-    expect(entries.map((e) => e.id).toSet().length, 10);
+    expect(entries.map((e) => e.id).toSet().length, 13);
   });
 }

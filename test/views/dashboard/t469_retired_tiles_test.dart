@@ -31,11 +31,10 @@ void main() {
     for (final name in retired) {
       expect(addable, isNot(contains(name)), reason: name);
     }
-    // Untouched neighbours stay addable.
-    expect(
-      addable,
-      containsAll(['ipv6Switch', 'snifferOverride', 'ntpOverride']),
-    );
+    // Untouched neighbours stay addable. (T510 later retired
+    // the switch trio this once pointed at; the connectivity
+    // card is the surviving neighbour.)
+    expect(addable, containsAll(['connectivityTest']));
   });
 
   test('a stored layout carrying the four decodes without them', () {
@@ -43,13 +42,13 @@ void main() {
       'trafficUsage',
       'connectivityTest',
       'intranetIp',
-      'ipv6Switch',
+      'wakelockSwitch',
       'memoryInfo',
       'connectionsCount',
     ]);
     expect(widgets, [
       DashboardWidget.connectivityTest,
-      DashboardWidget.ipv6Switch,
+      DashboardWidget.wakelockSwitch,
     ]);
     // A layout of nothing but retired names decodes empty,
     // never throws.
@@ -63,10 +62,10 @@ void main() {
         'intranetIp': 'wide',
         'memoryInfo': 'small',
         'connectionsCount': 'wide',
-        'ipv6Switch': 'small',
+        'connectivityTest': 'small',
       },
     });
-    expect(props.mobileDashboardSizes, {'ipv6Switch': 'small'});
+    expect(props.mobileDashboardSizes, {'connectivityTest': 'small'});
   });
 
   test('the intranet detail sheet entry survives the tile', () {

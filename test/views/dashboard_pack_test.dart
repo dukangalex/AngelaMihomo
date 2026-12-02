@@ -62,6 +62,16 @@ void main() {
       expect(names, isNot(contains('intranetIp')));
       expect(names, isNot(contains('memoryInfo')));
       expect(names, isNot(contains('connectionsCount')));
+      // T510: the three switch tiles retire (their functions
+      // stay in their settings pages) and INFO / FCM / the
+      // online panel move to the toolbox page — none of the
+      // six is addable here any more.
+      expect(names, isNot(contains('ipv6Switch')));
+      expect(names, isNot(contains('snifferOverride')));
+      expect(names, isNot(contains('ntpOverride')));
+      expect(names, isNot(contains('providersInfo')));
+      expect(names, isNot(contains('fcmStatus')));
+      expect(names, isNot(contains('onlinePanel')));
       // T435 reopen (user ruling 2026-11-30): the subscription
       // card is a fixed homepage fixture — not in the catalog,
       // so it cannot be added to (or removed from) the wall.
@@ -69,16 +79,16 @@ void main() {
       // Every surviving option is addable — the user has the
       // final say. (T351: the hero-absorbed tiles are not in
       // the catalog at all, so they cannot come back here.)
-      expect(addable, contains(DashboardWidget.ipv6Switch));
+      expect(addable, contains(DashboardWidget.connectivityTest));
     });
 
     test('已在场的部件不重复出现', () {
       final addable = addableDashboardWidgets([
-        DashboardWidget.ipv6Switch,
-        DashboardWidget.snifferOverride,
+        DashboardWidget.connectivityTest,
+        DashboardWidget.wakelockSwitch,
       ]);
-      expect(addable, isNot(contains(DashboardWidget.ipv6Switch)));
-      expect(addable, isNot(contains(DashboardWidget.snifferOverride)));
+      expect(addable, isNot(contains(DashboardWidget.connectivityTest)));
+      expect(addable, isNot(contains(DashboardWidget.wakelockSwitch)));
       for (final item in addable) {
         expect(item, item.family);
       }

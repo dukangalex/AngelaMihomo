@@ -172,9 +172,7 @@ void main() {
     expect(log, contains('move A>D'));
   });
 
-  testWidgets('fit-content 网格拖动：占位带真实高度，兄弟卡不被无限偏移吞掉（T435）', (
-    tester,
-  ) async {
+  testWidgets('fit-content 网格拖动：占位带真实高度，兄弟卡不被无限偏移吞掉（T435）', (tester) async {
     // No mainAxisExtent / mainAxisCellCountOf: RenderGrid runs
     // its fit-content path, the configuration DashboardView
     // uses. Pre-fix the drag placeholder (a bare SizedBox.expand)
@@ -282,7 +280,7 @@ void main() {
   testWidgets('编辑态：删除叉全员、缩放柄只给可变形卡（T337，T435 重开后）', (tester) async {
     // Wired with the same predicate expressions DashboardView uses.
     const tiles = <DashboardTile>[
-      (widget: DashboardWidget.ipv6Switch, size: DashboardTileSize.small),
+      (widget: DashboardWidget.wakelockSwitch, size: DashboardTileSize.small),
       (widget: DashboardWidget.toolboxShortcut, size: DashboardTileSize.small),
     ];
     await tester.pumpWidget(
@@ -351,8 +349,8 @@ void main() {
       DashboardTileSize.wide,
       DashboardTileSize.tall,
     ]);
-    expect(DashboardWidget.ipv6Switch.sizes, [DashboardTileSize.small]);
+    expect(DashboardWidget.wakelockSwitch.sizes, [DashboardTileSize.small]);
     expect(DashboardWidget.toolboxShortcut.resizable, isTrue);
-    expect(DashboardWidget.ipv6Switch.resizable, isFalse);
+    expect(DashboardWidget.wakelockSwitch.resizable, isFalse);
   });
 }
