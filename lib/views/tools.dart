@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:angelamihomo/common/common.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/models/models.dart';
@@ -33,6 +32,7 @@ import 'backup_and_recovery.dart';
 import 'developer.dart';
 
 import 'theme.dart';
+import 'toolbox.dart';
 
 class _SearchItem {
   final String title;
@@ -315,14 +315,53 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     );
   }
 
+  /// T385 (user: 「是把工具箱做成列表，点开才是工具」): the
+  /// tools cabin's expanded star grid no longer sits on this
+  /// page. The toolbox is one entry row in the page's own row
+  /// language — the same card-wrapped ListItem.next the other
+  /// sections' rows use — and the tools themselves live on
+  /// the toolbox page it opens (ToolboxPage, list rows; the
+  /// T377 edit-mode ordering lives there now). This supersedes
+  /// the T371 grid presentation and the T376/T377 placement:
+  /// the tools' one home is the toolbox page, and this row is
+  /// its one entry on the hub.
+  Widget _buildToolboxEntryRow(BuildContext context) {
+    return ListItemStyleScope(
+      titleStyle: context.textTheme.titleMedium,
+      subtitleStyle: context.textTheme.labelMedium?.toLight,
+      circularTrailing: true,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+        child: CommonCard(
+          radius: StarRailRadius.sheetRow,
+          subtle: true,
+          type: CommonCardType.filled,
+          child: ListItem.next(
+            leading: const Icon(Icons.construction),
+            title: Text(appLocalizations.toolbox),
+            subtitle: Text(appLocalizations.toolboxDesc),
+            delegate: NextDelegate(
+              title: appLocalizations.toolbox,
+              builder: (_) => const ToolboxPage(),
+              wrap: false,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   String _query = '';
   List<_SearchItem>? _cachedSearchItems;
   String _cachedMoreItemsKey = '';
   Timer? _searchTimer;
 
+  final ScrollController _scrollController = ScrollController();
+
   @override
   void dispose() {
     _searchTimer?.cancel();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -1416,9 +1455,6 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     final moreItems = ref.watch(
       moreToolsSelectorStateProvider.select((state) => state.navigationItems),
     );
-    final logsItem = isMobileView && !globalState.isAndroidTV
-        ? moreItems.where((item) => item.label == PageLabel.logs).firstOrNull
-        : null;
     final searchItems = _getSearchItems(moreItems);
     final searchResults = _query.isEmpty
         ? const <Widget>[]
@@ -1430,15 +1466,19 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     // more/settings/other sections carried — the entries come from
     // the one shared moreToolsSelectorStateProvider list, so the
     // mobile more page and the desktop tools page can never drift
-    // into two inventories. On mobile the logs entry stays in the
-    // app bar (logsItem), so its section simply has no rows there.
+    // into two inventories.
+    //
+    // T377 (unique-entry rule): the logs and toolbox navigation
+    // items are retired from that shared list (logs' home is the
+    // trajectory tab; the tools' home is this page's own cabin),
+    // so the app-bar robot icon and the data cabin's logs row
+    // that this page used to derive from them are gone with the
+    // items — no special-casing remains here.
     final items = [
       Consumer(
         builder: (_, ref, _) {
           final state = ref.watch(moreToolsSelectorStateProvider);
-          final navigationItems = state.navigationItems
-              .where((item) => logsItem == null || item.label != logsItem.label)
-              .toList();
+          final navigationItems = state.navigationItems;
           NavigationItem? navigationItem(PageLabel label) =>
               navigationItems.where((item) => item.label == label).firstOrNull;
           List<Widget> navigationRows(List<PageLabel> labels) => [
@@ -1446,50 +1486,45 @@ class _ToolViewState extends ConsumerState<ToolsView> {
               if (navigationItem(label) != null)
                 _buildNavigationMenuItem(navigationItem(label)!),
           ];
+          // T371 （天枢）: under the pivot hub the entries regroup
+          // into the concept's three cabins — network, tools,
+          // data. Every row is the same widget with the same
+          // delegate and destination it carried in the old
+          // appearance/network/data/backup/logs/app/about
+          // sections; only the grouping changed. (T377 later
+          // retired two of the regrouped rows under the
+          // unique-entry rule — see below.)
+          // T377 (unique-entry rule): the network cabin's
+          // connections row is deleted (connections' home is
+          // the trajectory face), and the data cabin's theme
+          // row is deleted (the theme's home is the star-palace
+          // face, whose page covers the theme view's whole
+          // inventory). The cabins keep every other row.
           return Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildDomainSection(
-                context,
-                title: appLocalizations.toolsSectionAppearance,
-                isFirst: true,
-                items: [_ThemeItem(), _LocaleItem()],
-              ),
+              const _HubHeader(),
               _buildDomainSection(
                 context,
                 title: appLocalizations.network,
+                isFirst: true,
                 items: [
-                  ...navigationRows([PageLabel.connections, PageLabel.toolbox]),
                   _ConfigItem(),
                   _OtherSettingItem(),
                   if (system.isAndroid) _AccessItem(),
                   if (system.isWindows) _LoopbackItem(),
                 ],
               ),
+              _buildToolboxEntryRow(context),
               _buildDomainSection(
                 context,
                 title: appLocalizations.toolsSectionDataPrivacy,
-                items: navigationRows([PageLabel.resources, PageLabel.script]),
-              ),
-              _buildDomainSection(
-                context,
-                title: appLocalizations.backupAndRecovery,
-                items: [_BackupItem()],
-              ),
-              _buildDomainSection(
-                context,
-                title: appLocalizations.logs,
-                items: navigationRows([PageLabel.logs]),
-              ),
-              _buildDomainSection(
-                context,
-                title: appLocalizations.toolsSectionApp,
-                items: [_SettingItem(), if (system.isDesktop) _HotkeyItem()],
-              ),
-              _buildDomainSection(
-                context,
-                title: appLocalizations.about,
                 items: [
+                  _LocaleItem(),
+                  ...navigationRows([PageLabel.resources, PageLabel.script]),
+                  _BackupItem(),
+                  _SettingItem(),
+                  if (system.isDesktop) _HotkeyItem(),
                   _InfoItem(),
                   _DisclaimerItem(),
                   if (vm2.b) _DeveloperItem(),
@@ -1514,23 +1549,12 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     return CommonScaffold(
       title: isMobileView ? appLocalizations.tools : appLocalizations.settings,
       searchState: AppBarSearchState(onSearch: _onSearchChanged),
-      actions: [
-        if (logsItem != null)
-          IconButton(
-            onPressed: () => showExtend(
-              context,
-              props: const ExtendProps(forceFull: true),
-              builder: (_, _) => _buildNavigationPage(logsItem),
-            ),
-            icon: logsItem.icon,
-            tooltip: Intl.message(logsItem.label.name),
-          ),
-      ],
       body: DecoratedBox(
         decoration: BoxDecoration(color: scrollBase),
         child: ScrollEdgeRise(
           builder: (context, rise) => ListView.builder(
             key: _query.isEmpty ? toolsStoreKey : null,
+            controller: _scrollController,
             itemCount: _query.isEmpty ? items.length : searchResults.length,
             itemBuilder: (_, index) {
               return _query.isEmpty ? items[index] : searchResults[index];
@@ -1623,56 +1647,6 @@ abstract class _ToolsItem extends StatelessWidget implements HasLeadingWidget {
 
   @override
   bool get hasLeading => true;
-}
-
-/// T334 batch 4: the theme entry carries the current guardian's
-/// thumbnail and constellation name — the same themeSetting state
-/// the theme page itself reads, and the T302 guardian asset for
-/// the ambient brightness. Falls back to the stock icon and
-/// description when a theme has no guardian mapping.
-class _ThemeItem extends ConsumerWidget implements HasLeadingWidget {
-  const _ThemeItem();
-
-  @override
-  bool get hasLeading => true;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final themeId = ref.watch(
-      themeSettingProvider.select((state) => state.zodiacTheme),
-    );
-    final def = resolveZodiacTheme(themeId);
-    final guardian = zodiacGuardianForTheme(def.id);
-    final locale = Localizations.localeOf(context);
-    final Widget leading;
-    final String subtitle;
-    if (guardian == null) {
-      leading = const Icon(Icons.style_outlined);
-      subtitle = appLocalizations.themeDesc;
-    } else {
-      leading = ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: SvgPicture.asset(
-          guardian.assetPathFor(Theme.of(context).brightness),
-          width: 30,
-          height: 30,
-          fit: BoxFit.contain,
-        ),
-      );
-      subtitle =
-          '${zodiacGuardianSignName(def.id, locale)} · '
-          '${appLocalizations.themeDesc}';
-    }
-    return ListItem.next(
-      leading: leading,
-      title: Text(appLocalizations.theme),
-      subtitle: Text(subtitle),
-      delegate: NextDelegate(
-        title: appLocalizations.theme,
-        builder: (_) => const ThemeView(),
-      ),
-    );
-  }
 }
 
 class _BackupItem extends _ToolsItem {
@@ -1843,6 +1817,120 @@ class _DeveloperItem extends _ToolsItem {
       delegate: NextDelegate(
         title: appLocalizations.developerMode,
         builder: (_) => const DeveloperView(),
+      ),
+    );
+  }
+}
+
+/// T371 （天枢）: the pivot hub heading the tools page (concept
+/// p5) — a small guardian ring on the left (the shared ring
+/// painter and the selected theme's own asterism, the same data
+/// the star-palace ring paints), the current guardian's name and
+/// the theme-mode read-out beside it.
+///
+/// T377 (user: 「每个功能项只有一个、且只能有一个入口」): the
+/// hub's four petals are deleted — each duplicated the section
+/// directly below it on this same page (appearance ↔ the theme
+/// row / palace face, network ↔ the network cabin, toolbox ↔
+/// the tools cabin, data ↔ the data cabin).
+///
+/// T389 (user: 「这里点击可以进入星宫，星宫没必要独立成项」 +
+/// 「标为主题」): the palace leaves the primary navigation (it
+/// was the theme's second entrance) and this card becomes its
+/// one entrance — a pushed page, back returns here. The card
+/// is labelled by its function, 主题， in the same language as
+/// the page's other rows; the current sign and mode
+/// （射手座 · 自动） are its status line, and the constellation
+/// ring stays as its mark.
+class _HubHeader extends ConsumerWidget {
+  const _HubHeader();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tokens =
+        context.starRail ??
+        StarRailTokens.forBrightness(Theme.of(context).brightness);
+    final themeId = ref.watch(
+      themeSettingProvider.select((state) => state.zodiacTheme),
+    );
+    final themeMode = ref.watch(
+      themeSettingProvider.select((state) => state.themeMode),
+    );
+    final def = resolveZodiacTheme(themeId);
+    final locale = Localizations.localeOf(context);
+    final modeLabel = switch (themeMode) {
+      ThemeMode.dark => appLocalizations.dark,
+      ThemeMode.light => appLocalizations.light,
+      ThemeMode.system => appLocalizations.auto,
+    };
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: CommonCard(
+        radius: StarRailRadius.sheetRow,
+        subtle: true,
+        type: CommonCardType.filled,
+        onPressed: () => BaseNavigator.push(context, const PalaceView()),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 92,
+                height: 92,
+                child: Stack(
+                  children: [
+                    CustomPaint(
+                      size: const Size.square(92),
+                      painter: ZodiacRingPainter(
+                        ringColor: tokens.glowLine.withValues(alpha: 0.35),
+                        innerRingColor: tokens.glowLine.withValues(alpha: 0.14),
+                      ),
+                    ),
+                    Center(
+                      child: CustomPaint(
+                        size: const Size(52, 36),
+                        painter: GuardianConstellationPainter(
+                          constellation: def.constellation,
+                          lineColor: tokens.glowLine.withValues(alpha: 0.55),
+                          starColor: tokens.glowLine,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      appLocalizations.theme,
+                      style: context.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${zodiacGuardianSignName(def.id, locale)} · $modeLabel',
+                      style: context.textTheme.bodySmall?.copyWith(
+                        color: tokens.textSecondary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.arrow_forward_ios,
+                size: 16,
+                color: tokens.textSecondary,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

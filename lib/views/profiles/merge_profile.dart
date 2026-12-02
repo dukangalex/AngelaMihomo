@@ -372,12 +372,21 @@ class _MergeProfileViewState extends ConsumerState<MergeProfileView> {
     return _card(context, [
       ListItem(
         title: Text(appLocalizations.lastGenerated),
-        subtitle: Text(
-          appLocalizations.bundleReportDesc(
-            report.proxies,
-            report.duplicates,
-            profile.lastUpdateDate?.lastUpdateTimeDesc ?? '',
-          ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              appLocalizations.bundleReportDesc(
+                report.proxies,
+                report.duplicates,
+                profile.lastUpdateDate?.lastUpdateTimeDesc ?? '',
+              ),
+            ),
+            // T406: dropped nodes are a visible fact, not a silent
+            // one — the count the merge reported is shown as-is.
+            if (report.dropped > 0)
+              Text(appLocalizations.bundleDroppedDesc(report.dropped)),
+          ],
         ),
         trailing: SizedBox.square(
           dimension: 48,

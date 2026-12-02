@@ -44,8 +44,9 @@ class ZodiacGuardian {
   /// minimalist line art — figure woven from starlight, stars only
   /// in the constellation, none on the figure. The dark edition is
   /// white line work; the light edition under guardians_wm_light/
-  /// is the same drawing in the light anchor blues (core #4E8FD6,
-  /// star glow #96C3F5), derived from the dark edition by the
+  /// is the same drawing in the light anchor blues (core #2563A8,
+  /// star glow #6496D2 — the T359 deepened values the shipped
+  /// files carry), derived from the dark edition by the
   /// SPEC's colour rules and verified byte-for-byte against the
   /// art set's own sagittarius pair.
   String assetPathFor(Brightness brightness) => brightness == Brightness.light

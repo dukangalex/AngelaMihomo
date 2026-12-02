@@ -4,56 +4,52 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('尺寸表只对本组件生效，无效值回退到原有尺寸', () {
-    const sizes = {'trafficUsage': 'wide', 'memoryInfo': 'large'};
+    const sizes = {'toolboxShortcut': 'wide', 'ipv6Switch': 'large'};
     expect(
-      resolveDashboardSize(DashboardWidget.trafficUsage, sizes),
+      resolveDashboardSize(DashboardWidget.toolboxShortcut, sizes),
       DashboardTileSize.wide,
     );
     expect(
-      resolveDashboardSize(DashboardWidget.memoryInfo, sizes),
+      resolveDashboardSize(DashboardWidget.toolboxShortcut, const {
+        'toolboxShortcut': 'large',
+      }),
       DashboardTileSize.small,
     );
     expect(
-      resolveDashboardSize(DashboardWidget.memoryInfo, const {
-        'memoryInfo': 'tall',
+      resolveDashboardSize(DashboardWidget.toolboxShortcut, const {
+        'toolboxShortcut': 'tall',
       }),
       DashboardTileSize.tall,
     );
     expect(
-      resolveDashboardSize(DashboardWidget.intranetIp, const {}),
+      resolveDashboardSize(DashboardWidget.ipv6Switch, const {}),
       DashboardTileSize.small,
     );
   });
 
   test('原有尺寸沿用原组件，新尺寸才使用新排版', () {
-    final memory = buildDashboardTile((
-      widget: DashboardWidget.memoryInfo,
+    final toolbox = buildDashboardTile((
+      widget: DashboardWidget.toolboxShortcut,
       size: DashboardTileSize.small,
     ));
-    expect(memory, isA<MemoryInfo>());
-    expect((memory as MemoryInfo).size, isNull);
+    expect(toolbox, isA<ToolboxShortcut>());
+    expect((toolbox as ToolboxShortcut).size, isNull);
 
-    final tallMemory = buildDashboardTile((
-      widget: DashboardWidget.memoryInfo,
+    final tallToolbox = buildDashboardTile((
+      widget: DashboardWidget.toolboxShortcut,
       size: DashboardTileSize.tall,
     ));
-    expect((tallMemory as MemoryInfo).size, DashboardTileSize.tall);
+    expect((tallToolbox as ToolboxShortcut).size, DashboardTileSize.tall);
 
-    final traffic = buildDashboardTile((
-      widget: DashboardWidget.trafficUsage,
+    final unlock = buildDashboardTile((
+      widget: DashboardWidget.connectivityTest,
       size: DashboardTileSize.wide,
     ));
-    expect(traffic, isA<TrafficUsage>());
-    expect((traffic as TrafficUsage).size, DashboardTileSize.wide);
+    expect(unlock, isA<MediaUnlockCard>());
+    expect((unlock as MediaUnlockCard).size, DashboardTileSize.wide);
   });
 
-  test('T351/T355：hero 吸收的呈现已退役，其余瓦片一件不少', () {
-    final subscription = buildDashboardTile((
-      widget: DashboardWidget.subscription,
-      size: DashboardTileSize.wide,
-    ));
-    expect(subscription, isA<SubscriptionCard>());
-
+  test('T351/T355/T469：被吸收/退役的呈现已退役，其余瓦片一件不少', () {
     final names = {for (final item in DashboardWidget.values) item.name};
     // Presentations the hero absorbed are gone from the catalog
     // entirely (T351) — their functions live in the hero, on the
@@ -76,6 +72,17 @@ void main() {
       // T360: network detection presents in the hero's
       // group/location line now.
       'networkDetection',
+      // T435 reopen (user ruling 2026-11-30): the subscription
+      // card is a fixed homepage fixture, out of the catalog.
+      'subscription',
+      // T469: the four readout tiles retire — their functions
+      // live in the readout band (T386), the catalog copies go.
+      // T470: the band itself retires into the hero's ring.
+      'readoutBand',
+      'trafficUsage',
+      'intranetIp',
+      'memoryInfo',
+      'connectionsCount',
     ]) {
       expect(names, isNot(contains(retired)), reason: retired);
     }
@@ -83,11 +90,6 @@ void main() {
     expect(
       names,
       containsAll([
-        'subscription',
-        'trafficUsage',
-        'intranetIp',
-        'memoryInfo',
-        'connectionsCount',
         'ipv6Switch',
         'wakelockSwitch',
         'snifferOverride',

@@ -358,6 +358,37 @@ class ScriptState extends _$ScriptState with AutoDisposeNotifierMixin {
 }
 
 @riverpod
+class Nodes extends _$Nodes with AutoDisposeNotifierMixin {
+  @override
+  List<ProxyNode> build() {
+    return globalState.config.nodes;
+  }
+
+  @override
+  onUpdate(value) {
+    globalState.config = globalState.config.copyWith(nodes: value);
+  }
+
+  void add(List<ProxyNode> nodes) {
+    state = [...state, ...nodes];
+  }
+
+  void setNode(ProxyNode node) {
+    state = [
+      for (final item in state)
+        if (item.id == node.id) node else item,
+    ];
+  }
+
+  void remove(String id) {
+    state = [
+      for (final item in state)
+        if (item.id != id) item,
+    ];
+  }
+}
+
+@riverpod
 class ManagedSetting extends _$ManagedSetting with AutoDisposeNotifierMixin {
   @override
   ManagedProps build() {

@@ -239,7 +239,14 @@ class _LogScrollController extends ScrollController {
 }
 
 class LogsView extends ConsumerStatefulWidget {
-  const LogsView({super.key});
+  /// T371: when embedded, the view returns only its body — the
+  /// host page (the trajectory page) owns the scaffold and routes
+  /// its app-bar search to the same logs filter provider. The
+  /// view's own actions (auto-scroll, level / export / clear menu)
+  /// move into a slim row above the console so nothing is lost.
+  final bool embedded;
+
+  const LogsView({super.key, this.embedded = false});
 
   @override
   ConsumerState<LogsView> createState() => _LogsViewState();
@@ -314,6 +321,7 @@ class _LogsViewState extends ConsumerState<LogsView>
         options: LogLevel.values,
         value: currentLogLevel,
         textBuilder: (logLevel) => logLevel.label,
+        subtitleBuilder: (logLevel) => logLevel.desc,
       ),
     );
 
@@ -349,63 +357,83 @@ class _LogsViewState extends ConsumerState<LogsView>
     unawaited(runtimeLogStore.clear().catchError((_) {}));
   }
 
+  List<Widget> _buildActions(BuildContext context, LogLevel level) {
+    return [
+      IconButton(
+        style: _autoScroll
+            ? ButtonStyle(
+                backgroundColor: WidgetStatePropertyAll(
+                  context.colorScheme.secondaryContainer,
+                ),
+              )
+            : null,
+        onPressed: _toggleAutoScroll,
+        tooltip: appLocalizations.autoScroll,
+        icon: const Icon(Icons.vertical_align_top_outlined),
+      ),
+      CommonPopupBox(
+        targetBuilder: (open) {
+          return IconButton(
+            onPressed: () {
+              open(offset: const Offset(0, 20));
+            },
+            tooltip: appLocalizations.more,
+            icon: const Icon(Icons.more_vert),
+          );
+        },
+        popup: CommonPopupMenu(
+          items: [
+            PopupMenuItemData(
+              icon: Icons.tune,
+              label: '${appLocalizations.logLevel} · ${level.label}',
+              onPressed: _handleLogLevelSettings,
+            ),
+            PopupMenuItemData(
+              icon: Icons.file_copy_outlined,
+              label: appLocalizations.export,
+              onPressed: _handleExport,
+            ),
+            PopupMenuItemData(
+              icon: Icons.delete_sweep_outlined,
+              label: appLocalizations.clear,
+              onPressed: _handleClearLogs,
+            ),
+          ],
+        ),
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final level = ref.watch(
       patchClashConfigProvider.select((state) => state.logLevel),
     );
-    return CommonScaffold(
-      actions: [
-        IconButton(
-          style: _autoScroll
-              ? ButtonStyle(
-                  backgroundColor: WidgetStatePropertyAll(
-                    context.colorScheme.secondaryContainer,
-                  ),
-                )
-              : null,
-          onPressed: _toggleAutoScroll,
-          tooltip: appLocalizations.autoScroll,
-          icon: const Icon(Icons.vertical_align_top_outlined),
-        ),
-        CommonPopupBox(
-          targetBuilder: (open) {
-            return IconButton(
-              onPressed: () {
-                open(offset: const Offset(0, 20));
-              },
-              tooltip: appLocalizations.more,
-              icon: const Icon(Icons.more_vert),
-            );
-          },
-          popup: CommonPopupMenu(
-            items: [
-              PopupMenuItemData(
-                icon: Icons.tune,
-                label: '${appLocalizations.logLevel} · ${level.label}',
-                onPressed: _handleLogLevelSettings,
-              ),
-              PopupMenuItemData(
-                icon: Icons.file_copy_outlined,
-                label: appLocalizations.export,
-                onPressed: _handleExport,
-              ),
-              PopupMenuItemData(
-                icon: Icons.delete_sweep_outlined,
-                label: appLocalizations.clear,
-                onPressed: _handleClearLogs,
-              ),
-            ],
+    final console = LogsConsole(
+      onAdjustLevel: _handleLogLevelSettings,
+      autoScroll: _autoScroll,
+      onCancelAutoScroll: _cancelAutoScroll,
+    );
+    if (widget.embedded) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 8, 0),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: _buildActions(context, level),
+            ),
           ),
-        ),
-      ],
+          Expanded(child: console),
+        ],
+      );
+    }
+    return CommonScaffold(
+      actions: _buildActions(context, level),
       searchState: AppBarSearchState(onSearch: _onSearch),
       title: appLocalizations.logs,
-      body: LogsConsole(
-        onAdjustLevel: _handleLogLevelSettings,
-        autoScroll: _autoScroll,
-        onCancelAutoScroll: _cancelAutoScroll,
-      ),
+      body: console,
     );
   }
 }
@@ -849,11 +877,7 @@ class _LogsConsoleState extends ConsumerState<LogsConsole> {
         Expanded(
           child: filtered.logs.isEmpty
               ? _buildEmpty(hasLogs: hasLogs, hasFacet: hasFacet, level: level)
-              : _buildList(
-                  logs: filtered.logs,
-                  compact: compact,
-                  level: level,
-                ),
+              : _buildList(logs: filtered.logs, compact: compact, level: level),
         ),
       ],
     );

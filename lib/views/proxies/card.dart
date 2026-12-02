@@ -138,6 +138,34 @@ class ProxyDelayText extends StatelessWidget {
   }
 }
 
+/// The one selection path every proxies surface uses: tapping a
+/// star-table card, a star-map point or any future presenter all
+/// land here, so the write path (selected map + debounced core
+/// switch, computed-group toggle semantics included) can never
+/// drift between presenters. T371 extracted this verbatim from
+/// [ProxyCard]'s tap handler; the behaviour is unchanged.
+Future<void> changeProxySelection(
+  WidgetRef ref, {
+  required String groupName,
+  required GroupType groupType,
+  required Proxy proxy,
+}) async {
+  final isComputedSelected = groupType.isComputedSelected;
+  final isSelector = groupType == GroupType.Selector;
+  if (isComputedSelected || isSelector) {
+    final currentProxyName = ref.read(getProxyNameProvider(groupName));
+    final nextProxyName = switch (isComputedSelected) {
+      true => currentProxyName == proxy.name ? '' : proxy.name,
+      false => proxy.name,
+    };
+    final appController = globalState.appController;
+    appController.updateCurrentSelectedMap(groupName, nextProxyName);
+    appController.changeProxyDebounce(groupName, nextProxyName);
+    return;
+  }
+  globalState.showNotifier(appLocalizations.notSelectedTip);
+}
+
 class ProxyCard extends StatelessWidget {
   final String groupName;
   final Proxy proxy;
@@ -208,7 +236,11 @@ class ProxyCard extends StatelessWidget {
     return SizedBox(
       height: measure.bodyMediumHeight * maxLines,
       child: EmojiText(
-        proxy.name,
+        // T374: the card renders the node name itself, so it
+        // takes the one shared flag-collapse (T362) too — a
+        // name repeating its leading flag segment shows one
+        // flag here as on the pill and the connection rows.
+        collapseRepeatedLeadingFlag(proxy.name),
         maxLines: maxLines,
         overflow: TextOverflow.ellipsis,
         // #015: the selected row's name takes weight; unselected
@@ -288,20 +320,12 @@ class ProxyCard extends StatelessWidget {
   }
 
   Future<void> _changeProxy(WidgetRef ref) async {
-    final isComputedSelected = groupType.isComputedSelected;
-    final isSelector = groupType == GroupType.Selector;
-    if (isComputedSelected || isSelector) {
-      final currentProxyName = ref.read(getProxyNameProvider(groupName));
-      final nextProxyName = switch (isComputedSelected) {
-        true => currentProxyName == proxy.name ? '' : proxy.name,
-        false => proxy.name,
-      };
-      final appController = globalState.appController;
-      appController.updateCurrentSelectedMap(groupName, nextProxyName);
-      appController.changeProxyDebounce(groupName, nextProxyName);
-      return;
-    }
-    globalState.showNotifier(appLocalizations.notSelectedTip);
+    await changeProxySelection(
+      ref,
+      groupName: groupName,
+      groupType: groupType,
+      proxy: proxy,
+    );
   }
 
   bool get _hasActions {

@@ -173,4 +173,110 @@ void main() {
       expect(loaded?.profiles.single.url, '');
     });
   });
+
+  group('背景水印存量默认值迁移（T400）', () {
+    Config watermarkConfig(bool value) => _config('wm').copyWith(
+      appSetting: defaultAppSettingProps.copyWith(dashboardWatermark: value),
+    );
+
+    Future<bool?> savedWatermark() async {
+      final file = File(path);
+      if (!await file.exists()) return null;
+      final config = Config.compatibleFromJson(
+        json.decode(await file.readAsString()),
+      );
+      return config.appSetting.dashboardWatermark;
+    }
+
+    test('旧默认写死的 false 首启翻 true 并落盘，标记置位', () async {
+      await preferences.saveConfig(watermarkConfig(false));
+      expect(await savedWatermark(), isFalse);
+      final store = await prefs();
+      // The suite setUp's first getConfig already ran every
+      // one-time migration; rewind this one flag to stand in
+      // for an install that has never seen the T400 build.
+      await store.remove(watermarkDefaultMigratedKey);
+      final loaded = await preferences.getConfig();
+      expect(loaded?.appSetting.dashboardWatermark, isTrue);
+      expect(await savedWatermark(), isTrue);
+      expect(store.getBool(watermarkDefaultMigratedKey), isTrue);
+    });
+
+    test('迁移后用户亲手关掉的 false 不再被翻', () async {
+      await preferences.saveConfig(watermarkConfig(false));
+      final store = await prefs();
+      expect(store.getBool(watermarkDefaultMigratedKey), isTrue);
+      final loaded = await preferences.getConfig();
+      expect(loaded?.appSetting.dashboardWatermark, isFalse);
+      expect(await savedWatermark(), isFalse);
+    });
+
+    test('存量 true 不受影响，标记照常置位', () async {
+      await preferences.saveConfig(watermarkConfig(true));
+      final store = await prefs();
+      await store.remove(watermarkDefaultMigratedKey);
+      final loaded = await preferences.getConfig();
+      expect(loaded?.appSetting.dashboardWatermark, isTrue);
+      expect(store.getBool(watermarkDefaultMigratedKey), isTrue);
+    });
+  });
+
+  group('测速地址存量默认值迁移（T416）', () {
+    const apple = 'https://www.apple.com/library/test/success.html';
+    const gstatic = 'https://www.gstatic.com/generate_204';
+
+    Config testUrlConfig(String url) => _config('tu').copyWith(
+      appSetting: defaultAppSettingProps.copyWith(testUrl: url),
+    );
+
+    Future<String?> savedTestUrl() async {
+      final file = File(path);
+      if (!await file.exists()) return null;
+      final config = Config.compatibleFromJson(
+        json.decode(await file.readAsString()),
+      );
+      return config.appSetting.testUrl;
+    }
+
+    test('旧出厂默认写死的 gstatic 首启翻苹果并落盘，标记置位', () async {
+      await preferences.saveConfig(testUrlConfig(gstatic));
+      expect(await savedTestUrl(), gstatic);
+      final store = await prefs();
+      // Same rewind as the T400 group: stand in for an install
+      // that has never seen the T416 build.
+      await store.remove(testUrlDefaultMigratedKey);
+      final loaded = await preferences.getConfig();
+      expect(loaded?.appSetting.testUrl, apple);
+      expect(await savedTestUrl(), apple);
+      expect(store.getBool(testUrlDefaultMigratedKey), isTrue);
+    });
+
+    test('迁移后用户亲手改回 gstatic 不再被翻', () async {
+      await preferences.saveConfig(testUrlConfig(gstatic));
+      final store = await prefs();
+      expect(store.getBool(testUrlDefaultMigratedKey), isTrue);
+      final loaded = await preferences.getConfig();
+      expect(loaded?.appSetting.testUrl, gstatic);
+      expect(await savedTestUrl(), gstatic);
+    });
+
+    test('存量自定义地址不受影响，标记照常置位', () async {
+      await preferences.saveConfig(testUrlConfig('https://custom.example/204'));
+      final store = await prefs();
+      await store.remove(testUrlDefaultMigratedKey);
+      final loaded = await preferences.getConfig();
+      expect(loaded?.appSetting.testUrl, 'https://custom.example/204');
+      expect(await savedTestUrl(), 'https://custom.example/204');
+      expect(store.getBool(testUrlDefaultMigratedKey), isTrue);
+    });
+
+    test('存量已是苹果不受影响', () async {
+      await preferences.saveConfig(testUrlConfig(apple));
+      final store = await prefs();
+      await store.remove(testUrlDefaultMigratedKey);
+      final loaded = await preferences.getConfig();
+      expect(loaded?.appSetting.testUrl, apple);
+      expect(store.getBool(testUrlDefaultMigratedKey), isTrue);
+    });
+  });
 }

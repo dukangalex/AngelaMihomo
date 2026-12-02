@@ -186,6 +186,9 @@ Future<void> _service(List<String> flags) async {
     }
 
     Future<void> startCore() async {
+      sweepStaleProviderCacheInAppData(
+        currentProfileId: globalState.config.currentProfileId,
+      );
       await ClashCore.initGeo();
       app.tip(appLocalizations.startVpn);
       final homeDirPath = await appPath.homeDirPath;
@@ -215,7 +218,12 @@ Future<void> _service(List<String> flags) async {
             await vpn?.stop();
             return;
           }
-          await vpn?.start(clashLibHandler.getAndroidVpnOptions());
+          // T441: root modes have no VpnService to start;
+          // the listener start below is forwarded to the
+          // root-run core by ClashLibHandler.
+          if (!globalState.isRootMode) {
+            await vpn?.start(clashLibHandler.getAndroidVpnOptions());
+          }
           Future.delayed(const Duration(seconds: 2), checkSmartAutoStop);
 
           if (globalState.config.vpnProps.networkSpeedNotification) {
@@ -243,7 +251,9 @@ Future<void> _service(List<String> flags) async {
         onStop: () async {
           await app.tip(appLocalizations.stopVpn);
           clashLibHandler.stopListener();
-          await vpn?.stop();
+          if (!globalState.isRootMode) {
+            await vpn?.stop();
+          }
         },
         onReconnectIpc: () async {
           commonPrint.log(

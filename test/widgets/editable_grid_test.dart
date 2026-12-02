@@ -70,6 +70,57 @@ class _HarnessState extends State<_Harness> {
   }
 }
 
+class _FitContentHarness extends StatefulWidget {
+  final List<String> log;
+
+  const _FitContentHarness({required this.log});
+
+  @override
+  State<_FitContentHarness> createState() => _FitContentHarnessState();
+}
+
+class _FitContentHarnessState extends State<_FitContentHarness> {
+  List<String> items = ['A', 'B', 'C'];
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      home: Scaffold(
+        body: Padding(
+          padding: const EdgeInsets.all(24),
+          child: EditableGrid<String>(
+            items: items,
+            editing: true,
+            crossAxisCount: 2,
+            crossAxisSpacing: 8,
+            mainAxisSpacing: 8,
+            keyOf: (item) => item,
+            crossAxisCellCountOf: (_) => 1,
+            itemBuilder: (_, item) => SizedBox(
+              height: 64,
+              child: ColoredBox(
+                color: Colors.blueGrey,
+                child: Center(child: Text(item)),
+              ),
+            ),
+            onMove: (from, to) {
+              widget.log.add('move $from>$to');
+              setState(() {
+                final next = [...items];
+                next.insert(
+                  next.indexOf(to),
+                  next.removeAt(next.indexOf(from)),
+                );
+                items = next;
+              });
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 void main() {
   testWidgets('普通模式长按触发进入编辑', (tester) async {
     final log = <String>[];
@@ -119,6 +170,51 @@ void main() {
     await gesture.up();
     await tester.pump(const Duration(milliseconds: 600));
     expect(log, contains('move A>D'));
+  });
+
+  testWidgets('fit-content 网格拖动：占位带真实高度，兄弟卡不被无限偏移吞掉（T435）', (
+    tester,
+  ) async {
+    // No mainAxisExtent / mainAxisCellCountOf: RenderGrid runs
+    // its fit-content path, the configuration DashboardView
+    // uses. Pre-fix the drag placeholder (a bare SizedBox.expand)
+    // took an infinite height in this path, the tiles after the
+    // dragged one were laid out at infinite offsets, and the
+    // drag threw a rendering exception.
+    final log = <String>[];
+    await tester.pumpWidget(_FitContentHarness(log: log));
+    await tester.pump();
+    final gesture = await tester.startGesture(tester.getCenter(find.text('C')));
+    await tester.pump(const Duration(milliseconds: 600));
+    await gesture.moveBy(const Offset(10, 10));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await gesture.moveTo(tester.getCenter(find.text('A')));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(log, contains('move C>A'));
+    expect(tester.takeException(), isNull);
+    // Mid-drag the siblings sit at finite positions inside the
+    // grid, already yielded below the dragged tile's slot.
+    final gridRect = tester.getRect(find.byType(Grid));
+    expect(gridRect.isFinite, isTrue);
+    for (final label in ['A', 'B']) {
+      final rect = tester.getRect(find.text(label));
+      expect(rect.isFinite, isTrue, reason: '$label must stay finite');
+      expect(
+        gridRect.contains(rect.center),
+        isTrue,
+        reason: '$label must stay inside the grid while dragging',
+      );
+    }
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(tester.takeException(), isNull);
+    // Dropped order C, A, B — stacked in that sequence.
+    final cTop = tester.getTopLeft(find.text('C')).dy;
+    final aTop = tester.getTopLeft(find.text('A')).dy;
+    final bTop = tester.getTopLeft(find.text('B')).dy;
+    expect(cTop, lessThan(aTop));
+    expect(aTop, lessThan(bTop));
   });
 
   testWidgets('编辑模式拖动中：被拖卡只画一份、让位不滑动（T343）', (tester) async {
@@ -183,11 +279,11 @@ void main() {
     expect(log.where((entry) => entry.startsWith('move')), isEmpty);
   });
 
-  testWidgets('编辑态：每张卡都有删除叉与缩放柄（T337，无固定卡）', (tester) async {
+  testWidgets('编辑态：删除叉全员、缩放柄只给可变形卡（T337，T435 重开后）', (tester) async {
     // Wired with the same predicate expressions DashboardView uses.
     const tiles = <DashboardTile>[
-      (widget: DashboardWidget.subscription, size: DashboardTileSize.wide),
-      (widget: DashboardWidget.memoryInfo, size: DashboardTileSize.small),
+      (widget: DashboardWidget.ipv6Switch, size: DashboardTileSize.small),
+      (widget: DashboardWidget.toolboxShortcut, size: DashboardTileSize.small),
     ];
     await tester.pumpWidget(
       MaterialApp(
@@ -216,41 +312,47 @@ void main() {
       ),
     );
     await tester.pump();
-    // T337: no tile is pinned any more — both tiles carry both
-    // edit affordances, the readout tiles included.
+    // T337: no tile is pinned any more — both tiles carry the
+    // delete affordance. The resize handle follows each
+    // tile's own sizes: the IPv6 tile's form is fixed, so
+    // of these two tiles only toolboxShortcut still offers one.
     expect(find.byIcon(Icons.close_rounded), findsNWidgets(2));
-    expect(find.byIcon(Icons.open_in_full_rounded), findsNWidgets(2));
+    expect(find.byIcon(Icons.open_in_full_rounded), findsNWidgets(1));
   });
 
   test('仪表盘组件按组归并并提供可选尺寸', () {
     // T351: the only variant group the catalog ever had (the two
     // network-speed shapes) retired with the hero integration —
     // every surviving widget is its own family.
-    expect(DashboardWidget.memoryInfo.family, DashboardWidget.memoryInfo);
     expect(
-      DashboardWidget.memoryInfo.variantFor(DashboardTileSize.tall),
-      DashboardWidget.memoryInfo,
+      DashboardWidget.toolboxShortcut.family,
+      DashboardWidget.toolboxShortcut,
+    );
+    expect(
+      DashboardWidget.toolboxShortcut.variantFor(DashboardTileSize.tall),
+      DashboardWidget.toolboxShortcut,
     );
     // T337: every tile is a free grid citizen — deletable, and
-    // resizable wherever it offers more than one size. The
-    // subscription tile offers its two full-width slots.
-    expect(DashboardWidget.subscription.sizes, [
+    // resizable wherever it offers more than one size.
+    // T435 reopen (user ruling 2026-11-30): the media unlock
+    // card offers all four sizes; the subscription card is
+    // out of the catalog entirely (fixed homepage fixture),
+    // covered in t435_reopen_resize_test.
+    expect(DashboardWidget.connectivityTest.sizes, [
+      DashboardTileSize.small,
       DashboardTileSize.wide,
+      DashboardTileSize.tall,
       DashboardTileSize.large,
     ]);
-    expect(DashboardWidget.subscription.resizable, isTrue);
-    expect(DashboardWidget.subscription.widget.isDeletable, isTrue);
-    expect(DashboardWidget.memoryInfo.widget.isDeletable, isTrue);
-    expect(DashboardWidget.memoryInfo.sizes, [
+    expect(DashboardWidget.connectivityTest.resizable, isTrue);
+    expect(DashboardWidget.toolboxShortcut.widget.isDeletable, isTrue);
+    expect(DashboardWidget.toolboxShortcut.sizes, [
       DashboardTileSize.small,
       DashboardTileSize.wide,
       DashboardTileSize.tall,
     ]);
-    expect(DashboardWidget.trafficUsage.sizes, [
-      DashboardTileSize.tall,
-      DashboardTileSize.wide,
-    ]);
-    expect(DashboardWidget.memoryInfo.resizable, isTrue);
+    expect(DashboardWidget.ipv6Switch.sizes, [DashboardTileSize.small]);
+    expect(DashboardWidget.toolboxShortcut.resizable, isTrue);
     expect(DashboardWidget.ipv6Switch.resizable, isFalse);
   });
 }

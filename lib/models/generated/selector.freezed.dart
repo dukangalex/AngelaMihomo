@@ -1099,6 +1099,285 @@ as E,
 }
 
 /// @nodoc
+mixin _$VM6<A,B,C,D,E,F> {
+
+ A get a; B get b; C get c; D get d; E get e; F get f;
+/// Create a copy of VM6
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$VM6CopyWith<A, B, C, D, E, F, VM6<A, B, C, D, E, F>> get copyWith => _$VM6CopyWithImpl<A, B, C, D, E, F, VM6<A, B, C, D, E, F>>(this as VM6<A, B, C, D, E, F>, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as VM6<A, B, C, D, E, F>;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is VM6<A, B, C, D, E, F>&&const DeepCollectionEquality().equals(other.a, _this.a)&&const DeepCollectionEquality().equals(other.b, _this.b)&&const DeepCollectionEquality().equals(other.c, _this.c)&&const DeepCollectionEquality().equals(other.d, _this.d)&&const DeepCollectionEquality().equals(other.e, _this.e)&&const DeepCollectionEquality().equals(other.f, _this.f));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as VM6<A, B, C, D, E, F>;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.a),const DeepCollectionEquality().hash(_this.b),const DeepCollectionEquality().hash(_this.c),const DeepCollectionEquality().hash(_this.d),const DeepCollectionEquality().hash(_this.e),const DeepCollectionEquality().hash(_this.f));
+}
+
+@override
+String toString() {
+  final _this = this as VM6<A, B, C, D, E, F>;
+  return 'VM6<$A, $B, $C, $D, $E, $F>(a: ${_this.a}, b: ${_this.b}, c: ${_this.c}, d: ${_this.d}, e: ${_this.e}, f: ${_this.f})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $VM6CopyWith<A,B,C,D,E,F,$Res>  {
+  factory $VM6CopyWith(VM6<A, B, C, D, E, F> value, $Res Function(VM6<A, B, C, D, E, F>) _then) = _$VM6CopyWithImpl;
+@useResult
+$Res call({
+ A a, B b, C c, D d, E e, F f
+});
+
+
+
+
+}
+/// @nodoc
+class _$VM6CopyWithImpl<A,B,C,D,E,F,$Res>
+    implements $VM6CopyWith<A, B, C, D, E, F, $Res> {
+  _$VM6CopyWithImpl(this._self, this._then);
+
+  final VM6<A, B, C, D, E, F> _self;
+  final $Res Function(VM6<A, B, C, D, E, F>) _then;
+
+/// Create a copy of VM6
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? a = freezed,Object? b = freezed,Object? c = freezed,Object? d = freezed,Object? e = freezed,Object? f = freezed,}) {
+  return _then(VM6(
+a: freezed == a ? _self.a : a // ignore: cast_nullable_to_non_nullable
+as A,b: freezed == b ? _self.b : b // ignore: cast_nullable_to_non_nullable
+as B,c: freezed == c ? _self.c : c // ignore: cast_nullable_to_non_nullable
+as C,d: freezed == d ? _self.d : d // ignore: cast_nullable_to_non_nullable
+as D,e: freezed == e ? _self.e : e // ignore: cast_nullable_to_non_nullable
+as E,f: freezed == f ? _self.f : f // ignore: cast_nullable_to_non_nullable
+as F,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [VM6].
+extension VM6Patterns<A,B,C,D,E,F> on VM6<A, B, C, D, E, F> {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _VM6<A, B, C, D, E, F> value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _VM6() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _VM6<A, B, C, D, E, F> value)  $default,){
+final _that = this;
+switch (_that) {
+case _VM6():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _VM6<A, B, C, D, E, F> value)?  $default,){
+final _that = this;
+switch (_that) {
+case _VM6() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( A a,  B b,  C c,  D d,  E e,  F f)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _VM6() when $default != null:
+return $default(_that.a,_that.b,_that.c,_that.d,_that.e,_that.f);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( A a,  B b,  C c,  D d,  E e,  F f)  $default,) {final _that = this;
+switch (_that) {
+case _VM6():
+return $default(_that.a,_that.b,_that.c,_that.d,_that.e,_that.f);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( A a,  B b,  C c,  D d,  E e,  F f)?  $default,) {final _that = this;
+switch (_that) {
+case _VM6() when $default != null:
+return $default(_that.a,_that.b,_that.c,_that.d,_that.e,_that.f);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _VM6<A,B,C,D,E,F> implements VM6<A, B, C, D, E, F> {
+  const _VM6({required this.a, required this.b, required this.c, required this.d, required this.e, required this.f});
+  
+
+@override final  A a;
+@override final  B b;
+@override final  C c;
+@override final  D d;
+@override final  E e;
+@override final  F f;
+
+/// Create a copy of VM6
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$VM6CopyWith<A, B, C, D, E, F, _VM6<A, B, C, D, E, F>> get copyWith => __$VM6CopyWithImpl<A, B, C, D, E, F, _VM6<A, B, C, D, E, F>>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VM6<A, B, C, D, E, F>&&const DeepCollectionEquality().equals(other.a, a)&&const DeepCollectionEquality().equals(other.b, b)&&const DeepCollectionEquality().equals(other.c, c)&&const DeepCollectionEquality().equals(other.d, d)&&const DeepCollectionEquality().equals(other.e, e)&&const DeepCollectionEquality().equals(other.f, f));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(a),const DeepCollectionEquality().hash(b),const DeepCollectionEquality().hash(c),const DeepCollectionEquality().hash(d),const DeepCollectionEquality().hash(e),const DeepCollectionEquality().hash(f));
+}
+
+@override
+String toString() {
+    return 'VM6<$A, $B, $C, $D, $E, $F>(a: $a, b: $b, c: $c, d: $d, e: $e, f: $f)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$VM6CopyWith<A,B,C,D,E,F,$Res> implements $VM6CopyWith<A, B, C, D, E, F, $Res> {
+  factory _$VM6CopyWith(_VM6<A, B, C, D, E, F> value, $Res Function(_VM6<A, B, C, D, E, F>) _then) = __$VM6CopyWithImpl;
+@override @useResult
+$Res call({
+ A a, B b, C c, D d, E e, F f
+});
+
+
+
+
+}
+/// @nodoc
+class __$VM6CopyWithImpl<A,B,C,D,E,F,$Res>
+    implements _$VM6CopyWith<A, B, C, D, E, F, $Res> {
+  __$VM6CopyWithImpl(this._self, this._then);
+
+  final _VM6<A, B, C, D, E, F> _self;
+  final $Res Function(_VM6<A, B, C, D, E, F>) _then;
+
+/// Create a copy of VM6
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? a = freezed,Object? b = freezed,Object? c = freezed,Object? d = freezed,Object? e = freezed,Object? f = freezed,}) {
+  return _then(_VM6<A, B, C, D, E, F>(
+a: freezed == a ? _self.a : a // ignore: cast_nullable_to_non_nullable
+as A,b: freezed == b ? _self.b : b // ignore: cast_nullable_to_non_nullable
+as B,c: freezed == c ? _self.c : c // ignore: cast_nullable_to_non_nullable
+as C,d: freezed == d ? _self.d : d // ignore: cast_nullable_to_non_nullable
+as D,e: freezed == e ? _self.e : e // ignore: cast_nullable_to_non_nullable
+as E,f: freezed == f ? _self.f : f // ignore: cast_nullable_to_non_nullable
+as F,
+  ));
+}
+
+
+}
+
+/// @nodoc
 mixin _$StartButtonSelectorState {
 
  bool get isInit; bool get hasProfile;

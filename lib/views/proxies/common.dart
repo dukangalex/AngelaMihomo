@@ -173,7 +173,6 @@ Future<void> testSwitchedGroupDelay(String groupName) async {
     return;
   }
   final url = delayTestUrlFor(
-    proxyType: proxyTypeOf(currentGroups, leafName),
     resolvedTestUrl: state.testUrl.getSafeValue(''),
     fallbackTestUrl: appController.getRealTestUrl(''),
   );
@@ -202,7 +201,6 @@ Future<void> proxyDelayTest(Proxy proxy, [String? testUrl]) async {
   final appController = globalState.appController;
   final state = appController.getProxyCardState(proxy.name);
   final url = delayTestUrlFor(
-    proxyType: proxyTypeOf(appController.getCurrentGroups(), state.proxyName),
     resolvedTestUrl: state.testUrl.getSafeValue(testUrl ?? ''),
     fallbackTestUrl: appController.getRealTestUrl(''),
   );
@@ -344,7 +342,6 @@ Set<DelayTestTarget> buildDelayTestTargets(
   required List<Group> currentGroups,
 }) {
   final appController = globalState.appController;
-  final proxyTypes = proxyTypeMapOf(currentGroups);
   final fallbackTestUrl = appController.getRealTestUrl('');
   final targets = <DelayTestTarget>{};
   for (final proxy in proxies) {
@@ -353,7 +350,6 @@ Set<DelayTestTarget> buildDelayTestTargets(
     }
     final state = appController.getProxyCardState(proxy.name);
     final url = delayTestUrlFor(
-      proxyType: proxyTypes[state.proxyName],
       resolvedTestUrl: state.testUrl.getSafeValue(testUrl ?? ''),
       fallbackTestUrl: fallbackTestUrl,
     );

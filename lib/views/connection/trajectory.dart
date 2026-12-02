@@ -80,7 +80,11 @@ class TrajectoryRailPainter extends CustomPainter {
       ..strokeWidth = 2
       ..strokeCap = StrokeCap.round;
     final top = nodeColor != null && !lineAboveNode ? center.dy : 0.0;
-    canvas.drawLine(Offset(lineCenter, top), Offset(lineCenter, size.height), linePaint);
+    canvas.drawLine(
+      Offset(lineCenter, top),
+      Offset(lineCenter, size.height),
+      linePaint,
+    );
     final node = nodeColor;
     if (node != null) {
       // Halo, orbit ring, core — the batch 3 rail-dot vocabulary
@@ -112,12 +116,21 @@ class TrajectoryRailPainter extends CustomPainter {
 
 /// One group header on the timeline: rail node, the process icon
 /// (the same widget the rows use, with the same tap-to-filter
-/// behaviour), the app name and the group's connection count.
+/// behaviour), the app name, the group's hit (rule) type, its
+/// connection count and its total traffic.
 class TrajectoryGroupHeader extends StatelessWidget {
   final String process;
   final int count;
   final bool isFirst;
   final Widget? icon;
+
+  /// The group's hit (rule) type, shown under the app name.
+  /// Empty hides the detail line.
+  final String detail;
+
+  /// The group's total traffic, shown under the count.
+  /// Null hides the traffic line.
+  final String? trafficText;
 
   const TrajectoryGroupHeader({
     super.key,
@@ -125,6 +138,8 @@ class TrajectoryGroupHeader extends StatelessWidget {
     required this.count,
     required this.isFirst,
     this.icon,
+    this.detail = '',
+    this.trafficText,
   });
 
   @override
@@ -133,8 +148,12 @@ class TrajectoryGroupHeader extends StatelessWidget {
         context.starRail ??
         StarRailTokens.forBrightness(Theme.of(context).brightness);
     final label = process.isEmpty ? appLocalizations.other : process;
+    final secondaryStyle = context.textTheme.bodySmall?.copyWith(
+      color: tokens.textSecondary,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
     return SizedBox(
-      height: 48,
+      height: 56,
       child: Stack(
         children: [
           Positioned(
@@ -160,22 +179,43 @@ class TrajectoryGroupHeader extends StatelessWidget {
                 ?icon,
                 if (icon != null) const SizedBox(width: 10),
                 Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (detail.isNotEmpty)
+                        Text(
+                          detail,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: secondaryStyle,
+                        ),
+                    ],
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  appLocalizations.itemsCount(count),
-                  style: context.textTheme.bodyMedium?.copyWith(
-                    color: tokens.textSecondary,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
+                Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      appLocalizations.itemsCount(count),
+                      style: context.textTheme.bodyMedium?.copyWith(
+                        color: tokens.textSecondary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    if (trafficText != null)
+                      Text(trafficText!, style: secondaryStyle),
+                  ],
                 ),
               ],
             ),
@@ -213,7 +253,9 @@ class TrajectoryRailRow extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.only(left: TrajectoryRailPainter.gutterWidth),
+          padding: const EdgeInsets.only(
+            left: TrajectoryRailPainter.gutterWidth,
+          ),
           child: child,
         ),
       ],

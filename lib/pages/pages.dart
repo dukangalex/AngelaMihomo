@@ -1,4 +1,5 @@
 export 'home.dart';
+export 'media_unlock_page.dart';
 export 'scan.dart';
 export 'editor.dart';
 export 'toolbox/common.dart';

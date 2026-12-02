@@ -727,6 +727,10 @@ class AppController {
     _ref.read(profilesProvider.notifier).value = profiles;
   }
 
+  void setNodes(List<ProxyNode> nodes) {
+    _ref.read(nodesProvider.notifier).value = nodes;
+  }
+
   Future<void> createBundle({
     required String label,
     required List<BundleMember> members,
@@ -787,6 +791,118 @@ class AppController {
   void updateManagedSetting(ManagedProps Function(ManagedProps state) builder) {
     _ref.read(managedSettingProvider.notifier).updateState(builder);
     generateAllBundles();
+  }
+
+  // Node library (T436, upstream Bettbox parity): creation,
+  // kernel-side parsing, WARP registration and single-node
+  // testing all funnel through the core, exactly as upstream.
+  // This fork's core additionally returns per-item failure
+  // reasons (invalidItems), surfaced by parseNodes so the
+  // import UI can say why each skipped item failed.
+  ProxyNode _createNode(
+    Map<String, dynamic> proxy,
+    Set<String> names, {
+    String? warpId,
+    String? warpToken,
+  }) {
+    final base = proxy['name']?.toString() ?? '';
+    var name = base;
+    for (var index = 2; !names.add(name); index++) {
+      name = '$base $index';
+    }
+    return ProxyNode(
+      id: utils.uuidV4,
+      proxy: {...proxy, 'name': name},
+      warpId: warpId,
+      warpToken: warpToken,
+    );
+  }
+
+  Future<
+    ({
+      List<Map<String, dynamic>> proxies,
+      int invalid,
+      List<({String name, String error})> invalidItems,
+    })
+  >
+  _parseNodes(String text) async {
+    final res = await clashCore.parseNodes(text);
+    final proxies = res['proxies'];
+    if (proxies is! List || proxies.isEmpty) {
+      final error = res['error']?.toString() ?? '';
+      throw error.isEmpty ? appLocalizations.nodeImportEmpty : error;
+    }
+    final invalid = res['invalid'];
+    final rawItems = res['invalidItems'];
+    return (
+      proxies: [
+        for (final item in proxies)
+          if (item is Map) Map<String, dynamic>.from(item),
+      ],
+      invalid: invalid is num ? invalid.toInt() : 0,
+      invalidItems: [
+        if (rawItems is List)
+          for (final item in rawItems)
+            if (item is Map)
+              (
+                name: item['name']?.toString() ?? '',
+                error: item['error']?.toString() ?? '',
+              ),
+      ],
+    );
+  }
+
+  Future<
+    ({
+      List<ProxyNode> nodes,
+      int invalid,
+      List<({String name, String error})> invalidItems,
+    })
+  >
+  parseNodes(String text) async {
+    final (:proxies, :invalid, :invalidItems) = await _parseNodes(text);
+    final names = {for (final node in _ref.read(nodesProvider)) node.name};
+    return (
+      nodes: [for (final proxy in proxies) _createNode(proxy, names)],
+      invalid: invalid,
+      invalidItems: invalidItems,
+    );
+  }
+
+  Future<ProxyNode> updateNodeProxy(ProxyNode node, String text) async {
+    final (:proxies, invalid: _, invalidItems: _) = await _parseNodes(text);
+    final names = {
+      for (final item in _ref.read(nodesProvider))
+        if (item.id != node.id) item.name,
+    };
+    final updated = node.copyWith(
+      proxy: _createNode(proxies.first, names).proxy,
+    );
+    _ref.read(nodesProvider.notifier).setNode(updated);
+    return updated;
+  }
+
+  Future<ProxyNode> registerWarp() async {
+    final res = await clashCore.registerWarp();
+    final proxy = res['proxy'];
+    if (proxy is! Map) {
+      final error = res['error']?.toString() ?? '';
+      throw error.isEmpty ? appLocalizations.registerWarpFailed : error;
+    }
+    final names = {for (final node in _ref.read(nodesProvider)) node.name};
+    return _createNode(
+      Map<String, dynamic>.from(proxy),
+      names,
+      warpId: res['id']?.toString(),
+      warpToken: res['token']?.toString(),
+    );
+  }
+
+  Future<int?> testNode(ProxyNode node, {String? dialer}) async {
+    final res = await clashCore.testNode(node.proxy, dialer: dialer);
+    final error = res['error']?.toString() ?? '';
+    final delay = res['delay'];
+    return error.isEmpty && delay is num && delay > 0 ? delay.toInt() : null;
   }
 
   void generateAllBundles() {
@@ -946,13 +1062,26 @@ class AppController {
         final target = profiles.getProfile(member.id);
         if (target == null) continue;
         try {
-          final path = await globalState.writeScriptedConfig(
+          var path = await globalState.writeScriptedConfig(
             target,
             script,
             managed: true,
             refresh: refresh,
           );
           files.add(File(path));
+          // T406: a member's own custom script used to be skipped
+          // in bundle generation, so the nodes that script adds or
+          // renames never reached the merged result. Execute it on
+          // this member's config alone, before the merge (the
+          // per-member execution fix, upstream Bettbox v1.20.2).
+          final ownScript = globalState.config.scriptProps.scriptOf(target);
+          if (ownScript != null) {
+            path = await globalState.applyScriptToFile(
+              inputPath: path,
+              script: ownScript,
+            );
+            files.add(File(path));
+          }
           inputs.add((
             prefix: member.prefix ?? bundlePrefixOf(target.label ?? target.id),
             path: path,
@@ -1433,6 +1562,47 @@ class AppController {
           '$text ${appLocalizations.profileAutoUpdateFailedMore(failures.length - 1)}';
     }
     globalState.showNotifier(text);
+  }
+
+  /// T438: update every URL subscription now — the broadcast
+  /// control trial's SUBSCRIPTION_UPDATE action. Local (file)
+  /// profiles are skipped, as are profiles already updating
+  /// (the per-profile guard in [updateProfile] would no-op
+  /// them anyway; counting them here keeps the summary
+  /// honest). Each profile goes through the same
+  /// [updateProfile] path the UI and the auto-updater use —
+  /// no second implementation. Runs regardless of whether
+  /// the proxy is started; the outcome lands in the event
+  /// log, because a broadcast has no UI to report to.
+  Future<({int updated, int failed, int skipped})>
+  updateAllUrlProfiles() async {
+    var updated = 0;
+    var failed = 0;
+    var skipped = 0;
+    for (final profile in _ref.read(profilesProvider)) {
+      if (profile.type != ProfileType.url ||
+          _updatingProfileIds.contains(profile.id)) {
+        skipped++;
+        continue;
+      }
+      try {
+        await updateProfile(profile);
+        updated++;
+      } catch (e) {
+        failed++;
+        appEventLog.record(
+          'broadcast-control',
+          'subscription update failed for profile '
+              '${profile.label ?? profile.id}: ${e.formatErrorLog}',
+        );
+      }
+    }
+    appEventLog.record(
+      'broadcast-control',
+      'subscription update finished: $updated updated, '
+          '$failed failed, $skipped skipped',
+    );
+    return (updated: updated, failed: failed, skipped: skipped);
   }
 
   Future<void> checkAndUpdateMissedProfiles() async {
@@ -2414,7 +2584,22 @@ class AppController {
         navigator.popUntil((route) => route.isFirst);
       }
     }
+    final current = _ref.read(currentPageLabelProvider);
+    if (current != pageLabel) {
+      final profilesSlide = _ref.read(profilesSlideProvider.notifier);
+      if (current == PageLabel.profiles) profilesSlide.leave();
+      if (pageLabel == PageLabel.profiles) profilesSlide.enter();
+    }
     _ref.read(currentPageLabelProvider.notifier).value = pageLabel;
+  }
+
+  void reselectPage(PageLabel pageLabel) {
+    if (pageLabel != PageLabel.profiles) return;
+    if (system.isAndroid &&
+        _ref.read(appSettingProvider).enableNavBarHapticFeedback) {
+      HapticFeedback.selectionClick();
+    }
+    _ref.read(profilesSlideProvider.notifier).toggle();
   }
 
   void toProfiles() {
@@ -3542,6 +3727,20 @@ class AppController {
     }
   }
 
+  void _restoreNodes(List<ProxyNode> nodes, bool override) {
+    if (override) {
+      _ref.read(nodesProvider.notifier).value = nodes;
+      return;
+    }
+    final ids = {for (final node in nodes) node.id};
+    final names = {for (final node in nodes) node.name};
+    _ref.read(nodesProvider.notifier).value = [
+      ...nodes,
+      for (final node in _ref.read(nodesProvider))
+        if (!ids.contains(node.id) && !names.contains(node.name)) node,
+    ];
+  }
+
   void _ensureCurrentProfile(List<Profile> profiles) {
     final currentProfile = _ref.read(currentProfileProvider);
     if (currentProfile == null && profiles.isNotEmpty) {
@@ -3676,6 +3875,17 @@ class AppController {
               scripts: [...config.scriptProps.scripts, ...localScripts],
             );
       }
+
+      // 11. Restore the node library (T436). This fork's
+      // restore keeps profile ids verbatim (see
+      // _restoreProfiles), so bindings keyed by profile id
+      // need no remapping; upstream's id-regenerating
+      // restore rewrites them through its recovery map.
+      _restoreNodes(
+        config.nodes,
+        _ref.read(appSettingProvider).recoveryStrategy ==
+            RecoveryStrategy.override,
+      );
     }
 
     // Ensure current profile exists

@@ -1,0 +1,363 @@
+import 'dart:io';
+
+import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/common/theme.dart';
+import 'package:angelamihomo/controller.dart';
+import 'package:angelamihomo/l10n/l10n.dart';
+import 'package:angelamihomo/models/models.dart';
+import 'package:angelamihomo/providers/providers.dart';
+import 'package:angelamihomo/state.dart';
+import 'package:angelamihomo/views/dashboard/widgets/widgets.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// T456 (user, on-device series): the hero is one
+/// self-contained instrument now. The orbit square (cap 320)
+/// holds everything the deleted under-orbit rows carried —
+/// node pill (name + delay) and group · region line at the
+/// bottom centre, mode chip inside the inner ring's top,
+/// VPN / system-proxy switches at the left / right mid —
+/// and nothing below the square repeats any of it. The two
+/// orbiting dots and their rotation are deleted; the rings
+/// are plain tracks. At the user's device viewport
+/// (1080x2400 @ 2.625 → 411x914 logical) the subscription
+/// card and the readout band end fully inside the first
+/// screen, clear of the floating bar (reserve 96).
+///
+/// T457 (user, on-device, root2): the band readout chips
+/// T456 added (live rates in the outer band, connection
+/// count in the inner band) are deleted again — they
+/// duplicated the subscription card's rate stack and the
+/// readout band's active-connection count. The bands are
+/// empty; each number keeps one home: rates on the card,
+/// the count in the band, the delay in the node pill.
+///
+/// T470 (user, mockup 23): the readout band itself retires —
+/// its four readouts (today's traffic, connections, memory,
+/// intranet) move into the hero's middle band, so the first
+/// screen is now hero + subscription card and the card alone
+/// must end inside it.
+///
+/// The page composition mirrors DashboardView: status/header
+/// chrome (84) over a scroll view padded 16, hero, 12,
+/// subscription card.
+bool _fontLoaded = false;
+
+Future<void> _loadRealFont(WidgetTester tester) async {
+  if (_fontLoaded) return;
+  _fontLoaded = true;
+  await tester.runAsync(() async {
+    final bytes = await File(
+      'assets/fonts/NotoSansSC-Regular.ttf',
+    ).readAsBytes();
+    final loader = FontLoader('NotoSansSC')
+      ..addFont(Future.value(ByteData.view(bytes.buffer)));
+    await loader.load();
+  });
+}
+
+const _viewportHeight = 914.0;
+const _chromeTop = 84.0;
+const _floatingBarReserve = 96.0;
+
+Future<void> _pumpHome(
+  WidgetTester tester, {
+  required Brightness brightness,
+  required bool started,
+  Traffic? traffic,
+  int? delayMs,
+}) async {
+  await _loadRealFont(tester);
+  tester.view.devicePixelRatio = 1.0;
+  tester.view.physicalSize = const Size(411, _viewportHeight);
+  addTearDown(tester.view.reset);
+  final traffics = FixedList<Traffic>(30);
+  if (traffic != null) traffics.add(traffic);
+  globalState.appState = AppState(
+    brightness: brightness,
+    isInit: true,
+    version: 0,
+    viewSize: const Size(411, _viewportHeight),
+    requests: FixedList(maxLength),
+    logs: FixedList(maxLogLength),
+    traffics: traffics,
+    totalTraffic: Traffic(),
+    systemUiOverlayStyle: const SystemUiOverlayStyle(),
+    runTime: started ? DateTime.now().millisecondsSinceEpoch - 220000 : null,
+  );
+  globalState.config = Config(
+    themeProps: const ThemeProps(themeMode: ThemeMode.system),
+    currentProfileId: 'p1',
+    profiles: [
+      Profile(
+        id: 'p1',
+        label: 'Kitty Network(1)',
+        url: 'https://example.com/sub',
+        lastUpdateDate: DateTime(2026, 11, 28, 8, 0),
+        autoUpdateDuration: defaultUpdateDuration,
+        currentGroupName: 'GLOBAL',
+        subscriptionInfo: SubscriptionInfo(
+          upload: 977 * 1024,
+          download: 2410 * 1024,
+          total: 1024 * 1024 * 1024 * 1024,
+          expire: DateTime(2027, 11, 22).millisecondsSinceEpoch ~/ 1000,
+        ),
+      ),
+    ],
+    proxiesStyle: defaultProxiesStyle,
+  );
+  detectionState.state.value = NetworkDetectionState(
+    isLoading: false,
+    ipInfo: IpInfo(
+      ip: '1.2.3.4',
+      countryCode: 'US',
+      country: 'United States',
+      city: 'Boulder',
+      asn: 'AS12345',
+      asName: 'Example Net',
+      isp: 'Example ISP',
+    ),
+    errorMessage: null,
+  );
+  final container = ProviderContainer(
+    overrides: [
+      todayTrafficProvider.overrideWith((ref) async => null),
+      currentMainGroupNameProvider.overrideWith((ref) => 'GLOBAL'),
+      getProxyCardStateProvider(
+        'GLOBAL',
+      ).overrideWithValue(const ProxyCardState(proxyName: 'node-1')),
+      if (delayMs != null)
+        getDelayProvider(proxyName: 'GLOBAL').overrideWith((ref) => delayMs),
+    ],
+  );
+  addTearDown(container.dispose);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: Consumer(
+        builder: (context, ref, _) {
+          globalState.appController = AppController(context, ref);
+          return MaterialApp(
+            locale: const Locale('zh', 'CN'),
+            localizationsDelegates: const [AppLocalizations.delegate],
+            theme: ThemeData(
+              fontFamily: 'NotoSansSC',
+              brightness: brightness,
+              extensions: [
+                ZodiacThemeExtension.of(
+                  resolveZodiacTheme('sagittarius'),
+                  brightness,
+                ),
+              ],
+            ),
+            home: Scaffold(
+              body: Builder(
+                builder: (context) {
+                  globalState.theme = CommonTheme.of(context, 1);
+                  globalState.measure = Measure.of(context, 1);
+                  return Column(
+                    children: [
+                      const SizedBox(height: _chromeTop),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: const [
+                              OrbitHomeHero(),
+                              SizedBox(height: 12),
+                              SubscriptionCard(),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          );
+        },
+      ),
+    ),
+  );
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 100));
+  // Flush the ring stats item's 1 s init timer and the log
+  // throttler so no timer is left pending at teardown.
+  await tester.pump(const Duration(seconds: 6));
+  // The AppController's log flush runs on a root-zone 300 ms
+  // throttler: drain it in real time while this tree is still
+  // mounted, or it lands on the next test's disposed tree.
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 500)),
+  );
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async => AppLocalizations.load(const Locale('zh', 'CN')));
+
+  for (final brightness in Brightness.values) {
+    testWidgets('连接中: 固定件全在环内, 首屏容纳订阅卡 (${brightness.name})', (
+      tester,
+    ) async {
+      await _pumpHome(
+        tester,
+        brightness: brightness,
+        started: true,
+        traffic: Traffic(up: 0, down: 1850),
+        delayMs: 236,
+      );
+
+      final hero = tester.getRect(find.byType(OrbitHomeHero));
+      final card = tester.getRect(find.byType(SubscriptionCard));
+      debugPrint(
+        'T456 ${brightness.name}: hero=${hero.height.toStringAsFixed(1)} '
+        'card=[${card.top.toStringAsFixed(1)}, ${card.bottom.toStringAsFixed(1)}] '
+        'limit=${(_viewportHeight - _floatingBarReserve).toStringAsFixed(1)}',
+      );
+
+      // The hero is the orbit square alone (cap 320) — the
+      // under-orbit rows are gone, so its height is the
+      // square's, below the old orbit + rows stack (~335).
+      // T470: with the readout band retired, the subscription
+      // card is the last first-screen element and must itself
+      // end clear of the floating bar.
+      expect(hero.height, closeTo(orbitDiameterCap, 1));
+      expect(
+        card.bottom,
+        lessThanOrEqualTo(_viewportHeight - _floatingBarReserve),
+      );
+
+      // Every transplanted piece is present AND inside the
+      // hero's bounds. T457: no rate readout is a text widget
+      // in the hero — the rates' single home is the
+      // subscription card (value and unit as separate texts).
+      // T470: the connection count joined the ring as a
+      // painted arc run — still not a Text widget anywhere,
+      // so the text-level absence below keeps holding; its
+      // presence is asserted on its tap target further down.
+      for (final e in find.textContaining('KB/s').evaluate()) {
+        final rect = tester.getRect(find.byWidget(e.widget));
+        expect(
+          hero.contains(rect.center),
+          isFalse,
+          reason: 'rate text inside the hero',
+        );
+      }
+      expect(find.text('1.81'), findsOneWidget);
+      expect(card.contains(tester.getRect(find.text('1.81')).center), isTrue);
+      expect(find.textContaining('连接 0'), findsNothing);
+      // T458: the pieces are painted arc runs — presence is
+      // asserted on their tap targets (appearance and arc
+      // geometry are t458_arc_hero_test's goldens and checks).
+      for (final key in [
+        const ValueKey('heroArcMode'),
+        const ValueKey('heroArcGroup'),
+        const ValueKey('heroArcNode'),
+        const ValueKey('heroArcNodeLight'),
+        const ValueKey('heroArcTunSwitch'),
+        const ValueKey('heroArcTunLabel'),
+        const ValueKey('heroArcSysProxySwitch'),
+        const ValueKey('heroArcSysProxyLabel'),
+        // T470: the four readouts' tap targets ride the
+        // middle band, inside the hero like everything else.
+        const ValueKey('heroArcStatMemory'),
+        const ValueKey('heroArcStatIntranet'),
+        const ValueKey('heroArcStatTraffic'),
+        const ValueKey('heroArcStatConnections'),
+      ]) {
+        expect(find.byKey(key), findsOneWidget, reason: '$key');
+        expect(
+          hero.contains(tester.getCenter(find.byKey(key))),
+          isTrue,
+          reason: '$key inside the hero',
+        );
+      }
+      expect(
+        find.descendant(
+          of: find.byType(OrbitHomeHero),
+          matching: find.byType(Switch),
+        ),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+
+      await expectLater(
+        find.byType(Scaffold),
+        matchesGoldenFile('goldens/t456_home_connected_${brightness.name}.png'),
+      );
+    });
+
+    testWidgets('未连接: 环带无读数, 固定件仍在环内 (${brightness.name})', (tester) async {
+      await _pumpHome(tester, brightness: brightness, started: false);
+
+      expect(find.textContaining('KB/s'), findsNothing);
+      // The fixed pieces do not depend on the running state.
+      expect(find.byKey(const ValueKey('heroArcMode')), findsOneWidget);
+      expect(find.byKey(const ValueKey('heroArcTunSwitch')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('heroArcSysProxySwitch')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+
+      await expectLater(
+        find.byType(Scaffold),
+        matchesGoldenFile('goldens/t456_home_idle_${brightness.name}.png'),
+      );
+    });
+
+    testWidgets('无流量: 零速率只在订阅卡, 延迟仍直读 (${brightness.name})', (tester) async {
+      await _pumpHome(
+        tester,
+        brightness: brightness,
+        started: true,
+        traffic: Traffic(up: 0, down: 0),
+        delayMs: 236,
+      );
+
+      // T457: the deleted hero chip's combined rate strings
+      // are gone from the page; the card's stacked readout
+      // shows the two zero values (value texts, unit apart).
+      expect(find.text('↓ 0.00 B/s'), findsNothing);
+      expect(find.text('↑ 0.00 B/s'), findsNothing);
+      expect(find.text('0.00'), findsNWidgets(2));
+      // The delay is painted on the node arc now (T458).
+      expect(find.byKey(const ValueKey('heroArcNode')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await expectLater(
+        find.byType(Scaffold),
+        matchesGoldenFile('goldens/t456_home_notraffic_${brightness.name}.png'),
+      );
+    });
+
+    testWidgets('高延迟: 延迟读数在环内节点条 (${brightness.name})', (tester) async {
+      await _pumpHome(
+        tester,
+        brightness: brightness,
+        started: true,
+        traffic: Traffic(up: 0, down: 1850),
+        delayMs: 850,
+      );
+
+      final hero = tester.getRect(find.byType(OrbitHomeHero));
+      // The 850 ms readout is painted on the node arc (T458);
+      // its target centre stands in for the readout's place.
+      final nodeCenter = tester.getCenter(
+        find.byKey(const ValueKey('heroArcNode')),
+      );
+      expect(hero.contains(nodeCenter), isTrue);
+      expect(tester.takeException(), isNull);
+
+      await expectLater(
+        find.byType(Scaffold),
+        matchesGoldenFile('goldens/t456_home_highdelay_${brightness.name}.png'),
+      );
+    });
+  }
+}

@@ -93,6 +93,15 @@ enum LogLevel { debug, info, warning, error, silent }
 
 extension LogLevelExt on LogLevel {
   String get label => '${name[0].toUpperCase()}${name.substring(1)}';
+
+  /// T439: one-line description shown under the option in pickers.
+  String get desc => switch (this) {
+    LogLevel.debug => appLocalizations.logLevelDebugDesc,
+    LogLevel.info => appLocalizations.logLevelInfoDesc,
+    LogLevel.warning => appLocalizations.logLevelWarningDesc,
+    LogLevel.error => appLocalizations.logLevelErrorDesc,
+    LogLevel.silent => appLocalizations.logLevelSilentDesc,
+  };
 }
 
 enum LogSource { core, app }
@@ -150,6 +159,13 @@ enum FindProcessMode { always, strict, off }
 
 extension FindProcessModeExt on FindProcessMode {
   String get label => '${name[0].toUpperCase()}${name.substring(1)}';
+
+  /// T439: one-line description shown under the option in pickers.
+  String get desc => switch (this) {
+    FindProcessMode.always => appLocalizations.findProcessAlwaysDesc,
+    FindProcessMode.strict => appLocalizations.findProcessStrictDesc,
+    FindProcessMode.off => appLocalizations.findProcessOffDesc,
+  };
 }
 
 enum RecoveryOption { all, onlyProfiles }
@@ -261,6 +277,7 @@ enum ActionMethod {
   resetConnections,
   closeConnection,
   closeGroupConnections,
+  getDialerDependents,
   getExternalProviders,
   getExternalProvider,
   updateGeoData,
@@ -310,6 +327,10 @@ enum ActionMethod {
   storeClear,
   startToolProxy,
   stopToolProxy,
+  parseNodes,
+  registerWarp,
+  testNode,
+  checkDialerUdp,
   ageCrypt,
   startIperfServer,
   stopIperfServer,
@@ -430,12 +451,23 @@ enum FunctionTag {
 /// opens the same IP detail dialog the tile opened, gear
 /// menu included (see _HeroNodeLine and showIpDetailDialog's
 /// detectionActions).
+///
+/// T469: the four readout tiles (trafficUsage, intranetIp,
+/// memoryInfo, connectionsCount) retire outright — T386 had
+/// already merged their whole function into the readout band
+/// and left them in the catalog; the user now closes the
+/// duplicate presentation for good (「取消显示卡，但功能保留」).
+/// Their data sources, statistics and destinations are the
+/// band's own and stay untouched; the names join the retired
+/// set in config.dart, so a stored layout drops them on
+/// decode like every retirement before them.
+///
+/// T470: the readout band itself retires the same day — its
+/// four readouts move into the hero's middle ring band
+/// (mockup 23, approved by the user), same sources, same tap
+/// destinations, and the band leaves the grid so each data
+/// point presents exactly once, inside the dial.
 enum DashboardWidget {
-  subscription(GridItem(crossAxisCellCount: 8, child: SubscriptionCard())),
-  trafficUsage(GridItem(crossAxisCellCount: 4, child: TrafficUsage())),
-  intranetIp(GridItem(crossAxisCellCount: 4, child: IntranetIP())),
-  memoryInfo(GridItem(crossAxisCellCount: 4, child: MemoryInfo())),
-  connectionsCount(GridItem(crossAxisCellCount: 4, child: ConnectionsCount())),
   ipv6Switch(GridItem(crossAxisCellCount: 4, child: Ipv6Switch())),
   wakelockSwitch(
     GridItem(crossAxisCellCount: 4, child: WakelockSwitch()),
@@ -449,6 +481,17 @@ enum DashboardWidget {
   toolboxShortcut(
     GridItem(crossAxisCellCount: 4, child: ToolboxShortcut()),
     platforms: [SupportPlatform.Android],
+  ),
+  // The media unlock page's card — its one entrance. Born
+  // as T388's connectivity test card; T418 renamed the page
+  // and gave the card upstream's unlock form, but the enum
+  // value keeps its stored name so existing layouts hold
+  // this card in exactly the slot the user put it in (no
+  // migration, no duplicate). In the default layouts it
+  // sits right after the readout band; catalog rules apply
+  // as usual.
+  connectivityTest(
+    GridItem(crossAxisCellCount: 4, child: MediaUnlockCard()),
   );
 
   final GridItem widget;
@@ -466,18 +509,21 @@ enum DashboardWidget {
   DashboardWidget get family =>
       variants.reduce((a, b) => a.index <= b.index ? a : b);
 
-  DashboardTileSize get nativeSize => switch (this) {
-    subscription => DashboardTileSize.wide,
-    trafficUsage => DashboardTileSize.tall,
-    _ => DashboardTileSize.small,
-  };
+  // T470: with the readout band retired, every surviving
+  // tile's native form is the small one.
+  DashboardTileSize get nativeSize => DashboardTileSize.small;
 
   List<DashboardTileSize> get sizes => switch (family) {
-    subscription => const [DashboardTileSize.wide, DashboardTileSize.large],
-    trafficUsage => const [DashboardTileSize.tall, DashboardTileSize.wide],
-    intranetIp ||
-    memoryInfo ||
-    connectionsCount ||
+    // T435 reopen (user ruling 2026-11-30): the media unlock
+    // card takes the resize the subscription card gave up —
+    // wider/taller forms show more pinned platforms (see
+    // MediaUnlockCard).
+    connectivityTest => const [
+      DashboardTileSize.small,
+      DashboardTileSize.wide,
+      DashboardTileSize.tall,
+      DashboardTileSize.large,
+    ],
     toolboxShortcut => const [
       DashboardTileSize.small,
       DashboardTileSize.wide,
@@ -518,6 +564,7 @@ enum PageLabel {
   script,
   toolbox,
   connections,
+  palace,
 }
 
 extension PageLabelExtension on PageLabel {
@@ -541,6 +588,8 @@ extension PageLabelExtension on PageLabel {
         return appLocalizations.toolbox;
       case PageLabel.connections:
         return appLocalizations.navConnections;
+      case PageLabel.palace:
+        return appLocalizations.navPalace;
     }
   }
 }
@@ -601,6 +650,37 @@ enum RuleTarget { DIRECT, REJECT }
 
 enum RecoveryStrategy { compatible, override }
 
+/// T441 (user, 2026-11-30): how the proxy data plane runs on
+/// Android. [vpn] is the historical default (VpnService, no
+/// root). The other four are root modes borrowed from the
+/// AsteriskMETA blueprint: the core runs as a standalone root
+/// process and traffic is steered by kernel mechanisms instead
+/// of the VpnService TUN device. Root modes are Android-only
+/// and stay off until the user explicitly picks one.
+enum RunMode { vpn, tproxy, tunRoot, tun2socks, bpf2socks }
+
+extension RunModeExt on RunMode {
+  bool get isRoot => this != RunMode.vpn;
+
+  String get localizedName => switch (this) {
+    RunMode.vpn => appLocalizations.runModeVpn,
+    RunMode.tproxy => appLocalizations.runModeTproxy,
+    RunMode.tunRoot => appLocalizations.runModeTunRoot,
+    RunMode.tun2socks => appLocalizations.runModeTun2socks,
+    RunMode.bpf2socks => appLocalizations.runModeBpf2socks,
+  };
+
+  /// One-line description shown under the option in pickers
+  /// (T439 rule: every option carries a brief description).
+  String get desc => switch (this) {
+    RunMode.vpn => appLocalizations.runModeVpnDesc,
+    RunMode.tproxy => appLocalizations.runModeTproxyDesc,
+    RunMode.tunRoot => appLocalizations.runModeTunRootDesc,
+    RunMode.tun2socks => appLocalizations.runModeTun2socksDesc,
+    RunMode.bpf2socks => appLocalizations.runModeBpf2socksDesc,
+  };
+}
+
 enum StartSwitchStyle { tonal, outlined }
 
 enum ProfileUsageStyle { bar, ring, concentric }
@@ -610,6 +690,82 @@ extension ProfileUsageStyleExt on ProfileUsageStyle {
     ProfileUsageStyle.bar => appLocalizations.usageStyleBar,
     ProfileUsageStyle.ring => appLocalizations.usageStyleRing,
     ProfileUsageStyle.concentric => appLocalizations.usageStyleConcentric,
+  };
+
+  /// T439: one-line description shown under the option in pickers.
+  String get desc => switch (this) {
+    ProfileUsageStyle.bar => appLocalizations.usageStyleBarDesc,
+    ProfileUsageStyle.ring => appLocalizations.usageStyleRingDesc,
+    ProfileUsageStyle.concentric => appLocalizations.usageStyleConcentricDesc,
+  };
+}
+
+/// T439: one-line option descriptions for the remaining picker enums,
+/// shown under each option wherever these values are chosen. Wording
+/// follows each option's actual semantics; defaults and behaviour are
+/// unchanged — this extension family only adds explanations.
+extension ModeDescExt on Mode {
+  String get desc => switch (this) {
+    Mode.rule => appLocalizations.modeRuleDesc,
+    Mode.global => appLocalizations.modeGlobalDesc,
+    Mode.direct => appLocalizations.modeDirectDesc,
+  };
+}
+
+extension DnsModeDescExt on DnsMode {
+  String get desc => switch (this) {
+    DnsMode.normal => appLocalizations.dnsModeNormalDesc,
+    DnsMode.fakeIp => appLocalizations.dnsModeFakeIpDesc,
+    DnsMode.redirHost => appLocalizations.dnsModeRedirHostDesc,
+    DnsMode.hosts => appLocalizations.dnsModeHostsDesc,
+  };
+}
+
+extension FilterModeDescExt on FilterMode {
+  String get desc => switch (this) {
+    FilterMode.blacklist => appLocalizations.fakeIpFilterBlacklistDesc,
+    FilterMode.whitelist => appLocalizations.fakeIpFilterWhitelistDesc,
+    FilterMode.rule => appLocalizations.fakeIpFilterRuleDesc,
+  };
+}
+
+extension CacheAlgorithmDescExt on CacheAlgorithm {
+  String get desc => switch (this) {
+    CacheAlgorithm.arc => appLocalizations.cacheAlgorithmArcDesc,
+    CacheAlgorithm.lru => appLocalizations.cacheAlgorithmLruDesc,
+  };
+}
+
+extension TunStackDescExt on TunStack {
+  String get desc => switch (this) {
+    TunStack.system => appLocalizations.tunStackSystemDesc,
+    TunStack.gvisor => appLocalizations.tunStackGvisorDesc,
+    TunStack.mixed => appLocalizations.tunStackMixedDesc,
+    TunStack.mips => appLocalizations.tunStackMipsDesc,
+  };
+}
+
+extension RecoveryStrategyDescExt on RecoveryStrategy {
+  String get desc => switch (this) {
+    RecoveryStrategy.compatible =>
+      appLocalizations.recoveryStrategyCompatibleDesc,
+    RecoveryStrategy.override =>
+      appLocalizations.recoveryStrategyOverrideDesc,
+  };
+}
+
+extension ConnectionsSortTypeDescExt on ConnectionsSortType {
+  String get desc => switch (this) {
+    ConnectionsSortType.defaultSort =>
+      appLocalizations.connectionsSortDefaultDesc,
+    ConnectionsSortType.realTimeSpeed =>
+      appLocalizations.connectionsSortRealTimeSpeedDesc,
+    ConnectionsSortType.totalTraffic =>
+      appLocalizations.connectionsSortTotalTrafficDesc,
+    // The comparator orders creationTime exactly like defaultSort
+    // (both fall through to newest-first), so they share a line.
+    ConnectionsSortType.creationTime =>
+      appLocalizations.connectionsSortDefaultDesc,
   };
 }
 
@@ -659,6 +815,8 @@ enum CacheTag { logs, rules, requests, proxiesList }
 enum Language { yaml, javaScript }
 
 enum ImportOption { code, url, file }
+
+enum NodeRole { landing, regular }
 
 enum ScrollPositionCacheKeys { tools, profiles, proxiesList, proxiesTabList }
 

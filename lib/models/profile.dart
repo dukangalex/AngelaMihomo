@@ -156,6 +156,9 @@ abstract class BundleReport with _$BundleReport {
     @Default(0) int proxies,
     @Default(0) int duplicates,
     @Default(0) int groups,
+    // T406: member proxies the kernel parser rejected and the
+    // merge dropped instead of failing the whole bundle.
+    @Default(0) int dropped,
   }) = _BundleReport;
 
   factory BundleReport.fromJson(Map<String, Object?> json) =>

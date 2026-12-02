@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:angelamihomo/models/common.dart' show redactSensitiveText;
 import 'package:path/path.dart' as p;
 import 'package:synchronized/synchronized.dart';
 
+import 'log_file_codec.dart';
 import 'path.dart';
 
 /// T148: persistent on-device app event log.
@@ -19,6 +21,11 @@ import 'path.dart';
 ///
 /// Retention is a rolling three days: day files older than the cutoff
 /// (today minus three days) are deleted opportunistically on write.
+/// A per-day size cap (8 MiB by default, T465) mirrors RuntimeLogStore's
+/// discipline: app events are terse and low-frequency, but a pathological
+/// loop (e.g. a core restart failing once per second) must not be able
+/// to grow a day file without bound inside the retention window; once
+/// the cap is hit, appends are dropped for the rest of the day.
 /// Every line passes through [redactSensitiveText] before it is written;
 /// unredacted content never reaches disk. The log never leaves the
 /// device except as part of a user-initiated log export.
@@ -26,8 +33,12 @@ class AppEventLog {
   AppEventLog({
     Future<Directory> Function()? directoryProvider,
     DateTime Function()? clock,
+    int maxDailyBytes = defaultMaxDailyBytes,
   }) : _directoryProvider = directoryProvider ?? _defaultDirectory,
-       _clock = clock ?? DateTime.now;
+       _clock = clock ?? DateTime.now,
+       _maxDailyBytes = maxDailyBytes;
+
+  static const defaultMaxDailyBytes = 8 * 1024 * 1024;
 
   static Future<Directory> _defaultDirectory() async {
     final home = await appPath.homeDirPath;
@@ -36,6 +47,7 @@ class AppEventLog {
 
   final Future<Directory> Function() _directoryProvider;
   final DateTime Function() _clock;
+  final int _maxDailyBytes;
   final Lock _lock = Lock();
   String? _lastCleanupDay;
 
@@ -47,8 +59,10 @@ class AppEventLog {
   static File dayFile(Directory dir, DateTime time) =>
       File(p.join(dir.path, 'event-${dayStamp(time)}.log'));
 
+  /// Retained day files, plain (`.log`, today) or
+  /// gzip-archived (`.log.gz`, past days — T472).
   static final _dayFilePattern = RegExp(
-    r'^event-(\d{4})-(\d{2})-(\d{2})\.log$',
+    r'^event-(\d{4})-(\d{2})-(\d{2})\.log(\.gz)?$',
   );
 
   /// Records one event. Fire-and-forget: logging must never break or
@@ -65,10 +79,18 @@ class AppEventLog {
       await dir.create(recursive: true);
       final safe = redactSensitiveText(message).replaceAll('\n', ' ');
       final line = '${now.toIso8601String()} [$category] $safe\n';
-      await dayFile(
-        dir,
-        now,
-      ).writeAsString(line, mode: FileMode.append, flush: true);
+      final file = dayFile(dir, now);
+      // Daily size cap: a non-empty day file that would overflow the
+      // cap drops the append (a single oversized line on an empty file
+      // still lands, so the cap can never silence the log entirely).
+      var currentBytes = 0;
+      try {
+        currentBytes = await file.length();
+      } catch (_) {}
+      if (currentBytes == 0 ||
+          currentBytes + utf8.encode(line).length <= _maxDailyBytes) {
+        await file.writeAsString(line, mode: FileMode.append, flush: true);
+      }
       final today = dayStamp(now);
       if (_lastCleanupDay != today) {
         _lastCleanupDay = today;
@@ -77,13 +99,13 @@ class AppEventLog {
     });
   }
 
-  /// Deletes day files outside the rolling three-day retention window.
+  /// Deletes day files outside the rolling three-day retention
+  /// window, and gzip-archives the surviving past days' files in
+  /// place (T472 — today's file stays plain, it is still being
+  /// appended to).
   static Future<void> cleanupExpired(Directory dir, DateTime now) async {
-    final cutoff = DateTime(
-      now.year,
-      now.month,
-      now.day,
-    ).subtract(const Duration(days: 3));
+    final today = DateTime(now.year, now.month, now.day);
+    final cutoff = today.subtract(const Duration(days: 3));
     await for (final entity in dir.list()) {
       if (entity is! File) continue;
       final match = _dayFilePattern.firstMatch(p.basename(entity.path));
@@ -97,6 +119,9 @@ class AppEventLog {
         try {
           await entity.delete();
         } catch (_) {}
+      } else if (date.isBefore(today) &&
+          !isCompressedLogFile(entity.path)) {
+        await archiveLogFile(entity);
       }
     }
   }
@@ -117,7 +142,7 @@ class AppEventLog {
       final buffer = StringBuffer();
       for (final file in files) {
         try {
-          buffer.write(await file.readAsString());
+          buffer.write(await readLogFileText(file));
         } catch (_) {}
       }
       return buffer.toString();

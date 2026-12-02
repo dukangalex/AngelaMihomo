@@ -55,21 +55,30 @@ void main() {
       // T360: networkDetection retired into the hero's
       // group/location line — not addable either.
       expect(names, isNot(contains('networkDetection')));
-      // Every surviving readout option is addable — the user has
-      // the final say. (T351: the hero-absorbed tiles are not in
+      // T469: the four readout tiles are out of the catalog —
+      // their functions live in the readout band, so there is
+      // nothing to re-add.
+      expect(names, isNot(contains('trafficUsage')));
+      expect(names, isNot(contains('intranetIp')));
+      expect(names, isNot(contains('memoryInfo')));
+      expect(names, isNot(contains('connectionsCount')));
+      // T435 reopen (user ruling 2026-11-30): the subscription
+      // card is a fixed homepage fixture — not in the catalog,
+      // so it cannot be added to (or removed from) the wall.
+      expect(names, isNot(contains('subscription')));
+      // Every surviving option is addable — the user has the
+      // final say. (T351: the hero-absorbed tiles are not in
       // the catalog at all, so they cannot come back here.)
-      expect(addable, contains(DashboardWidget.trafficUsage));
-      expect(addable, contains(DashboardWidget.subscription));
-      expect(addable, contains(DashboardWidget.memoryInfo));
+      expect(addable, contains(DashboardWidget.ipv6Switch));
     });
 
     test('已在场的部件不重复出现', () {
       final addable = addableDashboardWidgets([
-        DashboardWidget.memoryInfo,
-        DashboardWidget.connectionsCount,
+        DashboardWidget.ipv6Switch,
+        DashboardWidget.snifferOverride,
       ]);
-      expect(addable, isNot(contains(DashboardWidget.memoryInfo)));
-      expect(addable, isNot(contains(DashboardWidget.connectionsCount)));
+      expect(addable, isNot(contains(DashboardWidget.ipv6Switch)));
+      expect(addable, isNot(contains(DashboardWidget.snifferOverride)));
       for (final item in addable) {
         expect(item, item.family);
       }

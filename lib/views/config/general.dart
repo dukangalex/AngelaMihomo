@@ -35,6 +35,7 @@ class LogLevelItem extends ConsumerWidget {
               .updateState((state) => state.copyWith(logLevel: value));
         },
         textBuilder: (logLevel) => logLevel.label,
+        subtitleBuilder: (logLevel) => logLevel.desc,
         value: logLevel,
       ),
     );
@@ -436,6 +437,7 @@ class FindProcessItem extends ConsumerWidget {
               .updateState((state) => state.copyWith(findProcessMode: value));
         },
         textBuilder: (mode) => mode.label,
+        subtitleBuilder: (mode) => mode.desc,
         value: findProcessMode,
       ),
     );

@@ -5,7 +5,9 @@ import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/plugins/app.dart';
 import 'package:angelamihomo/providers/config.dart';
 import 'package:angelamihomo/state.dart';
+import 'package:angelamihomo/views/icon_sets.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -806,6 +808,7 @@ class _TextScaleFactorItem extends ConsumerWidget {
                 color: context.colorScheme.onSurfaceVariant,
               ),
             ),
+            subtitle: Text(appLocalizations.textScaleDesc),
             delegate: SwitchDelegate(
               value: enable,
               onChanged: (value) {
@@ -974,4 +977,233 @@ class _SliderDefaultsM3 extends SliderThemeData {
 
   @override
   double? get trackGap => 6.0;
+}
+
+/// 星宫 (T371, concept p6 — 星环选宫): the theme face promoted
+/// to a first-level page. The star ring is the same
+/// [_ZodiacRingPicker] the theme card carries — same selection
+/// logic, same guardian data, same themeSettingProvider writes —
+/// so this page and [ThemeView] can never hold two states. Under
+/// the ring: the guardian plate (artwork, guardian name, sign,
+/// dates, full theme name), a dark/light preview pair painted
+/// from the selected theme's own two variants (tapping one writes
+/// that theme mode through the one existing state), and the
+/// detail rows — icon sets, the guardian watermark switch, and
+/// every remaining ThemeView fine item, row for row.
+class PalaceView extends ConsumerWidget {
+  const PalaceView({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final shouldShowBuiltinFont = ref.watch(
+      appSettingProvider.select(
+        (state) => switch (state.locale) {
+          final locale? => locale.startsWith('zh') || locale.startsWith('en'),
+          null => false,
+        },
+      ),
+    );
+    final detailItems = <Widget>[
+      const _IconSetsItem(),
+      const _GuardianWatermarkItem(),
+      if (shouldShowBuiltinFont) const _BuiltinFontItem(),
+      if (system.isAndroid) const _DarkIconItem(),
+      if (system.isWindows) const _TrayIconInvertItem(),
+      const _TextScaleFactorItem(),
+    ];
+    return CommonScaffold(
+      title: appLocalizations.navPalace,
+      body: generateListView([
+        // T384 (user, on-device; unique-entry rule): the
+        // dark/light preview card pair that used to sit under
+        // the ring is deleted — it was a second presentation of
+        // the same theme-mode choice (its tap wrote the same
+        // themeMode state, and it carried no auto option). The
+        // three mode tiles inside the ring picker
+        // (ThemeModeOptions: dark / light / auto, with the
+        // current selection shown) are the one selector.
+        const _PalaceRingSection(),
+        ...generateSection(items: detailItems),
+      ]),
+    );
+  }
+}
+
+/// The ring section of the palace page: the 星辰大海 family
+/// header, the shared ring picker (whose centre already carries
+/// the guardian asterism, sign name, date range and the
+/// current-theme plate), the theme-mode options riding under the
+/// ring inside the picker, and the guardian plate strip — the
+/// sign's line-art artwork, its guardian's name, and the full
+/// theme name — completing the plate's name / dates / attribute
+/// read-out with the same guardian data the backdrop paints.
+class _PalaceRingSection extends ConsumerWidget {
+  const _PalaceRingSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final selectedId = ref.watch(
+      themeSettingProvider.select((state) => state.zodiacTheme),
+    );
+    final selected = resolveAppTheme(selectedId);
+    final def = resolveZodiacTheme(selected.id);
+    final guardian = zodiacGuardianForTheme(def.id);
+    final locale = Localizations.localeOf(context);
+    final colorScheme = context.colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 2, 20, 4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      starrySeaNameZh,
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 3,
+                      ),
+                    ),
+                    Text(
+                      starrySeaNameEn,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        letterSpacing: 1.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                resolveZodiacTheme(selected.id).nameZh,
+                style: textTheme.bodySmall?.copyWith(
+                  color: colorScheme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+        _ZodiacRingPicker(
+          selectedId: selected.id,
+          onSelect: (id) {
+            ref
+                .read(themeSettingProvider.notifier)
+                .updateState((state) => state.copyWith(zodiacTheme: id));
+          },
+        ),
+        if (guardian != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: SvgPicture.asset(
+                    guardian.assetPathFor(Theme.of(context).brightness),
+                    width: 40,
+                    height: 40,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        guardian.localizedName(appLocalizations),
+                        style: textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${zodiacGuardianSignName(def.id, locale)} · '
+                        '${zodiacDateRangeLabel(def.id, locale)}',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  locale.languageCode == 'zh' ? def.nameZh : def.nameEn,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colorScheme.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// The icon-sets detail row: opens the existing icon-sets sheet
+/// (showIconSets — the same surface the proxies icon picker
+/// reaches through IconSetsButton).
+class _IconSetsItem extends StatelessWidget {
+  const _IconSetsItem();
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final onSurfaceVariant = context.colorScheme.onSurfaceVariant;
+    return ListItem(
+      leading: const Icon(Icons.collections_outlined),
+      horizontalTitleGap: 12,
+      title: Text(
+        appLocalizations.iconSets,
+        style: textTheme.titleSmall?.copyWith(color: onSurfaceVariant),
+      ),
+      onTap: () => showIconSets(context),
+    );
+  }
+}
+
+/// The guardian watermark switch (T363 口径）: bound to the one
+/// dashboardWatermark setting in appSettingProvider — the switch
+/// the shared zodiac backdrop reads to gate only its guardian
+/// layers. Same provider, same field as the dashboard menu's
+/// entry; no parallel state.
+class _GuardianWatermarkItem extends ConsumerWidget {
+  const _GuardianWatermarkItem();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final watermark = ref.watch(
+      appSettingProvider.select((state) => state.dashboardWatermark),
+    );
+    final textTheme = Theme.of(context).textTheme;
+    final onSurfaceVariant = context.colorScheme.onSurfaceVariant;
+    return ListItem.switchItem(
+      leading: const Icon(Icons.layers_outlined),
+      horizontalTitleGap: 12,
+      title: Text(
+        appLocalizations.backgroundWatermark,
+        style: textTheme.titleSmall?.copyWith(color: onSurfaceVariant),
+      ),
+      subtitle: Text(appLocalizations.backgroundWatermarkDesc),
+      delegate: SwitchDelegate(
+        value: watermark,
+        onChanged: (value) {
+          ref
+              .read(appSettingProvider.notifier)
+              .updateState(
+                (state) => state.copyWith(dashboardWatermark: value),
+              );
+        },
+      ),
+    );
+  }
 }

@@ -236,6 +236,13 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Proxy" />
         </service>
 
+        <service
+            android:name=".services.RootModeService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Root proxy" />
+        </service>
+
         <receiver
             android:name=".receivers.BootReceiver"
             android:exported="true">

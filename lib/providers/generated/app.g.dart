@@ -92,7 +92,7 @@ final class LogsProvider extends $NotifierProvider<Logs, FixedList<Log>> {
   }
 }
 
-String _$logsHash() => r'fbedf36290e515bd258ddf264bb107ecc3241343';
+String _$logsHash() => r'cde59d614f3b039d8556cf24e099b8157892df14';
 
 abstract class _$Logs extends $Notifier<FixedList<Log>> {
   FixedList<Log> build();
@@ -1498,6 +1498,69 @@ final class BuiltInIconSetProvider
 }
 
 String _$builtInIconSetHash() => r'dc9258dbfc06e3b9dc2721432285a3491c95ef5e';
+
+@ProviderFor(ProfilesSlide)
+final profilesSlideProvider = ProfilesSlideProvider._();
+
+final class ProfilesSlideProvider
+    extends $NotifierProvider<ProfilesSlide, ({bool animate, bool showNodes})> {
+  ProfilesSlideProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'profilesSlideProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$profilesSlideHash();
+
+  @$internal
+  @override
+  ProfilesSlide create() => ProfilesSlide();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(({bool animate, bool showNodes}) value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<({bool animate, bool showNodes})>(
+        value,
+      ),
+    );
+  }
+}
+
+String _$profilesSlideHash() => r'ac6ad968a185ee28f5cd3b67467d73cc8670a406';
+
+abstract class _$ProfilesSlide
+    extends $Notifier<({bool animate, bool showNodes})> {
+  ({bool animate, bool showNodes}) build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref =
+        this.ref
+            as $Ref<
+              ({bool animate, bool showNodes}),
+              ({bool animate, bool showNodes})
+            >;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<
+                ({bool animate, bool showNodes}),
+                ({bool animate, bool showNodes})
+              >,
+              ({bool animate, bool showNodes}),
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
 
 @ProviderFor(IconSets)
 final iconSetsProvider = IconSetsProvider._();

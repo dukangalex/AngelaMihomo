@@ -6,6 +6,7 @@ import 'dart:isolate';
 import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:shared_preferences_platform_interface/types.dart';
@@ -76,10 +77,65 @@ class Preferences {
       final decoded = json.decode(content);
       if (decoded is! Map<String, dynamic>) return null;
       await _unprotectConfigSecrets(decoded);
-      return Config.compatibleFromJson(decoded);
+      final config = Config.compatibleFromJson(decoded);
+      return await _applyConnectivityCardMigration(config);
     } catch (e, stackTrace) {
       commonPrint.error('Failed to parse config from $source: $e\n$stackTrace');
       return null;
+    }
+  }
+
+  // T469: the T386 one-shot band-layout migration is gone.
+  // Its four tiles are retired enum-wide now, and config
+  // decode drops their names from every stored layout on
+  // every load (see _retiredDashboardWidgetNames in
+  // models/config.dart) — the strip the migration did once
+  // is now permanent and needs no flag. A leftover
+  // 't386BandLayoutMerged' preference is simply never read.
+
+  /// T388: the connectivity test card joins the shipped
+  /// defaults; stored layouts gain it exactly once, inserted
+  /// right after the readout band (the end of the list when
+  /// the band is absent). Same one-shot discipline as T386:
+  /// the flag is set on the first pass whether or not a given
+  /// list needed the insert, and a user who later removes the
+  /// card never gets it back from this migration.
+  static const connectivityCardMigrationKey = 't388ConnectivityCardAdded';
+
+  @visibleForTesting
+  static List<DashboardWidget> ensureConnectivityCard(
+    List<DashboardWidget> widgets,
+  ) {
+    if (widgets.contains(DashboardWidget.connectivityTest)) return widgets;
+    // T470: this used to insert right after the readout band;
+    // the band is retired and can no longer appear in a
+    // decoded layout, so the card simply joins at the end.
+    return [...widgets, DashboardWidget.connectivityTest];
+  }
+
+  Future<Config> _applyConnectivityCardMigration(Config config) async {
+    try {
+      final preferences = await sharedPreferencesCompleter.future;
+      if (preferences == null) return config;
+      if (preferences.getBool(connectivityCardMigrationKey) == true) {
+        return config;
+      }
+      final setting = config.appSetting;
+      final migrated = config.copyWith(
+        appSetting: setting.copyWith(
+          dashboardWidgets: ensureConnectivityCard(setting.dashboardWidgets),
+          mobileDashboardWidgets: ensureConnectivityCard(
+            setting.mobileDashboardWidgets,
+          ),
+          desktopDashboardWidgets: ensureConnectivityCard(
+            setting.desktopDashboardWidgets,
+          ),
+        ),
+      );
+      await preferences.setBool(connectivityCardMigrationKey, true);
+      return migrated;
+    } catch (_) {
+      return config;
     }
   }
 
@@ -106,7 +162,9 @@ class Preferences {
   /// user their whole configuration.
   Future<void> _protectConfigSecrets(Map<String, dynamic> json) async {
     Future<String> protect(Object? value) async {
-      if (value is! String || value.isEmpty) return value is String ? value : '';
+      if (value is! String || value.isEmpty) {
+        return value is String ? value : '';
+      }
       try {
         return await utils.encryptSecret(value);
       } catch (e) {
@@ -268,8 +326,7 @@ class Preferences {
     // the flag keeps this one-time, so users may pick always afterwards.
     if (preferences?.getBool(findProcessStrictMigratedKey) != true) {
       if (selected != null &&
-          selected.patchClashConfig.findProcessMode ==
-              FindProcessMode.always) {
+          selected.patchClashConfig.findProcessMode == FindProcessMode.always) {
         selected = selected.copyWith(
           patchClashConfig: selected.patchClashConfig.copyWith(
             findProcessMode: FindProcessMode.strict,
@@ -277,6 +334,112 @@ class Preferences {
         );
       }
       await preferences?.setBool(findProcessStrictMigratedKey, true);
+    }
+
+    // AngelaMihomo (T400): dashboardWatermark spent its first
+    // month (2026-11-02 introduction → the T352 rebind on
+    // 2026-11-29) with @Default(false), so every config saved
+    // by those builds carries an explicit false — the old
+    // default baked in, not a user's choice. The default is
+    // true now (the guardian watermark is a fixed-presence
+    // design element, T338/T359), but a stored false is honoured
+    // as-is, so upgraded installs kept the watermark off
+    // forever — the user's device showed the backdrop's sign
+    // glyph (never gated) with the guardian figure and plate
+    // (the gated layers) missing on every page. Flip a stored
+    // false to true exactly once, the T309 discipline: the
+    // flag keeps it one-time, and a user who turns the
+    // watermark off afterwards — the switch lives in the
+    // theme page and the dashboard menu — stays off.
+    if (preferences?.getBool(watermarkDefaultMigratedKey) != true) {
+      if (selected != null && !selected.appSetting.dashboardWatermark) {
+        selected = selected.copyWith(
+          appSetting: selected.appSetting.copyWith(dashboardWatermark: true),
+        );
+      }
+      await preferences?.setBool(watermarkDefaultMigratedKey, true);
+    }
+
+    // AngelaMihomo (T416): the testUrl setting's factory default
+    // was the gstatic generate_204 endpoint until T416, so every
+    // config saved by earlier builds carries it verbatim — the old
+    // default baked in, not a user's choice (nobody picks the
+    // factory value out of the preset list on purpose; and the
+    // setting page's own reset target is the default itself).
+    // T415 removed the T329 direct ruler, so direct leaves now
+    // fall back to this setting like every other leaf, and gstatic
+    // is unreachable over a domestic direct connection. Flip a
+    // stored legacy-default value to the new Apple default exactly
+    // once, the T309 discipline: any other stored value (a preset
+    // the user picked, a custom URL) is untouched, and a user who
+    // re-selects gstatic afterwards keeps it.
+    if (preferences?.getBool(testUrlDefaultMigratedKey) != true) {
+      if (selected != null &&
+          selected.appSetting.testUrl == legacyDefaultTestUrl) {
+        selected = selected.copyWith(
+          appSetting: selected.appSetting.copyWith(testUrl: defaultTestUrl),
+        );
+      }
+      await preferences?.setBool(testUrlDefaultMigratedKey, true);
+    }
+
+    // AngelaMihomo (T436): the T407 node library kept its own
+    // SharedPreferences store ('nodeLibrary.v1', a list of
+    // {id, addedAt, proxy} where the front designation rode
+    // inside the proxy map as dialer-proxy). The upstream-
+    // aligned library lives in Config.nodes with a separate
+    // binding layer, so migrate once: each stored node keeps
+    // its id and proxy, its dialer-proxy is lifted out of the
+    // map and becomes the initial binding for the profile
+    // that is current at migration time — no stored node and
+    // no front designation is lost. The legacy key is left in
+    // place; the flag makes this run exactly once, so nodes
+    // deleted in the new library never resurrect.
+    if (preferences?.getBool(nodeLibraryMigratedKey) != true) {
+      if (selected != null) {
+        try {
+          final raw = preferences?.getString('nodeLibrary.v1');
+          final decoded = raw == null ? null : json.decode(raw);
+          if (decoded is Map && decoded['nodes'] is List) {
+            final existingIds = {for (final node in selected.nodes) node.id};
+            final migrated = <ProxyNode>[];
+            for (final item in decoded['nodes'] as List) {
+              if (item is! Map) continue;
+              final id = item['id'];
+              final rawProxy = item['proxy'];
+              if (id is! String ||
+                  rawProxy is! Map ||
+                  existingIds.contains(id)) {
+                continue;
+              }
+              final proxy = Map<String, dynamic>.from(rawProxy);
+              final front = proxy.remove('dialer-proxy');
+              final currentId = selected.currentProfileId;
+              migrated.add(
+                ProxyNode(
+                  id: id,
+                  proxy: proxy,
+                  bindings: {
+                    if (front is String &&
+                        front.isNotEmpty &&
+                        currentId != null)
+                      currentId: NodeBinding(front: front),
+                  },
+                ),
+              );
+            }
+            if (migrated.isNotEmpty) {
+              selected = selected.copyWith(
+                nodes: [...selected.nodes, ...migrated],
+              );
+            }
+          }
+        } catch (_) {
+          // A broken legacy store migrates as an empty
+          // library; it must never block startup.
+        }
+      }
+      await preferences?.setBool(nodeLibraryMigratedKey, true);
     }
 
     if (selected != null && !identical(selected, fileConfig)) {
@@ -343,8 +506,7 @@ class Preferences {
     // walks them), the same conversion backupData uses. Key work
     // cannot run in an isolate, so it happens here; the final
     // encode still runs in one.
-    final configMap =
-        json.decode(json.encode(config)) as Map<String, dynamic>;
+    final configMap = json.decode(json.encode(config)) as Map<String, dynamic>;
     await _protectConfigSecrets(configMap);
     final jsonStr = await Isolate.run(() => json.encode(configMap));
     final path = await appPath.appConfigPath;

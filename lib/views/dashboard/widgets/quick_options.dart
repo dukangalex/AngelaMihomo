@@ -33,6 +33,7 @@ void showOutboundModeSheet(BuildContext context) {
                         Mode.direct => Icons.east_rounded,
                       }),
                       title: Text(Intl.message(item.name)),
+                      subtitle: Text(item.desc),
                       trailing: item == currentMode
                           ? Icon(
                               Icons.check_rounded,

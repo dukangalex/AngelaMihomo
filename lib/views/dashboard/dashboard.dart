@@ -255,14 +255,8 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
             return AdaptiveSheetScaffold(
               type: type,
               body: _AddDashboardWidgetModal(
-                items: [
-                  for (final item in addableDashboardWidgets(current))
-                    item.widget,
-                ],
-                onAdd: (gridItem) {
-                  final widget = DashboardWidget.values.firstWhere(
-                    (item) => item.widget == gridItem,
-                  );
+                items: addableDashboardWidgets(current),
+                onAdd: (widget) {
                   _saveWidgets([
                     ..._currentWidgets(),
                     widget,
@@ -454,6 +448,18 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                       // retired from the catalog entirely.
                       const OrbitHomeHero(),
                       SizedBox(height: spacing),
+                      // T435 reopen (user ruling 2026-11-30):
+                      // the subscription card is a fixed
+                      // homepage fixture — permanently shown
+                      // here, below the hero's control row and
+                      // above the editable wall; not draggable,
+                      // not deletable, not resizable. It left
+                      // the catalog entirely (saved layouts drop
+                      // its name on decode, see models/config).
+                      // Its whole-card tap into the profile
+                      // page is the card's own, unchanged.
+                      const SubscriptionCard(),
+                      SizedBox(height: spacing),
                       _buildIsEdit(
                         (isEdit) => EditableGrid<DashboardTile>(
                           key: const ValueKey('dashboard-grid'),
@@ -539,8 +545,8 @@ List<GridItem> packGridItems(List<GridItem> items, int totalColumns) {
 }
 
 class _AddDashboardWidgetModal extends StatelessWidget {
-  final List<GridItem> items;
-  final void Function(GridItem item) onAdd;
+  final List<DashboardWidget> items;
+  final void Function(DashboardWidget item) onAdd;
 
   const _AddDashboardWidgetModal({required this.items, required this.onAdd});
 
@@ -548,7 +554,10 @@ class _AddDashboardWidgetModal extends StatelessWidget {
   Widget build(BuildContext context) {
     final spacing = 12.mAp;
     const columns = 8;
-    final packedItems = packGridItems(items, columns);
+    final packedItems = packGridItems([
+      for (final item in items) item.widget,
+    ], columns);
+    final byGridItem = {for (final item in items) item.widget: item};
     return DashboardWidgetMetrics(
       unitHeight: 84.0.ap,
       spacing: spacing,
@@ -568,9 +577,16 @@ class _AddDashboardWidgetModal extends StatelessWidget {
             children: [
               for (final item in packedItems)
                 item.wrap(
+                  // T411: keyed by family, so an add (which
+                  // rebuilds this list without the added item and
+                  // repacks the rest) moves each preview's element
+                  // with its tile instead of re-slotting states
+                  // positionally — a stateful preview keeps its
+                  // face across the repack.
+                  key: ValueKey(byGridItem[item]!.family),
                   builder: (child) {
                     return _AddedContainer(
-                      onAdd: () => onAdd(item),
+                      onAdd: () => onAdd(byGridItem[item]!),
                       child: child,
                     );
                   },

@@ -93,11 +93,16 @@ class _HomePageState extends State<HomePage> {
                   navigationItems: navigationItems,
                   currentIndex: currentIndex,
                 )
-              : GoogleBottomNavBar(
+              : OrbitRailNavBar(
                   navigationItems: navigationItems,
                   selectedIndex: currentIndex,
                   onTabChange: (index) {
                     globalState.appController.toPage(
+                      navigationItems[index].label,
+                    );
+                  },
+                  onTabReselect: (index) {
+                    globalState.appController.reselectPage(
                       navigationItems[index].label,
                     );
                   },
@@ -404,6 +409,15 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
   int _currentPageIndex = 0;
   List<int>? _order;
   int _slide = 0;
+
+  /// T393: counts programmatic page moves (_toPage) currently
+  /// in flight. onPageChanged also fires for those — including
+  /// the order-remap's starting slot, which still names the
+  /// OLD face — and the swipe handler must not mistake such
+  /// echoes for a user swipe and bounce the navigation back.
+  /// A user grab interrupts the animation, which completes its
+  /// future and drains the counter before the swipe settles.
+  int _programmaticMoves = 0;
   final ValueNotifier<Set<PageLabel>> _activeLabels = ValueNotifier(const {});
 
   @override
@@ -467,6 +481,15 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
     if (!mounted) {
       return;
     }
+    _programmaticMoves++;
+    try {
+      await _toPageInner(pageLabel, ignoreAnimateTo);
+    } finally {
+      _programmaticMoves--;
+    }
+  }
+
+  Future<void> _toPageInner(PageLabel pageLabel, bool ignoreAnimateTo) async {
     final index = widget.navigationItems.indexWhere(
       (item) => item.label == pageLabel,
     );
@@ -543,6 +566,27 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
     super.dispose();
   }
 
+  /// T393 (user: 「能否设计成左右滑动进入/返回下一页/上一页」):
+  /// a horizontal swipe on the face layer settles here. The
+  /// PageView already sits at the target page — all that is
+  /// left is syncing the navigation state to it (which also
+  /// moves the orbit rail's selection), through the same
+  /// toPage path rail taps and the back handler use. The
+  /// provider subscription's own _toPage then finds the
+  /// controller already in place and only refreshes the
+  /// active-label set. Slot indices map through the tap
+  /// animation's order remap exactly as the item builder
+  /// reads them, so a swipe that grabs a tap animation
+  /// mid-flight still names the face actually showing.
+  void _handlePageChanged(int page) {
+    if (_programmaticMoves > 0) return;
+    final index = _order?[page] ?? page;
+    if (index < 0 || index >= widget.navigationItems.length) return;
+    final label = widget.navigationItems[index].label;
+    if (label == ref.read(currentPageLabelProvider)) return;
+    globalState.appController.toPage(label);
+  }
+
   @override
   Widget build(BuildContext context) {
     final index = _pageIndex < 0 ? 0 : _pageIndex;
@@ -551,11 +595,22 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
       _pageController.dispose();
       _pageController = PageController(initialPage: index, keepPage: false);
     }
+    // T393: swiping is a touch-face behavior — the mobile
+    // (non-TV) face layer scrolls; desktop and TV keep the
+    // locked controller (tap navigation + back keys there,
+    // and a desktop drag would fight the faces' own drag
+    // targets). Sub-pages are routes above this shell, so a
+    // swipe can never fire inside one.
+    final swipeable =
+        ref.watch(isMobileViewProvider) && !globalState.isAndroidTV;
     return _ActivePageLabelsScope(
       activeLabels: _activeLabels,
       child: PageView.builder(
         controller: _pageController,
-        physics: const NeverScrollableScrollPhysics(),
+        physics: swipeable
+            ? const PageScrollPhysics()
+            : const NeverScrollableScrollPhysics(),
+        onPageChanged: swipeable ? _handlePageChanged : null,
         scrollBehavior: ScrollConfiguration.of(
           context,
         ).copyWith(scrollbars: false),
@@ -586,22 +641,32 @@ class HomeBackScope extends ConsumerWidget {
 
   const HomeBackScope({super.key, required this.child, this.onTvBack});
 
+  /// Widget tests cannot change the host OS that
+  /// [system.isAndroid] reads; setting this forces the Android
+  /// branch on (or off) so its back order can be pump-tested.
+  /// Production code never sets it.
+  @visibleForTesting
+  static bool? debugAndroidPlatformOverride;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (system.isAndroid) {
+    if (debugAndroidPlatformOverride ?? system.isAndroid) {
       final backBlock = ref.watch(backBlockProvider);
       final currentPage = ref.watch(currentPageLabelProvider);
-      final rootPageLabels = ref.watch(
-        currentNavigationItemsStateProvider.select(
-          (state) => state.value.map((item) => item.label).toSet(),
-        ),
-      );
       final morePageLabels = ref.watch(
         moreToolsSelectorStateProvider.select(
           (state) => state.navigationItems.map((item) => item.label).toSet(),
         ),
       );
-      final isCurrentRootPage = rootPageLabels.contains(currentPage);
+      // T383 (real-device regression of T378): the faces are
+      // siblings in a PageView, not a stack — the dashboard is
+      // the only root face for back purposes. The previous
+      // build treated EVERY navigation face as a root page
+      // (the full currentNavigationItemsState set), so on
+      // mobile this was always true, the face-switch level
+      // below never fired, and back fell straight through to
+      // exit handling from any non-dashboard face.
+      final isCurrentRootPage = currentPage == PageLabel.dashboard;
 
       return PopScope(
         canPop: false,
@@ -618,16 +683,39 @@ class HomeBackScope extends ConsumerWidget {
             if (tvBack != null && tvBack()) return;
           }
 
+          // T378 (user: every subpage returns to the page that
+          // opened it, never straight out): back pops the
+          // innermost open subpage stack FIRST — the current
+          // face's own navigator where the face hosts one
+          // (desktop view), then the root navigator (mobile
+          // view's pushed pages) — whichever face is current.
+          // The old order consulted the face first: for a
+          // non-root current page it face-switched via
+          // toPage(), whose popUntil(isFirst) threw the whole
+          // subpage stack away, and for a root face it went
+          // straight to exit handling even with a subpage open
+          // inside the face's nested navigator. Only with
+          // nothing pushed anywhere does back fall through to
+          // the face rule and then to exit handling.
+          final faceContext = GlobalObjectKey(currentPage).currentContext;
+          if (faceContext != null && faceContext.mounted) {
+            final faceNavigator = Navigator.of(faceContext);
+            if (!identical(faceNavigator, navigatorState) &&
+                faceNavigator.canPop()) {
+              faceNavigator.pop();
+              return;
+            }
+          }
+          if (navigatorState != null && navigatorState.canPop()) {
+            navigatorState.pop();
+            return;
+          }
           if (!isCurrentRootPage) {
             globalState.appController.toPage(
               morePageLabels.contains(currentPage)
                   ? PageLabel.tools
                   : PageLabel.dashboard,
             );
-            return;
-          }
-          if (navigatorState != null && navigatorState.canPop()) {
-            navigatorState.pop();
             return;
           }
           await globalState.appController.handleBackOrExit();

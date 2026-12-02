@@ -73,6 +73,16 @@ class ClashCore {
     _instance!.clashInterface = handler;
   }
 
+  /// T441: swap the live core transport. Used by the Android
+  /// service isolate when a root run mode is selected: the
+  /// core then lives in a root process reached over the
+  /// socket transport instead of the in-process FFI library.
+  /// Callers must swap before the first core call.
+  static void setHandler(ClashHandlerInterface handler) {
+    _instance ??= ClashCore._withHandler(handler);
+    _instance!.clashInterface = handler;
+  }
+
   factory ClashCore() {
     _instance ??= ClashCore._internal();
     return _instance!;
@@ -334,6 +344,12 @@ class ClashCore {
   Future<void> closeGroupConnections(String groupName) async {
     await clashInterface.closeGroupConnections(groupName);
   }
+
+  Future<List<String>> getDialerDependents(String groupName) async =>
+      await clashInterface.getDialerDependents(groupName);
+
+  Future<bool> checkDialerUdp(String name) async =>
+      await clashInterface.checkDialerUdp(name);
 
   void resetConnections() {
     _forget(clashInterface.resetConnections(), 'resetConnections');
@@ -732,6 +748,20 @@ class ClashCore {
     final decoded = json.decode(value);
     return decoded is Map ? Map<String, Object?>.from(decoded) : {};
   }
+
+  Future<Map<String, Object?>> parseNodes(String text) =>
+      _toolboxJson(ActionMethod.parseNodes, data: text);
+
+  Future<Map<String, Object?>> testNode(
+    Map<String, dynamic> proxy, {
+    String? dialer,
+  }) => _toolboxJson(
+    ActionMethod.testNode,
+    data: json.encode({'proxy': proxy, 'dialer': ?dialer}),
+  );
+
+  Future<Map<String, Object?>> registerWarp() =>
+      _toolboxJson(ActionMethod.registerWarp);
 
   Future<RouteTraceResult> routeTrace({
     required String target,

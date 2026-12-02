@@ -1,4 +1,5 @@
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/pages/pages.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
@@ -6,8 +7,19 @@ import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-const _unitHeight = 92.0;
-const _spacing = 8.0;
+// The toolbox's ordered entry list: the tool inventory, its
+// saved order/size resolution, and each tool's opener.
+//
+// T377 (user: 「每个功能项只有一个、且只能有一个入口」)
+// retired the old toolbox page and made the hub tools cabin's
+// star grid the tools' home. T385 (user: 「是把工具箱做成
+// 列表，点开才是工具」) supersedes that placement: the hub
+// keeps a single toolbox entry row, and the tools live on
+// the toolbox page below as list rows. The old page's mosaic
+// layout and its tile-size editing stay retired (they shaped
+// the mosaic; rows have no size dimension) — the saved size
+// suffixes in toolboxTiles are still honored by
+// orderedToolboxEntries and preserved across reorders.
 
 enum _TileSize {
   small(1, 1),
@@ -52,18 +64,22 @@ List<_Tile> _resolveTiles(List<_ToolItem> tools, List<String> saved) {
 }
 
 typedef ToolboxEntry = ({
+  String id,
   IconData icon,
   Color color,
   String title,
+  String description,
   void Function(BuildContext context) open,
 });
 
 List<ToolboxEntry> orderedToolboxEntries(List<String> saved) => [
   for (final tile in _resolveTiles(_buildTools(), saved))
     (
+      id: tile.item.id,
       icon: tile.item.icon,
       color: tile.item.color,
       title: tile.item.title,
+      description: tile.item.description,
       open: tile.item.open,
     ),
 ];
@@ -177,373 +193,148 @@ List<_ToolItem> _buildTools() {
   ];
 }
 
-class ToolboxView extends ConsumerStatefulWidget {
-  const ToolboxView({super.key});
+/// The toolbox page (T385): the ten tools as list rows, one
+/// row per tool, in the saved order — the same inventory the
+/// hub's retired star grid presented, in the list language
+/// every other hub subpage speaks. The edit mode the grid
+/// carried (T377) lives in the app bar: it switches the list
+/// into a drag-to-reorder mode that saves through the same
+/// toolboxTiles setting, instantly, on every move (each entry
+/// keeps its saved size suffix, which only the retired mosaic
+/// read). Back returns to whoever opened the page — the hub
+/// row or the dashboard shortcut tile — by the ordinary
+/// navigation stack (T378).
+class ToolboxPage extends ConsumerStatefulWidget {
+  const ToolboxPage({super.key});
 
   @override
-  ConsumerState<ToolboxView> createState() => _ToolboxViewState();
+  ConsumerState<ToolboxPage> createState() => _ToolboxPageState();
 }
 
-class _ToolboxViewState extends ConsumerState<ToolboxView> {
+class _ToolboxPageState extends ConsumerState<ToolboxPage> {
   bool _editing = false;
 
-  List<_Tile> _tiles() => _resolveTiles(
-    _buildTools(),
-    ref.read(appSettingProvider.select((state) => state.toolboxTiles)),
-  );
-
-  void _save(List<_Tile> tiles) {
+  void _saveOrder(List<ToolboxEntry> ordered, List<String> savedTiles) {
+    final suffixById = <String, String>{};
+    for (final saved in savedTiles) {
+      final parts = saved.split(':');
+      if (parts.length > 1) suffixById[parts.first] = parts[1];
+    }
     ref
         .read(appSettingProvider.notifier)
         .updateState(
           (state) => state.copyWith(
-            toolboxTiles: [for (final tile in tiles) tile.value],
+            toolboxTiles: [
+              for (final entry in ordered)
+                suffixById.containsKey(entry.id)
+                    ? '${entry.id}:${suffixById[entry.id]}'
+                    : entry.id,
+            ],
           ),
         );
   }
 
-  void _setEditing(bool value) {
-    if (_editing == value) return;
-    setState(() => _editing = value);
-  }
-
-  void _resize(_Tile target) {
-    _save([
-      for (final tile in _tiles())
-        tile.item.id == target.item.id
-            ? _Tile(tile.item, tile.size.next)
-            : tile,
-    ]);
-  }
-
-  void _move(_Tile from, _Tile to) {
-    final tiles = _tiles();
-    final source = tiles.indexWhere((tile) => tile.item.id == from.item.id);
-    final target = tiles.indexWhere((tile) => tile.item.id == to.item.id);
-    if (source < 0 || target < 0 || source == target) return;
-    tiles.insert(target, tiles.removeAt(source));
-    _save(tiles);
-  }
-
-  void _reset() {
-    ref
-        .read(appSettingProvider.notifier)
-        .updateState((state) => state.copyWith(toolboxTiles: const []));
+  Widget _row(ToolboxEntry entry, {required bool tappable}) {
+    return ListItem(
+      leading: Icon(entry.icon, color: entry.color),
+      title: Text(entry.title),
+      subtitle: Text(entry.description),
+      trailing: tappable ? listItemNavTrailing(context) : null,
+      onTap: tappable ? () => entry.open(context) : null,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final columns = ref.watch(getProxiesColumnsProvider);
-    final saved = ref.watch(
+    final savedTiles = ref.watch(
       appSettingProvider.select((state) => state.toolboxTiles),
     );
-    final tiles = _resolveTiles(_buildTools(), saved);
-    final body = SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AnimatedSize(
-            duration: const Duration(milliseconds: 240),
-            curve: Curves.easeOutCubic,
-            alignment: Alignment.topCenter,
-            child: _editing
-                ? Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: ToolNote(
-                      icon: Icons.touch_app_outlined,
-                      text: globalState.isAndroidTV
-                          ? appLocalizations.toolboxEditTipTv
-                          : system.isDesktop
-                          ? appLocalizations.toolboxEditTipDesktop
-                          : appLocalizations.toolboxEditTip,
-                    ),
-                  )
-                : const SizedBox(width: double.infinity),
-          ),
-          EditableGrid<_Tile>(
-            items: tiles,
-            editing: _editing,
-            crossAxisCount: columns,
-            crossAxisSpacing: _spacing,
-            mainAxisSpacing: _spacing,
-            mainAxisExtent: _unitHeight + _spacing,
-            keyOf: (tile) => tile.item.id,
-            crossAxisCellCountOf: (tile) => tile.size.cross,
-            mainAxisCellCountOf: (tile) => tile.size.main,
-            canResize: (_) => true,
-            onResize: _resize,
-            onMove: _move,
-            itemBuilder: (context, tile) =>
-                _ToolCard(tile: tile, onTap: () => tile.item.open(context)),
-          ),
-        ],
-      ),
-    );
+    final entries = orderedToolboxEntries(savedTiles);
     return CommonScaffold(
       title: appLocalizations.toolbox,
-      actions: _editing
-          ? [
-              IconButton(
-                tooltip: appLocalizations.reset,
-                onPressed: _reset,
-                icon: const Icon(Icons.restart_alt_rounded),
-              ),
-              IconButton(
-                tooltip: appLocalizations.save,
-                onPressed: () => _setEditing(false),
-                icon: const Icon(Icons.check_rounded),
-              ),
-            ]
-          : [
-              IconButton(
-                tooltip: appLocalizations.edit,
-                onPressed: () => _setEditing(true),
-                icon: const Icon(Icons.dashboard_customize_outlined),
-              ),
-            ],
+      actions: [
+        if (_editing) ...[
+          IconButton(
+            tooltip: appLocalizations.reset,
+            onPressed: () {
+              ref
+                  .read(appSettingProvider.notifier)
+                  .updateState(
+                    (state) => state.copyWith(toolboxTiles: const []),
+                  );
+            },
+            icon: const Icon(Icons.restart_alt_rounded),
+          ),
+          IconButton(
+            tooltip: appLocalizations.save,
+            onPressed: () => setState(() => _editing = false),
+            icon: const Icon(Icons.check_rounded),
+          ),
+        ] else
+          IconButton(
+            tooltip: appLocalizations.edit,
+            onPressed: () => setState(() => _editing = true),
+            icon: const Icon(Icons.dashboard_customize_outlined),
+          ),
+      ],
       body: _editing
-          ? SystemBackBlock(
-              child: CommonPopScope(
-                onPop: () {
-                  _setEditing(false);
-                  return false;
-                },
-                child: body,
-              ),
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  child: ToolNote(
+                    icon: Icons.touch_app_outlined,
+                    text: globalState.isAndroidTV
+                        ? appLocalizations.toolboxEditTipTv
+                        : system.isDesktop
+                        ? appLocalizations.toolboxEditTipDesktop
+                        : appLocalizations.toolboxEditTip,
+                  ),
+                ),
+                Expanded(
+                  child: ReorderableListView.builder(
+                    buildDefaultDragHandles: false,
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+                    onReorderItem: (oldIndex, newIndex) {
+                      if (oldIndex == newIndex) return;
+                      final ordered = [...entries];
+                      ordered.insert(newIndex, ordered.removeAt(oldIndex));
+                      _saveOrder(ordered, savedTiles);
+                    },
+                    itemCount: entries.length,
+                    itemBuilder: (_, index) {
+                      final entry = entries[index];
+                      return Container(
+                        key: ValueKey(entry.id),
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: CommonCard(
+                          type: CommonCardType.filled,
+                          child: Row(
+                            children: [
+                              Expanded(child: _row(entry, tappable: false)),
+                              ReorderableDragStartListener(
+                                index: index,
+                                child: const Padding(
+                                  padding: EdgeInsets.only(right: 12),
+                                  child: Icon(Icons.drag_handle),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
             )
-          : body,
-    );
-  }
-}
-
-class _ToolCard extends StatefulWidget {
-  final _Tile tile;
-  final VoidCallback onTap;
-
-  const _ToolCard({required this.tile, required this.onTap});
-
-  @override
-  State<_ToolCard> createState() => _ToolCardState();
-}
-
-class _ToolCardState extends State<_ToolCard> {
-  bool _hovered = false;
-  bool _pressed = false;
-  bool _focused = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final item = widget.tile.item;
-    final size = widget.tile.size;
-    final active = _hovered || _pressed || _focused;
-    final iconColor = active ? item.color : colorScheme.onSurfaceVariant;
-    Widget iconBox(double dimension, double iconSize) => AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
-      curve: Curves.easeOut,
-      width: dimension,
-      height: dimension,
-      decoration: BoxDecoration(
-        color: active
-            ? item.color.withValues(alpha: 0.14)
-            : colorScheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(dimension * 0.3),
-      ),
-      child: TweenAnimationBuilder<Color?>(
-        duration: const Duration(milliseconds: 180),
-        tween: ColorTween(end: iconColor),
-        builder: (_, color, _) => Icon(item.icon, size: iconSize, color: color),
-      ),
-    );
-    Widget watermark(double iconSize) => TweenAnimationBuilder<Color?>(
-      duration: const Duration(milliseconds: 220),
-      tween: ColorTween(
-        end: active
-            ? item.color.withValues(alpha: 0.16)
-            : colorScheme.onSurface.withValues(alpha: 0.05),
-      ),
-      builder: (_, color, _) => Icon(item.icon, size: iconSize, color: color),
-    );
-    final title = context.textTheme.bodyMedium?.copyWith(
-      fontWeight: FontWeight.w600,
-      color: colorScheme.onSurface,
-    );
-    final description = context.textTheme.labelSmall?.copyWith(
-      color: colorScheme.onSurfaceVariant,
-      height: 1.3,
-    );
-    final content = switch (size) {
-      _TileSize.small => Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+          : ListView(
+              padding: const EdgeInsets.symmetric(vertical: 8),
               children: [
-                iconBox(30, 18),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    item.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: title,
-                  ),
-                ),
+                for (final entry in entries) _row(entry, tappable: true),
               ],
             ),
-            const Spacer(),
-            Text(
-              item.description,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: description,
-            ),
-          ],
-        ),
-      ),
-      _TileSize.wide => Stack(
-        children: [
-          PositionedDirectional(end: -14, bottom: -22, child: watermark(104)),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                iconBox(46, 26),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: colorScheme.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        item.description,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                          height: 1.3,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 24),
-              ],
-            ),
-          ),
-        ],
-      ),
-      _TileSize.tall => Stack(
-        children: [
-          PositionedDirectional(end: -18, top: -18, child: watermark(96)),
-          Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                iconBox(42, 24),
-                Expanded(
-                  child: Align(
-                    alignment: AlignmentDirectional.bottomStart,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: colorScheme.onSurface,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          item.description,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                            height: 1.3,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    width: 26,
-                    height: 26,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: active
-                          ? item.color.withValues(alpha: 0.14)
-                          : colorScheme.surfaceContainerHigh,
-                    ),
-                    child: Icon(
-                      Icons.arrow_forward_rounded,
-                      size: 15,
-                      color: iconColor,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    };
-    return MouseRegion(
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: Listener(
-        onPointerDown: (_) => setState(() => _pressed = true),
-        onPointerUp: (_) => setState(() => _pressed = false),
-        onPointerCancel: (_) => setState(() => _pressed = false),
-        child: Focus(
-          canRequestFocus: false,
-          skipTraversal: true,
-          onFocusChange: (focused) {
-            if (focused != _focused) setState(() => _focused = focused);
-          },
-          child: CommonCard(
-            onPressed: widget.onTap,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 260),
-              switchInCurve: Curves.easeOutBack,
-              switchOutCurve: Curves.easeIn,
-              transitionBuilder: (child, animation) => FadeTransition(
-                opacity: animation,
-                child: ScaleTransition(
-                  scale: Tween(begin: 0.94, end: 1.0).animate(animation),
-                  child: child,
-                ),
-              ),
-              child: KeyedSubtree(
-                key: ValueKey(size),
-                child: SizedBox.expand(child: content),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

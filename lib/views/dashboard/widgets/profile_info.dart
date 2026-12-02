@@ -15,12 +15,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Shared profile-surface helpers and components: subscription
-/// refresh, the profile switch sheet and the group member sheet,
-/// plus the usage segment bar and the zodiac-wheel update icon the
-/// star-rail hero's subscription card renders. (T337: these two
-/// components lived in the merged profile/mode card until that
-/// card was retired into the hero; they moved here unchanged —
-/// same rendering, same behaviour.)
+/// refresh and the group member sheet, plus the usage segment
+/// bar and the zodiac-wheel update icon the star-rail hero's
+/// subscription card renders. (T337: these two components lived
+/// in the merged profile/mode card until that card was retired
+/// into the hero; they moved here unchanged — same rendering,
+/// same behaviour.)
+///
+/// T390: the profile switch sheet that lived here is deleted —
+/// it was the subscription card title's tap, a second
+/// presentation of the profile switching the profiles page
+/// does whole-page; the card body now takes the whole-page
+/// route and the sheet presentation is cancelled outright.
 Future<void> _updateProfile(Profile profile) async {
   final appController = globalState.appController;
   try {
@@ -60,24 +66,6 @@ Future<void> refreshProfileSubscription(
   }
   if (profile.type != ProfileType.url || !context.mounted) return;
   await _updateProfile(ref.read(currentProfileProvider) ?? profile);
-}
-
-void showProfileSwitchSheet(BuildContext context) {
-  showSheet(
-    context: context,
-    builder: (_, type) => AdaptiveSheetScaffold(
-      type: type,
-      title: appLocalizations.profiles,
-      actions: [
-        IconButton(
-          tooltip: appLocalizations.profiles,
-          onPressed: () => globalState.appController.toProfiles(),
-          icon: const Icon(Icons.open_in_new),
-        ),
-      ],
-      body: const _ProfileSwitchList(),
-    ),
-  );
 }
 
 void showGroupProxySheet(BuildContext context, String groupName) {
@@ -220,125 +208,6 @@ class _GroupProxyGrid extends ConsumerWidget {
           type: cardType,
           proxy: proxies[index],
           groupName: group.name,
-        ),
-      ),
-    );
-  }
-}
-
-class _ProfileSwitchList extends ConsumerWidget {
-  const _ProfileSwitchList();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final profiles = ref.watch(profilesProvider);
-    final currentProfileId = ref.watch(currentProfileIdProvider);
-    return ListView.builder(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        4,
-        16,
-        16 + MediaQuery.paddingOf(context).bottom,
-      ),
-      itemCount: profiles.length,
-      itemBuilder: (_, index) {
-        final profile = profiles[index];
-        return _ProfileSwitchItem(
-          key: ValueKey(profile.id),
-          profile: profile,
-          selected: profile.id == currentProfileId,
-          onTap: () {
-            if (profile.id != currentProfileId) {
-              ref.read(currentProfileIdProvider.notifier).value = profile.id;
-            }
-            Navigator.of(context).pop();
-          },
-        );
-      },
-    );
-  }
-}
-
-class _ProfileSwitchItem extends StatelessWidget {
-  final Profile profile;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _ProfileSwitchItem({
-    super.key,
-    required this.profile,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final usage = ProfileUsage.of(profile);
-    final segments = usage?.segments ?? [];
-    final subtitle = usage != null
-        ? [usage.usageText, ?usage.expireText].join(' · ')
-        : profile.type == ProfileType.file
-        ? [
-            appLocalizations.localFile,
-            ?profile.lastUpdateDate?.lastUpdateTimeDesc,
-          ].join(' · ')
-        : appLocalizations.noUsageData;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Material(
-        color: selected
-            ? colorScheme.primary.withValues(alpha: 0.08)
-            : Colors.transparent,
-        borderRadius: BorderRadius.circular(20),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
-            child: Row(
-              children: [
-                Icon(
-                  selected ? Icons.check_circle_rounded : Icons.circle_outlined,
-                  size: 21,
-                  color: selected
-                      ? colorScheme.primary
-                      : colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      EmojiText(
-                        profile.label ?? profile.id,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.textTheme.labelSmall?.copyWith(
-                          color: usage?.isExpired == true
-                              ? colorScheme.error
-                              : colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      if (segments.isNotEmpty) ...[
-                        const SizedBox(height: 6),
-                        UsageSegmentBar(segments: segments, height: 3),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
         ),
       ),
     );

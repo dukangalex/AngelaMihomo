@@ -293,7 +293,14 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
                       subtitle: Text(
                         _error ?? _issueMessage(issue!),
                         style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
+                          // T460: same root as T459 — this file imports
+                          // flutter/material, whose Theme.of resolves to
+                          // the fallback light theme (the app runs on
+                          // the material_ui fork's Theme), so the error
+                          // colour was the fallback's, not the active
+                          // theme's. Read it through the common
+                          // extension, which resolves the fork's theme.
+                          color: context.colorScheme.error,
                         ),
                       ),
                     ),

@@ -6,116 +6,130 @@ part of '../config.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_AppSettingProps _$AppSettingPropsFromJson(Map<String, dynamic> json) =>
-    _AppSettingProps(
-      locale: json['locale'] as String?,
-      dashboardWidgets: json['dashboardWidgets'] == null
-          ? defaultDashboardWidgets
-          : dashboardWidgetsSafeFromJson(json['dashboardWidgets'] as List?),
-      mobileDashboardWidgets: json['mobileDashboardWidgets'] == null
-          ? defaultAndroidDashboardWidgets
-          : mobileDashboardWidgetsSafeFromJson(
-              json['mobileDashboardWidgets'] as List?,
-            ),
-      desktopDashboardWidgets: json['desktopDashboardWidgets'] == null
-          ? defaultDashboardWidgets
-          : desktopDashboardWidgetsSafeFromJson(
-              json['desktopDashboardWidgets'] as List?,
-            ),
-      onlyStatisticsProxy: json['onlyStatisticsProxy'] as bool? ?? true,
-      autoLaunch: json['autoLaunch'] as bool? ?? false,
-      silentLaunch: json['silentLaunch'] as bool? ?? false,
-      smartDelayLaunch: json['smartDelayLaunch'] as bool? ?? false,
-      autoRun: json['autoRun'] as bool? ?? false,
-      openLogs: json['openLogs'] as bool? ?? true,
-      closeConnections: json['closeConnections'] as bool? ?? true,
-      testUrl: json['testUrl'] as String? ?? defaultTestUrl,
-      showStartSwitch: json['showStartSwitch'] as bool? ?? true,
-      startSwitchStyle:
-          $enumDecodeNullable(
-            _$StartSwitchStyleEnumMap,
-            json['startSwitchStyle'],
-          ) ??
-          StartSwitchStyle.outlined,
-      startSwitchOnLabel: json['startSwitchOnLabel'] as String?,
-      startSwitchOffLabel: json['startSwitchOffLabel'] as String?,
-      enableNavBarHapticFeedback:
-          json['enableNavBarHapticFeedback'] as bool? ?? true,
-      autoCheckUpdate: json['autoCheckUpdate'] as bool? ?? true,
-      dataAutoUpdate: json['dataAutoUpdate'] as bool? ?? true,
-      showLabel: json['showLabel'] as bool? ?? false,
-      disclaimerAccepted: json['disclaimerAccepted'] as bool? ?? false,
-      minimizeOnExit: json['minimizeOnExit'] as bool? ?? true,
-      hidden: json['hidden'] as bool? ?? false,
-      keepDockIcon: json['keepDockIcon'] as bool? ?? true,
-      developerMode: json['developerMode'] as bool? ?? false,
-      recoveryStrategy:
-          $enumDecodeNullable(
-            _$RecoveryStrategyEnumMap,
-            json['recoveryStrategy'],
-          ) ??
-          RecoveryStrategy.compatible,
-      backupPassword: json['backupPassword'] as String? ?? '',
-      enableHighPriority: json['enableHighPriority'] as bool? ?? false,
-      sidebarCollapsed: json['sidebarCollapsed'] as bool? ?? true,
-      sidebarFlyout: json['sidebarFlyout'] as bool? ?? false,
-      sidebarFlyoutOutsideTools:
-          json['sidebarFlyoutOutsideTools'] as bool? ?? false,
-      sidebarFlyoutDelay:
-          $enumDecodeNullable(
-            _$SidebarFlyoutDelayEnumMap,
-            json['sidebarFlyoutDelay'],
-          ) ??
-          SidebarFlyoutDelay.standard,
-      sidebarFlyoutEntries: json['sidebarFlyoutEntries'] == null
-          ? defaultSidebarFlyoutEntries
-          : sidebarFlyoutEntriesSafeFromJson(
-              json['sidebarFlyoutEntries'] as List?,
-            ),
-      dashboardTitle: json['dashboardTitle'] as String?,
-      dashboardWatermark: json['dashboardWatermark'] as bool? ?? true,
-      toolboxTiles:
-          (json['toolboxTiles'] as List<dynamic>?)
-              ?.map((e) => e as String)
-              .toList() ??
-          const <String>[],
-      mrsCopyRawLink: json['mrsCopyRawLink'] as bool? ?? false,
-      mrsRawSource:
-          $enumDecodeNullable(
-            _$MrsRawSourceEnumMap,
-            json['mrsRawSource'],
-            unknownValue: MrsRawSource.angelamihomoGeo,
-          ) ??
-          MrsRawSource.angelamihomoGeo,
-      mrsTapAction:
-          $enumDecodeNullable(
-            _$MrsTapActionEnumMap,
-            json['mrsTapAction'],
-            unknownValue: MrsTapAction.viewRules,
-          ) ??
-          MrsTapAction.viewRules,
-      mrsResolveDns: json['mrsResolveDns'] as bool? ?? true,
-      ipRiskDetail: json['ipRiskDetail'] as bool? ?? false,
-      ipRiskAlert: json['ipRiskAlert'] as bool? ?? false,
-      iperfOptions: json['iperfOptions'] == null
-          ? const IperfOptions()
-          : IperfOptions.fromJson(json['iperfOptions'] as Map<String, dynamic>),
-      localPingOptions: json['localPingOptions'] == null
-          ? const LocalPingOptions()
-          : LocalPingOptions.fromJson(
-              json['localPingOptions'] as Map<String, dynamic>,
-            ),
-      mobileDashboardSizes:
-          (json['mobileDashboardSizes'] as Map<String, dynamic>?)?.map(
-            (k, e) => MapEntry(k, e as String),
-          ) ??
-          const <String, String>{},
-      desktopDashboardSizes:
-          (json['desktopDashboardSizes'] as Map<String, dynamic>?)?.map(
-            (k, e) => MapEntry(k, e as String),
-          ) ??
-          const <String, String>{},
-    );
+_AppSettingProps _$AppSettingPropsFromJson(
+  Map<String, dynamic> json,
+) => _AppSettingProps(
+  locale: json['locale'] as String?,
+  dashboardWidgets: json['dashboardWidgets'] == null
+      ? defaultDashboardWidgets
+      : dashboardWidgetsSafeFromJson(json['dashboardWidgets'] as List?),
+  mobileDashboardWidgets: json['mobileDashboardWidgets'] == null
+      ? defaultAndroidDashboardWidgets
+      : mobileDashboardWidgetsSafeFromJson(
+          json['mobileDashboardWidgets'] as List?,
+        ),
+  desktopDashboardWidgets: json['desktopDashboardWidgets'] == null
+      ? defaultDashboardWidgets
+      : desktopDashboardWidgetsSafeFromJson(
+          json['desktopDashboardWidgets'] as List?,
+        ),
+  pinnedMediaPlatforms: json['pinnedMediaPlatforms'] == null
+      ? defaultPinnedMediaPlatforms
+      : pinnedMediaPlatformsSafeFromJson(json['pinnedMediaPlatforms'] as List?),
+  mediaUnlockMoreStreamingPlatforms:
+      json['mediaUnlockMoreStreamingPlatforms'] as bool? ?? false,
+  mediaUnlockExtraDetails: json['mediaUnlockExtraDetails'] as bool? ?? false,
+  mediaUnlockRefreshOnNodeChange:
+      json['mediaUnlockRefreshOnNodeChange'] as bool? ?? true,
+  mediaUnlockColorfulIcons: json['mediaUnlockColorfulIcons'] as bool? ?? true,
+  mediaUnlockRefreshByCategory:
+      json['mediaUnlockRefreshByCategory'] as bool? ?? true,
+  onlyStatisticsProxy: json['onlyStatisticsProxy'] as bool? ?? true,
+  autoLaunch: json['autoLaunch'] as bool? ?? false,
+  silentLaunch: json['silentLaunch'] as bool? ?? false,
+  smartDelayLaunch: json['smartDelayLaunch'] as bool? ?? false,
+  autoRun: json['autoRun'] as bool? ?? false,
+  openLogs: json['openLogs'] as bool? ?? true,
+  closeConnections: json['closeConnections'] as bool? ?? true,
+  testUrl: json['testUrl'] as String? ?? defaultTestUrl,
+  showStartSwitch: json['showStartSwitch'] as bool? ?? true,
+  startSwitchStyle:
+      $enumDecodeNullable(
+        _$StartSwitchStyleEnumMap,
+        json['startSwitchStyle'],
+      ) ??
+      StartSwitchStyle.outlined,
+  startSwitchOnLabel: json['startSwitchOnLabel'] as String?,
+  startSwitchOffLabel: json['startSwitchOffLabel'] as String?,
+  enableNavBarHapticFeedback:
+      json['enableNavBarHapticFeedback'] as bool? ?? true,
+  autoCheckUpdate: json['autoCheckUpdate'] as bool? ?? true,
+  dataAutoUpdate: json['dataAutoUpdate'] as bool? ?? true,
+  showLabel: json['showLabel'] as bool? ?? false,
+  disclaimerAccepted: json['disclaimerAccepted'] as bool? ?? false,
+  minimizeOnExit: json['minimizeOnExit'] as bool? ?? true,
+  hidden: json['hidden'] as bool? ?? false,
+  keepDockIcon: json['keepDockIcon'] as bool? ?? true,
+  developerMode: json['developerMode'] as bool? ?? false,
+  runMode:
+      $enumDecodeNullable(_$RunModeEnumMap, json['runMode']) ?? RunMode.vpn,
+  zygiskDnsEnhance: json['zygiskDnsEnhance'] as bool? ?? false,
+  rootDaemonWatch: json['rootDaemonWatch'] as bool? ?? true,
+  recoveryStrategy:
+      $enumDecodeNullable(
+        _$RecoveryStrategyEnumMap,
+        json['recoveryStrategy'],
+      ) ??
+      RecoveryStrategy.compatible,
+  backupPassword: json['backupPassword'] as String? ?? '',
+  enableHighPriority: json['enableHighPriority'] as bool? ?? false,
+  sidebarCollapsed: json['sidebarCollapsed'] as bool? ?? true,
+  sidebarFlyout: json['sidebarFlyout'] as bool? ?? false,
+  sidebarFlyoutOutsideTools:
+      json['sidebarFlyoutOutsideTools'] as bool? ?? false,
+  sidebarFlyoutDelay:
+      $enumDecodeNullable(
+        _$SidebarFlyoutDelayEnumMap,
+        json['sidebarFlyoutDelay'],
+      ) ??
+      SidebarFlyoutDelay.standard,
+  sidebarFlyoutEntries: json['sidebarFlyoutEntries'] == null
+      ? defaultSidebarFlyoutEntries
+      : sidebarFlyoutEntriesSafeFromJson(json['sidebarFlyoutEntries'] as List?),
+  dashboardTitle: json['dashboardTitle'] as String?,
+  dashboardWatermark: json['dashboardWatermark'] as bool? ?? true,
+  toolboxTiles:
+      (json['toolboxTiles'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const <String>[],
+  mrsCopyRawLink: json['mrsCopyRawLink'] as bool? ?? false,
+  mrsRawSource:
+      $enumDecodeNullable(
+        _$MrsRawSourceEnumMap,
+        json['mrsRawSource'],
+        unknownValue: MrsRawSource.angelamihomoGeo,
+      ) ??
+      MrsRawSource.angelamihomoGeo,
+  mrsTapAction:
+      $enumDecodeNullable(
+        _$MrsTapActionEnumMap,
+        json['mrsTapAction'],
+        unknownValue: MrsTapAction.viewRules,
+      ) ??
+      MrsTapAction.viewRules,
+  mrsResolveDns: json['mrsResolveDns'] as bool? ?? true,
+  ipRiskDetail: json['ipRiskDetail'] as bool? ?? false,
+  ipRiskAlert: json['ipRiskAlert'] as bool? ?? false,
+  iperfOptions: json['iperfOptions'] == null
+      ? const IperfOptions()
+      : IperfOptions.fromJson(json['iperfOptions'] as Map<String, dynamic>),
+  localPingOptions: json['localPingOptions'] == null
+      ? const LocalPingOptions()
+      : LocalPingOptions.fromJson(
+          json['localPingOptions'] as Map<String, dynamic>,
+        ),
+  mobileDashboardSizes:
+      (json['mobileDashboardSizes'] as Map<String, dynamic>?)?.map(
+        (k, e) => MapEntry(k, e as String),
+      ) ??
+      const <String, String>{},
+  desktopDashboardSizes:
+      (json['desktopDashboardSizes'] as Map<String, dynamic>?)?.map(
+        (k, e) => MapEntry(k, e as String),
+      ) ??
+      const <String, String>{},
+);
 
 Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
     <String, dynamic>{
@@ -129,6 +143,15 @@ Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
       'desktopDashboardWidgets': instance.desktopDashboardWidgets
           .map((e) => _$DashboardWidgetEnumMap[e]!)
           .toList(),
+      'pinnedMediaPlatforms': instance.pinnedMediaPlatforms
+          .map((e) => _$MediaPlatformEnumMap[e]!)
+          .toList(),
+      'mediaUnlockMoreStreamingPlatforms':
+          instance.mediaUnlockMoreStreamingPlatforms,
+      'mediaUnlockExtraDetails': instance.mediaUnlockExtraDetails,
+      'mediaUnlockRefreshOnNodeChange': instance.mediaUnlockRefreshOnNodeChange,
+      'mediaUnlockColorfulIcons': instance.mediaUnlockColorfulIcons,
+      'mediaUnlockRefreshByCategory': instance.mediaUnlockRefreshByCategory,
       'onlyStatisticsProxy': instance.onlyStatisticsProxy,
       'autoLaunch': instance.autoLaunch,
       'silentLaunch': instance.silentLaunch,
@@ -150,6 +173,9 @@ Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
       'hidden': instance.hidden,
       'keepDockIcon': instance.keepDockIcon,
       'developerMode': instance.developerMode,
+      'runMode': _$RunModeEnumMap[instance.runMode]!,
+      'zygiskDnsEnhance': instance.zygiskDnsEnhance,
+      'rootDaemonWatch': instance.rootDaemonWatch,
       'recoveryStrategy': _$RecoveryStrategyEnumMap[instance.recoveryStrategy]!,
       'backupPassword': instance.backupPassword,
       'enableHighPriority': instance.enableHighPriority,
@@ -181,6 +207,14 @@ const _$StartSwitchStyleEnumMap = {
   StartSwitchStyle.outlined: 'outlined',
 };
 
+const _$RunModeEnumMap = {
+  RunMode.vpn: 'vpn',
+  RunMode.tproxy: 'tproxy',
+  RunMode.tunRoot: 'tunRoot',
+  RunMode.tun2socks: 'tun2socks',
+  RunMode.bpf2socks: 'bpf2socks',
+};
+
 const _$RecoveryStrategyEnumMap = {
   RecoveryStrategy.compatible: 'compatible',
   RecoveryStrategy.override: 'override',
@@ -203,11 +237,6 @@ const _$MrsTapActionEnumMap = {
 };
 
 const _$DashboardWidgetEnumMap = {
-  DashboardWidget.subscription: 'subscription',
-  DashboardWidget.trafficUsage: 'trafficUsage',
-  DashboardWidget.intranetIp: 'intranetIp',
-  DashboardWidget.memoryInfo: 'memoryInfo',
-  DashboardWidget.connectionsCount: 'connectionsCount',
   DashboardWidget.ipv6Switch: 'ipv6Switch',
   DashboardWidget.wakelockSwitch: 'wakelockSwitch',
   DashboardWidget.snifferOverride: 'snifferOverride',
@@ -216,6 +245,64 @@ const _$DashboardWidgetEnumMap = {
   DashboardWidget.fcmStatus: 'fcmStatus',
   DashboardWidget.onlinePanel: 'onlinePanel',
   DashboardWidget.toolboxShortcut: 'toolboxShortcut',
+  DashboardWidget.connectivityTest: 'connectivityTest',
+};
+
+const _$MediaPlatformEnumMap = {
+  MediaPlatform.openai: 'openai',
+  MediaPlatform.claude: 'claude',
+  MediaPlatform.gemini: 'gemini',
+  MediaPlatform.grok: 'grok',
+  MediaPlatform.openrouter: 'openrouter',
+  MediaPlatform.opencode: 'opencode',
+  MediaPlatform.suno: 'suno',
+  MediaPlatform.cloudflare: 'cloudflare',
+  MediaPlatform.perplexity: 'perplexity',
+  MediaPlatform.netflix: 'netflix',
+  MediaPlatform.disney: 'disney',
+  MediaPlatform.youtube: 'youtube',
+  MediaPlatform.youtubemusic: 'youtubemusic',
+  MediaPlatform.spotify: 'spotify',
+  MediaPlatform.tiktok: 'tiktok',
+  MediaPlatform.iqiyi: 'iqiyi',
+  MediaPlatform.crunchyroll: 'crunchyroll',
+  MediaPlatform.missav: 'missav',
+  MediaPlatform.ehentai: 'ehentai',
+  MediaPlatform.tencent: 'tencent',
+  MediaPlatform.netease: 'netease',
+  MediaPlatform.douyin: 'douyin',
+  MediaPlatform.bilibili: 'bilibili',
+  MediaPlatform.reddit: 'reddit',
+  MediaPlatform.x: 'x',
+  MediaPlatform.discord: 'discord',
+  MediaPlatform.v2ex: 'v2ex',
+  MediaPlatform.medium: 'medium',
+  MediaPlatform.stackoverflow: 'stackoverflow',
+  MediaPlatform.quora: 'quora',
+  MediaPlatform.telegram: 'telegram',
+  MediaPlatform.github: 'github',
+  MediaPlatform.wikipedia: 'wikipedia',
+  MediaPlatform.apple: 'apple',
+  MediaPlatform.onetrust: 'onetrust',
+  MediaPlatform.gitlab: 'gitlab',
+  MediaPlatform.npm: 'npm',
+  MediaPlatform.cdnjs: 'cdnjs',
+  MediaPlatform.unpkg: 'unpkg',
+  MediaPlatform.nodejs: 'nodejs',
+  MediaPlatform.steam: 'steam',
+  MediaPlatform.epic: 'epic',
+  MediaPlatform.ubisoft: 'ubisoft',
+  MediaPlatform.humblebundle: 'humblebundle',
+  MediaPlatform.coinbase: 'coinbase',
+  MediaPlatform.okx: 'okx',
+  MediaPlatform.kraken: 'kraken',
+  MediaPlatform.cryptocom: 'cryptocom',
+  MediaPlatform.phantom: 'phantom',
+  MediaPlatform.paypal: 'paypal',
+  MediaPlatform.mytvsuper: 'mytvsuper',
+  MediaPlatform.viutv: 'viutv',
+  MediaPlatform.hoytv: 'hoytv',
+  MediaPlatform.rthk: 'rthk',
 };
 
 const _$SidebarFlyoutEntryEnumMap = {
@@ -721,6 +808,11 @@ _Config _$ConfigFromJson(Map<String, dynamic> json) => _Config(
   managedProps: json['managedProps'] == null
       ? const ManagedProps()
       : ManagedProps.fromJson(json['managedProps'] as Map<String, dynamic>),
+  nodes:
+      (json['nodes'] as List<dynamic>?)
+          ?.map((e) => ProxyNode.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const [],
   nodeExcludeFilter: json['nodeExcludeFilter'] as String? ?? '',
   healthCheckTimeout: (json['healthCheckTimeout'] as num?)?.toInt() ?? 5000,
 );
@@ -745,6 +837,7 @@ Map<String, dynamic> _$ConfigToJson(_Config instance) => <String, dynamic>{
   'patchClashConfig': instance.patchClashConfig,
   'scriptProps': instance.scriptProps,
   'managedProps': instance.managedProps,
+  'nodes': instance.nodes,
   'nodeExcludeFilter': instance.nodeExcludeFilter,
   'healthCheckTimeout': instance.healthCheckTimeout,
 };

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:angelamihomo/common/common.dart';
@@ -36,7 +37,9 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
     WidgetsBinding.instance.addObserver(this);
     app.onHomeWidgetAction = _handleHomeWidgetAction;
     app.onHomeWidgetsChanged = _setHomeWidgetsActive;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _syncHomeWidgets());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncHomeWidgets();
+    });
   }
 
   @override

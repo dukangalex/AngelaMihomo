@@ -1,4 +1,4 @@
-// @version 2026112803
+// @version 2026113001
 /**
  * AngelaMihomo 内置托管脚本（managed.js）——改写范围自述（T234）
  *
@@ -45,7 +45,13 @@
  * 【策略组与规则】策略组、规则与 50 个 .mrs 规则提供者全部由
  * 脚本生成；提供者一律指向本项目数据仓（geo-data Release 直链
  * 或 core-bundle 包内路径），已下载到本地的规则文件由 App 以
- * 数据仓签名清单校验完整性，不符者删除重下（T233）。
+ * 数据仓签名清单校验完整性，不符者删除重下（T233）。另有
+ * 进程名直连包（T325 定版取舍）：银行、支付、政务、运营商与
+ * 微信类 App 的全部流量按进程名直连（含其联系的境外端点），
+ * 系银行风控刚需的刻意例外，脚本开关面无此项、不可关
+ * （T420 D9 明示）。节点自带的 dialer-proxy 若指向已被过滤
+ * 的节点，脚本会静默删除该引用使节点变直拨（fixDialerProxy
+ * 上游继承行为，T420 D8 明示；App 侧生成报告另有留痕）。
  *
  * 【不接管】不修改节点连接参数本身；不回传、不外发任何配置内容；
  * 脚本执行完全在本地核心内完成。
@@ -187,11 +193,13 @@ const prefixRules = [
   'DOMAIN,fsend.cn,直连',
 
   // 防硬编码境外 DNS 绕过分流与泄漏（T325）：目标为非国内 IP 的
-  // 53/853 端口流量直接丢弃；国内 DNS 服务器段在 cn_ip 内不受影响
-  'AND,((NETWORK,UDP),(DST-PORT,53),(NOT,((RULE-SET,cn_ip,no-resolve)))),REJECT-DROP',
-  'AND,((NETWORK,TCP),(DST-PORT,53),(NOT,((RULE-SET,cn_ip,no-resolve)))),REJECT-DROP',
-  'AND,((NETWORK,UDP),(DST-PORT,853),(NOT,((RULE-SET,cn_ip,no-resolve)))),REJECT-DROP',
-  'AND,((NETWORK,TCP),(DST-PORT,853),(NOT,((RULE-SET,cn_ip,no-resolve)))),REJECT-DROP',
+  // 53/853 端口流量直接丢弃；国内 DNS 服务器段在 cn_ip 内不受影响。
+  // T422（T420 D3）：豁免面补 private_ip——局域网 DNS（如路由器
+  // 192.168.x.x:53）与组播发现不再被误杀，NOT 条件同时豁免两集。
+  'AND,((NETWORK,UDP),(DST-PORT,53),(NOT,((OR,(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve))))),REJECT-DROP',
+  'AND,((NETWORK,TCP),(DST-PORT,53),(NOT,((OR,(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve))))),REJECT-DROP',
+  'AND,((NETWORK,UDP),(DST-PORT,853),(NOT,((OR,(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve))))),REJECT-DROP',
+  'AND,((NETWORK,TCP),(DST-PORT,853),(NOT,((OR,(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve))))),REJECT-DROP',
 ];
 
 // 银行/政务/运营商/支付 App 进程名直连包（T325）：find-process-mode 为
@@ -263,9 +271,10 @@ const blockWebRtcStun = [
   'DOMAIN-REGEX,[-.]turn[-.],REJECT',
   'DOMAIN-REGEX,[-.]stuns[-.],REJECT',
   'DOMAIN-REGEX,[-.]turns[-.],REJECT',
-  // SSDP/mDNS 局域网发现协议防外泄（T325）：非国内目标直接丢弃
-  'AND,((NETWORK,UDP),(DST-PORT,1900),(NOT,((RULE-SET,cn_ip,no-resolve)))),REJECT-DROP',
-  'AND,((NETWORK,UDP),(DST-PORT,5353),(NOT,((RULE-SET,cn_ip,no-resolve)))),REJECT-DROP',
+  // SSDP/mDNS 局域网发现协议防外泄（T325）：非国内、非私有目标
+  // 直接丢弃（T422 豁免补 private_ip，组播发现地址在私有集内）
+  'AND,((NETWORK,UDP),(DST-PORT,1900),(NOT,((OR,(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve))))),REJECT-DROP',
+  'AND,((NETWORK,UDP),(DST-PORT,5353),(NOT,((OR,(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve))))),REJECT-DROP',
 ];
 // @shared:end blockWebRtcStun
 
@@ -2702,6 +2711,13 @@ function simplifyDomainPolicy(policy) {
 }
 // @shared:end simplifyDomainPolicy
 
+// @shared:begin buildDnsAndHostsConfig — 正本即本文件（T431/T420 D4
+// 案②）：本块是 App 侧 DNS 构造的唯一正本，HiClash 仓的同名函数
+// 是独立产品面、不反向覆盖本块；跨仓契约（禁 follow-policy、
+// nameserver-policy 国内九条、direct-nameserver 四条、
+// geo-update-interval 168）由 HiClash 仓
+// Script/tools/check-app-dns-drift.js 守护，App 侧由生成级测试
+// （managed_hiclash_script_test）同口径断言，任一侧漂移即红。
 /**
  * 构建 DNS 与 hosts：保留私有 DNS、节点域名 policy/fake-ip-filter，并按 hosts 改写节点 server
  * hosts改写条件（满足任意一个条件即可）：
@@ -2832,7 +2848,11 @@ function buildDnsAndHostsConfig(config, filteredProxies) {
     }),
     nameserver: foreignDNS,
     'nameserver-policy': {
-      // 国内侧：直连主力集与规则走向对齐，TLD 兜底承接集外新域名
+      // 国内侧：直连主力集与规则走向对齐，TLD 兜底承接集外新域名。
+      // T421（T420 D2）：本表只保留国内侧——境外域名的主解析
+      // 默认即 nameserver=foreignDNS，旧表里的境外钉条目与之
+      // 冗余；收缩后即便再有 follow 类开关，也无从把直连解析
+      // 送去境外（与 T419 删 follow-policy 配套）。
       'rule-set:cn': chinaDNS,
       'rule-set:geolocation-cn': chinaDNS,
       'rule-set:bilibili': chinaDNS,
@@ -2842,30 +2862,11 @@ function buildDnsAndHostsConfig(config, filteredProxies) {
       '+.org.cn': chinaDNS,
       '+.edu.cn': chinaDNS,
       '+.gov.cn': chinaDNS,
-      // 外国侧：核心服务与验证/AI 域名钉境外解析防污染，走 foreignDNS
-      // 经默认代理（不用裸 IP #RULES，与 respect-rules:false 口径配套）
-      'geosite:google': foreignDNS,
-      'geosite:youtube': foreignDNS,
-      'geosite:telegram': foreignDNS,
-      'geosite:geolocation-!cn': foreignDNS,
-      '+.twitter.com': foreignDNS,
-      '+.t.co': foreignDNS,
-      '+.x.com': foreignDNS,
-      '+.challenges.cloudflare.com': foreignDNS,
-      '+.recaptcha.net': foreignDNS,
-      'recaptcha.google.com': foreignDNS,
-      '+.openai.com': foreignDNS,
-      '+.chatgpt.com': foreignDNS,
-      '+.oaistatic.com': foreignDNS,
-      '+.oaiusercontent.com': foreignDNS,
-      '+.anthropic.com': foreignDNS,
-      '+.claude.ai': foreignDNS,
-      '+.gemini.google.com': foreignDNS,
-      '+.aistudio.google.com': foreignDNS,
     },
     'direct-nameserver': chinaDNS,
-    // policy 对直连解析生效的闭环前提（T325）
-    'direct-nameserver-follow-policy': true,
+    // 直连解析恒走 direct-nameserver（国内口径），不跟随主策略表：
+    // follow-policy 会把境外域名的直连解析送去境外 DoH、落境外
+    // 边缘（T417 定案、T419 删除；脚本源仓同段早已无此键）。
     // type-65（HTTPS 记录）查询在 fake-ip 下会绕分流/解析异常（T325）
     'disable-qtype-65': true,
     // 官方默认：黑名单 fake-ip；DNS 服务器自身不跟 rules，避免规则集没下完时解析环路。
@@ -2892,6 +2893,7 @@ function buildDnsAndHostsConfig(config, filteredProxies) {
 
   return { dns, hosts, proxies: mappedProxies };
 }
+// @shared:end buildDnsAndHostsConfig
 
 // --- HiClash 安全基线（对齐 Mihomo v1.19.32） ---
 const securityBaseline = {
@@ -2915,7 +2917,7 @@ const securityBaseline = {
   'geodata-loader': 'memconservative',
   'geosite-matcher': 'succinct',
   'geo-auto-update': true,
-  'geo-update-interval': 24,
+  'geo-update-interval': 168,
   'geox-url': {
     geoip: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geoip.dat',
     geosite: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite.dat',

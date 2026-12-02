@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:angelamihomo/common/event_log.dart';
@@ -98,8 +99,11 @@ void main() {
       await log.appendBatch([entry('before midnight', time: now)]);
       now = DateTime(2026, 11, 16, 0, 1);
       await log.appendBatch([entry('after midnight', time: now)]);
+      // T472: crossing midnight archives the finished day to
+      // .log.gz on the next day's first write; today stays
+      // plain. readTail below reads both forms transparently.
       expect(
-        await File(p.join(dir.path, 'runtime-2026-11-15.log')).exists(),
+        await File(p.join(dir.path, 'runtime-2026-11-15.log.gz')).exists(),
         isTrue,
       );
       expect(
@@ -114,11 +118,16 @@ void main() {
     });
 
     test('cleanup keeps three days and never touches event- files', () async {
-      for (final day in [15, 14, 13, 12, 11]) {
+      for (final day in [15, 14, 13, 12]) {
         await File(
           p.join(dir.path, 'runtime-2026-11-$day.log'),
         ).writeAsString('line $day\n');
       }
+      // The expired day is seeded in its archived form too:
+      // retention applies to .log.gz exactly as to .log.
+      await File(
+        p.join(dir.path, 'runtime-2026-11-11.log.gz'),
+      ).writeAsBytes(gzip.encode(utf8.encode('line 11\n')));
       final eventFile = File(p.join(dir.path, 'event-2026-11-11.log'));
       await eventFile.writeAsString('event line\n');
       await RuntimeLogStore.cleanupExpired(dir, now);
@@ -127,13 +136,39 @@ void main() {
               .map((f) => p.basename(f.path))
               .toList()
             ..sort();
+      // T472: the retained set is unchanged, but surviving
+      // past days are stored gzip-archived; today stays plain.
       expect(remaining, [
         'event-2026-11-11.log',
-        'runtime-2026-11-12.log',
-        'runtime-2026-11-13.log',
-        'runtime-2026-11-14.log',
+        'runtime-2026-11-12.log.gz',
+        'runtime-2026-11-13.log.gz',
+        'runtime-2026-11-14.log.gz',
         'runtime-2026-11-15.log',
       ]);
+    });
+
+    test('T472: past day archived on rollover, reads stay transparent',
+        () async {
+      final log = store();
+      await log.appendBatch([entry('day one line')]);
+      now = DateTime(2026, 11, 16, 9, 0);
+      await log.appendBatch([entry('day two line')]);
+      final names =
+          (await dir.list().toList()).whereType<File>()
+              .map((f) => p.basename(f.path))
+              .toList();
+      expect(names, contains('runtime-2026-11-15.log.gz'));
+      expect(names, isNot(contains('runtime-2026-11-15.log')));
+      final gzBytes = await File(
+        p.join(dir.path, 'runtime-2026-11-15.log.gz'),
+      ).readAsBytes();
+      expect(gzBytes[0], 0x1f);
+      expect(gzBytes[1], 0x8b);
+      final back = await log.readTail();
+      expect(back.map((l) => l.payload), ['day one line', 'day two line']);
+      final all = await log.readAllRetained();
+      expect(all, contains('day one line'));
+      expect(all, contains('day two line'));
     });
 
     test('readTail stays inside the retention window', () async {

@@ -1,8 +1,8 @@
 import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/pages/media_unlock.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
-import 'package:angelamihomo/pages/speed_test.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,27 +22,28 @@ Future<void> showProxyActions(
   final items = [
     if (proxyGroup != null)
       _buildGroupItem(context, proxyGroup, proxyGroupSelected),
-    PopupMenuItemData(
-      icon: Icons.speed_rounded,
-      label: appLocalizations.speedTest,
-      onPressed: () {
-        if (!context.mounted) return;
-        if (globalState.appState.viewMode != ViewMode.mobile) {
-          BaseNavigator.push(context, SpeedTestPage(initialProxy: proxy.name));
-          return;
-        }
-        showSheet<void>(
-          context: context,
-          props: const SheetProps(initialFraction: 0.86),
-          builder: (_, type) =>
-              SpeedTestPage(initialProxy: proxy.name, type: type),
-        );
-      },
-    ),
+    // T377 (unique-entry rule): the menu's speed-test item is
+    // deleted — the speed test's one entry is the hub star
+    // grid's cell, and the page carries its own proxy picker,
+    // so testing through a chosen node stays fully available
+    // at the one home.
     PopupMenuItemData(
       icon: Icons.shield_outlined,
       label: appLocalizations.ipRiskCheck,
       onPressed: coreRunning ? () => _checkIpRisk(context, proxy.name) : null,
+    ),
+    // T437: upstream's per-node unlock matrix entry, beside
+    // the IP risk check it mirrors (a per-node diagnostic
+    // action, not a page entrance).
+    PopupMenuItemData(
+      icon: Icons.travel_explore_rounded,
+      label: appLocalizations.mediaUnlock,
+      onPressed: coreRunning
+          ? () {
+              if (!context.mounted) return;
+              showNodeMediaUnlock(context, proxy.name);
+            }
+          : null,
     ),
     if (groupType.isComputedSelected)
       PopupMenuItemData(
@@ -130,7 +131,9 @@ PopupMenuItemData _buildGroupItem(
             0 => Text('...', style: delayStyle),
             final delay => Text(
               delay < 0 ? '×' : '$delay ms',
-              style: delayStyle?.copyWith(color: zodiacDelayColor(context.zodiac?.variant, delay)),
+              style: delayStyle?.copyWith(
+                color: zodiacDelayColor(context.zodiac?.variant, delay),
+              ),
             ),
           },
           onPressed: () {

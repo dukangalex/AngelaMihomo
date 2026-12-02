@@ -3,9 +3,12 @@ package app.angelamihomo.plugins
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import app.angelamihomo.AngelaMihomoApplication
 import app.angelamihomo.GlobalState
 import app.angelamihomo.RunState
 import app.angelamihomo.models.VpnOptions
+import app.angelamihomo.services.RootModeService
+import app.angelamihomo.services.RootShell
 import com.google.gson.Gson
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
@@ -118,6 +121,43 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 GlobalState.isSpeedNotificationEnabled = false
                 VpnPlugin.restoreNotification()
                 result.success(true)
+            }
+            "codeCacheDir" -> {
+                result.success(
+                    AngelaMihomoApplication.getAppContext().codeCacheDir.absolutePath
+                )
+            }
+            "startRootCore" -> {
+                val data = call.argument<String>("data")
+                if (data.isNullOrBlank()) {
+                    result.error("INVALID_ARGUMENT", "root mode plan is null", null)
+                    return
+                }
+                RootModeService.startAndAwait(AngelaMihomoApplication.getAppContext(), data) { ok, error ->
+                    mainHandler.post {
+                        if (ok) result.success(true) else result.error("ROOT_START_FAILED", error, null)
+                    }
+                }
+            }
+            "stopRootCore" -> {
+                RootModeService.stopAndAwait(AngelaMihomoApplication.getAppContext()) {
+                    mainHandler.post { result.success(true) }
+                }
+            }
+            "rootProbe" -> {
+                Thread {
+                    val (rooted, rootReason) = RootShell.probeRoot()
+                    val (ebpf, ebpfReason) = RootShell.probeEbpf()
+                    val probe = mapOf(
+                        "hasRoot" to rooted.toString(),
+                        "rootErrorCode" to (rootReason ?: ""),
+                        "ebpfSupported" to ebpf.toString(),
+                        "ebpfErrorCode" to (ebpfReason ?: ""),
+                        "zygiskPresent" to RootShell.probeZygisk().toString(),
+                        "magiskVersion" to RootShell.magiskVersion(),
+                    )
+                    mainHandler.post { result.success(probe) }
+                }.start()
             }
             "setHighPriorityNotification" -> {
                 val enabled = call.argument<Boolean>("enabled") ?: false

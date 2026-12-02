@@ -893,6 +893,57 @@ abstract class _$ScriptState extends $Notifier<ScriptProps> {
   }
 }
 
+@ProviderFor(Nodes)
+final nodesProvider = NodesProvider._();
+
+final class NodesProvider extends $NotifierProvider<Nodes, List<ProxyNode>> {
+  NodesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'nodesProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$nodesHash();
+
+  @$internal
+  @override
+  Nodes create() => Nodes();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(List<ProxyNode> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<List<ProxyNode>>(value),
+    );
+  }
+}
+
+String _$nodesHash() => r'd2c13847c710c41b6d1f74d6caf910cfa9ed6f5b';
+
+abstract class _$Nodes extends $Notifier<List<ProxyNode>> {
+  List<ProxyNode> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<List<ProxyNode>, List<ProxyNode>>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<List<ProxyNode>, List<ProxyNode>>,
+              List<ProxyNode>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 @ProviderFor(ManagedSetting)
 final managedSettingProvider = ManagedSettingProvider._();
 

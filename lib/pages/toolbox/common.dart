@@ -25,7 +25,12 @@ String toolOutboundNode({
   final chains = outbound?.chains ?? const <String>[];
   if (chains.isNotEmpty) {
     final node = chains.last;
-    return node == 'DIRECT' ? appLocalizations.direct : node;
+    // T374: display strings take the one shared flag-collapse
+    // (T362) — a node name repeating its leading flag segment
+    // shows one flag on every surface.
+    return node == 'DIRECT'
+        ? appLocalizations.direct
+        : collapseRepeatedLeadingFlag(node);
   }
   return proxy.isEmpty ? '—' : proxy;
 }
@@ -51,7 +56,9 @@ String toolOutboundRoute({
       : payload.isEmpty
       ? rule
       : '$rule($payload)';
-  return chains.length > 1 ? '$head › ${chains.first}' : head;
+  return chains.length > 1
+      ? '$head › ${collapseRepeatedLeadingFlag(chains.first)}'
+      : head;
 }
 
 Color toolFocusColor(BuildContext context) =>

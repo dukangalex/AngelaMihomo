@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
-import 'package:angelamihomo/pages/pages.dart';
 import 'package:angelamihomo/plugins/app.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
@@ -179,7 +178,13 @@ class TrackerInfoItem extends ConsumerWidget {
                   children: [
                     for (final chain in chains)
                       CommonChip(
-                        label: chain,
+                        // T374: the label takes the one shared
+                        // flag-collapse (T362) — a chain string
+                        // that repeats its leading flag segment
+                        // shows one flag here as everywhere. The
+                        // keyword handed to the filter stays the
+                        // raw chain string.
+                        label: collapseRepeatedLeadingFlag(chain),
                         labelStyle: labelStyle,
                         onPressed: () {
                           if (onClickKeyword == null) return;
@@ -571,59 +576,12 @@ class TrackerInfoDetailView extends ConsumerWidget {
             child: Text(appLocalizations.proxyChains),
           ),
           for (final chain in info.chains)
-            CommonChip(label: chain, onPressed: () {}),
-        ],
-      ),
-    );
-  }
-
-  Widget? _buildToolbox(BuildContext context, TrackerInfo info) {
-    final metadata = info.metadata;
-    final host = metadata.host.trim();
-    final target = host.isNotEmpty ? host : metadata.destinationIP.trim();
-    if (target.isEmpty) return null;
-    final isDomain = !_isIpAddress(target);
-    void open(Widget page) => BaseNavigator.push(context, page);
-    Widget chip(IconData icon, String label, Widget Function() page) =>
-        CommonChip(
-          avatar: Icon(icon, size: 16, color: context.colorScheme.primary),
-          label: label,
-          onPressed: () => open(page()),
-        );
-    return ListItem(
-      title: _LeadingWrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: Text(appLocalizations.toolbox),
-          ),
-          chip(
-            Icons.route_rounded,
-            appLocalizations.routeTrace,
-            () => RouteTracePage(
-              initialTarget: target,
-              initialNetwork: metadata.network,
-              initialPort: int.tryParse(metadata.destinationPort),
+            CommonChip(
+              // T374: same shared flag-collapse as the row's
+              // chips (see above).
+              label: collapseRepeatedLeadingFlag(chain),
+              onPressed: () {},
             ),
-          ),
-          if (isDomain)
-            chip(
-              Icons.dns_rounded,
-              appLocalizations.dnsQuery,
-              () => DnsQueryPage(initialDomain: target),
-            ),
-          chip(
-            Icons.manage_search_rounded,
-            appLocalizations.mrsLookup,
-            () => MrsLookupPage(initialQuery: target),
-          ),
-          chip(
-            Icons.travel_explore_rounded,
-            appLocalizations.ipLookup,
-            () => IpLookupPage(initialQuery: target),
-          ),
         ],
       ),
     );
@@ -885,7 +843,10 @@ class TrackerInfoDetailView extends ConsumerWidget {
                 desc: info.metadata.remoteDestination,
               ),
       if (info.chains.isNotEmpty) _buildChains(info),
-      ?_buildToolbox(context, info),
+      // T377 (unique-entry rule): the detail's toolbox chip row
+      // (route trace / DNS / MRS / IP lookup prefilled with this
+      // connection's target) is deleted — those tools' one entry
+      // is the hub star grid, where the target is typed in.
     ];
     return SelectionArea(
       child: ScrollEdgeRise(

@@ -136,6 +136,56 @@ func closeIdleOutbound(p cProxy.Proxy) {
 	}
 }
 
+// closeStaleWireGuardOutbounds closes WireGuard outbounds that a config
+// reload replaced. tunnel.UpdateProxies only swaps the lookup maps, and
+// closeIdleOutbounds only reaches IdleCloser adapters; WireGuard implements
+// neither, so a replaced WG outbound kept its device alive forever — after
+// a profile switch removed its dialer-proxy name it retried once per second
+// and spammed error logs/toasts (T461).
+//
+// A WG outbound counts as replaced when its name is absent from the new
+// maps, or when the new maps hold a different object under the same name.
+// The identity check is the guard against preparedSetup reuse: when a
+// reload reuses the previously parsed config, old and new entries are the
+// same objects and must stay untouched.
+func closeStaleWireGuardOutbounds(oldProxies map[string]cProxy.Proxy, oldProviders map[string]cp.ProxyProvider, newProxies map[string]cProxy.Proxy, newProviders map[string]cp.ProxyProvider) {
+	live := make(map[string][]cProxy.Proxy)
+	for name, p := range newProxies {
+		live[name] = append(live[name], p)
+	}
+	for _, pr := range newProviders {
+		for _, p := range pr.Proxies() {
+			live[p.Name()] = append(live[p.Name()], p)
+		}
+	}
+
+	closed := make(map[cProxy.Proxy]struct{})
+	closeOne := func(p cProxy.Proxy) {
+		if p == nil || p.Type() != cProxy.WireGuard {
+			return
+		}
+		for _, np := range live[p.Name()] {
+			if np == p {
+				return // same object survived the reload
+			}
+		}
+		if _, done := closed[p]; done {
+			return
+		}
+		closed[p] = struct{}{}
+		_ = p.Close()
+	}
+
+	for _, p := range oldProxies {
+		closeOne(p)
+	}
+	for _, pr := range oldProviders {
+		for _, p := range pr.Proxies() {
+			closeOne(p)
+		}
+	}
+}
+
 func pauseSingleWireGuard(p cProxy.Proxy) {
 	if p == nil || p.Type() != cProxy.WireGuard {
 		return

@@ -91,6 +91,18 @@ class GlobalState {
   // state anymore, so detection simply runs; its checks below
   // keep their remaining conditions (risk-alert setting, IP
   // category) untouched.
+  bool get hasNetworkDetectionWidget => true;
+
+  // T437: upstream's media-unlock widget gate, on this fork's
+  // slot — the unlock card is the connectivityTest dashboard
+  // widget. The app-level preheat triggers consult this
+  // before probing anything.
+  bool get hasMediaUnlockWidget {
+    final widgets = system.isAndroid
+        ? config.appSetting.mobileDashboardWidgets
+        : config.appSetting.desktopDashboardWidgets;
+    return widgets.contains(DashboardWidget.connectivityTest);
+  }
 
   String getCurrentOutboundNode() {
     final mode = config.patchClashConfig.mode;
@@ -461,6 +473,13 @@ class GlobalState {
     windows?.emptyWorkingSet();
   }
 
+  /// T441: a root run mode is selected on Android. In that
+  /// case the data plane is the root-run core: there is no
+  /// VpnService to start or stop, and the listener actions
+  /// are forwarded to the root core by the service isolate.
+  bool get isRootMode =>
+      system.isAndroid && config.appSetting.runMode.isRoot;
+
   Future<void> handleStart([
     UpdateTasks? tasks,
     bool includeVpnService = true,
@@ -480,7 +499,7 @@ class GlobalState {
     } else {
       await clashCore.startListener();
     }
-    if (includeVpnService && service != null) {
+    if (includeVpnService && service != null && !isRootMode) {
       vpnTransitionUnconfirmed = true;
       if (await service!.startVpn() != true) {
         startTime = null;
@@ -555,7 +574,7 @@ class GlobalState {
       return;
     }
     if (service != null) vpnTransitionUnconfirmed = true;
-    if (service != null && await service!.stopVpn() != true) {
+    if (service != null && !isRootMode && await service!.stopVpn() != true) {
       stopUpdateTasks();
       appEventLog.record('service', 'stop failed: VPN destruction unconfirmed');
       throw StateError(
@@ -913,6 +932,30 @@ class GlobalState {
     }
   }
 
+  /// T406: runs [script] over an already-materialized config file
+  /// and returns the output path. Bundle generation uses this to
+  /// execute each member's own custom script on that member's
+  /// config alone, after the managed pass and before the merge —
+  /// the nodes a member's script adds or renames are part of what
+  /// the member contributes, and skipping the script lost them.
+  Future<String> applyScriptToFile({
+    required String inputPath,
+    required Script script,
+  }) async {
+    final stamp = DateTime.now().microsecondsSinceEpoch;
+    final relayPath = await appPath.relayPath;
+    final separator = Platform.pathSeparator;
+    final outputPath = '$relayPath${separator}scripted-chain-$stamp.json';
+    await Directory(relayPath).create(recursive: true);
+    await JavaScriptRuntimeManager.evaluateScriptFile(
+      scriptContent: await script.readContent(),
+      inputPath: inputPath,
+      outputPath: outputPath,
+      customOptions: script.customOptions,
+    );
+    return outputPath;
+  }
+
   Future<void> validateScript(Script script, {required bool managed}) async {
     Profile? profile = config.currentProfile;
     if (profile == null || profile.bundle != null || !await profile.check()) {
@@ -1039,6 +1082,9 @@ class GlobalState {
           outputPath: file.path,
           customOptions: script.customOptions,
         );
+        if (managed) {
+          await _reportDroppedDialerProxies(exported.path, file.path);
+        }
         if (key != null) {
           if (await cacheKey.exists()) {
             await cacheKey.delete();
@@ -1055,6 +1101,36 @@ class GlobalState {
         }
       }
     });
+  }
+
+  /// T426 (T420 D8): surface dialer-proxy references the managed
+  /// script dropped while generating the config, one log line per
+  /// drop in the generation report (the app log). Best effort: a
+  /// reporting failure never affects config generation.
+  Future<void> _reportDroppedDialerProxies(
+    String inputPath,
+    String outputPath,
+  ) async {
+    try {
+      List<dynamic> proxiesOf(String raw) {
+        final decoded = json.decode(raw);
+        if (decoded is Map && decoded['proxies'] is List) {
+          return decoded['proxies'] as List;
+        }
+        return const [];
+      }
+
+      final dropped = droppedDialerProxyRefs(
+        proxiesOf(await File(inputPath).readAsString()),
+        proxiesOf(await File(outputPath).readAsString()),
+      );
+      for (final line in dropped) {
+        commonPrint.warn(
+          'Managed script dropped a dialer-proxy reference '
+          '(node now dials directly): $line',
+        );
+      }
+    } catch (_) {}
   }
 
   Future<void> _sweepRelay(String relayPath) async {
@@ -1285,6 +1361,25 @@ class GlobalState {
     };
 
     final scriptActive = profile.isManaged || _scriptActive(profile);
+    // T436: the node library rides the same patch channel —
+    // the core injects bound nodes into the generated config
+    // (core/nodes.go patchNodes), so stored nodes take effect
+    // with zero manual steps and survive subscription
+    // updates. Managed region anchoring is name-derived on
+    // the core side; the region names travel with the patch.
+    final nodesPatch = config.nodes.patchOf(
+      profile.id,
+      managed: profile.isManaged,
+    );
+    var regionNames = const <String>[];
+    if (profile.isManaged && nodesPatch.isNotEmpty) {
+      final catalog = await ManagedScript.catalog(config.managedProps);
+      regionNames = managedRegions(
+        catalog.catalog,
+        config.managedProps.regions,
+        config.managedProps.customRegions,
+      );
+    }
     final overrideData = profile.overrideData;
     final isRussian =
         config.appSetting.locale?.toLowerCase().startsWith('ru') ?? false;
@@ -1357,6 +1452,8 @@ class GlobalState {
       // rules; unrelated rules are preserved in their original order.
       'system-explicit-rules': SystemExplicitStore.instance.value
           .buildRuntimeRulesForMode(patchConfig.mode),
+      'nodes': nodesPatch,
+      'region-names': regionNames,
       'chain-policy': await buildChainPolicyParams(
         profile,
         chainOverride ??

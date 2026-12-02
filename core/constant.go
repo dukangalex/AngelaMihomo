@@ -132,6 +132,7 @@ const (
 	resetConnectionsMethod               Method = "resetConnectionsMethod"
 	closeConnectionMethod                Method = "closeConnection"
 	closeGroupConnectionsMethod          Method = "closeGroupConnections"
+	getDialerDependentsMethod            Method = "getDialerDependents"
 	getExternalProvidersMethod           Method = "getExternalProviders"
 	getExternalProviderMethod            Method = "getExternalProvider"
 	getCountryCodeMethod                 Method = "getCountryCode"
@@ -193,6 +194,10 @@ const (
 	cancelMrsLookupMethod                Method = "cancelMrsLookup"
 	startToolProxyMethod                 Method = "startToolProxy"
 	stopToolProxyMethod                  Method = "stopToolProxy"
+	parseNodesMethod                     Method = "parseNodes"
+	registerWarpMethod                   Method = "registerWarp"
+	testNodeMethod                       Method = "testNode"
+	checkDialerUDPMethod                 Method = "checkDialerUdp"
 	ageCryptMethod                       Method = "ageCrypt"
 )
 

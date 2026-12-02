@@ -663,27 +663,14 @@ void main() {
     });
   });
 
-  group('DIRECT 专用测速尺子（T329）', () {
-    test('delayTestUrlFor：DIRECT 恒用国内尺子，其余用解析值或回落值', () {
+  group('直连测速回落（T415 撤 T329 尺）', () {
+    // T329 曾给 DIRECT 叶子钉一把专用尺（directTestUrl，T408 换苹果
+    // 端点）；T412 全链审计定实它是与上游唯一的行为差异且实测更差，
+    // 用户裁决撤尺：DIRECT 与所有叶子同路——组/入口解析值优先，
+    // 解析不出回落全局尺子（用户 testUrl 设置）。
+    test('delayTestUrlFor：解析值优先，解析不出回落全局尺子', () {
       expect(
         delayTestUrlFor(
-          proxyType: 'Direct',
-          resolvedTestUrl: 'https://group',
-          fallbackTestUrl: 'https://global',
-        ),
-        directTestUrl,
-      );
-      expect(
-        delayTestUrlFor(
-          proxyType: 'DIRECT',
-          resolvedTestUrl: '',
-          fallbackTestUrl: 'https://global',
-        ),
-        directTestUrl,
-      );
-      expect(
-        delayTestUrlFor(
-          proxyType: 'Shadowsocks',
           resolvedTestUrl: 'https://group',
           fallbackTestUrl: 'https://global',
         ),
@@ -691,15 +678,6 @@ void main() {
       );
       expect(
         delayTestUrlFor(
-          proxyType: 'Shadowsocks',
-          resolvedTestUrl: '',
-          fallbackTestUrl: 'https://global',
-        ),
-        'https://global',
-      );
-      expect(
-        delayTestUrlFor(
-          proxyType: null,
           resolvedTestUrl: '',
           fallbackTestUrl: 'https://global',
         ),
@@ -720,24 +698,26 @@ void main() {
       ),
     ];
 
-    test('createDelayLookup：DIRECT 叶子读国内尺子，普通节点读全局尺子', () {
+    test('createDelayLookup：DIRECT 叶子与普通节点同读全局尺子', () {
       final delayOf = createDelayLookup(
         groups: directGroups,
         selectedMap: const {},
         delayMap: {
-          directTestUrl: {'DIRECT': 12},
+          // 旧直连尺下的存量读数（T329/T408 的苹果端点）：撤尺后
+          // 不再被任何读路径消费。
+          'https://www.apple.com/library/test/success.html': {'DIRECT': 12},
           'https://global': {'DIRECT': 300, 'a': 88},
         },
         defaultTestUrl: 'https://global',
       );
-      // 组名解析到其选中叶子 DIRECT，读到的是国内尺子的 12，
-      // 不是全局尺子下那个裸连 Google 的 300。
-      expect(delayOf('G', null), 12);
-      expect(delayOf('DIRECT', null), 12);
+      // 组名解析到其选中叶子 DIRECT，读到的是全局尺子的 300，
+      // 不是旧直连尺下的 12。
+      expect(delayOf('G', null), 300);
+      expect(delayOf('DIRECT', null), 300);
       expect(delayOf('a', null), 88);
     });
 
-    test('hideTimeoutProxies：DIRECT 的超时判定只看国内尺子', () {
+    test('hideTimeoutProxies：DIRECT 的超时判定与普通节点同尺', () {
       List<String> visible(DelayMap delayMap) => hideTimeoutProxies(
         groups: directGroups,
         allGroups: directGroups,
@@ -746,20 +726,64 @@ void main() {
         defaultTestUrl: 'https://global',
       ).getGroup('G')!.all.map((proxy) => proxy.name).toList();
 
-      // 国内尺子下超时 → 隐藏；全局尺子下的 -1 不再决定 DIRECT 的去留。
-      expect(
-        visible({
-          directTestUrl: {'DIRECT': -1},
-          'https://global': {'a': 50, 'b': 60},
-        }),
-        ['a', 'b'],
-      );
+      // 全局尺子下超时 → 隐藏（与普通节点同一把尺）。
       expect(
         visible({
           'https://global': {'DIRECT': -1, 'a': 50, 'b': 60},
         }),
+        ['a', 'b'],
+      );
+      // 旧直连尺下的 -1 不再决定 DIRECT 的去留。
+      expect(
+        visible({
+          'https://www.apple.com/library/test/success.html': {'DIRECT': -1},
+          'https://global': {'a': 50, 'b': 60},
+        }),
         ['DIRECT', 'a', 'b'],
       );
+    });
+  });
+
+  group('应用层默认回落（T416 苹果端点）', () {
+    // T415 撤尺后回落落点是 app 设置 testUrl，其出厂默认当时还是
+    // gstatic——国内直连不通，真机 306 ms＋全 Timeout。T416 把
+    // 出厂默认换成与上游 Bettbox v1.19.7 defaultTestUrl 逐字全等
+    // 的苹果端点；组 url 优先序不变（T415 组已锁）。这里用字面量
+    // 钉死默认值本身：常量回退 gstatic 即变红。
+    const apple = 'https://www.apple.com/library/test/success.html';
+
+    test('defaultTestUrl 常量与设置出厂默认均为苹果端点', () {
+      expect(defaultTestUrl, apple);
+      expect(const AppSettingProps().testUrl, apple);
+      expect(defaultAppSettingProps.testUrl, apple);
+    });
+
+    test('createDelayLookup：无组 url 时 DIRECT 与普通叶子同读苹果回落', () {
+      final groups = [
+        Group(
+          type: GroupType.Selector,
+          name: 'G',
+          now: 'DIRECT',
+          all: [
+            const Proxy(name: 'DIRECT', type: 'Direct'),
+            _proxy('a'),
+            _proxy('b'),
+          ],
+        ),
+      ];
+      final delayOf = createDelayLookup(
+        groups: groups,
+        selectedMap: const {},
+        delayMap: {
+          apple: {'DIRECT': 42, 'a': 43},
+          // 旧出厂默认（gstatic）下的存量读数：T416 后不再被
+          // 默认回落消费。
+          'https://www.gstatic.com/generate_204': {'DIRECT': 999, 'a': 999},
+        },
+        defaultTestUrl: defaultTestUrl,
+      );
+      expect(delayOf('DIRECT', null), 42);
+      expect(delayOf('a', null), 43);
     });
   });
 

@@ -689,6 +689,16 @@ class Request {
     return _enrichLocally(res);
   }
 
+  /// The detection engine's source lists, exposed for tests
+  /// and diagnostics. (T388's per-target walk of these lists
+  /// left with the connectivity page section in T418; the
+  /// engine itself — checkIp / checkIpDomestic — stays for
+  /// the IP lookup page, the speed test and the node IP-risk
+  /// check.)
+  List<String> get exitIpTargets => exitIpSourcesOverride ?? _exitIpSources;
+
+  List<String> get domesticIpTargets => _domesticIpSources;
+
   Future<Map<String, dynamic>?> readIpCache(String cacheKey) async {
     try {
       final raw = await clashCore.storeGet(StoreSpace.ip, cacheKey);
@@ -735,7 +745,10 @@ class Request {
     try {
       final geo = await clashCore
           .getIpGeo(ip)
-          .timeout(timeout ?? const Duration(seconds: 5), onTimeout: () => null);
+          .timeout(
+            timeout ?? const Duration(seconds: 5),
+            onTimeout: () => null,
+          );
       if (geo == null) return Result.error('query failed');
       await writeIpCache(_ipDetailCacheKey(ip), geo.toJson());
       return Result.success(geo);

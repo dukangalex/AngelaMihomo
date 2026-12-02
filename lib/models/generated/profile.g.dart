@@ -114,6 +114,7 @@ _BundleReport _$BundleReportFromJson(Map<String, dynamic> json) =>
       proxies: (json['proxies'] as num?)?.toInt() ?? 0,
       duplicates: (json['duplicates'] as num?)?.toInt() ?? 0,
       groups: (json['groups'] as num?)?.toInt() ?? 0,
+      dropped: (json['dropped'] as num?)?.toInt() ?? 0,
     );
 
 Map<String, dynamic> _$BundleReportToJson(_BundleReport instance) =>
@@ -121,6 +122,7 @@ Map<String, dynamic> _$BundleReportToJson(_BundleReport instance) =>
       'proxies': instance.proxies,
       'duplicates': instance.duplicates,
       'groups': instance.groups,
+      'dropped': instance.dropped,
     };
 
 _ProfileBundle _$ProfileBundleFromJson(Map<String, dynamic> json) =>

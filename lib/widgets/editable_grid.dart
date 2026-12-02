@@ -77,6 +77,15 @@ class _EditableGridState<T extends Object> extends State<EditableGrid<T>>
   // (the layout reflow on hover) is unchanged.
   bool _dragActive = false;
 
+  // T411: the same unclipped-slide doubling fires when an add or
+  // delete changes the item SET — every tile behind the gap
+  // FLIP-slides over its neighbour for 360ms, and a sliding tile's
+  // header over the stationary tile's body reads as one tile's
+  // name carrying another's content (the user's 2026-11-29
+  // recording report). Structural changes snap too; only a pure
+  // reorder of the same set keeps the slide.
+  bool _structuralChange = false;
+
   void _setDragActive(bool value) {
     if (_dragActive == value || !mounted) return;
     setState(() => _dragActive = value);
@@ -91,6 +100,10 @@ class _EditableGridState<T extends Object> extends State<EditableGrid<T>>
   @override
   void didUpdateWidget(EditableGrid<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final oldKeys = oldWidget.items.map(oldWidget.keyOf).toSet();
+    final newKeys = widget.items.map(widget.keyOf).toSet();
+    _structuralChange =
+        oldKeys.length != newKeys.length || !oldKeys.containsAll(newKeys);
     if (oldWidget.editing == widget.editing) return;
     if (widget.editing) {
       _shake.repeat(reverse: true);
@@ -174,7 +187,7 @@ class _EditableGridState<T extends Object> extends State<EditableGrid<T>>
               mainAxisCellCount: widget.mainAxisCellCountOf?.call(item),
               child: _FlipTile(
                 gridKey: _gridKey,
-                animate: !_dragActive,
+                animate: !_dragActive && !_structuralChange,
                 child: _buildTile(context, item, index),
               ),
             ),
@@ -246,6 +259,15 @@ class _FlipTileState extends State<_FlipTile>
     final grid = widget.gridKey.currentContext?.findRenderObject();
     if (box is! RenderBox || !box.hasSize || grid == null) return;
     final position = box.localToGlobal(Offset.zero, ancestor: grid);
+    // T435: never let a non-finite measurement into the FLIP
+    // bookkeeping. A transient infinite layout (the unsized
+    // drag placeholder, see _EditTile) puts a tile at an
+    // infinite offset for a frame; storing that position turns
+    // the next _from into NaN (∞ − ∞), and a NaN transform
+    // never paints again — the tile stays invisible until its
+    // state is recreated. Non-finite positions are never valid
+    // FLIP input, so they are dropped here.
+    if (!position.dx.isFinite || !position.dy.isFinite) return;
     final last = _last;
     _last = position;
     if (!widget.animate) return;
@@ -265,7 +287,7 @@ class _FlipTileState extends State<_FlipTile>
   }
 }
 
-class _EditTile<T extends Object> extends StatelessWidget {
+class _EditTile<T extends Object> extends StatefulWidget {
   final T item;
   final Object Function(T item) keyOf;
   final Animation<double> shake;
@@ -294,6 +316,37 @@ class _EditTile<T extends Object> extends StatelessWidget {
     required this.child,
   });
 
+  @override
+  State<_EditTile<T>> createState() => _EditTileState<T>();
+}
+
+class _EditTileState<T extends Object> extends State<_EditTile<T>> {
+  // T435: the size this tile last laid out at, recorded after
+  // every frame while no drag is in flight (the same post-frame
+  // measurement _FlipTile._check uses). The drag placeholder
+  // below is built from it, so the slot the dragged tile leaves
+  // behind always carries the tile's real, finite height.
+  Size? _lastSize;
+  bool _dragging = false;
+
+  void _recordSize(Duration _) {
+    if (!mounted || _dragging) return;
+    final box = context.findRenderObject();
+    if (box is RenderBox && box.hasSize && box.size.isFinite) {
+      _lastSize = box.size;
+    }
+  }
+
+  void _handleDragStarted() {
+    _dragging = true;
+    widget.onDragStarted?.call();
+  }
+
+  void _handleDragEnded() {
+    _dragging = false;
+    widget.onDragEnded?.call();
+  }
+
   Widget _badge(BuildContext context, IconData icon, Color color, Color fg) {
     return Container(
       width: 22,
@@ -305,10 +358,18 @@ class _EditTile<T extends Object> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback(_recordSize);
+    final item = widget.item;
+    final keyOf = widget.keyOf;
+    final shake = widget.shake;
+    final phase = widget.phase;
+    final cells = widget.cells;
+    final child = widget.child;
+    final overlayWrapper = widget.overlayWrapper;
     final colorScheme = context.colorScheme;
     final isTv = globalState.isAndroidTV;
-    final onResize = this.onResize;
-    final onDelete = this.onDelete;
+    final onResize = widget.onResize;
+    final onDelete = widget.onDelete;
     final content = AbsorbPointer(child: child);
     final tappable = isTv
         ? FocusStateBuilder(
@@ -378,7 +439,7 @@ class _EditTile<T extends Object> extends StatelessWidget {
       ),
       child: decorated,
     );
-    final onMove = this.onMove;
+    final onMove = widget.onMove;
     if (onMove == null || isTv) return jiggle;
     final target = DragTarget<T>(
       onWillAcceptWithDetails: (details) {
@@ -410,26 +471,42 @@ class _EditTile<T extends Object> extends StatelessWidget {
     // hover-reorder moved the origin cell the ghost copy slid
     // across its neighbours. The dragged tile now exists exactly
     // once: in the feedback.
-    final placeholder = DecoratedBox(
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
-        border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
+    //
+    // T435: the slot is sized to the tile's last laid-out size
+    // (_lastSize). The bare SizedBox.expand it used to wrap has
+    // no intrinsic height, and in the grid's fit-content path
+    // (the dashboard passes no mainAxisCellCountOf) RenderGrid
+    // hands it an unbounded height — the box takes an infinite
+    // size, every tile after the dragged one is laid out at an
+    // infinite offset and never paints (on device: dragging
+    // the subscription tile to the top made all its siblings
+    // invisible until the tile was deleted), and the FLIP
+    // bookkeeping measured in that layout goes NaN. A slot with
+    // the tile's own finite size keeps the whole grid layout
+    // sane for the entire drag.
+    final slotSize = _lastSize;
+    final placeholder = SizedBox(
+      width: slotSize?.width,
+      height: slotSize?.height,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+          border: Border.all(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.6),
+          ),
+          borderRadius: BorderRadius.circular(commonCardRadius),
         ),
-        borderRadius: BorderRadius.circular(commonCardRadius),
+        child: const SizedBox.expand(),
       ),
-      child: const SizedBox.expand(),
     );
-    final onDragStarted = this.onDragStarted;
-    final onDragEnded = this.onDragEnded;
     return system.isDesktop
         ? Draggable<T>(
             data: item,
             feedback: feedback,
             childWhenDragging: placeholder,
-            onDragStarted: onDragStarted,
-            onDraggableCanceled: (_, _) => onDragEnded?.call(),
-            onDragEnd: (_) => onDragEnded?.call(),
+            onDragStarted: _handleDragStarted,
+            onDraggableCanceled: (_, _) => _handleDragEnded(),
+            onDragEnd: (_) => _handleDragEnded(),
             child: target,
           )
         : LongPressDraggable<T>(
@@ -437,9 +514,9 @@ class _EditTile<T extends Object> extends StatelessWidget {
             delay: const Duration(milliseconds: 200),
             feedback: feedback,
             childWhenDragging: placeholder,
-            onDragStarted: onDragStarted,
-            onDraggableCanceled: (_, _) => onDragEnded?.call(),
-            onDragEnd: (_) => onDragEnded?.call(),
+            onDragStarted: _handleDragStarted,
+            onDraggableCanceled: (_, _) => _handleDragEnded(),
+            onDragEnd: (_) => _handleDragEnded(),
             child: target,
           );
   }

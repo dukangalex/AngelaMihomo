@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:synchronized/synchronized.dart';
 
 import 'event_log.dart';
+import 'log_file_codec.dart';
 import 'path.dart';
 
 /// T263: persistent on-device runtime (core) log store — the app's
@@ -77,8 +78,10 @@ class RuntimeLogStore {
   static File dayFile(Directory dir, DateTime time) =>
       File(p.join(dir.path, 'runtime-${AppEventLog.dayStamp(time)}.log'));
 
+  /// Retained day files, plain (`.log`, today) or
+  /// gzip-archived (`.log.gz`, past days — T472).
   static final _dayFilePattern = RegExp(
-    r'^runtime-(\d{4})-(\d{2})-(\d{2})\.log$',
+    r'^runtime-(\d{4})-(\d{2})-(\d{2})\.log(\.gz)?$',
   );
 
   static DateTime? _fileDate(String name) {
@@ -203,7 +206,7 @@ class RuntimeLogStore {
         if (collected.length >= maxLines) break;
         List<String> lines;
         try {
-          lines = await file.readAsLines();
+          lines = await readLogFileLines(file);
         } catch (_) {
           continue;
         }
@@ -245,7 +248,7 @@ class RuntimeLogStore {
           break;
         }
         try {
-          final text = await file.readAsString();
+          final text = await readLogFileText(file);
           final bytes = utf8.encode(text).length;
           if (bytes <= remaining) {
             chunks.add(text);
@@ -290,14 +293,13 @@ class RuntimeLogStore {
   }
 
   /// Deletes runtime day files outside the rolling three-day
-  /// retention window. Same cutoff rule as [AppEventLog]; only
-  /// `runtime-` files are touched.
+  /// retention window, and gzip-archives the surviving past
+  /// days' files in place (T472 — today's file stays plain,
+  /// it is still being appended to). Same cutoff rule as
+  /// [AppEventLog]; only `runtime-` files are touched.
   static Future<void> cleanupExpired(Directory dir, DateTime now) async {
-    final cutoff = DateTime(
-      now.year,
-      now.month,
-      now.day,
-    ).subtract(const Duration(days: 3));
+    final today = DateTime(now.year, now.month, now.day);
+    final cutoff = today.subtract(const Duration(days: 3));
     await for (final entity in dir.list()) {
       if (entity is! File) continue;
       final date = _fileDate(p.basename(entity.path));
@@ -306,6 +308,9 @@ class RuntimeLogStore {
         try {
           await entity.delete();
         } catch (_) {}
+      } else if (date.isBefore(today) &&
+          !isCompressedLogFile(entity.path)) {
+        await archiveLogFile(entity);
       }
     }
   }

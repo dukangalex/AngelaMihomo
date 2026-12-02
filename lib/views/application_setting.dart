@@ -1,4 +1,5 @@
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/views/root_mode_setting.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/providers/config.dart';
 import 'package:angelamihomo/state.dart';
@@ -226,6 +227,13 @@ class _SidebarFlyoutDialogState extends State<_SidebarFlyoutDialog> {
             selected: _delay,
             onSelected: (delay) => setState(() => _delay = delay),
           ),
+          const SizedBox(height: 8),
+          Text(
+            appLocalizations.sidebarFlyoutDelayDesc,
+            style: context.textTheme.bodySmall?.copyWith(
+              color: context.colorScheme.onSurfaceVariant,
+            ),
+          ),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -406,6 +414,11 @@ class ApplicationSettingView extends StatelessWidget {
       if (system.isDesktop) ...[SilentLaunchItem()],
       AutoRunItem(),
       if (system.isAndroid) ...[HiddenItem()],
+      if (system.isAndroid) ...[
+        const RunModeItem(),
+        const RootDaemonWatchItem(),
+        const ZygiskEnhanceItem(),
+      ],
       if (system.isDesktop) ...[
         if (system.isWindows || system.isLinux) const AlwaysShowTitleBarItem(),
       ],

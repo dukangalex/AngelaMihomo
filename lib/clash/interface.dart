@@ -146,6 +146,10 @@ mixin ClashInterface {
 
   FutureOr<bool> closeGroupConnections(String groupName);
 
+  FutureOr<bool> checkDialerUdp(String name);
+
+  FutureOr<List<String>> getDialerDependents(String groupName);
+
   FutureOr<bool> resetConnections();
 
   FutureOr<void> startTrackRequests();
@@ -603,6 +607,20 @@ abstract class ClashHandlerInterface with ClashInterface {
       method: ActionMethod.closeGroupConnections,
       data: groupName,
     );
+  }
+
+  @override
+  Future<bool> checkDialerUdp(String name) {
+    return invoke<bool>(method: ActionMethod.checkDialerUdp, data: name);
+  }
+
+  @override
+  Future<List<String>> getDialerDependents(String groupName) async {
+    final res = await invoke<List<dynamic>>(
+      method: ActionMethod.getDialerDependents,
+      data: groupName,
+    );
+    return [for (final item in res) item.toString()];
   }
 
   @override

@@ -70,3 +70,69 @@ func TestPreloadBundledRuleSets(t *testing.T) {
 		t.Errorf("only the entry missing from the bundle should remain, got %v", left)
 	}
 }
+
+func TestReclaimUnreferencedBundledRuleSets(t *testing.T) {
+	previousHome := constant.Path.HomeDir()
+	home := t.TempDir()
+	constant.SetHomeDir(home)
+	defer constant.SetHomeDir(previousHome)
+
+	bundleFile, err := os.ReadFile(filepath.Join("testdata", "BundleMRS.7z"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(home, "BundleMRS.7z"), bundleFile, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	seed := func(rel string) string {
+		full := filepath.Join(home, rel)
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte("seed"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return full
+	}
+
+	// Referenced extraction target (bundle name private.mrs).
+	referenced := seed(filepath.Join("ruleset", "private.mrs"))
+	// Unreferenced extraction from an older config: bundle
+	// name cn.mrs, so the bundle can re-extract it — reclaim.
+	stale := seed(filepath.Join("ruleset", "cn.mrs"))
+	// A user file sharing the directory: not a bundle name,
+	// never touched even though unreferenced.
+	userFile := seed(filepath.Join("ruleset", "my-own-rules.mrs"))
+	// Hash-named cache files: the referenced one is the
+	// target of an http provider without an explicit path;
+	// the other is an orphaned download cache entry.
+	hashedURL := "https://example.com/hashed.mrs"
+	hashedReferenced := constant.Path.GetPathByHash("rules", hashedURL)
+	if err := os.MkdirAll(filepath.Dir(hashedReferenced), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(hashedReferenced, []byte("seed"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	orphanHash := seed(filepath.Join("rules", "0123456789abcdef0123456789abcdef"))
+
+	rawCfg := parsePatchProfile(t, "mixed-port: 7890\n")
+	rawCfg.RuleProvider = map[string]map[string]any{
+		"private": {"type": "http", "url": "https://example.com/private.mrs", "path": referenced, "path-in-bundle": "geo/geosite/private.mrs"},
+		"hashed":  {"type": "http", "url": hashedURL, "path-in-bundle": "geo/geosite/category-stun.mrs"},
+	}
+
+	reclaimUnreferencedBundledRuleSets(rawCfg)
+
+	for _, kept := range []string{referenced, userFile, hashedReferenced} {
+		if _, err := os.Stat(kept); err != nil {
+			t.Errorf("kept file %s missing: %v", kept, err)
+		}
+	}
+	for _, gone := range []string{stale, orphanHash} {
+		if _, err := os.Stat(gone); !os.IsNotExist(err) {
+			t.Errorf("reclaimed file %s still present (err=%v)", gone, err)
+		}
+	}
+}

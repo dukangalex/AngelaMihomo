@@ -12,8 +12,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 
 import '../../models/common.dart';
+import 'advanced_settings.dart';
 import 'card.dart';
 import 'common.dart';
+import 'star_map_band.dart';
 
 typedef ProxyGroupViewKeyMap =
     Map<String, GlobalObjectKey<_ProxyGroupViewState>>;
@@ -297,12 +299,41 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
     if (controller == null) return const SizedBox();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
-      child: GroupTabBar(
-        controller: controller,
-        labels: [for (final group in groups) group.name],
-        onMore: _openMoreMenu,
-        moreOpen: _moreMenuOpenNotifier,
+      child: Row(
+        children: [
+          Expanded(
+            child: GroupTabBar(
+              controller: controller,
+              labels: [for (final group in groups) group.name],
+              onMore: _openMoreMenu,
+              moreOpen: _moreMenuOpenNotifier,
+            ),
+          ),
+          // T371: the orbit's right-end "more" entry into the
+          // existing advanced settings sheet (CONCEPT star-group
+          // landing table). The orbit's own overflow button keeps
+          // its group-picker job; this one always sits at the
+          // orbit's right end.
+          IconButton(
+            onPressed: _openAdvancedSettings,
+            tooltip: appLocalizations.advancedSettings,
+            icon: const Icon(Icons.more_vert),
+          ),
+        ],
       ),
+    );
+  }
+
+  void _openAdvancedSettings() {
+    showExtend(
+      context,
+      builder: (_, type) {
+        return AdaptiveSheetScaffold(
+          type: type,
+          body: const ProxiesAdvancedSettings(),
+          title: appLocalizations.advancedSettings,
+        );
+      },
     );
   }
 
@@ -442,47 +473,74 @@ class _ProxyGroupViewState extends ConsumerState<ProxyGroupView> {
     }
     proxies = sortedProxies;
     testUrl = widget.group.testUrl;
-    final baseBottom =
-        sortedProxies.isNotEmpty && sortedProxies.length % widget.columns == 0
-        ? 88.0
-        : 16.0;
+    // T383 (desktop audit): the delay-test FAB floats over the
+    // grid's bottom-right in tab mode on every platform, with
+    // no bottom offset off-mobile — a part-full last row kept
+    // only 16dp of clearance and its trailing cards slid under
+    // the button. The clearance is unconditional now: the FAB
+    // is always present in tab mode, so its space always is.
+    final baseBottom = 88.0;
     final extra = isMobileView
         ? getFloatingBottomBarReserveHeight(context)
         : 0.0;
 
-    return Align(
-      alignment: Alignment.topCenter,
-      child: CommonScrollBar(
-        controller: _controller,
-        child: GridView.builder(
-          key: _getPageStorageKey(),
-          controller: _controller,
-          scrollCacheExtent: const ScrollCacheExtent.viewport(1.0),
-          padding: EdgeInsets.only(
-            top: 8,
-            left: 16,
-            right: 16,
-            bottom: baseBottom + extra,
-          ),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: widget.columns,
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            mainAxisExtent: getItemHeight(widget.cardType),
-          ),
-          itemCount: sortedProxies.length,
-          itemBuilder: (_, index) {
-            final proxy = sortedProxies[index];
-            return ProxyCard(
-              testUrl: widget.group.testUrl,
-              groupType: widget.group.type,
-              type: widget.cardType,
-              proxy: proxy,
-              groupName: widget.group.name,
-            );
-          },
+    // T371 (星群 · 星图选星): above the star table (the existing
+    // grid, unchanged) sit the star-map band for this group, the
+    // current-star row and the tool row. All three are presenters
+    // only — selection, delay tests, search and sort keep their
+    // existing paths (see star_map_band.dart).
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: StarMapBand(group: widget.group),
         ),
-      ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+          child: CurrentStarRow(group: widget.group),
+        ),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 10, 16, 2),
+          child: ProxiesToolRow(),
+        ),
+        Expanded(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: CommonScrollBar(
+              controller: _controller,
+              child: GridView.builder(
+                key: _getPageStorageKey(),
+                controller: _controller,
+                scrollCacheExtent: const ScrollCacheExtent.viewport(1.0),
+                padding: EdgeInsets.only(
+                  top: 8,
+                  left: 16,
+                  right: 16,
+                  bottom: baseBottom + extra,
+                ),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: widget.columns,
+                  mainAxisSpacing: 8,
+                  crossAxisSpacing: 8,
+                  mainAxisExtent: getItemHeight(widget.cardType),
+                ),
+                itemCount: sortedProxies.length,
+                itemBuilder: (_, index) {
+                  final proxy = sortedProxies[index];
+                  return ProxyCard(
+                    testUrl: widget.group.testUrl,
+                    groupType: widget.group.type,
+                    type: widget.cardType,
+                    proxy: proxy,
+                    groupName: widget.group.name,
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

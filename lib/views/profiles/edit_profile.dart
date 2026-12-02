@@ -472,6 +472,10 @@ class EditProfileViewState extends State<EditProfileView> {
           ),
         ),
       ),
+      // T436: the T407 node-library mount card that stood
+      // here is deleted — the library's home is the profiles
+      // page's top-level slide page now (upstream Bettbox's
+      // arrangement), no longer one card per profile.
       if (!widget.isNew)
         ValueListenableBuilder<FileInfo?>(
           valueListenable: fileInfoNotifier,

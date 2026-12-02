@@ -286,6 +286,7 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
         title: appLocalizations.recoveryStrategy,
         options: RecoveryStrategy.values,
         textBuilder: (mode) => Intl.message('recoveryStrategy_${mode.name}'),
+        subtitleBuilder: (mode) => mode.desc,
         value: recoveryStrategy,
       ),
     );

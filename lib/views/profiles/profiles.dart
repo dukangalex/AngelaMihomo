@@ -12,7 +12,6 @@ import 'package:angelamihomo/views/profile_chain.dart';
 import 'package:angelamihomo/views/profiles/edit_profile.dart';
 import 'package:angelamihomo/views/profiles/merge_profile.dart';
 import 'package:angelamihomo/views/profiles/override_profile.dart';
-import 'package:angelamihomo/views/profiles/scripts.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,6 +19,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 
 import 'add_profile.dart';
+import 'chart_frame.dart';
+import 'nodes.dart';
 
 class ProfilesView extends ConsumerStatefulWidget {
   const ProfilesView({super.key});
@@ -124,12 +125,31 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
     Map<String, ChainCardHealth> chainHealth,
   ) {
     final items = <GridItem>[];
+    // T371: the rack presents the in-use chart expanded at the top
+    // of the frame — the top-level group that is (or contains) the
+    // current profile is emitted first, every other group keeps
+    // its stored order. Presentation only; the stored profile
+    // order (and the sort sheet that writes it) is untouched.
+    final segments = <(int, int, bool)>[];
     for (final profile in profiles) {
       if (folded.contains(profile.id)) continue;
+      final segmentStart = items.length;
+      final segmentCurrent =
+          profile.id == currentProfileId ||
+          (profile.bundle?.members.any(
+                (member) => member.id == currentProfileId,
+              ) ??
+              false);
+      void endSegment() =>
+          segments.add((segmentStart, items.length, segmentCurrent));
       final bundle = profile.bundle;
       if (bundle == null || !bundle.collapsed || bundle.members.isEmpty) {
         items.add(
           GridItem(
+            // The expanded chart spans the rack's full width in
+            // the multi-column grid; on the single-column list
+            // path GridItem spans are ignored as before.
+            crossAxisCellCount: profile.id == currentProfileId ? columns : 1,
             key: ValueKey(profile.id),
             child: _buildProfileItem(
               profile,
@@ -139,6 +159,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
             ),
           ),
         );
+        endSegment();
         continue;
       }
       final expanded = _expanded.contains(profile.id);
@@ -160,7 +181,10 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
               when expanded || target.id == currentProfileId)
             target,
       ];
-      if (members.isEmpty) continue;
+      if (members.isEmpty) {
+        endSegment();
+        continue;
+      }
       final revealing = expanded && _expandingId == profile.id;
       var revealed = 0;
       items.add(
@@ -186,8 +210,15 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
           ),
         ),
       );
+      endSegment();
     }
-    return items;
+    if (!segments.any((segment) => segment.$3)) return items;
+    return [
+      for (final segment in segments)
+        if (segment.$3) ...items.sublist(segment.$1, segment.$2),
+      for (final segment in segments)
+        if (!segment.$3) ...items.sublist(segment.$1, segment.$2),
+    ];
   }
 
   void _handleShowAddExtendPage() {
@@ -234,48 +265,57 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
     }
   }
 
+  bool get _showNodes => ref.read(profilesSlideProvider).showNodes;
+
+  void _handleSlideChanged(int index) {
+    final showNodes = index == 1;
+    if (_showNodes == showNodes) return;
+    ref.read(profilesSlideProvider.notifier).show(showNodes);
+  }
+
+  void _handleShowAddNode() {
+    final context = globalState.navigatorKey.currentState?.context;
+    if (context == null) return;
+    showEditNode(context);
+  }
+
+  void _handleSortNodes() {
+    final nodes = ref.read(nodesProvider);
+    showSheet(
+      context: context,
+      builder: (_, type) {
+        return ReorderableNodesSheet(type: type, nodes: nodes);
+      },
+    );
+  }
+
   List<Widget> _buildActions() {
     return [
       IconButton(
-        onPressed: _handleShowAddExtendPage,
+        onPressed: _showNodes ? _handleShowAddNode : _handleShowAddExtendPage,
         icon: const Icon(Icons.add),
-        tooltip: appLocalizations.add,
+        tooltip: _showNodes ? appLocalizations.addNode : appLocalizations.add,
       ),
-      IconButton(
-        onPressed: () {
-          _updateProfiles();
-        },
-        icon: const Icon(Icons.sync),
-        tooltip: appLocalizations.syncAll,
-      ),
-      IconButton(
-        onPressed: () {
-          showExtend(
-            context,
-            builder: (_, type) {
-              return const ScriptsView();
-            },
-          );
-        },
-        tooltip: appLocalizations.script,
-        icon: Consumer(
-          builder: (_, ref, _) {
-            final isScriptMode =
-                ref.watch(currentProfileScriptProvider) != null ||
-                ref.watch(
-                  currentProfileProvider.select(
-                    (profile) => profile?.isManaged ?? false,
-                  ),
-                );
-            return Icon(
-              Icons.terminal_outlined,
-              color: isScriptMode ? context.colorScheme.primary : null,
-            );
+      if (!_showNodes)
+        IconButton(
+          onPressed: () {
+            _updateProfiles();
           },
+          icon: const Icon(Icons.sync),
+          tooltip: appLocalizations.syncAll,
         ),
-      ),
+      // T377 (unique-entry rule): the app-bar script button is
+      // deleted — the override scripts' one entry is the hub
+      // data cabin's script row. The button's script-mode tint
+      // was the entry icon's own coloring, not a separate
+      // display; script state stays visible in the scripts
+      // view and on managed profiles themselves.
       IconButton(
         onPressed: () {
+          if (_showNodes) {
+            _handleSortNodes();
+            return;
+          }
           final profiles = globalState.config.profiles;
           showSheet(
             context: context,
@@ -288,115 +328,184 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
         icon: const Icon(Icons.sort),
         iconSize: 26,
       ),
+      // T436: the profiles/nodes slide switch — the node
+      // library's top-level entrance, level with the
+      // subscription list (upstream Bettbox's arrangement).
+      IconButton(
+        onPressed: () => ref.read(profilesSlideProvider.notifier).toggle(),
+        tooltip: _showNodes ? appLocalizations.profiles : appLocalizations.node,
+        icon: Icon(
+          _showNodes ? Icons.description_outlined : Icons.hive_outlined,
+        ),
+      ),
     ];
   }
 
   @override
   Widget build(BuildContext context) {
     ref.watch(appSettingProvider.select((state) => state.locale));
+    final (:showNodes, :animate) = ref.watch(profilesSlideProvider);
+    final nodesEmpty = ref.watch(
+      nodesProvider.select((nodes) => nodes.isEmpty),
+    );
     return CommonScaffold(
-      title: appLocalizations.profiles,
+      title: showNodes ? appLocalizations.node : appLocalizations.profiles,
       actions: _buildActions(),
-      body: ActiveConsumer(
-        builder: (_, ref) {
-          final profilesSelectorState = ref.watch(
-            profilesSelectorStateProvider,
-          );
-          final isMobileView = ref.watch(isMobileViewProvider);
-          final profiles = profilesSelectorState.profiles;
-          if (profiles.isEmpty) {
-            // Lucian UX/UI Prompt #440 · MIT License — first-run
-            // empty state: floating constellation artwork, the
-            // existing no-profile wording, and a call to action
-            // into the same add flow as the app-bar button.
-            return FirstRunEmptyState(
-              title: appLocalizations.nullProfileDesc,
-              ctaLabel: appLocalizations.addProfile,
-              onCta: _handleShowAddExtendPage,
-            );
-          }
-          final folded = profiles.collapsedMemberIds;
-          final topLevel = profiles
-              .where((profile) => !folded.contains(profile.id))
-              .length;
-          final columns = system.isAndroid
-              ? 1
-              : topLevel < profilesSelectorState.columns
-              ? topLevel
-              : profilesSelectorState.columns;
-          final chainHealth =
-              ref.watch(chainCardHealthProvider).value ??
-              const <String, ChainCardHealth>{};
-          final items = _buildGridItems(
-            profiles,
-            profilesSelectorState.currentProfileId,
-            columns,
-            folded,
-            chainHealth,
-          );
-          // T340: the clipboard / QR / file tiles that used to ride
-          // at the top of this list are deleted — they duplicated
-          // the app-bar add button. The add page behind that button
-          // still offers every import flow (clipboard, QR scan,
-          // file, URL form, merge); nothing but the duplicate
-          // doorway is gone.
-          return ScrollEdgeRise(
-            builder: (context, rise) {
-              final padding = EdgeInsets.only(
-                left: 16,
-                right: 16,
-                top: 16 + rise,
-                bottom:
-                    (topLevel % columns == 0 ? 88 : 16) +
-                    (isMobileView
-                        ? getFloatingBottomBarReserveHeight(context)
-                        : 0),
+      body: SlidePages(
+        index: showNodes ? 1 : 0,
+        animate: animate,
+        scrollable: !(system.isAndroid && nodesEmpty && !showNodes),
+        onChanged: _handleSlideChanged,
+        children: [
+          ActiveConsumer(
+            builder: (_, ref) {
+              final profilesSelectorState = ref.watch(
+                profilesSelectorStateProvider,
               );
-              return DecoratedBox(
-                decoration: BoxDecoration(
-                  // T358: the list sheet is a card-family surface —
-                  // it takes the single glass token like every
-                  // CommonCard, not the composited solid, so the
-                  // backdrop reads through it on this page too.
-                  color:
-                      context.zodiac?.variant.surface ??
-                      context.colorScheme.surfaceContainerLow,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(24),
-                  ),
-                ),
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  child: columns == 1
-                      ? ListView.separated(
-                          key: profilesStoreKey,
-                          padding: padding,
-                          itemCount: items.length,
-                          itemBuilder: (_, index) => KeyedSubtree(
-                            key: items[index].key,
-                            child: items[index].child,
-                          ),
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 14),
-                        )
-                      : SingleChildScrollView(
-                          key: profilesStoreKey,
-                          padding: padding,
-                          child: Grid(
-                            mainAxisSpacing: 14,
-                            crossAxisSpacing: 14,
-                            crossAxisCount: columns,
-                            children: items,
-                          ),
-                        ),
-                ),
+              final isMobileView = ref.watch(isMobileViewProvider);
+              final profiles = profilesSelectorState.profiles;
+              if (profiles.isEmpty) {
+                // Lucian UX/UI Prompt #440 · MIT License — first-run
+                // empty state: floating constellation artwork and
+                // the existing no-profile wording. No CTA button:
+                // the add function's one entrance on this page is
+                // the app-bar + (T340), and the redundancy rule
+                // (one entrance per function per page) retires the
+                // second one the empty state used to carry.
+                return FirstRunEmptyState(
+                  title: appLocalizations.nullProfileDesc,
+                );
+              }
+              final folded = profiles.collapsedMemberIds;
+              final topLevel = profiles
+                  .where((profile) => !folded.contains(profile.id))
+                  .length;
+              final columns = system.isAndroid
+                  ? 1
+                  : topLevel < profilesSelectorState.columns
+                  ? topLevel
+                  : profilesSelectorState.columns;
+              final chainHealth =
+                  ref.watch(chainCardHealthProvider).value ??
+                  const <String, ChainCardHealth>{};
+              final items = _buildGridItems(
+                profiles,
+                profilesSelectorState.currentProfileId,
+                columns,
+                folded,
+                chainHealth,
+              );
+              // T340: the clipboard / QR / file tiles that used to ride
+              // at the top of this list are deleted — they duplicated
+              // the app-bar add button. The add page behind that button
+              // still offers every import flow (clipboard, QR scan,
+              // file, URL form, merge); nothing but the duplicate
+              // doorway is gone.
+              return ScrollEdgeRise(
+                builder: (context, rise) {
+                  final padding = EdgeInsets.only(
+                    left: 16,
+                    right: 16,
+                    top: 16 + rise,
+                    bottom:
+                        (topLevel % columns == 0 ? 88 : 16) +
+                        (isMobileView
+                            ? getFloatingBottomBarReserveHeight(context)
+                            : 0),
+                  );
+                  return DecoratedBox(
+                    decoration: BoxDecoration(
+                      // T358: the list sheet is a card-family surface —
+                      // it takes the single glass token like every
+                      // CommonCard, not the composited solid, so the
+                      // backdrop reads through it on this page too.
+                      color:
+                          context.zodiac?.variant.surface ??
+                          context.colorScheme.surfaceContainerLow,
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(24),
+                      ),
+                    ),
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: columns == 1
+                          ? ListView.separated(
+                              key: profilesStoreKey,
+                              padding: padding,
+                              itemCount: items.length,
+                              itemBuilder: (_, index) => KeyedSubtree(
+                                key: items[index].key,
+                                child: items[index].child,
+                              ),
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: 14),
+                            )
+                          : SingleChildScrollView(
+                              key: profilesStoreKey,
+                              padding: padding,
+                              child: Grid(
+                                mainAxisSpacing: 14,
+                                crossAxisSpacing: 14,
+                                crossAxisCount: columns,
+                                children: items,
+                              ),
+                            ),
+                    ),
+                  );
+                },
               );
             },
-          );
-        },
+          ),
+          const NodesBody(),
+        ],
       ),
     );
   }
+}
+
+/// T373: single-line width of [text] at [style] under the
+/// ambient text scaler — the measured basis for the rows'
+/// one-line / two-line decision (never a character-count
+/// guess). With [emoji], the string is measured through
+/// [EmojiText.buildSpans] so emoji segments price at their
+/// emoji-font width, exactly as the name renders.
+double _textWidth(
+  BuildContext context,
+  String text,
+  TextStyle? style, {
+  bool emoji = false,
+}) {
+  final effective = style ?? const TextStyle();
+  final span = emoji
+      ? TextSpan(
+          style: effective,
+          children: EmojiText.buildSpans(text, effective),
+        )
+      : TextSpan(text: text, style: effective);
+  final painter = TextPainter(
+    text: span,
+    maxLines: 1,
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+  )..layout();
+  return painter.width;
+}
+
+/// T373: the badge pills' width — the shared pill geometry
+/// (8px horizontal padding each side) around the label text at
+/// the badges' own 11px bold style, plus a leading icon's
+/// width where the badge carries one (the chain badge).
+double _badgePillWidth(
+  BuildContext context,
+  String label, {
+  double iconWidth = 0,
+}) {
+  const badgeStyle = TextStyle(
+    fontSize: 11,
+    fontWeight: FontWeight.w700,
+    height: 1.2,
+  );
+  return 16 + iconWidth + _textWidth(context, label, badgeStyle);
 }
 
 class _ProfileFold extends StatelessWidget {
@@ -602,47 +711,107 @@ class ProfileItem extends StatelessWidget {
               tokens?.error ?? context.colorScheme.error,
           };
 
-    return Row(
-      children: [
-        Flexible(
-          child: EmojiText(
-            profile.label ?? profile.id,
-            style: context.textTheme.titleMedium,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        if (profile.id == groupValue) ...[
-          const SizedBox(width: 8),
-          const _CurrentProfileBadge(),
-        ],
-        // T152: status markers in the same pill language as the current
-        // badge — managed shows only when on (no color semantics), the
-        // chain marker only when a chain is enabled (green when both
-        // ends resolve, red when any end is stale).
-        if (profile.runsManagedScript) ...[
-          const SizedBox(width: 8),
-          const _ManagedProfileBadge(),
-        ],
-        if (chainHealth == ChainCardHealth.healthy ||
-            chainHealth == ChainCardHealth.stale) ...[
-          const SizedBox(width: 8),
-          _ChainProfileBadge(healthy: chainHealth == ChainCardHealth.healthy),
-        ],
-        if (subtitleText != null && subtitleText.isNotEmpty) ...[
-          const SizedBox(width: 6),
-          Text('·', style: context.textTheme.labelMedium?.toLight),
-          const SizedBox(width: 6),
-          Text(
-            subtitleText,
-            style: expiryColor != null
-                ? context.textTheme.labelMedium?.copyWith(color: expiryColor)
-                : context.textTheme.labelMedium?.toLight,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ],
+    // T373: the same measured one-line / two-line rule as the
+    // spine row (see _buildSpineLayout) — this row is the same
+    // construction (name + badges + trailing reading competing
+    // for one line), so it takes the same disposition: when the
+    // measured set fits, the row is the original single line;
+    // when it does not, the name takes its own line in full and
+    // the badges and the expiry reading flow onto a second
+    // line, nothing truncated.
+    final name = profile.label ?? profile.id;
+    final nameStyle = context.textTheme.titleMedium;
+    final subtitleStyle = expiryColor != null
+        ? context.textTheme.labelMedium?.copyWith(color: expiryColor)
+        : context.textTheme.labelMedium?.toLight;
+    final hasSubtitle = subtitleText != null && subtitleText.isNotEmpty;
+    final badges = <Widget>[
+      if (profile.id == groupValue) const _CurrentProfileBadge(),
+      // T152: status markers in the same pill language as the current
+      // badge — managed shows only when on (no color semantics), the
+      // chain marker only when a chain is enabled (green when both
+      // ends resolve, red when any end is stale).
+      if (profile.runsManagedScript) const _ManagedProfileBadge(),
+      if (chainHealth == ChainCardHealth.healthy ||
+          chainHealth == ChainCardHealth.stale)
+        _ChainProfileBadge(healthy: chainHealth == ChainCardHealth.healthy),
+    ];
+    var badgesWidth = 0.0;
+    if (profile.id == groupValue) {
+      badgesWidth +=
+          8 + _badgePillWidth(context, appLocalizations.profileCurrent);
+    }
+    if (profile.runsManagedScript) {
+      badgesWidth += 8 + _badgePillWidth(context, appLocalizations.managedMode);
+    }
+    if (chainHealth == ChainCardHealth.healthy ||
+        chainHealth == ChainCardHealth.stale) {
+      badgesWidth +=
+          8 +
+          _badgePillWidth(
+            context,
+            appLocalizations.chainBadge,
+            iconWidth: 11 + 3,
+          );
+    }
+    final subtitleWidth = hasSubtitle
+        ? 6 +
+              _textWidth(context, '·', context.textTheme.labelMedium?.toLight) +
+              6 +
+              _textWidth(context, subtitleText, subtitleStyle)
+        : 0.0;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final oneLineNeed =
+            _textWidth(context, name, nameStyle, emoji: true) +
+            badgesWidth +
+            subtitleWidth;
+        if (oneLineNeed <= constraints.maxWidth) {
+          return Row(
+            children: [
+              Flexible(
+                child: EmojiText(
+                  name,
+                  style: nameStyle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              for (final badge in badges) ...[const SizedBox(width: 8), badge],
+              if (hasSubtitle) ...[
+                const SizedBox(width: 6),
+                Text('·', style: context.textTheme.labelMedium?.toLight),
+                const SizedBox(width: 6),
+                Text(
+                  subtitleText,
+                  style: subtitleStyle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ],
+          );
+        }
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            EmojiText(name, style: nameStyle),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                ...badges,
+                if (hasSubtitle)
+                  Text(subtitleText, style: subtitleStyle, maxLines: 1),
+              ],
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -1149,6 +1318,7 @@ class ProfileItem extends StatelessWidget {
         title: appLocalizations.usageStyle,
         options: ProfileUsageStyle.values,
         textBuilder: (style) => style.localizedName,
+        subtitleBuilder: (style) => style.desc,
         value: profile.usageStyle,
       ),
     );
@@ -1295,61 +1465,537 @@ class ProfileItem extends StatelessWidget {
     );
   }
 
-  Widget _buildNormalLayout(BuildContext context) {
-    final trailingWidget = SizedBox(
+  /// The updating indicator both rack layouts share (the same
+  /// spinner the pre-T371 card trailed with).
+  Widget _buildUpdatingSpinner(BuildContext context) {
+    return SizedBox(
       height: 36,
       width: 36,
-      child: FadeThroughBox(
-        child: profile.isUpdating
-            ? Padding(
-                padding: const EdgeInsets.all(6),
-                child: SyncedLoading(
-                  size: 24,
-                  child: SpinKitFadingCircle(
-                    color: context.colorScheme.primary,
-                    size: 24,
-                  ),
-                ),
-              )
-            : CommonPopupBox(
-                popup: CommonPopupMenu(items: _buildMenuItems(context)),
-                targetBuilder: (open) {
-                  return IconButton(
-                    padding: EdgeInsets.zero,
-                    onPressed: () {
-                      open();
-                    },
-                    tooltip: appLocalizations.more,
-                    icon: const Icon(Icons.more_vert, size: 20),
-                  );
-                },
-              ),
-      ),
-    );
-    return Stack(
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(right: 36),
-                child: _buildTitleRow(context),
-              ),
-              _buildContentInfo(context),
-            ],
+      child: Padding(
+        padding: const EdgeInsets.all(6),
+        child: SyncedLoading(
+          size: 24,
+          child: SpinKitFadingCircle(
+            color: context.colorScheme.primary,
+            size: 24,
           ),
         ),
-        Positioned(top: 6, right: 6, child: trailingWidget),
-        if (onToggleExpanded != null)
-          Positioned(
-            right: 6,
-            bottom: 4,
-            child: SizedBox.square(dimension: 36, child: _buildExpandButton()),
+      ),
+    );
+  }
+
+  /// The overflow popup both rack layouts share: the unchanged
+  /// [_buildMenuItems] (edit, sync, override, managed, chain,
+  /// export, usage style, delete — not one entry fewer).
+  Widget _buildMorePopup(
+    BuildContext context,
+    Widget Function(PopupOpen open) targetBuilder,
+  ) {
+    return CommonPopupBox(
+      popup: CommonPopupMenu(items: _buildMenuItems(context)),
+      targetBuilder: targetBuilder,
+    );
+  }
+
+  /// The aggregate meter tone for the chart and spine scales:
+  /// the frozen usage-warning table on the aggregate ratio, with
+  /// the T141 low-traffic state (under a tenth left) in the error
+  /// tone, mirroring [_usageBarColor] for single sources.
+  Color _aggregateBarColor(BuildContext context, ProfileUsage usage) {
+    final ratio = usage.ratio;
+    if (ratio == null) return context.colorScheme.primary;
+    final remaining = usage.remaining;
+    if (remaining != null && usage.total > 0 && remaining * 10 < usage.total) {
+      return context.starRail?.error ?? context.colorScheme.error;
+    }
+    return switch (usageWarningLevel(ratio)) {
+      UsageWarningLevel.warning =>
+        context.starRail?.warning ?? const Color(0xFFF59E0B),
+      UsageWarningLevel.critical =>
+        context.starRail?.error ?? context.colorScheme.error,
+      UsageWarningLevel.normal => context.colorScheme.primary,
+    };
+  }
+
+  /// T371: the in-use profile as the expanded chart （航图） — the
+  /// used-ratio ring, the readout rows (remaining days, the full
+  /// expiry date, last update, node count where the data exists),
+  /// the quota scale with its 80% warning tick and both ends
+  /// shown, and the chart foot: sync as the primary action, edit
+  /// beside it, and the full original menu behind More. Every
+  /// action calls the same handlers the old card used.
+  Widget _buildChartLayout(BuildContext context) {
+    final usage = ProfileUsage.of(profile);
+    final usages = profile.subscriptionUsages;
+    final singleInfo = usages.length <= 1
+        ? (usages.firstOrNull?.value ?? profile.subscriptionInfo)
+        : null;
+    final ratio =
+        usage?.ratio ?? (singleInfo != null ? _usageRatio(singleInfo) : null);
+    final fillColor = usage != null
+        ? _aggregateBarColor(context, usage)
+        : (singleInfo != null
+              ? _usageBarColor(context, singleInfo)
+              : context.colorScheme.primary);
+    final days = usage != null
+        ? chartDaysPresentation(context, usage)
+        : (singleInfo != null && singleInfo.expire > 0
+              ? singleInfoDaysPresentation(context, singleInfo)
+              : null);
+    final expireAt =
+        usage?.expireAt ??
+        (singleInfo != null && singleInfo.expire > 0
+            ? DateTime.fromMillisecondsSinceEpoch(singleInfo.expire * 1000)
+            : null);
+    final hasRing =
+        usage != null || (singleInfo != null && singleInfo.hasUsage);
+    final percentText = ratio == null ? '∞' : '${(ratio * 100).round()}%';
+    final bundle = profile.bundle;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildTitleRow(context),
+          if (mergedInto != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              appLocalizations.merged,
+              style: context.textTheme.labelSmall?.toLight,
+            ),
+          ],
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              if (hasRing)
+                RingChart(
+                  size: 96,
+                  strokeWidth: 8,
+                  total: 1,
+                  trackColor: context.colorScheme.primary.withValues(
+                    alpha: 0.15,
+                  ),
+                  segments: [RingSegment(value: ratio ?? 0, color: fillColor)],
+                  centerChild: Text(
+                    percentText,
+                    style: context.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                )
+              else
+                Text(
+                  appLocalizations.noUsageData,
+                  style: context.textTheme.labelMedium?.toLight,
+                ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (days != null)
+                      ChartReadoutRow(
+                        icon: Icons.hourglass_top_rounded,
+                        text: days.text,
+                        color: days.color,
+                      ),
+                    if (expireAt != null)
+                      ChartReadoutRow(
+                        icon: Icons.event_outlined,
+                        // The full expiry date, never just a day
+                        // count (concept self-check, star chart).
+                        text: expireAt.show,
+                      ),
+                    if (profile.lastUpdateDate case final updated?)
+                      ChartReadoutRow(
+                        icon: Icons.update_rounded,
+                        text: updated.lastUpdateTimeDesc,
+                      ),
+                    if (bundle != null)
+                      ChartReadoutRow(
+                        icon: Icons.hub_outlined,
+                        text:
+                            '${appLocalizations.proxiesCount} ${bundle.report.proxies}',
+                      ),
+                  ],
+                ),
+              ),
+              if (profile.isUpdating) _buildUpdatingSpinner(context),
+            ],
           ),
+          const SizedBox(height: 14),
+          if (usages.length > 1 && usage != null) ...[
+            QuotaScale(
+              ratio: usage.ratio,
+              fillColor: fillColor,
+              usedText: TrafficValue(value: usage.used).show,
+              totalText: usage.totalText,
+            ),
+            const SizedBox(height: 10),
+            // The per-source breakdown keeps honouring the
+            // profile's usage-style choice (bar / ring /
+            // concentric), as the pre-T371 card did.
+            switch (profile.usageStyle) {
+              ProfileUsageStyle.bar => _buildBarUsages(
+                context,
+                usages.topByUsage(3),
+              ),
+              ProfileUsageStyle.ring => _buildRingUsages(
+                context,
+                usages.topByUsage(3),
+              ),
+              ProfileUsageStyle.concentric => _buildConcentricUsages(
+                context,
+                usages.topByUsage(3),
+              ),
+            },
+            if (usages.length > 3)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  '+${usages.length - 3}',
+                  textAlign: TextAlign.right,
+                  style: context.textTheme.labelSmall?.toLight,
+                ),
+              ),
+          ] else if (singleInfo != null &&
+              (singleInfo.upload + singleInfo.download > 0 ||
+                  singleInfo.total > 0))
+            QuotaScale(
+              ratio: _usageRatio(singleInfo),
+              fillColor: fillColor,
+              usedText: TrafficValue(
+                value: singleInfo.upload + singleInfo.download,
+              ).show,
+              totalText: singleInfo.total > 0
+                  ? TrafficValue(value: singleInfo.total).show
+                  : '∞',
+            )
+          else
+            Text(
+              appLocalizations.noUsageData,
+              style: context.textTheme.labelSmall?.toLight,
+            ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              if (profile.type != ProfileType.file) ...[
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: profile.isUpdating ? null : updateProfile,
+                    icon: profile.isUpdating
+                        ? SizedBox.square(
+                            dimension: 18,
+                            child: SpinKitFadingCircle(
+                              color: context.colorScheme.onPrimary,
+                              size: 18,
+                            ),
+                          )
+                        : const Icon(Icons.sync, size: 18),
+                    label: Text(appLocalizations.sync),
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _handleShowEditExtendPage(context),
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  label: Text(appLocalizations.edit),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildMorePopup(
+                  context,
+                  (open) => OutlinedButton.icon(
+                    onPressed: open,
+                    icon: const Icon(Icons.more_horiz, size: 18),
+                    label: Text(appLocalizations.more),
+                  ),
+                ),
+              ),
+              if (onToggleExpanded != null) _buildExpandButton(size: 22),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// T371: every non-current profile as a spine row （图卷书脊） —
+  /// only the name, the node count where the data exists, the
+  /// remaining-ratio mini scale and the remaining days show. Tap
+  /// still switches through [onChanged], long-press still opens
+  /// the runtime-config preview (the card's own handlers), and
+  /// the trailing popup carries the full original menu.
+  ///
+  /// T373 (user, on-device; the rule now stands for every row of
+  /// this construction): the name is the row's primary key and
+  /// is never ellipsized away. When the name plus badges plus
+  /// scale plus days plus menu fit the row's real width, the
+  /// row stays exactly the one-line form below; when they do
+  /// not — measured with the actual styles, never guessed from
+  /// character counts — the row reflows to two lines: the name
+  /// alone on the first (full width, wraps rather than
+  /// truncates in the extreme case), the badges, scale and days
+  /// on the second, and the menu keeps its trailing slot,
+  /// reachable as before. No data item is dropped or truncated
+  /// by the reflow; the subline and failure lines keep their
+  /// existing single-line form in both modes (they are not part
+  /// of the competing set).
+  Widget _buildSpineLayout(BuildContext context) {
+    final usage = ProfileUsage.of(profile);
+    final usages = profile.subscriptionUsages;
+    final singleInfo = usages.length <= 1
+        ? (usages.firstOrNull?.value ?? profile.subscriptionInfo)
+        : null;
+    // No expiry datum (a local file, a plan without dates): the
+    // spine's right slot falls back to the last-update reading
+    // instead of claiming the plan never expires.
+    final days = usage != null
+        ? chartDaysPresentation(context, usage)
+        : (singleInfo != null && singleInfo.expire > 0
+              ? singleInfoDaysPresentation(context, singleInfo)
+              : null);
+    final daysText =
+        days?.text ?? profile.lastUpdateDate?.lastUpdateTimeDesc ?? '';
+    final bundle = profile.bundle;
+    final failures = bundle?.failures.length ?? 0;
+    final subline = [
+      if (bundle != null)
+        '${appLocalizations.bundleSummary(bundle.members.length)} · ${appLocalizations.bundleProxies(bundle.report.proxies)}',
+      if (mergedInto != null) appLocalizations.merged,
+      if (bundle == null && profile.type == ProfileType.file)
+        appLocalizations.localFile,
+    ].join(' · ');
+    final name = profile.label ?? profile.id;
+    final nameStyle = context.textTheme.titleSmall?.copyWith(
+      fontWeight: FontWeight.w600,
+    );
+    final daysStyle = context.textTheme.bodyMedium?.copyWith(
+      fontWeight: FontWeight.w700,
+      color: days?.color,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final hasManaged = profile.runsManagedScript;
+    final hasChain =
+        chainHealth == ChainCardHealth.healthy ||
+        chainHealth == ChainCardHealth.stale;
+    final badges = <Widget>[
+      if (hasManaged) const _ManagedProfileBadge(),
+      if (hasChain)
+        _ChainProfileBadge(healthy: chainHealth == ChainCardHealth.healthy),
+    ];
+    final trailing = profile.isUpdating
+        ? _buildUpdatingSpinner(context)
+        : SizedBox(
+            height: 36,
+            width: 36,
+            child: _buildMorePopup(
+              context,
+              (open) => IconButton(
+                padding: EdgeInsets.zero,
+                onPressed: open,
+                tooltip: appLocalizations.more,
+                icon: const Icon(Icons.more_vert, size: 20),
+              ),
+            ),
+          );
+    final expandButton = onToggleExpanded != null
+        ? _buildExpandButton(size: 22)
+        : null;
+
+    List<Widget> belowNameLines() => [
+      if (subline.isNotEmpty) ...[
+        const SizedBox(height: 3),
+        Text(
+          subline,
+          style: context.textTheme.labelSmall?.toLight,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
       ],
+      if (failures > 0) ...[
+        const SizedBox(height: 3),
+        Text(
+          appLocalizations.bundleFailures(failures),
+          style: context.textTheme.labelSmall?.copyWith(
+            color: context.colorScheme.error,
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
+    ];
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // The one-line need, measured: spine bar + gap, the
+          // name at its real style (emoji spans included), each
+          // badge (pill padding + content), the scale block, the
+          // days text (capped at its one-line slot of 96), the
+          // menu slot and the expand button when present.
+          var badgesWidth = 0.0;
+          if (hasManaged) {
+            badgesWidth +=
+                8 + _badgePillWidth(context, appLocalizations.managedMode);
+          }
+          if (hasChain) {
+            badgesWidth +=
+                8 +
+                _badgePillWidth(
+                  context,
+                  appLocalizations.chainBadge,
+                  iconWidth: 11 + 3,
+                );
+          }
+          final scaleWidth = usage == null
+              ? 0.0
+              : 12 +
+                    64 +
+                    8 +
+                    _textWidth(
+                      context,
+                      '${(((1 - (usage.ratio ?? 0)).clamp(0.0, 1.0)) * 100).round()}%',
+                      context.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    );
+          final daysWidth = math.min(
+            _textWidth(context, daysText, daysStyle),
+            96,
+          );
+          final oneLineNeed =
+              4 +
+              12 +
+              _textWidth(context, name, nameStyle, emoji: true) +
+              badgesWidth +
+              scaleWidth +
+              12 +
+              daysWidth +
+              36 +
+              (expandButton != null ? 22 : 0);
+          final fitsOneLine = oneLineNeed <= constraints.maxWidth;
+
+          final spineBar = Container(
+            width: 4,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  context.colorScheme.primary,
+                  context.colorScheme.secondary,
+                ],
+              ),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          );
+
+          if (fitsOneLine) {
+            return Row(
+              children: [
+                SizedBox(height: 46, child: spineBar),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: EmojiText(
+                              name,
+                              style: nameStyle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          for (final badge in badges) ...[
+                            const SizedBox(width: 8),
+                            badge,
+                          ],
+                        ],
+                      ),
+                      ...belowNameLines(),
+                    ],
+                  ),
+                ),
+                if (usage != null) ...[
+                  const SizedBox(width: 12),
+                  SpineScale(
+                    ratio: usage.ratio,
+                    fillColor: _aggregateBarColor(context, usage),
+                  ),
+                ],
+                const SizedBox(width: 12),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 96),
+                  child: Text(
+                    daysText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: daysStyle,
+                  ),
+                ),
+                trailing,
+                ?expandButton,
+              ],
+            );
+          }
+
+          // Two-line form: name alone on line one (never
+          // ellipsized — it wraps in the extreme case), badges /
+          // scale / days flowing on line two, menu untouched at
+          // the trailing edge.
+          return IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                spineBar,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      EmojiText(name, style: nameStyle),
+                      const SizedBox(height: 5),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          ...badges,
+                          if (usage != null)
+                            SpineScale(
+                              ratio: usage.ratio,
+                              fillColor: _aggregateBarColor(context, usage),
+                            ),
+                          Text(daysText, maxLines: 1, style: daysStyle),
+                        ],
+                      ),
+                      ...belowNameLines(),
+                    ],
+                  ),
+                ),
+                trailing,
+                ?expandButton,
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -1388,7 +2034,17 @@ class ProfileItem extends StatelessWidget {
           : null,
       onPressed: isTV ? null : () => onChanged(profile.id),
       onLongPress: isTV ? null : () => _handlePreviewRuntimeConfig(context),
-      child: isTV ? _buildTVLayout(context) : _buildNormalLayout(context),
+      // T371: the in-use profile (id == [groupValue]) renders as
+      // the expanded chart on the rack （航图）; every other
+      // profile renders as a spine row （图卷书脊）. Presentation
+      // only — tap still switches through [onChanged], long-press
+      // still previews the runtime config, and the menu behind
+      // both layouts is the unchanged [_buildMenuItems].
+      child: isTV
+          ? _buildTVLayout(context)
+          : profile.id == groupValue
+          ? _buildChartLayout(context)
+          : _buildSpineLayout(context),
     );
     if (isTV) return card;
     return GestureDetector(
@@ -1676,6 +2332,109 @@ class _ReorderableProfilesSheetState extends State<ReorderableProfilesSheet> {
         itemCount: profiles.length,
       ),
       title: appLocalizations.profilesSort,
+    );
+  }
+}
+
+class ReorderableNodesSheet extends StatefulWidget {
+  final List<ProxyNode> nodes;
+  final SheetType type;
+
+  const ReorderableNodesSheet({
+    super.key,
+    required this.nodes,
+    required this.type,
+  });
+
+  @override
+  State<ReorderableNodesSheet> createState() => _ReorderableNodesSheetState();
+}
+
+class _ReorderableNodesSheetState extends State<ReorderableNodesSheet> {
+  late List<ProxyNode> nodes;
+
+  @override
+  void initState() {
+    super.initState();
+    nodes = List.from(widget.nodes);
+  }
+
+  Widget proxyDecorator(Widget child, int index, Animation<double> animation) {
+    final node = nodes[index];
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (_, Widget? child) {
+        final double animValue = Curves.easeInOut.transform(animation.value);
+        final double scale = lerpDouble(1, 1.02, animValue)!;
+        return Transform.scale(scale: scale, child: child);
+      },
+      child: Container(
+        key: Key(node.id),
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: CommonCard(
+          type: CommonCardType.filled,
+          child: ListTile(
+            contentPadding: const EdgeInsets.only(right: 44, left: 16),
+            title: EmojiText(node.name),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AdaptiveSheetScaffold(
+      type: widget.type,
+      actions: [
+        IconButton(
+          onPressed: () {
+            Navigator.of(context).pop();
+            globalState.appController.setNodes(nodes);
+          },
+          icon: Icon(Icons.save),
+        ),
+      ],
+      body: ReorderableListView.builder(
+        buildDefaultDragHandles: false,
+        padding: EdgeInsets.fromLTRB(
+          12,
+          16,
+          12,
+          32 + MediaQuery.paddingOf(context).bottom,
+        ),
+        proxyDecorator: proxyDecorator,
+        // ignore: deprecated_member_use
+        onReorder: (oldIndex, newIndex) {
+          setState(() {
+            if (oldIndex < newIndex) {
+              newIndex -= 1;
+            }
+            final node = nodes.removeAt(oldIndex);
+            nodes.insert(newIndex, node);
+          });
+        },
+        itemBuilder: (_, index) {
+          final node = nodes[index];
+          return Container(
+            key: Key(node.id),
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: CommonCard(
+              type: CommonCardType.filled,
+              child: ListTile(
+                contentPadding: const EdgeInsets.only(right: 16, left: 16),
+                title: EmojiText(node.name),
+                trailing: ReorderableDragStartListener(
+                  index: index,
+                  child: const Icon(Icons.drag_handle),
+                ),
+              ),
+            ),
+          );
+        },
+        itemCount: nodes.length,
+      ),
+      title: appLocalizations.nodesSort,
     );
   }
 }

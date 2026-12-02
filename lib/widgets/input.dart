@@ -116,10 +116,14 @@ class OptionItem extends StatelessWidget {
                           maxLines: 1,
                         ),
                       if (subtitle case final subtitle?)
+                        // T454 (user, 2026-11-30): option
+                        // descriptions must be fully visible —
+                        // no line cap, no silent ellipsis
+                        // truncation (全显且有用). The hosting
+                        // dialog/sheet scrolls when content
+                        // grows, so full wrap is safe.
                         Text(
                           subtitle,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
                           style: context.textTheme.bodySmall?.copyWith(
                             color: colorScheme.onSurfaceVariant,
                           ),

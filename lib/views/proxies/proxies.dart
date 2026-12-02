@@ -16,7 +16,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../profiles/managed_options.dart' show showManagedOptions;
 import '../profiles/scripts.dart'
     show showGroupSwitchOptions, showScriptCustomOptions;
-import 'advanced_settings.dart';
 import 'common.dart';
 import 'setting.dart';
 import 'tab.dart';
@@ -177,22 +176,11 @@ class _ProxiesViewState extends ConsumerState<ProxiesView>
                   );
                 },
               ),
-            PopupMenuItemData(
-              icon: Icons.settings_suggest,
-              label: appLocalizations.advancedSettings,
-              onPressed: () {
-                showExtend(
-                  context,
-                  builder: (_, type) {
-                    return AdaptiveSheetScaffold(
-                      type: type,
-                      body: const ProxiesAdvancedSettings(),
-                      title: appLocalizations.advancedSettings,
-                    );
-                  },
-                );
-              },
-            ),
+            // T377 (unique-entry rule): the overflow menu's
+            // advanced-settings item is deleted — the page's
+            // one entry to the advanced settings is the orbit's
+            // right-end icon button (_openAdvancedSettings in
+            // tab.dart, the T371 concept's designated entry).
             if (!_isTab)
               PopupMenuItemData(
                 icon: autoStickyHeader

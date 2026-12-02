@@ -367,8 +367,9 @@ class GridItem extends ParentDataWidget<GridParentData> {
   @override
   Type get debugTypicalAncestorWidgetClass => GridItem;
 
-  GridItem wrap({required WrapBuilder builder}) {
+  GridItem wrap({required WrapBuilder builder, Key? key}) {
     return GridItem(
+      key: key ?? this.key,
       mainAxisCellCount: mainAxisCellCount,
       crossAxisCellCount: crossAxisCellCount,
       isDeletable: isDeletable,

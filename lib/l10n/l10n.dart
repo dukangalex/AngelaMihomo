@@ -99,44 +99,85 @@ class AppLocalizations {
   String get proxies {
     return Intl.message('Proxies', name: 'proxies', desc: '', args: []);
   }
+
   /// `Proxy traffic`
   String get proxyTraffic {
-    return Intl.message('Proxy traffic', name: 'proxyTraffic', desc: '', args: []);
+    return Intl.message(
+      'Proxy traffic',
+      name: 'proxyTraffic',
+      desc: '',
+      args: [],
+    );
   }
 
   /// `Download speed`
   String get downloadSpeed {
-    return Intl.message('Download speed', name: 'downloadSpeed', desc: '', args: []);
+    return Intl.message(
+      'Download speed',
+      name: 'downloadSpeed',
+      desc: '',
+      args: [],
+    );
   }
 
   /// `Upload speed`
   String get uploadSpeed {
-    return Intl.message('Upload speed', name: 'uploadSpeed', desc: '', args: []);
+    return Intl.message(
+      'Upload speed',
+      name: 'uploadSpeed',
+      desc: '',
+      args: [],
+    );
   }
 
   /// `Today's traffic`
   String get todayTraffic {
-    return Intl.message('Today\'s traffic', name: 'todayTraffic', desc: '', args: []);
+    return Intl.message(
+      'Today\'s traffic',
+      name: 'todayTraffic',
+      desc: '',
+      args: [],
+    );
   }
 
   /// `Subscription remaining`
   String get subscriptionRemaining {
-    return Intl.message('Subscription remaining', name: 'subscriptionRemaining', desc: '', args: []);
+    return Intl.message(
+      'Subscription remaining',
+      name: 'subscriptionRemaining',
+      desc: '',
+      args: [],
+    );
   }
 
   /// `Current theme`
   String get currentTheme {
-    return Intl.message('Current theme', name: 'currentTheme', desc: '', args: []);
+    return Intl.message(
+      'Current theme',
+      name: 'currentTheme',
+      desc: '',
+      args: [],
+    );
   }
 
   /// `Appearance`
   String get toolsSectionAppearance {
-    return Intl.message('Appearance', name: 'toolsSectionAppearance', desc: '', args: []);
+    return Intl.message(
+      'Appearance',
+      name: 'toolsSectionAppearance',
+      desc: '',
+      args: [],
+    );
   }
 
   /// `Data & Privacy`
   String get toolsSectionDataPrivacy {
-    return Intl.message('Data & Privacy', name: 'toolsSectionDataPrivacy', desc: '', args: []);
+    return Intl.message(
+      'Data & Privacy',
+      name: 'toolsSectionDataPrivacy',
+      desc: '',
+      args: [],
+    );
   }
 
   /// `App`
@@ -177,7 +218,7 @@ class AppLocalizations {
   /// `External Resources`
   String get resources {
     return Intl.message(
-      'Sync failed. Check the network and the WebDAV address, user name and password, then try again.',
+      'External Resources',
       name: 'resources',
       desc: '',
       args: [],
@@ -189,9 +230,14 @@ class AppLocalizations {
     return Intl.message('Sync All', name: 'syncAll', desc: '', args: []);
   }
 
-  /// `Sync Failed`
+  /// `Sync failed. Check the network and the WebDAV address, user name and password, then try again.`
   String get syncFailed {
-    return Intl.message('Sync Failed', name: 'syncFailed', desc: '', args: []);
+    return Intl.message(
+      'Sync failed. Check the network and the WebDAV address, user name and password, then try again.',
+      name: 'syncFailed',
+      desc: '',
+      args: [],
+    );
   }
 
   /// `View external resources and rule sets`
@@ -464,7 +510,7 @@ class AppLocalizations {
     return Intl.message('Suspended', name: 'coreSuspended', desc: '', args: []);
   }
 
-  /// `Invalid IP or CIDR format`
+  /// `Invalid IP or CIDR format. Enter an address like 192.168.1.1 or a range like 192.168.1.0/24.`
   String get invalidIpFormat {
     return Intl.message(
       'Invalid IP or CIDR format. Enter an address like 192.168.1.1 or a range like 192.168.1.0/24.',
@@ -989,6 +1035,393 @@ class AppLocalizations {
     );
   }
 
+  String get textScaleDesc {
+    return Intl.message(
+      'Scale the text size across the app; 100% is the design size.',
+      name: 'textScaleDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get backgroundWatermarkDesc {
+    return Intl.message(
+      'Show the faint constellation line art behind the home page.',
+      name: 'backgroundWatermarkDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get mediaUnlockMoreStreamingPlatformsDesc {
+    return Intl.message(
+      'Also check the extended streaming list, beyond the common platforms.',
+      name: 'mediaUnlockMoreStreamingPlatformsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get mediaUnlockExtraDetailsDesc {
+    return Intl.message(
+      'Show extra details for each platform in the results, such as region and IP type.',
+      name: 'mediaUnlockExtraDetailsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get mediaUnlockRefreshOnNodeChangeDesc {
+    return Intl.message(
+      'Re-run the unlock checks automatically when the selected node changes.',
+      name: 'mediaUnlockRefreshOnNodeChangeDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get mediaUnlockColorfulIconsDesc {
+    return Intl.message(
+      'Show platform icons in brand colors instead of monochrome.',
+      name: 'mediaUnlockColorfulIconsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get mediaUnlockRefreshByCategoryDesc {
+    return Intl.message(
+      'Refresh one category at a time instead of all platforms at once.',
+      name: 'mediaUnlockRefreshByCategoryDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get sidebarFlyoutDelayDesc {
+    return Intl.message(
+      'How long the pointer hovers over the sidebar before the flyout opens.',
+      name: 'sidebarFlyoutDelayDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get findProcessAlwaysDesc {
+    return Intl.message(
+      'Look up the owning process for every connection; process rules match best, at slightly higher cost.',
+      name: 'findProcessAlwaysDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get findProcessStrictDesc {
+    return Intl.message(
+      'Look up the process only when a rule needs a process name. This is the default.',
+      name: 'findProcessStrictDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get findProcessOffDesc {
+    return Intl.message(
+      'Never look up processes; process-name rules never match, at the lowest cost.',
+      name: 'findProcessOffDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get logLevelDebugDesc {
+    return Intl.message(
+      'The most verbose level, including debug output; for troubleshooting.',
+      name: 'logLevelDebugDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get logLevelInfoDesc {
+    return Intl.message(
+      'Routine running records and anything more severe.',
+      name: 'logLevelInfoDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get logLevelWarningDesc {
+    return Intl.message(
+      'Warnings and errors only.',
+      name: 'logLevelWarningDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get logLevelErrorDesc {
+    return Intl.message(
+      'Errors only.',
+      name: 'logLevelErrorDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get logLevelSilentDesc {
+    return Intl.message(
+      'No core logs at all.',
+      name: 'logLevelSilentDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get dnsModeNormalDesc {
+    return Intl.message(
+      'Answer with real IPs and match rules by IP.',
+      name: 'dnsModeNormalDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get dnsModeFakeIpDesc {
+    return Intl.message(
+      'Hand out fake IPs and match rules by domain name. This is the default.',
+      name: 'dnsModeFakeIpDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get dnsModeRedirHostDesc {
+    return Intl.message(
+      'Match rules by domain name like fake-ip, but answer with real IPs.',
+      name: 'dnsModeRedirHostDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get dnsModeHostsDesc {
+    return Intl.message(
+      'Resolve names from the hosts configuration.',
+      name: 'dnsModeHostsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get fakeIpFilterBlacklistDesc {
+    return Intl.message(
+      'Listed domains get real IPs; all others get fake IPs.',
+      name: 'fakeIpFilterBlacklistDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get fakeIpFilterRuleDesc {
+    return Intl.message(
+      'Use the filter list as rules to decide domain by domain.',
+      name: 'fakeIpFilterRuleDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get fakeIpFilterWhitelistDesc {
+    return Intl.message(
+      'Only listed domains get fake IPs; all others get real IPs.',
+      name: 'fakeIpFilterWhitelistDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get cacheAlgorithmArcDesc {
+    return Intl.message(
+      'Adaptive cache that balances recent and frequently used entries.',
+      name: 'cacheAlgorithmArcDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get cacheAlgorithmLruDesc {
+    return Intl.message(
+      'Evicts the least recently used entries first.',
+      name: 'cacheAlgorithmLruDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get tunStackSystemDesc {
+    return Intl.message(
+      'Use the network stack built into the operating system.',
+      name: 'tunStackSystemDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get tunStackGvisorDesc {
+    return Intl.message(
+      'The gVisor user-space stack: full-featured and well isolated.',
+      name: 'tunStackGvisorDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get tunStackMixedDesc {
+    return Intl.message(
+      'TCP through the system stack, UDP through gVisor.',
+      name: 'tunStackMixedDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get tunStackMipsDesc {
+    return Intl.message(
+      'A lightweight user-space stack with low overhead. This is the default.',
+      name: 'tunStackMipsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get mtuJumboDesc {
+    return Intl.message(
+      'Jumbo frames: fewer packets, but the whole link must support 9000.',
+      name: 'mtuJumboDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get mtuMediumDesc {
+    return Intl.message(
+      'A larger MTU that balances overhead and compatibility.',
+      name: 'mtuMediumDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get mtuCustomDesc {
+    return Intl.message(
+      'Enter an MTU value manually.',
+      name: 'mtuCustomDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get recoveryStrategyCompatibleDesc {
+    return Intl.message(
+      'Merge the backup into the current data, keeping what can be kept.',
+      name: 'recoveryStrategyCompatibleDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get recoveryStrategyOverrideDesc {
+    return Intl.message(
+      'Replace the current data with the backup entirely.',
+      name: 'recoveryStrategyOverrideDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get usageStyleBarDesc {
+    return Intl.message(
+      'Show subscription usage as a progress bar.',
+      name: 'usageStyleBarDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get usageStyleRingDesc {
+    return Intl.message(
+      'Show subscription usage as a single ring.',
+      name: 'usageStyleRingDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get usageStyleConcentricDesc {
+    return Intl.message(
+      'Show subscription usage as concentric rings.',
+      name: 'usageStyleConcentricDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get connectionsSortDefaultDesc {
+    return Intl.message(
+      'Newest connections first.',
+      name: 'connectionsSortDefaultDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get connectionsSortRealTimeSpeedDesc {
+    return Intl.message(
+      'Fastest connections first, by current speed.',
+      name: 'connectionsSortRealTimeSpeedDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get connectionsSortTotalTrafficDesc {
+    return Intl.message(
+      'Connections with the most total traffic first.',
+      name: 'connectionsSortTotalTrafficDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get modeRuleDesc {
+    return Intl.message(
+      'Route by rules: each connection follows the rule it matches.',
+      name: 'modeRuleDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get modeGlobalDesc {
+    return Intl.message(
+      'Send all traffic through the selected proxy group.',
+      name: 'modeGlobalDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get modeDirectDesc {
+    return Intl.message(
+      'Send all traffic directly without any proxy.',
+      name: 'modeDirectDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Log Capture`
   String get logcat {
     return Intl.message('Log Capture', name: 'logcat', desc: '', args: []);
@@ -1003,8 +1436,6 @@ class AppLocalizations {
       args: [],
     );
   }
-
-
 
   /// `Auto Check Updates`
   String get autoCheckUpdate {
@@ -1321,7 +1752,7 @@ class AppLocalizations {
     );
   }
 
-  /// `Please enter a valid URL`
+  /// `Enter a complete URL starting with http:// or https://.`
   String get profileUrlInvalidValidationDesc {
     return Intl.message(
       'Enter a complete URL starting with http:// or https://.',
@@ -1336,7 +1767,6 @@ class AppLocalizations {
     return Intl.message('Auto Update', name: 'autoUpdate', desc: '', args: []);
   }
 
-
   /// `Update this subscription automatically at the set interval`
   String get autoUpdateDesc {
     return Intl.message(
@@ -1346,6 +1776,7 @@ class AppLocalizations {
       args: [],
     );
   }
+
   /// `Auto update interval (min)`
   String get autoUpdateInterval {
     return Intl.message(
@@ -1411,7 +1842,7 @@ class AppLocalizations {
     );
   }
 
-  /// `Camera Permission Denied`
+  /// `Camera permission is off. Allow camera access for this app in system settings, then try scanning again.`
   String get cameraPermissionDenied {
     return Intl.message(
       'Camera permission is off. Allow camera access for this app in system settings, then try scanning again.',
@@ -1616,7 +2047,6 @@ class AppLocalizations {
     );
   }
 
-
   /// `Choose per app whether it goes through the proxy or direct`
   String get appAccessControlDesc {
     return Intl.message(
@@ -1626,6 +2056,7 @@ class AppLocalizations {
       args: [],
     );
   }
+
   /// `Only route selected apps through VPN`
   String get accessControlAllowDesc {
     return Intl.message(
@@ -1661,7 +2092,7 @@ class AppLocalizations {
     );
   }
 
-  /// `Unable to update current profile`
+  /// `Unable to update the current profile. Check the network and that the subscription link has not expired, then tap update again.`
   String get unableToUpdateCurrentProfileDesc {
     return Intl.message(
       'Unable to update the current profile. Check the network and that the subscription link has not expired, then tap update again.',
@@ -1681,7 +2112,7 @@ class AppLocalizations {
     );
   }
 
-  /// `Profile parse error`
+  /// `The profile could not be parsed. Its content may be damaged or in an unsupported format; re-import it, or get a fresh copy from your provider.`
   String get profileParseErrorDesc {
     return Intl.message(
       'The profile could not be parsed. Its content may be damaged or in an unsupported format; re-import it, or get a fresh copy from your provider.',
@@ -2076,7 +2507,7 @@ class AppLocalizations {
     );
   }
 
-  /// `Incorrect backup password`
+  /// `Incorrect backup password. Check the password and try again; without the password set when the backup was created, it cannot be restored.`
   String get backupPasswordWrong {
     return Intl.message(
       'Incorrect backup password. Check the password and try again; without the password set when the backup was created, it cannot be restored.',
@@ -2086,6 +2517,7 @@ class AppLocalizations {
     );
   }
 
+  /// `The WebDAV user name and password in this backup could not be decrypted (the backup may come from another device or install). They were left empty; enter them again in the backup settings.`
   String get davCredentialsNotRestored {
     return Intl.message(
       'The WebDAV user name and password in this backup could not be decrypted (the backup may come from another device or install). They were left empty; enter them again in the backup settings.',
@@ -2095,6 +2527,7 @@ class AppLocalizations {
     );
   }
 
+  /// `Downloading the update`
   String get updateDownloading {
     return Intl.message(
       'Downloading the update',
@@ -2104,6 +2537,7 @@ class AppLocalizations {
     );
   }
 
+  /// `Verifying the downloaded file`
   String get updateVerifying {
     return Intl.message(
       'Verifying the downloaded file',
@@ -2113,6 +2547,7 @@ class AppLocalizations {
     );
   }
 
+  /// `The downloaded file failed verification and was deleted. Download it again; if it keeps failing, get the package from the GitHub release page.`
   String get updateVerifyFailed {
     return Intl.message(
       'The downloaded file failed verification and was deleted. Download it again; if it keeps failing, get the package from the GitHub release page.',
@@ -2122,7 +2557,8 @@ class AppLocalizations {
     );
   }
 
-  String updateDownloadFailedReason(Object reason) {
+  /// `The update download failed. Reason: {reason}. What to do: check the network, then try again from Check for updates; if it keeps failing, download the package from the GitHub release page instead.`
+  String updateDownloadFailedReason(String reason) {
     return Intl.message(
       'The update download failed. Reason: $reason. What to do: check the network, then try again from Check for updates; if it keeps failing, download the package from the GitHub release page instead.',
       name: 'updateDownloadFailedReason',
@@ -2131,7 +2567,8 @@ class AppLocalizations {
     );
   }
 
-  String updateInstallLaunchFailed(Object reason) {
+  /// `The installer could not be started. Reason: {reason}. What to do: open the downloaded file yourself from the app cache folder, or download the package from the GitHub release page and install it manually.`
+  String updateInstallLaunchFailed(String reason) {
     return Intl.message(
       'The installer could not be started. Reason: $reason. What to do: open the downloaded file yourself from the app cache folder, or download the package from the GitHub release page and install it manually.',
       name: 'updateInstallLaunchFailed',
@@ -2275,7 +2712,7 @@ class AppLocalizations {
     );
   }
 
-  /// `Please enter a valid WebDAV address`
+  /// `Enter a complete WebDAV address starting with http:// or https://.`
   String get addressTip {
     return Intl.message(
       'Enter a complete WebDAV address starting with http:// or https://.',
@@ -2394,7 +2831,6 @@ class AppLocalizations {
       args: [],
     );
   }
-
 
   /// `Data auto-update`
   String get dataAutoUpdate {
@@ -2541,7 +2977,6 @@ class AppLocalizations {
     );
   }
 
-
   /// `Allow DNS answers with IPv6 addresses; turn off if your network has no IPv6`
   String get dnsIpv6Desc {
     return Intl.message(
@@ -2551,6 +2986,7 @@ class AppLocalizations {
       args: [],
     );
   }
+
   /// `App`
   String get app {
     return Intl.message('App', name: 'app', desc: '', args: []);
@@ -2786,11 +3222,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Current`
-  String get profileCurrent {
-    return Intl.message('Current', name: 'profileCurrent', desc: '', args: []);
-  }
-
   /// `Current node available`
   String get currentNodeAvailable {
     return Intl.message(
@@ -2799,6 +3230,11 @@ class AppLocalizations {
       desc: '',
       args: [],
     );
+  }
+
+  /// `Current`
+  String get profileCurrent {
+    return Intl.message('Current', name: 'profileCurrent', desc: '', args: []);
   }
 
   /// `Current node unavailable`
@@ -3686,7 +4122,7 @@ class AppLocalizations {
     );
   }
 
-  /// `Please check the format`
+  /// `Invalid format. Check the field against its hint, fix it, and try again.`
   String get formatError {
     return Intl.message(
       'Invalid format. Check the field against its hint, fix it, and try again.',
@@ -3896,7 +4332,7 @@ class AppLocalizations {
     );
   }
 
-  /// `Force mapping DNS results to connections`
+  /// `Maps sniffed domains back to connections using DNS results for more accurate routing`
   String get forceDnsMappingDesc {
     return Intl.message(
       'Maps sniffed domains back to connections using DNS results for more accurate routing',
@@ -3916,7 +4352,7 @@ class AppLocalizations {
     );
   }
 
-  /// `Parse pure IP connections`
+  /// `When a connection has only an IP and no domain, still try to identify its target`
   String get parsePureIpDesc {
     return Intl.message(
       'When a connection has only an IP and no domain, still try to identify its target',
@@ -3936,7 +4372,7 @@ class AppLocalizations {
     );
   }
 
-  /// `Override destination with sniffed result`
+  /// `Route by the sniffed real domain instead of only the destination IP`
   String get overrideDestinationDesc {
     return Intl.message(
       'Route by the sniffed real domain instead of only the destination IP',
@@ -3986,7 +4422,6 @@ class AppLocalizations {
     );
   }
 
-
   /// `Always inspect traffic for these domains to see where it really goes`
   String get forceDomainDesc {
     return Intl.message(
@@ -3996,11 +4431,11 @@ class AppLocalizations {
       args: [],
     );
   }
+
   /// `Skip Domain`
   String get skipDomain {
     return Intl.message('Skip Domain', name: 'skipDomain', desc: '', args: []);
   }
-
 
   /// `Traffic for these domains is not inspected and passes as-is`
   String get skipDomainDesc {
@@ -4011,6 +4446,7 @@ class AppLocalizations {
       args: [],
     );
   }
+
   /// `Skip Source IP`
   String get skipSrcAddress {
     return Intl.message(
@@ -4021,7 +4457,6 @@ class AppLocalizations {
     );
   }
 
-
   /// `Connections from these IPs are not inspected`
   String get skipSrcAddressDesc {
     return Intl.message(
@@ -4031,6 +4466,7 @@ class AppLocalizations {
       args: [],
     );
   }
+
   /// `Skip Destination IP`
   String get skipDstAddress {
     return Intl.message(
@@ -4041,7 +4477,6 @@ class AppLocalizations {
     );
   }
 
-
   /// `Connections to these IPs are not inspected`
   String get skipDstAddressDesc {
     return Intl.message(
@@ -4051,6 +4486,7 @@ class AppLocalizations {
       args: [],
     );
   }
+
   /// `Ports`
   String get snifferPorts {
     return Intl.message('Ports', name: 'snifferPorts', desc: '', args: []);
@@ -4286,7 +4722,7 @@ class AppLocalizations {
     );
   }
 
-  /// `Disable QUIC GSO`
+  /// `Stops QUIC from using segmentation offload; helps on network cards with compatibility issues`
   String get quicGoDisableGsoDesc {
     return Intl.message(
       'Stops QUIC from using segmentation offload; helps on network cards with compatibility issues',
@@ -4306,7 +4742,7 @@ class AppLocalizations {
     );
   }
 
-  /// `Disable QUIC ECN`
+  /// `Stops QUIC from using congestion-notification marks; can steady connections on some networks`
   String get quicGoDisableEcnDesc {
     return Intl.message(
       'Stops QUIC from using congestion-notification marks; can steady connections on some networks',
@@ -4326,7 +4762,7 @@ class AppLocalizations {
     );
   }
 
-  /// `Enable dialer IP4P conversion`
+  /// `Converts IP4P-format addresses to plain IPv6 before dialing; rarely needs changing`
   String get dialerIp4pConvertDesc {
     return Intl.message(
       'Converts IP4P-format addresses to plain IPv6 before dialing; rarely needs changing',
@@ -4356,7 +4792,6 @@ class AppLocalizations {
     return Intl.message('IP/CIDR', name: 'ipcidr', desc: '', args: []);
   }
 
-
   /// `Answers in these ranges from the default DNS count as polluted; the fallback DNS is used instead`
   String get fallbackIpcidrDesc {
     return Intl.message(
@@ -4366,11 +4801,11 @@ class AppLocalizations {
       args: [],
     );
   }
+
   /// `Domain`
   String get domain {
     return Intl.message('Domain', name: 'domain', desc: '', args: []);
   }
-
 
   /// `Domains on this list are always resolved with the fallback DNS`
   String get fallbackDomainDesc {
@@ -4381,6 +4816,7 @@ class AppLocalizations {
       args: [],
     );
   }
+
   /// `Reset`
   String get reset {
     return Intl.message('Reset', name: 'reset', desc: '', args: []);
@@ -4651,6 +5087,16 @@ class AppLocalizations {
     return Intl.message(
       'Modify network-related settings',
       name: 'networkDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Built-in script`
+  String get builtInScript {
+    return Intl.message(
+      'Built-in script',
+      name: 'builtInScript',
       desc: '',
       args: [],
     );
@@ -4931,6 +5377,11 @@ class AppLocalizations {
     return Intl.message('More', name: 'navTools', desc: '', args: []);
   }
 
+  /// `Theme`
+  String get navPalace {
+    return Intl.message('Theme', name: 'navPalace', desc: '', args: []);
+  }
+
   /// `Copy Successful`
   String get copySuccess {
     return Intl.message(
@@ -5146,7 +5597,6 @@ class AppLocalizations {
     );
   }
 
-
   /// `Apply the override below to this profile before the core runs it`
   String get enableOverrideDesc {
     return Intl.message(
@@ -5156,6 +5606,7 @@ class AppLocalizations {
       args: [],
     );
   }
+
   /// `Save changes?`
   String get saveChanges {
     return Intl.message(
@@ -5306,7 +5757,6 @@ class AppLocalizations {
     );
   }
 
-
   /// `Shows extra logging and debugging options; most people never need this`
   String get developerModeDesc {
     return Intl.message(
@@ -5316,6 +5766,7 @@ class AppLocalizations {
       args: [],
     );
   }
+
   /// `Developer mode is enabled.`
   String get developerModeEnableTip {
     return Intl.message(
@@ -5676,7 +6127,7 @@ class AppLocalizations {
     );
   }
 
-  /// `Import failed`
+  /// `Import failed. Check that the content is complete and in a supported format, then try again.`
   String get importFailed {
     return Intl.message(
       'Import failed. Check that the content is complete and in a supported format, then try again.',
@@ -6464,7 +6915,7 @@ class AppLocalizations {
   /// `Proxy Providers`
   String get proxyProvidersCount {
     return Intl.message(
-      'The check could not be completed. The network or the current outbound may be unavailable; wait a moment and try again.',
+      'Proxy Providers',
       name: 'proxyProvidersCount',
       desc: '',
       args: [],
@@ -6481,63 +6932,20 @@ class AppLocalizations {
     return Intl.message('$count', name: 'itemsCount', desc: '', args: [count]);
   }
 
-  /// `Connectivity Test`
-
-  /// `Connectivity Test Details`
-
-  /// `Display Settings`
-
-  /// `Misc Settings`
-
-  /// `More Streaming Unlock Items`
-
-  /// `Show more IP details`
-
-  /// `Auto refresh on node change`
-
-  /// `Show colored icons by default`
-
-  /// `Partially refresh based on current category`
-
-  /// `Pin up to 3 items on widget`
-
-  /// `You can select up to 3 items`
-
   /// `All`
   String get categoryAll {
     return Intl.message('All', name: 'categoryAll', desc: '', args: []);
   }
 
-  /// `AI`
-
-  /// `Streaming`
-
-  /// `China Direct`
-
-  /// `Social Platforms`
-
-  /// `Developer`
-
-  /// `Gaming Center`
-
-  /// `Crypto`
-
-  /// `Completed`
-
-  /// `Unlocked`
-
-  /// `Originals Only`
-
-  /// `Not Unlocked`
-
-  /// `Timeout`
+  /// `The check could not be completed. The network or the current outbound may be unavailable; wait a moment and try again.`
   String get checkFailed {
-    return Intl.message('Timeout', name: 'checkFailed', desc: '', args: []);
+    return Intl.message(
+      'The check could not be completed. The network or the current outbound may be unavailable; wait a moment and try again.',
+      name: 'checkFailed',
+      desc: '',
+      args: [],
+    );
   }
-
-  /// `Testing`
-
-  /// `Flagged`
 
   /// `Scan / LAN Import`
   String get tvScanImport {
@@ -7349,6 +7757,136 @@ class AppLocalizations {
     return Intl.message('Toolbox', name: 'toolbox', desc: '', args: []);
   }
 
+  /// `AI`
+  String get categoryAi {
+    return Intl.message('AI', name: 'categoryAi', desc: '', args: []);
+  }
+
+  /// `Streaming`
+  String get categoryStreaming {
+    return Intl.message(
+      'Streaming',
+      name: 'categoryStreaming',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `China Direct`
+  String get categoryChina {
+    return Intl.message(
+      'China Direct',
+      name: 'categoryChina',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Social Platforms`
+  String get categorySocial {
+    return Intl.message(
+      'Social Platforms',
+      name: 'categorySocial',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Developer`
+  String get categoryDeveloper {
+    return Intl.message(
+      'Developer',
+      name: 'categoryDeveloper',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Gaming Center`
+  String get categoryGaming {
+    return Intl.message(
+      'Gaming Center',
+      name: 'categoryGaming',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Crypto`
+  String get categoryCrypto {
+    return Intl.message('Crypto', name: 'categoryCrypto', desc: '', args: []);
+  }
+
+  /// `Completed`
+  String get unlocked {
+    return Intl.message('Completed', name: 'unlocked', desc: '', args: []);
+  }
+
+  /// `Unlocked`
+  String get mediaUnlocked {
+    return Intl.message('Unlocked', name: 'mediaUnlocked', desc: '', args: []);
+  }
+
+  /// `Originals Only`
+  String get limitedUnlock {
+    return Intl.message(
+      'Originals Only',
+      name: 'limitedUnlock',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not Unlocked`
+  String get notUnlocked {
+    return Intl.message(
+      'Not Unlocked',
+      name: 'notUnlocked',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Testing`
+  String get testing {
+    return Intl.message('Testing', name: 'testing', desc: '', args: []);
+  }
+
+  /// `Flagged`
+  String get flagged {
+    return Intl.message('Flagged', name: 'flagged', desc: '', args: []);
+  }
+
+  /// `Streaming Unlock`
+  String get mediaUnlockTitle {
+    return Intl.message(
+      'Streaming Unlock',
+      name: 'mediaUnlockTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Test All`
+  String get mediaUnlockRunAll {
+    return Intl.message(
+      'Test All',
+      name: 'mediaUnlockRunAll',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Timeout`
+  String get mediaUnlockFailed {
+    return Intl.message(
+      'Timeout',
+      name: 'mediaUnlockFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Network diagnostics, debugging and utilities`
   String get toolboxDesc {
     return Intl.message(
@@ -7364,7 +7902,7 @@ class AppLocalizations {
     return Intl.message('NAT Detection', name: 'natTest', desc: '', args: []);
   }
 
-  /// `Check NAT type, external address and UDP connectivity`
+  /// `Find your NAT type — it decides whether games and P2P can connect directly`
   String get natTestDesc {
     return Intl.message(
       'Find your NAT type — it decides whether games and P2P can connect directly',
@@ -7764,14 +8302,12 @@ class AppLocalizations {
     );
   }
 
-  /// `Check common services, with per-node batch testing`
-
   /// `Route Trace`
   String get routeTrace {
     return Intl.message('Route Trace', name: 'routeTrace', desc: '', args: []);
   }
 
-  /// `See how the core resolves and matches a domain or IP`
+  /// `Trace a domain through the app: how it resolves, which rule it hits, and whether it ends up proxied or direct`
   String get routeTraceDesc {
     return Intl.message(
       'Trace a domain through the app: how it resolves, which rule it hits, and whether it ends up proxied or direct',
@@ -8021,7 +8557,7 @@ class AppLocalizations {
     return Intl.message('IP Lookup', name: 'ipLookup', desc: '', args: []);
   }
 
-  /// `Your exit IPs, or look up any IP or domain`
+  /// `See which city and provider your current exit IP belongs to, or look up any IP or domain`
   String get ipLookupDesc {
     return Intl.message(
       'See which city and provider your current exit IP belongs to, or look up any IP or domain',
@@ -8106,7 +8642,7 @@ class AppLocalizations {
     return Intl.message('MRS Lookup', name: 'mrsLookup', desc: '', args: []);
   }
 
-  /// `Find the GEO / RULE-SET rule sets for a domain or IP`
+  /// `Enter a domain or IP to see which routing rule sets cover it — and why a site goes via proxy or direct`
   String get mrsLookupDesc {
     return Intl.message(
       'Enter a domain or IP to see which routing rule sets cover it — and why a site goes via proxy or direct',
@@ -8126,7 +8662,7 @@ class AppLocalizations {
     );
   }
 
-  /// `Failed to load rule sets`
+  /// `Failed to load the bundled rule sets. Restart the app and try again.`
   String get mrsPrepareFailed {
     return Intl.message(
       'Failed to load the bundled rule sets. Restart the app and try again.',
@@ -8216,7 +8752,7 @@ class AppLocalizations {
     return Intl.message('DNS Lookup', name: 'dnsQuery', desc: '', args: []);
   }
 
-  /// `Resolve with rules, system or a chosen server`
+  /// `Find which IP a domain really resolves to and compare DNS servers to spot pollution`
   String get dnsQueryDesc {
     return Intl.message(
       'Find which IP a domain really resolves to and compare DNS servers to spot pollution',
@@ -8476,7 +9012,7 @@ class AppLocalizations {
     );
   }
 
-  /// `Generate keys, encrypt or decrypt text and configs`
+  /// `Generate Age keys, encrypt text or configs for a chosen recipient, and decrypt what you receive`
   String get ageToolDesc {
     return Intl.message(
       'Generate Age keys, encrypt text or configs for a chosen recipient, and decrypt what you receive',
@@ -8596,7 +9132,7 @@ class AppLocalizations {
     return Intl.message('Result', name: 'ageOutput', desc: '', args: []);
   }
 
-  /// `Encryption failed`
+  /// `Encryption failed. Check that each recipient public key is complete and valid, then try again.`
   String get ageEncryptFailed {
     return Intl.message(
       'Encryption failed. Check that each recipient public key is complete and valid, then try again.',
@@ -8606,7 +9142,7 @@ class AppLocalizations {
     );
   }
 
-  /// `Decryption failed`
+  /// `Decryption failed. Check that the secret key matches this data and is complete, then try again.`
   String get ageDecryptFailed {
     return Intl.message(
       'Decryption failed. Check that the secret key matches this data and is complete, then try again.',
@@ -8655,12 +9191,6 @@ class AppLocalizations {
       args: [],
     );
   }
-
-  /// `Batch Node Test`
-
-  /// `{done}/{total} tested · {unlocked} available`
-
-  /// `No nodes to test`
 
   /// `Clear history`
   String get toolHistoryClear {
@@ -8752,7 +9282,7 @@ class AppLocalizations {
     return Intl.message('iPerf3 Tool', name: 'iperfTest', desc: '', args: []);
   }
 
-  /// `Measure bandwidth between devices on your LAN, compatible with iperf3`
+  /// `Measure the real speed between two devices, e.g. phone and PC on your LAN (iperf3 compatible)`
   String get iperfTestDesc {
     return Intl.message(
       'Measure the real speed between two devices, e.g. phone and PC on your LAN (iperf3 compatible)',
@@ -9097,7 +9627,7 @@ class AppLocalizations {
     return Intl.message('Local Ping', name: 'localPing', desc: '', args: []);
   }
 
-  /// `Direct ICMP, TCP and UDP latency and loss test`
+  /// `Without the proxy, test whether an address answers, its latency and packet loss`
   String get localPingDesc {
     return Intl.message(
       'Without the proxy, test whether an address answers, its latency and packet loss',
@@ -9287,7 +9817,7 @@ class AppLocalizations {
     );
   }
 
-  /// `Send failed`
+  /// `Could not send the ping. Check the network connection, then try again.`
   String get localPingFailed {
     return Intl.message(
       'Could not send the ping. Check the network connection, then try again.',
@@ -9527,7 +10057,7 @@ class AppLocalizations {
     );
   }
 
-  /// `Couldn't start the server`
+  /// `Couldn't start the server. Check that no other app is using this port, or pick another port, then try again.`
   String get iperfErrorListen {
     return Intl.message(
       'Couldn\'t start the server. Check that no other app is using this port, or pick another port, then try again.',
@@ -9542,7 +10072,7 @@ class AppLocalizations {
     return Intl.message('Result', name: 'iperfResult', desc: '', args: []);
   }
 
-  /// `See exactly where your traffic goes by day, week and month`
+  /// `See by day, week and month which sites, apps and nodes your traffic went to`
   String get trafficStatsDesc {
     return Intl.message(
       'See by day, week and month which sites, apps and nodes your traffic went to',
@@ -9614,7 +10144,6 @@ class AppLocalizations {
     );
   }
 
-
   /// `Record which sites, apps and nodes your traffic goes to; when off, only totals are kept`
   String get trafficStatsEnableDesc {
     return Intl.message(
@@ -9624,6 +10153,7 @@ class AppLocalizations {
       args: [],
     );
   }
+
   /// `Record details`
   String get trafficStatsDetail {
     return Intl.message(
@@ -9654,7 +10184,7 @@ class AppLocalizations {
     );
   }
 
-  /// `Fetch icons from the sites first, use Google's icon service when a site has no sharp icon, and cache them locally`
+  /// `Fetch icons from the sites themselves and cache them locally`
   String get trafficStatsSiteIconDesc {
     return Intl.message(
       'Fetch icons from the sites themselves and cache them locally',
@@ -9684,10 +10214,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Off by default. Once on, traffic is recorded on this device only`
+  /// `Off by default. While off, only totals are kept; when on, the breakdown by site, app and node is recorded. Data is stored on this device only`
   String get trafficStatsDisabledTip {
     return Intl.message(
-      'Off by default. Once on, traffic is recorded on this device only',
+      'Off by default. While off, only totals are kept; when on, the breakdown by site, app and node is recorded. Data is stored on this device only',
       name: 'trafficStatsDisabledTip',
       desc: '',
       args: [],
@@ -9879,6 +10409,7 @@ class AppLocalizations {
     return Intl.message('Source', name: 'ipRiskSource', desc: '', args: []);
   }
 
+  /// `When on, the app sends your current exit IP to the third-party service Scamalytics for a risk score. Nothing is sent while it is off.`
   String get ipRiskDisclosure {
     return Intl.message(
       'When on, the app sends your current exit IP to the third-party service Scamalytics for a risk score. Nothing is sent while it is off.',
@@ -10385,6 +10916,16 @@ class AppLocalizations {
     );
   }
 
+  /// `{count} unparseable nodes dropped`
+  String bundleDroppedDesc(Object count) {
+    return Intl.message(
+      '$count unparseable nodes dropped',
+      name: 'bundleDroppedDesc',
+      desc: '',
+      args: [count],
+    );
+  }
+
   /// `Regenerate`
   String get regenerate {
     return Intl.message('Regenerate', name: 'regenerate', desc: '', args: []);
@@ -10703,15 +11244,6 @@ class AppLocalizations {
   /// `Built-in`
   String get builtIn {
     return Intl.message('Built-in', name: 'builtIn', desc: '', args: []);
-  }
-
-  String get builtInScript {
-    return Intl.message(
-      'Built-in script',
-      name: 'builtInScript',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Built-in mode`
@@ -11054,7 +11586,7 @@ class AppLocalizations {
     );
   }
 
-  /// `DNS connections follow Rules`
+  /// `DNS resolution also picks its server by the routing rules, same as traffic`
   String get respectRulesDesc {
     return Intl.message(
       'DNS resolution also picks its server by the routing rules, same as traffic',
@@ -11114,7 +11646,6 @@ class AppLocalizations {
     );
   }
 
-
   /// `Domains on this list skip FakeIP and connect with their real addresses (needed for LAN devices and some games)`
   String get fakeipFilterDesc {
     return Intl.message(
@@ -11124,6 +11655,7 @@ class AppLocalizations {
       args: [],
     );
   }
+
   /// `FakeIP TTL`
   String get fakeipTtl {
     return Intl.message('FakeIP TTL', name: 'fakeipTtl', desc: '', args: []);
@@ -11169,7 +11701,6 @@ class AppLocalizations {
     return Intl.message('Use Hosts', name: 'useHosts', desc: '', args: []);
   }
 
-
   /// `When resolving, first check the fixed mappings in the hosts file`
   String get useHostsDesc {
     return Intl.message(
@@ -11179,6 +11710,7 @@ class AppLocalizations {
       args: [],
     );
   }
+
   /// `Use System Hosts`
   String get useSystemHosts {
     return Intl.message(
@@ -11189,7 +11721,6 @@ class AppLocalizations {
     );
   }
 
-
   /// `Also apply the operating system's own hosts file`
   String get useSystemHostsDesc {
     return Intl.message(
@@ -11199,6 +11730,7 @@ class AppLocalizations {
       args: [],
     );
   }
+
   /// `Nameserver Policy`
   String get nameserverPolicy {
     return Intl.message(
@@ -11269,7 +11801,6 @@ class AppLocalizations {
     );
   }
 
-
   /// `When on, DNS for direct traffic also picks its server by the routing rules`
   String get directNameserverFollowPolicyDesc {
     return Intl.message(
@@ -11279,6 +11810,7 @@ class AppLocalizations {
       args: [],
     );
   }
+
   /// `Fallback`
   String get fallback {
     return Intl.message('Fallback', name: 'fallback', desc: '', args: []);
@@ -11329,7 +11861,6 @@ class AppLocalizations {
     return Intl.message('GeoIP Code', name: 'geoipCode', desc: '', args: []);
   }
 
-
   /// `Judge fallback DNS answers by IP location to guard against polluted results`
   String get geoipFilterDesc {
     return Intl.message(
@@ -11339,6 +11870,7 @@ class AppLocalizations {
       args: [],
     );
   }
+
   /// `Congestion Controller`
   String get congestionController {
     return Intl.message(
@@ -11629,11 +12161,6 @@ class AppLocalizations {
     return Intl.message('Chain', name: 'chainTitle', desc: '', args: []);
   }
 
-  /// `Chain`
-  String get chainBadge {
-    return Intl.message('Chain', name: 'chainBadge', desc: '', args: []);
-  }
-
   /// `Adaptive path`
   String get systemExplicitAdapt {
     return Intl.message(
@@ -11774,36 +12301,6 @@ class AppLocalizations {
     );
   }
 
-  /// `China direct, public DNS direct and LAN direct only work in rule mode; they contradict global/direct routing. Switching restores your saved choices. Interception options work in every mode and are unaffected.`
-  String get systemExplicitDirectExceptionModeDesc {
-    return Intl.message(
-      'China direct, public DNS direct and LAN direct only work in rule mode; they contradict global/direct routing. Switching restores your saved choices. Interception options work in every mode and are unaffected.',
-      name: 'systemExplicitDirectExceptionModeDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Direct exceptions are not active in this mode`
-  String get systemExplicitExceptionsInactive {
-    return Intl.message(
-      'Direct exceptions are not active in this mode',
-      name: 'systemExplicitExceptionsInactive',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `China direct, public DNS direct and LAN direct only apply in rule mode. Interception options (privacy, WebRTC, ads) stay active in every mode.`
-  String get systemExplicitExceptionsInactiveDesc {
-    return Intl.message(
-      'China direct, public DNS direct and LAN direct only apply in rule mode. Interception options (privacy, WebRTC, ads) stay active in every mode.',
-      name: 'systemExplicitExceptionsInactiveDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Routing options are not active`
   String get systemExplicitInactive {
     return Intl.message(
@@ -11819,26 +12316,6 @@ class AppLocalizations {
     return Intl.message(
       'The current mode bypasses these rules. Saved choices resume in rule mode; notification privacy remains enabled.',
       name: 'systemExplicitInactiveDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Interception is active in this mode`
-  String get systemExplicitInterceptionActive {
-    return Intl.message(
-      'Interception is active in this mode',
-      name: 'systemExplicitInterceptionActive',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Privacy, WebRTC and ad blocking keep working in global/direct mode.`
-  String get systemExplicitInterceptionActiveDesc {
-    return Intl.message(
-      'Privacy, WebRTC and ad blocking keep working in global/direct mode.',
-      name: 'systemExplicitInterceptionActiveDesc',
       desc: '',
       args: [],
     );
@@ -12004,10 +12481,10 @@ class AppLocalizations {
     );
   }
 
-  /// `One tap turns on the recommended combination: privacy protection, blocking common WebRTC leaks, and ad blocking. Every other option keeps its current state. Auto-set system DNS stays in Settings → Network and takes effect on desktop only.`
+  /// `One tap turns on the recommended combination: privacy protection, blocking common WebRTC leaks, and ad blocking. Every other option keeps its current state. Auto-set system DNS stays in Settings \u2192 Network and takes effect on desktop only.`
   String get systemExplicitRecommendDesc {
     return Intl.message(
-      'One tap turns on the recommended combination: privacy protection, blocking common WebRTC leaks, and ad blocking. Every other option keeps its current state. Auto-set system DNS stays in Settings \u2192 Network and takes effect on desktop only.',
+      'One tap turns on the recommended combination: privacy protection, blocking common WebRTC leaks, and ad blocking. Every other option keeps its current state. Auto-set system DNS stays in Settings \\u2192 Network and takes effect on desktop only.',
       name: 'systemExplicitRecommendDesc',
       desc: '',
       args: [],
@@ -12044,6 +12521,56 @@ class AppLocalizations {
     );
   }
 
+  /// `China direct, public DNS direct and LAN direct only work in rule mode; they contradict global/direct routing. Switching restores your saved choices. Interception options work in every mode and are unaffected.`
+  String get systemExplicitDirectExceptionModeDesc {
+    return Intl.message(
+      'China direct, public DNS direct and LAN direct only work in rule mode; they contradict global/direct routing. Switching restores your saved choices. Interception options work in every mode and are unaffected.',
+      name: 'systemExplicitDirectExceptionModeDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Direct exceptions are not active in this mode`
+  String get systemExplicitExceptionsInactive {
+    return Intl.message(
+      'Direct exceptions are not active in this mode',
+      name: 'systemExplicitExceptionsInactive',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `China direct, public DNS direct and LAN direct only apply in rule mode. Interception options (privacy, WebRTC, ads) stay active in every mode.`
+  String get systemExplicitExceptionsInactiveDesc {
+    return Intl.message(
+      'China direct, public DNS direct and LAN direct only apply in rule mode. Interception options (privacy, WebRTC, ads) stay active in every mode.',
+      name: 'systemExplicitExceptionsInactiveDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Interception is active in this mode`
+  String get systemExplicitInterceptionActive {
+    return Intl.message(
+      'Interception is active in this mode',
+      name: 'systemExplicitInterceptionActive',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Privacy, WebRTC and ad blocking keep working in global/direct mode.`
+  String get systemExplicitInterceptionActiveDesc {
+    return Intl.message(
+      'Privacy, WebRTC and ad blocking keep working in global/direct mode.',
+      name: 'systemExplicitInterceptionActiveDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `The profile chosen as the chain exit no longer exists. Please reselect the exit profile in the chain settings.`
   String get chainStaleExitProfile {
     return Intl.message(
@@ -12069,6 +12596,16 @@ class AppLocalizations {
     return Intl.message(
       'The group or node chosen as the chain entry is no longer in the current profile. Please reselect the entry in the chain settings.',
       name: 'chainStaleEntry',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The rule-set file served for this rule set does not match the type declared in the profile. The file generated by the subscription or converter is usually at fault. What to do: report it to the source, or switch to another source and sync again.`
+  String get ruleSetFileMismatch {
+    return Intl.message(
+      'The rule-set file served for this rule set does not match the type declared in the profile. The file generated by the subscription or converter is usually at fault. What to do: report it to the source, or switch to another source and sync again.',
+      name: 'ruleSetFileMismatch',
       desc: '',
       args: [],
     );
@@ -12174,15 +12711,1531 @@ class AppLocalizations {
     );
   }
 
-  /// `The rule-set file served for this rule set does not match the type declared in the profile. The file generated by the subscription or converter is usually at fault. What to do: report it to the source, or switch to another source and sync again.`
-  String get ruleSetFileMismatch {
+  /// `Chain`
+  String get chainBadge {
+    return Intl.message('Chain', name: 'chainBadge', desc: '', args: []);
+  }
+
+  /// `Node library`
+  String get nodeLibrary {
     return Intl.message(
-      'The rule-set file served for this rule set does not match the type declared in the profile. The file generated by the subscription or converter is usually at fault. What to do: report it to the source, or switch to another source and sync again.',
-      name: 'ruleSetFileMismatch',
+      'Node library',
+      name: 'nodeLibrary',
       desc: '',
       args: [],
     );
   }
+
+  /// `Saved single nodes, front proxies and sharing`
+  String get nodeLibraryMountDesc {
+    return Intl.message(
+      'Saved single nodes, front proxies and sharing',
+      name: 'nodeLibraryMountDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Import nodes`
+  String get nodeImport {
+    return Intl.message('Import nodes', name: 'nodeImport', desc: '', args: []);
+  }
+
+  /// `From clipboard`
+  String get nodeImportClipboard {
+    return Intl.message(
+      'From clipboard',
+      name: 'nodeImportClipboard',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Scan QR code`
+  String get nodeImportScan {
+    return Intl.message(
+      'Scan QR code',
+      name: 'nodeImportScan',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `From QR image`
+  String get nodeImportImage {
+    return Intl.message(
+      'From QR image',
+      name: 'nodeImportImage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `From file`
+  String get nodeImportFile {
+    return Intl.message(
+      'From file',
+      name: 'nodeImportFile',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Paste text`
+  String get nodeImportPaste {
+    return Intl.message(
+      'Paste text',
+      name: 'nodeImportPaste',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `One link per line, a Base64 blob, or YAML`
+  String get nodeImportPasteHint {
+    return Intl.message(
+      'One link per line, a Base64 blob, or YAML',
+      name: 'nodeImportPasteHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Nothing importable was found`
+  String get nodeImportNothing {
+    return Intl.message(
+      'Nothing importable was found',
+      name: 'nodeImportNothing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Import result`
+  String get nodeImportResultTitle {
+    return Intl.message(
+      'Import result',
+      name: 'nodeImportResultTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{added} added, {skipped} skipped`
+  String nodeImportResultDesc(Object added, Object skipped) {
+    return Intl.message(
+      '$added added, $skipped skipped',
+      name: 'nodeImportResultDesc',
+      desc: '',
+      args: [added, skipped],
+    );
+  }
+
+  /// `Export all as YAML`
+  String get nodeExportAll {
+    return Intl.message(
+      'Export all as YAML',
+      name: 'nodeExportAll',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Copy node link`
+  String get nodeShareUri {
+    return Intl.message(
+      'Copy node link',
+      name: 'nodeShareUri',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Copy YAML`
+  String get nodeShareYaml {
+    return Intl.message('Copy YAML', name: 'nodeShareYaml', desc: '', args: []);
+  }
+
+  /// `This node type has no link form; nothing was copied. Use YAML instead`
+  String get nodeShareYamlOnly {
+    return Intl.message(
+      'This node type has no link form; nothing was copied. Use YAML instead',
+      name: 'nodeShareYamlOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Copied`
+  String get nodeCopied {
+    return Intl.message('Copied', name: 'nodeCopied', desc: '', args: []);
+  }
+
+  /// `No nodes yet. Import the first one from the + menu`
+  String get nodeLibraryEmpty {
+    return Intl.message(
+      'No nodes yet. Import the first one from the + menu',
+      name: 'nodeLibraryEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Node name`
+  String get nodeName {
+    return Intl.message('Node name', name: 'nodeName', desc: '', args: []);
+  }
+
+  /// `Front proxy`
+  String get nodeFrontProxy {
+    return Intl.message(
+      'Front proxy',
+      name: 'nodeFrontProxy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Landing nodes dial through this proxy or group; empty means direct`
+  String get nodeFrontProxyHint {
+    return Intl.message(
+      'Landing nodes dial through this proxy or group; empty means direct',
+      name: 'nodeFrontProxyHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Node definition (YAML)`
+  String get nodeDefinition {
+    return Intl.message(
+      'Node definition (YAML)',
+      name: 'nodeDefinition',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not a complete node: a name, type, server and port are required`
+  String get nodeInvalidDefinition {
+    return Intl.message(
+      'Not a complete node: a name, type, server and port are required',
+      name: 'nodeInvalidDefinition',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add node`
+  String get nodeAdd {
+    return Intl.message('Add node', name: 'nodeAdd', desc: '', args: []);
+  }
+
+  /// `Add node`
+  String get addNode {
+    return Intl.message('Add node', name: 'addNode', desc: '', args: []);
+  }
+
+  /// `Share links, Base64 and YAML snippets are supported`
+  String get nodeClipboardDesc {
+    return Intl.message(
+      'Share links, Base64 and YAML snippets are supported',
+      name: 'nodeClipboardDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Scan a node share QR code`
+  String get nodeQrcodeDesc {
+    return Intl.message(
+      'Scan a node share QR code',
+      name: 'nodeQrcodeDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Read nodes from a file`
+  String get nodeFileDesc {
+    return Intl.message(
+      'Read nodes from a file',
+      name: 'nodeFileDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Share links, Base64 and YAML are supported`
+  String get nodeManualDesc {
+    return Intl.message(
+      'Share links, Base64 and YAML are supported',
+      name: 'nodeManualDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Register Cloudflare WARP`
+  String get registerWarp {
+    return Intl.message(
+      'Register Cloudflare WARP',
+      name: 'registerWarp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Create a WireGuard landing node`
+  String get registerWarpDesc {
+    return Intl.message(
+      'Create a WireGuard landing node',
+      name: 'registerWarpDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A new WARP device will be registered with Cloudflare. By continuing you agree to {terms}.`
+  String registerWarpTip(Object terms) {
+    return Intl.message(
+      'A new WARP device will be registered with Cloudflare. By continuing you agree to $terms.',
+      name: 'registerWarpTip',
+      desc: '',
+      args: [terms],
+    );
+  }
+
+  /// `the Cloudflare Terms of Service`
+  String get cloudflareTerms {
+    return Intl.message(
+      'the Cloudflare Terms of Service',
+      name: 'cloudflareTerms',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `WARP registration failed`
+  String get registerWarpFailed {
+    return Intl.message(
+      'WARP registration failed',
+      name: 'registerWarpFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Skipped {count} invalid nodes`
+  String nodeImportSkipped(Object count) {
+    return Intl.message(
+      'Skipped $count invalid nodes',
+      name: 'nodeImportSkipped',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `No valid nodes found`
+  String get nodeImportEmpty {
+    return Intl.message(
+      'No valid nodes found',
+      name: 'nodeImportEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Front {name} is missing, connecting directly`
+  String frontMissing(Object name) {
+    return Intl.message(
+      'Front $name is missing, connecting directly',
+      name: 'frontMissing',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Front proxy`
+  String get frontProxy {
+    return Intl.message('Front proxy', name: 'frontProxy', desc: '', args: []);
+  }
+
+  /// `Landing node`
+  String get landingNode {
+    return Intl.message(
+      'Landing node',
+      name: 'landingNode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Regular node`
+  String get regularNode {
+    return Intl.message(
+      'Regular node',
+      name: 'regularNode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connects through the chosen front proxy and joins the selected proxy groups`
+  String get landingNodeDesc {
+    return Intl.message(
+      'Connects through the chosen front proxy and joins the selected proxy groups',
+      name: 'landingNodeDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connects directly and joins the selected proxy groups`
+  String get regularNodeDesc {
+    return Intl.message(
+      'Connects directly and joins the selected proxy groups',
+      name: 'regularNodeDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Node role`
+  String get nodeRole {
+    return Intl.message('Node role', name: 'nodeRole', desc: '', args: []);
+  }
+
+  /// `Apply to managed profiles`
+  String get applyManaged {
+    return Intl.message(
+      'Apply to managed profiles',
+      name: 'applyManaged',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Applies to all profiles in managed mode at the same time`
+  String get applyManagedDesc {
+    return Intl.message(
+      'Applies to all profiles in managed mode at the same time',
+      name: 'applyManagedDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Inject into this profile`
+  String get injectNode {
+    return Intl.message(
+      'Inject into this profile',
+      name: 'injectNode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only applies to the current profile in non-managed mode`
+  String get injectNodeDesc {
+    return Intl.message(
+      'Only applies to the current profile in non-managed mode',
+      name: 'injectNodeDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Proxy groups become selectable after the current profile is loaded`
+  String get injectNodeEmpty {
+    return Intl.message(
+      'Proxy groups become selectable after the current profile is loaded',
+      name: 'injectNodeEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `When the region group does not exist, the node is used as a regular node.`
+  String get managedNodeTip {
+    return Intl.message(
+      'When the region group does not exist, the node is used as a regular node.',
+      name: 'managedNodeTip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The current front node does not support UDP. Please check the configuration.`
+  String get frontUdpUnsupported {
+    return Intl.message(
+      'The current front node does not support UDP. Please check the configuration.',
+      name: 'frontUdpUnsupported',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add to proxy groups`
+  String get joinGroups {
+    return Intl.message(
+      'Add to proxy groups',
+      name: 'joinGroups',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose a node or group`
+  String get chooseFront {
+    return Intl.message(
+      'Choose a node or group',
+      name: 'chooseFront',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connectivity test`
+  String get connectivityTest {
+    return Intl.message(
+      'Connectivity test',
+      name: 'connectivityTest',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Check whether this node's route is working`
+  String get connectivityTestDesc {
+    return Intl.message(
+      'Check whether this node\'s route is working',
+      name: 'connectivityTestDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unreachable`
+  String get nodeTestFailed {
+    return Intl.message(
+      'Unreachable',
+      name: 'nodeTestFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add from the clipboard, a QR code, a file or manual input, or register WARP`
+  String get addNodeDesc {
+    return Intl.message(
+      'Add from the clipboard, a QR code, a file or manual input, or register WARP',
+      name: 'addNodeDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No nodes yet, add one first`
+  String get nullNodeDesc {
+    return Intl.message(
+      'No nodes yet, add one first',
+      name: 'nullNodeDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Node Sorting`
+  String get nodesSort {
+    return Intl.message('Node Sorting', name: 'nodesSort', desc: '', args: []);
+  }
+
+  /// `Display Settings`
+  String get mediaUnlockDisplaySettings {
+    return Intl.message(
+      'Display Settings',
+      name: 'mediaUnlockDisplaySettings',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Misc Settings`
+  String get mediaUnlockMiscSettings {
+    return Intl.message(
+      'Misc Settings',
+      name: 'mediaUnlockMiscSettings',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `More Streaming Unlock Items`
+  String get mediaUnlockMoreStreamingPlatforms {
+    return Intl.message(
+      'More Streaming Unlock Items',
+      name: 'mediaUnlockMoreStreamingPlatforms',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Show more IP details`
+  String get mediaUnlockExtraDetails {
+    return Intl.message(
+      'Show more IP details',
+      name: 'mediaUnlockExtraDetails',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Auto refresh on node change`
+  String get mediaUnlockRefreshOnNodeChange {
+    return Intl.message(
+      'Auto refresh on node change',
+      name: 'mediaUnlockRefreshOnNodeChange',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Show colored icons by default`
+  String get mediaUnlockColorfulIcons {
+    return Intl.message(
+      'Show colored icons by default',
+      name: 'mediaUnlockColorfulIcons',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Partially refresh based on current category`
+  String get mediaUnlockRefreshByCategory {
+    return Intl.message(
+      'Partially refresh based on current category',
+      name: 'mediaUnlockRefreshByCategory',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pin up to 3 items on widget`
+  String get mediaUnlockPinnedSettingsDesc {
+    return Intl.message(
+      'Pin up to 3 items on widget',
+      name: 'mediaUnlockPinnedSettingsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You can select up to 3 items`
+  String get mediaUnlockSelectLimit {
+    return Intl.message(
+      'You can select up to 3 items',
+      name: 'mediaUnlockSelectLimit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Batch Node Test`
+  String get mediaBatchTest {
+    return Intl.message(
+      'Batch Node Test',
+      name: 'mediaBatchTest',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{done}/{total} tested · {unlocked} available`
+  String mediaBatchSummary(Object done, Object total, Object unlocked) {
+    return Intl.message(
+      '$done/$total tested · $unlocked available',
+      name: 'mediaBatchSummary',
+      desc: '',
+      args: [done, total, unlocked],
+    );
+  }
+
+  /// `No nodes to test`
+  String get mediaBatchNoNodes {
+    return Intl.message(
+      'No nodes to test',
+      name: 'mediaBatchNoNodes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All reachable`
+  String get connectivityAllReachable {
+    return Intl.message(
+      'All reachable',
+      name: 'connectivityAllReachable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Partially reachable`
+  String get connectivityPartiallyReachable {
+    return Intl.message(
+      'Partially reachable',
+      name: 'connectivityPartiallyReachable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `None reachable`
+  String get connectivityNoneReachable {
+    return Intl.message(
+      'None reachable',
+      name: 'connectivityNoneReachable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not tested yet`
+  String get connectivityNotTested {
+    return Intl.message(
+      'Not tested yet',
+      name: 'connectivityNotTested',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Testing…`
+  String get connectivityTesting {
+    return Intl.message(
+      'Testing…',
+      name: 'connectivityTesting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unreachable`
+  String get connectivityUnreachable {
+    return Intl.message(
+      'Unreachable',
+      name: 'connectivityUnreachable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exit checks`
+  String get connectivityExitTargets {
+    return Intl.message(
+      'Exit checks',
+      name: 'connectivityExitTargets',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Domestic checks`
+  String get connectivityDomesticTargets {
+    return Intl.message(
+      'Domestic checks',
+      name: 'connectivityDomesticTargets',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Timed out — check that the current exit node works, or switch nodes and retry`
+  String get connectivityTimeoutRemedy {
+    return Intl.message(
+      'Timed out — check that the current exit node works, or switch nodes and retry',
+      name: 'connectivityTimeoutRemedy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not connect — check the network and proxy state, make sure the core is running, then retry`
+  String get connectivityFailedRemedy {
+    return Intl.message(
+      'Could not connect — check the network and proxy state, make sure the core is running, then retry',
+      name: 'connectivityFailedRemedy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Streaming Unlock`
+  String get mediaUnlock {
+    return Intl.message(
+      'Streaming Unlock',
+      name: 'mediaUnlock',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Manual input`
+  String get manualInput {
+    return Intl.message(
+      'Manual input',
+      name: 'manualInput',
+      desc: '',
+      args: [],
+    );
+  }
+  /// `Run Mode`
+  String get runMode {
+    return Intl.message(
+      'Run Mode',
+      name: 'runMode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `How the proxy runs on Android. VPN mode needs no root; the other modes run the core as root and must be picked explicitly.`
+  String get runModeDesc {
+    return Intl.message(
+      'How the proxy runs on Android. VPN mode needs no root; the other modes run the core as root and must be picked explicitly.',
+      name: 'runModeDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `VPN Mode`
+  String get runModeVpn {
+    return Intl.message(
+      'VPN Mode',
+      name: 'runModeVpn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Runs through the Android VPN service. No root needed; this is the default.`
+  String get runModeVpnDesc {
+    return Intl.message(
+      'Runs through the Android VPN service. No root needed; this is the default.',
+      name: 'runModeVpnDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `TPROXY (Root)`
+  String get runModeTproxy {
+    return Intl.message(
+      'TPROXY (Root)',
+      name: 'runModeTproxy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The core runs as root and iptables steers traffic to it transparently. Does not use the VPN slot.`
+  String get runModeTproxyDesc {
+    return Intl.message(
+      'The core runs as root and iptables steers traffic to it transparently. Does not use the VPN slot.',
+      name: 'runModeTproxyDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `TUN (Root)`
+  String get runModeTunRoot {
+    return Intl.message(
+      'TUN (Root)',
+      name: 'runModeTunRoot',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The core runs as root and manages its own TUN device and routes.`
+  String get runModeTunRootDesc {
+    return Intl.message(
+      'The core runs as root and manages its own TUN device and routes.',
+      name: 'runModeTunRootDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `TUN2SOCKS (Root)`
+  String get runModeTun2socks {
+    return Intl.message(
+      'TUN2SOCKS (Root)',
+      name: 'runModeTun2socks',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A TUN device feeds traffic into the core SOCKS5 port. A fallback when TUN mode misbehaves.`
+  String get runModeTun2socksDesc {
+    return Intl.message(
+      'A TUN device feeds traffic into the core SOCKS5 port. A fallback when TUN mode misbehaves.',
+      name: 'runModeTun2socksDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `BPF2SOCKS (Root)`
+  String get runModeBpf2socks {
+    return Intl.message(
+      'BPF2SOCKS (Root)',
+      name: 'runModeBpf2socks',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `eBPF captures traffic into the core SOCKS5 port at low overhead. Needs an eBPF-capable kernel.`
+  String get runModeBpf2socksDesc {
+    return Intl.message(
+      'eBPF captures traffic into the core SOCKS5 port at low overhead. Needs an eBPF-capable kernel.',
+      name: 'runModeBpf2socksDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Operation Guide`
+  String get rootGuide {
+    return Intl.message(
+      'Operation Guide',
+      name: 'rootGuide',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Prerequisites`
+  String get rootGuidePrereq {
+    return Intl.message(
+      'Prerequisites',
+      name: 'rootGuidePrereq',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `How to enable and switch`
+  String get rootGuideSteps {
+    return Intl.message(
+      'How to enable and switch',
+      name: 'rootGuideSteps',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `When to use it`
+  String get rootGuideScenes {
+    return Intl.message(
+      'When to use it',
+      name: 'rootGuideScenes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Troubleshooting`
+  String get rootGuideTroubles {
+    return Intl.message(
+      'Troubleshooting',
+      name: 'rootGuideTroubles',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Notes`
+  String get rootGuideNotes {
+    return Intl.message(
+      'Notes',
+      name: 'rootGuideNotes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Root access: granted`
+  String get rootStatusRooted {
+    return Intl.message(
+      'Root access: granted',
+      name: 'rootStatusRooted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Root access: not available`
+  String get rootStatusNoRoot {
+    return Intl.message(
+      'Root access: not available',
+      name: 'rootStatusNoRoot',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `eBPF: supported`
+  String get rootStatusEbpfOk {
+    return Intl.message(
+      'eBPF: supported',
+      name: 'rootStatusEbpfOk',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `eBPF: not supported`
+  String get rootStatusEbpfNo {
+    return Intl.message(
+      'eBPF: not supported',
+      name: 'rootStatusEbpfNo',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No root access: grant this app superuser rights in your root manager (Magisk, KernelSU or APatch), then try again.`
+  String get rootNoRootHelp {
+    return Intl.message(
+      'No root access: grant this app superuser rights in your root manager (Magisk, KernelSU or APatch), then try again.',
+      name: 'rootNoRootHelp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This kernel does not expose eBPF, so BPF2SOCKS cannot run. Pick another root mode, or use a kernel with eBPF enabled.`
+  String get rootEbpfHelp {
+    return Intl.message(
+      'This kernel does not expose eBPF, so BPF2SOCKS cannot run. Pick another root mode, or use a kernel with eBPF enabled.',
+      name: 'rootEbpfHelp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rule Watchdog`
+  String get rootDaemonWatch {
+    return Intl.message(
+      'Rule Watchdog',
+      name: 'rootDaemonWatch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `While a root mode runs, re-apply its rules when addresses or tethering interfaces change, and sweep leftovers after a crash.`
+  String get rootDaemonWatchDesc {
+    return Intl.message(
+      'While a root mode runs, re-apply its rules when addresses or tethering interfaces change, and sweep leftovers after a crash.',
+      name: 'rootDaemonWatchDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Zygisk DNS Enhancement`
+  String get zygiskEnhance {
+    return Intl.message(
+      'Zygisk DNS Enhancement',
+      name: 'zygiskEnhance',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Split system DNS per app and isolate resolver caches. Needs root and Zygisk Next (or Magisk built-in Zygisk) with the enhancement module installed.`
+  String get zygiskEnhanceDesc {
+    return Intl.message(
+      'Split system DNS per app and isolate resolver caches. Needs root and Zygisk Next (or Magisk built-in Zygisk) with the enhancement module installed.',
+      name: 'zygiskEnhanceDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Zygisk detected`
+  String get zygiskStatusOk {
+    return Intl.message(
+      'Zygisk detected',
+      name: 'zygiskStatusOk',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Zygisk not detected`
+  String get zygiskStatusMissing {
+    return Intl.message(
+      'Zygisk not detected',
+      name: 'zygiskStatusMissing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A rooted device (Magisk, KernelSU or APatch) with superuser rights granted to this app, and iptables with the TPROXY target in the kernel (most modern kernels have it). No extra module is needed.`
+  String get tproxyGuidePrereq {
+    return Intl.message(
+      'A rooted device (Magisk, KernelSU or APatch) with superuser rights granted to this app, and iptables with the TPROXY target in the kernel (most modern kernels have it). No extra module is needed.',
+      name: 'tproxyGuidePrereq',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `1. Open Settings and set Run Mode to TPROXY (Root).`
+  String get tproxyGuideSteps {
+    return Intl.message(
+      '1. Open Settings and set Run Mode to TPROXY (Root).\n2. Go back and start the proxy as usual; grant the superuser prompt if one appears.\n3. To switch away, stop the proxy first, then pick another mode and start again.',
+      name: 'tproxyGuideSteps',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pick TPROXY when another app already holds the VPN slot, or when you share the proxy through tethering. It captures both this device and forwarded (hotspot) traffic without a TUN device.`
+  String get tproxyGuideScenes {
+    return Intl.message(
+      'Pick TPROXY when another app already holds the VPN slot, or when you share the proxy through tethering. It captures both this device and forwarded (hotspot) traffic without a TUN device.',
+      name: 'tproxyGuideScenes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start fails with a root error: the superuser grant is missing or was denied — re-grant it in your root manager.`
+  String get tproxyGuideTroubles {
+    return Intl.message(
+      'Start fails with a root error: the superuser grant is missing or was denied — re-grant it in your root manager.\nConnected but no traffic: some kernels or other firewall apps rewrite the mangle table; stop other proxy/firewall tools and retry.\nA few apps detect the transparent path and refuse to connect: exclude them in your rules, or use TUN (Root) instead.',
+      name: 'tproxyGuideTroubles',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `TPROXY and VPN mode never run at the same time; switching modes always goes through a full stop first. Stopping the proxy removes every ANGELA chain, rule and route this mode added — nothing is left behind. LAN and private addresses are never captured.`
+  String get tproxyGuideNotes {
+    return Intl.message(
+      'TPROXY and VPN mode never run at the same time; switching modes always goes through a full stop first. Stopping the proxy removes every ANGELA chain, rule and route this mode added — nothing is left behind. LAN and private addresses are never captured.',
+      name: 'tproxyGuideNotes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A rooted device with superuser rights granted to this app. The core creates its TUN device itself, so no VPN permission dialog is involved.`
+  String get tunRootGuidePrereq {
+    return Intl.message(
+      'A rooted device with superuser rights granted to this app. The core creates its TUN device itself, so no VPN permission dialog is involved.',
+      name: 'tunRootGuidePrereq',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `1. Open Settings and set Run Mode to TUN (Root).`
+  String get tunRootGuideSteps {
+    return Intl.message(
+      '1. Open Settings and set Run Mode to TUN (Root).\n2. Go back and start the proxy as usual; grant the superuser prompt if one appears.\n3. To switch away, stop the proxy first, then pick another mode and start again.',
+      name: 'tunRootGuideSteps',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The closest root equivalent of VPN mode: full-device capture with the core managing routes itself (auto-route and auto-redirect). Pick it when VPN mode conflicts with another VPN app, or when you want the core — not Android — to own routing.`
+  String get tunRootGuideScenes {
+    return Intl.message(
+      'The closest root equivalent of VPN mode: full-device capture with the core managing routes itself (auto-route and auto-redirect). Pick it when VPN mode conflicts with another VPN app, or when you want the core — not Android — to own routing.',
+      name: 'tunRootGuideScenes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start fails with a root error: re-grant superuser rights in your root manager.`
+  String get tunRootGuideTroubles {
+    return Intl.message(
+      'Start fails with a root error: re-grant superuser rights in your root manager.\nSome traffic bypasses the proxy: check that no other tool holds a conflicting route; strict-route in TUN settings tightens this.\nIPv6 leaks: enable IPv6 in settings, or exclude IPv6 routes in the TUN settings.',
+      name: 'tunRootGuideTroubles',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `TUN (Root) and VPN mode never run at the same time. Because the core runs as root, the Android VPN icon and per-app VPN controls do not apply. Stopping the proxy lets the core tear down its device and routes; the watchdog sweeps anything left after a crash.`
+  String get tunRootGuideNotes {
+    return Intl.message(
+      'TUN (Root) and VPN mode never run at the same time. Because the core runs as root, the Android VPN icon and per-app VPN controls do not apply. Stopping the proxy lets the core tear down its device and routes; the watchdog sweeps anything left after a crash.',
+      name: 'tunRootGuideNotes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A rooted device with superuser rights granted to this app. The bundled hev-socks5-tunnel helper (MIT licensed, see credits) creates the TUN device; nothing else to install.`
+  String get tun2socksGuidePrereq {
+    return Intl.message(
+      'A rooted device with superuser rights granted to this app. The bundled hev-socks5-tunnel helper (MIT licensed, see credits) creates the TUN device; nothing else to install.',
+      name: 'tun2socksGuidePrereq',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `1. Open Settings and set Run Mode to TUN2SOCKS (Root).`
+  String get tun2socksGuideSteps {
+    return Intl.message(
+      '1. Open Settings and set Run Mode to TUN2SOCKS (Root).\n2. Go back and start the proxy as usual; grant the superuser prompt if one appears.\n3. To switch away, stop the proxy first, then pick another mode and start again.',
+      name: 'tun2socksGuideSteps',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A compatibility fallback: the TUN device is provided by hev-socks5-tunnel and traffic enters the core through its SOCKS5 port. Pick it when TUN (Root) behaves badly on your kernel, or when you specifically want capture decoupled from the core.`
+  String get tun2socksGuideScenes {
+    return Intl.message(
+      'A compatibility fallback: the TUN device is provided by hev-socks5-tunnel and traffic enters the core through its SOCKS5 port. Pick it when TUN (Root) behaves badly on your kernel, or when you specifically want capture decoupled from the core.',
+      name: 'tun2socksGuideScenes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Helper exits at start: check the app log for the hev-socks5-tunnel message; usually a stale TUN device from a crashed run — the watchdog removes it, then start again.`
+  String get tun2socksGuideTroubles {
+    return Intl.message(
+      'Helper exits at start: check the app log for the hev-socks5-tunnel message; usually a stale TUN device from a crashed run — the watchdog removes it, then start again.\nUDP-heavy apps (games, calls) feel laggy: this path adds one extra hop; TUN (Root) or TPROXY is leaner.\nStart fails with a root error: re-grant superuser rights.',
+      name: 'tun2socksGuideTroubles',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only the core SOCKS5 port is used for capture; the rest of the core config is unchanged. Stopping the proxy stops the helper and removes its TUN device. This mode and VPN mode never run together.`
+  String get tun2socksGuideNotes {
+    return Intl.message(
+      'Only the core SOCKS5 port is used for capture; the rest of the core config is unchanged. Stopping the proxy stops the helper and removes its TUN device. This mode and VPN mode never run together.',
+      name: 'tun2socksGuideNotes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A rooted device with superuser rights granted to this app, and a kernel with eBPF enabled (the mode picker greys this mode out and says why when eBPF is missing).`
+  String get bpf2socksGuidePrereq {
+    return Intl.message(
+      'A rooted device with superuser rights granted to this app, and a kernel with eBPF enabled (the mode picker greys this mode out and says why when eBPF is missing).',
+      name: 'bpf2socksGuidePrereq',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `1. Open Settings and set Run Mode to BPF2SOCKS (Root).`
+  String get bpf2socksGuideSteps {
+    return Intl.message(
+      '1. Open Settings and set Run Mode to BPF2SOCKS (Root).\n2. Go back and start the proxy as usual; grant the superuser prompt if one appears.\n3. To switch away, stop the proxy first, then pick another mode and start again.',
+      name: 'bpf2socksGuideSteps',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The leanest capture path: eBPF programs on the interfaces hand traffic straight to the core SOCKS5 port, with no TUN device and no iptables chains. Pick it for the lowest overhead on kernels that support it.`
+  String get bpf2socksGuideScenes {
+    return Intl.message(
+      'The leanest capture path: eBPF programs on the interfaces hand traffic straight to the core SOCKS5 port, with no TUN device and no iptables chains. Pick it for the lowest overhead on kernels that support it.',
+      name: 'bpf2socksGuideScenes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The option is greyed out: your kernel does not expose eBPF — use TPROXY or TUN (Root) instead; there is no app-side fix.`
+  String get bpf2socksGuideTroubles {
+    return Intl.message(
+      'The option is greyed out: your kernel does not expose eBPF — use TPROXY or TUN (Root) instead; there is no app-side fix.\nLoader fails at start: check the app log; some vendor kernels restrict BPF loading even with root.\nTraffic from one interface is not captured: tethering interfaces appear and disappear; the watchdog re-attaches on changes — toggle the watchdog setting if it was off.',
+      name: 'bpf2socksGuideTroubles',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `BPF programs are detached when the proxy stops; the watchdog sweeps leftovers after a crash. The core own traffic is skipped by mark, exactly like the other root modes. This mode and VPN mode never run together.`
+  String get bpf2socksGuideNotes {
+    return Intl.message(
+      'BPF programs are detached when the proxy stops; the watchdog sweeps leftovers after a crash. The core own traffic is skipped by mark, exactly like the other root modes. This mode and VPN mode never run together.',
+      name: 'bpf2socksGuideNotes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only a root mode running: the watchdog is part of every root mode and does nothing in VPN mode. No extra install.`
+  String get daemonGuidePrereq {
+    return Intl.message(
+      'Only a root mode running: the watchdog is part of every root mode and does nothing in VPN mode. No extra install.',
+      name: 'daemonGuidePrereq',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `1. It is on by default (Settings: Rule Watchdog).`
+  String get daemonGuideSteps {
+    return Intl.message(
+      '1. It is on by default (Settings: Rule Watchdog).\n2. While a root mode runs, it watches local addresses and tethering interfaces and re-applies the mode rules when they change.\n3. Turn it off only for debugging; the mode keeps working, but rule refresh on network changes stops.',
+      name: 'daemonGuideSteps',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Leave it on whenever you use tethering or switch networks often: hotspot interfaces come and go, and without the watchdog the capture rules would silently miss the new interface.`
+  String get daemonGuideScenes {
+    return Intl.message(
+      'Leave it on whenever you use tethering or switch networks often: hotspot interfaces come and go, and without the watchdog the capture rules would silently miss the new interface.',
+      name: 'daemonGuideScenes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rules look stale after a network change: check the watchdog is on, then stop and start the proxy once.`
+  String get daemonGuideTroubles {
+    return Intl.message(
+      'Rules look stale after a network change: check the watchdog is on, then stop and start the proxy once.\nLeftovers after a crash: the watchdog runs the mode cleanup at the next start; if anything still remains, stopping the proxy from the dashboard runs the same cleanup.',
+      name: 'daemonGuideTroubles',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The watchdog only ever touches this app own chains, rules and programs; it never edits other apps firewall state. It stops together with the proxy.`
+  String get daemonGuideNotes {
+    return Intl.message(
+      'The watchdog only ever touches this app own chains, rules and programs; it never edits other apps firewall state. It stops together with the proxy.',
+      name: 'daemonGuideNotes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A rooted device, Zygisk Next installed (or Zygisk enabled in Magisk), the AsteriskEnhance-style module installed and enabled, then a reboot. This app detects the setup; the module itself is installed from your root manager.`
+  String get zygiskGuidePrereq {
+    return Intl.message(
+      'A rooted device, Zygisk Next installed (or Zygisk enabled in Magisk), the AsteriskEnhance-style module installed and enabled, then a reboot. This app detects the setup; the module itself is installed from your root manager.',
+      name: 'zygiskGuidePrereq',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `1. Install Zygisk Next and the enhancement module in your root manager, enable both, and reboot.`
+  String get zygiskGuideSteps {
+    return Intl.message(
+      '1. Install Zygisk Next and the enhancement module in your root manager, enable both, and reboot.\n2. Back here, open Settings and turn on Zygisk DNS Enhancement; the status line should say Zygisk detected.\n3. Pick a root run mode (TPROXY, TUN2SOCKS or BPF2SOCKS) and start the proxy.',
+      name: 'zygiskGuideSteps',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Use it when system DNS leaks or apps bypass the proxy DNS: the enhancement routes the system resolver per app and keeps each app resolver cache separate, so name resolution follows the same split as the traffic.`
+  String get zygiskGuideScenes {
+    return Intl.message(
+      'Use it when system DNS leaks or apps bypass the proxy DNS: the enhancement routes the system resolver per app and keeps each app resolver cache separate, so name resolution follows the same split as the traffic.',
+      name: 'zygiskGuideScenes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Status says not detected: the module is not installed/enabled, or the device was not rebooted after installing — reboot and check again.`
+  String get zygiskGuideTroubles {
+    return Intl.message(
+      'Status says not detected: the module is not installed/enabled, or the device was not rebooted after installing — reboot and check again.\nEnhancement on but DNS unchanged: it only applies to the root modes listed in step 3; VPN mode and TUN (Root) manage DNS themselves.\nAn app loses network with it on: turn the enhancement off for that app in the module app list, or disable the enhancement entirely.',
+      name: 'zygiskGuideTroubles',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The enhancement lives outside the app (a Zygisk module): uninstalling this app does not remove it, and removing it does not affect the app. Changing the toggle takes effect on the next proxy start.`
+  String get zygiskGuideNotes {
+    return Intl.message(
+      'The enhancement lives outside the app (a Zygisk module): uninstalling this app does not remove it, and removing it does not affect the app. Changing the toggle takes effect on the next proxy start.',
+      name: 'zygiskGuideNotes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No su binary found: this device does not appear to be rooted. Root the device with Magisk, KernelSU or APatch first, or keep using VPN mode.`
+  String get rootErrNoSu {
+    return Intl.message(
+      'No su binary found: this device does not appear to be rooted. Root the device with Magisk, KernelSU or APatch first, or keep using VPN mode.',
+      name: 'rootErrNoSu',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Root was not granted: su refused this app. Allow this app in your root manager's superuser list, then try again.`
+  String get rootErrSuDenied {
+    return Intl.message(
+      'Root was not granted: su refused this app. Allow this app in your root manager\'s superuser list, then try again.',
+      name: 'rootErrSuDenied',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `su answered, but did not give this app a root identity. Grant this app superuser rights in your root manager, then try again.`
+  String get rootErrSuNotUid0 {
+    return Intl.message(
+      'su answered, but did not give this app a root identity. Grant this app superuser rights in your root manager, then try again.',
+      name: 'rootErrSuNotUid0',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The core executable is missing from this build, so root modes cannot start. Reinstall a complete build, or keep using VPN mode.`
+  String get rootErrCoreExecMissing {
+    return Intl.message(
+      'The core executable is missing from this build, so root modes cannot start. Reinstall a complete build, or keep using VPN mode.',
+      name: 'rootErrCoreExecMissing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unpacking the core executable for root modes failed (the bundled copy may be damaged). Free up storage space, then try again; if it keeps failing, reinstall the app or keep using VPN mode.`
+  String get rootErrCoreExecUnpackFailed {
+    return Intl.message(
+      'Unpacking the core executable for root modes failed (the bundled copy may be damaged). Free up storage space, then try again; if it keeps failing, reinstall the app or keep using VPN mode.',
+      name: 'rootErrCoreExecUnpackFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Launching the core as root failed. Make sure root access is still granted, then try again. Details are in the app log.`
+  String get rootErrCoreLaunchFailed {
+    return Intl.message(
+      'Launching the core as root failed. Make sure root access is still granted, then try again. Details are in the app log.',
+      name: 'rootErrCoreLaunchFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Applying the network rules failed, and all rules were rolled back. See the operation guide's troubleshooting section, or pick another mode. Details are in the app log.`
+  String get rootErrRulesApplyFailed {
+    return Intl.message(
+      'Applying the network rules failed, and all rules were rolled back. See the operation guide\'s troubleshooting section, or pick another mode. Details are in the app log.',
+      name: 'rootErrRulesApplyFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The hev-socks5-tunnel component file is missing (the installation may be damaged), so TUN2SOCKS cannot start. Reinstall the app, or use TPROXY or TUN (Root) instead.`
+  String get rootErrHevMissing {
+    return Intl.message(
+      'The hev-socks5-tunnel component file is missing (the installation may be damaged), so TUN2SOCKS cannot start. Reinstall the app, or use TPROXY or TUN (Root) instead.',
+      name: 'rootErrHevMissing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Starting hev-socks5-tunnel failed. Try again, or pick another mode. Details are in the app log.`
+  String get rootErrHevStartFailed {
+    return Intl.message(
+      'Starting hev-socks5-tunnel failed. Try again, or pick another mode. Details are in the app log.',
+      name: 'rootErrHevStartFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The bpf2socks component file is missing (the installation may be damaged), so BPF2SOCKS cannot start. Reinstall the app, or use TPROXY or TUN (Root) instead.`
+  String get rootErrBpfMissing {
+    return Intl.message(
+      'The bpf2socks component file is missing (the installation may be damaged), so BPF2SOCKS cannot start. Reinstall the app, or use TPROXY or TUN (Root) instead.',
+      name: 'rootErrBpfMissing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Starting bpf2socks failed. Try again, or pick another mode. Details are in the app log.`
+  String get rootErrBpfStartFailed {
+    return Intl.message(
+      'Starting bpf2socks failed. Try again, or pick another mode. Details are in the app log.',
+      name: 'rootErrBpfStartFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Root mode failed to start. Make sure root access is granted, then try again, or switch back to VPN mode. Details are in the app log.`
+  String get rootErrStartFailed {
+    return Intl.message(
+      'Root mode failed to start. Make sure root access is granted, then try again, or switch back to VPN mode. Details are in the app log.',
+      name: 'rootErrStartFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Total`
+  String get usageTotalLabel {
+    return Intl.message('Total', name: 'usageTotalLabel', desc: '', args: []);
+  }
+
+  /// `Remaining`
+  String get usageRemainingLabel {
+    return Intl.message(
+      'Remaining',
+      name: 'usageRemainingLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Expires`
+  String get usageExpiryLabel {
+    return Intl.message(
+      'Expires',
+      name: 'usageExpiryLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {
@@ -12215,4 +14268,5 @@ class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {
     }
     return false;
   }
+
 }

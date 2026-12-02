@@ -95,6 +95,7 @@ void main() {
     );
     final container = ProviderContainer(
       overrides: [
+        todayTrafficProvider.overrideWith((ref) async => null),
         currentMainGroupNameProvider.overrideWith((ref) => 'GLOBAL'),
         getProxyCardStateProvider(
           'GLOBAL',
@@ -108,12 +109,22 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     final lineText = 'GLOBAL · ${info.country} · ${info.city}';
-    expect(find.text(lineText), findsOneWidget);
-    final ink = tester.widget<InkWell>(
-      find.ancestor(of: find.text(lineText), matching: find.byType(InkWell)),
-    );
-    expect(ink.onTap, isNotNull);
+    // T458: the line is a painted arc run on the outer band's
+    // top arc — presence is its tap target, wording is its
+    // semantics label. The tap fires the same handler as the
+    // retired line's (IP detail when a result exists, the
+    // re-detect action when none does; the surface itself is
+    // covered by the two dialog tests below — this harness
+    // has no navigator/controller for the sheet route, so
+    // the tap is asserted exception-free only).
+    final semantics = tester.ensureSemantics();
+    expect(find.bySemanticsLabel(lineText), findsOneWidget);
+    expect(find.byKey(const ValueKey('heroArcGroup')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('heroArcGroup')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(tester.takeException(), isNull);
+    semantics.dispose();
   });
 
   testWidgets('IP 详情面（来自默认代理行）带检测齿轮入口与全字段', (tester) async {
@@ -132,6 +143,9 @@ void main() {
     final info = _info();
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [
+          todayTrafficProvider.overrideWith((ref) async => null),
+        ],
         child: MaterialApp(
           locale: const Locale('zh'),
           localizationsDelegates: const [AppLocalizations.delegate],
@@ -194,6 +208,9 @@ void main() {
     final info = _info();
     await tester.pumpWidget(
       ProviderScope(
+        overrides: [
+          todayTrafficProvider.overrideWith((ref) async => null),
+        ],
         child: MaterialApp(
           locale: const Locale('zh'),
           localizationsDelegates: const [AppLocalizations.delegate],

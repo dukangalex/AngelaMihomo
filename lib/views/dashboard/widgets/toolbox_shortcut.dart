@@ -13,12 +13,16 @@ class ToolboxShortcut extends ConsumerWidget {
 
   const ToolboxShortcut({super.key, this.size});
 
+  // T385: the tile opens the toolbox page (the tools' one
+  // home), pushed over the dashboard like any subpage. (T377
+  // had pointed it at the hub face, whose star grid was the
+  // tools' home at the time; T385 moved the home back to a
+  // page.) The dashboard is the user's showcase window
+  // (homepage exemption), so the tile itself stays, and its
+  // preview entries keep opening their tools directly, as
+  // homepage exhibits do.
   void _openToolbox(BuildContext context) {
-    showExtend(
-      context,
-      props: const ExtendProps(forceFull: true),
-      builder: (_, _) => const ToolboxView(),
-    );
+    BaseNavigator.push(context, const ToolboxPage());
   }
 
   @override

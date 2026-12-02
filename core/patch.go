@@ -84,6 +84,21 @@ type PatchParams struct {
 	SystemExplicitRules []string        `json:"system-explicit-rules"`
 	DisabledGroups      []string        `json:"disabled-groups"`
 	SelectGlobal        bool            `json:"select-global"`
+	// Node library injection (upstream Bettbox parity):
+	// library nodes bound to this profile, assembled Dart-side
+	// by ProxyNode.patchOf. Injected by patchNodes right after
+	// patchProxyGroups, before the chain policy below, so a
+	// library node is an ordinary proxy/group member by the
+	// time chain entry/exit selection runs — the same
+	// treatment subscription nodes get, including the chain
+	// policy's dialer-proxy override when a library node is
+	// picked as a chain exit.
+	Nodes []PatchNode `json:"nodes"`
+	// RegionNames is the managed region name list (Dart-side
+	// catalog), patchNodes' region anchor in place of the
+	// x-region markers upstream's script stamps and this
+	// fork's script does not emit.
+	RegionNames []string `json:"region-names"`
 	// AngelaMihomo fork: runtime policy ported from the fork's
 	// SystemExplicitStore.apply / ProfileChainStore.apply, which used to
 	// mutate the Dart-assembled full config before the Go patch pipeline
@@ -194,6 +209,12 @@ func applyPatch(raw *config.RawConfig, params *PatchParams) (string, error) {
 		}
 	}
 	patchProxyGroups(raw, params)
+
+	// Node library injection (see PatchParams.Nodes): after
+	// group patching has settled the group table, before the
+	// chain policy — upstream calls patchNodes at the same
+	// relative position in its pipeline.
+	patchNodes(raw, params.Nodes, params.RegionNames)
 
 	// AngelaMihomo fork: per-profile chain proxy (was applyChainPolicy in
 	// the fork's explicit_policy.dart).
