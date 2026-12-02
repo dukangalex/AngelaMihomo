@@ -1,5 +1,9 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:angelamihomo/clash/clash.dart';
+import 'package:angelamihomo/clash/interface.dart';
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/common/theme.dart';
 import 'package:angelamihomo/controller.dart';
@@ -9,6 +13,7 @@ import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/dashboard/widgets/widgets.dart';
+import 'package:angelamihomo/views/proxies/common.dart' as proxies_common;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -53,6 +58,77 @@ Future<void> _loadRealFont(WidgetTester tester) async {
 class _DelayCell {
   int? value;
   _DelayCell(this.value);
+}
+
+/// Fake core transport for the T476 tap test, same shape as
+/// the status light's suite: records every invoked method and
+/// answers the batch delay request with canned values, held
+/// behind [delaysGate] so a run stays in flight while the
+/// second tap cancels it. A selection write would show up in
+/// [methods] as a `changeProxy` invocation. The stats poll's
+/// two reads are answered with empty payloads (both decode
+/// to zero values): left unanswered they would hang to
+/// their 30-second invoke timeouts and stretch the poll's
+/// sequential awaits past any drain.
+class _GatedFakeHandler extends ClashHandlerInterface {
+  Object? channel = Object();
+  final List<String> methods = [];
+  Completer<void>? delaysGate;
+
+  int countMethod(String method) => methods.where((m) => m == method).length;
+
+  @override
+  Future<Object?> sendMessage(String message) async {
+    final decoded = json.decode(message) as Map<String, dynamic>;
+    final id = decoded['id'] as String;
+    final method = decoded['method']?.toString() ?? '';
+    methods.add(method);
+    if (method == ActionMethod.getConnectionsSummary.name ||
+        method == ActionMethod.getMemory.name) {
+      Future.microtask(() {
+        handleResult(
+          ActionResult(
+            method: ActionMethod.values.firstWhere((m) => m.name == method),
+            data: '',
+            id: id,
+          ),
+        );
+      });
+    }
+    if (method == ActionMethod.asyncTestDelays.name) {
+      final params = json.decode(decoded['data'] as String) as Map;
+      final targets = (params['targets'] as List).cast<Map>();
+      final reply = <Map<String, Object?>>[
+        for (final target in targets)
+          {
+            'name': target['name'] as String,
+            'url': target['url'] as String,
+            'value': 100,
+          },
+      ];
+      final gate = delaysGate;
+      Future.microtask(() async {
+        if (gate != null) await gate.future;
+        handleResult(
+          ActionResult(
+            method: ActionMethod.asyncTestDelays,
+            data: json.encode(reply),
+            id: id,
+          ),
+        );
+      });
+    }
+    return channel;
+  }
+
+  @override
+  Future<bool> preload() async => true;
+
+  @override
+  FutureOr<void> reStart() {}
+
+  @override
+  FutureOr<bool> destroy() => true;
 }
 
 Future<ProviderContainer> _pumpHero(
@@ -235,6 +311,51 @@ void main() {
       await tester.pump();
       expect(tester.binding.hasScheduledFrame, isFalse);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('T476 点按分工: 宽区测速启停、标记开换节点面板', (tester) async {
+      final gate = Completer<void>();
+      final handler = _GatedFakeHandler()..delaysGate = gate;
+      ClashCore.setHandlerForTesting(handler);
+      await _pumpHero(tester, delay: _DelayCell(236));
+
+      // The wide run (name + delay) starts the global delay
+      // test — T476's primary action, the one the user's
+      // finger lands on.
+      await tester.tap(find.byKey(const ValueKey('heroArcNode')));
+      await tester.pump();
+      expect(proxies_common.globalDelayTestController.isRunning, isTrue);
+      expect(handler.countMethod(ActionMethod.asyncTestDelays.name), 1);
+      // Measuring never writes a selection.
+      expect(handler.countMethod(ActionMethod.changeProxy.name), 0);
+
+      // A second tap on the run cancels the in-flight run.
+      await tester.tap(find.byKey(const ValueKey('heroArcNode')));
+      await tester.pump();
+      expect(proxies_common.globalDelayTestController.isRunning, isFalse);
+      gate.complete();
+      await tester.pump();
+
+      // The marker opens the group sheet instead: no new
+      // measurement is issued and the sheet names the group.
+      await tester.tap(find.byKey(const ValueKey('heroArcNodeLight')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.text('GLOBAL'), findsOneWidget);
+      expect(handler.countMethod(ActionMethod.asyncTestDelays.name), 1);
+      expect(proxies_common.globalDelayTestController.isRunning, isFalse);
+      expect(tester.takeException(), isNull);
+
+      // Close the sheet and run the clock out: every core
+      // invoke (the stats poll, this run) leaves a 30-second
+      // timeout timer behind that outlives the tree, so it
+      // is drained here like the sibling suites drain theirs.
+      Navigator.of(
+        tester.element(find.byType(OrbitHomeHero)),
+      ).pop();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 35));
     });
   });
 }

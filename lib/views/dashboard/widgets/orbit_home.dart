@@ -517,8 +517,9 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
           //   outer band top    — the group · detected-region
           //     line (tap: IP detail / re-detect)
           //   outer band bottom — the current node: status dot,
-          //     name, delay (tap: group selection; the dot keeps
-          //     its own tap into the global delay test)
+          //     name, delay (tap: the global delay test; the
+          //     dot's own tap opens group selection — T476
+          //     swapped the pair, see _ArcNodeItem)
           //   middle band top   — the outbound mode's value
           //     (tap: the mode sheet)
           //   innermost band, top row    — VPN/TUN switch arc,
@@ -1177,12 +1178,21 @@ class _ArcGroupItem extends ConsumerWidget {
 
 /// The current node on the outer band's bottom arc (function
 /// table items 1, 2 and 10): status marker, node name and live
-/// delay in one curved run. The run's tap opens the group
-/// sheet; the marker keeps the status light's own behaviour —
-/// its colour is [resolveNodeLightStatus] over the light's
-/// anchor-group delay, and its tap runs/cancels the global
-/// delay test, exactly as the light inside the retired pill
-/// did. In direct mode the run is the direct label alone.
+/// delay in one curved run. The marker's colour is
+/// [resolveNodeLightStatus] over the status light's
+/// anchor-group delay, as the light inside the retired pill
+/// resolved it. Tap division (T476, settled by the user at
+/// real-device acceptance on 2026-12-01): the wide run —
+/// name and delay — runs/cancels the global delay test,
+/// because that is the area the user's finger naturally
+/// lands on to test the current node; the marker's own
+/// 46×46 zone opens the group sheet, so switching nodes
+/// stays on the same row and no function is dropped. (The
+/// original division — run opens the sheet, marker runs the
+/// test — was the retired pill's status-light behaviour
+/// carried over unchanged; on the ring it put the primary
+/// action on the smallest target.) In direct mode the run
+/// is the direct label alone.
 ///
 /// T466 (the user's call): the marker is a concentric pair —
 /// centre dot plus ring, in the status colour — and its ring
@@ -1383,7 +1393,13 @@ class _ArcNodeItemState extends ConsumerState<_ArcNodeItem>
           angleDeg: 90,
           width: math.min(layout.total + 36, diameter * 0.86),
           height: 50,
-          onTap: () => showGroupProxySheet(context, groupName),
+          onTap: () {
+            if (proxies_common.globalDelayTestController.isRunning) {
+              proxies_common.cancelGlobalDelayTest();
+            } else {
+              unawaited(proxies_common.globalDelayTest());
+            }
+          },
           semanticsLabel: displayName,
         ),
         _ArcHitTarget(
@@ -1393,13 +1409,7 @@ class _ArcNodeItemState extends ConsumerState<_ArcNodeItem>
           angleDeg: dotAngleDeg,
           width: 46,
           height: 46,
-          onTap: () {
-            if (proxies_common.globalDelayTestController.isRunning) {
-              proxies_common.cancelGlobalDelayTest();
-            } else {
-              unawaited(proxies_common.globalDelayTest());
-            }
-          },
+          onTap: () => showGroupProxySheet(context, groupName),
         ),
       ],
     );
