@@ -359,8 +359,8 @@ class ToolInfoTile extends StatelessWidget {
               Expanded(
                 child: Text(
                   label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  // T492: info tile labels get two lines in full.
+                  maxLines: 2,
                   style: context.textTheme.labelMedium?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -378,8 +378,7 @@ class ToolInfoTile extends StatelessWidget {
           valueWidget ??
               Text(
                 value,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+                // T492: tile values show in full.
                 style: context.textTheme.titleMedium,
               ),
         ],
@@ -604,8 +603,8 @@ class ToolOutboundValue extends StatelessWidget {
                 Flexible(
                   child: EmojiText(
                     text,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    // T492: two lines in full.
+                    maxLines: 2,
                     style: style,
                   ),
                 ),
@@ -1064,8 +1063,8 @@ class ToolRing extends StatelessWidget {
         const SizedBox(height: 10),
         Text(
           label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+          // T492: two lines in full.
+          maxLines: 2,
           style: textTheme.labelMedium?.copyWith(
             color: colorScheme.onSurfaceVariant,
           ),

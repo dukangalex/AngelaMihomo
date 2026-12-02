@@ -578,7 +578,8 @@ class _ManagedOptionsSheetState extends ConsumerState<ManagedOptionsSheet> {
             ? _icons[name] ?? _regionIcons[name]
             : catalog.iconUrlOf(route),
       ),
-      title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      // T492: route names get two lines in full.
+      title: Text(name, maxLines: 2),
       trailing: _sorting
           ? ReorderableDragStartListener(
               index: index,
@@ -658,8 +659,9 @@ class _ManagedOptionsSheetState extends ConsumerState<ManagedOptionsSheet> {
                             ? null
                             : Text(
                                 _regions.join('、'),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                                // T492: the region list gets two
+                                // lines in full.
+                                maxLines: 2,
                                 style: context.textTheme.bodySmall?.toLight,
                               ),
                         trailing: Row(
@@ -1016,11 +1018,15 @@ class _RegionsSheetState extends State<_RegionsSheet> {
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                   leading: _RouteIcon(url: _customIconUrl(customRegion.name)),
                   title: Text(customRegion.name),
-                  subtitle: Text(
-                    customRegion.regex,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.textTheme.bodySmall?.toLight,
+                  // T492: a regex is a path-class string — one
+                  // line in the list, full text on long-press.
+                  subtitle: TooltipText(
+                    text: Text(
+                      customRegion.regex,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.bodySmall?.toLight,
+                    ),
                   ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -1513,17 +1519,15 @@ class _RouteSheetState extends State<_RouteSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
+                  // T492: the service name wraps in full.
                   service.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: context.textTheme.titleSmall,
                 ),
                 Text(
                   group == null
                       ? appLocalizations.ruleCount(count)
                       : appLocalizations.ruleCountIncluded(count, group),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  maxLines: 2,
                   style: context.textTheme.labelSmall?.toLight,
                 ),
               ],
@@ -1656,8 +1660,8 @@ class _RouteSheetState extends State<_RouteSheet> {
                         : icon.isEmpty
                         ? appLocalizations.noIcon
                         : _iconName(icon),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    // T492: the icon name gets two lines in full.
+                    maxLines: 2,
                   ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: _handlePickIcon,
@@ -1920,8 +1924,9 @@ class _RuleSetPickerSheetState extends State<_RuleSetPickerSheet> {
                           leading: _RouteIcon(url: routeIconUrl(set.icon)),
                           title: Text(
                             set.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            // T492: set names and their meta line
+                            // get two lines in full.
+                            maxLines: 2,
                           ),
                           subtitle: Text(
                             [
@@ -1930,8 +1935,7 @@ class _RuleSetPickerSheetState extends State<_RuleSetPickerSheet> {
                               if (count != null)
                                 appLocalizations.ruleCount(count),
                             ].join(' · '),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            maxLines: 2,
                           ),
                           trailing: Checkbox(
                             value: _selected.contains(key),

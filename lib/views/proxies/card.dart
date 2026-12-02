@@ -232,7 +232,9 @@ class ProxyCard extends StatelessWidget {
   }
 
   Widget _buildProxyNameText(BuildContext context, {bool isSelected = false}) {
-    final maxLines = type == ProxyCardType.min ? 1 : 2;
+    // T492: every card type gives the node name two lines — the
+    // min card no longer clips it to one ellipsized line.
+    final maxLines = 2;
     return SizedBox(
       height: measure.bodyMediumHeight * maxLines,
       child: EmojiText(
@@ -507,14 +509,19 @@ class _ProxyMetaTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    return EmojiText(
-      text,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: context.textTheme.labelSmall?.copyWith(
-        height: 1,
-        color: colorScheme.onSurfaceVariant,
-        fontWeight: FontWeight.w400,
+    // T492: the tag row keeps its single line, but a name that
+    // overflows it is no longer silently cut — TooltipText
+    // reveals the full text on long-press.
+    return TooltipText(
+      text: EmojiText(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: context.textTheme.labelSmall?.copyWith(
+          height: 1,
+          color: colorScheme.onSurfaceVariant,
+          fontWeight: FontWeight.w400,
+        ),
       ),
     );
   }

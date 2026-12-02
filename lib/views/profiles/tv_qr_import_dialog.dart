@@ -316,12 +316,12 @@ class _TvQrImportDialogState extends State<TvQrImportDialog> {
               if (_successName != null) ...[
                 const SizedBox(height: 8),
                 Text(
+                  // T492: the imported profile's name shows in
+                  // full on the success face.
                   _successName!,
                   style: context.textTheme.bodyMedium?.copyWith(
                     color: context.colorScheme.onSurfaceVariant,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ],

@@ -552,10 +552,15 @@ class EditNodeViewState extends ConsumerState<EditNodeView> {
         type: CommonCardType.filled,
         child: ListItem(
           title: Text(appLocalizations.bundleProxies(_nodes.length)),
-          subtitle: EmojiText(
-            _nodes.map((item) => item.name).join(', '),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
+          // T492: the member-name summary keeps two lines, and
+          // the full list is a long-press away (the tile itself
+          // also opens the editor).
+          subtitle: TooltipText(
+            text: EmojiText(
+              _nodes.map((item) => item.name).join(', '),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
           trailing: const Icon(Icons.edit_outlined),
           onTap: _handleAdd,

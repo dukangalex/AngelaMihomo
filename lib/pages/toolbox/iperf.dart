@@ -737,8 +737,8 @@ class _ScannedChip extends StatelessWidget {
           Flexible(
             child: Text(
               label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              // T492: two lines in full.
+              maxLines: 2,
               style: context.textTheme.labelMedium?.copyWith(color: primary),
             ),
           ),
@@ -1118,8 +1118,9 @@ class _CopyGroup extends StatelessWidget {
                   Expanded(
                     child: Text(
                       item,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      // T492: two lines in full (tap still copies
+                      // the whole string).
+                      maxLines: 2,
                       style: context.textTheme.bodySmall?.copyWith(
                         fontFamily: 'monospace',
                       ),
@@ -1217,8 +1218,8 @@ class _LiveCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
+                      // T492: two lines in full.
                       maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: textTheme.labelMedium?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),

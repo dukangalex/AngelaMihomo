@@ -531,9 +531,8 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               EmojiText(
+                                // T492: script names wrap in full.
                                 script.label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                                 style: context.textTheme.titleMedium,
                               ),
                               if (hasTags)
@@ -904,8 +903,8 @@ class _ScriptSettingsSheet extends ConsumerWidget {
                   final value = _valueOf(profile, props);
                   final subtitle = Text(
                     _labelOf(value, props),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    // T492: the picker subtitle gets two lines.
+                    maxLines: 2,
                   );
                   return Container(
                     padding: const EdgeInsets.symmetric(vertical: 4),

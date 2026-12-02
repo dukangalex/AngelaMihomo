@@ -118,8 +118,8 @@ class _ToolEntryState extends State<_ToolEntry> {
                 Expanded(
                   child: Text(
                     item.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    // T492: shortcut names get two lines in full.
+                    maxLines: 2,
                     style: context.textTheme.labelMedium?.copyWith(
                       fontWeight: FontWeight.w500,
                       color: active

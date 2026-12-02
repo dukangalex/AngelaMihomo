@@ -2597,7 +2597,10 @@ class _QuickOutboundCard extends StatelessWidget {
         return Stack(
           children: [
             Container(
-              height: 64,
+              // T492: the quick-pick card keeps its 64 height for
+              // one-line content but grows when a name and its
+              // sub line take two lines each — no silent cut.
+              constraints: const BoxConstraints(minHeight: 64),
               decoration: ShapeDecoration(
                 color: isSelected
                     ? colorScheme.secondaryContainer
@@ -2660,8 +2663,9 @@ class _QuickOutboundCard extends StatelessWidget {
                                       : colorScheme.onSurface,
                                   fontSize: 13.5,
                                 ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                                // T492: picker names and their sub
+                                // line get two lines in full.
+                                maxLines: 2,
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -2671,8 +2675,7 @@ class _QuickOutboundCard extends StatelessWidget {
                                 color: colorScheme.outline,
                                 fontSize: 10.5,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                              maxLines: 2,
                             ),
                           ],
                         ),
@@ -2782,9 +2785,9 @@ class _OutboundGroupCard extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             EmojiText(
+                              // T492: group and active node names
+                              // show in full here too.
                               group.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                               style: textTheme.bodyMedium?.copyWith(
                                 fontWeight: FontWeight.w600,
                                 color: colorScheme.onSurface,
@@ -2795,8 +2798,7 @@ class _OutboundGroupCard extends ConsumerWidget {
                               const SizedBox(height: 1),
                               EmojiText(
                                 activeProxyName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                                maxLines: 2,
                                 style: textTheme.labelSmall?.copyWith(
                                   color: colorScheme.outline,
                                   fontSize: 11,
@@ -2980,8 +2982,8 @@ class _OutboundProxyCard extends StatelessWidget {
                         padding: EdgeInsets.only(right: isSelected ? 12 : 0),
                         child: EmojiText(
                           proxy.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          // T492: two lines in full.
+                          maxLines: 2,
                           style: textTheme.bodyMedium?.copyWith(
                             fontWeight: isSelected
                                 ? FontWeight.w600
@@ -3000,8 +3002,7 @@ class _OutboundProxyCard extends StatelessWidget {
                           Flexible(
                             child: EmojiText(
                               proxy.type,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                              maxLines: 2,
                               style: textTheme.labelSmall?.copyWith(
                                 color: colorScheme.outline,
                                 fontSize: 10.5,
@@ -3208,8 +3209,9 @@ class _HistoryItem extends StatelessWidget {
                             const SizedBox(height: 2),
                             EmojiText(
                               outbound,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                              // T492: history outbound names get
+                              // two lines in full.
+                              maxLines: 2,
                               style: context.textTheme.bodySmall?.copyWith(
                                 fontWeight: FontWeight.w500,
                               ),

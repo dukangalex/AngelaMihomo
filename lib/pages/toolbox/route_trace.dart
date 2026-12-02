@@ -241,8 +241,8 @@ class _VerdictCard extends StatelessWidget {
                           : last.name == 'DIRECT'
                           ? appLocalizations.direct
                           : last.name,
+                      // T492: two lines in full.
                       maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -328,11 +328,15 @@ class _Chip extends StatelessWidget {
           Icon(icon, size: 14, color: color),
           const SizedBox(width: 5),
           Flexible(
-            child: EmojiText(
-              text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.textTheme.labelMedium?.copyWith(color: color),
+            // T492: the chip keeps one line, full text on
+            // long-press.
+            child: TooltipText(
+              text: EmojiText(
+                text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.textTheme.labelMedium?.copyWith(color: color),
+              ),
             ),
           ),
         ],
@@ -602,8 +606,8 @@ class _RulesList extends StatelessWidget {
                   children: [
                     EmojiText(
                       _stepText(step),
+                      // T492: two lines in full.
                       maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: context.textTheme.bodySmall?.copyWith(
                         color: step.matched ? colorScheme.primary : null,
                         fontWeight: step.matched ? FontWeight.w600 : null,
@@ -625,11 +629,15 @@ class _RulesList extends StatelessWidget {
               const SizedBox(width: 8),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 120),
-                child: EmojiText(
-                  step.adapter,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.textTheme.labelSmall?.copyWith(color: color),
+                // T492: the adapter tag keeps its slot, full name
+                // on long-press.
+                child: TooltipText(
+                  text: EmojiText(
+                    step.adapter,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.textTheme.labelSmall?.copyWith(color: color),
+                  ),
                 ),
               ),
             ],
