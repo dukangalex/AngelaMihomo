@@ -60,7 +60,7 @@ class _DelayCell {
   _DelayCell(this.value);
 }
 
-/// Fake core transport for the T476 tap test, same shape as
+/// Fake core transport for the T479 tap test, same shape as
 /// the status light's suite: records every invoked method and
 /// answers the batch delay request with canned values, held
 /// behind [delaysGate] so a run stays in flight while the
@@ -313,32 +313,44 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('T476 点按分工: 宽区测速启停、标记开换节点面板', (tester) async {
+    testWidgets('T479 点按分工: 标记测速启停、宽区开当前组面板', (tester) async {
       final gate = Completer<void>();
       final handler = _GatedFakeHandler()..delaysGate = gate;
       ClashCore.setHandlerForTesting(handler);
       await _pumpHero(tester, delay: _DelayCell(236));
 
-      // The wide run (name + delay) starts the global delay
-      // test — T476's primary action, the one the user's
-      // finger lands on.
-      await tester.tap(find.byKey(const ValueKey('heroArcNode')));
+      // T479: the marker's tap zone grew 46 -> 52 so the two
+      // zones read as separate targets.
+      expect(
+        tester.getSize(find.byKey(const ValueKey('heroArcNodeLight'))),
+        const Size(52, 52),
+      );
+
+      // The marker starts the global delay test (T479's
+      // division, the user's word: tap the concentric marker
+      // to test). The tap below is dispatched at the marker
+      // zone's centre through the real hit-test stack — the
+      // same overlap probe the T476/T478 rounds used: if the
+      // middle band's stats targets covered that point, the
+      // measurement would never be issued.
+      await tester.tap(find.byKey(const ValueKey('heroArcNodeLight')));
       await tester.pump();
       expect(proxies_common.globalDelayTestController.isRunning, isTrue);
       expect(handler.countMethod(ActionMethod.asyncTestDelays.name), 1);
       // Measuring never writes a selection.
       expect(handler.countMethod(ActionMethod.changeProxy.name), 0);
 
-      // A second tap on the run cancels the in-flight run.
-      await tester.tap(find.byKey(const ValueKey('heroArcNode')));
+      // A second tap on the marker cancels the in-flight run.
+      await tester.tap(find.byKey(const ValueKey('heroArcNodeLight')));
       await tester.pump();
       expect(proxies_common.globalDelayTestController.isRunning, isFalse);
       gate.complete();
       await tester.pump();
 
-      // The marker opens the group sheet instead: no new
-      // measurement is issued and the sheet names the group.
-      await tester.tap(find.byKey(const ValueKey('heroArcNodeLight')));
+      // The wide run (name + delay) opens the group sheet
+      // instead: no new measurement is issued and the sheet
+      // names the group.
+      await tester.tap(find.byKey(const ValueKey('heroArcNode')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(BottomSheet), findsOneWidget);

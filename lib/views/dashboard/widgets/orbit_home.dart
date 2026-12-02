@@ -534,9 +534,9 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
           //   outer band top    — the group · detected-region
           //     line (tap: IP detail / re-detect)
           //   outer band bottom — the current node: status dot,
-          //     name, delay (tap: the global delay test; the
-          //     dot's own tap opens group selection — T476
-          //     swapped the pair, see _ArcNodeItem)
+          //     name, delay (tap: the group sheet; the dot's
+          //     own tap runs the global delay test — T479
+          //     division, see _ArcNodeItem)
           //   middle band top   — the outbound mode's value
           //     (tap: the mode sheet)
           //   innermost band, top row    — VPN/TUN switch arc,
@@ -757,7 +757,9 @@ class _ArcLayout {
 /// glyphs are dropped from its end and an ellipsis takes their
 /// place (the node name's T364 contract: the name shrinks, the
 /// delay slot never does). [dotColor] prepends a status dot
-/// item of [dotDiameter].
+/// item of [dotDiameter]; [dotGap] adds extra advance after
+/// the dot item, on top of the letter spacing, so the marker
+/// can stand clear of the run's first glyph (T479).
 _ArcLayout _layoutArcText(
   List<_ArcTextSegment> segments, {
   required double letterSpacing,
@@ -765,6 +767,7 @@ _ArcLayout _layoutArcText(
   int flexSegment = 0,
   Color? dotColor,
   double dotDiameter = 0,
+  double dotGap = 0,
 }) {
   final perSegment = <List<_ArcLaidItem>>[];
   for (final segment in segments) {
@@ -784,10 +787,18 @@ _ArcLayout _layoutArcText(
     for (final items in perSegment) ...items,
   ];
 
+  // Advance taken by item [i]: its width plus the spacing
+  // after it — the letter spacing, and for the leading dot
+  // item the extra [dotGap] as well.
+  double advanceOf(List<_ArcLaidItem> items, int i) =>
+      items[i].width +
+      (i < items.length - 1 ? letterSpacing : 0) +
+      (i == 0 && dotColor != null ? dotGap : 0);
+
   double totalOf(List<_ArcLaidItem> items) {
     var t = 0.0;
-    for (final (i, item) in items.indexed) {
-      t += item.width + (i < items.length - 1 ? letterSpacing : 0);
+    for (final (i, _) in items.indexed) {
+      t += advanceOf(items, i);
     }
     return t;
   }
@@ -815,7 +826,7 @@ _ArcLayout _layoutArcText(
 
   final items = flatten();
   for (final (i, item) in items.indexed) {
-    item.advance = item.width + (i < items.length - 1 ? letterSpacing : 0);
+    item.advance = advanceOf(items, i);
   }
   return _ArcLayout(items, totalOf(items));
 }
@@ -1198,18 +1209,13 @@ class _ArcGroupItem extends ConsumerWidget {
 /// delay in one curved run. The marker's colour is
 /// [resolveNodeLightStatus] over the status light's
 /// anchor-group delay, as the light inside the retired pill
-/// resolved it. Tap division (T476, settled by the user at
-/// real-device acceptance on 2026-12-01): the wide run —
-/// name and delay — runs/cancels the global delay test,
-/// because that is the area the user's finger naturally
-/// lands on to test the current node; the marker's own
-/// 46×46 zone opens the group sheet, so switching nodes
-/// stays on the same row and no function is dropped. (The
-/// original division — run opens the sheet, marker runs the
-/// test — was the retired pill's status-light behaviour
-/// carried over unchanged; on the ring it put the primary
-/// action on the smallest target.) In direct mode the run
-/// is the direct label alone.
+/// resolved it. Tap division (T479, the user's word at
+/// real-device acceptance on 2026-12-01, correcting T476
+/// which had swapped the pair the wrong way): the marker's
+/// own zone runs/cancels the global delay test — tap the
+/// concentric marker to test; the wide run — name and
+/// delay — opens the group sheet showing the current group.
+/// In direct mode the run is the direct label alone.
 ///
 /// T466 (the user's call): the marker is a concentric pair —
 /// centre dot plus ring, in the status colour — and its ring
@@ -1217,6 +1223,10 @@ class _ArcGroupItem extends ConsumerWidget {
 /// running, or the anchor's delay entry sitting at the
 /// in-flight 0 — the status light's own spin condition), then
 /// stops the moment the run ends. Nothing animates at rest.
+/// T479 also enlarges the marker (slot 0.034 → 0.054 of the
+/// diameter, tap zone 46 → 52) and stands it clear of the
+/// name with an extra gap after its slot, so the two tap
+/// zones read — and land — as separate targets.
 class _ArcNodeItem extends ConsumerStatefulWidget {
   final double diameter;
 
@@ -1377,7 +1387,8 @@ class _ArcNodeItemState extends ConsumerState<_ArcNodeItem>
       letterSpacing: 1 * scale,
       maxAdvance: radius * 1.75,
       dotColor: dotColor,
-      dotDiameter: diameter * 0.034,
+      dotDiameter: diameter * 0.054,
+      dotGap: 16 * scale,
     );
     final dotWidth = layout.items.first.width;
     final dotAngleDeg =
@@ -1410,13 +1421,7 @@ class _ArcNodeItemState extends ConsumerState<_ArcNodeItem>
           angleDeg: 90,
           width: math.min(layout.total + 36, diameter * 0.86),
           height: 50,
-          onTap: () {
-            if (proxies_common.globalDelayTestController.isRunning) {
-              proxies_common.cancelGlobalDelayTest();
-            } else {
-              unawaited(proxies_common.globalDelayTest());
-            }
-          },
+          onTap: () => showGroupProxySheet(context, groupName),
           semanticsLabel: displayName,
         ),
         _ArcHitTarget(
@@ -1424,9 +1429,15 @@ class _ArcNodeItemState extends ConsumerState<_ArcNodeItem>
           diameter: diameter,
           bandFraction: orbitOuterBandFraction,
           angleDeg: dotAngleDeg,
-          width: 46,
-          height: 46,
-          onTap: () => showGroupProxySheet(context, groupName),
+          width: 52,
+          height: 52,
+          onTap: () {
+            if (proxies_common.globalDelayTestController.isRunning) {
+              proxies_common.cancelGlobalDelayTest();
+            } else {
+              unawaited(proxies_common.globalDelayTest());
+            }
+          },
         ),
       ],
     );
