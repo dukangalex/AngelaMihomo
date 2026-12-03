@@ -31,10 +31,14 @@ void main() {
     for (final name in retired) {
       expect(addable, isNot(contains(name)), reason: name);
     }
-    // Untouched neighbours stay addable. (T510 later retired
-    // the switch trio this once pointed at; the connectivity
-    // card is the surviving neighbour.)
-    expect(addable, containsAll(['connectivityTest']));
+    // Untouched neighbours stay addable. (T510 retired the
+    // switch trio this once pointed at, and T511/T512 retired
+    // the connectivity card and the toolbox shortcut into the
+    // hero's side entries; the desktop wakelock tile is the
+    // surviving neighbour.)
+    expect(addable, containsAll(['wakelockSwitch']));
+    expect(addable, isNot(contains('connectivityTest')));
+    expect(addable, isNot(contains('toolboxShortcut')));
   });
 
   test('a stored layout carrying the four decodes without them', () {
@@ -45,11 +49,9 @@ void main() {
       'wakelockSwitch',
       'memoryInfo',
       'connectionsCount',
+      'toolboxShortcut',
     ]);
-    expect(widgets, [
-      DashboardWidget.connectivityTest,
-      DashboardWidget.wakelockSwitch,
-    ]);
+    expect(widgets, [DashboardWidget.wakelockSwitch]);
     // A layout of nothing but retired names decodes empty,
     // never throws.
     expect(dashboardWidgetsSafeFromJson(retired), isEmpty);
@@ -62,10 +64,10 @@ void main() {
         'intranetIp': 'wide',
         'memoryInfo': 'small',
         'connectionsCount': 'wide',
-        'connectivityTest': 'small',
+        'wakelockSwitch': 'small',
       },
     });
-    expect(props.mobileDashboardSizes, {'connectivityTest': 'small'});
+    expect(props.mobileDashboardSizes, {'wakelockSwitch': 'small'});
   });
 
   test('the intranet detail sheet entry survives the tile', () {

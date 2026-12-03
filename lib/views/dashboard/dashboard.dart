@@ -446,19 +446,13 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                       // below keeps only the tiles the hero does
                       // not present; the widgets it absorbed were
                       // retired from the catalog entirely.
+                      // T511/T512 (user ruling 2026-12-02): the
+                      // header is now the dial, the satellite and
+                      // the two side entries in one Stack — the
+                      // fixed subscription card below it is gone
+                      // (its nine fields live in the satellite),
+                      // so the grid starts right under the header.
                       const OrbitHomeHero(),
-                      SizedBox(height: spacing),
-                      // T435 reopen (user ruling 2026-11-30):
-                      // the subscription card is a fixed
-                      // homepage fixture — permanently shown
-                      // here, below the hero's control row and
-                      // above the editable wall; not draggable,
-                      // not deletable, not resizable. It left
-                      // the catalog entirely (saved layouts drop
-                      // its name on decode, see models/config).
-                      // Its whole-card tap into the profile
-                      // page is the card's own, unchanged.
-                      const SubscriptionCard(),
                       SizedBox(height: spacing),
                       _buildIsEdit(
                         (isEdit) => EditableGrid<DashboardTile>(

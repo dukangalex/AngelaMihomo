@@ -78,22 +78,25 @@ const defaultThemeProps = ThemeProps();
 // _retiredDashboardWidgetNames below, decode drops them
 // from stored layouts on every load, and the one-shot
 // migration is deleted as subsumed.
-// T388: the connectivity test card joins both defaults right
-// after the readout band (beside the exit zone, per the user's
-// placement). It is a normal catalog card — removable,
-// re-addable, reorderable; stored layouts gain it once at load
-// (Preferences._applyConnectivityCardMigration).
+// T388 (retired by T511/T512): the connectivity test card
+// used to join both defaults right after the readout band.
+// Its function lives as the dial's left side entry now
+// (unlock check); the one-shot migration is deleted with
+// the card (see Preferences) and stored layouts drop its
+// name on decode (see _retiredDashboardWidgetNames).
 // T470: the readout band leaves the grid — its readouts live
 // in the hero's middle ring band — so both defaults are the
 // connectivity card alone, and stored layouts drop the band
 // on decode (see _retiredDashboardWidgetNames).
-const List<DashboardWidget> defaultDashboardWidgets = [
-  DashboardWidget.connectivityTest,
-];
+// T511/T512 (user ruling 2026-12-02): the last two catalog
+// tiles retire into the hero (the unlock card's function
+// lives as the dial's left side entry, the toolbox
+// shortcut's as the right one), so both defaults are empty
+// — the grid starts with nothing on it and the header
+// carries the page.
+const List<DashboardWidget> defaultDashboardWidgets = [];
 
-const List<DashboardWidget> defaultAndroidDashboardWidgets = [
-  DashboardWidget.connectivityTest,
-];
+const List<DashboardWidget> defaultAndroidDashboardWidgets = [];
 
 final _dashboardWidgetNames = {
   for (final entry in _$DashboardWidgetEnumMap.entries) entry.value: entry.key,
@@ -160,6 +163,12 @@ const _retiredDashboardWidgetNames = {
   'providersInfo',
   'fcmStatus',
   'onlinePanel',
+  // T511/T512: the media-unlock card and the toolbox
+  // shortcut retire into the hero's two side entries — the
+  // unlock check on the left, the toolbox on the right —
+  // so saved layouts drop their grid copies on decode.
+  'toolboxShortcut',
+  'connectivityTest',
 };
 
 List<DashboardWidget> _decodeDashboardWidgets(List<dynamic> values) {

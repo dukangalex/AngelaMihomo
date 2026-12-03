@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:angelamihomo/common/common.dart';
@@ -31,13 +32,27 @@ void main() {
 
   setUpAll(() async {
     await AppLocalizations.load(const Locale('zh', 'CN'));
+    // The satellite's rate rows are measured against the
+    // core circle, so they need real glyph widths — the
+    // test font's fixed 10px glyphs inflate "0.00 B/s" to
+    // ~87dp and push the arrows outside the core.
+    await TestWidgetsFlutterBinding.instance.runAsync(() async {
+      final bytes = await File(
+        'assets/fonts/NotoSansSC-Regular.ttf',
+      ).readAsBytes();
+      final loader = FontLoader('NotoSansSC')
+        ..addFont(Future.value(ByteData.view(bytes.buffer)));
+      await loader.load();
+    });
   });
 
   Profile profile() => Profile(
     id: 'p1',
     label: 'Kitty Network(1)',
     url: 'https://example.com/sub',
-    lastUpdateDate: DateTime(2026, 11, 28, 8, 0),
+    lastUpdateDate: DateTime.now().subtract(
+          const Duration(days: 3, hours: 1),
+        ),
     autoUpdateDuration: defaultUpdateDuration,
     currentGroupName: 'GLOBAL',
     subscriptionInfo: SubscriptionInfo(
@@ -127,21 +142,28 @@ void main() {
       await pump(tester, container, const OrbitHomeHero());
       final hero = find.byType(OrbitHomeHero);
 
-      // T396: the speed readout is gone from the hero.
-      expect(
-        find.descendant(
+      // T396 (superseded in form by T511/T512): the speed
+      // readout is gone from the big dial — its single home
+      // is the satellite's core now. The only speed arrows
+      // in the hero are the satellite's own.
+      for (final icon in [
+        Icons.arrow_downward_rounded,
+        Icons.arrow_upward_rounded,
+      ]) {
+        final arrows = find.descendant(
           of: hero,
-          matching: find.byIcon(Icons.arrow_downward_rounded),
-        ),
-        findsNothing,
-      );
-      expect(
-        find.descendant(
-          of: hero,
-          matching: find.byIcon(Icons.arrow_upward_rounded),
-        ),
-        findsNothing,
-      );
+          matching: find.byIcon(icon),
+        );
+        expect(arrows, findsOneWidget, reason: '$icon');
+        expect(
+          find.ancestor(
+            of: arrows,
+            matching: find.byType(SubscriptionSatellite),
+          ),
+          findsOneWidget,
+          reason: '$icon lives in the satellite',
+        );
+      }
 
       // T397+T458: the mode word is present exactly once —
       // as the arc item's semantics (the word itself is
@@ -169,10 +191,28 @@ void main() {
       // the bottom row's 67.5 degrees, both at the innermost
       // band fraction of the half-size from the centre
       // (0.4367 since T478's equal band spacing).
+      // The big dial's core tap and the satellite's shell tap
+      // both carry a CircleBorder InkWell — the dial's is
+      // the one with no SubscriptionSatellite ancestor.
+      final coreInkWells = find
+          .byWidgetPredicate(
+            (w) => w is InkWell && w.customBorder is CircleBorder,
+          )
+          .evaluate()
+          .where(
+            (element) =>
+                find
+                    .ancestor(
+                      of: find.byWidget(element.widget),
+                      matching: find.byType(SubscriptionSatellite),
+                    )
+                    .evaluate()
+                    .isEmpty,
+          )
+          .toList();
+      expect(coreInkWells, hasLength(1));
       final coreRect = tester.getRect(
-        find.byWidgetPredicate(
-          (w) => w is InkWell && w.customBorder is CircleBorder,
-        ),
+        find.byWidget(coreInkWells.first.widget),
       );
       final squareCenter = coreRect.center;
       final modeCenter = tester.getCenter(
@@ -233,7 +273,7 @@ void main() {
   );
 
   testWidgets(
-    'card: speed readout sits in the lower segment, under the updated-time line',
+    'satellite: speed readout sits in the core, the subtitle arc below it',
     (tester) async {
       final container = ProviderContainer(
       overrides: [
@@ -241,33 +281,65 @@ void main() {
       ],
     );
       addTearDown(container.dispose);
-      await pump(tester, container, const SubscriptionCard());
-      final card = find.byType(SubscriptionCard);
+      await pump(
+        tester,
+        container,
+        const Center(child: SubscriptionSatellite()),
+      );
+      final satellite = find.byType(SubscriptionSatellite);
 
       final down = find.descendant(
-        of: card,
+        of: satellite,
         matching: find.byIcon(Icons.arrow_downward_rounded),
       );
       final up = find.descendant(
-        of: card,
+        of: satellite,
         matching: find.byIcon(Icons.arrow_upward_rounded),
       );
       expect(down, findsOneWidget);
       expect(up, findsOneWidget);
 
-      // Below the updated-time line: the readout's top is at or
-      // below the subtitle text's bottom. (The relative-time
-      // wording is locale-shaped: "1 day ago" / 「1 天前」.)
-      final subtitleText = tester
-          .widgetList<Text>(
-            find.descendant(of: card, matching: find.byType(Text)),
+      // The readout is the core: both arrows sit within the
+      // core disc (radius 0.5433 of the diameter) around the
+      // disc's centre.
+      final disc = tester.getRect(satellite);
+      final coreRadius = disc.width * 0.5433 / 2;
+      for (final arrow in [down, up]) {
+        final center = tester.getCenter(arrow);
+        expect(
+          (center - disc.center).distance,
+          lessThan(coreRadius),
+          reason: 'arrow inside the core',
+        );
+      }
+
+      // The subtitle arc exists (painted, read back from its
+      // signature) and carries the relative update time —
+      // the line the readout used to sit under on the card.
+      // (The relative-time wording is locale-shaped:
+      // "1 day ago" / 「1 天前」.)
+      final signatures = tester
+          .widgetList<CustomPaint>(
+            find.descendant(
+              of: satellite,
+              matching: find.byType(CustomPaint),
+            ),
           )
-          .map((t) => t.data ?? '')
-          .firstWhere((t) => RegExp(r'ago|前').hasMatch(t), orElse: () => '');
-      expect(subtitleText, isNotEmpty, reason: 'updated-time line present');
-      final subtitleRect = tester.getRect(find.text(subtitleText));
-      final readoutRect = tester.getRect(down);
-      expect(readoutRect.top, greaterThanOrEqualTo(subtitleRect.bottom - 1));
+          .map((paint) => paint.painter)
+          .where(
+            (painter) =>
+                painter.runtimeType.toString() == '_ArcTextPainter',
+          )
+          .map((painter) => (painter as dynamic).signature as String)
+          .toList();
+      expect(
+        signatures.any(
+          (s) =>
+              s.startsWith('satSub|') && RegExp(r'ago|前').hasMatch(s),
+        ),
+        isTrue,
+        reason: 'subtitle arc present with the update time',
+      );
 
       // Its tap survives the move (an enabled InkWell wraps it).
       final ink = find.ancestor(of: down, matching: find.byType(InkWell));

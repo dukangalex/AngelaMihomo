@@ -37,7 +37,9 @@ void main() {
     id: 'p1',
     label: 'Kitty Network(1)',
     url: 'https://example.com/sub',
-    lastUpdateDate: DateTime(2026, 11, 28, 8, 0),
+    lastUpdateDate: DateTime.now().subtract(
+          const Duration(days: 3, hours: 1),
+        ),
     autoUpdateDuration: defaultUpdateDuration,
     currentGroupName: 'GLOBAL',
     subscriptionInfo: SubscriptionInfo(
@@ -210,7 +212,15 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  Future<ProviderContainer> pumpCard(WidgetTester tester) async {
+  // T511/T512 (user, 2026-12-02): the card retires into the
+  // hero's satellite, so the shell/title/subtitle tap routes
+  // are asserted on the satellite's disc instead — the arcs
+  // are painted (no Text widgets to tap), so the taps land
+  // by coordinate: the name run at the outer band's top,
+  // the subtitle at the middle band's bottom, and a plain
+  // disc point for the shell itself. All three take the
+  // whole-page route to the profiles page.
+  Future<ProviderContainer> pumpSatellite(WidgetTester tester) async {
     seedState();
     final container = ProviderContainer(
       overrides: [todayTrafficProvider.overrideWith((ref) async => null)],
@@ -227,7 +237,7 @@ void main() {
             body: Consumer(
               builder: (context, ref, _) {
                 globalState.appController = AppController(context, ref);
-                return const SubscriptionCard();
+                return const Center(child: SubscriptionSatellite());
               },
             ),
           ),
@@ -239,27 +249,27 @@ void main() {
     return container;
   }
 
-  testWidgets('card shell tap reaches the profiles page (band behavior)', (
-    tester,
-  ) async {
-    final container = await pumpCard(tester);
+  testWidgets('satellite shell tap reaches the profiles page (band behavior)',
+      (tester) async {
+    final container = await pumpSatellite(tester);
     expect(container.read(currentPageLabelProvider), isNot(PageLabel.profiles));
-    // The card's bottom-left padding belongs to the shell alone:
-    // below the left column's last line, left of the right
-    // column's today-traffic InkWell, outside the wheel button
-    // and the title InkWell.
-    final cardRect = tester.getRect(find.byType(SubscriptionCard));
-    await tester.tapAt(cardRect.bottomLeft + const Offset(10, -4));
+    // A plain disc point: the outer band's left, clear of the
+    // name and expiry runs, the usage runs and the core.
+    final disc = tester.getRect(find.byType(SubscriptionSatellite));
+    await tester.tapAt(disc.centerLeft + const Offset(12, 0));
     await tester.pump();
     expect(container.read(currentPageLabelProvider), PageLabel.profiles);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('T390: title tap goes whole-page to profiles, no switch sheet', (
-    tester,
-  ) async {
-    final container = await pumpCard(tester);
-    await tester.tap(find.text('Kitty Network(1)'));
+  testWidgets('T390: name-arc tap goes whole-page to profiles, no switch sheet',
+      (tester) async {
+    final container = await pumpSatellite(tester);
+    final disc = tester.getRect(find.byType(SubscriptionSatellite));
+    // The profile name rides the outer band's top arc.
+    await tester.tapAt(
+      Offset(disc.center.dx, disc.top + disc.height * 0.07),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(BottomSheet), findsNothing);
@@ -269,38 +279,16 @@ void main() {
 
   // T432 (user, 2026-11-30) supersedes the T390 absorption
   // shield: the corner read as a dead button on device, so the
-  // shield is deleted and the line's taps now take the card
-  // shell's route like every other point of the body.
-  testWidgets('T432: the updated-time line carries no shield — '
-      'tapping it takes the whole-card route', (tester) async {
-    final container = await pumpCard(tester);
-    // The subtitle is the one card text that is neither the
-    // remaining line's parts (bytes / days / separator), the
-    // profile name (an EmojiText, data null), nor the T396
-    // speed readout's value/unit texts.
-    const remaining = 1024 * 1024 * 1024 * 1024 - (977 + 2410) * 1024;
-    final bytesText = TrafficValue(value: remaining).show;
-    final daysPattern = RegExp(r'^\d+\s*(天|days?)$');
-    final subtitle = tester
-        .widgetList<Text>(
-          find.descendant(
-            of: find.byType(SubscriptionCard),
-            matching: find.byType(Text),
-          ),
-        )
-        .map((t) => t.data)
-        .whereType<String>()
-        .where(
-          (data) =>
-              data != bytesText &&
-              data != ' · ' &&
-              !daysPattern.hasMatch(data) &&
-              !RegExp(r'^[\d.]+$').hasMatch(data) &&
-              !data.endsWith('/s'),
-        )
-        .toList();
-    expect(subtitle, hasLength(1));
-    await tester.tap(find.text(subtitle.single));
+  // shield is deleted and the line's taps now take the shell's
+  // route like every other point of the body.
+  testWidgets('T432: the subtitle arc carries no shield — '
+      'tapping it takes the whole-disc route', (tester) async {
+    final container = await pumpSatellite(tester);
+    final disc = tester.getRect(find.byType(SubscriptionSatellite));
+    // The subtitle rides the middle band's bottom arc.
+    await tester.tapAt(
+      Offset(disc.center.dx, disc.center.dy + disc.height * 0.32),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(container.read(currentPageLabelProvider), PageLabel.profiles);
@@ -308,11 +296,11 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('T391: no today-traffic line on the card', (tester) async {
-    await pumpCard(tester);
+  testWidgets('T391: no today-traffic line on the satellite', (tester) async {
+    await pumpSatellite(tester);
     expect(
       find.descendant(
-        of: find.byType(SubscriptionCard),
+        of: find.byType(SubscriptionSatellite),
         matching: find.text(appLocalizations.todayTraffic),
       ),
       findsNothing,

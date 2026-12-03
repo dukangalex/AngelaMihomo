@@ -480,24 +480,19 @@ enum FunctionTag {
 /// actions (see views/toolbox.dart). All six names join the
 /// retired set in config.dart, so a stored layout drops them
 /// on decode like every retirement before them.
+///
+/// T511/T512 (user, 2026-12-02): the last two catalog tiles
+/// retire the same way — the media-unlock card's function
+/// lives as the dial's left side entry (unlock check, see
+/// orbit_home.dart) and the toolbox shortcut's as the right
+/// one, so the grid is empty by default and the catalog
+/// holds only the desktop wakelock tile. Both names join
+/// the retired set in config.dart.
 enum DashboardWidget {
   wakelockSwitch(
     GridItem(crossAxisCellCount: 4, child: WakelockSwitch()),
     platforms: desktopPlatforms,
-  ),
-  toolboxShortcut(
-    GridItem(crossAxisCellCount: 4, child: ToolboxShortcut()),
-    platforms: [SupportPlatform.Android],
-  ),
-  // The media unlock page's card — its one entrance. Born
-  // as T388's connectivity test card; T418 renamed the page
-  // and gave the card upstream's unlock form, but the enum
-  // value keeps its stored name so existing layouts hold
-  // this card in exactly the slot the user put it in (no
-  // migration, no duplicate). In the default layouts it
-  // sits right after the readout band; catalog rules apply
-  // as usual.
-  connectivityTest(GridItem(crossAxisCellCount: 4, child: MediaUnlockCard()));
+  );
 
   final GridItem widget;
   final List<SupportPlatform> platforms;
@@ -519,21 +514,6 @@ enum DashboardWidget {
   DashboardTileSize get nativeSize => DashboardTileSize.small;
 
   List<DashboardTileSize> get sizes => switch (family) {
-    // T435 reopen (user ruling 2026-11-30): the media unlock
-    // card takes the resize the subscription card gave up —
-    // wider/taller forms show more pinned platforms (see
-    // MediaUnlockCard).
-    connectivityTest => const [
-      DashboardTileSize.small,
-      DashboardTileSize.wide,
-      DashboardTileSize.tall,
-      DashboardTileSize.large,
-    ],
-    toolboxShortcut => const [
-      DashboardTileSize.small,
-      DashboardTileSize.wide,
-      DashboardTileSize.tall,
-    ],
     _ => [for (final item in variants) item.nativeSize],
   };
 

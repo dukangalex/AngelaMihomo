@@ -19,10 +19,13 @@ import 'package:flutter_test/flutter_test.dart';
 /// retired the three switch tiles (ipv6Switch,
 /// snifferOverride, ntpOverride; their functions stay in
 /// their settings pages) and moved providersInfo, fcmStatus
-/// and onlinePanel to the toolbox page. Layouts
-/// saved with any retired name decode by dropping it; every
-/// surviving widget keeps its saved relative order, and the
-/// size table drops retired keys the same way.
+/// and onlinePanel to the toolbox page; T511/T512 retired
+/// the last two catalog tiles (connectivityTest,
+/// toolboxShortcut) into the hero's side entries, so both
+/// defaults are empty. Layouts saved with any retired name
+/// decode by dropping it; every surviving widget keeps its
+/// saved relative order, and the size table drops retired
+/// keys the same way.
 void main() {
   test('退役部件名解码时丢弃，保留部件原序不变', () {
     final widgets = dashboardWidgetsSafeFromJson([
@@ -48,11 +51,9 @@ void main() {
       'providersInfo',
       'fcmStatus',
       'onlinePanel',
+      'toolboxShortcut',
     ]);
-    expect(widgets, [
-      DashboardWidget.connectivityTest,
-      DashboardWidget.wakelockSwitch,
-    ]);
+    expect(widgets, [DashboardWidget.wakelockSwitch]);
   });
 
   test('只有退役名时解码为空布局，不再合成任何部件', () {
@@ -67,8 +68,8 @@ void main() {
   });
 
   test('未知名称丢弃、其余部件不受影响', () {
-    expect(dashboardWidgetsSafeFromJson(['bogus', 'connectivityTest']), [
-      DashboardWidget.connectivityTest,
+    expect(dashboardWidgetsSafeFromJson(['bogus', 'wakelockSwitch']), [
+      DashboardWidget.wakelockSwitch,
     ]);
   });
 
@@ -89,45 +90,46 @@ void main() {
         'startButton': 'small',
         'memoryInfo': 'wide',
         'connectivityTest': 'wide',
+        'wakelockSwitch': 'small',
       },
     });
     expect(props.mobileDashboardSizes, {'wakelockSwitch': 'small'});
-    expect(props.desktopDashboardSizes, {'connectivityTest': 'wide'});
+    expect(props.desktopDashboardSizes, {'wakelockSwitch': 'small'});
     // Surviving widgets' saved sizes still resolve as saved.
     expect(
       resolveDashboardSize(
-        DashboardWidget.connectivityTest,
+        DashboardWidget.wakelockSwitch,
         props.desktopDashboardSizes,
       ),
-      DashboardTileSize.wide,
+      DashboardTileSize.small,
     );
   });
 
   test('无退役键时尺寸表原样保留', () {
     final props = AppSettingProps.safeFromJson({
-      'mobileDashboardSizes': {'connectivityTest': 'wide'},
+      'mobileDashboardSizes': {'wakelockSwitch': 'wide'},
     });
-    expect(props.mobileDashboardSizes, {'connectivityTest': 'wide'});
+    expect(props.mobileDashboardSizes, {'wakelockSwitch': 'wide'});
   });
 
   test('幂等：解码结果再解码不变', () {
     final once = dashboardWidgetsSafeFromJson([
       'networkSpeed',
       'profileInfo',
-      'connectivityTest',
+      'wakelockSwitch',
       'profileMode',
     ]);
     final twice = dashboardWidgetsSafeFromJson([
       for (final widget in once) widget.name,
     ]);
     expect(twice, once);
-    expect(once, [DashboardWidget.connectivityTest]);
+    expect(once, [DashboardWidget.wakelockSwitch]);
 
     final propsOnce = AppSettingProps.safeFromJson({
-      'mobileDashboardWidgets': ['connectivityTest', 'profileMode'],
+      'mobileDashboardWidgets': ['wakelockSwitch', 'profileMode'],
       'mobileDashboardSizes': {
         'profileMode': 'tall',
-        'connectivityTest': 'small',
+        'wakelockSwitch': 'small',
       },
     });
     // Round-trip through real JSON, as the persisted config does.
@@ -137,9 +139,9 @@ void main() {
     expect(propsTwice.mobileDashboardWidgets, propsOnce.mobileDashboardWidgets);
     expect(propsTwice.mobileDashboardSizes, propsOnce.mobileDashboardSizes);
     expect(propsOnce.mobileDashboardWidgets, [
-      DashboardWidget.connectivityTest,
+      DashboardWidget.wakelockSwitch,
     ]);
-    expect(propsOnce.mobileDashboardSizes, {'connectivityTest': 'small'});
+    expect(propsOnce.mobileDashboardSizes, {'wakelockSwitch': 'small'});
   });
 
   test('默认布局：每项读数只出现一次，按利于显示的顺序', () {
@@ -149,9 +151,12 @@ void main() {
     // is retired, so the default grid is the connectivity
     // card alone and a stored 'readoutBand' name drops on
     // decode like every retired name above.
-    expect(defaultDashboardWidgets, [DashboardWidget.connectivityTest]);
-    expect(defaultAndroidDashboardWidgets, [DashboardWidget.connectivityTest]);
+    // T511/T512: the connectivity card retires into the
+    // hero's left side entry too, so both defaults are empty
+    // and a null layout decodes to empty as well.
+    expect(defaultDashboardWidgets, isEmpty);
+    expect(defaultAndroidDashboardWidgets, isEmpty);
     expect(dashboardWidgetsSafeFromJson(['readoutBand']), isEmpty);
-    expect(dashboardWidgetsSafeFromJson(null), isNotEmpty);
+    expect(dashboardWidgetsSafeFromJson(null), isEmpty);
   });
 }

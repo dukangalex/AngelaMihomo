@@ -61,7 +61,12 @@ Profile _profile() {
     id: 'p1',
     label: 'Kitty Network(1)',
     url: 'https://example.com/sub',
-    lastUpdateDate: DateTime(2026, 11, 28, 8, 0),
+    // T493: relative — the hero's satellite renders the
+    // update time, so a fixed date would drift the header's
+    // text across days.
+    lastUpdateDate: DateTime.now().subtract(
+      const Duration(days: 3, hours: 1),
+    ),
     autoUpdateDuration: defaultUpdateDuration,
     currentGroupName: 'GLOBAL',
     subscriptionInfo: SubscriptionInfo(
@@ -105,9 +110,9 @@ Future<void> _pumpGrid(WidgetTester tester, double width) async {
     proxiesStyle: defaultProxiesStyle,
   );
   const spacing = 12.0;
+  // T511/T512: the catalog holds one tile now.
   final tiles = <DashboardTile>[
     (widget: DashboardWidget.wakelockSwitch, size: DashboardTileSize.small),
-    (widget: DashboardWidget.connectivityTest, size: DashboardTileSize.tall),
   ];
   await tester.pumpWidget(
     UncontrolledProviderScope(
@@ -138,12 +143,11 @@ Future<void> _pumpGrid(WidgetTester tester, double width) async {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // T435 reopen: the subscription card is
-                      // the fixed header above the wall now —
-                      // pumped as one, exactly where the page
-                      // puts it; its content-overflow checks
-                      // below are unchanged.
-                      const SubscriptionCard(),
+                      // T511/T512: the header is the hero
+                      // itself now (dial + satellite + side
+                      // entries in one Stack) — pumped as
+                      // one, exactly where the page puts it.
+                      const OrbitHomeHero(),
                       const SizedBox(height: spacing),
                       EditableGrid<DashboardTile>(
                         items: tiles,
@@ -175,76 +179,27 @@ void main() {
       await _pumpGrid(tester, width);
       expect(tester.takeException(), isNull);
 
-      // Every tile stays inside the padded content column.
-      for (final type in [SubscriptionCard, WakelockSwitch, MediaUnlockCard]) {
+      // Every tile stays inside the padded content column —
+      // the hero (dial + satellite) and the one surviving
+      // tile alike.
+      for (final type in [OrbitHomeHero, WakelockSwitch]) {
         final tileRect = tester.getRect(find.byType(type));
         expect(tileRect.left, greaterThanOrEqualTo(16 - 0.5));
         expect(tileRect.right, lessThanOrEqualTo(width - 16 + 0.5));
       }
 
-      // The subscription card's content stays inside the card,
-      // inset by its declared padding (16dp), not flush with the
-      // card's edge.
-      final subRect = tester.getRect(find.byType(SubscriptionCard));
-      final subLabel = tester.getRect(
-        find
-            .descendant(
-              of: find.byType(SubscriptionCard),
-              matching: find.byType(Text),
-            )
-            .first,
+      // The satellite stays inside the hero's own bounds —
+      // its lower-left tuck never escapes the header zone.
+      final heroRect = tester.getRect(find.byType(OrbitHomeHero));
+      final satelliteRect = tester.getRect(
+        find.byType(SubscriptionSatellite),
       );
+      expect(satelliteRect.left, greaterThanOrEqualTo(heroRect.left - 0.5));
+      expect(satelliteRect.right, lessThanOrEqualTo(heroRect.right + 0.5));
+      expect(satelliteRect.top, greaterThanOrEqualTo(heroRect.top - 0.5));
       expect(
-        subLabel.left,
-        greaterThanOrEqualTo(subRect.left + 16 - 0.5),
-        reason: 'subscription label must be inset from the card edge',
-      );
-      for (final element
-          in find
-              .descendant(
-                of: find.byType(SubscriptionCard),
-                matching: find.byType(Text),
-              )
-              .evaluate()) {
-        final rect = tester.getRect(find.byWidget(element.widget));
-        expect(
-          rect.left,
-          greaterThanOrEqualTo(subRect.left - 0.5),
-          reason: 'subscription text paints left of its card: $rect',
-        );
-        expect(
-          rect.right,
-          lessThanOrEqualTo(subRect.right + 0.5),
-          reason: 'subscription text paints right of its card: $rect',
-        );
-      }
-
-      // T350 (supersedes the T341 solid faces): new and old tiles
-      // resolve the very same glass background — one surface for
-      // the whole page, so the watermark blurs behind every card
-      // alike instead of striking through the new ones.
-      final context = tester.element(find.byType(SubscriptionCard));
-      Color? resolvedBackgroundOf(Type tileType) {
-        final element = find
-            .descendant(
-              of: find.byType(tileType),
-              matching: find.byType(CommonCard),
-            )
-            .evaluate()
-            .first;
-        return (element.widget as CommonCard).getBackgroundColor(
-          context,
-          const <WidgetState>{},
-        );
-      }
-
-      expect(
-        resolvedBackgroundOf(SubscriptionCard),
-        resolvedBackgroundOf(WakelockSwitch),
-      );
-      expect(
-        resolvedBackgroundOf(MediaUnlockCard),
-        resolvedBackgroundOf(WakelockSwitch),
+        satelliteRect.bottom,
+        lessThanOrEqualTo(heroRect.bottom + 0.5),
       );
     });
   }

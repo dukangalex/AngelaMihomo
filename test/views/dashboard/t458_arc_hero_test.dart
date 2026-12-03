@@ -167,8 +167,6 @@ Future<ProviderContainer> _pumpHome(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: const [
                               OrbitHomeHero(),
-                              SizedBox(height: 12),
-                              SubscriptionCard(),
                             ],
                           ),
                         ),
@@ -222,7 +220,14 @@ void main() {
         );
 
         final hero = tester.getRect(find.byType(OrbitHomeHero));
-        final center = hero.center;
+        // T511/T512: the header is taller than the dial now
+        // (the satellite overhangs below it), so the dial's
+        // centre is the header's top plus half the dial —
+        // not the header's own centre.
+        final center = Offset(
+          hero.center.dx,
+          hero.top + orbitDiameterCap / 2,
+        );
         const half = orbitDiameterCap / 2;
 
         Offset centerOf(Key key) =>
@@ -428,7 +433,11 @@ void main() {
           find.byKey(const ValueKey('heroArcNode')),
         );
         expect(hero.contains(nodeCenter), isTrue);
-        expect(angleOf(nodeCenter, hero.center), closeTo(90, 2));
+        final dialCenter = Offset(
+          hero.center.dx,
+          hero.top + orbitDiameterCap / 2,
+        );
+        expect(angleOf(nodeCenter, dialCenter), closeTo(90, 2));
         expect(
           find.byKey(const ValueKey('heroArcNodeLight')),
           findsOneWidget,

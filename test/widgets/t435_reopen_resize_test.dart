@@ -22,6 +22,13 @@ import 'package:material_ui/material_ui.dart';
 /// taller forms stack more of them, the refresh button
 /// re-checking exactly what is displayed (the card's
 /// standing rule, now size-dependent).
+///
+/// T511/T512 (user, 2026-12-02): the unlock card retires
+/// into the hero's left side entry and the subscription
+/// card into the satellite — the resize tests below cover
+/// what remains: the decode rules and the catalog's one
+/// surviving tile, which is fixed-form (one size, no
+/// resize handle).
 bool _fontLoaded = false;
 
 Future<void> _loadRealFont(WidgetTester tester) async {
@@ -106,33 +113,35 @@ void main() {
       expect(dashboardWidgetsSafeFromJson(['subscription', 'wakelockSwitch']), [
         DashboardWidget.wakelockSwitch,
       ]);
+      // T511/T512: the unlock card and the toolbox shortcut
+      // retire into the hero's side entries — their names
+      // decode away like the subscription's.
       expect(
         mobileDashboardWidgetsSafeFromJson([
           'subscription',
           'connectivityTest',
+          'toolboxShortcut',
+          'wakelockSwitch',
         ]),
-        [DashboardWidget.connectivityTest],
+        [DashboardWidget.wakelockSwitch],
       );
     });
 
-    test('解锁卡可变形：四档齐备', () {
-      expect(DashboardWidget.connectivityTest.sizes, [
+    test('末卡固定形态：单档、不可变形', () {
+      expect(DashboardWidget.wakelockSwitch.sizes, [
         DashboardTileSize.small,
-        DashboardTileSize.wide,
-        DashboardTileSize.tall,
-        DashboardTileSize.large,
       ]);
-      expect(DashboardWidget.connectivityTest.resizable, isTrue);
+      expect(DashboardWidget.wakelockSwitch.resizable, isFalse);
       expect(
-        resolveDashboardSize(DashboardWidget.connectivityTest, const {
-          'connectivityTest': 'large',
+        resolveDashboardSize(DashboardWidget.wakelockSwitch, const {
+          'wakelockSwitch': 'large',
         }),
-        DashboardTileSize.large,
+        DashboardTileSize.small,
       );
     });
   });
 
-  testWidgets('编辑态：固定形态卡无变形钮（删除钮在）、解锁卡有变形钮', (tester) async {
+  testWidgets('编辑态：固定形态卡无变形钮（删除钮在）', (tester) async {
     await _loadRealFont(tester);
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(393, 873);
@@ -142,9 +151,11 @@ void main() {
     );
     addTearDown(container.dispose);
     _setupGlobalState();
+    // T511/T512: the catalog holds one fixed-form tile now
+    // — the unlock card that used to carry the ⤢ retired
+    // into the hero's left side entry.
     final items = <DashboardTile>[
       (widget: DashboardWidget.wakelockSwitch, size: DashboardTileSize.small),
-      (widget: DashboardWidget.connectivityTest, size: DashboardTileSize.small),
     ];
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -185,9 +196,7 @@ void main() {
     }
 
     final fixedItem = itemOf(DashboardWidget.wakelockSwitch);
-    final unlockItem = itemOf(DashboardWidget.connectivityTest);
     expect(fixedItem, findsOneWidget);
-    expect(unlockItem, findsOneWidget);
     // A fixed-form tile carries no ⤢; its delete badge is
     // untouched. (The subscription card is not in the wall
     // at all — see the decode test above.)
@@ -205,75 +214,10 @@ void main() {
       ),
       findsOneWidget,
     );
-    // Item 8: the unlock tile carries the ⤢ now.
-    expect(
-      find.descendant(
-        of: unlockItem,
-        matching: find.byIcon(Icons.open_in_full_rounded),
-      ),
-      findsOneWidget,
-    );
 
     // Drain the readout band's refresh ticks (see the drag
     // test) so no timer is left pending at teardown.
     dashboardRefreshManager.stop();
     await tester.pump(const Duration(seconds: 6));
-  });
-
-  testWidgets('解锁卡变形档位与内容适配：small 3、wide 6、tall 6、large 8 行', (tester) async {
-    await _loadRealFont(tester);
-    tester.view.devicePixelRatio = 1.0;
-    tester.view.physicalSize = const Size(393, 873);
-    addTearDown(tester.view.reset);
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
-    _setupGlobalState(pinned: _pinned8);
-
-    Future<int> rowCount(DashboardTileSize? size) async {
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: _app(
-            Align(
-              alignment: Alignment.topLeft,
-              child: SizedBox(
-                width:
-                    size == DashboardTileSize.wide ||
-                        size == DashboardTileSize.large
-                    ? 361
-                    : 174,
-                child: MediaUnlockCard(size: size),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(tester.takeException(), isNull);
-      var count = 0;
-      for (final platform in _pinned8) {
-        if (find.text(platform.defaultName).evaluate().isNotEmpty) {
-          count++;
-        }
-      }
-      return count;
-    }
-
-    expect(await rowCount(null), 3);
-    expect(await rowCount(DashboardTileSize.small), 3);
-    final smallHeight = tester.getRect(find.byType(MediaUnlockCard)).height;
-    expect(await rowCount(DashboardTileSize.wide), 6);
-    expect(await rowCount(DashboardTileSize.tall), 6);
-    final tallHeight = tester.getRect(find.byType(MediaUnlockCard)).height;
-    expect(await rowCount(DashboardTileSize.large), 8);
-
-    // Taller forms are actually taller; the refresh button
-    // is present on the largest form (it re-checks exactly
-    // the displayed platforms — the card's one list drives
-    // both the rows and the refresh).
-    expect(smallHeight, greaterThan(0));
-    expect(tallHeight, greaterThan(smallHeight));
-    expect(find.byIcon(Icons.sync), findsOneWidget);
   });
 }

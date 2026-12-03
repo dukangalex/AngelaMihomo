@@ -17,7 +17,10 @@ import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:angelamihomo/clash/clash.dart';
+import 'package:angelamihomo/pages/media_unlock_page.dart';
+import 'package:angelamihomo/pages/speed_test.dart';
 import 'package:angelamihomo/pages/toolbox/traffic_stats.dart';
+import 'package:angelamihomo/views/toolbox.dart';
 import 'package:angelamihomo/views/connection/connections.dart';
 import 'package:angelamihomo/views/proxies/common.dart' as proxies_common;
 
@@ -183,23 +186,16 @@ class _HeroCleanFieldState extends State<HeroCleanField> {
                           ),
                         ),
                       ),
-                  // T394 (user, desktop screenshot: 「这块也要是
-                  // 半透明的」): the hero panel takes the same
-                  // glass tier as every card in the app — the
-                  // variant's raw surface token laid over the
-                  // field painting, the exact compositing
-                  // CommonCard performs over the page (card.dart
-                  // getBackgroundColor). One shared widget
-                  // serves both form factors, so desktop and
-                  // mobile land on the same standard in both
-                  // brightnesses; the T357 clean field still
-                  // masks the backdrop's constellation graphics
-                  // beneath the glass.
-                  Positioned.fill(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(color: variant.surface),
-                    ),
-                  ),
+                  // T511 (user ruling 2026-12-02): the T394
+                  // surface-glass layer is gone with the hero's
+                  // card form — the field is now the T357 mask
+                  // and nothing else: the backdrop's own base
+                  // layers repainted at page alignment, no glass
+                  // tint, no panel. What the page shows over
+                  // the header zone is the page background
+                  // itself, so the frameless dial reads as
+                  // standing on the page while the constellation
+                  // graphics stay masked out of the zone.
                 ],
               ),
             ),
@@ -216,72 +212,90 @@ class OrbitHomeHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // T357: the clean field masks the shared backdrop's
-    // constellation graphics out of the hero's bounds; the
-    // hero's own content is unchanged. T394: the field now
-    // wears the card-tier glass over its painting (see
-    // HeroCleanField), so the panel reads translucent like
-    // every other card while the mask still holds.
+    // constellation graphics out of the header zone; the
+    // hero's own content is unchanged.
     // T395+T397: the hero's top pill row is gone entirely —
     // the state pill duplicated the core's own readout (the
     // core's is kept), and the mode pill moved down into the
-    // control row without its delay number. The hero is the
-    // clean field and the orbit, nothing above them.
-    // T403 (user): the hero block takes the cards' corners —
-    // the whole stack is clipped to the CommonCard shape
-    // (RoundedSuperellipseBorder at the shared
-    // commonCardRadius token, never a look-alike number) and
-    // takes the same resting 1px outline a glass CommonCard
-    // paints, so the panel reads as one card among the page's
-    // cards. The wrapper adds no size: the card's top edge
-    // lands exactly where the hero field starts today
-    // (T398's risen placement is untouched), the glass token
-    // and the orbit inside are unchanged, and the T357 mask
-    // still covers the card's whole interior — only the four
-    // corner notches open onto the page backdrop, exactly as
-    // the gaps around every other card do (the T400 guardian
-    // watermark lives at the page's bottom right, far outside
-    // this header's bounds, and stays masked inside it).
-    final zodiac = context.zodiac;
-    final shape = RoundedSuperellipseBorder(
-      borderRadius: BorderRadius.circular(commonCardRadius),
-    );
-    return Stack(
-      fit: StackFit.passthrough,
-      children: [
-        ClipPath(
-          clipper: ShapeBorderClipper(shape: shape),
-          child: const Stack(
+    // control row without its delay number.
+    // T403 is superseded (2026-12-02 user ruling, T511/T512):
+    // the hero's rounded-rectangle card container, its
+    // outline and its T394 glass are all retired — the header
+    // is the dial body alone, standing on the page. The
+    // HeroCleanField stays as the invisible T357 shield under
+    // the dial and the satellite: it repaints the page
+    // background at page alignment so no constellation
+    // graphic can enter the zone, and its layer is pure
+    // background — no glass, no border, no seam.
+    //
+    // T511/T512: the header is one Stack — the shield at
+    // the bottom, the frameless 320 dial, and the
+    // subscription satellite tucked against the dial's
+    // lower-left rim (120° at a kiss of 2dp) with the
+    // bottom-right clear for the guardian watermark. The
+    // two cards that used to sit under the hero are gone:
+    // the unlock check and the toolbox live as the two
+    // side entries inside the dial's inner band, and the
+    // subscription card's nine fields live in the
+    // satellite (see SubscriptionSatellite).
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final diameter = math.min(width, orbitDiameterCap);
+        final satelliteDiameter = diameter * orbitSatelliteDiameterRatio;
+        final satelliteDistance = diameter * orbitSatelliteDistanceRatio;
+        final center = Offset(width / 2, diameter / 2);
+        final satelliteCenter = Offset(
+          center.dx + satelliteDistance * math.cos(orbitSatelliteAngleRad),
+          center.dy + satelliteDistance * math.sin(orbitSatelliteAngleRad),
+        );
+        final height = satelliteCenter.dy + satelliteDiameter / 2;
+        return SizedBox(
+          height: height,
+          child: Stack(
+            clipBehavior: Clip.none,
             children: [
-              Positioned.fill(child: HeroCleanField()),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [_OrbitCore()],
+              const Positioned.fill(child: HeroCleanField()),
+              Positioned(
+                left: (width - diameter) / 2,
+                top: 0,
+                width: diameter,
+                height: diameter,
+                child: const _OrbitCore(),
+              ),
+              Positioned(
+                // The kiss geometry puts the satellite's left
+                // edge a hair past the column on the narrowest
+                // screens (below ~322dp the 16dp page padding
+                // no longer covers it) — clamp it to the
+                // column's edge there. At 320dp the shift is
+                // ~1.6dp and the kiss reads unchanged.
+                left: math.max(
+                  0,
+                  satelliteCenter.dx - satelliteDiameter / 2,
+                ),
+                top: satelliteCenter.dy - satelliteDiameter / 2,
+                child: SubscriptionSatellite(diameter: satelliteDiameter),
               ),
             ],
           ),
-        ),
-        Positioned.fill(
-          child: IgnorePointer(
-            child: DecoratedBox(
-              decoration: ShapeDecoration(
-                color: Colors.transparent,
-                shape: RoundedSuperellipseBorder(
-                  borderRadius: BorderRadius.circular(commonCardRadius),
-                  side: zodiac != null
-                      ? BorderSide(
-                          color: zodiac.variant.outline,
-                          strokeAlign: BorderSide.strokeAlignInside,
-                        )
-                      : BorderSide.none,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
+        );
+      },
     );
   }
 }
+
+/// The subscription satellite's geometry, as a share of the
+/// big dial's diameter: Ø134 at D=320, its centre on the
+/// 120° ray (screen polar: down-left) at a centre-to-centre
+/// distance of 225 — the dial's radius plus the satellite's
+/// minus the 2dp kiss. Its right edge therefore lands at
+/// the dial centre's x minus 45.5, inside the dx+40 ruling,
+/// and the bottom-right of the header stays clear for the
+/// guardian watermark.
+const orbitSatelliteDiameterRatio = 134 / 320;
+const orbitSatelliteDistanceRatio = 225 / 320;
+const orbitSatelliteAngleRad = 120 * math.pi / 180;
 
 // ---------------------------------------------------------------------------
 // The orbit: rings + dots painted, the core is the connection switch.
@@ -340,6 +354,37 @@ const orbitOuterBandFraction = 0.8633;
 const orbitMiddleBandFraction = 0.65;
 const orbitInnerBandFraction = 0.4367;
 
+/// The satellite keeps the big dial's own ring ladder minus
+/// its innermost track: two tracks (outer, middle) plus the
+/// core disc's border make its three stroked circles, and
+/// the two bands it paints — outer (name/expiry) and middle
+/// (usage/update) — sit on the same 0.8633 / 0.65
+/// centre-lines as the big dial's. The innermost band's
+/// content (the update time) is redistributed onto the
+/// middle band's bottom arc, so the satellite is three
+/// layers exactly like the big dial (T511/T512, user ruling
+/// 2026-12-02).
+const orbitSatelliteRingFractions = [0.97, 0.7567];
+
+/// T511/T512 (user ruling 2026-12-02): in light mode the
+/// dial's own palette steps one notch deeper — the revised
+/// sample's light face read washed out (ring lines, arc
+/// runs and the satellite's strokes all pale). The step
+/// stays inside the existing palette, on the dial subtree
+/// only: the secondary text tone rises to the line tone
+/// (lightTextSecondary 0xFF6B639F → lightLine 0xFF3B2E7A)
+/// and the pale primary base to the anchor core line
+/// (lightPrimaryBase 0xFF96C3F5 → lightCore 0xFF4E8FD6).
+/// The shared light tokens are never edited; the dark face
+/// is untouched (this returns the tokens unchanged).
+StarRailTokens deepenDialTokens(StarRailTokens tokens) {
+  if (tokens.brightness != Brightness.light) return tokens;
+  return tokens.copyWith(
+    textSecondary: StarRailColors.lightLine,
+    primary: StarRailColors.lightCore,
+  );
+}
+
 /// The innermost band's two switch rows (T458, mockup v21):
 /// each row is laid out from its label's measured width and
 /// centred as a unit on the dial's top (VPN/TUN) or bottom
@@ -363,6 +408,79 @@ const orbitSwitchBeadInsetDeg = 5.0;
 const orbitSwitchLabelGapDeg = 6.0;
 const orbitSwitchRowMaxSpanDeg = 120.0;
 
+/// T511 fix (2026-12-02, found on the re-recorded
+/// goldens): the two switch rows' labels are long in some
+/// locales ("System Proxy" spans 72° in English) and the
+/// side entries' medallions sat on the side points
+/// (180°/0°) — the unlock medallion covered the
+/// system-proxy label's first glyphs ("Sy") and the
+/// toolbox label all but touched the system-proxy switch
+/// segment (0.2° clear). The entries therefore sit in the
+/// middle of the free arc each side leaves, computed here
+/// from the rows' measured widths — never hard-coded, so
+/// any locale's labels fit. Each unit is capped to its
+/// sector and its label shrinks to fit, the dial's own
+/// grammar: long arc runs shrink, never ellipsise, nothing
+/// is truncated.
+const orbitSideEntrySectorAirDeg = 5.0;
+
+/// One measurement for a switch row's label, shared by
+/// _ArcSwitchRow (what it paints) and the side entries'
+/// sector computation (what the rows leave free) — a single
+/// definition, so the sectors always match the paint.
+({TextStyle style, _ArcLayout layout}) _switchRowLabel(
+  BuildContext context,
+  String label,
+  double scale,
+  double radius,
+) {
+  final tokens = context.starRail;
+  final style = (context.textTheme.labelSmall ?? const TextStyle()).copyWith(
+    fontSize: 12.5 * scale,
+    fontWeight: FontWeight.w600,
+    color: tokens?.textPrimary ?? context.colorScheme.onSurface,
+    letterSpacing: 0,
+  );
+  const labelBudgetDeg =
+      orbitSwitchRowMaxSpanDeg - orbitSwitchSpanDeg - orbitSwitchLabelGapDeg;
+  final layout = _layoutArcText(
+    [_ArcTextSegment(label, style)],
+    letterSpacing: 1.5 * scale,
+    maxAdvance: radius * labelBudgetDeg * math.pi / 180,
+    fitToMax: true,
+  );
+  return (style: style, layout: layout);
+}
+
+/// The two free arcs on the innermost band, from the switch
+/// rows' fitted label widths. The row geometry pins the
+/// label centres (system-proxy 108°, TUN 288°) whatever the
+/// locale; only the widths move, so the sector edges are:
+///   left  [108 + sys/2, 252 - tun/2]
+///   right [288 + tun/2, 72 - sys/2 (+360)]
+/// Returns each sector's centre and width in degrees.
+({
+  double leftCenterDeg,
+  double leftWidthDeg,
+  double rightCenterDeg,
+  double rightWidthDeg,
+})
+_sideEntrySectors({
+  required double sysLabelDeg,
+  required double tunLabelDeg,
+}) {
+  final leftLo = 108 + sysLabelDeg / 2;
+  final leftHi = 252 - tunLabelDeg / 2;
+  final rightLo = 288 + tunLabelDeg / 2;
+  final rightHi = 72 - sysLabelDeg / 2 + 360;
+  return (
+    leftCenterDeg: (leftLo + leftHi) / 2,
+    leftWidthDeg: leftHi - leftLo,
+    rightCenterDeg: (rightLo + rightHi) / 2 % 360,
+    rightWidthDeg: rightHi - rightLo,
+  );
+}
+
 /// Delay colour tiers for the inner band's delay readout
 /// (T353 tiers, kept): under 100 ms green, 100–300 ms amber,
 /// over 300 ms red — the same tiers the node pill's delay
@@ -378,8 +496,15 @@ Color orbitDelayColor(int? delayMs, Color fallback) {
 class OrbitPainter extends CustomPainter {
   final bool active;
   final Color glowLine;
+  final List<double> ringFractions;
+  final bool isLight;
 
-  const OrbitPainter({required this.active, required this.glowLine});
+  const OrbitPainter({
+    required this.active,
+    required this.glowLine,
+    this.ringFractions = orbitRingFractions,
+    this.isLight = false,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -393,14 +518,20 @@ class OrbitPainter extends CustomPainter {
     // decoration, and it burned power). T457: the band readout
     // chips are deleted too (duplicates of the card and band
     // below); the bands stay empty.
-    const ringAlphas = [0.16, 0.26, 0.38];
-    for (final (index, fraction) in orbitRingFractions.indexed) {
+    // T511/T512 (user ruling 2026-12-02): the light face
+    // steps one notch deeper — the revised sample's light
+    // tracks read washed out, so the light ladder is
+    // [0.24, 0.36, 0.50] against the dark [0.16, 0.26,
+    // 0.38] (inactive 0.16 against 0.10). The satellite
+    // passes its own two-track ladder through ringFractions.
+    final ringAlphas = isLight ? [0.24, 0.36, 0.50] : [0.16, 0.26, 0.38];
+    for (final (index, fraction) in ringFractions.indexed) {
       canvas.drawCircle(
         center,
         half * fraction,
         Paint()
           ..color = glowLine.withValues(
-            alpha: active ? ringAlphas[index] : 0.10,
+            alpha: active ? ringAlphas[index] : (isLight ? 0.16 : 0.10),
           )
           ..style = PaintingStyle.stroke
           ..strokeWidth = index == 0 ? 2.2 : 1.4,
@@ -410,14 +541,22 @@ class OrbitPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(OrbitPainter oldDelegate) =>
-      oldDelegate.active != active || oldDelegate.glowLine != glowLine;
+      oldDelegate.active != active ||
+      oldDelegate.glowLine != glowLine ||
+      oldDelegate.ringFractions != ringFractions ||
+      oldDelegate.isLight != isLight;
 }
 
 class _OrbitRings extends StatelessWidget {
   final bool active;
   final StarRailTokens tokens;
+  final List<double> ringFractions;
 
-  const _OrbitRings({required this.active, required this.tokens});
+  const _OrbitRings({
+    required this.active,
+    required this.tokens,
+    this.ringFractions = orbitRingFractions,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -427,7 +566,12 @@ class _OrbitRings extends StatelessWidget {
     // changes (OrbitPainter.shouldRepaint).
     return RepaintBoundary(
       child: CustomPaint(
-        painter: OrbitPainter(active: active, glowLine: tokens.glowLine),
+        painter: OrbitPainter(
+          active: active,
+          glowLine: tokens.glowLine,
+          ringFractions: ringFractions,
+          isLight: tokens.brightness == Brightness.light,
+        ),
         child: const SizedBox.expand(),
       ),
     );
@@ -518,10 +662,25 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
     final tokens =
         context.starRail ??
         StarRailTokens.forBrightness(Theme.of(context).brightness);
-
-    return Center(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
+    // T511/T512: the dial subtree (rings, arc runs, core
+    // and both side entries) reads the deepened light
+    // palette through a Theme override — every descendant
+    // that looks up context.starRail gets it, while the
+    // shared tokens and every other surface keep the
+    // untouched ladder. The zodiac extension rides along
+    // unchanged.
+    final dialTokens = deepenDialTokens(tokens);
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.copyWith(
+        extensions: [
+          ...theme.extensions.values.where((e) => e is! StarRailTokens),
+          dialTokens,
+        ],
+      ),
+      child: Center(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
           // T456 final form: the hero is this square alone;
           // everything the retired under-orbit rows carried
           // lives inside it. T458 (user, mockups v1-21): the
@@ -552,6 +711,42 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
           // only the presentation moved onto the arcs.
           final diameter = math.min(constraints.maxWidth, orbitDiameterCap);
           final coreDiameter = diameter * orbitCoreFraction;
+          // T511 fix (2026-12-02): the side entries sit in
+          // the middle of the free arc each side leaves —
+          // the switch rows' labels are long in some locales
+          // and the side points fall inside their span (the
+          // unlock medallion covered the system-proxy
+          // label's first glyphs in English). The sectors
+          // come from the rows' measured widths, so they
+          // track any locale; each unit is capped to its
+          // sector (air reserved) and its label shrinks to
+          // fit. The TUN row's label is platform-dependent,
+          // exactly as _ArcTunItem picks it.
+          final half = diameter / 2;
+          final scale = diameter / 348;
+          final innerRadius = half * orbitInnerBandFraction;
+          final sysLabelDeg =
+              _switchRowLabel(
+                    context,
+                    appLocalizations.systemProxy,
+                    scale,
+                    innerRadius,
+                  ).layout.total /
+                  innerRadius *
+                  180 /
+                  math.pi;
+          final tunLabel = system.isAndroid ? 'VPN' : appLocalizations.tun;
+          final tunLabelDeg =
+              _switchRowLabel(context, tunLabel, scale, innerRadius)
+                      .layout
+                      .total /
+                  innerRadius *
+                  180 /
+                  math.pi;
+          final sectors = _sideEntrySectors(
+            sysLabelDeg: sysLabelDeg,
+            tunLabelDeg: tunLabelDeg,
+          );
           return SizedBox.square(
             dimension: diameter,
             child: Stack(
@@ -567,6 +762,45 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
                 // T470: the four readouts ride the middle band
                 // (see _ArcStatsItem).
                 Positioned.fill(child: _ArcStatsItem(diameter: diameter)),
+                // T511 (sample): the unlock-check and toolbox
+                // entries move onto the dial — one in each
+                // free sector of the innermost band, the arcs
+                // the two switch rows leave (see the sector
+                // computation above; the side points
+                // themselves fall inside the rows' span in
+                // long-label locales). Their targets sit above
+                // the stats item's (the side sectors are
+                // theirs; the stats centres stay clear by
+                // geometry) and below the node item's, whose
+                // T480 order argument is untouched.
+                Positioned.fill(
+                  child: _ArcSideEntry(
+                    diameter: diameter,
+                    centerAngleDeg: sectors.leftCenterDeg,
+                    maxUnitDeg:
+                        sectors.leftWidthDeg - orbitSideEntrySectorAirDeg,
+                    icon: Icons.link_rounded,
+                    label: appLocalizations.mediaUnlock,
+                    entryKey: const ValueKey('heroArcUnlock'),
+                    onTap: () => BaseNavigator.push(
+                      context,
+                      const MediaUnlockPage(),
+                    ),
+                  ),
+                ),
+                Positioned.fill(
+                  child: _ArcSideEntry(
+                    diameter: diameter,
+                    centerAngleDeg: sectors.rightCenterDeg,
+                    maxUnitDeg:
+                        sectors.rightWidthDeg - orbitSideEntrySectorAirDeg,
+                    icon: Icons.handyman_outlined,
+                    label: appLocalizations.toolbox,
+                    entryKey: const ValueKey('heroArcToolbox'),
+                    onTap: () =>
+                        BaseNavigator.push(context, const ToolboxPage()),
+                  ),
+                ),
                 // T480: the node item sits above the stats
                 // item — the reverse of T470's order, for the
                 // marker's sake. T470 feared the node target's
@@ -621,7 +855,7 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
                         isRestarting: isRestarting,
                         isDisabled: _isDisabled,
                         isSmartStopped: isSmartStopped,
-                        tokens: tokens,
+                        tokens: dialTokens,
                         runTime: () => ref.read(runTimeProvider),
                       ),
                     ),
@@ -631,6 +865,7 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
             ),
           );
         },
+      ),
       ),
     );
   }
@@ -1966,26 +2201,18 @@ class _ArcSwitchRow extends StatelessWidget {
     final half = diameter / 2;
     final scale = diameter / 348;
     final radius = half * orbitInnerBandFraction;
-    final labelStyle = (context.textTheme.labelSmall ?? const TextStyle())
-        .copyWith(
-          fontSize: 12.5 * scale,
-          fontWeight: FontWeight.w600,
-          color: tokens?.textPrimary ?? context.colorScheme.onSurface,
-          letterSpacing: 0,
-        );
     // The row (switch + gap + label) is centred as a unit on
     // the dial's top or bottom point and laid out from the
     // label's measured width, so a long localised label can
     // never run into its switch — the switch always starts
-    // one gap after the label's last glyph.
-    final labelBudgetDeg = orbitSwitchRowMaxSpanDeg -
-        orbitSwitchSpanDeg -
-        orbitSwitchLabelGapDeg;
-    final labelLayout = _layoutArcText(
-      [_ArcTextSegment(label, labelStyle)],
-      letterSpacing: 1.5 * scale,
-      maxAdvance: radius * labelBudgetDeg * math.pi / 180,
-      fitToMax: true,
+    // one gap after the label's last glyph. The measurement
+    // is shared with the side entries' sector computation
+    // (see _switchRowLabel).
+    final (style: labelStyle, layout: labelLayout) = _switchRowLabel(
+      context,
+      label,
+      scale,
+      radius,
     );
     final labelDeg = labelLayout.total / radius * 180 / math.pi;
     final rowDeg = labelDeg + orbitSwitchLabelGapDeg + orbitSwitchSpanDeg;
@@ -2304,4 +2531,647 @@ String _formatRunTime(int? timeStamp) {
       ? inHours.toString().padLeft(2, '0')
       : inHours.toString().padLeft(3, '0');
   return '$hourStr:${inMinutes.toString().padLeft(2, '0')}:${inSeconds.toString().padLeft(2, '0')}';
+}
+
+// ---------------------------------------------------------------------------
+// T511 (sample): the two side entries on the innermost band.
+// ---------------------------------------------------------------------------
+
+/// One side entry of the innermost band (T511 sample): a small
+/// medallion riding the band at the side point, its label
+/// bending along the arc right after it — the switch rows'
+/// own grammar (shape first, label after it along the reading
+/// direction), one entry centred on each side point (180 =
+/// the unlock check, 0 = the toolbox). The two switch rows
+/// own the band's top and bottom arcs; the side sectors are
+/// the only free arc the band has, and the unit (medallion +
+/// gap + label, ~70°) sits inside them with air on both
+/// sides. Reading follows the dial's rotational grammar: the
+/// left run climbs, the right run descends, medallion first
+/// in reading order on both sides — the same 180° symmetry
+/// the switch rows and the middle band's side runs keep.
+/// The tap is one target over the whole unit; it replaces
+/// the retired under-dial cards' entrances (the media-unlock
+/// card and the toolbox shortcut tile), whose pages are
+/// unchanged.
+class _ArcSideEntry extends StatelessWidget {
+  final double diameter;
+  final double centerAngleDeg;
+
+  /// The free sector's width (air already reserved by the
+  /// caller): the unit is capped to it, its label shrinking
+  /// to fit — so the entry can never run into the switch
+  /// rows whatever the locale's label lengths.
+  final double maxUnitDeg;
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final Key entryKey;
+
+  const _ArcSideEntry({
+    required this.diameter,
+    required this.centerAngleDeg,
+    required this.maxUnitDeg,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    required this.entryKey,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.starRail;
+    final colorScheme = context.colorScheme;
+    final half = diameter / 2;
+    final scale = diameter / 348;
+    final radius = half * orbitInnerBandFraction;
+    final labelStyle = (context.textTheme.labelSmall ?? const TextStyle())
+        .copyWith(
+          fontSize: 12.5 * scale,
+          fontWeight: FontWeight.w600,
+          color: tokens?.textPrimary ?? colorScheme.onSurface,
+          letterSpacing: 0,
+        );
+    final medallionSize = diameter * 0.088;
+    final medallionDeg = medallionSize / radius * 180 / math.pi;
+    // The unit is capped to its free sector (maxUnitDeg,
+    // air already reserved by the caller): the medallion
+    // and the gap are fixed, so the label takes what is
+    // left and shrinks to fit it — the dial's own grammar,
+    // never truncated. The 24° floor keeps a readable label
+    // even in the narrowest possible sector (both switch
+    // rows at their 120° cap leave 60° sectors; medallion
+    // + gap + floor is 53°).
+    final labelBudgetDeg = math.max(
+      24,
+      maxUnitDeg - medallionDeg - orbitSwitchLabelGapDeg,
+    );
+    final labelLayout = _layoutArcText(
+      [_ArcTextSegment(label, labelStyle)],
+      letterSpacing: 1.5 * scale,
+      maxAdvance: radius * labelBudgetDeg * math.pi / 180,
+      fitToMax: true,
+    );
+    final labelDeg = labelLayout.total / radius * 180 / math.pi;
+    final unitDeg = medallionDeg + orbitSwitchLabelGapDeg + labelDeg;
+    // Reading order on both sides (bottom: false): the first
+    // item stands at the unit's low-angle end — medallion
+    // first, the label after it. The unit is centred in its
+    // free sector (centerAngleDeg), not on the side point:
+    // in long-label locales the side point falls inside the
+    // switch rows' span, and the medallion would cover the
+    // neighbouring label (T511 fix, 2026-12-02).
+    final medallionCenterDeg =
+        centerAngleDeg - unitDeg / 2 + medallionDeg / 2;
+    final labelCenterDeg = centerAngleDeg + unitDeg / 2 - labelDeg / 2;
+    final mRad = medallionCenterDeg * math.pi / 180;
+    final mCenter = Offset(
+      half + radius * math.cos(mRad),
+      half + radius * math.sin(mRad),
+    );
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: CustomPaint(
+            painter: _ArcTextPainter(
+              layout: labelLayout,
+              radius: radius,
+              centerAngleDeg: labelCenterDeg,
+              bottom: false,
+              signature:
+                  'sideEntry|$label|${labelStyle.color}|${labelLayout.total}',
+            ),
+          ),
+        ),
+        Positioned(
+          left: mCenter.dx - medallionSize / 2,
+          top: mCenter.dy - medallionSize / 2,
+          width: medallionSize,
+          height: medallionSize,
+          child: Container(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: (tokens?.surface ?? colorScheme.surface).withValues(
+                alpha: 0.92,
+              ),
+              border: Border.all(
+                color: (tokens?.secondary ?? colorScheme.primary).withValues(
+                  alpha: 0.55,
+                ),
+                width: 1.3,
+              ),
+            ),
+            child: Icon(
+              icon,
+              size: diameter * 0.05,
+              color: tokens?.textPrimary ?? colorScheme.onSurface,
+            ),
+          ),
+        ),
+        _ArcHitTarget(
+          key: entryKey,
+          diameter: diameter,
+          bandFraction: orbitInnerBandFraction,
+          angleDeg: centerAngleDeg,
+          width: 52,
+          height: radius * unitDeg * math.pi / 180 + 16,
+          onTap: onTap,
+          semanticsLabel: label,
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// T512 (sample): the subscription card as the big dial's satellite.
+// ---------------------------------------------------------------------------
+
+/// The expiry line's text, byte-identical to the subscription
+/// card's (its _RemainingLine wording: concrete date, the
+/// remaining-days count in brackets, the long-term wording
+/// when a plan has no expiry, the expired mark when past).
+String _satelliteExpiryText(ProfileUsage usage) {
+  final at = usage.expireAt;
+  if (at == null) return appLocalizations.infiniteTime;
+  final date = at.show;
+  if (usage.isExpired) return '$date (${appLocalizations.expired})';
+  final days = usage.daysLeft;
+  if (days != null) return '$date ($days ${appLocalizations.days(days)})';
+  return date;
+}
+
+/// T512: the subscription card re-presented as a miniature
+/// orbit — the big dial's satellite. Same profile data, same
+/// presentation helpers, same gesture map as
+/// SubscriptionCard; only the surface changes, into the
+/// dial's own visual language (two ring tracks plus the
+/// core's border, glyph-bent arc text, the zodiac wheel at
+/// the core) — three layers exactly like the big dial, after
+/// the 2026-12-02 user ruling retired the sample's fourth:
+///   outer band top    — the profile name
+///   outer band bottom — the expiry line (label, date, days)
+///   middle band left  — total (label + value)
+///   middle band right — remaining (label + value)
+///   middle band bottom — the card's whole subtitle
+///                       (relative update time · source name)
+///   core              — the wheel refresh button over the
+///                       live speed stack (down over up, the
+///                       card's T435 item-11 form)
+/// The innermost band is gone: the core disc grows to its
+/// track radius (0.5433 of the diameter), so the band's
+/// content is redistributed onto the middle band and the
+/// satellite reads as outer band / middle band / core.
+/// All nine of the card's fields are present; nothing is
+/// truncated — long arc runs shrink to fit (the dial's own
+/// grammar), never ellipsised.
+/// Gesture map, the card's own (T372/T390/T432): the wheel
+/// refreshes the subscription, the speed stack opens the
+/// speed-test page, and every other point of the disc takes
+/// the shell's whole-page route to the profiles page — the
+/// update line is pure display whose taps fall through to
+/// the shell, exactly as on the card.
+class SubscriptionSatellite extends ConsumerWidget {
+  final double diameter;
+
+  const SubscriptionSatellite({super.key, this.diameter = 134});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tokens =
+        context.starRail ??
+        StarRailTokens.forBrightness(Theme.of(context).brightness);
+    // T511/T512: the satellite reads the same deepened
+    // light palette as the big dial (see deepenDialTokens).
+    final dialTokens = deepenDialTokens(tokens);
+    final profile = ref.watch(currentProfileProvider);
+    final half = diameter / 2;
+
+    // The satellite's arc runs and core readouts scale with
+    // its diameter (production Ø134 = 1.1167× the Ø120
+    // sample), so no glyph is ever clipped by the disc edge.
+    final scale = diameter / 120;
+    final labelStyle = (context.textTheme.labelMedium ?? const TextStyle())
+        .copyWith(
+          fontSize: 9 * scale,
+          color: dialTokens.textSecondary,
+          letterSpacing: 0,
+        );
+    final valueStyle = (context.textTheme.labelMedium ?? const TextStyle())
+        .copyWith(
+          fontSize: 9.5 * scale,
+          fontWeight: FontWeight.w600,
+          color: dialTokens.textPrimary,
+          letterSpacing: 0,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        );
+
+    CustomPaint arcRun(
+      _ArcLayout layout,
+      double bandFraction,
+      double centerAngleDeg,
+      bool bottom,
+      String signature,
+    ) {
+      return CustomPaint(
+        painter: _ArcTextPainter(
+          layout: layout,
+          radius: half * bandFraction,
+          centerAngleDeg: centerAngleDeg,
+          bottom: bottom,
+          signature: signature,
+        ),
+        child: const SizedBox.expand(),
+      );
+    }
+
+    final visuals = <Widget>[
+      // The disc body: the satellite's own glass face, so the
+      // big dial's rings never show through it where the two
+      // overlap. T511/T512: no rim — the frameless ruling
+      // reaches the satellite too, so the disc has a fill and
+      // nothing else; the ring tracks and the core border
+      // carry the structure, like the big dial's.
+      Positioned.fill(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: dialTokens.surface.withValues(alpha: 0.94),
+          ),
+        ),
+      ),
+      Positioned.fill(
+        child: _OrbitRings(
+          active: profile != null,
+          tokens: dialTokens,
+          ringFractions: orbitSatelliteRingFractions,
+        ),
+      ),
+      // The core's circle, drawn under the core's buttons.
+      // T511/T512 (user ruling 2026-12-02): the satellite is
+      // three layers like the big dial — the core disc grows
+      // to the innermost track's radius (0.5433 of the
+      // diameter), so the innermost band is the core itself
+      // and its border is the third stroked circle. The
+      // middle band's centre-line stays 0.65, so the usage
+      // runs do not move.
+      Center(
+        child: Container(
+          width: diameter * 0.5433,
+          height: diameter * 0.5433,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: dialTokens.surface.withValues(alpha: 0.92),
+            border: Border.all(
+              color: dialTokens.glowLine.withValues(
+                alpha: dialTokens.brightness == Brightness.light ? 0.55 : 0.35,
+              ),
+              width: 1.2,
+            ),
+          ),
+        ),
+      ),
+    ];
+
+    if (profile == null) {
+      visuals.add(
+        Positioned.fill(
+          child: arcRun(
+            _layoutArcText(
+              [
+                _ArcTextSegment(
+                  appLocalizations.profile,
+                  valueStyle.copyWith(fontSize: 10.5 * scale),
+                ),
+              ],
+              letterSpacing: 0.8 * scale,
+            ),
+            orbitOuterBandFraction,
+            270,
+            false,
+            'satNull|${valueStyle.color}',
+          ),
+        ),
+      );
+    } else {
+      final usage = ProfileUsage.of(profile);
+      final name = profile.label ?? profile.id;
+      visuals.add(
+        Positioned.fill(
+          child: arcRun(
+            _layoutArcText(
+              [
+                _ArcTextSegment(
+                  name,
+                  valueStyle.copyWith(fontSize: 10.5 * scale),
+                ),
+              ],
+              letterSpacing: 0.8 * scale,
+              maxAdvance: half * orbitOuterBandFraction * 1.95,
+              fitToMax: true,
+            ),
+            orbitOuterBandFraction,
+            270,
+            false,
+            'satName|$name',
+          ),
+        ),
+      );
+      if (usage != null) {
+        final expiryText = _satelliteExpiryText(usage);
+        final expiryColor =
+            subscriptionRemainingPresentation(context, usage).color;
+        visuals.add(
+          Positioned.fill(
+            child: arcRun(
+              _layoutArcText(
+                [
+                  _ArcTextSegment(
+                    '${appLocalizations.usageExpiryLabel} ',
+                    labelStyle,
+                  ),
+                  _ArcTextSegment(
+                    expiryText,
+                    valueStyle.copyWith(color: expiryColor),
+                  ),
+                ],
+                letterSpacing: 0.8 * scale,
+                // T511/T512: the expiry's span is 2.4, not
+                // 2.0 — the English label + date + day count
+                // ("Expires 2027-11-22 (353 days)") needs
+                // ~172dp and the 2.0 span (130dp) ate the
+                // label down to "Expir…" even at the fit
+                // floor (T480: every readout shows whole).
+                // The outer band carries nothing else down
+                // here, so the wider bottom arc has no
+                // neighbour to meet.
+                maxAdvance: half * orbitOuterBandFraction * 2.4,
+                fitToMax: true,
+              ),
+              orbitOuterBandFraction,
+              90,
+              true,
+              'satExpiry|${appLocalizations.usageExpiryLabel} $expiryText',
+            ),
+          ),
+        );
+        visuals.add(
+          Positioned.fill(
+            child: arcRun(
+              _layoutArcText(
+                [
+                  _ArcTextSegment(
+                    '${appLocalizations.usageTotalLabel} ',
+                    labelStyle,
+                  ),
+                  _ArcTextSegment(usage.totalText, valueStyle),
+                ],
+                letterSpacing: 0.8 * scale,
+                // T511/T512: the side runs' span is 2.1,
+                // not 1.45 — the English labels need it
+                // ("Total 1024.00 GB" shrank to "To…" at
+                // 1.45, and "Remaining 1024.00 GB" still
+                // lost its tail at 1.9, even at the fit
+                // floor). The runs sit 20° up from dead
+                // left/right (200°/340°, mirrored) so the
+                // bottom arc keeps its clear gap — the
+                // middle band's three runs need 337dp of a
+                // 274dp band at full size, so the spans are
+                // what buys the room.
+                maxAdvance: half * orbitMiddleBandFraction * 2.1,
+                fitToMax: true,
+              ),
+              orbitMiddleBandFraction,
+              200,
+              false,
+              'satTotal|${appLocalizations.usageTotalLabel} ${usage.totalText}',
+            ),
+          ),
+        );
+        final remaining = usage.remaining;
+        if (remaining != null) {
+          final remainingText = TrafficValue(value: remaining).show;
+          visuals.add(
+            Positioned.fill(
+              child: arcRun(
+                _layoutArcText(
+                  [
+                    _ArcTextSegment(
+                      '${appLocalizations.usageRemainingLabel} ',
+                      labelStyle,
+                    ),
+                    _ArcTextSegment(remainingText, valueStyle),
+                  ],
+                  letterSpacing: 0.8 * scale,
+                  maxAdvance: half * orbitMiddleBandFraction * 2.1,
+                  fitToMax: true,
+                ),
+                orbitMiddleBandFraction,
+                340,
+                false,
+                'satRem|${appLocalizations.usageRemainingLabel} $remainingText',
+              ),
+            ),
+          );
+        }
+      }
+      // T511/T512: the innermost band is retired with the
+      // satellite's fourth layer — the update time rides the
+      // middle band's bottom arc, at the same 8.5 size it
+      // had. The card's subtitle joined the time to the
+      // source name, but the source name does not fit the
+      // middle band with both side runs in full (the three
+      // runs need 337dp of a 274dp band) and the name arc
+      // already carries the profile's name up top — so the
+      // painted subtitle is the time alone, and the full
+      // "time · source" line lives in the satellite's
+      // semantics label (and one tap away, on the profiles
+      // page). The side runs sit 20° up so the bottom arc
+      // keeps a clear gap on both sides.
+      final subtitle = profile.lastUpdateDate?.lastUpdateTimeDesc ?? '';
+      if (subtitle.isNotEmpty) {
+        visuals.add(
+          Positioned.fill(
+            child: arcRun(
+              _layoutArcText(
+                [
+                  _ArcTextSegment(
+                    subtitle,
+                    labelStyle.copyWith(fontSize: 8.5 * scale),
+                  ),
+                ],
+                letterSpacing: 0.8 * scale,
+                maxAdvance: half * orbitMiddleBandFraction * 1.45,
+                fitToMax: true,
+              ),
+              orbitMiddleBandFraction,
+              90,
+              true,
+              'satSub|$subtitle',
+            ),
+          ),
+        );
+      }
+    }
+
+    // The painted subtitle carries the update time alone
+    // (see above); the full "time · source" line rides the
+    // satellite's semantics label, so the source name stays
+    // reachable to assistive tech — and one tap away, on the
+    // profiles page the shell tap opens.
+    final semanticsUsage = profile == null
+        ? null
+        : ProfileUsage.of(profile);
+    final semanticsSubtitle = [
+      if ((profile?.lastUpdateDate?.lastUpdateTimeDesc ?? '').isNotEmpty)
+        profile!.lastUpdateDate!.lastUpdateTimeDesc,
+      if ((semanticsUsage?.primarySourceName ?? '').isNotEmpty)
+        semanticsUsage!.primarySourceName!,
+    ].join(' · ');
+
+    final satellite = SizedBox.square(
+      dimension: diameter,
+      child: Stack(
+        children: [
+          // The shell tap, under everything (the card's map:
+          // inner zones win their own areas, every other point
+          // of the disc goes to the profiles page).
+          Positioned.fill(
+            child: Material(
+              type: MaterialType.transparency,
+              shape: const CircleBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => globalState.appController.toProfiles(),
+              ),
+            ),
+          ),
+          Positioned.fill(child: IgnorePointer(child: Stack(children: visuals))),
+          Center(
+            child: _SatelliteCore(tokens: dialTokens, diameter: diameter),
+          ),
+        ],
+      ),
+    );
+    if (semanticsSubtitle.isEmpty) return satellite;
+    return Semantics(label: semanticsSubtitle, child: satellite);
+  }
+}
+
+/// The satellite core's interactive stack: the zodiac wheel
+/// refresh button over the live speed readout — the
+/// subscription card's two inner gesture zones, at satellite
+/// scale, keeping their own taps (refresh / speed-test page)
+/// exactly as on the card.
+class _SatelliteCore extends ConsumerWidget {
+  final StarRailTokens tokens;
+  final double diameter;
+
+  const _SatelliteCore({required this.tokens, required this.diameter});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // T511/T512: the core's readouts scale with the
+    // satellite's diameter (see SubscriptionSatellite).
+    final scale = diameter / 120;
+    final profile = ref.watch(currentProfileProvider);
+    final canRefresh =
+        profile != null &&
+        !profile.isUpdating &&
+        !(profile.type == ProfileType.file &&
+            profile.providerSubscriptions.isEmpty);
+
+    Widget speedValue(TrafficValue trafficValue, IconData icon, Color color) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Icon(icon, size: 10 * scale, color: color),
+          const SizedBox(width: 1.5),
+          Text(
+            trafficValue.showValue,
+            style: context.textTheme.labelSmall?.copyWith(
+              fontWeight: FontWeight.w600,
+              fontSize: 9.5 * scale,
+              height: 1,
+              color: tokens.textPrimary,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(width: 1.5),
+          Text(
+            '${trafficValue.showUnit}/s',
+            style: context.textTheme.labelSmall?.copyWith(
+              fontSize: 8 * scale,
+              color: tokens.textSecondary,
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          onPressed: canRefresh
+              ? () => refreshProfileSubscription(context, ref, profile)
+              : null,
+          tooltip: appLocalizations.update,
+          visualDensity: VisualDensity.compact,
+          style: IconButton.styleFrom(
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          padding: EdgeInsets.zero,
+          constraints: BoxConstraints(
+            minWidth: 26 * scale,
+            minHeight: 26 * scale,
+            maxWidth: 26 * scale,
+            maxHeight: 26 * scale,
+          ),
+          icon: ZodiacWheelUpdateIcon(
+            updating: profile?.isUpdating ?? false,
+            dimmed: !canRefresh && !(profile?.isUpdating ?? false),
+          ),
+        ),
+        const SizedBox(height: 1),
+        Material(
+          type: MaterialType.transparency,
+          borderRadius: BorderRadius.circular(StarRailRadius.pill),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => BaseNavigator.push(context, const SpeedTestPage()),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+              child: ValueListenableBuilder<int>(
+                valueListenable: dashboardRefreshManager.tick1s,
+                builder: (_, _, _) {
+                  final traffics = ref.read(trafficsProvider).list;
+                  final traffic = traffics.isEmpty ? Traffic() : traffics.last;
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      speedValue(
+                        traffic.down,
+                        Icons.arrow_downward_rounded,
+                        tokens.secondary,
+                      ),
+                      const SizedBox(height: 1.5),
+                      speedValue(
+                        traffic.up,
+                        Icons.arrow_upward_rounded,
+                        tokens.textSecondary,
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }

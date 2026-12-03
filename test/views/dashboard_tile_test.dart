@@ -4,22 +4,19 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('尺寸表只对本组件生效，无效值回退到原有尺寸', () {
-    const sizes = {'toolboxShortcut': 'wide', 'wakelockSwitch': 'large'};
+    // T511/T512: the catalog holds one tile and one size —
+    // every saved size other than the native one falls back
+    // to it.
+    const sizes = {'wakelockSwitch': 'large'};
     expect(
-      resolveDashboardSize(DashboardWidget.toolboxShortcut, sizes),
-      DashboardTileSize.wide,
-    );
-    expect(
-      resolveDashboardSize(DashboardWidget.toolboxShortcut, const {
-        'toolboxShortcut': 'large',
-      }),
+      resolveDashboardSize(DashboardWidget.wakelockSwitch, sizes),
       DashboardTileSize.small,
     );
     expect(
-      resolveDashboardSize(DashboardWidget.toolboxShortcut, const {
-        'toolboxShortcut': 'tall',
+      resolveDashboardSize(DashboardWidget.wakelockSwitch, const {
+        'wakelockSwitch': 'small',
       }),
-      DashboardTileSize.tall,
+      DashboardTileSize.small,
     );
     expect(
       resolveDashboardSize(DashboardWidget.wakelockSwitch, const {}),
@@ -27,26 +24,12 @@ void main() {
     );
   });
 
-  test('原有尺寸沿用原组件，新尺寸才使用新排版', () {
-    final toolbox = buildDashboardTile((
-      widget: DashboardWidget.toolboxShortcut,
+  test('瓦片构建出其原生组件', () {
+    final tile = buildDashboardTile((
+      widget: DashboardWidget.wakelockSwitch,
       size: DashboardTileSize.small,
     ));
-    expect(toolbox, isA<ToolboxShortcut>());
-    expect((toolbox as ToolboxShortcut).size, isNull);
-
-    final tallToolbox = buildDashboardTile((
-      widget: DashboardWidget.toolboxShortcut,
-      size: DashboardTileSize.tall,
-    ));
-    expect((tallToolbox as ToolboxShortcut).size, DashboardTileSize.tall);
-
-    final unlock = buildDashboardTile((
-      widget: DashboardWidget.connectivityTest,
-      size: DashboardTileSize.wide,
-    ));
-    expect(unlock, isA<MediaUnlockCard>());
-    expect((unlock as MediaUnlockCard).size, DashboardTileSize.wide);
+    expect(tile, isA<WakelockSwitch>());
   });
 
   test('T351/T355/T469/T510：被吸收/退役的呈现已退役，其余瓦片一件不少', () {
@@ -91,13 +74,14 @@ void main() {
       'providersInfo',
       'fcmStatus',
       'onlinePanel',
+      // T511/T512: the media-unlock card and the toolbox
+      // shortcut retire into the hero's side entries.
+      'toolboxShortcut',
+      'connectivityTest',
     ]) {
       expect(names, isNot(contains(retired)), reason: retired);
     }
     // Every surviving tile is still in the catalog.
-    expect(
-      names,
-      containsAll(['wakelockSwitch', 'toolboxShortcut', 'connectivityTest']),
-    );
+    expect(names, containsAll(['wakelockSwitch']));
   });
 }

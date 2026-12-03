@@ -76,18 +76,21 @@ void main() {
       // card is a fixed homepage fixture — not in the catalog,
       // so it cannot be added to (or removed from) the wall.
       expect(names, isNot(contains('subscription')));
+      // T511/T512: the media-unlock card and the toolbox
+      // shortcut retire into the hero's side entries — not
+      // addable here any more.
+      expect(names, isNot(contains('connectivityTest')));
+      expect(names, isNot(contains('toolboxShortcut')));
       // Every surviving option is addable — the user has the
       // final say. (T351: the hero-absorbed tiles are not in
       // the catalog at all, so they cannot come back here.)
-      expect(addable, contains(DashboardWidget.connectivityTest));
+      expect(addable, contains(DashboardWidget.wakelockSwitch));
     });
 
     test('已在场的部件不重复出现', () {
       final addable = addableDashboardWidgets([
-        DashboardWidget.connectivityTest,
         DashboardWidget.wakelockSwitch,
       ]);
-      expect(addable, isNot(contains(DashboardWidget.connectivityTest)));
       expect(addable, isNot(contains(DashboardWidget.wakelockSwitch)));
       for (final item in addable) {
         expect(item, item.family);
