@@ -70,18 +70,15 @@ class _ProxyGroupsList extends ConsumerStatefulWidget {
 
 class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
     with SingleTickerProviderStateMixin {
-  static final _expandSlide = Tween<Offset>(
-    begin: const Offset(0, -0.16),
-    end: Offset.zero,
+  // T514: every row of the expanding group fades in together over
+  // the first part of the controller — no per-row stagger and no
+  // vertical slide. The staggered version left later rows at
+  // opacity 0 while the sliver already occupied its full height
+  // (a blank field mid-animation), and the slide pushed rows up
+  // into the header spacing.
+  static final _expandFade = CurveTween(
+    curve: const Interval(0, 0.55, curve: Curves.easeOutCubic),
   );
-  static final List<CurveTween> _rowFadeTweens = List<CurveTween>.generate(7, (
-    index,
-  ) {
-    final begin = index * 0.07;
-    return CurveTween(
-      curve: Interval(begin, begin + 0.58, curve: Curves.easeOutCubic),
-    );
-  }, growable: false);
 
   final ScrollController _scrollController = ScrollController();
   final _sliverCache = <String, (Group, Object, Widget)>{};
@@ -302,18 +299,10 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
 
     final rowWidget = Row(children: rowChildren);
     final Widget content = switch (group.name == _expandingGroup) {
-      true => () {
-        final animation = _expandController.drive(
-          _rowFadeTweens[math.min(rowIndex, 6)],
-        );
-        return FadeTransition(
-          opacity: animation,
-          child: SlideTransition(
-            position: animation.drive(_expandSlide),
-            child: rowWidget,
-          ),
-        );
-      }(),
+      true => FadeTransition(
+        opacity: _expandController.drive(_expandFade),
+        child: rowWidget,
+      ),
       false => rowWidget,
     };
 
@@ -496,6 +485,7 @@ class _GroupHeader extends ConsumerWidget {
       radius: 20.0,
       subtle: true,
       elevated: false,
+      opaqueSurface: true,
       type: CommonCardType.filled,
       onPressed: onToggle,
       child: Padding(
@@ -508,21 +498,33 @@ class _GroupHeader extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  EmojiText(
-                    // T492: group names show in full — the header
-                    // wraps instead of silently ellipsizing.
-                    group.name,
-                    style: textTheme.titleMedium,
+                  Row(
+                    children: [
+                      Flexible(
+                        child: EmojiText(
+                          // T514: the header is a fixed two-line
+                          // height, so the name ellipsizes on this
+                          // row — the node count beside it always
+                          // stays on the same line and is never
+                          // truncated itself. (T492's wrap-in-full
+                          // let long names burst the fixed height.)
+                          group.name,
+                          style: textTheme.titleMedium,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        appLocalizations.groupNodeCount(group.all.length),
+                        style: labelLightStyle,
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 4),
                   Row(
                     children: [
                       Text(group.type.name, style: labelLightStyle),
-                      Text('  •  ', style: labelLightStyle),
-                      Text(
-                        appLocalizations.groupNodeCount(group.all.length),
-                        style: labelLightStyle,
-                      ),
                       if (selectedProxyName.isNotEmpty) ...[
                         Text('  •  ', style: labelLightStyle),
                         if (selectedProxyIcon.isNotEmpty) ...[
@@ -543,8 +545,12 @@ class _GroupHeader extends ConsumerWidget {
                                 ? stripLeadingFlagSegment(selectedProxyName)
                                 : selectedProxyName,
                             style: labelLightStyle,
-                            // T492 (T481): the selected node name
-                            // wraps in full — no silent ellipsis.
+                            // T514: one line, ellipsized. The name
+                            // used to wrap in full (T492) and burst
+                            // the fixed header height, painting
+                            // over the node rows below.
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],

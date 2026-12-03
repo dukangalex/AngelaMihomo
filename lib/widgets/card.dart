@@ -148,6 +148,7 @@ class CommonCard extends StatelessWidget {
     this.clipBehavior = Clip.antiAlias,
     this.elevated = true,
     this.subtle = false,
+    this.opaqueSurface = false,
   }) : isSelected = isSelected ?? false;
 
   final bool enterAnimated;
@@ -163,6 +164,14 @@ class CommonCard extends StatelessWidget {
   final Clip clipBehavior;
   final bool elevated;
   final bool subtle;
+
+  /// T514: opt-in opaque fill for zodiac themes — the glass surface
+  /// token pre-composited over the variant's background base, so
+  /// nothing behind the card (the guardian watermark layer) shows
+  /// through. Default off: the glass look is the family norm; only
+  /// dense-text surfaces over the watermark (the proxies list) turn
+  /// it on.
+  final bool opaqueSurface;
 
   // final WidgetStateProperty<Color?>? backgroundColor;
   // final WidgetStateProperty<BorderSide?>? borderSide;
@@ -240,6 +249,10 @@ class CommonCard extends StatelessWidget {
                   0.5,
                 )
               : colorScheme.surfaceContainerHigh);
+    final glassBase = base;
+    if (glass && opaqueSurface && glassBase != null) {
+      base = zodiac.variant.compositeOverBase(glassBase);
+    }
     final tint = states.contains(WidgetState.pressed)
         ? 0.07
         : (states.contains(WidgetState.hovered) ? 0.03 : 0.0);
