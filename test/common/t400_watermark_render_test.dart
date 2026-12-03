@@ -11,9 +11,11 @@ import 'package:flutter_test/flutter_test.dart';
 // T400 — acceptance for the watermark restore: with the setting
 // in the state the T400 one-time migration leaves behind (on),
 // the shared backdrop paints the guardian figure + name plate at
-// the T338/T359 placement (right side, 4% margin, 30% width,
-// bottom 84), in both brightnesses and at phone and 320dp
-// widths. Human-review renders live in the goal files
+// the T338/T359 placement (4% margin, 30% width, bottom 84), in
+// both brightnesses and at phone and 320dp widths. This harness
+// pins the dashboard label, where T512 (user ruling 2026-12-03)
+// seats the trio at the lower-left; other pages keep the
+// lower-right seat. Human-review renders live in the goal files
 // (files/ui-redesign/t400-watermark-{dark,light}{,-320}.png).
 class _FakeAppSetting extends AppSetting {
   _FakeAppSetting(this.watermark);
@@ -67,7 +69,7 @@ void main() {
   for (final brightness in Brightness.values) {
     for (final width in [390.0, 320.0]) {
       testWidgets(
-        'migrated-on state paints figure + plate right-side '
+        'migrated-on state paints figure + plate left-side on home '
         '($brightness, ${width}dp)',
         (tester) async {
           await pumpBackdrop(
@@ -87,7 +89,8 @@ void main() {
                 )
                 .first,
           );
-          expect(positioned.right, closeTo(width * 0.04, 0.001));
+          expect(positioned.left, closeTo(width * 0.04, 0.001));
+          expect(positioned.right, isNull);
           expect(positioned.width, closeTo(width * 0.30, 0.001));
           expect(positioned.bottom, 84);
           expect(tester.takeException(), isNull);

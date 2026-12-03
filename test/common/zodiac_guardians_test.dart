@@ -198,13 +198,19 @@ void main() {
   testWidgets('backdrop places the watermark per the T338 spec', (
     tester,
   ) async {
-    // T338 fixed placement, identical on every page: lower right,
-    // right margin 4% of the page width, bottom 84 above the
-    // bottom bar, opacity 0.50 on dark fields. The per-page pose
-    // transforms of the photographic art are gone — no Transform
-    // wraps the figure any more. T359: the width steps up one
-    // grade to 30% of the page width on the user's order.
-    for (final label in [PageLabel.dashboard, PageLabel.proxies]) {
+    // T338 fixed placement: right margin 4% of the page width,
+    // bottom 84 above the bottom bar, opacity 0.50 on dark
+    // fields. The per-page pose transforms of the photographic
+    // art are gone — no Transform wraps the figure any more.
+    // T359: the width steps up one grade to 30% of the page
+    // width on the user's order. T512 (user ruling 2026-12-03):
+    // the dashboard alone mirrors the seat to the lower-left
+    // (same 4% margin, bottom and width); every other page
+    // keeps the lower-right seat.
+    for (final (label, onHome) in [
+      (PageLabel.dashboard, true),
+      (PageLabel.proxies, false),
+    ]) {
       await pumpBackdrop(
         tester,
         label: label,
@@ -228,7 +234,13 @@ void main() {
       );
       final pageWidth =
           tester.view.physicalSize.width / tester.view.devicePixelRatio;
-      expect(positioned.right, closeTo(pageWidth * 0.04, 0.001));
+      if (onHome) {
+        expect(positioned.left, closeTo(pageWidth * 0.04, 0.001));
+        expect(positioned.right, isNull);
+      } else {
+        expect(positioned.right, closeTo(pageWidth * 0.04, 0.001));
+        expect(positioned.left, isNull);
+      }
       expect(positioned.width, closeTo(pageWidth * 0.30, 0.001));
       expect(positioned.bottom, 84);
       final opacity = tester.widget<Opacity>(

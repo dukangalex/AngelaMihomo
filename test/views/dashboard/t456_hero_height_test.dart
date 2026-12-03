@@ -43,23 +43,27 @@ import 'package:flutter_test/flutter_test.dart';
 ///
 /// T511/T512 (user, 2026-12-02): the subscription card
 /// retires into the hero itself — its nine fields live in
-/// the satellite tucked against the dial's lower-left rim,
-/// so the first screen is now the header alone. The header's
-/// height is the dial (320) plus the satellite's overhang
-/// below it: 320 * (0.5 + 0.703125 * sin 120° + 0.41875 / 2)
-/// ≈ 421.9. The page composition mirrors DashboardView:
-/// status/header chrome (84) over a scroll view padded 16,
-/// hero, 12, editable grid.
+/// the satellite tucked against the dial's lower-left rim.
+///
+/// T512 v17 (user, 2026-12-03, the traced figure): the
+/// hero is the traced ∞ group now, and its height is
+/// viewport-derived — the group takes the screen height
+/// between the hero's top and bottom allowances, centred
+/// in what it is given, and the page scrolls under it.
+/// At this harness's 914 viewport the height is
+/// 914 − 96 − 88 = 730. The satellite no longer sets the
+/// header's bottom edge: the figure's own lower tip
+/// sweeps ≈25dp below the satellite's shell. The page
+/// composition mirrors DashboardView: status/header
+/// chrome (84) over a scroll view padded 16, hero, 12,
+/// editable grid.
 bool _fontLoaded = false;
 
-/// The header's height at the capped dial diameter: the
-/// dial's radius plus the satellite's centre offset on the
-/// 120° ray plus the satellite's radius.
+/// The header's height at this harness's viewport: the
+/// screen height less the hero's top and bottom
+/// allowances (the traced group is centred in the rest).
 final _headerHeight =
-    orbitDiameterCap *
-    (0.5 +
-        orbitSatelliteDistanceRatio * math.sin(orbitSatelliteAngleRad) +
-        orbitSatelliteDiameterRatio / 2);
+    _viewportHeight - orbitHeroTopAllowance - orbitHeroBottomAllowance;
 
 double _angleOf(Offset p, Offset center) {
   final deg = math.atan2(p.dy - center.dy, p.dx - center.dx) * 180 / math.pi;
@@ -218,7 +222,7 @@ void main() {
   setUpAll(() async => AppLocalizations.load(const Locale('zh', 'CN')));
 
   for (final brightness in Brightness.values) {
-    testWidgets('连接中: 固定件全在环内, 首屏容纳订阅卡 (${brightness.name})', (tester) async {
+    testWidgets('连接中: 固定件全在位, 卫星在 hero 内 (${brightness.name})', (tester) async {
       await _pumpHome(
         tester,
         brightness: brightness,
@@ -235,20 +239,19 @@ void main() {
         'limit=${(_viewportHeight - _floatingBarReserve).toStringAsFixed(1)}',
       );
 
-      // T511/T512: the header is the dial plus the satellite's
-      // overhang below it — its height is the computed header
-      // height, and the whole header is the last first-screen
-      // element and must itself end clear of the floating bar.
+      // T512 v17: the header's height is the viewport
+      // height less the hero allowances (see the file
+      // header). The page scrolls under the hero, so the
+      // old first-screen reserve bound no longer applies
+      // to the hero itself.
       expect(hero.height, closeTo(_headerHeight, 1));
-      expect(
-        hero.bottom,
-        lessThanOrEqualTo(_viewportHeight - _floatingBarReserve),
-      );
 
-      // The satellite is inside the header's bounds, and its
-      // bottom edge is the header's bottom edge.
+      // The satellite's centre is inside the header's
+      // bounds (its widget box overhangs the right edge);
+      // the header's bottom edge is the traced figure's
+      // lower tip, ≈25dp below the satellite's shell.
       expect(hero.contains(satellite.center), isTrue);
-      expect(satellite.bottom, closeTo(hero.bottom, 1));
+      expect(hero.bottom - satellite.bottom, closeTo(25.4, 2));
 
       // Every transplanted piece is present AND inside the
       // hero's bounds. T457: no rate readout is a text widget
@@ -310,17 +313,22 @@ void main() {
         ),
         findsNothing,
       );
-      // T511 fix (2026-12-02): the entries sit in the middle
-      // of the free sector each side leaves, not on the side
-      // points — in this (English) pump the switch rows'
-      // "System Proxy" / "TUN" labels leave [143.9, 241.2]
-      // and [298.8, 396.1], centred 192.6° / 347.5°. A
-      // hard-coded 180°/0° would put the unlock medallion
-      // over the system-proxy label's first glyphs.
-      final dialCenter = Offset(hero.center.dx, hero.top + 320 / 2);
+      // T511 fix (2026-12-02) carried into the traced
+      // figure: the entries sit in the middle of the free
+      // sector each side leaves, not on the side points.
+      // On the v17 teardrop the dial's centre is the core
+      // power glyph's centre; in this pump the two sector
+      // centres measure 157.5° (west flank, just below the
+      // centreline) and 55.9° (south-east).
+      final dialCenter = tester.getCenter(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Icon && w.icon == Icons.power_settings_new && w.size == 30,
+        ),
+      );
       for (final (key, angle) in [
-        (const ValueKey('heroArcUnlock'), 192.6),
-        (const ValueKey('heroArcToolbox'), 347.5),
+        (const ValueKey('heroArcUnlock'), 157.5),
+        (const ValueKey('heroArcToolbox'), 55.9),
       ]) {
         final p = tester.getCenter(find.byKey(key));
         expect(_angleOf(p, dialCenter), closeTo(angle, 4), reason: '$key');

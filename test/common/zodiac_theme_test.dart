@@ -52,7 +52,11 @@ void main() {
       const Color(0xFF6C4DF6),
       const Color(0xFF2DD4BF),
     ]);
-    expect(sag.dark.glow, const Color(0x802DD4BF));
+    // T512 v17 (user ruling 2026-12-03): the home page's
+    // deep blue-violet floor retunes the dark glow from
+    // teal to the indigo family (primary 0x806C4DF6, the
+    // center-left glow 0x4C3B4BC0).
+    expect(sag.dark.glow, const Color(0x806C4DF6));
     expect(sag.dark.glows, hasLength(2));
     expect(sag.dark.navBar, const Color(0x8C08081A));
   });

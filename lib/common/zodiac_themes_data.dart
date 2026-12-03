@@ -672,10 +672,10 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
       navBar: Color(0x8C08081A),
       selected: ZodiacPaint.gradient([Color(0xFF6C4DF6), Color(0xFF2DD4BF)]),
       hero: ZodiacPaint.atmosphere,
-      glow: Color(0x802DD4BF),
+      glow: Color(0x806C4DF6),
       glows: [
         ZodiacGlow(Color(0x806C4DF6), ZodiacGlowPos.topRight),
-        ZodiacGlow(Color(0x4C2DD4BF), ZodiacGlowPos.centerLeft),
+        ZodiacGlow(Color(0x4C3B4BC0), ZodiacGlowPos.centerLeft),
       ],
     ),
   ),

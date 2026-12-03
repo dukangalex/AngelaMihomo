@@ -33,6 +33,19 @@ import 'package:flutter_test/flutter_test.dart';
 /// core border), its five arc runs all show in full, and
 /// the light face steps one notch deeper while the dark
 /// face and the shared tokens are untouched.
+///
+/// T512 v17 (user, 2026-12-03): the composition is the
+/// traced ∞ figure now. The hero's height is
+/// viewport-derived (730 at this harness's 914 — see
+/// t456); the dial is a teardrop whose centre for seat
+/// measurement is the core power glyph's centre; the
+/// satellite (base Ø205) is the figure's second loop,
+/// seated lower-right of the dial centre (offset 351.5
+/// at 71.3° here), its core disc Ø102.5; the figure's
+/// lower tip ends the hero ≈25dp below the satellite's
+/// box. Both cores lost their border rings (the 12:42
+/// ruling), so the satellite's "third layer" is its
+/// surfaced core disc itself, borderless.
 bool _fontLoaded = false;
 
 Future<void> _loadRealFont(WidgetTester tester) async {
@@ -292,19 +305,29 @@ void main() {
 
   group('T511/T512 构图', () {
     for (final brightness in Brightness.values) {
-      testWidgets('大盘 320 无框、卫星 Ø134 左下轻贴 (${brightness.name})', (
+      testWidgets('双盘水滴无框、卫星 Ø205 坐右下环 (${brightness.name})', (
         tester,
       ) async {
         await _pumpHero(tester, brightness: brightness);
 
         final hero = tester.getRect(find.byType(OrbitHomeHero));
-        // The dial is 320 wide, centred in the padded
-        // column; its top is the hero's top (T398) and the
-        // hero grows downward by the satellite's tuck.
+        // T512 v17: the hero is the traced figure group —
+        // its height is the viewport height less the hero
+        // allowances (914 − 96 − 88 = 730 here), its width
+        // the padded column's 379, its top the padding's 16.
         expect(hero.width, closeTo(379, 0.5));
-        expect(hero.height, closeTo(421.9, 1.0));
-        final dialCenter = Offset(hero.center.dx, hero.top + 320 / 2);
+        expect(hero.height, closeTo(730, 1.0));
         expect(hero.top, closeTo(16, 0.5));
+        // The dial's centre for seat measurement is the
+        // core power glyph's centre.
+        final dialCenter = tester.getCenter(
+          find.byWidgetPredicate(
+            (w) =>
+                w is Icon &&
+                w.icon == Icons.power_settings_new &&
+                w.size == 30,
+          ),
+        );
 
         // No card frame around the hero (T403's lock, in
         // composition form): no superellipse clip anywhere
@@ -323,50 +346,61 @@ void main() {
           findsNothing,
         );
 
-        // The two side entries: one each, on the innermost
-        // band, centred in the free sector each side leaves
-        // (T511 fix, 2026-12-02). This pump renders Chinese,
-        // where the two switch labels are the same width
-        // ("系统代理" / "虚拟网卡", both 41.1°) and the sectors
-        // centre on the side points; in English the centres
-        // shift to 192.6° / 347.5°, pinned by t456's
-        // (English) angle assertions.
-        for (final (key, angle) in [
-          (const ValueKey('heroArcUnlock'), 180.0),
-          (const ValueKey('heroArcToolbox'), 0.0),
+        // The two side entries: one each, centred in the
+        // traced figure's free sectors — in this (Chinese)
+        // pump their centres measure 171.5° / 58.8dp and
+        // 47.6° / 80.3dp from the dial centre (t456's pump
+        // resolves the switch labels differently and pins
+        // its own seats there).
+        for (final (key, angle, dist) in [
+          (const ValueKey('heroArcUnlock'), 171.5, 58.8),
+          (const ValueKey('heroArcToolbox'), 47.6, 80.3),
         ]) {
           expect(find.byKey(key), findsOneWidget, reason: '$key');
           final p = tester.getCenter(find.byKey(key));
           expect(_angleOf(p, dialCenter), closeTo(angle, 4), reason: '$key');
           expect(
-            (p - dialCenter).distance / (320 / 2),
-            closeTo(orbitInnerBandFraction, 0.04),
-            reason: '$key band',
+            (p - dialCenter).distance,
+            closeTo(dist, 3),
+            reason: '$key seat distance',
           );
         }
 
-        // The satellite: Ø134, centre 225 from the dial
-        // centre at 120° — below the dial, kept left, its
-        // rim kissing the dial's lower-left rim; the
-        // under-dial right side stays blank for the
-        // guardian watermark.
+        // The satellite is the figure's second loop: its
+        // centre sits 351.5 from the dial centre at 71.3°
+        // (lower right), and its core disc — Ø102.5, the
+        // 205 base at orbitSatelliteCoreFraction — is
+        // centred on the satellite widget's centre. The
+        // hero's bottom edge is the figure's own lower
+        // tip, ≈25dp below the satellite's box.
         final sat = tester.getRect(find.byType(SubscriptionSatellite));
-        expect(sat.width, closeTo(134, 0.5));
-        expect(sat.height, closeTo(134, 0.5));
         final satOffset = sat.center - dialCenter;
-        expect(satOffset.distance, closeTo(225, 2));
-        expect(_angleOf(sat.center, dialCenter), closeTo(120, 2));
-        expect(
-          sat.right,
-          lessThan(dialCenter.dx + 40),
-          reason: 'satellite stays in the left half',
+        expect(satOffset.distance, closeTo(351.5, 2));
+        expect(_angleOf(sat.center, dialCenter), closeTo(71.3, 2));
+        expect(satOffset.dx, greaterThan(0));
+        expect(satOffset.dy, greaterThan(0));
+        expect(hero.bottom - sat.bottom, closeTo(25.4, 1.0));
+        final coreDisc = find.descendant(
+          of: find.byType(SubscriptionSatellite),
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is Container &&
+                w.decoration is BoxDecoration &&
+                (w.decoration as BoxDecoration).shape == BoxShape.circle,
+          ),
         );
-        // The satellite's bottom is the hero's bottom.
-        expect(sat.bottom, closeTo(hero.bottom, 1.0));
+        expect(coreDisc, findsOneWidget);
+        expect(
+          tester.getSize(coreDisc).width,
+          closeTo(205 * orbitSatelliteCoreFraction, 0.5),
+        );
+        expect(tester.getCenter(coreDisc), sat.center);
 
         // The node arc is not covered by the satellite:
-        // the node run reads in full and its marker zone
-        // does not intersect the satellite disc.
+        // the node run reads in full and its marker stands
+        // clear of the satellite's disc (centre distance
+        // beyond the satellite's radius plus the marker's
+        // half size).
         final nodePainter = _arcPainters(
           tester,
         ).firstWhere((p) => (p.signature as String).startsWith('node|'));
@@ -374,7 +408,10 @@ void main() {
         final nodeLight = tester.getRect(
           find.byKey(const ValueKey('heroArcNodeLight')),
         );
-        expect(nodeLight.intersect(sat).isEmpty, isTrue);
+        expect(
+          (nodeLight.center - sat.center).distance,
+          greaterThan(205 / 2 + 28),
+        );
 
         // The retired catalog holds one tile now.
         expect(DashboardWidget.values, [DashboardWidget.wakelockSwitch]);
@@ -422,10 +459,11 @@ void main() {
       );
       final sat = tester.getRect(find.byType(SubscriptionSatellite));
       // The shell's free edge: just inside the disc's left
-      // rim, clear of the core and of every painted arc
-      // (the arcs are IgnorePointer, so the shell InkWell
-      // underneath takes the tap).
-      await tester.tapAt(sat.centerLeft + const Offset(8, 0));
+      // rim (the widget box is the figure extent, wider
+      // than the disc), clear of the core and of every
+      // painted arc (the arcs are IgnorePointer, so the
+      // shell InkWell underneath takes the tap).
+      await tester.tapAt(sat.center + const Offset(-88, 0));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       expect(container.read(currentPageLabelProvider), PageLabel.profiles);
@@ -434,14 +472,16 @@ void main() {
   });
 
   group('T511/T512 卫星三层', () {
-    testWidgets('两轨＋核边＝三描边圆，无第四层弧文', (tester) async {
+    testWidgets('两轨描边、核芯无边（v17 去圈）, 无第四层弧文', (tester) async {
       final semantics = tester.ensureSemantics();
       await _pumpSatellite(tester, brightness: Brightness.dark);
 
       final satellite = find.byType(SubscriptionSatellite);
       // The rings painter carries exactly the satellite's
-      // two tracks; the third stroked circle is the core
-      // border (a circular Border, dark alpha 0.35).
+      // two tracks. The third layer was the core border
+      // until T512 v17 (user ruling 2026-12-03 12:42: both
+      // cores' rings retired) — the core is now a
+      // borderless surfaced disc at orbitCoreSurfaceAlpha.
       final ringPainters = tester
           .widgetList<CustomPaint>(
             find.descendant(of: satellite, matching: find.byType(CustomPaint)),
@@ -463,15 +503,22 @@ void main() {
           .whereType<BoxDecoration>()
           .where((d) => d.shape == BoxShape.circle && d.border is Border)
           .toList();
-      expect(coreBorders, hasLength(1));
-      expect(
-        (coreBorders.first.border as Border).top.color.a,
-        closeTo(0.35, 0.02),
-      );
+      expect(coreBorders, isEmpty);
+      final coreDiscs = tester
+          .widgetList<Container>(
+            find.descendant(of: satellite, matching: find.byType(Container)),
+          )
+          .map((w) => w.decoration)
+          .whereType<BoxDecoration>()
+          .where((d) => d.shape == BoxShape.circle && d.color != null)
+          .toList();
+      expect(coreDiscs, hasLength(1));
+      expect(coreDiscs.first.color!.a, closeTo(orbitCoreSurfaceAlpha, 0.02));
 
-      // The band arc runs are exactly five — name and expiry
-      // on the outer band, total / remaining / subtitle on
-      // the middle band — and every one shows in full: no
+      // The band arc runs are exactly five — name and
+      // subtitle on the outer band, expiry / total /
+      // remaining on the middle band (T512 v16 seating) —
+      // and every one shows in full: no
       // ellipsis anywhere (T480's lock, at satellite
       // scale, with the real font's glyphs). The core's
       // combined speed run (T512 follow-ups: the rates

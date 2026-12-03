@@ -472,6 +472,15 @@ GuardianFigureVariant zodiacGuardianVariantFor(PageLabel pageLabel) =>
 /// the fine-line weight is untouched. Dark fields were already
 /// legible and stay #FFFFFF at 0.50. SPEC.md and
 /// DESIGN-LANGUAGE.md carry the same new values.
+/// T512 (user ruling 2026-12-03 07:19, home page only): on the
+/// dashboard the whole guardian trio — this figure and the
+/// name plate below — moves from the lower-right corner to
+/// the page's lower-left corner, mirrored in place (left
+/// margin 4% of page width, same bottom and width; the art
+/// itself is not flipped), because the satellite now sits
+/// lower-right and its ribbon leaf ends up-right of the trio;
+/// the figure must stay clear of both and of the bottom bar,
+/// as before. Every other page keeps the lower-right seat.
 class ZodiacGuardianFigureLayer extends StatelessWidget {
   /// The main page this layer instance presents the figure for.
   final PageLabel pageLabel;
@@ -484,11 +493,13 @@ class ZodiacGuardianFigureLayer extends StatelessWidget {
     if (active == null) return const SizedBox.expand();
     final brightness = Theme.of(context).brightness;
     final size = MediaQuery.sizeOf(context);
+    final onHome = pageLabel == PageLabel.dashboard;
     return IgnorePointer(
       child: Stack(
         children: [
           Positioned(
-            right: size.width * 0.04,
+            left: onHome ? size.width * 0.04 : null,
+            right: onHome ? null : size.width * 0.04,
             bottom: 84,
             width: size.width * 0.30,
             child: Opacity(
@@ -530,13 +541,20 @@ class ZodiacGuardianBackdropFigure extends ConsumerWidget {
 /// side emptier) and is dimmed to background level — smaller, lighter
 /// and translucent like the backdrop's watermark — so scrolling lists
 /// no longer show a bright label shining through the glass cards.
-class ZodiacGuardianPlate extends StatelessWidget {
+/// T512 (user ruling 2026-12-03 07:19): on the dashboard the plate
+/// follows the figure to the lower-left corner — left 15, same
+/// bottom seat, text laid out from the left; other pages keep
+/// the lower-right seat. The plate reads the current page label
+/// itself, like [ZodiacGuardianBackdropFigure] does for the figure.
+class ZodiacGuardianPlate extends ConsumerWidget {
   const ZodiacGuardianPlate({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final active = _activeGuardian(context);
     if (active == null) return const SizedBox.expand();
+    final onHome =
+        ref.watch(currentPageLabelProvider) == PageLabel.dashboard;
     final guardian = active.guardian;
     final variant = active.variant;
     final locale = Localizations.localeOf(context);
@@ -546,15 +564,18 @@ class ZodiacGuardianPlate extends StatelessWidget {
       child: Stack(
         children: [
           Positioned(
-            right: 15,
+            left: onHome ? 15 : null,
+            right: onHome ? null : 15,
             bottom: getFloatingBottomBarReserveHeight(context) + 22,
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
+              crossAxisAlignment: onHome
+                  ? CrossAxisAlignment.start
+                  : CrossAxisAlignment.end,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   sign,
-                  textAlign: TextAlign.right,
+                  textAlign: onHome ? TextAlign.left : TextAlign.right,
                   style: TextStyle(
                     decoration: TextDecoration.none,
                     color: variant.textPrimary.withValues(alpha: 0.55),
@@ -566,7 +587,7 @@ class ZodiacGuardianPlate extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   dateRange,
-                  textAlign: TextAlign.right,
+                  textAlign: onHome ? TextAlign.left : TextAlign.right,
                   style: TextStyle(
                     decoration: TextDecoration.none,
                     color: variant.textSecondary.withValues(alpha: 0.7),
