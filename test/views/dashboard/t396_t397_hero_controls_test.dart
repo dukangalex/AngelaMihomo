@@ -175,14 +175,9 @@ void main() {
           .where((s) => s.startsWith('satSpeed'))
           .toList();
       expect(
-        speedSignatures.where((s) => s.startsWith('satSpeedDown|')).length,
+        speedSignatures.where((s) => s.startsWith('satSpeeds|')).length,
         1,
-        reason: 'one download arc, in the satellite',
-      );
-      expect(
-        speedSignatures.where((s) => s.startsWith('satSpeedUp|')).length,
-        1,
-        reason: 'one upload arc, in the satellite',
+        reason: 'one combined speed arc, in the satellite',
       );
 
       // T397+T458: the mode word is present exactly once —
@@ -322,10 +317,10 @@ void main() {
         );
       }
 
-      // The readout is the core: both speed runs paint on a
-      // canvas the size of the core disc (radius 0.5433 of
-      // the diameter), centred on the disc's centre, at
-      // radii inside that disc.
+      // The readout is the core: the combined speed run
+      // paints on a canvas the size of the core disc
+      // (radius 0.5433 of the diameter), centred on the
+      // disc's centre, at a radius inside that disc.
       final disc = tester.getRect(satellite);
       final coreRadius = disc.width * 0.5433 / 2;
       final speedPaints = tester
@@ -344,7 +339,7 @@ void main() {
                 );
           })
           .toList();
-      expect(speedPaints.length, 2, reason: 'two speed runs');
+      expect(speedPaints.length, 1, reason: 'one combined speed run');
       for (final paint in speedPaints) {
         final rect = tester.getRect(find.byWidget(paint));
         expect(
@@ -390,11 +385,8 @@ void main() {
       );
       expect(
         signatures,
-        containsAll([
-          'satSpeedDown|0.00 B/s',
-          'satSpeedUp|0.00 B/s',
-        ]),
-        reason: 'both speed arcs carry the idle readout',
+        containsAll(['satSpeeds|0.00 B/s · 0.00 B/s']),
+        reason: 'the combined speed arc carries the idle readout',
       );
 
       // Its tap survives the move: an enabled InkWell zone

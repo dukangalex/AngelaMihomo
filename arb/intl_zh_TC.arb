@@ -194,6 +194,7 @@
   "allowLan": "區域網路代理",
   "allowLanDesc": "允許透過區域網路存取代理",
   "tun": "虛擬網卡",
+  "vpn": "VPN",
   "tunDesc": "使用 TUN 接管設備流量",
   "minimizeOnExit": "退出最小化",
   "minimizeOnExitDesc": "修改系統預設退出事件",

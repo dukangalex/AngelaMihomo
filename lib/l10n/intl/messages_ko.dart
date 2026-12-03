@@ -2596,6 +2596,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "수동 새로고침을 시도해 보세요",
     ),
     "tun": MessageLookupByLibrary.simpleMessage("가상 어댑터 (TUN)"),
+    "vpn": MessageLookupByLibrary.simpleMessage("VPN"),
     "tun2socksGuideNotes": MessageLookupByLibrary.simpleMessage(
       "Only the core SOCKS5 port is used for capture; the rest of the core config is unchanged. Stopping the proxy stops the helper and removes its TUN device. This mode and VPN mode never run together.",
     ),

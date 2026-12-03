@@ -2323,6 +2323,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tryManualRefresh": MessageLookupByLibrary.simpleMessage("請嘗試手動重新整理"),
     "tun": MessageLookupByLibrary.simpleMessage("虛擬網卡"),
+    "vpn": MessageLookupByLibrary.simpleMessage("VPN"),
     "tun2socksGuideNotes": MessageLookupByLibrary.simpleMessage("接管只用核心的 SOCKS5 端口，核心其餘配置不變。停止代理時會停掉助手並移除它的 TUN 設備。本模式與 VPN 模式不會同時運行。"),
     "tun2socksGuidePrereq": MessageLookupByLibrary.simpleMessage("已 Root 的設備，並已給本應用超級用戶授權。內置的 hev-socks5-tunnel 助手（MIT 授權，見致謝）負責建立 TUN 設備，無需另裝任何東西。"),
     "tun2socksGuideScenes": MessageLookupByLibrary.simpleMessage("相容性備選：TUN 設備由 hev-socks5-tunnel 提供，流量從核心的 SOCKS5 端口進入。當 TUN（Root）在你的內核上表現異常，或你想讓接管與核心解耦時選它。"),

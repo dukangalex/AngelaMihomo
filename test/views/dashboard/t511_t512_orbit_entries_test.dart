@@ -186,10 +186,11 @@ Future<ProviderContainer> _pumpHero(
 Future<ProviderContainer> _pumpSatellite(
   WidgetTester tester, {
   required Brightness brightness,
+  Locale locale = const Locale('zh', 'CN'),
 }) async {
   await _loadRealFont(tester);
-  Intl.defaultLocale = 'zh_CN';
-  await AppLocalizations.load(const Locale('zh', 'CN'));
+  Intl.defaultLocale = locale.toString();
+  await tester.runAsync(() => AppLocalizations.load(locale));
   tester.view.devicePixelRatio = 1.0;
   tester.view.physicalSize = const Size(800, 1000);
   addTearDown(tester.view.reset);
@@ -205,8 +206,12 @@ Future<ProviderContainer> _pumpSatellite(
         builder: (context, ref, _) {
           globalState.appController = AppController(context, ref);
           return MaterialApp(
-            locale: const Locale('zh', 'CN'),
-            localizationsDelegates: const [AppLocalizations.delegate],
+            locale: locale,
+            supportedLocales: AppLocalizations.delegate.supportedLocales,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
             theme: ThemeData(
               fontFamily: 'NotoSansSC',
               brightness: brightness,
@@ -468,10 +473,13 @@ void main() {
       // on the outer band, total / remaining / subtitle on
       // the middle band — and every one shows in full: no
       // ellipsis anywhere (T480's lock, at satellite
-      // scale, with the real font's glyphs). The core's two
-      // speed runs (T512 follow-up: the rates bend along the
-      // core's arc) ride along in the same set — they are
-      // core content, not a fourth band.
+      // scale, with the real font's glyphs). The core's
+      // combined speed run (T512 follow-ups: the rates
+      // first bent along two of the core's arcs, then —
+      // user, 2026-12-02 — side by side on ONE bottom
+      // arc, down first, up second, the dial's joiner
+      // between them) rides along in the same set — it
+      // is core content, not a fourth band.
       final signatures = _arcPainters(
         tester,
         root: find.descendant(
@@ -485,8 +493,7 @@ void main() {
         'satTotal',
         'satRem',
         'satSub',
-        'satSpeedDown',
-        'satSpeedUp',
+        'satSpeeds',
       });
       for (final painter in _arcPainters(
         tester,
@@ -516,12 +523,76 @@ void main() {
       // The full "time · source" line survives in the
       // satellite's semantics label.
       expect(
-        find.bySemanticsLabel('3 days ago · Kitty Network(1)'),
+        find.bySemanticsLabel('3 天前 · Kitty Network(1)'),
         findsOneWidget,
       );
       // The handle must go before the test body returns —
       // the framework verifies it ahead of the tearDowns.
       semantics.dispose();
+      await _drain(tester);
+    });
+
+    // Localization lock (user, 2026-12-02): every word
+    // on the satellite's face follows the app language
+    // through the arb resources — the total / remaining /
+    // expiry labels and the relative update time
+    // included. Pumped in Chinese and in English; the
+    // painted runs must carry each language's own words.
+    // (The pump passes the delegate's supportedLocales —
+    // without them the framework resolves the locale
+    // back to en_US and this test would silently run in
+    // English, as the satellite pump did before.)
+    testWidgets('卫星标签随应用语言（中文版）', (tester) async {
+      String runOf(List<dynamic> painters, String signature) {
+        return _runText(
+          painters.firstWhere(
+            (p) => (p.signature as String).startsWith(signature),
+          ),
+        );
+      }
+
+      await _pumpSatellite(tester, brightness: Brightness.dark);
+      final zhPainters = _arcPainters(
+        tester,
+        root: find.descendant(
+          of: find.byType(SubscriptionSatellite),
+          matching: find.byType(CustomPaint),
+        ),
+      );
+      expect(runOf(zhPainters, 'satTotal|'), startsWith('总量'));
+      expect(runOf(zhPainters, 'satRem|'), startsWith('剩余'));
+      expect(runOf(zhPainters, 'satExpiry|'), startsWith('到期'));
+      expect(runOf(zhPainters, 'satSub|'), contains('天前'));
+      expect(runOf(zhPainters, 'satSpeeds|'), isNot(contains('…')));
+      await _drain(tester);
+    });
+
+    testWidgets('卫星标签随应用语言（英文版）', (tester) async {
+      String runOf(List<dynamic> painters, String signature) {
+        return _runText(
+          painters.firstWhere(
+            (p) => (p.signature as String).startsWith(signature),
+          ),
+        );
+      }
+
+      await _pumpSatellite(
+        tester,
+        brightness: Brightness.dark,
+        locale: const Locale('en'),
+      );
+      final enPainters = _arcPainters(
+        tester,
+        root: find.descendant(
+          of: find.byType(SubscriptionSatellite),
+          matching: find.byType(CustomPaint),
+        ),
+      );
+      expect(runOf(enPainters, 'satTotal|'), startsWith('Total'));
+      expect(runOf(enPainters, 'satRem|'), startsWith('Remaining'));
+      expect(runOf(enPainters, 'satExpiry|'), startsWith('Expires'));
+      expect(runOf(enPainters, 'satSub|'), contains('days ago'));
+      expect(runOf(enPainters, 'satSpeeds|'), isNot(contains('…')));
       await _drain(tester);
     });
   });

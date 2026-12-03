@@ -194,6 +194,7 @@
   "allowLan": "局域网代理",
   "allowLanDesc": "允许通过局域网访问代理",
   "tun": "虚拟网卡",
+  "vpn": "VPN",
   "tunDesc": "使用 TUN 接管设备流量",
   "minimizeOnExit": "退出最小化",
   "minimizeOnExitDesc": "修改系统默认退出事件",

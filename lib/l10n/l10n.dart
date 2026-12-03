@@ -935,6 +935,10 @@ class AppLocalizations {
     return Intl.message('TUN', name: 'tun', desc: '', args: []);
   }
 
+  String get vpn {
+    return Intl.message('VPN', name: 'vpn', desc: '', args: []);
+  }
+
   /// `Use TUN to take over device traffic`
   String get tunDesc {
     return Intl.message(

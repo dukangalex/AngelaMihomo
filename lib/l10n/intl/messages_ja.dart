@@ -2601,6 +2601,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "手動で再読み込みをお試しください",
     ),
     "tun": MessageLookupByLibrary.simpleMessage("仮想NIC (TUN)"),
+    "vpn": MessageLookupByLibrary.simpleMessage("VPN"),
     "tun2socksGuideNotes": MessageLookupByLibrary.simpleMessage(
       "Only the core SOCKS5 port is used for capture; the rest of the core config is unchanged. Stopping the proxy stops the helper and removes its TUN device. This mode and VPN mode never run together.",
     ),
