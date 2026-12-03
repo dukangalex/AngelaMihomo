@@ -32,10 +32,10 @@ void main() {
 
   setUpAll(() async {
     await AppLocalizations.load(const Locale('zh', 'CN'));
-    // The satellite's rate rows are measured against the
+    // The satellite's rate arcs are measured against the
     // core circle, so they need real glyph widths — the
     // test font's fixed 10px glyphs inflate "0.00 B/s" to
-    // ~87dp and push the arrows outside the core.
+    // ~87dp and push the arcs outside the core.
     await TestWidgetsFlutterBinding.instance.runAsync(() async {
       final bytes = await File(
         'assets/fonts/NotoSansSC-Regular.ttf',
@@ -142,28 +142,48 @@ void main() {
       await pump(tester, container, const OrbitHomeHero());
       final hero = find.byType(OrbitHomeHero);
 
-      // T396 (superseded in form by T511/T512): the speed
-      // readout is gone from the big dial — its single home
-      // is the satellite's core now. The only speed arrows
-      // in the hero are the satellite's own.
+      // T396 (superseded in form by T511/T512, and again by
+      // the T512 follow-up): the speed readout is gone from
+      // the big dial — its single home is the satellite's
+      // core now, where the two rates are painted arc runs,
+      // not icon widgets. Presence is asserted on the runs'
+      // painter signatures, read back from the satellite's
+      // own painters (the dial's pattern for painted runs).
       for (final icon in [
         Icons.arrow_downward_rounded,
         Icons.arrow_upward_rounded,
       ]) {
-        final arrows = find.descendant(
-          of: hero,
-          matching: find.byIcon(icon),
-        );
-        expect(arrows, findsOneWidget, reason: '$icon');
         expect(
-          find.ancestor(
-            of: arrows,
-            matching: find.byType(SubscriptionSatellite),
-          ),
-          findsOneWidget,
-          reason: '$icon lives in the satellite',
+          find.descendant(of: hero, matching: find.byIcon(icon)),
+          findsNothing,
+          reason: '$icon is a painted glyph now, not a widget',
         );
       }
+      final speedSignatures = tester
+          .widgetList<CustomPaint>(
+            find.descendant(
+              of: find.byType(SubscriptionSatellite),
+              matching: find.byType(CustomPaint),
+            ),
+          )
+          .map((paint) => paint.painter)
+          .where(
+            (painter) =>
+                painter.runtimeType.toString() == '_ArcTextPainter',
+          )
+          .map((painter) => (painter as dynamic).signature as String)
+          .where((s) => s.startsWith('satSpeed'))
+          .toList();
+      expect(
+        speedSignatures.where((s) => s.startsWith('satSpeedDown|')).length,
+        1,
+        reason: 'one download arc, in the satellite',
+      );
+      expect(
+        speedSignatures.where((s) => s.startsWith('satSpeedUp|')).length,
+        1,
+        reason: 'one upload arc, in the satellite',
+      );
 
       // T397+T458: the mode word is present exactly once —
       // as the arc item's semantics (the word itself is
@@ -288,28 +308,56 @@ void main() {
       );
       final satellite = find.byType(SubscriptionSatellite);
 
-      final down = find.descendant(
-        of: satellite,
-        matching: find.byIcon(Icons.arrow_downward_rounded),
-      );
-      final up = find.descendant(
-        of: satellite,
-        matching: find.byIcon(Icons.arrow_upward_rounded),
-      );
-      expect(down, findsOneWidget);
-      expect(up, findsOneWidget);
+      // T512 follow-up (user ruling 2026-12-02): the rates
+      // are painted arc runs in the core, not icon rows —
+      // no arrow icons remain in the satellite.
+      for (final icon in [
+        Icons.arrow_downward_rounded,
+        Icons.arrow_upward_rounded,
+      ]) {
+        expect(
+          find.descendant(of: satellite, matching: find.byIcon(icon)),
+          findsNothing,
+          reason: '$icon is a painted glyph now, not a widget',
+        );
+      }
 
-      // The readout is the core: both arrows sit within the
-      // core disc (radius 0.5433 of the diameter) around the
-      // disc's centre.
+      // The readout is the core: both speed runs paint on a
+      // canvas the size of the core disc (radius 0.5433 of
+      // the diameter), centred on the disc's centre, at
+      // radii inside that disc.
       final disc = tester.getRect(satellite);
       final coreRadius = disc.width * 0.5433 / 2;
-      for (final arrow in [down, up]) {
-        final center = tester.getCenter(arrow);
+      final speedPaints = tester
+          .widgetList<CustomPaint>(
+            find.descendant(
+              of: satellite,
+              matching: find.byType(CustomPaint),
+            ),
+          )
+          .where((paint) {
+            final painter = paint.painter;
+            return painter != null &&
+                painter.runtimeType.toString() == '_ArcTextPainter' &&
+                ((painter as dynamic).signature as String).startsWith(
+                  'satSpeed',
+                );
+          })
+          .toList();
+      expect(speedPaints.length, 2, reason: 'two speed runs');
+      for (final paint in speedPaints) {
+        final rect = tester.getRect(find.byWidget(paint));
         expect(
-          (center - disc.center).distance,
+          (rect.center - disc.center).distance,
+          lessThan(1),
+          reason: 'speed canvas concentric with the core',
+        );
+        expect(rect.width, closeTo(coreRadius * 2, 1));
+        final radius = (paint.painter as dynamic).radius as double;
+        expect(
+          radius,
           lessThan(coreRadius),
-          reason: 'arrow inside the core',
+          reason: 'speed arc inside the core',
         );
       }
 
@@ -340,10 +388,33 @@ void main() {
         isTrue,
         reason: 'subtitle arc present with the update time',
       );
+      expect(
+        signatures,
+        containsAll([
+          'satSpeedDown|0.00 B/s',
+          'satSpeedUp|0.00 B/s',
+        ]),
+        reason: 'both speed arcs carry the idle readout',
+      );
 
-      // Its tap survives the move (an enabled InkWell wraps it).
-      final ink = find.ancestor(of: down, matching: find.byType(InkWell));
-      expect(tester.widget<InkWell>(ink.first).onTap, isNotNull);
+      // Its tap survives the move: an enabled InkWell zone
+      // sits in the core's lower half (the shell's own
+      // InkWell spans the whole disc and is excluded by
+      // size), under the arcs it presents.
+      final zoneRects = tester
+          .widgetList<InkWell>(
+            find.descendant(of: satellite, matching: find.byType(InkWell)),
+          )
+          .where((ink) => ink.onTap != null)
+          .map((ink) => tester.getRect(find.byWidget(ink)))
+          .where(
+            (rect) =>
+                rect.width < disc.width &&
+                (rect.center - disc.center).distance < coreRadius &&
+                rect.center.dy > disc.center.dy,
+          )
+          .toList();
+      expect(zoneRects, isNotEmpty, reason: 'speed tap zone in the core');
       expect(tester.takeException(), isNull);
     },
   );
