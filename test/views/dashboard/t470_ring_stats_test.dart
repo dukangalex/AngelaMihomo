@@ -55,12 +55,20 @@ void main() {
   test('the band is out of the catalog, the defaults and decode', () {
     final names = {for (final item in DashboardWidget.values) item.name};
     expect(names, isNot(contains('readoutBand')));
-    expect(defaultDashboardWidgets, [DashboardWidget.connectivityTest]);
-    expect(defaultAndroidDashboardWidgets, [DashboardWidget.connectivityTest]);
+    // T511/T512: the last two catalog tiles retired into the
+    // hero's side entries, so both defaults are empty and
+    // decode drops their names like every retirement before.
+    expect(defaultDashboardWidgets, isEmpty);
+    expect(defaultAndroidDashboardWidgets, isEmpty);
     expect(dashboardWidgetsSafeFromJson(['readoutBand']), isEmpty);
-    expect(dashboardWidgetsSafeFromJson(['readoutBand', 'connectivityTest']), [
-      DashboardWidget.connectivityTest,
-    ]);
+    expect(
+      dashboardWidgetsSafeFromJson([
+        'readoutBand',
+        'connectivityTest',
+        'toolboxShortcut',
+      ]),
+      isEmpty,
+    );
   });
 
   testWidgets('ring stats: values, masking, taps, remount', (tester) async {
@@ -95,7 +103,9 @@ void main() {
           id: 'p1',
           label: 'Kitty Network(1)',
           url: 'https://example.com/sub',
-          lastUpdateDate: DateTime(2026, 11, 28, 8, 0),
+          lastUpdateDate: DateTime.now().subtract(
+          const Duration(days: 3, hours: 1),
+        ),
           autoUpdateDuration: defaultUpdateDuration,
           currentGroupName: 'GLOBAL',
           subscriptionInfo: SubscriptionInfo(
@@ -170,8 +180,6 @@ void main() {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           OrbitHomeHero(key: heroKey),
-                          const SizedBox(height: 12),
-                          const SubscriptionCard(),
                         ],
                       ),
                     );

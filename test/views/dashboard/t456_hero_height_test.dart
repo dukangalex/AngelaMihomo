@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/common/theme.dart';
@@ -40,10 +41,30 @@ import 'package:flutter_test/flutter_test.dart';
 /// screen is now hero + subscription card and the card alone
 /// must end inside it.
 ///
-/// The page composition mirrors DashboardView: status/header
-/// chrome (84) over a scroll view padded 16, hero, 12,
-/// subscription card.
+/// T511/T512 (user, 2026-12-02): the subscription card
+/// retires into the hero itself — its nine fields live in
+/// the satellite tucked against the dial's lower-left rim,
+/// so the first screen is now the header alone. The header's
+/// height is the dial (320) plus the satellite's overhang
+/// below it: 320 * (0.5 + 0.703125 * sin 120° + 0.41875 / 2)
+/// ≈ 421.9. The page composition mirrors DashboardView:
+/// status/header chrome (84) over a scroll view padded 16,
+/// hero, 12, editable grid.
 bool _fontLoaded = false;
+
+/// The header's height at the capped dial diameter: the
+/// dial's radius plus the satellite's centre offset on the
+/// 120° ray plus the satellite's radius.
+final _headerHeight =
+    orbitDiameterCap *
+    (0.5 +
+        orbitSatelliteDistanceRatio * math.sin(orbitSatelliteAngleRad) +
+        orbitSatelliteDiameterRatio / 2);
+
+double _angleOf(Offset p, Offset center) {
+  final deg = math.atan2(p.dy - center.dy, p.dx - center.dx) * 180 / math.pi;
+  return deg < 0 ? deg + 360 : deg;
+}
 
 Future<void> _loadRealFont(WidgetTester tester) async {
   if (_fontLoaded) return;
@@ -165,11 +186,7 @@ Future<void> _pumpHome(
                           padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: const [
-                              OrbitHomeHero(),
-                              SizedBox(height: 12),
-                              SubscriptionCard(),
-                            ],
+                            children: const [OrbitHomeHero()],
                           ),
                         ),
                       ),
@@ -201,9 +218,7 @@ void main() {
   setUpAll(() async => AppLocalizations.load(const Locale('zh', 'CN')));
 
   for (final brightness in Brightness.values) {
-    testWidgets('连接中: 固定件全在环内, 首屏容纳订阅卡 (${brightness.name})', (
-      tester,
-    ) async {
+    testWidgets('连接中: 固定件全在环内, 首屏容纳订阅卡 (${brightness.name})', (tester) async {
       await _pumpHome(
         tester,
         brightness: brightness,
@@ -213,29 +228,32 @@ void main() {
       );
 
       final hero = tester.getRect(find.byType(OrbitHomeHero));
-      final card = tester.getRect(find.byType(SubscriptionCard));
+      final satellite = tester.getRect(find.byType(SubscriptionSatellite));
       debugPrint(
         'T456 ${brightness.name}: hero=${hero.height.toStringAsFixed(1)} '
-        'card=[${card.top.toStringAsFixed(1)}, ${card.bottom.toStringAsFixed(1)}] '
+        'satellite=[${satellite.top.toStringAsFixed(1)}, ${satellite.bottom.toStringAsFixed(1)}] '
         'limit=${(_viewportHeight - _floatingBarReserve).toStringAsFixed(1)}',
       );
 
-      // The hero is the orbit square alone (cap 320) — the
-      // under-orbit rows are gone, so its height is the
-      // square's, below the old orbit + rows stack (~335).
-      // T470: with the readout band retired, the subscription
-      // card is the last first-screen element and must itself
-      // end clear of the floating bar.
-      expect(hero.height, closeTo(orbitDiameterCap, 1));
+      // T511/T512: the header is the dial plus the satellite's
+      // overhang below it — its height is the computed header
+      // height, and the whole header is the last first-screen
+      // element and must itself end clear of the floating bar.
+      expect(hero.height, closeTo(_headerHeight, 1));
       expect(
-        card.bottom,
+        hero.bottom,
         lessThanOrEqualTo(_viewportHeight - _floatingBarReserve),
       );
 
+      // The satellite is inside the header's bounds, and its
+      // bottom edge is the header's bottom edge.
+      expect(hero.contains(satellite.center), isTrue);
+      expect(satellite.bottom, closeTo(hero.bottom, 1));
+
       // Every transplanted piece is present AND inside the
       // hero's bounds. T457: no rate readout is a text widget
-      // in the hero — the rates' single home is the
-      // subscription card (value and unit as separate texts).
+      // in the big dial — the rates' single home is the
+      // satellite's core (value and unit as separate texts).
       // T470: the connection count joined the ring as a
       // painted arc run — still not a Text widget anywhere,
       // so the text-level absence below keeps holding; its
@@ -243,13 +261,16 @@ void main() {
       for (final e in find.textContaining('KB/s').evaluate()) {
         final rect = tester.getRect(find.byWidget(e.widget));
         expect(
-          hero.contains(rect.center),
-          isFalse,
-          reason: 'rate text inside the hero',
+          satellite.contains(rect.center),
+          isTrue,
+          reason: 'rate text outside the satellite',
         );
       }
       expect(find.text('1.81'), findsOneWidget);
-      expect(card.contains(tester.getRect(find.text('1.81')).center), isTrue);
+      expect(
+        satellite.contains(tester.getRect(find.text('1.81')).center),
+        isTrue,
+      );
       expect(find.textContaining('连接 0'), findsNothing);
       // T458: the pieces are painted arc runs — presence is
       // asserted on their tap targets (appearance and arc
@@ -269,6 +290,10 @@ void main() {
         const ValueKey('heroArcStatIntranet'),
         const ValueKey('heroArcStatTraffic'),
         const ValueKey('heroArcStatConnections'),
+        // T511: the unlock check and the toolbox live as the
+        // dial's two side entries, inside the hero too.
+        const ValueKey('heroArcUnlock'),
+        const ValueKey('heroArcToolbox'),
       ]) {
         expect(find.byKey(key), findsOneWidget, reason: '$key');
         expect(
@@ -284,6 +309,21 @@ void main() {
         ),
         findsNothing,
       );
+      // T511 fix (2026-12-02): the entries sit in the middle
+      // of the free sector each side leaves, not on the side
+      // points — in this (English) pump the switch rows'
+      // "System Proxy" / "TUN" labels leave [143.9, 241.2]
+      // and [298.8, 396.1], centred 192.6° / 347.5°. A
+      // hard-coded 180°/0° would put the unlock medallion
+      // over the system-proxy label's first glyphs.
+      final dialCenter = Offset(hero.center.dx, hero.top + 320 / 2);
+      for (final (key, angle) in [
+        (const ValueKey('heroArcUnlock'), 192.6),
+        (const ValueKey('heroArcToolbox'), 347.5),
+      ]) {
+        final p = tester.getCenter(find.byKey(key));
+        expect(_angleOf(p, dialCenter), closeTo(angle, 4), reason: '$key');
+      }
       expect(tester.takeException(), isNull);
 
       await expectLater(

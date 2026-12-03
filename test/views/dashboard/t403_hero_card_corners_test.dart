@@ -11,15 +11,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// T403 (user: 「启动项那块也做成圆角的，和其它卡片一样角度」):
-/// the hero block is a card among cards — clipped to the
-/// CommonCard shape at the shared commonCardRadius token
-/// (never a look-alike number), wearing the same resting 1px
-/// outline a glass CommonCard paints, its top edge exactly
-/// where the hero field started (T398's risen placement) and
-/// its width the page column's, level with the cards below.
-/// Human-review renders: files/ui-redesign/
-/// t403-hero-card-{dark,light}.png and t403-hero-card-320.png.
+/// T403 (superseded by T511/T512, user ruling 2026-12-02):
+/// the hero block is NO card among cards — the frameless
+/// ruling retires the CommonCard clip, the resting 1px
+/// outline and the glass with it. What survives from T403
+/// is the placement: the header's top edge is exactly
+/// where the hero field started (T398's risen placement)
+/// and its width is the page column's, level with the cards
+/// below. This test locks the frameless disposition: no
+/// superellipse clip and no card outline anywhere inside
+/// the hero, in either brightness.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async => AppLocalizations.load(const Locale('zh', 'CN')));
@@ -51,7 +52,12 @@ void main() {
           id: 'p1',
           label: 'Kitty Network(1)',
           url: 'https://example.com/sub',
-          lastUpdateDate: DateTime(2026, 11, 28, 8, 0),
+          // T493: relative — the satellite renders the update
+        // time, so a fixed date would drift the header's
+        // text across days.
+        lastUpdateDate: DateTime.now().subtract(
+          const Duration(days: 3, hours: 1),
+        ),
           autoUpdateDuration: defaultUpdateDuration,
           currentGroupName: 'GLOBAL',
           subscriptionInfo: SubscriptionInfo(
@@ -122,38 +128,32 @@ void main() {
   }
 
   for (final brightness in Brightness.values) {
-    testWidgets('hero wears the CommonCard corners (${brightness.name})', (
+    testWidgets('hero carries no card frame (${brightness.name})', (
       tester,
     ) async {
       await pumpScene(tester, brightness: brightness, width: 400);
       final hero = find.byType(OrbitHomeHero);
-      final variant = tester.element(hero).zodiac!.variant;
 
-      // The clip: a ShapeBorderClipper carrying a
-      // RoundedSuperellipseBorder at the shared token value.
-      // (The hero's content carries ClipPaths of its own —
-      // pick the one clipping by shape.)
-      // The hero's own clip is the one wrapping the clean
-      // field (the hero's content carries shape clips of its
-      // own deeper down).
-      final clip = tester.widget<ClipPath>(
-        find.ancestor(
-          of: find.byType(HeroCleanField),
+      // No superellipse clip anywhere inside the hero —
+      // the frameless header is not clipped to the card
+      // shape at all.
+      expect(
+        find.descendant(
+          of: hero,
           matching: find.byWidgetPredicate(
-            (w) => w is ClipPath && w.clipper is ShapeBorderClipper,
+            (w) =>
+                w is ClipPath &&
+                w.clipper is ShapeBorderClipper &&
+                (w.clipper as ShapeBorderClipper).shape
+                    is RoundedSuperellipseBorder,
           ),
         ),
-      );
-      final clipper = clip.clipper as ShapeBorderClipper;
-      final clipShape = clipper.shape as RoundedSuperellipseBorder;
-      expect(
-        clipShape.borderRadius,
-        BorderRadius.circular(commonCardRadius),
+        findsNothing,
+        reason: 'no CommonCard-shape clip inside the hero',
       );
 
-      // The outline overlay: same shape family + token, the
-      // variant's resting outline colour — the border a glass
-      // CommonCard paints at rest.
+      // No card outline either: no ShapeDecoration with a
+      // superellipse border inside the hero.
       final outlineBox = tester
           .widgetList<DecoratedBox>(
             find.descendant(of: hero, matching: find.byType(DecoratedBox)),
@@ -165,19 +165,10 @@ void main() {
                     is RoundedSuperellipseBorder,
           )
           .toList();
-      expect(outlineBox, hasLength(1));
-      final outlineShape =
-          (outlineBox.single.decoration as ShapeDecoration).shape
-              as RoundedSuperellipseBorder;
-      expect(
-        outlineShape.borderRadius,
-        BorderRadius.circular(commonCardRadius),
-      );
-      expect(outlineShape.side.color, variant.outline);
-      expect(outlineShape.side.width, 1.0);
+      expect(outlineBox, isEmpty, reason: 'no card outline inside the hero');
 
-      // The reference card itself builds on the same token:
-      // the Material shape inside the CommonCard below.
+      // The reference card below still builds on the token,
+      // so the comparison has a live baseline.
       final cardMaterial = tester.widget<Material>(
         find
             .descendant(
@@ -187,11 +178,11 @@ void main() {
             .first,
       );
       final cardShape = cardMaterial.shape as RoundedSuperellipseBorder;
-      expect(cardShape.borderRadius, clipShape.borderRadius);
+      expect(cardShape.borderRadius, BorderRadius.circular(commonCardRadius));
 
-      // Placement: hero and card share the column's edges,
-      // and the hero's top is the column's top — the card
-      // conversion added no extra gap above it (T398).
+      // Placement (T398, kept): hero and card share the
+      // column's edges, and the hero's top is the column's
+      // top — the frame removal added no extra gap above it.
       final heroRect = tester.getRect(hero);
       final cardRect = tester.getRect(find.byType(CommonCard));
       expect(heroRect.left, cardRect.left);

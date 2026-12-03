@@ -105,11 +105,10 @@ void main() {
     );
     const spacing = 12.0;
     const columns = 8;
-    final items = [
-      DashboardWidget.wakelockSwitch.widget,
-      DashboardWidget.toolboxShortcut.widget,
-      DashboardWidget.connectivityTest.widget,
-    ];
+    // T511/T512: the catalog holds one tile now — the
+    // unlock card and the toolbox shortcut retired into the
+    // hero's side entries.
+    final items = [DashboardWidget.wakelockSwitch.widget];
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -167,16 +166,12 @@ void main() {
     // One title per preview — the tile's own header, and no
     // second copy contributed by the panel composition. (Card
     // headers render as rich text, hence findRichText.)
+    // T511/T512: the catalog holds one tile now — the
+    // toolbox shortcut and the unlock card retired into
+    // the hero's side entries, so only the wakelock tile's
+    // title is in the preview at all.
     expect(
       find.text(appLocalizations.wakelock, findRichText: true),
-      findsOneWidget,
-    );
-    expect(
-      find.text(appLocalizations.toolbox, findRichText: true),
-      findsOneWidget,
-    );
-    expect(
-      find.text(appLocalizations.mediaUnlockTitle, findRichText: true),
       findsOneWidget,
     );
   });

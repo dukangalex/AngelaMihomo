@@ -1153,15 +1153,13 @@ VM2<int, bool> checkIp(Ref ref) {
 @riverpod
 VM2<int, bool> checkMediaUnlock(Ref ref) {
   final checkIpNum = ref.watch(checkIpNumProvider);
-  // This fork's unlock dashboard card is the connectivityTest
-  // widget (upstream's mediaUnlock/mediaUnlockSmall slots).
-  final containsMediaUnlock = ref.watch(
-    dashboardStateProvider.select(
-      (state) =>
-          state.dashboardWidgets.contains(DashboardWidget.connectivityTest),
-    ),
-  );
-  return VM2(a: checkIpNum, b: containsMediaUnlock);
+  // T511/T512: the b flag used to mean "the unlock card is
+  // placed on the dashboard". The unlock surface is the
+  // hero's left side entry now — always placed — so the flag
+  // is constant true and the app manager's listener fires
+  // the unlock check on every node change as it did for
+  // card users (same pattern as checkIp's T360).
+  return VM2(a: checkIpNum, b: true);
 }
 
 @riverpod

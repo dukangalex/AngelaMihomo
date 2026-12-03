@@ -33,21 +33,14 @@ void main() {
     // The start-button tile it used to force-append was retired
     // into the hero core, so nothing is synthesized any more.
     test('presents the saved layout exactly, in order', () {
-      final state = _readState([
-        DashboardWidget.connectivityTest,
-        DashboardWidget.wakelockSwitch,
-        DashboardWidget.toolboxShortcut,
-      ]);
-      expect(state.dashboardWidgets, [
-        DashboardWidget.connectivityTest,
-        DashboardWidget.wakelockSwitch,
-        DashboardWidget.toolboxShortcut,
-      ]);
+      // T511/T512: the catalog holds one tile now.
+      final state = _readState([DashboardWidget.wakelockSwitch]);
+      expect(state.dashboardWidgets, [DashboardWidget.wakelockSwitch]);
     });
 
     test('appends nothing when the layout is short', () {
-      final state = _readState([DashboardWidget.connectivityTest]);
-      expect(state.dashboardWidgets, [DashboardWidget.connectivityTest]);
+      final state = _readState([DashboardWidget.wakelockSwitch]);
+      expect(state.dashboardWidgets, [DashboardWidget.wakelockSwitch]);
     });
 
     test('an empty layout stays empty', () {

@@ -7,7 +7,7 @@ import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/pages/speed_test.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
-import 'package:angelamihomo/views/dashboard/widgets/toolbox_shortcut.dart';
+import 'package:angelamihomo/views/dashboard/widgets/orbit_home.dart';
 import 'package:angelamihomo/views/toolbox.dart';
 import 'package:angelamihomo/views/tools.dart';
 import 'package:angelamihomo/widgets/list.dart';
@@ -142,18 +142,20 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('dashboard toolbox tile opens the toolbox page', (tester) async {
+  testWidgets('hero toolbox entry opens the toolbox page', (tester) async {
+    // T511/T512: the toolbox tile retires into the hero's
+    // right side entry — the same tap, from the dial.
     final container = await pump(
       tester,
       Consumer(
         builder: (context, ref, _) {
           globalState.appController = AppController(context, ref);
-          return const ToolboxShortcut();
+          return const OrbitHomeHero();
         },
       ),
     );
     expect(tester.takeException(), isNull);
-    await tester.tap(find.byType(ToolboxShortcut));
+    await tester.tap(find.byKey(const ValueKey('heroArcToolbox')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     // The tap pushes the toolbox page; it does not switch to
@@ -161,5 +163,15 @@ void main() {
     expect(find.byType(ToolboxPage), findsOneWidget);
     expect(container.read(currentPageLabelProvider), isNot(PageLabel.tools));
     expect(tester.takeException(), isNull);
+    // Drain the harness the t458 way: the ring stats
+    // item's 1 s init timer is flushed by fake time, and
+    // the log-flush Throttler's real Timer by real time —
+    // both while the tree is alive, or the teardown
+    // complains about a pending timer.
+    dashboardRefreshManager.stop();
+    await tester.pump(const Duration(seconds: 6));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 500)),
+    );
   });
 }

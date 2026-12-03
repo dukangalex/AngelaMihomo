@@ -57,7 +57,9 @@ void main() {
             id: 'p1',
             label: 'Kitty Network(1)',
             url: 'https://example.com/sub',
-            lastUpdateDate: DateTime(2026, 11, 28, 8, 0),
+            lastUpdateDate: DateTime.now().subtract(
+          const Duration(days: 3, hours: 1),
+        ),
             autoUpdateDuration: defaultUpdateDuration,
             currentGroupName: 'GLOBAL',
             subscriptionInfo: SubscriptionInfo(
@@ -114,13 +116,31 @@ void main() {
       await tester.pump();
       await tester.pump();
       final heroRect = tester.getRect(find.byType(OrbitHomeHero));
+      // The satellite's shell tap carries a CircleBorder
+      // InkWell too — the dial's core tap is the one with
+      // no SubscriptionSatellite ancestor.
+      final coreMatches = find
+          .byWidgetPredicate(
+            (w) => w is InkWell && w.customBorder is CircleBorder,
+          )
+          .evaluate()
+          .where(
+            (element) =>
+                find
+                    .ancestor(
+                      of: find.byWidget(element.widget),
+                      matching: find.byType(SubscriptionSatellite),
+                    )
+                    .evaluate()
+                    .isEmpty,
+          )
+          .toList();
+      expect(coreMatches, hasLength(1));
       final coreRect = tester.getRect(
-        find.byWidgetPredicate(
-          (w) => w is InkWell && w.customBorder is CircleBorder,
-        ),
+        find.byWidget(coreMatches.first.widget),
       );
-      // The ring (diameter capped at orbitDiameterCap, 184
-      // since T456) is centered on the core:
+      // The ring (diameter capped at orbitDiameterCap, 320
+      // since T511/T512) is centered on the core:
       // ringTop = coreTop - (ring - core) / 2.
       const ringDiameter = orbitDiameterCap;
       final ringTop =

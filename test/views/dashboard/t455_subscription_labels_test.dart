@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/common/theme.dart';
-import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/state.dart';
@@ -21,6 +20,16 @@ import 'package:flutter_test/flutter_test.dart';
 /// remaining days appended). Missing source data omits the
 /// figure instead of inventing it; a plan without expiry
 /// reads with the long-term wording, never a fake date.
+///
+/// T511/T512 (user, 2026-12-02): the card retires into the
+/// hero's satellite, so the same three figures are painted
+/// as arc runs, not Text widgets. This test reads them back
+/// from the runs' signatures — the painter's content
+/// identity, which carries each run's full label + value
+/// text — and, for the real-device magnitudes, from the
+/// laid-out glyphs, so a run that shrank past its fit floor
+/// and dropped glyphs would fail here instead of silently
+/// shortening.
 bool _fontLoaded = false;
 
 Future<void> _loadRealFont(WidgetTester tester) async {
@@ -41,26 +50,67 @@ Profile _profile({required SubscriptionInfo info}) {
     id: 'p1',
     label: 'Kitty Network(1)',
     url: 'https://example.com/sub',
-    lastUpdateDate: DateTime(2026, 11, 28, 8, 0),
+    // T493: relative — the satellite renders the update
+    // time, so a fixed date would drift the header's text
+    // across days.
+    lastUpdateDate: DateTime.now().subtract(
+      const Duration(days: 3, hours: 1),
+    ),
     autoUpdateDuration: defaultUpdateDuration,
     currentGroupName: 'GLOBAL',
     subscriptionInfo: info,
   );
 }
 
-String _cardPlainText(WidgetTester tester) {
+/// The satellite's arc runs, read back from their painters'
+/// signatures (each run's full label + value text).
+List<String> _satelliteRunTexts(WidgetTester tester) {
   return tester
-      .widgetList<Text>(
+      .widgetList<CustomPaint>(
         find.descendant(
-          of: find.byType(SubscriptionCard),
-          matching: find.byType(Text),
+          of: find.byType(SubscriptionSatellite),
+          matching: find.byType(CustomPaint),
         ),
       )
-      .map((text) => text.textSpan?.toPlainText() ?? text.data ?? '')
-      .join('\n');
+      .map((paint) => paint.painter)
+      .where(
+        (painter) => painter.runtimeType.toString() == '_ArcTextPainter',
+      )
+      .map((painter) => (painter as dynamic).signature as String)
+      .toList();
 }
 
-Future<void> _pumpCard(WidgetTester tester, Profile profile) async {
+/// The glyphs a run actually laid out (its TextPainters'
+/// plain text joined), so a truncated run cannot hide
+/// behind a full signature.
+String _laidOutRunText(WidgetTester tester, String signaturePrefix) {
+  final painters = tester
+      .widgetList<CustomPaint>(
+        find.descendant(
+          of: find.byType(SubscriptionSatellite),
+          matching: find.byType(CustomPaint),
+        ),
+      )
+      .map((paint) => paint.painter)
+      .where(
+        (painter) =>
+            painter.runtimeType.toString() == '_ArcTextPainter' &&
+            ((painter as dynamic).signature as String).startsWith(
+              signaturePrefix,
+            ),
+      )
+      .toList();
+  expect(painters, hasLength(1), reason: signaturePrefix);
+  final items = (painters.single as dynamic).layout.items as List;
+  return items
+      .map(
+        (item) =>
+            (item as dynamic).painter?.text?.toPlainText() as String? ?? '',
+      )
+      .join();
+}
+
+Future<void> _pumpSatellite(WidgetTester tester, Profile profile) async {
   await _loadRealFont(tester);
   globalState.config = Config(
     themeProps: const ThemeProps(themeMode: ThemeMode.system),
@@ -98,10 +148,7 @@ Future<void> _pumpCard(WidgetTester tester, Profile profile) async {
               globalState.theme = CommonTheme.of(context, 1);
               globalState.measure = Measure.of(context, 1);
               return const Center(
-                child: SizedBox(
-                  width: 360,
-                  child: SubscriptionCard(size: DashboardTileSize.wide),
-                ),
+                child: SizedBox(width: 360, child: SubscriptionSatellite()),
               );
             },
           ),
@@ -134,7 +181,7 @@ void main() {
   testWidgets('三项齐全：总量/剩余（总量−已用）/到期（日期＋剩余天数）', (tester) async {
     const total = 500 * 1024 * 1024 * 1024;
     const used = 100 * 1024 * 1024 * 1024;
-    await _pumpCard(
+    await _pumpSatellite(
       tester,
       _profile(
         info: SubscriptionInfo(
@@ -145,90 +192,35 @@ void main() {
         ),
       ),
     );
-    final cardText = _cardPlainText(tester);
+    final runText = _satelliteRunTexts(tester).join('\n');
     expect(
-      cardText,
+      runText,
       contains(
         '${appLocalizations.usageTotalLabel} '
         '${TrafficValue(value: total).show}',
       ),
     );
     expect(
-      cardText,
+      runText,
       contains(
         '${appLocalizations.usageRemainingLabel} '
         '${TrafficValue(value: total - used).show}',
       ),
     );
-    expect(cardText, contains('${appLocalizations.usageExpiryLabel} '));
-    expect(cardText, matches(RegExp(r'2027-11-22 \(\d+\s*(天|days?)\)')));
+    expect(runText, contains('${appLocalizations.usageExpiryLabel} '));
+    expect(runText, matches(RegExp(r'2027-11-22 \(\d+\s*(天|days?)\)')));
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('T471：总量与剩余同排，到期独占第二排', (tester) async {
-    const total = 500 * 1024 * 1024 * 1024;
-    const used = 100 * 1024 * 1024 * 1024;
-    await _pumpCard(
-      tester,
-      _profile(
-        info: SubscriptionInfo(
-          upload: used ~/ 2,
-          download: used - used ~/ 2,
-          total: total,
-          expire: DateTime(2027, 11, 22).millisecondsSinceEpoch ~/ 1000,
-        ),
-      ),
-    );
-    Rect groupRect(String label) {
-      final finder = find.byWidgetPredicate(
-        (widget) =>
-            widget is Text &&
-            (widget.textSpan?.toPlainText() ?? widget.data ?? '')
-                .startsWith(label),
-      );
-      expect(finder, findsOneWidget, reason: label);
-      return tester.getRect(finder);
-    }
-
-    // T477: total and remaining are spans of ONE rich text —
-    // the whole first line is a single Text starting with the
-    // total label and carrying the remaining figure after the
-    // separator, in order.
-    final firstLineFinder = find.byWidgetPredicate(
-      (widget) =>
-          widget is Text &&
-          (widget.textSpan?.toPlainText() ?? widget.data ?? '')
-              .startsWith(appLocalizations.usageTotalLabel),
-    );
-    expect(firstLineFinder, findsOneWidget);
-    expect(
-      tester.widget<Text>(firstLineFinder).textSpan!.toPlainText(),
-      '${appLocalizations.usageTotalLabel} '
-      '${TrafficValue(value: total).show} · '
-      '${appLocalizations.usageRemainingLabel} '
-      '${TrafficValue(value: total - used).show}',
-    );
-    final firstRect = tester.getRect(firstLineFinder);
-    final expiryRect = groupRect(appLocalizations.usageExpiryLabel);
-    // The first line is exactly one line tall (the expiry
-    // group is one line of the same value style; a wrapped
-    // first line would stand two lines tall).
-    expect(firstRect.height, lessThan(expiryRect.height * 1.3));
-    // Second line: expiry below the first, at its left edge.
-    expect(expiryRect.top, greaterThan(firstRect.bottom - 1));
-    expect(expiryRect.left, closeTo(firstRect.left, 1.0));
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('T477：真机量级数值下数据区恰两行（不折行、不吊分隔符）', (tester) async {
+  testWidgets('T477：真机量级数值下两项弧文完整呈现（不截断）', (tester) async {
     // The user's phone: total 1024.00 GB, remaining
-    // 972.22 GB — the figures that folded the T471 Wrap into
-    // three lines on the real device. Byte counts chosen so
+    // 972.22 GB — the figures that folded the card's first
+    // line on the real device. Byte counts chosen so
     // TrafficValue renders exactly those strings.
     const total = 1024 * 1024 * 1024 * 1024;
     const remaining = 1043913276129; // 972.22 GiB in bytes
     const used = total - remaining;
-    await _pumpCard(
+    await _pumpSatellite(
       tester,
       _profile(
         info: SubscriptionInfo(
@@ -239,45 +231,27 @@ void main() {
         ),
       ),
     );
-    final firstLineFinder = find.byWidgetPredicate(
-      (widget) =>
-          widget is Text &&
-          (widget.textSpan?.toPlainText() ?? widget.data ?? '')
-              .startsWith(appLocalizations.usageTotalLabel),
-    );
-    expect(firstLineFinder, findsOneWidget);
-    // One continuous line: separator inside the line, the
-    // remaining figure after it — nothing folded, nothing
-    // dangling at a line end.
+    // The laid-out glyphs carry the full figures — a run
+    // that shrank past its fit floor would drop glyphs and
+    // fail here.
     expect(
-      tester.widget<Text>(firstLineFinder).textSpan!.toPlainText(),
-      '${appLocalizations.usageTotalLabel} 1024.00 GB · '
+      _laidOutRunText(tester, 'satTotal|'),
+      '${appLocalizations.usageTotalLabel} 1024.00 GB',
+    );
+    expect(
+      _laidOutRunText(tester, 'satRem|'),
       '${appLocalizations.usageRemainingLabel} 972.22 GB',
     );
-    final expiryFinder = find.byWidgetPredicate(
-      (widget) =>
-          widget is Text &&
-          (widget.textSpan?.toPlainText() ?? widget.data ?? '')
-              .startsWith(appLocalizations.usageExpiryLabel),
-    );
-    expect(expiryFinder, findsOneWidget);
+    final runText = _satelliteRunTexts(tester).join('\n');
     expect(
-      tester.widget<Text>(expiryFinder).textSpan!.toPlainText(),
+      runText,
       matches(RegExp(r'2027-11-22 \(\d+\s*(天|days?)\)')),
     );
-    final firstRect = tester.getRect(firstLineFinder);
-    final expiryRect = tester.getRect(expiryFinder);
-    // Exactly two rows, by geometry: the first line stands
-    // one line tall (not two), and the expiry row sits
-    // directly beneath it at the same left edge.
-    expect(firstRect.height, lessThan(expiryRect.height * 1.3));
-    expect(expiryRect.top, greaterThan(firstRect.bottom - 1));
-    expect(expiryRect.left, closeTo(firstRect.left, 1.0));
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('缺字段：不限量套餐无剩余项，总量呈 ∞、到期仍显日期', (tester) async {
-    await _pumpCard(
+    await _pumpSatellite(
       tester,
       _profile(
         info: SubscriptionInfo(
@@ -288,17 +262,17 @@ void main() {
         ),
       ),
     );
-    final cardText = _cardPlainText(tester);
-    expect(cardText, contains('${appLocalizations.usageTotalLabel} ∞'));
+    final runText = _satelliteRunTexts(tester).join('\n');
+    expect(runText, contains('${appLocalizations.usageTotalLabel} ∞'));
     // No remaining figure is invented for an unlimited plan.
-    expect(cardText, isNot(contains(appLocalizations.usageRemainingLabel)));
-    expect(cardText, contains('2027-11-22'));
+    expect(runText, isNot(contains(appLocalizations.usageRemainingLabel)));
+    expect(runText, contains('2027-11-22'));
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('无到期：到期项呈长期语义，不编造日期', (tester) async {
     const total = 500 * 1024 * 1024 * 1024;
-    await _pumpCard(
+    await _pumpSatellite(
       tester,
       _profile(
         info: const SubscriptionInfo(
@@ -309,21 +283,21 @@ void main() {
         ),
       ),
     );
-    final cardText = _cardPlainText(tester);
+    final runText = _satelliteRunTexts(tester).join('\n');
     expect(
-      cardText,
+      runText,
       contains(
         '${appLocalizations.usageExpiryLabel} '
         '${appLocalizations.infiniteTime}',
       ),
     );
-    // No fabricated calendar date anywhere on the card.
-    expect(cardText, isNot(matches(RegExp(r'\d{4}-\d{2}-\d{2}'))));
+    // No fabricated calendar date anywhere on the satellite.
+    expect(runText, isNot(matches(RegExp(r'\d{4}-\d{2}-\d{2}'))));
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('已过期：到期项呈日期＋已过期标注', (tester) async {
-    await _pumpCard(
+    await _pumpSatellite(
       tester,
       _profile(
         info: SubscriptionInfo(
@@ -334,9 +308,9 @@ void main() {
         ),
       ),
     );
-    final cardText = _cardPlainText(tester);
+    final runText = _satelliteRunTexts(tester).join('\n');
     expect(
-      cardText,
+      runText,
       contains(
         '${appLocalizations.usageExpiryLabel} 2026-01-15 '
         '(${appLocalizations.expired})',

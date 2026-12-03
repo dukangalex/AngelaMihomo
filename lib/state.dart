@@ -94,15 +94,13 @@ class GlobalState {
   bool get hasNetworkDetectionWidget => true;
 
   // T437: upstream's media-unlock widget gate, on this fork's
-  // slot — the unlock card is the connectivityTest dashboard
-  // widget. The app-level preheat triggers consult this
-  // before probing anything.
-  bool get hasMediaUnlockWidget {
-    final widgets = system.isAndroid
-        ? config.appSetting.mobileDashboardWidgets
-        : config.appSetting.desktopDashboardWidgets;
-    return widgets.contains(DashboardWidget.connectivityTest);
-  }
+  // slot — the unlock card was the connectivityTest dashboard
+  // widget. T511/T512: the card retires into the hero's left
+  // side entry, which is always placed, so the gate is
+  // constant true and the app-level preheat triggers probe
+  // as they did for card users (same pattern as
+  // hasNetworkDetectionWidget's T360).
+  bool get hasMediaUnlockWidget => true;
 
   String getCurrentOutboundNode() {
     final mode = config.patchClashConfig.mode;
@@ -477,8 +475,7 @@ class GlobalState {
   /// case the data plane is the root-run core: there is no
   /// VpnService to start or stop, and the listener actions
   /// are forwarded to the root core by the service isolate.
-  bool get isRootMode =>
-      system.isAndroid && config.appSetting.runMode.isRoot;
+  bool get isRootMode => system.isAndroid && config.appSetting.runMode.isRoot;
 
   Future<void> handleStart([
     UpdateTasks? tasks,

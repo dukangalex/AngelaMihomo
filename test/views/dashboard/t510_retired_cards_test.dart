@@ -44,11 +44,11 @@ void main() {
     for (final name in retired) {
       expect(addable, isNot(contains(name)), reason: name);
     }
-    // The surviving catalog is untouched.
-    expect(
-      names,
-      containsAll(['wakelockSwitch', 'toolboxShortcut', 'connectivityTest']),
-    );
+    // The surviving catalog is untouched. (T511/T512 later
+    // retired the unlock card and the toolbox shortcut into
+    // the hero's side entries; the wakelock tile is the one
+    // survivor.)
+    expect(names, containsAll(['wakelockSwitch']));
   });
 
   test('a stored layout carrying the six decodes without them', () {
@@ -62,10 +62,7 @@ void main() {
       'onlinePanel',
       'wakelockSwitch',
     ]);
-    expect(widgets, [
-      DashboardWidget.connectivityTest,
-      DashboardWidget.wakelockSwitch,
-    ]);
+    expect(widgets, [DashboardWidget.wakelockSwitch]);
     // A layout of nothing but the six decodes empty, never throws.
     expect(dashboardWidgetsSafeFromJson(retired), isEmpty);
   });
@@ -79,10 +76,10 @@ void main() {
         'providersInfo': 'small',
         'fcmStatus': 'small',
         'onlinePanel': 'small',
-        'connectivityTest': 'wide',
+        'wakelockSwitch': 'wide',
       },
     });
-    expect(props.mobileDashboardSizes, {'connectivityTest': 'wide'});
+    expect(props.mobileDashboardSizes, {'wakelockSwitch': 'wide'});
   });
 
   test('the toolbox gains the three entries after the ten tools', () async {

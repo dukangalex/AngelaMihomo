@@ -4,16 +4,18 @@ import 'package:angelamihomo/widgets/card.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// T394: the hero panel wears the card-tier glass. For both
-/// brightnesses, the HeroCleanField's top layer must be the
-/// variant's raw surface token — the identical color a
-/// CommonCard paints in the same themed context (its
-/// getBackgroundColor with no interaction states), so the
-/// hero's translucency tier equals the cards' by
-/// construction, not by approximation.
+/// T394 (superseded by T511/T512, user ruling 2026-12-02):
+/// the hero panel's card-tier glass is retired with the
+/// hero's card form — the frameless header has no glass
+/// layer at all. For both brightnesses, the HeroCleanField
+/// must carry NO DecoratedBox painted with the variant's
+/// raw surface token: the field is the T357 mask alone
+/// (the page background repainted at page alignment), and
+/// the CommonCard fill stays the baseline that proves the
+/// token is what the test is looking for.
 void main() {
   for (final brightness in Brightness.values) {
-    testWidgets('hero glass equals the CommonCard fill (${brightness.name})', (
+    testWidgets('hero field carries no card-tier glass (${brightness.name})', (
       tester,
     ) async {
       tester.view.devicePixelRatio = 1.0;
@@ -49,7 +51,7 @@ void main() {
         reason: 'baseline: the card fill is the raw surface token',
       );
 
-      final glassColors = tester
+      final fieldColors = tester
           .widgetList<DecoratedBox>(
             find.descendant(
               of: find.byType(HeroCleanField),
@@ -61,9 +63,9 @@ void main() {
           .map((decoration) => decoration.color)
           .toList();
       expect(
-        glassColors,
-        contains(variant.surface),
-        reason: 'the hero field carries the card-tier glass layer',
+        fieldColors,
+        isNot(contains(variant.surface)),
+        reason: 'the hero field carries no card-tier glass layer',
       );
       expect(tester.takeException(), isNull);
     });

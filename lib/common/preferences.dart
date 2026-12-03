@@ -6,7 +6,6 @@ import 'dart:isolate';
 import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
-import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:shared_preferences_platform_interface/types.dart';
@@ -78,7 +77,7 @@ class Preferences {
       if (decoded is! Map<String, dynamic>) return null;
       await _unprotectConfigSecrets(decoded);
       final config = Config.compatibleFromJson(decoded);
-      return await _applyConnectivityCardMigration(config);
+      return config;
     } catch (e, stackTrace) {
       commonPrint.error('Failed to parse config from $source: $e\n$stackTrace');
       return null;
@@ -93,51 +92,14 @@ class Preferences {
   // is now permanent and needs no flag. A leftover
   // 't386BandLayoutMerged' preference is simply never read.
 
-  /// T388: the connectivity test card joins the shipped
-  /// defaults; stored layouts gain it exactly once, inserted
-  /// right after the readout band (the end of the list when
-  /// the band is absent). Same one-shot discipline as T386:
-  /// the flag is set on the first pass whether or not a given
-  /// list needed the insert, and a user who later removes the
-  /// card never gets it back from this migration.
-  static const connectivityCardMigrationKey = 't388ConnectivityCardAdded';
-
-  @visibleForTesting
-  static List<DashboardWidget> ensureConnectivityCard(
-    List<DashboardWidget> widgets,
-  ) {
-    if (widgets.contains(DashboardWidget.connectivityTest)) return widgets;
-    // T470: this used to insert right after the readout band;
-    // the band is retired and can no longer appear in a
-    // decoded layout, so the card simply joins at the end.
-    return [...widgets, DashboardWidget.connectivityTest];
-  }
-
-  Future<Config> _applyConnectivityCardMigration(Config config) async {
-    try {
-      final preferences = await sharedPreferencesCompleter.future;
-      if (preferences == null) return config;
-      if (preferences.getBool(connectivityCardMigrationKey) == true) {
-        return config;
-      }
-      final setting = config.appSetting;
-      final migrated = config.copyWith(
-        appSetting: setting.copyWith(
-          dashboardWidgets: ensureConnectivityCard(setting.dashboardWidgets),
-          mobileDashboardWidgets: ensureConnectivityCard(
-            setting.mobileDashboardWidgets,
-          ),
-          desktopDashboardWidgets: ensureConnectivityCard(
-            setting.desktopDashboardWidgets,
-          ),
-        ),
-      );
-      await preferences.setBool(connectivityCardMigrationKey, true);
-      return migrated;
-    } catch (_) {
-      return config;
-    }
-  }
+  // T511/T512: the T388 one-shot connectivity-card
+  // migration is gone with the card itself. Its enum value
+  // is retired and config decode drops the name from every
+  // stored layout on every load (see
+  // _retiredDashboardWidgetNames in models/config.dart),
+  // so the insert the migration did once is permanently
+  // undone. A leftover 't388ConnectivityCardAdded'
+  // preference is simply never read.
 
   /// T249: the config file at rest must not be the weakest copy of
   /// the user's credentials. The backup export has always encrypted

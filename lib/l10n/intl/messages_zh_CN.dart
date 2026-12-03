@@ -1303,7 +1303,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "mediaBatchScope": MessageLookupByLibrary.simpleMessage("选择检测范围"),
     "mediaBatchSummary": m47,
     "mediaBatchTest": MessageLookupByLibrary.simpleMessage("节点批量检测"),
-    "mediaUnlock": MessageLookupByLibrary.simpleMessage("流媒体解锁"),
+    "mediaUnlock": MessageLookupByLibrary.simpleMessage("解锁检测"),
     "mediaUnlockColorfulIcons": MessageLookupByLibrary.simpleMessage(
       "默认显示彩色 ICON 图标",
     ),
@@ -1334,7 +1334,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "mediaUnlockSelectLimit": MessageLookupByLibrary.simpleMessage(
       "最多只能选择 3 个项目",
     ),
-    "mediaUnlockTitle": MessageLookupByLibrary.simpleMessage("流媒体解锁"),
+    "mediaUnlockTitle": MessageLookupByLibrary.simpleMessage("解锁检测"),
     "mediaUnlocked": MessageLookupByLibrary.simpleMessage("已解锁"),
     "memoryAlreadyOptimal": MessageLookupByLibrary.simpleMessage("内存已处于最佳状态"),
     "memoryAndRuntime": MessageLookupByLibrary.simpleMessage("内存与运行时"),

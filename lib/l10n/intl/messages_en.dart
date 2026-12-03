@@ -1697,7 +1697,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "mediaBatchSummary": m47,
     "mediaBatchTest": MessageLookupByLibrary.simpleMessage("Batch Node Test"),
-    "mediaUnlock": MessageLookupByLibrary.simpleMessage("Streaming Unlock"),
+    "mediaUnlock": MessageLookupByLibrary.simpleMessage("Unlock Check"),
     "mediaUnlockColorfulIcons": MessageLookupByLibrary.simpleMessage(
       "Show colored icons by default",
     ),
@@ -1733,7 +1733,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "You can select up to 3 items",
     ),
     "mediaUnlockTitle": MessageLookupByLibrary.simpleMessage(
-      "Streaming Unlock",
+      "Unlock Check",
     ),
     "mediaUnlocked": MessageLookupByLibrary.simpleMessage("Unlocked"),
     "memoryAlreadyOptimal": MessageLookupByLibrary.simpleMessage(

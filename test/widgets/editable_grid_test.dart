@@ -279,9 +279,9 @@ void main() {
 
   testWidgets('编辑态：删除叉全员、缩放柄只给可变形卡（T337，T435 重开后）', (tester) async {
     // Wired with the same predicate expressions DashboardView uses.
+    // T511/T512: the catalog holds one fixed-form tile now.
     const tiles = <DashboardTile>[
       (widget: DashboardWidget.wakelockSwitch, size: DashboardTileSize.small),
-      (widget: DashboardWidget.toolboxShortcut, size: DashboardTileSize.small),
     ];
     await tester.pumpWidget(
       MaterialApp(
@@ -310,12 +310,12 @@ void main() {
       ),
     );
     await tester.pump();
-    // T337: no tile is pinned any more — both tiles carry the
+    // T337: no tile is pinned any more — the tile carries the
     // delete affordance. The resize handle follows each
-    // tile's own sizes: the IPv6 tile's form is fixed, so
-    // of these two tiles only toolboxShortcut still offers one.
-    expect(find.byIcon(Icons.close_rounded), findsNWidgets(2));
-    expect(find.byIcon(Icons.open_in_full_rounded), findsNWidgets(1));
+    // tile's own sizes: the wakelock tile's form is fixed, so
+    // no handle is offered at all.
+    expect(find.byIcon(Icons.close_rounded), findsNWidgets(1));
+    expect(find.byIcon(Icons.open_in_full_rounded), findsNothing);
   });
 
   test('仪表盘组件按组归并并提供可选尺寸', () {
@@ -323,34 +323,25 @@ void main() {
     // network-speed shapes) retired with the hero integration —
     // every surviving widget is its own family.
     expect(
-      DashboardWidget.toolboxShortcut.family,
-      DashboardWidget.toolboxShortcut,
+      DashboardWidget.wakelockSwitch.family,
+      DashboardWidget.wakelockSwitch,
     );
     expect(
-      DashboardWidget.toolboxShortcut.variantFor(DashboardTileSize.tall),
-      DashboardWidget.toolboxShortcut,
+      DashboardWidget.wakelockSwitch.variantFor(DashboardTileSize.tall),
+      DashboardWidget.wakelockSwitch,
     );
     // T337: every tile is a free grid citizen — deletable, and
     // resizable wherever it offers more than one size.
-    // T435 reopen (user ruling 2026-11-30): the media unlock
-    // card offers all four sizes; the subscription card is
-    // out of the catalog entirely (fixed homepage fixture),
-    // covered in t435_reopen_resize_test.
-    expect(DashboardWidget.connectivityTest.sizes, [
+    // T511/T512: the catalog holds one fixed-form tile — the
+    // media unlock card and the toolbox shortcut retired
+    // into the hero's side entries, covered in
+    // t435_reopen_resize_test.
+    expect(DashboardWidget.wakelockSwitch.sizes, [
       DashboardTileSize.small,
-      DashboardTileSize.wide,
-      DashboardTileSize.tall,
-      DashboardTileSize.large,
     ]);
-    expect(DashboardWidget.connectivityTest.resizable, isTrue);
-    expect(DashboardWidget.toolboxShortcut.widget.isDeletable, isTrue);
-    expect(DashboardWidget.toolboxShortcut.sizes, [
-      DashboardTileSize.small,
-      DashboardTileSize.wide,
-      DashboardTileSize.tall,
-    ]);
+    expect(DashboardWidget.wakelockSwitch.resizable, isFalse);
+    expect(DashboardWidget.wakelockSwitch.widget.isDeletable, isTrue);
     expect(DashboardWidget.wakelockSwitch.sizes, [DashboardTileSize.small]);
-    expect(DashboardWidget.toolboxShortcut.resizable, isTrue);
     expect(DashboardWidget.wakelockSwitch.resizable, isFalse);
   });
 }

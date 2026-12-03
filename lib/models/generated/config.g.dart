@@ -238,8 +238,6 @@ const _$MrsTapActionEnumMap = {
 
 const _$DashboardWidgetEnumMap = {
   DashboardWidget.wakelockSwitch: 'wakelockSwitch',
-  DashboardWidget.toolboxShortcut: 'toolboxShortcut',
-  DashboardWidget.connectivityTest: 'connectivityTest',
 };
 
 const _$MediaPlatformEnumMap = {

@@ -6,9 +6,6 @@ import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'media_unlock_card.dart';
-import 'toolbox_shortcut.dart';
-
 typedef DashboardTile = ({DashboardWidget widget, DashboardTileSize size});
 
 DashboardTileSize resolveDashboardSize(
@@ -30,11 +27,11 @@ Widget buildDashboardTile(DashboardTile tile) {
   if (size == widget.nativeSize) return widget.widget.child;
   final variant = widget.variants.where((item) => item.nativeSize == size);
   if (variant.isNotEmpty) return variant.first.widget.child;
-  return switch (widget.family) {
-    DashboardWidget.toolboxShortcut => ToolboxShortcut(size: size),
-    DashboardWidget.connectivityTest => MediaUnlockCard(size: size),
-    _ => widget.widget.child,
-  };
+  // T511/T512: the two resized variants (toolbox shortcut,
+  // media-unlock card) retired with their catalog entries —
+  // the family has one member left and one size, so every
+  // tile renders its native child.
+  return widget.widget.child;
 }
 
 /// T342/T351: the DashboardDecor watermark-mark layer that used
