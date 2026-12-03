@@ -383,6 +383,7 @@ class ProxyCard extends StatelessWidget {
               radius: StarRailRadius.sheetRow,
               subtle: true,
               elevated: false,
+              opaqueSurface: true,
               clipBehavior: Clip.none,
               onPressed: () => _changeProxy(ref),
               onLongPress: hasActions ? () => _openActions(context, ref) : null,
