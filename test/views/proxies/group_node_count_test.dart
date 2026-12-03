@@ -117,6 +117,13 @@ const _defaultProxyIcon =
     'data:image/png;base64,'
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
+/// T514 (three-row header): a selected name long enough that the
+/// old shared sub-row (~64dp of budget once the type label, the
+/// separator and the expanded-state buttons took their share)
+/// crushed it to a few characters, while the dedicated full-width
+/// row shows it completely.
+const _longSelectedName = '香港-IEPL-专线-01';
+
 List<Group> _userShapeGroups() {
   return const [
     Group(
@@ -137,6 +144,15 @@ List<Group> _userShapeGroups() {
         Proxy(name: '默认代理', type: 'Selector'),
         Proxy(name: '直连节点', type: 'Vless'),
         Proxy(name: '备用节点', type: 'Vless'),
+      ],
+    ),
+    Group(
+      type: GroupType.Selector,
+      name: '长名策略组',
+      now: _longSelectedName,
+      all: [
+        Proxy(name: _longSelectedName, type: 'Trojan'),
+        Proxy(name: '普通节点', type: 'Vless'),
       ],
     ),
   ];
@@ -168,7 +184,11 @@ Future<void> _pumpUserShape(WidgetTester tester) async {
         id: 'p',
         label: 'p',
         autoUpdateDuration: Duration(days: 1),
-        selectedMap: {'主入口策略组': '默认代理', '默认代理': '节点甲'},
+        selectedMap: {
+          '主入口策略组': '默认代理',
+          '默认代理': '节点甲',
+          '长名策略组': _longSelectedName,
+        },
       ),
     ],
     proxiesStyle: defaultProxiesStyle,
@@ -222,6 +242,24 @@ void _expectSelectedSingleLine(Finder header) {
   // (the on-device failure) is several times that.
   final height = selected.evaluate().single.size?.height ?? 0;
   expect(height, lessThan(28), reason: 'selected name renders one line');
+}
+
+/// The rendered width of [finder] must cover the text's natural
+/// single-line width — i.e. nothing was ellipsized away.
+void _expectFullyShown(WidgetTester tester, Finder finder, String text) {
+  final widget = finder.evaluate().single.widget as EmojiText;
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: widget.style),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  final rendered = finder.evaluate().single.size?.width ?? 0;
+  expect(
+    rendered,
+    greaterThanOrEqualTo(painter.width - 1),
+    reason: '"$text" renders in full (${painter.width} natural)',
+  );
+  final height = finder.evaluate().single.size?.height ?? 0;
+  expect(height, lessThan(28), reason: '"$text" renders one line');
 }
 
 void _expectCount(String groupName, String text) {
@@ -295,6 +333,56 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(tester.takeException(), isNull);
       _expectSelectedSingleLine(_headerOf('主入口策略组'));
+    },
+  );
+
+  testWidgets(
+    'T514 three-row: selected name owns the third row, shown in full',
+    (tester) async {
+      await _pumpUserShape(tester);
+      expect(tester.takeException(), isNull);
+      final header = _headerOf('长名策略组');
+      expect(header, findsOneWidget);
+      final name = _emojiTextIn(header, '长名策略组');
+      final type = find.descendant(of: header, matching: find.text('Selector'));
+      final selected = _emojiTextIn(header, _longSelectedName);
+      expect(name, findsOneWidget);
+      expect(type, findsOneWidget);
+      expect(selected, findsOneWidget);
+      // Row order: group name, then type, then the selected name
+      // on its own third row.
+      final nameCenter = tester.getCenter(name);
+      final typeCenter = tester.getCenter(type);
+      final selectedTopLeft = tester.getTopLeft(selected);
+      expect(nameCenter.dy, lessThan(typeCenter.dy));
+      expect(typeCenter.dy, lessThan(selectedTopLeft.dy));
+      // All three rows share the same left edge.
+      expect(
+        (tester.getTopLeft(name).dx - tester.getTopLeft(type).dx).abs(),
+        lessThan(1),
+      );
+      expect(
+        (tester.getTopLeft(name).dx - selectedTopLeft.dx).abs(),
+        lessThan(1),
+      );
+      // The long name fits the dedicated row completely — the old
+      // shared sub-row only left it ~64dp.
+      _expectFullyShown(tester, selected, _longSelectedName);
+      // Expanded, the action buttons join the header; the selected
+      // name still renders on one line with no overflow.
+      await tester.tap(
+        find.descendant(of: header, matching: find.byType(CommonExpandIcon)),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.takeException(), isNull);
+      final height =
+          _emojiTextIn(_headerOf('长名策略组'), _longSelectedName)
+              .evaluate()
+              .single
+              .size
+              ?.height ??
+          0;
+      expect(height, lessThan(28), reason: 'expanded selected stays one line');
     },
   );
 }

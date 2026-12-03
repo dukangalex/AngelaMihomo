@@ -204,11 +204,20 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
 
   double _getHeaderHeight() {
     final measure = globalState.measure;
-    final contentRowHeight = math.max(
-      40.0,
-      measure.titleMediumHeight + 4 + measure.labelMediumHeight,
+    // T514 (three-row header): group name + count, type, then the
+    // selected name on its own full-width row — three text rows
+    // with a 4dp gap between each pair. The height stays a single
+    // fixed value for collapsed and expanded headers alike; every
+    // anchor computation derives from this one function.
+    final contentHeight = math.max(
+      64.0,
+      measure.titleMediumHeight +
+          4 +
+          measure.labelMediumHeight +
+          4 +
+          measure.labelMediumHeight,
     );
-    return 28.0 + contentRowHeight;
+    return 28.0 + contentHeight;
   }
 
   static const _pinnedInset = 8.0;
@@ -502,8 +511,8 @@ class _GroupHeader extends ConsumerWidget {
                     children: [
                       Flexible(
                         child: EmojiText(
-                          // T514: the header is a fixed two-line
-                          // height, so the name ellipsizes on this
+                          // T514: the header height is fixed,
+                          // so the group name ellipsizes on this
                           // row — the node count beside it always
                           // stays on the same line and is never
                           // truncated itself. (T492's wrap-in-full
@@ -522,11 +531,18 @@ class _GroupHeader extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Text(group.type.name, style: labelLightStyle),
-                      if (selectedProxyName.isNotEmpty) ...[
-                        Text('  •  ', style: labelLightStyle),
+                  Text(group.type.name, style: labelLightStyle),
+                  if (selectedProxyName.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    // T514 (three-row header): the selected name
+                    // has a row of its own — no longer squeezed
+                    // beside the type label and the expanded
+                    // action buttons, it shows in full across
+                    // the whole text column and only ellipsizes
+                    // when even that is not enough. Long-press
+                    // reveals the full name via the tooltip.
+                    Row(
+                      children: [
                         if (selectedProxyIcon.isNotEmpty) ...[
                           CommonTargetIcon(
                             src: selectedProxyIcon,
@@ -535,27 +551,28 @@ class _GroupHeader extends ConsumerWidget {
                           const SizedBox(width: 4),
                         ],
                         Flexible(
-                          child: EmojiText(
-                            // T362: beside the header's own flag
-                            // icon the name's leading flag segment
-                            // is a repeat — strip it (rule: the
-                            // rendered flag stays). Without an
-                            // icon the name keeps its flag.
-                            selectedProxyIcon.isNotEmpty
-                                ? stripLeadingFlagSegment(selectedProxyName)
-                                : selectedProxyName,
-                            style: labelLightStyle,
-                            // T514: one line, ellipsized. The name
-                            // used to wrap in full (T492) and burst
-                            // the fixed header height, painting
-                            // over the node rows below.
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                          child: Tooltip(
+                            message: selectedProxyName,
+                            child: EmojiText(
+                              // T362: beside the header's own flag
+                              // icon the name's leading flag segment
+                              // is a repeat — strip it (rule: the
+                              // rendered flag stays). Without an
+                              // icon the name keeps its flag.
+                              selectedProxyIcon.isNotEmpty
+                                  ? stripLeadingFlagSegment(
+                                      selectedProxyName,
+                                    )
+                                  : selectedProxyName,
+                              style: labelLightStyle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                         ),
                       ],
-                    ],
-                  ),
+                    ),
+                  ],
                 ],
               ),
             ),
