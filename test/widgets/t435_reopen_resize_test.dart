@@ -103,10 +103,9 @@ void main() {
         DashboardWidget.values.map((item) => item.name),
         isNot(contains('subscription')),
       );
-      expect(
-        dashboardWidgetsSafeFromJson(['subscription', 'ipv6Switch']),
-        [DashboardWidget.ipv6Switch],
-      );
+      expect(dashboardWidgetsSafeFromJson(['subscription', 'wakelockSwitch']), [
+        DashboardWidget.wakelockSwitch,
+      ]);
       expect(
         mobileDashboardWidgetsSafeFromJson([
           'subscription',
@@ -144,7 +143,7 @@ void main() {
     addTearDown(container.dispose);
     _setupGlobalState();
     final items = <DashboardTile>[
-      (widget: DashboardWidget.ipv6Switch, size: DashboardTileSize.small),
+      (widget: DashboardWidget.wakelockSwitch, size: DashboardTileSize.small),
       (widget: DashboardWidget.connectivityTest, size: DashboardTileSize.small),
     ];
     await tester.pumpWidget(
@@ -181,12 +180,11 @@ void main() {
     Finder itemOf(DashboardWidget family) {
       return find.byWidgetPredicate(
         (widget) =>
-            widget is GridItem &&
-            (widget.key as ValueKey?)?.value == family,
+            widget is GridItem && (widget.key as ValueKey?)?.value == family,
       );
     }
 
-    final fixedItem = itemOf(DashboardWidget.ipv6Switch);
+    final fixedItem = itemOf(DashboardWidget.wakelockSwitch);
     final unlockItem = itemOf(DashboardWidget.connectivityTest);
     expect(fixedItem, findsOneWidget);
     expect(unlockItem, findsOneWidget);
@@ -222,9 +220,7 @@ void main() {
     await tester.pump(const Duration(seconds: 6));
   });
 
-  testWidgets('解锁卡变形档位与内容适配：small 3、wide 6、tall 6、large 8 行', (
-    tester,
-  ) async {
+  testWidgets('解锁卡变形档位与内容适配：small 3、wide 6、tall 6、large 8 行', (tester) async {
     await _loadRealFont(tester);
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(393, 873);
@@ -241,7 +237,8 @@ void main() {
             Align(
               alignment: Alignment.topLeft,
               child: SizedBox(
-                width: size == DashboardTileSize.wide ||
+                width:
+                    size == DashboardTileSize.wide ||
                         size == DashboardTileSize.large
                     ? 361
                     : 174,

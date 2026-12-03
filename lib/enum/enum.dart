@@ -467,17 +467,24 @@ enum FunctionTag {
 /// (mockup 23, approved by the user), same sources, same tap
 /// destinations, and the band leaves the grid so each data
 /// point presents exactly once, inside the dial.
+///
+/// T510 (user, 2026-12-02, annotated screenshot): the three
+/// switch tiles — ipv6Switch, snifferOverride, ntpOverride —
+/// retire outright: the switches were a second presentation
+/// of settings that live in their own pages (IPv6 in general
+/// settings, Sniffer and NTP in their config pages), so only
+/// the display cards go, never the functions. The three
+/// remaining non-hero tiles — providersInfo, fcmStatus,
+/// onlinePanel — leave the catalog for the toolbox page,
+/// which now carries their entries with the same content and
+/// actions (see views/toolbox.dart). All six names join the
+/// retired set in config.dart, so a stored layout drops them
+/// on decode like every retirement before them.
 enum DashboardWidget {
-  ipv6Switch(GridItem(crossAxisCellCount: 4, child: Ipv6Switch())),
   wakelockSwitch(
     GridItem(crossAxisCellCount: 4, child: WakelockSwitch()),
     platforms: desktopPlatforms,
   ),
-  snifferOverride(GridItem(crossAxisCellCount: 4, child: SnifferOverride())),
-  ntpOverride(GridItem(crossAxisCellCount: 4, child: NtpOverride())),
-  providersInfo(GridItem(crossAxisCellCount: 4, child: ProvidersInfo())),
-  fcmStatus(GridItem(crossAxisCellCount: 4, child: FcmStatus())),
-  onlinePanel(GridItem(crossAxisCellCount: 4, child: OnlinePanel())),
   toolboxShortcut(
     GridItem(crossAxisCellCount: 4, child: ToolboxShortcut()),
     platforms: [SupportPlatform.Android],
@@ -490,9 +497,7 @@ enum DashboardWidget {
   // migration, no duplicate). In the default layouts it
   // sits right after the readout band; catalog rules apply
   // as usual.
-  connectivityTest(
-    GridItem(crossAxisCellCount: 4, child: MediaUnlockCard()),
-  );
+  connectivityTest(GridItem(crossAxisCellCount: 4, child: MediaUnlockCard()));
 
   final GridItem widget;
   final List<SupportPlatform> platforms;
@@ -749,8 +754,7 @@ extension RecoveryStrategyDescExt on RecoveryStrategy {
   String get desc => switch (this) {
     RecoveryStrategy.compatible =>
       appLocalizations.recoveryStrategyCompatibleDesc,
-    RecoveryStrategy.override =>
-      appLocalizations.recoveryStrategyOverrideDesc,
+    RecoveryStrategy.override => appLocalizations.recoveryStrategyOverrideDesc,
   };
 }
 

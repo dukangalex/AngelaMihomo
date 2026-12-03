@@ -21,7 +21,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// section — that panel read as a popup among the page's list
 /// rows. The toolbox is a single entry row in the page's own
 /// row language; tapping it opens the toolbox page, where the
-/// ten tools are list rows in the saved order. The dashboard
+/// tools are list rows in the saved order (ten tools, plus
+/// the three entries T510 moved in from the dashboard). The dashboard
 /// shortcut tile (a homepage exhibit) opens the same page.
 ///
 /// History: T376 deleted a toolbox facade row in favour of
@@ -100,7 +101,7 @@ void main() {
   }
 
   testWidgets('hub: toolbox is one entry row, no grid; the row opens the '
-      'toolbox page holding all ten rows', (tester) async {
+      'toolbox page holding all thirteen rows', (tester) async {
     await pump(tester, const ToolsView());
     expect(tester.takeException(), isNull);
     // No tile grid anywhere on the hub page anymore.

@@ -3,9 +3,13 @@ import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/pages/pages.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
+import 'package:angelamihomo/views/config/general.dart';
+import 'package:angelamihomo/views/fcm_status.dart';
+import 'package:angelamihomo/views/resources.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 // The toolbox's ordered entry list: the tool inventory, its
 // saved order/size resolution, and each tool's opener.
@@ -20,6 +24,15 @@ import 'package:material_ui/material_ui.dart';
 // the mosaic; rows have no size dimension) — the saved size
 // suffixes in toolboxTiles are still honored by
 // orderedToolboxEntries and preserved across reorders.
+//
+// T510 (user, 2026-12-02): three more entries join the list —
+// INFO (Geo & Providers), FCM and the online panel, whose
+// dashboard cards retired the same day. Their content and
+// actions are the cards' own (see the _open* helpers below);
+// the three switch cards the same screenshot named (IPv6,
+// Sniffer, NTP) did not move here — their functions never
+// left their settings pages, so only their duplicate cards
+// went away.
 
 enum _TileSize {
   small(1, 1),
@@ -102,6 +115,81 @@ class _ToolItem {
     required this.open,
     this.size = _TileSize.small,
   });
+}
+
+/// T510: the INFO entry opens the resources page full —
+/// the retired INFO card's own tap destination, unchanged.
+void _openProvidersInfo(BuildContext context) {
+  showExtend(
+    context,
+    props: const ExtendProps(forceFull: true),
+    builder: (_, _) => const ResourcesView(),
+  );
+}
+
+/// T510: the FCM entry presents the FCM card itself in a
+/// sheet — the very card the dashboard grid carried, with
+/// its live status readout, its info dialog and its tap
+/// into FCM diagnostics unchanged.
+void _openFcmStatus(BuildContext context) {
+  showExtend(
+    context,
+    builder: (_, type) {
+      return AdaptiveSheetScaffold(
+        type: type,
+        title: 'FCM',
+        body: const Padding(padding: EdgeInsets.all(16), child: FcmStatus()),
+      );
+    },
+    props: const ExtendProps(blur: false),
+  );
+}
+
+/// T510: the online panel's action, carried over from the
+/// retired dashboard card unchanged — with the external
+/// controller open it launches Zashboard (the secret rides
+/// in the URL fragment when one is set); otherwise it
+/// offers the external-controller settings sheet, exactly
+/// as the card did.
+Future<void> _openOnlinePanel(BuildContext context) async {
+  final clashConfig = ProviderScope.containerOf(
+    context,
+  ).read(patchClashConfigProvider);
+  final externalController = clashConfig.externalController;
+  final secret = clashConfig.secret;
+
+  if (externalController != ExternalControllerStatus.open) {
+    showSheet(
+      context: context,
+      props: const SheetProps(expandable: false),
+      builder: (_, type) => AdaptiveSheetScaffold(
+        title: appLocalizations.externalController,
+        type: type,
+        body: generateListView(
+          shrinkWrap: true,
+          generateSection(items: const [ExternalControllerItem()]),
+        ),
+      ),
+    );
+    return;
+  }
+
+  // Pass secret only if external controller is enabled
+  if (secret != null && secret.isNotEmpty) {
+    // Build URL with secret in fragment
+    final uri = Uri.parse(
+      'http://127.0.0.1:9090/ui/#/setup?hostname=127.0.0.1&port=9090&secret=$secret',
+    );
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  } else {
+    // External controller enabled but no secret
+    final uri = Uri.parse('http://127.0.0.1:9090/ui/');
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
 }
 
 List<_ToolItem> _buildTools() {
@@ -189,6 +277,36 @@ List<_ToolItem> _buildTools() {
       title: appLocalizations.trafficUsage,
       description: appLocalizations.trafficStatsDesc,
       open: (context) => push(context, const TrafficStatsPage()),
+    ),
+    // T510: the three entries the dashboard catalog handed
+    // over — INFO, FCM and the online panel keep the retired
+    // cards' faces and actions here (see the _open* helpers
+    // above). They append after the ten tools, so a saved
+    // toolbox order keeps its shape and gains them at the
+    // end.
+    _ToolItem(
+      id: 'providersInfo',
+      icon: Icons.public_rounded,
+      color: const Color(0xFF00838F),
+      title: 'INFO',
+      description: 'Geo & Providers',
+      open: _openProvidersInfo,
+    ),
+    _ToolItem(
+      id: 'fcmStatus',
+      icon: Icons.notifications_rounded,
+      color: const Color(0xFFF4511E),
+      title: 'FCM',
+      description: 'Firebase Cloud Messaging',
+      open: _openFcmStatus,
+    ),
+    _ToolItem(
+      id: 'onlinePanel',
+      icon: Icons.dashboard_rounded,
+      color: const Color(0xFF3949AB),
+      title: appLocalizations.onlinePanel,
+      description: appLocalizations.openDashboard,
+      open: _openOnlinePanel,
     ),
   ];
 }

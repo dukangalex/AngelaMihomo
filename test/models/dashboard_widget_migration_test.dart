@@ -15,7 +15,11 @@ import 'package:flutter_test/flutter_test.dart';
 /// card); T360 retired networkDetection into the hero's
 /// group/location line; T469 retired the four readout tiles
 /// (trafficUsage, intranetIp, memoryInfo, connectionsCount)
-/// whose functions the readout band already carried. Layouts
+/// whose functions the readout band already carried; T510
+/// retired the three switch tiles (ipv6Switch,
+/// snifferOverride, ntpOverride; their functions stay in
+/// their settings pages) and moved providersInfo, fcmStatus
+/// and onlinePanel to the toolbox page. Layouts
 /// saved with any retired name decode by dropping it; every
 /// surviving widget keeps its saved relative order, and the
 /// size table drops retired keys the same way.
@@ -26,7 +30,7 @@ void main() {
       'profileInfo',
       'memoryInfo',
       'outboundModeV2',
-      'ipv6Switch',
+      'connectivityTest',
       'outboundMode',
       'profileMode',
       'startButton',
@@ -37,11 +41,17 @@ void main() {
       'subscriptionRemaining',
       'tunButton',
       'connectionsCount',
+      'wakelockSwitch',
+      'ipv6Switch',
       'snifferOverride',
+      'ntpOverride',
+      'providersInfo',
+      'fcmStatus',
+      'onlinePanel',
     ]);
     expect(widgets, [
-      DashboardWidget.ipv6Switch,
-      DashboardWidget.snifferOverride,
+      DashboardWidget.connectivityTest,
+      DashboardWidget.wakelockSwitch,
     ]);
   });
 
@@ -57,8 +67,8 @@ void main() {
   });
 
   test('未知名称丢弃、其余部件不受影响', () {
-    expect(dashboardWidgetsSafeFromJson(['bogus', 'ipv6Switch']), [
-      DashboardWidget.ipv6Switch,
+    expect(dashboardWidgetsSafeFromJson(['bogus', 'connectivityTest']), [
+      DashboardWidget.connectivityTest,
     ]);
   });
 
@@ -72,6 +82,7 @@ void main() {
         'networkDetection': 'tall',
         'memoryInfo': 'small',
         'ipv6Switch': 'small',
+        'wakelockSwitch': 'small',
       },
       'desktopDashboardSizes': {
         'outboundModeV2': 'tall',
@@ -80,7 +91,7 @@ void main() {
         'connectivityTest': 'wide',
       },
     });
-    expect(props.mobileDashboardSizes, {'ipv6Switch': 'small'});
+    expect(props.mobileDashboardSizes, {'wakelockSwitch': 'small'});
     expect(props.desktopDashboardSizes, {'connectivityTest': 'wide'});
     // Surviving widgets' saved sizes still resolve as saved.
     expect(
@@ -103,18 +114,21 @@ void main() {
     final once = dashboardWidgetsSafeFromJson([
       'networkSpeed',
       'profileInfo',
-      'ipv6Switch',
+      'connectivityTest',
       'profileMode',
     ]);
     final twice = dashboardWidgetsSafeFromJson([
       for (final widget in once) widget.name,
     ]);
     expect(twice, once);
-    expect(once, [DashboardWidget.ipv6Switch]);
+    expect(once, [DashboardWidget.connectivityTest]);
 
     final propsOnce = AppSettingProps.safeFromJson({
-      'mobileDashboardWidgets': ['ipv6Switch', 'profileMode'],
-      'mobileDashboardSizes': {'profileMode': 'tall', 'ipv6Switch': 'small'},
+      'mobileDashboardWidgets': ['connectivityTest', 'profileMode'],
+      'mobileDashboardSizes': {
+        'profileMode': 'tall',
+        'connectivityTest': 'small',
+      },
     });
     // Round-trip through real JSON, as the persisted config does.
     final propsTwice = AppSettingProps.safeFromJson(
@@ -122,8 +136,10 @@ void main() {
     );
     expect(propsTwice.mobileDashboardWidgets, propsOnce.mobileDashboardWidgets);
     expect(propsTwice.mobileDashboardSizes, propsOnce.mobileDashboardSizes);
-    expect(propsOnce.mobileDashboardWidgets, [DashboardWidget.ipv6Switch]);
-    expect(propsOnce.mobileDashboardSizes, {'ipv6Switch': 'small'});
+    expect(propsOnce.mobileDashboardWidgets, [
+      DashboardWidget.connectivityTest,
+    ]);
+    expect(propsOnce.mobileDashboardSizes, {'connectivityTest': 'small'});
   });
 
   test('默认布局：每项读数只出现一次，按利于显示的顺序', () {

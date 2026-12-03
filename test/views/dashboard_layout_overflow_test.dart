@@ -106,7 +106,7 @@ Future<void> _pumpGrid(WidgetTester tester, double width) async {
   );
   const spacing = 12.0;
   final tiles = <DashboardTile>[
-    (widget: DashboardWidget.ipv6Switch, size: DashboardTileSize.small),
+    (widget: DashboardWidget.wakelockSwitch, size: DashboardTileSize.small),
     (widget: DashboardWidget.connectivityTest, size: DashboardTileSize.tall),
   ];
   await tester.pumpWidget(
@@ -176,7 +176,7 @@ void main() {
       expect(tester.takeException(), isNull);
 
       // Every tile stays inside the padded content column.
-      for (final type in [SubscriptionCard, Ipv6Switch, MediaUnlockCard]) {
+      for (final type in [SubscriptionCard, WakelockSwitch, MediaUnlockCard]) {
         final tileRect = tester.getRect(find.byType(type));
         expect(tileRect.left, greaterThanOrEqualTo(16 - 0.5));
         expect(tileRect.right, lessThanOrEqualTo(width - 16 + 0.5));
@@ -240,11 +240,11 @@ void main() {
 
       expect(
         resolvedBackgroundOf(SubscriptionCard),
-        resolvedBackgroundOf(Ipv6Switch),
+        resolvedBackgroundOf(WakelockSwitch),
       );
       expect(
         resolvedBackgroundOf(MediaUnlockCard),
-        resolvedBackgroundOf(Ipv6Switch),
+        resolvedBackgroundOf(WakelockSwitch),
       );
     });
   }

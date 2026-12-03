@@ -23,12 +23,12 @@ void main() {
     test('appends the card at the end of a layout without it', () {
       expect(
         Preferences.ensureConnectivityCard([
-          DashboardWidget.ipv6Switch,
-          DashboardWidget.snifferOverride,
+          DashboardWidget.wakelockSwitch,
+          DashboardWidget.toolboxShortcut,
         ]),
         [
-          DashboardWidget.ipv6Switch,
-          DashboardWidget.snifferOverride,
+          DashboardWidget.wakelockSwitch,
+          DashboardWidget.toolboxShortcut,
           DashboardWidget.connectivityTest,
         ],
       );
@@ -37,7 +37,7 @@ void main() {
     test('is a no-op when the card is already placed', () {
       const placed = [
         DashboardWidget.connectivityTest,
-        DashboardWidget.ipv6Switch,
+        DashboardWidget.wakelockSwitch,
       ];
       expect(Preferences.ensureConnectivityCard(placed), placed);
     });

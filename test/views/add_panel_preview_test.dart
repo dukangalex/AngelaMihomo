@@ -22,7 +22,9 @@ import 'package:material_ui/material_ui.dart';
 /// packGridItems packing, the real Grid, the same metrics the
 /// modal installs) for the three previews the user's recording
 /// showed, in the same provider/font setup as the dashboard
-/// layout tests.
+/// layout tests. (T510: the recording's three switch previews
+/// retired with their cards; the guard now pumps the three
+/// surviving catalog previews.)
 bool _fontLoaded = false;
 
 Future<void> _loadRealFont(WidgetTester tester) async {
@@ -104,9 +106,9 @@ void main() {
     const spacing = 12.0;
     const columns = 8;
     final items = [
-      DashboardWidget.ipv6Switch.widget,
-      DashboardWidget.snifferOverride.widget,
-      DashboardWidget.ntpOverride.widget,
+      DashboardWidget.wakelockSwitch.widget,
+      DashboardWidget.toolboxShortcut.widget,
+      DashboardWidget.connectivityTest.widget,
     ];
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -165,8 +167,17 @@ void main() {
     // One title per preview — the tile's own header, and no
     // second copy contributed by the panel composition. (Card
     // headers render as rich text, hence findRichText.)
-    expect(find.text('IPv6', findRichText: true), findsOneWidget);
-    expect(find.text('Sniffer', findRichText: true), findsOneWidget);
-    expect(find.text('NTP', findRichText: true), findsOneWidget);
+    expect(
+      find.text(appLocalizations.wakelock, findRichText: true),
+      findsOneWidget,
+    );
+    expect(
+      find.text(appLocalizations.toolbox, findRichText: true),
+      findsOneWidget,
+    );
+    expect(
+      find.text(appLocalizations.mediaUnlockTitle, findRichText: true),
+      findsOneWidget,
+    );
   });
 }

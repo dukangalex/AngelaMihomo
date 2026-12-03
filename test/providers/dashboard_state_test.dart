@@ -34,20 +34,20 @@ void main() {
     // into the hero core, so nothing is synthesized any more.
     test('presents the saved layout exactly, in order', () {
       final state = _readState([
-        DashboardWidget.ipv6Switch,
-        DashboardWidget.snifferOverride,
-        DashboardWidget.ntpOverride,
+        DashboardWidget.connectivityTest,
+        DashboardWidget.wakelockSwitch,
+        DashboardWidget.toolboxShortcut,
       ]);
       expect(state.dashboardWidgets, [
-        DashboardWidget.ipv6Switch,
-        DashboardWidget.snifferOverride,
-        DashboardWidget.ntpOverride,
+        DashboardWidget.connectivityTest,
+        DashboardWidget.wakelockSwitch,
+        DashboardWidget.toolboxShortcut,
       ]);
     });
 
     test('appends nothing when the layout is short', () {
-      final state = _readState([DashboardWidget.ipv6Switch]);
-      expect(state.dashboardWidgets, [DashboardWidget.ipv6Switch]);
+      final state = _readState([DashboardWidget.connectivityTest]);
+      expect(state.dashboardWidgets, [DashboardWidget.connectivityTest]);
     });
 
     test('an empty layout stays empty', () {

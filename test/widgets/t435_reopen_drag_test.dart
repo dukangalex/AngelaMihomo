@@ -78,7 +78,7 @@ class _Harness extends StatefulWidget {
 
 class _HarnessState extends State<_Harness> {
   List<DashboardTile> items = [
-    (widget: DashboardWidget.fcmStatus, size: DashboardTileSize.wide),
+    (widget: DashboardWidget.wakelockSwitch, size: DashboardTileSize.wide),
     (widget: DashboardWidget.connectivityTest, size: DashboardTileSize.small),
     (widget: DashboardWidget.toolboxShortcut, size: DashboardTileSize.small),
   ];
@@ -258,7 +258,7 @@ void main() {
     final gridBefore = tester.getRect(find.byType(Grid));
     final headerBefore = tester.getRect(find.byType(SubscriptionCard));
     expect(headerBefore.bottom, lessThanOrEqualTo(gridBefore.top));
-    final wideBefore = tester.getRect(find.byType(FcmStatus));
+    final wideBefore = tester.getRect(find.byType(WakelockSwitch));
     final unlockBefore = tester.getRect(find.byType(MediaUnlockCard));
     final toolboxBefore = tester.getRect(find.byType(ToolboxShortcut));
     expect(wideBefore.top, lessThan(unlockBefore.top));
@@ -276,9 +276,9 @@ void main() {
     await gesture.moveBy(const Offset(0, -20));
     await tester.pump();
     expect(tester.takeException(), isNull);
-    await gesture.moveTo(tester.getCenter(find.byType(FcmStatus)));
+    await gesture.moveTo(tester.getCenter(find.byType(WakelockSwitch)));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(log, contains('move toolboxShortcut>fcmStatus'));
+    expect(log, contains('move toolboxShortcut>wakelockSwitch'));
     expect(tester.takeException(), isNull);
 
     // Mid-drag, finger still down: every sibling is laid
@@ -295,7 +295,7 @@ void main() {
     // change — it was non-finite rects and vanished tiles.
     final headerDuring = tester.getRect(find.byType(SubscriptionCard));
     expect(headerDuring, headerBefore);
-    final wideDuring = tester.getRect(find.byType(FcmStatus));
+    final wideDuring = tester.getRect(find.byType(WakelockSwitch));
     final unlockDuring = tester.getRect(find.byType(MediaUnlockCard));
     for (final rect in [wideDuring, unlockDuring]) {
       expect(rect.isFinite, isTrue);
@@ -314,7 +314,7 @@ void main() {
     // grid, the header still above it, and the order the
     // page would persist (its onMove result) matches.
     final toolboxAfter = tester.getRect(find.byType(ToolboxShortcut));
-    final wideAfter = tester.getRect(find.byType(FcmStatus));
+    final wideAfter = tester.getRect(find.byType(WakelockSwitch));
     final unlockAfter = tester.getRect(find.byType(MediaUnlockCard));
     final gridAfter = tester.getRect(find.byType(Grid));
     expect(toolboxAfter.isFinite, isTrue);
@@ -322,13 +322,10 @@ void main() {
     expect(wideAfter.top, greaterThan(toolboxAfter.bottom - 1));
     expect(unlockAfter.top, greaterThan(wideAfter.bottom - 1));
     expect(gridAfter.isFinite, isTrue);
-    expect(
-      tester.getRect(find.byType(SubscriptionCard)),
-      headerBefore,
-    );
+    expect(tester.getRect(find.byType(SubscriptionCard)), headerBefore);
     expect(order, [
       DashboardWidget.toolboxShortcut,
-      DashboardWidget.fcmStatus,
+      DashboardWidget.wakelockSwitch,
       DashboardWidget.connectivityTest,
     ]);
     await _capture(tester, captureKey, 'after-drop');

@@ -148,6 +148,18 @@ const _retiredDashboardWidgetNames = {
   // present inside the hero's middle ring band now, so the
   // grid copy drops from saved layouts on decode.
   'readoutBand',
+  // T510: the three switch tiles retire — IPv6, Sniffer and
+  // NTP keep their switches in their own settings pages;
+  // only the duplicate display cards go.
+  'ipv6Switch',
+  'snifferOverride',
+  'ntpOverride',
+  // T510: INFO, FCM and the online panel move to the toolbox
+  // page — their entries live there now, so the grid copies
+  // drop from saved layouts on decode the same way.
+  'providersInfo',
+  'fcmStatus',
+  'onlinePanel',
 };
 
 List<DashboardWidget> _decodeDashboardWidgets(List<dynamic> values) {

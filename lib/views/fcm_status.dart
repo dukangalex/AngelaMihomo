@@ -1,3 +1,9 @@
+// T510: the FCM card left the dashboard catalog for the
+// toolbox page — the toolbox's FCM entry presents this very
+// card in a sheet, so the status readout, the info dialog
+// and the tap into FCM diagnostics are the card's own,
+// unchanged. The file lives outside the dashboard widgets
+// now that the grid no longer carries it.
 import 'dart:async';
 
 import 'package:angelamihomo/clash/clash.dart';

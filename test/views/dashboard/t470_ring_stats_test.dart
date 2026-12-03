@@ -58,8 +58,8 @@ void main() {
     expect(defaultDashboardWidgets, [DashboardWidget.connectivityTest]);
     expect(defaultAndroidDashboardWidgets, [DashboardWidget.connectivityTest]);
     expect(dashboardWidgetsSafeFromJson(['readoutBand']), isEmpty);
-    expect(dashboardWidgetsSafeFromJson(['readoutBand', 'ipv6Switch']), [
-      DashboardWidget.ipv6Switch,
+    expect(dashboardWidgetsSafeFromJson(['readoutBand', 'connectivityTest']), [
+      DashboardWidget.connectivityTest,
     ]);
   });
 
