@@ -10,6 +10,7 @@ import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/dashboard/widgets/widgets.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -68,8 +69,11 @@ Future<ProviderContainer> _pumpHome(
   required bool started,
   Traffic? traffic,
   int? delayMs,
+  Locale locale = const Locale('zh', 'CN'),
 }) async {
   await _loadRealFont(tester);
+  Intl.defaultLocale = locale.toString();
+  await tester.runAsync(() => AppLocalizations.load(locale));
   tester.view.devicePixelRatio = 1.0;
   tester.view.physicalSize = const Size(411, _viewportHeight);
   addTearDown(tester.view.reset);
@@ -140,8 +144,12 @@ Future<ProviderContainer> _pumpHome(
         builder: (context, ref, _) {
           globalState.appController = AppController(context, ref);
           return MaterialApp(
-            locale: const Locale('zh', 'CN'),
-            localizationsDelegates: const [AppLocalizations.delegate],
+            locale: locale,
+            supportedLocales: AppLocalizations.delegate.supportedLocales,
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
             theme: ThemeData(
               fontFamily: 'NotoSansSC',
               brightness: brightness,
@@ -396,6 +404,29 @@ void main() {
         await expectLater(
           find.byType(Scaffold),
           matchesGoldenFile('goldens/t458_home_connected_${brightness.name}.png'),
+        );
+      });
+
+      // Localization golden (user, 2026-12-02): the same
+      // connected face pumped in English — every word on
+      // the dial and the satellite (Total / Remaining /
+      // Expires / days ago included) comes from the arb
+      // resources, so the English face is golden-locked
+      // alongside the Chinese one.
+      testWidgets('连接中（英文）: 全表面英文金图 (${brightness.name})', (tester) async {
+        await _pumpHome(
+          tester,
+          brightness: brightness,
+          started: true,
+          traffic: Traffic(up: 0, down: 1850),
+          delayMs: 236,
+          locale: const Locale('en'),
+        );
+        await expectLater(
+          find.byType(Scaffold),
+          matchesGoldenFile(
+            'goldens/t458_home_connected_en_${brightness.name}.png',
+          ),
         );
       });
 

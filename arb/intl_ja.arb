@@ -194,6 +194,7 @@
   "allowLan": "LAN共有",
   "allowLanDesc": "LAN経由でのプロキシ接続を許可",
   "tun": "仮想NIC (TUN)",
+  "vpn": "VPN",
   "tunDesc": "TUNモードでデバイスの全通信を管理",
   "minimizeOnExit": "終了時に最小化",
   "minimizeOnExitDesc": "デフォルトのウィンドウ閉じる動作を変更",

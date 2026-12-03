@@ -3031,6 +3031,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Please try manual refresh",
     ),
     "tun": MessageLookupByLibrary.simpleMessage("TUN"),
+    "vpn": MessageLookupByLibrary.simpleMessage("VPN"),
     "tun2socksGuideNotes": MessageLookupByLibrary.simpleMessage(
       "Only the core SOCKS5 port is used for capture; the rest of the core config is unchanged. Stopping the proxy stops the helper and removes its TUN device. This mode and VPN mode never run together.",
     ),

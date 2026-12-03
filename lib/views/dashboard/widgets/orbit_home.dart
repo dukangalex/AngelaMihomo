@@ -366,24 +366,27 @@ const orbitInnerBandFraction = 0.4367;
 /// 2026-12-02).
 const orbitSatelliteRingFractions = [0.97, 0.7567];
 
-/// The satellite core's two speed runs (T512 follow-up,
-/// user ruling 2026-12-02): radii as fractions of the
-/// satellite's half, in the same units as the band
-/// fractions. Both runs are bottom arcs centred on 90°
-/// inside the core disc (whose radius is 0.5433 in these
-/// units): the download rides the inner arc — the
-/// subscription card's "down over up" order, kept — and
-/// the upload the outer arc, its glyphs ending clear of
-/// the core border.
-const orbitSatelliteSpeedDownFraction = 0.31;
-const orbitSatelliteSpeedUpFraction = 0.46;
+/// The satellite core's speed run (T512 follow-ups,
+/// user rulings 2026-12-02): the two rates ride ONE
+/// bottom arc centred on 90° inside the core disc
+/// (whose radius is 0.5433 in these units), side by
+/// side — the download first, the upload after the
+/// ' · ' joiner — the big dial's own bottom-run form
+/// (today's traffic · active connections) at core
+/// scale. The arc is the outer of the two arcs the
+/// rates rode separately before the join: the pair
+/// together needs its room, and its glyphs end clear
+/// of the core border.
+const orbitSatelliteSpeedFraction = 0.46;
 
-/// The speed runs' span cap, in radians of arc: a run
-/// longer than this shrinks to it through the arc layout's
-/// fit-to-span (never truncating above the shared fit
-/// floor), so a fast link's wide readout bends wider
-/// instead of running off the core's sides.
-const orbitSatelliteSpeedSpanRad = 2.6;
+/// The speed run's span cap, in radians of arc: the
+/// combined run is two readouts wide, so its cap is
+/// wider than a single rate's was. The layout's
+/// fit-to-span shrinks the pair together to the cap
+/// (never truncating above the shared fit floor), so
+/// a fast link's wide readout bends wider instead of
+/// running off the core's sides.
+const orbitSatelliteSpeedSpanRad = 4.0;
 
 /// T511/T512 (user ruling 2026-12-02): in light mode the
 /// dial's own palette steps one notch deeper — the revised
@@ -754,7 +757,9 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
                   innerRadius *
                   180 /
                   math.pi;
-          final tunLabel = system.isAndroid ? 'VPN' : appLocalizations.tun;
+          final tunLabel = system.isAndroid
+              ? appLocalizations.vpn
+              : appLocalizations.tun;
           final tunLabelDeg =
               _switchRowLabel(context, tunLabel, scale, innerRadius)
                       .layout
@@ -2330,7 +2335,7 @@ class _ArcTunItem extends ConsumerWidget {
       );
       return _ArcSwitchRow(
         diameter: diameter,
-        label: 'VPN',
+        label: appLocalizations.vpn,
         value: enable,
         onToggle: (value) {
           ref
@@ -2735,8 +2740,8 @@ String _satelliteExpiryText(ProfileUsage usage) {
 ///   middle band bottom — the card's whole subtitle
 ///                       (relative update time · source name)
 ///   core              — the wheel refresh button over the
-///                       live speed stack (down over up, the
-///                       card's T435 item-11 form)
+///                       live speed run (the two rates side
+///                       by side on one arc in the core)
 /// The innermost band is gone: the core disc grows to its
 /// track radius (0.5433 of the diameter), so the band's
 /// content is redistributed onto the middle band and the
@@ -2745,7 +2750,7 @@ String _satelliteExpiryText(ProfileUsage usage) {
 /// truncated — long arc runs shrink to fit (the dial's own
 /// grammar), never ellipsised.
 /// Gesture map, the card's own (T372/T390/T432): the wheel
-/// refreshes the subscription, the speed stack opens the
+/// refreshes the subscription, the speed run opens the
 /// speed-test page, and every other point of the disc takes
 /// the shell's whole-page route to the profiles page — the
 /// update line is pure display whose taps fall through to
@@ -3085,18 +3090,18 @@ class SubscriptionSatellite extends ConsumerWidget {
 /// exactly as on the card.
 ///
 /// T512 follow-up (user ruling 2026-12-02): the two speeds
-/// no longer run as straight rows — each one bends along
-/// the core's own arc, laid out with the same arc-text
-/// machinery as every other run on the dial: two concentric
-/// bottom runs centred on 90°, the download on the inner
-/// arc (the card's "down over up" order, kept), the upload
-/// on the outer arc. The pair shares one fit scale — the
-/// download run is laid out first with fit-to-span and the
-/// upload run takes its scale back through fontScale — so
-/// the two lines always match in size. The stack is sized
-/// to the core disc itself, so the arc painters' canvas
-/// centre is the core's centre and the runs stay concentric
-/// with the border they bend inside.
+/// no longer run as straight rows — they bend along the
+/// core's own arc, laid out with the same arc-text
+/// machinery as every other run on the dial. A second
+/// ruling the same day put them side by side on ONE
+/// bottom arc centred on 90° — download first, upload
+/// after the ' · ' joiner — the big dial's bottom-run
+/// form, instead of two concentric arcs. One layout
+/// fits the pair to the arc's span together, so the two
+/// rates always match in size. The stack is sized to
+/// the core disc itself, so the arc painter's canvas
+/// centre is the core's centre and the run stays
+/// concentric with the border it bends inside.
 class _SatelliteCore extends ConsumerWidget {
   final StarRailTokens tokens;
   final double diameter;
@@ -3121,42 +3126,59 @@ class _SatelliteCore extends ConsumerWidget {
     // so the centre of every canvas below is the core's
     // centre.
     final coreDiameter = diameter * 0.5433;
-    final downRadius = half * orbitSatelliteSpeedDownFraction;
-    final upRadius = half * orbitSatelliteSpeedUpFraction;
+    final speedRadius = half * orbitSatelliteSpeedFraction;
 
+    // The styles zero their letter spacing, like every
+    // other style on the dial: the arc layout adds its
+    // own spacing between glyphs, and the theme's
+    // built-in labelSmall spacing would otherwise leak
+    // into every glyph's advance and eat the fit budget.
     final valueStyle = (context.textTheme.labelSmall ?? const TextStyle())
         .copyWith(
           fontWeight: FontWeight.w600,
           fontSize: 9.5 * scale,
           color: tokens.textPrimary,
+          letterSpacing: 0,
           fontFeatures: const [FontFeature.tabularFigures()],
         );
     final unitStyle = (context.textTheme.labelSmall ?? const TextStyle())
-        .copyWith(fontSize: 8 * scale, color: tokens.textSecondary);
+        .copyWith(
+          fontSize: 8 * scale,
+          color: tokens.textSecondary,
+          letterSpacing: 0,
+        );
 
-    _ArcLayout speedLayout(
-      TrafficValue trafficValue,
-      String arrow,
-      Color arrowColor,
-      double radius, {
-      double fontScale = 1,
-    }) {
+    _ArcLayout speedsLayout(Traffic traffic) {
+      // One run, both rates: arrow + value + unit per
+      // rate, the big dial's ' · ' joiner between them.
       // The letter spacing runs tighter than the bands'
       // 0.8: inside the core's small radius every point of
       // advance costs fit scale, and the pair must stay at
       // the satellite's small-text tier, not shrink toward
-      // the fit floor.
+      // the fit floor. flexSegment is the download value —
+      // each rate's own flex segment when they rode apart —
+      // so past the fit floor the first value gives ground
+      // before anything else does.
       return _layoutArcText(
         [
-          _ArcTextSegment(arrow, valueStyle.copyWith(color: arrowColor)),
-          _ArcTextSegment(' ${trafficValue.showValue}', valueStyle),
-          _ArcTextSegment(' ${trafficValue.showUnit}/s', unitStyle),
+          _ArcTextSegment(
+            '↓',
+            valueStyle.copyWith(color: tokens.secondary),
+          ),
+          _ArcTextSegment(' ${traffic.down.showValue}', valueStyle),
+          _ArcTextSegment(' ${traffic.down.showUnit}/s', unitStyle),
+          _ArcTextSegment(' · ', unitStyle),
+          _ArcTextSegment(
+            '↑',
+            valueStyle.copyWith(color: tokens.textSecondary),
+          ),
+          _ArcTextSegment(' ${traffic.up.showValue}', valueStyle),
+          _ArcTextSegment(' ${traffic.up.showUnit}/s', unitStyle),
         ],
         letterSpacing: 0.4 * scale,
-        maxAdvance: radius * orbitSatelliteSpeedSpanRad,
+        maxAdvance: speedRadius * orbitSatelliteSpeedSpanRad,
         flexSegment: 1,
         fitToMax: true,
-        fontScale: fontScale,
       );
     }
 
@@ -3184,7 +3206,7 @@ class _SatelliteCore extends ConsumerWidget {
       dimension: coreDiameter,
       child: Stack(
         children: [
-          // The two speed arcs, repainted on the one-second
+          // The speed arc, repainted on the one-second
           // tick like the straight rows were. The readout is
           // painted, so its line also rides a semantics
           // label (the dial's own pattern for painted runs).
@@ -3194,40 +3216,14 @@ class _SatelliteCore extends ConsumerWidget {
               builder: (_, _, _) {
                 final traffics = ref.read(trafficsProvider).list;
                 final traffic = traffics.isEmpty ? Traffic() : traffics.last;
-                final downLayout = speedLayout(
-                  traffic.down,
-                  '↓',
-                  tokens.secondary,
-                  downRadius,
-                );
-                final upLayout = speedLayout(
-                  traffic.up,
-                  '↑',
-                  tokens.textSecondary,
-                  upRadius,
-                  fontScale: downLayout.fitScale,
-                );
                 return Semantics(
                   container: true,
                   label:
                       '↓ ${traffic.down.show}/s · ↑ ${traffic.up.show}/s',
-                  child: Stack(
-                    children: [
-                      Positioned.fill(
-                        child: speedRun(
-                          downLayout,
-                          downRadius,
-                          'satSpeedDown|${traffic.down.show}/s',
-                        ),
-                      ),
-                      Positioned.fill(
-                        child: speedRun(
-                          upLayout,
-                          upRadius,
-                          'satSpeedUp|${traffic.up.show}/s',
-                        ),
-                      ),
-                    ],
+                  child: speedRun(
+                    speedsLayout(traffic),
+                    speedRadius,
+                    'satSpeeds|${traffic.down.show}/s · ${traffic.up.show}/s',
                   ),
                 );
               },

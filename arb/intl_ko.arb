@@ -194,6 +194,7 @@
   "allowLan": "LAN 허용",
   "allowLanDesc": "로컬 네트워크(LAN)를 통한 프록시 접속 허용",
   "tun": "가상 어댑터 (TUN)",
+  "vpn": "VPN",
   "tunDesc": "TUN 모드로 기기 전체 트래픽 제어",
   "minimizeOnExit": "종료 시 최소화",
   "minimizeOnExitDesc": "기본 창 닫기 동작 변경",
