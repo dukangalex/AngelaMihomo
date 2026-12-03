@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/common/theme.dart';
-import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/state.dart';

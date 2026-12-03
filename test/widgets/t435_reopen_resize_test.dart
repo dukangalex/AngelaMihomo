@@ -44,17 +44,6 @@ Future<void> _loadRealFont(WidgetTester tester) async {
   });
 }
 
-const _pinned8 = [
-  MediaPlatform.reddit,
-  MediaPlatform.gemini,
-  MediaPlatform.cloudflare,
-  MediaPlatform.openai,
-  MediaPlatform.claude,
-  MediaPlatform.grok,
-  MediaPlatform.netflix,
-  MediaPlatform.youtube,
-];
-
 void _setupGlobalState({List<MediaPlatform> pinned = const []}) {
   globalState.appState = AppState(
     brightness: Brightness.dark,
