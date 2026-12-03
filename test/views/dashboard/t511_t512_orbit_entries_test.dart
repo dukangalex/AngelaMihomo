@@ -464,11 +464,14 @@ void main() {
         closeTo(0.35, 0.02),
       );
 
-      // The arc runs are exactly five — name and expiry on
-      // the outer band, total / remaining / subtitle on the
-      // middle band — and every one shows in full: no
+      // The band arc runs are exactly five — name and expiry
+      // on the outer band, total / remaining / subtitle on
+      // the middle band — and every one shows in full: no
       // ellipsis anywhere (T480's lock, at satellite
-      // scale, with the real font's glyphs).
+      // scale, with the real font's glyphs). The core's two
+      // speed runs (T512 follow-up: the rates bend along the
+      // core's arc) ride along in the same set — they are
+      // core content, not a fourth band.
       final signatures = _arcPainters(
         tester,
         root: find.descendant(
@@ -482,6 +485,8 @@ void main() {
         'satTotal',
         'satRem',
         'satSub',
+        'satSpeedDown',
+        'satSpeedUp',
       });
       for (final painter in _arcPainters(
         tester,

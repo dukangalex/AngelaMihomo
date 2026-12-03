@@ -253,24 +253,25 @@ void main() {
       // Every transplanted piece is present AND inside the
       // hero's bounds. T457: no rate readout is a text widget
       // in the big dial — the rates' single home is the
-      // satellite's core (value and unit as separate texts).
+      // satellite's core. T512 follow-up (user ruling
+      // 2026-12-02): the core's two rates are painted arc
+      // runs now, not text widgets either — presence is
+      // asserted on the readout's semantics label, the
+      // dial's pattern for painted runs (see T470 below).
       // T470: the connection count joined the ring as a
       // painted arc run — still not a Text widget anywhere,
       // so the text-level absence below keeps holding; its
       // presence is asserted on its tap target further down.
-      for (final e in find.textContaining('KB/s').evaluate()) {
-        final rect = tester.getRect(find.byWidget(e.widget));
-        expect(
-          satellite.contains(rect.center),
-          isTrue,
-          reason: 'rate text outside the satellite',
-        );
-      }
-      expect(find.text('1.81'), findsOneWidget);
+      expect(find.textContaining('KB/s'), findsNothing);
+      final semantics = tester.ensureSemantics();
+      final rateLabel = find.bySemanticsLabel('↓ 1.81 KB/s · ↑ 0.00 B/s');
+      expect(rateLabel, findsOneWidget);
       expect(
-        satellite.contains(tester.getRect(find.text('1.81')).center),
+        satellite.contains(tester.getRect(rateLabel).center),
         isTrue,
+        reason: 'rate readout outside the satellite',
       );
+      semantics.dispose();
       expect(find.textContaining('连接 0'), findsNothing);
       // T458: the pieces are painted arc runs — presence is
       // asserted on their tap targets (appearance and arc
@@ -361,11 +362,19 @@ void main() {
       );
 
       // T457: the deleted hero chip's combined rate strings
-      // are gone from the page; the card's stacked readout
-      // shows the two zero values (value texts, unit apart).
+      // are gone from the page; the satellite core's readout
+      // shows the two zero rates — painted arc runs since
+      // the T512 follow-up, so presence is asserted on the
+      // readout's semantics label, not on text widgets.
       expect(find.text('↓ 0.00 B/s'), findsNothing);
       expect(find.text('↑ 0.00 B/s'), findsNothing);
-      expect(find.text('0.00'), findsNWidgets(2));
+      expect(find.text('0.00'), findsNothing);
+      final semantics = tester.ensureSemantics();
+      expect(
+        find.bySemanticsLabel('↓ 0.00 B/s · ↑ 0.00 B/s'),
+        findsOneWidget,
+      );
+      semantics.dispose();
       // The delay is painted on the node arc now (T458).
       expect(find.byKey(const ValueKey('heroArcNode')), findsOneWidget);
       expect(tester.takeException(), isNull);

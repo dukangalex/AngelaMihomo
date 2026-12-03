@@ -366,6 +366,25 @@ const orbitInnerBandFraction = 0.4367;
 /// 2026-12-02).
 const orbitSatelliteRingFractions = [0.97, 0.7567];
 
+/// The satellite core's two speed runs (T512 follow-up,
+/// user ruling 2026-12-02): radii as fractions of the
+/// satellite's half, in the same units as the band
+/// fractions. Both runs are bottom arcs centred on 90°
+/// inside the core disc (whose radius is 0.5433 in these
+/// units): the download rides the inner arc — the
+/// subscription card's "down over up" order, kept — and
+/// the upload the outer arc, its glyphs ending clear of
+/// the core border.
+const orbitSatelliteSpeedDownFraction = 0.31;
+const orbitSatelliteSpeedUpFraction = 0.46;
+
+/// The speed runs' span cap, in radians of arc: a run
+/// longer than this shrinks to it through the arc layout's
+/// fit-to-span (never truncating above the shared fit
+/// floor), so a fast link's wide readout bends wider
+/// instead of running off the core's sides.
+const orbitSatelliteSpeedSpanRad = 2.6;
+
 /// T511/T512 (user ruling 2026-12-02): in light mode the
 /// dial's own palette steps one notch deeper — the revised
 /// sample's light face read washed out (ring lines, arc
@@ -3064,6 +3083,20 @@ class SubscriptionSatellite extends ConsumerWidget {
 /// subscription card's two inner gesture zones, at satellite
 /// scale, keeping their own taps (refresh / speed-test page)
 /// exactly as on the card.
+///
+/// T512 follow-up (user ruling 2026-12-02): the two speeds
+/// no longer run as straight rows — each one bends along
+/// the core's own arc, laid out with the same arc-text
+/// machinery as every other run on the dial: two concentric
+/// bottom runs centred on 90°, the download on the inner
+/// arc (the card's "down over up" order, kept), the upload
+/// on the outer arc. The pair shares one fit scale — the
+/// download run is laid out first with fit-to-span and the
+/// upload run takes its scale back through fontScale — so
+/// the two lines always match in size. The stack is sized
+/// to the core disc itself, so the arc painters' canvas
+/// centre is the core's centre and the runs stay concentric
+/// with the border they bend inside.
 class _SatelliteCore extends ConsumerWidget {
   final StarRailTokens tokens;
   final double diameter;
@@ -3082,96 +3115,172 @@ class _SatelliteCore extends ConsumerWidget {
         !(profile.type == ProfileType.file &&
             profile.providerSubscriptions.isEmpty);
 
-    Widget speedValue(TrafficValue trafficValue, IconData icon, Color color) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Icon(icon, size: 10 * scale, color: color),
-          const SizedBox(width: 1.5),
-          Text(
-            trafficValue.showValue,
-            style: context.textTheme.labelSmall?.copyWith(
-              fontWeight: FontWeight.w600,
-              fontSize: 9.5 * scale,
-              height: 1,
-              color: tokens.textPrimary,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-          const SizedBox(width: 1.5),
-          Text(
-            '${trafficValue.showUnit}/s',
-            style: context.textTheme.labelSmall?.copyWith(
-              fontSize: 8 * scale,
-              color: tokens.textSecondary,
-            ),
-          ),
+    final half = diameter / 2;
+    // The core disc's own diameter (see the disc in
+    // SubscriptionSatellite): this stack fills it exactly,
+    // so the centre of every canvas below is the core's
+    // centre.
+    final coreDiameter = diameter * 0.5433;
+    final downRadius = half * orbitSatelliteSpeedDownFraction;
+    final upRadius = half * orbitSatelliteSpeedUpFraction;
+
+    final valueStyle = (context.textTheme.labelSmall ?? const TextStyle())
+        .copyWith(
+          fontWeight: FontWeight.w600,
+          fontSize: 9.5 * scale,
+          color: tokens.textPrimary,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        );
+    final unitStyle = (context.textTheme.labelSmall ?? const TextStyle())
+        .copyWith(fontSize: 8 * scale, color: tokens.textSecondary);
+
+    _ArcLayout speedLayout(
+      TrafficValue trafficValue,
+      String arrow,
+      Color arrowColor,
+      double radius, {
+      double fontScale = 1,
+    }) {
+      // The letter spacing runs tighter than the bands'
+      // 0.8: inside the core's small radius every point of
+      // advance costs fit scale, and the pair must stay at
+      // the satellite's small-text tier, not shrink toward
+      // the fit floor.
+      return _layoutArcText(
+        [
+          _ArcTextSegment(arrow, valueStyle.copyWith(color: arrowColor)),
+          _ArcTextSegment(' ${trafficValue.showValue}', valueStyle),
+          _ArcTextSegment(' ${trafficValue.showUnit}/s', unitStyle),
         ],
+        letterSpacing: 0.4 * scale,
+        maxAdvance: radius * orbitSatelliteSpeedSpanRad,
+        flexSegment: 1,
+        fitToMax: true,
+        fontScale: fontScale,
       );
     }
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconButton(
-          onPressed: canRefresh
-              ? () => refreshProfileSubscription(context, ref, profile)
-              : null,
-          tooltip: appLocalizations.update,
-          visualDensity: VisualDensity.compact,
-          style: IconButton.styleFrom(
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
-          padding: EdgeInsets.zero,
-          constraints: BoxConstraints(
-            minWidth: 26 * scale,
-            minHeight: 26 * scale,
-            maxWidth: 26 * scale,
-            maxHeight: 26 * scale,
-          ),
-          icon: ZodiacWheelUpdateIcon(
-            updating: profile?.isUpdating ?? false,
-            dimmed: !canRefresh && !(profile?.isUpdating ?? false),
-          ),
+    CustomPaint speedRun(_ArcLayout layout, double radius, String signature) {
+      return CustomPaint(
+        painter: _ArcTextPainter(
+          layout: layout,
+          radius: radius,
+          centerAngleDeg: 90,
+          bottom: true,
+          signature: signature,
         ),
-        const SizedBox(height: 1),
-        Material(
-          type: MaterialType.transparency,
-          borderRadius: BorderRadius.circular(StarRailRadius.pill),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => BaseNavigator.push(context, const SpeedTestPage()),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
-              child: ValueListenableBuilder<int>(
-                valueListenable: dashboardRefreshManager.tick1s,
-                builder: (_, _, _) {
-                  final traffics = ref.read(trafficsProvider).list;
-                  final traffic = traffics.isEmpty ? Traffic() : traffics.last;
-                  return Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.end,
+        child: const SizedBox.expand(),
+      );
+    }
+
+    final buttonSize = 26 * scale;
+    // The tap zone starts just under the refresh button and
+    // runs to the core's bottom edge: the same division the
+    // straight rows kept (button, then the readout's own
+    // zone, the disc's remaining rim to the shell tap).
+    final zoneTop = 2 * scale + buttonSize + 1;
+
+    return SizedBox.square(
+      dimension: coreDiameter,
+      child: Stack(
+        children: [
+          // The two speed arcs, repainted on the one-second
+          // tick like the straight rows were. The readout is
+          // painted, so its line also rides a semantics
+          // label (the dial's own pattern for painted runs).
+          Positioned.fill(
+            child: ValueListenableBuilder<int>(
+              valueListenable: dashboardRefreshManager.tick1s,
+              builder: (_, _, _) {
+                final traffics = ref.read(trafficsProvider).list;
+                final traffic = traffics.isEmpty ? Traffic() : traffics.last;
+                final downLayout = speedLayout(
+                  traffic.down,
+                  '↓',
+                  tokens.secondary,
+                  downRadius,
+                );
+                final upLayout = speedLayout(
+                  traffic.up,
+                  '↑',
+                  tokens.textSecondary,
+                  upRadius,
+                  fontScale: downLayout.fitScale,
+                );
+                return Semantics(
+                  container: true,
+                  label:
+                      '↓ ${traffic.down.show}/s · ↑ ${traffic.up.show}/s',
+                  child: Stack(
                     children: [
-                      speedValue(
-                        traffic.down,
-                        Icons.arrow_downward_rounded,
-                        tokens.secondary,
+                      Positioned.fill(
+                        child: speedRun(
+                          downLayout,
+                          downRadius,
+                          'satSpeedDown|${traffic.down.show}/s',
+                        ),
                       ),
-                      const SizedBox(height: 1.5),
-                      speedValue(
-                        traffic.up,
-                        Icons.arrow_upward_rounded,
-                        tokens.textSecondary,
+                      Positioned.fill(
+                        child: speedRun(
+                          upLayout,
+                          upRadius,
+                          'satSpeedUp|${traffic.up.show}/s',
+                        ),
                       ),
                     ],
-                  );
-                },
+                  ),
+                );
+              },
+            ),
+          ),
+          // The readout's tap zone (the speed-test page),
+          // over the arcs it presents.
+          Positioned(
+            left: 4 * scale,
+            right: 4 * scale,
+            top: zoneTop,
+            bottom: 0,
+            child: Material(
+              type: MaterialType.transparency,
+              borderRadius: BorderRadius.circular(StarRailRadius.pill),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () =>
+                    BaseNavigator.push(context, const SpeedTestPage()),
               ),
             ),
           ),
-        ),
-      ],
+          // The refresh button, top centre of the core.
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 2 * scale,
+            child: Center(
+              child: IconButton(
+                onPressed: canRefresh
+                    ? () => refreshProfileSubscription(context, ref, profile)
+                    : null,
+                tooltip: appLocalizations.update,
+                visualDensity: VisualDensity.compact,
+                style: IconButton.styleFrom(
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                padding: EdgeInsets.zero,
+                constraints: BoxConstraints(
+                  minWidth: buttonSize,
+                  minHeight: buttonSize,
+                  maxWidth: buttonSize,
+                  maxHeight: buttonSize,
+                ),
+                icon: ZodiacWheelUpdateIcon(
+                  updating: profile?.isUpdating ?? false,
+                  dimmed: !canRefresh && !(profile?.isUpdating ?? false),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
