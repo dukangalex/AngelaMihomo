@@ -34,16 +34,6 @@ class ClashService extends ClashHandlerInterface {
   String? _socketPath;
   int? _tcpPort;
 
-  /// T441: external process management, used by the Android
-  /// root modes. When [externalLauncher] is set, the core
-  /// process is started/stopped by the callback (the Android
-  /// side runs it as root) instead of [Process.start]; the
-  /// socket transport and action protocol are unchanged, so
-  /// the whole control plane works exactly like desktop.
-  Future<bool> Function(String arg)? externalLauncher;
-  Future<void> Function()? externalStopper;
-  bool forceTcpTransport = false;
-
   factory ClashService() {
     _instance ??= ClashService._internal();
     return _instance!;
@@ -53,87 +43,7 @@ class ClashService extends ClashHandlerInterface {
     _initTransport();
   }
 
-  /// The root-mode handler instance (Android service isolate
-  /// only). Separate from the desktop singleton.
-  static ClashService? _rootInstance;
-
-  static ClashService rootMode({
-    required Future<bool> Function(String arg) launcher,
-    required Future<void> Function() stopper,
-  }) {
-    if (_rootInstance == null) {
-      _rootInstance = ClashService._root(launcher: launcher, stopper: stopper);
-    } else {
-      // A later start may carry a fresh plan (new profile,
-      // new mode): the transport survives, the launch
-      // callbacks must not.
-      _rootInstance!.externalLauncher = launcher;
-      _rootInstance!.externalStopper = stopper;
-    }
-    return _rootInstance!;
-  }
-
-  /// Raw action waiters for [invokeActionRaw]: action id →
-  /// completer of the raw result frame.
-  final Map<String, Completer<String>> _rawWaiters = {};
-
-  /// T441: dispatch a raw Action JSON (the exact wire shape
-  /// the FFI path accepts) to the socket core and return the
-  /// raw ActionResult JSON. Lets the Android service isolate
-  /// forward UI action calls to a root-run core unchanged.
-  Future<String> invokeActionRaw(String actionParams) async {
-    final decoded = json.decode(actionParams);
-    if (decoded is! Map || decoded['id'] is! String) {
-      throw const FormatException('action params carry no id');
-    }
-    final completer = Completer<String>();
-    _rawWaiters[decoded['id'] as String] = completer;
-    try {
-      await sendMessage(actionParams);
-      return await completer.future.timeout(
-        const Duration(seconds: 30),
-        onTimeout: () => throw const CoreDisconnectedException(),
-      );
-    } finally {
-      _rawWaiters.remove(decoded['id'] as String);
-    }
-  }
-
-  @override
-  Future<void> handleResultMessage(String message) async {
-    try {
-      final decoded = json.decode(message);
-      if (decoded is Map && decoded['id'] is String) {
-        final waiter = _rawWaiters[decoded['id'] as String];
-        if (waiter != null && !waiter.isCompleted) {
-          waiter.complete(message);
-        }
-      }
-    } catch (_) {}
-    await super.handleResultMessage(message);
-  }
-
-  ClashService._root({
-    required Future<bool> Function(String arg) launcher,
-    required Future<void> Function() stopper,
-  }) {
-    // Set before _initTransport: its synchronous prefix reads
-    // these flags to pick the transport and launch path.
-    externalLauncher = launcher;
-    externalStopper = stopper;
-    forceTcpTransport = true;
-    _initTransport();
-  }
-
   Future<void> _initTransport() async {
-    if (forceTcpTransport) {
-      _transportType = TransportType.tcp;
-      _tcpPort = PlatformChecker.getRandomPort();
-      commonPrint.log('Using TCP Socket on port: $_tcpPort');
-      _initServer();
-      reStart();
-      return;
-    }
     _transportType = await PlatformChecker.getRecommendedTransport();
 
     if (_transportType == TransportType.unixSocket) {
@@ -334,18 +244,6 @@ class ClashService extends ClashHandlerInterface {
       } catch (_) {}
     }
 
-    if (externalLauncher != null) {
-      // Root mode: the Android side launches the core as
-      // root with the transport argument; we only wait for
-      // it to dial in.
-      final launched = await externalLauncher!(arg);
-      if (!launched) throw const CoreDisconnectedException();
-      final ready = await _waitForCoreReady();
-      if (!ready) throw const CoreDisconnectedException();
-      isStarting = false;
-      return;
-    }
-
     var connected = await _startCoreDirectly(arg, environment);
     if (!connected) {
       commonPrint.warn('core did not connect, retrying with a fresh transport');
@@ -543,9 +441,6 @@ class ClashService extends ClashHandlerInterface {
       await helperClient.stopCore();
     }
     await _destroySocket();
-    if (externalStopper != null) {
-      await externalStopper!();
-    }
     process?.kill();
     process = null;
     return true;

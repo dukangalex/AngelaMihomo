@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 
 /// T454 (user, 2026-11-30): option descriptions in picker
 /// dialogs must be fully visible — the run-mode picker's
@@ -70,19 +71,17 @@ Future<void> _pumpPicker(WidgetTester tester) async {
             builder: (context) {
               globalState.theme = CommonTheme.of(context, 1);
               globalState.measure = Measure.of(context, 1);
-              // Same wiring as RunModeItem, with an
-              // eBPF-unsupported probe outcome.
-              return OptionsDialog<RunMode>(
-                title: appLocalizations.runMode,
-                options: RunMode.values,
-                textBuilder: (mode) => mode.localizedName,
-                subtitleBuilder: (mode) {
-                  if (mode == RunMode.bpf2socks) {
-                    return appLocalizations.rootEbpfHelp;
-                  }
-                  return mode.desc;
-                },
-                value: RunMode.vpn,
+              // T517: the fixture enum is now Mode (the
+              // run-mode enum retired with the root
+              // modes); the dialog contract under test
+              // — every option's description shown in
+              // full, uncapped — is unchanged.
+              return OptionsDialog<Mode>(
+                title: appLocalizations.outboundMode,
+                options: Mode.values,
+                textBuilder: (mode) => Intl.message(mode.name),
+                subtitleBuilder: (mode) => mode.desc,
+                value: Mode.rule,
               );
             },
           ),
@@ -118,29 +117,21 @@ void main() {
     );
   });
 
-  testWidgets('运行模式选择框：五个模式说明完整显示，eBPF 说明不截断', (tester) async {
+  testWidgets('出站模式选择框：三个模式说明完整显示、不截断', (tester) async {
     await _pumpPicker(tester);
 
     // Every mode's name and full description is present.
-    for (final mode in RunMode.values) {
-      expect(find.text(mode.localizedName), findsOneWidget, reason: mode.name);
-      if (mode != RunMode.bpf2socks) {
-        expect(find.text(mode.desc), findsOneWidget, reason: mode.name);
-      }
+    for (final mode in Mode.values) {
+      expect(
+        find.text(Intl.message(mode.name)),
+        findsOneWidget,
+        reason: mode.name,
+      );
+      expect(find.text(mode.desc), findsOneWidget, reason: mode.name);
+      final widget = tester.widget<Text>(find.text(mode.desc));
+      expect(widget.maxLines, isNull, reason: mode.name);
+      expect(widget.overflow, isNot(TextOverflow.ellipsis), reason: mode.name);
     }
-
-    // The BPF2SOCKS row carries the full eBPF line (the
-    // exact string from the user's recording) — present in
-    // full, with no line cap and no ellipsis truncation.
-    final ebpfText = find.text(appLocalizations.rootEbpfHelp);
-    expect(ebpfText, findsOneWidget);
-    final widget = tester.widget<Text>(ebpfText);
-    expect(widget.maxLines, isNull);
-    expect(widget.overflow, isNot(TextOverflow.ellipsis));
-    // At phone width the line needs more than two rows;
-    // its rendered height proves all rows are laid out
-    // (two capped rows would be roughly 34 logical px).
-    expect(tester.getSize(ebpfText).height, greaterThan(40));
 
     // No description in the dialog is capped anywhere.
     // Scope: the description Texts themselves (their data is
@@ -149,9 +140,7 @@ void main() {
     // and keeps the long-standing single-line title treatment;
     // titles are not descriptions and are out of T454 scope.
     final descriptions = <String>{
-      for (final mode in RunMode.values)
-        if (mode != RunMode.bpf2socks) mode.desc,
-      appLocalizations.rootEbpfHelp,
+      for (final mode in Mode.values) mode.desc,
     };
     var checked = 0;
     for (final text in tester.widgetList<Text>(find.byType(Text))) {

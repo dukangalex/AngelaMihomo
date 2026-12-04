@@ -61,10 +61,6 @@ _AppSettingProps _$AppSettingPropsFromJson(
   hidden: json['hidden'] as bool? ?? false,
   keepDockIcon: json['keepDockIcon'] as bool? ?? true,
   developerMode: json['developerMode'] as bool? ?? false,
-  runMode:
-      $enumDecodeNullable(_$RunModeEnumMap, json['runMode']) ?? RunMode.vpn,
-  zygiskDnsEnhance: json['zygiskDnsEnhance'] as bool? ?? false,
-  rootDaemonWatch: json['rootDaemonWatch'] as bool? ?? true,
   recoveryStrategy:
       $enumDecodeNullable(
         _$RecoveryStrategyEnumMap,
@@ -173,9 +169,6 @@ Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
       'hidden': instance.hidden,
       'keepDockIcon': instance.keepDockIcon,
       'developerMode': instance.developerMode,
-      'runMode': _$RunModeEnumMap[instance.runMode]!,
-      'zygiskDnsEnhance': instance.zygiskDnsEnhance,
-      'rootDaemonWatch': instance.rootDaemonWatch,
       'recoveryStrategy': _$RecoveryStrategyEnumMap[instance.recoveryStrategy]!,
       'backupPassword': instance.backupPassword,
       'enableHighPriority': instance.enableHighPriority,
@@ -205,14 +198,6 @@ Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
 const _$StartSwitchStyleEnumMap = {
   StartSwitchStyle.tonal: 'tonal',
   StartSwitchStyle.outlined: 'outlined',
-};
-
-const _$RunModeEnumMap = {
-  RunMode.vpn: 'vpn',
-  RunMode.tproxy: 'tproxy',
-  RunMode.tunRoot: 'tunRoot',
-  RunMode.tun2socks: 'tun2socks',
-  RunMode.bpf2socks: 'bpf2socks',
 };
 
 const _$RecoveryStrategyEnumMap = {
