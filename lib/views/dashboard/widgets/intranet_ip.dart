@@ -300,7 +300,7 @@ class _IntranetIpInfoDialogState extends ConsumerState<_IntranetIpInfoDialog> {
                 systemDnsText.isNotEmpty ? systemDnsText : placeholder,
                 style: context.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.bold,
-                  fontSize: 12.5,
+                  fontSize: 13,
                   height: 1.3,
                 ),
               ),

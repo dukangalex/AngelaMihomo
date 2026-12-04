@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/state.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum _CleanPhase { idle, running, done }
@@ -36,7 +35,7 @@ class _CleanButtonState extends State<CleanButton>
   Future<void> _handle() async {
     final onClean = widget.onClean;
     if (onClean == null || _phase != _CleanPhase.idle) return;
-    if (system.isAndroid) HapticFeedback.lightImpact();
+    if (system.isAndroid) AppHaptics.press();
     setState(() => _phase = _CleanPhase.running);
     _spin.repeat();
     final minDuration = Future<void>.delayed(const Duration(milliseconds: 700));
@@ -53,7 +52,7 @@ class _CleanButtonState extends State<CleanButton>
     }
     globalState.showNotifier(message);
     if (!mounted) return;
-    if (system.isAndroid) HapticFeedback.mediumImpact();
+    if (system.isAndroid) AppHaptics.success();
     _spin.stop();
     setState(() => _phase = _CleanPhase.done);
     _resetTimer = Timer(const Duration(milliseconds: 1500), () {

@@ -4,7 +4,7 @@ import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/state.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'pop_scope.dart';
@@ -315,7 +315,7 @@ class _ExpandableBottomSheetState extends State<_ExpandableBottomSheet>
     );
     _curve = CurvedAnimation(
       parent: _controller,
-      curve: Curves.easeOutCubic,
+      curve: AppCurves.standard,
       reverseCurve: Curves.easeInCubic,
     );
     _dismissController = AnimationController(
@@ -336,14 +336,34 @@ class _ExpandableBottomSheetState extends State<_ExpandableBottomSheet>
 
   void _expand() {
     if (!mounted) return;
-    HapticFeedback.selectionClick();
-    _controller.forward();
+    AppHaptics.selection();
+    _springTo(1);
   }
 
   void _collapse() {
     if (!mounted) return;
-    HapticFeedback.selectionClick();
-    _controller.reverse();
+    AppHaptics.selection();
+    _springTo(0);
+  }
+
+  /// T523 (research items 34/35): the expand/collapse settle is
+  /// spring-driven from the shared table instead of a fixed
+  /// 260ms timed run — it starts from the controller's current
+  /// value and velocity, so a settle can be caught and reversed
+  /// mid-flight exactly like the drag that preceded it. The
+  /// critically damped move spring is used (no overshoot): the
+  /// bouncier sheet spring (ratio 0.8) would push the curved
+  /// value past 1 and fight the height mapping below. Reduced
+  /// motion resolves to the damped [AppSprings.springReduced].
+  void _springTo(double target) {
+    _controller.animateWith(
+      SpringSimulation(
+        AppSprings.resolve(context, AppSprings.springMove),
+        _controller.value,
+        target,
+        _controller.velocity,
+      ),
+    );
   }
 
   void _toggle() {
@@ -361,8 +381,8 @@ class _ExpandableBottomSheetState extends State<_ExpandableBottomSheet>
     } else if (_dismissController.value > 0) {
       _dismissController.animateTo(
         0,
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
+        duration: context.motionDuration(const Duration(milliseconds: 220)),
+        curve: AppCurves.standard,
       );
     }
   }
@@ -505,8 +525,10 @@ class _ExpandableBottomSheetState extends State<_ExpandableBottomSheet>
             _overscrollFeed = 0;
             _dismissController.animateTo(
               0,
-              duration: const Duration(milliseconds: 180),
-              curve: Curves.easeOutCubic,
+              duration: context.motionDuration(
+                const Duration(milliseconds: 180),
+              ),
+              curve: AppCurves.standard,
             );
           }
         } else if (notification is OverscrollNotification) {

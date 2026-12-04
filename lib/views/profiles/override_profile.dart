@@ -9,7 +9,6 @@ import 'package:angelamihomo/views/access.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class OverrideProfileView extends StatefulWidget {
@@ -459,7 +458,7 @@ class _RuleRowState extends State<RuleRow> {
       event.kind,
       MediaQuery.maybeGestureSettingsOf(context),
     );
-    _hapticTimer = Timer(_longPressDelay, HapticFeedback.selectionClick);
+    _hapticTimer = Timer(_longPressDelay, AppHaptics.selection);
     _startDrag(event, DelayedMultiDragGestureRecognizer());
   }
 

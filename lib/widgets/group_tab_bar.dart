@@ -138,7 +138,7 @@ class _GroupTabBarState extends ConsumerState<GroupTabBar> {
     _scrollController.animateTo(
       target,
       duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOutCubic,
+      curve: AppCurves.standard,
     );
   }
 
@@ -170,7 +170,7 @@ class _GroupTabBarState extends ConsumerState<GroupTabBar> {
           .animateTo(
             target,
             duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOutCubic,
+            curve: AppCurves.standard,
           )
           .whenComplete(() {
             if (_scrollTarget == target) {
@@ -202,7 +202,7 @@ class _GroupTabBarState extends ConsumerState<GroupTabBar> {
       controller.animateTo(
         index,
         duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
+        curve: AppCurves.standard,
       );
     }
   }
@@ -311,7 +311,7 @@ class _GroupTabBarState extends ConsumerState<GroupTabBar> {
         colorScheme.outlineVariant.withValues(alpha: 0.5);
 
     final textStyle = context.textTheme.bodyMedium?.copyWith(
-      fontSize: 12.5,
+      fontSize: 13,
       fontWeight: FontWeight.w500,
     );
 
@@ -435,7 +435,7 @@ class _GroupTabChipState extends State<_GroupTabChip>
   );
   late final Animation<double> _animation = CurvedAnimation(
     parent: _controller,
-    curve: Curves.easeOutCubic,
+    curve: AppCurves.standard,
     reverseCurve: Curves.easeOutQuad,
   );
   bool _selected = false;
@@ -491,7 +491,7 @@ class _GroupTabChipState extends State<_GroupTabChip>
       child: AnimatedScale(
         scale: _pressed ? 0.95 : 1.0,
         duration: const Duration(milliseconds: 90),
-        curve: Curves.easeOutCubic,
+        curve: AppCurves.standard,
         child: AnimatedBuilder(
           animation: _animation,
           builder: (_, _) {

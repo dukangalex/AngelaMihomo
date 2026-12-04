@@ -4,7 +4,6 @@ import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/config/network.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
-import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -47,7 +46,7 @@ void showOutboundModeSheet(BuildContext context) {
                                 (s) => s.enableNavBarHapticFeedback,
                               ),
                             )) {
-                          HapticFeedback.selectionClick();
+                          AppHaptics.selection();
                         }
                         globalState.appController.changeMode(item);
                         Navigator.of(context).pop();

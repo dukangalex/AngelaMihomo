@@ -2033,6 +2033,9 @@ class _RibbonPainter extends CustomPainter {
           fontFamilyFallback: const ['NotoSansSymbols'],
           fontSize: 20,
           fontWeight: FontWeight.w500,
+          // T523 (research item 9): live numbers never jitter —
+          // tabular figures on every straight-painted readout.
+          fontFeatures: const [FontFeature.tabularFigures()],
           color: _text,
           shadows: _textShadows,
         ),
@@ -2076,6 +2079,7 @@ class _RibbonPainter extends CustomPainter {
           fontFamily: 'NotoSansSC',
           fontSize: 38,
           fontWeight: FontWeight.w600,
+          fontFeatures: const [FontFeature.tabularFigures()],
           color: _valueGreen,
           shadows: _textShadows,
         ),
@@ -2095,6 +2099,7 @@ class _RibbonPainter extends CustomPainter {
       TextStyle(
         fontFamily: 'NotoSansSC',
         fontSize: 24,
+        fontFeatures: const [FontFeature.tabularFigures()],
         color: _dim,
         shadows: _textShadows,
       ),
@@ -2745,7 +2750,16 @@ class _RibbonHomeHeroState extends ConsumerState<RibbonHomeHero> {
     });
     try {
       await globalState.appController.updateStatus(newState);
+      // T523: semantic haptics (research item 19) — a connect
+      // that landed earns the success tap, a stop the plain
+      // toggle tap; failure is reported in the catch below.
+      if (newState) {
+        AppHaptics.success();
+      } else {
+        AppHaptics.toggle();
+      }
     } catch (e) {
+      AppHaptics.error();
       commonPrint.error('updateStatus failed: $e');
       globalState.showNotifier(serviceToggleFailureNotice(e));
     } finally {
@@ -2958,6 +2972,7 @@ class _RibbonHomeHeroState extends ConsumerState<RibbonHomeHero> {
           : () => proxies_common.testSwitchedGroupDelay(groupName),
       onMode: () => showOutboundModeSheet(context),
       onToggleTun: () {
+        AppHaptics.toggle();
         if (isAndroid) {
           ref
               .read(vpnSettingProvider.notifier)
@@ -2969,6 +2984,7 @@ class _RibbonHomeHeroState extends ConsumerState<RibbonHomeHero> {
         }
       },
       onToggleSysProxy: () {
+        AppHaptics.toggle();
         if (isAndroid) {
           ref
               .read(vpnSettingProvider.notifier)

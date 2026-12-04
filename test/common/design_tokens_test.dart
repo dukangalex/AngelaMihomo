@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:angelamihomo/common/design_tokens.dart';
+import 'package:angelamihomo/common/motion.dart';
 import 'package:angelamihomo/widgets/card.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -58,19 +59,72 @@ void main() {
     );
   });
 
-  test('applyStarRailTypeScale touches only the six table slots', () {
+  test('applyStarRailTypeScale covers all fifteen slots (T523)', () {
     final base = ThemeData(brightness: Brightness.dark).textTheme;
     final scaled = applyStarRailTypeScale(base);
+    // The six original design-table rungs.
     expect(scaled.headlineLarge?.fontSize, 32);
     expect(scaled.headlineSmall?.fontSize, 24);
     expect(scaled.titleLarge?.fontSize, 20);
     expect(scaled.bodyLarge?.fontSize, 16);
     expect(scaled.bodyMedium?.fontSize, 14);
     expect(scaled.labelSmall?.fontSize, 12);
-    // Slots the table does not define keep the base values.
-    expect(scaled.displayLarge, base.displayLarge);
-    expect(scaled.titleMedium, base.titleMedium);
-    expect(scaled.bodySmall, base.bodySmall);
+    // The nine rungs T523 filled in, pinned to the values the app
+    // already rendered with (Material defaults + the T177 bumps),
+    // so completing the ladder changed no pixel.
+    expect(scaled.displayLarge?.fontSize, 57);
+    expect(scaled.displayMedium?.fontSize, 45);
+    expect(scaled.displaySmall?.fontSize, 36);
+    expect(scaled.headlineMedium?.fontSize, 28);
+    expect(scaled.titleMedium?.fontSize, 16);
+    expect(scaled.titleMedium?.fontWeight, FontWeight.w500);
+    expect(scaled.titleSmall?.fontSize, 14);
+    expect(scaled.titleSmall?.fontWeight, FontWeight.w500);
+    expect(scaled.bodySmall?.fontSize, 13);
+    expect(scaled.labelLarge?.fontSize, 14);
+    expect(scaled.labelLarge?.fontWeight, FontWeight.w500);
+    expect(scaled.labelMedium?.fontSize, 13);
+  });
+
+  test('radius ladder covers the theme components (T523)', () {
+    expect(StarRailRadius.fab, 20);
+    expect(StarRailRadius.dialog, 20);
+    expect(StarRailRadius.groupedCard, 20);
+    expect(StarRailRadius.sheet, 28);
+    expect(StarRailRadius.menu, 16);
+    expect(StarRailRadius.chip, 16);
+    expect(StarRailRadius.tooltip, 10);
+    expect(StarRailRadius.pill, 999);
+  });
+
+  test('spacing ladder carries the grouped-list norm (T523)', () {
+    expect(StarRailSpace.xs, 4);
+    expect(StarRailSpace.sm, 8);
+    expect(StarRailSpace.smMd, 12);
+    expect(StarRailSpace.md, 16);
+    expect(StarRailSpace.pageMargin, 20);
+    expect(StarRailSpace.lg, 24);
+    expect(StarRailSpace.xl, 32);
+    expect(StarRailSpace.groupInset, 16);
+    expect(StarRailSpace.minRowHeight, 44);
+  });
+
+  test('spring table matches the Apple ratio/response pairs (T523)', () {
+    // stiffness = (2π/response)², damping = 4π·ratio/response, mass 1.
+    double stiff(double response) =>
+        (2 * 3.141592653589793 / response) * (2 * 3.141592653589793 / response);
+    double damp(double ratio, double response) =>
+        4 * 3.141592653589793 * ratio / response;
+    expect(AppSprings.springMove.stiffness, closeTo(stiff(0.4), 0.01));
+    expect(AppSprings.springMove.damping, closeTo(damp(1.0, 0.4), 0.01));
+    expect(AppSprings.springRotation.stiffness, closeTo(stiff(0.4), 0.01));
+    expect(AppSprings.springRotation.damping, closeTo(damp(0.8, 0.4), 0.01));
+    expect(AppSprings.springSheet.stiffness, closeTo(stiff(0.3), 0.01));
+    expect(AppSprings.springSheet.damping, closeTo(damp(0.8, 0.3), 0.01));
+    expect(AppSprings.springReduced.damping, closeTo(damp(1.0, 0.3), 0.01));
+    expect(AppSprings.springDrawer.stiffness, closeTo(stiff(0.3), 0.01));
+    expect(AppSprings.springDrawer.damping, closeTo(damp(0.8, 0.3), 0.01));
+    expect(AppCurves.standard, Curves.easeOutCubic);
   });
 
   test('token extension resolves per brightness and lerps by step', () {
