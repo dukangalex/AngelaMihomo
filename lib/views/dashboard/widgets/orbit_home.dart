@@ -444,6 +444,27 @@ class OrbitHomeHero extends ConsumerWidget {
         final satelliteExtent = _tracedExtent(
           satelliteShape[orbitBandStackOuterKey]!,
         );
+        // T512 follow-up (PR #130 CI): the satellite's
+        // extent square (2×175) is wider than a narrow
+        // column all by itself, so its layout box could
+        // never fit the overflow test's
+        // satellite-inside-hero bound at 320–412dp — its
+        // right edge ran up to 76dp past the hero. The
+        // figure, its seats and its text stay exactly as
+        // v17: only the box's width clamps to the column.
+        // The box stays centred on the pole and keeps
+        // the full extent height, so the hero.bottom −
+        // satellite.bottom 25.4dp pin (T456/T511) and the
+        // 351.5dp / 71.3° seat (T511) hold; the droplet
+        // paints past the narrowed box under Clip.none
+        // (see SubscriptionSatellite), so no pixel moves.
+        // The shell tap narrows with the box — the
+        // droplet's outer slivers stop taking taps at
+        // narrow widths; the core zones are untouched.
+        final satelliteFrameHalfWidth = math.min(
+          satelliteExtent,
+          math.min(width - satelliteCenter.dx, satelliteCenter.dx),
+        );
         return SizedBox(
           height: height,
           child: Stack(
@@ -491,12 +512,15 @@ class OrbitHomeHero extends ConsumerWidget {
                 ),
               ),
               Positioned(
-                left: satelliteCenter.dx - satelliteExtent,
+                left: satelliteCenter.dx - satelliteFrameHalfWidth,
                 top: satelliteCenter.dy - satelliteExtent,
                 child: SubscriptionSatellite(
                   diameter: orbitTracedSatelliteBaseDiameter * axisScale,
                   shape: satelliteShape,
-                  extent: satelliteExtent * 2,
+                  frameSize: Size(
+                    satelliteFrameHalfWidth * 2,
+                    satelliteExtent * 2,
+                  ),
                   speedFraction: orbitTracedSatelliteSpeedFraction,
                   ringFractions: const [],
                 ),
@@ -4524,7 +4548,15 @@ class SubscriptionSatellite extends ConsumerWidget {
   /// The tap shell's inscribed circle is the extent
   /// circle, which contains the teardrop outline, so
   /// the shell's reach matches the disc's own reach.
-  final double? extent;
+  /// T512 follow-up (PR #130 CI): the hero passes a
+  /// width-clamped frame instead of the extent square —
+  /// same full extent height, width clamped to the
+  /// column so the box fits the overflow test's
+  /// satellite-inside-hero bound. The frame stays
+  /// centred on the pole and every painter centres on
+  /// the canvas, so the paint is unaffected; it spills
+  /// past the narrowed box under Clip.none.
+  final Size? frameSize;
 
   /// T512 v15: the speed run's radius fraction at
   /// this seat (see orbitTracedSatelliteSpeedFraction).
@@ -4540,7 +4572,7 @@ class SubscriptionSatellite extends ConsumerWidget {
     super.key,
     this.diameter = 213,
     this.shape,
-    this.extent,
+    this.frameSize,
     this.speedFraction,
     this.ringFractions,
   });
@@ -4897,9 +4929,16 @@ class SubscriptionSatellite extends ConsumerWidget {
         semanticsUsage!.primarySourceName!,
     ].join(' · ');
 
-    final satellite = SizedBox.square(
-      dimension: extent ?? diameter,
+    final satellite = SizedBox(
+      width: frameSize?.width ?? diameter,
+      height: frameSize?.height ?? diameter,
       child: Stack(
+        // T512 follow-up (PR #130 CI): the frame is
+        // width-clamped to the column, so the arc runs'
+        // glyphs — which stand a few dp proud of the
+        // contour — paint past the box instead of being
+        // cut.
+        clipBehavior: Clip.none,
         children: [
           // The shell tap, under everything (the card's map:
           // inner zones win their own areas, every other point
@@ -4917,7 +4956,14 @@ class SubscriptionSatellite extends ConsumerWidget {
               ),
             ),
           ),
-          Positioned.fill(child: IgnorePointer(child: Stack(children: visuals))),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: visuals,
+              ),
+            ),
+          ),
           Center(
             child: _SatelliteCore(
               tokens: dialTokens,
