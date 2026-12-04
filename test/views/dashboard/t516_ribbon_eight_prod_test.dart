@@ -269,12 +269,15 @@ void main() {
     testWidgets('capture full page (${brightness.name})', (tester) async {
       await _pump(tester, brightness);
       final geo = _geo;
-      // The prompt's centres are C1 x=615, C2 x=624:
-      // a deliberate 9-unit offset, ~5px at this fit.
+      // T525: both loop centres sit on the design
+      // midline x=640 — the retired construction's
+      // C1 x=615 / C2 x=624 offset is gone, and the
+      // panel centres on the page (user ruling
+      // 2026-12-04).
       expect(
         (geo.upperCentre.dx - geo.lowerCentre.dx).abs(),
-        lessThan(6.5),
-        reason: 'centres offset only by the prompt C1/C2 delta',
+        closeTo(0, 0.6),
+        reason: 'both centres on the midline',
       );
       expect(
         (geo.figureBounds.width / geo.figureBounds.height),
@@ -436,13 +439,17 @@ void main() {
     expect(state.activeZodiac, 'sagittarius');
     // All twelve seats exist, six per side, each
     // centred in the open track between the outer
-    // line (R2) and the decorative arc (R=315):
-    // radius (261+315)/2 = 288 around C1 for the
-    // first six signs (upper-right segment),
-    // (262+315)/2 = 288.5 around C2 for the last
-    // six (lower-left segment) — on neither line,
-    // in the middle of the track (user annotation
-    // 2026-12-03 20:42).
+    // line and the decorative arc — on neither
+    // line, in the middle of the track (user
+    // annotation 2026-12-03 20:42). T525: the
+    // track is no longer a circle of fixed radius
+    // — the seats ride the seat path, the spine's
+    // offset at gap + seatStandoff (72 + 20.5
+    // design units out), so around the teardrop
+    // loop their centre distance varies with the
+    // swell (spine radius 170..236): the seat band
+    // runs ~263..328 design units. Assert each
+    // seat lands inside that band.
     expect(geo.zodiacSeats.length, 12);
     const upperIds = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo'];
     const lowerIds = [
@@ -456,14 +463,14 @@ void main() {
     for (final id in upperIds) {
       expect(
         (geo.zodiacSeats[id]! - geo.upperCentre).distance,
-        closeTo(RibbonEightGeometry.zodiacRadiusUpper * geo.scale, 0.6),
+        inInclusiveRange(255 * geo.scale, 335 * geo.scale),
         reason: '$id centred in the upper-right outer track',
       );
     }
     for (final id in lowerIds) {
       expect(
         (geo.zodiacSeats[id]! - geo.lowerCentre).distance,
-        closeTo(RibbonEightGeometry.zodiacRadiusLower * geo.scale, 0.6),
+        inInclusiveRange(255 * geo.scale, 335 * geo.scale),
         reason: '$id centred in the lower-left outer track',
       );
     }
@@ -502,8 +509,24 @@ void main() {
     final spanDeg =
         (item.thetaEnd - item.thetaStart).abs() * 180 / 3.141592653589793;
     expect(spanDeg, lessThanOrEqualTo(165.5));
-    expect(nameRun.fontSize, lessThan(30), reason: 'long name scales the font');
-    expect(nameRun.fontSize, greaterThan(15));
+    // T525: on the flow bundle the name's arc (the
+    // lower loop's inner offset path) is longer
+    // than the retired circle's, so this name now
+    // fits at the full 32-unit face — the standing
+    // invariant is what binds: never above the
+    // base face, never below the readable floor,
+    // never truncated (the full-text and span
+    // assertions above).
+    expect(
+      nameRun.fontSize,
+      lessThanOrEqualTo(32),
+      reason: 'the name font never exceeds its base face',
+    );
+    expect(
+      nameRun.fontSize * geo.scale,
+      greaterThanOrEqualTo(10.5),
+      reason: 'the name font stays at/above the readable floor',
+    );
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/t516_prod/page_light_longname.png'),

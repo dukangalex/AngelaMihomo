@@ -161,8 +161,9 @@ void main() {
 
   group('outer tracks ride the band centreline', () {
     final geo = RibbonEightGeometry.build(const Size(328, 620), _data);
-    // The middle group's paths are the band's
-    // centreline (the r1 line of each circle).
+    // The middle line's paths are the band's
+    // centreline (T525: the spine of the flow
+    // bundle, offset 0 between the ±gap lines).
     final centreline = <Offset>[
       ..._sample(geo.mainPaths[1]),
       ..._sample(geo.underPaths[1]),
@@ -185,6 +186,12 @@ void main() {
         final isPathRun = run.items.any((i) => i.glyphPos != null);
         if (!isPathRun) continue;
         for (final item in run.items) {
+          // T525: the subscription name is
+          // path-laid too now, but it rides the
+          // lower hole's inner arc — not a band
+          // lane — so the lane bound does not
+          // apply to it.
+          if (item.seg == RibbonSeg.subscriptionName) continue;
           for (final (pos, _) in item.glyphPos!) {
             final d = _minDistance(pos, centreline);
             expect(
