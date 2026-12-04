@@ -51,6 +51,44 @@ abstract final class StarRailColors {
   static const lightTextSecondary = Color(0xFF6B639F);
 }
 
+/// The one translucent surface fill for the whole app (T524, user
+/// ruling 2026-12-04: 「每页都要是半透明的」; fusion audit D12:
+/// card/panel alpha has exactly one source — this token — and no
+/// page widget may restate the numbers). The porcelain colour and
+/// the alpha mapping are the home ribbon band's own (T521): the
+/// band painter and every card, panel and group container in the
+/// app resolve their fill here, so the homepage and every other
+/// page read as one material. [setting] is the stored home-layout
+/// opacity (0..1, default 0.5); surfaces that are not the home
+/// band take [defaultSetting], which lands on the 定版 values —
+/// dark 0.25, light 0.51.
+abstract final class PorcelainSurface {
+  /// The 定版 home-layout opacity the app-wide surfaces resolve
+  /// at (the band itself follows the live setting instead).
+  static const double defaultSetting = 0.5;
+
+  static const Color darkColor = Color(0xFFF5F2EA);
+  static const Color lightColor = Color(0xFFFAF7F0);
+
+  static Color colorFor(Brightness brightness) =>
+      brightness == Brightness.dark ? darkColor : lightColor;
+
+  /// The band's alpha mapping (T521): even the lowest stop stays
+  /// plainly translucent-but-there, never invisible, never opaque.
+  static double alphaFor(
+    Brightness brightness, [
+    double setting = defaultSetting,
+  ]) {
+    final v = setting.clamp(0.0, 1.0);
+    return brightness == Brightness.dark ? 0.08 + v * 0.34 : 0.26 + v * 0.50;
+  }
+
+  static Color fillFor(
+    Brightness brightness, [
+    double setting = defaultSetting,
+  ]) => colorFor(brightness).withValues(alpha: alphaFor(brightness, setting));
+}
+
 /// Corner radii. The card radius is the family token T328 already
 /// established (commonCardRadius in widgets/card.dart, 24); the test
 /// suite pins the two equal so the design table and the shipped

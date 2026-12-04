@@ -494,7 +494,6 @@ class _GroupHeader extends ConsumerWidget {
       radius: 20.0,
       subtle: true,
       elevated: false,
-      opaqueSurface: true,
       type: CommonCardType.filled,
       onPressed: onToggle,
       child: Padding(
@@ -560,9 +559,7 @@ class _GroupHeader extends ConsumerWidget {
                               // rendered flag stays). Without an
                               // icon the name keeps its flag.
                               selectedProxyIcon.isNotEmpty
-                                  ? stripLeadingFlagSegment(
-                                      selectedProxyName,
-                                    )
+                                  ? stripLeadingFlagSegment(selectedProxyName)
                                   : selectedProxyName,
                               style: labelLightStyle,
                               maxLines: 1,

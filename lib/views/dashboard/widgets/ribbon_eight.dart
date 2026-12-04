@@ -37,7 +37,6 @@ import 'dart:math' as math;
 import 'dart:ui' show PathMetric;
 
 import 'package:flutter/rendering.dart' show BoxHitTestEntry;
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
@@ -1568,13 +1567,17 @@ class _RibbonPainter extends CustomPainter {
   /// normalized 0..1 value; the mapping keeps even
   /// its lowest stop plainly translucent-but-there,
   /// never invisible and never opaque.
-  double get _bandFillAlpha {
-    final v = (data.bandFillAlpha ?? 0.5).clamp(0.0, 1.0);
-    return dark ? 0.08 + v * 0.34 : 0.26 + v * 0.50;
-  }
+  // T524: the colour and alpha mapping live in the single-source
+  // PorcelainSurface token (design_tokens.dart) so the band and
+  // every card/panel in the app resolve one material; the values
+  // are identical to the T521 mapping above.
+  double get _bandFillAlpha => PorcelainSurface.alphaFor(
+    dark ? Brightness.dark : Brightness.light,
+    data.bandFillAlpha ?? PorcelainSurface.defaultSetting,
+  );
 
   Color get _bandFillColor =>
-      dark ? const Color(0xFFF5F2EA) : const Color(0xFFFAF7F0);
+      PorcelainSurface.colorFor(dark ? Brightness.dark : Brightness.light);
 
   /// Over a custom background photo the text gets
   /// a soft shadow cushion so it stays readable on
@@ -3144,12 +3147,14 @@ class _RibbonHomeHeroState extends ConsumerState<RibbonHomeHero> {
   }
 }
 
-/// The dashboard's in-page small watermark trio:
-/// the guardian line art, the sign name and its
-/// date range, seated at the lower right of a
-/// fixed-height strip under the hero — the same
-/// three pieces the shared backdrop paints on
-/// other pages, here fully inside the page.
+/// The dashboard's in-page small watermark trio,
+/// seated at the lower right of a fixed-height strip
+/// under the hero. T524: the composition itself is
+/// the shared [ZodiacWatermarkTrio] — this strip is
+/// only its dashboard seat (height 76, right margin
+/// 16, the key the tests pin); every other page
+/// seats the same trio through [ZodiacWatermarkOverlay]
+/// at the identical anchor, above its content.
 class HomeWatermarkStrip extends StatelessWidget {
   final String themeId;
 
@@ -3157,15 +3162,9 @@ class HomeWatermarkStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final guardian = zodiacGuardianForTheme(themeId);
-    if (guardian == null) return const SizedBox(height: 76);
-    final brightness = Theme.of(context).brightness;
-    final locale = Localizations.localeOf(context);
-    final sign = zodiacGuardianSignName(themeId, locale);
-    final dateRange = zodiacDateRangeLabel(themeId, locale);
-    final textStyle = Theme.of(context).textTheme.labelSmall?.copyWith(
-      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62),
-    );
+    if (zodiacGuardianForTheme(themeId) == null) {
+      return const SizedBox(height: 76);
+    }
     return SizedBox(
       key: const Key('home-watermark-strip'),
       height: 76,
@@ -3173,27 +3172,7 @@ class HomeWatermarkStrip extends StatelessWidget {
         padding: const EdgeInsets.only(right: 16),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            Opacity(
-              opacity: brightness == Brightness.dark ? 0.5 : 0.6,
-              child: SvgPicture.asset(
-                guardian.assetPathFor(brightness),
-                width: 58,
-                height: 58,
-                fit: BoxFit.contain,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(sign, style: textStyle),
-                const SizedBox(height: 2),
-                Text(dateRange, style: textStyle),
-              ],
-            ),
-          ],
+          children: [ZodiacWatermarkTrio(themeId: themeId)],
         ),
       ),
     );

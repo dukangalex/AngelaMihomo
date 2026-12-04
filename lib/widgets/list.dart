@@ -793,13 +793,12 @@ class ContinuousListItem extends StatelessWidget {
     );
 
     // Zodiac panels are translucent layers over the light field
-    // (design doc 3.4.2/3.4.3, family-wide since the T151 pass): the
-    // raw surface token carries the prescribed alpha, while the
-    // composited container tones are opaque slabs that hide the
-    // constellation layer.
+    // (design doc 3.4.2/3.4.3, family-wide since the T151 pass).
+    // T524: the fill is the single-source PorcelainSurface token —
+    // the same porcelain fill as the home band and every card.
     final zodiac = context.zodiac;
     final fill = zodiac != null
-        ? zodiac.variant.surface
+        ? PorcelainSurface.fillFor(context.colorScheme.brightness)
         : isLight
         ? Color.lerp(
             context.colorScheme.surface,

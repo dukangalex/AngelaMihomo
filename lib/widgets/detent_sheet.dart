@@ -15,6 +15,7 @@
 // black as the sheet rises from half to full; the spec also scales
 // the page behind, which a modal route cannot reach — the dim is
 // the part that lands.
+import 'package:angelamihomo/common/design_tokens.dart';
 import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -167,7 +168,9 @@ class _DetentSheetState extends State<DetentSheet>
               top: topY,
               bottom: 0,
               child: Material(
-                color: colorScheme.surface,
+                // T524 浮层组： the detent sheet takes the one
+                // PorcelainSurface fill like every other surface.
+                color: PorcelainSurface.fillFor(colorScheme.brightness),
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(26),
                 ),

@@ -419,9 +419,13 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
                       // it takes the single glass token like every
                       // CommonCard, not the composited solid, so the
                       // backdrop reads through it on this page too.
-                      color:
-                          context.zodiac?.variant.surface ??
-                          context.colorScheme.surfaceContainerLow,
+                      // T524: that token is now PorcelainSurface —
+                      // the one app-wide translucent fill.
+                      color: context.zodiac != null
+                          ? PorcelainSurface.fillFor(
+                              context.colorScheme.brightness,
+                            )
+                          : context.colorScheme.surfaceContainerLow,
                       borderRadius: const BorderRadius.vertical(
                         top: Radius.circular(24),
                       ),
