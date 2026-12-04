@@ -45,6 +45,19 @@ import 'package:flutter_test/flutter_test.dart';
 /// subscription card. (T470: the readout band that used to
 /// close the composition is retired — its readouts ride the
 /// hero's middle band now.)
+///
+/// T512 v17 (user, 2026-12-03, the traced figure): the dial
+/// is a teardrop now, so the circular seat model (band
+/// radius = fraction × half, rows straddling the top and
+/// bottom points) no longer describes the face. The seats
+/// below are the traced figure's own, measured in this
+/// harness against the dial's centre — the core power
+/// glyph's centre: group and mode ride the top of their
+/// contours due north of it, the node run centres on the
+/// outer contour's 118° seat (113.7° measured from the
+/// glyph centre, which is not the contours' origin), the
+/// TUN row sits in the hole's upper left and the
+/// system-proxy row in its lower left.
 bool _fontLoaded = false;
 
 Future<void> _loadRealFont(WidgetTester tester) async {
@@ -106,7 +119,15 @@ Future<ProviderContainer> _pumpHome(
           upload: 977 * 1024,
           download: 2410 * 1024,
           total: 1024 * 1024 * 1024 * 1024,
-          expire: DateTime(2027, 11, 22).millisecondsSinceEpoch ~/ 1000,
+          // T493: golden fixtures must not pin a wall-clock date —
+          // the expiry line renders BOTH the absolute date and the
+          // days-left count, so a relative expire would only fix
+          // the days digit while the date string still moves one
+          // day per day (now + 353d is 2027-11-22 today,
+          // 2027-11-23 tomorrow). Golden fixtures use the model's
+          // no-expiry sentinel instead; the dated expiry line
+          // stays covered by t455's regex text assertions.
+          expire: 0,
         ),
       ),
     ],
@@ -228,15 +249,18 @@ void main() {
         );
 
         final hero = tester.getRect(find.byType(OrbitHomeHero));
-        // T511/T512: the header is taller than the dial now
-        // (the satellite overhangs below it), so the dial's
-        // centre is the header's top plus half the dial —
-        // not the header's own centre.
-        final center = Offset(
-          hero.center.dx,
-          hero.top + orbitDiameterCap / 2,
+        // T512 v17: the dial's centre for seat measurement
+        // is the core power glyph's centre — the traced
+        // figure is not centred in the hero, and the
+        // contours' own origin sits a few dp off the glyph.
+        final center = tester.getCenter(
+          find.byWidgetPredicate(
+            (w) =>
+                w is Icon &&
+                w.icon == Icons.power_settings_new &&
+                w.size == 30,
+          ),
         );
-        const half = orbitDiameterCap / 2;
 
         Offset centerOf(Key key) =>
             tester.getCenter(find.byKey(key));
@@ -251,17 +275,15 @@ void main() {
           findsNothing,
         );
 
-        // Every fixed item is present exactly once, at the
-        // radial middle of its own band. The mode, group and
-        // node runs sit on their exact定版 angles; the two
-        // switch rows are laid out from their labels' measured
-        // widths (the harness resolves the labels in English),
-        // so their items are range-checked, with the row
-        // centring asserted separately below.
+        // Every fixed item is present exactly once, on its
+        // traced seat: (polar angle, distance) from the
+        // dial centre, measured in this harness. Group and
+        // mode keep their due-north seats; the node run's
+        // seat is the outer contour's 118° point.
         final exact = <Key, (double, double)>{
-          const ValueKey('heroArcGroup'): (270, orbitOuterBandFraction),
-          const ValueKey('heroArcMode'): (270, orbitMiddleBandFraction),
-          const ValueKey('heroArcNode'): (90, orbitOuterBandFraction),
+          const ValueKey('heroArcGroup'): (270, 98.3),
+          const ValueKey('heroArcMode'): (270, 69.3),
+          const ValueKey('heroArcNode'): (113.7, 142.7),
         };
         for (final entry in exact.entries) {
           expect(find.byKey(entry.key), findsOneWidget, reason: '${entry.key}');
@@ -273,16 +295,20 @@ void main() {
           );
           expect(
             (p - center).distance,
-            closeTo(entry.value.$2 * half, 3),
-            reason: '${entry.key} band radius',
+            closeTo(entry.value.$2, 3),
+            reason: '${entry.key} seat distance',
           );
           expect(hero.contains(p), isTrue, reason: '${entry.key} in hero');
         }
-        final ranges = <Key, (double, double)>{
-          const ValueKey('heroArcTunSwitch'): (238, 278),
-          const ValueKey('heroArcTunLabel'): (276, 305),
-          const ValueKey('heroArcSysProxyLabel'): (95, 115),
-          const ValueKey('heroArcSysProxySwitch'): (40, 80),
+        // The switch rows: (angle range, seat distance).
+        // The TUN row runs from the west-northwest (switch)
+        // to due north (label); the system-proxy row from
+        // the south-west (label) to the south (switch).
+        final ranges = <Key, ((double, double), double)>{
+          const ValueKey('heroArcTunSwitch'): ((215, 245), 72.5),
+          const ValueKey('heroArcTunLabel'): ((258, 285), 52.5),
+          const ValueKey('heroArcSysProxyLabel'): ((128, 152), 75.7),
+          const ValueKey('heroArcSysProxySwitch'): ((92, 116), 82.9),
         };
         for (final entry in ranges.entries) {
           expect(find.byKey(entry.key), findsOneWidget, reason: '${entry.key}');
@@ -290,19 +316,19 @@ void main() {
           final angle = angleOf(p, center);
           expect(
             angle,
-            inInclusiveRange(entry.value.$1, entry.value.$2),
+            inInclusiveRange(entry.value.$1.$1, entry.value.$1.$2),
             reason: '${entry.key} angle $angle',
           );
           expect(
             (p - center).distance,
-            closeTo(orbitInnerBandFraction * half, 3),
-            reason: '${entry.key} band radius',
+            closeTo(entry.value.$2, 6),
+            reason: '${entry.key} seat distance',
           );
           expect(hero.contains(p), isTrue, reason: '${entry.key} in hero');
         }
-        // Reading order along each row: the top row's label
-        // sits clockwise past its switch; the bottom row's
-        // switch sits clockwise past its label.
+        // Reading order along each row: the TUN row's label
+        // sits clockwise past its switch; the system-proxy
+        // row's label sits clockwise past its switch.
         expect(
           angleOf(centerOf(const ValueKey('heroArcTunLabel')), center),
           greaterThan(
@@ -317,57 +343,33 @@ void main() {
         );
         expect(find.byKey(const ValueKey('heroArcNodeLight')), findsOneWidget);
 
-        // Each switch row straddles its dial point: the top
-        // row's switch sits counterclockwise of the top point
-        // and its label clockwise of it; the bottom row's
-        // label sits counterclockwise of the bottom point and
-        // its switch clockwise of it. (The rows are centred
-        // as units by the layout itself — switch + gap +
-        // measured label width symmetric about the point —
-        // and the goldens carry the pixel proof.)
-        final tunSwitchAngle = angleOf(
-          centerOf(const ValueKey('heroArcTunSwitch')),
-          center,
+        // The two rows sit on opposite sides of the dial's
+        // horizontal centreline: TUN above it, system-proxy
+        // below it (the traced hole's two switch shelves).
+        expect(
+          centerOf(const ValueKey('heroArcTunSwitch')).dy,
+          lessThan(center.dy),
         );
-        final tunLabelAngle = angleOf(
-          centerOf(const ValueKey('heroArcTunLabel')),
-          center,
+        expect(
+          centerOf(const ValueKey('heroArcTunLabel')).dy,
+          lessThan(center.dy),
         );
-        final sysLabelAngle = angleOf(
-          centerOf(const ValueKey('heroArcSysProxyLabel')),
-          center,
+        expect(
+          centerOf(const ValueKey('heroArcSysProxyLabel')).dy,
+          greaterThan(center.dy),
         );
-        final sysSwitchAngle = angleOf(
-          centerOf(const ValueKey('heroArcSysProxySwitch')),
-          center,
+        expect(
+          centerOf(const ValueKey('heroArcSysProxySwitch')).dy,
+          greaterThan(center.dy),
         );
-        expect(tunSwitchAngle, lessThan(270));
-        expect(tunLabelAngle, greaterThan(270));
-        expect(sysLabelAngle, greaterThan(90));
-        expect(sysSwitchAngle, lessThan(90));
 
-        // T467: one switch spec for both rows (the mockup had
-        // drawn them 30°/24°). A row's segment span is
-        // recoverable from its label target alone: the label
-        // centre sits at dialPoint + (rowDeg - labelDeg) / 2
-        // with rowDeg = labelDeg + gap + span, hence
-        // span = 2 * (labelCentre - dialPoint) - gap. The bead
-        // diameter and stroke width are single shared
-        // expressions inside the row builder, and both switch
-        // targets were radius-checked against the inner band
-        // above — the span is the one value that could drift.
-        double spanOf(Key labelKey, double dialPoint) =>
-            2 * (angleOf(centerOf(labelKey), center) - dialPoint) -
-            orbitSwitchLabelGapDeg;
+        // T467 carried over: one switch spec for both rows —
+        // on the traced face the shared spec shows as equal
+        // target sizes (the circular span-recovery formula
+        // no longer applies to contour arc lengths).
         expect(
-          spanOf(const ValueKey('heroArcTunLabel'), 270),
-          closeTo(orbitSwitchSpanDeg, 0.5),
-          reason: 'TUN switch span',
-        );
-        expect(
-          spanOf(const ValueKey('heroArcSysProxyLabel'), 90),
-          closeTo(orbitSwitchSpanDeg, 0.5),
-          reason: 'system-proxy switch span',
+          tester.getSize(find.byKey(const ValueKey('heroArcTunSwitch'))),
+          tester.getSize(find.byKey(const ValueKey('heroArcSysProxySwitch'))),
         );
 
         // Switch targets clear the 48 dp floor.
@@ -464,11 +466,15 @@ void main() {
           find.byKey(const ValueKey('heroArcNode')),
         );
         expect(hero.contains(nodeCenter), isTrue);
-        final dialCenter = Offset(
-          hero.center.dx,
-          hero.top + orbitDiameterCap / 2,
+        final dialCenter = tester.getCenter(
+          find.byWidgetPredicate(
+            (w) =>
+                w is Icon &&
+                w.icon == Icons.power_settings_new &&
+                w.size == 30,
+          ),
         );
-        expect(angleOf(nodeCenter, dialCenter), closeTo(90, 2));
+        expect(angleOf(nodeCenter, dialCenter), closeTo(113.7, 2));
         expect(
           find.byKey(const ValueKey('heroArcNodeLight')),
           findsOneWidget,

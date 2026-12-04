@@ -251,16 +251,26 @@ void main() {
       );
       // The rows are laid out from their labels' measured
       // widths, so the switch centres land in a range around
-      // the mockup's fixed-angle positions.
+      // the mockup's fixed-angle positions. T512 v17: inside
+      // the teardrop the system-proxy row moved to the seat
+      // below the core (clear of the waist tip), landing at
+      // ≈93° instead of the old lower-right 40–80° sector.
       expect(angleOf(tunCenter), inInclusiveRange(238, 278));
-      expect(angleOf(sysCenter), inInclusiveRange(40, 80));
+      expect(angleOf(sysCenter), inInclusiveRange(70, 115));
+      // T512 v17: on the teardrop the switch seats ride the
+      // inner contour, whose distance from the core centre
+      // varies by direction (the belly centre is offset from
+      // the figure centre) — the TUN seat measures 89.3dp
+      // out, not the old circle's uniform 69.9dp.
       expect(
         (tunCenter - squareCenter).distance,
-        closeTo(orbitInnerBandFraction * orbitDiameterCap / 2, 3),
+        closeTo(89.33, 3),
       );
       expect(
         (sysCenter - squareCenter).distance,
-        closeTo(orbitInnerBandFraction * orbitDiameterCap / 2, 3),
+        closeTo(66.86, 3),
+        reason: 'the below-core seat rides the teardrop inner '
+            'contour at 66.9dp from the core centre',
       );
       expect(
         find.descendant(of: hero, matching: find.byType(Switch)),
@@ -319,10 +329,12 @@ void main() {
 
       // The readout is the core: the combined speed run
       // paints on a canvas the size of the core disc
-      // (radius 0.5433 of the diameter), centred on the
+      // (radius [orbitSatelliteCoreFraction] of the
+      // diameter — 0.50 since the T512 v15 core step-in),
+      // centred on the
       // disc's centre, at a radius inside that disc.
       final disc = tester.getRect(satellite);
-      final coreRadius = disc.width * 0.5433 / 2;
+      final coreRadius = disc.width * orbitSatelliteCoreFraction / 2;
       final speedPaints = tester
           .widgetList<CustomPaint>(
             find.descendant(

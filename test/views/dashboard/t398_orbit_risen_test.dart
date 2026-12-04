@@ -139,16 +139,21 @@ void main() {
       final coreRect = tester.getRect(
         find.byWidget(coreMatches.first.widget),
       );
-      // The ring (diameter capped at orbitDiameterCap, 320
-      // since T511/T512) is centered on the core:
-      // ringTop = coreTop - (ring - core) / 2.
+      // T512 v17: the dial is a teardrop in the traced ∞
+      // group, not a free circle — the group centres itself
+      // in the hero, so the nominal 320 circle's top (still
+      // centred on the core) now sits 11.1dp below the hero
+      // top instead of flush with it. The T398 intent stands
+      // in translated form: no dead band above the dial —
+      // the gap is the centred group's small top margin.
       const ringDiameter = orbitDiameterCap;
       final ringTop =
           coreRect.top - (ringDiameter - coreRect.width) / 2 - heroRect.top;
       expect(
         ringTop,
-        closeTo(0, 1.5),
-        reason: 'the orbit rose until its top met the hero top',
+        closeTo(11.117, 1.5),
+        reason: 'the infinity group is centred; the dial top '
+            'rides 11.1dp below the hero top',
       );
       expect(tester.takeException(), isNull);
     });
