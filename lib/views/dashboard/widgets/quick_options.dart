@@ -21,26 +21,38 @@ void showOutboundModeSheet(BuildContext context) {
             final currentMode = ref.watch(
               patchClashConfigProvider.select((state) => state.mode),
             );
+            // T526 (Apple-design batch 2): the mode
+            // picker is the sliding segmented control —
+            // the indicator travels on the house spring
+            // (AppSprings.springSheet via the shared
+            // reduced-motion policy) instead of a
+            // check-mark list. No information is lost:
+            // the selected mode's description stays
+            // under the control, and the sheet now stays
+            // open on selection so the new mode's
+            // description can be read before dismissing
+            // (previously a tap switched and popped in
+            // one motion, the description unread).
             return generateListView(
               shrinkWrap: true,
               generateSection(
                 items: [
-                  for (final item in Mode.values)
-                    ListItem(
-                      leading: Icon(switch (item) {
-                        Mode.rule => Icons.alt_route_rounded,
-                        Mode.global => Icons.language_rounded,
-                        Mode.direct => Icons.east_rounded,
-                      }),
-                      title: Text(Intl.message(item.name)),
-                      subtitle: Text(item.desc),
-                      trailing: item == currentMode
-                          ? Icon(
-                              Icons.check_rounded,
-                              color: context.colorScheme.primary,
-                            )
-                          : null,
-                      onTap: () {
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                    child: SlidingSegmentedControl(
+                      segments: [
+                        for (final item in Mode.values)
+                          SlidingSegment(
+                            icon: switch (item) {
+                              Mode.rule => Icons.alt_route_rounded,
+                              Mode.global => Icons.language_rounded,
+                              Mode.direct => Icons.east_rounded,
+                            },
+                            label: Intl.message(item.name),
+                          ),
+                      ],
+                      selectedIndex: Mode.values.indexOf(currentMode),
+                      onChanged: (index) {
                         if (system.isAndroid &&
                             ref.read(
                               appSettingProvider.select(
@@ -49,10 +61,21 @@ void showOutboundModeSheet(BuildContext context) {
                             )) {
                           HapticFeedback.selectionClick();
                         }
-                        globalState.appController.changeMode(item);
-                        Navigator.of(context).pop();
+                        globalState.appController.changeMode(
+                          Mode.values[index],
+                        );
                       },
                     ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                    child: Text(
+                      currentMode.desc,
+                      style: context.textTheme.bodyMedium?.copyWith(
+                        color: context.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             );

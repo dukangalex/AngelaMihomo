@@ -38,6 +38,8 @@ export 'zodiac_themes.dart';
 export 'zodiac_guardians.dart';
 export 'theme_registry.dart';
 export 'lock.dart';
+export 'motion.dart';
+export 'glass.dart';
 export 'measure.dart';
 export 'mixin.dart';
 export 'navigation.dart';

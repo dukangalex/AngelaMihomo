@@ -6,7 +6,7 @@ import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/pages/home.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
-import 'package:angelamihomo/widgets/orbit_rail_nav_bar.dart';
+import 'package:angelamihomo/widgets/capsule_tab_bar.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -89,7 +89,7 @@ void main() {
     expect(container.read(currentPageLabelProvider), PageLabel.dashboard);
     expect(
       tester
-          .widget<OrbitRailNavBar>(find.byType(OrbitRailNavBar))
+          .widget<CapsuleTabBar>(find.byType(CapsuleTabBar))
           .selectedIndex,
       0,
     );
@@ -100,7 +100,7 @@ void main() {
     expect(container.read(currentPageLabelProvider), PageLabel.proxies);
     expect(
       tester
-          .widget<OrbitRailNavBar>(find.byType(OrbitRailNavBar))
+          .widget<CapsuleTabBar>(find.byType(CapsuleTabBar))
           .selectedIndex,
       1,
     );
@@ -111,7 +111,7 @@ void main() {
     expect(container.read(currentPageLabelProvider), PageLabel.dashboard);
     expect(
       tester
-          .widget<OrbitRailNavBar>(find.byType(OrbitRailNavBar))
+          .widget<CapsuleTabBar>(find.byType(CapsuleTabBar))
           .selectedIndex,
       0,
     );
@@ -131,13 +131,13 @@ void main() {
   ) async {
     final container = await pumpShell(tester);
     // Tap the tools face's rail destination (last item).
-    final rail = tester.widget<OrbitRailNavBar>(find.byType(OrbitRailNavBar));
+    final rail = tester.widget<CapsuleTabBar>(find.byType(CapsuleTabBar));
     rail.onTabChange(labels.length - 1);
     await tester.pumpAndSettle();
     expect(container.read(currentPageLabelProvider), PageLabel.tools);
     expect(
       tester
-          .widget<OrbitRailNavBar>(find.byType(OrbitRailNavBar))
+          .widget<CapsuleTabBar>(find.byType(CapsuleTabBar))
           .selectedIndex,
       labels.length - 1,
     );
