@@ -353,7 +353,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "autoLaunchDesc": MessageLookupByLibrary.simpleMessage("跟随系统自启动"),
     "autoRun": MessageLookupByLibrary.simpleMessage("自动连接"),
     "autoRunDesc": MessageLookupByLibrary.simpleMessage("应用打开后自动连接"),
-    "backgroundWatermarkDesc": MessageLookupByLibrary.simpleMessage("在首页背景显示淡淡的星座线稿水印。"),
     "autoScroll": MessageLookupByLibrary.simpleMessage("自动滚动"),
     "autoSetSystemDns": MessageLookupByLibrary.simpleMessage("自动设置系统 DNS"),
     "autoStickyHeader": MessageLookupByLibrary.simpleMessage("展开组吸顶"),
@@ -364,6 +363,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "autoUpdateInterval": MessageLookupByLibrary.simpleMessage("自动更新间隔（分钟）"),
     "back": MessageLookupByLibrary.simpleMessage("返回"),
     "backgroundWatermark": MessageLookupByLibrary.simpleMessage("背景水印"),
+    "backgroundWatermarkDesc": MessageLookupByLibrary.simpleMessage(
+      "在每个页面角落显示小水印（守护者线稿、星座名与日期）。",
+    ),
     "backup": MessageLookupByLibrary.simpleMessage("备份"),
     "backupAndRecovery": MessageLookupByLibrary.simpleMessage("备份与恢复"),
     "backupAndRecoveryDesc": MessageLookupByLibrary.simpleMessage(
@@ -403,10 +405,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "blacklist": MessageLookupByLibrary.simpleMessage("黑名单"),
     "blacklistMode": MessageLookupByLibrary.simpleMessage("黑名单模式"),
     "blockComment": MessageLookupByLibrary.simpleMessage("注释"),
-    "bpf2socksGuideNotes": MessageLookupByLibrary.simpleMessage("停止代理时 BPF 程序会被卸载；异常退出后由规则守护清扫。与其它 Root 模式一样，核心自身流量按标记跳过。本模式与 VPN 模式不会同时运行。"),
-    "bpf2socksGuidePrereq": MessageLookupByLibrary.simpleMessage("已 Root 的设备并已给本应用超级用户授权，且内核开启 eBPF（不支持时该模式在选择器里会置灰并写明原因）。"),
-    "bpf2socksGuideScenes": MessageLookupByLibrary.simpleMessage("最精简的接管路径：挂在网卡上的 eBPF 程序把流量直接送进核心 SOCKS5 端口，没有 TUN 设备、没有 iptables 链。内核支持时，想开销最低就选它。"),
-    "bpf2socksGuideSteps": MessageLookupByLibrary.simpleMessage("1. 在设置里把运行模式选为 BPF2SOCKS（Root）。\n2. 回到首页照常启动代理；弹出超级用户授权时允许。\n3. 要换模式，先停止代理，再选其它模式重新启动。"),
+    "bpf2socksGuideNotes": MessageLookupByLibrary.simpleMessage(
+      "停止代理时 BPF 程序会被卸载；异常退出后由规则守护清扫。与其它 Root 模式一样，核心自身流量按标记跳过。本模式与 VPN 模式不会同时运行。",
+    ),
+    "bpf2socksGuidePrereq": MessageLookupByLibrary.simpleMessage(
+      "已 Root 的设备并已给本应用超级用户授权，且内核开启 eBPF（不支持时该模式在选择器里会置灰并写明原因）。",
+    ),
+    "bpf2socksGuideScenes": MessageLookupByLibrary.simpleMessage(
+      "最精简的接管路径：挂在网卡上的 eBPF 程序把流量直接送进核心 SOCKS5 端口，没有 TUN 设备、没有 iptables 链。内核支持时，想开销最低就选它。",
+    ),
+    "bpf2socksGuideSteps": MessageLookupByLibrary.simpleMessage(
+      "1. 在设置里把运行模式选为 BPF2SOCKS（Root）。\n2. 回到首页照常启动代理；弹出超级用户授权时允许。\n3. 要换模式，先停止代理，再选其它模式重新启动。",
+    ),
     "bpf2socksGuideTroubles": MessageLookupByLibrary.simpleMessage(
       "选项置灰：你的内核没有开放 eBPF，改用 TPROXY 或 TUN（Root），这不是应用能修的。\n加载器启动失败：看应用日志；个别厂商内核即使有 Root 也限制 BPF 加载。\n某个网卡的流量没被接管：热点网卡会动态出现消失，规则守护会在变化时重新挂载——若守护被关，去设置里打开。",
     ),
@@ -443,8 +453,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "自动绕过私有网络 IP 地址",
     ),
     "cacheAlgorithm": MessageLookupByLibrary.simpleMessage("缓存算法"),
-    "cacheAlgorithmArcDesc": MessageLookupByLibrary.simpleMessage("自适应缓存，兼顾最近使用与高频条目。"),
-    "cacheAlgorithmLruDesc": MessageLookupByLibrary.simpleMessage("先淘汰最久未使用的条目。"),
+    "cacheAlgorithmArcDesc": MessageLookupByLibrary.simpleMessage(
+      "自适应缓存，兼顾最近使用与高频条目。",
+    ),
+    "cacheAlgorithmLruDesc": MessageLookupByLibrary.simpleMessage(
+      "先淘汰最久未使用的条目。",
+    ),
     "cacheCorrupt": MessageLookupByLibrary.simpleMessage("缓存已损坏，是否清空？"),
     "cameraPermissionDenied": MessageLookupByLibrary.simpleMessage(
       "相机权限未开启。请到系统设置里允许本应用使用相机，然后重新扫码。",
@@ -566,9 +580,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "connectionsClosed": MessageLookupByLibrary.simpleMessage("已关闭"),
     "connectionsDesc": MessageLookupByLibrary.simpleMessage("查看活动和已关闭的连接"),
     "connectionsSort": MessageLookupByLibrary.simpleMessage("连接排序"),
-    "connectionsSortDefaultDesc": MessageLookupByLibrary.simpleMessage("按建立时间，新连接在前。"),
-    "connectionsSortRealTimeSpeedDesc": MessageLookupByLibrary.simpleMessage("按当前实时速度从高到低。"),
-    "connectionsSortTotalTrafficDesc": MessageLookupByLibrary.simpleMessage("按累计流量从高到低。"),
+    "connectionsSortDefaultDesc": MessageLookupByLibrary.simpleMessage(
+      "按建立时间，新连接在前。",
+    ),
+    "connectionsSortRealTimeSpeedDesc": MessageLookupByLibrary.simpleMessage(
+      "按当前实时速度从高到低。",
+    ),
+    "connectionsSortTotalTrafficDesc": MessageLookupByLibrary.simpleMessage(
+      "按累计流量从高到低。",
+    ),
     "connectivity": MessageLookupByLibrary.simpleMessage("连通性："),
     "connectivityAllReachable": MessageLookupByLibrary.simpleMessage("全部可达"),
     "connectivityDomesticTargets": MessageLookupByLibrary.simpleMessage("国内检测"),
@@ -632,13 +652,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "customScriptOptions": MessageLookupByLibrary.simpleMessage("自定义规则开关"),
     "customUrl": MessageLookupByLibrary.simpleMessage("自定义URL"),
     "cut": MessageLookupByLibrary.simpleMessage("剪切"),
-    "daemonGuideNotes": MessageLookupByLibrary.simpleMessage("守护只动本应用自己的链、规则与程序，永不改其它应用的防火墙状态。它随代理一同停止。"),
-    "daemonGuidePrereq": MessageLookupByLibrary.simpleMessage("只需有 Root 模式在运行：规则守护是每个 Root 模式的一部分，在 VPN 模式下不工作。无需另装任何东西。"),
-    "daemonGuideScenes": MessageLookupByLibrary.simpleMessage("常用热点共享或频繁切换网络时就让它开着：热点网卡会动态出现消失，没有守护，规则会悄悄漏掉新网卡。"),
+    "daemonGuideNotes": MessageLookupByLibrary.simpleMessage(
+      "守护只动本应用自己的链、规则与程序，永不改其它应用的防火墙状态。它随代理一同停止。",
+    ),
+    "daemonGuidePrereq": MessageLookupByLibrary.simpleMessage(
+      "只需有 Root 模式在运行：规则守护是每个 Root 模式的一部分，在 VPN 模式下不工作。无需另装任何东西。",
+    ),
+    "daemonGuideScenes": MessageLookupByLibrary.simpleMessage(
+      "常用热点共享或频繁切换网络时就让它开着：热点网卡会动态出现消失，没有守护，规则会悄悄漏掉新网卡。",
+    ),
     "daemonGuideSteps": MessageLookupByLibrary.simpleMessage(
       "1. 它默认开启（设置：规则守护）。\n2. Root 模式运行期间，它盯着本机地址与热点共享接口，变化时自动重新应用该模式的规则。\n3. 只在排查问题时关它；关后模式照常工作，但网络变化时不再自动刷新规则。",
     ),
-    "daemonGuideTroubles": MessageLookupByLibrary.simpleMessage("网络变化后规则像没更新：确认规则守护是开着的，然后把代理停掉再启动一次。\n异常退出后有残留：下次启动时守护会先跑一遍该模式的清理；若还有残留，在首页停止一次代理也会执行同样的清理。"),
+    "daemonGuideTroubles": MessageLookupByLibrary.simpleMessage(
+      "网络变化后规则像没更新：确认规则守护是开着的，然后把代理停掉再启动一次。\n异常退出后有残留：下次启动时守护会先跑一遍该模式的清理；若还有残留，在首页停止一次代理也会执行同样的清理。",
+    ),
     "dancingSquare": MessageLookupByLibrary.simpleMessage("方块起舞"),
     "dark": MessageLookupByLibrary.simpleMessage("深色"),
     "darkIcon": MessageLookupByLibrary.simpleMessage("深色图标"),
@@ -720,10 +748,16 @@ class MessageLookup extends MessageLookupByLibrary {
       "允许 DNS 返回 IPv6 地址；网络不支持 IPv6 时建议关掉",
     ),
     "dnsMode": MessageLookupByLibrary.simpleMessage("DNS模式"),
-    "dnsModeFakeIpDesc": MessageLookupByLibrary.simpleMessage("分配 FakeIP 并按域名匹配规则（当前默认）。"),
+    "dnsModeFakeIpDesc": MessageLookupByLibrary.simpleMessage(
+      "分配 FakeIP 并按域名匹配规则（当前默认）。",
+    ),
     "dnsModeHostsDesc": MessageLookupByLibrary.simpleMessage("按 hosts 配置解析域名。"),
-    "dnsModeNormalDesc": MessageLookupByLibrary.simpleMessage("返回真实 IP，按 IP 匹配规则。"),
-    "dnsModeRedirHostDesc": MessageLookupByLibrary.simpleMessage("像 FakeIP 一样按域名匹配规则，但返回真实 IP。"),
+    "dnsModeNormalDesc": MessageLookupByLibrary.simpleMessage(
+      "返回真实 IP，按 IP 匹配规则。",
+    ),
+    "dnsModeRedirHostDesc": MessageLookupByLibrary.simpleMessage(
+      "像 FakeIP 一样按域名匹配规则，但返回真实 IP。",
+    ),
     "dnsQuery": MessageLookupByLibrary.simpleMessage("DNS 查询"),
     "dnsQueryCompare": MessageLookupByLibrary.simpleMessage("对比解析"),
     "dnsQueryCompareDesc": MessageLookupByLibrary.simpleMessage(
@@ -833,13 +867,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "fadingCube": MessageLookupByLibrary.simpleMessage("方影微漾"),
     "fadingFour": MessageLookupByLibrary.simpleMessage("四方烁动"),
     "fadingGrid": MessageLookupByLibrary.simpleMessage("栅格隐现"),
-    "fakeIpFilterBlacklistDesc": MessageLookupByLibrary.simpleMessage("名单内域名返回真实 IP，其余返回 FakeIP。"),
+    "fakeIpFilterBlacklistDesc": MessageLookupByLibrary.simpleMessage(
+      "名单内域名返回真实 IP，其余返回 FakeIP。",
+    ),
     "fakeIpFilterMode": MessageLookupByLibrary.simpleMessage("FakeIP过滤模式"),
     "fakeIpFilterModeDesc": MessageLookupByLibrary.simpleMessage(
       "指定 FakeIP 过滤模式",
     ),
-    "fakeIpFilterRuleDesc": MessageLookupByLibrary.simpleMessage("把过滤名单当作规则，逐个域名决定。"),
-    "fakeIpFilterWhitelistDesc": MessageLookupByLibrary.simpleMessage("仅名单内域名返回 FakeIP，其余返回真实 IP。"),
+    "fakeIpFilterRuleDesc": MessageLookupByLibrary.simpleMessage(
+      "把过滤名单当作规则，逐个域名决定。",
+    ),
+    "fakeIpFilterWhitelistDesc": MessageLookupByLibrary.simpleMessage(
+      "仅名单内域名返回 FakeIP，其余返回真实 IP。",
+    ),
     "fakeipFilter": MessageLookupByLibrary.simpleMessage("FakeIP 过滤列表"),
     "fakeipFilterDesc": MessageLookupByLibrary.simpleMessage(
       "名单里的域名不用虚拟 IP、按真实地址连接（局域网设备、部分游戏需要）",
@@ -876,11 +916,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "fileDesc": MessageLookupByLibrary.simpleMessage("直接上传配置文件"),
     "fileIsUpdate": MessageLookupByLibrary.simpleMessage("文件有修改，是否保存修改"),
     "filterSystemApp": MessageLookupByLibrary.simpleMessage("过滤系统应用"),
-    "findProcessAlwaysDesc": MessageLookupByLibrary.simpleMessage("每条连接都查所属进程，进程名规则最准，略多开销。"),
+    "findProcessAlwaysDesc": MessageLookupByLibrary.simpleMessage(
+      "每条连接都查所属进程，进程名规则最准，略多开销。",
+    ),
     "findProcessMode": MessageLookupByLibrary.simpleMessage("查找进程"),
     "findProcessModeDesc": MessageLookupByLibrary.simpleMessage("开启后可以匹配查找进程"),
-    "findProcessOffDesc": MessageLookupByLibrary.simpleMessage("不查进程，进程名类规则不生效，最省资源。"),
-    "findProcessStrictDesc": MessageLookupByLibrary.simpleMessage("仅当规则用到进程名时才查（当前默认）。"),
+    "findProcessOffDesc": MessageLookupByLibrary.simpleMessage(
+      "不查进程，进程名类规则不生效，最省资源。",
+    ),
+    "findProcessStrictDesc": MessageLookupByLibrary.simpleMessage(
+      "仅当规则用到进程名时才查（当前默认）。",
+    ),
     "flagged": MessageLookupByLibrary.simpleMessage("已标记"),
     "flushDnsOnNetworkChange": MessageLookupByLibrary.simpleMessage(
       "清理 DNS 缓存",
@@ -977,6 +1023,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "highRefreshRate": MessageLookupByLibrary.simpleMessage("高刷新率"),
     "highRefreshRateDesc": MessageLookupByLibrary.simpleMessage("启用设备最高刷新率支持"),
     "hitCount": m24,
+    "homeBandOpacity": MessageLookupByLibrary.simpleMessage("版面透明度"),
+    "homeClear": MessageLookupByLibrary.simpleMessage("清除"),
+    "homeCustomBackground": MessageLookupByLibrary.simpleMessage("自定义背景"),
+    "homeFollowDefault": MessageLookupByLibrary.simpleMessage("跟随默认"),
+    "homeFontScale": MessageLookupByLibrary.simpleMessage("字号大小"),
+    "homeLabelColor": MessageLookupByLibrary.simpleMessage("字体颜色"),
+    "homeLayoutSettings": MessageLookupByLibrary.simpleMessage("版面设置"),
+    "homePickImage": MessageLookupByLibrary.simpleMessage("选择图片"),
+    "homeResetItem": MessageLookupByLibrary.simpleMessage("恢复默认"),
+    "homeTrackWidth": MessageLookupByLibrary.simpleMessage("轨道宽度"),
     "host": MessageLookupByLibrary.simpleMessage("主机"),
     "hostsDesc": MessageLookupByLibrary.simpleMessage("追加当前配置 Hosts"),
     "hotReload": MessageLookupByLibrary.simpleMessage("热重载"),
@@ -1263,8 +1319,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "lockProxy": MessageLookupByLibrary.simpleMessage("锁定节点"),
     "log": MessageLookupByLibrary.simpleMessage("日志"),
     "logLevel": MessageLookupByLibrary.simpleMessage("日志等级"),
+    "logLevelDebugDesc": MessageLookupByLibrary.simpleMessage(
+      "最详细，含调试输出，排查问题时用。",
+    ),
     "logLevelDebugHint": m44,
-    "logLevelDebugDesc": MessageLookupByLibrary.simpleMessage("最详细，含调试输出，排查问题时用。"),
     "logLevelErrorDesc": MessageLookupByLibrary.simpleMessage("只记录错误。"),
     "logLevelInfoDesc": MessageLookupByLibrary.simpleMessage("常规运行记录及更严重的级别。"),
     "logLevelSilentDesc": MessageLookupByLibrary.simpleMessage("不记录任何内核日志。"),
@@ -1307,29 +1365,38 @@ class MessageLookup extends MessageLookupByLibrary {
     "mediaUnlockColorfulIcons": MessageLookupByLibrary.simpleMessage(
       "默认显示彩色 ICON 图标",
     ),
-    "mediaUnlockColorfulIconsDesc": MessageLookupByLibrary.simpleMessage("平台图标使用品牌彩色样式，关闭则为单色。"),
+    "mediaUnlockColorfulIconsDesc": MessageLookupByLibrary.simpleMessage(
+      "平台图标使用品牌彩色样式，关闭则为单色。",
+    ),
     "mediaUnlockDisplaySettings": MessageLookupByLibrary.simpleMessage("显示设置"),
     "mediaUnlockExtraDetails": MessageLookupByLibrary.simpleMessage(
       "返回更多 IP 详细信息",
     ),
-    "mediaUnlockExtraDetailsDesc": MessageLookupByLibrary.simpleMessage("在结果中显示每个平台的额外详情，如地区、IP 类型等。"),
+    "mediaUnlockExtraDetailsDesc": MessageLookupByLibrary.simpleMessage(
+      "在结果中显示每个平台的额外详情，如地区、IP 类型等。",
+    ),
     "mediaUnlockFailed": MessageLookupByLibrary.simpleMessage("Timeout"),
     "mediaUnlockMiscSettings": MessageLookupByLibrary.simpleMessage("杂项设置"),
     "mediaUnlockMoreStreamingPlatforms": MessageLookupByLibrary.simpleMessage(
       "更多流媒体解锁项目",
     ),
-    "mediaUnlockMoreStreamingPlatformsDesc": MessageLookupByLibrary.simpleMessage("在常用平台之外，一并检测更多流媒体平台。"),
+    "mediaUnlockMoreStreamingPlatformsDesc":
+        MessageLookupByLibrary.simpleMessage("在常用平台之外，一并检测更多流媒体平台。"),
     "mediaUnlockPinnedSettingsDesc": MessageLookupByLibrary.simpleMessage(
       "可选 3 个在小部件常驻展示的项目",
     ),
     "mediaUnlockRefreshByCategory": MessageLookupByLibrary.simpleMessage(
       "根据当前分组状态局部刷新",
     ),
-    "mediaUnlockRefreshByCategoryDesc": MessageLookupByLibrary.simpleMessage("刷新时按分类逐组检测，而不是全部平台一起刷新。"),
+    "mediaUnlockRefreshByCategoryDesc": MessageLookupByLibrary.simpleMessage(
+      "刷新时按分类逐组检测，而不是全部平台一起刷新。",
+    ),
     "mediaUnlockRefreshOnNodeChange": MessageLookupByLibrary.simpleMessage(
       "节点变化时自动刷新检测",
     ),
-    "mediaUnlockRefreshOnNodeChangeDesc": MessageLookupByLibrary.simpleMessage("切换所选节点后自动重新检测解锁状态。"),
+    "mediaUnlockRefreshOnNodeChangeDesc": MessageLookupByLibrary.simpleMessage(
+      "切换所选节点后自动重新检测解锁状态。",
+    ),
     "mediaUnlockRunAll": MessageLookupByLibrary.simpleMessage("全部测试"),
     "mediaUnlockSelectLimit": MessageLookupByLibrary.simpleMessage(
       "最多只能选择 3 个项目",
@@ -1363,7 +1430,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "mode": MessageLookupByLibrary.simpleMessage("模式"),
     "modeDirectDesc": MessageLookupByLibrary.simpleMessage("全部流量直连，不走代理。"),
     "modeGlobalDesc": MessageLookupByLibrary.simpleMessage("全部流量都走所选代理组。"),
-    "modeRuleDesc": MessageLookupByLibrary.simpleMessage("按规则分流，命中规则决定走代理还是直连。"),
+    "modeRuleDesc": MessageLookupByLibrary.simpleMessage(
+      "按规则分流，命中规则决定走代理还是直连。",
+    ),
     "monochromeScheme": MessageLookupByLibrary.simpleMessage("单色"),
     "months": m51,
     "more": MessageLookupByLibrary.simpleMessage("查看"),
@@ -1390,7 +1459,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "mrsVia": m53,
     "mrsViewRules": MessageLookupByLibrary.simpleMessage("查看规则列表"),
     "mtuCustomDesc": MessageLookupByLibrary.simpleMessage("手动输入 MTU 数值。"),
-    "mtuJumboDesc": MessageLookupByLibrary.simpleMessage("巨型帧，包数量更少，需全链路支持 9000。"),
+    "mtuJumboDesc": MessageLookupByLibrary.simpleMessage(
+      "巨型帧，包数量更少，需全链路支持 9000。",
+    ),
     "mtuMediumDesc": MessageLookupByLibrary.simpleMessage("较大的 MTU，兼顾开销与兼容性。"),
     "name": MessageLookupByLibrary.simpleMessage("名称"),
     "nameSort": MessageLookupByLibrary.simpleMessage("按名称排序"),
@@ -1759,14 +1830,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "recoveryDecryptedTip": MessageLookupByLibrary.simpleMessage("已使用当前密码解密恢复"),
     "recoveryProfiles": MessageLookupByLibrary.simpleMessage("仅恢复配置文件"),
     "recoveryStrategy": MessageLookupByLibrary.simpleMessage("恢复策略"),
-    "recoveryStrategyCompatibleDesc": MessageLookupByLibrary.simpleMessage("把备份合并进现有数据，尽量保留现有内容。"),
+    "recoveryStrategyCompatibleDesc": MessageLookupByLibrary.simpleMessage(
+      "把备份合并进现有数据，尽量保留现有内容。",
+    ),
     "recoveryStrategyDesc_compatible": MessageLookupByLibrary.simpleMessage(
       "保留本机已有的配置和脚本，按 ID 合并备份中的内容",
     ),
     "recoveryStrategyDesc_override": MessageLookupByLibrary.simpleMessage(
       "清空本机的配置和脚本，完全替换为备份中的内容",
     ),
-    "recoveryStrategyOverrideDesc": MessageLookupByLibrary.simpleMessage("用备份完全覆盖现有数据。"),
+    "recoveryStrategyOverrideDesc": MessageLookupByLibrary.simpleMessage(
+      "用备份完全覆盖现有数据。",
+    ),
     "recoveryStrategy_compatible": MessageLookupByLibrary.simpleMessage("兼容"),
     "recoveryStrategy_override": MessageLookupByLibrary.simpleMessage("覆盖"),
     "recoverySuccess": MessageLookupByLibrary.simpleMessage("恢复成功"),
@@ -1832,15 +1907,57 @@ class MessageLookup extends MessageLookupByLibrary {
     "ring": MessageLookupByLibrary.simpleMessage("光环流转"),
     "ripple": MessageLookupByLibrary.simpleMessage("水波荡漾"),
     "rootDaemonWatch": MessageLookupByLibrary.simpleMessage("规则守护"),
-    "rootDaemonWatchDesc": MessageLookupByLibrary.simpleMessage("Root 模式运行期间，本机地址或热点共享接口变化时自动刷新规则，异常退出后清扫残留规则。"),
-    "rootEbpfHelp": MessageLookupByLibrary.simpleMessage("当前内核没有开放 eBPF，BPF2SOCKS 无法运行。请选择其它 Root 模式，或换用开启 eBPF 的内核。"),
+    "rootDaemonWatchDesc": MessageLookupByLibrary.simpleMessage(
+      "Root 模式运行期间，本机地址或热点共享接口变化时自动刷新规则，异常退出后清扫残留规则。",
+    ),
+    "rootEbpfHelp": MessageLookupByLibrary.simpleMessage(
+      "当前内核没有开放 eBPF，BPF2SOCKS 无法运行。请选择其它 Root 模式，或换用开启 eBPF 的内核。",
+    ),
+    "rootErrBpfMissing": MessageLookupByLibrary.simpleMessage(
+      "bpf2socks 组件文件缺失（安装可能已损坏），BPF2SOCKS 无法启动。请重新安装本应用，或改用 TPROXY / TUN(Root) 模式。",
+    ),
+    "rootErrBpfStartFailed": MessageLookupByLibrary.simpleMessage(
+      "启动 bpf2socks 失败。请重试，或改用其它模式；详细原因见应用日志。",
+    ),
+    "rootErrCoreExecMissing": MessageLookupByLibrary.simpleMessage(
+      "本安装包缺少核心可执行文件，Root 模式无法启动。请重新安装完整的安装包，或继续使用 VPN 模式。",
+    ),
+    "rootErrCoreExecUnpackFailed": MessageLookupByLibrary.simpleMessage(
+      "为 Root 模式解压核心可执行文件失败（安装包内的副本可能已损坏）。请清理一些存储空间后重试；若仍失败，请重新安装本应用，或继续使用 VPN 模式。",
+    ),
+    "rootErrCoreLaunchFailed": MessageLookupByLibrary.simpleMessage(
+      "以 Root 身份启动核心失败。请确认 Root 授权仍然有效，然后重试；详细原因见应用日志。",
+    ),
+    "rootErrHevMissing": MessageLookupByLibrary.simpleMessage(
+      "hev-socks5-tunnel 组件文件缺失（安装可能已损坏），TUN2SOCKS 无法启动。请重新安装本应用，或改用 TPROXY / TUN(Root) 模式。",
+    ),
+    "rootErrHevStartFailed": MessageLookupByLibrary.simpleMessage(
+      "启动 hev-socks5-tunnel 失败。请重试，或改用其它模式；详细原因见应用日志。",
+    ),
+    "rootErrNoSu": MessageLookupByLibrary.simpleMessage(
+      "未找到 su：这台设备似乎没有 Root。请先用 Magisk、KernelSU 或 APatch 为设备获取 Root，或继续使用 VPN 模式。",
+    ),
+    "rootErrRulesApplyFailed": MessageLookupByLibrary.simpleMessage(
+      "应用网络规则失败，已回滚全部规则。请查看操作说明中的常见问题，或改用其它模式；详细原因见应用日志。",
+    ),
+    "rootErrStartFailed": MessageLookupByLibrary.simpleMessage(
+      "Root 模式启动失败。请确认已授予 Root 权限后重试，或切回 VPN 模式；详细原因见应用日志。",
+    ),
+    "rootErrSuDenied": MessageLookupByLibrary.simpleMessage(
+      "Root 授权未通过：su 拒绝了本应用。请在 Root 管理器的超级用户列表中允许本应用，然后重试。",
+    ),
+    "rootErrSuNotUid0": MessageLookupByLibrary.simpleMessage(
+      "su 已响应，但没有给本应用 Root 身份。请在 Root 管理器中授予本应用超级用户权限，然后重试。",
+    ),
     "rootGuide": MessageLookupByLibrary.simpleMessage("操作说明"),
     "rootGuideNotes": MessageLookupByLibrary.simpleMessage("注意事项"),
     "rootGuidePrereq": MessageLookupByLibrary.simpleMessage("前置条件"),
     "rootGuideScenes": MessageLookupByLibrary.simpleMessage("适用场景与选型"),
     "rootGuideSteps": MessageLookupByLibrary.simpleMessage("开启与切换步骤"),
     "rootGuideTroubles": MessageLookupByLibrary.simpleMessage("常见问题"),
-    "rootNoRootHelp": MessageLookupByLibrary.simpleMessage("没有 Root 权限：请在你的 Root 管理器（Magisk、KernelSU 或 APatch）里给本应用授权超级用户，然后重试。"),
+    "rootNoRootHelp": MessageLookupByLibrary.simpleMessage(
+      "没有 Root 权限：请在你的 Root 管理器（Magisk、KernelSU 或 APatch）里给本应用授权超级用户，然后重试。",
+    ),
     "rootStatusEbpfNo": MessageLookupByLibrary.simpleMessage("eBPF：不支持"),
     "rootStatusEbpfOk": MessageLookupByLibrary.simpleMessage("eBPF：支持"),
     "rootStatusNoRoot": MessageLookupByLibrary.simpleMessage("Root 权限：不可用"),
@@ -1909,16 +2026,28 @@ class MessageLookup extends MessageLookupByLibrary {
     "rulesCount": MessageLookupByLibrary.simpleMessage("路由规则"),
     "runMode": MessageLookupByLibrary.simpleMessage("运行模式"),
     "runModeBpf2socks": MessageLookupByLibrary.simpleMessage("BPF2SOCKS（Root）"),
-    "runModeBpf2socksDesc": MessageLookupByLibrary.simpleMessage("eBPF 抓取流量送入核心 SOCKS5 端口，开销低，需要内核支持 eBPF。"),
-    "runModeDesc": MessageLookupByLibrary.simpleMessage("代理在安卓上的运行方式。VPN 模式无需 Root；其余模式让核心以 Root 运行，须手动选择。"),
+    "runModeBpf2socksDesc": MessageLookupByLibrary.simpleMessage(
+      "eBPF 抓取流量送入核心 SOCKS5 端口，开销低，需要内核支持 eBPF。",
+    ),
+    "runModeDesc": MessageLookupByLibrary.simpleMessage(
+      "代理在安卓上的运行方式。VPN 模式无需 Root；其余模式让核心以 Root 运行，须手动选择。",
+    ),
     "runModeTproxy": MessageLookupByLibrary.simpleMessage("TPROXY（Root）"),
-    "runModeTproxyDesc": MessageLookupByLibrary.simpleMessage("核心以 Root 运行，iptables 把流量透明转发给它，不占用 VPN 名额。"),
+    "runModeTproxyDesc": MessageLookupByLibrary.simpleMessage(
+      "核心以 Root 运行，iptables 把流量透明转发给它，不占用 VPN 名额。",
+    ),
     "runModeTun2socks": MessageLookupByLibrary.simpleMessage("TUN2SOCKS（Root）"),
-    "runModeTun2socksDesc": MessageLookupByLibrary.simpleMessage("TUN 设备把流量送进核心的 SOCKS5 端口，TUN 模式异常时的备选。"),
+    "runModeTun2socksDesc": MessageLookupByLibrary.simpleMessage(
+      "TUN 设备把流量送进核心的 SOCKS5 端口，TUN 模式异常时的备选。",
+    ),
     "runModeTunRoot": MessageLookupByLibrary.simpleMessage("TUN（Root）"),
-    "runModeTunRootDesc": MessageLookupByLibrary.simpleMessage("核心以 Root 运行，自建 TUN 设备并管理路由。"),
+    "runModeTunRootDesc": MessageLookupByLibrary.simpleMessage(
+      "核心以 Root 运行，自建 TUN 设备并管理路由。",
+    ),
     "runModeVpn": MessageLookupByLibrary.simpleMessage("VPN 模式"),
-    "runModeVpnDesc": MessageLookupByLibrary.simpleMessage("通过安卓 VPN 服务运行，无需 Root，默认模式。"),
+    "runModeVpnDesc": MessageLookupByLibrary.simpleMessage(
+      "通过安卓 VPN 服务运行，无需 Root，默认模式。",
+    ),
     "runTime": MessageLookupByLibrary.simpleMessage("启动时间"),
     "runningMode": MessageLookupByLibrary.simpleMessage("运行模式"),
     "runtimeConfig": MessageLookupByLibrary.simpleMessage("运行时配置"),
@@ -1959,7 +2088,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "shrink": MessageLookupByLibrary.simpleMessage("紧凑"),
     "sidebarFlyout": MessageLookupByLibrary.simpleMessage("悬浮面板"),
     "sidebarFlyoutDelay": MessageLookupByLibrary.simpleMessage("触发延迟"),
-    "sidebarFlyoutDelayDesc": MessageLookupByLibrary.simpleMessage("指针在侧栏上悬停多久后弹出浮层菜单。"),
+    "sidebarFlyoutDelayDesc": MessageLookupByLibrary.simpleMessage(
+      "指针在侧栏上悬停多久后弹出浮层菜单。",
+    ),
     "sidebarFlyoutDesc": MessageLookupByLibrary.simpleMessage("显示侧边栏悬浮卡片设置"),
     "sidebarFlyoutEntries": MessageLookupByLibrary.simpleMessage("显示入口"),
     "sidebarFlyoutOutsideTools": MessageLookupByLibrary.simpleMessage(
@@ -2233,7 +2364,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "testUrl": MessageLookupByLibrary.simpleMessage("测试链接"),
     "testing": MessageLookupByLibrary.simpleMessage("检测中"),
     "textScale": MessageLookupByLibrary.simpleMessage("文本缩放"),
-    "textScaleDesc": MessageLookupByLibrary.simpleMessage("缩放应用内文字大小，100% 为设计尺寸。"),
+    "textScaleDesc": MessageLookupByLibrary.simpleMessage(
+      "缩放应用内文字大小，100% 为设计尺寸。",
+    ),
     "theme": MessageLookupByLibrary.simpleMessage("主题"),
     "themeColor": MessageLookupByLibrary.simpleMessage("主题色彩"),
     "themeDesc": MessageLookupByLibrary.simpleMessage("设置主题色彩相关"),
@@ -2257,20 +2390,26 @@ class MessageLookup extends MessageLookupByLibrary {
     "toolSpeedTestDesc": MessageLookupByLibrary.simpleMessage("测量下载、上传速度与网络延迟"),
     "toolbox": MessageLookupByLibrary.simpleMessage("工具箱"),
     "toolboxDesc": MessageLookupByLibrary.simpleMessage("网络诊断调试与实用工具"),
-    "toolboxEditTip": MessageLookupByLibrary.simpleMessage("点按卡片切换大小，长按拖动调整位置"),
-    "toolboxEditTipDesktop": MessageLookupByLibrary.simpleMessage(
-      "点击卡片切换大小，拖动调整位置",
-    ),
-    "toolboxEditTipTv": MessageLookupByLibrary.simpleMessage("选中卡片后按确认键切换大小"),
+    "toolboxEditTip": MessageLookupByLibrary.simpleMessage("拖动卡片右侧的手柄调整位置"),
+    "toolboxEditTipDesktop": MessageLookupByLibrary.simpleMessage("拖动手柄调整位置"),
+    "toolboxEditTipTv": MessageLookupByLibrary.simpleMessage("拖动调整位置"),
     "tools": MessageLookupByLibrary.simpleMessage("更多"),
     "toolsSectionApp": MessageLookupByLibrary.simpleMessage("应用"),
     "toolsSectionAppearance": MessageLookupByLibrary.simpleMessage("外观主题"),
     "toolsSectionDataPrivacy": MessageLookupByLibrary.simpleMessage("数据与隐私"),
     "totalTraffic": MessageLookupByLibrary.simpleMessage("传输总量"),
-    "tproxyGuideNotes": MessageLookupByLibrary.simpleMessage("TPROXY 与 VPN 模式不会同时运行，切换模式必须先完整停止。停止代理时，本模式加的 ANGELA 链、规则与路由会被全部清掉，不留残留。局域网与私有地址永远不被接管。"),
-    "tproxyGuidePrereq": MessageLookupByLibrary.simpleMessage("已 Root 的设备（Magisk、KernelSU 或 APatch），并已给本应用超级用户授权；内核需带 iptables 的 TPROXY 目标（现代内核基本都有）。不需要额外模块。"),
-    "tproxyGuideScenes": MessageLookupByLibrary.simpleMessage("当另一个应用已经占着 VPN 名额，或你想通过热点共享代理时选它。它不用 TUN 设备，就能接管本机与热点转发的流量。"),
-    "tproxyGuideSteps": MessageLookupByLibrary.simpleMessage("1. 在设置里把运行模式选为 TPROXY（Root）。\n2. 回到首页照常启动代理；弹出超级用户授权时允许。\n3. 要换模式，先停止代理，再选其它模式重新启动。"),
+    "tproxyGuideNotes": MessageLookupByLibrary.simpleMessage(
+      "TPROXY 与 VPN 模式不会同时运行，切换模式必须先完整停止。停止代理时，本模式加的 ANGELA 链、规则与路由会被全部清掉，不留残留。局域网与私有地址永远不被接管。",
+    ),
+    "tproxyGuidePrereq": MessageLookupByLibrary.simpleMessage(
+      "已 Root 的设备（Magisk、KernelSU 或 APatch），并已给本应用超级用户授权；内核需带 iptables 的 TPROXY 目标（现代内核基本都有）。不需要额外模块。",
+    ),
+    "tproxyGuideScenes": MessageLookupByLibrary.simpleMessage(
+      "当另一个应用已经占着 VPN 名额，或你想通过热点共享代理时选它。它不用 TUN 设备，就能接管本机与热点转发的流量。",
+    ),
+    "tproxyGuideSteps": MessageLookupByLibrary.simpleMessage(
+      "1. 在设置里把运行模式选为 TPROXY（Root）。\n2. 回到首页照常启动代理；弹出超级用户授权时允许。\n3. 要换模式，先停止代理，再选其它模式重新启动。",
+    ),
     "tproxyGuideTroubles": MessageLookupByLibrary.simpleMessage(
       "启动时报 Root 错误：超级用户授权缺失或被拒，去 Root 管理器里重新授权。\n已连接但没流量：个别内核或其它防火墙应用会改写 mangle 表，停掉其它代理/防火墙工具后重试。\n少数应用会识别透明代理路径并拒绝连接：在规则里排除它们，或改用 TUN（Root）。",
     ),
@@ -2311,11 +2450,18 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tryManualRefresh": MessageLookupByLibrary.simpleMessage("请尝试手动刷新"),
     "tun": MessageLookupByLibrary.simpleMessage("虚拟网卡"),
-    "vpn": MessageLookupByLibrary.simpleMessage("VPN"),
-    "tun2socksGuideNotes": MessageLookupByLibrary.simpleMessage("接管只用核心的 SOCKS5 端口，核心其余配置不变。停止代理时会停掉助手并移除它的 TUN 设备。本模式与 VPN 模式不会同时运行。"),
-    "tun2socksGuidePrereq": MessageLookupByLibrary.simpleMessage("已 Root 的设备，并已给本应用超级用户授权。内置的 hev-socks5-tunnel 助手（MIT 许可证，见致谢）负责创建 TUN 设备，无需另装任何东西。"),
-    "tun2socksGuideScenes": MessageLookupByLibrary.simpleMessage("兼容性备选：TUN 设备由 hev-socks5-tunnel 提供，流量从核心的 SOCKS5 端口进入。当 TUN（Root）在你的内核上表现异常，或你想让接管与核心解耦时选它。"),
-    "tun2socksGuideSteps": MessageLookupByLibrary.simpleMessage("1. 在设置里把运行模式选为 TUN2SOCKS（Root）。\n2. 回到首页照常启动代理；弹出超级用户授权时允许。\n3. 要换模式，先停止代理，再选其它模式重新启动。"),
+    "tun2socksGuideNotes": MessageLookupByLibrary.simpleMessage(
+      "接管只用核心的 SOCKS5 端口，核心其余配置不变。停止代理时会停掉助手并移除它的 TUN 设备。本模式与 VPN 模式不会同时运行。",
+    ),
+    "tun2socksGuidePrereq": MessageLookupByLibrary.simpleMessage(
+      "已 Root 的设备，并已给本应用超级用户授权。内置的 hev-socks5-tunnel 助手（MIT 许可证，见致谢）负责创建 TUN 设备，无需另装任何东西。",
+    ),
+    "tun2socksGuideScenes": MessageLookupByLibrary.simpleMessage(
+      "兼容性备选：TUN 设备由 hev-socks5-tunnel 提供，流量从核心的 SOCKS5 端口进入。当 TUN（Root）在你的内核上表现异常，或你想让接管与核心解耦时选它。",
+    ),
+    "tun2socksGuideSteps": MessageLookupByLibrary.simpleMessage(
+      "1. 在设置里把运行模式选为 TUN2SOCKS（Root）。\n2. 回到首页照常启动代理；弹出超级用户授权时允许。\n3. 要换模式，先停止代理，再选其它模式重新启动。",
+    ),
     "tun2socksGuideTroubles": MessageLookupByLibrary.simpleMessage(
       "助手在启动时退出：看应用日志里 hev-socks5-tunnel 的消息；多半是上次异常退出留下的 TUN 设备，规则守护清掉后重新启动即可。\nUDP 为主的应用（游戏、通话）觉得卡：这条路径多一跳，TUN（Root）或 TPROXY 更精简。\n启动时报 Root 错误：重新授权超级用户。",
     ),
@@ -2323,18 +2469,30 @@ class MessageLookup extends MessageLookupByLibrary {
     "tunEnableRequireAdmin": MessageLookupByLibrary.simpleMessage(
       "启用 TUN 虚拟网卡功能需要管理员或 Root 权限",
     ),
-    "tunRootGuideNotes": MessageLookupByLibrary.simpleMessage("TUN（Root）与 VPN 模式不会同时运行。核心以 Root 运行时，安卓的 VPN 图标与按应用 VPN 控制不适用。停止代理时核心会拆掉自己的设备与路由；异常退出后由规则守护清扫残留。"),
-    "tunRootGuidePrereq": MessageLookupByLibrary.simpleMessage("已 Root 的设备，并已给本应用超级用户授权。核心会自己创建 TUN 设备，不涉及 VPN 授权弹窗。"),
+    "tunRootGuideNotes": MessageLookupByLibrary.simpleMessage(
+      "TUN（Root）与 VPN 模式不会同时运行。核心以 Root 运行时，安卓的 VPN 图标与按应用 VPN 控制不适用。停止代理时核心会拆掉自己的设备与路由；异常退出后由规则守护清扫残留。",
+    ),
+    "tunRootGuidePrereq": MessageLookupByLibrary.simpleMessage(
+      "已 Root 的设备，并已给本应用超级用户授权。核心会自己创建 TUN 设备，不涉及 VPN 授权弹窗。",
+    ),
     "tunRootGuideScenes": MessageLookupByLibrary.simpleMessage(
       "它是最接近 VPN 模式的 Root 形态：全机接管，路由由核心自己管理（auto-route 与 auto-redirect）。当 VPN 模式与其它 VPN 应用冲突，或你想让核心而非安卓来掌管路由时选它。",
     ),
-    "tunRootGuideSteps": MessageLookupByLibrary.simpleMessage("1. 在设置里把运行模式选为 TUN（Root）。\n2. 回到首页照常启动代理；弹出超级用户授权时允许。\n3. 要换模式，先停止代理，再选其它模式重新启动。"),
+    "tunRootGuideSteps": MessageLookupByLibrary.simpleMessage(
+      "1. 在设置里把运行模式选为 TUN（Root）。\n2. 回到首页照常启动代理；弹出超级用户授权时允许。\n3. 要换模式，先停止代理，再选其它模式重新启动。",
+    ),
     "tunRootGuideTroubles": MessageLookupByLibrary.simpleMessage(
       "启动时报 Root 错误：去 Root 管理器里重新授权超级用户。\n部分流量没走代理：检查是否有其它工具占了冲突路由；在 TUN 设置里开启严格路由可收紧。\nIPv6 泄漏：在设置里开启 IPv6，或在 TUN 设置中排除 IPv6 路由。",
     ),
-    "tunStackGvisorDesc": MessageLookupByLibrary.simpleMessage("gVisor 用户态网络栈，功能完整、隔离性好。"),
-    "tunStackMipsDesc": MessageLookupByLibrary.simpleMessage("轻量用户态网络栈，占用低（当前默认）。"),
-    "tunStackMixedDesc": MessageLookupByLibrary.simpleMessage("TCP 走系统栈、UDP 走 gVisor 的混合栈。"),
+    "tunStackGvisorDesc": MessageLookupByLibrary.simpleMessage(
+      "gVisor 用户态网络栈，功能完整、隔离性好。",
+    ),
+    "tunStackMipsDesc": MessageLookupByLibrary.simpleMessage(
+      "轻量用户态网络栈，占用低（当前默认）。",
+    ),
+    "tunStackMixedDesc": MessageLookupByLibrary.simpleMessage(
+      "TCP 走系统栈、UDP 走 gVisor 的混合栈。",
+    ),
     "tunStackSystemDesc": MessageLookupByLibrary.simpleMessage("使用操作系统内置的网络栈。"),
     "tunVirtualAddress": MessageLookupByLibrary.simpleMessage("TUN 虚拟网卡地址"),
     "tunnel": MessageLookupByLibrary.simpleMessage("Tunnel"),
@@ -2392,13 +2550,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("通过 URL 获取配置文件"),
     "urlTip": m90,
+    "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("到期"),
+    "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("剩余"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("用量样式"),
     "usageStyleBar": MessageLookupByLibrary.simpleMessage("条形"),
     "usageStyleBarDesc": MessageLookupByLibrary.simpleMessage("以进度条显示订阅用量。"),
     "usageStyleConcentric": MessageLookupByLibrary.simpleMessage("同心环"),
-    "usageStyleConcentricDesc": MessageLookupByLibrary.simpleMessage("以同心多环显示订阅用量。"),
+    "usageStyleConcentricDesc": MessageLookupByLibrary.simpleMessage(
+      "以同心多环显示订阅用量。",
+    ),
     "usageStyleRing": MessageLookupByLibrary.simpleMessage("圆环"),
     "usageStyleRingDesc": MessageLookupByLibrary.simpleMessage("以单圆环显示订阅用量。"),
+    "usageTotalLabel": MessageLookupByLibrary.simpleMessage("总量"),
     "useGlobalScriptOverride": MessageLookupByLibrary.simpleMessage("按配置指定脚本"),
     "useHosts": MessageLookupByLibrary.simpleMessage("使用Hosts"),
     "useHostsDesc": MessageLookupByLibrary.simpleMessage(
@@ -2418,6 +2581,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "vibrantScheme": MessageLookupByLibrary.simpleMessage("活力"),
     "view": MessageLookupByLibrary.simpleMessage("查看"),
     "viewDetailedIpData": MessageLookupByLibrary.simpleMessage("查看详细 IP 数据"),
+    "vpn": MessageLookupByLibrary.simpleMessage("VPN"),
     "vpnDesc": MessageLookupByLibrary.simpleMessage("修改VPN相关设置"),
     "vpnEnableDesc": MessageLookupByLibrary.simpleMessage(
       "通过 VpnService 自动路由系统流量",
@@ -2443,56 +2607,25 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "years": m91,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage("Zygisk DNS 增强"),
-    "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage("按应用分流系统 DNS 并隔离解析缓存。需要 Root 与 Zygisk Next（或 Magisk 自带 Zygisk），并装好增强模块。"),
-    "zygiskStatusOk": MessageLookupByLibrary.simpleMessage("已检测到 Zygisk"),
-    "zygiskStatusMissing": MessageLookupByLibrary.simpleMessage("未检测到 Zygisk"),
-    "zygiskGuidePrereq": MessageLookupByLibrary.simpleMessage("已 Root 的设备，装好 Zygisk Next（或在 Magisk 里开启 Zygisk），增强模块已安装并启用，然后重启一次。本应用负责检测状态；模块本身在你的 Root 管理器里安装。"),
+    "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
+      "按应用分流系统 DNS 并隔离解析缓存。需要 Root 与 Zygisk Next（或 Magisk 自带 Zygisk），并装好增强模块。",
+    ),
+    "zygiskGuideNotes": MessageLookupByLibrary.simpleMessage(
+      "增强在本应用之外（Zygisk 模块）：卸载本应用不会移除它，移除它也不影响本应用。开关变化在下一次启动代理时生效。",
+    ),
+    "zygiskGuidePrereq": MessageLookupByLibrary.simpleMessage(
+      "已 Root 的设备，装好 Zygisk Next（或在 Magisk 里开启 Zygisk），增强模块已安装并启用，然后重启一次。本应用负责检测状态；模块本身在你的 Root 管理器里安装。",
+    ),
+    "zygiskGuideScenes": MessageLookupByLibrary.simpleMessage(
+      "当系统 DNS 泄漏、或应用绕过代理 DNS 时用它：增强会按应用分流系统解析器，并隔离各应用的解析缓存，让域名解析与流量走同一套分流。",
+    ),
     "zygiskGuideSteps": MessageLookupByLibrary.simpleMessage(
       "1. 在 Root 管理器里安装 Zygisk Next 与增强模块，都启用后重启。\n2. 回到这里，在设置里打开 Zygisk DNS 增强；状态行应显示已检测到 Zygisk。\n3. 选一个 Root 运行模式（TPROXY、TUN2SOCKS 或 BPF2SOCKS）并启动代理。",
     ),
-    "zygiskGuideScenes": MessageLookupByLibrary.simpleMessage("当系统 DNS 泄漏、或应用绕过代理 DNS 时用它：增强会按应用分流系统解析器，并隔离各应用的解析缓存，让域名解析与流量走同一套分流。"),
     "zygiskGuideTroubles": MessageLookupByLibrary.simpleMessage(
       "状态显示未检测到：模块没装/没启用，或装后没重启——重启后再看。\n增强开了但 DNS 没变化：它只对第 3 步列的 Root 模式生效；VPN 模式与 TUN（Root）自己管理 DNS。\n某个应用开了增强后断网：在模块的应用列表里对该应用关闭，或整体关掉增强。",
     ),
-    "zygiskGuideNotes": MessageLookupByLibrary.simpleMessage("增强在本应用之外（Zygisk 模块）：卸载本应用不会移除它，移除它也不影响本应用。开关变化在下一次启动代理时生效。"),
-    "rootErrNoSu": MessageLookupByLibrary.simpleMessage(
-      "未找到 su：这台设备似乎没有 Root。请先用 Magisk、KernelSU 或 APatch 为设备获取 Root，或继续使用 VPN 模式。",
-    ),
-    "rootErrSuDenied": MessageLookupByLibrary.simpleMessage(
-      "Root 授权未通过：su 拒绝了本应用。请在 Root 管理器的超级用户列表中允许本应用，然后重试。",
-    ),
-    "rootErrSuNotUid0": MessageLookupByLibrary.simpleMessage(
-      "su 已响应，但没有给本应用 Root 身份。请在 Root 管理器中授予本应用超级用户权限，然后重试。",
-    ),
-    "rootErrCoreExecMissing": MessageLookupByLibrary.simpleMessage(
-      "本安装包缺少核心可执行文件，Root 模式无法启动。请重新安装完整的安装包，或继续使用 VPN 模式。",
-    ),
-    "rootErrCoreExecUnpackFailed": MessageLookupByLibrary.simpleMessage(
-      "为 Root 模式解压核心可执行文件失败（安装包内的副本可能已损坏）。请清理一些存储空间后重试；若仍失败，请重新安装本应用，或继续使用 VPN 模式。",
-    ),
-"rootErrCoreLaunchFailed": MessageLookupByLibrary.simpleMessage(
-      "以 Root 身份启动核心失败。请确认 Root 授权仍然有效，然后重试；详细原因见应用日志。",
-    ),
-    "rootErrRulesApplyFailed": MessageLookupByLibrary.simpleMessage(
-      "应用网络规则失败，已回滚全部规则。请查看操作说明中的常见问题，或改用其它模式；详细原因见应用日志。",
-    ),
-    "rootErrHevMissing": MessageLookupByLibrary.simpleMessage(
-      "hev-socks5-tunnel 组件文件缺失（安装可能已损坏），TUN2SOCKS 无法启动。请重新安装本应用，或改用 TPROXY / TUN(Root) 模式。",
-    ),
-    "rootErrHevStartFailed": MessageLookupByLibrary.simpleMessage(
-      "启动 hev-socks5-tunnel 失败。请重试，或改用其它模式；详细原因见应用日志。",
-    ),
-    "rootErrBpfMissing": MessageLookupByLibrary.simpleMessage(
-      "bpf2socks 组件文件缺失（安装可能已损坏），BPF2SOCKS 无法启动。请重新安装本应用，或改用 TPROXY / TUN(Root) 模式。",
-    ),
-    "rootErrBpfStartFailed": MessageLookupByLibrary.simpleMessage(
-      "启动 bpf2socks 失败。请重试，或改用其它模式；详细原因见应用日志。",
-    ),
-    "rootErrStartFailed": MessageLookupByLibrary.simpleMessage(
-      "Root 模式启动失败。请确认已授予 Root 权限后重试，或切回 VPN 模式；详细原因见应用日志。",
-    ),
-    "usageTotalLabel": MessageLookupByLibrary.simpleMessage("总量"),
-    "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("剩余"),
-    "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("到期"),
+    "zygiskStatusMissing": MessageLookupByLibrary.simpleMessage("未检测到 Zygisk"),
+    "zygiskStatusOk": MessageLookupByLibrary.simpleMessage("已检测到 Zygisk"),
   };
 }

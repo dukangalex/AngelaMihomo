@@ -34,8 +34,10 @@ library;
 
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show PathMetric;
 
 import 'package:flutter/rendering.dart' show BoxHitTestEntry;
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
@@ -82,10 +84,33 @@ class RibbonEightData {
   final String sysProxyLabel;
   final bool sysProxyOn;
   final String unlockLabel;
-  final String nodeLine; // node name + delay, hole-top arc
+  // T521: the node presentation moved from the
+  // hole-top arc into the concentric speed-test
+  // button at the hole's centre (user ruling
+  // 2026-12-04 05:54): name and delay travel
+  // separately so the button can set the delay in
+  // the fixed bright green. [nodeDelay] is the bare
+  // value text ('230 ms'); null = no reading yet.
+  final String nodeName;
+  final String? nodeDelay;
   final String statusText; // core state line, upper hole
   final bool statusLit; // status dot lit (connected)
   final String? durationText; // elapsed run time, if running
+
+  // T521: the home layout settings (版面设置),
+  // resolved by the production wrapper from the
+  // persisted AppSettingProps; fixtures take the
+  // defaults, which are the shipped presentation.
+  // [bandFillAlpha] null = the per-brightness
+  // default; [labelColor] null = the default ink;
+  // [customBackgroundActive] only turns on the
+  // text halo that keeps labels readable over a
+  // user-picked background image.
+  final double? bandFillAlpha;
+  final double trackWidth;
+  final double fontScale;
+  final Color? labelColor;
+  final bool customBackgroundActive;
 
   // Lower loop — subscription group. The usage
   // pieces are nullable: a profile without usage
@@ -153,10 +178,16 @@ class RibbonEightData {
     required this.sysProxyLabel,
     required this.sysProxyOn,
     required this.unlockLabel,
-    required this.nodeLine,
+    required this.nodeName,
+    required this.nodeDelay,
     required this.statusText,
     required this.statusLit,
     required this.durationText,
+    this.bandFillAlpha,
+    this.trackWidth = 1.0,
+    this.fontScale = 1.0,
+    this.labelColor,
+    this.customBackgroundActive = false,
     required this.subscriptionName,
     required this.updatedAgo,
     required this.remaining,
@@ -209,6 +240,35 @@ const List<(String, String)> kZodiacSigns = [
   ('pisces', '♓'),
 ];
 
+/// T521 （版面设置·字体颜色）: the preset label
+/// colours for the home figure's text labels.
+/// Each preset carries a dark-field and a
+/// light-field value, both tuned to sit with the
+/// blue-and-white porcelain lines; the numeric
+/// values are never affected (they stay bright
+/// green). A null id means 跟随默认 — the figure's
+/// own ink colours.
+const List<(String, Color, Color)> kHomeLabelPresets = [
+  ('cobalt', Color(0xFF8FB4EE), Color(0xFF1E4E9E)),
+  ('teal', Color(0xFF7FD1C0), Color(0xFF14705E)),
+  ('violet', Color(0xFFC4A7E8), Color(0xFF6D43A8)),
+  ('ochre', Color(0xFFEBC07F), Color(0xFF9A6414)),
+  ('silver', Color(0xFFC9D4DC), Color(0xFF54626E)),
+];
+
+/// Resolves a stored label-colour preset id to
+/// the colour for [brightness]; null when the id
+/// is null or unknown （跟随默认）.
+Color? resolveHomeLabelColor(String? id, Brightness brightness) {
+  if (id == null) return null;
+  for (final (pid, darkColor, lightColor) in kHomeLabelPresets) {
+    if (pid == id) {
+      return brightness == Brightness.dark ? darkColor : lightColor;
+    }
+  }
+  return null;
+}
+
 /// Segment identifiers for the arc-text seats and the
 /// tap probes.
 enum RibbonSeg {
@@ -222,13 +282,62 @@ enum RibbonSeg {
   tun,
   sysProxy,
   unlock,
-  nodeLine,
   subscriptionName,
   expiry,
   downRate,
   upRate,
   remaining,
   total,
+}
+
+/// A chain of path windows treated as one
+/// continuous track: each entry rides a window
+/// [start, end] of one path's metric, and
+/// [tangentAt] walks the entries in order. The
+/// outer tracks are laid out on chains built from
+/// the band's own centreline pieces, so their
+/// glyphs follow the ribbon through the waist
+/// tangents instead of drifting off a bare circle
+/// (T521: the memory and intranet-IP entries used
+/// to leave the band exactly where the circle and
+/// the ribbon part ways).
+class _PathChain {
+  final List<({PathMetric metric, double start, double end})> entries;
+  final double length;
+
+  _PathChain._(this.entries, this.length);
+
+  factory _PathChain(List<(Path, double, double)> parts) {
+    final entries = <({PathMetric metric, double start, double end})>[];
+    var total = 0.0;
+    for (final (path, start, end) in parts) {
+      final metric = path.computeMetrics().first;
+      final s = start.clamp(0.0, metric.length);
+      final e = end.clamp(s, metric.length);
+      entries.add((metric: metric, start: s, end: e));
+      total += e - s;
+    }
+    return _PathChain._(entries, total);
+  }
+
+  /// The (position, travel-direction angle) at
+  /// chain length [s], design space.
+  (Offset, double) tangentAt(double s) {
+    var rest = s.clamp(0.0, length);
+    for (final entry in entries) {
+      final span = entry.end - entry.start;
+      if (rest <= span || identical(entry, entries.last)) {
+        final t = entry.metric.getTangentForOffset(entry.start + rest);
+        if (t == null) return (Offset.zero, 0);
+        return (t.position, math.atan2(t.vector.dy, t.vector.dx));
+      }
+      rest -= span;
+    }
+    final last = entries.last;
+    final t = last.metric.getTangentForOffset(last.end);
+    if (t == null) return (Offset.zero, 0);
+    return (t.position, math.atan2(t.vector.dy, t.vector.dx));
+  }
 }
 
 /// One measured arc-text item on a track circle:
@@ -244,6 +353,20 @@ class ArcItem {
   final bool isSwitch;
   final bool switchOn;
 
+  // T521: path-following tracks (the two outer
+  // tracks ride the band's true centreline — arc
+  // plus tangent segments — not a bare circle).
+  // For those items the layout precomputes, in
+  // design space: every glyph's centre and
+  // rotation, the separator dot's placement, the
+  // item's centre point (its tap seat) and its
+  // hit polygon. Circle-track items leave these
+  // null and keep the theta fields above.
+  final List<(Offset, double)>? glyphPos;
+  final (Offset, double)? sepPos;
+  final Offset? centrePoint;
+  final Path? hitPolygon;
+
   const ArcItem({
     required this.seg,
     required this.text,
@@ -253,6 +376,10 @@ class ArcItem {
     required this.thetaCentre,
     this.isSwitch = false,
     this.switchOn = false,
+    this.glyphPos,
+    this.sepPos,
+    this.centrePoint,
+    this.hitPolygon,
   });
 
   double get thetaMin => math.min(thetaStart, thetaEnd);
@@ -292,10 +419,39 @@ class RibbonEightGeometry {
   // ---- Construction constants (the prompt) ----
   static const Offset c1 = Offset(615, 395);
   static const Offset c2 = Offset(624, 1144);
-  static const List<double> rUpper = [136, 199, 261];
-  static const List<double> rLower = [140, 201, 262];
+  // T521: the tracks widen (user ruling 2026-12-04
+  // 05:50: band width, text size and figure share
+  // rebalanced together) — the line gaps go from
+  // ~62 to ~72 design units at the default track
+  // width, and the 版面设置 track-width factor
+  // scales the gaps about the inner line.
+  static const List<double> rUpperBase = [130, 202, 274];
+  static const List<double> rLowerBase = [134, 207, 278];
   static const double strokeWidth = 10;
-  static const double decoRadius = 315;
+  static const double decoRadiusBase = 315;
+
+  /// The line radii at track-width factor [w]:
+  /// the inner line is the anchor; the two gaps
+  /// scale by [w] (consumed clamped 0.85..1.10).
+  static List<double> radiiFor(List<double> base, double w) => [
+    base[0],
+    base[0] + (base[1] - base[0]) * w,
+    base[0] + (base[2] - base[0]) * w,
+  ];
+
+  /// The decorative arc's radius for a ring whose
+  /// outer line is [outerR]: the flourish keeps its
+  /// standoff from the outer line as tracks widen.
+  static double decoFor(double outerR) => decoRadiusBase + (outerR - 274);
+
+  /// Zodiac seat radii at the default track width:
+  /// the middle of the open track between the outer
+  /// line (R2) and the decorative arcs — user
+  /// annotation 2026-12-03 20:42.
+  static const double zodiacRadiusUpper = 294.5;
+  static const double zodiacRadiusLower = 298.5;
+  static const double vbWidth = 1280;
+  static const double vbHeight = 1552;
 
   /// T520: the arc-text readability floor in
   /// logical pixels — the smallest size the painted
@@ -304,43 +460,41 @@ class RibbonEightGeometry {
   /// (system small-text magnitude: labelSmall 11).
   static const double minArcTextDp = 11.0;
 
-  /// Zodiac seat radii: the middle of the open track
-  /// between the outer line (R2) and the decorative
-  /// arcs — (261+315)/2 upper, (262+315)/2 lower
-  /// (user annotation 2026-12-03 20:42).
-  static const double zodiacRadiusUpper = 288;
-  static const double zodiacRadiusLower = 288.5;
-  static const double vbWidth = 1280;
-  static const double vbHeight = 1552;
+  /// Design-space bounds of the whole figure at
+  /// track-width factor [w], computed from the
+  /// (data-independent) stroke paths alone, so the
+  /// production wrapper can size itself to the
+  /// figure's own aspect before any data exists.
+  static final Map<double, Rect> _boundsCache = {};
 
-  /// Design-space bounds of the whole figure,
-  /// computed from the (data-independent) stroke
-  /// paths alone, so the production wrapper can size
-  /// itself to the figure's own aspect before any
-  /// data exists. Keep the decorative spans in sync
-  /// with [build].
-  static final Rect designBoundsRef = _computeDesignBounds();
-
-  static Rect _computeDesignBounds() {
-    final paths = <Path>[];
-    for (var g = 0; g < 3; g++) {
-      final (main, under, _, _) = _groupPaths(rUpper[g], rLower[g]);
-      paths
-        ..add(main)
-        ..add(under);
-    }
-    paths.add(
-      _decoArc(c1, decoRadius, -85 * math.pi / 180, 52 * math.pi / 180),
-    );
-    paths.add(
-      _decoArc(c2, decoRadius, 88 * math.pi / 180, 228 * math.pi / 180),
-    );
-    return _sampleBounds(paths).inflate(strokeWidth / 2 + 1);
+  static Rect designBoundsFor(double w) {
+    final key = (w.clamp(0.85, 1.10) * 200).round() / 200;
+    return _boundsCache.putIfAbsent(key, () {
+      final rU = radiiFor(rUpperBase, key);
+      final rL = radiiFor(rLowerBase, key);
+      final paths = <Path>[];
+      for (var g = 0; g < 3; g++) {
+        final (main, under, _, _) = _groupPaths(rU[g], rL[g]);
+        paths
+          ..add(main)
+          ..add(under);
+      }
+      paths.add(
+        _decoArc(c1, decoFor(rU[2]), -85 * math.pi / 180, 52 * math.pi / 180),
+      );
+      paths.add(
+        _decoArc(c2, decoFor(rL[2]), 88 * math.pi / 180, 228 * math.pi / 180),
+      );
+      return _sampleBounds(paths).inflate(strokeWidth / 2 + 1);
+    });
   }
 
-  /// Figure width / height in design space.
-  static double get designAspect =>
-      designBoundsRef.width / designBoundsRef.height;
+  /// Figure width / height in design space at the
+  /// default track width.
+  static double get designAspect {
+    final db = designBoundsFor(1.0);
+    return db.width / db.height;
+  }
 
   /// T520: the hero's contain-fit box for a content
   /// column [maxWidth] wide and [availableHeight]
@@ -355,8 +509,9 @@ class RibbonEightGeometry {
   static Size containSize({
     required double maxWidth,
     required double availableHeight,
+    double trackWidth = 1.0,
   }) {
-    final db = designBoundsRef;
+    final db = designBoundsFor(trackWidth);
     final widthCap = math.min(maxWidth, 470.0);
     final scale = math.min(
       (widthCap - 8) / db.width,
@@ -377,6 +532,22 @@ class RibbonEightGeometry {
   final Offset lowerHoleCentre; // lower-centre tap point
   final double holeRadiusUpper; // power circle, hero px
   final double holeRadiusLower;
+
+  // T521: the concentric node speed-test button at
+  // the upper hole's centre, and the power zone
+  // below it (the status / duration stack).
+  final Offset nodeButtonCentre; // hero px
+  final double nodeButtonRadius; // hero px
+  final Offset powerCentre; // hero px
+  final double powerRadius; // hero px
+
+  /// Design-space placement of the node button and
+  /// the power zone inside the upper hole (whose
+  /// inner line sits at r=130 at default width).
+  static const Offset nodeCentreOffset = Offset(0, -30);
+  static const double nodeRadiusDesign = 72;
+  static const Offset powerCentreOffset = Offset(0, 88);
+  static const double powerRadiusDesign = 42;
 
   /// Centre of the zodiac wheel widget (hero px).
   final Offset wheelCentre;
@@ -413,6 +584,14 @@ class RibbonEightGeometry {
   final Map<String, double> zodiacTangents;
   final Offset bandProbePoint;
 
+  /// T521: the band face as two exact strip
+  /// polygons (design units) — along the main
+  /// route and along the under diagonal — filled
+  /// with the translucent porcelain so the page
+  /// shows through the band and nowhere else.
+  final Path bandFaceMain;
+  final Path bandFaceUnder;
+
   const RibbonEightGeometry._({
     required this.scale,
     required this.origin,
@@ -423,6 +602,10 @@ class RibbonEightGeometry {
     required this.lowerHoleCentre,
     required this.holeRadiusUpper,
     required this.holeRadiusLower,
+    required this.nodeButtonCentre,
+    required this.nodeButtonRadius,
+    required this.powerCentre,
+    required this.powerRadius,
     required this.wheelCentre,
     required this.mainPaths,
     required this.underPaths,
@@ -435,6 +618,8 @@ class RibbonEightGeometry {
     required this.zodiacSeats,
     required this.zodiacTangents,
     required this.bandProbePoint,
+    required this.bandFaceMain,
+    required this.bandFaceUnder,
   });
 
   Offset map(Offset design) => origin + design * scale;
@@ -461,6 +646,53 @@ class RibbonEightGeometry {
           return (c1 - n * r1, c2 + n * r2);
         }(),
     ];
+  }
+
+  /// T521 (user ruling 2026-12-04 05:58): the
+  /// tangent segments flow — a cubic whose end
+  /// tangents match the arcs it joins (the joins
+  /// stay tangent-continuous) and whose belly bows
+  /// gently toward the figure's axis, so the waist
+  /// reads as a drawn ribbon instead of a ruled
+  /// straightedge line. The construction frame
+  /// (centres, radii, tangent points) is untouched;
+  /// only the segment between the tangent points
+  /// is re-fitted.
+  static void _bowedSegment(
+    Path path,
+    Offset p1,
+    Offset p2,
+    Offset dir1,
+    Offset dir2,
+  ) {
+    final chord = p2 - p1;
+    final len = chord.distance;
+    if (len == 0) return;
+    var nx = -chord.dy / len, ny = chord.dx / len;
+    final mid = (p1 + p2) / 2;
+    final axis = (c1 + c2) / 2;
+    if ((axis.dx - mid.dx) * nx + (axis.dy - mid.dy) * ny < 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+    final bow = Offset(nx, ny) * (len * 0.035);
+    final cp1 = p1 + dir1 * (len * 0.32) + bow;
+    final cp2 = p2 - dir2 * (len * 0.32) + bow;
+    path.cubicTo(cp1.dx, cp1.dy, cp2.dx, cp2.dy, p2.dx, p2.dy);
+  }
+
+  /// Travel direction at [p] on circle [c] for
+  /// increasing polar angle.
+  static Offset _dirInc(Offset p, Offset c) {
+    final v = p - c;
+    return Offset(-v.dy, v.dx) / v.distance;
+  }
+
+  /// Travel direction at [p] on circle [c] for
+  /// decreasing polar angle.
+  static Offset _dirDec(Offset p, Offset c) {
+    final v = p - c;
+    return Offset(v.dy, -v.dx) / v.distance;
   }
 
   /// Builds one group's main stroke path and its
@@ -495,12 +727,23 @@ class RibbonEightGeometry {
     }
     final main = Path()
       ..moveTo(under.$1.dx, under.$1.dy)
-      ..arcTo(rect1, aUnder1, sweepUp, false)
-      ..lineTo(over.$2.dx, over.$2.dy)
-      ..arcTo(rect2, aOver2, sweepDown, false);
-    final underPath = Path()
-      ..moveTo(under.$2.dx, under.$2.dy)
-      ..lineTo(under.$1.dx, under.$1.dy);
+      ..arcTo(rect1, aUnder1, sweepUp, false);
+    _bowedSegment(
+      main,
+      over.$1,
+      over.$2,
+      _dirInc(over.$1, c1),
+      _dirDec(over.$2, c2),
+    );
+    main.arcTo(rect2, aOver2, sweepDown, false);
+    final underPath = Path()..moveTo(under.$2.dx, under.$2.dy);
+    _bowedSegment(
+      underPath,
+      under.$2,
+      under.$1,
+      _dirDec(under.$2, c2),
+      _dirInc(under.$1, c1),
+    );
     return (main, underPath, over, under);
   }
 
@@ -644,6 +887,194 @@ class RibbonEightGeometry {
     );
   }
 
+  /// The pieces of one radius pair's centreline,
+  /// for the path-following tracks: the two arcs
+  /// and the two (bowed) tangent segments as
+  /// standalone paths, plus the tangent-point
+  /// angles the apex math needs.
+  static ({
+    Path upperArc,
+    Path lowerArc,
+    Path overSeg,
+    Path underSeg,
+    double aUnder1,
+    double aOver2,
+  })
+  _trackPieces(double r1, double r2) {
+    final tans = _innerTangents(r1, r2);
+    final over = tans[0].$1.dx > tans[1].$1.dx ? tans[0] : tans[1];
+    final under = tans[0].$1.dx > tans[1].$1.dx ? tans[1] : tans[0];
+    final aOver1 = _ang(over.$1 - c1);
+    final aUnder1 = _ang(under.$1 - c1);
+    final aOver2 = _ang(over.$2 - c2);
+    final aUnder2 = _ang(under.$2 - c2);
+    var sweepUp = aOver1 - aUnder1;
+    while (sweepUp < 0) {
+      sweepUp += 2 * math.pi;
+    }
+    var sweepDown = aUnder2 - aOver2;
+    while (sweepDown > 0) {
+      sweepDown -= 2 * math.pi;
+    }
+    final upperArc = Path()
+      ..moveTo(under.$1.dx, under.$1.dy)
+      ..arcTo(Rect.fromCircle(center: c1, radius: r1), aUnder1, sweepUp, false);
+    final lowerArc = Path()
+      ..moveTo(over.$2.dx, over.$2.dy)
+      ..arcTo(
+        Rect.fromCircle(center: c2, radius: r2),
+        aOver2,
+        sweepDown,
+        false,
+      );
+    final overSeg = Path()..moveTo(over.$1.dx, over.$1.dy);
+    _bowedSegment(
+      overSeg,
+      over.$1,
+      over.$2,
+      _dirInc(over.$1, c1),
+      _dirDec(over.$2, c2),
+    );
+    final underSeg = Path()..moveTo(under.$2.dx, under.$2.dy);
+    _bowedSegment(
+      underSeg,
+      under.$2,
+      under.$1,
+      _dirDec(under.$2, c2),
+      _dirInc(under.$1, c1),
+    );
+    return (
+      upperArc: upperArc,
+      lowerArc: lowerArc,
+      overSeg: overSeg,
+      underSeg: underSeg,
+      aUnder1: aUnder1,
+      aOver2: aOver2,
+    );
+  }
+
+  /// Lays out one path-following track on [chain],
+  /// centred on the chain length [apexS] (the
+  /// arc's top or bottom point). Same sizing rule
+  /// as the circular runs: grow to the target size,
+  /// shrink toward the chain's room if longer,
+  /// never below [minFontSize], never truncate.
+  /// Every glyph's centre and rotation, the
+  /// separator placements, the item seats and the
+  /// hit polygons are precomputed in design space.
+  static ArcRun _layoutPathRun({
+    required Offset centre,
+    required double radius,
+    required _PathChain chain,
+    required double apexS,
+    required double fontSize,
+    required double minFontSize,
+    required double halfW,
+    required List<(RibbonSeg?, String, bool, bool)> pieces,
+  }) {
+    var effectiveFont = math.max(fontSize, minFontSize);
+    List<(RibbonSeg?, String, bool, bool, List<(String, double)>)> measureAll(
+      double font,
+    ) {
+      final style = _measureStyle(font);
+      return [
+        for (final p in pieces) (p.$1, p.$2, p.$3, p.$4, _measure(p.$2, style)),
+      ];
+    }
+
+    double totalOf(
+      List<(RibbonSeg?, String, bool, bool, List<(String, double)>)> m,
+      double sepLen,
+    ) =>
+        m.fold<double>(
+          0,
+          (a, x) => a + x.$5.fold<double>(0, (b, g) => b + g.$2),
+        ) +
+        sepLen * (m.length - 1);
+
+    var style = _measureStyle(effectiveFont);
+    var sepLen = _measure(' · ', style).fold<double>(0, (a, g) => a + g.$2);
+    var measured = measureAll(effectiveFont);
+    var total = totalOf(measured, sepLen);
+    final room = 2 * math.min(apexS, chain.length - apexS);
+    if (total > room && total > 0) {
+      final fitted = math.max(minFontSize, effectiveFont * room / total);
+      if (fitted != effectiveFont) {
+        effectiveFont = fitted;
+        style = _measureStyle(effectiveFont);
+        sepLen = _measure(' · ', style).fold<double>(0, (a, g) => a + g.$2);
+        measured = measureAll(effectiveFont);
+        total = totalOf(measured, sepLen);
+      }
+    }
+
+    Path hitPolygon(double s0, double s1) {
+      final a = math.max(0.0, s0 - 3);
+      final b = math.min(chain.length, s1 + 3);
+      final steps = math.max(2, ((b - a) / 12).ceil());
+      final left = <Offset>[];
+      final right = <Offset>[];
+      for (var i = 0; i <= steps; i++) {
+        final s = a + (b - a) * i / steps;
+        final (pos, ang) = chain.tangentAt(s);
+        final n = Offset(-math.sin(ang), math.cos(ang));
+        left.add(pos + n * halfW);
+        right.add(pos - n * halfW);
+      }
+      final path = Path()..moveTo(left.first.dx, left.first.dy);
+      for (final p in left.skip(1)) {
+        path.lineTo(p.dx, p.dy);
+      }
+      for (final p in right.reversed) {
+        path.lineTo(p.dx, p.dy);
+      }
+      return path..close();
+    }
+
+    final items = <ArcItem>[];
+    var cursor = apexS - total / 2;
+    for (var i = 0; i < measured.length; i++) {
+      final (seg, text, isSw, swOn, glyphs) = measured[i];
+      final len = glyphs.fold<double>(0, (a, x) => a + x.$2);
+      final start = cursor;
+      final glyphPos = <(Offset, double)>[];
+      var walked = 0.0;
+      for (final (_, w) in glyphs) {
+        glyphPos.add(chain.tangentAt(start + walked + w / 2));
+        walked += w;
+      }
+      final centrePt = chain.tangentAt(start + len / 2).$1;
+      (Offset, double)? sepPos;
+      if (i < measured.length - 1) {
+        sepPos = chain.tangentAt(start + len + sepLen / 2);
+      }
+      items.add(
+        ArcItem(
+          seg: seg,
+          text: text,
+          glyphs: glyphs,
+          thetaStart: 0,
+          thetaEnd: 0,
+          thetaCentre: 0,
+          isSwitch: isSw,
+          switchOn: swOn,
+          glyphPos: glyphPos,
+          sepPos: sepPos,
+          centrePoint: centrePt,
+          hitPolygon: hitPolygon(start, start + len),
+        ),
+      );
+      cursor += len + sepLen;
+    }
+    return ArcRun(
+      centre: centre,
+      radius: radius,
+      forward: true,
+      fontSize: effectiveFont,
+      items: items,
+    );
+  }
+
   /// Font size for the subscription-name arc: the
   /// full 32-unit face while the measured name fits
   /// the allotted arc (r=108 over ~165 degrees),
@@ -666,15 +1097,57 @@ class RibbonEightGeometry {
   }
 
   factory RibbonEightGeometry.build(Size size, RibbonEightData data) {
+    // T521: the 版面设置 factors, clamped to their
+    // guarded ranges where they are consumed.
+    final trackW = data.trackWidth.clamp(0.85, 1.10);
+    final fontScale = data.fontScale.clamp(0.90, 1.25);
+    final rU = radiiFor(rUpperBase, trackW);
+    final rL = radiiFor(rLowerBase, trackW);
     final mains = <Path>[];
     final unders = <Path>[];
     (Offset, Offset)? overMid;
     for (var g = 0; g < 3; g++) {
-      final (main, under, over, _) = _groupPaths(rUpper[g], rLower[g]);
+      final (main, under, over, _) = _groupPaths(rU[g], rL[g]);
       mains.add(main);
       unders.add(under);
       if (g == 1) overMid = over;
     }
+    // T521: the band face as exact strip polygons —
+    // the outer group's path sampled forward, the
+    // inner group's sampled back. A wide stroke
+    // around the centreline was tried first and
+    // fanned past the lines on the tangent runs
+    // (the three tangent lines converge toward the
+    // waist, so a constant-width swath overshoots);
+    // the polygon face stays inside the lines by
+    // construction.
+    List<Offset> sampleOf(Path path) {
+      final points = <Offset>[];
+      for (final metric in path.computeMetrics()) {
+        final n = math.max(2, (metric.length / 6).ceil());
+        for (var i = 0; i <= n; i++) {
+          final t = metric.getTangentForOffset(metric.length * i / n);
+          if (t != null) points.add(t.position);
+        }
+      }
+      return points;
+    }
+
+    Path stripOf(Path outer, Path inner) {
+      final outerPts = sampleOf(outer);
+      final innerPts = sampleOf(inner);
+      final path = Path()..moveTo(outerPts.first.dx, outerPts.first.dy);
+      for (final pt in outerPts.skip(1)) {
+        path.lineTo(pt.dx, pt.dy);
+      }
+      for (final pt in innerPts.reversed) {
+        path.lineTo(pt.dx, pt.dy);
+      }
+      return path..close();
+    }
+
+    final bandFaceMain = stripOf(mains[2], mains[0]);
+    final bandFaceUnder = stripOf(unders[2], unders[0]);
     // Clip strip around the middle group's over
     // tangent: half-width covers the whole over
     // bundle (outer line offset + stroke) plus a
@@ -705,11 +1178,11 @@ class RibbonEightGeometry {
       // span is -85deg..15deg; the tapered tail
       // continues to ~52deg, where the reference
       // image's flourish tip lands.
-      _decoArc(c1, decoRadius, decoUpA0, decoUpA1),
+      _decoArc(c1, decoFor(rU[2]), decoUpA0, decoUpA1),
       // Lower left around C2: core span 95..195deg,
       // tapered ends reaching ~88deg and ~228deg as
       // in the reference image.
-      _decoArc(c2, decoRadius, decoLoA0, decoLoA1),
+      _decoArc(c2, decoFor(rL[2]), decoLoA0, decoLoA1),
     ];
 
     // Design-space bounds of the whole figure,
@@ -736,15 +1209,40 @@ class RibbonEightGeometry {
     // pixels on the device, however small the
     // contain fit makes the figure.
     final minFont = minArcTextDp / scale;
+    // T521: the two outer tracks follow the band's
+    // own centreline (arc + bowed tangents) as a
+    // path chain, centred on the arc's apex; the
+    // inner tracks keep their circles, which the
+    // band hugs closely at their spans.
+    final cOuterU = (rU[1] + rU[2]) / 2;
+    final cOuterL = (rL[1] + rL[2]) / 2;
+    final trackPc = _trackPieces(cOuterU, cOuterL);
+    const ext = 210.0;
+    final underLen = trackPc.underSeg.computeMetrics().first.length;
+    final overLen = trackPc.overSeg.computeMetrics().first.length;
+    final upperChain = _PathChain([
+      (trackPc.underSeg, underLen - ext, underLen),
+      (trackPc.upperArc, 0, double.infinity),
+      (trackPc.overSeg, 0, ext),
+    ]);
+    final upperApex =
+        ext + ((-math.pi / 2 - trackPc.aUnder1) % (2 * math.pi)) * cOuterU;
+    final lowerChain = _PathChain([
+      (trackPc.overSeg, overLen - ext, overLen),
+      (trackPc.lowerArc, 0, double.infinity),
+      (trackPc.underSeg, 0, ext),
+    ]);
+    final lowerApex =
+        ext + ((trackPc.aOver2 - math.pi / 2) % (2 * math.pi)) * cOuterL;
     final runs = <ArcRun>[
-      _layoutRun(
+      _layoutPathRun(
         centre: c1,
-        radius: 230,
-        forward: true,
-        anchorDeg: 270,
-        fontSize: 24,
+        radius: cOuterU,
+        chain: upperChain,
+        apexS: upperApex,
+        fontSize: 27 * fontScale,
         minFontSize: minFont,
-        maxArcDeg: 315,
+        halfW: 34,
         pieces: [
           (RibbonSeg.intranetIp, data.intranetIp, false, false),
           (RibbonSeg.activeConnections, data.activeConnections, false, false),
@@ -755,10 +1253,10 @@ class RibbonEightGeometry {
       ),
       _layoutRun(
         centre: c1,
-        radius: 167,
+        radius: (rU[0] + rU[1]) / 2,
         forward: true,
         anchorDeg: 270,
-        fontSize: 25,
+        fontSize: 28 * fontScale,
         minFontSize: minFont,
         maxArcDeg: 250,
         pieces: [
@@ -770,21 +1268,11 @@ class RibbonEightGeometry {
         ],
       ),
       _layoutRun(
-        centre: c1,
-        radius: 104,
-        forward: true,
-        anchorDeg: 270,
-        fontSize: 22,
-        minFontSize: minFont,
-        maxArcDeg: 195,
-        pieces: [(RibbonSeg.nodeLine, data.nodeLine, false, false)],
-      ),
-      _layoutRun(
         centre: c2,
-        radius: 171,
+        radius: (rL[0] + rL[1]) / 2,
         forward: false,
         anchorDeg: 90,
-        fontSize: 25,
+        fontSize: 28 * fontScale,
         minFontSize: minFont,
         maxArcDeg: 250,
         pieces: [
@@ -793,14 +1281,14 @@ class RibbonEightGeometry {
           if (data.total != null) (RibbonSeg.total, data.total!, false, false),
         ],
       ),
-      _layoutRun(
+      _layoutPathRun(
         centre: c2,
-        radius: 231.5,
-        forward: false,
-        anchorDeg: 90,
-        fontSize: 24,
+        radius: cOuterL,
+        chain: lowerChain,
+        apexS: lowerApex,
+        fontSize: 27 * fontScale,
         minFontSize: minFont,
-        maxArcDeg: 270,
+        halfW: 34,
         pieces: [
           if (data.expiry != null)
             (RibbonSeg.expiry, data.expiry!, false, false),
@@ -811,12 +1299,11 @@ class RibbonEightGeometry {
         ],
       ),
       // The subscription name rides the lower
-      // hole's bottom inner arc — the mirror of the
-      // node line on the upper hole's top inner arc
-      // (user 2026-12-03 20:48). The arc is given
-      // room first (r=108, up to ~165 degrees); if a
-      // long name still overflows, the font scales
-      // down to fit — the name is never truncated.
+      // hole's bottom inner arc (user 2026-12-03
+      // 20:48). The arc is given room first (r=108,
+      // up to ~165 degrees); if a long name still
+      // overflows, the font scales down to fit —
+      // the name is never truncated.
       _layoutRun(
         centre: c2,
         radius: 108,
@@ -843,7 +1330,13 @@ class RibbonEightGeometry {
       for (final item in run.items) {
         final seg = item.seg;
         if (seg == null) continue;
-        seats[seg] = mapPt(onCircle(run.centre, run.radius, item.thetaCentre));
+        // Path-following items carry their seat
+        // directly; circular items sit on their
+        // run's circle at the item's centre angle.
+        seats[seg] = mapPt(
+          item.centrePoint ??
+              onCircle(run.centre, run.radius, item.thetaCentre),
+        );
       }
     }
 
@@ -859,16 +1352,18 @@ class RibbonEightGeometry {
     // 2026-12-03 20:42).
     final zodiacSeats = <String, Offset>{};
     final zodiacTangents = <String, double>{};
+    final seatRadiusU = (rU[2] + decoFor(rU[2])) / 2;
+    final seatRadiusL = (rL[2] + decoFor(rL[2])) / 2;
     for (var i = 0; i < 6; i++) {
       final th = decoUpA0 + (decoUpA1 - decoUpA0) * (i + 0.5) / 6;
       final id = kZodiacSigns[i].$1;
-      zodiacSeats[id] = mapPt(onCircle(c1, zodiacRadiusUpper, th));
+      zodiacSeats[id] = mapPt(onCircle(c1, seatRadiusU, th));
       zodiacTangents[id] = th + math.pi / 2;
     }
     for (var i = 0; i < 6; i++) {
       final th = decoLoA0 + (decoLoA1 - decoLoA0) * (i + 0.5) / 6;
       final id = kZodiacSigns[6 + i].$1;
-      zodiacSeats[id] = mapPt(onCircle(c2, zodiacRadiusLower, th));
+      zodiacSeats[id] = mapPt(onCircle(c2, seatRadiusL, th));
       zodiacTangents[id] = th + math.pi / 2;
     }
 
@@ -885,10 +1380,14 @@ class RibbonEightGeometry {
       figureBounds: figureBounds,
       upperCentre: mapPt(c1),
       lowerCentre: mapPt(c2),
-      upperHoleCentre: mapPt(c1 + const Offset(0, 40)),
+      upperHoleCentre: mapPt(c1 + const Offset(0, -6)),
       lowerHoleCentre: mapPt(c2 + const Offset(0, -20)),
       holeRadiusUpper: 96 * scale,
       holeRadiusLower: 100 * scale,
+      nodeButtonCentre: mapPt(c1 + nodeCentreOffset),
+      nodeButtonRadius: nodeRadiusDesign * scale,
+      powerCentre: mapPt(c1 + powerCentreOffset),
+      powerRadius: powerRadiusDesign * scale,
       wheelCentre: mapPt(c2 + const Offset(0, -102)),
       mainPaths: mains,
       underPaths: unders,
@@ -901,6 +1400,8 @@ class RibbonEightGeometry {
       zodiacSeats: zodiacSeats,
       zodiacTangents: zodiacTangents,
       bandProbePoint: mapPt(c1 + const Offset(0, -199)),
+      bandFaceMain: bandFaceMain,
+      bandFaceUnder: bandFaceUnder,
     );
   }
 
@@ -937,14 +1438,24 @@ class RibbonEightGeometry {
     return null;
   }
 
-  /// Annular-sector hit path (hero coordinates) for
-  /// the item carrying [seg]. Switch items get extra
-  /// room on their reading-leading side, where the
-  /// state dot sits.
+  /// Hit path (hero coordinates) for the item
+  /// carrying [seg]. Path-following items use the
+  /// polygon sampled from their track chain at
+  /// layout time; circular items get an annular
+  /// sector. Switch items get extra room on their
+  /// reading-leading side, where the state dot
+  /// sits.
   Path hitPathFor(RibbonSeg seg) {
     final found = _findItem(seg);
     if (found == null) return Path();
     final (run, item) = found;
+    final poly = item.hitPolygon;
+    if (poly != null) {
+      final matrix = Matrix4.identity()
+        ..translateByDouble(origin.dx, origin.dy, 0, 1)
+        ..scaleByDouble(scale, scale, 1, 1);
+      return poly.transform(matrix.storage);
+    }
     final halfW = run.radius < 120 ? 16.0 : 17.5;
     var a0 = item.thetaMin, a1 = item.thetaMax;
     final pad = 2.2 * math.pi / 180;
@@ -997,38 +1508,88 @@ class _RibbonPainter extends CustomPainter {
 
   const _RibbonPainter(this.data, this.geo, {required this.dark});
 
-  /// The premium ramp (user 2026-12-03 20:45):
-  /// desaturated deep jewel tones in five smooth
-  /// stops — deep emerald -> deep teal -> deep blue.
-  /// No candy mint, no bright sky.
-  static const _rampColors = [
-    Color(0xFF2F7D64),
-    Color(0xFF2A7268),
-    Color(0xFF276573),
-    Color(0xFF26536F),
-    Color(0xFF263F5E),
+  /// T521 (user ruling 2026-12-04 05:57): the
+  /// lines are blue-and-white porcelain — cobalt
+  /// blue strokes over a porcelain-white ground,
+  /// replacing the deep jewel-green ramp. On dark
+  /// fields the cobalt runs bright with a
+  /// porcelain highlight so it never sinks into
+  /// the ground; on light fields it runs deep,
+  /// like cobalt under glaze.
+  static const _rampColorsDark = [
+    Color(0xFF8FB4EE),
+    Color(0xFF5B8DEF),
+    Color(0xFF3D6FD1),
+    Color(0xFF2B52A8),
+    Color(0xFF24478F),
+  ];
+  static const _rampColorsLight = [
+    Color(0xFF2B62B8),
+    Color(0xFF1E4E9E),
+    Color(0xFF1B4390),
+    Color(0xFF173A7D),
+    Color(0xFF14336E),
   ];
   static const _rampStops = [0.0, 0.30, 0.55, 0.80, 1.0];
 
-  /// Ink-family text: a soft ink white on dark
-  /// fields, a blue-black ink on light ones.
-  Color get _text => dark ? const Color(0xFFE9EDEA) : const Color(0xFF1E2A2C);
-  Color get _dim => dark ? const Color(0xFF95A39E) : const Color(0xFF68767A);
+  List<Color> get _rampColors => dark ? _rampColorsDark : _rampColorsLight;
 
-  /// T520 (user ruling 2026-12-04 02:16): the
-  /// figure's bands are semi-transparent — the band
-  /// strokes and the decorative-arc fills paint at
-  /// this alpha so the page field shows through
-  /// them and the 8 reads as a translucent figure
-  /// standing on the page, while every text, glyph
-  /// and state dot stays at full strength and
-  /// crisp. Dark fields take a touch more
-  /// transparency than light ones: the deep ramp
-  /// over a deep field needs less body to read.
-  double get _bandAlpha => dark ? 0.78 : 0.85;
+  /// Solid cobalt for small drawn furniture (the
+  /// node button's rings).
+  Color get _cobalt => dark ? const Color(0xFF5B8DEF) : const Color(0xFF1E4E9E);
 
-  /// The lit-state emerald, kept inside the ramp's
-  /// family (status dot, switch-on dot).
+  /// Text labels: a soft ink white on dark fields,
+  /// a blue-black ink on light ones — unless the
+  /// 版面设置 label colour is set, which then rules
+  /// the labels (values stay bright green either
+  /// way, user ruling 2026-12-04 06:01).
+  Color get _text =>
+      data.labelColor ??
+      (dark ? const Color(0xFFE9EDEA) : const Color(0xFF1E2A2C));
+  Color get _dim {
+    final label = data.labelColor;
+    if (label != null) return label.withValues(alpha: 0.65);
+    return dark ? const Color(0xFF95A39E) : const Color(0xFF68767A);
+  }
+
+  /// T521 (user ruling 2026-12-04 05:54): every
+  /// numeric value on the home figure is bright
+  /// green — vivid but not fluorescent, tuned per
+  /// field brightness.
+  Color get _valueGreen =>
+      dark ? const Color(0xFF3ECF8E) : const Color(0xFF0C8A4E);
+
+  /// T521: the band face itself is a porcelain
+  /// fill at a clearly visible translucency — the
+  /// page (or the user's custom background) shows
+  /// through it and the 8 reads as glass, while
+  /// strokes, text, glyphs and state dots stay at
+  /// full strength. The stored setting is a
+  /// normalized 0..1 value; the mapping keeps even
+  /// its lowest stop plainly translucent-but-there,
+  /// never invisible and never opaque.
+  double get _bandFillAlpha {
+    final v = (data.bandFillAlpha ?? 0.5).clamp(0.0, 1.0);
+    return dark ? 0.08 + v * 0.34 : 0.26 + v * 0.50;
+  }
+
+  Color get _bandFillColor =>
+      dark ? const Color(0xFFF5F2EA) : const Color(0xFFFAF7F0);
+
+  /// Over a custom background photo the text gets
+  /// a soft shadow cushion so it stays readable on
+  /// busy images (user ruling 2026-12-04 06:03) —
+  /// colours themselves do not change.
+  List<Shadow>? get _textShadows => data.customBackgroundActive
+      ? [
+          Shadow(
+            color: dark ? const Color(0x8C000000) : const Color(0xA6FFFFFF),
+            blurRadius: 5,
+          ),
+        ]
+      : null;
+
+  /// The lit-state emerald for the status dots.
   static const _lit = Color(0xFF2FA37C);
 
   @override
@@ -1039,15 +1600,27 @@ class _RibbonPainter extends CustomPainter {
     final shader = LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
-      colors: [
-        for (final color in _rampColors) color.withValues(alpha: _bandAlpha),
-      ],
+      colors: [for (final color in _rampColors) color.withValues(alpha: 0.95)],
       stops: _rampStops,
     ).createShader(geo.designBounds);
     final bandPaint = Paint()
       ..shader = shader
       ..style = PaintingStyle.stroke
       ..strokeWidth = RibbonEightGeometry.strokeWidth
+      ..strokeCap = StrokeCap.butt
+      ..strokeJoin = StrokeJoin.round;
+    // T521: the porcelain band fill — the exact
+    // strip polygons of the band face; the under
+    // diagonal's fill is cut at the waist crossing
+    // by the same clip as its lines.
+    final bandFill = Paint()
+      ..color = _bandFillColor.withValues(alpha: _bandFillAlpha);
+    // Porcelain highlight: a hair of white light
+    // riding the line centres, the glaze shine.
+    final highlight = Paint()
+      ..color = const Color(0xFFFFFFFF).withValues(alpha: 0.20)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.5
       ..strokeCap = StrokeCap.butt
       ..strokeJoin = StrokeJoin.round;
     if (!dark) {
@@ -1083,10 +1656,10 @@ class _RibbonPainter extends CustomPainter {
     }
     if (dark) {
       // Dark fields: the glow stays restrained —
-      // a narrow, low-alpha halo in the ramp's own
-      // teal, never a neon bloom.
+      // a narrow, low-alpha halo in cobalt, never
+      // a neon bloom.
       final glow = Paint()
-        ..color = const Color(0x182A7268)
+        ..color = const Color(0x1A3D6FD1)
         ..style = PaintingStyle.stroke
         ..strokeWidth = RibbonEightGeometry.strokeWidth + 5
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7);
@@ -1094,9 +1667,16 @@ class _RibbonPainter extends CustomPainter {
         canvas.drawPath(p, glow);
       }
     }
+    // Band fill first (the exact face polygons),
+    // then the lines.
+    canvas.save();
+    canvas.clipPath(geo.underClipComplement);
+    canvas.drawPath(geo.bandFaceUnder, bandFill);
+    canvas.restore();
+    canvas.drawPath(geo.bandFaceMain, bandFill);
     // The under diagonal is cut where the over
-    // diagonal crosses it: a difference clip, so the
-    // page background shows through the notch.
+    // diagonal crosses it: a difference clip, so
+    // the page background shows through the notch.
     canvas.save();
     canvas.clipPath(geo.underClipComplement);
     for (final p in geo.underPaths) {
@@ -1105,6 +1685,15 @@ class _RibbonPainter extends CustomPainter {
     canvas.restore();
     for (final p in geo.mainPaths) {
       canvas.drawPath(p, bandPaint);
+    }
+    canvas.save();
+    canvas.clipPath(geo.underClipComplement);
+    for (final p in geo.underPaths) {
+      canvas.drawPath(p, highlight);
+    }
+    canvas.restore();
+    for (final p in geo.mainPaths) {
+      canvas.drawPath(p, highlight);
     }
     final fillPaint = Paint()..shader = shader;
     for (final p in geo.decoPaths) {
@@ -1123,7 +1712,26 @@ class _RibbonPainter extends CustomPainter {
     fontSize: run.fontSize,
     fontWeight: FontWeight.w500,
     color: _text.withValues(alpha: alpha),
+    shadows: _textShadows,
   );
+
+  /// Digits and their companions (decimal point,
+  /// thousands comma, colon, percent) are the
+  /// numeric part of a value — bright green per
+  /// the T521 ruling; letters and unit words stay
+  /// label-coloured.
+  static bool _isValueChar(String ch) =>
+      ch.length == 1 && '0123456789.,:%'.contains(ch);
+
+  TextStyle _glyphStyle(ArcRun run, String ch, {required bool dimmed}) {
+    final base = _trackStyle(run, alpha: dimmed ? 0.45 : 1);
+    if (_isValueChar(ch)) {
+      return base.copyWith(
+        color: _valueGreen.withValues(alpha: dimmed ? 0.45 : 1),
+      );
+    }
+    return base;
+  }
 
   void _glyph(
     Canvas canvas,
@@ -1151,13 +1759,55 @@ class _RibbonPainter extends CustomPainter {
     canvas.restore();
   }
 
+  /// A glyph at an explicit design-space position
+  /// with an explicit rotation — the path-following
+  /// tracks' glyphs, whose seats come from the
+  /// track chain's tangents.
+  void _glyphAt(
+    Canvas canvas,
+    String ch,
+    Offset pos,
+    double rotation,
+    TextStyle style,
+  ) {
+    final tp = TextPainter(
+      text: TextSpan(text: ch, style: style),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    canvas.save();
+    canvas.translate(pos.dx, pos.dy);
+    canvas.rotate(rotation);
+    tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
+    canvas.restore();
+  }
+
   void _paintRuns(Canvas canvas) {
     for (final run in geo.runs) {
       final dirSign = run.forward ? 1.0 : -1.0;
       for (var i = 0; i < run.items.length; i++) {
         final item = run.items[i];
         final dimmed = item.isSwitch && !item.switchOn;
-        final style = _trackStyle(run, alpha: dimmed ? 0.45 : 1);
+        final glyphPos = item.glyphPos;
+        if (glyphPos != null) {
+          // Path-following track: every glyph rides
+          // its precomputed chain seat and rotation.
+          for (var g = 0; g < item.glyphs.length; g++) {
+            final (ch, _) = item.glyphs[g];
+            final (pos, ang) = glyphPos[g];
+            _glyphAt(
+              canvas,
+              ch,
+              pos,
+              ang,
+              _glyphStyle(run, ch, dimmed: dimmed),
+            );
+          }
+          final sep = item.sepPos;
+          if (sep != null) {
+            _glyphAt(canvas, '·', sep.$1, sep.$2, _trackStyle(run));
+          }
+          continue;
+        }
         var walked = 0.0;
         for (final (ch, w) in item.glyphs) {
           final theta =
@@ -1168,7 +1818,7 @@ class _RibbonPainter extends CustomPainter {
             run.centre,
             run.radius,
             theta,
-            style,
+            _glyphStyle(run, ch, dimmed: dimmed),
             topsOut: run.forward,
           );
           walked += w;
@@ -1275,16 +1925,128 @@ class _RibbonPainter extends CustomPainter {
     tp.paint(canvas, centre - Offset(tp.width / 2, tp.height / 2));
   }
 
+  /// Straight text whose numeric characters ride
+  /// the bright value green while the rest keeps
+  /// [style]'s colour (T521 value rule).
+  void _paintMixedStraight(
+    Canvas canvas,
+    String text,
+    Offset centre,
+    TextStyle style,
+  ) {
+    final spans = <TextSpan>[];
+    for (final ch in text.split('')) {
+      spans.add(
+        TextSpan(
+          text: ch,
+          style: _isValueChar(ch) ? style.copyWith(color: _valueGreen) : style,
+        ),
+      );
+    }
+    final tp = TextPainter(
+      text: TextSpan(style: style, children: spans),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, centre - Offset(tp.width / 2, tp.height / 2));
+  }
+
+  /// Scales [text] down from [base] until it fits
+  /// [maxWidth] (never below [floor]), for the node
+  /// name inside the speed-test button.
+  double _fitFont(String text, double base, double maxWidth, double floor) {
+    var size = base;
+    while (size > floor) {
+      final tp = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: TextStyle(
+            fontFamily: 'NotoSansSC',
+            fontFamilyFallback: const ['NotoSansSymbols'],
+            fontSize: size,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      if (tp.width <= maxWidth) break;
+      size -= 1;
+    }
+    return size;
+  }
+
   void _paintCentres(Canvas canvas) {
     final c1 = RibbonEightGeometry.c1;
     final c2 = RibbonEightGeometry.c2;
-    // Upper centre: status dot + state text, then
-    // the elapsed time under it.
+    // T521 (user ruling 2026-12-04 05:54): the
+    // upper hole's centre is a concentric-ring
+    // speed-test button presenting the current
+    // node — the node name and its delay live
+    // inside the rings, so the hole-top arc no
+    // longer carries a second, possibly divergent
+    // copy of the same information. Tapping the
+    // rings tests the current node; the status /
+    // duration stack below the rings stays the
+    // power zone.
+    final btnCentre = c1 + RibbonEightGeometry.nodeCentreOffset;
+    final discPaint = Paint()
+      ..color = _bandFillColor.withValues(alpha: dark ? 0.10 : 0.55);
+    canvas.drawCircle(
+      btnCentre,
+      RibbonEightGeometry.nodeRadiusDesign,
+      discPaint,
+    );
+    final ringOuter = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 6.5
+      ..color = _cobalt;
+    canvas.drawCircle(
+      btnCentre,
+      RibbonEightGeometry.nodeRadiusDesign,
+      ringOuter,
+    );
+    final ringInner = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5
+      ..color = _cobalt.withValues(alpha: 0.75);
+    canvas.drawCircle(btnCentre, 55, ringInner);
+    final nameSize = _fitFont(data.nodeName, 25, 128, 12);
+    _paintStraight(
+      canvas,
+      data.nodeName,
+      btnCentre + const Offset(0, -14),
+      TextStyle(
+        fontFamily: 'NotoSansSC',
+        fontFamilyFallback: const ['NotoSansSymbols'],
+        fontSize: nameSize,
+        fontWeight: FontWeight.w600,
+        color: _text,
+        shadows: _textShadows,
+      ),
+    );
+    if (data.nodeDelay != null) {
+      _paintMixedStraight(
+        canvas,
+        data.nodeDelay!,
+        btnCentre + const Offset(0, 17),
+        TextStyle(
+          fontFamily: 'NotoSansSC',
+          fontFamilyFallback: const ['NotoSansSymbols'],
+          fontSize: 20,
+          fontWeight: FontWeight.w500,
+          color: _text,
+          shadows: _textShadows,
+        ),
+      );
+    }
+    // Power zone: status dot + state text, then
+    // the elapsed time under it — the duration is
+    // a value, so it rides the bright green whole.
     final statusStyle = TextStyle(
       fontFamily: 'NotoSansSC',
-      fontSize: 34,
+      fontSize: 30,
       fontWeight: FontWeight.w600,
       color: _text,
+      shadows: _textShadows,
     );
     final statusText = data.statusText;
     final tp = TextPainter(
@@ -1292,7 +2054,8 @@ class _RibbonPainter extends CustomPainter {
       textDirection: TextDirection.ltr,
     )..layout();
     const dotR = 5.5;
-    final statusCentre = c1 + Offset(0, data.durationText != null ? 30 : 55);
+    final statusCentre =
+        c1 + RibbonEightGeometry.powerCentreOffset + const Offset(0, -24);
     final lineW = dotR * 2 + 9 + tp.width;
     final startX = statusCentre.dx - lineW / 2;
     canvas.drawCircle(
@@ -1308,12 +2071,13 @@ class _RibbonPainter extends CustomPainter {
       _paintStraight(
         canvas,
         data.durationText!,
-        c1 + const Offset(0, 84),
+        c1 + RibbonEightGeometry.powerCentreOffset + const Offset(0, 14),
         TextStyle(
           fontFamily: 'NotoSansSC',
-          fontSize: 48,
+          fontSize: 38,
           fontWeight: FontWeight.w600,
-          color: _text,
+          color: _valueGreen,
+          shadows: _textShadows,
         ),
       );
     }
@@ -1321,12 +2085,19 @@ class _RibbonPainter extends CustomPainter {
     // under the wheel (the wheel widget rides above
     // it, placed by the hero at geo.wheelCentre);
     // the subscription name itself arcs along the
-    // hole's bottom inner arc — see the runs.
-    _paintStraight(
+    // hole's bottom inner arc — see the runs. Its
+    // digits are values: bright green, the rest
+    // stays dim.
+    _paintMixedStraight(
       canvas,
       data.updatedAgo,
       c2 + const Offset(0, -48),
-      TextStyle(fontFamily: 'NotoSansSC', fontSize: 24, color: _dim),
+      TextStyle(
+        fontFamily: 'NotoSansSC',
+        fontSize: 24,
+        color: _dim,
+        shadows: _textShadows,
+      ),
     );
   }
 
@@ -1481,17 +2252,25 @@ class RibbonEightHero extends StatelessWidget {
             path: geo.hitPathFor(RibbonSeg.unlock),
             onTap: data.onUnlock,
           ),
+          // T521: the concentric node button is the
+          // speed-test tap; the power zone below it
+          // (status / duration stack) keeps the
+          // power tap and its long-press. The two
+          // circles do not overlap.
           _PathHitTarget(
-            path: geo.circlePath(RibbonEightGeometry.c1, 96),
+            path: geo.circlePath(
+              RibbonEightGeometry.c1 + RibbonEightGeometry.nodeCentreOffset,
+              RibbonEightGeometry.nodeRadiusDesign,
+            ),
+            onTap: data.onTestNode,
+          ),
+          _PathHitTarget(
+            path: geo.circlePath(
+              RibbonEightGeometry.c1 + RibbonEightGeometry.powerCentreOffset,
+              RibbonEightGeometry.powerRadiusDesign,
+            ),
             onTap: data.onPower,
             onLongPress: data.onPowerLongPress,
-          ),
-          // The node line hugs the hole's top arc; it
-          // stacks above the power circle so the
-          // speed-test tap wins along the top.
-          _PathHitTarget(
-            path: geo.hitPathFor(RibbonSeg.nodeLine),
-            onTap: data.onTestNode,
           ),
           _PathHitTarget(
             path: geo.circlePath(RibbonEightGeometry.c2, 100),
@@ -2047,19 +2826,49 @@ class _RibbonHomeHeroState extends ConsumerState<RibbonHomeHero> {
             ].where((item) => item?.isNotEmpty ?? false).join(' · ');
       groupLine = [groupName, if (location.isNotEmpty) location].join(' · ');
     }
-    String nodeLine;
+    // T521: the node name and its delay are two
+    // separate values now — the concentric button
+    // at the upper hole presents them merged, and
+    // the hole-top arc no longer carries a combined
+    // node line at all.
+    String nodeName;
+    String? nodeDelay;
     if (mode == Mode.direct) {
-      nodeLine = l10n.direct;
+      nodeName = l10n.direct;
+      nodeDelay = null;
     } else if (groupName == null) {
-      nodeLine = '';
+      nodeName = '';
+      nodeDelay = null;
     } else {
-      final nodeName = ref.watch(
+      final rawName = ref.watch(
         getProxyCardStateProvider(groupName).select((s) => s.proxyName),
       );
       final delay = ref.watch(getDelayProvider(proxyName: groupName));
-      final name = collapseRepeatedLeadingFlag(nodeName);
-      nodeLine = delay != null && delay > 0 ? '$name $delay ms' : name;
+      nodeName = collapseRepeatedLeadingFlag(rawName);
+      nodeDelay = delay != null && delay > 0 ? '$delay ms' : null;
     }
+
+    // T521 版面设置： the five home-layout settings,
+    // read live so the settings sheet's changes
+    // land on the figure the moment they move.
+    final homeOpacity = ref.watch(
+      appSettingProvider.select((s) => s.homeLayoutOpacity),
+    );
+    final homeTrackWidth = ref.watch(
+      appSettingProvider.select((s) => s.homeTrackWidth),
+    );
+    final homeFontScale = ref.watch(
+      appSettingProvider.select((s) => s.homeFontScale),
+    );
+    final homeLabelColorId = ref.watch(
+      appSettingProvider.select((s) => s.homeLabelColorId),
+    );
+    final homeBackgroundName = ref.watch(
+      appSettingProvider.select((s) => s.homeBackgroundName),
+    );
+    final watermarkOn = ref.watch(
+      appSettingProvider.select((s) => s.dashboardWatermark),
+    );
 
     final isAndroid = system.isAndroid;
     final tunOn = isAndroid
@@ -2102,7 +2911,16 @@ class _RibbonHomeHeroState extends ConsumerState<RibbonHomeHero> {
       sysProxyLabel: l10n.systemProxy,
       sysProxyOn: sysProxyOn,
       unlockLabel: l10n.mediaUnlock,
-      nodeLine: nodeLine,
+      nodeName: nodeName,
+      nodeDelay: nodeDelay,
+      bandFillAlpha: homeOpacity,
+      trackWidth: homeTrackWidth,
+      fontScale: homeFontScale,
+      labelColor: resolveHomeLabelColor(
+        homeLabelColorId,
+        Theme.of(context).brightness,
+      ),
+      customBackgroundActive: homeBackgroundName != null,
       statusText: statusText,
       statusLit: displayStart && !busy,
       durationText: displayStart && !busy ? _formatRunTime(runTime) : null,
@@ -2240,60 +3058,144 @@ class _RibbonHomeHeroState extends ConsumerState<RibbonHomeHero> {
         final bottomReserve = isMobile
             ? getFloatingBottomBarReserveHeight(context)
             : 0.0;
+        // T521: the in-page watermark strip under
+        // the hero takes its height out of the
+        // hero's room, so the figure still fits
+        // between the bars whole.
+        final stripReserve = watermarkOn ? 76.0 : 0.0;
         final availableHeight =
             media.size.height -
             media.padding.top -
             kToolbarHeight -
             bottomReserve -
+            stripReserve -
             16;
         final size = RibbonEightGeometry.containSize(
           maxWidth: constraints.maxWidth,
           availableHeight: availableHeight,
+          trackWidth: homeTrackWidth,
         );
         return Center(
-          child: SizedBox(
-            width: size.width,
-            height: size.height,
-            child: Stack(
-              children: [
-                // The hero zone carries no constellation
-                // line layer: the clean field repaints the
-                // backdrop's base + glow layers at page
-                // alignment over the zone (T357 mechanism;
-                // the big upper-field watermark is gone,
-                // user 2026-12-03 20:39). The watermark
-                // trio stays at the page's lower right,
-                // outside the hero, on the shared backdrop.
-                const Positioned.fill(child: HeroCleanField()),
-                RibbonEightHero(data: data),
-                if (busy)
-                  Positioned.fill(
-                    child: LayoutBuilder(
-                      builder: (context, inner) {
-                        final geo = RibbonEightGeometry.build(
-                          Size(inner.maxWidth, inner.maxHeight),
-                          data,
-                        );
-                        return Stack(
-                          children: [
-                            Positioned(
-                              left: geo.upperHoleCentre.dx - 17,
-                              top: geo.upperHoleCentre.dy - 40,
-                              child: SpinKitThreeBounce(
-                                color: Theme.of(context).colorScheme.primary,
-                                size: 34,
-                              ),
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-              ],
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              SizedBox(
+                width: size.width,
+                height: size.height,
+                child: Stack(
+                  children: [
+                    // The hero zone carries no constellation
+                    // line layer: the clean field repaints the
+                    // backdrop's base + glow layers at page
+                    // alignment over the zone (T357 mechanism;
+                    // the big watermark layer is deleted
+                    // app-wide, T521). With a custom
+                    // background the clean field stands down
+                    // entirely — the user's photo is the
+                    // field, and the translucent band shows
+                    // it through.
+                    if (homeBackgroundName == null)
+                      const Positioned.fill(child: HeroCleanField()),
+                    RibbonEightHero(data: data),
+                    if (busy)
+                      Positioned.fill(
+                        child: LayoutBuilder(
+                          builder: (context, inner) {
+                            final geo = RibbonEightGeometry.build(
+                              Size(inner.maxWidth, inner.maxHeight),
+                              data,
+                            );
+                            return Stack(
+                              children: [
+                                Positioned(
+                                  left: geo.upperHoleCentre.dx - 17,
+                                  top: geo.upperHoleCentre.dy - 40,
+                                  child: SpinKitThreeBounce(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.primary,
+                                    size: 34,
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              // T521: the small watermark trio lives
+              // in the page on the dashboard — the
+              // shared backdrop's own trio is gated
+              // off here (the hero's clean field
+              // covers its seat), and this strip
+              // seats it whole inside the page,
+              // clear of every edge (on the real
+              // device the backdrop trio was clipped
+              // by the right screen edge).
+              if (watermarkOn) HomeWatermarkStrip(themeId: data.activeZodiac),
+            ],
           ),
         );
       },
+    );
+  }
+}
+
+/// The dashboard's in-page small watermark trio:
+/// the guardian line art, the sign name and its
+/// date range, seated at the lower right of a
+/// fixed-height strip under the hero — the same
+/// three pieces the shared backdrop paints on
+/// other pages, here fully inside the page.
+class HomeWatermarkStrip extends StatelessWidget {
+  final String themeId;
+
+  const HomeWatermarkStrip({super.key, required this.themeId});
+
+  @override
+  Widget build(BuildContext context) {
+    final guardian = zodiacGuardianForTheme(themeId);
+    if (guardian == null) return const SizedBox(height: 76);
+    final brightness = Theme.of(context).brightness;
+    final locale = Localizations.localeOf(context);
+    final sign = zodiacGuardianSignName(themeId, locale);
+    final dateRange = zodiacDateRangeLabel(themeId, locale);
+    final textStyle = Theme.of(context).textTheme.labelSmall?.copyWith(
+      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62),
+    );
+    return SizedBox(
+      key: const Key('home-watermark-strip'),
+      height: 76,
+      child: Padding(
+        padding: const EdgeInsets.only(right: 16),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            Opacity(
+              opacity: brightness == Brightness.dark ? 0.5 : 0.6,
+              child: SvgPicture.asset(
+                guardian.assetPathFor(brightness),
+                width: 58,
+                height: 58,
+                fit: BoxFit.contain,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(sign, style: textStyle),
+                const SizedBox(height: 2),
+                Text(dateRange, style: textStyle),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

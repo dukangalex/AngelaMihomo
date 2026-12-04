@@ -19,11 +19,18 @@ import 'package:url_launcher/url_launcher.dart';
 // star grid the tools' home. T385 (user: 「是把工具箱做成
 // 列表，点开才是工具」) supersedes that placement: the hub
 // keeps a single toolbox entry row, and the tools live on
-// the toolbox page below as list rows. The old page's mosaic
-// layout and its tile-size editing stay retired (they shaped
-// the mosaic; rows have no size dimension) — the saved size
-// suffixes in toolboxTiles are still honored by
-// orderedToolboxEntries and preserved across reorders.
+// the toolbox page below. T522 (user, 2026-12-04): the
+// entries present as cards — a rounded card container with
+// icon, title and description — in the normal state too,
+// not as flat list rows. The mosaic's tile-size editing
+// stays retired, and its data goes with it this round: the
+// edit tip long claimed a tap switched a card's size, but
+// no size dimension exists anywhere in the card list —
+// the _TileSize tiers only ever shaped the retired mosaic,
+// their suffixes in toolboxTiles were inert cargo the
+// reorder preserved. The tiers are deleted; saved entries
+// are still read by their id (a legacy ":size" suffix is
+// tolerated on read and dropped on the next save).
 //
 // T510 (user, 2026-12-02): three more entries join the list —
 // INFO (Geo & Providers), FCM and the online panel, whose
@@ -34,46 +41,24 @@ import 'package:url_launcher/url_launcher.dart';
 // left their settings pages, so only their duplicate cards
 // went away.
 
-enum _TileSize {
-  small(1, 1),
-  wide(2, 1),
-  tall(1, 2);
-
-  final int cross;
-  final int main;
-
-  const _TileSize(this.cross, this.main);
-
-  _TileSize get next => values[(index + 1) % values.length];
-}
-
-class _Tile {
-  final _ToolItem item;
-  final _TileSize size;
-
-  const _Tile(this.item, this.size);
-
-  String get value => '${item.id}:${size.name}';
-}
-
-List<_Tile> _resolveTiles(List<_ToolItem> tools, List<String> saved) {
+/// Resolves the saved toolbox order against the
+/// current inventory: saved ids first (a legacy
+/// ":size" suffix on a saved entry is ignored),
+/// then any tools the save predates, in their
+/// built-in order.
+List<_ToolItem> _resolveTools(List<_ToolItem> tools, List<String> saved) {
   final byId = {for (final tool in tools) tool.id: tool};
   final seen = <String>{};
-  final tiles = <_Tile>[];
+  final resolved = <_ToolItem>[];
   for (final entry in saved) {
-    final parts = entry.split(':');
-    final tool = byId[parts.first];
+    final tool = byId[entry.split(':').first];
     if (tool == null || !seen.add(tool.id)) continue;
-    final size = _TileSize.values.firstWhere(
-      (size) => size.name == parts.elementAtOrNull(1),
-      orElse: () => tool.size,
-    );
-    tiles.add(_Tile(tool, size));
+    resolved.add(tool);
   }
   for (final tool in tools) {
-    if (seen.add(tool.id)) tiles.add(_Tile(tool, tool.size));
+    if (seen.add(tool.id)) resolved.add(tool);
   }
-  return tiles;
+  return resolved;
 }
 
 typedef ToolboxEntry = ({
@@ -86,14 +71,14 @@ typedef ToolboxEntry = ({
 });
 
 List<ToolboxEntry> orderedToolboxEntries(List<String> saved) => [
-  for (final tile in _resolveTiles(_buildTools(), saved))
+  for (final tool in _resolveTools(_buildTools(), saved))
     (
-      id: tile.item.id,
-      icon: tile.item.icon,
-      color: tile.item.color,
-      title: tile.item.title,
-      description: tile.item.description,
-      open: tile.item.open,
+      id: tool.id,
+      icon: tool.icon,
+      color: tool.color,
+      title: tool.title,
+      description: tool.description,
+      open: tool.open,
     ),
 ];
 
@@ -103,7 +88,6 @@ class _ToolItem {
   final Color color;
   final String title;
   final String description;
-  final _TileSize size;
   final void Function(BuildContext context) open;
 
   const _ToolItem({
@@ -113,7 +97,6 @@ class _ToolItem {
     required this.title,
     required this.description,
     required this.open,
-    this.size = _TileSize.small,
   });
 }
 
@@ -202,7 +185,6 @@ List<_ToolItem> _buildTools() {
       color: const Color(0xFF2F80ED),
       title: appLocalizations.speedTest,
       description: appLocalizations.toolSpeedTestDesc,
-      size: _TileSize.wide,
       open: (context) => push(context, const SpeedTestPage()),
     ),
     _ToolItem(
@@ -211,7 +193,6 @@ List<_ToolItem> _buildTools() {
       color: const Color(0xFF7B61FF),
       title: appLocalizations.routeTrace,
       description: appLocalizations.routeTraceDesc,
-      size: _TileSize.tall,
       open: (context) => push(context, const RouteTracePage()),
     ),
     _ToolItem(
@@ -311,17 +292,19 @@ List<_ToolItem> _buildTools() {
   ];
 }
 
-/// The toolbox page (T385): the ten tools as list rows, one
-/// row per tool, in the saved order — the same inventory the
-/// hub's retired star grid presented, in the list language
-/// every other hub subpage speaks. The edit mode the grid
-/// carried (T377) lives in the app bar: it switches the list
-/// into a drag-to-reorder mode that saves through the same
-/// toolboxTiles setting, instantly, on every move (each entry
-/// keeps its saved size suffix, which only the retired mosaic
-/// read). Back returns to whoever opened the page — the hub
-/// row or the dashboard shortcut tile — by the ordinary
-/// navigation stack (T378).
+/// The toolbox page (T385, card presentation
+/// T522): the tools as cards, one card per tool,
+/// in the saved order — the same inventory the
+/// hub's retired star grid presented. The edit
+/// mode in the app bar switches the cards into a
+/// drag-to-reorder mode that saves through the
+/// same toolboxTiles setting, instantly, on every
+/// move. Cards have no size dimension (the mosaic
+/// tiers are deleted, T522), so the edit tip
+/// promises only the drag. Back returns to whoever
+/// opened the page — the hub row or the dashboard
+/// shortcut tile — by the ordinary navigation
+/// stack (T378).
 class ToolboxPage extends ConsumerStatefulWidget {
   const ToolboxPage({super.key});
 
@@ -332,22 +315,12 @@ class ToolboxPage extends ConsumerStatefulWidget {
 class _ToolboxPageState extends ConsumerState<ToolboxPage> {
   bool _editing = false;
 
-  void _saveOrder(List<ToolboxEntry> ordered, List<String> savedTiles) {
-    final suffixById = <String, String>{};
-    for (final saved in savedTiles) {
-      final parts = saved.split(':');
-      if (parts.length > 1) suffixById[parts.first] = parts[1];
-    }
+  void _saveOrder(List<ToolboxEntry> ordered) {
     ref
         .read(appSettingProvider.notifier)
         .updateState(
           (state) => state.copyWith(
-            toolboxTiles: [
-              for (final entry in ordered)
-                suffixById.containsKey(entry.id)
-                    ? '${entry.id}:${suffixById[entry.id]}'
-                    : entry.id,
-            ],
+            toolboxTiles: [for (final entry in ordered) entry.id],
           ),
         );
   }
@@ -359,6 +332,32 @@ class _ToolboxPageState extends ConsumerState<ToolboxPage> {
       subtitle: Text(entry.description),
       trailing: tappable ? listItemNavTrailing(context) : null,
       onTap: tappable ? () => entry.open(context) : null,
+    );
+  }
+
+  /// One tool card — the presentation both states
+  /// share: a filled rounded card carrying the
+  /// entry row; in edit mode a drag handle rides
+  /// its right edge.
+  Widget _card(ToolboxEntry entry, {int? dragIndex}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: CommonCard(
+        type: CommonCardType.filled,
+        child: Row(
+          children: [
+            Expanded(child: _row(entry, tappable: dragIndex == null)),
+            if (dragIndex != null)
+              ReorderableDragStartListener(
+                index: dragIndex,
+                child: const Padding(
+                  padding: EdgeInsets.only(right: 12),
+                  child: Icon(Icons.drag_handle),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -418,40 +417,24 @@ class _ToolboxPageState extends ConsumerState<ToolboxPage> {
                       if (oldIndex == newIndex) return;
                       final ordered = [...entries];
                       ordered.insert(newIndex, ordered.removeAt(oldIndex));
-                      _saveOrder(ordered, savedTiles);
+                      _saveOrder(ordered);
                     },
                     itemCount: entries.length,
                     itemBuilder: (_, index) {
                       final entry = entries[index];
                       return Container(
                         key: ValueKey(entry.id),
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: CommonCard(
-                          type: CommonCardType.filled,
-                          child: Row(
-                            children: [
-                              Expanded(child: _row(entry, tappable: false)),
-                              ReorderableDragStartListener(
-                                index: index,
-                                child: const Padding(
-                                  padding: EdgeInsets.only(right: 12),
-                                  child: Icon(Icons.drag_handle),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                        child: _card(entry, dragIndex: index),
                       );
                     },
                   ),
                 ),
               ],
             )
-          : ListView(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              children: [
-                for (final entry in entries) _row(entry, tappable: true),
-              ],
+          : ListView.builder(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+              itemCount: entries.length,
+              itemBuilder: (_, index) => _card(entries[index]),
             ),
     );
   }

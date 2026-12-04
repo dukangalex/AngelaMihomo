@@ -32,14 +32,19 @@ class _FakeAppSetting extends AppSetting {
 /// The backdrop's guardian layers (T159) read the current page
 /// label, so backdrop pumps run under a ProviderScope like the
 /// app itself. The label is pinned OFF the dashboard: since
-/// T520 the dashboard alone suppresses the constellation
-/// element layer (the user's big-watermark complaint), which is
-/// covered by the T520 phone-fit goldens; this file's contract
-/// is the watermark SETTING's scope, exercised on a page where
-/// the element layer belongs.
+/// T521 the dashboard's backdrop carries no trio at all (its
+/// in-page strip under the hero carries it instead), and the
+/// big constellation watermark layer is deleted app-wide —
+/// this file's contract is the watermark SETTING's scope over
+/// what remains: the small trio.
 class _FixedPageLabel extends CurrentPageLabel {
   @override
   PageLabel build() => PageLabel.proxies;
+}
+
+class _DashboardPageLabel extends CurrentPageLabel {
+  @override
+  PageLabel build() => PageLabel.dashboard;
 }
 
 void main() {
@@ -77,15 +82,16 @@ void main() {
       WidgetTester tester,
       bool watermark, {
       Brightness brightness = Brightness.dark,
+      bool dashboard = false,
     }) async {
       final variant = brightness == Brightness.dark ? def.dark : def.light;
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            appSettingProvider.overrideWith(
-              () => _FakeAppSetting(watermark),
+            appSettingProvider.overrideWith(() => _FakeAppSetting(watermark)),
+            currentPageLabelProvider.overrideWith(
+              () => dashboard ? _DashboardPageLabel() : _FixedPageLabel(),
             ),
-            currentPageLabelProvider.overrideWith(() => _FixedPageLabel()),
           ],
           child: MaterialApp(
             theme: ThemeData(
@@ -101,23 +107,31 @@ void main() {
 
     testWidgets('on paints the watermark layers', (tester) async {
       await pumpBackdrop(tester, true);
+      expect(find.byType(ZodiacGuardianBackdropFigure), findsOneWidget);
+      expect(find.byType(ZodiacGuardianPlate), findsOneWidget);
+      // T521: no painted watermark layer remains —
+      // the constellation chart and the giant glyph
+      // are deleted, so the backdrop holds no
+      // CustomPaint at all.
       expect(
         find.descendant(
           of: find.byType(ZodiacBackdrop),
           matching: find.byType(CustomPaint),
         ),
-        findsWidgets,
+        findsNothing,
       );
-      expect(find.byType(ZodiacGuardianBackdropFigure), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('off keeps the base field, hides only the guardian', (
+    testWidgets('on the dashboard the backdrop trio stands down', (
       tester,
     ) async {
-      await pumpBackdrop(tester, false);
-      // The base field — gradient base and the constellation
-      // element layer — is the page background: always painted.
+      await pumpBackdrop(tester, true, dashboard: true);
+      // The dashboard renders its trio in-page
+      // (RibbonHomeHero's strip); the backdrop
+      // behind it paints the base field only.
+      expect(find.byType(ZodiacGuardianBackdropFigure), findsNothing);
+      expect(find.byType(ZodiacGuardianPlate), findsNothing);
       expect(
         find.descendant(
           of: find.byType(ZodiacBackdrop),
@@ -125,10 +139,20 @@ void main() {
         ),
         findsWidgets,
       );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('off keeps the base field, hides only the guardian', (
+      tester,
+    ) async {
+      await pumpBackdrop(tester, false);
+      // The base field — the gradient base and glow
+      // spots — is the page background: always
+      // painted.
       expect(
         find.descendant(
           of: find.byType(ZodiacBackdrop),
-          matching: find.byType(CustomPaint),
+          matching: find.byType(DecoratedBox),
         ),
         findsWidgets,
       );
@@ -144,13 +168,6 @@ void main() {
         find.descendant(
           of: find.byType(ZodiacBackdrop),
           matching: find.byType(DecoratedBox),
-        ),
-        findsWidgets,
-      );
-      expect(
-        find.descendant(
-          of: find.byType(ZodiacBackdrop),
-          matching: find.byType(CustomPaint),
         ),
         findsWidgets,
       );

@@ -135,7 +135,8 @@ class _HarnessState extends State<_Harness> {
     sysProxyLabel: '系统代理',
     sysProxyOn: sysProxyOn,
     unlockLabel: '解锁检测',
-    nodeLine: 'US snell-v6 230 ms',
+    nodeName: 'US snell-v6',
+    nodeDelay: '230 ms',
     statusText: connected ? '已连接' : '未连接',
     statusLit: connected,
     durationText: '02:17:23',
@@ -281,11 +282,16 @@ void main() {
         reason: 'figure ratio ~1:2',
       );
       // The production page composition: the shared
-      // backdrop (with its watermark plate) behind,
-      // the clean field masking the hero zone.
+      // backdrop behind, the clean field masking the
+      // hero zone. T521: on the dashboard the
+      // backdrop's watermark trio stands down — the
+      // page renders its trio in-page under the
+      // hero (RibbonHomeHero's strip, covered by
+      // the T521 tests) — so no plate rides here.
       expect(find.byType(ZodiacBackdrop), findsOneWidget);
       expect(find.byType(HeroCleanField), findsOneWidget);
-      expect(find.byType(ZodiacGuardianPlate), findsWidgets);
+      expect(find.byType(ZodiacGuardianPlate), findsNothing);
+      expect(find.byType(ZodiacGuardianBackdropFigure), findsNothing);
       // All 19 entries ride the tracks, whole.
       final texts = <String>{
         for (final run in geo.runs)
@@ -304,7 +310,6 @@ void main() {
           '虚拟网卡',
           '系统代理',
           '解锁检测',
-          'US snell-v6 230 ms',
           'Kitty Network(1)',
           '剩余 96.28 GB',
           '容量 1024.00 GB',
@@ -313,6 +318,11 @@ void main() {
           '↑ 12.24 KB/s',
         }),
       );
+      // The node name and its delay ride the centre
+      // stack now (inside the concentric button),
+      // not a track run.
+      expect(_harnessKey.currentState!.data.nodeName, 'US snell-v6');
+      expect(_harnessKey.currentState!.data.nodeDelay, '230 ms');
       await expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile('goldens/t516_prod/page_${brightness.name}.png'),
@@ -331,11 +341,10 @@ void main() {
     }
 
     await tapLocal(geo.seats[RibbonSeg.groupLine]!);
-    // The current node (node name + delay on the
-    // hole-top arc) is a tap target of its own, and
-    // its tap IS the speed test (user 2026-12-03
-    // 20:59).
-    await tapLocal(geo.seats[RibbonSeg.nodeLine]!);
+    // T521: the current node is the concentric
+    // button at the upper hole's centre — its tap
+    // IS the speed test.
+    await tapLocal(geo.nodeButtonCentre);
     expect(state.log.last, 'testNode');
     expect(state.connected, isTrue); // not the power toggle
     await tapLocal(geo.seats[RibbonSeg.mode]!);
@@ -402,11 +411,13 @@ void main() {
     await longPressLocal(geo.seats[RibbonSeg.sysProxy]!);
     expect(state.log.last, 'sysProxyLong');
 
-    // Power toggles the connection state.
-    await tapLocal(geo.upperHoleCentre);
+    // Power toggles the connection state — its
+    // zone is the status / duration stack below
+    // the node button (T521).
+    await tapLocal(geo.powerCentre);
     expect(state.log.last, 'power');
     expect(state.connected, isFalse);
-    await tapLocal(geo.upperHoleCentre);
+    await tapLocal(geo.powerCentre);
     expect(state.connected, isTrue);
 
     // A tap on the middle band itself stays silent.

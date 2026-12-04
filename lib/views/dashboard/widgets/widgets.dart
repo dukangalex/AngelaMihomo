@@ -1,4 +1,5 @@
 export 'intranet_ip.dart';
+export 'home_layout_settings.dart';
 export 'node_status_light.dart';
 export 'profile_info.dart';
 export 'quick_options.dart';
