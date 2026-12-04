@@ -35,17 +35,23 @@ Future<void> _loadFonts(WidgetTester tester) async {
     // The zodiac glyphs ♈–♓ live in Noto Sans
     // Symbols (verified: U+2648–U+2653 all present);
     // without it the band icons would render as
-    // hollow boxes in the captures.
+    // hollow boxes in the captures. The font is
+    // vendored under test/fixtures/fonts (OFL 1.1,
+    // see the LICENSE beside it) — never read it
+    // from a host path: CI runners do not ship it,
+    // and the fallback face shifts the glyphs
+    // enough to fail the goldens (PR #131).
     final sym = await File(
-      '/usr/share/fonts/truetype/noto/NotoSansSymbols-Regular.ttf',
+      'test/fixtures/fonts/NotoSansSymbols-Regular.ttf',
     ).readAsBytes();
     await (FontLoader(
       'NotoSansSymbols',
     )..addFont(Future.value(ByteData.view(sym.buffer)))).load();
-    final home = Platform.environment['HOME'];
+    // MaterialIcons is vendored the same way (the
+    // Flutter SDK's copy, license beside it); the
+    // SDK cache path only exists on a dev machine.
     final icons = await File(
-      '$home/workspace/toolchains/flutter/bin/cache/artifacts/'
-      'material_fonts/MaterialIcons-Regular.otf',
+      'test/fixtures/fonts/MaterialIcons-Regular.otf',
     ).readAsBytes();
     await (FontLoader(
       'MaterialIcons',
