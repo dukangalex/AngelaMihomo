@@ -1,5 +1,5 @@
 {
-  "backgroundWatermarkDesc": "在首页背景显示淡淡的星座线稿水印。",
+  "backgroundWatermarkDesc": "在每个页面角落显示小水印（守护者线稿、星座名与日期）。",
   "bpf2socksGuideNotes": "停止代理时 BPF 程序会被卸载；异常退出后由规则守护清扫。与其它 Root 模式一样，核心自身流量按标记跳过。本模式与 VPN 模式不会同时运行。",
   "bpf2socksGuidePrereq": "已 Root 的设备并已给本应用超级用户授权，且内核开启 eBPF（不支持时该模式在选择器里会置灰并写明原因）。",
   "bpf2socksGuideScenes": "最精简的接管路径：挂在网卡上的 eBPF 程序把流量直接送进核心 SOCKS5 端口，没有 TUN 设备、没有 iptables 链。内核支持时，想开销最低就选它。",
@@ -1155,9 +1155,9 @@
   "mediaBatchAll": "全部节点",
   "mediaBatchAllDesc": "检测所有节点，不含 DIRECT",
   "mediaBatchGroup": "检测",
-  "toolboxEditTip": "点按卡片切换大小，长按拖动调整位置",
-  "toolboxEditTipDesktop": "点击卡片切换大小，拖动调整位置",
-  "toolboxEditTipTv": "选中卡片后按确认键切换大小",
+  "toolboxEditTip": "拖动卡片右侧的手柄调整位置",
+  "toolboxEditTipDesktop": "拖动手柄调整位置",
+  "toolboxEditTipTv": "拖动调整位置",
   "dashboardTotal": "合计",
   "dashboardAverage": "均值 {value}",
   "iperfTest": "iPerf3 工具",
@@ -1656,5 +1656,15 @@
   "rootErrStartFailed": "Root 模式启动失败。请确认已授予 Root 权限后重试，或切回 VPN 模式；详细原因见应用日志。",
   "usageTotalLabel": "总量",
   "usageRemainingLabel": "剩余",
-  "usageExpiryLabel": "到期"
+  "usageExpiryLabel": "到期",
+  "homeLayoutSettings": "版面设置",
+  "homeBandOpacity": "版面透明度",
+  "homeTrackWidth": "轨道宽度",
+  "homeFontScale": "字号大小",
+  "homeLabelColor": "字体颜色",
+  "homeCustomBackground": "自定义背景",
+  "homePickImage": "选择图片",
+  "homeClear": "清除",
+  "homeFollowDefault": "跟随默认",
+  "homeResetItem": "恢复默认"
 }

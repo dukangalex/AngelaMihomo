@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/providers/app.dart';
 import 'package:angelamihomo/providers/config.dart';
@@ -7,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'color.dart';
-import 'design_tokens.dart';
 import 'zodiac_guardians.dart';
 
 part 'zodiac_themes_data.dart';
@@ -470,14 +467,16 @@ Color? zodiacDelayColor(ZodiacVariant? variant, int? delay) {
   return variant.delayMid;
 }
 
-/// Paints the active variant's page background as a three-layer light
-/// field (doc section 7.1): the token gradient (or solid), the fixed
-/// radial glow spots (doc 3.4: positions never move with content), and
-/// the theme's constellation element layer — its asterism and a faint
-/// sign-glyph watermark — so every theme, not only the immersive
-/// family, sits in its own light field with its own sign in it.
-/// The solid series (T224) replaces the element layer with its
-/// full-canvas artwork image, painted unblurred over the same
+/// Paints the active variant's page background as a light
+/// field (doc section 7.1): the token gradient (or solid) and
+/// the fixed radial glow spots (doc 3.4: positions never move
+/// with content), so every theme sits in its own light field.
+/// T521 (user ruling 2026-12-04 06:14): the constellation
+/// element layer that used to ride on the field — the asterism
+/// line chart and the giant sign-glyph watermark — is deleted
+/// from the whole app; no page paints it any more. The solid
+/// series (T224) replaces the field's artwork with its
+/// full-canvas image, painted unblurred over the same
 /// background and glow layers.
 ///
 /// The backdrop also composes the theme's guardian (T159) as its two
@@ -496,10 +495,9 @@ Color? zodiacDelayColor(ZodiacVariant? variant, int? delay) {
 /// background watermark: the backgroundWatermark setting (T352)
 /// gates those two layers only — off, the figure and its plate
 /// are gone on every page; on, they paint as described. The rest
-/// of the field — gradient base, glow spots, constellation
-/// element layer — is the page background itself and is never
-/// gated: T363 shipped as a whole-backdrop gate first, and a
-/// stored off value (the pre-T352 default, persisted by older
+/// of the field — gradient base and glow spots — is the page
+/// background itself and is never gated: T363 shipped as a
+/// whole-backdrop gate first, and a stored off value (the pre-T352 default, persisted by older
 /// builds) blacked out every page, hero-clean-field aside.
 class ZodiacBackdrop extends StatelessWidget {
   /// Whether the guardian figure and name plate ride in this
@@ -539,20 +537,23 @@ class ZodiacBackdrop extends StatelessWidget {
         final watermark = ref.watch(
           appSettingProvider.select((state) => state.dashboardWatermark),
         );
-        // T520 (user ruling 2026-12-03 20:39, enforced
-        // after the chain.32 real-device review): the
-        // dashboard carries NO big zodiac watermark —
-        // the constellation element layer (asterism
-        // plus the large sign glyph) does not paint
-        // while the dashboard is the current page.
-        // The small watermark trio at the lower right
-        // (guardian figure + name plate) is untouched,
-        // and every other page keeps its element
-        // layer exactly as before.
+        // T521 (user ruling 2026-12-04 06:14): the
+        // big zodiac watermark — the constellation
+        // line layer and the giant sign glyph — is
+        // deleted from the whole app; this backdrop
+        // no longer paints it on any page. What the
+        // watermark switch still governs is the
+        // small trio (guardian figure + name plate).
+        // On the dashboard the trio is not painted
+        // here either: the hero's clean field covers
+        // its seat and clipped it at the right
+        // screen edge on real devices, so the
+        // dashboard renders its own in-page trio
+        // under the hero instead (RibbonHomeHero).
         final pageLabel = ref.watch(currentPageLabelProvider);
         return _ZodiacBackdropField(
-          showGuardian: showGuardian && watermark,
-          showConstellation: pageLabel != PageLabel.dashboard,
+          showGuardian:
+              showGuardian && watermark && pageLabel != PageLabel.dashboard,
         );
       },
     );
@@ -564,17 +565,7 @@ class ZodiacBackdrop extends StatelessWidget {
 class _ZodiacBackdropField extends StatelessWidget {
   final bool showGuardian;
 
-  /// Whether the constellation element layer (the
-  /// asterism and the large sign-glyph watermark)
-  /// paints. Off only on the dashboard (T520); the
-  /// scope-less fallback path keeps it on, as
-  /// before.
-  final bool showConstellation;
-
-  const _ZodiacBackdropField({
-    required this.showGuardian,
-    this.showConstellation = true,
-  });
+  const _ZodiacBackdropField({required this.showGuardian});
 
   @override
   Widget build(BuildContext context) {
@@ -619,32 +610,13 @@ class _ZodiacBackdropField extends StatelessWidget {
         // strength was recalibrated by T193). The name plates are
         // text, not artwork — they stay legible, already dimmed.
         // T298: the twelve constellations are the only series left,
-        // so the backdrop paints the one element layer — the sign's
-        // constellation and watermark, the guardian figure and its
-        // plate — from the active slot's variant, which follows the
+        // so the backdrop paints the guardian figure and its
+        // plate from the active slot's variant, which follows the
         // app's theme mode (system / light / dark).
-        // T520: on the dashboard the element layer is
-        // skipped whole (see ZodiacBackdrop) — no
-        // asterism lines across the hero, no large
-        // glyph watermark behind the figure-8.
-        if (showConstellation)
-          Positioned.fill(
-            child: ImageFiltered(
-              imageFilter: ui.ImageFilter.blur(
-                sigmaX: 1.3,
-                sigmaY: 1.3,
-                tileMode: ui.TileMode.mirror,
-              ),
-              child: CustomPaint(
-                painter: _ConstellationPainter(
-                  constellation: zodiac.constellation,
-                  sign: zodiac.sign,
-                  variant: variant,
-                  isDark: Theme.of(context).brightness == Brightness.dark,
-                ),
-              ),
-            ),
-          ),
+        // T521: the constellation element layer that
+        // used to sit here (asterism + giant glyph)
+        // is deleted app-wide — no page paints it
+        // any more.
         // T159: the guardian figure and its name plate are the
         // backdrop's own top layers — part of the background, below
         // whatever page content is stacked over this backdrop.
@@ -660,129 +632,5 @@ class _ZodiacBackdropField extends StatelessWidget {
           const Positioned.fill(child: ZodiacGuardianPlate()),
       ],
     );
-  }
-}
-
-/// Draws one theme's constellation element layer (doc 7.3/7.4): the
-/// asterism in the fixed upper field, stars as token-toned points with
-/// a soft halo on the brighter ones, and the sign glyph as a large
-/// watermark in the lower right. Everything is painted from the active
-/// variant's tokens — lines in primary, star cores in textPrimary,
-/// halos in secondary — so the layer changes character with the theme
-/// and never borrows another sign's imagery colors.
-class _ConstellationPainter extends CustomPainter {
-  final ZodiacConstellation constellation;
-  final String sign;
-  final ZodiacVariant variant;
-  final bool isDark;
-
-  const _ConstellationPainter({
-    required this.constellation,
-    required this.sign,
-    required this.variant,
-    required this.isDark,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final glyph = TextPainter(
-      text: TextSpan(
-        text: sign,
-        style: TextStyle(
-          fontSize: size.width * 0.4,
-          fontWeight: FontWeight.w700,
-          // T299: the glyph is a watermark, so it follows the same
-          // lean as the guardian figure — textPrimary is already the
-          // light family on dark variants and the dark family on
-          // light ones; the light tokens need extra weight to read
-          // at watermark strength against a light field.
-          color: variant.textPrimary.withValues(alpha: isDark ? 0.05 : 0.1),
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    glyph.paint(
-      canvas,
-      Offset(size.width - glyph.width * 0.74, size.height * 0.58),
-    );
-
-    final stars = constellation.stars;
-    if (stars.isEmpty) return;
-    final field = Rect.fromLTWH(
-      size.width * 0.07,
-      size.height * 0.05,
-      size.width * 0.86,
-      size.height * 0.44,
-    );
-    Offset at(ZodiacStar star) => Offset(
-      field.left + star.x * field.width,
-      field.top + star.y * field.height,
-    );
-
-    final linePath = Path();
-    for (final edge in constellation.edges) {
-      final a = at(stars[edge.a]);
-      final b = at(stars[edge.b]);
-      linePath.moveTo(a.dx, a.dy);
-      linePath.lineTo(b.dx, b.dy);
-    }
-    canvas.drawPath(
-      linePath,
-      Paint()
-        // T339: light lines deepen to the solid tier in the anchor
-        // blue family — core #4E8FD6 at 0.60, width 1.3 — the same
-        // line family as the T338 watermark's light edition, for
-        // every sign; the dark chart keeps the variant's own hue
-        // at watermark strength.
-        ..color = isDark
-            ? variant.primary.withValues(alpha: 0.35)
-            : StarRailColors.lightCore.withValues(alpha: 0.6)
-        ..strokeWidth = isDark ? 1.1 : 1.3
-        ..style = PaintingStyle.stroke,
-    );
-
-    for (final star in stars) {
-      final center = at(star);
-      final radius = switch (star.magnitude) {
-        >= 3 => 3.0,
-        2 => 2.1,
-        _ => 1.4,
-      };
-      if (star.magnitude >= 2) {
-        canvas.drawCircle(
-          center,
-          radius * 2.8,
-          Paint()
-            // T339: on light fields the halo is the anchor glow
-            // blue; dark keeps the variant's own hues.
-            ..color = isDark
-                ? (star.magnitude >= 3 ? variant.secondary : variant.primary)
-                      .withValues(alpha: star.magnitude >= 3 ? 0.22 : 0.13)
-                : StarRailColors.lightPrimaryBase.withValues(
-                    alpha: star.magnitude >= 3 ? 0.22 : 0.13,
-                  )
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
-        );
-      }
-      canvas.drawCircle(
-        center,
-        radius,
-        Paint()
-          // T339: light star cores are the anchor core blue, not
-          // ink — the chart reads as blue line work on the light
-          // field, matching the watermark's light edition.
-          ..color = isDark
-              ? variant.textPrimary.withValues(alpha: 0.85)
-              : StarRailColors.lightCore.withValues(alpha: 0.85),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_ConstellationPainter oldDelegate) {
-    return oldDelegate.constellation != constellation ||
-        oldDelegate.sign != sign ||
-        oldDelegate.variant != variant ||
-        oldDelegate.isDark != isDark;
   }
 }

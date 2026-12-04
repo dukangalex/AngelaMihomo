@@ -142,7 +142,10 @@ void main() {
       ProviderScope(
         // A fresh scope per pump: an existing scope keeps its first
         // overrides, so re-pumping with another label needs a new key.
-        key: ValueKey((label, showGuardian)),
+        // T521: the brightness joins the key — re-pumping the same
+        // label at the other brightness must rebuild the tree too,
+        // or the figure layer keeps the first pump's theme.
+        key: ValueKey((label, showGuardian, themeBrightness)),
         overrides: [
           currentPageLabelProvider.overrideWith(() => _FixedPageLabel(label)),
         ],
@@ -169,7 +172,12 @@ void main() {
   testWidgets('backdrop composes figure and name plate as background', (
     tester,
   ) async {
-    await pumpBackdrop(tester);
+    // On pages that carry the trio in the backdrop
+    // (proxies here) the composition is the T338
+    // one. T521: on the dashboard the backdrop's
+    // trio stands down — the home page renders its
+    // own strip under the hero instead.
+    await pumpBackdrop(tester, label: PageLabel.proxies);
     expect(find.byType(ZodiacGuardianFigureLayer), findsOneWidget);
     expect(find.byType(ZodiacGuardianPlate), findsOneWidget);
     // T338: the figure is the fixed line-art SVG, not a raster image.
@@ -193,18 +201,27 @@ void main() {
       ),
       findsOneWidget,
     );
+    await pumpBackdrop(tester);
+    expect(find.byType(ZodiacGuardianFigureLayer), findsNothing);
+    expect(find.byType(ZodiacGuardianPlate), findsNothing);
   });
 
   testWidgets('backdrop places the watermark per the T338 spec', (
     tester,
   ) async {
-    // T338 fixed placement, identical on every page: lower right,
-    // right margin 4% of the page width, bottom 84 above the
-    // bottom bar, opacity 0.50 on dark fields. The per-page pose
-    // transforms of the photographic art are gone — no Transform
-    // wraps the figure any more. T359: the width steps up one
-    // grade to 30% of the page width on the user's order.
-    for (final label in [PageLabel.dashboard, PageLabel.proxies]) {
+    // T338 fixed placement on the pages that carry
+    // the trio in the backdrop: lower right, right
+    // margin 4% of the page width, bottom 84 above
+    // the bottom bar, opacity 0.50 on dark fields.
+    // The per-page pose transforms of the
+    // photographic art are gone — no Transform
+    // wraps the figure any more. T359: the width
+    // steps up one grade to 30% of the page width
+    // on the user's order. T521: the dashboard no
+    // longer carries the trio in its backdrop (the
+    // home page renders its own strip), asserted
+    // below.
+    for (final label in [PageLabel.proxies]) {
       await pumpBackdrop(
         tester,
         label: label,
@@ -245,18 +262,20 @@ void main() {
     // T359 visibility fix) instead.
     await pumpBackdrop(
       tester,
-      label: PageLabel.dashboard,
+      label: PageLabel.proxies,
       themeBrightness: Brightness.light,
     );
     final lightOpacity = tester.widget<Opacity>(
       find
-          .ancestor(
-            of: find.byType(SvgPicture),
-            matching: find.byType(Opacity),
-          )
+          .ancestor(of: find.byType(SvgPicture), matching: find.byType(Opacity))
           .first,
     );
     expect(lightOpacity.opacity, 0.60);
+    // T521: the dashboard's backdrop carries no
+    // trio at all.
+    await pumpBackdrop(tester, themeBrightness: Brightness.dark);
+    expect(find.byType(SvgPicture), findsNothing);
+    expect(find.byType(ZodiacGuardianPlate), findsNothing);
   });
 
   testWidgets('backdrop renders no guardian when switched off', (tester) async {

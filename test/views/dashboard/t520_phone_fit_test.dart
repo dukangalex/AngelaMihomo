@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
@@ -25,12 +24,14 @@ import 'package:flutter_test/flutter_test.dart';
 /// 2. Readability floor: at the contain scale,
 ///    every arc run's painted size stays at or
 ///    above [RibbonEightGeometry.minArcTextDp].
-/// 3. No big watermark on the dashboard: the
-///    backdrop behind the page paints no
-///    constellation element layer while the
-///    dashboard is the current page (and still
-///    paints it on other pages — see the proxies
-///    backdrop capture).
+/// 3. No big watermark anywhere (T521, completing
+///    T520's dashboard-only stop): the backdrop
+///    paints no constellation element layer on any
+///    page — the layer is deleted app-wide. The
+///    small trio is the only watermark left: the
+///    backdrop still carries it on other pages
+///    (see the proxies capture), while the
+///    dashboard renders its own in-page trio.
 bool _fontsLoaded = false;
 
 Future<void> _loadFonts(WidgetTester tester) async {
@@ -106,7 +107,8 @@ RibbonEightData get _data => RibbonEightData(
   sysProxyLabel: '系统代理',
   sysProxyOn: false,
   unlockLabel: '解锁检测',
-  nodeLine: 'US snell-v6 230 ms',
+  nodeName: 'US snell-v6',
+  nodeDelay: '230 ms',
   statusText: '已连接',
   statusLit: true,
   durationText: '02:17:23',
@@ -282,19 +284,14 @@ void main() {
         (run) => run.items.any((i) => i.seg == RibbonSeg.expiry),
       );
       for (final item in lowerOuter.items) {
+        // T521: outer items ride the band's own
+        // centreline path; their seat is the
+        // precomputed centre point, not a circle
+        // angle.
+        final centre = item.centrePoint;
+        expect(centre, isNotNull);
         final bottom =
-            heroTop +
-            geo
-                .map(
-                  lowerOuter.centre +
-                      Offset(
-                            math.cos(item.thetaCentre),
-                            math.sin(item.thetaCentre),
-                          ) *
-                          lowerOuter.radius,
-                )
-                .dy +
-            lowerOuter.fontSize * geo.scale;
+            heroTop + geo.map(centre!).dy + lowerOuter.fontSize * geo.scale;
         expect(bottom, lessThanOrEqualTo(800 - 84));
       }
       await expectLater(
@@ -313,10 +310,8 @@ void main() {
     (PageLabel.dashboard, 'backdrop_dashboard'),
     (PageLabel.proxies, 'backdrop_proxies'),
   ]) {
-    testWidgets('backdrop on ${label.name}: constellation layer '
-        '${label == PageLabel.dashboard ? 'absent' : 'present'}', (
-      tester,
-    ) async {
+    testWidgets('backdrop on ${label.name}: no constellation layer '
+        'on any page (T521)', (tester) async {
       await _loadFonts(tester);
       tester.view.devicePixelRatio = 3.0;
       tester.view.physicalSize = const Size(360 * 3, 800 * 3);

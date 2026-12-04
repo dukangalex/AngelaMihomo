@@ -427,7 +427,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "autoRunDesc": MessageLookupByLibrary.simpleMessage(
       "Connect on app launch",
     ),
-    "backgroundWatermarkDesc": MessageLookupByLibrary.simpleMessage("Show the faint constellation line art behind the home page."),
     "autoScroll": MessageLookupByLibrary.simpleMessage("Auto Scroll"),
     "autoSetSystemDns": MessageLookupByLibrary.simpleMessage(
       "Auto Set System DNS",
@@ -443,6 +442,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "back": MessageLookupByLibrary.simpleMessage("Back"),
     "backgroundWatermark": MessageLookupByLibrary.simpleMessage(
       "Background Watermark",
+    ),
+    "backgroundWatermarkDesc": MessageLookupByLibrary.simpleMessage(
+      "Show the small watermark (guardian line art, sign name and date) at the corner of each page.",
     ),
     "backup": MessageLookupByLibrary.simpleMessage("Backup"),
     "backupAndRecovery": MessageLookupByLibrary.simpleMessage(
@@ -551,8 +553,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Automatically bypass private network IP addresses",
     ),
     "cacheAlgorithm": MessageLookupByLibrary.simpleMessage("Cache Algorithm"),
-    "cacheAlgorithmArcDesc": MessageLookupByLibrary.simpleMessage("Adaptive cache that balances recent and frequently used entries."),
-    "cacheAlgorithmLruDesc": MessageLookupByLibrary.simpleMessage("Evicts the least recently used entries first."),
+    "cacheAlgorithmArcDesc": MessageLookupByLibrary.simpleMessage(
+      "Adaptive cache that balances recent and frequently used entries.",
+    ),
+    "cacheAlgorithmLruDesc": MessageLookupByLibrary.simpleMessage(
+      "Evicts the least recently used entries first.",
+    ),
     "cacheCorrupt": MessageLookupByLibrary.simpleMessage(
       "Cache corrupted. Clear it?",
     ),
@@ -722,9 +728,15 @@ class MessageLookup extends MessageLookupByLibrary {
       "View active and closed connections",
     ),
     "connectionsSort": MessageLookupByLibrary.simpleMessage("Connections Sort"),
-    "connectionsSortDefaultDesc": MessageLookupByLibrary.simpleMessage("Newest connections first."),
-    "connectionsSortRealTimeSpeedDesc": MessageLookupByLibrary.simpleMessage("Fastest connections first, by current speed."),
-    "connectionsSortTotalTrafficDesc": MessageLookupByLibrary.simpleMessage("Connections with the most total traffic first."),
+    "connectionsSortDefaultDesc": MessageLookupByLibrary.simpleMessage(
+      "Newest connections first.",
+    ),
+    "connectionsSortRealTimeSpeedDesc": MessageLookupByLibrary.simpleMessage(
+      "Fastest connections first, by current speed.",
+    ),
+    "connectionsSortTotalTrafficDesc": MessageLookupByLibrary.simpleMessage(
+      "Connections with the most total traffic first.",
+    ),
     "connectivity": MessageLookupByLibrary.simpleMessage("Connectivity:"),
     "connectivityAllReachable": MessageLookupByLibrary.simpleMessage(
       "All reachable",
@@ -940,10 +952,18 @@ class MessageLookup extends MessageLookupByLibrary {
       "Allow DNS answers with IPv6 addresses; turn off if your network has no IPv6",
     ),
     "dnsMode": MessageLookupByLibrary.simpleMessage("DNS Mode"),
-    "dnsModeFakeIpDesc": MessageLookupByLibrary.simpleMessage("Hand out fake IPs and match rules by domain name. This is the default."),
-    "dnsModeHostsDesc": MessageLookupByLibrary.simpleMessage("Resolve names from the hosts configuration."),
-    "dnsModeNormalDesc": MessageLookupByLibrary.simpleMessage("Answer with real IPs and match rules by IP."),
-    "dnsModeRedirHostDesc": MessageLookupByLibrary.simpleMessage("Match rules by domain name like fake-ip, but answer with real IPs."),
+    "dnsModeFakeIpDesc": MessageLookupByLibrary.simpleMessage(
+      "Hand out fake IPs and match rules by domain name. This is the default.",
+    ),
+    "dnsModeHostsDesc": MessageLookupByLibrary.simpleMessage(
+      "Resolve names from the hosts configuration.",
+    ),
+    "dnsModeNormalDesc": MessageLookupByLibrary.simpleMessage(
+      "Answer with real IPs and match rules by IP.",
+    ),
+    "dnsModeRedirHostDesc": MessageLookupByLibrary.simpleMessage(
+      "Match rules by domain name like fake-ip, but answer with real IPs.",
+    ),
     "dnsQuery": MessageLookupByLibrary.simpleMessage("DNS Lookup"),
     "dnsQueryCompare": MessageLookupByLibrary.simpleMessage("Compare"),
     "dnsQueryCompareDesc": MessageLookupByLibrary.simpleMessage(
@@ -1077,15 +1097,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "fadingCube": MessageLookupByLibrary.simpleMessage("Fading Cube"),
     "fadingFour": MessageLookupByLibrary.simpleMessage("Fading Four"),
     "fadingGrid": MessageLookupByLibrary.simpleMessage("Fading Grid"),
-    "fakeIpFilterBlacklistDesc": MessageLookupByLibrary.simpleMessage("Listed domains get real IPs; all others get fake IPs."),
+    "fakeIpFilterBlacklistDesc": MessageLookupByLibrary.simpleMessage(
+      "Listed domains get real IPs; all others get fake IPs.",
+    ),
     "fakeIpFilterMode": MessageLookupByLibrary.simpleMessage(
       "FakeIP Filter Mode",
     ),
     "fakeIpFilterModeDesc": MessageLookupByLibrary.simpleMessage(
       "Specify FakeIP filter mode",
     ),
-    "fakeIpFilterRuleDesc": MessageLookupByLibrary.simpleMessage("Use the filter list as rules to decide domain by domain."),
-    "fakeIpFilterWhitelistDesc": MessageLookupByLibrary.simpleMessage("Only listed domains get fake IPs; all others get real IPs."),
+    "fakeIpFilterRuleDesc": MessageLookupByLibrary.simpleMessage(
+      "Use the filter list as rules to decide domain by domain.",
+    ),
+    "fakeIpFilterWhitelistDesc": MessageLookupByLibrary.simpleMessage(
+      "Only listed domains get fake IPs; all others get real IPs.",
+    ),
     "fakeipFilter": MessageLookupByLibrary.simpleMessage("FakeIP Filter"),
     "fakeipFilterDesc": MessageLookupByLibrary.simpleMessage(
       "Domains on this list skip FakeIP and connect with their real addresses (needed for LAN devices and some games)",
@@ -1130,13 +1156,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "filterSystemApp": MessageLookupByLibrary.simpleMessage(
       "Filter System Apps",
     ),
-    "findProcessAlwaysDesc": MessageLookupByLibrary.simpleMessage("Look up the owning process for every connection; process rules match best, at slightly higher cost."),
+    "findProcessAlwaysDesc": MessageLookupByLibrary.simpleMessage(
+      "Look up the owning process for every connection; process rules match best, at slightly higher cost.",
+    ),
     "findProcessMode": MessageLookupByLibrary.simpleMessage("Find Process"),
     "findProcessModeDesc": MessageLookupByLibrary.simpleMessage(
       "Enable process matching",
     ),
-    "findProcessOffDesc": MessageLookupByLibrary.simpleMessage("Never look up processes; process-name rules never match, at the lowest cost."),
-    "findProcessStrictDesc": MessageLookupByLibrary.simpleMessage("Look up the process only when a rule needs a process name. This is the default."),
+    "findProcessOffDesc": MessageLookupByLibrary.simpleMessage(
+      "Never look up processes; process-name rules never match, at the lowest cost.",
+    ),
+    "findProcessStrictDesc": MessageLookupByLibrary.simpleMessage(
+      "Look up the process only when a rule needs a process name. This is the default.",
+    ),
     "flagged": MessageLookupByLibrary.simpleMessage("Flagged"),
     "flushDnsOnNetworkChange": MessageLookupByLibrary.simpleMessage(
       "Clear DNS Cache",
@@ -1267,6 +1299,20 @@ class MessageLookup extends MessageLookupByLibrary {
       "Enable max refresh rate",
     ),
     "hitCount": m24,
+    "homeBandOpacity": MessageLookupByLibrary.simpleMessage("Panel Opacity"),
+    "homeClear": MessageLookupByLibrary.simpleMessage("Clear"),
+    "homeCustomBackground": MessageLookupByLibrary.simpleMessage(
+      "Custom Background",
+    ),
+    "homeFollowDefault": MessageLookupByLibrary.simpleMessage("Default"),
+    "homeFontScale": MessageLookupByLibrary.simpleMessage("Text Size"),
+    "homeLabelColor": MessageLookupByLibrary.simpleMessage("Text Color"),
+    "homeLayoutSettings": MessageLookupByLibrary.simpleMessage(
+      "Layout Settings",
+    ),
+    "homePickImage": MessageLookupByLibrary.simpleMessage("Choose Image"),
+    "homeResetItem": MessageLookupByLibrary.simpleMessage("Reset"),
+    "homeTrackWidth": MessageLookupByLibrary.simpleMessage("Track Width"),
     "host": MessageLookupByLibrary.simpleMessage("Host"),
     "hostsDesc": MessageLookupByLibrary.simpleMessage(
       "Append hosts to current config",
@@ -1643,12 +1689,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "lockProxy": MessageLookupByLibrary.simpleMessage("Lock Node"),
     "log": MessageLookupByLibrary.simpleMessage("Log"),
     "logLevel": MessageLookupByLibrary.simpleMessage("Log Level"),
+    "logLevelDebugDesc": MessageLookupByLibrary.simpleMessage(
+      "The most verbose level, including debug output; for troubleshooting.",
+    ),
     "logLevelDebugHint": m44,
-    "logLevelDebugDesc": MessageLookupByLibrary.simpleMessage("The most verbose level, including debug output; for troubleshooting."),
     "logLevelErrorDesc": MessageLookupByLibrary.simpleMessage("Errors only."),
-    "logLevelInfoDesc": MessageLookupByLibrary.simpleMessage("Routine running records and anything more severe."),
-    "logLevelSilentDesc": MessageLookupByLibrary.simpleMessage("No core logs at all."),
-    "logLevelWarningDesc": MessageLookupByLibrary.simpleMessage("Warnings and errors only."),
+    "logLevelInfoDesc": MessageLookupByLibrary.simpleMessage(
+      "Routine running records and anything more severe.",
+    ),
+    "logLevelSilentDesc": MessageLookupByLibrary.simpleMessage(
+      "No core logs at all.",
+    ),
+    "logLevelWarningDesc": MessageLookupByLibrary.simpleMessage(
+      "Warnings and errors only.",
+    ),
     "logcat": MessageLookupByLibrary.simpleMessage("Log Capture"),
     "logcatDesc": MessageLookupByLibrary.simpleMessage(
       "Show log capture entry",
@@ -1701,14 +1755,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "mediaUnlockColorfulIcons": MessageLookupByLibrary.simpleMessage(
       "Show colored icons by default",
     ),
-    "mediaUnlockColorfulIconsDesc": MessageLookupByLibrary.simpleMessage("Show platform icons in brand colors instead of monochrome."),
+    "mediaUnlockColorfulIconsDesc": MessageLookupByLibrary.simpleMessage(
+      "Show platform icons in brand colors instead of monochrome.",
+    ),
     "mediaUnlockDisplaySettings": MessageLookupByLibrary.simpleMessage(
       "Display Settings",
     ),
     "mediaUnlockExtraDetails": MessageLookupByLibrary.simpleMessage(
       "Show more IP details",
     ),
-    "mediaUnlockExtraDetailsDesc": MessageLookupByLibrary.simpleMessage("Show extra details for each platform in the results, such as region and IP type."),
+    "mediaUnlockExtraDetailsDesc": MessageLookupByLibrary.simpleMessage(
+      "Show extra details for each platform in the results, such as region and IP type.",
+    ),
     "mediaUnlockFailed": MessageLookupByLibrary.simpleMessage("Timeout"),
     "mediaUnlockMiscSettings": MessageLookupByLibrary.simpleMessage(
       "Misc Settings",
@@ -1716,25 +1774,30 @@ class MessageLookup extends MessageLookupByLibrary {
     "mediaUnlockMoreStreamingPlatforms": MessageLookupByLibrary.simpleMessage(
       "More Streaming Unlock Items",
     ),
-    "mediaUnlockMoreStreamingPlatformsDesc": MessageLookupByLibrary.simpleMessage("Also check the extended streaming list, beyond the common platforms."),
+    "mediaUnlockMoreStreamingPlatformsDesc":
+        MessageLookupByLibrary.simpleMessage(
+          "Also check the extended streaming list, beyond the common platforms.",
+        ),
     "mediaUnlockPinnedSettingsDesc": MessageLookupByLibrary.simpleMessage(
       "Pin up to 3 items on widget",
     ),
     "mediaUnlockRefreshByCategory": MessageLookupByLibrary.simpleMessage(
       "Partially refresh based on current category",
     ),
-    "mediaUnlockRefreshByCategoryDesc": MessageLookupByLibrary.simpleMessage("Refresh one category at a time instead of all platforms at once."),
+    "mediaUnlockRefreshByCategoryDesc": MessageLookupByLibrary.simpleMessage(
+      "Refresh one category at a time instead of all platforms at once.",
+    ),
     "mediaUnlockRefreshOnNodeChange": MessageLookupByLibrary.simpleMessage(
       "Auto refresh on node change",
     ),
-    "mediaUnlockRefreshOnNodeChangeDesc": MessageLookupByLibrary.simpleMessage("Re-run the unlock checks automatically when the selected node changes."),
+    "mediaUnlockRefreshOnNodeChangeDesc": MessageLookupByLibrary.simpleMessage(
+      "Re-run the unlock checks automatically when the selected node changes.",
+    ),
     "mediaUnlockRunAll": MessageLookupByLibrary.simpleMessage("Test All"),
     "mediaUnlockSelectLimit": MessageLookupByLibrary.simpleMessage(
       "You can select up to 3 items",
     ),
-    "mediaUnlockTitle": MessageLookupByLibrary.simpleMessage(
-      "Unlock Check",
-    ),
+    "mediaUnlockTitle": MessageLookupByLibrary.simpleMessage("Unlock Check"),
     "mediaUnlocked": MessageLookupByLibrary.simpleMessage("Unlocked"),
     "memoryAlreadyOptimal": MessageLookupByLibrary.simpleMessage(
       "Memory already optimal",
@@ -1769,9 +1832,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "minutes": m50,
     "mixedPort": MessageLookupByLibrary.simpleMessage("Mixed Port"),
     "mode": MessageLookupByLibrary.simpleMessage("Mode"),
-    "modeDirectDesc": MessageLookupByLibrary.simpleMessage("Send all traffic directly without any proxy."),
-    "modeGlobalDesc": MessageLookupByLibrary.simpleMessage("Send all traffic through the selected proxy group."),
-    "modeRuleDesc": MessageLookupByLibrary.simpleMessage("Route by rules: each connection follows the rule it matches."),
+    "modeDirectDesc": MessageLookupByLibrary.simpleMessage(
+      "Send all traffic directly without any proxy.",
+    ),
+    "modeGlobalDesc": MessageLookupByLibrary.simpleMessage(
+      "Send all traffic through the selected proxy group.",
+    ),
+    "modeRuleDesc": MessageLookupByLibrary.simpleMessage(
+      "Route by rules: each connection follows the rule it matches.",
+    ),
     "monochromeScheme": MessageLookupByLibrary.simpleMessage("Monochrome"),
     "months": m51,
     "more": MessageLookupByLibrary.simpleMessage("More"),
@@ -1803,9 +1872,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "mrsTapAction": MessageLookupByLibrary.simpleMessage("Tap action"),
     "mrsVia": m53,
     "mrsViewRules": MessageLookupByLibrary.simpleMessage("View rules"),
-    "mtuCustomDesc": MessageLookupByLibrary.simpleMessage("Enter an MTU value manually."),
-    "mtuJumboDesc": MessageLookupByLibrary.simpleMessage("Jumbo frames: fewer packets, but the whole link must support 9000."),
-    "mtuMediumDesc": MessageLookupByLibrary.simpleMessage("A larger MTU that balances overhead and compatibility."),
+    "mtuCustomDesc": MessageLookupByLibrary.simpleMessage(
+      "Enter an MTU value manually.",
+    ),
+    "mtuJumboDesc": MessageLookupByLibrary.simpleMessage(
+      "Jumbo frames: fewer packets, but the whole link must support 9000.",
+    ),
+    "mtuMediumDesc": MessageLookupByLibrary.simpleMessage(
+      "A larger MTU that balances overhead and compatibility.",
+    ),
     "name": MessageLookupByLibrary.simpleMessage("Name"),
     "nameSort": MessageLookupByLibrary.simpleMessage("Sort by Name"),
     "nameserver": MessageLookupByLibrary.simpleMessage("Nameserver"),
@@ -2295,14 +2370,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "recoveryStrategy": MessageLookupByLibrary.simpleMessage(
       "Recovery Strategy",
     ),
-    "recoveryStrategyCompatibleDesc": MessageLookupByLibrary.simpleMessage("Merge the backup into the current data, keeping what can be kept."),
+    "recoveryStrategyCompatibleDesc": MessageLookupByLibrary.simpleMessage(
+      "Merge the backup into the current data, keeping what can be kept.",
+    ),
     "recoveryStrategyDesc_compatible": MessageLookupByLibrary.simpleMessage(
       "Keep local items, merge backup by ID",
     ),
     "recoveryStrategyDesc_override": MessageLookupByLibrary.simpleMessage(
       "Clear local items and replace with backup",
     ),
-    "recoveryStrategyOverrideDesc": MessageLookupByLibrary.simpleMessage("Replace the current data with the backup entirely."),
+    "recoveryStrategyOverrideDesc": MessageLookupByLibrary.simpleMessage(
+      "Replace the current data with the backup entirely.",
+    ),
     "recoveryStrategy_compatible": MessageLookupByLibrary.simpleMessage(
       "Compatible",
     ),
@@ -2404,19 +2483,65 @@ class MessageLookup extends MessageLookupByLibrary {
     "rootEbpfHelp": MessageLookupByLibrary.simpleMessage(
       "This kernel does not expose eBPF, so BPF2SOCKS cannot run. Pick another root mode, or use a kernel with eBPF enabled.",
     ),
+    "rootErrBpfMissing": MessageLookupByLibrary.simpleMessage(
+      "The bpf2socks component file is missing (the installation may be damaged), so BPF2SOCKS cannot start. Reinstall the app, or use TPROXY or TUN (Root) instead.",
+    ),
+    "rootErrBpfStartFailed": MessageLookupByLibrary.simpleMessage(
+      "Starting bpf2socks failed. Try again, or pick another mode. Details are in the app log.",
+    ),
+    "rootErrCoreExecMissing": MessageLookupByLibrary.simpleMessage(
+      "The core executable is missing from this build, so root modes cannot start. Reinstall a complete build, or keep using VPN mode.",
+    ),
+    "rootErrCoreExecUnpackFailed": MessageLookupByLibrary.simpleMessage(
+      "Unpacking the core executable for root modes failed (the bundled copy may be damaged). Free up storage space, then try again; if it keeps failing, reinstall the app or keep using VPN mode.",
+    ),
+    "rootErrCoreLaunchFailed": MessageLookupByLibrary.simpleMessage(
+      "Launching the core as root failed. Make sure root access is still granted, then try again. Details are in the app log.",
+    ),
+    "rootErrHevMissing": MessageLookupByLibrary.simpleMessage(
+      "The hev-socks5-tunnel component file is missing (the installation may be damaged), so TUN2SOCKS cannot start. Reinstall the app, or use TPROXY or TUN (Root) instead.",
+    ),
+    "rootErrHevStartFailed": MessageLookupByLibrary.simpleMessage(
+      "Starting hev-socks5-tunnel failed. Try again, or pick another mode. Details are in the app log.",
+    ),
+    "rootErrNoSu": MessageLookupByLibrary.simpleMessage(
+      "No su binary found: this device does not appear to be rooted. Root the device with Magisk, KernelSU or APatch first, or keep using VPN mode.",
+    ),
+    "rootErrRulesApplyFailed": MessageLookupByLibrary.simpleMessage(
+      "Applying the network rules failed, and all rules were rolled back. See the operation guide\'s troubleshooting section, or pick another mode. Details are in the app log.",
+    ),
+    "rootErrStartFailed": MessageLookupByLibrary.simpleMessage(
+      "Root mode failed to start. Make sure root access is granted, then try again, or switch back to VPN mode. Details are in the app log.",
+    ),
+    "rootErrSuDenied": MessageLookupByLibrary.simpleMessage(
+      "Root was not granted: su refused this app. Allow this app in your root manager\'s superuser list, then try again.",
+    ),
+    "rootErrSuNotUid0": MessageLookupByLibrary.simpleMessage(
+      "su answered, but did not give this app a root identity. Grant this app superuser rights in your root manager, then try again.",
+    ),
     "rootGuide": MessageLookupByLibrary.simpleMessage("Operation Guide"),
     "rootGuideNotes": MessageLookupByLibrary.simpleMessage("Notes"),
     "rootGuidePrereq": MessageLookupByLibrary.simpleMessage("Prerequisites"),
     "rootGuideScenes": MessageLookupByLibrary.simpleMessage("When to use it"),
-    "rootGuideSteps": MessageLookupByLibrary.simpleMessage("How to enable and switch"),
-    "rootGuideTroubles": MessageLookupByLibrary.simpleMessage("Troubleshooting"),
+    "rootGuideSteps": MessageLookupByLibrary.simpleMessage(
+      "How to enable and switch",
+    ),
+    "rootGuideTroubles": MessageLookupByLibrary.simpleMessage(
+      "Troubleshooting",
+    ),
     "rootNoRootHelp": MessageLookupByLibrary.simpleMessage(
       "No root access: grant this app superuser rights in your root manager (Magisk, KernelSU or APatch), then try again.",
     ),
-    "rootStatusEbpfNo": MessageLookupByLibrary.simpleMessage("eBPF: not supported"),
+    "rootStatusEbpfNo": MessageLookupByLibrary.simpleMessage(
+      "eBPF: not supported",
+    ),
     "rootStatusEbpfOk": MessageLookupByLibrary.simpleMessage("eBPF: supported"),
-    "rootStatusNoRoot": MessageLookupByLibrary.simpleMessage("Root access: not available"),
-    "rootStatusRooted": MessageLookupByLibrary.simpleMessage("Root access: granted"),
+    "rootStatusNoRoot": MessageLookupByLibrary.simpleMessage(
+      "Root access: not available",
+    ),
+    "rootStatusRooted": MessageLookupByLibrary.simpleMessage(
+      "Root access: granted",
+    ),
     "rotatingCircle": MessageLookupByLibrary.simpleMessage("Rotating Circle"),
     "rotatingPlain": MessageLookupByLibrary.simpleMessage("Rotating Plain"),
     "routeAddCount": m71,
@@ -2504,19 +2629,33 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleTarget": MessageLookupByLibrary.simpleMessage("Rule Target"),
     "rulesCount": MessageLookupByLibrary.simpleMessage("Rules"),
     "runMode": MessageLookupByLibrary.simpleMessage("Run Mode"),
-    "runModeBpf2socks": MessageLookupByLibrary.simpleMessage("BPF2SOCKS (Root)"),
-    "runModeBpf2socksDesc": MessageLookupByLibrary.simpleMessage("eBPF captures traffic into the core SOCKS5 port at low overhead. Needs an eBPF-capable kernel."),
+    "runModeBpf2socks": MessageLookupByLibrary.simpleMessage(
+      "BPF2SOCKS (Root)",
+    ),
+    "runModeBpf2socksDesc": MessageLookupByLibrary.simpleMessage(
+      "eBPF captures traffic into the core SOCKS5 port at low overhead. Needs an eBPF-capable kernel.",
+    ),
     "runModeDesc": MessageLookupByLibrary.simpleMessage(
       "How the proxy runs on Android. VPN mode needs no root; the other modes run the core as root and must be picked explicitly.",
     ),
     "runModeTproxy": MessageLookupByLibrary.simpleMessage("TPROXY (Root)"),
-    "runModeTproxyDesc": MessageLookupByLibrary.simpleMessage("The core runs as root and iptables steers traffic to it transparently. Does not use the VPN slot."),
-    "runModeTun2socks": MessageLookupByLibrary.simpleMessage("TUN2SOCKS (Root)"),
-    "runModeTun2socksDesc": MessageLookupByLibrary.simpleMessage("A TUN device feeds traffic into the core SOCKS5 port. A fallback when TUN mode misbehaves."),
+    "runModeTproxyDesc": MessageLookupByLibrary.simpleMessage(
+      "The core runs as root and iptables steers traffic to it transparently. Does not use the VPN slot.",
+    ),
+    "runModeTun2socks": MessageLookupByLibrary.simpleMessage(
+      "TUN2SOCKS (Root)",
+    ),
+    "runModeTun2socksDesc": MessageLookupByLibrary.simpleMessage(
+      "A TUN device feeds traffic into the core SOCKS5 port. A fallback when TUN mode misbehaves.",
+    ),
     "runModeTunRoot": MessageLookupByLibrary.simpleMessage("TUN (Root)"),
-    "runModeTunRootDesc": MessageLookupByLibrary.simpleMessage("The core runs as root and manages its own TUN device and routes."),
+    "runModeTunRootDesc": MessageLookupByLibrary.simpleMessage(
+      "The core runs as root and manages its own TUN device and routes.",
+    ),
     "runModeVpn": MessageLookupByLibrary.simpleMessage("VPN Mode"),
-    "runModeVpnDesc": MessageLookupByLibrary.simpleMessage("Runs through the Android VPN service. No root needed; this is the default."),
+    "runModeVpnDesc": MessageLookupByLibrary.simpleMessage(
+      "Runs through the Android VPN service. No root needed; this is the default.",
+    ),
     "runTime": MessageLookupByLibrary.simpleMessage("Uptime"),
     "runningMode": MessageLookupByLibrary.simpleMessage("Running Mode"),
     "runtimeConfig": MessageLookupByLibrary.simpleMessage("Runtime Config"),
@@ -2571,7 +2710,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "shrink": MessageLookupByLibrary.simpleMessage("Compact"),
     "sidebarFlyout": MessageLookupByLibrary.simpleMessage("Hover Panel"),
     "sidebarFlyoutDelay": MessageLookupByLibrary.simpleMessage("Trigger Delay"),
-    "sidebarFlyoutDelayDesc": MessageLookupByLibrary.simpleMessage("How long the pointer hovers over the sidebar before the flyout opens."),
+    "sidebarFlyoutDelayDesc": MessageLookupByLibrary.simpleMessage(
+      "How long the pointer hovers over the sidebar before the flyout opens.",
+    ),
     "sidebarFlyoutDesc": MessageLookupByLibrary.simpleMessage(
       "Show sidebar settings hover card",
     ),
@@ -2917,7 +3058,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "testUrl": MessageLookupByLibrary.simpleMessage("Test URL"),
     "testing": MessageLookupByLibrary.simpleMessage("Testing"),
     "textScale": MessageLookupByLibrary.simpleMessage("Text Scaling"),
-    "textScaleDesc": MessageLookupByLibrary.simpleMessage("Scale the text size across the app; 100% is the design size."),
+    "textScaleDesc": MessageLookupByLibrary.simpleMessage(
+      "Scale the text size across the app; 100% is the design size.",
+    ),
     "theme": MessageLookupByLibrary.simpleMessage("Theme"),
     "themeColor": MessageLookupByLibrary.simpleMessage("Theme Color"),
     "themeDesc": MessageLookupByLibrary.simpleMessage(
@@ -2950,13 +3093,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "Network diagnostics, debugging and utilities",
     ),
     "toolboxEditTip": MessageLookupByLibrary.simpleMessage(
-      "Tap a card to change its size, long-press and drag to rearrange",
+      "Drag the handle on a card to rearrange",
     ),
     "toolboxEditTipDesktop": MessageLookupByLibrary.simpleMessage(
-      "Click a card to change its size, drag to rearrange",
+      "Drag the handle to rearrange",
     ),
     "toolboxEditTipTv": MessageLookupByLibrary.simpleMessage(
-      "Select a card and press OK to change its size",
+      "Drag to rearrange",
     ),
     "tools": MessageLookupByLibrary.simpleMessage("Tools"),
     "toolsSectionApp": MessageLookupByLibrary.simpleMessage("App"),
@@ -3031,7 +3174,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "Please try manual refresh",
     ),
     "tun": MessageLookupByLibrary.simpleMessage("TUN"),
-    "vpn": MessageLookupByLibrary.simpleMessage("VPN"),
     "tun2socksGuideNotes": MessageLookupByLibrary.simpleMessage(
       "Only the core SOCKS5 port is used for capture; the rest of the core config is unchanged. Stopping the proxy stops the helper and removes its TUN device. This mode and VPN mode never run together.",
     ),
@@ -3068,10 +3210,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "tunRootGuideTroubles": MessageLookupByLibrary.simpleMessage(
       "Start fails with a root error: re-grant superuser rights in your root manager.\nSome traffic bypasses the proxy: check that no other tool holds a conflicting route; strict-route in TUN settings tightens this.\nIPv6 leaks: enable IPv6 in settings, or exclude IPv6 routes in the TUN settings.",
     ),
-    "tunStackGvisorDesc": MessageLookupByLibrary.simpleMessage("The gVisor user-space stack: full-featured and well isolated."),
-    "tunStackMipsDesc": MessageLookupByLibrary.simpleMessage("A lightweight user-space stack with low overhead. This is the default."),
-    "tunStackMixedDesc": MessageLookupByLibrary.simpleMessage("TCP through the system stack, UDP through gVisor."),
-    "tunStackSystemDesc": MessageLookupByLibrary.simpleMessage("Use the network stack built into the operating system."),
+    "tunStackGvisorDesc": MessageLookupByLibrary.simpleMessage(
+      "The gVisor user-space stack: full-featured and well isolated.",
+    ),
+    "tunStackMipsDesc": MessageLookupByLibrary.simpleMessage(
+      "A lightweight user-space stack with low overhead. This is the default.",
+    ),
+    "tunStackMixedDesc": MessageLookupByLibrary.simpleMessage(
+      "TCP through the system stack, UDP through gVisor.",
+    ),
+    "tunStackSystemDesc": MessageLookupByLibrary.simpleMessage(
+      "Use the network stack built into the operating system.",
+    ),
     "tunVirtualAddress": MessageLookupByLibrary.simpleMessage(
       "TUN Virtual Network Adapter",
     ),
@@ -3152,15 +3302,24 @@ class MessageLookup extends MessageLookupByLibrary {
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("Get profile via URL"),
     "urlTip": m90,
+    "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("Expires"),
+    "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("Remaining"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("Usage Style"),
     "usageStyleBar": MessageLookupByLibrary.simpleMessage("Bars"),
-    "usageStyleBarDesc": MessageLookupByLibrary.simpleMessage("Show subscription usage as a progress bar."),
+    "usageStyleBarDesc": MessageLookupByLibrary.simpleMessage(
+      "Show subscription usage as a progress bar.",
+    ),
     "usageStyleConcentric": MessageLookupByLibrary.simpleMessage(
       "Concentric Rings",
     ),
-    "usageStyleConcentricDesc": MessageLookupByLibrary.simpleMessage("Show subscription usage as concentric rings."),
+    "usageStyleConcentricDesc": MessageLookupByLibrary.simpleMessage(
+      "Show subscription usage as concentric rings.",
+    ),
     "usageStyleRing": MessageLookupByLibrary.simpleMessage("Rings"),
-    "usageStyleRingDesc": MessageLookupByLibrary.simpleMessage("Show subscription usage as a single ring."),
+    "usageStyleRingDesc": MessageLookupByLibrary.simpleMessage(
+      "Show subscription usage as a single ring.",
+    ),
+    "usageTotalLabel": MessageLookupByLibrary.simpleMessage("Total"),
     "useGlobalScriptOverride": MessageLookupByLibrary.simpleMessage(
       "Script per Profile",
     ),
@@ -3186,6 +3345,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "viewDetailedIpData": MessageLookupByLibrary.simpleMessage(
       "View Detailed IP Data",
     ),
+    "vpn": MessageLookupByLibrary.simpleMessage("VPN"),
     "vpnDesc": MessageLookupByLibrary.simpleMessage("VPN-related settings"),
     "vpnEnableDesc": MessageLookupByLibrary.simpleMessage(
       "Route traffic via VpnService",
@@ -3216,65 +3376,30 @@ class MessageLookup extends MessageLookupByLibrary {
       "The filesystem does not support file capabilities, falling back to setuid",
     ),
     "years": m91,
-    "zygiskEnhance": MessageLookupByLibrary.simpleMessage("Zygisk DNS Enhancement"),
+    "zygiskEnhance": MessageLookupByLibrary.simpleMessage(
+      "Zygisk DNS Enhancement",
+    ),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
       "Split system DNS per app and isolate resolver caches. Needs root and Zygisk Next (or Magisk built-in Zygisk) with the enhancement module installed.",
-    ),
-    "zygiskStatusOk": MessageLookupByLibrary.simpleMessage("Zygisk detected"),
-    "zygiskStatusMissing": MessageLookupByLibrary.simpleMessage("Zygisk not detected"),
-    "zygiskGuidePrereq": MessageLookupByLibrary.simpleMessage(
-      "A rooted device, Zygisk Next installed (or Zygisk enabled in Magisk), the AsteriskEnhance-style module installed and enabled, then a reboot. This app detects the setup; the module itself is installed from your root manager.",
-    ),
-    "zygiskGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "1. Install Zygisk Next and the enhancement module in your root manager, enable both, and reboot.\n2. Back here, open Settings and turn on Zygisk DNS Enhancement; the status line should say Zygisk detected.\n3. Pick a root run mode (TPROXY, TUN2SOCKS or BPF2SOCKS) and start the proxy.",
-    ),
-    "zygiskGuideScenes": MessageLookupByLibrary.simpleMessage(
-      "Use it when system DNS leaks or apps bypass the proxy DNS: the enhancement routes the system resolver per app and keeps each app resolver cache separate, so name resolution follows the same split as the traffic.",
-    ),
-    "zygiskGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "Status says not detected: the module is not installed/enabled, or the device was not rebooted after installing — reboot and check again.\nEnhancement on but DNS unchanged: it only applies to the root modes listed in step 3; VPN mode and TUN (Root) manage DNS themselves.\nAn app loses network with it on: turn the enhancement off for that app in the module app list, or disable the enhancement entirely.",
     ),
     "zygiskGuideNotes": MessageLookupByLibrary.simpleMessage(
       "The enhancement lives outside the app (a Zygisk module): uninstalling this app does not remove it, and removing it does not affect the app. Changing the toggle takes effect on the next proxy start.",
     ),
-    "rootErrNoSu": MessageLookupByLibrary.simpleMessage(
-      "No su binary found: this device does not appear to be rooted. Root the device with Magisk, KernelSU or APatch first, or keep using VPN mode.",
+    "zygiskGuidePrereq": MessageLookupByLibrary.simpleMessage(
+      "A rooted device, Zygisk Next installed (or Zygisk enabled in Magisk), the AsteriskEnhance-style module installed and enabled, then a reboot. This app detects the setup; the module itself is installed from your root manager.",
     ),
-    "rootErrSuDenied": MessageLookupByLibrary.simpleMessage(
-      "Root was not granted: su refused this app. Allow this app in your root manager\'s superuser list, then try again.",
+    "zygiskGuideScenes": MessageLookupByLibrary.simpleMessage(
+      "Use it when system DNS leaks or apps bypass the proxy DNS: the enhancement routes the system resolver per app and keeps each app resolver cache separate, so name resolution follows the same split as the traffic.",
     ),
-    "rootErrSuNotUid0": MessageLookupByLibrary.simpleMessage(
-      "su answered, but did not give this app a root identity. Grant this app superuser rights in your root manager, then try again.",
+    "zygiskGuideSteps": MessageLookupByLibrary.simpleMessage(
+      "1. Install Zygisk Next and the enhancement module in your root manager, enable both, and reboot.\n2. Back here, open Settings and turn on Zygisk DNS Enhancement; the status line should say Zygisk detected.\n3. Pick a root run mode (TPROXY, TUN2SOCKS or BPF2SOCKS) and start the proxy.",
     ),
-    "rootErrCoreExecMissing": MessageLookupByLibrary.simpleMessage(
-      "The core executable is missing from this build, so root modes cannot start. Reinstall a complete build, or keep using VPN mode.",
+    "zygiskGuideTroubles": MessageLookupByLibrary.simpleMessage(
+      "Status says not detected: the module is not installed/enabled, or the device was not rebooted after installing — reboot and check again.\nEnhancement on but DNS unchanged: it only applies to the root modes listed in step 3; VPN mode and TUN (Root) manage DNS themselves.\nAn app loses network with it on: turn the enhancement off for that app in the module app list, or disable the enhancement entirely.",
     ),
-    "rootErrCoreExecUnpackFailed": MessageLookupByLibrary.simpleMessage(
-      "Unpacking the core executable for root modes failed (the bundled copy may be damaged). Free up storage space, then try again; if it keeps failing, reinstall the app or keep using VPN mode.",
+    "zygiskStatusMissing": MessageLookupByLibrary.simpleMessage(
+      "Zygisk not detected",
     ),
-"rootErrCoreLaunchFailed": MessageLookupByLibrary.simpleMessage(
-      "Launching the core as root failed. Make sure root access is still granted, then try again. Details are in the app log.",
-    ),
-    "rootErrRulesApplyFailed": MessageLookupByLibrary.simpleMessage(
-      "Applying the network rules failed, and all rules were rolled back. See the operation guide\'s troubleshooting section, or pick another mode. Details are in the app log.",
-    ),
-    "rootErrHevMissing": MessageLookupByLibrary.simpleMessage(
-      "The hev-socks5-tunnel component file is missing (the installation may be damaged), so TUN2SOCKS cannot start. Reinstall the app, or use TPROXY or TUN (Root) instead.",
-    ),
-    "rootErrHevStartFailed": MessageLookupByLibrary.simpleMessage(
-      "Starting hev-socks5-tunnel failed. Try again, or pick another mode. Details are in the app log.",
-    ),
-    "rootErrBpfMissing": MessageLookupByLibrary.simpleMessage(
-      "The bpf2socks component file is missing (the installation may be damaged), so BPF2SOCKS cannot start. Reinstall the app, or use TPROXY or TUN (Root) instead.",
-    ),
-    "rootErrBpfStartFailed": MessageLookupByLibrary.simpleMessage(
-      "Starting bpf2socks failed. Try again, or pick another mode. Details are in the app log.",
-    ),
-    "rootErrStartFailed": MessageLookupByLibrary.simpleMessage(
-      "Root mode failed to start. Make sure root access is granted, then try again, or switch back to VPN mode. Details are in the app log.",
-    ),
-    "usageTotalLabel": MessageLookupByLibrary.simpleMessage("Total"),
-    "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("Remaining"),
-    "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("Expires"),
+    "zygiskStatusOk": MessageLookupByLibrary.simpleMessage("Zygisk detected"),
   };
 }

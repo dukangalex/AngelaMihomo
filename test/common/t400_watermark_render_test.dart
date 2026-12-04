@@ -15,6 +15,14 @@ import 'package:flutter_test/flutter_test.dart';
 // bottom 84), in both brightnesses and at phone and 320dp
 // widths. Human-review renders live in the goal files
 // (files/ui-redesign/t400-watermark-{dark,light}{,-320}.png).
+//
+// T521: the label here is pinned to a non-dashboard page — on
+// the dashboard itself the backdrop no longer carries the
+// trio (the hero's clean field covered its seat and the
+// right screen edge clipped it on real devices); the
+// dashboard renders its own in-page trio under the hero
+// instead. The placement contract below is the trio's
+// contract on every page where the backdrop paints it.
 class _FakeAppSetting extends AppSetting {
   _FakeAppSetting(this.watermark);
 
@@ -26,7 +34,7 @@ class _FakeAppSetting extends AppSetting {
 
 class _FixedPageLabel extends CurrentPageLabel {
   @override
-  PageLabel build() => PageLabel.dashboard;
+  PageLabel build() => PageLabel.proxies;
 }
 
 void main() {
@@ -66,43 +74,30 @@ void main() {
 
   for (final brightness in Brightness.values) {
     for (final width in [390.0, 320.0]) {
-      testWidgets(
-        'migrated-on state paints figure + plate right-side '
-        '($brightness, ${width}dp)',
-        (tester) async {
-          await pumpBackdrop(
-            tester,
-            true,
-            brightness: brightness,
-            width: width,
-          );
-          expect(find.byType(ZodiacGuardianBackdropFigure), findsOneWidget);
-          expect(find.byType(ZodiacGuardianPlate), findsOneWidget);
-          expect(find.byType(SvgPicture), findsOneWidget);
-          final positioned = tester.widget<Positioned>(
-            find
-                .ancestor(
-                  of: find.byType(SvgPicture),
-                  matching: find.byType(Positioned),
-                )
-                .first,
-          );
-          expect(positioned.right, closeTo(width * 0.04, 0.001));
-          expect(positioned.width, closeTo(width * 0.30, 0.001));
-          expect(positioned.bottom, 84);
-          expect(tester.takeException(), isNull);
-        },
-      );
+      testWidgets('migrated-on state paints figure + plate right-side '
+          '($brightness, ${width}dp)', (tester) async {
+        await pumpBackdrop(tester, true, brightness: brightness, width: width);
+        expect(find.byType(ZodiacGuardianBackdropFigure), findsOneWidget);
+        expect(find.byType(ZodiacGuardianPlate), findsOneWidget);
+        expect(find.byType(SvgPicture), findsOneWidget);
+        final positioned = tester.widget<Positioned>(
+          find
+              .ancestor(
+                of: find.byType(SvgPicture),
+                matching: find.byType(Positioned),
+              )
+              .first,
+        );
+        expect(positioned.right, closeTo(width * 0.04, 0.001));
+        expect(positioned.width, closeTo(width * 0.30, 0.001));
+        expect(positioned.bottom, 84);
+        expect(tester.takeException(), isNull);
+      });
     }
   }
 
   testWidgets('off state paints neither figure nor plate', (tester) async {
-    await pumpBackdrop(
-      tester,
-      false,
-      brightness: Brightness.dark,
-      width: 390,
-    );
+    await pumpBackdrop(tester, false, brightness: Brightness.dark, width: 390);
     expect(find.byType(ZodiacGuardianBackdropFigure), findsNothing);
     expect(find.byType(ZodiacGuardianPlate), findsNothing);
     expect(tester.takeException(), isNull);

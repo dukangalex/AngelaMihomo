@@ -392,6 +392,31 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(LocalPingOptions()) LocalPingOptions localPingOptions,
     @Default(<String, String>{}) Map<String, String> mobileDashboardSizes,
     @Default(<String, String>{}) Map<String, String> desktopDashboardSizes,
+    // T521: the home layout settings (dashboard menu's
+    // 版面设置): four live, persisted adjustments for
+    // the ribbon figure-8 hero, each with a guarded
+    // range enforced where the value is consumed.
+    // homeLayoutOpacity is normalized 0..1 and mapped
+    // onto the band fill's alpha per brightness.
+    @Default(0.5) double homeLayoutOpacity,
+    // Track-width factor for the figure's line gaps:
+    // consumed clamped to 0.85..1.10.
+    @Default(1.0) double homeTrackWidth,
+    // Arc-text size factor: consumed clamped to
+    // 0.90..1.25; the 11dp readability floor is
+    // absolute and applies after this factor.
+    @Default(1.0) double homeFontScale,
+    // Label colour preset id for the hero's text
+    // labels (kHomeLabelPresets); null follows the
+    // default ink. Numeric values always keep their
+    // fixed bright green and are not governed by this.
+    String? homeLabelColorId,
+    // Custom home background: the file NAME (not a
+    // path) of the copied image inside the app data
+    // directory; null = the default zodiac field.
+    // The image is copied on pick, deleted on clear,
+    // and never leaves the device.
+    String? homeBackgroundName,
   }) = _AppSettingProps;
 
   factory AppSettingProps.fromJson(Map<String, Object?> json) =>

@@ -7,14 +7,11 @@ import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
-import 'package:defer_pointer/defer_pointer.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'widgets/widgets.dart';
-
-typedef _IsEditWidgetBuilder = Widget Function(bool isEdit);
 
 /// T354: where the dashboard menu's light/dark quick flip lands.
 /// The flip is between the two explicit modes: dark goes to
@@ -79,21 +76,12 @@ class DashboardView extends ConsumerStatefulWidget {
 }
 
 class _DashboardViewState extends ConsumerState<DashboardView> {
-  final _isEditNotifier = ValueNotifier<bool>(false);
   final _menuOpenNotifier = ValueNotifier<bool>(false);
 
   @override
   void dispose() {
-    _isEditNotifier.dispose();
     _menuOpenNotifier.dispose();
     super.dispose();
-  }
-
-  Widget _buildIsEdit(_IsEditWidgetBuilder builder) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: _isEditNotifier,
-      builder: (_, isEdit, _) => builder(isEdit),
-    );
   }
 
   List<DashboardWidget> _currentWidgets() =>
@@ -160,115 +148,82 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
 
   List<Widget> _buildActions(ThemeMode themeMode, bool watermark) {
     return [
-      _buildIsEdit((isEdit) {
-        if (!isEdit) return const SizedBox.shrink();
-        return Consumer(
-          builder: (_, ref, child) {
-            final addable = addableDashboardWidgets(
-              ref.watch(dashboardStateProvider).dashboardWidgets,
-            );
-            if (addable.isEmpty || child == null) {
-              return const SizedBox.shrink();
-            }
-            return child;
-          },
-          child: IconButton(
-            onPressed: _showAddWidgetsModal,
-            icon: const Icon(Icons.add_circle),
-          ),
-        );
-      }),
-      _buildIsEdit((isEdit) {
-        if (isEdit) {
-          return IconButton(
-            onPressed: _handleUpdateIsEdit,
-            tooltip: appLocalizations.save,
-            icon: const Icon(Icons.save),
+      // T521 (user ruling 2026-12-04 06:01): the
+      // edit mode is retired — under the fixed home
+      // layout there is nothing left for it to edit.
+      // The menu's first item is 版面设置 now, and
+      // the grid below is permanently non-editing.
+      CommonPopupBox(
+        targetBuilder: (open) {
+          final button = IconButton(
+            onPressed: () async {
+              _menuOpenNotifier.value = true;
+              await open(offset: const Offset(0, 20));
+              if (!mounted) return;
+              _menuOpenNotifier.value = false;
+            },
+            tooltip: appLocalizations.more,
+            icon: ValueListenableBuilder<bool>(
+              valueListenable: _menuOpenNotifier,
+              builder: (_, isOpen, _) => _MenuDots(isOpen: isOpen),
+            ),
           );
-        }
-        return CommonPopupBox(
-          targetBuilder: (open) {
-            final button = IconButton(
-              onPressed: () async {
-                _menuOpenNotifier.value = true;
-                await open(offset: const Offset(0, 20));
-                if (!mounted) return;
-                _menuOpenNotifier.value = false;
+          return button;
+        },
+        popup: CommonPopupMenu(
+          items: [
+            PopupMenuItemData(
+              icon: Icons.tune,
+              label: appLocalizations.homeLayoutSettings,
+              onPressed: _showHomeLayoutSettings,
+            ),
+            dashboardThemeModeMenuItem(
+              ref: ref,
+              themeMode: themeMode,
+              actualBrightness: Theme.of(context).brightness,
+            ),
+            PopupMenuItemData(
+              icon: Icons.title,
+              label: appLocalizations.customDashboardTitle,
+              onPressed: _showEditTitleDialog,
+            ),
+            PopupMenuItemData(
+              icon: watermark
+                  ? Icons.check_circle_rounded
+                  : Icons.circle_outlined,
+              label: appLocalizations.backgroundWatermark,
+              onPressed: () {
+                ref
+                    .read(appSettingProvider.notifier)
+                    .updateState(
+                      (state) => state.copyWith(dashboardWatermark: !watermark),
+                    );
               },
-              tooltip: appLocalizations.more,
-              icon: ValueListenableBuilder<bool>(
-                valueListenable: _menuOpenNotifier,
-                builder: (_, isOpen, _) => _MenuDots(isOpen: isOpen),
-              ),
-            );
-            return button;
-          },
-          popup: CommonPopupMenu(
-            items: [
-              PopupMenuItemData(
-                icon: Icons.edit,
-                label: appLocalizations.edit,
-                onPressed: _handleUpdateIsEdit,
-              ),
-              dashboardThemeModeMenuItem(
-                ref: ref,
-                themeMode: themeMode,
-                actualBrightness: Theme.of(context).brightness,
-              ),
-              PopupMenuItemData(
-                icon: Icons.title,
-                label: appLocalizations.customDashboardTitle,
-                onPressed: _showEditTitleDialog,
-              ),
-              PopupMenuItemData(
-                icon: watermark
-                    ? Icons.check_circle_rounded
-                    : Icons.circle_outlined,
-                label: appLocalizations.backgroundWatermark,
-                onPressed: () {
-                  ref
-                      .read(appSettingProvider.notifier)
-                      .updateState(
-                        (state) =>
-                            state.copyWith(dashboardWatermark: !watermark),
-                      );
-                },
-              ),
-              PopupMenuItemData(
-                icon: Icons.restart_alt,
-                label: appLocalizations.restartCoreTitle,
-                onPressed: _handleRestartCore,
-              ),
-            ],
-          ),
-        );
-      }),
+            ),
+            PopupMenuItemData(
+              icon: Icons.restart_alt,
+              label: appLocalizations.restartCoreTitle,
+              onPressed: _handleRestartCore,
+            ),
+          ],
+        ),
+      ),
     ];
   }
 
-  void _showAddWidgetsModal() {
+  /// T521: opens the 版面设置 sheet (home layout
+  /// settings: opacity, track width, text size,
+  /// label colour, custom background).
+  void _showHomeLayoutSettings() {
     showSheet(
+      context: context,
       builder: (_, type) {
-        return Consumer(
-          builder: (_, ref, _) {
-            final current = ref.watch(dashboardStateProvider).dashboardWidgets;
-            return AdaptiveSheetScaffold(
-              type: type,
-              body: _AddDashboardWidgetModal(
-                items: addableDashboardWidgets(current),
-                onAdd: (widget) {
-                  _saveWidgets([
-                    ..._currentWidgets(),
-                    widget,
-                  ], sizes: _sizesWithout(widget));
-                },
-              ),
-              title: appLocalizations.add,
-            );
-          },
+        return AdaptiveSheetScaffold(
+          type: type,
+          body: const HomeLayoutSettingsView(),
+          title: appLocalizations.homeLayoutSettings,
         );
       },
-      context: context,
     );
   }
 
@@ -302,10 +257,6 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     }
   }
 
-  void _handleUpdateIsEdit() {
-    _isEditNotifier.value = !_isEditNotifier.value;
-  }
-
   @override
   Widget build(BuildContext context) {
     final dashboardWidgets = ref.watch(
@@ -317,6 +268,9 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     );
     final watermark = ref.watch(
       appSettingProvider.select((state) => state.dashboardWatermark),
+    );
+    final homeBackgroundName = ref.watch(
+      appSettingProvider.select((state) => state.homeBackgroundName),
     );
     final themeMode = ref.watch(
       themeSettingProvider.select((state) => state.themeMode),
@@ -346,6 +300,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
         inset: math.max(0, (page.maxWidth - dashboardMaxGridWidth) / 2),
         isMobileView: isMobileView,
         watermark: watermark,
+        homeBackgroundName: homeBackgroundName,
         themeMode: themeMode,
         spacing: spacing,
         children: children,
@@ -358,6 +313,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     required double inset,
     required bool isMobileView,
     required bool watermark,
+    required String? homeBackgroundName,
     required ThemeMode themeMode,
     required double spacing,
     required List<DashboardTile> children,
@@ -388,113 +344,112 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
         ..._buildActions(themeMode, watermark),
         if (inset > 4) SizedBox(width: inset - 4),
       ],
-      body: ScrollEdgeRise(
-        builder: (_, rise) => Align(
-          alignment: Alignment.topCenter,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final contentWidth = math.min(
-                constraints.maxWidth,
-                dashboardMaxGridWidth,
-              );
-              final int columns = isMobileView
-                  ? 8
-                  : DashboardGridBand.of(contentWidth).columns;
-              final bottomReserve = isMobileView
-                  ? getFloatingBottomBarReserveHeight(context)
-                  : 0.0;
-              final verticalPadding = 32.0 + bottomReserve;
-              final unitHeight = dashboardUnitHeight(
-                contentWidth,
-                availableHeight: constraints.hasBoundedHeight
-                    ? constraints.maxHeight - rise
-                    : null,
-                spacing: spacing,
-                verticalPadding: verticalPadding,
-              );
+      // T521: the custom home background (版面设置）
+      // fills the page body under the content when
+      // one is set — the translucent figure shows
+      // it through its band.
+      body: Stack(
+        children: [
+          if (homeBackgroundName != null)
+            Positioned.fill(
+              child: HomeBackgroundLayer(name: homeBackgroundName),
+            ),
+          ScrollEdgeRise(
+            builder: (_, rise) => Align(
+              alignment: Alignment.topCenter,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final contentWidth = math.min(
+                    constraints.maxWidth,
+                    dashboardMaxGridWidth,
+                  );
+                  final int columns = isMobileView
+                      ? 8
+                      : DashboardGridBand.of(contentWidth).columns;
+                  final bottomReserve = isMobileView
+                      ? getFloatingBottomBarReserveHeight(context)
+                      : 0.0;
+                  final verticalPadding = 32.0 + bottomReserve;
+                  final unitHeight = dashboardUnitHeight(
+                    contentWidth,
+                    availableHeight: constraints.hasBoundedHeight
+                        ? constraints.maxHeight - rise
+                        : null,
+                    spacing: spacing,
+                    verticalPadding: verticalPadding,
+                  );
 
-              final dashboardContent = ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: dashboardMaxGridWidth,
-                ),
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(
-                    16,
-                    16 + rise,
-                    16,
-                    16 + bottomReserve,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _buildIsEdit(
-                        (isEdit) => isEdit
-                            ? SystemBackBlock(
-                                child: CommonPopScope(
-                                  onPop: () {
-                                    _handleUpdateIsEdit();
-                                    return false;
-                                  },
-                                  child: const SizedBox.shrink(),
-                                ),
-                              )
-                            : const SizedBox.shrink(),
+                  final dashboardContent = ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: dashboardMaxGridWidth,
+                    ),
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        16 + rise,
+                        16,
+                        16 + bottomReserve,
                       ),
-                      // T334 batch 2: the star-rail hero heads the
-                      // page above the editable grid. It is a fixed
-                      // header, not a grid tile. T337: the grid
-                      // below keeps only the tiles the hero does
-                      // not present; the widgets it absorbed were
-                      // retired from the catalog entirely.
-                      // T511/T512 (user ruling 2026-12-02): the
-                      // header carries the whole home face in
-                      // one figure — the fixed subscription
-                      // card below it is gone (its nine fields
-                      // live in the header), so the grid starts
-                      // right under the header. T516 (user
-                      // ruling 2026-12-03): the header is now
-                      // the ribbon figure-8 — same entries,
-                      // same taps, same data, new figure.
-                      const RibbonHomeHero(),
-                      SizedBox(height: spacing),
-                      _buildIsEdit(
-                        (isEdit) => EditableGrid<DashboardTile>(
-                          key: const ValueKey('dashboard-grid'),
-                          items: children,
-                          editing: isEdit,
-                          crossAxisCount: columns,
-                          crossAxisSpacing: spacing,
-                          mainAxisSpacing: spacing,
-                          keyOf: (tile) => tile.widget.family,
-                          crossAxisCellCountOf: (tile) => tile.size.cross * 4,
-                          itemBuilder: (_, tile) => buildDashboardTile(tile),
-                          canResize: (tile) => tile.widget.resizable,
-                          onResize: _resizeWidget,
-                          canDelete: (tile) => tile.widget.widget.isDeletable,
-                          onDelete: _deleteWidget,
-                          onMove: _moveWidget,
-                          overlayWrapper: (child) => DashboardWidgetMetrics(
-                            unitHeight: unitHeight,
-                            spacing: spacing,
-                            columns: columns,
-                            child: child,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // T334 batch 2: the star-rail hero heads the
+                          // page above the editable grid. It is a fixed
+                          // header, not a grid tile. T337: the grid
+                          // below keeps only the tiles the hero does
+                          // not present; the widgets it absorbed were
+                          // retired from the catalog entirely.
+                          // T511/T512 (user ruling 2026-12-02): the
+                          // header carries the whole home face in
+                          // one figure — the fixed subscription
+                          // card below it is gone (its nine fields
+                          // live in the header), so the grid starts
+                          // right under the header. T516 (user
+                          // ruling 2026-12-03): the header is now
+                          // the ribbon figure-8 — same entries,
+                          // same taps, same data, new figure.
+                          const RibbonHomeHero(),
+                          SizedBox(height: spacing),
+                          // T521: the grid is permanently
+                          // non-editing (edit mode retired).
+                          EditableGrid<DashboardTile>(
+                            key: const ValueKey('dashboard-grid'),
+                            items: children,
+                            editing: false,
+                            crossAxisCount: columns,
+                            crossAxisSpacing: spacing,
+                            mainAxisSpacing: spacing,
+                            keyOf: (tile) => tile.widget.family,
+                            crossAxisCellCountOf: (tile) => tile.size.cross * 4,
+                            itemBuilder: (_, tile) => buildDashboardTile(tile),
+                            canResize: (tile) => tile.widget.resizable,
+                            onResize: _resizeWidget,
+                            canDelete: (tile) => tile.widget.widget.isDeletable,
+                            onDelete: _deleteWidget,
+                            onMove: _moveWidget,
+                            overlayWrapper: (child) => DashboardWidgetMetrics(
+                              unitHeight: unitHeight,
+                              spacing: spacing,
+                              columns: columns,
+                              child: child,
+                            ),
                           ),
-                        ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-              );
+                    ),
+                  );
 
-              return DashboardWidgetMetrics(
-                unitHeight: unitHeight,
-                spacing: spacing,
-                columns: columns,
-                child: dashboardContent,
-              );
-            },
+                  return DashboardWidgetMetrics(
+                    unitHeight: unitHeight,
+                    spacing: spacing,
+                    columns: columns,
+                    child: dashboardContent,
+                  );
+                },
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -539,94 +494,6 @@ List<GridItem> packGridItems(List<GridItem> items, int totalColumns) {
   }
 
   return packed;
-}
-
-class _AddDashboardWidgetModal extends StatelessWidget {
-  final List<DashboardWidget> items;
-  final void Function(DashboardWidget item) onAdd;
-
-  const _AddDashboardWidgetModal({required this.items, required this.onAdd});
-
-  @override
-  Widget build(BuildContext context) {
-    final spacing = 12.mAp;
-    const columns = 8;
-    final packedItems = packGridItems([
-      for (final item in items) item.widget,
-    ], columns);
-    final byGridItem = {for (final item in items) item.widget: item};
-    return DashboardWidgetMetrics(
-      unitHeight: 84.0.ap,
-      spacing: spacing,
-      columns: columns,
-      child: DeferredPointerHandler(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            16,
-            16,
-            16 + MediaQuery.paddingOf(context).bottom,
-          ),
-          child: Grid(
-            crossAxisCount: columns,
-            crossAxisSpacing: spacing,
-            mainAxisSpacing: spacing,
-            children: [
-              for (final item in packedItems)
-                item.wrap(
-                  // T411: keyed by family, so an add (which
-                  // rebuilds this list without the added item and
-                  // repacks the rest) moves each preview's element
-                  // with its tile instead of re-slotting states
-                  // positionally — a stateful preview keeps its
-                  // face across the repack.
-                  key: ValueKey(byGridItem[item]!.family),
-                  builder: (child) {
-                    return _AddedContainer(
-                      onAdd: () => onAdd(byGridItem[item]!),
-                      child: child,
-                    );
-                  },
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _AddedContainer extends StatelessWidget {
-  final Widget child;
-  final VoidCallback onAdd;
-
-  const _AddedContainer({required this.child, required this.onAdd});
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        ActivateBox(child: child),
-        Positioned(
-          top: -8,
-          right: -8,
-          child: DeferPointer(
-            child: SizedBox(
-              width: 24,
-              height: 24,
-              child: IconButton.filled(
-                iconSize: 20,
-                padding: const EdgeInsets.all(2),
-                onPressed: onAdd,
-                icon: const Icon(Icons.add),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
 }
 
 class _DashboardTitleDialog extends StatefulWidget {

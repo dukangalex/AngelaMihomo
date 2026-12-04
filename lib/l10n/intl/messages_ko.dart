@@ -390,7 +390,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "back": MessageLookupByLibrary.simpleMessage("뒤로"),
     "backgroundWatermark": MessageLookupByLibrary.simpleMessage("배경 워터마크"),
-    "backgroundWatermarkDesc": MessageLookupByLibrary.simpleMessage("Show the faint constellation line art behind the home page."),
+    "backgroundWatermarkDesc": MessageLookupByLibrary.simpleMessage(
+      "Show the small watermark (guardian line art, sign name and date) at the corner of each page.",
+    ),
     "backup": MessageLookupByLibrary.simpleMessage("백업"),
     "backupAndRecovery": MessageLookupByLibrary.simpleMessage("백업 및 복구"),
     "backupAndRecoveryDesc": MessageLookupByLibrary.simpleMessage(
@@ -486,8 +488,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "사설 네트워크 IP 주소 자동 우회",
     ),
     "cacheAlgorithm": MessageLookupByLibrary.simpleMessage("캐시 알고리즘"),
-    "cacheAlgorithmArcDesc": MessageLookupByLibrary.simpleMessage("Adaptive cache that balances recent and frequently used entries."),
-    "cacheAlgorithmLruDesc": MessageLookupByLibrary.simpleMessage("Evicts the least recently used entries first."),
+    "cacheAlgorithmArcDesc": MessageLookupByLibrary.simpleMessage(
+      "Adaptive cache that balances recent and frequently used entries.",
+    ),
+    "cacheAlgorithmLruDesc": MessageLookupByLibrary.simpleMessage(
+      "Evicts the least recently used entries first.",
+    ),
     "cacheCorrupt": MessageLookupByLibrary.simpleMessage(
       "캐시가 손상되었습니다. 초기화하시겠습니까?",
     ),
@@ -641,9 +647,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "connectionsClosed": MessageLookupByLibrary.simpleMessage("종료됨"),
     "connectionsDesc": MessageLookupByLibrary.simpleMessage("활성 및 종료된 연결 보기"),
     "connectionsSort": MessageLookupByLibrary.simpleMessage("연결 정렬"),
-    "connectionsSortDefaultDesc": MessageLookupByLibrary.simpleMessage("Newest connections first."),
-    "connectionsSortRealTimeSpeedDesc": MessageLookupByLibrary.simpleMessage("Fastest connections first, by current speed."),
-    "connectionsSortTotalTrafficDesc": MessageLookupByLibrary.simpleMessage("Connections with the most total traffic first."),
+    "connectionsSortDefaultDesc": MessageLookupByLibrary.simpleMessage(
+      "Newest connections first.",
+    ),
+    "connectionsSortRealTimeSpeedDesc": MessageLookupByLibrary.simpleMessage(
+      "Fastest connections first, by current speed.",
+    ),
+    "connectionsSortTotalTrafficDesc": MessageLookupByLibrary.simpleMessage(
+      "Connections with the most total traffic first.",
+    ),
     "connectivity": MessageLookupByLibrary.simpleMessage("연결 상태:"),
     "connectivityAllReachable": MessageLookupByLibrary.simpleMessage("모두 연결됨"),
     "connectivityDomesticTargets": MessageLookupByLibrary.simpleMessage(
@@ -823,10 +835,18 @@ class MessageLookup extends MessageLookupByLibrary {
       "DNS가 IPv6 주소를 반환하도록 허용합니다. IPv6를 못 쓰는 네트워크에서는 끄는 게 좋습니다",
     ),
     "dnsMode": MessageLookupByLibrary.simpleMessage("DNS 모드"),
-    "dnsModeFakeIpDesc": MessageLookupByLibrary.simpleMessage("Hand out fake IPs and match rules by domain name. This is the default."),
-    "dnsModeHostsDesc": MessageLookupByLibrary.simpleMessage("Resolve names from the hosts configuration."),
-    "dnsModeNormalDesc": MessageLookupByLibrary.simpleMessage("Answer with real IPs and match rules by IP."),
-    "dnsModeRedirHostDesc": MessageLookupByLibrary.simpleMessage("Match rules by domain name like fake-ip, but answer with real IPs."),
+    "dnsModeFakeIpDesc": MessageLookupByLibrary.simpleMessage(
+      "Hand out fake IPs and match rules by domain name. This is the default.",
+    ),
+    "dnsModeHostsDesc": MessageLookupByLibrary.simpleMessage(
+      "Resolve names from the hosts configuration.",
+    ),
+    "dnsModeNormalDesc": MessageLookupByLibrary.simpleMessage(
+      "Answer with real IPs and match rules by IP.",
+    ),
+    "dnsModeRedirHostDesc": MessageLookupByLibrary.simpleMessage(
+      "Match rules by domain name like fake-ip, but answer with real IPs.",
+    ),
     "dnsQuery": MessageLookupByLibrary.simpleMessage("DNS 조회"),
     "dnsQueryCompare": MessageLookupByLibrary.simpleMessage("비교"),
     "dnsQueryCompareDesc": MessageLookupByLibrary.simpleMessage(
@@ -942,13 +962,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "fadingCube": MessageLookupByLibrary.simpleMessage("페이딩 큐브"),
     "fadingFour": MessageLookupByLibrary.simpleMessage("페이딩 포 스퀘어"),
     "fadingGrid": MessageLookupByLibrary.simpleMessage("페이딩 그리드"),
-    "fakeIpFilterBlacklistDesc": MessageLookupByLibrary.simpleMessage("Listed domains get real IPs; all others get fake IPs."),
+    "fakeIpFilterBlacklistDesc": MessageLookupByLibrary.simpleMessage(
+      "Listed domains get real IPs; all others get fake IPs.",
+    ),
     "fakeIpFilterMode": MessageLookupByLibrary.simpleMessage("FakeIP 필터 모드"),
     "fakeIpFilterModeDesc": MessageLookupByLibrary.simpleMessage(
       "FakeIP 필터 동작 모드 지정",
     ),
-    "fakeIpFilterRuleDesc": MessageLookupByLibrary.simpleMessage("Use the filter list as rules to decide domain by domain."),
-    "fakeIpFilterWhitelistDesc": MessageLookupByLibrary.simpleMessage("Only listed domains get fake IPs; all others get real IPs."),
+    "fakeIpFilterRuleDesc": MessageLookupByLibrary.simpleMessage(
+      "Use the filter list as rules to decide domain by domain.",
+    ),
+    "fakeIpFilterWhitelistDesc": MessageLookupByLibrary.simpleMessage(
+      "Only listed domains get fake IPs; all others get real IPs.",
+    ),
     "fakeipFilter": MessageLookupByLibrary.simpleMessage("FakeIP 필터 목록"),
     "fakeipFilterDesc": MessageLookupByLibrary.simpleMessage(
       "이 목록의 도메인은 FakeIP 대신 실제 주소로 연결합니다(LAN 기기, 일부 게임용)",
@@ -987,13 +1013,19 @@ class MessageLookup extends MessageLookupByLibrary {
       "파일이 수정되었습니다. 저장하시겠습니까?",
     ),
     "filterSystemApp": MessageLookupByLibrary.simpleMessage("시스템 앱 제외"),
-    "findProcessAlwaysDesc": MessageLookupByLibrary.simpleMessage("Look up the owning process for every connection; process rules match best, at slightly higher cost."),
+    "findProcessAlwaysDesc": MessageLookupByLibrary.simpleMessage(
+      "Look up the owning process for every connection; process rules match best, at slightly higher cost.",
+    ),
     "findProcessMode": MessageLookupByLibrary.simpleMessage("프로세스 검색"),
     "findProcessModeDesc": MessageLookupByLibrary.simpleMessage(
       "활성화 시 프로세스 매칭 검색 가능",
     ),
-    "findProcessOffDesc": MessageLookupByLibrary.simpleMessage("Never look up processes; process-name rules never match, at the lowest cost."),
-    "findProcessStrictDesc": MessageLookupByLibrary.simpleMessage("Look up the process only when a rule needs a process name. This is the default."),
+    "findProcessOffDesc": MessageLookupByLibrary.simpleMessage(
+      "Never look up processes; process-name rules never match, at the lowest cost.",
+    ),
+    "findProcessStrictDesc": MessageLookupByLibrary.simpleMessage(
+      "Look up the process only when a rule needs a process name. This is the default.",
+    ),
     "flagged": MessageLookupByLibrary.simpleMessage("표시됨"),
     "flushDnsOnNetworkChange": MessageLookupByLibrary.simpleMessage(
       "DNS 캐시 지우기",
@@ -1102,6 +1134,20 @@ class MessageLookup extends MessageLookupByLibrary {
       "최대 주사율 지원 활성화",
     ),
     "hitCount": m24,
+    "homeBandOpacity": MessageLookupByLibrary.simpleMessage("Panel Opacity"),
+    "homeClear": MessageLookupByLibrary.simpleMessage("Clear"),
+    "homeCustomBackground": MessageLookupByLibrary.simpleMessage(
+      "Custom Background",
+    ),
+    "homeFollowDefault": MessageLookupByLibrary.simpleMessage("Default"),
+    "homeFontScale": MessageLookupByLibrary.simpleMessage("Text Size"),
+    "homeLabelColor": MessageLookupByLibrary.simpleMessage("Text Color"),
+    "homeLayoutSettings": MessageLookupByLibrary.simpleMessage(
+      "Layout Settings",
+    ),
+    "homePickImage": MessageLookupByLibrary.simpleMessage("Choose Image"),
+    "homeResetItem": MessageLookupByLibrary.simpleMessage("Reset"),
+    "homeTrackWidth": MessageLookupByLibrary.simpleMessage("Track Width"),
     "host": MessageLookupByLibrary.simpleMessage("호스트"),
     "hostsDesc": MessageLookupByLibrary.simpleMessage("현재 프로필 Hosts 추가"),
     "hotReload": MessageLookupByLibrary.simpleMessage("핫 리로드"),
@@ -1422,12 +1468,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "lockProxy": MessageLookupByLibrary.simpleMessage("노드 고정"),
     "log": MessageLookupByLibrary.simpleMessage("로그"),
     "logLevel": MessageLookupByLibrary.simpleMessage("로그 수준"),
+    "logLevelDebugDesc": MessageLookupByLibrary.simpleMessage(
+      "The most verbose level, including debug output; for troubleshooting.",
+    ),
     "logLevelDebugHint": m44,
-    "logLevelDebugDesc": MessageLookupByLibrary.simpleMessage("The most verbose level, including debug output; for troubleshooting."),
     "logLevelErrorDesc": MessageLookupByLibrary.simpleMessage("Errors only."),
-    "logLevelInfoDesc": MessageLookupByLibrary.simpleMessage("Routine running records and anything more severe."),
-    "logLevelSilentDesc": MessageLookupByLibrary.simpleMessage("No core logs at all."),
-    "logLevelWarningDesc": MessageLookupByLibrary.simpleMessage("Warnings and errors only."),
+    "logLevelInfoDesc": MessageLookupByLibrary.simpleMessage(
+      "Routine running records and anything more severe.",
+    ),
+    "logLevelSilentDesc": MessageLookupByLibrary.simpleMessage(
+      "No core logs at all.",
+    ),
+    "logLevelWarningDesc": MessageLookupByLibrary.simpleMessage(
+      "Warnings and errors only.",
+    ),
     "logcat": MessageLookupByLibrary.simpleMessage("로그 캡처"),
     "logcatDesc": MessageLookupByLibrary.simpleMessage("활성화 시 로그 진입점 표시"),
     "logs": MessageLookupByLibrary.simpleMessage("로그"),
@@ -1470,29 +1524,40 @@ class MessageLookup extends MessageLookupByLibrary {
     "mediaUnlockColorfulIcons": MessageLookupByLibrary.simpleMessage(
       "기본적으로 컬러 아이콘 표시",
     ),
-    "mediaUnlockColorfulIconsDesc": MessageLookupByLibrary.simpleMessage("Show platform icons in brand colors instead of monochrome."),
+    "mediaUnlockColorfulIconsDesc": MessageLookupByLibrary.simpleMessage(
+      "Show platform icons in brand colors instead of monochrome.",
+    ),
     "mediaUnlockDisplaySettings": MessageLookupByLibrary.simpleMessage("표시 설정"),
     "mediaUnlockExtraDetails": MessageLookupByLibrary.simpleMessage(
       "IP 상세 정보 더 보기",
     ),
-    "mediaUnlockExtraDetailsDesc": MessageLookupByLibrary.simpleMessage("Show extra details for each platform in the results, such as region and IP type."),
+    "mediaUnlockExtraDetailsDesc": MessageLookupByLibrary.simpleMessage(
+      "Show extra details for each platform in the results, such as region and IP type.",
+    ),
     "mediaUnlockFailed": MessageLookupByLibrary.simpleMessage("Timeout"),
     "mediaUnlockMiscSettings": MessageLookupByLibrary.simpleMessage("기타 설정"),
     "mediaUnlockMoreStreamingPlatforms": MessageLookupByLibrary.simpleMessage(
       "더 많은 스트리밍 잠금 해제 항목",
     ),
-    "mediaUnlockMoreStreamingPlatformsDesc": MessageLookupByLibrary.simpleMessage("Also check the extended streaming list, beyond the common platforms."),
+    "mediaUnlockMoreStreamingPlatformsDesc":
+        MessageLookupByLibrary.simpleMessage(
+          "Also check the extended streaming list, beyond the common platforms.",
+        ),
     "mediaUnlockPinnedSettingsDesc": MessageLookupByLibrary.simpleMessage(
       "위젯에 최대 3개 항목 고정",
     ),
     "mediaUnlockRefreshByCategory": MessageLookupByLibrary.simpleMessage(
       "현재 카테고리를 기반으로 부분 새로고침",
     ),
-    "mediaUnlockRefreshByCategoryDesc": MessageLookupByLibrary.simpleMessage("Refresh one category at a time instead of all platforms at once."),
+    "mediaUnlockRefreshByCategoryDesc": MessageLookupByLibrary.simpleMessage(
+      "Refresh one category at a time instead of all platforms at once.",
+    ),
     "mediaUnlockRefreshOnNodeChange": MessageLookupByLibrary.simpleMessage(
       "노드 변경 시 자동 새로고침",
     ),
-    "mediaUnlockRefreshOnNodeChangeDesc": MessageLookupByLibrary.simpleMessage("Re-run the unlock checks automatically when the selected node changes."),
+    "mediaUnlockRefreshOnNodeChangeDesc": MessageLookupByLibrary.simpleMessage(
+      "Re-run the unlock checks automatically when the selected node changes.",
+    ),
     "mediaUnlockRunAll": MessageLookupByLibrary.simpleMessage("전체 테스트"),
     "mediaUnlockSelectLimit": MessageLookupByLibrary.simpleMessage(
       "최대 3개 항목까지 선택할 수 있습니다",
@@ -1526,9 +1591,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "minutes": m50,
     "mixedPort": MessageLookupByLibrary.simpleMessage("혼합 포트 (Mixed)"),
     "mode": MessageLookupByLibrary.simpleMessage("모드"),
-    "modeDirectDesc": MessageLookupByLibrary.simpleMessage("Send all traffic directly without any proxy."),
-    "modeGlobalDesc": MessageLookupByLibrary.simpleMessage("Send all traffic through the selected proxy group."),
-    "modeRuleDesc": MessageLookupByLibrary.simpleMessage("Route by rules: each connection follows the rule it matches."),
+    "modeDirectDesc": MessageLookupByLibrary.simpleMessage(
+      "Send all traffic directly without any proxy.",
+    ),
+    "modeGlobalDesc": MessageLookupByLibrary.simpleMessage(
+      "Send all traffic through the selected proxy group.",
+    ),
+    "modeRuleDesc": MessageLookupByLibrary.simpleMessage(
+      "Route by rules: each connection follows the rule it matches.",
+    ),
     "monochromeScheme": MessageLookupByLibrary.simpleMessage("모노크롬"),
     "months": m51,
     "more": MessageLookupByLibrary.simpleMessage("더보기"),
@@ -1556,9 +1627,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "mrsTapAction": MessageLookupByLibrary.simpleMessage("탭 동작"),
     "mrsVia": m53,
     "mrsViewRules": MessageLookupByLibrary.simpleMessage("규칙 목록 보기"),
-    "mtuCustomDesc": MessageLookupByLibrary.simpleMessage("Enter an MTU value manually."),
-    "mtuJumboDesc": MessageLookupByLibrary.simpleMessage("Jumbo frames: fewer packets, but the whole link must support 9000."),
-    "mtuMediumDesc": MessageLookupByLibrary.simpleMessage("A larger MTU that balances overhead and compatibility."),
+    "mtuCustomDesc": MessageLookupByLibrary.simpleMessage(
+      "Enter an MTU value manually.",
+    ),
+    "mtuJumboDesc": MessageLookupByLibrary.simpleMessage(
+      "Jumbo frames: fewer packets, but the whole link must support 9000.",
+    ),
+    "mtuMediumDesc": MessageLookupByLibrary.simpleMessage(
+      "A larger MTU that balances overhead and compatibility.",
+    ),
     "name": MessageLookupByLibrary.simpleMessage("이름"),
     "nameSort": MessageLookupByLibrary.simpleMessage("이름순 정렬"),
     "nameserver": MessageLookupByLibrary.simpleMessage("네임서버"),
@@ -1962,14 +2039,18 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "recoveryProfiles": MessageLookupByLibrary.simpleMessage("프로필만 복구"),
     "recoveryStrategy": MessageLookupByLibrary.simpleMessage("복구 전략"),
-    "recoveryStrategyCompatibleDesc": MessageLookupByLibrary.simpleMessage("Merge the backup into the current data, keeping what can be kept."),
+    "recoveryStrategyCompatibleDesc": MessageLookupByLibrary.simpleMessage(
+      "Merge the backup into the current data, keeping what can be kept.",
+    ),
     "recoveryStrategyDesc_compatible": MessageLookupByLibrary.simpleMessage(
       "기존 항목 유지 및 ID 기준 백업 병합",
     ),
     "recoveryStrategyDesc_override": MessageLookupByLibrary.simpleMessage(
       "기존 항목을 지우고 백업으로 전체 대체",
     ),
-    "recoveryStrategyOverrideDesc": MessageLookupByLibrary.simpleMessage("Replace the current data with the backup entirely."),
+    "recoveryStrategyOverrideDesc": MessageLookupByLibrary.simpleMessage(
+      "Replace the current data with the backup entirely.",
+    ),
     "recoveryStrategy_compatible": MessageLookupByLibrary.simpleMessage("호환"),
     "recoveryStrategy_override": MessageLookupByLibrary.simpleMessage("덮어쓰기"),
     "recoverySuccess": MessageLookupByLibrary.simpleMessage("복구 성공"),
@@ -2047,19 +2128,65 @@ class MessageLookup extends MessageLookupByLibrary {
     "rootEbpfHelp": MessageLookupByLibrary.simpleMessage(
       "This kernel does not expose eBPF, so BPF2SOCKS cannot run. Pick another root mode, or use a kernel with eBPF enabled.",
     ),
+    "rootErrBpfMissing": MessageLookupByLibrary.simpleMessage(
+      "The bpf2socks component file is missing (the installation may be damaged), so BPF2SOCKS cannot start. Reinstall the app, or use TPROXY or TUN (Root) instead.",
+    ),
+    "rootErrBpfStartFailed": MessageLookupByLibrary.simpleMessage(
+      "Starting bpf2socks failed. Try again, or pick another mode. Details are in the app log.",
+    ),
+    "rootErrCoreExecMissing": MessageLookupByLibrary.simpleMessage(
+      "The core executable is missing from this build, so root modes cannot start. Reinstall a complete build, or keep using VPN mode.",
+    ),
+    "rootErrCoreExecUnpackFailed": MessageLookupByLibrary.simpleMessage(
+      "Unpacking the core executable for root modes failed (the bundled copy may be damaged). Free up storage space, then try again; if it keeps failing, reinstall the app or keep using VPN mode.",
+    ),
+    "rootErrCoreLaunchFailed": MessageLookupByLibrary.simpleMessage(
+      "Launching the core as root failed. Make sure root access is still granted, then try again. Details are in the app log.",
+    ),
+    "rootErrHevMissing": MessageLookupByLibrary.simpleMessage(
+      "The hev-socks5-tunnel component file is missing (the installation may be damaged), so TUN2SOCKS cannot start. Reinstall the app, or use TPROXY or TUN (Root) instead.",
+    ),
+    "rootErrHevStartFailed": MessageLookupByLibrary.simpleMessage(
+      "Starting hev-socks5-tunnel failed. Try again, or pick another mode. Details are in the app log.",
+    ),
+    "rootErrNoSu": MessageLookupByLibrary.simpleMessage(
+      "No su binary found: this device does not appear to be rooted. Root the device with Magisk, KernelSU or APatch first, or keep using VPN mode.",
+    ),
+    "rootErrRulesApplyFailed": MessageLookupByLibrary.simpleMessage(
+      "Applying the network rules failed, and all rules were rolled back. See the operation guide\'s troubleshooting section, or pick another mode. Details are in the app log.",
+    ),
+    "rootErrStartFailed": MessageLookupByLibrary.simpleMessage(
+      "Root mode failed to start. Make sure root access is granted, then try again, or switch back to VPN mode. Details are in the app log.",
+    ),
+    "rootErrSuDenied": MessageLookupByLibrary.simpleMessage(
+      "Root was not granted: su refused this app. Allow this app in your root manager\'s superuser list, then try again.",
+    ),
+    "rootErrSuNotUid0": MessageLookupByLibrary.simpleMessage(
+      "su answered, but did not give this app a root identity. Grant this app superuser rights in your root manager, then try again.",
+    ),
     "rootGuide": MessageLookupByLibrary.simpleMessage("Operation Guide"),
     "rootGuideNotes": MessageLookupByLibrary.simpleMessage("Notes"),
     "rootGuidePrereq": MessageLookupByLibrary.simpleMessage("Prerequisites"),
     "rootGuideScenes": MessageLookupByLibrary.simpleMessage("When to use it"),
-    "rootGuideSteps": MessageLookupByLibrary.simpleMessage("How to enable and switch"),
-    "rootGuideTroubles": MessageLookupByLibrary.simpleMessage("Troubleshooting"),
+    "rootGuideSteps": MessageLookupByLibrary.simpleMessage(
+      "How to enable and switch",
+    ),
+    "rootGuideTroubles": MessageLookupByLibrary.simpleMessage(
+      "Troubleshooting",
+    ),
     "rootNoRootHelp": MessageLookupByLibrary.simpleMessage(
       "No root access: grant this app superuser rights in your root manager (Magisk, KernelSU or APatch), then try again.",
     ),
-    "rootStatusEbpfNo": MessageLookupByLibrary.simpleMessage("eBPF: not supported"),
+    "rootStatusEbpfNo": MessageLookupByLibrary.simpleMessage(
+      "eBPF: not supported",
+    ),
     "rootStatusEbpfOk": MessageLookupByLibrary.simpleMessage("eBPF: supported"),
-    "rootStatusNoRoot": MessageLookupByLibrary.simpleMessage("Root access: not available"),
-    "rootStatusRooted": MessageLookupByLibrary.simpleMessage("Root access: granted"),
+    "rootStatusNoRoot": MessageLookupByLibrary.simpleMessage(
+      "Root access: not available",
+    ),
+    "rootStatusRooted": MessageLookupByLibrary.simpleMessage(
+      "Root access: granted",
+    ),
     "rotatingCircle": MessageLookupByLibrary.simpleMessage("단일 회전"),
     "rotatingPlain": MessageLookupByLibrary.simpleMessage("로테이팅 플레인"),
     "routeAddCount": m71,
@@ -2131,19 +2258,33 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleTarget": MessageLookupByLibrary.simpleMessage("규칙 목적지"),
     "rulesCount": MessageLookupByLibrary.simpleMessage("라우팅 규칙"),
     "runMode": MessageLookupByLibrary.simpleMessage("Run Mode"),
-    "runModeBpf2socks": MessageLookupByLibrary.simpleMessage("BPF2SOCKS (Root)"),
-    "runModeBpf2socksDesc": MessageLookupByLibrary.simpleMessage("eBPF captures traffic into the core SOCKS5 port at low overhead. Needs an eBPF-capable kernel."),
+    "runModeBpf2socks": MessageLookupByLibrary.simpleMessage(
+      "BPF2SOCKS (Root)",
+    ),
+    "runModeBpf2socksDesc": MessageLookupByLibrary.simpleMessage(
+      "eBPF captures traffic into the core SOCKS5 port at low overhead. Needs an eBPF-capable kernel.",
+    ),
     "runModeDesc": MessageLookupByLibrary.simpleMessage(
       "How the proxy runs on Android. VPN mode needs no root; the other modes run the core as root and must be picked explicitly.",
     ),
     "runModeTproxy": MessageLookupByLibrary.simpleMessage("TPROXY (Root)"),
-    "runModeTproxyDesc": MessageLookupByLibrary.simpleMessage("The core runs as root and iptables steers traffic to it transparently. Does not use the VPN slot."),
-    "runModeTun2socks": MessageLookupByLibrary.simpleMessage("TUN2SOCKS (Root)"),
-    "runModeTun2socksDesc": MessageLookupByLibrary.simpleMessage("A TUN device feeds traffic into the core SOCKS5 port. A fallback when TUN mode misbehaves."),
+    "runModeTproxyDesc": MessageLookupByLibrary.simpleMessage(
+      "The core runs as root and iptables steers traffic to it transparently. Does not use the VPN slot.",
+    ),
+    "runModeTun2socks": MessageLookupByLibrary.simpleMessage(
+      "TUN2SOCKS (Root)",
+    ),
+    "runModeTun2socksDesc": MessageLookupByLibrary.simpleMessage(
+      "A TUN device feeds traffic into the core SOCKS5 port. A fallback when TUN mode misbehaves.",
+    ),
     "runModeTunRoot": MessageLookupByLibrary.simpleMessage("TUN (Root)"),
-    "runModeTunRootDesc": MessageLookupByLibrary.simpleMessage("The core runs as root and manages its own TUN device and routes."),
+    "runModeTunRootDesc": MessageLookupByLibrary.simpleMessage(
+      "The core runs as root and manages its own TUN device and routes.",
+    ),
     "runModeVpn": MessageLookupByLibrary.simpleMessage("VPN Mode"),
-    "runModeVpnDesc": MessageLookupByLibrary.simpleMessage("Runs through the Android VPN service. No root needed; this is the default."),
+    "runModeVpnDesc": MessageLookupByLibrary.simpleMessage(
+      "Runs through the Android VPN service. No root needed; this is the default.",
+    ),
     "runTime": MessageLookupByLibrary.simpleMessage("실행 시간"),
     "runningMode": MessageLookupByLibrary.simpleMessage("실행 모드"),
     "runtimeConfig": MessageLookupByLibrary.simpleMessage("런타임 설정"),
@@ -2188,7 +2329,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "shrink": MessageLookupByLibrary.simpleMessage("축소"),
     "sidebarFlyout": MessageLookupByLibrary.simpleMessage("호버 패널"),
     "sidebarFlyoutDelay": MessageLookupByLibrary.simpleMessage("표시 지연"),
-    "sidebarFlyoutDelayDesc": MessageLookupByLibrary.simpleMessage("How long the pointer hovers over the sidebar before the flyout opens."),
+    "sidebarFlyoutDelayDesc": MessageLookupByLibrary.simpleMessage(
+      "How long the pointer hovers over the sidebar before the flyout opens.",
+    ),
     "sidebarFlyoutDesc": MessageLookupByLibrary.simpleMessage("사이드바 호버 카드 표시"),
     "sidebarFlyoutEntries": MessageLookupByLibrary.simpleMessage("표시 항목"),
     "sidebarFlyoutOutsideTools": MessageLookupByLibrary.simpleMessage(
@@ -2498,7 +2641,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "testUrl": MessageLookupByLibrary.simpleMessage("테스트 URL"),
     "testing": MessageLookupByLibrary.simpleMessage("검사 중"),
     "textScale": MessageLookupByLibrary.simpleMessage("텍스트 배율"),
-    "textScaleDesc": MessageLookupByLibrary.simpleMessage("Scale the text size across the app; 100% is the design size."),
+    "textScaleDesc": MessageLookupByLibrary.simpleMessage(
+      "Scale the text size across the app; 100% is the design size.",
+    ),
     "theme": MessageLookupByLibrary.simpleMessage("테마"),
     "themeColor": MessageLookupByLibrary.simpleMessage("테마 색상"),
     "themeDesc": MessageLookupByLibrary.simpleMessage("테마 색상 관련 설정"),
@@ -2525,14 +2670,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "toolbox": MessageLookupByLibrary.simpleMessage("도구상자"),
     "toolboxDesc": MessageLookupByLibrary.simpleMessage("네트워크 진단·디버깅 및 유틸리티"),
     "toolboxEditTip": MessageLookupByLibrary.simpleMessage(
-      "카드를 탭해 크기를 바꾸고, 길게 눌러 끌어서 위치를 옮기세요",
+      "카드 오른쪽 손잡이를 끌어 위치를 옮기세요",
     ),
     "toolboxEditTipDesktop": MessageLookupByLibrary.simpleMessage(
-      "카드를 클릭해 크기를 바꾸고, 끌어서 위치를 옮기세요",
+      "손잡이를 끌어 위치를 옮기세요",
     ),
-    "toolboxEditTipTv": MessageLookupByLibrary.simpleMessage(
-      "카드를 선택하고 확인 버튼을 누르면 크기가 바뀝니다",
-    ),
+    "toolboxEditTipTv": MessageLookupByLibrary.simpleMessage("끌어서 위치를 옮기세요"),
     "tools": MessageLookupByLibrary.simpleMessage("도구"),
     "toolsSectionApp": MessageLookupByLibrary.simpleMessage("App"),
     "toolsSectionAppearance": MessageLookupByLibrary.simpleMessage(
@@ -2596,7 +2739,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "수동 새로고침을 시도해 보세요",
     ),
     "tun": MessageLookupByLibrary.simpleMessage("가상 어댑터 (TUN)"),
-    "vpn": MessageLookupByLibrary.simpleMessage("VPN"),
     "tun2socksGuideNotes": MessageLookupByLibrary.simpleMessage(
       "Only the core SOCKS5 port is used for capture; the rest of the core config is unchanged. Stopping the proxy stops the helper and removes its TUN device. This mode and VPN mode never run together.",
     ),
@@ -2631,10 +2773,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "tunRootGuideTroubles": MessageLookupByLibrary.simpleMessage(
       "Start fails with a root error: re-grant superuser rights in your root manager.\nSome traffic bypasses the proxy: check that no other tool holds a conflicting route; strict-route in TUN settings tightens this.\nIPv6 leaks: enable IPv6 in settings, or exclude IPv6 routes in the TUN settings.",
     ),
-    "tunStackGvisorDesc": MessageLookupByLibrary.simpleMessage("The gVisor user-space stack: full-featured and well isolated."),
-    "tunStackMipsDesc": MessageLookupByLibrary.simpleMessage("A lightweight user-space stack with low overhead. This is the default."),
-    "tunStackMixedDesc": MessageLookupByLibrary.simpleMessage("TCP through the system stack, UDP through gVisor."),
-    "tunStackSystemDesc": MessageLookupByLibrary.simpleMessage("Use the network stack built into the operating system."),
+    "tunStackGvisorDesc": MessageLookupByLibrary.simpleMessage(
+      "The gVisor user-space stack: full-featured and well isolated.",
+    ),
+    "tunStackMipsDesc": MessageLookupByLibrary.simpleMessage(
+      "A lightweight user-space stack with low overhead. This is the default.",
+    ),
+    "tunStackMixedDesc": MessageLookupByLibrary.simpleMessage(
+      "TCP through the system stack, UDP through gVisor.",
+    ),
+    "tunStackSystemDesc": MessageLookupByLibrary.simpleMessage(
+      "Use the network stack built into the operating system.",
+    ),
     "tunVirtualAddress": MessageLookupByLibrary.simpleMessage(
       "TUN 가상 네트워크 어댑터",
     ),
@@ -2707,13 +2857,22 @@ class MessageLookup extends MessageLookupByLibrary {
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("URL 주소로 프로필 가져오기"),
     "urlTip": m90,
+    "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("만료"),
+    "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("잔여"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("사용량 스타일"),
     "usageStyleBar": MessageLookupByLibrary.simpleMessage("막대"),
-    "usageStyleBarDesc": MessageLookupByLibrary.simpleMessage("Show subscription usage as a progress bar."),
+    "usageStyleBarDesc": MessageLookupByLibrary.simpleMessage(
+      "Show subscription usage as a progress bar.",
+    ),
     "usageStyleConcentric": MessageLookupByLibrary.simpleMessage("동심원"),
-    "usageStyleConcentricDesc": MessageLookupByLibrary.simpleMessage("Show subscription usage as concentric rings."),
+    "usageStyleConcentricDesc": MessageLookupByLibrary.simpleMessage(
+      "Show subscription usage as concentric rings.",
+    ),
     "usageStyleRing": MessageLookupByLibrary.simpleMessage("링"),
-    "usageStyleRingDesc": MessageLookupByLibrary.simpleMessage("Show subscription usage as a single ring."),
+    "usageStyleRingDesc": MessageLookupByLibrary.simpleMessage(
+      "Show subscription usage as a single ring.",
+    ),
+    "usageTotalLabel": MessageLookupByLibrary.simpleMessage("총량"),
     "useGlobalScriptOverride": MessageLookupByLibrary.simpleMessage(
       "프로필별 스크립트",
     ),
@@ -2737,6 +2896,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "vibrantScheme": MessageLookupByLibrary.simpleMessage("바이브런트"),
     "view": MessageLookupByLibrary.simpleMessage("보기"),
     "viewDetailedIpData": MessageLookupByLibrary.simpleMessage("상세 IP 데이터 보기"),
+    "vpn": MessageLookupByLibrary.simpleMessage("VPN"),
     "vpnDesc": MessageLookupByLibrary.simpleMessage("VPN 관련 설정 변경"),
     "vpnEnableDesc": MessageLookupByLibrary.simpleMessage(
       "VpnService로 시스템 트래픽 라우팅",
@@ -2761,65 +2921,30 @@ class MessageLookup extends MessageLookupByLibrary {
       "파일 시스템이 파일 capability(xattr)를 지원하지 않아 setuid로 대체했습니다",
     ),
     "years": m91,
-    "zygiskEnhance": MessageLookupByLibrary.simpleMessage("Zygisk DNS Enhancement"),
+    "zygiskEnhance": MessageLookupByLibrary.simpleMessage(
+      "Zygisk DNS Enhancement",
+    ),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
       "Split system DNS per app and isolate resolver caches. Needs root and Zygisk Next (or Magisk built-in Zygisk) with the enhancement module installed.",
-    ),
-    "zygiskStatusOk": MessageLookupByLibrary.simpleMessage("Zygisk detected"),
-    "zygiskStatusMissing": MessageLookupByLibrary.simpleMessage("Zygisk not detected"),
-    "zygiskGuidePrereq": MessageLookupByLibrary.simpleMessage(
-      "A rooted device, Zygisk Next installed (or Zygisk enabled in Magisk), the AsteriskEnhance-style module installed and enabled, then a reboot. This app detects the setup; the module itself is installed from your root manager.",
-    ),
-    "zygiskGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "1. Install Zygisk Next and the enhancement module in your root manager, enable both, and reboot.\n2. Back here, open Settings and turn on Zygisk DNS Enhancement; the status line should say Zygisk detected.\n3. Pick a root run mode (TPROXY, TUN2SOCKS or BPF2SOCKS) and start the proxy.",
-    ),
-    "zygiskGuideScenes": MessageLookupByLibrary.simpleMessage(
-      "Use it when system DNS leaks or apps bypass the proxy DNS: the enhancement routes the system resolver per app and keeps each app resolver cache separate, so name resolution follows the same split as the traffic.",
-    ),
-    "zygiskGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "Status says not detected: the module is not installed/enabled, or the device was not rebooted after installing — reboot and check again.\nEnhancement on but DNS unchanged: it only applies to the root modes listed in step 3; VPN mode and TUN (Root) manage DNS themselves.\nAn app loses network with it on: turn the enhancement off for that app in the module app list, or disable the enhancement entirely.",
     ),
     "zygiskGuideNotes": MessageLookupByLibrary.simpleMessage(
       "The enhancement lives outside the app (a Zygisk module): uninstalling this app does not remove it, and removing it does not affect the app. Changing the toggle takes effect on the next proxy start.",
     ),
-    "rootErrNoSu": MessageLookupByLibrary.simpleMessage(
-      "No su binary found: this device does not appear to be rooted. Root the device with Magisk, KernelSU or APatch first, or keep using VPN mode.",
+    "zygiskGuidePrereq": MessageLookupByLibrary.simpleMessage(
+      "A rooted device, Zygisk Next installed (or Zygisk enabled in Magisk), the AsteriskEnhance-style module installed and enabled, then a reboot. This app detects the setup; the module itself is installed from your root manager.",
     ),
-    "rootErrSuDenied": MessageLookupByLibrary.simpleMessage(
-      "Root was not granted: su refused this app. Allow this app in your root manager\'s superuser list, then try again.",
+    "zygiskGuideScenes": MessageLookupByLibrary.simpleMessage(
+      "Use it when system DNS leaks or apps bypass the proxy DNS: the enhancement routes the system resolver per app and keeps each app resolver cache separate, so name resolution follows the same split as the traffic.",
     ),
-    "rootErrSuNotUid0": MessageLookupByLibrary.simpleMessage(
-      "su answered, but did not give this app a root identity. Grant this app superuser rights in your root manager, then try again.",
+    "zygiskGuideSteps": MessageLookupByLibrary.simpleMessage(
+      "1. Install Zygisk Next and the enhancement module in your root manager, enable both, and reboot.\n2. Back here, open Settings and turn on Zygisk DNS Enhancement; the status line should say Zygisk detected.\n3. Pick a root run mode (TPROXY, TUN2SOCKS or BPF2SOCKS) and start the proxy.",
     ),
-    "rootErrCoreExecMissing": MessageLookupByLibrary.simpleMessage(
-      "The core executable is missing from this build, so root modes cannot start. Reinstall a complete build, or keep using VPN mode.",
+    "zygiskGuideTroubles": MessageLookupByLibrary.simpleMessage(
+      "Status says not detected: the module is not installed/enabled, or the device was not rebooted after installing — reboot and check again.\nEnhancement on but DNS unchanged: it only applies to the root modes listed in step 3; VPN mode and TUN (Root) manage DNS themselves.\nAn app loses network with it on: turn the enhancement off for that app in the module app list, or disable the enhancement entirely.",
     ),
-    "rootErrCoreExecUnpackFailed": MessageLookupByLibrary.simpleMessage(
-      "Unpacking the core executable for root modes failed (the bundled copy may be damaged). Free up storage space, then try again; if it keeps failing, reinstall the app or keep using VPN mode.",
+    "zygiskStatusMissing": MessageLookupByLibrary.simpleMessage(
+      "Zygisk not detected",
     ),
-"rootErrCoreLaunchFailed": MessageLookupByLibrary.simpleMessage(
-      "Launching the core as root failed. Make sure root access is still granted, then try again. Details are in the app log.",
-    ),
-    "rootErrRulesApplyFailed": MessageLookupByLibrary.simpleMessage(
-      "Applying the network rules failed, and all rules were rolled back. See the operation guide\'s troubleshooting section, or pick another mode. Details are in the app log.",
-    ),
-    "rootErrHevMissing": MessageLookupByLibrary.simpleMessage(
-      "The hev-socks5-tunnel component file is missing (the installation may be damaged), so TUN2SOCKS cannot start. Reinstall the app, or use TPROXY or TUN (Root) instead.",
-    ),
-    "rootErrHevStartFailed": MessageLookupByLibrary.simpleMessage(
-      "Starting hev-socks5-tunnel failed. Try again, or pick another mode. Details are in the app log.",
-    ),
-    "rootErrBpfMissing": MessageLookupByLibrary.simpleMessage(
-      "The bpf2socks component file is missing (the installation may be damaged), so BPF2SOCKS cannot start. Reinstall the app, or use TPROXY or TUN (Root) instead.",
-    ),
-    "rootErrBpfStartFailed": MessageLookupByLibrary.simpleMessage(
-      "Starting bpf2socks failed. Try again, or pick another mode. Details are in the app log.",
-    ),
-    "rootErrStartFailed": MessageLookupByLibrary.simpleMessage(
-      "Root mode failed to start. Make sure root access is granted, then try again, or switch back to VPN mode. Details are in the app log.",
-    ),
-    "usageTotalLabel": MessageLookupByLibrary.simpleMessage("총량"),
-    "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("잔여"),
-    "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("만료"),
+    "zygiskStatusOk": MessageLookupByLibrary.simpleMessage("Zygisk detected"),
   };
 }

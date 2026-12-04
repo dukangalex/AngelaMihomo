@@ -125,6 +125,11 @@ _AppSettingProps _$AppSettingPropsFromJson(
         (k, e) => MapEntry(k, e as String),
       ) ??
       const <String, String>{},
+  homeLayoutOpacity: (json['homeLayoutOpacity'] as num?)?.toDouble() ?? 0.5,
+  homeTrackWidth: (json['homeTrackWidth'] as num?)?.toDouble() ?? 1.0,
+  homeFontScale: (json['homeFontScale'] as num?)?.toDouble() ?? 1.0,
+  homeLabelColorId: json['homeLabelColorId'] as String?,
+  homeBackgroundName: json['homeBackgroundName'] as String?,
 );
 
 Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
@@ -193,6 +198,11 @@ Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
       'localPingOptions': instance.localPingOptions,
       'mobileDashboardSizes': instance.mobileDashboardSizes,
       'desktopDashboardSizes': instance.desktopDashboardSizes,
+      'homeLayoutOpacity': instance.homeLayoutOpacity,
+      'homeTrackWidth': instance.homeTrackWidth,
+      'homeFontScale': instance.homeFontScale,
+      'homeLabelColorId': instance.homeLabelColorId,
+      'homeBackgroundName': instance.homeBackgroundName,
     };
 
 const _$StartSwitchStyleEnumMap = {
