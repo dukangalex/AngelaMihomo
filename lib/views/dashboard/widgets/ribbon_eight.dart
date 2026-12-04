@@ -57,6 +57,12 @@ import 'package:material_ui/material_ui.dart';
 
 import 'profile_info.dart';
 import 'quick_options.dart';
+import 'core_status_dialog.dart';
+import 'intranet_ip.dart';
+import 'tile.dart';
+import 'package:angelamihomo/pages/speed_test.dart';
+import 'package:angelamihomo/pages/toolbox/traffic_stats.dart';
+import 'package:angelamihomo/views/connection/connections.dart';
 
 /// All 19 home entries plus interaction state for the
 /// ribbon figure-8 hero. [RibbonHomeHero] fills this
@@ -103,14 +109,30 @@ class RibbonEightData {
   final VoidCallback onPower;
   final VoidCallback? onPowerLongPress;
   final VoidCallback onSelectNode;
+  final VoidCallback? onGroupLongPress;
   final VoidCallback onTestNode;
   final VoidCallback onMode;
   final VoidCallback onToggleTun;
+  final VoidCallback? onTunLongPress;
   final VoidCallback onToggleSysProxy;
+  final VoidCallback? onSysProxyLongPress;
   final VoidCallback onUnlock;
   final VoidCallback onToolbox;
   final VoidCallback onLowerCentre;
   final VoidCallback onLowerSelect;
+
+  // T520: the readout taps the retired orbit hero
+  // carried and the first ribbon build dropped —
+  // restored so no painted entry is inert: memory
+  // opens its dialog, the intranet address its
+  // detail sheet, today's traffic the stats page,
+  // the connection count the connections sheet, and
+  // the two rates the speed-test page.
+  final VoidCallback onMemory;
+  final VoidCallback onIntranetIp;
+  final VoidCallback onTodayTraffic;
+  final VoidCallback onConnections;
+  final VoidCallback onSpeedTest;
 
   /// The active zodiac theme id (zodiac_themes_data),
   /// whose icon in the outer track shows the selected
@@ -148,14 +170,22 @@ class RibbonEightData {
     required this.onPower,
     this.onPowerLongPress,
     required this.onSelectNode,
+    this.onGroupLongPress,
     required this.onTestNode,
     required this.onMode,
     required this.onToggleTun,
+    this.onTunLongPress,
     required this.onToggleSysProxy,
+    this.onSysProxyLongPress,
     required this.onUnlock,
     required this.onToolbox,
     required this.onLowerCentre,
     required this.onLowerSelect,
+    required this.onMemory,
+    required this.onIntranetIp,
+    required this.onTodayTraffic,
+    required this.onConnections,
+    required this.onSpeedTest,
     required this.activeZodiac,
     required this.onZodiacTap,
   });
@@ -267,6 +297,13 @@ class RibbonEightGeometry {
   static const double strokeWidth = 10;
   static const double decoRadius = 315;
 
+  /// T520: the arc-text readability floor in
+  /// logical pixels — the smallest size the painted
+  /// track text may take on a device, whatever the
+  /// contain fit does to the figure's scale
+  /// (system small-text magnitude: labelSmall 11).
+  static const double minArcTextDp = 11.0;
+
   /// Zodiac seat radii: the middle of the open track
   /// between the outer line (R2) and the decorative
   /// arcs — (261+315)/2 upper, (262+315)/2 lower
@@ -292,14 +329,42 @@ class RibbonEightGeometry {
         ..add(main)
         ..add(under);
     }
-    paths.add(_decoArc(c1, decoRadius, -85 * math.pi / 180, 52 * math.pi / 180));
-    paths.add(_decoArc(c2, decoRadius, 88 * math.pi / 180, 228 * math.pi / 180));
+    paths.add(
+      _decoArc(c1, decoRadius, -85 * math.pi / 180, 52 * math.pi / 180),
+    );
+    paths.add(
+      _decoArc(c2, decoRadius, 88 * math.pi / 180, 228 * math.pi / 180),
+    );
     return _sampleBounds(paths).inflate(strokeWidth / 2 + 1);
   }
 
   /// Figure width / height in design space.
   static double get designAspect =>
       designBoundsRef.width / designBoundsRef.height;
+
+  /// T520: the hero's contain-fit box for a content
+  /// column [maxWidth] wide and [availableHeight]
+  /// of vertical room (the space between the app
+  /// bar and the floating bottom bar, less the
+  /// dashboard's own top padding): the figure
+  /// scales to fit BOTH bounds and centres, so the
+  /// whole 8 — bottom readout row included — stays
+  /// inside the visible page on any screen ratio
+  /// instead of running under the bottom bar, as
+  /// the width-only sizing did on the user's phone.
+  static Size containSize({
+    required double maxWidth,
+    required double availableHeight,
+  }) {
+    final db = designBoundsRef;
+    final widthCap = math.min(maxWidth, 470.0);
+    final scale = math.min(
+      (widthCap - 8) / db.width,
+      (availableHeight - 16) / db.height,
+    );
+    if (scale <= 0) return Size(widthCap, 0);
+    return Size(db.width * scale + 8, db.height * scale + 16);
+  }
 
   /// Fit transform: hero = origin + design * scale.
   final double scale;
@@ -392,10 +457,7 @@ class RibbonEightGeometry {
     return [
       for (final s in [1.0, -1.0])
         () {
-          final n = Offset(
-            math.cos(base + s * phi),
-            math.sin(base + s * phi),
-          );
+          final n = Offset(math.cos(base + s * phi), math.sin(base + s * phi));
           return (c1 - n * r1, c2 + n * r2);
         }(),
     ];
@@ -491,24 +553,65 @@ class RibbonEightGeometry {
   /// isSwitch, switchOn) in reading order; ' · '
   /// separators are inserted between pieces. The
   /// whole run is centred on [anchorDeg].
+  ///
+  /// T520 (real-device fix): the run's font first
+  /// grows toward its target size, but two bounds
+  /// govern the final size. The floor [minFontSize]
+  /// (design units, derived from the hero's fit
+  /// scale so the painted text never drops below
+  /// the readable minimum on a real phone) is never
+  /// crossed downward; the arc cap [maxArcDeg] is
+  /// the span the track may occupy — a run longer
+  /// than the cap shrinks toward it, stopping at
+  /// the floor (the user's ruling: shrink, never
+  /// below the floor, never truncate; only the
+  /// memory entry may abbreviate, and it does so in
+  /// its text, not here).
   static ArcRun _layoutRun({
     required Offset centre,
     required double radius,
     required bool forward,
     required double anchorDeg,
     required double fontSize,
+    required double minFontSize,
+    required double maxArcDeg,
     required List<(RibbonSeg?, String, bool, bool)> pieces,
   }) {
-    final style = _measureStyle(fontSize);
-    final sep = _measure(' · ', style);
-    final sepLen = sep.fold<double>(0, (a, g) => a + g.$2);
-    final measured = <(RibbonSeg?, String, bool, bool, List<(String, double)>)>[];
+    var effectiveFont = math.max(fontSize, minFontSize);
+    var style = _measureStyle(effectiveFont);
+    var sep = _measure(' · ', style);
+    var sepLen = sep.fold<double>(0, (a, g) => a + g.$2);
+    var measured = <(RibbonSeg?, String, bool, bool, List<(String, double)>)>[];
     var total = 0.0;
     for (var i = 0; i < pieces.length; i++) {
       final g = _measure(pieces[i].$2, style);
       measured.add((pieces[i].$1, pieces[i].$2, pieces[i].$3, pieces[i].$4, g));
       total += g.fold<double>(0, (a, x) => a + x.$2);
       if (i < pieces.length - 1) total += sepLen;
+    }
+    final spanDeg = total / radius * 180 / math.pi;
+    if (spanDeg > maxArcDeg) {
+      final fitted = math.max(minFontSize, effectiveFont * maxArcDeg / spanDeg);
+      if (fitted != effectiveFont) {
+        effectiveFont = fitted;
+        style = _measureStyle(effectiveFont);
+        sep = _measure(' · ', style);
+        sepLen = sep.fold<double>(0, (a, g) => a + g.$2);
+        measured = <(RibbonSeg?, String, bool, bool, List<(String, double)>)>[];
+        total = 0.0;
+        for (var i = 0; i < pieces.length; i++) {
+          final g = _measure(pieces[i].$2, style);
+          measured.add((
+            pieces[i].$1,
+            pieces[i].$2,
+            pieces[i].$3,
+            pieces[i].$4,
+            g,
+          ));
+          total += g.fold<double>(0, (a, x) => a + x.$2);
+          if (i < pieces.length - 1) total += sepLen;
+        }
+      }
     }
     final anchor = anchorDeg * math.pi / 180;
     // Reading cursor in arc length from the anchor.
@@ -517,8 +620,7 @@ class RibbonEightGeometry {
     for (var i = 0; i < measured.length; i++) {
       final (seg, text, isSw, swOn, glyphs) = measured[i];
       final len = glyphs.fold<double>(0, (a, x) => a + x.$2);
-      double toTheta(double s) =>
-          anchor + (forward ? s : -s) / radius;
+      double toTheta(double s) => anchor + (forward ? s : -s) / radius;
       items.add(
         ArcItem(
           seg: seg,
@@ -537,18 +639,22 @@ class RibbonEightGeometry {
       centre: centre,
       radius: radius,
       forward: forward,
-      fontSize: fontSize,
+      fontSize: effectiveFont,
       items: items,
     );
   }
 
   /// Font size for the subscription-name arc: the
-  /// full 30-unit face while the measured name fits
+  /// full 32-unit face while the measured name fits
   /// the allotted arc (r=108 over ~165 degrees),
-  /// scaled down proportionally beyond that, so a
+  /// scaled down proportionally beyond that — but
+  /// never below [minFontSize] (T520's readability
+  /// floor): a name too long for the allotted arc
+  /// at the floor simply takes more arc (the run's
+  /// cap for this track is set wide enough), so a
   /// long subscription name always shows in full.
-  static double _subscriptionNameFont(String name) {
-    const base = 30.0;
+  static double _subscriptionNameFont(String name, double minFontSize) {
+    const base = 32.0;
     const radius = 108.0;
     const maxArc = radius * 165 * math.pi / 180;
     final len = _measure(
@@ -556,7 +662,7 @@ class RibbonEightGeometry {
       _measureStyle(base),
     ).fold<double>(0, (a, g) => a + g.$2);
     if (len <= maxArc) return base;
-    return base * maxArc / len;
+    return math.max(minFontSize, base * maxArc / len);
   }
 
   factory RibbonEightGeometry.build(Size size, RibbonEightData data) {
@@ -624,13 +730,21 @@ class RibbonEightGeometry {
       (size.width - 8) / db.width,
       (size.height - 16) / db.height,
     );
+    // T520: the arc-text readability floor, in
+    // design units at this fit: painted arc text
+    // never goes below [minArcTextDp] logical
+    // pixels on the device, however small the
+    // contain fit makes the figure.
+    final minFont = minArcTextDp / scale;
     final runs = <ArcRun>[
       _layoutRun(
         centre: c1,
         radius: 230,
         forward: true,
         anchorDeg: 270,
-        fontSize: 19,
+        fontSize: 24,
+        minFontSize: minFont,
+        maxArcDeg: 315,
         pieces: [
           (RibbonSeg.intranetIp, data.intranetIp, false, false),
           (RibbonSeg.activeConnections, data.activeConnections, false, false),
@@ -644,7 +758,9 @@ class RibbonEightGeometry {
         radius: 167,
         forward: true,
         anchorDeg: 270,
-        fontSize: 20,
+        fontSize: 25,
+        minFontSize: minFont,
+        maxArcDeg: 250,
         pieces: [
           (RibbonSeg.toolbox, data.toolboxLabel, false, false),
           (RibbonSeg.mode, data.modeLabel, false, false),
@@ -658,7 +774,9 @@ class RibbonEightGeometry {
         radius: 104,
         forward: true,
         anchorDeg: 270,
-        fontSize: 17,
+        fontSize: 22,
+        minFontSize: minFont,
+        maxArcDeg: 195,
         pieces: [(RibbonSeg.nodeLine, data.nodeLine, false, false)],
       ),
       _layoutRun(
@@ -666,12 +784,13 @@ class RibbonEightGeometry {
         radius: 171,
         forward: false,
         anchorDeg: 90,
-        fontSize: 20,
+        fontSize: 25,
+        minFontSize: minFont,
+        maxArcDeg: 250,
         pieces: [
           if (data.remaining != null)
             (RibbonSeg.remaining, data.remaining!, false, false),
-          if (data.total != null)
-            (RibbonSeg.total, data.total!, false, false),
+          if (data.total != null) (RibbonSeg.total, data.total!, false, false),
         ],
       ),
       _layoutRun(
@@ -679,7 +798,9 @@ class RibbonEightGeometry {
         radius: 231.5,
         forward: false,
         anchorDeg: 90,
-        fontSize: 19,
+        fontSize: 24,
+        minFontSize: minFont,
+        maxArcDeg: 270,
         pieces: [
           if (data.expiry != null)
             (RibbonSeg.expiry, data.expiry!, false, false),
@@ -701,7 +822,9 @@ class RibbonEightGeometry {
         radius: 108,
         forward: false,
         anchorDeg: 90,
-        fontSize: _subscriptionNameFont(data.subscriptionName),
+        fontSize: _subscriptionNameFont(data.subscriptionName, minFont),
+        minFontSize: minFont,
+        maxArcDeg: 210,
         pieces: [
           (RibbonSeg.subscriptionName, data.subscriptionName, false, false),
         ],
@@ -838,19 +961,13 @@ class RibbonEightGeometry {
     final centreH = map(run.centre);
     final path = Path()
       ..arcTo(
-        Rect.fromCircle(
-          center: centreH,
-          radius: (run.radius + halfW) * scale,
-        ),
+        Rect.fromCircle(center: centreH, radius: (run.radius + halfW) * scale),
         a0,
         a1 - a0,
         true,
       )
       ..arcTo(
-        Rect.fromCircle(
-          center: centreH,
-          radius: (run.radius - halfW) * scale,
-        ),
+        Rect.fromCircle(center: centreH, radius: (run.radius - halfW) * scale),
         a1,
         -(a1 - a0),
         false,
@@ -898,6 +1015,18 @@ class _RibbonPainter extends CustomPainter {
   Color get _text => dark ? const Color(0xFFE9EDEA) : const Color(0xFF1E2A2C);
   Color get _dim => dark ? const Color(0xFF95A39E) : const Color(0xFF68767A);
 
+  /// T520 (user ruling 2026-12-04 02:16): the
+  /// figure's bands are semi-transparent — the band
+  /// strokes and the decorative-arc fills paint at
+  /// this alpha so the page field shows through
+  /// them and the 8 reads as a translucent figure
+  /// standing on the page, while every text, glyph
+  /// and state dot stays at full strength and
+  /// crisp. Dark fields take a touch more
+  /// transparency than light ones: the deep ramp
+  /// over a deep field needs less body to read.
+  double get _bandAlpha => dark ? 0.78 : 0.85;
+
   /// The lit-state emerald, kept inside the ramp's
   /// family (status dot, switch-on dot).
   static const _lit = Color(0xFF2FA37C);
@@ -910,7 +1039,9 @@ class _RibbonPainter extends CustomPainter {
     final shader = LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
-      colors: _rampColors,
+      colors: [
+        for (final color in _rampColors) color.withValues(alpha: _bandAlpha),
+      ],
       stops: _rampStops,
     ).createShader(geo.designBounds);
     final bandPaint = Paint()
@@ -925,14 +1056,14 @@ class _RibbonPainter extends CustomPainter {
       // 20:45), one soft pass offset down-left of a
       // hair, under everything else.
       final shadowStroke = Paint()
-        ..color = const Color(0x1A22302C)
+        ..color = const Color(0x1622302C)
         ..style = PaintingStyle.stroke
         ..strokeWidth = RibbonEightGeometry.strokeWidth
         ..strokeCap = StrokeCap.butt
         ..strokeJoin = StrokeJoin.round
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
       final shadowFill = Paint()
-        ..color = const Color(0x1A22302C)
+        ..color = const Color(0x1622302C)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
       canvas.save();
       canvas.translate(0, 1.6);
@@ -955,7 +1086,7 @@ class _RibbonPainter extends CustomPainter {
       // a narrow, low-alpha halo in the ramp's own
       // teal, never a neon bloom.
       final glow = Paint()
-        ..color = const Color(0x1F2A7268)
+        ..color = const Color(0x182A7268)
         ..style = PaintingStyle.stroke
         ..strokeWidth = RibbonEightGeometry.strokeWidth + 5
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7);
@@ -1043,8 +1174,7 @@ class _RibbonPainter extends CustomPainter {
           walked += w;
         }
         if (item.isSwitch) {
-          final thetaDot =
-              item.thetaStart - dirSign * 11 / run.radius;
+          final thetaDot = item.thetaStart - dirSign * 11 / run.radius;
           final dotCentre =
               run.centre +
               Offset(math.cos(thetaDot), math.sin(thetaDot)) * run.radius;
@@ -1102,9 +1232,7 @@ class _RibbonPainter extends CustomPainter {
       final hsl = HSLColor.fromColor(raw);
       final signColor = hsl
           .withSaturation(hsl.saturation.clamp(0.15, 0.55))
-          .withLightness(
-            hsl.lightness.clamp(0.34, dark ? 0.60 : 0.46),
-          )
+          .withLightness(hsl.lightness.clamp(0.34, dark ? 0.60 : 0.46))
           .toColor();
       canvas.save();
       canvas.translate(seat.dx, seat.dy);
@@ -1112,7 +1240,7 @@ class _RibbonPainter extends CustomPainter {
       if (selected) {
         canvas.drawCircle(
           Offset.zero,
-          15.5,
+          16.5,
           Paint()..color = const Color(0xFFF4F1E9).withValues(alpha: 0.95),
         );
       }
@@ -1122,7 +1250,7 @@ class _RibbonPainter extends CustomPainter {
           style: TextStyle(
             fontFamily: 'NotoSansSC',
             fontFamilyFallback: const ['NotoSansSymbols'],
-            fontSize: 25,
+            fontSize: 27,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             color: signColor,
           ),
@@ -1154,7 +1282,7 @@ class _RibbonPainter extends CustomPainter {
     // the elapsed time under it.
     final statusStyle = TextStyle(
       fontFamily: 'NotoSansSC',
-      fontSize: 30,
+      fontSize: 34,
       fontWeight: FontWeight.w600,
       color: _text,
     );
@@ -1164,15 +1292,13 @@ class _RibbonPainter extends CustomPainter {
       textDirection: TextDirection.ltr,
     )..layout();
     const dotR = 5.5;
-    final statusCentre =
-        c1 + Offset(0, data.durationText != null ? 30 : 55);
+    final statusCentre = c1 + Offset(0, data.durationText != null ? 30 : 55);
     final lineW = dotR * 2 + 9 + tp.width;
     final startX = statusCentre.dx - lineW / 2;
     canvas.drawCircle(
       Offset(startX + dotR, statusCentre.dy),
       dotR,
-      Paint()
-        ..color = data.statusLit ? _lit : _dim.withValues(alpha: 0.6),
+      Paint()..color = data.statusLit ? _lit : _dim.withValues(alpha: 0.6),
     );
     tp.paint(
       canvas,
@@ -1182,10 +1308,10 @@ class _RibbonPainter extends CustomPainter {
       _paintStraight(
         canvas,
         data.durationText!,
-        c1 + const Offset(0, 80),
+        c1 + const Offset(0, 84),
         TextStyle(
           fontFamily: 'NotoSansSC',
-          fontSize: 43,
+          fontSize: 48,
           fontWeight: FontWeight.w600,
           color: _text,
         ),
@@ -1200,11 +1326,7 @@ class _RibbonPainter extends CustomPainter {
       canvas,
       data.updatedAgo,
       c2 + const Offset(0, -48),
-      TextStyle(
-        fontFamily: 'NotoSansSC',
-        fontSize: 21,
-        color: _dim,
-      ),
+      TextStyle(fontFamily: 'NotoSansSC', fontSize: 24, color: _dim),
     );
   }
 
@@ -1233,10 +1355,7 @@ class _PathHitTarget extends LeafRenderObjectWidget {
       _RenderPathHit(path, onTap, onLongPress);
 
   @override
-  void updateRenderObject(
-    BuildContext context,
-    _RenderPathHit renderObject,
-  ) {
+  void updateRenderObject(BuildContext context, _RenderPathHit renderObject) {
     renderObject
       ..path = path
       ..onTap = onTap
@@ -1316,6 +1435,29 @@ class RibbonEightHero extends StatelessWidget {
           _PathHitTarget(
             path: geo.hitPathFor(RibbonSeg.groupLine),
             onTap: data.onSelectNode,
+            onLongPress: data.onGroupLongPress,
+          ),
+          // T520: the four upper readouts carry the
+          // taps the orbit hero gave them — memory
+          // dialog, intranet sheet, traffic stats,
+          // connections sheet. They ride the same
+          // outer track as the group line; their
+          // annular bands do not overlap its.
+          _PathHitTarget(
+            path: geo.hitPathFor(RibbonSeg.memoryInfo),
+            onTap: data.onMemory,
+          ),
+          _PathHitTarget(
+            path: geo.hitPathFor(RibbonSeg.intranetIp),
+            onTap: data.onIntranetIp,
+          ),
+          _PathHitTarget(
+            path: geo.hitPathFor(RibbonSeg.todayTraffic),
+            onTap: data.onTodayTraffic,
+          ),
+          _PathHitTarget(
+            path: geo.hitPathFor(RibbonSeg.activeConnections),
+            onTap: data.onConnections,
           ),
           _PathHitTarget(
             path: geo.hitPathFor(RibbonSeg.toolbox),
@@ -1328,10 +1470,12 @@ class RibbonEightHero extends StatelessWidget {
           _PathHitTarget(
             path: geo.hitPathFor(RibbonSeg.tun),
             onTap: data.onToggleTun,
+            onLongPress: data.onTunLongPress,
           ),
           _PathHitTarget(
             path: geo.hitPathFor(RibbonSeg.sysProxy),
             onTap: data.onToggleSysProxy,
+            onLongPress: data.onSysProxyLongPress,
           ),
           _PathHitTarget(
             path: geo.hitPathFor(RibbonSeg.unlock),
@@ -1366,15 +1510,38 @@ class RibbonEightHero extends StatelessWidget {
             path: geo.hitPathFor(RibbonSeg.expiry),
             onTap: data.onLowerSelect,
           ),
+          // T520: the lower readouts likewise —
+          // remaining / total land on the profiles
+          // page (the orbit satellite's shell tap),
+          // and the two rates open the speed-test
+          // page, exactly as the satellite core's
+          // speed readout did.
+          _PathHitTarget(
+            path: geo.hitPathFor(RibbonSeg.remaining),
+            onTap: data.onLowerSelect,
+          ),
+          _PathHitTarget(
+            path: geo.hitPathFor(RibbonSeg.total),
+            onTap: data.onLowerSelect,
+          ),
+          _PathHitTarget(
+            path: geo.hitPathFor(RibbonSeg.downRate),
+            onTap: data.onSpeedTest,
+          ),
+          _PathHitTarget(
+            path: geo.hitPathFor(RibbonSeg.upRate),
+            onTap: data.onSpeedTest,
+          ),
           for (final (id, _) in kZodiacSigns)
             if (geo.zodiacSeats[id] != null)
               _PathHitTarget(
-                path: Path()..addOval(
-                  Rect.fromCircle(
-                    center: geo.zodiacSeats[id]!,
-                    radius: math.max(15.0, 17 * geo.scale),
+                path: Path()
+                  ..addOval(
+                    Rect.fromCircle(
+                      center: geo.zodiacSeats[id]!,
+                      radius: math.max(15.0, 17 * geo.scale),
+                    ),
                   ),
-                ),
                 onTap: () => data.onZodiacTap(id),
               ),
         ];
@@ -1413,6 +1580,7 @@ class RibbonEightHero extends StatelessWidget {
     );
   }
 }
+
 /// T357: the hero's clean field. The shared ZodiacBackdrop
 /// paints its asterism field across the top of every page, and
 /// the hero sits right in it — on a real phone the Sagittarius
@@ -1550,6 +1718,7 @@ class _HeroCleanFieldState extends State<HeroCleanField> {
     );
   }
 }
+
 /// The start button's runtime format, kept byte-identical
 /// so the hero and the button always read the same uptime
 /// (carried over from the orbit hero unchanged).
@@ -1611,6 +1780,16 @@ String _ribbonExpiryText(ProfileUsage usage) {
 /// twelve zodiac glyphs — write the zodiac theme id
 /// to the same theme setting the theme page writes,
 /// re-theming the whole app and its watermark.
+/// T520 completes the division with the orbit hero's
+/// remaining taps, restored after the real-device
+/// review found them inert: memory — its dialog;
+/// intranet IP — its detail sheet; today's traffic —
+/// the traffic stats page; active connections — the
+/// connections sheet; remaining / total — the
+/// profiles page; the two rates — the speed-test
+/// page; group line long-press — the IP detail
+/// dialog (or re-detect); switch long-press — the
+/// VPN / TUN / system-proxy settings sheets.
 class RibbonHomeHero extends ConsumerStatefulWidget {
   const RibbonHomeHero({super.key});
 
@@ -1635,6 +1814,94 @@ class _RibbonHomeHeroState extends ConsumerState<RibbonHomeHero> {
   TrafficValue? _memory = _lastMemory;
   bool _pollingStats = false;
   Timer? _initTimer;
+
+  // T520: the memory dialog's average and trend,
+  // sampled on the same rule the orbit hero's stats
+  // item (and the band and tile before it) used:
+  // one sample per 2 s tick, a 10-minute average
+  // window, 30 points of trend. Static, like the
+  // values above.
+  static final List<(DateTime, int)> _memorySamples = [];
+  static final List<double> _memoryHistory = [];
+  static const _averageWindow = Duration(minutes: 10);
+
+  static void _recordMemorySample(int value) {
+    final now = DateTime.now();
+    _memorySamples
+      ..add((now, value))
+      ..removeWhere((sample) => now.difference(sample.$1) > _averageWindow);
+    pushDashboardSample(_memoryHistory, value.toDouble(), max: 30);
+  }
+
+  int get _memoryAverage {
+    final now = DateTime.now();
+    final recent = [
+      for (final (time, value) in _memorySamples)
+        if (now.difference(time) <= _averageWindow) value,
+    ];
+    if (recent.isEmpty) return _memory?.value ?? 0;
+    return recent.reduce((a, b) => a + b) ~/ recent.length;
+  }
+
+  /// The memory readout's dialog, restored with the
+  /// readout's tap (T520): current value, the
+  /// 10-minute average, the trend line, and the
+  /// core-status entry — the orbit hero's dialog
+  /// verbatim in content.
+  void _showMemoryInfoDialog(BuildContext context) {
+    globalState.showCommonDialog<void>(
+      child: CommonDialog(
+        title: appLocalizations.memoryInfo,
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(context, rootNavigator: true).pop();
+              showCoreStatusDialog(context);
+            },
+            child: Text(appLocalizations.coreStatus),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(context, rootNavigator: true).pop();
+            },
+            child: Text(appLocalizations.confirm),
+          ),
+        ],
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _memory?.show ?? '—',
+              style: context.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              appLocalizations.dashboardAverage(
+                TrafficValue(value: _memoryAverage).show,
+              ),
+              style: context.textTheme.bodySmall?.copyWith(
+                color: context.colorScheme.onSurfaceVariant,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            if (_memoryHistory.length > 1) ...[
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 36,
+                child: DashboardTrendLine(values: _memoryHistory),
+              ),
+            ],
+            const SizedBox(height: 8),
+            Text(appLocalizations.memoryInfoDesc),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -1678,6 +1945,7 @@ class _RibbonHomeHeroState extends ConsumerState<RibbonHomeHero> {
           _connections = _lastConnections = summary.total;
           if (memoryValue > 0) {
             _memory = _lastMemory = TrafficValue(value: memoryValue);
+            _recordMemorySample(memoryValue);
           }
         });
       }
@@ -1745,9 +2013,7 @@ class _RibbonHomeHeroState extends ConsumerState<RibbonHomeHero> {
     final isRestarting = ref.watch(isRestartingCoreProvider);
     final runTime = ref.watch(runTimeProvider);
     final isStart = runTime != null;
-    final displayStart = isSmartStopped
-        ? false
-        : (_optimisticStart ?? isStart);
+    final displayStart = isSmartStopped ? false : (_optimisticStart ?? isStart);
     final canPress = selector.isInit && selector.hasProfile && !_isDisabled;
     final hasNoProfile =
         selector.isInit &&
@@ -1903,6 +2169,48 @@ class _RibbonHomeHeroState extends ConsumerState<RibbonHomeHero> {
       onToolbox: () => BaseNavigator.push(context, const ToolboxPage()),
       onLowerCentre: () => globalState.appController.toProfiles(),
       onLowerSelect: () => globalState.appController.toProfiles(),
+      // T520 restorations (the orbit hero's division,
+      // dropped by the first ribbon build): the four
+      // upper readouts and the two rates carry their
+      // taps again, and the group line's long-press
+      // restores the IP detail dialog / re-detect the
+      // old group item carried on its tap (its tap
+      // now opens the group sheet, per the approved
+      // sample division). The switch rows' long-press
+      // restores their settings sheets (VPN / TUN /
+      // system proxy) without touching the tap, which
+      // toggles, per the standing switch ruling.
+      onMemory: () => _showMemoryInfoDialog(context),
+      onIntranetIp: () => showIntranetIpInfoSheet(context),
+      onTodayTraffic: () =>
+          BaseNavigator.push(context, const TrafficStatsPage()),
+      onConnections: () => showExtend(
+        context,
+        builder: (_, _) => const ConnectionsView(respectCurrentPage: false),
+      ),
+      onSpeedTest: () => BaseNavigator.push(context, const SpeedTestPage()),
+      onGroupLongPress: () {
+        final rawIpInfo = detectionState.rawIpInfo;
+        if (rawIpInfo != null) {
+          showIpDetailDialog(
+            context,
+            rawIpInfo.ip,
+            preloaded: rawIpInfo,
+            showRisk: detectionState.riskyIp.value == rawIpInfo.ip,
+            detectionActions: true,
+          );
+        } else {
+          detectionState.manualRefresh();
+        }
+      },
+      onTunLongPress: () {
+        if (isAndroid) {
+          showVpnSheet(context);
+        } else {
+          showTunSheet(context);
+        }
+      },
+      onSysProxyLongPress: () => showSystemProxySheet(context),
       activeZodiac: ref.watch(
         themeSettingProvider.select((s) => s.zodiacTheme),
       ),
@@ -1915,14 +2223,37 @@ class _RibbonHomeHeroState extends ConsumerState<RibbonHomeHero> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final width = constraints.maxWidth > 470
-            ? 470.0
-            : constraints.maxWidth;
-        final height = width / RibbonEightGeometry.designAspect + 16;
+        // T520: contain-fit against the visible page,
+        // not just the column width. The dashboard's
+        // scroll column hands an unbounded height, so
+        // the room is computed from the window: the
+        // full height less the status bar and app bar
+        // above, the floating bottom bar's reserve
+        // below, and the scroll view's own top
+        // padding. The figure then fits between the
+        // bars on any screen ratio — on the user's
+        // 360x800 phone the width-only sizing made a
+        // ~726dp hero for a ~620dp room and the
+        // bottom readout row slid under the bar.
+        final media = MediaQuery.of(context);
+        final isMobile = ref.watch(isMobileViewProvider);
+        final bottomReserve = isMobile
+            ? getFloatingBottomBarReserveHeight(context)
+            : 0.0;
+        final availableHeight =
+            media.size.height -
+            media.padding.top -
+            kToolbarHeight -
+            bottomReserve -
+            16;
+        final size = RibbonEightGeometry.containSize(
+          maxWidth: constraints.maxWidth,
+          availableHeight: availableHeight,
+        );
         return Center(
           child: SizedBox(
-            width: width,
-            height: height,
+            width: size.width,
+            height: size.height,
             child: Stack(
               children: [
                 // The hero zone carries no constellation

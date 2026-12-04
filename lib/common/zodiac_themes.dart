@@ -1,5 +1,7 @@
 import 'dart:ui' as ui;
 
+import 'package:angelamihomo/enum/enum.dart';
+import 'package:angelamihomo/providers/app.dart';
 import 'package:angelamihomo/providers/config.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -537,8 +539,20 @@ class ZodiacBackdrop extends StatelessWidget {
         final watermark = ref.watch(
           appSettingProvider.select((state) => state.dashboardWatermark),
         );
+        // T520 (user ruling 2026-12-03 20:39, enforced
+        // after the chain.32 real-device review): the
+        // dashboard carries NO big zodiac watermark —
+        // the constellation element layer (asterism
+        // plus the large sign glyph) does not paint
+        // while the dashboard is the current page.
+        // The small watermark trio at the lower right
+        // (guardian figure + name plate) is untouched,
+        // and every other page keeps its element
+        // layer exactly as before.
+        final pageLabel = ref.watch(currentPageLabelProvider);
         return _ZodiacBackdropField(
           showGuardian: showGuardian && watermark,
+          showConstellation: pageLabel != PageLabel.dashboard,
         );
       },
     );
@@ -550,7 +564,17 @@ class ZodiacBackdrop extends StatelessWidget {
 class _ZodiacBackdropField extends StatelessWidget {
   final bool showGuardian;
 
-  const _ZodiacBackdropField({required this.showGuardian});
+  /// Whether the constellation element layer (the
+  /// asterism and the large sign-glyph watermark)
+  /// paints. Off only on the dashboard (T520); the
+  /// scope-less fallback path keeps it on, as
+  /// before.
+  final bool showConstellation;
+
+  const _ZodiacBackdropField({
+    required this.showGuardian,
+    this.showConstellation = true,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -599,23 +623,28 @@ class _ZodiacBackdropField extends StatelessWidget {
         // constellation and watermark, the guardian figure and its
         // plate — from the active slot's variant, which follows the
         // app's theme mode (system / light / dark).
-        Positioned.fill(
-          child: ImageFiltered(
-            imageFilter: ui.ImageFilter.blur(
-              sigmaX: 1.3,
-              sigmaY: 1.3,
-              tileMode: ui.TileMode.mirror,
-            ),
-            child: CustomPaint(
-              painter: _ConstellationPainter(
-                constellation: zodiac.constellation,
-                sign: zodiac.sign,
-                variant: variant,
-                isDark: Theme.of(context).brightness == Brightness.dark,
+        // T520: on the dashboard the element layer is
+        // skipped whole (see ZodiacBackdrop) — no
+        // asterism lines across the hero, no large
+        // glyph watermark behind the figure-8.
+        if (showConstellation)
+          Positioned.fill(
+            child: ImageFiltered(
+              imageFilter: ui.ImageFilter.blur(
+                sigmaX: 1.3,
+                sigmaY: 1.3,
+                tileMode: ui.TileMode.mirror,
+              ),
+              child: CustomPaint(
+                painter: _ConstellationPainter(
+                  constellation: zodiac.constellation,
+                  sign: zodiac.sign,
+                  variant: variant,
+                  isDark: Theme.of(context).brightness == Brightness.dark,
+                ),
               ),
             ),
           ),
-        ),
         // T159: the guardian figure and its name plate are the
         // backdrop's own top layers — part of the background, below
         // whatever page content is stacked over this backdrop.

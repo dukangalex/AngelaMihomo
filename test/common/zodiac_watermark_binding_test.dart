@@ -31,10 +31,15 @@ class _FakeAppSetting extends AppSetting {
 
 /// The backdrop's guardian layers (T159) read the current page
 /// label, so backdrop pumps run under a ProviderScope like the
-/// app itself.
+/// app itself. The label is pinned OFF the dashboard: since
+/// T520 the dashboard alone suppresses the constellation
+/// element layer (the user's big-watermark complaint), which is
+/// covered by the T520 phone-fit goldens; this file's contract
+/// is the watermark SETTING's scope, exercised on a page where
+/// the element layer belongs.
 class _FixedPageLabel extends CurrentPageLabel {
   @override
-  PageLabel build() => PageLabel.dashboard;
+  PageLabel build() => PageLabel.proxies;
 }
 
 void main() {
