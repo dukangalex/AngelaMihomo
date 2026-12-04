@@ -167,6 +167,14 @@ class _HarnessState extends State<_Harness> {
     onToolbox: () => log.add('toolbox'),
     onLowerCentre: () => log.add('lowerCentre'),
     onLowerSelect: () => log.add('lowerSelect'),
+    onMemory: () => log.add('memory'),
+    onIntranetIp: () => log.add('intranet'),
+    onTodayTraffic: () => log.add('traffic'),
+    onConnections: () => log.add('connections'),
+    onSpeedTest: () => log.add('speedTest'),
+    onGroupLongPress: () => log.add('groupLong'),
+    onTunLongPress: () => log.add('tunLong'),
+    onSysProxyLongPress: () => log.add('sysProxyLong'),
     activeZodiac: activeZodiac,
     onZodiacTap: (id) => setState(() {
       log.add('zodiac:$id');
@@ -217,8 +225,7 @@ class _HarnessState extends State<_Harness> {
   }
 }
 
-Size get _heroSize =>
-    Size(379, 379 / RibbonEightGeometry.designAspect + 16);
+Size get _heroSize => Size(379, 379 / RibbonEightGeometry.designAspect + 16);
 final _harnessKey = GlobalKey<_HarnessState>();
 
 Future<void> _pump(
@@ -341,20 +348,17 @@ void main() {
     await tapLocal(geo.seats[RibbonSeg.expiry]!);
     // The wheel is the subscription refresh.
     await tapLocal(geo.wheelCentre);
-    expect(
-      state.log,
-      [
-        'selectNode',
-        'testNode',
-        'mode',
-        'toolbox',
-        'unlock',
-        'lowerCentre',
-        'lowerCentre',
-        'lowerSelect',
-        'wheel',
-      ],
-    );
+    expect(state.log, [
+      'selectNode',
+      'testNode',
+      'mode',
+      'toolbox',
+      'unlock',
+      'lowerCentre',
+      'lowerCentre',
+      'lowerSelect',
+      'wheel',
+    ]);
 
     // Switches toggle their state.
     await tapLocal(geo.seats[RibbonSeg.tun]!);
@@ -363,6 +367,40 @@ void main() {
     await tapLocal(geo.seats[RibbonSeg.sysProxy]!);
     expect(state.log.last, 'sysProxy');
     expect(state.sysProxyOn, isTrue);
+
+    // T520: the restored readout taps — the four
+    // upper readouts, the lower usage pair and the
+    // two rates all answer again.
+    await tapLocal(geo.seats[RibbonSeg.memoryInfo]!);
+    expect(state.log.last, 'memory');
+    await tapLocal(geo.seats[RibbonSeg.intranetIp]!);
+    expect(state.log.last, 'intranet');
+    await tapLocal(geo.seats[RibbonSeg.todayTraffic]!);
+    expect(state.log.last, 'traffic');
+    await tapLocal(geo.seats[RibbonSeg.activeConnections]!);
+    expect(state.log.last, 'connections');
+    await tapLocal(geo.seats[RibbonSeg.remaining]!);
+    expect(state.log.last, 'lowerSelect');
+    await tapLocal(geo.seats[RibbonSeg.total]!);
+    expect(state.log.last, 'lowerSelect');
+    await tapLocal(geo.seats[RibbonSeg.downRate]!);
+    expect(state.log.last, 'speedTest');
+    await tapLocal(geo.seats[RibbonSeg.upRate]!);
+    expect(state.log.last, 'speedTest');
+
+    // T520: the restored long-presses — the group
+    // line's IP detail and the two switch sheets.
+    Future<void> longPressLocal(Offset local) async {
+      await tester.longPressAt(_global(tester, local));
+      await tester.pump();
+    }
+
+    await longPressLocal(geo.seats[RibbonSeg.groupLine]!);
+    expect(state.log.last, 'groupLong');
+    await longPressLocal(geo.seats[RibbonSeg.tun]!);
+    expect(state.log.last, 'tunLong');
+    await longPressLocal(geo.seats[RibbonSeg.sysProxy]!);
+    expect(state.log.last, 'sysProxyLong');
 
     // Power toggles the connection state.
     await tapLocal(geo.upperHoleCentre);
