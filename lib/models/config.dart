@@ -360,17 +360,6 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(false) bool hidden,
     @Default(true) bool keepDockIcon,
     @Default(false) bool developerMode,
-    // T441 (user, 2026-11-30): Android run mode. Default vpn;
-    // the root modes only take effect when the user picks one
-    // in settings, and only on Android.
-    @Default(RunMode.vpn) RunMode runMode,
-    // T447: Zygisk DNS enhancement opt-in (Android, root +
-    // Zygisk Next required); default off.
-    @Default(false) bool zygiskDnsEnhance,
-    // T446: rule watchdog for root modes — re-apply rules on
-    // address/tethering changes and sweep leftovers after a
-    // crash. Default on; only meaningful in root modes.
-    @Default(true) bool rootDaemonWatch,
     @Default(RecoveryStrategy.compatible) RecoveryStrategy recoveryStrategy,
     @Default('') String backupPassword,
     @Default(false) bool enableHighPriority,
@@ -419,7 +408,6 @@ abstract class AppSettingProps with _$AppSettingProps {
         'startSwitchStyle': _$StartSwitchStyleEnumMap.values,
         'recoveryStrategy': _$RecoveryStrategyEnumMap.values,
         'sidebarFlyoutDelay': _$SidebarFlyoutDelayEnumMap.values,
-        'runMode': _$RunModeEnumMap.values,
       });
     }
     var props = json == null

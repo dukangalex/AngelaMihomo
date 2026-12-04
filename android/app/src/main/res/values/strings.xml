@@ -11,6 +11,4 @@
     <string name="home_widget_wide_desc">Usage, current node and a VPN switch</string>
     <string name="home_widget_square_desc">Usage ring, current node and refresh</string>
     <string name="home_widget_empty">Open AngelaMihomo to finish setup</string>
-    <string name="root_mode_channel">Root mode</string>
-    <string name="root_mode_running">Root mode is running</string>
 </resources>

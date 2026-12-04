@@ -11,11 +11,8 @@ import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/plugins/service.dart';
 import 'package:angelamihomo/state.dart';
 
-import 'package:angelamihomo/common/root_mode.dart';
-
 import 'generated/clash_ffi.dart';
 import 'interface.dart';
-import 'service.dart';
 
 class ClashLib extends ClashHandlerInterface with AndroidClashInterface {
   static ClashLib? _instance;
@@ -178,132 +175,8 @@ class ClashLibHandler {
     return _instance!;
   }
 
-  /// T441: while a root run mode is live, the socket handler
-  /// fronting the root-run core; every UI action is forwarded
-  /// to it raw instead of the in-process FFI core.
-  ClashService? _rootService;
-
-  bool get rootActive => _rootService != null;
-
   Future<String> invokeAction(String actionParams) async {
-    String? method;
-    String? actionId;
-    try {
-      final decoded = json.decode(actionParams);
-      if (decoded is Map) {
-        method = decoded['method'] as String?;
-        actionId = decoded['id'] as String?;
-      }
-    } catch (_) {}
-
-    final root = _rootService;
-    if (root != null) {
-      if (method == ActionMethod.stopListener.name ||
-          method == ActionMethod.shutdown.name) {
-        try {
-          return await root.invokeActionRaw(actionParams);
-        } finally {
-          await _teardownRoot();
-        }
-      }
-      return root.invokeActionRaw(actionParams);
-    }
-
-    if (method == ActionMethod.startListener.name) {
-      final mode = globalState.config.appSetting.runMode;
-      if (mode.isRoot) {
-        try {
-          await _bootstrapRoot(mode);
-          return await _rootService!.invokeActionRaw(actionParams);
-        } catch (e) {
-          await _teardownRoot();
-          commonPrint.error('Root mode start failed: $e');
-          // Same wire shape the FFI path returns on error:
-          // code != 0 with the cause in data (failure must
-          // carry a reason, never fail silently). T453: the
-          // user-facing text always comes from localization
-          // resources — known Android reason codes map to
-          // their specific line, everything else to the
-          // generic one; raw error text stays in the log.
-          return json.encode({
-            'id': actionId ?? '',
-            'method': method,
-            'data': e is RootStartException
-                ? rootStartErrorText(e.code)
-                : appLocalizations.rootErrStartFailed,
-            'code': 1,
-          });
-        }
-      }
-    }
-
     return _invokeActionFfi(actionParams);
-  }
-
-  /// Bring up the root-run core: build the mode plan from
-  /// the standard setup params, launch the core as root via
-  /// the Android service, then init + setup it over the
-  /// socket transport with the mode-adapted patch.
-  Future<void> _bootstrapRoot(RunMode mode) async {
-    final patchConfig = globalState.config.patchClashConfig.copyWith.tun(
-      enable: false,
-    );
-    final params = await globalState.getSetupParams(pathConfig: patchConfig);
-    final patch = params.patch;
-    if (patch == null) {
-      throw StateError('setup params carry no patch');
-    }
-    final generalRaw = patch['general'];
-    final general = generalRaw is Map
-        ? generalRaw.cast<String, dynamic>()
-        : <String, dynamic>{};
-    final dnsRaw = patch['dns'];
-    final dnsListen = dnsRaw is Map ? dnsRaw['listen'] as String? : null;
-    final plan = buildRootModePlan(mode, general, dnsListen: dnsListen);
-    final adaptedParams = params.copyWith(
-      patch: {...patch, 'general': plan.patchGeneral},
-    );
-
-    // T473: the root modes' core executable is unpacked from
-    // its compressed asset and hash-verified here, on first
-    // root-mode use — never for VPN mode. A provisioning
-    // failure throws RootStartException and surfaces through
-    // the same localized failure path as a service-side
-    // start failure.
-    final coreExecPath = await ensureCoreExecProvisioned(
-      directoryProvider: () => Service().codeCacheDir(),
-    );
-
-    final service = ClashService.rootMode(
-      launcher: (arg) => Service().startRootCore({
-        'mode': mode.name,
-        'port': arg,
-        'coreExecPath': coreExecPath,
-        'hevConfig': plan.hevConfig,
-        'bpfConfig': plan.bpfConfig,
-        'setupScript': plan.setupScript,
-        'cleanupScript': plan.cleanupScript,
-        'refreshScript': plan.refreshScript,
-      }),
-      stopper: () => Service().stopRootCore(),
-    );
-    final version = await system.version;
-    await service.init(
-      InitParams(homeDir: await appPath.homeDirPath, version: version),
-    );
-    final setupResult = await service.setupConfig(adaptedParams);
-    if (setupResult.message.isNotEmpty) {
-      throw StateError(setupResult.message);
-    }
-    _rootService = service;
-  }
-
-  Future<void> _teardownRoot() async {
-    final service = _rootService;
-    _rootService = null;
-    if (service != null) {
-      await service.shutdown();
-    }
   }
 
   Future<String> _invokeActionFfi(String actionParams) {

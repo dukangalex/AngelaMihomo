@@ -471,12 +471,6 @@ class GlobalState {
     windows?.emptyWorkingSet();
   }
 
-  /// T441: a root run mode is selected on Android. In that
-  /// case the data plane is the root-run core: there is no
-  /// VpnService to start or stop, and the listener actions
-  /// are forwarded to the root core by the service isolate.
-  bool get isRootMode => system.isAndroid && config.appSetting.runMode.isRoot;
-
   Future<void> handleStart([
     UpdateTasks? tasks,
     bool includeVpnService = true,
@@ -496,7 +490,7 @@ class GlobalState {
     } else {
       await clashCore.startListener();
     }
-    if (includeVpnService && service != null && !isRootMode) {
+    if (includeVpnService && service != null) {
       vpnTransitionUnconfirmed = true;
       if (await service!.startVpn() != true) {
         startTime = null;
@@ -571,7 +565,7 @@ class GlobalState {
       return;
     }
     if (service != null) vpnTransitionUnconfirmed = true;
-    if (service != null && !isRootMode && await service!.stopVpn() != true) {
+    if (service != null && await service!.stopVpn() != true) {
       stopUpdateTasks();
       appEventLog.record('service', 'stop failed: VPN destruction unconfirmed');
       throw StateError(

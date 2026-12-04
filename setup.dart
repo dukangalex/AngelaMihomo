@@ -421,73 +421,6 @@ class Build {
     ).writeAsBytes(packed, flush: true);
   }
 
-  /// T449/T450: the TUN2SOCKS and BPF2SOCKS helpers
-  /// (third_party/hev-socks5-tunnel, third_party/bpf2socks)
-  /// are standalone PIE executables shipped next to
-  /// libcoreexec.so under library names, so the existing
-  /// copyNativeLibs packaging extracts them into
-  /// nativeLibraryDir where RootModeService executes them
-  /// as root. Sources are vendored at pinned commits (see
-  /// third_party/README.md); both builds use the same NDK
-  /// as the core. hev ships its standalone executable target
-  /// (hev-socks5-tunnel-bin); bpf2socks' own Makefile emits
-  /// the PIE directly under the library name.
-  static Future<void> buildAndroidRootHelpers({Arch? arch}) async {
-    final ndk = Platform.environment['ANDROID_NDK'];
-    if (ndk == null) {
-      throw 'ANDROID_NDK is required to build the root-mode helpers';
-    }
-    final items = buildItems.where(
-      (element) =>
-          element.target == Target.android &&
-          (arch == null ? true : element.arch == arch),
-    );
-    final hevDir = join(current, 'third_party', 'hev-socks5-tunnel');
-    final bpfDir = join(current, 'third_party', 'bpf2socks');
-    for (final item in items) {
-      final abi = item.archName!;
-      final outFileDir = join(outDir, item.target.name, abi);
-      Directory(outFileDir).createSync(recursive: true);
-
-      final hevObj = Directory.systemTemp.createTempSync('hev-obj-');
-      final hevLibs = Directory.systemTemp.createTempSync('hev-libs-');
-      try {
-        await exec(
-          [
-            join(ndk, 'ndk-build'),
-            'NDK_PROJECT_PATH=$hevDir',
-            'APP_BUILD_SCRIPT=${join(hevDir, 'Android.mk')}',
-            'NDK_APPLICATION_MK=${join(hevDir, 'Application.mk')}',
-            'APP_ABI=$abi',
-            'NDK_OUT=${hevObj.path}',
-            'NDK_LIBS_OUT=${hevLibs.path}',
-            '-j4',
-          ],
-          name: 'build hev-socks5-tunnel ($abi)',
-          workingDirectory: hevDir,
-        );
-        File(
-          join(hevLibs.path, abi, 'hev-socks5-tunnel-bin'),
-        ).copySync(join(outFileDir, 'libhevsocks5tunnel.so'));
-      } finally {
-        hevObj.deleteSync(recursive: true);
-        hevLibs.deleteSync(recursive: true);
-      }
-
-      // API 26 is the app's minSdk (the Makefile default
-      // would be 24).
-      await exec(
-        ['make', 'android', 'ABI=$abi', 'ANDROID_API=26'],
-        name: 'build bpf2socks ($abi)',
-        environment: {'ANDROID_NDK_HOME': ndk},
-        workingDirectory: bpfDir,
-      );
-      File(
-        join(bpfDir, 'build', 'android', abi, 'libbpf2socks.so'),
-      ).copySync(join(outFileDir, 'libbpf2socks.so'));
-    }
-  }
-
   static Future<void> buildHelper(Target target, String token) async {
     await exec(
       ['cargo', 'build', '--release', '--features', 'windows-service'],
@@ -1141,7 +1074,6 @@ class BuildCommand extends Command {
 
     if (target == Target.android) {
       await Build.buildAndroidCoreExec(arch: arch, coreVersion: coreVersion);
-      await Build.buildAndroidRootHelpers(arch: arch);
     }
 
     if (actualOut == 'core-only') {

@@ -447,12 +447,15 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                       // not present; the widgets it absorbed were
                       // retired from the catalog entirely.
                       // T511/T512 (user ruling 2026-12-02): the
-                      // header is now the dial, the satellite and
-                      // the two side entries in one Stack — the
-                      // fixed subscription card below it is gone
-                      // (its nine fields live in the satellite),
-                      // so the grid starts right under the header.
-                      const OrbitHomeHero(),
+                      // header carries the whole home face in
+                      // one figure — the fixed subscription
+                      // card below it is gone (its nine fields
+                      // live in the header), so the grid starts
+                      // right under the header. T516 (user
+                      // ruling 2026-12-03): the header is now
+                      // the ribbon figure-8 — same entries,
+                      // same taps, same data, new figure.
+                      const RibbonHomeHero(),
                       SizedBox(height: spacing),
                       _buildIsEdit(
                         (isEdit) => EditableGrid<DashboardTile>(

@@ -144,10 +144,10 @@ Future<void> _pumpGrid(WidgetTester tester, double width) async {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       // T511/T512: the header is the hero
-                      // itself now (dial + satellite + side
-                      // entries in one Stack) — pumped as
-                      // one, exactly where the page puts it.
-                      const OrbitHomeHero(),
+                      // itself now — pumped as one, exactly
+                      // where the page puts it. T516: the
+                      // header is the ribbon figure-8 hero.
+                      const RibbonHomeHero(),
                       const SizedBox(height: spacing),
                       EditableGrid<DashboardTile>(
                         items: tiles,
@@ -182,25 +182,21 @@ void main() {
       // Every tile stays inside the padded content column —
       // the hero (dial + satellite) and the one surviving
       // tile alike.
-      for (final type in [OrbitHomeHero, WakelockSwitch]) {
+      for (final type in [RibbonHomeHero, WakelockSwitch]) {
         final tileRect = tester.getRect(find.byType(type));
         expect(tileRect.left, greaterThanOrEqualTo(16 - 0.5));
         expect(tileRect.right, lessThanOrEqualTo(width - 16 + 0.5));
       }
 
-      // The satellite stays inside the hero's own bounds —
-      // its lower-left tuck never escapes the header zone.
-      final heroRect = tester.getRect(find.byType(OrbitHomeHero));
-      final satelliteRect = tester.getRect(
-        find.byType(SubscriptionSatellite),
-      );
-      expect(satelliteRect.left, greaterThanOrEqualTo(heroRect.left - 0.5));
-      expect(satelliteRect.right, lessThanOrEqualTo(heroRect.right + 0.5));
-      expect(satelliteRect.top, greaterThanOrEqualTo(heroRect.top - 0.5));
-      expect(
-        satelliteRect.bottom,
-        lessThanOrEqualTo(heroRect.bottom + 0.5),
-      );
+      // The ribbon figure stays inside the hero's own
+      // bounds (T516: the satellite's tuck check retires
+      // with the satellite; the figure is the header).
+      final heroRect = tester.getRect(find.byType(RibbonHomeHero));
+      final figureRect = tester.getRect(find.byType(RibbonEightHero));
+      expect(figureRect.left, greaterThanOrEqualTo(heroRect.left - 0.5));
+      expect(figureRect.right, lessThanOrEqualTo(heroRect.right + 0.5));
+      expect(figureRect.top, greaterThanOrEqualTo(heroRect.top - 0.5));
+      expect(figureRect.bottom, lessThanOrEqualTo(heroRect.bottom + 0.5));
     });
   }
 }

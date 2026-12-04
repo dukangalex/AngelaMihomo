@@ -1,0 +1,1968 @@
+/// T516 (production, 2026-12-03): the upright ribbon
+/// figure-8 home hero, built to the user's
+/// construction prompt (t516-construction-prompt-
+/// 2026-12-03.md, the ruling spec): a mathematical
+/// construction in a 1280x1552 design space — two
+/// circles C1=(615,395), C2=(624,1144); three line
+/// groups R0/R1/R2 whose upper and lower arcs are
+/// joined by the two inner common tangents, forming
+/// one continuous figure-8 stroke per group; the
+/// upper-left-to-lower-right diagonal passes UNDER
+/// at the waist (cut by a difference clip, never a
+/// solid block); a five-stop desaturated deep-jewel
+/// gradient (deep emerald -> deep teal -> deep blue,
+/// user 2026-12-03 20:45);
+/// two tapered decorative arcs (R=315). The upper
+/// loop carries the connection group (12 entries),
+/// the lower loop the subscription group (7). Text
+/// rides the track centrelines (upper tracks forward
+/// from 12 o'clock, lower tracks on the reversed
+/// 6-o'clock path so it reads upright). Twelve
+/// zodiac glyphs (the Unicode signs as-is) ride the
+/// open track between the outer line (R2) and the
+/// decorative arcs, centred in that track (r=288 /
+/// 288.5) over the arcs' own spans — six per side in
+/// zodiac order, each in its own theme colour, and
+/// tap-switch the app theme (user annotation
+/// 2026-12-03 20:42). [RibbonEightHero] is the pure
+/// presentation widget driven by [RibbonEightData];
+/// [RibbonHomeHero] below wires it to the live
+/// providers, replacing the orbit hero with no
+/// change to behaviour, taps or data (user
+/// 2026-12-03 20:39: only the figure differs).
+library;
+
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart' show BoxHitTestEntry;
+import 'package:angelamihomo/clash/clash.dart';
+import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/enum/enum.dart';
+import 'package:angelamihomo/models/models.dart';
+import 'package:angelamihomo/pages/media_unlock_page.dart';
+import 'package:angelamihomo/providers/providers.dart';
+import 'package:angelamihomo/state.dart';
+import 'package:angelamihomo/views/profiles/add_profile.dart';
+import 'package:angelamihomo/views/proxies/common.dart' as proxies_common;
+import 'package:angelamihomo/views/toolbox.dart';
+import 'package:angelamihomo/widgets/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_spinkit/flutter_spinkit.dart';
+// TextDirection is hidden from intl: the arc layout uses
+// dart:ui's (via the framework exports), intl's same-named
+// bidi class would shadow it.
+import 'package:intl/intl.dart' hide TextDirection;
+import 'package:material_ui/material_ui.dart';
+
+import 'profile_info.dart';
+import 'quick_options.dart';
+
+/// All 19 home entries plus interaction state for the
+/// ribbon figure-8 hero. [RibbonHomeHero] fills this
+/// from the live providers; tests can drive the same
+/// widget with fixture data.
+class RibbonEightData {
+  // Upper loop — connection group.
+  final String groupLine; // node-select row (group · place)
+  final String todayTraffic;
+  final String memoryInfo;
+  final String activeConnections;
+  final String intranetIp; // half-masked, as production shows it
+  final String toolboxLabel;
+  final String modeLabel;
+  final String tunLabel;
+  final bool tunOn;
+  final String sysProxyLabel;
+  final bool sysProxyOn;
+  final String unlockLabel;
+  final String nodeLine; // node name + delay, hole-top arc
+  final String statusText; // core state line, upper hole
+  final bool statusLit; // status dot lit (connected)
+  final String? durationText; // elapsed run time, if running
+
+  // Lower loop — subscription group. The usage
+  // pieces are nullable: a profile without usage
+  // data (or no profile at all) simply omits them.
+  final String subscriptionName;
+  final String updatedAgo;
+  final String? remaining;
+  final String? total;
+  final String? expiry;
+  final String? downRate;
+  final String? upRate;
+
+  /// The subscription wheel's live state: it spins
+  /// while a refresh runs and dims when the current
+  /// profile cannot refresh; its tap refreshes the
+  /// subscription (null = inert, the fixture case).
+  final bool wheelUpdating;
+  final bool wheelEnabled;
+  final VoidCallback? onWheelTap;
+
+  final VoidCallback onPower;
+  final VoidCallback? onPowerLongPress;
+  final VoidCallback onSelectNode;
+  final VoidCallback onTestNode;
+  final VoidCallback onMode;
+  final VoidCallback onToggleTun;
+  final VoidCallback onToggleSysProxy;
+  final VoidCallback onUnlock;
+  final VoidCallback onToolbox;
+  final VoidCallback onLowerCentre;
+  final VoidCallback onLowerSelect;
+
+  /// The active zodiac theme id (zodiac_themes_data),
+  /// whose icon in the outer track shows the selected
+  /// state; tapping any icon reports its sign id here.
+  final String activeZodiac;
+  final void Function(String signId) onZodiacTap;
+
+  const RibbonEightData({
+    required this.groupLine,
+    required this.todayTraffic,
+    required this.memoryInfo,
+    required this.activeConnections,
+    required this.intranetIp,
+    required this.toolboxLabel,
+    required this.modeLabel,
+    required this.tunLabel,
+    required this.tunOn,
+    required this.sysProxyLabel,
+    required this.sysProxyOn,
+    required this.unlockLabel,
+    required this.nodeLine,
+    required this.statusText,
+    required this.statusLit,
+    required this.durationText,
+    required this.subscriptionName,
+    required this.updatedAgo,
+    required this.remaining,
+    required this.total,
+    required this.expiry,
+    required this.downRate,
+    required this.upRate,
+    this.wheelUpdating = false,
+    this.wheelEnabled = false,
+    this.onWheelTap,
+    required this.onPower,
+    this.onPowerLongPress,
+    required this.onSelectNode,
+    required this.onTestNode,
+    required this.onMode,
+    required this.onToggleTun,
+    required this.onToggleSysProxy,
+    required this.onUnlock,
+    required this.onToolbox,
+    required this.onLowerCentre,
+    required this.onLowerSelect,
+    required this.activeZodiac,
+    required this.onZodiacTap,
+  });
+}
+
+/// The twelve signs in zodiac order (ids as in
+/// zodiac_themes_data, glyphs as the app's wheel
+/// already uses them).
+const List<(String, String)> kZodiacSigns = [
+  ('aries', '♈'),
+  ('taurus', '♉'),
+  ('gemini', '♊'),
+  ('cancer', '♋'),
+  ('leo', '♌'),
+  ('virgo', '♍'),
+  ('libra', '♎'),
+  ('scorpio', '♏'),
+  ('sagittarius', '♐'),
+  ('capricorn', '♑'),
+  ('aquarius', '♒'),
+  ('pisces', '♓'),
+];
+
+/// Segment identifiers for the arc-text seats and the
+/// tap probes.
+enum RibbonSeg {
+  groupLine,
+  todayTraffic,
+  memoryInfo,
+  activeConnections,
+  intranetIp,
+  toolbox,
+  mode,
+  tun,
+  sysProxy,
+  unlock,
+  nodeLine,
+  subscriptionName,
+  expiry,
+  downRate,
+  upRate,
+  remaining,
+  total,
+}
+
+/// One measured arc-text item on a track circle:
+/// its glyphs with their advance widths (design
+/// units) and the angular span it occupies.
+class ArcItem {
+  final RibbonSeg? seg;
+  final String text;
+  final List<(String, double)> glyphs; // (char, width)
+  final double thetaStart; // reading-direction start
+  final double thetaEnd;
+  final double thetaCentre;
+  final bool isSwitch;
+  final bool switchOn;
+
+  const ArcItem({
+    required this.seg,
+    required this.text,
+    required this.glyphs,
+    required this.thetaStart,
+    required this.thetaEnd,
+    required this.thetaCentre,
+    this.isSwitch = false,
+    this.switchOn = false,
+  });
+
+  double get thetaMin => math.min(thetaStart, thetaEnd);
+  double get thetaMax => math.max(thetaStart, thetaEnd);
+}
+
+/// A text track: a circle (design-space centre and
+/// radius) whose items are laid out as one run,
+/// centred on [anchorDeg] (screen polar degrees:
+/// 0 east, 90 south, 180 west, 270 north). [forward]
+/// runs read with increasing angle (upper tracks);
+/// reversed runs read with decreasing angle so the
+/// bottom text stays upright (lower tracks).
+class ArcRun {
+  final Offset centre;
+  final double radius;
+  final bool forward;
+  final double fontSize;
+  final List<ArcItem> items;
+
+  const ArcRun({
+    required this.centre,
+    required this.radius,
+    required this.forward,
+    required this.fontSize,
+    required this.items,
+  });
+}
+
+/// The constructed figure, per the construction
+/// prompt's mathematics. All design-space (viewBox
+/// 1280x1552) geometry is computed once here; the
+/// painter draws in design units under the fit
+/// transform, and hit paths are the same shapes
+/// transformed into hero coordinates.
+class RibbonEightGeometry {
+  // ---- Construction constants (the prompt) ----
+  static const Offset c1 = Offset(615, 395);
+  static const Offset c2 = Offset(624, 1144);
+  static const List<double> rUpper = [136, 199, 261];
+  static const List<double> rLower = [140, 201, 262];
+  static const double strokeWidth = 10;
+  static const double decoRadius = 315;
+
+  /// Zodiac seat radii: the middle of the open track
+  /// between the outer line (R2) and the decorative
+  /// arcs — (261+315)/2 upper, (262+315)/2 lower
+  /// (user annotation 2026-12-03 20:42).
+  static const double zodiacRadiusUpper = 288;
+  static const double zodiacRadiusLower = 288.5;
+  static const double vbWidth = 1280;
+  static const double vbHeight = 1552;
+
+  /// Design-space bounds of the whole figure,
+  /// computed from the (data-independent) stroke
+  /// paths alone, so the production wrapper can size
+  /// itself to the figure's own aspect before any
+  /// data exists. Keep the decorative spans in sync
+  /// with [build].
+  static final Rect designBoundsRef = _computeDesignBounds();
+
+  static Rect _computeDesignBounds() {
+    final paths = <Path>[];
+    for (var g = 0; g < 3; g++) {
+      final (main, under, _, _) = _groupPaths(rUpper[g], rLower[g]);
+      paths
+        ..add(main)
+        ..add(under);
+    }
+    paths.add(_decoArc(c1, decoRadius, -85 * math.pi / 180, 52 * math.pi / 180));
+    paths.add(_decoArc(c2, decoRadius, 88 * math.pi / 180, 228 * math.pi / 180));
+    return _sampleBounds(paths).inflate(strokeWidth / 2 + 1);
+  }
+
+  /// Figure width / height in design space.
+  static double get designAspect =>
+      designBoundsRef.width / designBoundsRef.height;
+
+  /// Fit transform: hero = origin + design * scale.
+  final double scale;
+  final Offset origin;
+
+  final Rect figureBounds;
+  final Offset upperCentre; // mapped C1
+  final Offset lowerCentre; // mapped C2
+  final Offset upperHoleCentre; // power-tap point
+  final Offset lowerHoleCentre; // lower-centre tap point
+  final double holeRadiusUpper; // power circle, hero px
+  final double holeRadiusLower;
+
+  /// Centre of the zodiac wheel widget (hero px).
+  final Offset wheelCentre;
+
+  /// Stroke paths in design units: per group, the
+  /// main path (upper arc + over tangent + lower
+  /// arc) and the under tangent (drawn clipped).
+  final List<Path> mainPaths;
+  final List<Path> underPaths;
+
+  /// The clip strip around the over diagonal: the
+  /// under tangents are difference-clipped by it.
+  final Path underClip;
+
+  /// Even-odd complement of [underClip] over a
+  /// generous rect: clipping by this path is the
+  /// difference clip (Canvas.clipPath has no
+  /// ClipOp in this SDK).
+  final Path underClipComplement;
+
+  /// Tapered decorative-arc polygons (design units).
+  final List<Path> decoPaths;
+
+  /// The five text tracks with measured items.
+  final List<ArcRun> runs;
+
+  /// Design-space bounds of the whole figure
+  /// (sampled from the paths; Path.getBounds
+  /// overestimates arcs in this SDK).
+  final Rect designBounds;
+
+  final Map<RibbonSeg, Offset> seats;
+  final Map<String, Offset> zodiacSeats;
+  final Map<String, double> zodiacTangents;
+  final Offset bandProbePoint;
+
+  const RibbonEightGeometry._({
+    required this.scale,
+    required this.origin,
+    required this.figureBounds,
+    required this.upperCentre,
+    required this.lowerCentre,
+    required this.upperHoleCentre,
+    required this.lowerHoleCentre,
+    required this.holeRadiusUpper,
+    required this.holeRadiusLower,
+    required this.wheelCentre,
+    required this.mainPaths,
+    required this.underPaths,
+    required this.underClip,
+    required this.underClipComplement,
+    required this.decoPaths,
+    required this.runs,
+    required this.designBounds,
+    required this.seats,
+    required this.zodiacSeats,
+    required this.zodiacTangents,
+    required this.bandProbePoint,
+  });
+
+  Offset map(Offset design) => origin + design * scale;
+
+  static double _ang(Offset v) => math.atan2(v.dy, v.dx);
+
+  /// Inner common tangents of circle(C1,r1) and
+  /// circle(C2,r2). Returns, per tangent, the pair
+  /// (point on C1, point on C2). The tangent whose
+  /// C1 point sits lower-right is the OVER diagonal
+  /// (upper-right to lower-left); the other is UNDER.
+  static List<(Offset, Offset)> _innerTangents(double r1, double r2) {
+    final d = c2 - c1;
+    final dist = d.distance;
+    final u = d / dist;
+    // Unit normals n with u.n = -(r1+r2)/dist.
+    final cosPhi = (-(r1 + r2) / dist).clamp(-1.0, 1.0);
+    final phi = math.acos(cosPhi);
+    final base = _ang(u);
+    return [
+      for (final s in [1.0, -1.0])
+        () {
+          final n = Offset(
+            math.cos(base + s * phi),
+            math.sin(base + s * phi),
+          );
+          return (c1 - n * r1, c2 + n * r2);
+        }(),
+    ];
+  }
+
+  /// Builds one group's main stroke path and its
+  /// under-tangent path.
+  static (Path, Path, (Offset, Offset), (Offset, Offset)) _groupPaths(
+    double r1,
+    double r2,
+  ) {
+    final tans = _innerTangents(r1, r2);
+    // Classify: over = C1 point further right.
+    final over = tans[0].$1.dx > tans[1].$1.dx ? tans[0] : tans[1];
+    final under = tans[0].$1.dx > tans[1].$1.dx ? tans[1] : tans[0];
+    final aOver1 = _ang(over.$1 - c1);
+    final aUnder1 = _ang(under.$1 - c1);
+    final aOver2 = _ang(over.$2 - c2);
+    final aUnder2 = _ang(under.$2 - c2);
+    final rect1 = Rect.fromCircle(center: c1, radius: r1);
+    final rect2 = Rect.fromCircle(center: c2, radius: r2);
+    // Upper arc: from the under tangent point the
+    // long way over the top (increasing angle) to
+    // the over tangent point.
+    var sweepUp = aOver1 - aUnder1;
+    while (sweepUp < 0) {
+      sweepUp += 2 * math.pi;
+    }
+    // Lower arc: from the over tangent point the
+    // long way around the bottom (decreasing angle)
+    // to the under tangent point.
+    var sweepDown = aUnder2 - aOver2;
+    while (sweepDown > 0) {
+      sweepDown -= 2 * math.pi;
+    }
+    final main = Path()
+      ..moveTo(under.$1.dx, under.$1.dy)
+      ..arcTo(rect1, aUnder1, sweepUp, false)
+      ..lineTo(over.$2.dx, over.$2.dy)
+      ..arcTo(rect2, aOver2, sweepDown, false);
+    final underPath = Path()
+      ..moveTo(under.$2.dx, under.$2.dy)
+      ..lineTo(under.$1.dx, under.$1.dy);
+    return (main, underPath, over, under);
+  }
+
+  /// A tapered arc band: radius [r] around [centre]
+  /// from [a0] to [a1] (radians, increasing), width
+  /// swelling from 0 at the ends to [w] mid-arc.
+  static Path _decoArc(Offset centre, double r, double a0, double a1) {
+    const steps = 40;
+    final outer = <Offset>[];
+    final inner = <Offset>[];
+    for (var i = 0; i <= steps; i++) {
+      final t = i / steps;
+      final a = a0 + (a1 - a0) * t;
+      final u = Offset(math.cos(a), math.sin(a));
+      final w = strokeWidth * math.pow(math.sin(math.pi * t), 0.8);
+      outer.add(centre + u * (r + w / 2));
+      inner.add(centre + u * (r - w / 2));
+    }
+    final path = Path()..moveTo(outer.first.dx, outer.first.dy);
+    for (final p in outer.skip(1)) {
+      path.lineTo(p.dx, p.dy);
+    }
+    for (final p in inner.reversed) {
+      path.lineTo(p.dx, p.dy);
+    }
+    return path..close();
+  }
+
+  static TextStyle _measureStyle(double fontSize, {bool bold = false}) =>
+      TextStyle(
+        fontFamily: 'NotoSansSC',
+        fontFamilyFallback: const ['NotoSansSymbols'],
+        fontSize: fontSize,
+        fontWeight: bold ? FontWeight.w600 : FontWeight.w500,
+      );
+
+  static List<(String, double)> _measure(String text, TextStyle style) {
+    final out = <(String, double)>[];
+    for (final ch in text.characters) {
+      final tp = TextPainter(
+        text: TextSpan(text: ch, style: style),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      out.add((ch, tp.width));
+    }
+    return out;
+  }
+
+  /// Lays out one track: [pieces] are (seg, text,
+  /// isSwitch, switchOn) in reading order; ' · '
+  /// separators are inserted between pieces. The
+  /// whole run is centred on [anchorDeg].
+  static ArcRun _layoutRun({
+    required Offset centre,
+    required double radius,
+    required bool forward,
+    required double anchorDeg,
+    required double fontSize,
+    required List<(RibbonSeg?, String, bool, bool)> pieces,
+  }) {
+    final style = _measureStyle(fontSize);
+    final sep = _measure(' · ', style);
+    final sepLen = sep.fold<double>(0, (a, g) => a + g.$2);
+    final measured = <(RibbonSeg?, String, bool, bool, List<(String, double)>)>[];
+    var total = 0.0;
+    for (var i = 0; i < pieces.length; i++) {
+      final g = _measure(pieces[i].$2, style);
+      measured.add((pieces[i].$1, pieces[i].$2, pieces[i].$3, pieces[i].$4, g));
+      total += g.fold<double>(0, (a, x) => a + x.$2);
+      if (i < pieces.length - 1) total += sepLen;
+    }
+    final anchor = anchorDeg * math.pi / 180;
+    // Reading cursor in arc length from the anchor.
+    var cursor = -total / 2;
+    final items = <ArcItem>[];
+    for (var i = 0; i < measured.length; i++) {
+      final (seg, text, isSw, swOn, glyphs) = measured[i];
+      final len = glyphs.fold<double>(0, (a, x) => a + x.$2);
+      double toTheta(double s) =>
+          anchor + (forward ? s : -s) / radius;
+      items.add(
+        ArcItem(
+          seg: seg,
+          text: text,
+          glyphs: glyphs,
+          thetaStart: toTheta(cursor),
+          thetaEnd: toTheta(cursor + len),
+          thetaCentre: toTheta(cursor + len / 2),
+          isSwitch: isSw,
+          switchOn: swOn,
+        ),
+      );
+      cursor += len + sepLen;
+    }
+    return ArcRun(
+      centre: centre,
+      radius: radius,
+      forward: forward,
+      fontSize: fontSize,
+      items: items,
+    );
+  }
+
+  /// Font size for the subscription-name arc: the
+  /// full 30-unit face while the measured name fits
+  /// the allotted arc (r=108 over ~165 degrees),
+  /// scaled down proportionally beyond that, so a
+  /// long subscription name always shows in full.
+  static double _subscriptionNameFont(String name) {
+    const base = 30.0;
+    const radius = 108.0;
+    const maxArc = radius * 165 * math.pi / 180;
+    final len = _measure(
+      name,
+      _measureStyle(base),
+    ).fold<double>(0, (a, g) => a + g.$2);
+    if (len <= maxArc) return base;
+    return base * maxArc / len;
+  }
+
+  factory RibbonEightGeometry.build(Size size, RibbonEightData data) {
+    final mains = <Path>[];
+    final unders = <Path>[];
+    (Offset, Offset)? overMid;
+    for (var g = 0; g < 3; g++) {
+      final (main, under, over, _) = _groupPaths(rUpper[g], rLower[g]);
+      mains.add(main);
+      unders.add(under);
+      if (g == 1) overMid = over;
+    }
+    // Clip strip around the middle group's over
+    // tangent: half-width covers the whole over
+    // bundle (outer line offset + stroke) plus a
+    // small margin, so the under diagonal breaks
+    // just clear of the over lines, as drawn.
+    final o1 = overMid!.$1, o2 = overMid.$2;
+    final oDir = (o2 - o1) / (o2 - o1).distance;
+    final oNrm = Offset(-oDir.dy, oDir.dx);
+    const clipHalf = 74.0;
+    final ca = o1 - oDir * 90, cb = o2 + oDir * 90;
+    final underClip = Path()
+      ..moveTo((ca + oNrm * clipHalf).dx, (ca + oNrm * clipHalf).dy)
+      ..lineTo((cb + oNrm * clipHalf).dx, (cb + oNrm * clipHalf).dy)
+      ..lineTo((cb - oNrm * clipHalf).dx, (cb - oNrm * clipHalf).dy)
+      ..lineTo((ca - oNrm * clipHalf).dx, (ca - oNrm * clipHalf).dy)
+      ..close();
+
+    // Decorative-arc angular spans (radians): the
+    // upper-right arc around C1 and the lower-left
+    // arc around C2. The zodiac seats further down
+    // ride these same spans.
+    const decoUpA0 = -85 * math.pi / 180;
+    const decoUpA1 = 52 * math.pi / 180;
+    const decoLoA0 = 88 * math.pi / 180;
+    const decoLoA1 = 228 * math.pi / 180;
+    final decoPaths = <Path>[
+      // Upper right around C1: the prompt's core
+      // span is -85deg..15deg; the tapered tail
+      // continues to ~52deg, where the reference
+      // image's flourish tip lands.
+      _decoArc(c1, decoRadius, decoUpA0, decoUpA1),
+      // Lower left around C2: core span 95..195deg,
+      // tapered ends reaching ~88deg and ~228deg as
+      // in the reference image.
+      _decoArc(c2, decoRadius, decoLoA0, decoLoA1),
+    ];
+
+    // Design-space bounds of the whole figure,
+    // sampled along the paths (Path.getBounds
+    // inflates large-sweep arcs in this SDK).
+    final db = _sampleBounds([
+      ...mains,
+      ...unders,
+      ...decoPaths,
+    ]).inflate(strokeWidth / 2 + 1);
+
+    final underClipComplement = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(db.inflate(600))
+      ..addPath(underClip, Offset.zero);
+
+    final scale = math.min(
+      (size.width - 8) / db.width,
+      (size.height - 16) / db.height,
+    );
+    final runs = <ArcRun>[
+      _layoutRun(
+        centre: c1,
+        radius: 230,
+        forward: true,
+        anchorDeg: 270,
+        fontSize: 19,
+        pieces: [
+          (RibbonSeg.intranetIp, data.intranetIp, false, false),
+          (RibbonSeg.activeConnections, data.activeConnections, false, false),
+          (RibbonSeg.groupLine, data.groupLine, false, false),
+          (RibbonSeg.todayTraffic, data.todayTraffic, false, false),
+          (RibbonSeg.memoryInfo, data.memoryInfo, false, false),
+        ],
+      ),
+      _layoutRun(
+        centre: c1,
+        radius: 167,
+        forward: true,
+        anchorDeg: 270,
+        fontSize: 20,
+        pieces: [
+          (RibbonSeg.toolbox, data.toolboxLabel, false, false),
+          (RibbonSeg.mode, data.modeLabel, false, false),
+          (RibbonSeg.tun, data.tunLabel, true, data.tunOn),
+          (RibbonSeg.sysProxy, data.sysProxyLabel, true, data.sysProxyOn),
+          (RibbonSeg.unlock, data.unlockLabel, false, false),
+        ],
+      ),
+      _layoutRun(
+        centre: c1,
+        radius: 104,
+        forward: true,
+        anchorDeg: 270,
+        fontSize: 17,
+        pieces: [(RibbonSeg.nodeLine, data.nodeLine, false, false)],
+      ),
+      _layoutRun(
+        centre: c2,
+        radius: 171,
+        forward: false,
+        anchorDeg: 90,
+        fontSize: 20,
+        pieces: [
+          if (data.remaining != null)
+            (RibbonSeg.remaining, data.remaining!, false, false),
+          if (data.total != null)
+            (RibbonSeg.total, data.total!, false, false),
+        ],
+      ),
+      _layoutRun(
+        centre: c2,
+        radius: 231.5,
+        forward: false,
+        anchorDeg: 90,
+        fontSize: 19,
+        pieces: [
+          if (data.expiry != null)
+            (RibbonSeg.expiry, data.expiry!, false, false),
+          if (data.downRate != null)
+            (RibbonSeg.downRate, data.downRate!, false, false),
+          if (data.upRate != null)
+            (RibbonSeg.upRate, data.upRate!, false, false),
+        ],
+      ),
+      // The subscription name rides the lower
+      // hole's bottom inner arc — the mirror of the
+      // node line on the upper hole's top inner arc
+      // (user 2026-12-03 20:48). The arc is given
+      // room first (r=108, up to ~165 degrees); if a
+      // long name still overflows, the font scales
+      // down to fit — the name is never truncated.
+      _layoutRun(
+        centre: c2,
+        radius: 108,
+        forward: false,
+        anchorDeg: 90,
+        fontSize: _subscriptionNameFont(data.subscriptionName),
+        pieces: [
+          (RibbonSeg.subscriptionName, data.subscriptionName, false, false),
+        ],
+      ),
+    ];
+
+    Offset onCircle(Offset c, double r, double theta) =>
+        c + Offset(math.cos(theta), math.sin(theta)) * r;
+
+    final seats = <RibbonSeg, Offset>{};
+    Offset mapPt(Offset design) => Offset(
+      (size.width - db.width * scale) / 2 + (design.dx - db.left) * scale,
+      (size.height - db.height * scale) / 2 + (design.dy - db.top) * scale,
+    );
+    for (final run in runs) {
+      for (final item in run.items) {
+        final seg = item.seg;
+        if (seg == null) continue;
+        seats[seg] = mapPt(onCircle(run.centre, run.radius, item.thetaCentre));
+      }
+    }
+
+    // Zodiac glyphs ride the open track between the
+    // outer line (R2) and the decorative arcs,
+    // centred in the track (r = (R2+315)/2 = 288 /
+    // 288.5), over the decorative arcs' own spans:
+    // the first six signs on the upper-right segment
+    // around C1, the last six on the lower-left
+    // segment around C2, in zodiac order along each
+    // segment, seated at cell centres of an even
+    // six-way split of the span (user annotation
+    // 2026-12-03 20:42).
+    final zodiacSeats = <String, Offset>{};
+    final zodiacTangents = <String, double>{};
+    for (var i = 0; i < 6; i++) {
+      final th = decoUpA0 + (decoUpA1 - decoUpA0) * (i + 0.5) / 6;
+      final id = kZodiacSigns[i].$1;
+      zodiacSeats[id] = mapPt(onCircle(c1, zodiacRadiusUpper, th));
+      zodiacTangents[id] = th + math.pi / 2;
+    }
+    for (var i = 0; i < 6; i++) {
+      final th = decoLoA0 + (decoLoA1 - decoLoA0) * (i + 0.5) / 6;
+      final id = kZodiacSigns[6 + i].$1;
+      zodiacSeats[id] = mapPt(onCircle(c2, zodiacRadiusLower, th));
+      zodiacTangents[id] = th + math.pi / 2;
+    }
+
+    final figureBounds = Rect.fromLTWH(
+      (size.width - db.width * scale) / 2,
+      (size.height - db.height * scale) / 2,
+      db.width * scale,
+      db.height * scale,
+    );
+
+    return RibbonEightGeometry._(
+      scale: scale,
+      origin: mapPt(Offset.zero),
+      figureBounds: figureBounds,
+      upperCentre: mapPt(c1),
+      lowerCentre: mapPt(c2),
+      upperHoleCentre: mapPt(c1 + const Offset(0, 40)),
+      lowerHoleCentre: mapPt(c2 + const Offset(0, -20)),
+      holeRadiusUpper: 96 * scale,
+      holeRadiusLower: 100 * scale,
+      wheelCentre: mapPt(c2 + const Offset(0, -102)),
+      mainPaths: mains,
+      underPaths: unders,
+      underClip: underClip,
+      underClipComplement: underClipComplement,
+      decoPaths: decoPaths,
+      runs: runs,
+      designBounds: db,
+      seats: seats,
+      zodiacSeats: zodiacSeats,
+      zodiacTangents: zodiacTangents,
+      bandProbePoint: mapPt(c1 + const Offset(0, -199)),
+    );
+  }
+
+  /// Bounds of a set of paths, sampled via path
+  /// metrics (tight, unlike Path.getBounds for
+  /// large-sweep arcs).
+  static Rect _sampleBounds(List<Path> paths) {
+    var minX = double.infinity, minY = double.infinity;
+    var maxX = -double.infinity, maxY = -double.infinity;
+    for (final p in paths) {
+      for (final metric in p.computeMetrics()) {
+        final n = math.max(2, (metric.length / 6).ceil());
+        for (var i = 0; i <= n; i++) {
+          final tangent = metric.getTangentForOffset(metric.length * i / n);
+          if (tangent == null) continue;
+          final pt = tangent.position;
+          minX = math.min(minX, pt.dx);
+          maxX = math.max(maxX, pt.dx);
+          minY = math.min(minY, pt.dy);
+          maxY = math.max(maxY, pt.dy);
+        }
+      }
+    }
+    return Rect.fromLTRB(minX, minY, maxX, maxY);
+  }
+
+  /// The item carrying [seg], with its run.
+  (ArcRun, ArcItem)? _findItem(RibbonSeg seg) {
+    for (final run in runs) {
+      for (final item in run.items) {
+        if (item.seg == seg) return (run, item);
+      }
+    }
+    return null;
+  }
+
+  /// Annular-sector hit path (hero coordinates) for
+  /// the item carrying [seg]. Switch items get extra
+  /// room on their reading-leading side, where the
+  /// state dot sits.
+  Path hitPathFor(RibbonSeg seg) {
+    final found = _findItem(seg);
+    if (found == null) return Path();
+    final (run, item) = found;
+    final halfW = run.radius < 120 ? 16.0 : 17.5;
+    var a0 = item.thetaMin, a1 = item.thetaMax;
+    final pad = 2.2 * math.pi / 180;
+    a0 -= pad;
+    a1 += pad;
+    if (item.isSwitch) {
+      final extra = 4.5 * math.pi / 180;
+      if (run.forward) {
+        a0 -= extra;
+      } else {
+        a1 += extra;
+      }
+    }
+    final centreH = map(run.centre);
+    final path = Path()
+      ..arcTo(
+        Rect.fromCircle(
+          center: centreH,
+          radius: (run.radius + halfW) * scale,
+        ),
+        a0,
+        a1 - a0,
+        true,
+      )
+      ..arcTo(
+        Rect.fromCircle(
+          center: centreH,
+          radius: (run.radius - halfW) * scale,
+        ),
+        a1,
+        -(a1 - a0),
+        false,
+      )
+      ..close();
+    return path;
+  }
+
+  /// A hero-space circle path.
+  Path circlePath(Offset centreDesign, double radiusDesign) {
+    return Path()..addOval(
+      Rect.fromCircle(center: map(centreDesign), radius: radiusDesign * scale),
+    );
+  }
+}
+
+/// The figure painter: strokes the constructed
+/// bands under the fit transform (design units),
+/// clips the under diagonal at the waist crossing,
+/// fills the tapered decorative arcs, then lays the
+/// track texts, switch state dots, zodiac glyphs
+/// and the two centre stacks.
+class _RibbonPainter extends CustomPainter {
+  final RibbonEightData data;
+  final RibbonEightGeometry geo;
+  final bool dark;
+
+  const _RibbonPainter(this.data, this.geo, {required this.dark});
+
+  /// The premium ramp (user 2026-12-03 20:45):
+  /// desaturated deep jewel tones in five smooth
+  /// stops — deep emerald -> deep teal -> deep blue.
+  /// No candy mint, no bright sky.
+  static const _rampColors = [
+    Color(0xFF2F7D64),
+    Color(0xFF2A7268),
+    Color(0xFF276573),
+    Color(0xFF26536F),
+    Color(0xFF263F5E),
+  ];
+  static const _rampStops = [0.0, 0.30, 0.55, 0.80, 1.0];
+
+  /// Ink-family text: a soft ink white on dark
+  /// fields, a blue-black ink on light ones.
+  Color get _text => dark ? const Color(0xFFE9EDEA) : const Color(0xFF1E2A2C);
+  Color get _dim => dark ? const Color(0xFF95A39E) : const Color(0xFF68767A);
+
+  /// The lit-state emerald, kept inside the ramp's
+  /// family (status dot, switch-on dot).
+  static const _lit = Color(0xFF2FA37C);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.translate(geo.origin.dx, geo.origin.dy);
+    canvas.scale(geo.scale);
+    final shader = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: _rampColors,
+      stops: _rampStops,
+    ).createShader(geo.designBounds);
+    final bandPaint = Paint()
+      ..shader = shader
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = RibbonEightGeometry.strokeWidth
+      ..strokeCap = StrokeCap.butt
+      ..strokeJoin = StrokeJoin.round;
+    if (!dark) {
+      // Light fields: the deep-toned lines carry a
+      // very light drop shadow (user 2026-12-03
+      // 20:45), one soft pass offset down-left of a
+      // hair, under everything else.
+      final shadowStroke = Paint()
+        ..color = const Color(0x1A22302C)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = RibbonEightGeometry.strokeWidth
+        ..strokeCap = StrokeCap.butt
+        ..strokeJoin = StrokeJoin.round
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
+      final shadowFill = Paint()
+        ..color = const Color(0x1A22302C)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
+      canvas.save();
+      canvas.translate(0, 1.6);
+      canvas.save();
+      canvas.clipPath(geo.underClipComplement);
+      for (final p in geo.underPaths) {
+        canvas.drawPath(p, shadowStroke);
+      }
+      canvas.restore();
+      for (final p in geo.mainPaths) {
+        canvas.drawPath(p, shadowStroke);
+      }
+      for (final p in geo.decoPaths) {
+        canvas.drawPath(p, shadowFill);
+      }
+      canvas.restore();
+    }
+    if (dark) {
+      // Dark fields: the glow stays restrained —
+      // a narrow, low-alpha halo in the ramp's own
+      // teal, never a neon bloom.
+      final glow = Paint()
+        ..color = const Color(0x1F2A7268)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = RibbonEightGeometry.strokeWidth + 5
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7);
+      for (final p in geo.mainPaths) {
+        canvas.drawPath(p, glow);
+      }
+    }
+    // The under diagonal is cut where the over
+    // diagonal crosses it: a difference clip, so the
+    // page background shows through the notch.
+    canvas.save();
+    canvas.clipPath(geo.underClipComplement);
+    for (final p in geo.underPaths) {
+      canvas.drawPath(p, bandPaint);
+    }
+    canvas.restore();
+    for (final p in geo.mainPaths) {
+      canvas.drawPath(p, bandPaint);
+    }
+    final fillPaint = Paint()..shader = shader;
+    for (final p in geo.decoPaths) {
+      canvas.drawPath(p, fillPaint);
+    }
+
+    _paintZodiac(canvas);
+    _paintRuns(canvas);
+    _paintCentres(canvas);
+    canvas.restore();
+  }
+
+  TextStyle _trackStyle(ArcRun run, {double alpha = 1}) => TextStyle(
+    fontFamily: 'NotoSansSC',
+    fontFamilyFallback: const ['NotoSansSymbols'],
+    fontSize: run.fontSize,
+    fontWeight: FontWeight.w500,
+    color: _text.withValues(alpha: alpha),
+  );
+
+  void _glyph(
+    Canvas canvas,
+    String ch,
+    Offset centre,
+    double radius,
+    double theta,
+    TextStyle style, {
+    required bool topsOut,
+  }) {
+    final tp = TextPainter(
+      text: TextSpan(text: ch, style: style),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final p = centre + Offset(math.cos(theta), math.sin(theta)) * radius;
+    canvas.save();
+    canvas.translate(p.dx, p.dy);
+    // Upper (forward) runs read with glyph tops
+    // pointing away from the centre; lower (reversed)
+    // runs read with tops toward the centre, so the
+    // bottom text stays upright (the prompt's
+    // reversed-path rule).
+    canvas.rotate(theta + (topsOut ? math.pi / 2 : -math.pi / 2));
+    tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
+    canvas.restore();
+  }
+
+  void _paintRuns(Canvas canvas) {
+    for (final run in geo.runs) {
+      final dirSign = run.forward ? 1.0 : -1.0;
+      for (var i = 0; i < run.items.length; i++) {
+        final item = run.items[i];
+        final dimmed = item.isSwitch && !item.switchOn;
+        final style = _trackStyle(run, alpha: dimmed ? 0.45 : 1);
+        var walked = 0.0;
+        for (final (ch, w) in item.glyphs) {
+          final theta =
+              item.thetaStart + dirSign * (walked + w / 2) / run.radius;
+          _glyph(
+            canvas,
+            ch,
+            run.centre,
+            run.radius,
+            theta,
+            style,
+            topsOut: run.forward,
+          );
+          walked += w;
+        }
+        if (item.isSwitch) {
+          final thetaDot =
+              item.thetaStart - dirSign * 11 / run.radius;
+          final dotCentre =
+              run.centre +
+              Offset(math.cos(thetaDot), math.sin(thetaDot)) * run.radius;
+          if (item.switchOn) {
+            canvas.drawCircle(dotCentre, 4.6, Paint()..color = _lit);
+          } else {
+            canvas.drawCircle(
+              dotCentre,
+              4.6,
+              Paint()
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = 1.7
+                ..color = _text.withValues(alpha: 0.55),
+            );
+          }
+        }
+        // Separator dot between this item and the
+        // next, centred in the gap between the runs.
+        if (i < run.items.length - 1) {
+          final next = run.items[i + 1];
+          final thetaMid = (item.thetaEnd + next.thetaStart) / 2;
+          _glyph(
+            canvas,
+            '·',
+            run.centre,
+            run.radius,
+            thetaMid,
+            _trackStyle(run),
+            topsOut: run.forward,
+          );
+        }
+      }
+    }
+  }
+
+  void _paintZodiac(Canvas canvas) {
+    for (final (id, glyph) in kZodiacSigns) {
+      // Design-space seat: recompute from the hero
+      // seat through the inverse fit transform.
+      final heroSeat = geo.zodiacSeats[id];
+      final tan = geo.zodiacTangents[id];
+      if (heroSeat == null || tan == null) continue;
+      final seat = (heroSeat - geo.origin) / geo.scale;
+      final selected = id == data.activeZodiac;
+      // Each glyph renders in its own sign's theme
+      // colour, pressed into the page's tonal range
+      // (user 2026-12-03 20:45): hue kept, saturation
+      // capped, lightness held in a deep band, so no
+      // sign shouts over the figure. The selected
+      // sign keeps a disc — warm paper, not a stark
+      // white — with its coloured glyph on top.
+      final raw = resolveZodiacTheme(
+        id,
+      ).variantFor(dark ? Brightness.dark : Brightness.light).primary;
+      final hsl = HSLColor.fromColor(raw);
+      final signColor = hsl
+          .withSaturation(hsl.saturation.clamp(0.15, 0.55))
+          .withLightness(
+            hsl.lightness.clamp(0.34, dark ? 0.60 : 0.46),
+          )
+          .toColor();
+      canvas.save();
+      canvas.translate(seat.dx, seat.dy);
+      canvas.rotate(tan);
+      if (selected) {
+        canvas.drawCircle(
+          Offset.zero,
+          15.5,
+          Paint()..color = const Color(0xFFF4F1E9).withValues(alpha: 0.95),
+        );
+      }
+      final tp = TextPainter(
+        text: TextSpan(
+          text: glyph,
+          style: TextStyle(
+            fontFamily: 'NotoSansSC',
+            fontFamilyFallback: const ['NotoSansSymbols'],
+            fontSize: 25,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: signColor,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
+      canvas.restore();
+    }
+  }
+
+  void _paintStraight(
+    Canvas canvas,
+    String text,
+    Offset centre,
+    TextStyle style,
+  ) {
+    final tp = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(canvas, centre - Offset(tp.width / 2, tp.height / 2));
+  }
+
+  void _paintCentres(Canvas canvas) {
+    final c1 = RibbonEightGeometry.c1;
+    final c2 = RibbonEightGeometry.c2;
+    // Upper centre: status dot + state text, then
+    // the elapsed time under it.
+    final statusStyle = TextStyle(
+      fontFamily: 'NotoSansSC',
+      fontSize: 30,
+      fontWeight: FontWeight.w600,
+      color: _text,
+    );
+    final statusText = data.statusText;
+    final tp = TextPainter(
+      text: TextSpan(text: statusText, style: statusStyle),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    const dotR = 5.5;
+    final statusCentre =
+        c1 + Offset(0, data.durationText != null ? 30 : 55);
+    final lineW = dotR * 2 + 9 + tp.width;
+    final startX = statusCentre.dx - lineW / 2;
+    canvas.drawCircle(
+      Offset(startX + dotR, statusCentre.dy),
+      dotR,
+      Paint()
+        ..color = data.statusLit ? _lit : _dim.withValues(alpha: 0.6),
+    );
+    tp.paint(
+      canvas,
+      Offset(startX + dotR * 2 + 9, statusCentre.dy - tp.height / 2),
+    );
+    if (data.durationText != null) {
+      _paintStraight(
+        canvas,
+        data.durationText!,
+        c1 + const Offset(0, 80),
+        TextStyle(
+          fontFamily: 'NotoSansSC',
+          fontSize: 43,
+          fontWeight: FontWeight.w600,
+          color: _text,
+        ),
+      );
+    }
+    // Lower centre: the update time sits straight
+    // under the wheel (the wheel widget rides above
+    // it, placed by the hero at geo.wheelCentre);
+    // the subscription name itself arcs along the
+    // hole's bottom inner arc — see the runs.
+    _paintStraight(
+      canvas,
+      data.updatedAgo,
+      c2 + const Offset(0, -48),
+      TextStyle(
+        fontFamily: 'NotoSansSC',
+        fontSize: 21,
+        color: _dim,
+      ),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RibbonPainter old) =>
+      old.data != data || old.dark != dark;
+}
+
+/// A leaf render object that claims taps only inside
+/// [path] (hero-local coordinates) and only when the
+/// gesture stays within touch slop — ribbons and
+/// gaps outside the interactive shapes stay silent
+/// and never swallow scrolls or taps.
+class _PathHitTarget extends LeafRenderObjectWidget {
+  final Path path;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+  const _PathHitTarget({
+    required this.path,
+    required this.onTap,
+    this.onLongPress,
+  });
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderPathHit(path, onTap, onLongPress);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderPathHit renderObject,
+  ) {
+    renderObject
+      ..path = path
+      ..onTap = onTap
+      ..onLongPress = onLongPress;
+  }
+}
+
+class _RenderPathHit extends RenderBox {
+  Path path;
+  VoidCallback onTap;
+  VoidCallback? onLongPress;
+  Offset? _downAt;
+  Timer? _longTimer;
+  bool _longFired = false;
+
+  _RenderPathHit(this.path, this.onTap, this.onLongPress);
+
+  @override
+  bool get sizedByParent => true;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.biggest;
+
+  @override
+  bool hitTestSelf(Offset position) => path.contains(position);
+
+  @override
+  void handleEvent(PointerEvent event, BoxHitTestEntry entry) {
+    if (event is PointerDownEvent) {
+      _downAt = event.localPosition;
+      _longFired = false;
+      final longPress = onLongPress;
+      if (longPress != null) {
+        _longTimer?.cancel();
+        _longTimer = Timer(const Duration(milliseconds: 500), () {
+          if (_downAt != null) {
+            _longFired = true;
+            longPress();
+          }
+        });
+      }
+    } else if (event is PointerUpEvent) {
+      _longTimer?.cancel();
+      final down = _downAt;
+      _downAt = null;
+      if (!_longFired &&
+          down != null &&
+          (event.localPosition - down).distance < 18 &&
+          path.contains(event.localPosition)) {
+        onTap();
+      }
+    } else if (event is PointerCancelEvent) {
+      _longTimer?.cancel();
+      _downAt = null;
+    }
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {}
+}
+
+/// The ribbon figure-8 hero: the constructed figure
+/// with the full 19 entries and the production tap
+/// division, driven entirely by [RibbonEightData].
+class RibbonEightHero extends StatelessWidget {
+  final RibbonEightData data;
+  const RibbonEightHero({super.key, required this.data});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = Size(constraints.maxWidth, constraints.maxHeight);
+        final geo = RibbonEightGeometry.build(size, data);
+        final targets = <Widget>[
+          _PathHitTarget(
+            path: geo.hitPathFor(RibbonSeg.groupLine),
+            onTap: data.onSelectNode,
+          ),
+          _PathHitTarget(
+            path: geo.hitPathFor(RibbonSeg.toolbox),
+            onTap: data.onToolbox,
+          ),
+          _PathHitTarget(
+            path: geo.hitPathFor(RibbonSeg.mode),
+            onTap: data.onMode,
+          ),
+          _PathHitTarget(
+            path: geo.hitPathFor(RibbonSeg.tun),
+            onTap: data.onToggleTun,
+          ),
+          _PathHitTarget(
+            path: geo.hitPathFor(RibbonSeg.sysProxy),
+            onTap: data.onToggleSysProxy,
+          ),
+          _PathHitTarget(
+            path: geo.hitPathFor(RibbonSeg.unlock),
+            onTap: data.onUnlock,
+          ),
+          _PathHitTarget(
+            path: geo.circlePath(RibbonEightGeometry.c1, 96),
+            onTap: data.onPower,
+            onLongPress: data.onPowerLongPress,
+          ),
+          // The node line hugs the hole's top arc; it
+          // stacks above the power circle so the
+          // speed-test tap wins along the top.
+          _PathHitTarget(
+            path: geo.hitPathFor(RibbonSeg.nodeLine),
+            onTap: data.onTestNode,
+          ),
+          _PathHitTarget(
+            path: geo.circlePath(RibbonEightGeometry.c2, 100),
+            onTap: data.onLowerCentre,
+          ),
+          // The subscription name arcs along the
+          // hole's bottom inner arc, just outside the
+          // centre circle; it stacks above the circle
+          // so a tap on the name lands on the same
+          // lower-centre action.
+          _PathHitTarget(
+            path: geo.hitPathFor(RibbonSeg.subscriptionName),
+            onTap: data.onLowerCentre,
+          ),
+          _PathHitTarget(
+            path: geo.hitPathFor(RibbonSeg.expiry),
+            onTap: data.onLowerSelect,
+          ),
+          for (final (id, _) in kZodiacSigns)
+            if (geo.zodiacSeats[id] != null)
+              _PathHitTarget(
+                path: Path()..addOval(
+                  Rect.fromCircle(
+                    center: geo.zodiacSeats[id]!,
+                    radius: math.max(15.0, 17 * geo.scale),
+                  ),
+                ),
+                onTap: () => data.onZodiacTap(id),
+              ),
+        ];
+        return SizedBox(
+          width: size.width,
+          height: size.height,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _RibbonPainter(data, geo, dark: dark),
+                ),
+              ),
+              // The zodiac wheel rides above the lower
+              // centre stack (name + time are painted
+              // under it in the painter). In production
+              // it is the subscription refresh button,
+              // exactly as it was on the satellite.
+              Positioned(
+                left: geo.wheelCentre.dx - 16,
+                top: geo.wheelCentre.dy - 16,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: data.onWheelTap,
+                  child: ZodiacWheelUpdateIcon(
+                    updating: data.wheelUpdating,
+                    dimmed: !data.wheelEnabled,
+                  ),
+                ),
+              ),
+              ...targets,
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+/// T357: the hero's clean field. The shared ZodiacBackdrop
+/// paints its asterism field across the top of every page, and
+/// the hero sits right in it — on a real phone the Sagittarius
+/// lines crossed the three rings and the constellation's stars
+/// dotted the whole hero area. The user ordered the
+/// constellation graphics out of the hero: stars, asterism
+/// lines and any guardian-figure element.
+///
+/// The hero therefore paints the backdrop's own base layers
+/// over itself — the variant's background and glow spots, the
+/// first two layers of the backdrop field and nothing else —
+/// so the asterism, the guardian figure and the plate never
+/// show through the hero, while the page outside it keeps them
+/// untouched (the bottom-right watermark and name plate are
+/// not in this widget's reach at all). The shared backdrop's
+/// art and parameters are not modified.
+///
+/// Alignment: the field is laid out at full page size,
+/// translated by the hero's measured page offset and clipped
+/// to the hero's bounds, so the background gradient and the
+/// glows land exactly where the page itself paints them — no
+/// seam at the hero's edge. The offset is re-measured every
+/// frame while the hero is mounted (it moves with the
+/// dashboard's scroll); the field is opaque at any offset, so
+/// even a one-frame-old alignment can never let the
+/// constellation leak through — at worst the near-flat
+/// gradient is a frame behind during a fast scroll.
+class HeroCleanField extends StatefulWidget {
+  const HeroCleanField({super.key});
+
+  @override
+  State<HeroCleanField> createState() => _HeroCleanFieldState();
+}
+
+class _HeroCleanFieldState extends State<HeroCleanField> {
+  final _anchorKey = GlobalKey();
+  Offset _pageOffset = Offset.zero;
+  bool _tracking = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _track();
+  }
+
+  void _track() {
+    if (_tracking) return;
+    _tracking = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _tracking = false;
+      if (!mounted) return;
+      final box = _anchorKey.currentContext?.findRenderObject() as RenderBox?;
+      if (box != null && box.hasSize) {
+        final offset = box.localToGlobal(Offset.zero);
+        if (offset != _pageOffset) {
+          setState(() => _pageOffset = offset);
+        }
+      }
+      _track();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final zodiac = context.zodiac;
+    if (zodiac == null) return const SizedBox.expand();
+    final variant = zodiac.variant;
+    final background = variant.background;
+    final pageSize = MediaQuery.sizeOf(context);
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    return SizedBox.expand(
+      key: _anchorKey,
+      child: ClipRect(
+        child: OverflowBox(
+          alignment: Alignment.topLeft,
+          minWidth: pageSize.width,
+          maxWidth: pageSize.width,
+          minHeight: pageSize.height,
+          maxHeight: pageSize.height,
+          child: Transform.translate(
+            offset: -_pageOffset,
+            child: SizedBox(
+              width: pageSize.width,
+              height: pageSize.height,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: background.isGradient
+                          ? null
+                          : variant.backgroundBase,
+                      gradient: background.isGradient
+                          ? background.gradient
+                          : null,
+                    ),
+                  ),
+                  // The backdrop's glow spots, same rule as the
+                  // backdrop itself (T339): light fields skip
+                  // the top-right spot.
+                  for (final spot in variant.glows)
+                    if (!(isLight && spot.pos == ZodiacGlowPos.topRight))
+                      Positioned.fill(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: RadialGradient(
+                              center: spot.pos == ZodiacGlowPos.topRight
+                                  ? const Alignment(0.85, -0.85)
+                                  : const Alignment(-0.9, 0.1),
+                              radius: 0.9,
+                              colors: [
+                                spot.color,
+                                spot.color.withValues(alpha: 0),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  // T511 (user ruling 2026-12-02): the T394
+                  // surface-glass layer is gone with the hero's
+                  // card form — the field is now the T357 mask
+                  // and nothing else: the backdrop's own base
+                  // layers repainted at page alignment, no glass
+                  // tint, no panel. What the page shows over
+                  // the header zone is the page background
+                  // itself, so the frameless dial reads as
+                  // standing on the page while the constellation
+                  // graphics stay masked out of the zone.
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+/// The start button's runtime format, kept byte-identical
+/// so the hero and the button always read the same uptime
+/// (carried over from the orbit hero unchanged).
+String _formatRunTime(int? timeStamp) {
+  if (timeStamp == null) return '00:00:00';
+  final diff = timeStamp / 1000;
+  int inHours = (diff / 3600).floor();
+  int inMinutes = (diff / 60 % 60).floor();
+  int inSeconds = (diff % 60).floor();
+  if (inHours > 999) {
+    inHours = 999;
+    inMinutes = 59;
+    inSeconds = 59;
+  }
+  final hourStr = inHours < 100
+      ? inHours.toString().padLeft(2, '0')
+      : inHours.toString().padLeft(3, '0');
+  return '$hourStr:${inMinutes.toString().padLeft(2, '0')}:${inSeconds.toString().padLeft(2, '0')}';
+}
+
+/// The intranet address's face (the user's twice-stated
+/// privacy rule): the first six characters and an
+/// ellipsis — '192.16…' — never the full address.
+String _maskIntranetIp(String ip) =>
+    ip.length > 6 ? '${ip.substring(0, 6)}…' : ip;
+
+/// The subscription expiry line, exactly as the
+/// satellite composed it.
+String _ribbonExpiryText(ProfileUsage usage) {
+  final at = usage.expireAt;
+  if (at == null) return appLocalizations.infiniteTime;
+  final date = at.show;
+  if (usage.isExpired) return '$date (${appLocalizations.expired})';
+  final days = usage.daysLeft;
+  if (days != null) return '$date ($days ${appLocalizations.days(days)})';
+  return date;
+}
+
+/// T516 (production): the ribbon figure-8 hero wired to
+/// the live providers, heading the dashboard in place of
+/// the orbit hero. Nothing here owns business logic:
+/// every readout and tap runs the exact provider path
+/// the orbit hero (and the start button / satellite
+/// before it) used — the hero is a relocation of the
+/// dashboard's existing capabilities into the new
+/// figure, never a second implementation of them
+/// (user 2026-12-03 20:39: only the figure differs).
+///
+/// Tap division (the approved v19c sample contract):
+/// power circle — start/stop, long-press restarts the
+/// core; node line (name + delay on the upper hole's
+/// top arc) — test the current node's delay, the node
+/// following the current subscription's main group
+/// (user 2026-12-03 20:59); group line — the group
+/// sheet (node selection); the two switch runs toggle
+/// their providers directly; lower centre + name —
+/// the profiles page; expiry — the profiles page; the
+/// wheel — refresh the current subscription; the
+/// twelve zodiac glyphs — write the zodiac theme id
+/// to the same theme setting the theme page writes,
+/// re-theming the whole app and its watermark.
+class RibbonHomeHero extends ConsumerStatefulWidget {
+  const RibbonHomeHero({super.key});
+
+  @override
+  ConsumerState<RibbonHomeHero> createState() => _RibbonHomeHeroState();
+}
+
+class _RibbonHomeHeroState extends ConsumerState<RibbonHomeHero> {
+  // The start button's exact interaction state pattern:
+  // presses are locked while a toggle is in flight and
+  // the core shows the optimistic state until the real
+  // provider lands (from _OrbitCoreState, unchanged).
+  bool _isDisabled = false;
+  bool? _optimisticStart;
+
+  // The stats poll's last readings live in statics, so
+  // a remount never resets the face to 0 / '—' until
+  // the next tick lands (from _ArcStatsItemState).
+  static int _lastConnections = 0;
+  static TrafficValue? _lastMemory;
+  int _connections = _lastConnections;
+  TrafficValue? _memory = _lastMemory;
+  bool _pollingStats = false;
+  Timer? _initTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    dashboardRefreshManager.tick2s.addListener(_pollStats);
+    dashboardRefreshManager.tick1s.addListener(_onSecondTick);
+    detectionState.state.addListener(_onDetectionChanged);
+    _initTimer = Timer(const Duration(milliseconds: 1000), _pollStats);
+  }
+
+  @override
+  void dispose() {
+    _initTimer?.cancel();
+    dashboardRefreshManager.tick2s.removeListener(_pollStats);
+    dashboardRefreshManager.tick1s.removeListener(_onSecondTick);
+    detectionState.state.removeListener(_onDetectionChanged);
+    super.dispose();
+  }
+
+  void _onSecondTick() {
+    // The painted run time and the live rates advance
+    // on the same 1 s tick the start button's readout
+    // and the satellite's speed arc used.
+    if (mounted && ref.read(runTimeProvider) != null) {
+      setState(() {});
+    }
+  }
+
+  void _onDetectionChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _pollStats() async {
+    if (!mounted || _pollingStats) return;
+    _pollingStats = true;
+    try {
+      final summary = await clashCore.getConnectionsSummary();
+      final memoryValue = await clashCore.getMemory();
+      if (mounted) {
+        setState(() {
+          _connections = _lastConnections = summary.total;
+          if (memoryValue > 0) {
+            _memory = _lastMemory = TrafficValue(value: memoryValue);
+          }
+        });
+      }
+    } catch (_) {
+      // Keep the last values, exactly as the band did.
+    } finally {
+      _pollingStats = false;
+    }
+  }
+
+  void _handleStart() async {
+    if (_isDisabled) return;
+    final newState =
+        ref.read(isSmartStoppedProvider) || ref.read(runTimeProvider) == null;
+    setState(() {
+      _isDisabled = true;
+      _optimisticStart = newState;
+    });
+    try {
+      await globalState.appController.updateStatus(newState);
+    } catch (e) {
+      commonPrint.error('updateStatus failed: $e');
+      globalState.showNotifier(serviceToggleFailureNotice(e));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isDisabled = false;
+          _optimisticStart = null;
+        });
+      }
+    }
+  }
+
+  Future<void> _handleLongPress() async {
+    final isStart = ref.read(runTimeProvider) != null;
+    if (!isStart) return;
+    final result = await globalState.showMessage(
+      title: appLocalizations.restartCoreTitle,
+      message: TextSpan(text: appLocalizations.restartCoreDesc),
+    );
+    if (result == true) {
+      await globalState.appController.restartCore();
+      globalState.showNotifier(appLocalizations.success);
+    }
+  }
+
+  void _handleShowAddProfile() {
+    showExtend(
+      context,
+      builder: (_, type) {
+        return AdaptiveSheetScaffold(
+          type: type,
+          body: AddProfileView(context: context),
+          title: appLocalizations.add,
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = appLocalizations;
+    final selector = ref.watch(startButtonSelectorStateProvider);
+    final isSmartStopped = ref.watch(isSmartStoppedProvider);
+    final isRestarting = ref.watch(isRestartingCoreProvider);
+    final runTime = ref.watch(runTimeProvider);
+    final isStart = runTime != null;
+    final displayStart = isSmartStopped
+        ? false
+        : (_optimisticStart ?? isStart);
+    final canPress = selector.isInit && selector.hasProfile && !_isDisabled;
+    final hasNoProfile =
+        selector.isInit &&
+        !selector.hasProfile &&
+        !_isDisabled &&
+        !isSmartStopped;
+    final busy = !selector.isInit || isRestarting || _isDisabled;
+
+    final statusText = isSmartStopped
+        ? l10n.coreSuspended
+        : busy
+        ? ''
+        : hasNoProfile
+        ? l10n.checkOrAddProfile
+        : !displayStart
+        ? l10n.serviceReady
+        : l10n.coreConnected;
+
+    // --- Upper loop: connection group ---
+    final mode = ref.watch(patchClashConfigProvider.select((s) => s.mode));
+    final groupName = ref.watch(currentMainGroupNameProvider);
+    final detection = detectionState.state.value;
+    var groupLine = '';
+    if (groupName != null) {
+      final ipInfo = detection.ipInfo;
+      final location = mode == Mode.direct || ipInfo == null
+          ? ''
+          : [
+              ipInfo.country,
+              if (ipInfo.city != ipInfo.country) ipInfo.city,
+            ].where((item) => item?.isNotEmpty ?? false).join(' · ');
+      groupLine = [groupName, if (location.isNotEmpty) location].join(' · ');
+    }
+    String nodeLine;
+    if (mode == Mode.direct) {
+      nodeLine = l10n.direct;
+    } else if (groupName == null) {
+      nodeLine = '';
+    } else {
+      final nodeName = ref.watch(
+        getProxyCardStateProvider(groupName).select((s) => s.proxyName),
+      );
+      final delay = ref.watch(getDelayProvider(proxyName: groupName));
+      final name = collapseRepeatedLeadingFlag(nodeName);
+      nodeLine = delay != null && delay > 0 ? '$name $delay ms' : name;
+    }
+
+    final isAndroid = system.isAndroid;
+    final tunOn = isAndroid
+        ? ref.watch(vpnSettingProvider.select((s) => s.enable))
+        : ref.watch(patchClashConfigProvider.select((s) => s.tun.enable));
+    final sysProxyOn = isAndroid
+        ? ref.watch(vpnSettingProvider.select((s) => s.systemProxy))
+        : ref.watch(networkSettingProvider.select((s) => s.systemProxy));
+
+    final todayTraffic = ref.watch(todayTrafficProvider).value;
+    final network = ref.watch(localNetworkProvider);
+    final intranet = network == null
+        ? '…'
+        : network.ip.isEmpty
+        ? l10n.noNetwork
+        : _maskIntranetIp(network.ip);
+
+    // --- Lower loop: subscription group ---
+    final profile = ref.watch(currentProfileProvider);
+    final usage = profile == null ? null : ProfileUsage.of(profile);
+    final traffics = ref.read(trafficsProvider).list;
+    final traffic = traffics.isEmpty ? Traffic() : traffics.last;
+    final canRefresh =
+        profile != null &&
+        !profile.isUpdating &&
+        !(profile.type == ProfileType.file &&
+            profile.providerSubscriptions.isEmpty);
+
+    final data = RibbonEightData(
+      groupLine: groupLine,
+      todayTraffic:
+          '${l10n.todayTraffic} ${todayTraffic == null ? '—' : TrafficValue(value: todayTraffic).show}',
+      memoryInfo: '${l10n.memoryInfo} ${_memory?.show ?? '—'}',
+      activeConnections: '${l10n.connection} $_connections',
+      intranetIp: '${l10n.intranetIP} $intranet',
+      toolboxLabel: l10n.toolbox,
+      modeLabel: Intl.message(mode.name),
+      tunLabel: l10n.tun,
+      tunOn: tunOn,
+      sysProxyLabel: l10n.systemProxy,
+      sysProxyOn: sysProxyOn,
+      unlockLabel: l10n.mediaUnlock,
+      nodeLine: nodeLine,
+      statusText: statusText,
+      statusLit: displayStart && !busy,
+      durationText: displayStart && !busy ? _formatRunTime(runTime) : null,
+      subscriptionName: profile == null
+          ? l10n.profile
+          : (profile.label ?? profile.id),
+      updatedAgo: profile?.lastUpdateDate?.lastUpdateTimeDesc ?? '',
+      remaining: usage?.remaining != null
+          ? '${l10n.usageRemainingLabel} ${TrafficValue(value: usage!.remaining!).show}'
+          : null,
+      total: usage != null
+          ? '${l10n.usageTotalLabel} ${usage.totalText}'
+          : null,
+      expiry: usage != null
+          ? '${l10n.usageExpiryLabel} ${_ribbonExpiryText(usage)}'
+          : null,
+      downRate: '↓ ${traffic.down.show}/s',
+      upRate: '↑ ${traffic.up.show}/s',
+      wheelUpdating: profile?.isUpdating ?? false,
+      wheelEnabled: canRefresh,
+      onWheelTap: canRefresh
+          ? () => refreshProfileSubscription(context, ref, profile)
+          : null,
+      onPower: hasNoProfile
+          ? _handleShowAddProfile
+          : canPress
+          ? _handleStart
+          : () {},
+      onPowerLongPress: _handleLongPress,
+      onSelectNode: groupName == null
+          ? () {}
+          : () => showGroupProxySheet(context, groupName),
+      onTestNode: mode == Mode.direct || groupName == null
+          ? () {}
+          : () => proxies_common.testSwitchedGroupDelay(groupName),
+      onMode: () => showOutboundModeSheet(context),
+      onToggleTun: () {
+        if (isAndroid) {
+          ref
+              .read(vpnSettingProvider.notifier)
+              .updateState((state) => state.copyWith(enable: !state.enable));
+        } else {
+          ref
+              .read(patchClashConfigProvider.notifier)
+              .updateState((state) => state.copyWith.tun(enable: !tunOn));
+        }
+      },
+      onToggleSysProxy: () {
+        if (isAndroid) {
+          ref
+              .read(vpnSettingProvider.notifier)
+              .updateState(
+                (state) => state.copyWith(systemProxy: !state.systemProxy),
+              );
+        } else {
+          ref
+              .read(networkSettingProvider.notifier)
+              .updateState(
+                (state) => state.copyWith(systemProxy: !state.systemProxy),
+              );
+        }
+      },
+      onUnlock: () => BaseNavigator.push(context, const MediaUnlockPage()),
+      onToolbox: () => BaseNavigator.push(context, const ToolboxPage()),
+      onLowerCentre: () => globalState.appController.toProfiles(),
+      onLowerSelect: () => globalState.appController.toProfiles(),
+      activeZodiac: ref.watch(
+        themeSettingProvider.select((s) => s.zodiacTheme),
+      ),
+      onZodiacTap: (id) {
+        ref
+            .read(themeSettingProvider.notifier)
+            .updateState((state) => state.copyWith(zodiacTheme: id));
+      },
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth > 470
+            ? 470.0
+            : constraints.maxWidth;
+        final height = width / RibbonEightGeometry.designAspect + 16;
+        return Center(
+          child: SizedBox(
+            width: width,
+            height: height,
+            child: Stack(
+              children: [
+                // The hero zone carries no constellation
+                // line layer: the clean field repaints the
+                // backdrop's base + glow layers at page
+                // alignment over the zone (T357 mechanism;
+                // the big upper-field watermark is gone,
+                // user 2026-12-03 20:39). The watermark
+                // trio stays at the page's lower right,
+                // outside the hero, on the shared backdrop.
+                const Positioned.fill(child: HeroCleanField()),
+                RibbonEightHero(data: data),
+                if (busy)
+                  Positioned.fill(
+                    child: LayoutBuilder(
+                      builder: (context, inner) {
+                        final geo = RibbonEightGeometry.build(
+                          Size(inner.maxWidth, inner.maxHeight),
+                          data,
+                        );
+                        return Stack(
+                          children: [
+                            Positioned(
+                              left: geo.upperHoleCentre.dx - 17,
+                              top: geo.upperHoleCentre.dy - 40,
+                              child: SpinKitThreeBounce(
+                                color: Theme.of(context).colorScheme.primary,
+                                size: 34,
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

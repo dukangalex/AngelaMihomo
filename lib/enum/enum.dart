@@ -635,37 +635,6 @@ enum RuleTarget { DIRECT, REJECT }
 
 enum RecoveryStrategy { compatible, override }
 
-/// T441 (user, 2026-11-30): how the proxy data plane runs on
-/// Android. [vpn] is the historical default (VpnService, no
-/// root). The other four are root modes borrowed from the
-/// AsteriskMETA blueprint: the core runs as a standalone root
-/// process and traffic is steered by kernel mechanisms instead
-/// of the VpnService TUN device. Root modes are Android-only
-/// and stay off until the user explicitly picks one.
-enum RunMode { vpn, tproxy, tunRoot, tun2socks, bpf2socks }
-
-extension RunModeExt on RunMode {
-  bool get isRoot => this != RunMode.vpn;
-
-  String get localizedName => switch (this) {
-    RunMode.vpn => appLocalizations.runModeVpn,
-    RunMode.tproxy => appLocalizations.runModeTproxy,
-    RunMode.tunRoot => appLocalizations.runModeTunRoot,
-    RunMode.tun2socks => appLocalizations.runModeTun2socks,
-    RunMode.bpf2socks => appLocalizations.runModeBpf2socks,
-  };
-
-  /// One-line description shown under the option in pickers
-  /// (T439 rule: every option carries a brief description).
-  String get desc => switch (this) {
-    RunMode.vpn => appLocalizations.runModeVpnDesc,
-    RunMode.tproxy => appLocalizations.runModeTproxyDesc,
-    RunMode.tunRoot => appLocalizations.runModeTunRootDesc,
-    RunMode.tun2socks => appLocalizations.runModeTun2socksDesc,
-    RunMode.bpf2socks => appLocalizations.runModeBpf2socksDesc,
-  };
-}
-
 enum StartSwitchStyle { tonal, outlined }
 
 enum ProfileUsageStyle { bar, ring, concentric }
