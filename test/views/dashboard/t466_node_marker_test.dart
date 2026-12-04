@@ -168,7 +168,15 @@ Future<ProviderContainer> _pumpHero(
           upload: 977 * 1024,
           download: 2410 * 1024,
           total: 1024 * 1024 * 1024 * 1024,
-          expire: DateTime(2027, 11, 22).millisecondsSinceEpoch ~/ 1000,
+          // T493: golden fixtures must not pin a wall-clock date —
+          // the expiry line renders BOTH the absolute date and the
+          // days-left count, so a relative expire would only fix
+          // the days digit while the date string still moves one
+          // day per day (now + 353d is 2027-11-22 today,
+          // 2027-11-23 tomorrow). Golden fixtures use the model's
+          // no-expiry sentinel instead; the dated expiry line
+          // stays covered by t455's regex text assertions.
+          expire: 0,
         ),
       ),
     ],

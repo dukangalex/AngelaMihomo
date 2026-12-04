@@ -367,8 +367,8 @@ class OrbitHomeHero extends ConsumerWidget {
         // traced outline's own extent square about its
         // pole; the sizes the faces are built from are
         // the fraction bases (see the constants).
-        final axisScale = diameter / 320;
-        final figureScale = orbitTracedFigureScale * axisScale;
+        var axisScale = diameter / 320;
+        var figureScale = orbitTracedFigureScale * axisScale;
         final rho = (orbitTracedAxisDeg - _tracedBetaDeg) * math.pi / 180;
         final cosRho = math.cos(rho);
         final sinRho = math.sin(rho);
@@ -394,20 +394,48 @@ class OrbitHomeHero extends ConsumerWidget {
         // corners are) pushed the true ink to a 2dp left
         // margin against 31dp on the right. Measured on
         // the loops, the margins balance.
-        var inkMin = place(tracedFigureLoops.first.first);
-        var inkMax = inkMin;
-        for (final loop in tracedFigureLoops) {
-          for (final point in loop) {
-            final p = place(point);
-            inkMin = Offset(
-              math.min(inkMin.dx, p.dx),
-              math.min(inkMin.dy, p.dy),
-            );
-            inkMax = Offset(
-              math.max(inkMax.dx, p.dx),
-              math.max(inkMax.dy, p.dy),
-            );
+        (Offset, Offset) measureInk() {
+          var min = place(tracedFigureLoops.first.first);
+          var max = min;
+          for (final loop in tracedFigureLoops) {
+            for (final point in loop) {
+              final p = place(point);
+              min = Offset(
+                math.min(min.dx, p.dx),
+                math.min(min.dy, p.dy),
+              );
+              max = Offset(
+                math.max(max.dx, p.dx),
+                math.max(max.dy, p.dy),
+              );
+            }
           }
+          return (min, max);
+        }
+
+        var (inkMin, inkMax) = measureInk();
+        // T512 follow-up (PR #130 CI, narrow columns):
+        // the traced figure's ink bbox is 378.8dp wide
+        // at full scale — wider than a 320/360dp column,
+        // so the strands ran past the page edge (probe
+        // at 360dp: strand pixels on both screen edges,
+        // the satellite name cut mid-word). Scale the
+        // whole composition uniformly to the column:
+        // figure, faces, type and hit zones all shrink
+        // by the same factor, so every seat angle,
+        // distance and proportion is preserved and no
+        // strand is ever cut by the page edge. At 393dp+
+        // the fit is 1 and nothing moves — all pinned
+        // geometry (t456/t458/t396/t511/t466/t480) runs
+        // at 400dp+ viewports.
+        final columnFit = math.min(
+          1.0,
+          width / (inkMax.dx - inkMin.dx),
+        );
+        if (columnFit < 1) {
+          axisScale *= columnFit;
+          figureScale *= columnFit;
+          (inkMin, inkMax) = measureInk();
         }
         final groupWidth = inkMax.dx - inkMin.dx;
         final groupHeight = inkMax.dy - inkMin.dy;
@@ -2233,6 +2261,18 @@ class _OrbitCoreState extends ConsumerState<_OrbitCore> {
                         isSmartStopped: isSmartStopped,
                         tokens: dialTokens,
                         runTime: () => ref.read(runTimeProvider),
+                        // T512 follow-up (PR #130 CI): the core's
+                        // content is fixed-size while the disc
+                        // shrinks with the figure's narrow-column
+                        // fit — at 320dp the disc is 73dp and the
+                        // label's 80dp column overflowed by 7dp.
+                        // Scale the content with the disc so it
+                        // always fits; at full size the factor
+                        // is 1 and nothing moves.
+                        contentScale:
+                            coreDiameter /
+                            (orbitTracedDialBaseDiameter *
+                                orbitTracedDialCoreFraction),
                       ),
                     ),
                   ),
@@ -4158,6 +4198,11 @@ class _CoreContent extends StatelessWidget {
   final StarRailTokens tokens;
   final int? Function() runTime;
 
+  /// The core disc's scale against its 96dp design size —
+  /// the content's fixed sizes ride it so the label never
+  /// overflows a shrunken disc (see the call site).
+  final double contentScale;
+
   const _CoreContent({
     required this.state,
     required this.displayStart,
@@ -4166,22 +4211,28 @@ class _CoreContent extends StatelessWidget {
     required this.isSmartStopped,
     required this.tokens,
     required this.runTime,
+    required this.contentScale,
   });
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
+    final s = contentScale;
     if (isSmartStopped) {
       return _CoreLabel(
         icon: Icons.pause_circle_outline,
         iconColor: colorScheme.outline,
         text: appLocalizations.coreSuspended,
         textColor: colorScheme.outline,
+        scale: s,
       );
     }
     if (!state.isInit || isDisabled || isRestarting) {
       return Center(
-        child: SpinKitThreeBounce(color: tokens.secondary, size: 20),
+        child: SpinKitThreeBounce(
+          color: tokens.secondary,
+          size: 20 * s,
+        ),
       );
     }
     if (!state.hasProfile) {
@@ -4190,6 +4241,7 @@ class _CoreContent extends StatelessWidget {
         iconColor: colorScheme.onSurfaceVariant,
         text: appLocalizations.checkOrAddProfile,
         textColor: tokens.textSecondary,
+        scale: s,
       );
     }
     if (!displayStart) {
@@ -4198,26 +4250,33 @@ class _CoreContent extends StatelessWidget {
         iconColor: colorScheme.onSurfaceVariant,
         text: appLocalizations.serviceReady,
         textColor: tokens.textSecondary,
+        scale: s,
       );
     }
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(Icons.power_settings_new, size: 30, color: tokens.secondary),
-        const SizedBox(height: 4),
+        Icon(
+          Icons.power_settings_new,
+          size: 30 * s,
+          color: tokens.secondary,
+        ),
+        SizedBox(height: 4 * s),
         Text(
           appLocalizations.coreConnected,
+          textScaler: TextScaler.linear(s),
           style: context.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w700,
             color: tokens.textPrimary,
           ),
         ),
-        const SizedBox(height: 2),
+        SizedBox(height: 2 * s),
         // Same 1 s tick the start button's runtime readout uses.
         ValueListenableBuilder<int>(
           valueListenable: dashboardRefreshManager.tick1s,
           builder: (_, _, _) => Text(
             _formatRunTime(runTime()),
+            textScaler: TextScaler.linear(s),
             style: context.textTheme.labelSmall?.copyWith(
               color: tokens.textSecondary,
               fontFeatures: const [FontFeature.tabularFigures()],
@@ -4235,27 +4294,33 @@ class _CoreLabel extends StatelessWidget {
   final String text;
   final Color textColor;
 
+  /// Same scale as _CoreContent's contentScale — the label's
+  /// fixed icon and text ride the disc size.
+  final double scale;
+
   const _CoreLabel({
     required this.icon,
     required this.iconColor,
     required this.text,
     required this.textColor,
+    required this.scale,
   });
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      padding: EdgeInsets.symmetric(horizontal: 12 * scale),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 34, color: iconColor),
-          const SizedBox(height: 6),
+          Icon(icon, size: 34 * scale, color: iconColor),
+          SizedBox(height: 6 * scale),
           Text(
             text,
             maxLines: 2,
             textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
+            textScaler: TextScaler.linear(scale),
             style: context.textTheme.bodyMedium?.copyWith(
               fontWeight: FontWeight.w600,
               color: textColor,
