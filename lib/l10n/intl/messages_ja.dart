@@ -318,6 +318,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "ageToolDesc": MessageLookupByLibrary.simpleMessage(
       "Age の鍵を作り、テキストや設定を選んだ相手向けに暗号化したり、受け取ったものを復号したりできます",
     ),
+    "ageToolDescShort": MessageLookupByLibrary.simpleMessage(
+      "鍵を生成しテキストや設定を暗号化",
+    ),
     "ageToolTip": MessageLookupByLibrary.simpleMessage(
       "すべて端末内で処理され、秘密鍵は保存・送信されません。",
     ),
@@ -841,6 +844,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "dnsQueryDesc": MessageLookupByLibrary.simpleMessage(
       "ドメインが実際にどの IP に解決されるかを確認。DNS ごとに比べて汚染もチェックできます",
     ),
+    "dnsQueryDescShort": MessageLookupByLibrary.simpleMessage(
+      "ドメインを解決しDNS結果を比較",
+    ),
     "dnsQueryFakeIpOff": m14,
     "dnsQueryFakeIpOn": m15,
     "dnsQueryFilterBlackHit": MessageLookupByLibrary.simpleMessage("ブラックリスト該当"),
@@ -1207,6 +1213,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "ipLookupDesc": MessageLookupByLibrary.simpleMessage(
       "今の出口 IP がどの都市・事業者かを表示。任意の IP やドメインも調べられます",
     ),
+    "ipLookupDescShort": MessageLookupByLibrary.simpleMessage(
+      "出口IPや任意のアドレスを検索",
+    ),
     "ipLookupDomesticExit": MessageLookupByLibrary.simpleMessage("国内ローカル IP"),
     "ipLookupHint": MessageLookupByLibrary.simpleMessage("IP またはドメイン"),
     "ipLookupInvalid": MessageLookupByLibrary.simpleMessage(
@@ -1372,6 +1381,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "iperfTestDesc": MessageLookupByLibrary.simpleMessage(
       "端末同士の実速度を測ります。たとえば LAN 内のスマホと PC の速度（iperf3 互換）",
     ),
+    "iperfTestDescShort": MessageLookupByLibrary.simpleMessage(
+      "2台のデバイス間の実速度を測定",
+    ),
     "iperfThroughput": MessageLookupByLibrary.simpleMessage("スループット"),
     "iperfTransferred": MessageLookupByLibrary.simpleMessage("転送量"),
     "iperfUdpUnavailable": MessageLookupByLibrary.simpleMessage(
@@ -1420,6 +1432,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "localPingCount": MessageLookupByLibrary.simpleMessage("回数"),
     "localPingDesc": MessageLookupByLibrary.simpleMessage(
       "プロキシを通さず、そのまま到達可否・遅延・パケットロスを測ります",
+    ),
+    "localPingDescShort": MessageLookupByLibrary.simpleMessage(
+      "直接の遅延とパケットロスを測定",
     ),
     "localPingDone": MessageLookupByLibrary.simpleMessage("Ping 完了"),
     "localPingErrorDenied": MessageLookupByLibrary.simpleMessage(
@@ -1610,6 +1625,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "mrsLookupDesc": MessageLookupByLibrary.simpleMessage(
       "ドメインや IP を入れると、どの振り分けルールに含まれるか分かります。なぜプロキシ経由か直接かを確認できます",
     ),
+    "mrsLookupDescShort": MessageLookupByLibrary.simpleMessage(
+      "ドメインを含むルールセットを検索",
+    ),
     "mrsLookupHint": MessageLookupByLibrary.simpleMessage("ドメインまたは IP"),
     "mrsMissing": MessageLookupByLibrary.simpleMessage("内蔵 BundleMRS が見つかりません"),
     "mrsNoMatch": MessageLookupByLibrary.simpleMessage("一致するルールセットはありません"),
@@ -1706,6 +1724,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "natTest": MessageLookupByLibrary.simpleMessage("NAT 検出"),
     "natTestDesc": MessageLookupByLibrary.simpleMessage(
       "NAT の種類を測ります。ゲームや P2P が直接つながるかはこれで決まります",
+    ),
+    "natTestDescShort": MessageLookupByLibrary.simpleMessage(
+      "NATタイプとUDP到達性を確認",
     ),
     "natType": MessageLookupByLibrary.simpleMessage("NAT タイプ"),
     "natTypeBlocked": MessageLookupByLibrary.simpleMessage("UDP ブロック"),
@@ -2207,6 +2228,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "routeTraceCheckedRules": MessageLookupByLibrary.simpleMessage("確認したルール"),
     "routeTraceDesc": MessageLookupByLibrary.simpleMessage(
       "ドメインがアプリ内でどう解決され、どのルールに当たって、最後はプロキシか直接かを通して見ます",
+    ),
+    "routeTraceDescShort": MessageLookupByLibrary.simpleMessage(
+      "ドメインの解決とルーティングを追跡",
     ),
     "routeTraceDns": MessageLookupByLibrary.simpleMessage("DNS 解決"),
     "routeTraceDnsBy": m73,
@@ -2719,6 +2743,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "trafficStatsDesc": MessageLookupByLibrary.simpleMessage(
       "日・週・月ごとに、通信がどのサイト・アプリ・ノードに使われたか見られます",
+    ),
+    "trafficStatsDescShort": MessageLookupByLibrary.simpleMessage(
+      "日・週・月ごとのトラフィック内訳",
     ),
     "trafficStatsDetail": MessageLookupByLibrary.simpleMessage("詳細を記録"),
     "trafficStatsDetailDesc": MessageLookupByLibrary.simpleMessage(

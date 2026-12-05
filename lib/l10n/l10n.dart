@@ -8465,6 +8465,16 @@ class AppLocalizations {
     );
   }
 
+  /// `NAT type and UDP connectivity`
+  String get natTestDescShort {
+    return Intl.message(
+      'NAT type and UDP connectivity',
+      name: 'natTestDescShort',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Start Detection`
   String get natStart {
     return Intl.message(
@@ -8870,6 +8880,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Trace how a domain resolves and routes`
+  String get routeTraceDescShort {
+    return Intl.message(
+      'Trace how a domain resolves and routes',
+      name: 'routeTraceDescShort',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Domain, IP or URL`
   String get routeTraceHint {
     return Intl.message(
@@ -9120,6 +9140,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Locate your exit IP or any address`
+  String get ipLookupDescShort {
+    return Intl.message(
+      'Locate your exit IP or any address',
+      name: 'ipLookupDescShort',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `IP or domain`
   String get ipLookupHint {
     return Intl.message(
@@ -9200,6 +9230,16 @@ class AppLocalizations {
     return Intl.message(
       'Enter a domain or IP to see which routing rule sets cover it — and why a site goes via proxy or direct',
       name: 'mrsLookupDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `See which rule sets cover a domain`
+  String get mrsLookupDescShort {
+    return Intl.message(
+      'See which rule sets cover a domain',
+      name: 'mrsLookupDescShort',
       desc: '',
       args: [],
     );
@@ -9310,6 +9350,16 @@ class AppLocalizations {
     return Intl.message(
       'Find which IP a domain really resolves to and compare DNS servers to spot pollution',
       name: 'dnsQueryDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Resolve a domain and compare DNS`
+  String get dnsQueryDescShort {
+    return Intl.message(
+      'Resolve a domain and compare DNS',
+      name: 'dnsQueryDescShort',
       desc: '',
       args: [],
     );
@@ -9570,6 +9620,16 @@ class AppLocalizations {
     return Intl.message(
       'Generate Age keys, encrypt text or configs for a chosen recipient, and decrypt what you receive',
       name: 'ageToolDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Keys to encrypt text and configs`
+  String get ageToolDescShort {
+    return Intl.message(
+      'Keys to encrypt text and configs',
+      name: 'ageToolDescShort',
       desc: '',
       args: [],
     );
@@ -9840,6 +9900,16 @@ class AppLocalizations {
     return Intl.message(
       'Measure the real speed between two devices, e.g. phone and PC on your LAN (iperf3 compatible)',
       name: 'iperfTestDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Real speed between two devices`
+  String get iperfTestDescShort {
+    return Intl.message(
+      'Real speed between two devices',
+      name: 'iperfTestDescShort',
       desc: '',
       args: [],
     );
@@ -10185,6 +10255,16 @@ class AppLocalizations {
     return Intl.message(
       'Without the proxy, test whether an address answers, its latency and packet loss',
       name: 'localPingDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Direct latency and packet loss`
+  String get localPingDescShort {
+    return Intl.message(
+      'Direct latency and packet loss',
+      name: 'localPingDescShort',
       desc: '',
       args: [],
     );
@@ -10630,6 +10710,16 @@ class AppLocalizations {
     return Intl.message(
       'See by day, week and month which sites, apps and nodes your traffic went to',
       name: 'trafficStatsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Traffic by day, week and month`
+  String get trafficStatsDescShort {
+    return Intl.message(
+      'Traffic by day, week and month',
+      name: 'trafficStatsDescShort',
       desc: '',
       args: [],
     );

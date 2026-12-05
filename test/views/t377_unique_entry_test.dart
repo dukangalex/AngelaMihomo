@@ -255,12 +255,21 @@ void main() {
     expect(saved, isNotEmpty);
     expect(saved.first, 'routeTrace');
     expect(saved, contains('speedTest'));
-    // Exit edit mode; the plain row list returns.
+    // Exit edit mode; the T533 small-module grid returns
+    // (the row list was the T385 normal state; the grid
+    // superseded it on the user's 2026-12-05 ruling,
+    // while this edit mode kept its rows).
     await tester.tap(find.byTooltip(appLocalizations.save));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(ReorderableListView), findsNothing);
-    expect(find.byType(ListView), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(ToolboxPage),
+        matching: find.byType(GridView),
+      ),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 

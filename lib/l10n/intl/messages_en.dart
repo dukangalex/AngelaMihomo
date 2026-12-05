@@ -352,6 +352,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "ageToolDesc": MessageLookupByLibrary.simpleMessage(
       "Generate Age keys, encrypt text or configs for a chosen recipient, and decrypt what you receive",
     ),
+    "ageToolDescShort": MessageLookupByLibrary.simpleMessage(
+      "Keys to encrypt text and configs",
+    ),
     "ageToolTip": MessageLookupByLibrary.simpleMessage(
       "Everything runs locally. Private keys are never stored or uploaded.",
     ),
@@ -973,6 +976,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "dnsQueryDesc": MessageLookupByLibrary.simpleMessage(
       "Find which IP a domain really resolves to and compare DNS servers to spot pollution",
     ),
+    "dnsQueryDescShort": MessageLookupByLibrary.simpleMessage(
+      "Resolve a domain and compare DNS",
+    ),
     "dnsQueryFakeIpOff": m14,
     "dnsQueryFakeIpOn": m15,
     "dnsQueryFilterBlackHit": MessageLookupByLibrary.simpleMessage(
@@ -1403,6 +1409,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "ipLookupDesc": MessageLookupByLibrary.simpleMessage(
       "See which city and provider your current exit IP belongs to, or look up any IP or domain",
     ),
+    "ipLookupDescShort": MessageLookupByLibrary.simpleMessage(
+      "Locate your exit IP or any address",
+    ),
     "ipLookupDomesticExit": MessageLookupByLibrary.simpleMessage(
       "Domestic Local IP",
     ),
@@ -1592,6 +1601,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "iperfTestDesc": MessageLookupByLibrary.simpleMessage(
       "Measure the real speed between two devices, e.g. phone and PC on your LAN (iperf3 compatible)",
     ),
+    "iperfTestDescShort": MessageLookupByLibrary.simpleMessage(
+      "Real speed between two devices",
+    ),
     "iperfThroughput": MessageLookupByLibrary.simpleMessage("Throughput"),
     "iperfTransferred": MessageLookupByLibrary.simpleMessage("Data"),
     "iperfUdpUnavailable": MessageLookupByLibrary.simpleMessage(
@@ -1648,6 +1660,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "localPingCount": MessageLookupByLibrary.simpleMessage("Count"),
     "localPingDesc": MessageLookupByLibrary.simpleMessage(
       "Without the proxy, test whether an address answers, its latency and packet loss",
+    ),
+    "localPingDescShort": MessageLookupByLibrary.simpleMessage(
+      "Direct latency and packet loss",
     ),
     "localPingDone": MessageLookupByLibrary.simpleMessage("Ping finished"),
     "localPingErrorDenied": MessageLookupByLibrary.simpleMessage(
@@ -1866,6 +1881,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "mrsLookupDesc": MessageLookupByLibrary.simpleMessage(
       "Enter a domain or IP to see which routing rule sets cover it — and why a site goes via proxy or direct",
     ),
+    "mrsLookupDescShort": MessageLookupByLibrary.simpleMessage(
+      "See which rule sets cover a domain",
+    ),
     "mrsLookupHint": MessageLookupByLibrary.simpleMessage("Domain or IP"),
     "mrsMissing": MessageLookupByLibrary.simpleMessage(
       "Bundled BundleMRS not found",
@@ -1982,6 +2000,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "natTest": MessageLookupByLibrary.simpleMessage("NAT Detection"),
     "natTestDesc": MessageLookupByLibrary.simpleMessage(
       "Find your NAT type — it decides whether games and P2P can connect directly",
+    ),
+    "natTestDescShort": MessageLookupByLibrary.simpleMessage(
+      "NAT type and UDP connectivity",
     ),
     "natType": MessageLookupByLibrary.simpleMessage("NAT Type"),
     "natTypeBlocked": MessageLookupByLibrary.simpleMessage("UDP Blocked"),
@@ -2578,6 +2599,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "routeTraceDesc": MessageLookupByLibrary.simpleMessage(
       "Trace a domain through the app: how it resolves, which rule it hits, and whether it ends up proxied or direct",
     ),
+    "routeTraceDescShort": MessageLookupByLibrary.simpleMessage(
+      "Trace how a domain resolves and routes",
+    ),
     "routeTraceDns": MessageLookupByLibrary.simpleMessage("DNS Resolution"),
     "routeTraceDnsBy": m73,
     "routeTraceDnsIp": MessageLookupByLibrary.simpleMessage(
@@ -3145,6 +3169,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "trafficStatsDesc": MessageLookupByLibrary.simpleMessage(
       "See by day, week and month which sites, apps and nodes your traffic went to",
+    ),
+    "trafficStatsDescShort": MessageLookupByLibrary.simpleMessage(
+      "Traffic by day, week and month",
     ),
     "trafficStatsDetail": MessageLookupByLibrary.simpleMessage(
       "Record details",

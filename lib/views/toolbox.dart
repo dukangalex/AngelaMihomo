@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/pages/pages.dart';
@@ -67,6 +69,7 @@ typedef ToolboxEntry = ({
   Color color,
   String title,
   String description,
+  String shortDescription,
   void Function(BuildContext context) open,
 });
 
@@ -78,6 +81,7 @@ List<ToolboxEntry> orderedToolboxEntries(List<String> saved) => [
       color: tool.color,
       title: tool.title,
       description: tool.description,
+      shortDescription: tool.shortDescription,
       open: tool.open,
     ),
 ];
@@ -88,6 +92,12 @@ class _ToolItem {
   final Color color;
   final String title;
   final String description;
+
+  /// T533: the tile's one-to-two-line summary. The full
+  /// [description] stays where it already lives — as the
+  /// intro line inside each tool's own page — the grid
+  /// tile only carries the short form.
+  final String shortDescription;
   final void Function(BuildContext context) open;
 
   const _ToolItem({
@@ -96,6 +106,7 @@ class _ToolItem {
     required this.color,
     required this.title,
     required this.description,
+    required this.shortDescription,
     required this.open,
   });
 }
@@ -185,6 +196,7 @@ List<_ToolItem> _buildTools() {
       color: const Color(0xFF2F80ED),
       title: appLocalizations.speedTest,
       description: appLocalizations.toolSpeedTestDesc,
+      shortDescription: appLocalizations.toolSpeedTestDesc,
       open: (context) => push(context, const SpeedTestPage()),
     ),
     _ToolItem(
@@ -193,6 +205,7 @@ List<_ToolItem> _buildTools() {
       color: const Color(0xFF7B61FF),
       title: appLocalizations.routeTrace,
       description: appLocalizations.routeTraceDesc,
+      shortDescription: appLocalizations.routeTraceDescShort,
       open: (context) => push(context, const RouteTracePage()),
     ),
     _ToolItem(
@@ -201,6 +214,7 @@ List<_ToolItem> _buildTools() {
       color: const Color(0xFF00A3A3),
       title: appLocalizations.ipLookup,
       description: appLocalizations.ipLookupDesc,
+      shortDescription: appLocalizations.ipLookupDescShort,
       open: (context) => push(context, const IpLookupPage()),
     ),
     _ToolItem(
@@ -209,6 +223,7 @@ List<_ToolItem> _buildTools() {
       color: const Color(0xFFE58A00),
       title: appLocalizations.mrsLookup,
       description: appLocalizations.mrsLookupDesc,
+      shortDescription: appLocalizations.mrsLookupDescShort,
       open: (context) => push(context, const MrsLookupPage()),
     ),
     _ToolItem(
@@ -217,6 +232,7 @@ List<_ToolItem> _buildTools() {
       color: const Color(0xFF3B9C4A),
       title: appLocalizations.dnsQuery,
       description: appLocalizations.dnsQueryDesc,
+      shortDescription: appLocalizations.dnsQueryDescShort,
       open: (context) => push(context, const DnsQueryPage()),
     ),
     _ToolItem(
@@ -225,6 +241,7 @@ List<_ToolItem> _buildTools() {
       color: const Color(0xFFD9466F),
       title: appLocalizations.natTest,
       description: appLocalizations.natTestDesc,
+      shortDescription: appLocalizations.natTestDescShort,
       open: (context) => push(context, const NatTestPage()),
     ),
     _ToolItem(
@@ -233,6 +250,7 @@ List<_ToolItem> _buildTools() {
       color: const Color(0xFF2E7DD7),
       title: appLocalizations.localPing,
       description: appLocalizations.localPingDesc,
+      shortDescription: appLocalizations.localPingDescShort,
       open: (context) => push(context, const LocalPingPage()),
     ),
     _ToolItem(
@@ -241,6 +259,7 @@ List<_ToolItem> _buildTools() {
       color: const Color(0xFFC2571A),
       title: appLocalizations.iperfTest,
       description: appLocalizations.iperfTestDesc,
+      shortDescription: appLocalizations.iperfTestDescShort,
       open: (context) => push(context, const IperfPage()),
     ),
     _ToolItem(
@@ -249,6 +268,7 @@ List<_ToolItem> _buildTools() {
       color: const Color(0xFF5C6BC0),
       title: appLocalizations.ageTool,
       description: appLocalizations.ageToolDesc,
+      shortDescription: appLocalizations.ageToolDescShort,
       open: (context) => push(context, const AgeToolPage()),
     ),
     _ToolItem(
@@ -257,6 +277,7 @@ List<_ToolItem> _buildTools() {
       color: const Color(0xFFAA47BC),
       title: appLocalizations.trafficUsage,
       description: appLocalizations.trafficStatsDesc,
+      shortDescription: appLocalizations.trafficStatsDescShort,
       open: (context) => push(context, const TrafficStatsPage()),
     ),
     // T510: the three entries the dashboard catalog handed
@@ -271,6 +292,7 @@ List<_ToolItem> _buildTools() {
       color: const Color(0xFF00838F),
       title: 'INFO',
       description: 'Geo & Providers',
+      shortDescription: 'Geo & Providers',
       open: _openProvidersInfo,
     ),
     _ToolItem(
@@ -279,6 +301,7 @@ List<_ToolItem> _buildTools() {
       color: const Color(0xFFF4511E),
       title: 'FCM',
       description: 'Firebase Cloud Messaging',
+      shortDescription: 'Firebase Cloud Messaging',
       open: _openFcmStatus,
     ),
     _ToolItem(
@@ -287,24 +310,27 @@ List<_ToolItem> _buildTools() {
       color: const Color(0xFF3949AB),
       title: appLocalizations.onlinePanel,
       description: appLocalizations.openDashboard,
+      shortDescription: appLocalizations.openDashboard,
       open: _openOnlinePanel,
     ),
   ];
 }
 
-/// The toolbox page (T385, card presentation
-/// T522): the tools as cards, one card per tool,
-/// in the saved order — the same inventory the
-/// hub's retired star grid presented. The edit
-/// mode in the app bar switches the cards into a
-/// drag-to-reorder mode that saves through the
+/// The toolbox page (T385; card presentation T522;
+/// small-module grid T533, user ruling 2026-12-05):
+/// the tools in the saved order — the same inventory
+/// the hub's retired star grid presented. T533 makes
+/// the normal state a fixed grid of small modules in
+/// the home blocks' own material, sized to hold the
+/// whole inventory on one screen without scrolling;
+/// the sample's two-column card form set the shape,
+/// the skin is the app's own design language. The
+/// edit mode in the app bar still switches into the
+/// drag-to-reorder row list that saves through the
 /// same toolboxTiles setting, instantly, on every
-/// move. Cards have no size dimension (the mosaic
-/// tiers are deleted, T522), so the edit tip
-/// promises only the drag. Back returns to whoever
-/// opened the page — the hub row or the dashboard
-/// shortcut tile — by the ordinary navigation
-/// stack (T378).
+/// move. Back returns to whoever opened the page —
+/// the hub row or the dashboard shortcut tile — by
+/// the ordinary navigation stack (T378).
 class ToolboxPage extends ConsumerStatefulWidget {
   const ToolboxPage({super.key});
 
@@ -350,10 +376,122 @@ class _ToolboxPageState extends ConsumerState<ToolboxPage> {
     );
   }
 
-  /// One tool card — the presentation both states
-  /// share: a filled rounded card carrying the
-  /// entry row; in edit mode a drag handle rides
-  /// its right edge.
+  /// One tool tile in the normal state (T533): a small
+  /// module in the family material — the same porcelain
+  /// fill and superellipse corners as the home blocks
+  /// (CommonCard is that surface) — carrying the layered
+  /// glyph in a tonal chip, the title, and the short
+  /// summary. The full description is not lost: it
+  /// already rides as the intro inside each tool's own
+  /// page.
+  Widget _tile(ToolboxEntry entry) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return CommonCard(
+      type: CommonCardType.filled,
+      onPressed: () => entry.open(context),
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: ShapeDecoration(
+                  color: entry.color.withValues(alpha: 0.15),
+                  shape: RoundedSuperellipseBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: Center(child: _glyph(entry)),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _TileTitle(
+                  value: entry.title,
+                  style: TextStyle(
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w700,
+                    color: colorScheme.onSurface,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: _TileSummary(
+              value: entry.shortDescription,
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.3,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The entry's layered glyph — the same treatments
+  /// the edit rows carry (T526): INFO's globe wears the
+  /// connection badge, traffic stats take the palette
+  /// treatment.
+  Widget _glyph(ToolboxEntry entry) {
+    return switch (entry.id) {
+      'providersInfo' => LayeredConnectionIcon(color: entry.color),
+      'trafficStats' => LayeredIcon(
+        icon: entry.icon,
+        color: entry.color,
+        style: LayeredIconStyle.palette,
+      ),
+      _ => LayeredIcon(icon: entry.icon, color: entry.color),
+    };
+  }
+
+  /// The normal state's fixed small-module grid (T533,
+  /// user ruling 2026-12-05): the whole inventory on
+  /// one screen, never scrolling. The column count
+  /// follows the width (2 on phones, 3 on small
+  /// windows, 4 on desktop widths) and each tile's
+  /// height is whatever share of the body height its
+  /// row leaves it, so the fit holds at any size; the
+  /// tile texts shrink to their slots (never truncate,
+  /// never overflow) when the share runs short.
+  Widget _grid(List<ToolboxEntry> entries) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final columns = width >= 1150 ? 4 : (width >= 720 ? 3 : 2);
+        final rows = (entries.length / columns).ceil();
+        const hPad = 12.0;
+        const topPad = 12.0;
+        const bottomPad = 16.0;
+        const gap = 10.0;
+        final tileHeight =
+            (constraints.maxHeight - topPad - bottomPad - (rows - 1) * gap) /
+            rows;
+        return GridView.builder(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(hPad, topPad, hPad, bottomPad),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            mainAxisSpacing: gap,
+            crossAxisSpacing: gap,
+            mainAxisExtent: tileHeight,
+          ),
+          itemCount: entries.length,
+          itemBuilder: (_, index) => _tile(entries[index]),
+        );
+      },
+    );
+  }
+
+  /// One tool card — the presentation the EDIT state
+  /// carries: a filled rounded card holding the entry
+  /// row; a drag handle rides its right edge.
   Widget _card(ToolboxEntry entry, {int? dragIndex}) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -446,11 +584,137 @@ class _ToolboxPageState extends ConsumerState<ToolboxPage> {
                 ),
               ],
             )
-          : ListView.builder(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-              itemCount: entries.length,
-              itemBuilder: (_, index) => _card(entries[index]),
-            ),
+          : _grid(entries),
+    );
+  }
+}
+
+/// A tile title: shrinks to fit its slot (never
+/// truncates). Most titles sit on one line; a long
+/// locale's title (English's "Age Encrypt / Decrypt"
+/// at the 1.4 scale) may wrap to a second line rather
+/// than shrink past the legibility floor — the
+/// summary's slot below absorbs the difference. The
+/// measurement follows the T530 rule — the EFFECTIVE
+/// style under the ambient text scaler, so a phone at
+/// a large font scale measures what it will paint.
+class _TileTitle extends StatelessWidget {
+  final String value;
+  final TextStyle style;
+
+  const _TileTitle({required this.value, required this.style});
+
+  static const double _floor = 11;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        var size = style.fontSize!;
+        if (constraints.maxWidth.isFinite) {
+          final effective = DefaultTextStyle.of(context).style.merge(style);
+          final scaler = MediaQuery.textScalerOf(context);
+          final direction = Directionality.of(context);
+          // One line first: shrink until the unwrapped
+          // line fits the slot. Only a title still too
+          // wide AT the floor falls back to two lines.
+          bool fitsOneLine(double candidate) {
+            final painter = TextPainter(
+              text: TextSpan(
+                text: value,
+                style: effective.copyWith(fontSize: candidate),
+              ),
+              textDirection: direction,
+              textScaler: scaler,
+              maxLines: 1,
+            )..layout();
+            return painter.width <= constraints.maxWidth;
+          }
+
+          var guard = 0;
+          while (!fitsOneLine(size) && size > _floor && guard < 12) {
+            size = math.max(_floor, size * 0.94);
+            guard++;
+          }
+        }
+        return Text(
+          value,
+          maxLines: 2,
+          overflow: TextOverflow.clip,
+          style: style.copyWith(fontSize: size),
+        );
+      },
+    );
+  }
+}
+
+/// A tile summary: at most two lines in the slot the
+/// grid leaves it, shrinking (never truncating, never
+/// overflowing) until the wrapped text fits the slot
+/// in both dimensions. The floor keeps the summary
+/// legible; the T533 bench pins that every locale's
+/// shipped summary fits above the floor at the
+/// reference sizes.
+class _TileSummary extends StatelessWidget {
+  final String value;
+  final TextStyle style;
+
+  const _TileSummary({required this.value, required this.style});
+
+  static const double _floor = 9.5;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        var size = style.fontSize!;
+        if (constraints.maxWidth.isFinite && constraints.maxHeight.isFinite) {
+          final effective = DefaultTextStyle.of(context).style.merge(style);
+          final scaler = MediaQuery.textScalerOf(context);
+          final direction = Directionality.of(context);
+          bool fits(double candidate) {
+            final painter = TextPainter(
+              text: TextSpan(
+                text: value,
+                style: effective.copyWith(fontSize: candidate),
+              ),
+              textDirection: direction,
+              textScaler: scaler,
+              maxLines: 2,
+            )..layout(maxWidth: constraints.maxWidth);
+            return !painter.didExceedMaxLines &&
+                painter.height <= constraints.maxHeight + 0.5;
+          }
+
+          var guard = 0;
+          while (!fits(size) && size > _floor && guard < 8) {
+            // Wrapped height falls roughly linearly with
+            // the font size; step by the height ratio,
+            // re-measured each round.
+            final painter = TextPainter(
+              text: TextSpan(
+                text: value,
+                style: effective.copyWith(fontSize: size),
+              ),
+              textDirection: direction,
+              textScaler: scaler,
+            )..layout(maxWidth: constraints.maxWidth);
+            final lineHeight =
+                painter.height /
+                painter.computeLineMetrics().length.clamp(1, 99);
+            final allowed = lineHeight * 2;
+            final ratio = allowed / painter.height;
+            size = math.max(_floor, size * math.min(ratio, 0.92) * 0.98);
+            guard++;
+          }
+        }
+        return Text(
+          value,
+          maxLines: 2,
+          overflow: TextOverflow.clip,
+          style: style.copyWith(fontSize: size),
+        );
+      },
     );
   }
 }
