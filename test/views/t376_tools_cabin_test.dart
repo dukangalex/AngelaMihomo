@@ -7,7 +7,7 @@ import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/pages/speed_test.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
-import 'package:angelamihomo/views/dashboard/widgets/ribbon_eight.dart';
+import 'package:angelamihomo/views/dashboard/widgets/block_home.dart';
 import 'package:angelamihomo/views/toolbox.dart';
 import 'package:angelamihomo/views/tools.dart';
 import 'package:angelamihomo/widgets/list.dart';
@@ -145,68 +145,25 @@ void main() {
   testWidgets('hero toolbox entry opens the toolbox page', (tester) async {
     // T511/T512: the toolbox tile retires into the hero's
     // side entry — the same tap, from the header figure.
-    // T516: the entry rides the ribbon hero's upper inner
-    // track; the tap lands on its painted seat, located
-    // through the hero's own geometry (the sample-probe
-    // method), with the labels the seeded state produces.
+    // T528: the entry is the block panel's toolbox block;
+    // the tap lands on its label, which sits inside the
+    // block's own tap layer.
     final container = await pump(
       tester,
       Consumer(
         builder: (context, ref, _) {
           globalState.appController = AppController(context, ref);
-          return const RibbonHomeHero();
+          return const BlockHomeHero();
         },
       ),
     );
     expect(tester.takeException(), isNull);
-    final heroRect = tester.getRect(find.byType(RibbonEightHero));
-    final geo = RibbonEightGeometry.build(
-      heroRect.size,
-      RibbonEightData(
-        groupLine: '',
-        todayTraffic: '',
-        memoryInfo: '',
-        activeConnections: '',
-        intranetIp: '',
-        toolboxLabel: appLocalizations.toolbox,
-        modeLabel: appLocalizations.rule,
-        tunLabel: appLocalizations.tun,
-        tunOn: false,
-        sysProxyLabel: appLocalizations.systemProxy,
-        sysProxyOn: false,
-        unlockLabel: appLocalizations.mediaUnlock,
-        nodeName: '',
-        nodeDelay: '',
-        statusText: '',
-        statusLit: false,
-        durationText: null,
-        subscriptionName: '',
-        updatedAgo: '',
-        remaining: null,
-        total: null,
-        expiry: null,
-        downRate: null,
-        upRate: null,
-        onPower: () {},
-        onSelectNode: () {},
-        onTestNode: () {},
-        onMode: () {},
-        onToggleTun: () {},
-        onToggleSysProxy: () {},
-        onUnlock: () {},
-        onToolbox: () {},
-        onLowerCentre: () {},
-        onLowerSelect: () {},
-        onMemory: () {},
-        onIntranetIp: () {},
-        onTodayTraffic: () {},
-        onConnections: () {},
-        onSpeedTest: () {},
-        activeZodiac: 'sagittarius',
-        onZodiacTap: (_) {},
+    await tester.tap(
+      find.descendant(
+        of: find.byType(BlockHomePanel),
+        matching: find.text(appLocalizations.toolbox),
       ),
     );
-    await tester.tapAt(heroRect.topLeft + geo.seats[RibbonSeg.toolbox]!);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     // The tap pushes the toolbox page; it does not switch to

@@ -7,7 +7,7 @@ import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
-import 'package:angelamihomo/views/dashboard/widgets/ribbon_eight.dart';
+import 'package:angelamihomo/views/dashboard/widgets/block_home.dart';
 import 'package:angelamihomo/views/profiles/profiles.dart';
 import 'package:angelamihomo/views/proxies/list.dart';
 import 'package:angelamihomo/widgets/widgets.dart';

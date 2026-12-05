@@ -408,7 +408,11 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                           // ruling 2026-12-03): the header is now
                           // the ribbon figure-8 — same entries,
                           // same taps, same data, new figure.
-                          const RibbonHomeHero(),
+                          // T528 (user ruling 2026-12-04): the
+                          // header is now the block panel — the
+                          // figure-8 retired for the interlocking
+                          // blocks, entries/taps/data unchanged.
+                          const BlockHomeHero(),
                           SizedBox(height: spacing),
                           // T521: the grid is permanently
                           // non-editing (edit mode retired).

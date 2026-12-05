@@ -14,7 +14,7 @@ import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/state.dart';
-import 'package:angelamihomo/views/dashboard/widgets/ribbon_eight.dart';
+import 'package:angelamihomo/views/dashboard/widgets/block_home.dart';
 import 'package:angelamihomo/views/proxies/actions.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter/rendering.dart';
@@ -72,31 +72,56 @@ void _seedState(Brightness brightness) {
   );
 }
 
-RibbonEightData get _ribbonData => RibbonEightData(
-  groupLine: '节点选择 · Boulder (Downtown)',
-  todayTraffic: '今日流量 1.82 GB',
-  memoryInfo: '内存信息 51.07 MB',
-  activeConnections: '活跃连接 56',
-  intranetIp: '内网 IP 192.16…',
-  toolboxLabel: '工具箱',
+BlockHomeData get _blockData => BlockHomeData(
+  statusLabel: '连接状态',
+  statusValue: '已连接',
+  statusLit: true,
+  durationLabel: '连接时长',
+  durationText: '02:17:23',
+  powerHint: '启动键 · 点按启停，长按重启核心',
   modeLabel: '规则',
   tunLabel: '虚拟网卡',
+  tunCompactLabel: 'VPN',
   tunOn: true,
   sysProxyLabel: '系统代理',
   sysProxyOn: false,
   unlockLabel: '解锁检测',
+  toolboxLabel: '工具箱',
+  groupLabel: '节点选择',
+  groupName: 'PROXY',
+  groupLocation: 'Boulder (Downtown)',
+  intranetLabel: '内网 IP',
+  intranetValue: '192.16…',
+  connectionsLabel: '活跃连接',
+  connectionsValue: '56',
+  todayTrafficLabel: '今日流量',
+  todayTrafficValue: '1.82 GB',
+  memoryLabel: '内存信息',
+  memoryValue: '51.07 MB',
   nodeName: 'US snell-v6',
   nodeDelay: '230 ms',
-  statusText: '已连接',
-  statusLit: true,
-  durationText: '02:17:23',
+  speedTestLabel: '测速',
+  zodiacLabel: '星座主题',
+  activeZodiac: 'sagittarius',
+  onZodiacTap: (_) {},
   subscriptionName: 'Kitty Network(1)',
+  updatedLabel: '更新时间',
   updatedAgo: '5 分钟前',
-  remaining: '剩余 96.28 GB',
-  total: '容量 1024.00 GB',
-  expiry: '到期 2027-11-22 (353 天)',
-  downRate: '↓ 18.75 KB/s',
-  upRate: '↑ 12.24 KB/s',
+  remainingLabel: '剩余',
+  remainingValue: '96.28 GB',
+  totalLabel: '容量',
+  totalValue: '1024.00 GB',
+  expiryLabel: '到期',
+  expiryValue: '2027-11-22 (353 天)',
+  usedLabel: '已用',
+  usedValue: '927.72 GB (90.6%)',
+  remainingText: '剩余 96.28 GB (9.4%)',
+  remainingPctText: '剩余 9.4%',
+  usedRatio: 0.906,
+  downLabel: '实时下载',
+  upLabel: '实时上传',
+  downRate: '18.75 KB/s',
+  upRate: '12.24 KB/s',
   wheelEnabled: true,
   onWheelTap: () {},
   onPower: () {},
@@ -114,8 +139,6 @@ RibbonEightData get _ribbonData => RibbonEightData(
   onTodayTraffic: () {},
   onConnections: () {},
   onSpeedTest: () {},
-  activeZodiac: 'sagittarius',
-  onZodiacTap: (_) {},
 );
 
 ThemeData _theme(Brightness brightness) => ThemeData(
@@ -182,15 +205,15 @@ void main() {
   for (final brightness in Brightness.values) {
     final tag = brightness.name;
 
-    testWidgets('evidence: glass hero ($tag)', (tester) async {
+    testWidgets('evidence: block hero ($tag)', (tester) async {
+      // T528: the batch-2 glass-hero evidence retires
+      // with the ribbon; the same seat now renders the
+      // block panel (the current home face) so the
+      // evidence set keeps a hero shot per brightness.
       await _loadFonts(tester);
       _seedState(brightness);
       _setPhone(tester);
       final key = GlobalKey();
-      final box = RibbonEightGeometry.containSize(
-        maxWidth: 379,
-        availableHeight: 700,
-      );
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
@@ -204,9 +227,8 @@ void main() {
                     const Positioned.fill(child: ZodiacBackdrop()),
                     Center(
                       child: SizedBox(
-                        width: box.width,
-                        height: box.height,
-                        child: RibbonEightHero(data: _ribbonData),
+                        width: 379,
+                        child: BlockHomePanel(data: _blockData),
                       ),
                     ),
                   ],
@@ -216,7 +238,7 @@ void main() {
           ),
         ),
       );
-      await _capture(tester, key, 's1-hero-glass-$tag');
+      await _capture(tester, key, 's1-hero-block-$tag');
       expect(tester.takeException(), isNull);
     });
 

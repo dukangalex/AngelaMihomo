@@ -392,17 +392,27 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(LocalPingOptions()) LocalPingOptions localPingOptions,
     @Default(<String, String>{}) Map<String, String> mobileDashboardSizes,
     @Default(<String, String>{}) Map<String, String> desktopDashboardSizes,
-    // T521: the home layout settings (dashboard menu's
-    // 版面设置): four live, persisted adjustments for
-    // the ribbon figure-8 hero, each with a guarded
-    // range enforced where the value is consumed.
+    // T521/T528: the home layout settings (dashboard
+    // menu's 版面设置): live, persisted adjustments
+    // for the home hero, each with a guarded range
+    // enforced where the value is consumed.
     // homeLayoutOpacity is normalized 0..1 and mapped
-    // onto the band fill's alpha per brightness.
+    // onto the block faces' alpha tokens per
+    // brightness (T528: the ribbon's band fill became
+    // the blocks' tier alphas; the mapping's shape is
+    // unchanged).
     @Default(0.5) double homeLayoutOpacity,
-    // Track-width factor for the figure's line gaps:
-    // consumed clamped to 0.85..1.10.
-    @Default(1.0) double homeTrackWidth,
-    // Arc-text size factor: consumed clamped to
+    // T528: module-gap factor for the block panel —
+    // scales the gaps between blocks (widths
+    // redistribute, the panel's total never moves);
+    // consumed clamped to 0.5..1.75, where the three
+    // stops 紧凑/标准/宽松 are 0.5 / 1.0 / 1.75. It
+    // replaces the ribbon's track width, which the
+    // blocks do not have; a stored homeTrackWidth
+    // from the ribbon era is simply ignored (unknown
+    // keys are dropped on read).
+    @Default(1.0) double homeModuleGap,
+    // Text size factor: consumed clamped to
     // 0.90..1.25; the 11dp readability floor is
     // absolute and applies after this factor.
     @Default(1.0) double homeFontScale,

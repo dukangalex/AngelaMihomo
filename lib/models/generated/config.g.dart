@@ -126,7 +126,7 @@ _AppSettingProps _$AppSettingPropsFromJson(
       ) ??
       const <String, String>{},
   homeLayoutOpacity: (json['homeLayoutOpacity'] as num?)?.toDouble() ?? 0.5,
-  homeTrackWidth: (json['homeTrackWidth'] as num?)?.toDouble() ?? 1.0,
+  homeModuleGap: (json['homeModuleGap'] as num?)?.toDouble() ?? 1.0,
   homeFontScale: (json['homeFontScale'] as num?)?.toDouble() ?? 1.0,
   homeLabelColorId: json['homeLabelColorId'] as String?,
   homeBackgroundName: json['homeBackgroundName'] as String?,
@@ -199,7 +199,7 @@ Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
       'mobileDashboardSizes': instance.mobileDashboardSizes,
       'desktopDashboardSizes': instance.desktopDashboardSizes,
       'homeLayoutOpacity': instance.homeLayoutOpacity,
-      'homeTrackWidth': instance.homeTrackWidth,
+      'homeModuleGap': instance.homeModuleGap,
       'homeFontScale': instance.homeFontScale,
       'homeLabelColorId': instance.homeLabelColorId,
       'homeBackgroundName': instance.homeBackgroundName,

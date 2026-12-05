@@ -14299,6 +14299,96 @@ class AppLocalizations {
     );
   }
 
+  /// `Module Spacing`
+  String get homeModuleSpacing {
+    return Intl.message(
+      'Module Spacing',
+      name: 'homeModuleSpacing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection`
+  String get homeStatusLabel {
+    return Intl.message(
+      'Connection',
+      name: 'homeStatusLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Duration`
+  String get homeDurationLabel {
+    return Intl.message(
+      'Duration',
+      name: 'homeDurationLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Node`
+  String get homeGroupLabel {
+    return Intl.message(
+      'Node',
+      name: 'homeGroupLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Zodiac Theme`
+  String get homeZodiacLabel {
+    return Intl.message(
+      'Zodiac Theme',
+      name: 'homeZodiacLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Power · tap to start/stop, long-press to restart core`
+  String get homePowerHint {
+    return Intl.message(
+      'Power · tap to start/stop, long-press to restart core',
+      name: 'homePowerHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Downlink`
+  String get homeDownloadLabel {
+    return Intl.message(
+      'Downlink',
+      name: 'homeDownloadLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Uplink`
+  String get homeUploadLabel {
+    return Intl.message(
+      'Uplink',
+      name: 'homeUploadLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Used`
+  String get usageUsedLabel {
+    return Intl.message(
+      'Used',
+      name: 'usageUsedLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Text Size`
   String get homeFontScale {
     return Intl.message('Text Size', name: 'homeFontScale', desc: '', args: []);
