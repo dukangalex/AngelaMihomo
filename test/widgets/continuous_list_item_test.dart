@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:angelamihomo/common/design_tokens.dart';
 import 'package:angelamihomo/widgets/list.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
@@ -29,13 +30,10 @@ class _ReferenceItem extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: isLight
-            ? Color.lerp(
-                colorScheme.surface,
-                colorScheme.surfaceContainerLowest,
-                0.5,
-              )
-            : colorScheme.surfaceContainerHigh,
+        // T529: the frame fill is the single-source PorcelainSurface
+        // token in every theme (the old solid scheme-tone reference
+        // this replica used to mirror was retired with the fallback).
+        color: PorcelainSurface.fillFor(colorScheme.brightness),
         borderRadius: BorderRadius.vertical(
           top: isFirst ? const Radius.circular(20) : Radius.zero,
           bottom: isLast ? const Radius.circular(20) : Radius.zero,

@@ -291,9 +291,9 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: isLight
-            ? context.colorScheme.surfaceContainerLowest
-            : context.colorScheme.surfaceContainerHigh,
+        // T529: the summary card takes the one PorcelainSurface
+        // token, not a solid scheme tone.
+        color: PorcelainSurface.fillFor(context.colorScheme.brightness),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: context.colorScheme.outlineVariant.withValues(
@@ -417,9 +417,9 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: isLight
-              ? context.colorScheme.surfaceContainerLowest
-              : context.colorScheme.surfaceContainerHigh,
+          // T529: the platform row card takes the one
+          // PorcelainSurface token, not a solid scheme tone.
+          color: PorcelainSurface.fillFor(context.colorScheme.brightness),
           borderRadius: BorderRadius.circular(16),
         ),
         child: Row(

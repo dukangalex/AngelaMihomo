@@ -210,44 +210,30 @@ class CommonCard extends StatelessWidget {
 
   Color? getBackgroundColor(BuildContext context, Set<WidgetState> states) {
     final colorScheme = context.colorScheme;
-    final zodiac = context.zodiac;
-    final glass = zodiac != null;
-    final isLight = colorScheme.brightness == Brightness.light;
-    // T524 (user ruling 2026-12-04: every page translucent): under a
-    // zodiac theme the fill is the single-source PorcelainSurface
-    // token — the same porcelain fill and alpha as the home ribbon
-    // band — so cards on every page read as one material with the
-    // homepage. The T514 opaqueSurface pre-composite is gone: the
-    // watermark trio no longer sits behind cards (it rides the
-    // ZodiacWatermarkOverlay above content), so nothing needs an
-    // opaque shield any more.
+    // T524 (user ruling 2026-12-04: every page translucent): the
+    // fill is the single-source PorcelainSurface token — the same
+    // porcelain fill and alpha as the home band — so cards on every
+    // page read as one material with the homepage. The T514
+    // opaqueSurface pre-composite is gone: the watermark trio no
+    // longer sits behind cards (it rides the ZodiacWatermarkOverlay
+    // above content), so nothing needs an opaque shield any more.
+    // T529: the token is unconditional. The old fallback painted an
+    // opaque scheme tone whenever the zodiac extension was absent;
+    // the production theme always registers that extension, so the
+    // fallback only ever fired in isolated widget tests — and the
+    // user's 「所有模块都要半透明」 leaves no solid card anywhere.
     // T266 (user feedback 2026-11-20): the selected card additionally
     // blends the primary colour over the fill, together with the 2px
     // primary border above, so the selected proxy is recognisable at
     // a glance on a real device.
     final fill = PorcelainSurface.fillFor(colorScheme.brightness);
-    var base = glass
-        ? (isSelected
-              ? Color.alphaBlend(
-                  colorScheme.primary.withValues(alpha: 0.30),
-                  fill,
-                )
-              : fill)
-        : isSelected
-        ? (type == CommonCardType.filled
-              ? colorScheme.secondaryContainer.opacity80
-              : colorScheme.secondaryContainer)
-        : (isLight
-              ? Color.lerp(
-                  colorScheme.surface,
-                  colorScheme.surfaceContainerLowest,
-                  0.5,
-                )
-              : colorScheme.surfaceContainerHigh);
+    var base = isSelected
+        ? Color.alphaBlend(colorScheme.primary.withValues(alpha: 0.30), fill)
+        : fill;
     final tint = states.contains(WidgetState.pressed)
         ? 0.07
         : (states.contains(WidgetState.hovered) ? 0.03 : 0.0);
-    if (base == null || tint == 0) return base;
+    if (tint == 0) return base;
     return Color.alphaBlend(colorScheme.primary.withValues(alpha: tint), base);
   }
 
@@ -420,12 +406,11 @@ class SettingsBlock extends StatelessWidget {
           Card(
             // Same glass rule as CommonCard (T524): the
             // single-source PorcelainSurface token over the light
-            // field, never the opaque composited tone.
-            color: context.zodiac != null
-                ? PorcelainSurface.fillFor(
-                    Theme.of(context).colorScheme.brightness,
-                  )
-                : context.colorScheme.surfaceContainer,
+            // field, never the opaque composited tone. T529: the
+            // token is unconditional — no solid fallback remains.
+            color: PorcelainSurface.fillFor(
+              Theme.of(context).colorScheme.brightness,
+            ),
             clipBehavior: Clip.antiAlias,
             child: Column(children: settings),
           ),

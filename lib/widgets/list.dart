@@ -807,16 +807,9 @@ class ContinuousListItem extends StatelessWidget {
     // (design doc 3.4.2/3.4.3, family-wide since the T151 pass).
     // T524: the fill is the single-source PorcelainSurface token —
     // the same porcelain fill as the home band and every card.
-    final zodiac = context.zodiac;
-    final fill = zodiac != null
-        ? PorcelainSurface.fillFor(context.colorScheme.brightness)
-        : isLight
-        ? Color.lerp(
-            context.colorScheme.surface,
-            context.colorScheme.surfaceContainerLowest,
-            0.5,
-          )!
-        : context.colorScheme.surfaceContainerHigh;
+    // T529: unconditional — the opaque scheme-tone fallback is
+    // retired with every other solid module fill.
+    final fill = PorcelainSurface.fillFor(context.colorScheme.brightness);
     return _ContinuousItemFrame(
       color: fill,
       borderRadius: BorderRadius.vertical(

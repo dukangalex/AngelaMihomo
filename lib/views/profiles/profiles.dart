@@ -424,11 +424,10 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
                       // backdrop reads through it on this page too.
                       // T524: that token is now PorcelainSurface —
                       // the one app-wide translucent fill.
-                      color: context.zodiac != null
-                          ? PorcelainSurface.fillFor(
-                              context.colorScheme.brightness,
-                            )
-                          : context.colorScheme.surfaceContainerLow,
+                      // T529: unconditional, no solid fallback.
+                      color: PorcelainSurface.fillFor(
+                        context.colorScheme.brightness,
+                      ),
                       borderRadius: const BorderRadius.vertical(
                         top: Radius.circular(StarRailRadius.card),
                       ),
