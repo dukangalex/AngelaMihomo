@@ -406,7 +406,7 @@ void main() {
                             ),
                             Expanded(
                               child: ReorderableListView(
-                                onReorder: (oldIndex, newIndex) {},
+                                onReorderItem: (oldIndex, newIndex) {},
                                 children: [
                                   for (final item in items)
                                     SizedBox(
