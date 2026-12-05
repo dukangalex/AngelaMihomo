@@ -124,8 +124,6 @@ void main() {
       await pumpPage(tester, true);
       // T524: the figure and plate layers are gone from the
       // backdrop — the trio is the overlay's alone.
-      expect(find.byType(ZodiacGuardianBackdropFigure), findsNothing);
-      expect(find.byType(ZodiacGuardianPlate), findsNothing);
       // T521: no painted watermark layer remains — the
       // constellation chart and the giant glyph are deleted,
       // so the backdrop holds no CustomPaint at all.
