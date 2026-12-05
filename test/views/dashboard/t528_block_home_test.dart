@@ -1,7 +1,8 @@
 // T528 test bench for the block home panel:
 // (1) four composition screenshots (phone/desktop ×
 // dark/light) in the samples' own framing — panel,
-// watermark strip at the lower-right anchor and the
+// watermark strip at the lower-left anchor (T530:
+// moved from the lower right, enlarged 1.5×) and the
 // real capsule bar on the phone set — written to
 // <systemTemp>/t528_block_home/*.png for the report;
 // (2) the interaction contract: every block's tap
@@ -259,7 +260,7 @@ void main() {
                     const Positioned.fill(child: ZodiacBackdrop()),
                     Column(
                       children: [
-                        const SizedBox(height: 24 + 56),
+                        const SizedBox(height: 56),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           child: Stack(
@@ -298,15 +299,15 @@ void main() {
       await _capture(tester, key, 'phone-$tag');
       expect(tester.takeException(), isNull);
 
-      // Steer 1: the watermark trio sits at the lower
-      // right on the app-wide anchor — right edge on
-      // the page's inner margin, bottom edge clear of
-      // the capsule bar's top edge, never drifted to
-      // the middle.
+      // Steer 1 (as amended by T530): the watermark trio
+      // sits at the lower LEFT on the app-wide anchor —
+      // left edge on the page's inner margin, bottom edge
+      // clear of the capsule bar's top edge, never drifted
+      // to the middle.
       final trio = tester.getRect(find.byType(ZodiacWatermarkTrio));
       final capsule = tester.getRect(find.byType(CapsuleTabBar));
-      expect(trio.right, greaterThanOrEqualTo(411 - 40));
-      expect(trio.center.dx, greaterThan(411 * 0.6));
+      expect(trio.left, lessThanOrEqualTo(40));
+      expect(trio.center.dx, lessThan(411 * 0.4));
       expect(trio.bottom, lessThanOrEqualTo(capsule.top - 8));
     });
 
@@ -454,7 +455,7 @@ void main() {
     expect(taps.testNode, 1, reason: 'node line tests the current node');
     await tester.tap(find.byIcon(Icons.refresh));
     expect(taps.wheel, 1, reason: 'round refresh button updates');
-    await tester.tap(find.text('♌'));
+    await tester.tap(find.text('♌\uFE0E'));
     expect(taps.zodiac, 'leo', reason: 'zodiac chip switches the theme');
     await tester.tap(find.text('96.28 GB'));
     expect(taps.select, 1, reason: 'usage row goes to profiles');

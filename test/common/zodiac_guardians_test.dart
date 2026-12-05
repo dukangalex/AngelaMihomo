@@ -270,19 +270,21 @@ void main() {
   });
 
   testWidgets('overlay seats the trio at the unified anchor', (tester) async {
-    // T524 anchor (the dashboard strip's own seat): right margin
-    // 16, strip height 76, bottom edge on the floating bottom
-    // bar's reserve line; figure 58×58 at opacity 0.50 on dark
-    // fields, 0.60 on light fields (T359 presence values, kept).
+    // T524 anchor (the dashboard strip's own seat): bottom edge
+    // on the floating bottom bar's reserve line; figure at
+    // opacity 0.50 on dark fields, 0.60 on light fields (T359
+    // presence values, kept). T530 (user ruling 2026-12-05):
+    // the anchor moves to the LEFT margin 16 and the trio
+    // grows 1.5× — strip height 100, figure 87×87.
     await pumpPage(tester, themeBrightness: Brightness.dark);
     expect(find.byType(SvgPicture), findsOneWidget);
     final pageSize = tester.getSize(find.byType(Scaffold));
     final trioRect = tester.getRect(find.byType(ZodiacWatermarkTrio));
-    expect(trioRect.right, closeTo(pageSize.width - 16, 0.001));
+    expect(trioRect.left, closeTo(16, 0.001));
     final reserve = getFloatingBottomBarReserveHeight(
       tester.element(find.byType(ZodiacWatermarkOverlay)),
     );
-    // The seat: a 76-high strip whose bottom edge sits on the
+    // The seat: a 100-high strip whose bottom edge sits on the
     // reserve line; the trio fills the strip's tight height, so
     // its own bottom edge is the reserve line too.
     final positioned = tester.widget<Positioned>(
@@ -293,12 +295,12 @@ void main() {
           )
           .first,
     );
-    expect(positioned.right, 0);
+    expect(positioned.left, 0);
     expect(positioned.bottom, reserve);
     expect(trioRect.bottom, closeTo(pageSize.height - reserve, 0.001));
-    expect(trioRect.height, 76);
+    expect(trioRect.height, 100);
     final svgSize = tester.getSize(find.byType(SvgPicture));
-    expect(svgSize, const Size(58, 58));
+    expect(svgSize, const Size(87, 87));
     final opacity = tester.widget<Opacity>(
       find
           .ancestor(of: find.byType(SvgPicture), matching: find.byType(Opacity))

@@ -1,0 +1,648 @@
+// T530 bench: the block home under REAL device data.
+//
+// The T528 bench used the samples' fictional data at text
+// scale 1.0, and every real-device defect shipped through
+// it: the user's phone runs the app text scale at its 1.4
+// clamp, and the production strings are longer and wider
+// than the samples' (group name 默认代理, the four-character
+// 网速测试 label, the full expiry line). This bench feeds
+// the panel the exact strings and values from the user's
+// 2026-12-05 screenshots at textScaler 1.4 and asserts, for
+// every key text, that it is FULLY shown (its natural
+// painted size fits its laid-out box) and seated inside
+// its piece — overflow must fail here, never reach a phone
+// again. Captures go to <systemTemp>/t530_block_fit/*.png.
+
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/enum/enum.dart';
+import 'package:angelamihomo/l10n/l10n.dart';
+import 'package:angelamihomo/models/models.dart';
+import 'package:angelamihomo/state.dart';
+import 'package:angelamihomo/views/dashboard/widgets/block_home.dart';
+import 'package:angelamihomo/widgets/widgets.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+final _outDir = '${Directory.systemTemp.path}/t530_block_fit';
+
+bool _fontsLoaded = false;
+
+Future<void> _loadFonts(WidgetTester tester) async {
+  if (_fontsLoaded) return;
+  _fontsLoaded = true;
+  await tester.runAsync(() async {
+    final sc = await File('assets/fonts/NotoSansSC-Regular.ttf').readAsBytes();
+    await (FontLoader(
+      'NotoSansSC',
+    )..addFont(Future.value(ByteData.view(sc.buffer)))).load();
+    final sym = await File(
+      'test/fixtures/fonts/NotoSansSymbols-Regular.ttf',
+    ).readAsBytes();
+    await (FontLoader(
+      'NotoSansSymbols',
+    )..addFont(Future.value(ByteData.view(sym.buffer)))).load();
+    final icons = await File(
+      'test/fixtures/fonts/MaterialIcons-Regular.otf',
+    ).readAsBytes();
+    await (FontLoader(
+      'MaterialIcons',
+    )..addFont(Future.value(ByteData.view(icons.buffer)))).load();
+  });
+}
+
+void _seedState(Brightness brightness) {
+  globalState.appState = AppState(
+    brightness: brightness,
+    isInit: true,
+    version: 0,
+    viewSize: const Size(411, 914),
+    pageLabel: PageLabel.dashboard,
+    requests: FixedList(maxLength),
+    logs: FixedList(maxLogLength),
+    traffics: FixedList<Traffic>(30),
+    totalTraffic: Traffic(),
+    systemUiOverlayStyle: const SystemUiOverlayStyle(),
+  );
+  globalState.config = Config(
+    themeProps: const ThemeProps(themeMode: ThemeMode.system),
+    currentProfileId: 'p1',
+    profiles: const [],
+    proxiesStyle: defaultProxiesStyle,
+  );
+}
+
+ThemeData _theme(Brightness brightness) => ThemeData(
+  fontFamily: 'NotoSansSC',
+  fontFamilyFallback: const ['NotoSansSymbols'],
+  brightness: brightness,
+  extensions: [
+    ZodiacThemeExtension.of(resolveZodiacTheme('scorpio'), brightness),
+    StarRailTokens.forBrightness(brightness),
+  ],
+);
+
+/// The user's real data, transcribed from the 2026-12-05
+/// device screenshots (light + dark pair).
+BlockHomeData _realFixture() {
+  return BlockHomeData(
+    statusLabel: '连接状态',
+    statusValue: '已连接',
+    statusLit: true,
+    durationLabel: '连接时长',
+    durationText: '00:00:24',
+    powerHint: '启动键 · 点按启停，长按重启核心',
+    modeLabel: '规则',
+    tunLabel: '虚拟网卡',
+    tunCompactLabel: 'VPN',
+    tunOn: true,
+    sysProxyLabel: '系统代理',
+    sysProxyOn: true,
+    unlockLabel: '解锁检测',
+    toolboxLabel: '工具箱',
+    groupLabel: '节点选择',
+    groupName: '默认代理',
+    groupLocation: 'Boulder (Downtown)',
+    intranetLabel: '内网 IP',
+    intranetValue: '192.16…',
+    connectionsLabel: '活跃连接',
+    connectionsValue: '55',
+    todayTrafficLabel: '今日流量',
+    todayTrafficValue: '2.56 GB',
+    memoryLabel: '内存信息',
+    memoryValue: '40.30 MB',
+    nodeName: 'US xtls-reality',
+    nodeDelay: '239 ms',
+    speedTestLabel: '网速测试',
+    zodiacLabel: '星座主题',
+    activeZodiac: 'scorpio',
+    onZodiacTap: (_) {},
+    subscriptionName: 'Kitty Network(1)',
+    updatedLabel: '更新时间',
+    updatedAgo: '7 小时前',
+    remainingLabel: '剩余',
+    remainingValue: '956.28 GB',
+    totalLabel: '总量',
+    totalValue: '1024.00 GB',
+    expiryLabel: '到期',
+    expiryValue: '2027-11-22 (351 天)',
+    usedLabel: '已用',
+    usedValue: '67.72 GB (6.6%)',
+    remainingText: '剩余 956.28 GB (93.4%)',
+    remainingPctText: '剩余 93.4%',
+    usedRatio: 0.066,
+    downLabel: '下行速率',
+    upLabel: '上行速率',
+    downRate: '82.78 KB/s',
+    upRate: '2.46 KB/s',
+    gapScale: 1.0,
+    wheelEnabled: true,
+    onWheelTap: () {},
+    onPower: () {},
+    onSelectNode: () {},
+    onTestNode: () {},
+    onMode: () {},
+    onToggleTun: () {},
+    onToggleSysProxy: () {},
+    onUnlock: () {},
+    onToolbox: () {},
+    onLowerCentre: () {},
+    onLowerSelect: () {},
+    onMemory: () {},
+    onIntranetIp: () {},
+    onTodayTraffic: () {},
+    onConnections: () {},
+    onSpeedTest: () {},
+  );
+}
+
+List<NavigationItem> _navItems() => [
+  NavigationItem(
+    icon: const Icon(Icons.home),
+    label: PageLabel.dashboard,
+    builder: (_) => const SizedBox.shrink(),
+  ),
+  NavigationItem(
+    icon: const Icon(Icons.explore),
+    label: PageLabel.proxies,
+    builder: (_) => const SizedBox.shrink(),
+  ),
+  NavigationItem(
+    icon: const Icon(Icons.folder_shared),
+    label: PageLabel.profiles,
+    builder: (_) => const SizedBox.shrink(),
+  ),
+  NavigationItem(
+    icon: const Icon(Icons.cable_rounded),
+    label: PageLabel.connections,
+    builder: (_) => const SizedBox.shrink(),
+  ),
+  NavigationItem(
+    icon: const Icon(Icons.construction),
+    label: PageLabel.tools,
+    builder: (_) => const SizedBox.shrink(),
+  ),
+];
+
+Future<void> _capture(WidgetTester tester, GlobalKey key, String name) async {
+  await tester.pump();
+  await tester.runAsync(() async {
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    final boundary =
+        key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final image = await boundary.toImage(pixelRatio: 2.0);
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    File('$_outDir/$name.png').writeAsBytesSync(data!.buffer.asUint8List());
+  });
+}
+
+/// The natural painted size of a Text at the bench's text
+/// scaler — the size it WANTS to be. If the laid-out rect
+/// is smaller, the phone clips or overlaps it.
+Size _naturalSize(WidgetTester tester, Finder finder) {
+  final widget = tester.widget<Text>(finder);
+  final element = tester.element(finder);
+  // Measure with the EFFECTIVE style (ambient
+  // DefaultTextStyle merged in): the bare local style
+  // carries no font family and falls back to the test
+  // font at 1em per glyph, which is not the width the
+  // phone paints.
+  final effective = DefaultTextStyle.of(element).style.merge(widget.style);
+  final painter = TextPainter(
+    text: TextSpan(text: widget.data, style: effective),
+    textDirection: Directionality.of(element),
+    textScaler: MediaQuery.textScalerOf(element),
+    maxLines: 1,
+  )..layout();
+  return painter.size;
+}
+
+void _expectFullyShown(WidgetTester tester, String text, {Finder? finder}) {
+  final f = finder ?? find.text(text);
+  expect(f, findsOneWidget, reason: 'text present: $text');
+  // Compare in the text's LOCAL layout space (getSize, not
+  // getRect): pieces that ride the _net FittedBox carry a
+  // uniform down-scale transform, which shrinks the global
+  // rect and the painted glyphs together — that is the
+  // sanctioned shrink-to-fit, not a clip. A clip is the
+  // paragraph being narrower, in its own layout space,
+  // than the glyphs it paints.
+  final size = tester.getSize(f);
+  final natural = _naturalSize(tester, f);
+  expect(
+    natural.width,
+    lessThanOrEqualTo(size.width + 1.5),
+    reason: '$text wants ${natural.width} but got ${size.width} (clipped)',
+  );
+}
+
+void _expectInside(WidgetTester tester, String text, Rect piece, String why) {
+  final rect = tester.getRect(find.text(text));
+  expect(
+    rect.left >= piece.left - 1 &&
+        rect.right <= piece.right + 1 &&
+        rect.top >= piece.top - 1 &&
+        rect.bottom <= piece.bottom + 1,
+    isTrue,
+    reason: '$text at $rect escapes its piece $piece ($why)',
+  );
+}
+
+void main() {
+  setUpAll(() {
+    Directory(_outDir).createSync(recursive: true);
+  });
+
+  // Phone design-space piece rects at gapScale 1
+  // (see _phoneLayout): origin at the panel's top-left,
+  // multiplied by the bench scale.
+  const designPieces = <String, Rect>{
+    'hero': Rect.fromLTWH(55.5, 0, 300, 86),
+    'tun': Rect.fromLTWH(145.5, 98, 119, 56),
+    'sysProxy': Rect.fromLTWH(18, 166, 235, 51),
+    'group': Rect.fromLTWH(18, 229, 212, 62),
+    'intranet': Rect.fromLTWH(237, 229, 156, 62),
+    'connections': Rect.fromLTWH(18, 303, 114, 57),
+    'todayTraffic': Rect.fromLTWH(139, 303, 122, 57),
+    'memory': Rect.fromLTWH(268, 303, 125, 57),
+    'nodeLine': Rect.fromLTWH(18, 372, 375, 46),
+    'zodiac': Rect.fromLTWH(18, 430, 375, 90),
+    'subscription': Rect.fromLTWH(18, 532, 375, 184),
+  };
+
+  for (final brightness in Brightness.values) {
+    final tag = brightness.name;
+
+    testWidgets('real data phone composition ($tag)', (tester) async {
+      await _loadFonts(tester);
+      _seedState(brightness);
+      tester.view.devicePixelRatio = 2.0;
+      tester.view.physicalSize = const Size(411 * 2, 914 * 2);
+      addTearDown(tester.view.reset);
+      final key = GlobalKey();
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: _theme(brightness),
+            locale: const Locale('zh'),
+            localizationsDelegates: const [AppLocalizations.delegate],
+            home: RepaintBoundary(
+              key: key,
+              child: Scaffold(
+                body: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    const Positioned.fill(child: ZodiacBackdrop()),
+                    MediaQuery(
+                      data: MediaQueryData.fromView(tester.view).copyWith(
+                        textScaler: const TextScaler.linear(1.4),
+                      ),
+                      child: Column(
+                        children: [
+                          const SizedBox(height: 56),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Stack(
+                              children: [
+                                const Positioned.fill(child: HeroCleanField()),
+                                BlockHomePanel(data: _realFixture()),
+                              ],
+                            ),
+                          ),
+                          const Spacer(),
+                          const HomeWatermarkStrip(themeId: 'scorpio'),
+                          const SizedBox(height: 84),
+                        ],
+                      ),
+                    ),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: CapsuleBarScope(
+                        minimized: false,
+                        restore: () {},
+                        child: CapsuleTabBar(
+                          navigationItems: _navItems(),
+                          selectedIndex: 0,
+                          onTabChange: (_) {},
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await _capture(tester, key, 'phone-$tag');
+      expect(tester.takeException(), isNull);
+
+      final panel = tester.getRect(find.byType(BlockHomePanel));
+      final s = panel.width / 411;
+      Rect piece(String name) {
+        final d = designPieces[name]!;
+        return Rect.fromLTWH(
+          panel.left + d.left * s,
+          panel.top + d.top * s,
+          d.width * s,
+          d.height * s,
+        );
+      }
+
+      // 1 — hero: the status label and value never touch,
+      // the duration is fully shown inside the block.
+      final labelRect = tester.getRect(find.text('连接状态'));
+      final valueRect = tester.getRect(find.text('已连接'));
+      expect(
+        labelRect.right,
+        lessThanOrEqualTo(valueRect.left + 0.5),
+        reason: 'hero label and value overlap',
+      );
+      _expectFullyShown(tester, '连接状态');
+      _expectFullyShown(tester, '已连接');
+      _expectFullyShown(tester, '00:00:24');
+      _expectInside(tester, '00:00:24', piece('hero'), 'duration in hero');
+      _expectFullyShown(tester, '连接时长');
+
+      // 2 — group: three rows, each in its own place.
+      final gLabel = tester.getRect(find.text('节点选择'));
+      final gName = tester.getRect(find.text('默认代理'));
+      final gLoc = tester.getRect(find.text('Boulder (Downtown)'));
+      expect(gLabel.bottom, lessThanOrEqualTo(gName.top + 1));
+      expect(gName.bottom, lessThanOrEqualTo(gLoc.top + 1));
+      _expectFullyShown(tester, '默认代理');
+      _expectInside(tester, '默认代理', piece('group'), 'group name seated');
+
+      // 3 — every numeric value fully shown, inside its
+      // own piece; the expiry rides one line, whole.
+      _expectFullyShown(tester, '2.56 GB');
+      _expectInside(tester, '2.56 GB', piece('todayTraffic'), 'traffic value');
+      _expectFullyShown(tester, '40.30 MB');
+      _expectInside(tester, '40.30 MB', piece('memory'), 'memory value');
+      _expectFullyShown(tester, '956.28 GB');
+      _expectInside(tester, '956.28 GB', piece('subscription'), 'remaining');
+      _expectFullyShown(tester, '1024.00 GB');
+      _expectFullyShown(tester, '2027-11-22 (351 天)');
+      _expectInside(
+        tester,
+        '2027-11-22 (351 天)',
+        piece('subscription'),
+        'expiry one line',
+      );
+      _expectFullyShown(tester, '192.16…');
+
+      // 4 — node line: the delay is back in the row, the
+      // test word and the round button never collide.
+      _expectFullyShown(tester, 'US xtls-reality');
+      _expectFullyShown(tester, '239 ms');
+      _expectInside(tester, '239 ms', piece('nodeLine'), 'delay in row');
+      _expectFullyShown(tester, '网速测试');
+      final speedRect = tester.getRect(find.text('网速测试'));
+      final nodeRect = piece('nodeLine');
+      expect(
+        speedRect.right,
+        lessThanOrEqualTo(nodeRect.right - 48 * s + 1),
+        reason: 'speed-test word runs under the round button',
+      );
+      final nameRect = tester.getRect(find.text('US xtls-reality'));
+      final delayRect = tester.getRect(find.text('239 ms'));
+      expect(nameRect.right, lessThanOrEqualTo(delayRect.left + 0.5));
+      expect(delayRect.right, lessThanOrEqualTo(speedRect.left + 0.5));
+
+      // 5 — switch rows: label, state word and switch
+      // keep token gaps between them.
+      final switches = find.byWidgetPredicate(
+        (w) => w.runtimeType.toString() == '_BlockSwitch',
+      );
+      expect(switches, findsNWidgets(2));
+      final words = find.text('开');
+      expect(words, findsNWidgets(2));
+      // System-proxy row (the lower switch block).
+      final sysLabel = tester.getRect(find.text('系统代理'));
+      final sysPiece = piece('sysProxy');
+      final sysWord = tester
+          .getRect(words.at(1));
+      final sysSwitch = tester.getRect(switches.at(1));
+      expect(sysWord.center.dy, inInclusiveRange(sysPiece.top, sysPiece.bottom));
+      expect(sysWord.left - sysLabel.right, greaterThanOrEqualTo(3));
+      expect(sysSwitch.left - sysWord.right, greaterThanOrEqualTo(3));
+      _expectFullyShown(tester, '系统代理');
+      _expectFullyShown(tester, 'VPN');
+
+      // 6 — zodiac chips: text-presentation glyphs (no
+      // colour-emoji discs on device), the selected sign
+      // on the warm white disc with its sign-colour ring.
+      for (final (id, glyph) in kZodiacSigns) {
+        expect(
+          find.text('$glyph\uFE0E'),
+          findsOneWidget,
+          reason: '$id glyph carries the text-presentation selector',
+        );
+      }
+      final ariesGlyph = tester.widget<Text>(find.text('♈\uFE0E'));
+      expect(
+        ariesGlyph.style!.color,
+        zodiacSignColor('aries', brightness),
+        reason: 'unselected glyph in its own sign colour',
+      );
+      final selectedDisc = find.byWidgetPredicate((w) {
+        if (w is! Container) return false;
+        final d = w.decoration;
+        return d is BoxDecoration &&
+            d.shape == BoxShape.circle &&
+            d.color == const Color(0xFFF4F1E9).withValues(alpha: 0.95);
+      });
+      expect(selectedDisc, findsOneWidget, reason: 'selected white disc');
+      final discRect = tester.getRect(selectedDisc);
+      expect(discRect.center.dx, inInclusiveRange(
+        piece('zodiac').left,
+        piece('zodiac').right,
+      ));
+
+      // 7 — watermark: bottom-left now (user ruling
+      // 2026-12-05), enlarged, whole above the capsule.
+      final trio = tester.getRect(find.byType(ZodiacWatermarkTrio));
+      final capsule = tester.getRect(find.byType(CapsuleTabBar));
+      expect(trio.left, lessThanOrEqualTo(40));
+      expect(trio.center.dx, lessThan(411 * 0.4));
+      expect(trio.bottom, lessThanOrEqualTo(capsule.top - 8));
+      expect(trio.height, greaterThanOrEqualTo(80));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('real data desktop composition ($tag)', (tester) async {
+      await _loadFonts(tester);
+      _seedState(brightness);
+      tester.view.devicePixelRatio = 2.0;
+      tester.view.physicalSize = const Size(1280 * 2, 800 * 2);
+      addTearDown(tester.view.reset);
+      final key = GlobalKey();
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: _theme(brightness),
+            locale: const Locale('zh'),
+            localizationsDelegates: const [AppLocalizations.delegate],
+            home: RepaintBoundary(
+              key: key,
+              child: Scaffold(
+                body: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    const Positioned.fill(child: ZodiacBackdrop()),
+                    Center(
+                      child: SizedBox(
+                        width: 1088,
+                        child: Stack(
+                          children: [
+                            const Positioned.fill(child: HeroCleanField()),
+                            BlockHomePanel(data: _realFixture()),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const Positioned(
+                      right: 0,
+                      bottom: 0,
+                      left: 0,
+                      child: HomeWatermarkStrip(themeId: 'scorpio'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await _capture(tester, key, 'desktop-$tag');
+      expect(tester.takeException(), isNull);
+      _expectFullyShown(tester, '00:00:24');
+      _expectFullyShown(tester, '默认代理');
+      _expectFullyShown(tester, '2027-11-22 (351 天)');
+      _expectFullyShown(tester, '956.28 GB');
+      _expectFullyShown(tester, '网速测试');
+      expect(tester.takeException(), isNull);
+    });
+
+    // Item 8: a sheet over the REAL busy home. The sheet
+    // ground must take the sheet tier (not the content
+    // tier), and its bottom edge must stop on the
+    // floating bar's reserve line (84 at this bench's
+    // zero view padding), never running under the
+    // capsule zone.
+    testWidgets('sheet over real home ($tag)', (tester) async {
+      await _loadFonts(tester);
+      _seedState(brightness);
+      tester.view.devicePixelRatio = 2.0;
+      tester.view.physicalSize = const Size(411 * 2, 914 * 2);
+      addTearDown(tester.view.reset);
+      final key = GlobalKey();
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: _theme(brightness),
+            locale: const Locale('zh'),
+            localizationsDelegates: const [AppLocalizations.delegate],
+            home: RepaintBoundary(
+              key: key,
+              child: Scaffold(
+                body: MediaQuery(
+                  data: MediaQueryData.fromView(tester.view).copyWith(
+                    textScaler: const TextScaler.linear(1.4),
+                  ),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      const Positioned.fill(child: ZodiacBackdrop()),
+                      Column(
+                        children: [
+                          const SizedBox(height: 24 + 56),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Stack(
+                              children: [
+                                const Positioned.fill(child: HeroCleanField()),
+                                BlockHomePanel(data: _realFixture()),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      Align(
+                        alignment: Alignment.bottomCenter,
+                        child: AdaptiveSheetScaffold(
+                          type: SheetType.bottomSheet,
+                          title: '出站模式',
+                          body: ListView(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                            children: const [
+                              Text('选择全局出站的模式，规则模式按规则分流，'
+                                  '全局模式所有流量走代理，直连模式不经过代理。'),
+                              ListTile(
+                                title: Text('规则'),
+                                subtitle: Text('按规则分流出站流量'),
+                              ),
+                              ListTile(
+                                title: Text('全局'),
+                                subtitle: Text('所有流量走代理节点'),
+                              ),
+                              ListTile(
+                                title: Text('直连'),
+                                subtitle: Text('所有流量直连，不经过代理'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      await _capture(tester, key, 'sheet-$tag');
+      expect(tester.takeException(), isNull);
+
+      // The ground fill is the sheet tier, strictly more
+      // opaque than the content tier.
+      expect(
+        PorcelainSurface.sheetAlphaFor(brightness),
+        greaterThan(PorcelainSurface.alphaFor(brightness)),
+      );
+      final groundFill = find.byWidgetPredicate((w) {
+        return w is Container &&
+            w.color == PorcelainSurface.sheetFillFor(brightness);
+      });
+      expect(groundFill, findsOneWidget, reason: 'sheet-tier ground fill');
+      // The sheet's bottom edge stops on the reserve line.
+      final ground = find.byWidgetPredicate((w) {
+        return w is Container && w.decoration is ShapeDecoration;
+      });
+      expect(ground, findsOneWidget, reason: 'sheet ground shape');
+      final groundRect = tester.getRect(ground);
+      expect(
+        groundRect.bottom,
+        lessThanOrEqualTo(914 - 84 + 1.5),
+        reason: 'sheet bottom edge above the capsule reserve line',
+      );
+      expect(
+        groundRect.bottom,
+        greaterThanOrEqualTo(914 - 84 - 1.5),
+        reason: 'sheet bottom edge seated on the reserve line',
+      );
+      _expectFullyShown(tester, '出站模式');
+      expect(tester.takeException(), isNull);
+    });
+  }
+}

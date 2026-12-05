@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
@@ -193,9 +194,11 @@ class AdaptiveSheetScaffold extends StatelessWidget {
 
     final sideSheet = type == SheetType.sideSheet;
     // T529: the side sheet's ground is the one PorcelainSurface
-    // token, not a solid scheme tone.
+    // token, not a solid scheme tone. T530 item 8: floating
+    // layers take the sheet tier of that token (higher alpha),
+    // so page content no longer bleeds through.
     final backgroundColor = sideSheet
-        ? PorcelainSurface.fillFor(context.colorScheme.brightness)
+        ? PorcelainSurface.sheetFillFor(context.colorScheme.brightness)
         : null;
     final appBar = AppBar(
       automaticallyImplyLeading: actions.isEmpty && sideSheet ? false : true,
@@ -549,25 +552,48 @@ class _ExpandableBottomSheetState extends State<_ExpandableBottomSheet>
     // T529: the expandable sheet's ground takes the one
     // PorcelainSurface token (the modal route's bottomSheetTheme
     // already does; this in-page sheet painted its own solid tone).
-    final backgroundColor = PorcelainSurface.fillFor(
+    // T530 item 8: the ground takes the token's sheet tier
+    // (higher alpha) over a light backdrop blur — the floating
+    // layer treatment the design spec reserves for sheets — so
+    // the page's blocks and words behind the sheet stop mixing
+    // into the sheet's own text.
+    final backgroundColor = PorcelainSurface.sheetFillFor(
       context.colorScheme.brightness,
     );
     final isTv = globalState.isAndroidTV;
 
+    // T530 item 8: the sheet's bottom edge stops on the
+    // floating bottom bar's reserve line instead of running
+    // under the capsule zone; with a floating bottom edge the
+    // sheet rounds all four corners. Desktop keeps its
+    // full-bleed bottom edge (no floating capsule there).
+    final bottomReserve =
+        !isTv && globalState.appState.viewMode == ViewMode.mobile
+        ? getFloatingBottomBarReserveHeight(context)
+        : 0.0;
+    const sheetShape = RoundedSuperellipseBorder(
+      borderRadius: BorderRadius.all(Radius.circular(28.0)),
+    );
+
     final sheetContent = Container(
       clipBehavior: Clip.antiAlias,
-      decoration: ShapeDecoration(
-        color: backgroundColor,
-        shape: const RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28.0)),
-        ),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      decoration: const ShapeDecoration(shape: sheetShape),
+      child: Stack(
         children: [
-          header,
-          Flexible(flex: 1, child: bodyContent),
-          SizedBox(height: insets),
+          Positioned.fill(
+            child: BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: Container(color: backgroundColor),
+            ),
+          ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              header,
+              Flexible(flex: 1, child: bodyContent),
+              SizedBox(height: insets),
+            ],
+          ),
         ],
       ),
     );
@@ -586,26 +612,29 @@ class _ExpandableBottomSheetState extends State<_ExpandableBottomSheet>
           Navigator.of(context).pop();
         }
       },
-      child: AnimatedBuilder(
-        animation: Listenable.merge([_curve, _dismissController]),
-        child: sheetContent,
-        builder: (context, child) {
-          final currentMaxHeight = (expandable && travel > 0)
-              ? initialHeight + travel * _curve.value
-              : math.max(initialHeight, maxHeight);
+      child: Padding(
+        padding: EdgeInsets.only(bottom: bottomReserve),
+        child: AnimatedBuilder(
+          animation: Listenable.merge([_curve, _dismissController]),
+          child: sheetContent,
+          builder: (context, child) {
+            final currentMaxHeight = (expandable && travel > 0)
+                ? initialHeight + travel * _curve.value
+                : math.max(initialHeight, maxHeight);
 
-          return Transform.translate(
-            offset: Offset(0, _dismissController.value * dismissTravel),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: initialHeight + insets,
-                maxHeight: currentMaxHeight + insets,
-                minWidth: double.infinity,
+            return Transform.translate(
+              offset: Offset(0, _dismissController.value * dismissTravel),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: initialHeight + insets,
+                  maxHeight: currentMaxHeight + insets,
+                  minWidth: double.infinity,
+                ),
+                child: child,
               ),
-              child: child,
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

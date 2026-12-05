@@ -582,12 +582,27 @@ class ZodiacGuardianPlate extends StatelessWidget {
   }
 }
 
+/// The watermark trio's shared seat geometry. T530 (user
+/// ruling 2026-12-05): the trio moves to the LOWER LEFT and
+/// grows 1.5× — at the T524 size (58×58 figure, labelSmall
+/// text) it was nearly invisible on a real phone. One set of
+/// constants seats it everywhere: the dashboard strip and
+/// the app-wide overlay read the same numbers, so the anchor
+/// can never drift between pages.
+const double kWatermarkScale = 1.5;
+const double kWatermarkGuardianSize = 58 * kWatermarkScale; // 87
+const double kWatermarkTrioGap = 10 * kWatermarkScale; // 15
+const double kWatermarkStripHeight = 100.0;
+const double kWatermarkSideMargin = 16.0;
+
 /// The small watermark trio as one shared composition (T524):
-/// the guardian line art (58×58) plus the sign name and its date
-/// range in a right-aligned column — exactly the composition the
-/// dashboard's in-page [HomeWatermarkStrip] seats under its hero.
-/// Every page renders this one widget, so the three pieces can
-/// never drift apart in size, spacing or seat again.
+/// the guardian line art plus the sign name and its date
+/// range in a left-aligned column — exactly the composition
+/// the dashboard's in-page [HomeWatermarkStrip] seats under
+/// its hero. Every page renders this one widget, so the three
+/// pieces can never drift apart in size, spacing or seat
+/// again. T530: sized by the [kWatermarkScale] constants
+/// above (figure 87×87, gap 15, text 1.5× labelSmall).
 class ZodiacWatermarkTrio extends StatelessWidget {
   final String themeId;
 
@@ -601,29 +616,31 @@ class ZodiacWatermarkTrio extends StatelessWidget {
     final locale = Localizations.localeOf(context);
     final sign = zodiacGuardianSignName(themeId, locale);
     final dateRange = zodiacDateRangeLabel(themeId, locale);
-    final textStyle = Theme.of(context).textTheme.labelSmall?.copyWith(
+    final labelSmall = Theme.of(context).textTheme.labelSmall;
+    final textStyle = labelSmall?.copyWith(
       color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62),
+      fontSize: (labelSmall.fontSize ?? 11) * kWatermarkScale,
     );
     return Row(
       mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.end,
+      mainAxisAlignment: MainAxisAlignment.start,
       children: [
         Opacity(
           opacity: brightness == Brightness.dark ? 0.5 : 0.6,
           child: SvgPicture.asset(
             guardian.assetPathFor(brightness),
-            width: 58,
-            height: 58,
+            width: kWatermarkGuardianSize,
+            height: kWatermarkGuardianSize,
             fit: BoxFit.contain,
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: kWatermarkTrioGap),
         Column(
           mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(sign, style: textStyle),
-            const SizedBox(height: 2),
+            const SizedBox(height: 3),
             Text(dateRange, style: textStyle),
           ],
         ),
@@ -638,10 +655,14 @@ class ZodiacWatermarkTrio extends StatelessWidget {
 /// [ZodiacBackdrop] as background layers, so full-bleed card lists
 /// (proxies) buried it and only fragments showed between cards.
 /// Now the trio is painted by this overlay above page content and
-/// below the bottom bar, at the dashboard strip's own seat: right
-/// margin 16, strip height 76, its bottom edge on the floating
-/// bottom bar's reserve line — the same seat the dashboard strip
-/// occupies in its page flow, so cross-page bounding boxes agree.
+/// below the bottom bar, at the dashboard strip's own seat: its
+/// bottom edge on the floating bottom bar's reserve line — the
+/// same seat the dashboard strip occupies in its page flow, so
+/// cross-page bounding boxes agree.
+///
+/// T530 (user ruling 2026-12-05): the anchor moves to the LEFT
+/// edge (margin [kWatermarkSideMargin]) and the strip height
+/// grows to [kWatermarkStripHeight] with the 1.5× trio.
 ///
 /// The dashboard itself is skipped: it seats its own in-page
 /// strip (the reference seat) under the hero. The background
@@ -653,9 +674,9 @@ class ZodiacWatermarkTrio extends StatelessWidget {
 /// above the screen bottom; minimized capsule 118×44), the seat
 /// here — bottom edge at the reserve height (84 + safe-area
 /// adjustment) — keeps ≥12dp clear of the full capsule and
-/// ≥28dp clear of the minimized one, and the trio's right margin
-/// (16) stacks above the capsule's right inset (18) without
-/// overlap. The anchor stands under the capsule geometry; it is
+/// ≥28dp clear of the minimized one. The capsule is centred, so
+/// the left seat clears it by the same geometry the right seat
+/// did. The anchor stands under the capsule geometry; it is
 /// re-verified with home + proxies screenshots once both lines
 /// merge (tracked in the T524 report).
 class ZodiacWatermarkOverlay extends ConsumerWidget {
@@ -692,12 +713,12 @@ class ZodiacWatermarkOverlay extends ConsumerWidget {
         fit: StackFit.expand,
         children: [
           Positioned(
-            right: 0,
+            left: 0,
             bottom: getFloatingBottomBarReserveHeight(context),
             child: SizedBox(
-              height: 76,
+              height: kWatermarkStripHeight,
               child: Padding(
-                padding: const EdgeInsets.only(right: 16),
+                padding: const EdgeInsets.only(left: kWatermarkSideMargin),
                 child: ZodiacWatermarkTrio(themeId: active.guardian.themeId),
               ),
             ),

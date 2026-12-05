@@ -81,9 +81,10 @@ class _SideSheetState extends State<SideSheet> {
     final colorScheme = Theme.of(context).colorScheme;
     // T529: the default ground is the one PorcelainSurface token,
     // not a solid scheme tone (callers may still override).
+    // T530 item 8: floating layers take the token's sheet tier.
     final Color color =
         widget.backgroundColor ??
-        PorcelainSurface.fillFor(colorScheme.brightness);
+        PorcelainSurface.sheetFillFor(colorScheme.brightness);
     final Color surfaceTintColor = Colors.transparent;
     final Color shadowColor = widget.shadowColor ?? Colors.transparent;
     final double elevation = widget.elevation ?? 0;
@@ -528,9 +529,10 @@ class ModalSideSheetRoute<T> extends PopupRoute<T> {
           return _ModalSideSheet<T>(
             route: this,
             // T529: same PorcelainSurface default as the widget.
+            // T530 item 8: the token's sheet tier.
             backgroundColor:
                 backgroundColor ??
-                PorcelainSurface.fillFor(colorScheme.brightness),
+                PorcelainSurface.sheetFillFor(colorScheme.brightness),
             elevation: elevation ?? 0,
             shape: shape,
             clipBehavior: clipBehavior,
