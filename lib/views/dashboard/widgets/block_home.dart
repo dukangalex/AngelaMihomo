@@ -3684,6 +3684,7 @@ class HomeWatermarkStrip extends StatelessWidget {
     final seatHeight = watermarkStripHeightFor(
       media.size.width,
       textScaler: media.textScaler.scale(1),
+      themeId: themeId,
     );
     if (zodiacGuardianForTheme(themeId) == null) {
       return SizedBox(height: seatHeight);
@@ -4313,6 +4314,7 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
                 ? watermarkStripHeightFor(
                     media.size.width,
                     textScaler: media.textScaler.scale(1),
+                    themeId: data.activeZodiac,
                   )
                 : 0.0);
         if (spacer < 0) spacer = 0;

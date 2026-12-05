@@ -292,6 +292,8 @@ void main() {
       tester.view.physicalSize = const Size(411 * 2, 914 * 2);
       addTearDown(tester.view.reset);
       final key = GlobalKey();
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
@@ -316,15 +318,18 @@ void main() {
                       data: MediaQueryData.fromView(
                         tester.view,
                       ).copyWith(textScaler: const TextScaler.linear(1.4)),
-                      child: Column(
-                        children: [
-                          // T532: the strip grew (stacked trio,
-                          // ≈163 at this bench's scaler) — the
-                          // harness's decorative top gap shrinks
-                          // so the composition still seats whole
-                          // on the 914 field; the phone itself
-                          // scrolls this column.
-                          const SizedBox(height: 4),
+                      // T536: the strip grew again (the
+                      // figure's ink is now the quarter) and
+                      // panel + strip pass the 914 field by
+                      // ~48 — the bench seats the column in
+                      // the production dashboard's own
+                      // SingleChildScrollView; the phone
+                      // scrolls the excess, no overflow.
+                      child: SingleChildScrollView(
+                        controller: scroll,
+                        child: Column(
+                          children: [
+                            const SizedBox(height: 4),
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             child: Stack(
@@ -334,10 +339,11 @@ void main() {
                               ],
                             ),
                           ),
-                          const Spacer(),
-                          const HomeWatermarkStrip(themeId: 'scorpio'),
-                          const SizedBox(height: 84),
-                        ],
+                            const SizedBox(height: 12),
+                            const HomeWatermarkStrip(themeId: 'scorpio'),
+                            const SizedBox(height: 84),
+                          ],
+                        ),
                       ),
                     ),
                     Positioned(
@@ -494,6 +500,11 @@ void main() {
 
       // 7 — watermark: bottom-left now (user ruling
       // 2026-12-05), enlarged, whole above the capsule.
+      // T536: with the ink at the quarter the composition
+      // scrolls; seat it (scroll to the end, as the phone
+      // does) before reading the trio's anchor.
+      scroll.jumpTo(scroll.position.maxScrollExtent);
+      await tester.pump();
       final trio = tester.getRect(find.byType(ZodiacWatermarkTrio));
       final capsule = tester.getRect(find.byType(CapsuleTabBar));
       expect(trio.left, lessThanOrEqualTo(40));

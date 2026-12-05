@@ -32,10 +32,21 @@ class ZodiacGuardian {
   /// sign's figure plus its constellation, nothing else.
   final String assetPath;
 
+  /// The line art's ink bounding box inside the asset's square
+  /// (1200-unit) viewBox, as fractions of the viewBox edge.
+  /// Measured geometrically from the shipped files — every
+  /// stroked/filled element, stroke width included; the light
+  /// edition is the same drawing recoloured, so one box serves
+  /// both. The art never fills its viewBox (the widest ink is
+  /// ~68% of the edge), which is exactly why the T536 sizing
+  /// rule binds this ink and not the asset box.
+  final GuardianInkBox ink;
+
   const ZodiacGuardian({
     required this.themeId,
     required this.latinName,
     required this.assetPath,
+    required this.ink,
   });
 
   /// The artwork for [brightness] (T338, user-fixed art and spec
@@ -81,61 +92,73 @@ const zodiacGuardians = <String, ZodiacGuardian>{
     themeId: 'sagittarius',
     latinName: 'Zeus',
     assetPath: 'assets/svg/guardians_wm/sagittarius.svg',
+    ink: (left: 0.2087, top: 0.0712, width: 0.5515, height: 0.8767),
   ),
   'aries': ZodiacGuardian(
     themeId: 'aries',
     latinName: 'Ares',
     assetPath: 'assets/svg/guardians_wm/aries.svg',
+    ink: (left: 0.2416, top: 0.1049, width: 0.5168, height: 0.773),
   ),
   'taurus': ZodiacGuardian(
     themeId: 'taurus',
     latinName: 'Aphrodite',
     assetPath: 'assets/svg/guardians_wm/taurus.svg',
+    ink: (left: 0.1621, top: 0.0899, width: 0.6758, height: 0.7847),
   ),
   'gemini': ZodiacGuardian(
     themeId: 'gemini',
     latinName: 'Hermes',
     assetPath: 'assets/svg/guardians_wm/gemini.svg',
+    ink: (left: 0.2924, top: 0.0607, width: 0.4152, height: 0.8789),
   ),
   'cancer': ZodiacGuardian(
     themeId: 'cancer',
     latinName: 'Artemis',
     assetPath: 'assets/svg/guardians_wm/cancer.svg',
+    ink: (left: 0.206, top: 0.0587, width: 0.5881, height: 0.8459),
   ),
   'leo': ZodiacGuardian(
     themeId: 'leo',
     latinName: 'Apollo',
     assetPath: 'assets/svg/guardians_wm/leo.svg',
+    ink: (left: 0.3442, top: 0.0812, width: 0.3288, height: 0.7602),
   ),
   'virgo': ZodiacGuardian(
     themeId: 'virgo',
     latinName: 'Astraea',
     assetPath: 'assets/svg/guardians_wm/virgo.svg',
+    ink: (left: 0.349, top: 0.0812, width: 0.3272, height: 0.8689),
   ),
   'libra': ZodiacGuardian(
     themeId: 'libra',
     latinName: 'Themis',
     assetPath: 'assets/svg/guardians_wm/libra.svg',
+    ink: (left: 0.2437, top: 0.07, width: 0.5125, height: 0.8263),
   ),
   'scorpio': ZodiacGuardian(
     themeId: 'scorpio',
     latinName: 'Hades',
     assetPath: 'assets/svg/guardians_wm/scorpio.svg',
+    ink: (left: 0.2206, top: 0.0775, width: 0.539, height: 0.8037),
   ),
   'capricorn': ZodiacGuardian(
     themeId: 'capricorn',
     latinName: 'Kronos',
     assetPath: 'assets/svg/guardians_wm/capricorn.svg',
+    ink: (left: 0.273, top: 0.1037, width: 0.5099, height: 0.7993),
   ),
   'aquarius': ZodiacGuardian(
     themeId: 'aquarius',
     latinName: 'Uranus',
     assetPath: 'assets/svg/guardians_wm/aquarius.svg',
+    ink: (left: 0.3854, top: 0.0737, width: 0.4525, height: 0.8726),
   ),
   'pisces': ZodiacGuardian(
     themeId: 'pisces',
     latinName: 'Poseidon',
     assetPath: 'assets/svg/guardians_wm/pisces.svg',
+    ink: (left: 0.2087, top: 0.0624, width: 0.5558, height: 0.6947),
   ),
 };
 
@@ -321,6 +344,16 @@ String zodiacDateRangeLabel(String themeId, Locale locale) {
   return (guardian: guardian, variant: zodiac.variant);
 }
 
+/// The line art's ink bounding box inside its square
+/// viewBox, as fractions of the viewBox edge:
+/// (left, top, width, height) — see [ZodiacGuardian.ink].
+typedef GuardianInkBox = ({
+  double left,
+  double top,
+  double width,
+  double height,
+});
+
 /// The watermark trio's shared seat geometry. T530 (user
 /// ruling 2026-12-05): the trio moves to the LOWER LEFT and
 /// grows 1.5× — at the T524 size (58×58 figure, labelSmall
@@ -335,11 +368,40 @@ String zodiacDateRangeLabel(String themeId, Locale locale) {
 /// numbers seats it everywhere: the dashboard strip and
 /// the app-wide overlay read the same functions, so the
 /// anchor can never drift between pages.
+///
+/// T536 (user ruling 2026-12-05, supersedes the T532
+/// measure): the quarter binds the figure's INK, not the
+/// asset box. T532 sized the SVG's square box at a quarter
+/// of the screen width, but the drawing fills only
+/// 33–68% of that box, so on the user's phone the
+/// sagittarius ink landed at ~13% of the screen width.
+/// Now the ink itself is a quarter wide, the asset scaled
+/// up behind a clip so the ink's own left edge sits on
+/// the seat margin and the slot is exactly the ink's
+/// height — no viewBox whitespace is seated anywhere.
 const double kWatermarkSideMargin = 16.0;
 
-/// The guardian figure's edge: a quarter of the screen
-/// width (T532 ruling — 「水印放大到屏的1/4」).
-double watermarkFigureSize(double screenWidth) => screenWidth / 4;
+/// The guardian figure's INK width: a quarter of the
+/// screen width (T532 ruling — 「水印放大到屏的1/4」 —
+/// with the T536 measure: the drawing itself, not its
+/// asset box).
+double watermarkInkWidth(double screenWidth) => screenWidth / 4;
+
+/// The figure slot height for [guardian] at [screenWidth]:
+/// the ink width is pinned at [watermarkInkWidth] and the
+/// height follows the ink's own aspect.
+double watermarkFigureHeight(
+  ZodiacGuardian guardian,
+  double screenWidth,
+) =>
+    watermarkInkWidth(screenWidth) *
+    guardian.ink.height /
+    guardian.ink.width;
+
+/// The rendered edge of [guardian]'s square asset when its
+/// ink is scaled to [watermarkInkWidth].
+double watermarkAssetSize(ZodiacGuardian guardian, double screenWidth) =>
+    watermarkInkWidth(screenWidth) / guardian.ink.width;
 
 /// The figure-to-text gap in the stacked trio.
 const double kWatermarkFigureTextGap = 6.0;
@@ -355,14 +417,72 @@ const double kWatermarkTextScale = 1.15;
 /// scaler. An estimate for seat arithmetic only — the
 /// strip and the overlay seat the trio at its natural
 /// height, so a few units of slack here never clip.
-double watermarkStripHeightFor(double screenWidth, {double textScaler = 1}) {
+/// T536: the figure term is the seated guardian's ink
+/// height; a theme without a guardian keeps the old
+/// square-quarter estimate (nothing is painted then, the
+/// reserve is only the seat's placeholder).
+double watermarkStripHeightFor(
+  double screenWidth, {
+  double textScaler = 1,
+  String? themeId,
+}) {
   const baseLabel = 12.0; // StarRailType.labelSm
   final line =
       baseLabel * kWatermarkTextScale * 1.35 * textScaler.clamp(1.0, 1.4);
-  return watermarkFigureSize(screenWidth) +
-      kWatermarkFigureTextGap +
-      2 +
-      line * 2;
+  final guardian = zodiacGuardianForTheme(themeId);
+  final figureHeight = guardian == null
+      ? watermarkInkWidth(screenWidth)
+      : watermarkFigureHeight(guardian, screenWidth);
+  return figureHeight + kWatermarkFigureTextGap + 2 + line * 2;
+}
+
+/// The guardian line art seated at the T536 measure: the
+/// slot is exactly the ink's box — [watermarkInkWidth]
+/// wide and the ink's own aspect tall — and the square
+/// asset is scaled up behind a hard clip, offset so the
+/// ink's top-left corner is the slot's own. What the eye
+/// lands on (and what the quarter rule measures) is the
+/// drawing itself, never the viewBox whitespace around
+/// it. The presence opacity rides the asset exactly as
+/// before (T359: 0.50 on dark fields, 0.60 on light).
+class ZodiacGuardianFigure extends StatelessWidget {
+  final String themeId;
+
+  const ZodiacGuardianFigure({super.key, required this.themeId});
+
+  @override
+  Widget build(BuildContext context) {
+    final guardian = zodiacGuardianForTheme(themeId);
+    if (guardian == null) return const SizedBox.shrink();
+    final brightness = Theme.of(context).brightness;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final ink = guardian.ink;
+    final assetSize = watermarkAssetSize(guardian, screenWidth);
+    return SizedBox(
+      width: watermarkInkWidth(screenWidth),
+      height: watermarkFigureHeight(guardian, screenWidth),
+      child: Stack(
+        clipBehavior: Clip.hardEdge,
+        children: [
+          Positioned(
+            left: -ink.left * assetSize,
+            top: -ink.top * assetSize,
+            width: assetSize,
+            height: assetSize,
+            child: Opacity(
+              opacity: brightness == Brightness.dark ? 0.5 : 0.6,
+              child: SvgPicture.asset(
+                guardian.assetPathFor(brightness),
+                width: assetSize,
+                height: assetSize,
+                fit: BoxFit.contain,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// The small watermark trio as one shared composition
@@ -372,8 +492,9 @@ double watermarkStripHeightFor(double screenWidth, {double textScaler = 1}) {
 /// [HomeWatermarkStrip] seats under its hero. Every page
 /// renders this one widget, so the three pieces can never
 /// drift apart in size, spacing or seat again. T532:
-/// figure on top at [watermarkFigureSize], text below at
-/// [kWatermarkTextScale].
+/// figure on top, text below at [kWatermarkTextScale].
+/// T536: the figure is [ZodiacGuardianFigure] — its ink
+/// is the quarter the rule speaks of.
 class ZodiacWatermarkTrio extends StatelessWidget {
   final String themeId;
 
@@ -383,7 +504,6 @@ class ZodiacWatermarkTrio extends StatelessWidget {
   Widget build(BuildContext context) {
     final guardian = zodiacGuardianForTheme(themeId);
     if (guardian == null) return const SizedBox.shrink();
-    final brightness = Theme.of(context).brightness;
     final locale = Localizations.localeOf(context);
     final sign = zodiacGuardianSignName(themeId, locale);
     final dateRange = zodiacDateRangeLabel(themeId, locale);
@@ -392,20 +512,11 @@ class ZodiacWatermarkTrio extends StatelessWidget {
       color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62),
       fontSize: (labelSmall.fontSize ?? 11) * kWatermarkTextScale,
     );
-    final figure = watermarkFigureSize(MediaQuery.sizeOf(context).width);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Opacity(
-          opacity: brightness == Brightness.dark ? 0.5 : 0.6,
-          child: SvgPicture.asset(
-            guardian.assetPathFor(brightness),
-            width: figure,
-            height: figure,
-            fit: BoxFit.contain,
-          ),
-        ),
+        ZodiacGuardianFigure(themeId: themeId),
         const SizedBox(height: kWatermarkFigureTextGap),
         Text(sign, style: textStyle),
         const SizedBox(height: 2),
@@ -476,17 +587,15 @@ class ZodiacWatermarkOverlay extends ConsumerWidget {
     }
     final active = _activeGuardian(context);
     if (active == null) return const SizedBox.shrink();
-    // T532 item 9: on content pages the trio floats over
-    // scrolling cards; where a card's title row passes under
-    // the seat, the two text layers struck through each other
-    // (user's star-map screenshot). The anchor does not move —
-    // instead the trio gets a soft scrim: a feathered patch of
-    // the page's own background base behind it, strong enough
-    // to mute title-level text passing beneath (~88% wash at
-    // the centre, fading to nothing at the edges so no hard
-    // rectangle shows) while the trio itself paints above it
-    // at full strength and stays legible.
-    final scrimBase = zodiac.variant.backgroundBase;
+    // T532 item 9 seated a feathered scrim behind the trio
+    // on content pages, so card titles passing under the
+    // seat would mute instead of striking through. T536
+    // (user ruling 2026-12-05): the scrim goes — on the
+    // real phone it read as a dark smudge halo behind the
+    // watermark (user's proxies screenshot), worse than
+    // the overlap it treated. The trio paints bare again,
+    // exactly as the dashboard strip seats it; the anchor
+    // does not move.
     return IgnorePointer(
       child: Stack(
         fit: StackFit.expand,
@@ -496,30 +605,7 @@ class ZodiacWatermarkOverlay extends ConsumerWidget {
             bottom: getFloatingBottomBarReserveHeight(context),
             child: Padding(
               padding: const EdgeInsets.only(left: kWatermarkSideMargin),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned(
-                    left: -18,
-                    top: -16,
-                    right: -26,
-                    bottom: -14,
-                    child: DecoratedBox(
-                      key: const ValueKey('watermarkOverlayScrim'),
-                      decoration: BoxDecoration(
-                        gradient: RadialGradient(
-                          colors: [
-                            scrimBase.withValues(alpha: 0.88),
-                            scrimBase.withValues(alpha: 0),
-                          ],
-                          stops: const [0.55, 1.0],
-                        ),
-                      ),
-                    ),
-                  ),
-                  ZodiacWatermarkTrio(themeId: active.guardian.themeId),
-                ],
-              ),
+              child: ZodiacWatermarkTrio(themeId: active.guardian.themeId),
             ),
           ),
         ],

@@ -276,8 +276,10 @@ void main() {
     // grows 1.5×. T532 (user ruling 2026-12-05): the
     // composition inverts — figure ON TOP at a quarter of the
     // screen width, sign name + dates BELOW at 1.15× — and the
-    // trio seats at its natural height; the overlay also
-    // carries the item-9 scrim behind the trio.
+    // trio seats at its natural height. T536 (user ruling
+    // 2026-12-05): the quarter binds the figure's INK (the
+    // slot is the ink's box, the asset scaled up behind its
+    // clip), and the item-9 scrim behind the trio is gone.
     await pumpPage(tester, themeBrightness: Brightness.dark);
     expect(find.byType(SvgPicture), findsOneWidget);
     final pageSize = tester.getSize(find.byType(Scaffold));
@@ -299,25 +301,42 @@ void main() {
     expect(positioned.left, 0);
     expect(positioned.bottom, reserve);
     expect(trioRect.bottom, closeTo(pageSize.height - reserve, 0.001));
+    // T536: the figure slot is the ink's box — ink a quarter
+    // of the page width, the ink's own aspect tall — and the
+    // trio is that plus the gap and the two text lines.
+    final sagittarius = zodiacGuardianForTheme('sagittarius')!;
+    final figureHeight = watermarkFigureHeight(sagittarius, pageSize.width);
     expect(
       trioRect.height,
-      greaterThan(pageSize.width / 4),
+      greaterThan(figureHeight + kWatermarkFigureTextGap),
       reason: 'stacked: figure plus the two text lines below it',
     );
     expect(
       trioRect.height,
-      lessThan(pageSize.width / 4 + 64),
+      lessThan(figureHeight + kWatermarkFigureTextGap + 64),
       reason: 'and nothing more than the gap + two lines',
     );
+    final figureSize = tester.getSize(find.byType(ZodiacGuardianFigure));
+    expect(figureSize.width, closeTo(pageSize.width / 4, 0.001));
+    expect(figureSize.height, closeTo(figureHeight, 0.001));
+    // The square asset itself is scaled UP behind the clip:
+    // its edge is the ink width divided by the ink fraction.
     final svgSize = tester.getSize(find.byType(SvgPicture));
-    expect(svgSize, Size(pageSize.width / 4, pageSize.width / 4));
-    // Figure over text: the line art's bottom edge is above
-    // the sign name's top edge.
-    final svgRect = tester.getRect(find.byType(SvgPicture));
+    expect(
+      svgSize.width,
+      closeTo(pageSize.width / 4 / sagittarius.ink.width, 0.001),
+    );
+    expect(svgSize.height, closeTo(svgSize.width, 0.001));
+    // Figure over text: the figure slot's bottom edge is
+    // above the sign name's top edge.
+    final figureRect = tester.getRect(find.byType(ZodiacGuardianFigure));
     final signRect = tester.getRect(find.text('射手座'));
-    expect(svgRect.bottom, lessThanOrEqualTo(signRect.top + 0.5));
-    // Item 9: the scrim rides behind the trio on content pages.
-    expect(find.byKey(const ValueKey('watermarkOverlayScrim')), findsOneWidget);
+    expect(figureRect.bottom, lessThanOrEqualTo(signRect.top + 0.5));
+    // T536: the item-9 scrim no longer rides behind the trio.
+    expect(
+      find.byKey(const ValueKey('watermarkOverlayScrim')),
+      findsNothing,
+    );
     final opacity = tester.widget<Opacity>(
       find
           .ancestor(of: find.byType(SvgPicture), matching: find.byType(Opacity))
