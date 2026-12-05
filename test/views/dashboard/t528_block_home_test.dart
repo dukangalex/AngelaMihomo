@@ -124,7 +124,7 @@ BlockHomeData _fixture(
     statusLit: true,
     durationLabel: '连接时长',
     durationText: '02:17:23',
-    powerHint: '启动键 · 点按启停，长按重启核心',
+    powerHint: '长按重启核心',
     modeLabel: '规则',
     tunLabel: '虚拟网卡',
     tunCompactLabel: 'VPN',
@@ -260,7 +260,12 @@ void main() {
                     const Positioned.fill(child: ZodiacBackdrop()),
                     Column(
                       children: [
-                        const SizedBox(height: 56),
+                        // T532: the strip grew (stacked trio) —
+                        // the harness's decorative top gap
+                        // shrinks so the composition still
+                        // seats whole on the 914 field; the
+                        // phone itself scrolls this column.
+                        const SizedBox(height: 4),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           child: Stack(

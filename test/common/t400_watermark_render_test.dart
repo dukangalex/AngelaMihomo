@@ -30,6 +30,11 @@ import 'package:flutter_test/flutter_test.dart';
 // T530 (user ruling 2026-12-05): the seat moves to the LEFT
 // margin and the trio grows 1.5× (87×87 figure, 100-high
 // strip) — the contract below pins the new seat.
+//
+// T532 (user ruling 2026-12-05): the composition inverts —
+// figure ON TOP at a quarter of the screen width, sign name
+// + dates BELOW at 1.15× — seated at natural height; the
+// contract below pins the new geometry.
 class _FakeAppSetting extends AppSetting {
   _FakeAppSetting(this.watermark);
 
@@ -100,12 +105,24 @@ void main() {
         final reserve = getFloatingBottomBarReserveHeight(
           tester.element(find.byType(ZodiacWatermarkOverlay)),
         );
-        // The trio fills its 100-high seat strip (tight height),
-        // so its bottom edge is exactly the reserve line.
+        // The trio seats at its natural stacked height, its
+        // bottom edge exactly on the reserve line.
         expect(trioRect.bottom, closeTo(844 - reserve, 0.001));
-        expect(trioRect.height, 100);
+        expect(trioRect.height, greaterThan(width / 4));
+        expect(trioRect.height, lessThan(width / 4 + 64));
         final svgSize = tester.getSize(find.byType(SvgPicture));
-        expect(svgSize, const Size(87, 87));
+        expect(svgSize, Size(width / 4, width / 4));
+        // Figure over text (T532 composition).
+        final svgRect = tester.getRect(find.byType(SvgPicture));
+        final signRect = tester.getRect(
+          find
+              .descendant(
+                of: find.byType(ZodiacWatermarkTrio),
+                matching: find.byType(Text),
+              )
+              .first,
+        );
+        expect(svgRect.bottom, lessThanOrEqualTo(signRect.top + 0.5));
         expect(tester.takeException(), isNull);
       });
     }

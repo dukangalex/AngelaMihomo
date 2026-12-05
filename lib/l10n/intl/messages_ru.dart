@@ -838,6 +838,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "create": MessageLookupByLibrary.simpleMessage("Создать"),
     "creationTime": MessageLookupByLibrary.simpleMessage("Время создания"),
     "cubeGrid": MessageLookupByLibrary.simpleMessage("Сетка кубов"),
+    "currentNode": MessageLookupByLibrary.simpleMessage("Текущий узел"),
     "currentNodeAvailable": MessageLookupByLibrary.simpleMessage(
       "Текущий узел доступен",
     ),
@@ -1350,29 +1351,40 @@ class MessageLookup extends MessageLookupByLibrary {
       "Максимальная частота обновления экрана",
     ),
     "hitCount": m24,
-    "homeBandOpacity": MessageLookupByLibrary.simpleMessage("Panel Opacity"),
-    "homeClear": MessageLookupByLibrary.simpleMessage("Clear"),
-    "homeCustomBackground": MessageLookupByLibrary.simpleMessage(
-      "Custom Background",
+    "homeBandOpacity": MessageLookupByLibrary.simpleMessage(
+      "Непрозрачность панелей",
     ),
-    "homeFollowDefault": MessageLookupByLibrary.simpleMessage("Default"),
-    "homeFontScale": MessageLookupByLibrary.simpleMessage("Text Size"),
-    "homeLabelColor": MessageLookupByLibrary.simpleMessage("Text Color"),
-    "homeLayoutSettings": MessageLookupByLibrary.simpleMessage(
-      "Layout Settings",
+    "homeClear": MessageLookupByLibrary.simpleMessage("Очистить"),
+    "homeCustomBackground": MessageLookupByLibrary.simpleMessage("Свой фон"),
+    "homeDownloadLabel": MessageLookupByLibrary.simpleMessage(
+      "Входящая скорость",
     ),
-    "homePickImage": MessageLookupByLibrary.simpleMessage("Choose Image"),
-    "homeResetItem": MessageLookupByLibrary.simpleMessage("Reset"),
-    "homeTrackWidth": MessageLookupByLibrary.simpleMessage("Track Width"),
-    "homeModuleSpacing": MessageLookupByLibrary.simpleMessage("Интервал модулей"),
-    "homeStatusLabel": MessageLookupByLibrary.simpleMessage("Состояние"),
     "homeDurationLabel": MessageLookupByLibrary.simpleMessage("Время работы"),
+    "homeFollowDefault": MessageLookupByLibrary.simpleMessage("По умолчанию"),
+    "homeFontScale": MessageLookupByLibrary.simpleMessage("Размер текста"),
     "homeGroupLabel": MessageLookupByLibrary.simpleMessage("Выбор узла"),
+    "homeLabelColor": MessageLookupByLibrary.simpleMessage("Цвет текста"),
+    "homeLayoutSettings": MessageLookupByLibrary.simpleMessage(
+      "Настройки макета",
+    ),
+    "homeModuleSpacing": MessageLookupByLibrary.simpleMessage(
+      "Интервал модулей",
+    ),
+    "homePickImage": MessageLookupByLibrary.simpleMessage(
+      "Выбрать изображение",
+    ),
+    "homePowerHint": MessageLookupByLibrary.simpleMessage(
+      "Долгое нажатие — перезапуск ядра",
+    ),
+    "homeResetItem": MessageLookupByLibrary.simpleMessage("Сбросить"),
+    "homeStatusLabel": MessageLookupByLibrary.simpleMessage("Состояние"),
+    "homeSwitchOff": MessageLookupByLibrary.simpleMessage("Выкл"),
+    "homeSwitchOn": MessageLookupByLibrary.simpleMessage("Вкл"),
+    "homeTrackWidth": MessageLookupByLibrary.simpleMessage("Ширина дорожки"),
+    "homeUploadLabel": MessageLookupByLibrary.simpleMessage(
+      "Исходящая скорость",
+    ),
     "homeZodiacLabel": MessageLookupByLibrary.simpleMessage("Тема зодиака"),
-    "homePowerHint": MessageLookupByLibrary.simpleMessage("Питание: касание — старт/стоп, долгое нажатие — перезапуск ядра"),
-    "homeDownloadLabel": MessageLookupByLibrary.simpleMessage("Входящая скорость"),
-    "homeUploadLabel": MessageLookupByLibrary.simpleMessage("Исходящая скорость"),
-    "usageUsedLabel": MessageLookupByLibrary.simpleMessage("Использовано"),
     "host": MessageLookupByLibrary.simpleMessage("Хост"),
     "hostsDesc": MessageLookupByLibrary.simpleMessage(
       "Добавить hosts к текущей конфигурации",
@@ -3228,7 +3240,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "TLS порты сниффера",
     ),
     "today": MessageLookupByLibrary.simpleMessage("Сегодня"),
-    "todayTraffic": MessageLookupByLibrary.simpleMessage("Today\'s traffic"),
+    "todayTraffic": MessageLookupByLibrary.simpleMessage("Трафик за сегодня"),
     "toggle": MessageLookupByLibrary.simpleMessage("Переключить"),
     "tonalSpotScheme": MessageLookupByLibrary.simpleMessage("Тональный акцент"),
     "tooManyRules": MessageLookupByLibrary.simpleMessage("Максимум 5 правил"),
@@ -3482,6 +3494,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Show subscription usage as a single ring.",
     ),
     "usageTotalLabel": MessageLookupByLibrary.simpleMessage("Всего"),
+    "usageUsedLabel": MessageLookupByLibrary.simpleMessage("Использовано"),
     "useGlobalScriptOverride": MessageLookupByLibrary.simpleMessage(
       "Скрипт для профилей",
     ),

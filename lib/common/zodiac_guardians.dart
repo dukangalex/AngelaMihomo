@@ -324,24 +324,56 @@ String zodiacDateRangeLabel(String themeId, Locale locale) {
 /// The watermark trio's shared seat geometry. T530 (user
 /// ruling 2026-12-05): the trio moves to the LOWER LEFT and
 /// grows 1.5× — at the T524 size (58×58 figure, labelSmall
-/// text) it was nearly invisible on a real phone. One set of
-/// constants seats it everywhere: the dashboard strip and
-/// the app-wide overlay read the same numbers, so the anchor
-/// can never drift between pages.
-const double kWatermarkScale = 1.5;
-const double kWatermarkGuardianSize = 58 * kWatermarkScale; // 87
-const double kWatermarkTrioGap = 10 * kWatermarkScale; // 15
-const double kWatermarkStripHeight = 100.0;
+/// text) it was nearly invisible on a real phone.
+///
+/// T532 (user ruling 2026-12-05, supersedes the T530
+/// sizing): the composition inverts — the guardian figure
+/// rides ON TOP at a quarter of the screen width, and the
+/// sign name + date range sit BELOW it at a reduced size
+/// (the 1.5× text read too large next to the figure, and
+/// the figure itself still read too small). One set of
+/// numbers seats it everywhere: the dashboard strip and
+/// the app-wide overlay read the same functions, so the
+/// anchor can never drift between pages.
 const double kWatermarkSideMargin = 16.0;
 
-/// The small watermark trio as one shared composition (T524):
-/// the guardian line art plus the sign name and its date
-/// range in a left-aligned column — exactly the composition
-/// the dashboard's in-page [HomeWatermarkStrip] seats under
-/// its hero. Every page renders this one widget, so the three
-/// pieces can never drift apart in size, spacing or seat
-/// again. T530: sized by the [kWatermarkScale] constants
-/// above (figure 87×87, gap 15, text 1.5× labelSmall).
+/// The guardian figure's edge: a quarter of the screen
+/// width (T532 ruling — 「水印放大到屏的1/4」).
+double watermarkFigureSize(double screenWidth) => screenWidth / 4;
+
+/// The figure-to-text gap in the stacked trio.
+const double kWatermarkFigureTextGap = 6.0;
+
+/// The trio's text scale against labelSmall: the T530
+/// 1.5× step is rolled back to 1.15× (T532 ruling — the
+/// constellation words read too large).
+const double kWatermarkTextScale = 1.15;
+
+/// The strip height the dashboard's layout math reserves
+/// for the trio: the figure, the gap, and the two text
+/// lines at the trio's own scale under the ambient text
+/// scaler. An estimate for seat arithmetic only — the
+/// strip and the overlay seat the trio at its natural
+/// height, so a few units of slack here never clip.
+double watermarkStripHeightFor(double screenWidth, {double textScaler = 1}) {
+  const baseLabel = 12.0; // StarRailType.labelSm
+  final line =
+      baseLabel * kWatermarkTextScale * 1.35 * textScaler.clamp(1.0, 1.4);
+  return watermarkFigureSize(screenWidth) +
+      kWatermarkFigureTextGap +
+      2 +
+      line * 2;
+}
+
+/// The small watermark trio as one shared composition
+/// (T524): the guardian line art over the sign name and
+/// its date range, in one left-aligned column — exactly
+/// the composition the dashboard's in-page
+/// [HomeWatermarkStrip] seats under its hero. Every page
+/// renders this one widget, so the three pieces can never
+/// drift apart in size, spacing or seat again. T532:
+/// figure on top at [watermarkFigureSize], text below at
+/// [kWatermarkTextScale].
 class ZodiacWatermarkTrio extends StatelessWidget {
   final String themeId;
 
@@ -358,31 +390,26 @@ class ZodiacWatermarkTrio extends StatelessWidget {
     final labelSmall = Theme.of(context).textTheme.labelSmall;
     final textStyle = labelSmall?.copyWith(
       color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62),
-      fontSize: (labelSmall.fontSize ?? 11) * kWatermarkScale,
+      fontSize: (labelSmall.fontSize ?? 11) * kWatermarkTextScale,
     );
-    return Row(
+    final figure = watermarkFigureSize(MediaQuery.sizeOf(context).width);
+    return Column(
       mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Opacity(
           opacity: brightness == Brightness.dark ? 0.5 : 0.6,
           child: SvgPicture.asset(
             guardian.assetPathFor(brightness),
-            width: kWatermarkGuardianSize,
-            height: kWatermarkGuardianSize,
+            width: figure,
+            height: figure,
             fit: BoxFit.contain,
           ),
         ),
-        const SizedBox(width: kWatermarkTrioGap),
-        Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(sign, style: textStyle),
-            const SizedBox(height: 3),
-            Text(dateRange, style: textStyle),
-          ],
-        ),
+        const SizedBox(height: kWatermarkFigureTextGap),
+        Text(sign, style: textStyle),
+        const SizedBox(height: 2),
+        Text(dateRange, style: textStyle),
       ],
     );
   }
@@ -400,8 +427,10 @@ class ZodiacWatermarkTrio extends StatelessWidget {
 /// cross-page bounding boxes agree.
 ///
 /// T530 (user ruling 2026-12-05): the anchor moves to the LEFT
-/// edge (margin [kWatermarkSideMargin]) and the strip height
-/// grows to [kWatermarkStripHeight] with the 1.5× trio.
+/// edge (margin [kWatermarkSideMargin]). T532: the trio is
+/// seated at its natural height (figure over text, see
+/// [ZodiacWatermarkTrio]) — its bottom edge is the reserve
+/// line by construction.
 ///
 /// The dashboard itself is skipped: it seats its own in-page
 /// strip (the reference seat) under the hero. The background
@@ -447,6 +476,17 @@ class ZodiacWatermarkOverlay extends ConsumerWidget {
     }
     final active = _activeGuardian(context);
     if (active == null) return const SizedBox.shrink();
+    // T532 item 9: on content pages the trio floats over
+    // scrolling cards; where a card's title row passes under
+    // the seat, the two text layers struck through each other
+    // (user's star-map screenshot). The anchor does not move —
+    // instead the trio gets a soft scrim: a feathered patch of
+    // the page's own background base behind it, strong enough
+    // to mute title-level text passing beneath (~88% wash at
+    // the centre, fading to nothing at the edges so no hard
+    // rectangle shows) while the trio itself paints above it
+    // at full strength and stays legible.
+    final scrimBase = zodiac.variant.backgroundBase;
     return IgnorePointer(
       child: Stack(
         fit: StackFit.expand,
@@ -454,11 +494,31 @@ class ZodiacWatermarkOverlay extends ConsumerWidget {
           Positioned(
             left: 0,
             bottom: getFloatingBottomBarReserveHeight(context),
-            child: SizedBox(
-              height: kWatermarkStripHeight,
-              child: Padding(
-                padding: const EdgeInsets.only(left: kWatermarkSideMargin),
-                child: ZodiacWatermarkTrio(themeId: active.guardian.themeId),
+            child: Padding(
+              padding: const EdgeInsets.only(left: kWatermarkSideMargin),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned(
+                    left: -18,
+                    top: -16,
+                    right: -26,
+                    bottom: -14,
+                    child: DecoratedBox(
+                      key: const ValueKey('watermarkOverlayScrim'),
+                      decoration: BoxDecoration(
+                        gradient: RadialGradient(
+                          colors: [
+                            scrimBase.withValues(alpha: 0.88),
+                            scrimBase.withValues(alpha: 0),
+                          ],
+                          stops: const [0.55, 1.0],
+                        ),
+                      ),
+                    ),
+                  ),
+                  ZodiacWatermarkTrio(themeId: active.guardian.themeId),
+                ],
               ),
             ),
           ),

@@ -5,7 +5,7 @@
 // it: the user's phone runs the app text scale at its 1.4
 // clamp, and the production strings are longer and wider
 // than the samples' (group name 默认代理, the four-character
-// 网速测试 label, the full expiry line). This bench feeds
+// 当前节点 label, the full expiry line). This bench feeds
 // the panel the exact strings and values from the user's
 // 2026-12-05 screenshots at textScaler 1.4 and asserts, for
 // every key text, that it is FULLY shown (its natural
@@ -96,7 +96,7 @@ BlockHomeData _realFixture() {
     statusLit: true,
     durationLabel: '连接时长',
     durationText: '00:00:24',
-    powerHint: '启动键 · 点按启停，长按重启核心',
+    powerHint: '长按重启核心',
     modeLabel: '规则',
     tunLabel: '虚拟网卡',
     tunCompactLabel: 'VPN',
@@ -118,7 +118,7 @@ BlockHomeData _realFixture() {
     memoryValue: '40.30 MB',
     nodeName: 'US xtls-reality',
     nodeDelay: '239 ms',
-    speedTestLabel: '网速测试',
+    speedTestLabel: '当前节点',
     zodiacLabel: '星座主题',
     activeZodiac: 'scorpio',
     onZodiacTap: (_) {},
@@ -280,6 +280,13 @@ void main() {
 
     testWidgets('real data phone composition ($tag)', (tester) async {
       await _loadFonts(tester);
+      // The app loads its locale into the global
+      // AppLocalizations.current at startup; the bench
+      // must do the same or locale-driven words (the
+      // switch state word, T532) read the default.
+      await AppLocalizations.load(
+        const Locale.fromSubtags(languageCode: 'zh', countryCode: 'CN'),
+      );
       _seedState(brightness);
       tester.view.devicePixelRatio = 2.0;
       tester.view.physicalSize = const Size(411 * 2, 914 * 2);
@@ -289,8 +296,15 @@ void main() {
         ProviderScope(
           child: MaterialApp(
             theme: _theme(brightness),
-            locale: const Locale('zh'),
-            localizationsDelegates: const [AppLocalizations.delegate],
+            locale: const Locale.fromSubtags(
+              languageCode: 'zh',
+              countryCode: 'CN',
+            ),
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            supportedLocales: AppLocalizations.delegate.supportedLocales,
             home: RepaintBoundary(
               key: key,
               child: Scaffold(
@@ -299,12 +313,18 @@ void main() {
                   children: [
                     const Positioned.fill(child: ZodiacBackdrop()),
                     MediaQuery(
-                      data: MediaQueryData.fromView(tester.view).copyWith(
-                        textScaler: const TextScaler.linear(1.4),
-                      ),
+                      data: MediaQueryData.fromView(
+                        tester.view,
+                      ).copyWith(textScaler: const TextScaler.linear(1.4)),
                       child: Column(
                         children: [
-                          const SizedBox(height: 56),
+                          // T532: the strip grew (stacked trio,
+                          // ≈163 at this bench's scaler) — the
+                          // harness's decorative top gap shrinks
+                          // so the composition still seats whole
+                          // on the 914 field; the phone itself
+                          // scrolls this column.
+                          const SizedBox(height: 4),
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             child: Stack(
@@ -370,6 +390,10 @@ void main() {
       _expectFullyShown(tester, '00:00:24');
       _expectInside(tester, '00:00:24', piece('hero'), 'duration in hero');
       _expectFullyShown(tester, '连接时长');
+      // T532 item 4/5: the power hint is the short line now,
+      // and it too must be fully shown inside the hero.
+      _expectFullyShown(tester, '长按重启核心');
+      _expectInside(tester, '长按重启核心', piece('hero'), 'power hint in hero');
 
       // 2 — group: three rows, each in its own place.
       final gLabel = tester.getRect(find.text('节点选择'));
@@ -403,8 +427,8 @@ void main() {
       _expectFullyShown(tester, 'US xtls-reality');
       _expectFullyShown(tester, '239 ms');
       _expectInside(tester, '239 ms', piece('nodeLine'), 'delay in row');
-      _expectFullyShown(tester, '网速测试');
-      final speedRect = tester.getRect(find.text('网速测试'));
+      _expectFullyShown(tester, '当前节点');
+      final speedRect = tester.getRect(find.text('当前节点'));
       final nodeRect = piece('nodeLine');
       expect(
         speedRect.right,
@@ -427,10 +451,12 @@ void main() {
       // System-proxy row (the lower switch block).
       final sysLabel = tester.getRect(find.text('系统代理'));
       final sysPiece = piece('sysProxy');
-      final sysWord = tester
-          .getRect(words.at(1));
+      final sysWord = tester.getRect(words.at(1));
       final sysSwitch = tester.getRect(switches.at(1));
-      expect(sysWord.center.dy, inInclusiveRange(sysPiece.top, sysPiece.bottom));
+      expect(
+        sysWord.center.dy,
+        inInclusiveRange(sysPiece.top, sysPiece.bottom),
+      );
       expect(sysWord.left - sysLabel.right, greaterThanOrEqualTo(3));
       expect(sysSwitch.left - sysWord.right, greaterThanOrEqualTo(3));
       _expectFullyShown(tester, '系统代理');
@@ -461,10 +487,10 @@ void main() {
       });
       expect(selectedDisc, findsOneWidget, reason: 'selected white disc');
       final discRect = tester.getRect(selectedDisc);
-      expect(discRect.center.dx, inInclusiveRange(
-        piece('zodiac').left,
-        piece('zodiac').right,
-      ));
+      expect(
+        discRect.center.dx,
+        inInclusiveRange(piece('zodiac').left, piece('zodiac').right),
+      );
 
       // 7 — watermark: bottom-left now (user ruling
       // 2026-12-05), enlarged, whole above the capsule.
@@ -479,6 +505,13 @@ void main() {
 
     testWidgets('real data desktop composition ($tag)', (tester) async {
       await _loadFonts(tester);
+      // The app loads its locale into the global
+      // AppLocalizations.current at startup; the bench
+      // must do the same or locale-driven words (the
+      // switch state word, T532) read the default.
+      await AppLocalizations.load(
+        const Locale.fromSubtags(languageCode: 'zh', countryCode: 'CN'),
+      );
       _seedState(brightness);
       tester.view.devicePixelRatio = 2.0;
       tester.view.physicalSize = const Size(1280 * 2, 800 * 2);
@@ -488,8 +521,15 @@ void main() {
         ProviderScope(
           child: MaterialApp(
             theme: _theme(brightness),
-            locale: const Locale('zh'),
-            localizationsDelegates: const [AppLocalizations.delegate],
+            locale: const Locale.fromSubtags(
+              languageCode: 'zh',
+              countryCode: 'CN',
+            ),
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            supportedLocales: AppLocalizations.delegate.supportedLocales,
             home: RepaintBoundary(
               key: key,
               child: Scaffold(
@@ -527,7 +567,7 @@ void main() {
       _expectFullyShown(tester, '默认代理');
       _expectFullyShown(tester, '2027-11-22 (351 天)');
       _expectFullyShown(tester, '956.28 GB');
-      _expectFullyShown(tester, '网速测试');
+      _expectFullyShown(tester, '当前节点');
       expect(tester.takeException(), isNull);
     });
 
@@ -539,6 +579,13 @@ void main() {
     // capsule zone.
     testWidgets('sheet over real home ($tag)', (tester) async {
       await _loadFonts(tester);
+      // The app loads its locale into the global
+      // AppLocalizations.current at startup; the bench
+      // must do the same or locale-driven words (the
+      // switch state word, T532) read the default.
+      await AppLocalizations.load(
+        const Locale.fromSubtags(languageCode: 'zh', countryCode: 'CN'),
+      );
       _seedState(brightness);
       tester.view.devicePixelRatio = 2.0;
       tester.view.physicalSize = const Size(411 * 2, 914 * 2);
@@ -548,15 +595,22 @@ void main() {
         ProviderScope(
           child: MaterialApp(
             theme: _theme(brightness),
-            locale: const Locale('zh'),
-            localizationsDelegates: const [AppLocalizations.delegate],
+            locale: const Locale.fromSubtags(
+              languageCode: 'zh',
+              countryCode: 'CN',
+            ),
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            supportedLocales: AppLocalizations.delegate.supportedLocales,
             home: RepaintBoundary(
               key: key,
               child: Scaffold(
                 body: MediaQuery(
-                  data: MediaQueryData.fromView(tester.view).copyWith(
-                    textScaler: const TextScaler.linear(1.4),
-                  ),
+                  data: MediaQueryData.fromView(
+                    tester.view,
+                  ).copyWith(textScaler: const TextScaler.linear(1.4)),
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -583,8 +637,10 @@ void main() {
                           body: ListView(
                             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                             children: const [
-                              Text('选择全局出站的模式，规则模式按规则分流，'
-                                  '全局模式所有流量走代理，直连模式不经过代理。'),
+                              Text(
+                                '选择全局出站的模式，规则模式按规则分流，'
+                                '全局模式所有流量走代理，直连模式不经过代理。',
+                              ),
                               ListTile(
                                 title: Text('规则'),
                                 subtitle: Text('按规则分流出站流量'),

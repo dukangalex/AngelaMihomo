@@ -41,7 +41,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m9(value) => "평균 ${value}";
 
-  static String m10(count) => "${Intl.plural(count, other: '#일')}";
+  static String m10(count) => "${Intl.plural(count, other: '일')}";
 
   static String m11(label) =>
       "이 프로필은 \"${label}\"에 병합되어 있습니다. 삭제하면 병합 구독에서 제외됩니다.";
@@ -74,7 +74,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m24(count) => "${Intl.plural(count, other: '${count}회')}";
 
-  static String m25(count) => "${Intl.plural(count, other: '#시간')}";
+  static String m25(count) => "${Intl.plural(count, other: '시간')}";
 
   static String m26(count) => "아이콘 ${count}개";
 
@@ -129,9 +129,9 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m49(index) => "병합 구독 ${index}";
 
-  static String m50(count) => "${Intl.plural(count, other: '#분')}";
+  static String m50(count) => "${Intl.plural(count, other: '분')}";
 
-  static String m51(count) => "${Intl.plural(count, other: '#개월')}";
+  static String m51(count) => "${Intl.plural(count, other: '개월')}";
 
   static String m52(count) => "${count}개";
 
@@ -224,7 +224,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m90(label) => "${label} 항목은 올바른 URL이어야 합니다";
 
-  static String m91(count) => "${Intl.plural(count, other: '#년')}";
+  static String m91(count) => "${Intl.plural(count, other: '년')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -716,6 +716,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "create": MessageLookupByLibrary.simpleMessage("생성"),
     "creationTime": MessageLookupByLibrary.simpleMessage("생성 시간"),
     "cubeGrid": MessageLookupByLibrary.simpleMessage("큐브 그리드"),
+    "currentNode": MessageLookupByLibrary.simpleMessage("현재 노드"),
     "currentNodeAvailable": MessageLookupByLibrary.simpleMessage("현재 노드 사용 가능"),
     "currentNodeUnavailable": MessageLookupByLibrary.simpleMessage(
       "현재 노드 사용 불가",
@@ -1134,29 +1135,26 @@ class MessageLookup extends MessageLookupByLibrary {
       "최대 주사율 지원 활성화",
     ),
     "hitCount": m24,
-    "homeBandOpacity": MessageLookupByLibrary.simpleMessage("Panel Opacity"),
-    "homeClear": MessageLookupByLibrary.simpleMessage("Clear"),
-    "homeCustomBackground": MessageLookupByLibrary.simpleMessage(
-      "Custom Background",
-    ),
-    "homeFollowDefault": MessageLookupByLibrary.simpleMessage("Default"),
-    "homeFontScale": MessageLookupByLibrary.simpleMessage("Text Size"),
-    "homeLabelColor": MessageLookupByLibrary.simpleMessage("Text Color"),
-    "homeLayoutSettings": MessageLookupByLibrary.simpleMessage(
-      "Layout Settings",
-    ),
-    "homePickImage": MessageLookupByLibrary.simpleMessage("Choose Image"),
-    "homeResetItem": MessageLookupByLibrary.simpleMessage("Reset"),
-    "homeTrackWidth": MessageLookupByLibrary.simpleMessage("Track Width"),
-    "homeModuleSpacing": MessageLookupByLibrary.simpleMessage("모듈 간격"),
-    "homeStatusLabel": MessageLookupByLibrary.simpleMessage("연결 상태"),
-    "homeDurationLabel": MessageLookupByLibrary.simpleMessage("연결 시간"),
-    "homeGroupLabel": MessageLookupByLibrary.simpleMessage("노드 선택"),
-    "homeZodiacLabel": MessageLookupByLibrary.simpleMessage("별자리 테마"),
-    "homePowerHint": MessageLookupByLibrary.simpleMessage("전원 · 탭하여 시작/중지, 길게 눌러 코어 재시작"),
+    "homeBandOpacity": MessageLookupByLibrary.simpleMessage("패널 불투명도"),
+    "homeClear": MessageLookupByLibrary.simpleMessage("지우기"),
+    "homeCustomBackground": MessageLookupByLibrary.simpleMessage("사용자 지정 배경"),
     "homeDownloadLabel": MessageLookupByLibrary.simpleMessage("하향 속도"),
+    "homeDurationLabel": MessageLookupByLibrary.simpleMessage("연결 시간"),
+    "homeFollowDefault": MessageLookupByLibrary.simpleMessage("기본값"),
+    "homeFontScale": MessageLookupByLibrary.simpleMessage("글자 크기"),
+    "homeGroupLabel": MessageLookupByLibrary.simpleMessage("노드 선택"),
+    "homeLabelColor": MessageLookupByLibrary.simpleMessage("글자 색상"),
+    "homeLayoutSettings": MessageLookupByLibrary.simpleMessage("레이아웃 설정"),
+    "homeModuleSpacing": MessageLookupByLibrary.simpleMessage("모듈 간격"),
+    "homePickImage": MessageLookupByLibrary.simpleMessage("이미지 선택"),
+    "homePowerHint": MessageLookupByLibrary.simpleMessage("길게 눌러 코어 재시작"),
+    "homeResetItem": MessageLookupByLibrary.simpleMessage("초기화"),
+    "homeStatusLabel": MessageLookupByLibrary.simpleMessage("연결 상태"),
+    "homeSwitchOff": MessageLookupByLibrary.simpleMessage("끔"),
+    "homeSwitchOn": MessageLookupByLibrary.simpleMessage("켬"),
+    "homeTrackWidth": MessageLookupByLibrary.simpleMessage("트랙 너비"),
     "homeUploadLabel": MessageLookupByLibrary.simpleMessage("상향 속도"),
-    "usageUsedLabel": MessageLookupByLibrary.simpleMessage("사용됨"),
+    "homeZodiacLabel": MessageLookupByLibrary.simpleMessage("별자리 테마"),
     "host": MessageLookupByLibrary.simpleMessage("호스트"),
     "hostsDesc": MessageLookupByLibrary.simpleMessage("현재 프로필 Hosts 추가"),
     "hotReload": MessageLookupByLibrary.simpleMessage("핫 리로드"),
@@ -2668,7 +2666,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "titleTooLong": MessageLookupByLibrary.simpleMessage("제목이 너무 깁니다 (최대 20자)"),
     "tlsPortSniffer": MessageLookupByLibrary.simpleMessage("TLS 포트 스니핑"),
     "today": MessageLookupByLibrary.simpleMessage("오늘"),
-    "todayTraffic": MessageLookupByLibrary.simpleMessage("Today\'s traffic"),
+    "todayTraffic": MessageLookupByLibrary.simpleMessage("오늘의 트래픽"),
     "toggle": MessageLookupByLibrary.simpleMessage("전환"),
     "tonalSpotScheme": MessageLookupByLibrary.simpleMessage("토널 스팟"),
     "tooManyRules": MessageLookupByLibrary.simpleMessage("규칙은 최대 5개까지 허용됩니다"),
@@ -2882,6 +2880,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Show subscription usage as a single ring.",
     ),
     "usageTotalLabel": MessageLookupByLibrary.simpleMessage("총량"),
+    "usageUsedLabel": MessageLookupByLibrary.simpleMessage("사용됨"),
     "useGlobalScriptOverride": MessageLookupByLibrary.simpleMessage(
       "프로필별 스크립트",
     ),
