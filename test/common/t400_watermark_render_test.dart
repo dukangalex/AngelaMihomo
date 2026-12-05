@@ -26,6 +26,10 @@ import 'package:flutter_test/flutter_test.dart';
 // 58×58 figure, the strip's bottom edge on the floating bottom
 // bar's reserve line. The placement contract below is that
 // seat, on every page the overlay serves.
+//
+// T530 (user ruling 2026-12-05): the seat moves to the LEFT
+// margin and the trio grows 1.5× (87×87 figure, 100-high
+// strip) — the contract below pins the new seat.
 class _FakeAppSetting extends AppSetting {
   _FakeAppSetting(this.watermark);
 
@@ -86,22 +90,22 @@ void main() {
 
   for (final brightness in Brightness.values) {
     for (final width in [390.0, 320.0]) {
-      testWidgets('migrated-on state seats the trio right-side '
+      testWidgets('migrated-on state seats the trio left-side '
           '($brightness, ${width}dp)', (tester) async {
         await pumpPage(tester, true, brightness: brightness, width: width);
         expect(find.byType(ZodiacWatermarkTrio), findsOneWidget);
         expect(find.byType(SvgPicture), findsOneWidget);
         final trioRect = tester.getRect(find.byType(ZodiacWatermarkTrio));
-        expect(trioRect.right, closeTo(width - 16, 0.001));
+        expect(trioRect.left, closeTo(16, 0.001));
         final reserve = getFloatingBottomBarReserveHeight(
           tester.element(find.byType(ZodiacWatermarkOverlay)),
         );
-        // The trio fills its 76-high seat strip (tight height),
+        // The trio fills its 100-high seat strip (tight height),
         // so its bottom edge is exactly the reserve line.
         expect(trioRect.bottom, closeTo(844 - reserve, 0.001));
-        expect(trioRect.height, 76);
+        expect(trioRect.height, 100);
         final svgSize = tester.getSize(find.byType(SvgPicture));
-        expect(svgSize, const Size(58, 58));
+        expect(svgSize, const Size(87, 87));
         expect(tester.takeException(), isNull);
       });
     }

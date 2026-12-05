@@ -127,8 +127,13 @@ class ApplicationState extends ConsumerState<Application>
       // panel — no deviation. They float over a dimming barrier, so
       // the porcelain alpha over the dimmed field keeps body text
       // well above the contrast floor in both brightnesses.
+      // T530 item 8: dialogs and bottom sheets take the token's
+      // sheet tier (a fixed alpha premium over the content tier) —
+      // on a real phone the content alpha let the page's own text
+      // bleed through and fight the floating layer's text. Popup
+      // menus stay on the content tier.
       dialogTheme: DialogThemeData(
-        backgroundColor: PorcelainSurface.fillFor(colorScheme.brightness),
+        backgroundColor: PorcelainSurface.sheetFillFor(colorScheme.brightness),
         surfaceTintColor: Colors.transparent,
         elevation: 10,
         shadowColor: Colors.black.withValues(alpha: isLight ? 0.3 : 0.6),
@@ -142,7 +147,7 @@ class ApplicationState extends ConsumerState<Application>
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: PorcelainSurface.fillFor(colorScheme.brightness),
+        backgroundColor: PorcelainSurface.sheetFillFor(colorScheme.brightness),
         shape: const RoundedSuperellipseBorder(
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(StarRailRadius.sheet),

@@ -1443,11 +1443,13 @@ class _FitText extends StatelessWidget {
   final String value;
   final TextStyle style;
   final double minFontSize;
+  final TextAlign textAlign;
 
   const _FitText({
     required this.value,
     required this.style,
     required this.minFontSize,
+    this.textAlign = TextAlign.start,
   });
 
   @override
@@ -1456,15 +1458,37 @@ class _FitText extends StatelessWidget {
       builder: (context, constraints) {
         var size = style.fontSize!;
         if (constraints.maxWidth.isFinite) {
+          // T530: the measurement must run with the text's
+          // EFFECTIVE style (the ambient DefaultTextStyle
+          // merged in — it carries the app's font family)
+          // under the same text scaler the real Text paints
+          // with. The old painter measured the bare local
+          // style at scaler 1.0: on a phone whose system
+          // font scale the app clamps to 1.4 the measured
+          // width understated the painted width by that
+          // factor and "fitted" text still clipped, while
+          // in the test harness the family-less style fell
+          // back to the 1em-per-glyph default font and
+          // everything over-shrank to the floor.
+          final effective = DefaultTextStyle.of(context).style.merge(style);
           final painter = TextPainter(
-            text: TextSpan(text: value, style: style.copyWith(fontSize: size)),
+            text: TextSpan(
+              text: value,
+              style: effective.copyWith(fontSize: size),
+            ),
             textDirection: Directionality.of(context),
+            textScaler: MediaQuery.textScalerOf(context),
             maxLines: 1,
           )..layout();
           if (painter.width > constraints.maxWidth && painter.width > 0) {
+            // The 0.97 factor covers the metric noise
+            // between the measuring painter and the real
+            // paragraph (hinting at the reduced size, CJK
+            // advances): a line fitted to the exact pixel
+            // can still paint a hair wider than its slot.
             size = math.max(
               minFontSize,
-              size * constraints.maxWidth / painter.width,
+              size * constraints.maxWidth / painter.width * 0.97,
             );
           }
         }
@@ -1473,6 +1497,7 @@ class _FitText extends StatelessWidget {
           maxLines: 1,
           softWrap: false,
           overflow: TextOverflow.clip,
+          textAlign: textAlign,
           style: style.copyWith(fontSize: size),
         );
       },
@@ -1663,6 +1688,7 @@ class BlockHomePanel extends StatelessWidget {
                     desktop: desktop,
                     ink: ink,
                     data: data,
+                    size: piece.rect.size,
                   ),
                 ),
               for (final piece in layout.pieces)
@@ -1715,15 +1741,52 @@ class _PieceContent extends StatelessWidget {
   final _BlockInk ink;
   final BlockHomeData data;
 
+  /// The piece's design size (before the panel scale).
+  final Size size;
+
   const _PieceContent({
     required this.piece,
     required this.desktop,
     required this.ink,
     required this.data,
+    required this.size,
   });
 
   double u(double design) => design * ink.scale;
   BlockPalette get palette => ink.palette;
+
+  /// T530: one line of piece text that shrinks to fit its
+  /// slot under the ambient text scaler — never clipped,
+  /// never ellipsised, never painted over a neighbour.
+  Widget _fit(
+    String value,
+    double design,
+    Color color, {
+    FontWeight weight = FontWeight.w400,
+    TextAlign align = TextAlign.start,
+  }) {
+    return _FitText(
+      value: value,
+      style: ink.style(design, color, weight: weight),
+      minFontSize: ink.fs(design) * 0.35,
+      textAlign: align,
+    );
+  }
+
+  /// T530 safety net: the piece's content composed at its
+  /// natural size in a box of the piece's own design width
+  /// (height left to the content), then scaled DOWN as one
+  /// unit when the ambient text scaler inflates it past
+  /// the block. The block's geometry never moves and the
+  /// content can never overlap or spill; at the design
+  /// scale the net is a no-op.
+  Widget _net(Widget child, {Alignment alignment = Alignment.center}) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: alignment,
+      child: SizedBox(width: size.width * ink.scale, child: child),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1792,11 +1855,15 @@ class _PieceContent extends StatelessWidget {
             right: 0,
             top: u(170 - (labelSize * 0.95 + labelSize * 0.1)),
             child: Center(
-              child: ink.text(
-                label,
-                labelSize,
-                ink.title,
-                weight: FontWeight.w700,
+              child: SizedBox(
+                width: size.width * ink.scale - u(16),
+                child: _fit(
+                  label,
+                  labelSize,
+                  ink.title,
+                  weight: FontWeight.w700,
+                  align: TextAlign.center,
+                ),
               ),
             ),
           ),
@@ -1810,7 +1877,7 @@ class _PieceContent extends StatelessWidget {
           ink.iconWidget(iconData, iconSize, ink.icon),
           SizedBox(width: u(8)),
           Flexible(
-            child: ink.text(
+            child: _fit(
               label,
               labelSize,
               ink.title,
@@ -1840,7 +1907,8 @@ class _PieceContent extends StatelessWidget {
           Positioned(
             left: u(225),
             top: u(61),
-            child: ink.text(
+            right: u(140),
+            child: _fit(
               data.statusLabel,
               56,
               ink.title,
@@ -1850,7 +1918,8 @@ class _PieceContent extends StatelessWidget {
           Positioned(
             left: u(225),
             top: u(144),
-            child: ink.text(
+            right: u(45),
+            child: _fit(
               data.statusValue,
               74,
               statusColor,
@@ -1866,93 +1935,102 @@ class _PieceContent extends StatelessWidget {
           Positioned(
             left: u(184),
             top: u(256),
-            child: ink.text(data.durationLabel, 36, ink.aux),
+            width: u(280),
+            child: _fit(data.durationLabel, 36, ink.aux),
           ),
           Positioned(
             right: u(38),
             top: u(224),
-            child: ink.text(
+            width: u(430),
+            child: _fit(
               data.durationText ?? '—',
               72,
               data.durationText != null ? palette.valueGreen : ink.aux,
               weight: FontWeight.w800,
+              align: TextAlign.end,
             ),
           ),
           Positioned(
             left: u(45),
             top: u(303.5),
-            child: ink.text(data.powerHint, 30, ink.off),
+            right: u(45),
+            child: _fit(data.powerHint, 30, ink.off),
           ),
         ],
       );
     }
-    // Sample geometry (design units): power glyph
-    // centre (43, 26); status baseline 27 with the
-    // label at x=73 and the value at x=171; duration
-    // label baseline 58, its value baseline 64;
-    // footer baseline 76.
-    return Stack(
-      children: [
-        Positioned(
-          left: u(23),
-          top: u(6),
-          child: ink.iconWidget(Icons.power_settings_new, 40, ink.icon),
-        ),
-        Positioned(
-          left: u(73),
-          top: u(4),
-          right: u(52),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Flexible(
-                child: ink.text(
-                  data.statusLabel,
-                  19,
-                  ink.title,
-                  weight: FontWeight.w700,
+    // T530: flow layout replaces the sample's absolute
+    // text seats. The old seats were fixed design
+    // coordinates while the text itself scales with the
+    // system font scale (clamped to 1.4 by the app), so
+    // on a real phone the status value painted over the
+    // label's last glyph and the duration ran off the
+    // block's right edge. Now the title row's segments
+    // (power glyph / status label / status value /
+    // badge) share one row by flex with shrink-to-fit
+    // text, the duration takes its own right-aligned
+    // line, and the hint its own line; the _net net
+    // scales the whole stack down as one unit if the
+    // scaler still inflates it past the block. Sample
+    // geometry kept: power glyph at the left, status
+    // pair on the first line, duration second, hint
+    // last.
+    return _net(
+      Padding(
+        padding: EdgeInsets.fromLTRB(u(16), u(6), u(14), u(5)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                ink.iconWidget(Icons.power_settings_new, 34, ink.icon),
+                SizedBox(width: u(10)),
+                Flexible(
+                  child: _fit(
+                    data.statusLabel,
+                    19,
+                    ink.title,
+                    weight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              SizedBox(width: u(6)),
-              Flexible(
-                child: ink.text(
-                  data.statusValue,
-                  22,
-                  statusColor,
-                  weight: FontWeight.w800,
+                SizedBox(width: u(8)),
+                Flexible(
+                  child: _fit(
+                    data.statusValue,
+                    22,
+                    statusColor,
+                    weight: FontWeight.w800,
+                  ),
                 ),
-              ),
-            ],
-          ),
+                SizedBox(width: u(8)),
+                _statusBadge(22),
+              ],
+            ),
+            SizedBox(height: u(5)),
+            Row(
+              children: [
+                SizedBox(width: u(44)),
+                ink.iconWidget(Icons.schedule, 15, ink.aux),
+                SizedBox(width: u(5)),
+                _fit(data.durationLabel, 14, ink.aux),
+                const Spacer(),
+                Flexible(
+                  child: _fit(
+                    data.durationText ?? '—',
+                    25,
+                    data.durationText != null ? palette.valueGreen : ink.aux,
+                    weight: FontWeight.w800,
+                    align: TextAlign.end,
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: u(4)),
+            _fit(data.powerHint, 11, ink.off),
+          ],
         ),
-        Positioned(right: u(19), top: u(11), child: _statusBadge(22)),
-        Positioned(
-          left: u(77.5),
-          top: u(44.5),
-          child: ink.iconWidget(Icons.schedule, 17, ink.aux),
-        ),
-        Positioned(
-          left: u(101),
-          top: u(43.3),
-          child: ink.text(data.durationLabel, 14, ink.aux),
-        ),
-        Positioned(
-          left: u(163),
-          top: u(35.65),
-          child: ink.text(
-            data.durationText ?? '—',
-            27,
-            data.durationText != null ? palette.valueGreen : ink.aux,
-            weight: FontWeight.w800,
-          ),
-        ),
-        Positioned(
-          left: u(16),
-          top: u(64.45),
-          child: ink.text(data.powerHint, 11, ink.off),
-        ),
-      ],
+      ),
     );
   }
 
@@ -1974,7 +2052,7 @@ class _PieceContent extends StatelessWidget {
   /// The samples print the switch state as a word
   /// （开/关） beside the switch: green when on, the
   /// off colour when off.
-  Widget _stateWord(bool on, double size) => ink.text(
+  Widget _stateWord(bool on, double size) => _fit(
     on ? '开' : '关',
     size,
     on ? palette.valueGreen : ink.off,
@@ -2001,7 +2079,16 @@ class _PieceContent extends StatelessWidget {
             right: 0,
             top: u(75.8),
             child: Center(
-              child: ink.text(label, 44, labelColor, weight: FontWeight.w700),
+              child: SizedBox(
+                width: size.width * ink.scale - u(20),
+                child: _fit(
+                  label,
+                  44,
+                  labelColor,
+                  weight: FontWeight.w700,
+                  align: TextAlign.center,
+                ),
+              ),
             ),
           ),
           Positioned(
@@ -2022,39 +2109,40 @@ class _PieceContent extends StatelessWidget {
         ],
       );
     }
-    // Sample geometry: NIC glyph centre (16.5, 22),
-    // the VPN label on baseline 48 at the bottom
-    // left, the 46x25 switch centred at (91.5,
-    // 28.5), the state word ending at x=61.5 on
-    // baseline 34.
-    return Stack(
-      children: [
-        Positioned(
-          left: u(7),
-          top: u(12.5),
-          child: ink.iconWidget(Icons.monitor_outlined, 19, ink.icon),
+    // T530: flow layout (was absolute seats — at the
+    // real phone's text scale the state word slid under
+    // the label and the switch). Glyph + label stack at
+    // the left in the sample's arrangement, state word
+    // and switch at the right with a real gap between
+    // every pair; the _net net guards the whole row.
+    return _net(
+      Padding(
+        padding: EdgeInsets.symmetric(horizontal: u(9)),
+        child: Row(
+          children: [
+            Flexible(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ink.iconWidget(Icons.monitor_outlined, 19, ink.icon),
+                  SizedBox(height: u(3)),
+                  _fit(label, 16, labelColor, weight: FontWeight.w700),
+                ],
+              ),
+            ),
+            const Spacer(),
+            _stateWord(data.tunOn, 13),
+            SizedBox(width: u(7)),
+            _BlockSwitch(
+              on: data.tunOn,
+              width: u(46),
+              height: u(25),
+              palette: palette,
+            ),
+          ],
         ),
-        Positioned(
-          left: u(5.5),
-          top: u(31.2),
-          child: ink.text(label, 16, labelColor, weight: FontWeight.w700),
-        ),
-        Positioned(
-          right: u(58.5),
-          top: u(20.35),
-          child: _stateWord(data.tunOn, 13),
-        ),
-        Positioned(
-          right: u(4.5),
-          top: u(16),
-          child: _BlockSwitch(
-            on: data.tunOn,
-            width: u(46),
-            height: u(25),
-            palette: palette,
-          ),
-        ),
-      ],
+      ),
     );
   }
 
@@ -2080,7 +2168,8 @@ class _PieceContent extends StatelessWidget {
           Positioned(
             left: u(132),
             top: u(73.1),
-            child: ink.text(
+            width: u(185),
+            child: _fit(
               data.sysProxyLabel,
               46,
               labelColor,
@@ -2105,43 +2194,38 @@ class _PieceContent extends StatelessWidget {
         ],
       );
     }
-    // Sample geometry: glyph centre (29, 25.5),
-    // label baseline 31.5 at x=50, the state word
-    // ending at x=162 on the same baseline, the
-    // 51x28 switch centred at (195.5, 25.5).
-    return Stack(
-      children: [
-        Positioned(
-          left: u(16.5),
-          top: u(13),
-          child: ink.iconWidget(Icons.share_outlined, 25, ink.icon),
+    // T530: flow layout (was absolute seats — the state
+    // word sat flush against the label with no gap at
+    // the real phone's text scale). One row, token gaps:
+    // glyph / label / state word / switch, the label
+    // shrinking to fit whatever room the row leaves.
+    return _net(
+      Padding(
+        padding: EdgeInsets.symmetric(horizontal: u(14)),
+        child: Row(
+          children: [
+            ink.iconWidget(Icons.share_outlined, 25, ink.icon),
+            SizedBox(width: u(10)),
+            Flexible(
+              child: _fit(
+                data.sysProxyLabel,
+                19,
+                labelColor,
+                weight: FontWeight.w700,
+              ),
+            ),
+            SizedBox(width: u(8)),
+            _stateWord(data.sysProxyOn, 14),
+            SizedBox(width: u(8)),
+            _BlockSwitch(
+              on: data.sysProxyOn,
+              width: u(51),
+              height: u(28),
+              palette: palette,
+            ),
+          ],
         ),
-        Positioned(
-          left: u(50),
-          top: u(14.2),
-          child: ink.text(
-            data.sysProxyLabel,
-            19,
-            labelColor,
-            weight: FontWeight.w700,
-          ),
-        ),
-        Positioned(
-          right: u(73),
-          top: u(16.8),
-          child: _stateWord(data.sysProxyOn, 14),
-        ),
-        Positioned(
-          right: u(14),
-          top: u(11.5),
-          child: _BlockSwitch(
-            on: data.sysProxyOn,
-            width: u(51),
-            height: u(28),
-            palette: palette,
-          ),
-        ),
-      ],
+      ),
     );
   }
 
@@ -2153,36 +2237,41 @@ class _PieceContent extends StatelessWidget {
           children: [
             ink.iconWidget(Icons.smart_display_outlined, 58, ink.icon),
             SizedBox(height: u(10)),
-            ink.text(
-              data.unlockLabel,
-              40,
-              ink.title,
-              weight: FontWeight.w700,
+            SizedBox(
+              width: size.width * ink.scale - u(24),
+              child: _fit(
+                data.unlockLabel,
+                40,
+                ink.title,
+                weight: FontWeight.w700,
+                align: TextAlign.center,
+              ),
             ),
           ],
         ),
       );
     }
-    // Sample geometry: glyph centre (24, 25.5),
-    // label baseline 31.5 at x=40.
-    return Stack(
-      children: [
-        Positioned(
-          left: u(13.5),
-          top: u(15),
-          child: ink.iconWidget(Icons.smart_display_outlined, 21, ink.icon),
+    // T530: flow row (glyph + shrinking label), the
+    // sample's left-anchored arrangement kept.
+    return _net(
+      Padding(
+        padding: EdgeInsets.only(left: u(13.5), right: u(8)),
+        child: Row(
+          children: [
+            ink.iconWidget(Icons.smart_display_outlined, 21, ink.icon),
+            SizedBox(width: u(6)),
+            Flexible(
+              child: _fit(
+                data.unlockLabel,
+                16.5,
+                ink.title,
+                weight: FontWeight.w700,
+              ),
+            ),
+          ],
         ),
-        Positioned(
-          left: u(40),
-          top: u(14.2),
-          child: ink.text(
-            data.unlockLabel,
-            16.5,
-            ink.title,
-            weight: FontWeight.w700,
-          ),
-        ),
-      ],
+      ),
+      alignment: Alignment.centerLeft,
     );
   }
 
@@ -2209,7 +2298,7 @@ class _PieceContent extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox(height: u(14)),
-                  ink.text(
+                  _fit(
                     data.groupLabel,
                     38,
                     ink.aux,
@@ -2221,7 +2310,7 @@ class _PieceContent extends StatelessWidget {
                     textBaseline: TextBaseline.alphabetic,
                     children: [
                       Flexible(
-                        child: ink.text(
+                        child: _fit(
                           data.groupName,
                           54,
                           ink.title,
@@ -2230,11 +2319,13 @@ class _PieceContent extends StatelessWidget {
                       ),
                       if (data.groupLocation.isNotEmpty) ...[
                         SizedBox(width: u(16)),
-                        ink.text(
-                          data.groupLocation,
-                          36,
-                          ink.aux,
-                          weight: FontWeight.w500,
+                        Flexible(
+                          child: _fit(
+                            data.groupLocation,
+                            36,
+                            ink.aux,
+                            weight: FontWeight.w500,
+                          ),
                         ),
                       ],
                     ],
@@ -2246,45 +2337,46 @@ class _PieceContent extends StatelessWidget {
         ),
       );
     }
-    // Sample geometry: pin glyph centre (28, 30)
-    // in the accent colour; label baseline 21,
-    // group name baseline 40, location baseline 54,
-    // all at x=52.
-    return Stack(
-      children: [
-        Positioned(
-          left: u(15),
-          top: u(17),
-          child: Icon(
-            Icons.location_on_outlined,
-            size: u(26),
-            color: palette.accent,
-          ),
+    // T530: flow layout (was absolute seats — the three
+    // lines collided pairwise at the real phone's text
+    // scale and the location clipped). Pin glyph at the
+    // left in the accent colour; the label / group name /
+    // location stack in a real column, each line
+    // shrink-to-fit on its own row.
+    return _net(
+      Padding(
+        padding: EdgeInsets.fromLTRB(u(15), u(6), u(10), u(5)),
+        child: Row(
+          children: [
+            Icon(
+              Icons.location_on_outlined,
+              size: u(26),
+              color: palette.accent,
+            ),
+            SizedBox(width: u(11)),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _fit(data.groupLabel, 14, ink.aux),
+                  SizedBox(height: u(1)),
+                  _fit(
+                    data.groupName,
+                    22,
+                    ink.title,
+                    weight: FontWeight.w800,
+                  ),
+                  if (data.groupLocation.isNotEmpty) ...[
+                    SizedBox(height: u(1)),
+                    _fit(data.groupLocation, 13, ink.aux),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ),
-        Positioned(
-          left: u(52),
-          top: u(6.3),
-          child: ink.text(data.groupLabel, 14, ink.aux),
-        ),
-        Positioned(
-          left: u(52),
-          top: u(16.9),
-          right: u(10),
-          child: ink.text(
-            data.groupName,
-            22,
-            ink.title,
-            weight: FontWeight.w800,
-          ),
-        ),
-        if (data.groupLocation.isNotEmpty)
-          Positioned(
-            left: u(52),
-            top: u(40.35),
-            right: u(10),
-            child: ink.text(data.groupLocation, 13, ink.aux),
-          ),
-      ],
+      ),
     );
   }
 
@@ -2309,45 +2401,49 @@ class _PieceContent extends StatelessWidget {
               ink.aux,
               weight: FontWeight.w500,
             ),
-            const Spacer(),
-            ink.text(
-              data.intranetValue,
-              54,
-              palette.valueGreen,
-              weight: FontWeight.w800,
+            Expanded(
+              child: _fit(
+                data.intranetValue,
+                54,
+                palette.valueGreen,
+                weight: FontWeight.w800,
+                align: TextAlign.end,
+              ),
             ),
           ],
         ),
       );
     }
-    // Sample geometry: share glyph centre
-    // (27, 22.5) in the accent colour; label
-    // baseline 20, value baseline 44 in the value
-    // green, both at x=46.
-    return Stack(
-      children: [
-        Positioned(
-          left: u(16),
-          top: u(11.5),
-          child: Icon(Icons.share_outlined, size: u(22), color: palette.accent),
+    // T530: flow layout — share glyph at the left,
+    // label over value in a real column, both lines
+    // shrink-to-fit (the value is the masked face,
+    // e.g. '192.16…', by the privacy rule).
+    return _net(
+      Padding(
+        padding: EdgeInsets.fromLTRB(u(16), u(6), u(8), u(5)),
+        child: Row(
+          children: [
+            Icon(Icons.share_outlined, size: u(22), color: palette.accent),
+            SizedBox(width: u(8)),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _fit(data.intranetLabel, 14, ink.aux),
+                  SizedBox(height: u(1)),
+                  _fit(
+                    data.intranetValue,
+                    21,
+                    palette.valueGreen,
+                    weight: FontWeight.w800,
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-        Positioned(
-          left: u(46),
-          top: u(5.3),
-          child: ink.text(data.intranetLabel, 14, ink.aux),
-        ),
-        Positioned(
-          left: u(46),
-          top: u(21.95),
-          right: u(8),
-          child: ink.text(
-            data.intranetValue,
-            21,
-            palette.valueGreen,
-            weight: FontWeight.w800,
-          ),
-        ),
-      ],
+      ),
     );
   }
 
@@ -2374,53 +2470,63 @@ class _PieceContent extends StatelessWidget {
             left: 0,
             right: 0,
             top: u(96.2),
-            child: Center(child: ink.text(label, 36, ink.aux)),
+            child: Center(
+              child: SizedBox(
+                width: size.width * ink.scale - u(16),
+                child: _fit(label, 36, ink.aux, align: TextAlign.center),
+              ),
+            ),
           ),
           Positioned(
             left: 0,
             right: 0,
             top: u(188 - (valueSize * 0.95 + valueSize * 0.1)),
             child: Center(
-              child: ink.text(
-                value,
-                valueSize,
-                palette.valueGreen,
-                weight: FontWeight.w800,
+              child: SizedBox(
+                width: size.width * ink.scale - u(16),
+                child: _fit(
+                  value,
+                  valueSize,
+                  palette.valueGreen,
+                  weight: FontWeight.w800,
+                  align: TextAlign.center,
+                ),
               ),
             ),
           ),
         ],
       );
     }
-    // Sample geometry: glyph centre (24, 27.5),
-    // label baseline 21 at x=45, value baseline 49
-    // at x=45 in the value green.
-    final valueTop = 49 - (valueSize * 0.95 + valueSize * 0.1);
-    return Stack(
-      children: [
-        Positioned(
-          left: u(13),
-          top: u(16.5),
-          child: ink.iconWidget(iconData, 22, ink.icon),
+    // T530: flow layout — glyph at the left, label over
+    // value in a real column; the value (with its unit)
+    // shrinks to fit whole, never clipped ('2.56 GB',
+    // '40.30 MB' lost their units to the old clip).
+    return _net(
+      Padding(
+        padding: EdgeInsets.fromLTRB(u(13), u(6), u(6), u(5)),
+        child: Row(
+          children: [
+            ink.iconWidget(iconData, 22, ink.icon),
+            SizedBox(width: u(10)),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _fit(label, 13.5, ink.aux),
+                  SizedBox(height: u(2)),
+                  _fit(
+                    value,
+                    valueSize,
+                    palette.valueGreen,
+                    weight: FontWeight.w800,
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-        Positioned(
-          left: u(45),
-          top: u(6.8),
-          right: u(4),
-          child: ink.text(label, 13.5, ink.aux),
-        ),
-        Positioned(
-          left: u(45),
-          top: u(valueTop),
-          right: u(4),
-          child: ink.text(
-            value,
-            valueSize,
-            palette.valueGreen,
-            weight: FontWeight.w800,
-          ),
-        ),
-      ],
+      ),
     );
   }
 
@@ -2442,7 +2548,7 @@ class _PieceContent extends StatelessWidget {
             left: u(165),
             top: u(21.1),
             right: u(120),
-            child: ink.text(
+            child: _fit(
               data.nodeName,
               58,
               ink.title,
@@ -2453,7 +2559,8 @@ class _PieceContent extends StatelessWidget {
             Positioned(
               left: u(165),
               top: u(101.3),
-              child: ink.text(
+              width: u(230),
+              child: _fit(
                 data.nodeDelay!,
                 54,
                 palette.valueGreen,
@@ -2463,7 +2570,8 @@ class _PieceContent extends StatelessWidget {
           Positioned(
             left: u(405),
             top: u(116.2),
-            child: ink.text(data.speedTestLabel, 36, ink.aux),
+            width: u(190),
+            child: _fit(data.speedTestLabel, 36, ink.aux),
           ),
           Positioned(
             right: u(34),
@@ -2473,56 +2581,60 @@ class _PieceContent extends StatelessWidget {
         ],
       );
     }
-    // Sample geometry: bolt glyph centre (28, 23);
-    // name baseline 29 at x=52; a divider at
-    // x=192; latency baseline 29 at x=206; the
-    // test word baseline 27.5 at x=284; the target
-    // button centred at (340, 23), diameter 30.
-    return Stack(
-      children: [
-        Positioned(
-          left: u(16.5),
-          top: u(11.5),
-          child: Icon(Icons.bolt_outlined, size: u(23), color: palette.accent),
-        ),
-        Positioned(
-          left: u(52),
-          top: u(6.95),
-          width: u(134),
-          child: ink.text(
-            data.nodeName,
-            21,
-            ink.title,
-            weight: FontWeight.w700,
-          ),
-        ),
-        Positioned(
-          left: u(192),
-          top: u(11),
-          child: Container(width: u(1.5), height: u(24), color: ink.aux.withValues(alpha: 0.4)),
-        ),
-        if (data.nodeDelay != null)
-          Positioned(
-            left: u(206),
-            top: u(6.95),
-            child: ink.text(
-              data.nodeDelay!,
+    // T530: one flow row in the sample's order — bolt
+    // glyph / node name / divider / latency / test word
+    // / target button — with flex shares 5:3:2 and real
+    // gaps. The old absolute seats let the test word run
+    // under the button (its last glyph was covered) and
+    // squeezed the latency out of the row entirely.
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: u(14)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Icon(Icons.bolt_outlined, size: u(23), color: palette.accent),
+          SizedBox(width: u(10)),
+          Expanded(
+            flex: 5,
+            child: _fit(
+              data.nodeName,
               21,
-              palette.valueGreen,
-              weight: FontWeight.w800,
+              ink.title,
+              weight: FontWeight.w700,
             ),
           ),
-        Positioned(
-          left: u(284),
-          top: u(14.4),
-          child: ink.text(data.speedTestLabel, 12.5, ink.aux),
-        ),
-        Positioned(
-          right: u(20),
-          top: u(8),
-          child: _SpeedButton(diameter: u(30), palette: palette),
-        ),
-      ],
+          SizedBox(width: u(8)),
+          Container(
+            width: u(1.5),
+            height: u(24),
+            color: ink.aux.withValues(alpha: 0.4),
+          ),
+          SizedBox(width: u(8)),
+          if (data.nodeDelay != null) ...[
+            Expanded(
+              flex: 3,
+              child: _fit(
+                data.nodeDelay!,
+                21,
+                palette.valueGreen,
+                weight: FontWeight.w800,
+              ),
+            ),
+            SizedBox(width: u(8)),
+          ],
+          Expanded(
+            flex: 2,
+            child: _fit(
+              data.speedTestLabel,
+              12.5,
+              ink.aux,
+              align: TextAlign.end,
+            ),
+          ),
+          SizedBox(width: u(8)),
+          _SpeedButton(diameter: u(30), palette: palette),
+        ],
+      ),
     );
   }
 }
@@ -2537,8 +2649,15 @@ extension _PieceContentBlocks on _PieceContent {
       final (id, glyph) = kZodiacSigns[i];
       final color = zodiacSignColor(id, palette.brightness);
       final selected = id == data.activeZodiac;
+      // T530: the glyph carries U+FE0E (text presentation
+      // selector) — without it Android renders the zodiac
+      // codepoints as full-colour emoji discs with a white
+      // glyph, which is what the real phone showed; the
+      // samples (and the design) want the plain text glyph
+      // in the sign's own colour on the dark chip (selected:
+      // on the white disc inside the sign-coloured ring).
       final glyphWidget = Text(
-        glyph,
+        '$glyph\uFE0E',
         style: TextStyle(
           fontFamily: 'NotoSansSC',
           fontFamilyFallback: const ['NotoSansSymbols'],
@@ -2726,9 +2845,9 @@ extension _PieceContentBlocks on _PieceContent {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                ink.text(label, 13, ink.aux, weight: FontWeight.w500),
+                _fit(label, 13, ink.aux, weight: FontWeight.w500),
                 for (final (text, size, weight) in values)
-                  ink.text(text, size, palette.valueGreen, weight: weight),
+                  _fit(text, size, palette.valueGreen, weight: weight),
               ],
             ),
           ),
@@ -2739,18 +2858,12 @@ extension _PieceContentBlocks on _PieceContent {
 
   Widget _subVisualsPhone() {
     final hasUsage = data.remainingValue != null;
-    // The phone sample sets the expiry on two lines:
-    // the bare date, then the remaining-days suffix.
+    // T530: the expiry prints on ONE line, whole — the
+    // sample's two-line split (date over days suffix)
+    // wrapped and crowded the row on the real phone;
+    // the single line shrink-fits like every other
+    // value in the block.
     final expiry = data.expiryValue;
-    final splitAt = expiry?.indexOf(' (') ?? -1;
-    final expiryDate = expiry == null
-        ? null
-        : splitAt < 0
-        ? expiry
-        : expiry.substring(0, splitAt);
-    final expirySuffix = expiry == null || splitAt < 0
-        ? null
-        : expiry.substring(splitAt + 1);
     return Stack(
       children: [
         Positioned(
@@ -2801,7 +2914,7 @@ extension _PieceContentBlocks on _PieceContent {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  flex: 138,
+                  flex: 128,
                   child: _subStatPhone(
                     icon: Icons.storage,
                     iconSize: 21,
@@ -2814,7 +2927,7 @@ extension _PieceContentBlocks on _PieceContent {
                 ),
                 Container(width: 1, height: u(38), color: palette.divider),
                 Expanded(
-                  flex: 133,
+                  flex: 123,
                   child: _subStatPhone(
                     icon: Icons.storage,
                     iconSize: 21,
@@ -2825,17 +2938,13 @@ extension _PieceContentBlocks on _PieceContent {
                 ),
                 Container(width: 1, height: u(38), color: palette.divider),
                 Expanded(
-                  flex: 104,
+                  flex: 124,
                   child: _subStatPhone(
                     icon: Icons.event,
                     iconSize: 14,
                     leftPad: 6,
                     label: data.expiryLabel,
-                    values: [
-                      (expiryDate!, 13, FontWeight.w800),
-                      if (expirySuffix != null)
-                        (expirySuffix, 12, FontWeight.w700),
-                    ],
+                    values: [(expiry!, 15, FontWeight.w800)],
                   ),
                 ),
               ],
@@ -2844,72 +2953,109 @@ extension _PieceContentBlocks on _PieceContent {
           Positioned(
             left: u(14),
             right: u(14),
-            top: u(118),
+            top: u(123),
             child: _progress(8, 4),
           ),
           Positioned(
             left: u(14),
             right: u(14),
-            top: u(130),
+            top: u(134),
             child: Row(
               children: [
                 Expanded(
-                  child: ink.text(
+                  child: _fit(
                     '${data.usedLabel ?? ''} ${data.usedValue ?? ''}',
                     12,
                     ink.aux,
                     weight: FontWeight.w500,
                   ),
                 ),
-                if (data.remainingText != null)
-                  ink.text(
-                    data.remainingText!,
-                    12,
-                    ink.aux,
-                    weight: FontWeight.w500,
+                if (data.remainingText != null) ...[
+                  SizedBox(width: u(8)),
+                  Flexible(
+                    child: _fit(
+                      data.remainingText!,
+                      12,
+                      ink.aux,
+                      weight: FontWeight.w500,
+                      align: TextAlign.end,
+                    ),
                   ),
+                ],
               ],
             ),
           ),
         ],
+        // T530: the rates take one flow block (label over
+        // value per side, down left / up right) inside a
+        // scale-down net — the old four absolute seats
+        // collided pairwise at the real text scale.
         Positioned(
           left: u(14),
-          top: u(149),
-          child: ink.text(
-            data.downLabel,
-            12,
-            ink.aux,
-            weight: FontWeight.w500,
-          ),
-        ),
-        Positioned(
           right: u(14),
           top: u(149),
-          child: ink.text(
-            data.upLabel,
-            12,
-            ink.aux,
-            weight: FontWeight.w500,
-          ),
-        ),
-        Positioned(
-          left: u(14),
-          top: u(159),
-          child: ink.text(
-            data.downRate != null ? '↓ ${data.downRate}' : '—',
-            18,
-            data.downRate != null ? palette.valueGreen : ink.aux,
-            weight: FontWeight.w800,
-          ),
-        ),
-        Positioned(
-          right: u(14),
-          top: u(159),
-          child: ink.text(
-            data.upRate != null ? '${data.upRate} ↑' : '—',
-            18,
-            data.upRate != null ? palette.valueGreen : ink.aux,
-            weight: FontWeight.w800,
+          bottom: u(3),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.topCenter,
+            child: SizedBox(
+              width: u(347),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _fit(
+                          data.downLabel,
+                          12,
+                          ink.aux,
+                          weight: FontWeight.w500,
+                        ),
+                        SizedBox(height: u(1)),
+                        _fit(
+                          data.downRate != null
+                              ? '↓ ${data.downRate}'
+                              : '—',
+                          18,
+                          data.downRate != null
+                              ? palette.valueGreen
+                              : ink.aux,
+                          weight: FontWeight.w800,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _fit(
+                          data.upLabel,
+                          12,
+                          ink.aux,
+                          weight: FontWeight.w500,
+                          align: TextAlign.end,
+                        ),
+                        SizedBox(height: u(1)),
+                        _fit(
+                          data.upRate != null ? '${data.upRate} ↑' : '—',
+                          18,
+                          data.upRate != null
+                              ? palette.valueGreen
+                              : ink.aux,
+                          weight: FontWeight.w800,
+                          align: TextAlign.end,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ],
@@ -2938,7 +3084,8 @@ extension _PieceContentBlocks on _PieceContent {
         Positioned(
           left: u(70),
           top: u(146),
-          child: ink.text(
+          width: u(215),
+          child: _fit(
             data.updatedAgo,
             36,
             ink.title,
@@ -2948,7 +3095,8 @@ extension _PieceContentBlocks on _PieceContent {
         Positioned(
           left: u(295),
           top: u(152),
-          child: ink.text(
+          width: u(220),
+          child: _fit(
             data.updatedLabel,
             32,
             ink.aux,
@@ -2985,12 +3133,14 @@ extension _PieceContentBlocks on _PieceContent {
                       ink.aux,
                       weight: FontWeight.w500,
                     ),
-                    const Spacer(),
-                    ink.text(
-                      stats[i].$3!,
-                      stats[i].$4,
-                      palette.valueGreen,
-                      weight: FontWeight.w800,
+                    Expanded(
+                      child: _fit(
+                        stats[i].$3!,
+                        stats[i].$4,
+                        palette.valueGreen,
+                        weight: FontWeight.w800,
+                        align: TextAlign.end,
+                      ),
                     ),
                   ],
                 ),
@@ -3013,20 +3163,26 @@ extension _PieceContentBlocks on _PieceContent {
             top: u(826),
             child: Row(
               children: [
-                ink.text(
-                  '${data.usedLabel ?? ''} ${data.usedValue ?? ''}',
-                  30,
-                  ink.aux,
-                  weight: FontWeight.w500,
-                ),
-                const Spacer(),
-                if (data.remainingPctText != null)
-                  ink.text(
-                    data.remainingPctText!,
+                Expanded(
+                  child: _fit(
+                    '${data.usedLabel ?? ''} ${data.usedValue ?? ''}',
                     30,
                     ink.aux,
                     weight: FontWeight.w500,
                   ),
+                ),
+                if (data.remainingPctText != null) ...[
+                  SizedBox(width: u(12)),
+                  Flexible(
+                    child: _fit(
+                      data.remainingPctText!,
+                      30,
+                      ink.aux,
+                      weight: FontWeight.w500,
+                      align: TextAlign.end,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -3047,18 +3203,21 @@ extension _PieceContentBlocks on _PieceContent {
               Row(
                 children: [
                   Expanded(
-                    child: ink.text(
+                    child: _fit(
                       data.downLabel,
                       36,
                       ink.aux,
                       weight: FontWeight.w500,
                     ),
                   ),
-                  ink.text(
-                    data.downRate != null ? '↓ ${data.downRate}' : '—',
-                    50,
-                    data.downRate != null ? palette.valueGreen : ink.aux,
-                    weight: FontWeight.w800,
+                  Flexible(
+                    child: _fit(
+                      data.downRate != null ? '↓ ${data.downRate}' : '—',
+                      50,
+                      data.downRate != null ? palette.valueGreen : ink.aux,
+                      weight: FontWeight.w800,
+                      align: TextAlign.end,
+                    ),
                   ),
                 ],
               ),
@@ -3066,18 +3225,21 @@ extension _PieceContentBlocks on _PieceContent {
               Row(
                 children: [
                   Expanded(
-                    child: ink.text(
+                    child: _fit(
                       data.upLabel,
                       36,
                       ink.aux,
                       weight: FontWeight.w500,
                     ),
                   ),
-                  ink.text(
-                    data.upRate != null ? '${data.upRate} ↑' : '—',
-                    50,
-                    data.upRate != null ? palette.valueGreen : ink.aux,
-                    weight: FontWeight.w800,
+                  Flexible(
+                    child: _fit(
+                      data.upRate != null ? '${data.upRate} ↑' : '—',
+                      50,
+                      data.upRate != null ? palette.valueGreen : ink.aux,
+                      weight: FontWeight.w800,
+                      align: TextAlign.end,
+                    ),
                   ),
                 ],
               ),
@@ -3234,13 +3396,17 @@ class _HeroCleanFieldState extends State<HeroCleanField> {
 }
 
 /// The dashboard's in-page small watermark trio,
-/// seated at the lower right of a fixed-height strip
+/// seated at the lower LEFT of a fixed-height strip
 /// under the hero. T524: the composition itself is
 /// the shared [ZodiacWatermarkTrio] — this strip is
-/// only its dashboard seat (height 76, right margin
-/// 16, the key the tests pin); every other page
-/// seats the same trio through [ZodiacWatermarkOverlay]
-/// at the identical anchor, above its content.
+/// only its dashboard seat; every other page seats
+/// the same trio through [ZodiacWatermarkOverlay] at
+/// the identical anchor, above its content. T530
+/// (user ruling 2026-12-05): the seat moves from the
+/// right edge to the left and the strip height grows
+/// with the 1.5× trio — both read the shared
+/// [kWatermarkStripHeight] / [kWatermarkSideMargin]
+/// constants, the keys the tests pin.
 class HomeWatermarkStrip extends StatelessWidget {
   final String themeId;
 
@@ -3249,15 +3415,15 @@ class HomeWatermarkStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (zodiacGuardianForTheme(themeId) == null) {
-      return const SizedBox(height: 76);
+      return const SizedBox(height: kWatermarkStripHeight);
     }
     return SizedBox(
       key: const Key('home-watermark-strip'),
-      height: 76,
+      height: kWatermarkStripHeight,
       child: Padding(
-        padding: const EdgeInsets.only(right: 16),
+        padding: const EdgeInsets.only(left: kWatermarkSideMargin),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.end,
+          mainAxisAlignment: MainAxisAlignment.start,
           children: [ZodiacWatermarkTrio(themeId: themeId)],
         ),
       ),
@@ -3864,7 +4030,8 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
             kToolbarHeight -
             bottomReserve -
             16;
-        var spacer = room - panelHeight - (watermarkOn ? 76.0 : 0.0);
+        var spacer =
+            room - panelHeight - (watermarkOn ? kWatermarkStripHeight : 0.0);
         if (spacer < 0) spacer = 0;
         if (spacer > 120) spacer = 120;
         final heroRect = layout.of(BlockPiece.hero).rect;
@@ -3911,10 +4078,11 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
               // backdrop's own trio is gated off here
               // (the hero's clean field covers its
               // seat), and this strip seats it whole
-              // inside the page at the lower right,
+              // inside the page at the lower left
+              // (T530: the anchor moved from the right),
               // clear of every edge and of the floating
-              // capsule bar (steer 1: same anchor as
-              // every other page's overlay seat).
+              // capsule bar (same anchor as every other
+              // page's overlay seat).
               if (watermarkOn) HomeWatermarkStrip(themeId: data.activeZodiac),
             ],
           ),

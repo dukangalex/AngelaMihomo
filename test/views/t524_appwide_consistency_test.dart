@@ -253,7 +253,8 @@ void main() {
       expect(find.byType(ZodiacWatermarkTrio), findsOneWidget);
       final size = tester.getSize(find.byType(Scaffold));
       final rect = tester.getRect(find.byType(ZodiacWatermarkTrio));
-      expect(rect.right, closeTo(size.width - 16, 0.001));
+      // T530: the unified anchor is the LEFT margin now.
+      expect(rect.left, closeTo(16, 0.001));
       final reserve = getFloatingBottomBarReserveHeight(
         tester.element(find.byType(ZodiacWatermarkOverlay)),
       );

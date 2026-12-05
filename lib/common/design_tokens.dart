@@ -87,6 +87,31 @@ abstract final class PorcelainSurface {
     Brightness brightness, [
     double setting = defaultSetting,
   ]) => colorFor(brightness).withValues(alpha: alphaFor(brightness, setting));
+
+  /// The floating-layer tier (T530 item 8, user ruling
+  /// 2026-12-05): sheets and dialogs float over busy page
+  /// content, and at the content alpha the page's own text
+  /// bled through and fought the sheet's text. The sheet
+  /// tier sits a fixed premium above the content alpha —
+  /// dark +0.20 (0.45 at the default setting), light +0.31
+  /// (0.82) — still below 1, so the layer keeps its
+  /// translucent identity while the words on it win. The
+  /// premium rides on [alphaFor], so a user's own opacity
+  /// setting lifts sheets and content together.
+  static double sheetAlphaFor(
+    Brightness brightness, [
+    double setting = defaultSetting,
+  ]) {
+    final premium = brightness == Brightness.dark ? 0.20 : 0.31;
+    return (alphaFor(brightness, setting) + premium).clamp(0.0, 0.92);
+  }
+
+  static Color sheetFillFor(
+    Brightness brightness, [
+    double setting = defaultSetting,
+  ]) => colorFor(
+    brightness,
+  ).withValues(alpha: sheetAlphaFor(brightness, setting));
 }
 
 /// Corner radii. The card radius is the family token T328 already
