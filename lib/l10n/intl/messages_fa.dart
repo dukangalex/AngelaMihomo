@@ -221,7 +221,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m86(provider) => "تغییر به ${provider}";
 
   static String m87(error) =>
-      "Could not confirm these settings were applied to the current profile: ${error}";
+      "نتوانستیم تأیید کنیم این تنظیمات روی پروفایل کنونی اعمال شده‌اند: ${error}";
 
   static String m88(reason) =>
       "دانلود به‌روزرسانی ناموفق بود. دلیل: ${reason}. چه باید کرد: شبکه را بررسی کنید و از بخش بررسی به‌روزرسانی دوباره تلاش کنید؛ اگر باز هم نشد، بسته را از صفحه انتشار GitHub دانلود کنید.";
@@ -441,7 +441,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "نشان پس‌زمینه",
     ),
     "backgroundWatermarkDesc": MessageLookupByLibrary.simpleMessage(
-      "Show the small watermark (guardian line art, sign name and date) at the corner of each page.",
+      "نمایش واترمارک کوچک (نگاره خطی نگهبان، نام صورت فلکی و تاریخ) در گوشه هر صفحه.",
     ),
     "backup": MessageLookupByLibrary.simpleMessage("پشتیبان‌گیری"),
     "backupAndRecovery": MessageLookupByLibrary.simpleMessage(
@@ -499,19 +499,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "blacklistMode": MessageLookupByLibrary.simpleMessage("حالت لیست سیاه"),
     "blockComment": MessageLookupByLibrary.simpleMessage("کامنت"),
     "bpf2socksGuideNotes": MessageLookupByLibrary.simpleMessage(
-      "BPF programs are detached when the proxy stops; the watchdog sweeps leftovers after a crash. The core own traffic is skipped by mark, exactly like the other root modes. This mode and VPN mode never run together.",
+      "با توقف پروکسی، برنامه‌های BPF جدا می‌شوند؛ نگهبان پس از خرابی، باقی‌مانده‌ها را پاک می‌کند. ترافیک خود هسته مانند سایر حالت‌های روت با نشانه رد می‌شود. این حالت و حالت VPN هرگز هم‌زمان اجرا نمی‌شوند.",
     ),
     "bpf2socksGuidePrereq": MessageLookupByLibrary.simpleMessage(
-      "A rooted device with superuser rights granted to this app, and a kernel with eBPF enabled (the mode picker greys this mode out and says why when eBPF is missing).",
+      "دستگاهی روت‌شده که به این برنامه مجوز سوپریوزر داده باشد، و هسته‌ای با eBPF فعال (اگر eBPF نباشد، انتخاب‌گر حالت این گزینه را خاکستری می‌کند و دلیلش را می‌گوید).",
     ),
     "bpf2socksGuideScenes": MessageLookupByLibrary.simpleMessage(
-      "The leanest capture path: eBPF programs on the interfaces hand traffic straight to the core SOCKS5 port, with no TUN device and no iptables chains. Pick it for the lowest overhead on kernels that support it.",
+      "سبک‌ترین مسیر دریافت: برنامه‌های eBPF روی رابط‌ها ترافیک را مستقیم به درگاه SOCKS5 هسته می‌سپارند، بدون دستگاه TUN و بدون زنجیره‌های iptables. روی هسته‌هایی که پشتیبانی می‌کنند، برای کمترین سربار آن را انتخاب کنید.",
     ),
     "bpf2socksGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "1. Open Settings and set Run Mode to BPF2SOCKS (Root).\n2. Go back and start the proxy as usual; grant the superuser prompt if one appears.\n3. To switch away, stop the proxy first, then pick another mode and start again.",
+      "1. تنظیمات را باز کنید و حالت اجرا را روی BPF2SOCKS (Root) بگذارید.\n2. برگردید و پروکسی را مانند همیشه روشن کنید؛ اگر درخواست سوپریوزر آمد، آن را مجاز کنید.\n3. برای جابه‌جایی، نخست پروکسی را متوقف کنید، سپس حالت دیگری برگزینید و دوباره روشن کنید.",
     ),
     "bpf2socksGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "The option is greyed out: your kernel does not expose eBPF — use TPROXY or TUN (Root) instead; there is no app-side fix.\nLoader fails at start: check the app log; some vendor kernels restrict BPF loading even with root.\nTraffic from one interface is not captured: tethering interfaces appear and disappear; the watchdog re-attaches on changes — toggle the watchdog setting if it was off.",
+      "گزینه خاکستری است: هسته شما eBPF را ارائه نمی‌کند — به‌جای آن از TPROXY یا TUN (Root) استفاده کنید؛ از طرف برنامه راه‌حلی ندارد.\nبارگذار هنگام شروع شکست می‌خورد: گزارش برنامه را ببینید؛ برخی هسته‌های سازندگان حتی با روت هم بارگذاری BPF را محدود می‌کنند.\nترافیک یک رابط دریافت نمی‌شود: رابط‌های اشتراک اینترنت پیداوپنهان می‌شوند؛ نگهبان هنگام تغییر دوباره متصل می‌شود — اگر نگهبان خاموش بود، تنظیمش را تغییر دهید.",
     ),
     "builtIn": MessageLookupByLibrary.simpleMessage("داخلی"),
     "builtInManagedMode": MessageLookupByLibrary.simpleMessage("حالت داخلی"),
@@ -559,10 +559,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "الگوریتم حافظه پنهان",
     ),
     "cacheAlgorithmArcDesc": MessageLookupByLibrary.simpleMessage(
-      "Adaptive cache that balances recent and frequently used entries.",
+      "حافظه نهان تطبیقی که میان 항목‌های تازه و پرکاربرد تعادل برقرار می‌کند.",
     ),
     "cacheAlgorithmLruDesc": MessageLookupByLibrary.simpleMessage(
-      "Evicts the least recently used entries first.",
+      "نخست 항목‌هایی را حذف می‌کند که از همه دیرتر استفاده شده‌اند.",
     ),
     "cacheCorrupt": MessageLookupByLibrary.simpleMessage(
       "حافظه پنهان آسیب دیده است. آیا پاکسازی شود؟",
@@ -590,61 +590,61 @@ class MessageLookup extends MessageLookupByLibrary {
     "categoryStreaming": MessageLookupByLibrary.simpleMessage("رسانه‌های جاری"),
     "chainAddExit": MessageLookupByLibrary.simpleMessage("افزودن خروجی"),
     "chainAttention": MessageLookupByLibrary.simpleMessage(
-      "Chain settings need attention",
+      "تنظیمات زنجیره نیاز به توجه دارد",
     ),
     "chainBadge": MessageLookupByLibrary.simpleMessage("زنجیره"),
     "chainChooseOtherProfile": MessageLookupByLibrary.simpleMessage(
-      "Choose another profile",
+      "پروفایل دیگری انتخاب کنید",
     ),
     "chainChooseTarget": MessageLookupByLibrary.simpleMessage(
-      "Choose a proxy or group",
+      "یک پروکسی یا گروه انتخاب کنید",
     ),
-    "chainEnable": MessageLookupByLibrary.simpleMessage("Enable"),
+    "chainEnable": MessageLookupByLibrary.simpleMessage("فعال‌کردن"),
     "chainEnableDesc": MessageLookupByLibrary.simpleMessage(
-      "Choose an entry from this profile and an exit proxy or group from another. After enabling, select the generated chain in a manual group; only traffic using it follows the chain. Source configs stay unchanged.",
+      "از این پروفایل یک ورودی و از پروفایل دیگر یک پروکسی یا گروه خروجی انتخاب کنید. پس از فعال‌کردن، زنجیره ساخته‌شده را در یک گروه دستی انتخاب کنید؛ فقط ترافیکی که از آن استفاده کند از زنجیره می‌گذرد. پیکربندی‌های مبدأ دست‌نخورده می‌مانند.",
     ),
-    "chainEntry": MessageLookupByLibrary.simpleMessage("Entry"),
-    "chainExit": MessageLookupByLibrary.simpleMessage("Exit"),
-    "chainExitProfile": MessageLookupByLibrary.simpleMessage("Exit profile"),
+    "chainEntry": MessageLookupByLibrary.simpleMessage("ورودی"),
+    "chainExit": MessageLookupByLibrary.simpleMessage("خروجی"),
+    "chainExitProfile": MessageLookupByLibrary.simpleMessage("پروفایل خروجی"),
     "chainExitScriptHint": MessageLookupByLibrary.simpleMessage(
       "برای نمایه خروجی اسکریپت را فعال نکنید.",
     ),
     "chainIssueIncomplete": MessageLookupByLibrary.simpleMessage(
-      "Choose both an entry and an exit before enabling the chain.",
+      "پیش از فعال‌کردن زنجیره، هم ورودی و هم خروجی را انتخاب کنید.",
     ),
     "chainIssueOtherProfile": MessageLookupByLibrary.simpleMessage(
-      "Choose the exit from a different profile.",
+      "خروجی را از پروفایل دیگری انتخاب کنید.",
     ),
     "chainIssueSameNode": MessageLookupByLibrary.simpleMessage(
-      "Entry and exit cannot be the same proxy or group.",
+      "ورودی و خروجی نمی‌توانند یک پروکسی یا گروه باشند.",
     ),
     "chainIssueUnavailable": MessageLookupByLibrary.simpleMessage(
-      "A selected proxy, group, or profile is unavailable. Choose again.",
+      "یک پروکسی، گروه یا پروفایل انتخاب‌شده در دسترس نیست. دوباره انتخاب کنید.",
     ),
-    "chainNoEntry": MessageLookupByLibrary.simpleMessage("No entry choices"),
+    "chainNoEntry": MessageLookupByLibrary.simpleMessage("گزینه‌ای برای ورودی نیست"),
     "chainNoEntryDesc": MessageLookupByLibrary.simpleMessage(
-      "The current profile has no available proxies or groups.",
+      "پروفایل کنونی هیچ پروکسی یا گروه در دسترسی ندارد.",
     ),
     "chainNoExitChoices": MessageLookupByLibrary.simpleMessage(
-      "No exit choices",
+      "گزینه‌ای برای خروجی نیست",
     ),
     "chainNoExitChoicesDesc": MessageLookupByLibrary.simpleMessage(
-      "The selected profile has no available proxies or groups.",
+      "پروفایل انتخاب‌شده هیچ پروکسی یا گروه در دسترسی ندارد.",
     ),
     "chainNoExits": MessageLookupByLibrary.simpleMessage(
-      "This profile has no available exits.",
+      "این پروفایل هیچ خروجی در دسترسی ندارد.",
     ),
     "chainNoOtherProfiles": MessageLookupByLibrary.simpleMessage(
-      "No other profiles",
+      "پروفایل دیگری نیست",
     ),
     "chainNoOtherProfilesDesc": MessageLookupByLibrary.simpleMessage(
-      "The exit must come from another profile. Add one to configure it.",
+      "خروجی باید از پروفایل دیگری بیاید. برای پیکربندی آن، یک پروفایل اضافه کنید.",
     ),
     "chainNotInProfile": MessageLookupByLibrary.simpleMessage(
-      "not found in this profile",
+      "در این پروفایل یافت نشد",
     ),
     "chainNotInSelectedProfile": MessageLookupByLibrary.simpleMessage(
-      "not found in the selected profile",
+      "در پروفایل انتخاب‌شده یافت نشد",
     ),
     "chainStaleEntry": MessageLookupByLibrary.simpleMessage(
       "گروه یا گره انتخاب‌شده به‌عنوان ورودی زنجیره دیگر در نمایه فعلی نیست. لطفاً ورودی را در تنظیمات زنجیره دوباره انتخاب کنید.",
@@ -658,9 +658,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainStaleExitTarget": MessageLookupByLibrary.simpleMessage(
       "گروه یا گره انتخاب‌شده به‌عنوان خروجی زنجیره دیگر در نمایه خروجی نیست. لطفاً خروجی را در تنظیمات زنجیره دوباره انتخاب کنید.",
     ),
-    "chainTargetGroup": MessageLookupByLibrary.simpleMessage("Group"),
-    "chainTargetProxy": MessageLookupByLibrary.simpleMessage("Proxy"),
-    "chainTitle": MessageLookupByLibrary.simpleMessage("Chain"),
+    "chainTargetGroup": MessageLookupByLibrary.simpleMessage("گروه"),
+    "chainTargetProxy": MessageLookupByLibrary.simpleMessage("پروکسی"),
+    "chainTitle": MessageLookupByLibrary.simpleMessage("زنجیره"),
     "chasingDots": MessageLookupByLibrary.simpleMessage("نقاط تعقیب‌کننده"),
     "checkError": MessageLookupByLibrary.simpleMessage("بررسی ناموفق بود"),
     "checkFailed": MessageLookupByLibrary.simpleMessage(
@@ -734,13 +734,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "مرتب‌سازی اتصال‌ها",
     ),
     "connectionsSortDefaultDesc": MessageLookupByLibrary.simpleMessage(
-      "Newest connections first.",
+      "تازه‌ترین اتصال‌ها نخست.",
     ),
     "connectionsSortRealTimeSpeedDesc": MessageLookupByLibrary.simpleMessage(
-      "Fastest connections first, by current speed.",
+      "سریع‌ترین اتصال‌ها نخست، بر پایه سرعت کنونی.",
     ),
     "connectionsSortTotalTrafficDesc": MessageLookupByLibrary.simpleMessage(
-      "Connections with the most total traffic first.",
+      "اتصال‌هایی با بیشترین ترافیک کل نخست.",
     ),
     "connectivity": MessageLookupByLibrary.simpleMessage("وضعیت اتصال:"),
     "connectivityAllReachable": MessageLookupByLibrary.simpleMessage(
@@ -823,7 +823,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "وضعیت گره نامشخص است",
     ),
     "currentSelection": MessageLookupByLibrary.simpleMessage("انتخاب فعلی"),
-    "currentTheme": MessageLookupByLibrary.simpleMessage("Current theme"),
+    "currentTheme": MessageLookupByLibrary.simpleMessage("تم کنونی"),
     "custom": MessageLookupByLibrary.simpleMessage("سفارشی"),
     "customDashboardTitle": MessageLookupByLibrary.simpleMessage(
       "عنوان سفارشی",
@@ -837,19 +837,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "customUrl": MessageLookupByLibrary.simpleMessage("آدرس URL سفارشی"),
     "cut": MessageLookupByLibrary.simpleMessage("برش"),
     "daemonGuideNotes": MessageLookupByLibrary.simpleMessage(
-      "The watchdog only ever touches this app own chains, rules and programs; it never edits other apps firewall state. It stops together with the proxy.",
+      "نگهبان فقط زنجیره‌ها، قوانین و برنامه‌های خود این برنامه را لمس می‌کند؛ هرگز وضعیت دیوار آتش برنامه‌های دیگر را ویرایش نمی‌کند. همراه پروکسی متوقف می‌شود.",
     ),
     "daemonGuidePrereq": MessageLookupByLibrary.simpleMessage(
-      "Only a root mode running: the watchdog is part of every root mode and does nothing in VPN mode. No extra install.",
+      "فقط یک حالت روت در حال اجرا لازم است: نگهبان بخشی از هر حالت روت است و در حالت VPN کاری نمی‌کند. نصب اضافه‌ای لازم نیست.",
     ),
     "daemonGuideScenes": MessageLookupByLibrary.simpleMessage(
-      "Leave it on whenever you use tethering or switch networks often: hotspot interfaces come and go, and without the watchdog the capture rules would silently miss the new interface.",
+      "هر وقت از اشتراک اینترنت استفاده می‌کنید یا شبکه را زیاد عوض می‌کنید، آن را روشن بگذارید: رابط‌های هات‌اسپات پیداوپنهان می‌شوند و بدون نگهبان، قوانین دریافت بی‌سروصدا رابط تازه را از دست می‌دهند.",
     ),
     "daemonGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "1. It is on by default (Settings: Rule Watchdog).\n2. While a root mode runs, it watches local addresses and tethering interfaces and re-applies the mode rules when they change.\n3. Turn it off only for debugging; the mode keeps working, but rule refresh on network changes stops.",
+      "1. به‌طور پیش‌فرض روشن است (تنظیمات: نگهبان قوانین).\n2. تا وقتی یک حالت روت در حال اجراست، نشانی‌های محلی و رابط‌های اشتراک اینترنت را زیر نظر می‌گیرد و هنگام تغییر، قوانین آن حالت را دوباره اعمال می‌کند.\n3. فقط برای اشکال‌زدایی آن را خاموش کنید؛ حالت به کارش ادامه می‌دهد، اما تازه‌سازی قوانین هنگام تغییر شبکه متوقف می‌شود.",
     ),
     "daemonGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "Rules look stale after a network change: check the watchdog is on, then stop and start the proxy once.\nLeftovers after a crash: the watchdog runs the mode cleanup at the next start; if anything still remains, stopping the proxy from the dashboard runs the same cleanup.",
+      "قوانین پس از تغییر شبکه کهنه به نظر می‌رسند: بررسی کنید نگهبان روشن باشد، سپس پروکسی را یک بار متوقف و روشن کنید.\nباقی‌مانده پس از خرابی: نگهبان هنگام شروع بعدی پاک‌سازی آن حالت را اجرا می‌کند؛ اگر هنوز چیزی مانده بود، توقف پروکسی از داشبورد همان پاک‌سازی را اجرا می‌کند.",
     ),
     "dancingSquare": MessageLookupByLibrary.simpleMessage("مربع رقصان"),
     "dark": MessageLookupByLibrary.simpleMessage("تاریک"),
@@ -957,16 +957,16 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "dnsMode": MessageLookupByLibrary.simpleMessage("حالت DNS"),
     "dnsModeFakeIpDesc": MessageLookupByLibrary.simpleMessage(
-      "Hand out fake IPs and match rules by domain name. This is the default.",
+      "IP جعلی بدهید و قوانین را با نام دامنه تطبیق دهید. این پیش‌فرض است.",
     ),
     "dnsModeHostsDesc": MessageLookupByLibrary.simpleMessage(
-      "Resolve names from the hosts configuration.",
+      "نام‌ها را از پیکربندی hosts حل کنید.",
     ),
     "dnsModeNormalDesc": MessageLookupByLibrary.simpleMessage(
-      "Answer with real IPs and match rules by IP.",
+      "با IP واقعی پاسخ دهید و قوانین را با IP تطبیق دهید.",
     ),
     "dnsModeRedirHostDesc": MessageLookupByLibrary.simpleMessage(
-      "Match rules by domain name like fake-ip, but answer with real IPs.",
+      "قوانین را مانند fake-ip با نام دامنه تطبیق دهید، اما با IP واقعی پاسخ دهید.",
     ),
     "dnsQuery": MessageLookupByLibrary.simpleMessage("جستجوی DNS"),
     "dnsQueryCompare": MessageLookupByLibrary.simpleMessage("مقایسه"),
@@ -1039,7 +1039,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "domain": MessageLookupByLibrary.simpleMessage("دامنه"),
     "doubleBounce": MessageLookupByLibrary.simpleMessage("جهش دوگانه"),
     "download": MessageLookupByLibrary.simpleMessage("سرعت دانلود"),
-    "downloadSpeed": MessageLookupByLibrary.simpleMessage("Download speed"),
+    "downloadSpeed": MessageLookupByLibrary.simpleMessage("سرعت دانلود"),
     "dozeSuspend": MessageLookupByLibrary.simpleMessage("پشتیبانی از Doze"),
     "dozeSuspendDesc": MessageLookupByLibrary.simpleMessage(
       "همگام‌سازی با حالت خواب سیستم (Doze)",
@@ -1107,7 +1107,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "fadingFour": MessageLookupByLibrary.simpleMessage("چهار دایره محوشونده"),
     "fadingGrid": MessageLookupByLibrary.simpleMessage("شبکه محوشونده"),
     "fakeIpFilterBlacklistDesc": MessageLookupByLibrary.simpleMessage(
-      "Listed domains get real IPs; all others get fake IPs.",
+      "دامنه‌های فهرست‌شده IP واقعی می‌گیرند؛ همه بقیه IP جعلی می‌گیرند.",
     ),
     "fakeIpFilterMode": MessageLookupByLibrary.simpleMessage(
       "حالت فیلتر FakeIP",
@@ -1116,10 +1116,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "تعیین حالت فیلتر FakeIP",
     ),
     "fakeIpFilterRuleDesc": MessageLookupByLibrary.simpleMessage(
-      "Use the filter list as rules to decide domain by domain.",
+      "از فهرست پالایه به‌عنوان قانون استفاده کنید تا دامنه‌به‌دامنه تصمیم گرفته شود.",
     ),
     "fakeIpFilterWhitelistDesc": MessageLookupByLibrary.simpleMessage(
-      "Only listed domains get fake IPs; all others get real IPs.",
+      "فقط دامنه‌های فهرست‌شده IP جعلی می‌گیرند؛ همه بقیه IP واقعی می‌گیرند.",
     ),
     "fakeipFilter": MessageLookupByLibrary.simpleMessage("لیست فیلتر FakeIP"),
     "fakeipFilterDesc": MessageLookupByLibrary.simpleMessage(
@@ -1168,17 +1168,17 @@ class MessageLookup extends MessageLookupByLibrary {
       "فیلتر برنامه‌های سیستم",
     ),
     "findProcessAlwaysDesc": MessageLookupByLibrary.simpleMessage(
-      "Look up the owning process for every connection; process rules match best, at slightly higher cost.",
+      "برای هر اتصال، فرایند مالک را جست‌وجو کنید؛ قوانین فرایند بهترین تطبیق را دارند، با هزینه‌ای اندکی بیشتر.",
     ),
     "findProcessMode": MessageLookupByLibrary.simpleMessage("جستجوی پردازش"),
     "findProcessModeDesc": MessageLookupByLibrary.simpleMessage(
       "امکان جستجو و تطبیق پردازش‌ها",
     ),
     "findProcessOffDesc": MessageLookupByLibrary.simpleMessage(
-      "Never look up processes; process-name rules never match, at the lowest cost.",
+      "هرگز فرایندها را جست‌وجو نکنید؛ قوانین نام فرایند هرگز تطبیق نمی‌خورند، با کمترین هزینه.",
     ),
     "findProcessStrictDesc": MessageLookupByLibrary.simpleMessage(
-      "Look up the process only when a rule needs a process name. This is the default.",
+      "فقط وقتی قانونی به نام فرایند نیاز دارد، فرایند را جست‌وجو کنید. این پیش‌فرض است.",
     ),
     "flagged": MessageLookupByLibrary.simpleMessage("نشانه‌گذاری‌شده"),
     "flushDnsOnNetworkChange": MessageLookupByLibrary.simpleMessage(
@@ -1732,18 +1732,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "log": MessageLookupByLibrary.simpleMessage("گزارش"),
     "logLevel": MessageLookupByLibrary.simpleMessage("سطح گزارش"),
     "logLevelDebugDesc": MessageLookupByLibrary.simpleMessage(
-      "The most verbose level, including debug output; for troubleshooting.",
+      "پُرحرف‌ترین سطح، شامل خروجی اشکال‌زدایی؛ برای عیب‌یابی.",
     ),
     "logLevelDebugHint": m44,
-    "logLevelErrorDesc": MessageLookupByLibrary.simpleMessage("Errors only."),
+    "logLevelErrorDesc": MessageLookupByLibrary.simpleMessage("فقط خطاها."),
     "logLevelInfoDesc": MessageLookupByLibrary.simpleMessage(
-      "Routine running records and anything more severe.",
+      "رکوردهای معمول اجرا و هر چیز جدی‌تر.",
     ),
     "logLevelSilentDesc": MessageLookupByLibrary.simpleMessage(
-      "No core logs at all.",
+      "هیچ گزارشی از هسته نیست.",
     ),
     "logLevelWarningDesc": MessageLookupByLibrary.simpleMessage(
-      "Warnings and errors only.",
+      "فقط هشدارها و خطاها.",
     ),
     "logcat": MessageLookupByLibrary.simpleMessage("ثبت گزارش‌ها"),
     "logcatDesc": MessageLookupByLibrary.simpleMessage(
@@ -1804,7 +1804,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "نمایش آیکون‌های رنگی به‌صورت پیش‌فرض",
     ),
     "mediaUnlockColorfulIconsDesc": MessageLookupByLibrary.simpleMessage(
-      "Show platform icons in brand colors instead of monochrome.",
+      "نمادهای سکوها را به‌جای تک‌رنگ، با رنگ‌های برند نشان دهید.",
     ),
     "mediaUnlockDisplaySettings": MessageLookupByLibrary.simpleMessage(
       "تنظیمات نمایش",
@@ -1813,9 +1813,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "نمایش جزئیات بیشتر IP",
     ),
     "mediaUnlockExtraDetailsDesc": MessageLookupByLibrary.simpleMessage(
-      "Show extra details for each platform in the results, such as region and IP type.",
+      "در نتایج برای هر سکو جزئیات بیشتری مانند منطقه و نوع IP نشان دهید.",
     ),
-    "mediaUnlockFailed": MessageLookupByLibrary.simpleMessage("Timeout"),
+    "mediaUnlockFailed": MessageLookupByLibrary.simpleMessage("پایان مهلت"),
     "mediaUnlockMiscSettings": MessageLookupByLibrary.simpleMessage(
       "تنظیمات متفرقه",
     ),
@@ -1824,7 +1824,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "mediaUnlockMoreStreamingPlatformsDesc":
         MessageLookupByLibrary.simpleMessage(
-          "Also check the extended streaming list, beyond the common platforms.",
+          "فهرست گسترده پخش جریانی را نیز افزون بر سکوهای رایج بررسی کنید.",
         ),
     "mediaUnlockPinnedSettingsDesc": MessageLookupByLibrary.simpleMessage(
       "پین کردن حداکثر ۳ مورد در ویجت",
@@ -1833,13 +1833,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "تازه‌سازی جزئی بر اساس دسته‌بندی فعلی",
     ),
     "mediaUnlockRefreshByCategoryDesc": MessageLookupByLibrary.simpleMessage(
-      "Refresh one category at a time instead of all platforms at once.",
+      "به‌جای همه سکوها با هم، هر بار یک دسته را تازه‌سازی کنید.",
     ),
     "mediaUnlockRefreshOnNodeChange": MessageLookupByLibrary.simpleMessage(
       "به‌روزرسانی خودکار هنگام تغییر گره",
     ),
     "mediaUnlockRefreshOnNodeChangeDesc": MessageLookupByLibrary.simpleMessage(
-      "Re-run the unlock checks automatically when the selected node changes.",
+      "وقتی گره انتخاب‌شده عوض شد، بررسی‌های بازگشایی را خودکار دوباره اجرا کنید.",
     ),
     "mediaUnlockRunAll": MessageLookupByLibrary.simpleMessage("بررسی همه"),
     "mediaUnlockSelectLimit": MessageLookupByLibrary.simpleMessage(
@@ -1885,13 +1885,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "mixedPort": MessageLookupByLibrary.simpleMessage("پورت ترکیبی (Mixed)"),
     "mode": MessageLookupByLibrary.simpleMessage("حالت"),
     "modeDirectDesc": MessageLookupByLibrary.simpleMessage(
-      "Send all traffic directly without any proxy.",
+      "همه ترافیک را بدون هیچ پروکسی‌ای مستقیم بفرستید.",
     ),
     "modeGlobalDesc": MessageLookupByLibrary.simpleMessage(
-      "Send all traffic through the selected proxy group.",
+      "همه ترافیک را از گروه پروکسی انتخاب‌شده بفرستید.",
     ),
     "modeRuleDesc": MessageLookupByLibrary.simpleMessage(
-      "Route by rules: each connection follows the rule it matches.",
+      "مسیریابی با قوانین: هر اتصال از قانونی که با آن تطبیق می‌کند پیروی می‌کند.",
     ),
     "monochromeScheme": MessageLookupByLibrary.simpleMessage("تک‌رنگ"),
     "months": m51,
@@ -1930,13 +1930,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "mrsVia": m53,
     "mrsViewRules": MessageLookupByLibrary.simpleMessage("مشاهده فهرست قوانین"),
     "mtuCustomDesc": MessageLookupByLibrary.simpleMessage(
-      "Enter an MTU value manually.",
+      "یک مقدار MTU را دستی وارد کنید.",
     ),
     "mtuJumboDesc": MessageLookupByLibrary.simpleMessage(
-      "Jumbo frames: fewer packets, but the whole link must support 9000.",
+      "قاب‌های جامبو: بسته‌های کمتر، اما کل پیوند باید 9000 را پشتیبانی کند.",
     ),
     "mtuMediumDesc": MessageLookupByLibrary.simpleMessage(
-      "A larger MTU that balances overhead and compatibility.",
+      "MTU بزرگ‌تری که میان سربار و سازگاری تعادل برقرار می‌کند.",
     ),
     "name": MessageLookupByLibrary.simpleMessage("نام"),
     "nameSort": MessageLookupByLibrary.simpleMessage("مرتب‌سازی بر اساس نام"),
@@ -2024,16 +2024,16 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "natType": MessageLookupByLibrary.simpleMessage("نوع NAT"),
     "natTypeBlocked": MessageLookupByLibrary.simpleMessage("UDP مسدود است"),
-    "natTypeCone": MessageLookupByLibrary.simpleMessage("Cone NAT"),
-    "natTypeFullCone": MessageLookupByLibrary.simpleMessage("Full Cone NAT"),
+    "natTypeCone": MessageLookupByLibrary.simpleMessage("NAT مخروطی"),
+    "natTypeFullCone": MessageLookupByLibrary.simpleMessage("NAT مخروطی کامل"),
     "natTypeOpen": MessageLookupByLibrary.simpleMessage("اتصال مستقیم عمومی"),
     "natTypePortRestricted": MessageLookupByLibrary.simpleMessage(
-      "Port Restricted Cone NAT",
+      "NAT مخروطی با محدودیت درگاه",
     ),
     "natTypeRestricted": MessageLookupByLibrary.simpleMessage(
-      "Restricted Cone NAT",
+      "NAT مخروطی محدود",
     ),
-    "natTypeSymmetric": MessageLookupByLibrary.simpleMessage("Symmetric NAT"),
+    "natTypeSymmetric": MessageLookupByLibrary.simpleMessage("NAT متقارن"),
     "natTypeUnknown": MessageLookupByLibrary.simpleMessage("نامشخص"),
     "navBarHapticFeedback": MessageLookupByLibrary.simpleMessage(
       "بازخورد حرکتی",
@@ -2392,7 +2392,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "proxyProvidersCount": MessageLookupByLibrary.simpleMessage(
       "مجموعه پروکسی",
     ),
-    "proxyTraffic": MessageLookupByLibrary.simpleMessage("Proxy traffic"),
+    "proxyTraffic": MessageLookupByLibrary.simpleMessage("ترافیک پروکسی"),
     "pulse": MessageLookupByLibrary.simpleMessage("پالس"),
     "pulsingGrid": MessageLookupByLibrary.simpleMessage("شبکه تپنده"),
     "pumpingHeart": MessageLookupByLibrary.simpleMessage("قلب تپنده"),
@@ -2433,7 +2433,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "استراتژی بازیابی",
     ),
     "recoveryStrategyCompatibleDesc": MessageLookupByLibrary.simpleMessage(
-      "Merge the backup into the current data, keeping what can be kept.",
+      "پشتیبان را در داده‌های کنونی ادغام کنید و آنچه را می‌شود نگه داشت نگه دارید.",
     ),
     "recoveryStrategyDesc_compatible": MessageLookupByLibrary.simpleMessage(
       "حفظ موارد موجود و ادغام بر اساس شناسه",
@@ -2442,7 +2442,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "پاکسازی موارد فعلی و جایگزینی با پشتیبان",
     ),
     "recoveryStrategyOverrideDesc": MessageLookupByLibrary.simpleMessage(
-      "Replace the current data with the backup entirely.",
+      "داده‌های کنونی را به‌طور کامل با پشتیبان جایگزین کنید.",
     ),
     "recoveryStrategy_compatible": MessageLookupByLibrary.simpleMessage(
       "سازگار",
@@ -2544,71 +2544,71 @@ class MessageLookup extends MessageLookupByLibrary {
     "rightClickBehavior": MessageLookupByLibrary.simpleMessage("کلیک راست"),
     "ring": MessageLookupByLibrary.simpleMessage("حلقه"),
     "ripple": MessageLookupByLibrary.simpleMessage("موج آب"),
-    "rootDaemonWatch": MessageLookupByLibrary.simpleMessage("Rule Watchdog"),
+    "rootDaemonWatch": MessageLookupByLibrary.simpleMessage("نگهبان قوانین"),
     "rootDaemonWatchDesc": MessageLookupByLibrary.simpleMessage(
-      "While a root mode runs, re-apply its rules when addresses or tethering interfaces change, and sweep leftovers after a crash.",
+      "تا وقتی یک حالت روت در حال اجراست، هنگام تغییر نشانی‌ها یا رابط‌های اشتراک اینترنت قوانینش را دوباره اعمال کنید و پس از خرابی باقی‌مانده‌ها را پاک کنید.",
     ),
     "rootEbpfHelp": MessageLookupByLibrary.simpleMessage(
-      "This kernel does not expose eBPF, so BPF2SOCKS cannot run. Pick another root mode, or use a kernel with eBPF enabled.",
+      "این هسته eBPF را ارائه نمی‌کند، پس BPF2SOCKS نمی‌تواند اجرا شود. حالت روت دیگری برگزینید، یا از هسته‌ای با eBPF فعال استفاده کنید.",
     ),
     "rootErrBpfMissing": MessageLookupByLibrary.simpleMessage(
-      "The bpf2socks component file is missing (the installation may be damaged), so BPF2SOCKS cannot start. Reinstall the app, or use TPROXY or TUN (Root) instead.",
+      "پرونده جزء bpf2socks نیست (شاید نصب آسیب دیده باشد)، پس BPF2SOCKS نمی‌تواند شروع شود. برنامه را دوباره نصب کنید، یا به‌جای آن از TPROXY یا TUN (Root) استفاده کنید.",
     ),
     "rootErrBpfStartFailed": MessageLookupByLibrary.simpleMessage(
-      "Starting bpf2socks failed. Try again, or pick another mode. Details are in the app log.",
+      "شروع bpf2socks شکست خورد. دوباره تلاش کنید، یا حالت دیگری برگزینید. جزئیات در گزارش برنامه است.",
     ),
     "rootErrCoreExecMissing": MessageLookupByLibrary.simpleMessage(
-      "The core executable is missing from this build, so root modes cannot start. Reinstall a complete build, or keep using VPN mode.",
+      "پرونده اجرایی هسته در این ساخت نیست، پس حالت‌های روت نمی‌توانند شروع شوند. یک ساخت کامل را دوباره نصب کنید، یا به استفاده از حالت VPN ادامه دهید.",
     ),
     "rootErrCoreExecUnpackFailed": MessageLookupByLibrary.simpleMessage(
-      "Unpacking the core executable for root modes failed (the bundled copy may be damaged). Free up storage space, then try again; if it keeps failing, reinstall the app or keep using VPN mode.",
+      "بازکردن پرونده اجرایی هسته برای حالت‌های روت شکست خورد (شاید نسخه همراه آسیب دیده باشد). فضای ذخیره‌سازی آزاد کنید و دوباره تلاش کنید؛ اگر باز هم شکست خورد، برنامه را دوباره نصب کنید یا به استفاده از حالت VPN ادامه دهید.",
     ),
     "rootErrCoreLaunchFailed": MessageLookupByLibrary.simpleMessage(
-      "Launching the core as root failed. Make sure root access is still granted, then try again. Details are in the app log.",
+      "اجرای هسته به‌صورت روت شکست خورد. مطمئن شوید دسترسی روت هنوز داده شده است، سپس دوباره تلاش کنید. جزئیات در گزارش برنامه است.",
     ),
     "rootErrHevMissing": MessageLookupByLibrary.simpleMessage(
-      "The hev-socks5-tunnel component file is missing (the installation may be damaged), so TUN2SOCKS cannot start. Reinstall the app, or use TPROXY or TUN (Root) instead.",
+      "پرونده جزء hev-socks5-tunnel نیست (شاید نصب آسیب دیده باشد)، پس TUN2SOCKS نمی‌تواند شروع شود. برنامه را دوباره نصب کنید، یا به‌جای آن از TPROXY یا TUN (Root) استفاده کنید.",
     ),
     "rootErrHevStartFailed": MessageLookupByLibrary.simpleMessage(
-      "Starting hev-socks5-tunnel failed. Try again, or pick another mode. Details are in the app log.",
+      "شروع hev-socks5-tunnel شکست خورد. دوباره تلاش کنید، یا حالت دیگری برگزینید. جزئیات در گزارش برنامه است.",
     ),
     "rootErrNoSu": MessageLookupByLibrary.simpleMessage(
-      "No su binary found: this device does not appear to be rooted. Root the device with Magisk, KernelSU or APatch first, or keep using VPN mode.",
+      "هیچ باینری su یافت نشد: به نظر می‌رسد این دستگاه روت نشده است. نخست دستگاه را با Magisk، KernelSU یا APatch روت کنید، یا به استفاده از حالت VPN ادامه دهید.",
     ),
     "rootErrRulesApplyFailed": MessageLookupByLibrary.simpleMessage(
-      "Applying the network rules failed, and all rules were rolled back. See the operation guide\'s troubleshooting section, or pick another mode. Details are in the app log.",
+      "اعمال قوانین شبکه شکست خورد و همه قوانین بازگردانده شدند. بخش عیب‌یابی راهنمای کار را ببینید، یا حالت دیگری برگزینید. جزئیات در گزارش برنامه است.",
     ),
     "rootErrStartFailed": MessageLookupByLibrary.simpleMessage(
-      "Root mode failed to start. Make sure root access is granted, then try again, or switch back to VPN mode. Details are in the app log.",
+      "حالت روت نتوانست شروع شود. مطمئن شوید دسترسی روت داده شده است، سپس دوباره تلاش کنید، یا به حالت VPN برگردید. جزئیات در گزارش برنامه است.",
     ),
     "rootErrSuDenied": MessageLookupByLibrary.simpleMessage(
-      "Root was not granted: su refused this app. Allow this app in your root manager\'s superuser list, then try again.",
+      "روت داده نشد: su این برنامه را رد کرد. این برنامه را در فهرست سوپریوزر مدیر روت خود مجاز کنید، سپس دوباره تلاش کنید.",
     ),
     "rootErrSuNotUid0": MessageLookupByLibrary.simpleMessage(
-      "su answered, but did not give this app a root identity. Grant this app superuser rights in your root manager, then try again.",
+      "su پاسخ داد، اما به این برنامه هویت روت نداد. در مدیر روت خود به این برنامه حقوق سوپریوزر بدهید، سپس دوباره تلاش کنید.",
     ),
-    "rootGuide": MessageLookupByLibrary.simpleMessage("Operation Guide"),
-    "rootGuideNotes": MessageLookupByLibrary.simpleMessage("Notes"),
-    "rootGuidePrereq": MessageLookupByLibrary.simpleMessage("Prerequisites"),
-    "rootGuideScenes": MessageLookupByLibrary.simpleMessage("When to use it"),
+    "rootGuide": MessageLookupByLibrary.simpleMessage("راهنمای کار"),
+    "rootGuideNotes": MessageLookupByLibrary.simpleMessage("یادداشت‌ها"),
+    "rootGuidePrereq": MessageLookupByLibrary.simpleMessage("پیش‌نیازها"),
+    "rootGuideScenes": MessageLookupByLibrary.simpleMessage("زمان استفاده"),
     "rootGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "How to enable and switch",
+      "نحوه فعال‌کردن و جابه‌جایی",
     ),
     "rootGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "Troubleshooting",
+      "عیب‌یابی",
     ),
     "rootNoRootHelp": MessageLookupByLibrary.simpleMessage(
-      "No root access: grant this app superuser rights in your root manager (Magisk, KernelSU or APatch), then try again.",
+      "دسترسی روت نیست: در مدیر روت خود (Magisk، KernelSU یا APatch) به این برنامه حقوق سوپریوزر بدهید، سپس دوباره تلاش کنید.",
     ),
     "rootStatusEbpfNo": MessageLookupByLibrary.simpleMessage(
-      "eBPF: not supported",
+      "eBPF: پشتیبانی نمی‌شود",
     ),
-    "rootStatusEbpfOk": MessageLookupByLibrary.simpleMessage("eBPF: supported"),
+    "rootStatusEbpfOk": MessageLookupByLibrary.simpleMessage("eBPF: پشتیبانی می‌شود"),
     "rootStatusNoRoot": MessageLookupByLibrary.simpleMessage(
-      "Root access: not available",
+      "دسترسی روت: در دسترس نیست",
     ),
     "rootStatusRooted": MessageLookupByLibrary.simpleMessage(
-      "Root access: granted",
+      "دسترسی روت: داده شده است",
     ),
     "rotatingCircle": MessageLookupByLibrary.simpleMessage("چرخش تک‌دایره"),
     "rotatingPlain": MessageLookupByLibrary.simpleMessage("صفحه چرخان"),
@@ -2705,33 +2705,33 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleSort": MessageLookupByLibrary.simpleMessage("ترتیب قوانین"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("مقصد قانون"),
     "rulesCount": MessageLookupByLibrary.simpleMessage("قوانین مسیریابی"),
-    "runMode": MessageLookupByLibrary.simpleMessage("Run Mode"),
+    "runMode": MessageLookupByLibrary.simpleMessage("حالت اجرا"),
     "runModeBpf2socks": MessageLookupByLibrary.simpleMessage(
       "BPF2SOCKS (Root)",
     ),
     "runModeBpf2socksDesc": MessageLookupByLibrary.simpleMessage(
-      "eBPF captures traffic into the core SOCKS5 port at low overhead. Needs an eBPF-capable kernel.",
+      "eBPF با سربار کم ترافیک را به درگاه SOCKS5 هسته دریافت می‌کند. به هسته‌ای با توانایی eBPF نیاز دارد.",
     ),
     "runModeDesc": MessageLookupByLibrary.simpleMessage(
-      "How the proxy runs on Android. VPN mode needs no root; the other modes run the core as root and must be picked explicitly.",
+      "پروکسی چگونه روی اندروید اجرا می‌شود. حالت VPN به روت نیاز ندارد؛ حالت‌های دیگر هسته را به‌صورت روت اجرا می‌کنند و باید صریحاً انتخاب شوند.",
     ),
     "runModeTproxy": MessageLookupByLibrary.simpleMessage("TPROXY (Root)"),
     "runModeTproxyDesc": MessageLookupByLibrary.simpleMessage(
-      "The core runs as root and iptables steers traffic to it transparently. Does not use the VPN slot.",
+      "هسته به‌صورت روت اجرا می‌شود و iptables ترافیک را به‌طور شفاف به آن هدایت می‌کند. از جای VPN استفاده نمی‌کند.",
     ),
     "runModeTun2socks": MessageLookupByLibrary.simpleMessage(
       "TUN2SOCKS (Root)",
     ),
     "runModeTun2socksDesc": MessageLookupByLibrary.simpleMessage(
-      "A TUN device feeds traffic into the core SOCKS5 port. A fallback when TUN mode misbehaves.",
+      "یک دستگاه TUN ترافیک را به درگاه SOCKS5 هسته می‌سپارد. جایگزینی برای وقتی حالت TUN بد رفتار می‌کند.",
     ),
     "runModeTunRoot": MessageLookupByLibrary.simpleMessage("TUN (Root)"),
     "runModeTunRootDesc": MessageLookupByLibrary.simpleMessage(
-      "The core runs as root and manages its own TUN device and routes.",
+      "هسته به‌صورت روت اجرا می‌شود و دستگاه TUN و مسیرهای خودش را مدیریت می‌کند.",
     ),
-    "runModeVpn": MessageLookupByLibrary.simpleMessage("VPN Mode"),
+    "runModeVpn": MessageLookupByLibrary.simpleMessage("حالت VPN"),
     "runModeVpnDesc": MessageLookupByLibrary.simpleMessage(
-      "Runs through the Android VPN service. No root needed; this is the default.",
+      "از راه سرویس VPN اندروید اجرا می‌شود. به روت نیاز ندارد؛ این پیش‌فرض است.",
     ),
     "runTime": MessageLookupByLibrary.simpleMessage("مدت زمان اجرا"),
     "runningMode": MessageLookupByLibrary.simpleMessage("حالت اجرا"),
@@ -2792,7 +2792,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "sidebarFlyout": MessageLookupByLibrary.simpleMessage("پنل شناور"),
     "sidebarFlyoutDelay": MessageLookupByLibrary.simpleMessage("تأخیر نمایش"),
     "sidebarFlyoutDelayDesc": MessageLookupByLibrary.simpleMessage(
-      "How long the pointer hovers over the sidebar before the flyout opens.",
+      "نشانگر چه مدت باید روی نوار کناری بماند تا پانل شناور باز شود.",
     ),
     "sidebarFlyoutDesc": MessageLookupByLibrary.simpleMessage(
       "نمایش کارت تنظیمات هنگام هاور نوار کناری",
@@ -2984,7 +2984,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "subdomains": MessageLookupByLibrary.simpleMessage("زیردامنه‌ها"),
     "submit": MessageLookupByLibrary.simpleMessage("ارسال"),
     "subscriptionRemaining": MessageLookupByLibrary.simpleMessage(
-      "Subscription remaining",
+      "باقی‌مانده اشتراک",
     ),
     "success": MessageLookupByLibrary.simpleMessage("موفقیت‌آمیز"),
     "switchLabel": MessageLookupByLibrary.simpleMessage("کلید"),
@@ -3003,120 +3003,120 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemApp": MessageLookupByLibrary.simpleMessage("برنامه‌های سیستم"),
     "systemDns": MessageLookupByLibrary.simpleMessage("DNS"),
     "systemExplicitAdapt": MessageLookupByLibrary.simpleMessage(
-      "Adaptive path",
+      "مسیر تطبیقی",
     ),
     "systemExplicitAdaptDesc": MessageLookupByLibrary.simpleMessage(
-      "If traffic stalls, check immediately and only switch the manual group carrying it. Two failures on different check addresses are required, then stuck connections are released. Automatic groups can no longer fall back to direct. The subscription is not edited.",
+      "اگر ترافیک گیر کرد، فوراً بررسی کنید و فقط گروه دستی‌ای را که آن را حمل می‌کند جابه‌جا کنید. دو شکست در نشانی‌های بررسی متفاوت لازم است، سپس اتصال‌های گیرکرده رها می‌شوند. گروه‌های خودکار دیگر نمی‌توانند به اتصال مستقیم برگردند. اشتراک ویرایش نمی‌شود.",
     ),
     "systemExplicitApplyState": MessageLookupByLibrary.simpleMessage(
-      "Settings application unconfirmed",
+      "اعمال تنظیمات تأیید نشد",
     ),
     "systemExplicitApplyUnconfirmed": m87,
-    "systemExplicitBlockAds": MessageLookupByLibrary.simpleMessage("Block ads"),
+    "systemExplicitBlockAds": MessageLookupByLibrary.simpleMessage("مسدودکردن تبلیغات"),
     "systemExplicitBlockAdsDesc": MessageLookupByLibrary.simpleMessage(
-      "Off by default. Rejects ad domains via the Mihomo GEOSITE category-ads-all category. Replaces only same-category ad rules in the profile; unrelated rules remain.",
+      "به‌طور پیش‌فرض خاموش است. دامنه‌های تبلیغاتی را با دسته GEOSITE category-ads-all در Mihomo رد می‌کند. فقط قوانین تبلیغاتی هم‌دسته در پروفایل را جایگزین می‌کند؛ قوانین نامرتبط می‌مانند.",
     ),
     "systemExplicitBlockTunUdp": MessageLookupByLibrary.simpleMessage(
-      "Block all UDP inside VPN",
+      "مسدودکردن همه UDP درون VPN",
     ),
     "systemExplicitBlockTunUdpDesc": MessageLookupByLibrary.simpleMessage(
-      "Off by default. Drops IPv4/IPv6 UDP entering this app’s TUN, including UDP DNS, regardless of routing mode. Calls, video, QUIC, games and DNS may fail. TCP/TLS, disguised traffic and traffic outside the VPN are not covered; inactive when VPN is stopped.",
+      "به‌طور پیش‌فرض خاموش است. UDP نسخه ۴ و ۶ ورودی به TUN این برنامه، از جمله UDP DNS را، بدون توجه به حالت مسیریابی می‌اندازد. تماس، ویدئو، QUIC، بازی‌ها و DNS ممکن است از کار بیفتند. TCP/TLS، ترافیک استتارشده و ترافیک بیرون VPN پوشش داده نمی‌شوند؛ وقتی VPN متوقف است، غیرفعال است.",
     ),
     "systemExplicitBlockWebRtc": MessageLookupByLibrary.simpleMessage(
-      "Block WebRTC/STUN/TURN",
+      "مسدودکردن WebRTC/STUN/TURN",
     ),
     "systemExplicitBlockWebRtcDesc": MessageLookupByLibrary.simpleMessage(
-      "Off by default. Rejects hostnames containing stun/turn and Google STUN by domain, plus UDP 3478-3480, 5349-5355 and 19302-19305. May disrupt calls; disguised traffic is not covered, so it cannot block all WebRTC.",
+      "به‌طور پیش‌فرض خاموش است. نام‌های میزبانی را که stun/turn دارند و Google STUN را بر پایه دامنه رد می‌کند، به‌علاوه UDP 3478-3480، 5349-5355 و 19302-19305. ممکن است تماس‌ها را مختل کند؛ ترافیک استتارشده پوشش داده نمی‌شود، پس نمی‌تواند همه WebRTC را مسدود کند.",
     ),
     "systemExplicitChinaDirect": MessageLookupByLibrary.simpleMessage(
-      "China IPs and domains direct",
+      "IP و دامنه‌های چین مستقیم",
     ),
     "systemExplicitChinaDirectDesc": MessageLookupByLibrary.simpleMessage(
-      "Uses Mihomo GEOIP/GEOSITE China rules. Replaces only same-category China IP/domain rules; unrelated rules remain.",
+      "از قوانین GEOIP/GEOSITE چین در Mihomo استفاده می‌کند. فقط قوانین IP/دامنه چین هم‌دسته را جایگزین می‌کند؛ قوانین نامرتبط می‌مانند.",
     ),
     "systemExplicitChinaDnsDirect": MessageLookupByLibrary.simpleMessage(
-      "China public DNS direct (privacy exception)",
+      "DNS عمومی چین مستقیم (استثنای حریم خصوصی)",
     ),
     "systemExplicitChinaDnsDirectDesc": MessageLookupByLibrary.simpleMessage(
-      "Off by default. Listed Chinese public DNS endpoints bypass the proxy and may expose queries to the local network/provider. China-direct can also match these endpoints even if this switch is off.",
+      "به‌طور پیش‌فرض خاموش است. پایانه‌های DNS عمومی چینِ فهرست‌شده پروکسی را دور می‌زنند و ممکن است پرس‌وجوها را برای شبکه محلی/ارائه‌دهنده آشکار کنند. اتصال مستقیم چین حتی اگر این کلید خاموش باشد هم ممکن است با این پایانه‌ها تطبیق کند.",
     ),
     "systemExplicitDirectExceptionModeDesc":
         MessageLookupByLibrary.simpleMessage(
-          "China direct, public DNS direct and LAN direct only work in rule mode; they contradict global/direct routing. Switching restores your saved choices. Interception options work in every mode and are unaffected.",
+          "اتصال مستقیم چین، اتصال مستقیم DNS عمومی و اتصال مستقیم LAN فقط در حالت قانون کار می‌کنند؛ با مسیریابی سراسری/مستقیم در تضادند. جابه‌جایی، انتخاب‌های ذخیره‌شده شما را برمی‌گرداند. گزینه‌های رهگیری در هر حالتی کار می‌کنند و دست‌نخورده می‌مانند.",
         ),
     "systemExplicitExceptionsInactive": MessageLookupByLibrary.simpleMessage(
-      "Direct exceptions are not active in this mode",
+      "استثناهای اتصال مستقیم در این حالت فعال نیستند",
     ),
     "systemExplicitExceptionsInactiveDesc":
         MessageLookupByLibrary.simpleMessage(
-          "China direct, public DNS direct and LAN direct only apply in rule mode. Interception options (privacy, WebRTC, ads) stay active in every mode.",
+          "اتصال مستقیم چین، اتصال مستقیم DNS عمومی و اتصال مستقیم LAN فقط در حالت قانون اعمال می‌شوند. گزینه‌های رهگیری (حریم خصوصی، WebRTC، تبلیغات) در هر حالتی فعال می‌مانند.",
         ),
     "systemExplicitInactive": MessageLookupByLibrary.simpleMessage(
-      "Routing options are not active",
+      "گزینه‌های مسیریابی فعال نیستند",
     ),
     "systemExplicitInactiveDesc": MessageLookupByLibrary.simpleMessage(
-      "The current mode bypasses these rules. Saved choices resume in rule mode; notification privacy remains enabled.",
+      "حالت کنونی این قوانین را دور می‌زند. انتخاب‌های ذخیره‌شده در حالت قانون از سر گرفته می‌شوند؛ حریم خصوصی اعلان‌ها فعال می‌ماند.",
     ),
     "systemExplicitInterceptionActive": MessageLookupByLibrary.simpleMessage(
-      "Interception is active in this mode",
+      "رهگیری در این حالت فعال است",
     ),
     "systemExplicitInterceptionActiveDesc":
         MessageLookupByLibrary.simpleMessage(
-          "Privacy, WebRTC and ad blocking keep working in global/direct mode.",
+          "حریم خصوصی، WebRTC و مسدودکردن تبلیغات در حالت سراسری/مستقیم هم به کار ادامه می‌دهند.",
         ),
     "systemExplicitIntro": MessageLookupByLibrary.simpleMessage(
-      "Applied after scripts and the profile without editing it. Routing options pause in global or direct mode and saved choices resume in rule mode.",
+      "پس از اسکریپت‌ها و پروفایل اعمال می‌شود، بدون ویرایش آن. گزینه‌های مسیریابی در حالت سراسری یا مستقیم مکث می‌کنند و انتخاب‌های ذخیره‌شده در حالت قانون از سر گرفته می‌شوند.",
     ),
     "systemExplicitLanDirect": MessageLookupByLibrary.simpleMessage(
-      "LAN IPs and domains direct",
+      "IP و دامنه‌های LAN مستقیم",
     ),
     "systemExplicitLanDirectDesc": MessageLookupByLibrary.simpleMessage(
-      "Matches private, loopback and link-local ranges plus .local, .lan and home.arpa; direct traffic bypasses proxies.",
+      "با بازه‌های خصوصی، لوپ‌بک و لینک-محلی به‌علاوه .local، .lan و home.arpa تطبیق می‌کند؛ ترافیک مستقیم پروکسی‌ها را دور می‌زند.",
     ),
     "systemExplicitLastSwitch": MessageLookupByLibrary.simpleMessage(
-      "Last switch",
+      "آخرین جابه‌جایی",
     ),
     "systemExplicitLimits": MessageLookupByLibrary.simpleMessage(
-      "DNS and VPN-disconnect limits",
+      "محدودیت‌های DNS و قطع VPN",
     ),
     "systemExplicitLimitsDesc": MessageLookupByLibrary.simpleMessage(
-      "DNS is handled only for traffic routed through this app’s TUN and core DNS hijack. System VPN exclusions/bypass and app-encrypted DoH/DoT are not universally covered. VPN-disconnect lockdown must be enabled in Android system VPN settings (“Always-on” and “Block connections without VPN”, if offered); this app cannot enforce that system lock.",
+      "DNS فقط برای ترافیکی مدیریت می‌شود که از TUN این برنامه می‌گذرد و ربایش DNS هسته آن را پردازش می‌کند. استثناها/دورزدن VPN سیستمی و DoH/DoT رمزنگاری‌شده توسط برنامه به‌طور همگانی پوشش داده نمی‌شوند. قفل قطع VPN باید در تنظیمات VPN سیستمی اندروید فعال شود («همیشه روشن» و «مسدودکردن اتصال‌های بدون VPN»، اگر ارائه شوند)؛ این برنامه نمی‌تواند آن قفل سیستمی را تحمیل کند.",
     ),
-    "systemExplicitNoneYet": MessageLookupByLibrary.simpleMessage("None yet"),
-    "systemExplicitPrivacy": MessageLookupByLibrary.simpleMessage("Privacy"),
+    "systemExplicitNoneYet": MessageLookupByLibrary.simpleMessage("هنوز هیچ"),
+    "systemExplicitPrivacy": MessageLookupByLibrary.simpleMessage("حریم خصوصی"),
     "systemExplicitPrivacyDesc": MessageLookupByLibrary.simpleMessage(
-      "Hides the profile name in notifications and blocks local discovery.",
+      "نام پروفایل را در اعلان‌ها پنهان می‌کند و کشف محلی را مسدود می‌کند.",
     ),
     "systemExplicitRecommend": MessageLookupByLibrary.simpleMessage(
-      "Recommended combination",
+      "ترکیب پیشنهادی",
     ),
     "systemExplicitRecommendAlreadyOn": MessageLookupByLibrary.simpleMessage(
-      "The recommended combination is already fully enabled",
+      "ترکیب پیشنهادی از پیش به‌طور کامل فعال است",
     ),
     "systemExplicitRecommendDesc": MessageLookupByLibrary.simpleMessage(
-      "One tap turns on the recommended combination: privacy protection, blocking common WebRTC leaks, and ad blocking. Every other option keeps its current state. Auto-set system DNS stays in Settings \\u2192 Network and takes effect on desktop only.",
+      "با یک لمس ترکیب پیشنهادی روشن می‌شود: حفاظت از حریم خصوصی، مسدودکردن نشت‌های رایج WebRTC و مسدودکردن تبلیغات. هر گزینه دیگری وضعیت کنونی‌اش را نگه می‌دارد. تنظیم خودکار DNS سیستمی در «تنظیمات → شبکه» می‌ماند و فقط روی دسکتاپ اثر می‌گذارد.",
     ),
     "systemExplicitRecommendEnabled": MessageLookupByLibrary.simpleMessage(
-      "Recommended combination enabled",
+      "ترکیب پیشنهادی فعال شد",
     ),
     "systemExplicitRuleModeDesc": MessageLookupByLibrary.simpleMessage(
-      "This option needs rule mode. Switching restores saved explicit routing choices.",
+      "این گزینه به حالت قانون نیاز دارد. جابه‌جایی، انتخاب‌های ذخیره‌شده مسیریابی صریح را برمی‌گرداند.",
     ),
     "systemExplicitRuleModeNotApplied": MessageLookupByLibrary.simpleMessage(
-      "Rule mode was not applied; option not enabled.",
+      "حالت قانون اعمال نشد؛ گزینه فعال نشد.",
     ),
     "systemExplicitRuleModeTitle": MessageLookupByLibrary.simpleMessage(
-      "Switch to rule mode?",
+      "به حالت قانون جابه‌جا شویم؟",
     ),
     "systemExplicitSubtitle": MessageLookupByLibrary.simpleMessage(
-      "Adaptive path, privacy, China direct",
+      "مسیر تطبیقی، حریم خصوصی، اتصال مستقیم چین",
     ),
-    "systemExplicitSwitch": MessageLookupByLibrary.simpleMessage("Switch"),
+    "systemExplicitSwitch": MessageLookupByLibrary.simpleMessage("جابه‌جایی"),
     "systemExplicitTitle": MessageLookupByLibrary.simpleMessage(
-      "China adaptation",
+      "سازگاری با چین",
     ),
     "systemExplicitTurnOnRecommended": MessageLookupByLibrary.simpleMessage(
-      "Turn on recommended",
+      "روشن‌کردن پیشنهادی",
     ),
     "systemFont": MessageLookupByLibrary.simpleMessage("فونت سیستم"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("پروکسی سیستم"),
@@ -3132,7 +3132,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "testing": MessageLookupByLibrary.simpleMessage("در حال بررسی"),
     "textScale": MessageLookupByLibrary.simpleMessage("مقیاس متن"),
     "textScaleDesc": MessageLookupByLibrary.simpleMessage(
-      "Scale the text size across the app; 100% is the design size.",
+      "اندازه متن را در سراسر برنامه مقیاس کنید؛ ۱۰۰٪ اندازه طراحی است.",
     ),
     "theme": MessageLookupByLibrary.simpleMessage("پوسته"),
     "themeColor": MessageLookupByLibrary.simpleMessage("رنگ پوسته"),
@@ -3179,28 +3179,28 @@ class MessageLookup extends MessageLookupByLibrary {
       "برای جابه‌جایی بکشید",
     ),
     "tools": MessageLookupByLibrary.simpleMessage("ابزارها"),
-    "toolsSectionApp": MessageLookupByLibrary.simpleMessage("App"),
+    "toolsSectionApp": MessageLookupByLibrary.simpleMessage("برنامه"),
     "toolsSectionAppearance": MessageLookupByLibrary.simpleMessage(
-      "Appearance",
+      "ظاهر",
     ),
     "toolsSectionDataPrivacy": MessageLookupByLibrary.simpleMessage(
-      "Data & Privacy",
+      "داده و حریم خصوصی",
     ),
     "totalTraffic": MessageLookupByLibrary.simpleMessage("مجموع ترافیک"),
     "tproxyGuideNotes": MessageLookupByLibrary.simpleMessage(
-      "TPROXY and VPN mode never run at the same time; switching modes always goes through a full stop first. Stopping the proxy removes every ANGELA chain, rule and route this mode added — nothing is left behind. LAN and private addresses are never captured.",
+      "TPROXY و حالت VPN هرگز هم‌زمان اجرا نمی‌شوند؛ جابه‌جایی حالت‌ها همیشه نخست از یک توقف کامل می‌گذرد. توقف پروکسی هر زنجیره، قانون و مسیر ANGELA را که این حالت افزوده بود برمی‌دارد — هیچ چیز باقی نمی‌ماند. نشانی‌های LAN و خصوصی هرگز دریافت نمی‌شوند.",
     ),
     "tproxyGuidePrereq": MessageLookupByLibrary.simpleMessage(
-      "A rooted device (Magisk, KernelSU or APatch) with superuser rights granted to this app, and iptables with the TPROXY target in the kernel (most modern kernels have it). No extra module is needed.",
+      "دستگاهی روت‌شده (Magisk، KernelSU یا APatch) که به این برنامه مجوز سوپریوزر داده باشد، و iptables با هدف TPROXY در هسته (بیشتر هسته‌های امروزی آن را دارند). ماژول اضافه‌ای لازم نیست.",
     ),
     "tproxyGuideScenes": MessageLookupByLibrary.simpleMessage(
-      "Pick TPROXY when another app already holds the VPN slot, or when you share the proxy through tethering. It captures both this device and forwarded (hotspot) traffic without a TUN device.",
+      "وقتی برنامه دیگری از پیش جای VPN را گرفته است، یا وقتی پروکسی را از راه اشتراک اینترنت به اشتراک می‌گذارید، TPROXY را برگزینید. بدون دستگاه TUN، هم ترافیک این دستگاه و هم ترافیک بازفرستاده‌شده (هات‌اسپات) را دریافت می‌کند.",
     ),
     "tproxyGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "1. Open Settings and set Run Mode to TPROXY (Root).\n2. Go back and start the proxy as usual; grant the superuser prompt if one appears.\n3. To switch away, stop the proxy first, then pick another mode and start again.",
+      "1. تنظیمات را باز کنید و حالت اجرا را روی TPROXY (Root) بگذارید.\n2. برگردید و پروکسی را مانند همیشه روشن کنید؛ اگر درخواست سوپریوزر آمد، آن را مجاز کنید.\n3. برای جابه‌جایی، نخست پروکسی را متوقف کنید، سپس حالت دیگری برگزینید و دوباره روشن کنید.",
     ),
     "tproxyGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "Start fails with a root error: the superuser grant is missing or was denied — re-grant it in your root manager.\nConnected but no traffic: some kernels or other firewall apps rewrite the mangle table; stop other proxy/firewall tools and retry.\nA few apps detect the transparent path and refuse to connect: exclude them in your rules, or use TUN (Root) instead.",
+      "شروع با خطای روت شکست می‌خورد: مجوز سوپریوزر نیست یا رد شده است — آن را در مدیر روت خود دوباره بدهید.\nمتصل است اما ترافیکی نیست: برخی هسته‌ها یا برنامه‌های دیوار آتش دیگر جدول mangle را بازنویسی می‌کنند؛ ابزارهای پروکسی/دیوار آتش دیگر را متوقف کنید و دوباره تلاش کنید.\nچند برنامه مسیر شفاف را تشخیص می‌دهند و از اتصال سر باز می‌زنند: آن‌ها را در قوانین خود مستثنی کنید، یا به‌جای آن از TUN (Root) استفاده کنید.",
     ),
     "tproxyPort": MessageLookupByLibrary.simpleMessage("پورت Tproxy"),
     "trafficRanking": MessageLookupByLibrary.simpleMessage("رتبه‌بندی"),
@@ -3255,19 +3255,19 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tun": MessageLookupByLibrary.simpleMessage("کارت شبکه مجازی (TUN)"),
     "tun2socksGuideNotes": MessageLookupByLibrary.simpleMessage(
-      "Only the core SOCKS5 port is used for capture; the rest of the core config is unchanged. Stopping the proxy stops the helper and removes its TUN device. This mode and VPN mode never run together.",
+      "فقط درگاه SOCKS5 هسته برای دریافت استفاده می‌شود؛ بقیه پیکربندی هسته دست‌نخورده می‌ماند. توقف پروکسی، یاور را متوقف می‌کند و دستگاه TUN آن را برمی‌دارد. این حالت و حالت VPN هرگز هم‌زمان اجرا نمی‌شوند.",
     ),
     "tun2socksGuidePrereq": MessageLookupByLibrary.simpleMessage(
-      "A rooted device with superuser rights granted to this app. The bundled hev-socks5-tunnel helper (MIT licensed, see credits) creates the TUN device; nothing else to install.",
+      "دستگاهی روت‌شده که به این برنامه مجوز سوپریوزر داده باشد. یاور همراه hev-socks5-tunnel (با مجوز MIT، بخش سپاس‌ها را ببینید) دستگاه TUN را می‌سازد؛ چیز دیگری برای نصب نیست.",
     ),
     "tun2socksGuideScenes": MessageLookupByLibrary.simpleMessage(
-      "A compatibility fallback: the TUN device is provided by hev-socks5-tunnel and traffic enters the core through its SOCKS5 port. Pick it when TUN (Root) behaves badly on your kernel, or when you specifically want capture decoupled from the core.",
+      "یک جایگزین سازگاری: دستگاه TUN را hev-socks5-tunnel فراهم می‌کند و ترافیک از درگاه SOCKS5 آن وارد هسته می‌شود. وقتی TUN (Root) روی هسته شما بد رفتار می‌کند، یا وقتی مشخصاً می‌خواهید دریافت از هسته جدا باشد، آن را برگزینید.",
     ),
     "tun2socksGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "1. Open Settings and set Run Mode to TUN2SOCKS (Root).\n2. Go back and start the proxy as usual; grant the superuser prompt if one appears.\n3. To switch away, stop the proxy first, then pick another mode and start again.",
+      "1. تنظیمات را باز کنید و حالت اجرا را روی TUN2SOCKS (Root) بگذارید.\n2. برگردید و پروکسی را مانند همیشه روشن کنید؛ اگر درخواست سوپریوزر آمد، آن را مجاز کنید.\n3. برای جابه‌جایی، نخست پروکسی را متوقف کنید، سپس حالت دیگری برگزینید و دوباره روشن کنید.",
     ),
     "tun2socksGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "Helper exits at start: check the app log for the hev-socks5-tunnel message; usually a stale TUN device from a crashed run — the watchdog removes it, then start again.\nUDP-heavy apps (games, calls) feel laggy: this path adds one extra hop; TUN (Root) or TPROXY is leaner.\nStart fails with a root error: re-grant superuser rights.",
+      "یاور هنگام شروع خارج می‌شود: در گزارش برنامه پیام hev-socks5-tunnel را ببینید؛ معمولاً یک دستگاه TUN کهنه از اجرایی خراب‌شده است — نگهبان آن را برمی‌دارد، سپس دوباره شروع کنید.\nبرنامه‌های پُر از UDP (بازی‌ها، تماس‌ها) کُند حس می‌شوند: این مسیر یک پرش اضافه دارد؛ TUN (Root) یا TPROXY سبک‌ترند.\nشروع با خطای روت شکست می‌خورد: حقوق سوپریوزر را دوباره بدهید.",
     ),
     "tunDesc": MessageLookupByLibrary.simpleMessage(
       "مدیریت تمام ترافیک دستگاه با حالت TUN",
@@ -3276,31 +3276,31 @@ class MessageLookup extends MessageLookupByLibrary {
       "استفاده از حالت TUN نیازمند دسترسی Admin یا ROOT است",
     ),
     "tunRootGuideNotes": MessageLookupByLibrary.simpleMessage(
-      "TUN (Root) and VPN mode never run at the same time. Because the core runs as root, the Android VPN icon and per-app VPN controls do not apply. Stopping the proxy lets the core tear down its device and routes; the watchdog sweeps anything left after a crash.",
+      "TUN (Root) و حالت VPN هرگز هم‌زمان اجرا نمی‌شوند. چون هسته به‌صورت روت اجرا می‌شود، نماد VPN اندروید و کنترل‌های VPN هر برنامه اعمال نمی‌شوند. توقف پروکسی به هسته اجازه می‌دهد دستگاه و مسیرهای خودش را برچیند؛ نگهبان هر چه پس از خرابی مانده باشد را پاک می‌کند.",
     ),
     "tunRootGuidePrereq": MessageLookupByLibrary.simpleMessage(
-      "A rooted device with superuser rights granted to this app. The core creates its TUN device itself, so no VPN permission dialog is involved.",
+      "دستگاهی روت‌شده که به این برنامه مجوز سوپریوزر داده باشد. هسته دستگاه TUN خودش را می‌سازد، پس هیچ گفت‌وگوی مجوز VPN در کار نیست.",
     ),
     "tunRootGuideScenes": MessageLookupByLibrary.simpleMessage(
-      "The closest root equivalent of VPN mode: full-device capture with the core managing routes itself (auto-route and auto-redirect). Pick it when VPN mode conflicts with another VPN app, or when you want the core — not Android — to own routing.",
+      "نزدیک‌ترین همتای روتِ حالت VPN: دریافت کل دستگاه با مدیریت مسیرها توسط خود هسته (auto-route و auto-redirect). وقتی حالت VPN با یک برنامه VPN دیگر درگیر می‌شود، یا وقتی می‌خواهید هسته — نه اندروید — مالک مسیریابی باشد، آن را برگزینید.",
     ),
     "tunRootGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "1. Open Settings and set Run Mode to TUN (Root).\n2. Go back and start the proxy as usual; grant the superuser prompt if one appears.\n3. To switch away, stop the proxy first, then pick another mode and start again.",
+      "1. تنظیمات را باز کنید و حالت اجرا را روی TUN (Root) بگذارید.\n2. برگردید و پروکسی را مانند همیشه روشن کنید؛ اگر درخواست سوپریوزر آمد، آن را مجاز کنید.\n3. برای جابه‌جایی، نخست پروکسی را متوقف کنید، سپس حالت دیگری برگزینید و دوباره روشن کنید.",
     ),
     "tunRootGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "Start fails with a root error: re-grant superuser rights in your root manager.\nSome traffic bypasses the proxy: check that no other tool holds a conflicting route; strict-route in TUN settings tightens this.\nIPv6 leaks: enable IPv6 in settings, or exclude IPv6 routes in the TUN settings.",
+      "شروع با خطای روت شکست می‌خورد: حقوق سوپریوزر را در مدیر روت خود دوباره بدهید.\nبخشی از ترافیک پروکسی را دور می‌زند: بررسی کنید ابزار دیگری مسیر درگیرکننده‌ای نداشته باشد؛ strict-route در تنظیمات TUN این را سفت‌تر می‌کند.\nنشت IPv6: IPv6 را در تنظیمات فعال کنید، یا مسیرهای IPv6 را در تنظیمات TUN مستثنی کنید.",
     ),
     "tunStackGvisorDesc": MessageLookupByLibrary.simpleMessage(
-      "The gVisor user-space stack: full-featured and well isolated.",
+      "پشته فضای کاربر gVisor: پُرامکانات و خوب جداشده.",
     ),
     "tunStackMipsDesc": MessageLookupByLibrary.simpleMessage(
-      "A lightweight user-space stack with low overhead. This is the default.",
+      "یک پشته سبک فضای کاربر با سربار کم. این پیش‌فرض است.",
     ),
     "tunStackMixedDesc": MessageLookupByLibrary.simpleMessage(
-      "TCP through the system stack, UDP through gVisor.",
+      "TCP از راه پشته سیستم، UDP از راه gVisor.",
     ),
     "tunStackSystemDesc": MessageLookupByLibrary.simpleMessage(
-      "Use the network stack built into the operating system.",
+      "از پشته شبکه توکار سیستم‌عامل استفاده کنید.",
     ),
     "tunVirtualAddress": MessageLookupByLibrary.simpleMessage(
       "آدرس کارت شبکه مجازی TUN",
@@ -3380,7 +3380,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "در حال بررسی فایل دانلودشده",
     ),
     "upload": MessageLookupByLibrary.simpleMessage("سرعت آپلود"),
-    "uploadSpeed": MessageLookupByLibrary.simpleMessage("Upload speed"),
+    "uploadSpeed": MessageLookupByLibrary.simpleMessage("سرعت آپلود"),
     "url": MessageLookupByLibrary.simpleMessage("آدرس URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage(
       "دریافت پروفایل از طریق آدرس URL",
@@ -3391,17 +3391,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "usageStyle": MessageLookupByLibrary.simpleMessage("سبک نمایش مصرف"),
     "usageStyleBar": MessageLookupByLibrary.simpleMessage("نواری"),
     "usageStyleBarDesc": MessageLookupByLibrary.simpleMessage(
-      "Show subscription usage as a progress bar.",
+      "کاربرد اشتراک را به‌صورت نوار پیشرفت نشان دهید.",
     ),
     "usageStyleConcentric": MessageLookupByLibrary.simpleMessage(
       "حلقه‌های هم‌مرکز",
     ),
     "usageStyleConcentricDesc": MessageLookupByLibrary.simpleMessage(
-      "Show subscription usage as concentric rings.",
+      "کاربرد اشتراک را به‌صورت حلقه‌های هم‌مرکز نشان دهید.",
     ),
     "usageStyleRing": MessageLookupByLibrary.simpleMessage("حلقه‌ای"),
     "usageStyleRingDesc": MessageLookupByLibrary.simpleMessage(
-      "Show subscription usage as a single ring.",
+      "کاربرد اشتراک را به‌صورت یک حلقه نشان دهید.",
     ),
     "usageTotalLabel": MessageLookupByLibrary.simpleMessage("مجموع"),
     "usageUsedLabel": MessageLookupByLibrary.simpleMessage("استفاده شده"),
@@ -3464,29 +3464,29 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "years": m91,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage(
-      "Zygisk DNS Enhancement",
+      "تقویت DNS زیگیسک",
     ),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
-      "Split system DNS per app and isolate resolver caches. Needs root and Zygisk Next (or Magisk built-in Zygisk) with the enhancement module installed.",
+      "DNS سیستمی را بر پایه برنامه تقسیم کنید و حافظه‌های نهان حل‌کننده را جدا کنید. به روت و Zygisk Next (یا Zygisk توکار Magisk) با ماژول تقویت نصب‌شده نیاز دارد.",
     ),
     "zygiskGuideNotes": MessageLookupByLibrary.simpleMessage(
-      "The enhancement lives outside the app (a Zygisk module): uninstalling this app does not remove it, and removing it does not affect the app. Changing the toggle takes effect on the next proxy start.",
+      "تقویت بیرون از برنامه زندگی می‌کند (یک ماژول Zygisk): حذف این برنامه آن را برنمی‌دارد، و برداشتن آن بر برنامه اثری ندارد. تغییر کلید هنگام شروع بعدی پروکسی اثر می‌گذارد.",
     ),
     "zygiskGuidePrereq": MessageLookupByLibrary.simpleMessage(
-      "A rooted device, Zygisk Next installed (or Zygisk enabled in Magisk), the AsteriskEnhance-style module installed and enabled, then a reboot. This app detects the setup; the module itself is installed from your root manager.",
+      "دستگاهی روت‌شده، Zygisk Next نصب‌شده (یا Zygisk فعال در Magisk)، ماژول سبک AsteriskEnhance نصب و فعال‌شده، سپس یک راه‌اندازی دوباره. این برنامه چیدمان را تشخیص می‌دهد؛ خود ماژول از مدیر روت شما نصب می‌شود.",
     ),
     "zygiskGuideScenes": MessageLookupByLibrary.simpleMessage(
-      "Use it when system DNS leaks or apps bypass the proxy DNS: the enhancement routes the system resolver per app and keeps each app resolver cache separate, so name resolution follows the same split as the traffic.",
+      "وقتی DNS سیستمی نشت می‌کند یا برنامه‌ها DNS پروکسی را دور می‌زنند از آن استفاده کنید: تقویت حل‌کننده سیستمی را بر پایه برنامه مسیریابی می‌کند و حافظه نهان حل‌کننده هر برنامه را جدا نگه می‌دارد، تا حل نام از همان تقسیمی پیروی کند که ترافیک می‌کند.",
     ),
     "zygiskGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "1. Install Zygisk Next and the enhancement module in your root manager, enable both, and reboot.\n2. Back here, open Settings and turn on Zygisk DNS Enhancement; the status line should say Zygisk detected.\n3. Pick a root run mode (TPROXY, TUN2SOCKS or BPF2SOCKS) and start the proxy.",
+      "1. Zygisk Next و ماژول تقویت را در مدیر روت خود نصب کنید، هر دو را فعال کنید و راه‌اندازی دوباره کنید.\n2. به اینجا برگردید، تنظیمات را باز کنید و تقویت DNS زیگیسک را روشن کنید؛ خط وضعیت باید بگوید Zygisk تشخیص داده شد.\n3. یک حالت اجرای روت (TPROXY، TUN2SOCKS یا BPF2SOCKS) برگزینید و پروکسی را روشن کنید.",
     ),
     "zygiskGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "Status says not detected: the module is not installed/enabled, or the device was not rebooted after installing — reboot and check again.\nEnhancement on but DNS unchanged: it only applies to the root modes listed in step 3; VPN mode and TUN (Root) manage DNS themselves.\nAn app loses network with it on: turn the enhancement off for that app in the module app list, or disable the enhancement entirely.",
+      "وضعیت می‌گوید تشخیص داده نشد: ماژول نصب/فعال نشده است، یا دستگاه پس از نصب راه‌اندازی دوباره نشده است — راه‌اندازی دوباره کنید و باز بررسی کنید.\nتقویت روشن است اما DNS عوض نشده: فقط روی حالت‌های روتی اعمال می‌شود که در گام ۳ فهرست شده‌اند؛ حالت VPN و TUN (Root) DNS را خودشان مدیریت می‌کنند.\nیک برنامه با روشن‌بودنش شبکه را از دست می‌دهد: تقویت را برای آن برنامه در فهرست برنامه‌های ماژول خاموش کنید، یا تقویت را به‌طور کامل غیرفعال کنید.",
     ),
     "zygiskStatusMissing": MessageLookupByLibrary.simpleMessage(
-      "Zygisk not detected",
+      "Zygisk تشخیص داده نشد",
     ),
-    "zygiskStatusOk": MessageLookupByLibrary.simpleMessage("Zygisk detected"),
+    "zygiskStatusOk": MessageLookupByLibrary.simpleMessage("Zygisk تشخیص داده شد"),
   };
 }

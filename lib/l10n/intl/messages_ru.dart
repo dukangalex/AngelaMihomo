@@ -229,7 +229,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m86(provider) => "Переключить на ${provider}";
 
   static String m87(error) =>
-      "Could not confirm these settings were applied to the current profile: ${error}";
+      "Не удалось подтвердить, что эти настройки применены к текущему профилю: ${error}";
 
   static String m88(reason) =>
       "Не удалось загрузить обновление. Причина: ${reason}. Что делать: проверьте сеть и повторите из раздела проверки обновлений; если снова не получится, скачайте пакет со страницы релизов GitHub.";
@@ -462,7 +462,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Фоновый водяной знак",
     ),
     "backgroundWatermarkDesc": MessageLookupByLibrary.simpleMessage(
-      "Show the small watermark (guardian line art, sign name and date) at the corner of each page.",
+      "Показывать небольшой водяной знак (линейный рисунок хранителя, название знака и даты) в углу каждой страницы.",
     ),
     "backup": MessageLookupByLibrary.simpleMessage("Создать копию"),
     "backupAndRecovery": MessageLookupByLibrary.simpleMessage(
@@ -524,19 +524,19 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "blockComment": MessageLookupByLibrary.simpleMessage("Комментарий"),
     "bpf2socksGuideNotes": MessageLookupByLibrary.simpleMessage(
-      "BPF programs are detached when the proxy stops; the watchdog sweeps leftovers after a crash. The core own traffic is skipped by mark, exactly like the other root modes. This mode and VPN mode never run together.",
+      "При остановке прокси программы BPF отключаются; сторож убирает остатки после сбоя. Собственный трафик ядра пропускается по метке — точно как в остальных root-режимах. Этот режим и режим VPN никогда не работают вместе.",
     ),
     "bpf2socksGuidePrereq": MessageLookupByLibrary.simpleMessage(
-      "A rooted device with superuser rights granted to this app, and a kernel with eBPF enabled (the mode picker greys this mode out and says why when eBPF is missing).",
+      "Устройство с root-доступом, где этому приложению выданы права суперпользователя, и ядро с включённым eBPF (если eBPF отсутствует, выбор режима делает этот режим неактивным и объясняет причину).",
     ),
     "bpf2socksGuideScenes": MessageLookupByLibrary.simpleMessage(
-      "The leanest capture path: eBPF programs on the interfaces hand traffic straight to the core SOCKS5 port, with no TUN device and no iptables chains. Pick it for the lowest overhead on kernels that support it.",
+      "Самый лёгкий путь захвата: программы eBPF на интерфейсах передают трафик прямо в порт SOCKS5 ядра, без устройства TUN и без цепочек iptables. Выбирайте его ради минимальных накладных расходов на ядрах, которые это поддерживают.",
     ),
     "bpf2socksGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "1. Open Settings and set Run Mode to BPF2SOCKS (Root).\n2. Go back and start the proxy as usual; grant the superuser prompt if one appears.\n3. To switch away, stop the proxy first, then pick another mode and start again.",
+      "1. Откройте «Настройки» и установите режим работы BPF2SOCKS (Root).\n2. Вернитесь и запустите прокси как обычно; выдайте разрешение суперпользователя, если появится запрос.\n3. Чтобы переключиться, сначала остановите прокси, затем выберите другой режим и запустите снова.",
     ),
     "bpf2socksGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "The option is greyed out: your kernel does not expose eBPF — use TPROXY or TUN (Root) instead; there is no app-side fix.\nLoader fails at start: check the app log; some vendor kernels restrict BPF loading even with root.\nTraffic from one interface is not captured: tethering interfaces appear and disappear; the watchdog re-attaches on changes — toggle the watchdog setting if it was off.",
+      "Вариант неактивен: ваше ядро не предоставляет eBPF — используйте вместо него TPROXY или TUN (Root); со стороны приложения это не исправить.\nЗагрузчик не стартует: посмотрите журнал приложения; некоторые фирменные ядра ограничивают загрузку BPF даже при root-доступе.\nТрафик одного интерфейса не захватывается: интерфейсы раздачи появляются и исчезают; сторож переподключается при изменениях — переключите настройку сторожа, если он был выключен.",
     ),
     "builtIn": MessageLookupByLibrary.simpleMessage("Встроенный"),
     "builtInManagedMode": MessageLookupByLibrary.simpleMessage(
@@ -588,10 +588,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Алгоритм кэширования",
     ),
     "cacheAlgorithmArcDesc": MessageLookupByLibrary.simpleMessage(
-      "Adaptive cache that balances recent and frequently used entries.",
+      "Адаптивный кэш, балансирующий недавние и часто используемые записи.",
     ),
     "cacheAlgorithmLruDesc": MessageLookupByLibrary.simpleMessage(
-      "Evicts the least recently used entries first.",
+      "Сначала вытесняет записи, которые дольше всего не использовались.",
     ),
     "cacheCorrupt": MessageLookupByLibrary.simpleMessage(
       "Кэш повреждён. Очистить?",
@@ -619,61 +619,61 @@ class MessageLookup extends MessageLookupByLibrary {
     "categoryStreaming": MessageLookupByLibrary.simpleMessage("Стриминг"),
     "chainAddExit": MessageLookupByLibrary.simpleMessage("Добавить выход"),
     "chainAttention": MessageLookupByLibrary.simpleMessage(
-      "Chain settings need attention",
+      "Настройки цепочки требуют внимания",
     ),
     "chainBadge": MessageLookupByLibrary.simpleMessage("Цепь"),
     "chainChooseOtherProfile": MessageLookupByLibrary.simpleMessage(
-      "Choose another profile",
+      "Выберите другой профиль",
     ),
     "chainChooseTarget": MessageLookupByLibrary.simpleMessage(
-      "Choose a proxy or group",
+      "Выберите прокси или группу",
     ),
-    "chainEnable": MessageLookupByLibrary.simpleMessage("Enable"),
+    "chainEnable": MessageLookupByLibrary.simpleMessage("Включить"),
     "chainEnableDesc": MessageLookupByLibrary.simpleMessage(
-      "Choose an entry from this profile and an exit proxy or group from another. After enabling, select the generated chain in a manual group; only traffic using it follows the chain. Source configs stay unchanged.",
+      "Выберите вход из этого профиля и выходной прокси или группу из другого. После включения выберите созданную цепочку в ручной группе; только трафик, который её использует, пойдёт по цепочке. Исходные конфигурации не меняются.",
     ),
-    "chainEntry": MessageLookupByLibrary.simpleMessage("Entry"),
-    "chainExit": MessageLookupByLibrary.simpleMessage("Exit"),
-    "chainExitProfile": MessageLookupByLibrary.simpleMessage("Exit profile"),
+    "chainEntry": MessageLookupByLibrary.simpleMessage("Вход"),
+    "chainExit": MessageLookupByLibrary.simpleMessage("Выход"),
+    "chainExitProfile": MessageLookupByLibrary.simpleMessage("Профиль выхода"),
     "chainExitScriptHint": MessageLookupByLibrary.simpleMessage(
       "Не включайте скрипт для профиля выхода.",
     ),
     "chainIssueIncomplete": MessageLookupByLibrary.simpleMessage(
-      "Choose both an entry and an exit before enabling the chain.",
+      "Перед включением цепочки выберите и вход, и выход.",
     ),
     "chainIssueOtherProfile": MessageLookupByLibrary.simpleMessage(
-      "Choose the exit from a different profile.",
+      "Выберите выход из другого профиля.",
     ),
     "chainIssueSameNode": MessageLookupByLibrary.simpleMessage(
-      "Entry and exit cannot be the same proxy or group.",
+      "Вход и выход не могут быть одним и тем же прокси или группой.",
     ),
     "chainIssueUnavailable": MessageLookupByLibrary.simpleMessage(
-      "A selected proxy, group, or profile is unavailable. Choose again.",
+      "Выбранный прокси, группа или профиль недоступны. Выберите заново.",
     ),
-    "chainNoEntry": MessageLookupByLibrary.simpleMessage("No entry choices"),
+    "chainNoEntry": MessageLookupByLibrary.simpleMessage("Нет вариантов входа"),
     "chainNoEntryDesc": MessageLookupByLibrary.simpleMessage(
-      "The current profile has no available proxies or groups.",
+      "В текущем профиле нет доступных прокси или групп.",
     ),
     "chainNoExitChoices": MessageLookupByLibrary.simpleMessage(
-      "No exit choices",
+      "Нет вариантов выхода",
     ),
     "chainNoExitChoicesDesc": MessageLookupByLibrary.simpleMessage(
-      "The selected profile has no available proxies or groups.",
+      "В выбранном профиле нет доступных прокси или групп.",
     ),
     "chainNoExits": MessageLookupByLibrary.simpleMessage(
-      "This profile has no available exits.",
+      "В этом профиле нет доступных выходов.",
     ),
     "chainNoOtherProfiles": MessageLookupByLibrary.simpleMessage(
-      "No other profiles",
+      "Нет других профилей",
     ),
     "chainNoOtherProfilesDesc": MessageLookupByLibrary.simpleMessage(
-      "The exit must come from another profile. Add one to configure it.",
+      "Выход должен быть из другого профиля. Добавьте профиль, чтобы это настроить.",
     ),
     "chainNotInProfile": MessageLookupByLibrary.simpleMessage(
-      "not found in this profile",
+      "не найдено в этом профиле",
     ),
     "chainNotInSelectedProfile": MessageLookupByLibrary.simpleMessage(
-      "not found in the selected profile",
+      "не найдено в выбранном профиле",
     ),
     "chainStaleEntry": MessageLookupByLibrary.simpleMessage(
       "Группа или узел, выбранные в качестве входа цепочки, больше не входят в текущий профиль. Выберите вход заново в настройках цепочки.",
@@ -687,9 +687,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainStaleExitTarget": MessageLookupByLibrary.simpleMessage(
       "Группа или узел, выбранные в качестве выхода цепочки, больше не входят в профиль выхода. Выберите выход заново в настройках цепочки.",
     ),
-    "chainTargetGroup": MessageLookupByLibrary.simpleMessage("Group"),
-    "chainTargetProxy": MessageLookupByLibrary.simpleMessage("Proxy"),
-    "chainTitle": MessageLookupByLibrary.simpleMessage("Chain"),
+    "chainTargetGroup": MessageLookupByLibrary.simpleMessage("Группа"),
+    "chainTargetProxy": MessageLookupByLibrary.simpleMessage("Прокси"),
+    "chainTitle": MessageLookupByLibrary.simpleMessage("Цепочка"),
     "chasingDots": MessageLookupByLibrary.simpleMessage("Догоняющие точки"),
     "checkError": MessageLookupByLibrary.simpleMessage("Ошибка проверки"),
     "checkFailed": MessageLookupByLibrary.simpleMessage(
@@ -763,13 +763,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "Сортировка соединений",
     ),
     "connectionsSortDefaultDesc": MessageLookupByLibrary.simpleMessage(
-      "Newest connections first.",
+      "Сначала самые новые подключения.",
     ),
     "connectionsSortRealTimeSpeedDesc": MessageLookupByLibrary.simpleMessage(
-      "Fastest connections first, by current speed.",
+      "Сначала самые быстрые подключения, по текущей скорости.",
     ),
     "connectionsSortTotalTrafficDesc": MessageLookupByLibrary.simpleMessage(
-      "Connections with the most total traffic first.",
+      "Сначала подключения с наибольшим суммарным трафиком.",
     ),
     "connectivity": MessageLookupByLibrary.simpleMessage("Подключение: "),
     "connectivityAllReachable": MessageLookupByLibrary.simpleMessage(
@@ -852,7 +852,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Статус узла неизвестен",
     ),
     "currentSelection": MessageLookupByLibrary.simpleMessage("Текущий выбор"),
-    "currentTheme": MessageLookupByLibrary.simpleMessage("Current theme"),
+    "currentTheme": MessageLookupByLibrary.simpleMessage("Текущая тема"),
     "custom": MessageLookupByLibrary.simpleMessage("Пользовательский"),
     "customDashboardTitle": MessageLookupByLibrary.simpleMessage(
       "Пользовательский заголовок",
@@ -864,19 +864,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "customUrl": MessageLookupByLibrary.simpleMessage("Пользовательский URL"),
     "cut": MessageLookupByLibrary.simpleMessage("Вырезать"),
     "daemonGuideNotes": MessageLookupByLibrary.simpleMessage(
-      "The watchdog only ever touches this app own chains, rules and programs; it never edits other apps firewall state. It stops together with the proxy.",
+      "Сторож трогает только собственные цепочки, правила и программы этого приложения; он никогда не меняет состояние брандмауэра других приложений. Он останавливается вместе с прокси.",
     ),
     "daemonGuidePrereq": MessageLookupByLibrary.simpleMessage(
-      "Only a root mode running: the watchdog is part of every root mode and does nothing in VPN mode. No extra install.",
+      "Нужен только работающий root-режим: сторож входит в каждый root-режим и ничего не делает в режиме VPN. Дополнительная установка не требуется.",
     ),
     "daemonGuideScenes": MessageLookupByLibrary.simpleMessage(
-      "Leave it on whenever you use tethering or switch networks often: hotspot interfaces come and go, and without the watchdog the capture rules would silently miss the new interface.",
+      "Оставляйте его включённым, если пользуетесь раздачей или часто меняете сети: интерфейсы точки доступа появляются и исчезают, и без сторожа правила захвата молча пропустят новый интерфейс.",
     ),
     "daemonGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "1. It is on by default (Settings: Rule Watchdog).\n2. While a root mode runs, it watches local addresses and tethering interfaces and re-applies the mode rules when they change.\n3. Turn it off only for debugging; the mode keeps working, but rule refresh on network changes stops.",
+      "1. Он включён по умолчанию (Настройки: Сторож правил).\n2. Пока работает root-режим, он следит за локальными адресами и интерфейсами раздачи и заново применяет правила режима при их изменении.\n3. Выключайте его только для отладки; режим продолжит работать, но обновление правил при смене сети остановится.",
     ),
     "daemonGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "Rules look stale after a network change: check the watchdog is on, then stop and start the proxy once.\nLeftovers after a crash: the watchdog runs the mode cleanup at the next start; if anything still remains, stopping the proxy from the dashboard runs the same cleanup.",
+      "Правила выглядят устаревшими после смены сети: проверьте, что сторож включён, затем один раз остановите и запустите прокси.\nОстатки после сбоя: при следующем запуске сторож выполняет очистку режима; если что-то всё ещё осталось, остановка прокси с главного экрана выполняет ту же очистку.",
     ),
     "dancingSquare": MessageLookupByLibrary.simpleMessage("Танцующий квадрат"),
     "dark": MessageLookupByLibrary.simpleMessage("Тёмная"),
@@ -990,16 +990,16 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "dnsMode": MessageLookupByLibrary.simpleMessage("Режим DNS"),
     "dnsModeFakeIpDesc": MessageLookupByLibrary.simpleMessage(
-      "Hand out fake IPs and match rules by domain name. This is the default.",
+      "Выдавать поддельные IP и сопоставлять правила по доменным именам. Это вариант по умолчанию.",
     ),
     "dnsModeHostsDesc": MessageLookupByLibrary.simpleMessage(
-      "Resolve names from the hosts configuration.",
+      "Разрешать имена из конфигурации hosts.",
     ),
     "dnsModeNormalDesc": MessageLookupByLibrary.simpleMessage(
-      "Answer with real IPs and match rules by IP.",
+      "Отвечать реальными IP и сопоставлять правила по IP.",
     ),
     "dnsModeRedirHostDesc": MessageLookupByLibrary.simpleMessage(
-      "Match rules by domain name like fake-ip, but answer with real IPs.",
+      "Сопоставлять правила по доменным именам, как fake-ip, но отвечать реальными IP.",
     ),
     "dnsQuery": MessageLookupByLibrary.simpleMessage("DNS-запрос"),
     "dnsQueryCompare": MessageLookupByLibrary.simpleMessage("Сравнение"),
@@ -1068,7 +1068,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "domain": MessageLookupByLibrary.simpleMessage("Домен"),
     "doubleBounce": MessageLookupByLibrary.simpleMessage("Двойной отскок"),
     "download": MessageLookupByLibrary.simpleMessage("Входящая скорость"),
-    "downloadSpeed": MessageLookupByLibrary.simpleMessage("Download speed"),
+    "downloadSpeed": MessageLookupByLibrary.simpleMessage("Скорость загрузки"),
     "dozeSuspend": MessageLookupByLibrary.simpleMessage("Поддержка Doze"),
     "dozeSuspendDesc": MessageLookupByLibrary.simpleMessage(
       "Синхронизация с режимом сна Android",
@@ -1142,7 +1142,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "fadingFour": MessageLookupByLibrary.simpleMessage("Затухающие точки"),
     "fadingGrid": MessageLookupByLibrary.simpleMessage("Затухающая сетка"),
     "fakeIpFilterBlacklistDesc": MessageLookupByLibrary.simpleMessage(
-      "Listed domains get real IPs; all others get fake IPs.",
+      "Домены из списка получают реальные IP; все остальные — поддельные IP.",
     ),
     "fakeIpFilterMode": MessageLookupByLibrary.simpleMessage(
       "Режим фильтрации FakeIP",
@@ -1151,10 +1151,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Указать режим фильтрации FakeIP",
     ),
     "fakeIpFilterRuleDesc": MessageLookupByLibrary.simpleMessage(
-      "Use the filter list as rules to decide domain by domain.",
+      "Использовать список фильтра как правила и решать по каждому домену.",
     ),
     "fakeIpFilterWhitelistDesc": MessageLookupByLibrary.simpleMessage(
-      "Only listed domains get fake IPs; all others get real IPs.",
+      "Только домены из списка получают поддельные IP; все остальные — реальные IP.",
     ),
     "fakeipFilter": MessageLookupByLibrary.simpleMessage("Фильтр FakeIP"),
     "fakeipFilterDesc": MessageLookupByLibrary.simpleMessage(
@@ -1205,7 +1205,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Скрыть системные приложения",
     ),
     "findProcessAlwaysDesc": MessageLookupByLibrary.simpleMessage(
-      "Look up the owning process for every connection; process rules match best, at slightly higher cost.",
+      "Искать процесс-владелец для каждого подключения; правила по процессам срабатывают лучше, ценой немного больших затрат.",
     ),
     "findProcessMode": MessageLookupByLibrary.simpleMessage(
       "Определение процессов",
@@ -1214,10 +1214,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Включить определение процессов",
     ),
     "findProcessOffDesc": MessageLookupByLibrary.simpleMessage(
-      "Never look up processes; process-name rules never match, at the lowest cost.",
+      "Никогда не искать процессы; правила по именам процессов не срабатывают, затраты минимальны.",
     ),
     "findProcessStrictDesc": MessageLookupByLibrary.simpleMessage(
-      "Look up the process only when a rule needs a process name. This is the default.",
+      "Искать процесс только когда правилу нужно имя процесса. Это вариант по умолчанию.",
     ),
     "flagged": MessageLookupByLibrary.simpleMessage("Помечен"),
     "flushDnsOnNetworkChange": MessageLookupByLibrary.simpleMessage(
@@ -1586,7 +1586,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Очень высокий риск",
     ),
     "ipRiskWebProxy": MessageLookupByLibrary.simpleMessage("Веб-прокси"),
-    "ipcidr": MessageLookupByLibrary.simpleMessage("IP/CIDR"),
+    "ipcidr": MessageLookupByLibrary.simpleMessage("IP / маска"),
     "iperfAddressHint": MessageLookupByLibrary.simpleMessage(
       "Адрес сервера, например 192.168.1.5",
     ),
@@ -1805,18 +1805,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "log": MessageLookupByLibrary.simpleMessage("Лог"),
     "logLevel": MessageLookupByLibrary.simpleMessage("Уровень логов"),
     "logLevelDebugDesc": MessageLookupByLibrary.simpleMessage(
-      "The most verbose level, including debug output; for troubleshooting.",
+      "Самый подробный уровень, включая отладочный вывод; для поиска неисправностей.",
     ),
     "logLevelDebugHint": m44,
-    "logLevelErrorDesc": MessageLookupByLibrary.simpleMessage("Errors only."),
+    "logLevelErrorDesc": MessageLookupByLibrary.simpleMessage("Только ошибки."),
     "logLevelInfoDesc": MessageLookupByLibrary.simpleMessage(
-      "Routine running records and anything more severe.",
+      "Обычные рабочие записи и всё, что серьёзнее.",
     ),
     "logLevelSilentDesc": MessageLookupByLibrary.simpleMessage(
-      "No core logs at all.",
+      "Никаких журналов ядра.",
     ),
     "logLevelWarningDesc": MessageLookupByLibrary.simpleMessage(
-      "Warnings and errors only.",
+      "Только предупреждения и ошибки.",
     ),
     "logcat": MessageLookupByLibrary.simpleMessage("Сбор логов"),
     "logcatDesc": MessageLookupByLibrary.simpleMessage("Показать раздел логов"),
@@ -1875,7 +1875,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Показывать цветные значки по умолчанию",
     ),
     "mediaUnlockColorfulIconsDesc": MessageLookupByLibrary.simpleMessage(
-      "Show platform icons in brand colors instead of monochrome.",
+      "Показывать значки платформ в фирменных цветах, а не монохромными.",
     ),
     "mediaUnlockDisplaySettings": MessageLookupByLibrary.simpleMessage(
       "Настройки отображения",
@@ -1884,9 +1884,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Показывать больше сведений об IP",
     ),
     "mediaUnlockExtraDetailsDesc": MessageLookupByLibrary.simpleMessage(
-      "Show extra details for each platform in the results, such as region and IP type.",
+      "Показывать в результатах дополнительные сведения по каждой платформе, например регион и тип IP.",
     ),
-    "mediaUnlockFailed": MessageLookupByLibrary.simpleMessage("Timeout"),
+    "mediaUnlockFailed": MessageLookupByLibrary.simpleMessage("Тайм-аут"),
     "mediaUnlockMiscSettings": MessageLookupByLibrary.simpleMessage(
       "Прочие настройки",
     ),
@@ -1895,7 +1895,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "mediaUnlockMoreStreamingPlatformsDesc":
         MessageLookupByLibrary.simpleMessage(
-          "Also check the extended streaming list, beyond the common platforms.",
+          "Проверять также расширенный список стриминговых сервисов, помимо обычных платформ.",
         ),
     "mediaUnlockPinnedSettingsDesc": MessageLookupByLibrary.simpleMessage(
       "Закрепить до 3 элементов в виджете",
@@ -1904,13 +1904,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "Частичное обновление по текущей категории",
     ),
     "mediaUnlockRefreshByCategoryDesc": MessageLookupByLibrary.simpleMessage(
-      "Refresh one category at a time instead of all platforms at once.",
+      "Обновлять по одной категории за раз, а не все платформы сразу.",
     ),
     "mediaUnlockRefreshOnNodeChange": MessageLookupByLibrary.simpleMessage(
       "Автообновление при смене узла",
     ),
     "mediaUnlockRefreshOnNodeChangeDesc": MessageLookupByLibrary.simpleMessage(
-      "Re-run the unlock checks automatically when the selected node changes.",
+      "Автоматически повторять проверки разблокировки при смене выбранного узла.",
     ),
     "mediaUnlockRunAll": MessageLookupByLibrary.simpleMessage("Проверить все"),
     "mediaUnlockSelectLimit": MessageLookupByLibrary.simpleMessage(
@@ -1956,13 +1956,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "mixedPort": MessageLookupByLibrary.simpleMessage("Смешанный порт"),
     "mode": MessageLookupByLibrary.simpleMessage("Режим"),
     "modeDirectDesc": MessageLookupByLibrary.simpleMessage(
-      "Send all traffic directly without any proxy.",
+      "Отправлять весь трафик напрямую, без прокси.",
     ),
     "modeGlobalDesc": MessageLookupByLibrary.simpleMessage(
-      "Send all traffic through the selected proxy group.",
+      "Отправлять весь трафик через выбранную группу прокси.",
     ),
     "modeRuleDesc": MessageLookupByLibrary.simpleMessage(
-      "Route by rules: each connection follows the rule it matches.",
+      "Маршрутизация по правилам: каждое подключение следует правилу, с которым совпало.",
     ),
     "monochromeScheme": MessageLookupByLibrary.simpleMessage("Монохром"),
     "months": m51,
@@ -2003,13 +2003,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "mrsVia": m53,
     "mrsViewRules": MessageLookupByLibrary.simpleMessage("Список правил"),
     "mtuCustomDesc": MessageLookupByLibrary.simpleMessage(
-      "Enter an MTU value manually.",
+      "Ввести значение MTU вручную.",
     ),
     "mtuJumboDesc": MessageLookupByLibrary.simpleMessage(
-      "Jumbo frames: fewer packets, but the whole link must support 9000.",
+      "Гигантские кадры: меньше пакетов, но весь канал должен поддерживать 9000.",
     ),
     "mtuMediumDesc": MessageLookupByLibrary.simpleMessage(
-      "A larger MTU that balances overhead and compatibility.",
+      "Увеличенный MTU, балансирующий накладные расходы и совместимость.",
     ),
     "name": MessageLookupByLibrary.simpleMessage("Имя"),
     "nameSort": MessageLookupByLibrary.simpleMessage("По имени"),
@@ -2103,14 +2103,14 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "natType": MessageLookupByLibrary.simpleMessage("Тип NAT"),
     "natTypeBlocked": MessageLookupByLibrary.simpleMessage("UDP заблокирован"),
-    "natTypeCone": MessageLookupByLibrary.simpleMessage("Cone NAT"),
-    "natTypeFullCone": MessageLookupByLibrary.simpleMessage("Full Cone NAT"),
+    "natTypeCone": MessageLookupByLibrary.simpleMessage("Конусный NAT"),
+    "natTypeFullCone": MessageLookupByLibrary.simpleMessage("Полный конусный NAT"),
     "natTypeOpen": MessageLookupByLibrary.simpleMessage("Прямое подключение"),
     "natTypePortRestricted": MessageLookupByLibrary.simpleMessage(
-      "Port Restricted Cone NAT",
+      "Конусный NAT с ограничением портов",
     ),
     "natTypeRestricted": MessageLookupByLibrary.simpleMessage(
-      "Restricted Cone NAT",
+      "Ограниченный конусный NAT",
     ),
     "natTypeSymmetric": MessageLookupByLibrary.simpleMessage(
       "Симметричный NAT",
@@ -2274,7 +2274,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "notificationHighPriorityTip": MessageLookupByLibrary.simpleMessage(
       "Уведомления с высоким приоритетом могут решить проблемы работы в фоне на некоторых кастомных прошивках. Если ваш VPN работает нормально, рекомендуется оставить выключенным. Включить?",
     ),
-    "ntp": MessageLookupByLibrary.simpleMessage("NTP"),
+    "ntp": MessageLookupByLibrary.simpleMessage("Синхронизация времени NTP"),
     "ntpDesc": MessageLookupByLibrary.simpleMessage(
       "Использовать службу времени NTP",
     ),
@@ -2483,7 +2483,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "proxyProvidersCount": MessageLookupByLibrary.simpleMessage(
       "Наборы прокси",
     ),
-    "proxyTraffic": MessageLookupByLibrary.simpleMessage("Proxy traffic"),
+    "proxyTraffic": MessageLookupByLibrary.simpleMessage("Трафик прокси"),
     "pulse": MessageLookupByLibrary.simpleMessage("Пульсация"),
     "pulsingGrid": MessageLookupByLibrary.simpleMessage("Пульсирующая сетка"),
     "pumpingHeart": MessageLookupByLibrary.simpleMessage("Бьющееся сердце"),
@@ -2524,7 +2524,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Режим восстановления",
     ),
     "recoveryStrategyCompatibleDesc": MessageLookupByLibrary.simpleMessage(
-      "Merge the backup into the current data, keeping what can be kept.",
+      "Слить резервную копию с текущими данными, сохранив то, что можно сохранить.",
     ),
     "recoveryStrategyDesc_compatible": MessageLookupByLibrary.simpleMessage(
       "Сохранить локальные и объединить по ID",
@@ -2533,7 +2533,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Удалить локальные и заменить копией",
     ),
     "recoveryStrategyOverrideDesc": MessageLookupByLibrary.simpleMessage(
-      "Replace the current data with the backup entirely.",
+      "Полностью заменить текущие данные резервной копией.",
     ),
     "recoveryStrategy_compatible": MessageLookupByLibrary.simpleMessage(
       "Совместимость",
@@ -2633,71 +2633,71 @@ class MessageLookup extends MessageLookupByLibrary {
     "rightClickBehavior": MessageLookupByLibrary.simpleMessage("Действие ПКМ"),
     "ring": MessageLookupByLibrary.simpleMessage("Кольцо"),
     "ripple": MessageLookupByLibrary.simpleMessage("Рябь"),
-    "rootDaemonWatch": MessageLookupByLibrary.simpleMessage("Rule Watchdog"),
+    "rootDaemonWatch": MessageLookupByLibrary.simpleMessage("Сторож правил"),
     "rootDaemonWatchDesc": MessageLookupByLibrary.simpleMessage(
-      "While a root mode runs, re-apply its rules when addresses or tethering interfaces change, and sweep leftovers after a crash.",
+      "Пока работает root-режим, заново применяет его правила при изменении адресов или интерфейсов раздачи и убирает остатки после сбоя.",
     ),
     "rootEbpfHelp": MessageLookupByLibrary.simpleMessage(
-      "This kernel does not expose eBPF, so BPF2SOCKS cannot run. Pick another root mode, or use a kernel with eBPF enabled.",
+      "Это ядро не предоставляет eBPF, поэтому BPF2SOCKS работать не может. Выберите другой root-режим или используйте ядро с включённым eBPF.",
     ),
     "rootErrBpfMissing": MessageLookupByLibrary.simpleMessage(
-      "The bpf2socks component file is missing (the installation may be damaged), so BPF2SOCKS cannot start. Reinstall the app, or use TPROXY or TUN (Root) instead.",
+      "Файл компонента bpf2socks отсутствует (установка может быть повреждена), поэтому BPF2SOCKS не может запуститься. Переустановите приложение или используйте вместо него TPROXY или TUN (Root).",
     ),
     "rootErrBpfStartFailed": MessageLookupByLibrary.simpleMessage(
-      "Starting bpf2socks failed. Try again, or pick another mode. Details are in the app log.",
+      "Не удалось запустить bpf2socks. Попробуйте ещё раз или выберите другой режим. Подробности — в журнале приложения.",
     ),
     "rootErrCoreExecMissing": MessageLookupByLibrary.simpleMessage(
-      "The core executable is missing from this build, so root modes cannot start. Reinstall a complete build, or keep using VPN mode.",
+      "В этой сборке отсутствует исполняемый файл ядра, поэтому root-режимы не могут запуститься. Переустановите полную сборку или продолжайте пользоваться режимом VPN.",
     ),
     "rootErrCoreExecUnpackFailed": MessageLookupByLibrary.simpleMessage(
-      "Unpacking the core executable for root modes failed (the bundled copy may be damaged). Free up storage space, then try again; if it keeps failing, reinstall the app or keep using VPN mode.",
+      "Не удалось распаковать исполняемый файл ядра для root-режимов (встроенная копия может быть повреждена). Освободите место в хранилище и попробуйте ещё раз; если сбой повторяется, переустановите приложение или продолжайте пользоваться режимом VPN.",
     ),
     "rootErrCoreLaunchFailed": MessageLookupByLibrary.simpleMessage(
-      "Launching the core as root failed. Make sure root access is still granted, then try again. Details are in the app log.",
+      "Не удалось запустить ядро от root. Убедитесь, что root-доступ по-прежнему выдан, и попробуйте ещё раз. Подробности — в журнале приложения.",
     ),
     "rootErrHevMissing": MessageLookupByLibrary.simpleMessage(
-      "The hev-socks5-tunnel component file is missing (the installation may be damaged), so TUN2SOCKS cannot start. Reinstall the app, or use TPROXY or TUN (Root) instead.",
+      "Файл компонента hev-socks5-tunnel отсутствует (установка может быть повреждена), поэтому TUN2SOCKS не может запуститься. Переустановите приложение или используйте вместо него TPROXY или TUN (Root).",
     ),
     "rootErrHevStartFailed": MessageLookupByLibrary.simpleMessage(
-      "Starting hev-socks5-tunnel failed. Try again, or pick another mode. Details are in the app log.",
+      "Не удалось запустить hev-socks5-tunnel. Попробуйте ещё раз или выберите другой режим. Подробности — в журнале приложения.",
     ),
     "rootErrNoSu": MessageLookupByLibrary.simpleMessage(
-      "No su binary found: this device does not appear to be rooted. Root the device with Magisk, KernelSU or APatch first, or keep using VPN mode.",
+      "Бинарный файл su не найден: это устройство, по-видимому, не имеет root-доступа. Сначала получите root на устройстве с помощью Magisk, KernelSU или APatch либо продолжайте пользоваться режимом VPN.",
     ),
     "rootErrRulesApplyFailed": MessageLookupByLibrary.simpleMessage(
-      "Applying the network rules failed, and all rules were rolled back. See the operation guide\'s troubleshooting section, or pick another mode. Details are in the app log.",
+      "Не удалось применить сетевые правила, и все правила были откатаны. См. раздел устранения неполадок в руководстве по работе или выберите другой режим. Подробности — в журнале приложения.",
     ),
     "rootErrStartFailed": MessageLookupByLibrary.simpleMessage(
-      "Root mode failed to start. Make sure root access is granted, then try again, or switch back to VPN mode. Details are in the app log.",
+      "Root-режим не запустился. Убедитесь, что root-доступ выдан, и попробуйте ещё раз либо вернитесь в режим VPN. Подробности — в журнале приложения.",
     ),
     "rootErrSuDenied": MessageLookupByLibrary.simpleMessage(
-      "Root was not granted: su refused this app. Allow this app in your root manager\'s superuser list, then try again.",
+      "Root не выдан: su отказал этому приложению. Разрешите это приложение в списке суперпользователей вашего root-менеджера и попробуйте ещё раз.",
     ),
     "rootErrSuNotUid0": MessageLookupByLibrary.simpleMessage(
-      "su answered, but did not give this app a root identity. Grant this app superuser rights in your root manager, then try again.",
+      "su ответил, но не дал этому приложению root-идентичность. Выдайте этому приложению права суперпользователя в вашем root-менеджере и попробуйте ещё раз.",
     ),
-    "rootGuide": MessageLookupByLibrary.simpleMessage("Operation Guide"),
-    "rootGuideNotes": MessageLookupByLibrary.simpleMessage("Notes"),
-    "rootGuidePrereq": MessageLookupByLibrary.simpleMessage("Prerequisites"),
-    "rootGuideScenes": MessageLookupByLibrary.simpleMessage("When to use it"),
+    "rootGuide": MessageLookupByLibrary.simpleMessage("Руководство по работе"),
+    "rootGuideNotes": MessageLookupByLibrary.simpleMessage("Примечания"),
+    "rootGuidePrereq": MessageLookupByLibrary.simpleMessage("Предварительные условия"),
+    "rootGuideScenes": MessageLookupByLibrary.simpleMessage("Когда использовать"),
     "rootGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "How to enable and switch",
+      "Как включить и переключать",
     ),
     "rootGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "Troubleshooting",
+      "Устранение неполадок",
     ),
     "rootNoRootHelp": MessageLookupByLibrary.simpleMessage(
-      "No root access: grant this app superuser rights in your root manager (Magisk, KernelSU or APatch), then try again.",
+      "Нет root-доступа: выдайте этому приложению права суперпользователя в вашем root-менеджере (Magisk, KernelSU или APatch) и попробуйте ещё раз.",
     ),
     "rootStatusEbpfNo": MessageLookupByLibrary.simpleMessage(
-      "eBPF: not supported",
+      "eBPF: не поддерживается",
     ),
-    "rootStatusEbpfOk": MessageLookupByLibrary.simpleMessage("eBPF: supported"),
+    "rootStatusEbpfOk": MessageLookupByLibrary.simpleMessage("eBPF: поддерживается"),
     "rootStatusNoRoot": MessageLookupByLibrary.simpleMessage(
-      "Root access: not available",
+      "Root-доступ: недоступен",
     ),
     "rootStatusRooted": MessageLookupByLibrary.simpleMessage(
-      "Root access: granted",
+      "Root-доступ: выдан",
     ),
     "rotatingCircle": MessageLookupByLibrary.simpleMessage("Вращающийся круг"),
     "rotatingPlain": MessageLookupByLibrary.simpleMessage(
@@ -2794,33 +2794,33 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleSort": MessageLookupByLibrary.simpleMessage("Порядок правил"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("Цель правила"),
     "rulesCount": MessageLookupByLibrary.simpleMessage("Правила"),
-    "runMode": MessageLookupByLibrary.simpleMessage("Run Mode"),
+    "runMode": MessageLookupByLibrary.simpleMessage("Режим работы"),
     "runModeBpf2socks": MessageLookupByLibrary.simpleMessage(
       "BPF2SOCKS (Root)",
     ),
     "runModeBpf2socksDesc": MessageLookupByLibrary.simpleMessage(
-      "eBPF captures traffic into the core SOCKS5 port at low overhead. Needs an eBPF-capable kernel.",
+      "eBPF захватывает трафик в порт SOCKS5 ядра с низкими накладными расходами. Нужно ядро с поддержкой eBPF.",
     ),
     "runModeDesc": MessageLookupByLibrary.simpleMessage(
-      "How the proxy runs on Android. VPN mode needs no root; the other modes run the core as root and must be picked explicitly.",
+      "Как прокси работает на Android. Режиму VPN root не нужен; остальные режимы запускают ядро от root и должны выбираться явно.",
     ),
     "runModeTproxy": MessageLookupByLibrary.simpleMessage("TPROXY (Root)"),
     "runModeTproxyDesc": MessageLookupByLibrary.simpleMessage(
-      "The core runs as root and iptables steers traffic to it transparently. Does not use the VPN slot.",
+      "Ядро работает от root, а iptables прозрачно направляет трафик к нему. Слот VPN не используется.",
     ),
     "runModeTun2socks": MessageLookupByLibrary.simpleMessage(
       "TUN2SOCKS (Root)",
     ),
     "runModeTun2socksDesc": MessageLookupByLibrary.simpleMessage(
-      "A TUN device feeds traffic into the core SOCKS5 port. A fallback when TUN mode misbehaves.",
+      "Устройство TUN подаёт трафик в порт SOCKS5 ядра. Запасной вариант, когда режим TUN работает плохо.",
     ),
     "runModeTunRoot": MessageLookupByLibrary.simpleMessage("TUN (Root)"),
     "runModeTunRootDesc": MessageLookupByLibrary.simpleMessage(
-      "The core runs as root and manages its own TUN device and routes.",
+      "Ядро работает от root и само управляет своим устройством TUN и маршрутами.",
     ),
-    "runModeVpn": MessageLookupByLibrary.simpleMessage("VPN Mode"),
+    "runModeVpn": MessageLookupByLibrary.simpleMessage("Режим VPN"),
     "runModeVpnDesc": MessageLookupByLibrary.simpleMessage(
-      "Runs through the Android VPN service. No root needed; this is the default.",
+      "Работает через службу VPN Android. Root не нужен; это вариант по умолчанию.",
     ),
     "runTime": MessageLookupByLibrary.simpleMessage("Время работы"),
     "runningMode": MessageLookupByLibrary.simpleMessage("Режим работы"),
@@ -2883,7 +2883,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Задержка появления",
     ),
     "sidebarFlyoutDelayDesc": MessageLookupByLibrary.simpleMessage(
-      "How long the pointer hovers over the sidebar before the flyout opens.",
+      "Сколько указатель должен находиться над боковой панелью, прежде чем откроется всплывающая панель.",
     ),
     "sidebarFlyoutDesc": MessageLookupByLibrary.simpleMessage(
       "Карточка настроек при наведении на панель",
@@ -3091,7 +3091,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "subdomains": MessageLookupByLibrary.simpleMessage("Поддомены"),
     "submit": MessageLookupByLibrary.simpleMessage("Отправить"),
     "subscriptionRemaining": MessageLookupByLibrary.simpleMessage(
-      "Subscription remaining",
+      "Остаток подписки",
     ),
     "success": MessageLookupByLibrary.simpleMessage("Успех"),
     "switchLabel": MessageLookupByLibrary.simpleMessage("Переключатель"),
@@ -3110,120 +3110,120 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemApp": MessageLookupByLibrary.simpleMessage("Системные приложения"),
     "systemDns": MessageLookupByLibrary.simpleMessage("DNS"),
     "systemExplicitAdapt": MessageLookupByLibrary.simpleMessage(
-      "Adaptive path",
+      "Адаптивный путь",
     ),
     "systemExplicitAdaptDesc": MessageLookupByLibrary.simpleMessage(
-      "If traffic stalls, check immediately and only switch the manual group carrying it. Two failures on different check addresses are required, then stuck connections are released. Automatic groups can no longer fall back to direct. The subscription is not edited.",
+      "Если трафик зависает, немедленно проверяет и переключает только ту ручную группу, которая его несёт. Требуются две неудачи на разных проверочных адресах, после чего зависшие подключения освобождаются. Автоматические группы больше не могут откатываться к прямому подключению. Подписка не редактируется.",
     ),
     "systemExplicitApplyState": MessageLookupByLibrary.simpleMessage(
-      "Settings application unconfirmed",
+      "Применение настроек не подтверждено",
     ),
     "systemExplicitApplyUnconfirmed": m87,
-    "systemExplicitBlockAds": MessageLookupByLibrary.simpleMessage("Block ads"),
+    "systemExplicitBlockAds": MessageLookupByLibrary.simpleMessage("Блокировать рекламу"),
     "systemExplicitBlockAdsDesc": MessageLookupByLibrary.simpleMessage(
-      "Off by default. Rejects ad domains via the Mihomo GEOSITE category-ads-all category. Replaces only same-category ad rules in the profile; unrelated rules remain.",
+      "По умолчанию выключено. Отклоняет рекламные домены по категории Mihomo GEOSITE category-ads-all. Заменяет только рекламные правила той же категории в профиле; несвязанные правила остаются.",
     ),
     "systemExplicitBlockTunUdp": MessageLookupByLibrary.simpleMessage(
-      "Block all UDP inside VPN",
+      "Блокировать весь UDP внутри VPN",
     ),
     "systemExplicitBlockTunUdpDesc": MessageLookupByLibrary.simpleMessage(
-      "Off by default. Drops IPv4/IPv6 UDP entering this app’s TUN, including UDP DNS, regardless of routing mode. Calls, video, QUIC, games and DNS may fail. TCP/TLS, disguised traffic and traffic outside the VPN are not covered; inactive when VPN is stopped.",
+      "По умолчанию выключено. Сбрасывает IPv4/IPv6 UDP, входящий в TUN этого приложения, включая UDP DNS, независимо от режима маршрутизации. Звонки, видео, QUIC, игры и DNS могут не работать. TCP/TLS, замаскированный трафик и трафик вне VPN не затрагиваются; неактивно, когда VPN остановлен.",
     ),
     "systemExplicitBlockWebRtc": MessageLookupByLibrary.simpleMessage(
-      "Block WebRTC/STUN/TURN",
+      "Блокировать WebRTC/STUN/TURN",
     ),
     "systemExplicitBlockWebRtcDesc": MessageLookupByLibrary.simpleMessage(
-      "Off by default. Rejects hostnames containing stun/turn and Google STUN by domain, plus UDP 3478-3480, 5349-5355 and 19302-19305. May disrupt calls; disguised traffic is not covered, so it cannot block all WebRTC.",
+      "По умолчанию выключено. Отклоняет по домену имена хостов, содержащие stun/turn, и Google STUN, а также UDP 3478-3480, 5349-5355 и 19302-19305. Может мешать звонкам; замаскированный трафик не покрывается, поэтому заблокировать весь WebRTC нельзя.",
     ),
     "systemExplicitChinaDirect": MessageLookupByLibrary.simpleMessage(
-      "China IPs and domains direct",
+      "Китайские IP и домены — напрямую",
     ),
     "systemExplicitChinaDirectDesc": MessageLookupByLibrary.simpleMessage(
-      "Uses Mihomo GEOIP/GEOSITE China rules. Replaces only same-category China IP/domain rules; unrelated rules remain.",
+      "Использует китайские правила Mihomo GEOIP/GEOSITE. Заменяет только китайские правила IP/доменов той же категории; несвязанные правила остаются.",
     ),
     "systemExplicitChinaDnsDirect": MessageLookupByLibrary.simpleMessage(
-      "China public DNS direct (privacy exception)",
+      "Китайские публичные DNS — напрямую (исключение приватности)",
     ),
     "systemExplicitChinaDnsDirectDesc": MessageLookupByLibrary.simpleMessage(
-      "Off by default. Listed Chinese public DNS endpoints bypass the proxy and may expose queries to the local network/provider. China-direct can also match these endpoints even if this switch is off.",
+      "По умолчанию выключено. Указанные китайские публичные DNS-адреса обходят прокси и могут раскрывать запросы локальной сети или провайдеру. Прямое подключение для Китая также может совпадать с этими адресами, даже если этот переключатель выключен.",
     ),
     "systemExplicitDirectExceptionModeDesc":
         MessageLookupByLibrary.simpleMessage(
-          "China direct, public DNS direct and LAN direct only work in rule mode; they contradict global/direct routing. Switching restores your saved choices. Interception options work in every mode and are unaffected.",
+          "Прямое подключение для Китая, публичных DNS и LAN работает только в режиме правил; оно противоречит глобальной/прямой маршрутизации. Переключение восстанавливает сохранённые выборы. Варианты перехвата работают в каждом режиме и не затрагиваются.",
         ),
     "systemExplicitExceptionsInactive": MessageLookupByLibrary.simpleMessage(
-      "Direct exceptions are not active in this mode",
+      "Исключения прямого подключения не активны в этом режиме",
     ),
     "systemExplicitExceptionsInactiveDesc":
         MessageLookupByLibrary.simpleMessage(
-          "China direct, public DNS direct and LAN direct only apply in rule mode. Interception options (privacy, WebRTC, ads) stay active in every mode.",
+          "Прямое подключение для Китая, публичных DNS и LAN применяется только в режиме правил. Варианты перехвата (приватность, WebRTC, реклама) остаются активными в каждом режиме.",
         ),
     "systemExplicitInactive": MessageLookupByLibrary.simpleMessage(
-      "Routing options are not active",
+      "Варианты маршрутизации не активны",
     ),
     "systemExplicitInactiveDesc": MessageLookupByLibrary.simpleMessage(
-      "The current mode bypasses these rules. Saved choices resume in rule mode; notification privacy remains enabled.",
+      "Текущий режим обходит эти правила. Сохранённые выборы возобновятся в режиме правил; приватность уведомлений остаётся включённой.",
     ),
     "systemExplicitInterceptionActive": MessageLookupByLibrary.simpleMessage(
-      "Interception is active in this mode",
+      "Перехват активен в этом режиме",
     ),
     "systemExplicitInterceptionActiveDesc":
         MessageLookupByLibrary.simpleMessage(
-          "Privacy, WebRTC and ad blocking keep working in global/direct mode.",
+          "Приватность, WebRTC и блокировка рекламы продолжают работать в глобальном/прямом режиме.",
         ),
     "systemExplicitIntro": MessageLookupByLibrary.simpleMessage(
-      "Applied after scripts and the profile without editing it. Routing options pause in global or direct mode and saved choices resume in rule mode.",
+      "Применяется после скриптов и профиля, не редактируя его. Варианты маршрутизации приостанавливаются в глобальном или прямом режиме, а сохранённые выборы возобновляются в режиме правил.",
     ),
     "systemExplicitLanDirect": MessageLookupByLibrary.simpleMessage(
-      "LAN IPs and domains direct",
+      "IP и домены LAN — напрямую",
     ),
     "systemExplicitLanDirectDesc": MessageLookupByLibrary.simpleMessage(
-      "Matches private, loopback and link-local ranges plus .local, .lan and home.arpa; direct traffic bypasses proxies.",
+      "Совпадает с частными, петлевыми и link-local диапазонами, а также с .local, .lan и home.arpa; прямой трафик обходит прокси.",
     ),
     "systemExplicitLastSwitch": MessageLookupByLibrary.simpleMessage(
-      "Last switch",
+      "Последнее переключение",
     ),
     "systemExplicitLimits": MessageLookupByLibrary.simpleMessage(
-      "DNS and VPN-disconnect limits",
+      "Ограничения DNS и отключения VPN",
     ),
     "systemExplicitLimitsDesc": MessageLookupByLibrary.simpleMessage(
-      "DNS is handled only for traffic routed through this app’s TUN and core DNS hijack. System VPN exclusions/bypass and app-encrypted DoH/DoT are not universally covered. VPN-disconnect lockdown must be enabled in Android system VPN settings (“Always-on” and “Block connections without VPN”, if offered); this app cannot enforce that system lock.",
+      "DNS обрабатывается только для трафика, проходящего через TUN этого приложения и перехват DNS ядром. Системные исключения/обход VPN и зашифрованные приложением DoH/DoT покрываются не повсеместно. Блокировка при отключении VPN должна быть включена в системных настройках VPN Android («Всегда включён» и «Блокировать подключения без VPN», если предлагаются); это приложение не может принудительно включить системную блокировку.",
     ),
-    "systemExplicitNoneYet": MessageLookupByLibrary.simpleMessage("None yet"),
-    "systemExplicitPrivacy": MessageLookupByLibrary.simpleMessage("Privacy"),
+    "systemExplicitNoneYet": MessageLookupByLibrary.simpleMessage("Пока нет"),
+    "systemExplicitPrivacy": MessageLookupByLibrary.simpleMessage("Приватность"),
     "systemExplicitPrivacyDesc": MessageLookupByLibrary.simpleMessage(
-      "Hides the profile name in notifications and blocks local discovery.",
+      "Скрывает название профиля в уведомлениях и блокирует локальное обнаружение.",
     ),
     "systemExplicitRecommend": MessageLookupByLibrary.simpleMessage(
-      "Recommended combination",
+      "Рекомендуемая комбинация",
     ),
     "systemExplicitRecommendAlreadyOn": MessageLookupByLibrary.simpleMessage(
-      "The recommended combination is already fully enabled",
+      "Рекомендуемая комбинация уже полностью включена",
     ),
     "systemExplicitRecommendDesc": MessageLookupByLibrary.simpleMessage(
-      "One tap turns on the recommended combination: privacy protection, blocking common WebRTC leaks, and ad blocking. Every other option keeps its current state. Auto-set system DNS stays in Settings \\u2192 Network and takes effect on desktop only.",
+      "Одно нажатие включает рекомендуемую комбинацию: защиту приватности, блокировку распространённых утечек WebRTC и блокировку рекламы. Все остальные варианты сохраняют текущее состояние. Автоматическая настройка системного DNS находится в «Настройки → Сеть» и действует только на компьютере.",
     ),
     "systemExplicitRecommendEnabled": MessageLookupByLibrary.simpleMessage(
-      "Recommended combination enabled",
+      "Рекомендуемая комбинация включена",
     ),
     "systemExplicitRuleModeDesc": MessageLookupByLibrary.simpleMessage(
-      "This option needs rule mode. Switching restores saved explicit routing choices.",
+      "Для этого варианта нужен режим правил. Переключение восстанавливает сохранённые выборы явной маршрутизации.",
     ),
     "systemExplicitRuleModeNotApplied": MessageLookupByLibrary.simpleMessage(
-      "Rule mode was not applied; option not enabled.",
+      "Режим правил не был применён; вариант не включён.",
     ),
     "systemExplicitRuleModeTitle": MessageLookupByLibrary.simpleMessage(
-      "Switch to rule mode?",
+      "Переключиться в режим правил?",
     ),
     "systemExplicitSubtitle": MessageLookupByLibrary.simpleMessage(
-      "Adaptive path, privacy, China direct",
+      "Адаптивный путь, приватность, Китай напрямую",
     ),
-    "systemExplicitSwitch": MessageLookupByLibrary.simpleMessage("Switch"),
+    "systemExplicitSwitch": MessageLookupByLibrary.simpleMessage("Переключение"),
     "systemExplicitTitle": MessageLookupByLibrary.simpleMessage(
-      "China adaptation",
+      "Адаптация для Китая",
     ),
     "systemExplicitTurnOnRecommended": MessageLookupByLibrary.simpleMessage(
-      "Turn on recommended",
+      "Включить рекомендуемое",
     ),
     "systemFont": MessageLookupByLibrary.simpleMessage("Системный шрифт"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("Системный прокси"),
@@ -3241,7 +3241,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "testing": MessageLookupByLibrary.simpleMessage("Проверка"),
     "textScale": MessageLookupByLibrary.simpleMessage("Масштаб текста"),
     "textScaleDesc": MessageLookupByLibrary.simpleMessage(
-      "Scale the text size across the app; 100% is the design size.",
+      "Масштабировать размер текста во всём приложении; 100% — проектный размер.",
     ),
     "theme": MessageLookupByLibrary.simpleMessage("Тема"),
     "themeColor": MessageLookupByLibrary.simpleMessage("Цвет темы"),
@@ -3288,28 +3288,28 @@ class MessageLookup extends MessageLookupByLibrary {
       "Перетащите, чтобы переместить",
     ),
     "tools": MessageLookupByLibrary.simpleMessage("Инструменты"),
-    "toolsSectionApp": MessageLookupByLibrary.simpleMessage("App"),
+    "toolsSectionApp": MessageLookupByLibrary.simpleMessage("Приложение"),
     "toolsSectionAppearance": MessageLookupByLibrary.simpleMessage(
-      "Appearance",
+      "Внешний вид",
     ),
     "toolsSectionDataPrivacy": MessageLookupByLibrary.simpleMessage(
-      "Data & Privacy",
+      "Данные и приватность",
     ),
     "totalTraffic": MessageLookupByLibrary.simpleMessage("Общий трафик"),
     "tproxyGuideNotes": MessageLookupByLibrary.simpleMessage(
-      "TPROXY and VPN mode never run at the same time; switching modes always goes through a full stop first. Stopping the proxy removes every ANGELA chain, rule and route this mode added — nothing is left behind. LAN and private addresses are never captured.",
+      "TPROXY и режим VPN никогда не работают одновременно; переключение режимов всегда проходит через полную остановку. Остановка прокси удаляет каждую цепочку, правило и маршрут ANGELA, добавленные этим режимом, — ничего не остаётся. Адреса LAN и частные адреса никогда не захватываются.",
     ),
     "tproxyGuidePrereq": MessageLookupByLibrary.simpleMessage(
-      "A rooted device (Magisk, KernelSU or APatch) with superuser rights granted to this app, and iptables with the TPROXY target in the kernel (most modern kernels have it). No extra module is needed.",
+      "Устройство с root-доступом (Magisk, KernelSU или APatch), где этому приложению выданы права суперпользователя, и iptables с целью TPROXY в ядре (у большинства современных ядер она есть). Дополнительный модуль не нужен.",
     ),
     "tproxyGuideScenes": MessageLookupByLibrary.simpleMessage(
-      "Pick TPROXY when another app already holds the VPN slot, or when you share the proxy through tethering. It captures both this device and forwarded (hotspot) traffic without a TUN device.",
+      "Выбирайте TPROXY, когда другое приложение уже заняло слот VPN, или когда вы делитесь прокси через раздачу. Он захватывает трафик и этого устройства, и перенаправляемый (точки доступа) без устройства TUN.",
     ),
     "tproxyGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "1. Open Settings and set Run Mode to TPROXY (Root).\n2. Go back and start the proxy as usual; grant the superuser prompt if one appears.\n3. To switch away, stop the proxy first, then pick another mode and start again.",
+      "1. Откройте «Настройки» и установите режим работы TPROXY (Root).\n2. Вернитесь и запустите прокси как обычно; выдайте разрешение суперпользователя, если появится запрос.\n3. Чтобы переключиться, сначала остановите прокси, затем выберите другой режим и запустите снова.",
     ),
     "tproxyGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "Start fails with a root error: the superuser grant is missing or was denied — re-grant it in your root manager.\nConnected but no traffic: some kernels or other firewall apps rewrite the mangle table; stop other proxy/firewall tools and retry.\nA few apps detect the transparent path and refuse to connect: exclude them in your rules, or use TUN (Root) instead.",
+      "Запуск не удаётся с ошибкой root: разрешение суперпользователя отсутствует или отклонено — выдайте его заново в вашем root-менеджере.\nПодключено, но нет трафика: некоторые ядра или другие приложения-брандмауэры переписывают таблицу mangle; остановите другие инструменты прокси/брандмауэра и попробуйте ещё раз.\nНесколько приложений обнаруживают прозрачный путь и отказываются подключаться: исключите их в правилах или используйте вместо этого TUN (Root).",
     ),
     "tproxyPort": MessageLookupByLibrary.simpleMessage("Порт Tproxy"),
     "trafficRanking": MessageLookupByLibrary.simpleMessage("Рейтинг"),
@@ -3366,19 +3366,19 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tun": MessageLookupByLibrary.simpleMessage("Режим TUN"),
     "tun2socksGuideNotes": MessageLookupByLibrary.simpleMessage(
-      "Only the core SOCKS5 port is used for capture; the rest of the core config is unchanged. Stopping the proxy stops the helper and removes its TUN device. This mode and VPN mode never run together.",
+      "Для захвата используется только порт SOCKS5 ядра; остальная конфигурация ядра не меняется. Остановка прокси останавливает помощник и удаляет его устройство TUN. Этот режим и режим VPN никогда не работают вместе.",
     ),
     "tun2socksGuidePrereq": MessageLookupByLibrary.simpleMessage(
-      "A rooted device with superuser rights granted to this app. The bundled hev-socks5-tunnel helper (MIT licensed, see credits) creates the TUN device; nothing else to install.",
+      "Устройство с root-доступом, где этому приложению выданы права суперпользователя. Встроенный помощник hev-socks5-tunnel (лицензия MIT, см. благодарности) создаёт устройство TUN; больше устанавливать нечего.",
     ),
     "tun2socksGuideScenes": MessageLookupByLibrary.simpleMessage(
-      "A compatibility fallback: the TUN device is provided by hev-socks5-tunnel and traffic enters the core through its SOCKS5 port. Pick it when TUN (Root) behaves badly on your kernel, or when you specifically want capture decoupled from the core.",
+      "Запасной вариант для совместимости: устройство TUN предоставляет hev-socks5-tunnel, и трафик входит в ядро через его порт SOCKS5. Выбирайте его, когда TUN (Root) плохо ведёт себя на вашем ядре или когда вы специально хотите отделить захват от ядра.",
     ),
     "tun2socksGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "1. Open Settings and set Run Mode to TUN2SOCKS (Root).\n2. Go back and start the proxy as usual; grant the superuser prompt if one appears.\n3. To switch away, stop the proxy first, then pick another mode and start again.",
+      "1. Откройте «Настройки» и установите режим работы TUN2SOCKS (Root).\n2. Вернитесь и запустите прокси как обычно; выдайте разрешение суперпользователя, если появится запрос.\n3. Чтобы переключиться, сначала остановите прокси, затем выберите другой режим и запустите снова.",
     ),
     "tun2socksGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "Helper exits at start: check the app log for the hev-socks5-tunnel message; usually a stale TUN device from a crashed run — the watchdog removes it, then start again.\nUDP-heavy apps (games, calls) feel laggy: this path adds one extra hop; TUN (Root) or TPROXY is leaner.\nStart fails with a root error: re-grant superuser rights.",
+      "Помощник завершается при запуске: посмотрите в журнале приложения сообщение hev-socks5-tunnel; обычно это устаревшее устройство TUN от аварийно завершённого запуска — сторож его удаляет, затем запустите снова.\nПриложения с большим объёмом UDP (игры, звонки) ощущаются медленными: этот путь добавляет один лишний переход; TUN (Root) или TPROXY легче.\nЗапуск не удаётся с ошибкой root: выдайте права суперпользователя заново.",
     ),
     "tunDesc": MessageLookupByLibrary.simpleMessage(
       "Использовать TUN для перехвата трафика устройства",
@@ -3387,31 +3387,31 @@ class MessageLookup extends MessageLookupByLibrary {
       "Для включения режима TUN требуются права администратора или ROOT.",
     ),
     "tunRootGuideNotes": MessageLookupByLibrary.simpleMessage(
-      "TUN (Root) and VPN mode never run at the same time. Because the core runs as root, the Android VPN icon and per-app VPN controls do not apply. Stopping the proxy lets the core tear down its device and routes; the watchdog sweeps anything left after a crash.",
+      "TUN (Root) и режим VPN никогда не работают одновременно. Поскольку ядро работает от root, значок VPN Android и элементы управления VPN для отдельных приложений не применяются. Остановка прокси позволяет ядру демонтировать своё устройство и маршруты; сторож убирает всё, что осталось после сбоя.",
     ),
     "tunRootGuidePrereq": MessageLookupByLibrary.simpleMessage(
-      "A rooted device with superuser rights granted to this app. The core creates its TUN device itself, so no VPN permission dialog is involved.",
+      "Устройство с root-доступом, где этому приложению выданы права суперпользователя. Ядро создаёт своё устройство TUN само, поэтому диалог разрешения VPN не участвует.",
     ),
     "tunRootGuideScenes": MessageLookupByLibrary.simpleMessage(
-      "The closest root equivalent of VPN mode: full-device capture with the core managing routes itself (auto-route and auto-redirect). Pick it when VPN mode conflicts with another VPN app, or when you want the core — not Android — to own routing.",
+      "Ближайший root-эквивалент режима VPN: захват всего устройства, где маршрутами управляет само ядро (auto-route и auto-redirect). Выбирайте его, когда режим VPN конфликтует с другим VPN-приложением или когда вы хотите, чтобы маршрутизацией владело ядро, а не Android.",
     ),
     "tunRootGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "1. Open Settings and set Run Mode to TUN (Root).\n2. Go back and start the proxy as usual; grant the superuser prompt if one appears.\n3. To switch away, stop the proxy first, then pick another mode and start again.",
+      "1. Откройте «Настройки» и установите режим работы TUN (Root).\n2. Вернитесь и запустите прокси как обычно; выдайте разрешение суперпользователя, если появится запрос.\n3. Чтобы переключиться, сначала остановите прокси, затем выберите другой режим и запустите снова.",
     ),
     "tunRootGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "Start fails with a root error: re-grant superuser rights in your root manager.\nSome traffic bypasses the proxy: check that no other tool holds a conflicting route; strict-route in TUN settings tightens this.\nIPv6 leaks: enable IPv6 in settings, or exclude IPv6 routes in the TUN settings.",
+      "Запуск не удаётся с ошибкой root: выдайте права суперпользователя заново в вашем root-менеджере.\nЧасть трафика обходит прокси: проверьте, что никакой другой инструмент не держит конфликтующий маршрут; strict-route в настройках TUN это ужесточает.\nУтечки IPv6: включите IPv6 в настройках или исключите маршруты IPv6 в настройках TUN.",
     ),
     "tunStackGvisorDesc": MessageLookupByLibrary.simpleMessage(
-      "The gVisor user-space stack: full-featured and well isolated.",
+      "Пользовательский стек gVisor: полнофункциональный и хорошо изолированный.",
     ),
     "tunStackMipsDesc": MessageLookupByLibrary.simpleMessage(
-      "A lightweight user-space stack with low overhead. This is the default.",
+      "Лёгкий пользовательский стек с низкими накладными расходами. Это вариант по умолчанию.",
     ),
     "tunStackMixedDesc": MessageLookupByLibrary.simpleMessage(
-      "TCP through the system stack, UDP through gVisor.",
+      "TCP через системный стек, UDP через gVisor.",
     ),
     "tunStackSystemDesc": MessageLookupByLibrary.simpleMessage(
-      "Use the network stack built into the operating system.",
+      "Использовать сетевой стек, встроенный в операционную систему.",
     ),
     "tunVirtualAddress": MessageLookupByLibrary.simpleMessage(
       "Адрес виртуального сетевого адаптера TUN",
@@ -3499,7 +3499,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Проверка загруженного файла",
     ),
     "upload": MessageLookupByLibrary.simpleMessage("Отправка"),
-    "uploadSpeed": MessageLookupByLibrary.simpleMessage("Upload speed"),
+    "uploadSpeed": MessageLookupByLibrary.simpleMessage("Скорость отдачи"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("Получить профиль по URL"),
     "urlTip": m90,
@@ -3508,17 +3508,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "usageStyle": MessageLookupByLibrary.simpleMessage("Стиль трафика"),
     "usageStyleBar": MessageLookupByLibrary.simpleMessage("Полосы"),
     "usageStyleBarDesc": MessageLookupByLibrary.simpleMessage(
-      "Show subscription usage as a progress bar.",
+      "Показывать использование подписки в виде полосы прогресса.",
     ),
     "usageStyleConcentric": MessageLookupByLibrary.simpleMessage(
       "Концентрические кольца",
     ),
     "usageStyleConcentricDesc": MessageLookupByLibrary.simpleMessage(
-      "Show subscription usage as concentric rings.",
+      "Показывать использование подписки в виде концентрических колец.",
     ),
     "usageStyleRing": MessageLookupByLibrary.simpleMessage("Кольца"),
     "usageStyleRingDesc": MessageLookupByLibrary.simpleMessage(
-      "Show subscription usage as a single ring.",
+      "Показывать использование подписки в виде одного кольца.",
     ),
     "usageTotalLabel": MessageLookupByLibrary.simpleMessage("Всего"),
     "usageUsedLabel": MessageLookupByLibrary.simpleMessage("Использовано"),
@@ -3585,29 +3585,29 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "years": m91,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage(
-      "Zygisk DNS Enhancement",
+      "Улучшение DNS Zygisk",
     ),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
-      "Split system DNS per app and isolate resolver caches. Needs root and Zygisk Next (or Magisk built-in Zygisk) with the enhancement module installed.",
+      "Разделять системный DNS по приложениям и изолировать кэши преобразователя. Нужны root и Zygisk Next (или встроенный Zygisk Magisk) с установленным модулем улучшения.",
     ),
     "zygiskGuideNotes": MessageLookupByLibrary.simpleMessage(
-      "The enhancement lives outside the app (a Zygisk module): uninstalling this app does not remove it, and removing it does not affect the app. Changing the toggle takes effect on the next proxy start.",
+      "Улучшение живёт вне приложения (модуль Zygisk): удаление этого приложения его не удаляет, а его удаление не влияет на приложение. Изменение переключателя вступает в силу при следующем запуске прокси.",
     ),
     "zygiskGuidePrereq": MessageLookupByLibrary.simpleMessage(
-      "A rooted device, Zygisk Next installed (or Zygisk enabled in Magisk), the AsteriskEnhance-style module installed and enabled, then a reboot. This app detects the setup; the module itself is installed from your root manager.",
+      "Устройство с root-доступом, установленный Zygisk Next (или включённый Zygisk в Magisk), установленный и включённый модуль в стиле AsteriskEnhance, затем перезагрузка. Это приложение определяет конфигурацию; сам модуль устанавливается из вашего root-менеджера.",
     ),
     "zygiskGuideScenes": MessageLookupByLibrary.simpleMessage(
-      "Use it when system DNS leaks or apps bypass the proxy DNS: the enhancement routes the system resolver per app and keeps each app resolver cache separate, so name resolution follows the same split as the traffic.",
+      "Используйте его, когда системный DNS утекает или приложения обходят DNS прокси: улучшение маршрутизирует системный преобразователь по приложениям и держит кэш преобразователя каждого приложения отдельно, поэтому разрешение имён следует тому же разделению, что и трафик.",
     ),
     "zygiskGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "1. Install Zygisk Next and the enhancement module in your root manager, enable both, and reboot.\n2. Back here, open Settings and turn on Zygisk DNS Enhancement; the status line should say Zygisk detected.\n3. Pick a root run mode (TPROXY, TUN2SOCKS or BPF2SOCKS) and start the proxy.",
+      "1. Установите Zygisk Next и модуль улучшения в вашем root-менеджере, включите оба и перезагрузитесь.\n2. Вернувшись сюда, откройте «Настройки» и включите улучшение DNS Zygisk; строка состояния должна показать, что Zygisk обнаружен.\n3. Выберите root-режим работы (TPROXY, TUN2SOCKS или BPF2SOCKS) и запустите прокси.",
     ),
     "zygiskGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "Status says not detected: the module is not installed/enabled, or the device was not rebooted after installing — reboot and check again.\nEnhancement on but DNS unchanged: it only applies to the root modes listed in step 3; VPN mode and TUN (Root) manage DNS themselves.\nAn app loses network with it on: turn the enhancement off for that app in the module app list, or disable the enhancement entirely.",
+      "В состоянии указано «не обнаружен»: модуль не установлен/не включён или устройство не перезагружалось после установки — перезагрузитесь и проверьте снова.\nУлучшение включено, но DNS не изменился: оно применяется только к root-режимам, перечисленным в шаге 3; режим VPN и TUN (Root) управляют DNS сами.\nПриложение теряет сеть при включённом улучшении: выключите улучшение для этого приложения в списке приложений модуля или отключите улучшение полностью.",
     ),
     "zygiskStatusMissing": MessageLookupByLibrary.simpleMessage(
-      "Zygisk not detected",
+      "Zygisk не обнаружен",
     ),
-    "zygiskStatusOk": MessageLookupByLibrary.simpleMessage("Zygisk detected"),
+    "zygiskStatusOk": MessageLookupByLibrary.simpleMessage("Zygisk обнаружен"),
   };
 }
