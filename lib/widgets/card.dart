@@ -148,7 +148,6 @@ class CommonCard extends StatelessWidget {
     this.clipBehavior = Clip.antiAlias,
     this.elevated = true,
     this.subtle = false,
-    this.opaqueSurface = false,
   }) : isSelected = isSelected ?? false;
 
   final bool enterAnimated;
@@ -164,14 +163,6 @@ class CommonCard extends StatelessWidget {
   final Clip clipBehavior;
   final bool elevated;
   final bool subtle;
-
-  /// T514: opt-in opaque fill for zodiac themes — the glass surface
-  /// token pre-composited over the variant's background base, so
-  /// nothing behind the card (the guardian watermark layer) shows
-  /// through. Default off: the glass look is the family norm; only
-  /// dense-text surfaces over the watermark (the proxies list) turn
-  /// it on.
-  final bool opaqueSurface;
 
   // final WidgetStateProperty<Color?>? backgroundColor;
   // final WidgetStateProperty<BorderSide?>? borderSide;
@@ -222,22 +213,26 @@ class CommonCard extends StatelessWidget {
     final zodiac = context.zodiac;
     final glass = zodiac != null;
     final isLight = colorScheme.brightness == Brightness.light;
-    // Zodiac variants paint the raw translucent surface tokens so the
-    // light field shows through the card (design doc 3.4.2); the opaque
-    // composited container tones would flatten the atmosphere to a slab.
+    // T524 (user ruling 2026-12-04: every page translucent): under a
+    // zodiac theme the fill is the single-source PorcelainSurface
+    // token — the same porcelain fill and alpha as the home ribbon
+    // band — so cards on every page read as one material with the
+    // homepage. The T514 opaqueSurface pre-composite is gone: the
+    // watermark trio no longer sits behind cards (it rides the
+    // ZodiacWatermarkOverlay above content), so nothing needs an
+    // opaque shield any more.
     // T266 (user feedback 2026-11-20): the selected card additionally
-    // blends the primary colour over the surfaceVariant token — surface
-    // and surfaceVariant sit in the same 3-12% white glass band, so the
-    // selected proxy was not recognisable at a glance on a real device.
-    // The unselected fill stays the raw token; only the selected state
-    // takes the tint, together with the 2px primary border above.
+    // blends the primary colour over the fill, together with the 2px
+    // primary border above, so the selected proxy is recognisable at
+    // a glance on a real device.
+    final fill = PorcelainSurface.fillFor(colorScheme.brightness);
     var base = glass
         ? (isSelected
               ? Color.alphaBlend(
                   colorScheme.primary.withValues(alpha: 0.30),
-                  zodiac.variant.surfaceVariant,
+                  fill,
                 )
-              : zodiac.variant.surface)
+              : fill)
         : isSelected
         ? (type == CommonCardType.filled
               ? colorScheme.secondaryContainer.opacity80
@@ -249,10 +244,6 @@ class CommonCard extends StatelessWidget {
                   0.5,
                 )
               : colorScheme.surfaceContainerHigh);
-    final glassBase = base;
-    if (glass && opaqueSurface && glassBase != null) {
-      base = zodiac.variant.compositeOverBase(glassBase);
-    }
     final tint = states.contains(WidgetState.pressed)
         ? 0.07
         : (states.contains(WidgetState.hovered) ? 0.03 : 0.0);
@@ -427,10 +418,13 @@ class SettingsBlock extends StatelessWidget {
         children: [
           InfoHeader(info: Info(label: title)),
           Card(
-            // Same glass rule as CommonCard: raw surface token over
-            // the light field, never the opaque composited tone.
+            // Same glass rule as CommonCard (T524): the
+            // single-source PorcelainSurface token over the light
+            // field, never the opaque composited tone.
             color: context.zodiac != null
-                ? context.zodiac!.variant.surface
+                ? PorcelainSurface.fillFor(
+                    Theme.of(context).colorScheme.brightness,
+                  )
                 : context.colorScheme.surfaceContainer,
             clipBehavior: Clip.antiAlias,
             child: Column(children: settings),

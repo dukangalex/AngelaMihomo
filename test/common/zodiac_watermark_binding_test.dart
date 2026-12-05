@@ -16,9 +16,15 @@ import 'package:flutter_test/flutter_test.dart';
 /// base gradient, glows and constellation field included — so a
 /// stored `false` (the pre-T352 default, persisted by older
 /// builds) blacked out every page and hid the guardian at once.
-/// The contract now locked here: the setting gates ONLY the
+/// The contract then locked: the setting gates ONLY the
 /// guardian (watermark) layers; the base field is the page
 /// background and always paints, in both brightnesses.
+/// T524: the trio leaves the backdrop entirely — as background
+/// layers it was buried by full-bleed card lists. It now rides
+/// the ZodiacWatermarkOverlay above page content at one unified
+/// anchor, and the setting binds THAT overlay (its only object).
+/// The backdrop paints the base field only, whatever the
+/// setting says.
 
 class _FakeAppSetting extends AppSetting {
   _FakeAppSetting(this.watermark);
@@ -29,14 +35,14 @@ class _FakeAppSetting extends AppSetting {
   AppSettingProps build() => AppSettingProps(dashboardWatermark: watermark);
 }
 
-/// The backdrop's guardian layers (T159) read the current page
-/// label, so backdrop pumps run under a ProviderScope like the
-/// app itself. The label is pinned OFF the dashboard: since
-/// T521 the dashboard's backdrop carries no trio at all (its
-/// in-page strip under the hero carries it instead), and the
-/// big constellation watermark layer is deleted app-wide —
-/// this file's contract is the watermark SETTING's scope over
-/// what remains: the small trio.
+/// The overlay reads the setting and the current page label,
+/// so pumps run under a ProviderScope like the app itself. The
+/// label is pinned OFF the dashboard by default: the dashboard
+/// seats its own in-page strip under the hero (T521) and the
+/// overlay stands down there; the big constellation watermark
+/// layer is deleted app-wide (T521) — this file's contract is
+/// the watermark SETTING's scope over what remains: the small
+/// trio, now on the overlay.
 class _FixedPageLabel extends CurrentPageLabel {
   @override
   PageLabel build() => PageLabel.proxies;
@@ -75,10 +81,10 @@ void main() {
     });
   });
 
-  group('ZodiacBackdrop binding', () {
+  group('watermark binding (T524: backdrop + overlay)', () {
     final def = zodiacThemes.firstWhere((d) => d.id == zodiacDefaultThemeId);
 
-    Future<void> pumpBackdrop(
+    Future<void> pumpPage(
       WidgetTester tester,
       bool watermark, {
       Brightness brightness = Brightness.dark,
@@ -98,21 +104,31 @@ void main() {
               colorScheme: variant.toColorScheme(brightness),
               extensions: [ZodiacThemeExtension.of(def, brightness)],
             ),
-            home: const Scaffold(body: ZodiacBackdrop()),
+            home: const Scaffold(
+              body: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ZodiacBackdrop(),
+                  SizedBox.expand(),
+                  ZodiacWatermarkOverlay(),
+                ],
+              ),
+            ),
           ),
         ),
       );
       await tester.pump();
     }
 
-    testWidgets('on paints the watermark layers', (tester) async {
-      await pumpBackdrop(tester, true);
-      expect(find.byType(ZodiacGuardianBackdropFigure), findsOneWidget);
-      expect(find.byType(ZodiacGuardianPlate), findsOneWidget);
-      // T521: no painted watermark layer remains —
-      // the constellation chart and the giant glyph
-      // are deleted, so the backdrop holds no
-      // CustomPaint at all.
+    testWidgets('the backdrop never carries the trio any more', (tester) async {
+      await pumpPage(tester, true);
+      // T524: the figure and plate layers are gone from the
+      // backdrop — the trio is the overlay's alone.
+      expect(find.byType(ZodiacGuardianBackdropFigure), findsNothing);
+      expect(find.byType(ZodiacGuardianPlate), findsNothing);
+      // T521: no painted watermark layer remains — the
+      // constellation chart and the giant glyph are deleted,
+      // so the backdrop holds no CustomPaint at all.
       expect(
         find.descendant(
           of: find.byType(ZodiacBackdrop),
@@ -120,18 +136,6 @@ void main() {
         ),
         findsNothing,
       );
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('on the dashboard the backdrop trio stands down', (
-      tester,
-    ) async {
-      await pumpBackdrop(tester, true, dashboard: true);
-      // The dashboard renders its trio in-page
-      // (RibbonHomeHero's strip); the backdrop
-      // behind it paints the base field only.
-      expect(find.byType(ZodiacGuardianBackdropFigure), findsNothing);
-      expect(find.byType(ZodiacGuardianPlate), findsNothing);
       expect(
         find.descendant(
           of: find.byType(ZodiacBackdrop),
@@ -142,13 +146,41 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('off keeps the base field, hides only the guardian', (
-      tester,
-    ) async {
-      await pumpBackdrop(tester, false);
+    testWidgets('on seats the trio on the overlay', (tester) async {
+      await pumpPage(tester, true);
+      expect(find.byType(ZodiacWatermarkTrio), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(ZodiacWatermarkOverlay),
+          matching: find.byType(ZodiacWatermarkTrio),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('on the dashboard the overlay stands down', (tester) async {
+      await pumpPage(tester, true, dashboard: true);
+      // The dashboard renders its trio in-page
+      // (RibbonHomeHero's strip); the overlay paints
+      // nothing there.
+      expect(find.byType(ZodiacWatermarkTrio), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(ZodiacBackdrop),
+          matching: find.byType(DecoratedBox),
+        ),
+        findsWidgets,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('off hides the trio, keeps the base field', (tester) async {
+      await pumpPage(tester, false);
+      expect(find.byType(ZodiacWatermarkTrio), findsNothing);
       // The base field — the gradient base and glow
       // spots — is the page background: always
-      // painted.
+      // painted, whatever the setting says.
       expect(
         find.descendant(
           of: find.byType(ZodiacBackdrop),
@@ -156,14 +188,12 @@ void main() {
         ),
         findsWidgets,
       );
-      // Only the guardian (watermark) layers are gated off.
-      expect(find.byType(ZodiacGuardianBackdropFigure), findsNothing);
-      expect(find.byType(ZodiacGuardianPlate), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
     testWidgets('off keeps the base field in light too', (tester) async {
-      await pumpBackdrop(tester, false, brightness: Brightness.light);
+      await pumpPage(tester, false, brightness: Brightness.light);
+      expect(find.byType(ZodiacWatermarkTrio), findsNothing);
       expect(
         find.descendant(
           of: find.byType(ZodiacBackdrop),
@@ -171,8 +201,6 @@ void main() {
         ),
         findsWidgets,
       );
-      expect(find.byType(ZodiacGuardianBackdropFigure), findsNothing);
-      expect(find.byType(ZodiacGuardianPlate), findsNothing);
       expect(tester.takeException(), isNull);
     });
   });

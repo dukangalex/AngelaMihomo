@@ -10,19 +10,22 @@ import 'package:flutter_test/flutter_test.dart';
 
 // T400 — acceptance for the watermark restore: with the setting
 // in the state the T400 one-time migration leaves behind (on),
-// the shared backdrop paints the guardian figure + name plate at
-// the T338/T359 placement (right side, 4% margin, 30% width,
-// bottom 84), in both brightnesses and at phone and 320dp
-// widths. Human-review renders live in the goal files
-// (files/ui-redesign/t400-watermark-{dark,light}{,-320}.png).
+// the watermark trio renders on the page, in both brightnesses
+// and at phone and 320dp widths. Human-review renders live in
+// the goal files (files/ui-redesign/t400-watermark-{dark,light}
+// {,-320}.png).
 //
 // T521: the label here is pinned to a non-dashboard page — on
-// the dashboard itself the backdrop no longer carries the
-// trio (the hero's clean field covered its seat and the
-// right screen edge clipped it on real devices); the
-// dashboard renders its own in-page trio under the hero
-// instead. The placement contract below is the trio's
-// contract on every page where the backdrop paints it.
+// the dashboard itself the trio is the home page's own in-page
+// strip under the hero.
+//
+// T524: the trio no longer rides the shared backdrop as
+// background layers (card lists buried it there); it rides the
+// ZodiacWatermarkOverlay above the page content at the unified
+// anchor — the dashboard strip's own seat: right margin 16,
+// 58×58 figure, the strip's bottom edge on the floating bottom
+// bar's reserve line. The placement contract below is that
+// seat, on every page the overlay serves.
 class _FakeAppSetting extends AppSetting {
   _FakeAppSetting(this.watermark);
 
@@ -44,7 +47,7 @@ void main() {
 
   final def = zodiacThemes.firstWhere((d) => d.id == zodiacDefaultThemeId);
 
-  Future<void> pumpBackdrop(
+  Future<void> pumpPage(
     WidgetTester tester,
     bool watermark, {
     required Brightness brightness,
@@ -65,7 +68,16 @@ void main() {
             colorScheme: variant.toColorScheme(brightness),
             extensions: [ZodiacThemeExtension.of(def, brightness)],
           ),
-          home: const Scaffold(body: ZodiacBackdrop()),
+          home: const Scaffold(
+            body: Stack(
+              fit: StackFit.expand,
+              children: [
+                ZodiacBackdrop(),
+                SizedBox.expand(),
+                ZodiacWatermarkOverlay(),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -74,32 +86,31 @@ void main() {
 
   for (final brightness in Brightness.values) {
     for (final width in [390.0, 320.0]) {
-      testWidgets('migrated-on state paints figure + plate right-side '
+      testWidgets('migrated-on state seats the trio right-side '
           '($brightness, ${width}dp)', (tester) async {
-        await pumpBackdrop(tester, true, brightness: brightness, width: width);
-        expect(find.byType(ZodiacGuardianBackdropFigure), findsOneWidget);
-        expect(find.byType(ZodiacGuardianPlate), findsOneWidget);
+        await pumpPage(tester, true, brightness: brightness, width: width);
+        expect(find.byType(ZodiacWatermarkTrio), findsOneWidget);
         expect(find.byType(SvgPicture), findsOneWidget);
-        final positioned = tester.widget<Positioned>(
-          find
-              .ancestor(
-                of: find.byType(SvgPicture),
-                matching: find.byType(Positioned),
-              )
-              .first,
+        final trioRect = tester.getRect(find.byType(ZodiacWatermarkTrio));
+        expect(trioRect.right, closeTo(width - 16, 0.001));
+        final reserve = getFloatingBottomBarReserveHeight(
+          tester.element(find.byType(ZodiacWatermarkOverlay)),
         );
-        expect(positioned.right, closeTo(width * 0.04, 0.001));
-        expect(positioned.width, closeTo(width * 0.30, 0.001));
-        expect(positioned.bottom, 84);
+        // The trio fills its 76-high seat strip (tight height),
+        // so its bottom edge is exactly the reserve line.
+        expect(trioRect.bottom, closeTo(844 - reserve, 0.001));
+        expect(trioRect.height, 76);
+        final svgSize = tester.getSize(find.byType(SvgPicture));
+        expect(svgSize, const Size(58, 58));
         expect(tester.takeException(), isNull);
       });
     }
   }
 
-  testWidgets('off state paints neither figure nor plate', (tester) async {
-    await pumpBackdrop(tester, false, brightness: Brightness.dark, width: 390);
-    expect(find.byType(ZodiacGuardianBackdropFigure), findsNothing);
-    expect(find.byType(ZodiacGuardianPlate), findsNothing);
+  testWidgets('off state seats no trio', (tester) async {
+    await pumpPage(tester, false, brightness: Brightness.dark, width: 390);
+    expect(find.byType(ZodiacWatermarkTrio), findsNothing);
+    expect(find.byType(SvgPicture), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

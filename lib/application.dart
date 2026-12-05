@@ -95,7 +95,10 @@ class ApplicationState extends ConsumerState<Application>
       // The zodiac extension carries the active constellation; the
       // star-rail extension carries the shared T334 skeleton tokens
       // every constellation rides on (design_tokens.dart).
-      extensions: [zodiac, StarRailTokens.forBrightness(colorScheme.brightness)],
+      extensions: [
+        zodiac,
+        StarRailTokens.forBrightness(colorScheme.brightness),
+      ],
       cardTheme: const CardThemeData(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(StarRailRadius.card)),
@@ -119,10 +122,13 @@ class ApplicationState extends ConsumerState<Application>
         // saturated selected faces in the light variants.
         foregroundColor: zodiac.variant.onPrimary,
       ),
+      // T524 浮层组： dialogs, bottom sheets and popup menus take the
+      // same single-source PorcelainSurface fill as every card and
+      // panel — no deviation. They float over a dimming barrier, so
+      // the porcelain alpha over the dimmed field keeps body text
+      // well above the contrast floor in both brightnesses.
       dialogTheme: DialogThemeData(
-        backgroundColor: isLight
-            ? colorScheme.surfaceContainerLowest
-            : colorScheme.surfaceContainerHigh,
+        backgroundColor: PorcelainSurface.fillFor(colorScheme.brightness),
         surfaceTintColor: Colors.transparent,
         elevation: 10,
         shadowColor: Colors.black.withValues(alpha: isLight ? 0.3 : 0.6),
@@ -135,16 +141,18 @@ class ApplicationState extends ConsumerState<Application>
           ),
         ),
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
-        shape: RoundedSuperellipseBorder(
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: PorcelainSurface.fillFor(colorScheme.brightness),
+        shape: const RoundedSuperellipseBorder(
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(StarRailRadius.sheet),
           ),
         ),
         clipBehavior: Clip.antiAlias,
       ),
-      popupMenuTheme: const PopupMenuThemeData(
-        shape: RoundedSuperellipseBorder(
+      popupMenuTheme: PopupMenuThemeData(
+        color: PorcelainSurface.fillFor(colorScheme.brightness),
+        shape: const RoundedSuperellipseBorder(
           borderRadius: BorderRadius.all(Radius.circular(StarRailRadius.menu)),
         ),
       ),

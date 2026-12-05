@@ -814,9 +814,9 @@ class CommonPopupMenu extends StatelessWidget {
     return Material(
       elevation: 8,
       shadowColor: Colors.black.withValues(alpha: isLight ? 0.5 : 0.8),
-      color: isLight
-          ? colorScheme.surfaceContainerLowest
-          : colorScheme.surfaceContainerHighest,
+      // T524 浮层组： the custom menu surface takes the one
+      // PorcelainSurface fill like every other surface.
+      color: PorcelainSurface.fillFor(colorScheme.brightness),
       clipBehavior: Clip.antiAlias,
       shape: RoundedSuperellipseBorder(
         borderRadius: BorderRadius.circular(26),

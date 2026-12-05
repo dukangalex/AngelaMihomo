@@ -1,7 +1,3 @@
-import 'package:angelamihomo/enum/enum.dart';
-import 'package:angelamihomo/providers/app.dart';
-import 'package:angelamihomo/providers/config.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'color.dart';
@@ -544,93 +540,31 @@ Color? zodiacDelayColor(ZodiacVariant? variant, int? delay) {
 /// full-canvas image, painted unblurred over the same
 /// background and glow layers.
 ///
-/// The backdrop also composes the theme's guardian (T159) as its two
-/// top layers — the figure above the light field, the name plate
-/// above the figure — so "wherever the zodiac backdrop is painted,
-/// the guardian is there" is a property of this component itself:
-/// the app root, every pushed page and every desktop route all carry
-/// it without threading anything through. Both layers stay below all
-/// page content: sheets, dialogs and cards cover them naturally.
-/// [showGuardian] exists for surfaces that paint this backdrop at a
-/// small size or in a transient context where a figure would be
-/// noise (mini previews, chooser tiles); every current call site is
-/// a full page background and leaves it on.
-///
-/// The guardian layers of this shared layer are the app's
-/// background watermark: the backgroundWatermark setting (T352)
-/// gates those two layers only — off, the figure and its plate
-/// are gone on every page; on, they paint as described. The rest
-/// of the field — gradient base and glow spots — is the page
-/// background itself and is never gated: T363 shipped as a
-/// whole-backdrop gate first, and a stored off value (the pre-T352 default, persisted by older
-/// builds) blacked out every page, hero-clean-field aside.
+/// T524: the backdrop is the page background itself and nothing
+/// else — gradient base and glow spots. The small watermark trio
+/// (guardian figure + name plate) used to ride here as background
+/// layers (T159–T523); full-bleed card lists buried them, so the
+/// trio now rides [ZodiacWatermarkOverlay] above page content at
+/// one unified anchor, and the backgroundWatermark setting
+/// (dashboardWatermark) gates that overlay — it remains the
+/// switch's only object. The field itself is never gated: a
+/// stored off value must never black out the app (T363).
+/// [showGuardian] is retained on the API for call-site
+/// compatibility; it no longer changes what this backdrop paints.
 class ZodiacBackdrop extends StatelessWidget {
-  /// Whether the guardian figure and name plate ride in this
-  /// backdrop (T159). Defaults to on; turn it off only for small or
-  /// transient backdrop surfaces, never for page backgrounds.
+  /// Retained for API compatibility (T159). The guardian trio no
+  /// longer rides in this backdrop — see [ZodiacWatermarkOverlay].
   final bool showGuardian;
 
   const ZodiacBackdrop({super.key, this.showGuardian = true});
 
   @override
-  Widget build(BuildContext context) {
-    // T352: the backgroundWatermark setting (AppSettingProps
-    // .dashboardWatermark) is bound to this shared backdrop. It
-    // used to gate the DashboardDecor layer that T342 removed.
-    // T363: it gates ONLY the guardian (watermark) layers, at
-    // this one shared point, so every page honours it
-    // identically; the base field underneath is the page
-    // background and paints regardless — a stored off value
-    // must never black out the app.
-    //
-    // The backdrop is a shared visual layer and predates the
-    // binding as a scope-free widget; trees without a
-    // ProviderScope (embedded surfaces, scope-less test harnesses
-    // around the navigator) keep the pre-binding behaviour —
-    // always paint — instead of failing to build. The app's root
-    // always carries a scope, so production trees all take the
-    // gated path.
-    var hasScope = true;
-    try {
-      ProviderScope.containerOf(context, listen: false);
-    } catch (_) {
-      hasScope = false;
-    }
-    if (!hasScope) return _ZodiacBackdropField(showGuardian: showGuardian);
-    return Consumer(
-      builder: (context, ref, _) {
-        final watermark = ref.watch(
-          appSettingProvider.select((state) => state.dashboardWatermark),
-        );
-        // T521 (user ruling 2026-12-04 06:14): the
-        // big zodiac watermark — the constellation
-        // line layer and the giant sign glyph — is
-        // deleted from the whole app; this backdrop
-        // no longer paints it on any page. What the
-        // watermark switch still governs is the
-        // small trio (guardian figure + name plate).
-        // On the dashboard the trio is not painted
-        // here either: the hero's clean field covers
-        // its seat and clipped it at the right
-        // screen edge on real devices, so the
-        // dashboard renders its own in-page trio
-        // under the hero instead (RibbonHomeHero).
-        final pageLabel = ref.watch(currentPageLabelProvider);
-        return _ZodiacBackdropField(
-          showGuardian:
-              showGuardian && watermark && pageLabel != PageLabel.dashboard,
-        );
-      },
-    );
-  }
+  Widget build(BuildContext context) => const _ZodiacBackdropField();
 }
 
-/// The painted backdrop itself, once the watermark setting has
-/// been honoured — see [ZodiacBackdrop].
+/// The painted backdrop itself — see [ZodiacBackdrop].
 class _ZodiacBackdropField extends StatelessWidget {
-  final bool showGuardian;
-
-  const _ZodiacBackdropField({required this.showGuardian});
+  const _ZodiacBackdropField();
 
   @override
   Widget build(BuildContext context) {
@@ -674,27 +608,15 @@ class _ZodiacBackdropField extends StatelessWidget {
         // sits at a light defocus (sigma 1.2–1.3; the guardian's
         // strength was recalibrated by T193). The name plates are
         // text, not artwork — they stay legible, already dimmed.
-        // T298: the twelve constellations are the only series left,
-        // so the backdrop paints the guardian figure and its
-        // plate from the active slot's variant, which follows the
-        // app's theme mode (system / light / dark).
+        // T298: the twelve constellations are the only series left.
         // T521: the constellation element layer that
         // used to sit here (asterism + giant glyph)
         // is deleted app-wide — no page paints it
         // any more.
-        // T159: the guardian figure and its name plate are the
-        // backdrop's own top layers — part of the background, below
-        // whatever page content is stacked over this backdrop.
-        // Only the twelve-constellation series carries them; the
-        // extension's own flag says so.
-        if (showGuardian && zodiac.showGuardian)
-          // T338: the figure is now fixed-presence line art (see
-          // ZodiacGuardianFigureLayer) — the defocus wrapper the
-          // photographic art needed (T187/T193) is gone; blurring
-          // line work would only grey it out.
-          const Positioned.fill(child: ZodiacGuardianBackdropFigure()),
-        if (showGuardian && zodiac.showGuardian)
-          const Positioned.fill(child: ZodiacGuardianPlate()),
+        // T524: the guardian figure and name plate no
+        // longer ride here either — the trio is the
+        // ZodiacWatermarkOverlay's, above page content
+        // at the unified anchor (see ZodiacBackdrop).
       ],
     );
   }

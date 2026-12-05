@@ -73,21 +73,18 @@ bool isInBottomSheet(BuildContext context) =>
 ShapeDecoration panelTileDecoration(BuildContext context) {
   final colorScheme = context.colorScheme;
   final borderRadius = BorderRadius.circular(20);
+  // T524 浮层组： panel tiles inside and outside sheets take the
+  // one PorcelainSurface fill; the in-sheet border side stays.
+  final fill = PorcelainSurface.fillFor(colorScheme.brightness);
   if (!isInBottomSheet(context)) {
     return ShapeDecoration(
-      color: colorScheme.surfaceContainerLow,
+      color: fill,
       shape: RoundedSuperellipseBorder(borderRadius: borderRadius),
     );
   }
   final isLight = colorScheme.brightness == Brightness.light;
   return ShapeDecoration(
-    color: isLight
-        ? Color.lerp(
-            colorScheme.surface,
-            colorScheme.surfaceContainerLowest,
-            0.5,
-          )
-        : colorScheme.surfaceContainerHigh,
+    color: fill,
     shape: RoundedSuperellipseBorder(
       borderRadius: borderRadius,
       side: BorderSide(
@@ -448,8 +445,7 @@ class _ExpandableBottomSheetState extends State<_ExpandableBottomSheet>
       onVerticalDragUpdate: (details) {
         final dy = details.globalPosition.dy - _dragStartY;
         final rest =
-            _dragStartValue * expandTravel -
-            _dragStartDismiss * dismissTravel;
+            _dragStartValue * expandTravel - _dragStartDismiss * dismissTravel;
         final position = rest - dy;
         if (position >= 0) {
           _dismissController.value = 0;
@@ -534,8 +530,7 @@ class _ExpandableBottomSheetState extends State<_ExpandableBottomSheet>
         } else if (notification is OverscrollNotification) {
           if (notification.overscroll < -10 && _controller.value > 0.5) {
             _collapse();
-          } else if (notification.overscroll < 0 &&
-              _controller.value < 0.5) {
+          } else if (notification.overscroll < 0 && _controller.value < 0.5) {
             _feedDismiss(-notification.overscroll, dismissTravel);
           }
         } else if (notification is ScrollEndNotification) {

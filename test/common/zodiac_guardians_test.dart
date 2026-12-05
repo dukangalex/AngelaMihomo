@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/l10n/l10n.dart';
+import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,10 +12,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// T159: every zodiac theme carries exactly one guardian, the artwork
 /// file is really on disk, and the guardian figure + name plate are
-/// composed inside [ZodiacBackdrop] itself — so every surface that
-/// paints the backdrop (root, pushed pages, desktop routes) carries
-/// them as background, below page content — and surfaces without a
-/// zodiac theme, or with the guardian switched off, render neither.
+/// composed as the watermark trio. T524: the trio no longer rides
+/// inside [ZodiacBackdrop] as background — it rides the
+/// [ZodiacWatermarkOverlay] above page content at one unified
+/// anchor, so card lists can no longer bury it; the backdrop paints
+/// the field only. Surfaces without a zodiac theme, or with the
+/// watermark switched off, render no trio.
 class _FixedPageLabel extends CurrentPageLabel {
   _FixedPageLabel(this.label);
 
@@ -22,6 +25,11 @@ class _FixedPageLabel extends CurrentPageLabel {
 
   @override
   PageLabel build() => label;
+}
+
+class _WatermarkOn extends AppSetting {
+  @override
+  AppSettingProps build() => AppSettingProps(dashboardWatermark: true);
 }
 
 void main() {
@@ -169,113 +177,142 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('backdrop composes figure and name plate as background', (
+  /// Pumps a full page composition — backdrop, an opaque content
+  /// slab, and the watermark overlay — for the Sagittarius theme
+  /// with the page label pinned to [label] (T524).
+  Future<void> pumpPage(
+    WidgetTester tester, {
+    PageLabel label = PageLabel.proxies,
+    Brightness themeBrightness = Brightness.dark,
+  }) async {
+    await AppLocalizations.load(
+      const Locale.fromSubtags(languageCode: 'zh', countryCode: 'CN'),
+    );
+    final theme = ThemeData(
+      brightness: themeBrightness,
+      extensions: [
+        ZodiacThemeExtension.of(
+          resolveZodiacTheme('sagittarius'),
+          Brightness.dark,
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        key: ValueKey((label, themeBrightness, 'page')),
+        overrides: [
+          currentPageLabelProvider.overrideWith(() => _FixedPageLabel(label)),
+          appSettingProvider.overrideWith(() => _WatermarkOn()),
+        ],
+        child: MaterialApp(
+          theme: theme,
+          locale: const Locale.fromSubtags(
+            languageCode: 'zh',
+            countryCode: 'CN',
+          ),
+          supportedLocales: const [
+            Locale.fromSubtags(languageCode: 'zh', countryCode: 'CN'),
+          ],
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          home: const Scaffold(
+            body: Stack(
+              fit: StackFit.expand,
+              children: [
+                ZodiacBackdrop(),
+                ColoredBox(color: Color(0xFF101018)),
+                ZodiacWatermarkOverlay(),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+  }
+
+  testWidgets('overlay composes the trio above the page content', (
     tester,
   ) async {
-    // On pages that carry the trio in the backdrop
-    // (proxies here) the composition is the T338
-    // one. T521: on the dashboard the backdrop's
-    // trio stands down — the home page renders its
-    // own strip under the hero instead.
-    await pumpBackdrop(tester, label: PageLabel.proxies);
-    expect(find.byType(ZodiacGuardianFigureLayer), findsOneWidget);
-    expect(find.byType(ZodiacGuardianPlate), findsOneWidget);
-    // T338: the figure is the fixed line-art SVG, not a raster image.
+    // T524: the trio is one shared composition on the overlay —
+    // the same ZodiacWatermarkTrio the dashboard seats in-page.
+    await pumpPage(tester, label: PageLabel.proxies);
+    expect(find.byType(ZodiacWatermarkTrio), findsOneWidget);
+    // The figure is the fixed line-art SVG, not a raster image.
     expect(find.byType(SvgPicture), findsOneWidget);
     expect(find.text('射手座'), findsOneWidget);
     expect(find.text('11月23日 - 12月21日'), findsOneWidget);
-    // The plate is part of the backdrop, not a fixed overlay above
-    // page content: it lives inside ZodiacBackdrop's own stack, so
-    // sheets, dialogs and cards stacked over the backdrop cover it.
+    // The trio lives in the overlay, NOT inside the backdrop:
+    // page content can no longer cover it.
     expect(
       find.ancestor(
-        of: find.byType(ZodiacGuardianPlate),
-        matching: find.byType(ZodiacBackdrop),
+        of: find.byType(ZodiacWatermarkTrio),
+        matching: find.byType(ZodiacWatermarkOverlay),
       ),
       findsOneWidget,
     );
     expect(
-      find.ancestor(
-        of: find.byType(ZodiacGuardianFigureLayer),
-        matching: find.byType(ZodiacBackdrop),
+      find.descendant(
+        of: find.byType(ZodiacBackdrop),
+        matching: find.byType(ZodiacWatermarkTrio),
       ),
-      findsOneWidget,
+      findsNothing,
     );
-    await pumpBackdrop(tester);
-    expect(find.byType(ZodiacGuardianFigureLayer), findsNothing);
+    expect(find.byType(ZodiacGuardianBackdropFigure), findsNothing);
     expect(find.byType(ZodiacGuardianPlate), findsNothing);
+    // On the dashboard the overlay stands down — the home page
+    // renders its own strip under the hero instead (T521).
+    await pumpPage(tester, label: PageLabel.dashboard);
+    expect(find.byType(ZodiacWatermarkTrio), findsNothing);
+    expect(find.byType(SvgPicture), findsNothing);
   });
 
-  testWidgets('backdrop places the watermark per the T338 spec', (
-    tester,
-  ) async {
-    // T338 fixed placement on the pages that carry
-    // the trio in the backdrop: lower right, right
-    // margin 4% of the page width, bottom 84 above
-    // the bottom bar, opacity 0.50 on dark fields.
-    // The per-page pose transforms of the
-    // photographic art are gone — no Transform
-    // wraps the figure any more. T359: the width
-    // steps up one grade to 30% of the page width
-    // on the user's order. T521: the dashboard no
-    // longer carries the trio in its backdrop (the
-    // home page renders its own strip), asserted
-    // below.
-    for (final label in [PageLabel.proxies]) {
-      await pumpBackdrop(
-        tester,
-        label: label,
-        themeBrightness: Brightness.dark,
-      );
-      expect(find.byType(SvgPicture), findsOneWidget);
-      expect(
-        find.ancestor(
-          of: find.byType(SvgPicture),
-          matching: find.byType(Transform),
-        ),
-        findsNothing,
-      );
-      final positioned = tester.widget<Positioned>(
-        find
-            .ancestor(
-              of: find.byType(SvgPicture),
-              matching: find.byType(Positioned),
-            )
-            .first,
-      );
-      final pageWidth =
-          tester.view.physicalSize.width / tester.view.devicePixelRatio;
-      expect(positioned.right, closeTo(pageWidth * 0.04, 0.001));
-      expect(positioned.width, closeTo(pageWidth * 0.30, 0.001));
-      expect(positioned.bottom, 84);
-      final opacity = tester.widget<Opacity>(
-        find
-            .ancestor(
-              of: find.byType(SvgPicture),
-              matching: find.byType(Opacity),
-            )
-            .first,
-      );
-      expect(opacity.opacity, 0.5);
-    }
-    // Light fields take the light presence (0.60 since the
-    // T359 visibility fix) instead.
-    await pumpBackdrop(
-      tester,
-      label: PageLabel.proxies,
-      themeBrightness: Brightness.light,
+  testWidgets('overlay seats the trio at the unified anchor', (tester) async {
+    // T524 anchor (the dashboard strip's own seat): right margin
+    // 16, strip height 76, bottom edge on the floating bottom
+    // bar's reserve line; figure 58×58 at opacity 0.50 on dark
+    // fields, 0.60 on light fields (T359 presence values, kept).
+    await pumpPage(tester, themeBrightness: Brightness.dark);
+    expect(find.byType(SvgPicture), findsOneWidget);
+    final pageSize = tester.getSize(find.byType(Scaffold));
+    final trioRect = tester.getRect(find.byType(ZodiacWatermarkTrio));
+    expect(trioRect.right, closeTo(pageSize.width - 16, 0.001));
+    final reserve = getFloatingBottomBarReserveHeight(
+      tester.element(find.byType(ZodiacWatermarkOverlay)),
     );
+    // The seat: a 76-high strip whose bottom edge sits on the
+    // reserve line; the trio fills the strip's tight height, so
+    // its own bottom edge is the reserve line too.
+    final positioned = tester.widget<Positioned>(
+      find
+          .ancestor(
+            of: find.byType(ZodiacWatermarkTrio),
+            matching: find.byType(Positioned),
+          )
+          .first,
+    );
+    expect(positioned.right, 0);
+    expect(positioned.bottom, reserve);
+    expect(trioRect.bottom, closeTo(pageSize.height - reserve, 0.001));
+    expect(trioRect.height, 76);
+    final svgSize = tester.getSize(find.byType(SvgPicture));
+    expect(svgSize, const Size(58, 58));
+    final opacity = tester.widget<Opacity>(
+      find
+          .ancestor(of: find.byType(SvgPicture), matching: find.byType(Opacity))
+          .first,
+    );
+    expect(opacity.opacity, 0.5);
+    // Light fields take the light presence (0.60).
+    await pumpPage(tester, themeBrightness: Brightness.light);
     final lightOpacity = tester.widget<Opacity>(
       find
           .ancestor(of: find.byType(SvgPicture), matching: find.byType(Opacity))
           .first,
     );
     expect(lightOpacity.opacity, 0.60);
-    // T521: the dashboard's backdrop carries no
-    // trio at all.
-    await pumpBackdrop(tester, themeBrightness: Brightness.dark);
-    expect(find.byType(SvgPicture), findsNothing);
-    expect(find.byType(ZodiacGuardianPlate), findsNothing);
   });
 
   testWidgets('backdrop renders no guardian when switched off', (tester) async {

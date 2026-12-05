@@ -1,13 +1,16 @@
+import 'package:angelamihomo/common/design_tokens.dart';
 import 'package:angelamihomo/common/zodiac_themes.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// T358 (user, 2026-11-28): every card on every page is glass
-/// in both brightnesses. The single parameter source is the
-/// ZodiacVariant surface family: dark was already glass, the
-/// light tokens were opaque solids — they now carry one
-/// uniform alpha (0xB3) over their per-sign hues.
+/// in both brightnesses. The ZodiacVariant surface family
+/// carries the glass alphas below (dark 0x12/0x14, light 0xB3).
+/// T524: the fill CommonCard actually paints no longer comes
+/// from the variant — it is the single-source PorcelainSurface
+/// token, the home band's own porcelain fill, so every page
+/// reads as one material with the homepage.
 void main() {
   test('every light variant surface token carries the 0xB3 glass alpha', () {
     for (final def in zodiacThemeDefs) {
@@ -60,6 +63,10 @@ void main() {
     final context = tester.element(find.byType(CommonCard));
     final fill = card.getBackgroundColor(context, const {});
     expect(fill, isNotNull);
-    expect((fill!.a * 255).round(), 0xB3);
+    // T524: the painted fill is the PorcelainSurface token
+    // (light porcelain at the band's 0.51), not the variant's
+    // surface token.
+    expect(fill, PorcelainSurface.fillFor(Brightness.light));
+    expect(fill!.a, lessThan(1.0));
   });
 }

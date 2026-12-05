@@ -15,6 +15,12 @@ import 'package:material_ui/material_ui.dart';
 /// every theme of the family (the dark set — the glass discipline
 /// is a dark-field one), so the discipline cannot
 /// silently narrow again.
+/// T524: the painted fill itself changed source — it is no longer
+/// the per-theme variant surface token but the single-source
+/// PorcelainSurface token (the home band's porcelain fill), one
+/// material for every theme and every page (fusion audit D12).
+/// The variant tokens keep their glass values (premise group
+/// below); the card assertions now pin the porcelain fill.
 void main() {
   ThemeData themeFor(ZodiacThemeDef def) {
     return ThemeData(
@@ -87,11 +93,13 @@ void main() {
 
   group('every theme paints glass cards', () {
     for (final def in zodiacThemes) {
-      testWidgets('${def.id} card fill is the raw surface token', (
-        tester,
-      ) async {
+      testWidgets('${def.id} card fill is the porcelain token', (tester) async {
         final card = await pumpCard(tester, themeFor(def));
-        expect(card.fill, def.dark.surface, reason: def.id);
+        expect(
+          card.fill,
+          PorcelainSurface.fillFor(Brightness.dark),
+          reason: def.id,
+        );
         expect(card.side?.color, def.dark.outline, reason: def.id);
         expect(card.side?.width, 1.0, reason: def.id);
         expect(
@@ -101,29 +109,33 @@ void main() {
         );
       });
 
-      testWidgets('${def.id} selected card fill is the tinted surfaceVariant', (
+      testWidgets('${def.id} selected card fill is the tinted porcelain', (
         tester,
       ) async {
         final card = await pumpCard(tester, themeFor(def), selected: true);
         // T266: the selected fill blends the primary colour over the
-        // surfaceVariant token so the selected card reads at a glance;
-        // the raw token alone sat in the same glass band as the
-        // unselected surface and was not recognisable on a real device.
+        // base fill so the selected card reads at a glance; the base
+        // alone was not recognisable on a real device. T524: the
+        // base under the tint is the PorcelainSurface token.
         final scheme = def.dark.toColorScheme(Brightness.dark);
         expect(
           card.fill,
           Color.alphaBlend(
             scheme.primary.withValues(alpha: 0.30),
-            def.dark.surfaceVariant,
+            PorcelainSurface.fillFor(Brightness.dark),
           ),
           reason: def.id,
         );
-        expect(card.fill, isNot(def.dark.surface), reason: def.id);
+        expect(
+          card.fill,
+          isNot(PorcelainSurface.fillFor(Brightness.dark)),
+          reason: def.id,
+        );
         expect(card.side?.color, scheme.primary, reason: def.id);
         expect(card.side?.width, 2.0, reason: def.id);
       });
 
-      testWidgets('${def.id} list item frame paints the surface token', (
+      testWidgets('${def.id} list item frame paints the porcelain token', (
         tester,
       ) async {
         await tester.pumpWidget(
@@ -149,7 +161,11 @@ void main() {
         }
 
         tester.element(find.byType(ContinuousListItem)).visitChildren(visit);
-        expect(frameColor, def.dark.surface, reason: def.id);
+        expect(
+          frameColor,
+          PorcelainSurface.fillFor(Brightness.dark),
+          reason: def.id,
+        );
       });
     }
   });

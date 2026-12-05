@@ -1,3 +1,4 @@
+import 'package:angelamihomo/common/zodiac_guardians.dart';
 import 'package:angelamihomo/common/zodiac_themes.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/app.dart';
@@ -83,7 +84,10 @@ class _PageWithBackdrop extends StatelessWidget {
   Widget build(BuildContext context) {
     return Stack(
       fit: StackFit.expand,
-      children: [const ZodiacBackdrop(), child],
+      // T524: the watermark trio rides above the page content at
+      // its unified anchor (ZodiacWatermarkOverlay), no longer
+      // inside the backdrop where card lists buried it.
+      children: [const ZodiacBackdrop(), child, const ZodiacWatermarkOverlay()],
     );
   }
 }
@@ -200,6 +204,9 @@ class CommonDesktopRoute<T> extends PageRoute<T> {
               child: result,
             ),
           ),
+          // T524: watermark trio overlay, same seat as every
+          // other page (see _PageWithBackdrop).
+          const ZodiacWatermarkOverlay(),
         ],
       ),
     );

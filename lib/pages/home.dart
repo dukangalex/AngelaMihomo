@@ -161,6 +161,10 @@ class _HomePageState extends State<HomePage> {
               child: Stack(
                 children: [
                   Positioned.fill(child: RepaintBoundary(child: pageContent)),
+                  // T524: the watermark trio overlay — above the page
+                  // content, below the bottom bar, at its unified
+                  // anchor (see ZodiacWatermarkOverlay).
+                  const Positioned.fill(child: ZodiacWatermarkOverlay()),
                   Positioned(
                     left: 0,
                     right: 0,
@@ -169,6 +173,14 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ],
               ),
+            );
+          }
+          if (!(isMobile && !globalState.isAndroidTV)) {
+            // TV and desktop shells: the same overlay over the
+            // composed body (T524).
+            bodyWidget = Stack(
+              fit: StackFit.expand,
+              children: [bodyWidget, const ZodiacWatermarkOverlay()],
             );
           }
           // The zodiac backdrop is painted once at the app root (see

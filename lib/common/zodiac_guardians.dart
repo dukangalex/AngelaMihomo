@@ -1,5 +1,3 @@
-
-
 import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +5,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/providers/app.dart';
+import 'package:angelamihomo/providers/config.dart';
 
 import 'constant.dart';
 import 'zodiac_themes.dart';
@@ -447,7 +446,7 @@ GuardianFigureVariant zodiacGuardianVariantFor(PageLabel pageLabel) =>
 /// width (inside the SPEC's 20–25% band), opacity 0.50 on dark
 /// fields and 0.60 on light fields (SPEC bands 0.40–0.55 /
 /// 0.30–0.45; the light value was re-fixed by T359, below),
-  /// the light fields taking the blue edition via
+/// the light fields taking the blue edition via
 /// [ZodiacGuardian.assetPathFor]. The per-page pose variants
 /// (flip / zoom / focal) belonged to the photographic art and no
 /// longer apply; the variant table stays for the mapping layer
@@ -575,6 +574,132 @@ class ZodiacGuardianPlate extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The small watermark trio as one shared composition (T524):
+/// the guardian line art (58×58) plus the sign name and its date
+/// range in a right-aligned column — exactly the composition the
+/// dashboard's in-page [HomeWatermarkStrip] seats under its hero.
+/// Every page renders this one widget, so the three pieces can
+/// never drift apart in size, spacing or seat again.
+class ZodiacWatermarkTrio extends StatelessWidget {
+  final String themeId;
+
+  const ZodiacWatermarkTrio({super.key, required this.themeId});
+
+  @override
+  Widget build(BuildContext context) {
+    final guardian = zodiacGuardianForTheme(themeId);
+    if (guardian == null) return const SizedBox.shrink();
+    final brightness = Theme.of(context).brightness;
+    final locale = Localizations.localeOf(context);
+    final sign = zodiacGuardianSignName(themeId, locale);
+    final dateRange = zodiacDateRangeLabel(themeId, locale);
+    final textStyle = Theme.of(context).textTheme.labelSmall?.copyWith(
+      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62),
+    );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        Opacity(
+          opacity: brightness == Brightness.dark ? 0.5 : 0.6,
+          child: SvgPicture.asset(
+            guardian.assetPathFor(brightness),
+            width: 58,
+            height: 58,
+            fit: BoxFit.contain,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(sign, style: textStyle),
+            const SizedBox(height: 2),
+            Text(dateRange, style: textStyle),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// The watermark trio as a shell overlay (T524, user ruling
+/// 2026-12-04: the trio's seat is one anchor on every page, never
+/// covered by page content). Until T524 the trio rode inside
+/// [ZodiacBackdrop] as background layers, so full-bleed card lists
+/// (proxies) buried it and only fragments showed between cards.
+/// Now the trio is painted by this overlay above page content and
+/// below the bottom bar, at the dashboard strip's own seat: right
+/// margin 16, strip height 76, its bottom edge on the floating
+/// bottom bar's reserve line — the same seat the dashboard strip
+/// occupies in its page flow, so cross-page bounding boxes agree.
+///
+/// The dashboard itself is skipped: it seats its own in-page
+/// strip (the reference seat) under the hero. The background
+/// watermark switch (dashboardWatermark) governs this overlay —
+/// it is the switch's only object now. Pointer-transparent.
+///
+/// D13 (fusion audit): against the batch-2 capsule bar's sample
+/// geometry (capsule height 62, bottom offset 10 → top edge 72
+/// above the screen bottom; minimized capsule 118×44), the seat
+/// here — bottom edge at the reserve height (84 + safe-area
+/// adjustment) — keeps ≥12dp clear of the full capsule and
+/// ≥28dp clear of the minimized one, and the trio's right margin
+/// (16) stacks above the capsule's right inset (18) without
+/// overlap. The anchor stands under the capsule geometry; it is
+/// re-verified with home + proxies screenshots once both lines
+/// merge (tracked in the T524 report).
+class ZodiacWatermarkOverlay extends ConsumerWidget {
+  const ZodiacWatermarkOverlay({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Scope-less trees (embedded surfaces, scope-less test
+    // harnesses) cannot read the setting or the page label; like
+    // the backdrop's own guard, they simply paint no overlay
+    // instead of failing to build. Production trees always carry
+    // the app scope.
+    var hasScope = true;
+    try {
+      ProviderScope.containerOf(context, listen: false);
+    } catch (_) {
+      hasScope = false;
+    }
+    if (!hasScope) return const SizedBox.shrink();
+    final on = ref.watch(
+      appSettingProvider.select((state) => state.dashboardWatermark),
+    );
+    if (!on) return const SizedBox.shrink();
+    final pageLabel = ref.watch(currentPageLabelProvider);
+    if (pageLabel == PageLabel.dashboard) return const SizedBox.shrink();
+    final zodiac = context.zodiac;
+    if (zodiac == null || !zodiac.showGuardian) {
+      return const SizedBox.shrink();
+    }
+    final active = _activeGuardian(context);
+    if (active == null) return const SizedBox.shrink();
+    return IgnorePointer(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Positioned(
+            right: 0,
+            bottom: getFloatingBottomBarReserveHeight(context),
+            child: SizedBox(
+              height: 76,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 16),
+                child: ZodiacWatermarkTrio(themeId: active.guardian.themeId),
+              ),
             ),
           ),
         ],

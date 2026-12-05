@@ -93,14 +93,17 @@ class StarMapBand extends ConsumerWidget {
     final colorScheme = context.colorScheme;
     final isLight = colorScheme.brightness == Brightness.light;
     final tokens = context.starRail;
-    // Light: the band takes the container step of the light ladder
-    // and its stars turn anchor-blue solid points (StarRailColors
-    // .lightCore is the anchor core line token). Dark: the same
-    // container step, softened over the deep field.
-    final bandColor = isLight
-        ? (tokens?.surfaceContainer ?? colorScheme.surfaceContainer)
-        : (tokens?.surfaceContainer.withValues(alpha: 0.55) ??
-              colorScheme.surfaceContainerLow);
+    // Light: the band's stars turn anchor-blue solid points
+    // (StarRailColors.lightCore is the anchor core line token).
+    // T524: the band fill is the single-source PorcelainSurface
+    // token, like every other panel in the app — the StarRail
+    // surfaceContainer step (solid in light, 55% blend in dark)
+    // is retired from this surface.
+    final bandColor = tokens != null
+        ? PorcelainSurface.fillFor(colorScheme.brightness)
+        : (isLight
+              ? colorScheme.surfaceContainer
+              : colorScheme.surfaceContainerLow);
     final arcColor = (tokens?.glowLine ?? colorScheme.outlineVariant)
         .withValues(alpha: isLight ? 0.35 : 0.16);
     final starColor = isLight
