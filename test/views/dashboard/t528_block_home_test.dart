@@ -245,6 +245,8 @@ void main() {
       addTearDown(tester.view.reset);
       final key = GlobalKey();
       final taps = _Taps();
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
@@ -258,27 +260,34 @@ void main() {
                   fit: StackFit.expand,
                   children: [
                     const Positioned.fill(child: ZodiacBackdrop()),
-                    Column(
-                      children: [
-                        // T532: the strip grew (stacked trio) —
-                        // the harness's decorative top gap
-                        // shrinks so the composition still
-                        // seats whole on the 914 field; the
-                        // phone itself scrolls this column.
-                        const SizedBox(height: 4),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Stack(
-                            children: [
-                              const Positioned.fill(child: HeroCleanField()),
-                              BlockHomePanel(data: _fixture(taps)),
-                            ],
+                    // T536: the strip grew again (the figure's
+                    // ink is now the quarter, ~+61 over T532) —
+                    // panel + strip no longer fit the 914 field
+                    // standing still. The bench seats the
+                    // column in the same SingleChildScrollView
+                    // the production dashboard uses and
+                    // scrolls it to the seat, exactly as the
+                    // phone does; the strip's anchor assertions
+                    // below are taken at that seat.
+                    SingleChildScrollView(
+                      controller: scroll,
+                      child: Column(
+                        children: [
+                          const SizedBox(height: 4),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Stack(
+                              children: [
+                                const Positioned.fill(child: HeroCleanField()),
+                                BlockHomePanel(data: _fixture(taps)),
+                              ],
+                            ),
                           ),
-                        ),
-                        const Spacer(),
-                        const HomeWatermarkStrip(themeId: 'sagittarius'),
-                        const SizedBox(height: 84),
-                      ],
+                          const SizedBox(height: 12),
+                          const HomeWatermarkStrip(themeId: 'sagittarius'),
+                          const SizedBox(height: 84),
+                        ],
+                      ),
                     ),
                     Positioned(
                       left: 0,
@@ -301,6 +310,11 @@ void main() {
           ),
         ),
       );
+      await tester.pump();
+      // Seat the composition: scroll the strip onto the
+      // reserve line, as the phone's own scroll does.
+      scroll.jumpTo(scroll.position.maxScrollExtent);
+      await tester.pump();
       await _capture(tester, key, 'phone-$tag');
       expect(tester.takeException(), isNull);
 

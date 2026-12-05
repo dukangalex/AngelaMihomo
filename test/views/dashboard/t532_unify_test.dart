@@ -20,8 +20,10 @@
 // Item 8 — locale audit: no '#' leaks in the plural time
 // units (ko/fa), the composed "x ago" strings are clean, and
 // the block-home strings are translated in all seven locales.
-// Item 9 — the app-wide watermark overlay carries its scrim
-// over content pages (star-map evidence render included).
+// Item 9 — the app-wide watermark overlay over content
+// pages (star-map evidence render included). T536: the
+// item-9 scrim is REMOVED by user ruling — the test now
+// asserts the trio paints bare at the same anchor.
 //
 // Captures go to <systemTemp>/t532_unify/*.png.
 
@@ -458,17 +460,32 @@ void main() {
     expect(trio, findsOneWidget);
     final trioRect = tester.getRect(trio);
     expect(trioRect.left, lessThanOrEqualTo(40), reason: 'left anchor kept');
-    // Figure: a quarter of the screen width, on top.
+    // Figure: on top. T536 measure (supersedes the T532 box
+    // reading): the figure SLOT is the ink's own box — ink a
+    // quarter of the screen width, ink aspect tall — and the
+    // square asset is scaled UP behind the slot's clip.
+    final figure = find.descendant(
+      of: trio,
+      matching: find.byType(ZodiacGuardianFigure),
+    );
+    expect(figure, findsOneWidget);
+    final scorpio = zodiacGuardianForTheme('scorpio')!;
+    final figureSize = tester.getSize(figure);
+    expect(figureSize.width, closeTo(411 / 4, 1.0));
+    expect(
+      figureSize.height,
+      closeTo(411 / 4 * scorpio.ink.height / scorpio.ink.width, 1.0),
+    );
     final svg = find.descendant(of: trio, matching: find.byType(SvgPicture));
     expect(svg, findsOneWidget);
     final svgSize = tester.getSize(svg);
-    expect(svgSize.width, closeTo(411 / 4, 1.0));
-    expect(svgSize.height, closeTo(411 / 4, 1.0));
-    final svgRect = tester.getRect(svg);
+    expect(svgSize.width, closeTo(411 / 4 / scorpio.ink.width, 1.0));
+    expect(svgSize.height, closeTo(411 / 4 / scorpio.ink.width, 1.0));
+    final figureRect = tester.getRect(figure);
     final signFinder = find.descendant(of: trio, matching: find.byType(Text));
     final signRect = tester.getRect(signFinder.first);
     expect(
-      svgRect.bottom,
+      figureRect.bottom,
       lessThanOrEqualTo(signRect.top + 0.5),
       reason: 'figure rides above the sign name',
     );
@@ -689,10 +706,12 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  // Item 9 — the overlay on a content page: the trio keeps
-  // its anchor over a group card, and the scrim rides behind
-  // it so the card's title text is muted, not struck through.
-  testWidgets('item9: overlay scrim mutes card text under the trio', (
+  // Item 9, as amended by T536 — the overlay on a content
+  // page: the trio keeps its anchor over a group card and
+  // paints BARE. The item-9 feathered scrim read as a dark
+  // smudge on the real phone (user ruling 2026-12-05) and
+  // is removed; nothing may be painted behind the trio.
+  testWidgets('item9/T536: overlay paints the trio bare, no scrim', (
     tester,
   ) async {
     await _loadFonts(tester);
@@ -768,16 +787,22 @@ void main() {
     await tester.pump();
     await _saveShot(tester, key, 'overlay-star-map-light');
     expect(find.byType(ZodiacWatermarkTrio), findsOneWidget);
-    final scrim = find.byKey(const ValueKey('watermarkOverlayScrim'));
-    expect(scrim, findsOneWidget, reason: 'the item-9 scrim is painted');
-    // The scrim covers the trio's neighbourhood (it extends
-    // past the trio on every side).
+    // T536: no scrim — the key is gone from the tree and no
+    // DecoratedBox rides behind the trio in the overlay.
+    expect(
+      find.byKey(const ValueKey('watermarkOverlayScrim')),
+      findsNothing,
+      reason: 'T536: the item-9 scrim is removed',
+    );
+    expect(
+      find.descendant(
+        of: find.byType(ZodiacWatermarkOverlay),
+        matching: find.byType(DecoratedBox),
+      ),
+      findsNothing,
+      reason: 'nothing is painted behind the trio',
+    );
     final trioRect = tester.getRect(find.byType(ZodiacWatermarkTrio));
-    final scrimRect = tester.getRect(scrim);
-    expect(scrimRect.left, lessThan(trioRect.left));
-    expect(scrimRect.top, lessThan(trioRect.top));
-    expect(scrimRect.right, greaterThan(trioRect.right));
-    expect(scrimRect.bottom, greaterThan(trioRect.bottom));
     // Anchor unchanged: bottom edge on the reserve line.
     final reserve = getFloatingBottomBarReserveHeight(
       tester.element(find.byType(ZodiacWatermarkOverlay)),

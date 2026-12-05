@@ -106,14 +106,20 @@ void main() {
           tester.element(find.byType(ZodiacWatermarkOverlay)),
         );
         // The trio seats at its natural stacked height, its
-        // bottom edge exactly on the reserve line.
+        // bottom edge exactly on the reserve line. T536: the
+        // figure term is the ink's height (the slot is the
+        // ink's box), not the old square quarter.
         expect(trioRect.bottom, closeTo(844 - reserve, 0.001));
-        expect(trioRect.height, greaterThan(width / 4));
-        expect(trioRect.height, lessThan(width / 4 + 64));
-        final svgSize = tester.getSize(find.byType(SvgPicture));
-        expect(svgSize, Size(width / 4, width / 4));
-        // Figure over text (T532 composition).
-        final svgRect = tester.getRect(find.byType(SvgPicture));
+        final guardian = zodiacGuardianForTheme(def.id)!;
+        final figureHeight = watermarkFigureHeight(guardian, width);
+        expect(trioRect.height, greaterThan(figureHeight));
+        expect(trioRect.height, lessThan(figureHeight + 64));
+        final figureSize = tester.getSize(find.byType(ZodiacGuardianFigure));
+        expect(figureSize.width, closeTo(width / 4, 0.001));
+        expect(figureSize.height, closeTo(figureHeight, 0.001));
+        // Figure over text (T532 composition): the figure
+        // SLOT's bottom edge is above the sign name.
+        final figureRect = tester.getRect(find.byType(ZodiacGuardianFigure));
         final signRect = tester.getRect(
           find
               .descendant(
@@ -122,7 +128,7 @@ void main() {
               )
               .first,
         );
-        expect(svgRect.bottom, lessThanOrEqualTo(signRect.top + 0.5));
+        expect(figureRect.bottom, lessThanOrEqualTo(signRect.top + 0.5));
         expect(tester.takeException(), isNull);
       });
     }
