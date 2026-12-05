@@ -5,7 +5,6 @@ import 'package:angelamihomo/models/common.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 Color navBarBodyColor(ColorScheme colorScheme) {
@@ -40,7 +39,7 @@ class SelectionHaptic {
     final now = DateTime.now().millisecondsSinceEpoch;
     if (now - _lastTime <= 35) return;
     _lastTime = now;
-    HapticFeedback.selectionClick();
+    AppHaptics.selection();
   }
 }
 
@@ -116,7 +115,7 @@ class _GoogleBottomNavBarState extends ConsumerState<GoogleBottomNavBar>
         .animateTo(
           index.toDouble(),
           duration: Duration(milliseconds: milliseconds),
-          curve: Curves.easeOutCubic,
+          curve: AppCurves.standard,
         )
         .whenComplete(() {
           if (mounted && _posTarget == index.toDouble()) {
@@ -130,7 +129,7 @@ class _GoogleBottomNavBarState extends ConsumerState<GoogleBottomNavBar>
     _liftController.animateTo(
       value,
       duration: Duration(milliseconds: milliseconds),
-      curve: Curves.easeOutCubic,
+      curve: AppCurves.standard,
     );
   }
 

@@ -66,7 +66,7 @@ class DonutChartState extends State<DonutChart> with TickerProviderStateMixin {
     );
     _entryAnimation = CurvedAnimation(
       parent: _entryController,
-      curve: Curves.easeOutCubic,
+      curve: AppCurves.standard,
     );
     _entryController.forward();
   }

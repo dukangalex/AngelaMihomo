@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:angelamihomo/common/motion.dart';
 import 'package:material_ui/material_ui.dart';
 
 @immutable
@@ -48,7 +49,7 @@ class RingChart extends StatelessWidget {
           TweenAnimationBuilder<double>(
             tween: Tween(begin: 0.0, end: 1.0),
             duration: const Duration(milliseconds: 700),
-            curve: Curves.easeOutCubic,
+            curve: AppCurves.standard,
             builder: (context, progress, _) {
               return CustomPaint(
                 size: Size(size, size),

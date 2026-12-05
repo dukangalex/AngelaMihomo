@@ -16,7 +16,7 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// Area discipline (fusion spec, material table): glass
 /// belongs on small floating pieces — the capsule tab
-/// bar, the speed-test button, the long-press preview —
+/// bar, the power (start) button, the long-press preview —
 /// plus the ribbon band face, whose clip follows the
 /// geometry's own band-face paths. Content surfaces
 /// (cards, sheets) keep the translucent fill tokens;

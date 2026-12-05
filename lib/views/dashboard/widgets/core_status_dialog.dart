@@ -227,7 +227,7 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
                   totalTraffic.showValue,
                   style: context.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
-                    fontSize: 15.5,
+                    fontSize: 16,
                     height: 1.0,
                     letterSpacing: -0.3,
                   ),
@@ -237,7 +237,7 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
                   totalTraffic.showUnit,
                   style: context.textTheme.labelSmall?.copyWith(
                     color: context.colorScheme.onSurfaceVariant,
-                    fontSize: 9.5,
+                    fontSize: 11,
                     height: 1.0,
                     letterSpacing: 0.6,
                   ),
@@ -457,7 +457,7 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
             appLocalizations.none,
             style: context.textTheme.labelSmall?.copyWith(
               color: context.colorScheme.onSurfaceVariant,
-              fontSize: 10,
+              fontSize: 11,
             ),
           ),
         ),
@@ -480,7 +480,7 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
               style: context.textTheme.labelSmall?.copyWith(
                 color: context.colorScheme.onPrimaryContainer,
                 fontWeight: FontWeight.w600,
-                fontSize: 10,
+                fontSize: 11,
               ),
             ),
           ),

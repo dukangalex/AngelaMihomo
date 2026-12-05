@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'dart:ui';
 
+import 'package:angelamihomo/common/motion.dart';
 import 'package:material_ui/material_ui.dart';
 
 class EffectGestureDetector extends StatefulWidget {
@@ -173,7 +174,7 @@ class _PressScaleState extends State<PressScale> {
       child: AnimatedScale(
         scale: scale,
         duration: const Duration(milliseconds: 100),
-        curve: Curves.easeOutCubic,
+        curve: AppCurves.standard,
         child: widget.child,
       ),
     );

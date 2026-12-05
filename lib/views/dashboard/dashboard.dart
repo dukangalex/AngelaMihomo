@@ -586,7 +586,7 @@ class _PreviewMark extends StatelessWidget {
       child: Text(
         kDebugMode ? 'DEBUG' : 'PRE',
         style: context.textTheme.labelSmall?.copyWith(
-          fontSize: 9.5,
+          fontSize: 11,
           height: 1.3,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.8,

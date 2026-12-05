@@ -75,7 +75,7 @@ class SegmentButton extends StatelessWidget {
               opacity: faded && !selected ? 0.5 : 1,
               child: AnimatedContainer(
                 duration: midDuration,
-                curve: Curves.easeOutCubic,
+                curve: AppCurves.standard,
                 height: height,
                 decoration: ShapeDecoration(
                   color: selected

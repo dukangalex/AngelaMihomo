@@ -507,7 +507,7 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                                       colorScheme.surfaceContainerHighest,
                                   textStyle: context.textTheme.labelLarge
                                       ?.copyWith(
-                                        fontSize: 12.5,
+                                        fontSize: 13,
                                         fontWeight: FontWeight.w700,
                                       ),
                                   shape: RoundedRectangleBorder(
@@ -678,7 +678,7 @@ class _CountdownWidgetState extends State<_CountdownWidget>
                 Text(
                   '$currentSecond',
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: 11,
                     fontWeight: FontWeight.bold,
                     color: primaryColor,
                   ),
