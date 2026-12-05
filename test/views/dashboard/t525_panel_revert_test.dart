@@ -3,27 +3,37 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:angelamihomo/common/common.dart';
-import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/dashboard/widgets/ribbon_eight.dart';
+import 'package:angelamihomo/views/dashboard/widgets/traced_panel_data.g.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// T525 (production) — the panel-revert flow
-/// bundle: the figure is one spine with
-/// equidistant offsets (-gap / 0 / +gap), the
-/// waist woven (over strand continuous, under
-/// strand cut), the figure centred on the page
-/// midline, and the speed-test button at 60% of
-/// its former diameter with the node name arcing
-/// over its outer ring. Also carries the D17
-/// record: the layout settings (band opacity,
-/// track width, font scale) measurably take
-/// effect on the new geometry.
+/// T525 — the panel revert to the traced figure-8
+/// (user-approved sample, samples2): the geometry
+/// is the traced point data itself, not a derived
+/// spine. This suite pins the revert's acceptance
+/// facts:
+///  * the three strands ride the traced lines
+///    (sampled on-line rate), the middle strand
+///    passes through the traced crossing while the
+///    side strands stay clear of it;
+///  * the figure is centred in its box;
+///  * the node row on the upper hole's top inner
+///    arc never truncates, even for a long name,
+///    and stays clear of the speed-test button;
+///  * the taps: power button toggles, the small
+///    button at the row's end tests the node, and
+///    the lower hole's centre — the zodiac wheel —
+///    is the subscription update button (user
+///    ruling 2026-12-04, lower-centre 定版);
+///  * D17: track width moves the outer track,
+///    font scale scales the run fonts, and the
+///    band opacity changes the rendered frame.
 bool _fontsLoaded = false;
 
 Future<void> _loadFonts(WidgetTester tester) async {
@@ -49,11 +59,45 @@ Future<void> _loadFonts(WidgetTester tester) async {
   });
 }
 
+void _seedState(Brightness brightness) {
+  globalState.appState = AppState(
+    brightness: brightness,
+    isInit: true,
+    version: 0,
+    viewSize: const Size(411, 914),
+    requests: FixedList(maxLength),
+    logs: FixedList(maxLogLength),
+    traffics: FixedList<Traffic>(30),
+    totalTraffic: Traffic(),
+    systemUiOverlayStyle: const SystemUiOverlayStyle(),
+  );
+  globalState.config = Config(
+    themeProps: const ThemeProps(themeMode: ThemeMode.system),
+    currentProfileId: 'p1',
+    profiles: const [],
+    proxiesStyle: defaultProxiesStyle,
+  );
+  detectionState.state.value = NetworkDetectionState(
+    isLoading: false,
+    ipInfo: IpInfo(
+      ip: '1.2.3.4',
+      countryCode: 'US',
+      country: 'United States',
+      city: 'Boulder',
+      asn: 'AS12345',
+      asName: 'Example Net',
+      isp: 'Example ISP',
+    ),
+    errorMessage: null,
+  );
+}
+
 RibbonEightData _data({
-  double buttonScale = 0.6,
-  double? bandFillAlpha,
+  String nodeName = 'US snell-v6',
   double trackWidth = 1.0,
   double fontScale = 1.0,
+  double? bandFillAlpha,
+  void Function(String tag)? onTap,
 }) => RibbonEightData(
   groupLine: '节点选择 · Boulder (Downtown)',
   todayTraffic: '今日流量 1.82 GB',
@@ -67,14 +111,14 @@ RibbonEightData _data({
   sysProxyLabel: '系统代理',
   sysProxyOn: false,
   unlockLabel: '解锁检测',
-  nodeName: 'US snell-v6',
+  nodeName: nodeName,
   nodeDelay: '230 ms',
-  bandFillAlpha: bandFillAlpha,
-  trackWidth: trackWidth,
-  fontScale: fontScale,
   statusText: '已连接',
   statusLit: true,
   durationText: '02:17:23',
+  bandFillAlpha: bandFillAlpha,
+  trackWidth: trackWidth,
+  fontScale: fontScale,
   subscriptionName: 'Kitty Network(1)',
   updatedAgo: '5 分钟前',
   remaining: '剩余 96.28 GB',
@@ -83,16 +127,16 @@ RibbonEightData _data({
   downRate: '↓ 18.75 KB/s',
   upRate: '↑ 12.24 KB/s',
   wheelEnabled: true,
-  onWheelTap: () {},
-  onPower: () {},
-  onSelectNode: () {},
-  onTestNode: () {},
+  onWheelTap: () => onTap?.call('wheel'),
+  onPower: () => onTap?.call('power'),
+  onSelectNode: () => onTap?.call('selectNode'),
+  onTestNode: () => onTap?.call('testNode'),
   onMode: () {},
   onToggleTun: () {},
   onToggleSysProxy: () {},
   onUnlock: () {},
   onToolbox: () {},
-  onLowerCentre: () {},
+  onLowerCentre: () => onTap?.call('lowerCentre'),
   onLowerSelect: () {},
   onMemory: () {},
   onIntranetIp: () {},
@@ -101,254 +145,354 @@ RibbonEightData _data({
   onSpeedTest: () {},
   activeZodiac: 'sagittarius',
   onZodiacTap: (_) {},
-  buttonScale: buttonScale,
 );
 
-void _seedState(Brightness brightness) {
-  globalState.appState = AppState(
-    brightness: brightness,
-    isInit: true,
-    version: 0,
-    viewSize: const Size(411, 914),
-    pageLabel: PageLabel.dashboard,
-    requests: FixedList(maxLength),
-    logs: FixedList(maxLogLength),
-    traffics: FixedList<Traffic>(30),
-    totalTraffic: Traffic(),
-    systemUiOverlayStyle: const SystemUiOverlayStyle(),
-  );
-  globalState.config = Config(
-    themeProps: const ThemeProps(themeMode: ThemeMode.system),
-    currentProfileId: 'p1',
-    profiles: const [],
-    proxiesStyle: defaultProxiesStyle,
-  );
+/// Sampled points of a design-space path.
+List<Offset> _sample(Path path, {double step = 6}) {
+  final points = <Offset>[];
+  for (final metric in path.computeMetrics().toList()) {
+    final n = math.max(2, (metric.length / step).ceil());
+    for (var i = 0; i <= n; i++) {
+      final t = metric.getTangentForOffset(metric.length * i / n);
+      if (t != null) points.add(t.position);
+    }
+  }
+  return points;
 }
 
-Widget _page(Brightness brightness, RibbonEightData data, {Key? heroKey}) {
-  final box = RibbonEightGeometry.containSize(
-    maxWidth: 395,
-    availableHeight: 748,
-  );
-  return ProviderScope(
-    child: MaterialApp(
-      theme: ThemeData(
-        fontFamily: 'NotoSansSC',
-        fontFamilyFallback: const ['NotoSansSymbols'],
-        brightness: brightness,
-        extensions: [
-          ZodiacThemeExtension.of(
-            resolveZodiacTheme('sagittarius'),
-            brightness,
-          ),
-        ],
-      ),
-      home: Scaffold(
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            const Positioned.fill(child: ZodiacBackdrop()),
-            Column(
-              children: [
-                const SizedBox(height: 58),
-                Expanded(
-                  child: Center(
-                    child: SizedBox(
-                      width: box.width,
-                      height: box.height,
-                      child: RepaintBoundary(
-                        key: heroKey,
-                        child: RibbonEightHero(data: data),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 108),
-              ],
+double _minDistance(Offset p, List<Offset> samples) {
+  var best = double.infinity;
+  for (final s in samples) {
+    best = math.min(best, (p - s).distance);
+  }
+  return best;
+}
+
+/// Distance from [p] to the polyline through
+/// [pts] (point-to-segment, the true on-line
+/// measure: the traced points themselves are
+/// unevenly spaced, up to ~9 units apart).
+double _minLineDistance(Offset p, List<Offset> pts) {
+  var best = double.infinity;
+  for (var i = 0; i + 1 < pts.length; i++) {
+    final a = pts[i];
+    final b = pts[i + 1];
+    final ab = b - a;
+    final len2 = ab.dx * ab.dx + ab.dy * ab.dy;
+    var t = len2 == 0 ? 0.0 : ((p - a).dx * ab.dx + (p - a).dy * ab.dy) / len2;
+    t = t.clamp(0.0, 1.0);
+    final proj = a + ab * t;
+    best = math.min(best, (p - proj).distance);
+  }
+  return best;
+}
+
+class _Harness extends StatelessWidget {
+  final RibbonEightData data;
+  final GlobalKey boundaryKey;
+  const _Harness({required this.data, required this.boundaryKey});
+
+  @override
+  Widget build(BuildContext context) {
+    final heroHeight = 379 / RibbonEightGeometry.designAspect + 16;
+    return ProviderScope(
+      child: MaterialApp(
+        theme: ThemeData(
+          fontFamily: 'NotoSansSC',
+          fontFamilyFallback: const ['NotoSansSymbols'],
+          brightness: Brightness.dark,
+          extensions: [
+            ZodiacThemeExtension.of(
+              resolveZodiacTheme('sagittarius'),
+              Brightness.dark,
             ),
           ],
         ),
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 379,
+              height: heroHeight,
+              child: RepaintBoundary(
+                key: boundaryKey,
+                child: RibbonEightHero(data: data),
+              ),
+            ),
+          ),
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
-Future<int> _captureHash(WidgetTester tester, GlobalKey key) async {
-  final boundary =
-      key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-  late int hash;
-  await tester.runAsync(() async {
-    final ui.Image image = await boundary.toImage(pixelRatio: 1.0);
-    final bytes = (await image.toByteData(
-      format: ui.ImageByteFormat.rawRgba,
-    ))!.buffer.asUint8List();
-    var h = 0x811c9dc5;
-    for (var i = 0; i < bytes.length; i += 97) {
-      h = ((h ^ bytes[i]) * 0x01000193) & 0xffffffff;
-    }
-    hash = h ^ bytes.length;
-  });
-  return hash;
+Size get _heroSize => Size(379, 379 / RibbonEightGeometry.designAspect + 16);
+
+Future<void> _pump(
+  WidgetTester tester,
+  RibbonEightData data,
+  GlobalKey boundaryKey,
+) async {
+  await _loadFonts(tester);
+  _seedState(Brightness.dark);
+  tester.view.devicePixelRatio = 3.0;
+  tester.view.physicalSize = const Size(411 * 3, 914 * 3);
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(_Harness(data: data, boundaryKey: boundaryKey));
+  await tester.pump();
+  await tester.runAsync(() => Future<void>.delayed(const Duration(seconds: 1)));
+  await tester.pump();
+}
+
+Offset _global(WidgetTester tester, Offset local) {
+  final rect = tester.getRect(find.byType(RibbonEightHero));
+  return rect.topLeft + local;
 }
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  for (final (name, brightness) in [
-    ('dark', Brightness.dark),
-    ('light', Brightness.light),
-  ]) {
-    testWidgets('flow-bundle panel renders centred ($name)', (tester) async {
-      await _loadFonts(tester);
-      _seedState(brightness);
-      tester.view.devicePixelRatio = 2.0;
-      tester.view.physicalSize = const Size(411 * 2, 914 * 2);
-      addTearDown(tester.view.reset);
-      final data = _data();
-      final box = RibbonEightGeometry.containSize(
-        maxWidth: 395,
-        availableHeight: 748,
-      );
-      final geo = RibbonEightGeometry.build(box, data);
-      // Page-space figure rect: the hero is
-      // centred in the zone between a 58dp app-bar
-      // reserve and a 108dp bottom reserve.
-      final heroLeft = (411 - box.width) / 2;
-      final heroTop = 58 + (748 - box.height) / 2;
-      final fig = Rect.fromLTWH(
-        heroLeft + geo.figureBounds.left,
-        heroTop + geo.figureBounds.top,
-        geo.figureBounds.width,
-        geo.figureBounds.height,
-      );
-      // Centring (user ruling 2026-12-04): the
-      // panel sits on the page midline — left and
-      // right page margins are equal.
-      expect(
-        fig.left,
-        closeTo(411 - fig.right, 0.6),
-        reason: 'figure horizontally centred on the page',
-      );
-      // Speed-test button at the 60% tier: radius
-      // 72 design units * 0.6, i.e. the diameter
-      // went 144 -> 86.4 design units.
-      expect(
-        geo.nodeButtonRadius,
-        closeTo(72 * 0.6 * geo.scale, 0.6),
-        reason: 'speed-test button at 60% diameter',
-      );
-      await tester.pumpWidget(_page(brightness, data));
-      await tester.pump();
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(seconds: 1)),
-      );
-      await tester.pump();
-      await expectLater(
-        find.byType(MaterialApp),
-        matchesGoldenFile('goldens/panel_revert/page_$name.png'),
-      );
-      expect(tester.takeException(), isNull);
-    });
-  }
+  group('traced geometry fidelity', () {
+    final geo = RibbonEightGeometry.build(const Size(328, 620), _data());
+    final strands = [kTracedStrand0, kTracedStrand1, kTracedStrand2];
 
-  test('D17: track width and font scale move the new geometry', () {
-    final box = RibbonEightGeometry.containSize(
-      maxWidth: 395,
-      availableHeight: 748,
-    );
-    double outerGlyphMeanDist(RibbonEightGeometry geo) {
-      // The group line rides the outer track; its
-      // glyphs sit (in design space) on the outer
-      // offset line, so their mean distance from
-      // C1 grows with the track gap.
-      for (final run in geo.runs) {
-        for (final item in run.items) {
-          if (item.text.contains('Boulder') && item.glyphPos != null) {
-            final pts = item.glyphPos!.map((g) => g.$1).toList();
-            final mean =
-                pts.fold<double>(
-                  0,
-                  (a, p) => a + (p - RibbonEightGeometry.c1).distance,
-                ) /
-                pts.length;
-            return mean;
-          }
+    test('the three strands ride the traced lines', () {
+      // On-line rate: sampled points of each built
+      // strand path against the traced polyline of
+      // the same strand (design space, point-to-
+      // segment distance).
+      for (var k = 0; k < 3; k++) {
+        final samples = _sample(geo.mainPaths[k]);
+        expect(samples.length, greaterThan(100));
+        var onLine = 0;
+        var worst = 0.0;
+        for (final p in samples) {
+          final d = _minLineDistance(p, strands[k]);
+          worst = math.max(worst, d);
+          if (d <= 1.0) onLine++;
+        }
+        expect(
+          onLine / samples.length,
+          greaterThanOrEqualTo(0.99),
+          reason:
+              'strand $k on-line rate '
+              '${(onLine / samples.length).toStringAsFixed(3)}',
+        );
+        expect(worst, lessThanOrEqualTo(2.0), reason: 'strand $k worst $worst');
+      }
+    });
+
+    test('the middle strand passes through the crossing, '
+        'the side strands stay clear', () {
+      final mid = _sample(geo.mainPaths[1]);
+      expect(_minDistance(kTracedCrossing, mid), lessThanOrEqualTo(3));
+      for (final k in [0, 2]) {
+        final side = _sample(geo.mainPaths[k]);
+        expect(
+          _minDistance(kTracedCrossing, side),
+          greaterThanOrEqualTo(40),
+          reason: 'strand $k must not touch the crossing',
+        );
+      }
+    });
+
+    test('the design bounds cover the traced figure', () {
+      var minX = double.infinity, maxX = -double.infinity;
+      var minY = double.infinity, maxY = -double.infinity;
+      for (final s in strands) {
+        for (final p in s) {
+          minX = math.min(minX, p.dx);
+          maxX = math.max(maxX, p.dx);
+          minY = math.min(minY, p.dy);
+          maxY = math.max(maxY, p.dy);
         }
       }
-      fail('group line glyphs not found');
-    }
-
-    final narrow = RibbonEightGeometry.build(box, _data(trackWidth: 0.85));
-    final wide = RibbonEightGeometry.build(box, _data(trackWidth: 1.10));
-    expect(
-      outerGlyphMeanDist(wide) - outerGlyphMeanDist(narrow),
-      greaterThan(5),
-      reason:
-          'widening the tracks pushes the outer track outward '
-          '(measured delta ~9.2 design units: the offset is '
-          'normal to the spine, so its radial-from-C1 component '
-          'averages below the full 18-unit gap delta)',
-    );
-    expect(
-      RibbonEightGeometry.designBoundsFor(1.10).width,
-      greaterThan(RibbonEightGeometry.designBoundsFor(0.85).width),
-      reason: 'the whole figure widens with the track factor',
-    );
-
-    // Measured on this fixture: the five runs'
-    // font sizes at fontScale 0.90 are
-    // [21.88, 25.20, 25.20, 24.30, 32.00] and at
-    // 1.25 [21.88, 29.23, 31.40, 31.96, 32.00] —
-    // every track grows or holds (two runs are
-    // arc-fit-bound by design: the subscription
-    // name prices off its arc length, and long
-    // tracks shrink toward their arc cap instead
-    // of taking the full factor, so the whole run
-    // still shows in full).
-    final small = RibbonEightGeometry.build(box, _data(fontScale: 0.90));
-    final big = RibbonEightGeometry.build(box, _data(fontScale: 1.25));
-    var bestGrowth = 0.0;
-    for (var i = 0; i < small.runs.length; i++) {
+      final db = geo.designBounds;
+      expect(db.left, lessThanOrEqualTo(minX + 1));
+      expect(db.top, lessThanOrEqualTo(minY + 1));
+      expect(db.right, greaterThanOrEqualTo(maxX - 1));
+      expect(db.bottom, greaterThanOrEqualTo(maxY - 1));
+      // Nothing phantom beyond the traced figure
+      // plus its decorative arcs and seats.
+      expect(db.width, lessThanOrEqualTo((maxX - minX) + 140));
+      expect(db.height, lessThanOrEqualTo((maxY - minY) + 140));
       expect(
-        big.runs[i].fontSize,
-        greaterThanOrEqualTo(small.runs[i].fontSize),
-        reason: 'run $i never shrinks when the font scale grows',
+        db.width / db.height,
+        inInclusiveRange(0.43, 0.50),
+        reason: 'traced aspect ~2.116 tall',
       );
-      bestGrowth = math.max(
-        bestGrowth,
-        big.runs[i].fontSize / small.runs[i].fontSize,
+    });
+
+    test('the figure is centred in its box', () {
+      final size = _heroSize;
+      final g = RibbonEightGeometry.build(size, _data());
+      final leftMargin = g.figureBounds.left;
+      final rightMargin = size.width - g.figureBounds.right;
+      expect(
+        (leftMargin - rightMargin).abs(),
+        lessThanOrEqualTo(1.5),
+        reason: 'left $leftMargin vs right $rightMargin',
       );
-    }
-    expect(
-      bestGrowth,
-      greaterThan(1.15),
-      reason: 'arc text scales with the font-scale setting',
-    );
+      final topMargin = g.figureBounds.top;
+      final bottomMargin = size.height - g.figureBounds.bottom;
+      expect(
+        (topMargin - bottomMargin).abs(),
+        lessThanOrEqualTo(2.5),
+        reason: 'top $topMargin vs bottom $bottomMargin',
+      );
+    });
   });
 
-  testWidgets('D17: band opacity changes the painted panel', (tester) async {
-    await _loadFonts(tester);
-    _seedState(Brightness.dark);
-    tester.view.devicePixelRatio = 2.0;
-    tester.view.physicalSize = const Size(411 * 2, 914 * 2);
-    addTearDown(tester.view.reset);
-    final keyA = GlobalKey();
-    final keyB = GlobalKey();
-    await tester.pumpWidget(
-      _page(Brightness.dark, _data(bandFillAlpha: 0.15), heroKey: keyA),
+  group('D17 layout settings act on the traced geometry', () {
+    test('track width moves the outer-track seats outward', () {
+      final narrow = RibbonEightGeometry.build(
+        const Size(328, 620),
+        _data(trackWidth: 0.85),
+      );
+      final wide = RibbonEightGeometry.build(
+        const Size(328, 620),
+        _data(trackWidth: 1.10),
+      );
+      final rNarrow =
+          (narrow.zodiacSeats['aries']! - narrow.upperCentre).distance;
+      final rWide = (wide.zodiacSeats['aries']! - wide.upperCentre).distance;
+      expect(rWide, greaterThan(rNarrow + 2));
+    });
+
+    test('font scale scales the run fonts', () {
+      // The outer runs are room-bound (their fitted
+      // size saturates); the subscription run has
+      // room to spare, so its font tracks the
+      // setting one-to-one.
+      double subFont(double fontScale) {
+        final g = RibbonEightGeometry.build(
+          _heroSize,
+          _data(fontScale: fontScale),
+        );
+        return g.runs
+            .firstWhere(
+              (r) => r.items.any((i) => i.seg == RibbonSeg.subscriptionName),
+            )
+            .fontSize;
+      }
+
+      expect(subFont(1.25), greaterThan(subFont(0.90) + 5));
+    });
+  });
+
+  testWidgets('node row: the standard name rides whole, '
+      'the button clear at its end', (tester) async {
+    final boundaryKey = GlobalKey();
+    await _pump(tester, _data(), boundaryKey);
+    final geo = RibbonEightGeometry.build(_heroSize, _data());
+    final run = geo.runs.firstWhere(
+      (r) => r.items.any((i) => i.seg == RibbonSeg.nodeName),
     );
-    await tester.pump();
-    final hashA = await _captureHash(tester, keyA);
-    await tester.pumpWidget(
-      _page(Brightness.dark, _data(bandFillAlpha: 0.85), heroKey: keyB),
-    );
-    await tester.pump();
-    final hashB = await _captureHash(tester, keyB);
+    final item = run.items.single;
+    expect(item.text, 'US snell-v6  230 ms');
+    expect(item.glyphs.length, item.text.length);
+    expect(item.glyphPos, isNotNull);
+    expect(item.glyphPos!.length, item.text.length);
+    // The delay never paints below the readability
+    // floor (user ruling: delay at ≥11dp).
     expect(
-      hashA,
-      isNot(hashB),
-      reason: 'the opacity setting reaches the band fill on the new geometry',
+      run.fontSize * geo.scale,
+      greaterThanOrEqualTo(RibbonEightGeometry.minArcTextDp - 0.05),
     );
+    // The speed-test button sits past the row's
+    // last glyph, clear of the text.
+    final lastGlyph = geo.map(item.glyphPos!.last.$1);
+    expect(
+      (lastGlyph - geo.nodeButtonCentre).distance,
+      greaterThanOrEqualTo(geo.nodeButtonRadius + 2),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('node row: a long name stays whole at the floor', (tester) async {
+    final boundaryKey = GlobalKey();
+    const longName = 'US snell-v6 · Los Angeles';
+    await _pump(tester, _data(nodeName: longName), boundaryKey);
+    final geo = RibbonEightGeometry.build(_heroSize, _data(nodeName: longName));
+    final run = geo.runs.firstWhere(
+      (r) => r.items.any((i) => i.seg == RibbonSeg.nodeName),
+    );
+    final item = run.items.single;
+    // The whole row — name and delay — is laid out,
+    // glyph for glyph; nothing is truncated away,
+    // however long the name gets.
+    expect(item.text, '$longName  230 ms');
+    expect(item.glyphs.length, item.text.length);
+    expect(item.glyphPos, isNotNull);
+    expect(item.glyphPos!.length, item.text.length);
+    // The adaptive scale-down engaged for the long
+    // name, and stopped at the readability floor.
+    expect(run.fontSize, lessThan(23));
+    expect(
+      run.fontSize * geo.scale,
+      greaterThanOrEqualTo(RibbonEightGeometry.minArcTextDp - 0.05),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('taps: power toggles, small button tests, '
+      'lower centre updates the subscription', (tester) async {
+    final boundaryKey = GlobalKey();
+    final log = <String>[];
+    final data = _data(onTap: log.add);
+    await _pump(tester, data, boundaryKey);
+    final geo = RibbonEightGeometry.build(_heroSize, data);
+    Future<void> tapLocal(Offset local) async {
+      await tester.tapAt(_global(tester, local));
+      await tester.pump();
+    }
+
+    // The power button at the upper hole's centre.
+    await tapLocal(geo.powerCentre);
+    expect(log, ['power']);
+    // The status / duration zone under it is the
+    // same power tap.
+    await tapLocal(geo.map(RibbonEightGeometry.c1 + const Offset(0, 74)));
+    expect(log, ['power', 'power']);
+    // The small concentric button at the node
+    // row's end tests the current node.
+    await tapLocal(geo.nodeButtonCentre);
+    expect(log.last, 'testNode');
+    // The lower hole's centre is the subscription
+    // update button: the zodiac wheel sits at
+    // C2 + (0, -56) in design space, and its tap
+    // fires the update callback (lower-centre
+    // ruling, 2026-12-04).
+    final expectedWheel = geo.map(
+      RibbonEightGeometry.c2 + const Offset(0, -56),
+    );
+    expect((geo.wheelCentre - expectedWheel).distance, lessThanOrEqualTo(2));
+    await tapLocal(geo.wheelCentre);
+    expect(log.last, 'wheel');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('D17: band opacity changes the rendered frame', (tester) async {
+    final boundaryKey = GlobalKey();
+    Future<int> frameHash(double alpha) async {
+      await _pump(tester, _data(bandFillAlpha: alpha), boundaryKey);
+      final boundary = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(boundaryKey),
+      );
+      final bytes = await tester.runAsync(() async {
+        final image = await boundary.toImage(pixelRatio: 1.0);
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        return data!.buffer.asUint8List();
+      });
+      var hash = bytes!.length;
+      for (var i = 0; i < bytes.length; i += 7) {
+        hash = (hash * 31 + bytes[i]) & 0x3fffffff;
+      }
+      return hash;
+    }
+
+    final faint = await frameHash(0.15);
+    final strong = await frameHash(0.95);
+    expect(strong, isNot(faint));
     expect(tester.takeException(), isNull);
   });
 }

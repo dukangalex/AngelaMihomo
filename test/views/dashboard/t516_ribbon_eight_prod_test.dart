@@ -269,15 +269,13 @@ void main() {
     testWidgets('capture full page (${brightness.name})', (tester) async {
       await _pump(tester, brightness);
       final geo = _geo;
-      // T525: both loop centres sit on the design
-      // midline x=640 — the retired construction's
-      // C1 x=615 / C2 x=624 offset is gone, and the
-      // panel centres on the page (user ruling
-      // 2026-12-04).
+      // The traced centres are C1 x=615, C2 x=623:
+      // an 8-unit offset in the reference drawing,
+      // ~4.5px at this fit.
       expect(
         (geo.upperCentre.dx - geo.lowerCentre.dx).abs(),
-        closeTo(0, 0.6),
-        reason: 'both centres on the midline',
+        lessThan(6.5),
+        reason: 'centres offset only by the traced C1/C2 delta',
       );
       expect(
         (geo.figureBounds.width / geo.figureBounds.height),
@@ -321,9 +319,11 @@ void main() {
           '↑ 12.24 KB/s',
         }),
       );
-      // The node name and its delay ride the centre
-      // stack now (inside the concentric button),
-      // not a track run.
+      // T525: the node name and its delay ride the
+      // upper hole's top inner arc as one run (the
+      // small speed-test button sits at its end) —
+      // the run's single item carries both, whole.
+      expect(texts, contains('US snell-v6  230 ms'));
       expect(_harnessKey.currentState!.data.nodeName, 'US snell-v6');
       expect(_harnessKey.currentState!.data.nodeDelay, '230 ms');
       await expectLater(
@@ -344,9 +344,8 @@ void main() {
     }
 
     await tapLocal(geo.seats[RibbonSeg.groupLine]!);
-    // T521: the current node is the concentric
-    // button at the upper hole's centre — its tap
-    // IS the speed test.
+    // T525: the small concentric button at the
+    // node row's end — its tap IS the speed test.
     await tapLocal(geo.nodeButtonCentre);
     expect(state.log.last, 'testNode');
     expect(state.connected, isTrue); // not the power toggle
@@ -414,9 +413,10 @@ void main() {
     await longPressLocal(geo.seats[RibbonSeg.sysProxy]!);
     expect(state.log.last, 'sysProxyLong');
 
-    // Power toggles the connection state — its
-    // zone is the status / duration stack below
-    // the node button (T521).
+    // Power toggles the connection state — the
+    // power button at the upper hole's centre
+    // (T525; the status / duration stack under it
+    // is the same power zone).
     await tapLocal(geo.powerCentre);
     expect(state.log.last, 'power');
     expect(state.connected, isFalse);
@@ -439,17 +439,13 @@ void main() {
     expect(state.activeZodiac, 'sagittarius');
     // All twelve seats exist, six per side, each
     // centred in the open track between the outer
-    // line and the decorative arc — on neither
-    // line, in the middle of the track (user
-    // annotation 2026-12-03 20:42). T525: the
-    // track is no longer a circle of fixed radius
-    // — the seats ride the seat path, the spine's
-    // offset at gap + seatStandoff (72 + 20.5
-    // design units out), so around the teardrop
-    // loop their centre distance varies with the
-    // swell (spine radius 170..236): the seat band
-    // runs ~263..328 design units. Assert each
-    // seat lands inside that band.
+    // line (R2) and the decorative arc (R=315):
+    // radius (261+315)/2 = 288 around C1 for the
+    // first six signs (upper-right segment),
+    // (262+315)/2 = 288.5 around C2 for the last
+    // six (lower-left segment) — on neither line,
+    // in the middle of the track (user annotation
+    // 2026-12-03 20:42).
     expect(geo.zodiacSeats.length, 12);
     const upperIds = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo'];
     const lowerIds = [
@@ -460,18 +456,26 @@ void main() {
       'aquarius',
       'pisces',
     ];
+    // T525: the seats ride the traced open track —
+    // not a circle any more, so the invariant is
+    // the track band itself: every seat's radius
+    // from its loop centre stays between the outer
+    // line (~274) and the decorative arcs (~330),
+    // in the middle of the track, as traced.
     for (final id in upperIds) {
+      final r = (geo.zodiacSeats[id]! - geo.upperCentre).distance / geo.scale;
       expect(
-        (geo.zodiacSeats[id]! - geo.upperCentre).distance,
-        inInclusiveRange(255 * geo.scale, 335 * geo.scale),
-        reason: '$id centred in the upper-right outer track',
+        r,
+        inInclusiveRange(280, 325),
+        reason: '$id centred in the upper-right outer track (r=$r)',
       );
     }
     for (final id in lowerIds) {
+      final r = (geo.zodiacSeats[id]! - geo.lowerCentre).distance / geo.scale;
       expect(
-        (geo.zodiacSeats[id]! - geo.lowerCentre).distance,
-        inInclusiveRange(255 * geo.scale, 335 * geo.scale),
-        reason: '$id centred in the lower-left outer track',
+        r,
+        inInclusiveRange(280, 325),
+        reason: '$id centred in the lower-left outer track (r=$r)',
       );
     }
     // Endpoint probes: the first and last sign of
@@ -492,11 +496,14 @@ void main() {
       subscriptionName: 'Kitty Network Premium Plus (1)',
     );
     final geo = _geo;
-    // The name run: measured whole, its angular
-    // span stays inside the allotted ~165 degrees
-    // and the font took the adaptive scale-down
-    // instead of any truncation (user 2026-12-03
-    // 20:48 hard acceptance).
+    // The name run: measured whole on its traced
+    // arc — every glyph is laid out (nothing
+    // truncated), the run fits the chain's room
+    // around the apex, and the font never drops
+    // below the readability floor (user 2026-12-03
+    // 20:48 hard acceptance; T525: the traced arc
+    // is longer than the old r=108 circle's cap,
+    // so the name may fit without scaling down).
     ArcRun? nameRun;
     for (final run in geo.runs) {
       if (run.items.any((i) => i.seg == RibbonSeg.subscriptionName)) {
@@ -506,27 +513,19 @@ void main() {
     expect(nameRun, isNotNull);
     final item = nameRun!.items.single;
     expect(item.text, 'Kitty Network Premium Plus (1)');
-    final spanDeg =
-        (item.thetaEnd - item.thetaStart).abs() * 180 / 3.141592653589793;
-    expect(spanDeg, lessThanOrEqualTo(165.5));
-    // T525: on the flow bundle the name's arc (the
-    // lower loop's inner offset path) is longer
-    // than the retired circle's, so this name now
-    // fits at the full 32-unit face — the standing
-    // invariant is what binds: never above the
-    // base face, never below the readable floor,
-    // never truncated (the full-text and span
-    // assertions above).
     expect(
-      nameRun.fontSize,
-      lessThanOrEqualTo(32),
-      reason: 'the name font never exceeds its base face',
+      item.glyphs.length,
+      'Kitty Network Premium Plus (1)'.length,
+      reason: 'every glyph of the long name is laid out',
     );
+    expect(item.glyphPos, isNotNull);
+    expect(item.glyphPos!.length, item.glyphs.length);
     expect(
       nameRun.fontSize * geo.scale,
-      greaterThanOrEqualTo(10.5),
-      reason: 'the name font stays at/above the readable floor',
+      greaterThanOrEqualTo(RibbonEightGeometry.minArcTextDp - 0.05),
+      reason: 'the name never paints below the readability floor',
     );
+    expect(nameRun.fontSize, lessThanOrEqualTo(30));
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/t516_prod/page_light_longname.png'),

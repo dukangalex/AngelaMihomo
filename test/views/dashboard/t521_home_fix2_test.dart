@@ -10,6 +10,7 @@ import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/dashboard/widgets/home_layout_settings.dart';
 import 'package:angelamihomo/views/dashboard/widgets/ribbon_eight.dart';
+import 'package:angelamihomo/views/dashboard/widgets/traced_panel_data.g.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -106,19 +107,6 @@ RibbonEightData get _data => RibbonEightData(
   onZodiacTap: (_) {},
 );
 
-/// Sampled points of a design-space path.
-List<Offset> _sample(Path path, {double step = 4}) {
-  final points = <Offset>[];
-  for (final metric in path.computeMetrics()) {
-    final n = math.max(2, (metric.length / step).ceil());
-    for (var i = 0; i <= n; i++) {
-      final t = metric.getTangentForOffset(metric.length * i / n);
-      if (t != null) points.add(t.position);
-    }
-  }
-  return points;
-}
-
 double _minDistance(Offset p, List<Offset> samples) {
   var best = double.infinity;
   for (final s in samples) {
@@ -161,45 +149,37 @@ void main() {
 
   group('outer tracks ride the band centreline', () {
     final geo = RibbonEightGeometry.build(const Size(328, 620), _data);
-    // The middle line's paths are the band's
-    // centreline (T525: the spine of the flow
-    // bundle, offset 0 between the ±gap lines).
-    final centreline = <Offset>[
-      ..._sample(geo.mainPaths[1]),
-      ..._sample(geo.underPaths[1]),
-    ];
+    // T525: the outer lanes' centrelines are the
+    // traced channels themselves (the empty bands
+    // of the traced figure-8), in design space.
+    final centreline = <Offset>[...kTracedChannel0, ...kTracedChannel1];
 
     test('every outer glyph stays inside its lane of the band', () {
       // The lane invariant: a glyph of an outer
-      // track never sits further from the band's
-      // centreline than its lane's outer edge
-      // (36 design units on the arcs). On the
-      // tangent runs the lane paths converge
-      // toward the waist crossing, so the offset
-      // only ever shrinks from there — what the
-      // old bare-circle layout broke was exactly
-      // this bound, flinging the end entries off
-      // the band where the circle and the ribbon
-      // part ways.
+      // track rides its traced channel — it never
+      // sits further from the channel's centreline
+      // than the lane allows (the glyphs are laid
+      // out ON the channel; 12 units of slack
+      // covers the sampling). What the old
+      // bare-circle layout broke was exactly this
+      // bound, flinging the end entries off the
+      // band where the circle and the ribbon part
+      // ways.
       var checked = 0;
       for (final run in geo.runs) {
-        final isPathRun = run.items.any((i) => i.glyphPos != null);
-        if (!isPathRun) continue;
+        final isOuterRun = run.items.any(
+          (i) => i.seg == RibbonSeg.groupLine || i.seg == RibbonSeg.expiry,
+        );
+        if (!isOuterRun) continue;
         for (final item in run.items) {
-          // T525: the subscription name is
-          // path-laid too now, but it rides the
-          // lower hole's inner arc — not a band
-          // lane — so the lane bound does not
-          // apply to it.
-          if (item.seg == RibbonSeg.subscriptionName) continue;
           for (final (pos, _) in item.glyphPos!) {
             final d = _minDistance(pos, centreline);
             expect(
               d,
-              lessThanOrEqualTo(38),
+              lessThanOrEqualTo(12),
               reason:
                   '${item.seg} glyph at $pos sits $d from the '
-                  'centreline — outside the outer lane of the band',
+                  'traced channel — outside the outer lane of the band',
             );
             checked++;
           }
@@ -220,13 +200,28 @@ void main() {
   group('node button and power zone', () {
     final geo = RibbonEightGeometry.build(const Size(328, 620), _data);
 
-    test('the button presents at the upper hole centre offset', () {
-      final expected = geo.map(
-        RibbonEightGeometry.c1 + RibbonEightGeometry.nodeCentreOffset,
+    test('the speed button rides the node-row arc', () {
+      // T525: the small concentric button sits on
+      // the traced node-row arc at the row's end —
+      // its centre is the arc's radius (~107 design
+      // units) from the upper hole's centre, and
+      // its radius is the traced ~19.4dp disc.
+      final r = (geo.nodeButtonCentre - geo.upperCentre).distance / geo.scale;
+      expect(r, inInclusiveRange(95, 120));
+      expect(
+        geo.nodeButtonRadius,
+        closeTo(RibbonEightGeometry.speedButtonRadius * geo.scale, 0.01),
       );
-      expect(geo.nodeButtonCentre.dx, closeTo(expected.dx, 0.01));
-      expect(geo.nodeButtonCentre.dy, closeTo(expected.dy, 0.01));
-      expect(geo.nodeButtonRadius, greaterThan(0));
+    });
+
+    test('the power button presents at the upper hole centre', () {
+      final expected = geo.map(RibbonEightGeometry.powerButtonCentre);
+      expect(geo.powerCentre.dx, closeTo(expected.dx, 0.01));
+      expect(geo.powerCentre.dy, closeTo(expected.dy, 0.01));
+      expect(
+        geo.powerRadius,
+        closeTo(RibbonEightGeometry.powerButtonRadius * geo.scale, 0.01),
+      );
     });
 
     test('button and power circles never overlap', () {
