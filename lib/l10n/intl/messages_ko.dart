@@ -214,7 +214,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m86(provider) => "${provider}(으)로 전환";
 
   static String m87(error) =>
-      "Could not confirm these settings were applied to the current profile: ${error}";
+      "이 설정이 현재 프로필에 적용되었는지 확인할 수 없습니다: ${error}";
 
   static String m88(reason) =>
       "업데이트 다운로드에 실패했습니다. 이유: ${reason}. 해결 방법: 네트워크를 확인한 뒤 업데이트 확인에서 다시 시도하세요. 계속 실패하면 GitHub 릴리스 페이지에서 패키지를 다운로드하세요.";
@@ -394,7 +394,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "back": MessageLookupByLibrary.simpleMessage("뒤로"),
     "backgroundWatermark": MessageLookupByLibrary.simpleMessage("배경 워터마크"),
     "backgroundWatermarkDesc": MessageLookupByLibrary.simpleMessage(
-      "Show the small watermark (guardian line art, sign name and date) at the corner of each page.",
+      "각 페이지 모서리에 작은 워터마크(수호자 라인 아트, 별자리 이름과 날짜)를 표시합니다.",
     ),
     "backup": MessageLookupByLibrary.simpleMessage("백업"),
     "backupAndRecovery": MessageLookupByLibrary.simpleMessage("백업 및 복구"),
@@ -440,19 +440,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "blacklistMode": MessageLookupByLibrary.simpleMessage("블랙리스트 모드"),
     "blockComment": MessageLookupByLibrary.simpleMessage("주석"),
     "bpf2socksGuideNotes": MessageLookupByLibrary.simpleMessage(
-      "BPF programs are detached when the proxy stops; the watchdog sweeps leftovers after a crash. The core own traffic is skipped by mark, exactly like the other root modes. This mode and VPN mode never run together.",
+      "프록시를 중지하면 BPF 프로그램이 분리되고, 비정상 종료 후 남은 흔적은 와치독이 정리합니다. 코어 자체 트래픽은 다른 루트 모드와 마찬가지로 마크로 건너뜁니다. 이 모드와 VPN 모드는 절대 함께 실행되지 않습니다.",
     ),
     "bpf2socksGuidePrereq": MessageLookupByLibrary.simpleMessage(
-      "A rooted device with superuser rights granted to this app, and a kernel with eBPF enabled (the mode picker greys this mode out and says why when eBPF is missing).",
+      "이 앱에 슈퍼유저 권한을 부여한 루팅된 기기와 eBPF가 활성화된 커널이 필요합니다(eBPF가 없으면 모드 선택 화면에서 이 모드가 회색으로 표시되고 이유가 안내됩니다).",
     ),
     "bpf2socksGuideScenes": MessageLookupByLibrary.simpleMessage(
-      "The leanest capture path: eBPF programs on the interfaces hand traffic straight to the core SOCKS5 port, with no TUN device and no iptables chains. Pick it for the lowest overhead on kernels that support it.",
+      "가장 간결한 캡처 경로입니다. 인터페이스의 eBPF 프로그램이 트래픽을 코어 SOCKS5 포트로 직접 전달하며, TUN 기기도 iptables 체인도 사용하지 않습니다. 지원하는 커널에서 오버헤드를 가장 낮추고 싶을 때 선택하세요.",
     ),
     "bpf2socksGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "1. Open Settings and set Run Mode to BPF2SOCKS (Root).\n2. Go back and start the proxy as usual; grant the superuser prompt if one appears.\n3. To switch away, stop the proxy first, then pick another mode and start again.",
+      "1. 설정을 열고 실행 모드를 BPF2SOCKS (Root)로 설정합니다.\n2. 돌아가서 평소처럼 프록시를 시작하고, 슈퍼유저 승인 창이 뜨면 허용합니다.\n3. 다른 모드로 바꾸려면 먼저 프록시를 중지한 뒤 다른 모드를 선택하고 다시 시작합니다.",
     ),
     "bpf2socksGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "The option is greyed out: your kernel does not expose eBPF — use TPROXY or TUN (Root) instead; there is no app-side fix.\nLoader fails at start: check the app log; some vendor kernels restrict BPF loading even with root.\nTraffic from one interface is not captured: tethering interfaces appear and disappear; the watchdog re-attaches on changes — toggle the watchdog setting if it was off.",
+      "옵션이 회색으로 표시됨: 커널이 eBPF를 제공하지 않습니다. 대신 TPROXY나 TUN (Root)을 사용하세요. 앱 쪽에서 고칠 수 있는 문제가 아닙니다.\n시작 시 로더 실패: 앱 로그를 확인하세요. 일부 제조사 커널은 루트 권한이 있어도 BPF 로딩을 제한합니다.\n특정 인터페이스의 트래픽이 캡처되지 않음: 테더링 인터페이스는 생겼다 사라졌다 합니다. 와치독이 변경 시 다시 연결합니다. 와치독을 꺼 두었다면 설정을 전환하세요.",
     ),
     "builtIn": MessageLookupByLibrary.simpleMessage("내장"),
     "builtInManagedMode": MessageLookupByLibrary.simpleMessage("내장 모드"),
@@ -492,10 +492,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "cacheAlgorithm": MessageLookupByLibrary.simpleMessage("캐시 알고리즘"),
     "cacheAlgorithmArcDesc": MessageLookupByLibrary.simpleMessage(
-      "Adaptive cache that balances recent and frequently used entries.",
+      "최근 항목과 자주 쓰는 항목의 균형을 맞추는 적응형 캐시.",
     ),
     "cacheAlgorithmLruDesc": MessageLookupByLibrary.simpleMessage(
-      "Evicts the least recently used entries first.",
+      "가장 오래 사용하지 않은 항목부터 제거합니다.",
     ),
     "cacheCorrupt": MessageLookupByLibrary.simpleMessage(
       "캐시가 손상되었습니다. 초기화하시겠습니까?",
@@ -521,61 +521,61 @@ class MessageLookup extends MessageLookupByLibrary {
     "categoryStreaming": MessageLookupByLibrary.simpleMessage("스트리밍"),
     "chainAddExit": MessageLookupByLibrary.simpleMessage("출구 추가"),
     "chainAttention": MessageLookupByLibrary.simpleMessage(
-      "Chain settings need attention",
+      "체인 설정을 확인해야 합니다",
     ),
     "chainBadge": MessageLookupByLibrary.simpleMessage("체인"),
     "chainChooseOtherProfile": MessageLookupByLibrary.simpleMessage(
-      "Choose another profile",
+      "다른 프로필 선택",
     ),
     "chainChooseTarget": MessageLookupByLibrary.simpleMessage(
-      "Choose a proxy or group",
+      "프록시 또는 그룹 선택",
     ),
-    "chainEnable": MessageLookupByLibrary.simpleMessage("Enable"),
+    "chainEnable": MessageLookupByLibrary.simpleMessage("활성화"),
     "chainEnableDesc": MessageLookupByLibrary.simpleMessage(
-      "Choose an entry from this profile and an exit proxy or group from another. After enabling, select the generated chain in a manual group; only traffic using it follows the chain. Source configs stay unchanged.",
+      "이 프로필에서 입구를, 다른 프로필에서 출구 프록시나 그룹을 선택하세요. 활성화한 뒤에는 수동 그룹에서 생성된 체인을 선택하세요. 그 체인을 쓰는 트래픽만 체인을 경유합니다. 원본 구성은 변경되지 않습니다.",
     ),
-    "chainEntry": MessageLookupByLibrary.simpleMessage("Entry"),
-    "chainExit": MessageLookupByLibrary.simpleMessage("Exit"),
-    "chainExitProfile": MessageLookupByLibrary.simpleMessage("Exit profile"),
+    "chainEntry": MessageLookupByLibrary.simpleMessage("입구"),
+    "chainExit": MessageLookupByLibrary.simpleMessage("출구"),
+    "chainExitProfile": MessageLookupByLibrary.simpleMessage("출구 프로필"),
     "chainExitScriptHint": MessageLookupByLibrary.simpleMessage(
       "출구 프로필에서는 스크립트를 활성화하지 마세요.",
     ),
     "chainIssueIncomplete": MessageLookupByLibrary.simpleMessage(
-      "Choose both an entry and an exit before enabling the chain.",
+      "체인을 활성화하기 전에 입구와 출구를 모두 선택하세요.",
     ),
     "chainIssueOtherProfile": MessageLookupByLibrary.simpleMessage(
-      "Choose the exit from a different profile.",
+      "출구는 다른 프로필에서 선택하세요.",
     ),
     "chainIssueSameNode": MessageLookupByLibrary.simpleMessage(
-      "Entry and exit cannot be the same proxy or group.",
+      "입구와 출구에 같은 프록시나 그룹을 사용할 수 없습니다.",
     ),
     "chainIssueUnavailable": MessageLookupByLibrary.simpleMessage(
-      "A selected proxy, group, or profile is unavailable. Choose again.",
+      "선택한 프록시, 그룹 또는 프로필을 사용할 수 없습니다. 다시 선택하세요.",
     ),
-    "chainNoEntry": MessageLookupByLibrary.simpleMessage("No entry choices"),
+    "chainNoEntry": MessageLookupByLibrary.simpleMessage("입구 선택지가 없습니다"),
     "chainNoEntryDesc": MessageLookupByLibrary.simpleMessage(
-      "The current profile has no available proxies or groups.",
+      "현재 프로필에 사용할 수 있는 프록시나 그룹이 없습니다.",
     ),
     "chainNoExitChoices": MessageLookupByLibrary.simpleMessage(
-      "No exit choices",
+      "출구 선택지가 없습니다",
     ),
     "chainNoExitChoicesDesc": MessageLookupByLibrary.simpleMessage(
-      "The selected profile has no available proxies or groups.",
+      "선택한 프로필에 사용할 수 있는 프록시나 그룹이 없습니다.",
     ),
     "chainNoExits": MessageLookupByLibrary.simpleMessage(
-      "This profile has no available exits.",
+      "이 프로필에는 사용할 수 있는 출구가 없습니다.",
     ),
     "chainNoOtherProfiles": MessageLookupByLibrary.simpleMessage(
-      "No other profiles",
+      "다른 프로필이 없습니다",
     ),
     "chainNoOtherProfilesDesc": MessageLookupByLibrary.simpleMessage(
-      "The exit must come from another profile. Add one to configure it.",
+      "출구는 다른 프로필에서 가져와야 합니다. 프로필을 추가한 뒤 설정하세요.",
     ),
     "chainNotInProfile": MessageLookupByLibrary.simpleMessage(
-      "not found in this profile",
+      "이 프로필에서 찾을 수 없음",
     ),
     "chainNotInSelectedProfile": MessageLookupByLibrary.simpleMessage(
-      "not found in the selected profile",
+      "선택한 프로필에서 찾을 수 없음",
     ),
     "chainStaleEntry": MessageLookupByLibrary.simpleMessage(
       "체인 입구로 선택한 그룹 또는 노드가 현재 프로필에 더 이상 없습니다. 체인 설정에서 입구를 다시 선택하세요.",
@@ -589,9 +589,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainStaleExitTarget": MessageLookupByLibrary.simpleMessage(
       "체인 출구로 선택한 그룹 또는 노드가 출구 프로필에 더 이상 없습니다. 체인 설정에서 출구를 다시 선택하세요.",
     ),
-    "chainTargetGroup": MessageLookupByLibrary.simpleMessage("Group"),
-    "chainTargetProxy": MessageLookupByLibrary.simpleMessage("Proxy"),
-    "chainTitle": MessageLookupByLibrary.simpleMessage("Chain"),
+    "chainTargetGroup": MessageLookupByLibrary.simpleMessage("그룹"),
+    "chainTargetProxy": MessageLookupByLibrary.simpleMessage("프록시"),
+    "chainTitle": MessageLookupByLibrary.simpleMessage("체인"),
     "chasingDots": MessageLookupByLibrary.simpleMessage("체이싱 도트"),
     "checkError": MessageLookupByLibrary.simpleMessage("확인 실패"),
     "checkFailed": MessageLookupByLibrary.simpleMessage(
@@ -651,13 +651,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "connectionsDesc": MessageLookupByLibrary.simpleMessage("활성 및 종료된 연결 보기"),
     "connectionsSort": MessageLookupByLibrary.simpleMessage("연결 정렬"),
     "connectionsSortDefaultDesc": MessageLookupByLibrary.simpleMessage(
-      "Newest connections first.",
+      "새 연결이 먼저 표시됩니다.",
     ),
     "connectionsSortRealTimeSpeedDesc": MessageLookupByLibrary.simpleMessage(
-      "Fastest connections first, by current speed.",
+      "현재 속도가 빠른 연결이 먼저 표시됩니다.",
     ),
     "connectionsSortTotalTrafficDesc": MessageLookupByLibrary.simpleMessage(
-      "Connections with the most total traffic first.",
+      "누적 트래픽이 많은 연결이 먼저 표시됩니다.",
     ),
     "connectivity": MessageLookupByLibrary.simpleMessage("연결 상태:"),
     "connectivityAllReachable": MessageLookupByLibrary.simpleMessage("모두 연결됨"),
@@ -726,7 +726,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "currentNodeUnknown": MessageLookupByLibrary.simpleMessage("노드 상태를 알 수 없음"),
     "currentSelection": MessageLookupByLibrary.simpleMessage("현재 선택"),
-    "currentTheme": MessageLookupByLibrary.simpleMessage("Current theme"),
+    "currentTheme": MessageLookupByLibrary.simpleMessage("현재 테마"),
     "custom": MessageLookupByLibrary.simpleMessage("사용자 지정"),
     "customDashboardTitle": MessageLookupByLibrary.simpleMessage("사용자 지정 제목"),
     "customRuleSetUrl": MessageLookupByLibrary.simpleMessage("사용자 지정 규칙 세트 주소"),
@@ -734,19 +734,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "customUrl": MessageLookupByLibrary.simpleMessage("사용자 지정 URL"),
     "cut": MessageLookupByLibrary.simpleMessage("잘라내기"),
     "daemonGuideNotes": MessageLookupByLibrary.simpleMessage(
-      "The watchdog only ever touches this app own chains, rules and programs; it never edits other apps firewall state. It stops together with the proxy.",
+      "와치독은 이 앱 자체의 체인, 규칙, 프로그램만 건드립니다. 다른 앱의 방화벽 상태를 수정하는 일은 절대 없습니다. 프록시와 함께 중지됩니다.",
     ),
     "daemonGuidePrereq": MessageLookupByLibrary.simpleMessage(
-      "Only a root mode running: the watchdog is part of every root mode and does nothing in VPN mode. No extra install.",
+      "루트 모드가 실행 중이기만 하면 됩니다. 와치독은 모든 루트 모드의 일부이며 VPN 모드에서는 아무것도 하지 않습니다. 추가로 설치할 것은 없습니다.",
     ),
     "daemonGuideScenes": MessageLookupByLibrary.simpleMessage(
-      "Leave it on whenever you use tethering or switch networks often: hotspot interfaces come and go, and without the watchdog the capture rules would silently miss the new interface.",
+      "테더링을 쓰거나 네트워크를 자주 바꿀 때는 켜 두세요. 핫스팟 인터페이스는 생겼다 사라졌다 하며, 와치독이 없으면 캡처 규칙이 새 인터페이스를 조용히 놓칩니다.",
     ),
     "daemonGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "1. It is on by default (Settings: Rule Watchdog).\n2. While a root mode runs, it watches local addresses and tethering interfaces and re-applies the mode rules when they change.\n3. Turn it off only for debugging; the mode keeps working, but rule refresh on network changes stops.",
+      "1. 기본적으로 켜져 있습니다(설정: 규칙 와치독).\n2. 루트 모드가 실행되는 동안 로컬 주소와 테더링 인터페이스를 감시하고, 변경되면 해당 모드의 규칙을 다시 적용합니다.\n3. 디버깅할 때만 끄세요. 모드는 계속 동작하지만 네트워크 변경 시 규칙 새로고침은 멈춥니다.",
     ),
     "daemonGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "Rules look stale after a network change: check the watchdog is on, then stop and start the proxy once.\nLeftovers after a crash: the watchdog runs the mode cleanup at the next start; if anything still remains, stopping the proxy from the dashboard runs the same cleanup.",
+      "네트워크 변경 후 규칙이 오래된 것처럼 보임: 와치독이 켜져 있는지 확인한 뒤 프록시를 한 번 중지했다가 시작하세요.\n비정상 종료 후 남은 흔적: 다음 시작 때 와치독이 해당 모드의 정리를 실행합니다. 그래도 남으면 대시보드에서 프록시를 중지하면 같은 정리가 실행됩니다.",
     ),
     "dancingSquare": MessageLookupByLibrary.simpleMessage("댄싱 스퀘어"),
     "dark": MessageLookupByLibrary.simpleMessage("다크"),
@@ -840,16 +840,16 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "dnsMode": MessageLookupByLibrary.simpleMessage("DNS 모드"),
     "dnsModeFakeIpDesc": MessageLookupByLibrary.simpleMessage(
-      "Hand out fake IPs and match rules by domain name. This is the default.",
+      "FakeIP를 나눠 주고 도메인 이름으로 규칙을 맞춥니다. 기본값입니다.",
     ),
     "dnsModeHostsDesc": MessageLookupByLibrary.simpleMessage(
-      "Resolve names from the hosts configuration.",
+      "hosts 구성으로 이름을 해석합니다.",
     ),
     "dnsModeNormalDesc": MessageLookupByLibrary.simpleMessage(
-      "Answer with real IPs and match rules by IP.",
+      "실제 IP로 응답하고 IP로 규칙을 맞춥니다.",
     ),
     "dnsModeRedirHostDesc": MessageLookupByLibrary.simpleMessage(
-      "Match rules by domain name like fake-ip, but answer with real IPs.",
+      "fake-ip처럼 도메인 이름으로 규칙을 맞추지만 실제 IP로 응답합니다.",
     ),
     "dnsQuery": MessageLookupByLibrary.simpleMessage("DNS 조회"),
     "dnsQueryCompare": MessageLookupByLibrary.simpleMessage("비교"),
@@ -912,7 +912,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "domain": MessageLookupByLibrary.simpleMessage("도메인"),
     "doubleBounce": MessageLookupByLibrary.simpleMessage("더블 바운스"),
     "download": MessageLookupByLibrary.simpleMessage("하향 속도"),
-    "downloadSpeed": MessageLookupByLibrary.simpleMessage("Download speed"),
+    "downloadSpeed": MessageLookupByLibrary.simpleMessage("다운로드 속도"),
     "dozeSuspend": MessageLookupByLibrary.simpleMessage("절전 모드 연동"),
     "dozeSuspendDesc": MessageLookupByLibrary.simpleMessage(
       "시스템 Doze 절전 모드와 동기화",
@@ -970,17 +970,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "fadingFour": MessageLookupByLibrary.simpleMessage("페이딩 포 스퀘어"),
     "fadingGrid": MessageLookupByLibrary.simpleMessage("페이딩 그리드"),
     "fakeIpFilterBlacklistDesc": MessageLookupByLibrary.simpleMessage(
-      "Listed domains get real IPs; all others get fake IPs.",
+      "목록에 있는 도메인은 실제 IP를, 나머지는 모두 FakeIP를 받습니다.",
     ),
     "fakeIpFilterMode": MessageLookupByLibrary.simpleMessage("FakeIP 필터 모드"),
     "fakeIpFilterModeDesc": MessageLookupByLibrary.simpleMessage(
       "FakeIP 필터 동작 모드 지정",
     ),
     "fakeIpFilterRuleDesc": MessageLookupByLibrary.simpleMessage(
-      "Use the filter list as rules to decide domain by domain.",
+      "필터 목록을 규칙으로 사용해 도메인마다 결정합니다.",
     ),
     "fakeIpFilterWhitelistDesc": MessageLookupByLibrary.simpleMessage(
-      "Only listed domains get fake IPs; all others get real IPs.",
+      "목록에 있는 도메인만 FakeIP를 받고, 나머지는 모두 실제 IP를 받습니다.",
     ),
     "fakeipFilter": MessageLookupByLibrary.simpleMessage("FakeIP 필터 목록"),
     "fakeipFilterDesc": MessageLookupByLibrary.simpleMessage(
@@ -988,7 +988,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "fakeipRange": MessageLookupByLibrary.simpleMessage("FakeIP 범위"),
     "fakeipRangeV6": MessageLookupByLibrary.simpleMessage("FakeIPv6 범위"),
-    "fakeipTtl": MessageLookupByLibrary.simpleMessage("FakeIP TTL"),
+    "fakeipTtl": MessageLookupByLibrary.simpleMessage("FakeIP 유효 기간"),
     "fallback": MessageLookupByLibrary.simpleMessage("폴백 DNS"),
     "fallbackConcurrent": MessageLookupByLibrary.simpleMessage("폴백 동시 쿼리"),
     "fallbackConcurrentDesc": MessageLookupByLibrary.simpleMessage(
@@ -1021,17 +1021,17 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "filterSystemApp": MessageLookupByLibrary.simpleMessage("시스템 앱 제외"),
     "findProcessAlwaysDesc": MessageLookupByLibrary.simpleMessage(
-      "Look up the owning process for every connection; process rules match best, at slightly higher cost.",
+      "모든 연결의 소유 프로세스를 조회합니다. 프로세스 규칙이 가장 잘 맞지만 비용이 조금 더 듭니다.",
     ),
     "findProcessMode": MessageLookupByLibrary.simpleMessage("프로세스 검색"),
     "findProcessModeDesc": MessageLookupByLibrary.simpleMessage(
       "활성화 시 프로세스 매칭 검색 가능",
     ),
     "findProcessOffDesc": MessageLookupByLibrary.simpleMessage(
-      "Never look up processes; process-name rules never match, at the lowest cost.",
+      "프로세스를 전혀 조회하지 않습니다. 프로세스 이름 규칙이 맞지 않으며 비용이 가장 낮습니다.",
     ),
     "findProcessStrictDesc": MessageLookupByLibrary.simpleMessage(
-      "Look up the process only when a rule needs a process name. This is the default.",
+      "규칙에 프로세스 이름이 필요할 때만 프로세스를 조회합니다. 기본값입니다.",
     ),
     "flagged": MessageLookupByLibrary.simpleMessage("표시됨"),
     "flushDnsOnNetworkChange": MessageLookupByLibrary.simpleMessage(
@@ -1491,18 +1491,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "log": MessageLookupByLibrary.simpleMessage("로그"),
     "logLevel": MessageLookupByLibrary.simpleMessage("로그 수준"),
     "logLevelDebugDesc": MessageLookupByLibrary.simpleMessage(
-      "The most verbose level, including debug output; for troubleshooting.",
+      "디버그 출력을 포함하는 가장 상세한 수준입니다. 문제 해결용입니다.",
     ),
     "logLevelDebugHint": m44,
-    "logLevelErrorDesc": MessageLookupByLibrary.simpleMessage("Errors only."),
+    "logLevelErrorDesc": MessageLookupByLibrary.simpleMessage("오류만 기록합니다."),
     "logLevelInfoDesc": MessageLookupByLibrary.simpleMessage(
-      "Routine running records and anything more severe.",
+      "일반 실행 기록과 그보다 심각한 항목.",
     ),
     "logLevelSilentDesc": MessageLookupByLibrary.simpleMessage(
-      "No core logs at all.",
+      "코어 로그를 전혀 남기지 않습니다.",
     ),
     "logLevelWarningDesc": MessageLookupByLibrary.simpleMessage(
-      "Warnings and errors only.",
+      "경고와 오류만 기록합니다.",
     ),
     "logcat": MessageLookupByLibrary.simpleMessage("로그 캡처"),
     "logcatDesc": MessageLookupByLibrary.simpleMessage("활성화 시 로그 진입점 표시"),
@@ -1547,23 +1547,23 @@ class MessageLookup extends MessageLookupByLibrary {
       "기본적으로 컬러 아이콘 표시",
     ),
     "mediaUnlockColorfulIconsDesc": MessageLookupByLibrary.simpleMessage(
-      "Show platform icons in brand colors instead of monochrome.",
+      "플랫폼 아이콘을 단색이 아닌 브랜드 색상으로 표시합니다.",
     ),
     "mediaUnlockDisplaySettings": MessageLookupByLibrary.simpleMessage("표시 설정"),
     "mediaUnlockExtraDetails": MessageLookupByLibrary.simpleMessage(
       "IP 상세 정보 더 보기",
     ),
     "mediaUnlockExtraDetailsDesc": MessageLookupByLibrary.simpleMessage(
-      "Show extra details for each platform in the results, such as region and IP type.",
+      "결과에 지역, IP 유형 등 각 플랫폼의 추가 세부 정보를 표시합니다.",
     ),
-    "mediaUnlockFailed": MessageLookupByLibrary.simpleMessage("Timeout"),
+    "mediaUnlockFailed": MessageLookupByLibrary.simpleMessage("시간 초과"),
     "mediaUnlockMiscSettings": MessageLookupByLibrary.simpleMessage("기타 설정"),
     "mediaUnlockMoreStreamingPlatforms": MessageLookupByLibrary.simpleMessage(
       "더 많은 스트리밍 잠금 해제 항목",
     ),
     "mediaUnlockMoreStreamingPlatformsDesc":
         MessageLookupByLibrary.simpleMessage(
-          "Also check the extended streaming list, beyond the common platforms.",
+          "일반 플랫폼 외에 확장 스트리밍 목록도 함께 확인합니다.",
         ),
     "mediaUnlockPinnedSettingsDesc": MessageLookupByLibrary.simpleMessage(
       "위젯에 최대 3개 항목 고정",
@@ -1572,13 +1572,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "현재 카테고리를 기반으로 부분 새로고침",
     ),
     "mediaUnlockRefreshByCategoryDesc": MessageLookupByLibrary.simpleMessage(
-      "Refresh one category at a time instead of all platforms at once.",
+      "모든 플랫폼을 한 번에 새로고침하지 않고 카테고리별로 새로고침합니다.",
     ),
     "mediaUnlockRefreshOnNodeChange": MessageLookupByLibrary.simpleMessage(
       "노드 변경 시 자동 새로고침",
     ),
     "mediaUnlockRefreshOnNodeChangeDesc": MessageLookupByLibrary.simpleMessage(
-      "Re-run the unlock checks automatically when the selected node changes.",
+      "선택한 노드가 바뀌면 잠금 해제 검사를 자동으로 다시 실행합니다.",
     ),
     "mediaUnlockRunAll": MessageLookupByLibrary.simpleMessage("전체 테스트"),
     "mediaUnlockSelectLimit": MessageLookupByLibrary.simpleMessage(
@@ -1614,13 +1614,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "mixedPort": MessageLookupByLibrary.simpleMessage("혼합 포트 (Mixed)"),
     "mode": MessageLookupByLibrary.simpleMessage("모드"),
     "modeDirectDesc": MessageLookupByLibrary.simpleMessage(
-      "Send all traffic directly without any proxy.",
+      "모든 트래픽을 프록시 없이 직접 보냅니다.",
     ),
     "modeGlobalDesc": MessageLookupByLibrary.simpleMessage(
-      "Send all traffic through the selected proxy group.",
+      "모든 트래픽을 선택한 프록시 그룹으로 보냅니다.",
     ),
     "modeRuleDesc": MessageLookupByLibrary.simpleMessage(
-      "Route by rules: each connection follows the rule it matches.",
+      "규칙으로 분기합니다. 각 연결은 일치한 규칙을 따릅니다.",
     ),
     "monochromeScheme": MessageLookupByLibrary.simpleMessage("모노크롬"),
     "months": m51,
@@ -1653,13 +1653,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "mrsVia": m53,
     "mrsViewRules": MessageLookupByLibrary.simpleMessage("규칙 목록 보기"),
     "mtuCustomDesc": MessageLookupByLibrary.simpleMessage(
-      "Enter an MTU value manually.",
+      "MTU 값을 직접 입력합니다.",
     ),
     "mtuJumboDesc": MessageLookupByLibrary.simpleMessage(
-      "Jumbo frames: fewer packets, but the whole link must support 9000.",
+      "점보 프레임: 패킷 수는 줄지만 링크 전체가 9000을 지원해야 합니다.",
     ),
     "mtuMediumDesc": MessageLookupByLibrary.simpleMessage(
-      "A larger MTU that balances overhead and compatibility.",
+      "오버헤드와 호환성의 균형을 맞춘 더 큰 MTU.",
     ),
     "name": MessageLookupByLibrary.simpleMessage("이름"),
     "nameSort": MessageLookupByLibrary.simpleMessage("이름순 정렬"),
@@ -2037,7 +2037,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "proxyPortDesc": MessageLookupByLibrary.simpleMessage("Clash 수신 포트 설정"),
     "proxyProviders": MessageLookupByLibrary.simpleMessage("프록시 프로바이더"),
     "proxyProvidersCount": MessageLookupByLibrary.simpleMessage("프록시 세트"),
-    "proxyTraffic": MessageLookupByLibrary.simpleMessage("Proxy traffic"),
+    "proxyTraffic": MessageLookupByLibrary.simpleMessage("프록시 트래픽"),
     "pulse": MessageLookupByLibrary.simpleMessage("펄스"),
     "pulsingGrid": MessageLookupByLibrary.simpleMessage("펄싱 그리드"),
     "pumpingHeart": MessageLookupByLibrary.simpleMessage("펌핑 하트"),
@@ -2068,7 +2068,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "recoveryProfiles": MessageLookupByLibrary.simpleMessage("프로필만 복구"),
     "recoveryStrategy": MessageLookupByLibrary.simpleMessage("복구 전략"),
     "recoveryStrategyCompatibleDesc": MessageLookupByLibrary.simpleMessage(
-      "Merge the backup into the current data, keeping what can be kept.",
+      "백업을 현재 데이터에 병합해 지킬 수 있는 것은 지킵니다.",
     ),
     "recoveryStrategyDesc_compatible": MessageLookupByLibrary.simpleMessage(
       "기존 항목 유지 및 ID 기준 백업 병합",
@@ -2077,7 +2077,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "기존 항목을 지우고 백업으로 전체 대체",
     ),
     "recoveryStrategyOverrideDesc": MessageLookupByLibrary.simpleMessage(
-      "Replace the current data with the backup entirely.",
+      "현재 데이터를 백업으로 완전히 교체합니다.",
     ),
     "recoveryStrategy_compatible": MessageLookupByLibrary.simpleMessage("호환"),
     "recoveryStrategy_override": MessageLookupByLibrary.simpleMessage("덮어쓰기"),
@@ -2149,71 +2149,71 @@ class MessageLookup extends MessageLookupByLibrary {
     "rightClickBehavior": MessageLookupByLibrary.simpleMessage("우클릭"),
     "ring": MessageLookupByLibrary.simpleMessage("링"),
     "ripple": MessageLookupByLibrary.simpleMessage("물결 리플"),
-    "rootDaemonWatch": MessageLookupByLibrary.simpleMessage("Rule Watchdog"),
+    "rootDaemonWatch": MessageLookupByLibrary.simpleMessage("규칙 와치독"),
     "rootDaemonWatchDesc": MessageLookupByLibrary.simpleMessage(
-      "While a root mode runs, re-apply its rules when addresses or tethering interfaces change, and sweep leftovers after a crash.",
+      "루트 모드가 실행되는 동안 주소나 테더링 인터페이스가 바뀌면 그 규칙을 다시 적용하고, 비정상 종료 후 남은 흔적을 정리합니다.",
     ),
     "rootEbpfHelp": MessageLookupByLibrary.simpleMessage(
-      "This kernel does not expose eBPF, so BPF2SOCKS cannot run. Pick another root mode, or use a kernel with eBPF enabled.",
+      "이 커널은 eBPF를 제공하지 않아 BPF2SOCKS를 실행할 수 없습니다. 다른 루트 모드를 선택하거나 eBPF가 활성화된 커널을 사용하세요.",
     ),
     "rootErrBpfMissing": MessageLookupByLibrary.simpleMessage(
-      "The bpf2socks component file is missing (the installation may be damaged), so BPF2SOCKS cannot start. Reinstall the app, or use TPROXY or TUN (Root) instead.",
+      "bpf2socks 구성 요소 파일이 없습니다(설치가 손상되었을 수 있습니다). 그래서 BPF2SOCKS를 시작할 수 없습니다. 앱을 다시 설치하거나 대신 TPROXY나 TUN (Root)을 사용하세요.",
     ),
     "rootErrBpfStartFailed": MessageLookupByLibrary.simpleMessage(
-      "Starting bpf2socks failed. Try again, or pick another mode. Details are in the app log.",
+      "bpf2socks 시작에 실패했습니다. 다시 시도하거나 다른 모드를 선택하세요. 자세한 내용은 앱 로그에 있습니다.",
     ),
     "rootErrCoreExecMissing": MessageLookupByLibrary.simpleMessage(
-      "The core executable is missing from this build, so root modes cannot start. Reinstall a complete build, or keep using VPN mode.",
+      "이 빌드에는 코어 실행 파일이 없어 루트 모드를 시작할 수 없습니다. 완전한 빌드를 다시 설치하거나 VPN 모드를 계속 사용하세요.",
     ),
     "rootErrCoreExecUnpackFailed": MessageLookupByLibrary.simpleMessage(
-      "Unpacking the core executable for root modes failed (the bundled copy may be damaged). Free up storage space, then try again; if it keeps failing, reinstall the app or keep using VPN mode.",
+      "루트 모드용 코어 실행 파일의 압축 풀기에 실패했습니다(포함된 사본이 손상되었을 수 있습니다). 저장 공간을 확보한 뒤 다시 시도하세요. 계속 실패하면 앱을 다시 설치하거나 VPN 모드를 계속 사용하세요.",
     ),
     "rootErrCoreLaunchFailed": MessageLookupByLibrary.simpleMessage(
-      "Launching the core as root failed. Make sure root access is still granted, then try again. Details are in the app log.",
+      "코어를 루트로 실행하지 못했습니다. 루트 권한이 여전히 부여되어 있는지 확인한 뒤 다시 시도하세요. 자세한 내용은 앱 로그에 있습니다.",
     ),
     "rootErrHevMissing": MessageLookupByLibrary.simpleMessage(
-      "The hev-socks5-tunnel component file is missing (the installation may be damaged), so TUN2SOCKS cannot start. Reinstall the app, or use TPROXY or TUN (Root) instead.",
+      "hev-socks5-tunnel 구성 요소 파일이 없습니다(설치가 손상되었을 수 있습니다). 그래서 TUN2SOCKS를 시작할 수 없습니다. 앱을 다시 설치하거나 대신 TPROXY나 TUN (Root)을 사용하세요.",
     ),
     "rootErrHevStartFailed": MessageLookupByLibrary.simpleMessage(
-      "Starting hev-socks5-tunnel failed. Try again, or pick another mode. Details are in the app log.",
+      "hev-socks5-tunnel 시작에 실패했습니다. 다시 시도하거나 다른 모드를 선택하세요. 자세한 내용은 앱 로그에 있습니다.",
     ),
     "rootErrNoSu": MessageLookupByLibrary.simpleMessage(
-      "No su binary found: this device does not appear to be rooted. Root the device with Magisk, KernelSU or APatch first, or keep using VPN mode.",
+      "su 바이너리를 찾을 수 없습니다. 이 기기는 루팅되지 않은 것으로 보입니다. 먼저 Magisk, KernelSU 또는 APatch로 기기를 루팅하거나 VPN 모드를 계속 사용하세요.",
     ),
     "rootErrRulesApplyFailed": MessageLookupByLibrary.simpleMessage(
-      "Applying the network rules failed, and all rules were rolled back. See the operation guide\'s troubleshooting section, or pick another mode. Details are in the app log.",
+      "네트워크 규칙 적용에 실패하여 모든 규칙이 롤백되었습니다. 사용 가이드의 문제 해결 절을 보거나 다른 모드를 선택하세요. 자세한 내용은 앱 로그에 있습니다.",
     ),
     "rootErrStartFailed": MessageLookupByLibrary.simpleMessage(
-      "Root mode failed to start. Make sure root access is granted, then try again, or switch back to VPN mode. Details are in the app log.",
+      "루트 모드 시작에 실패했습니다. 루트 권한이 부여되었는지 확인한 뒤 다시 시도하거나 VPN 모드로 돌아가세요. 자세한 내용은 앱 로그에 있습니다.",
     ),
     "rootErrSuDenied": MessageLookupByLibrary.simpleMessage(
-      "Root was not granted: su refused this app. Allow this app in your root manager\'s superuser list, then try again.",
+      "루트가 허용되지 않았습니다: su가 이 앱을 거부했습니다. 루트 관리자의 슈퍼유저 목록에서 이 앱을 허용한 뒤 다시 시도하세요.",
     ),
     "rootErrSuNotUid0": MessageLookupByLibrary.simpleMessage(
-      "su answered, but did not give this app a root identity. Grant this app superuser rights in your root manager, then try again.",
+      "su가 응답했지만 이 앱에 루트 신원을 주지 않았습니다. 루트 관리자에서 이 앱에 슈퍼유저 권한을 부여한 뒤 다시 시도하세요.",
     ),
-    "rootGuide": MessageLookupByLibrary.simpleMessage("Operation Guide"),
-    "rootGuideNotes": MessageLookupByLibrary.simpleMessage("Notes"),
-    "rootGuidePrereq": MessageLookupByLibrary.simpleMessage("Prerequisites"),
-    "rootGuideScenes": MessageLookupByLibrary.simpleMessage("When to use it"),
+    "rootGuide": MessageLookupByLibrary.simpleMessage("사용 가이드"),
+    "rootGuideNotes": MessageLookupByLibrary.simpleMessage("참고 사항"),
+    "rootGuidePrereq": MessageLookupByLibrary.simpleMessage("전제 조건"),
+    "rootGuideScenes": MessageLookupByLibrary.simpleMessage("사용 시기"),
     "rootGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "How to enable and switch",
+      "활성화 및 전환 방법",
     ),
     "rootGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "Troubleshooting",
+      "문제 해결",
     ),
     "rootNoRootHelp": MessageLookupByLibrary.simpleMessage(
-      "No root access: grant this app superuser rights in your root manager (Magisk, KernelSU or APatch), then try again.",
+      "루트 권한이 없습니다: 루트 관리자(Magisk, KernelSU 또는 APatch)에서 이 앱에 슈퍼유저 권한을 부여한 뒤 다시 시도하세요.",
     ),
     "rootStatusEbpfNo": MessageLookupByLibrary.simpleMessage(
-      "eBPF: not supported",
+      "eBPF: 지원 안 됨",
     ),
-    "rootStatusEbpfOk": MessageLookupByLibrary.simpleMessage("eBPF: supported"),
+    "rootStatusEbpfOk": MessageLookupByLibrary.simpleMessage("eBPF: 지원됨"),
     "rootStatusNoRoot": MessageLookupByLibrary.simpleMessage(
-      "Root access: not available",
+      "루트 권한: 사용할 수 없음",
     ),
     "rootStatusRooted": MessageLookupByLibrary.simpleMessage(
-      "Root access: granted",
+      "루트 권한: 부여됨",
     ),
     "rotatingCircle": MessageLookupByLibrary.simpleMessage("단일 회전"),
     "rotatingPlain": MessageLookupByLibrary.simpleMessage("로테이팅 플레인"),
@@ -2288,33 +2288,33 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleSort": MessageLookupByLibrary.simpleMessage("규칙 순서"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("규칙 목적지"),
     "rulesCount": MessageLookupByLibrary.simpleMessage("라우팅 규칙"),
-    "runMode": MessageLookupByLibrary.simpleMessage("Run Mode"),
+    "runMode": MessageLookupByLibrary.simpleMessage("실행 모드"),
     "runModeBpf2socks": MessageLookupByLibrary.simpleMessage(
       "BPF2SOCKS (Root)",
     ),
     "runModeBpf2socksDesc": MessageLookupByLibrary.simpleMessage(
-      "eBPF captures traffic into the core SOCKS5 port at low overhead. Needs an eBPF-capable kernel.",
+      "eBPF가 낮은 오버헤드로 트래픽을 코어 SOCKS5 포트로 캡처합니다. eBPF를 지원하는 커널이 필요합니다.",
     ),
     "runModeDesc": MessageLookupByLibrary.simpleMessage(
-      "How the proxy runs on Android. VPN mode needs no root; the other modes run the core as root and must be picked explicitly.",
+      "Android에서 프록시가 실행되는 방식입니다. VPN 모드는 루트가 필요 없습니다. 다른 모드는 코어를 루트로 실행하며 직접 선택해야 합니다.",
     ),
     "runModeTproxy": MessageLookupByLibrary.simpleMessage("TPROXY (Root)"),
     "runModeTproxyDesc": MessageLookupByLibrary.simpleMessage(
-      "The core runs as root and iptables steers traffic to it transparently. Does not use the VPN slot.",
+      "코어가 루트로 실행되고 iptables가 트래픽을 투명하게 코어로 보냅니다. VPN 슬롯을 사용하지 않습니다.",
     ),
     "runModeTun2socks": MessageLookupByLibrary.simpleMessage(
       "TUN2SOCKS (Root)",
     ),
     "runModeTun2socksDesc": MessageLookupByLibrary.simpleMessage(
-      "A TUN device feeds traffic into the core SOCKS5 port. A fallback when TUN mode misbehaves.",
+      "TUN 기기가 트래픽을 코어 SOCKS5 포트로 보냅니다. TUN 모드가 이상하게 동작할 때의 대안입니다.",
     ),
     "runModeTunRoot": MessageLookupByLibrary.simpleMessage("TUN (Root)"),
     "runModeTunRootDesc": MessageLookupByLibrary.simpleMessage(
-      "The core runs as root and manages its own TUN device and routes.",
+      "코어가 루트로 실행되며 자체 TUN 기기와 경로를 관리합니다.",
     ),
-    "runModeVpn": MessageLookupByLibrary.simpleMessage("VPN Mode"),
+    "runModeVpn": MessageLookupByLibrary.simpleMessage("VPN 모드"),
     "runModeVpnDesc": MessageLookupByLibrary.simpleMessage(
-      "Runs through the Android VPN service. No root needed; this is the default.",
+      "Android VPN 서비스를 통해 실행됩니다. 루트가 필요 없으며 기본값입니다.",
     ),
     "runTime": MessageLookupByLibrary.simpleMessage("실행 시간"),
     "runningMode": MessageLookupByLibrary.simpleMessage("실행 모드"),
@@ -2361,7 +2361,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "sidebarFlyout": MessageLookupByLibrary.simpleMessage("호버 패널"),
     "sidebarFlyoutDelay": MessageLookupByLibrary.simpleMessage("표시 지연"),
     "sidebarFlyoutDelayDesc": MessageLookupByLibrary.simpleMessage(
-      "How long the pointer hovers over the sidebar before the flyout opens.",
+      "포인터가 사이드바 위에 머문 뒤 플라이아웃이 열리기까지의 시간.",
     ),
     "sidebarFlyoutDesc": MessageLookupByLibrary.simpleMessage("사이드바 호버 카드 표시"),
     "sidebarFlyoutEntries": MessageLookupByLibrary.simpleMessage("표시 항목"),
@@ -2529,7 +2529,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "subdomains": MessageLookupByLibrary.simpleMessage("하위 도메인"),
     "submit": MessageLookupByLibrary.simpleMessage("제출"),
     "subscriptionRemaining": MessageLookupByLibrary.simpleMessage(
-      "Subscription remaining",
+      "구독 잔여량",
     ),
     "success": MessageLookupByLibrary.simpleMessage("성공"),
     "switchLabel": MessageLookupByLibrary.simpleMessage("스위치"),
@@ -2546,120 +2546,120 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemApp": MessageLookupByLibrary.simpleMessage("시스템 앱"),
     "systemDns": MessageLookupByLibrary.simpleMessage("DNS"),
     "systemExplicitAdapt": MessageLookupByLibrary.simpleMessage(
-      "Adaptive path",
+      "적응형 경로",
     ),
     "systemExplicitAdaptDesc": MessageLookupByLibrary.simpleMessage(
-      "If traffic stalls, check immediately and only switch the manual group carrying it. Two failures on different check addresses are required, then stuck connections are released. Automatic groups can no longer fall back to direct. The subscription is not edited.",
+      "트래픽이 멈추면 즉시 확인하고, 그 트래픽을 실은 수동 그룹만 전환합니다. 서로 다른 확인 주소에서 두 번 실패해야 하며, 그 뒤에 멈춘 연결이 해제됩니다. 자동 그룹은 더 이상 직접 연결로 폴백할 수 없습니다. 구독은 편집되지 않습니다.",
     ),
     "systemExplicitApplyState": MessageLookupByLibrary.simpleMessage(
-      "Settings application unconfirmed",
+      "설정 적용 미확인",
     ),
     "systemExplicitApplyUnconfirmed": m87,
-    "systemExplicitBlockAds": MessageLookupByLibrary.simpleMessage("Block ads"),
+    "systemExplicitBlockAds": MessageLookupByLibrary.simpleMessage("광고 차단"),
     "systemExplicitBlockAdsDesc": MessageLookupByLibrary.simpleMessage(
-      "Off by default. Rejects ad domains via the Mihomo GEOSITE category-ads-all category. Replaces only same-category ad rules in the profile; unrelated rules remain.",
+      "기본적으로 꺼져 있습니다. Mihomo의 GEOSITE category-ads-all 카테고리로 광고 도메인을 거부합니다. 프로필에서 같은 카테고리의 광고 규칙만 교체하고, 관련 없는 규칙은 그대로 둡니다.",
     ),
     "systemExplicitBlockTunUdp": MessageLookupByLibrary.simpleMessage(
-      "Block all UDP inside VPN",
+      "VPN 안의 모든 UDP 차단",
     ),
     "systemExplicitBlockTunUdpDesc": MessageLookupByLibrary.simpleMessage(
-      "Off by default. Drops IPv4/IPv6 UDP entering this app’s TUN, including UDP DNS, regardless of routing mode. Calls, video, QUIC, games and DNS may fail. TCP/TLS, disguised traffic and traffic outside the VPN are not covered; inactive when VPN is stopped.",
+      "기본적으로 꺼져 있습니다. 라우팅 모드와 관계없이 이 앱의 TUN으로 들어오는 IPv4/IPv6 UDP(UDP DNS 포함)를 버립니다. 통화, 동영상, QUIC, 게임, DNS가 실패할 수 있습니다. TCP/TLS, 위장 트래픽, VPN 밖의 트래픽은 해당되지 않습니다. VPN이 중지되어 있으면 동작하지 않습니다.",
     ),
     "systemExplicitBlockWebRtc": MessageLookupByLibrary.simpleMessage(
-      "Block WebRTC/STUN/TURN",
+      "WebRTC/STUN/TURN 차단",
     ),
     "systemExplicitBlockWebRtcDesc": MessageLookupByLibrary.simpleMessage(
-      "Off by default. Rejects hostnames containing stun/turn and Google STUN by domain, plus UDP 3478-3480, 5349-5355 and 19302-19305. May disrupt calls; disguised traffic is not covered, so it cannot block all WebRTC.",
+      "기본적으로 꺼져 있습니다. stun/turn이 포함된 호스트 이름과 Google STUN을 도메인으로 거부하고, UDP 3478-3480, 5349-5355, 19302-19305도 거부합니다. 통화에 지장이 생길 수 있습니다. 위장 트래픽은 해당되지 않으므로 모든 WebRTC를 차단할 수는 없습니다.",
     ),
     "systemExplicitChinaDirect": MessageLookupByLibrary.simpleMessage(
-      "China IPs and domains direct",
+      "중국 IP와 도메인 직접 연결",
     ),
     "systemExplicitChinaDirectDesc": MessageLookupByLibrary.simpleMessage(
-      "Uses Mihomo GEOIP/GEOSITE China rules. Replaces only same-category China IP/domain rules; unrelated rules remain.",
+      "Mihomo의 GEOIP/GEOSITE 중국 규칙을 사용합니다. 프로필에서 같은 카테고리의 중국 IP/도메인 규칙만 교체하고, 관련 없는 규칙은 그대로 둡니다.",
     ),
     "systemExplicitChinaDnsDirect": MessageLookupByLibrary.simpleMessage(
-      "China public DNS direct (privacy exception)",
+      "중국 공용 DNS 직접 연결(개인정보 예외)",
     ),
     "systemExplicitChinaDnsDirectDesc": MessageLookupByLibrary.simpleMessage(
-      "Off by default. Listed Chinese public DNS endpoints bypass the proxy and may expose queries to the local network/provider. China-direct can also match these endpoints even if this switch is off.",
+      "기본적으로 꺼져 있습니다. 목록에 있는 중국 공용 DNS 엔드포인트는 프록시를 우회하며, 쿼리가 로컬 네트워크나 제공업체에 노출될 수 있습니다. 이 스위치가 꺼져 있어도 중국 직접 연결이 이 엔드포인트와 일치할 수 있습니다.",
     ),
     "systemExplicitDirectExceptionModeDesc":
         MessageLookupByLibrary.simpleMessage(
-          "China direct, public DNS direct and LAN direct only work in rule mode; they contradict global/direct routing. Switching restores your saved choices. Interception options work in every mode and are unaffected.",
+          "중국 직접 연결, 공용 DNS 직접 연결, LAN 직접 연결은 규칙 모드에서만 동작합니다. 전역/직접 라우팅과는 상충합니다. 전환하면 저장된 선택이 복원됩니다. 차단 옵션은 모든 모드에서 동작하며 영향을 받지 않습니다.",
         ),
     "systemExplicitExceptionsInactive": MessageLookupByLibrary.simpleMessage(
-      "Direct exceptions are not active in this mode",
+      "직접 연결 예외가 이 모드에서 활성화되지 않았습니다",
     ),
     "systemExplicitExceptionsInactiveDesc":
         MessageLookupByLibrary.simpleMessage(
-          "China direct, public DNS direct and LAN direct only apply in rule mode. Interception options (privacy, WebRTC, ads) stay active in every mode.",
+          "중국 직접 연결, 공용 DNS 직접 연결, LAN 직접 연결은 규칙 모드에서만 적용됩니다. 차단 옵션(개인정보, WebRTC, 광고)은 모든 모드에서 활성 상태를 유지합니다.",
         ),
     "systemExplicitInactive": MessageLookupByLibrary.simpleMessage(
-      "Routing options are not active",
+      "라우팅 옵션이 활성화되지 않았습니다",
     ),
     "systemExplicitInactiveDesc": MessageLookupByLibrary.simpleMessage(
-      "The current mode bypasses these rules. Saved choices resume in rule mode; notification privacy remains enabled.",
+      "현재 모드는 이 규칙들을 우회합니다. 저장된 선택은 규칙 모드에서 다시 적용됩니다. 알림 개인정보는 계속 활성화됩니다.",
     ),
     "systemExplicitInterceptionActive": MessageLookupByLibrary.simpleMessage(
-      "Interception is active in this mode",
+      "이 모드에서 차단이 활성화되어 있습니다",
     ),
     "systemExplicitInterceptionActiveDesc":
         MessageLookupByLibrary.simpleMessage(
-          "Privacy, WebRTC and ad blocking keep working in global/direct mode.",
+          "개인정보, WebRTC, 광고 차단은 전역/직접 모드에서도 계속 동작합니다.",
         ),
     "systemExplicitIntro": MessageLookupByLibrary.simpleMessage(
-      "Applied after scripts and the profile without editing it. Routing options pause in global or direct mode and saved choices resume in rule mode.",
+      "스크립트와 프로필 뒤에 적용되며 프로필 자체는 편집하지 않습니다. 라우팅 옵션은 전역 또는 직접 모드에서 일시 중지되고, 저장된 선택은 규칙 모드에서 다시 적용됩니다.",
     ),
     "systemExplicitLanDirect": MessageLookupByLibrary.simpleMessage(
-      "LAN IPs and domains direct",
+      "LAN IP와 도메인 직접 연결",
     ),
     "systemExplicitLanDirectDesc": MessageLookupByLibrary.simpleMessage(
-      "Matches private, loopback and link-local ranges plus .local, .lan and home.arpa; direct traffic bypasses proxies.",
+      "사설, 루프백, 링크 로컬 범위와 .local, .lan, home.arpa에 일치합니다. 직접 트래픽은 프록시를 우회합니다.",
     ),
     "systemExplicitLastSwitch": MessageLookupByLibrary.simpleMessage(
-      "Last switch",
+      "마지막 전환",
     ),
     "systemExplicitLimits": MessageLookupByLibrary.simpleMessage(
-      "DNS and VPN-disconnect limits",
+      "DNS 및 VPN 연결 해제 제한",
     ),
     "systemExplicitLimitsDesc": MessageLookupByLibrary.simpleMessage(
-      "DNS is handled only for traffic routed through this app’s TUN and core DNS hijack. System VPN exclusions/bypass and app-encrypted DoH/DoT are not universally covered. VPN-disconnect lockdown must be enabled in Android system VPN settings (“Always-on” and “Block connections without VPN”, if offered); this app cannot enforce that system lock.",
+      "DNS는 이 앱의 TUN을 경유하고 코어 DNS 하이재킹으로 처리되는 트래픽에 대해서만 다뤄집니다. 시스템 VPN 제외/우회와 앱이 암호화한 DoH/DoT는 일괄적으로 보장되지 않습니다. VPN 연결 해제 잠금은 Android 시스템 VPN 설정에서 활성화해야 합니다(제공되는 경우 '항상 사용'과 'VPN 없이 연결 차단'). 이 앱이 시스템 잠금을 강제할 수는 없습니다.",
     ),
-    "systemExplicitNoneYet": MessageLookupByLibrary.simpleMessage("None yet"),
-    "systemExplicitPrivacy": MessageLookupByLibrary.simpleMessage("Privacy"),
+    "systemExplicitNoneYet": MessageLookupByLibrary.simpleMessage("아직 없음"),
+    "systemExplicitPrivacy": MessageLookupByLibrary.simpleMessage("개인정보"),
     "systemExplicitPrivacyDesc": MessageLookupByLibrary.simpleMessage(
-      "Hides the profile name in notifications and blocks local discovery.",
+      "알림에서 프로필 이름을 숨기고 로컬 검색을 차단합니다.",
     ),
     "systemExplicitRecommend": MessageLookupByLibrary.simpleMessage(
-      "Recommended combination",
+      "추천 조합",
     ),
     "systemExplicitRecommendAlreadyOn": MessageLookupByLibrary.simpleMessage(
-      "The recommended combination is already fully enabled",
+      "추천 조합이 이미 완전히 활성화되어 있습니다",
     ),
     "systemExplicitRecommendDesc": MessageLookupByLibrary.simpleMessage(
-      "One tap turns on the recommended combination: privacy protection, blocking common WebRTC leaks, and ad blocking. Every other option keeps its current state. Auto-set system DNS stays in Settings \\u2192 Network and takes effect on desktop only.",
+      "한 번의 탭으로 추천 조합을 켭니다: 개인정보 보호, 일반적인 WebRTC 유출 차단, 광고 차단. 다른 옵션은 현재 상태를 유지합니다. 시스템 DNS 자동 설정은 '설정 → 네트워크'에 있으며 데스크톱에서만 적용됩니다.",
     ),
     "systemExplicitRecommendEnabled": MessageLookupByLibrary.simpleMessage(
-      "Recommended combination enabled",
+      "추천 조합이 활성화되었습니다",
     ),
     "systemExplicitRuleModeDesc": MessageLookupByLibrary.simpleMessage(
-      "This option needs rule mode. Switching restores saved explicit routing choices.",
+      "이 옵션에는 규칙 모드가 필요합니다. 전환하면 저장된 명시적 라우팅 선택이 복원됩니다.",
     ),
     "systemExplicitRuleModeNotApplied": MessageLookupByLibrary.simpleMessage(
-      "Rule mode was not applied; option not enabled.",
+      "규칙 모드가 적용되지 않았습니다. 옵션이 활성화되지 않았습니다.",
     ),
     "systemExplicitRuleModeTitle": MessageLookupByLibrary.simpleMessage(
-      "Switch to rule mode?",
+      "규칙 모드로 전환할까요?",
     ),
     "systemExplicitSubtitle": MessageLookupByLibrary.simpleMessage(
-      "Adaptive path, privacy, China direct",
+      "적응형 경로, 개인정보, 중국 직접 연결",
     ),
-    "systemExplicitSwitch": MessageLookupByLibrary.simpleMessage("Switch"),
+    "systemExplicitSwitch": MessageLookupByLibrary.simpleMessage("전환"),
     "systemExplicitTitle": MessageLookupByLibrary.simpleMessage(
-      "China adaptation",
+      "중국 적응",
     ),
     "systemExplicitTurnOnRecommended": MessageLookupByLibrary.simpleMessage(
-      "Turn on recommended",
+      "추천 조합 켜기",
     ),
     "systemFont": MessageLookupByLibrary.simpleMessage("시스템 글꼴"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("시스템 프록시"),
@@ -2673,7 +2673,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "testing": MessageLookupByLibrary.simpleMessage("검사 중"),
     "textScale": MessageLookupByLibrary.simpleMessage("텍스트 배율"),
     "textScaleDesc": MessageLookupByLibrary.simpleMessage(
-      "Scale the text size across the app; 100% is the design size.",
+      "앱 전체의 글자 크기를 조절합니다. 100%가 디자인 크기입니다.",
     ),
     "theme": MessageLookupByLibrary.simpleMessage("테마"),
     "themeColor": MessageLookupByLibrary.simpleMessage("테마 색상"),
@@ -2708,28 +2708,28 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "toolboxEditTipTv": MessageLookupByLibrary.simpleMessage("끌어서 위치를 옮기세요"),
     "tools": MessageLookupByLibrary.simpleMessage("도구"),
-    "toolsSectionApp": MessageLookupByLibrary.simpleMessage("App"),
+    "toolsSectionApp": MessageLookupByLibrary.simpleMessage("앱"),
     "toolsSectionAppearance": MessageLookupByLibrary.simpleMessage(
-      "Appearance",
+      "외관",
     ),
     "toolsSectionDataPrivacy": MessageLookupByLibrary.simpleMessage(
-      "Data & Privacy",
+      "데이터 및 개인정보",
     ),
     "totalTraffic": MessageLookupByLibrary.simpleMessage("전체 전송량"),
     "tproxyGuideNotes": MessageLookupByLibrary.simpleMessage(
-      "TPROXY and VPN mode never run at the same time; switching modes always goes through a full stop first. Stopping the proxy removes every ANGELA chain, rule and route this mode added — nothing is left behind. LAN and private addresses are never captured.",
+      "TPROXY와 VPN 모드는 절대 동시에 실행되지 않습니다. 모드 전환은 항상 완전한 중지를 거칩니다. 프록시를 중지하면 이 모드가 추가한 모든 ANGELA 체인, 규칙, 경로가 제거됩니다. 아무것도 남지 않습니다. LAN 및 사설 주소는 절대 캡처되지 않습니다.",
     ),
     "tproxyGuidePrereq": MessageLookupByLibrary.simpleMessage(
-      "A rooted device (Magisk, KernelSU or APatch) with superuser rights granted to this app, and iptables with the TPROXY target in the kernel (most modern kernels have it). No extra module is needed.",
+      "이 앱에 슈퍼유저 권한을 부여한 루팅된 기기(Magisk, KernelSU 또는 APatch)와 커널에 iptables TPROXY 타깃이 있어야 합니다(대부분의 최신 커널에 있습니다). 추가 모듈은 필요 없습니다.",
     ),
     "tproxyGuideScenes": MessageLookupByLibrary.simpleMessage(
-      "Pick TPROXY when another app already holds the VPN slot, or when you share the proxy through tethering. It captures both this device and forwarded (hotspot) traffic without a TUN device.",
+      "다른 앱이 이미 VPN 슬롯을 차지하고 있거나, 테더링으로 프록시를 공유할 때 TPROXY를 선택하세요. TUN 기기 없이 이 기기와 전달(핫스팟) 트래픽을 모두 캡처합니다.",
     ),
     "tproxyGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "1. Open Settings and set Run Mode to TPROXY (Root).\n2. Go back and start the proxy as usual; grant the superuser prompt if one appears.\n3. To switch away, stop the proxy first, then pick another mode and start again.",
+      "1. 설정을 열고 실행 모드를 TPROXY (Root)로 설정합니다.\n2. 돌아가서 평소처럼 프록시를 시작하고, 슈퍼유저 승인 창이 뜨면 허용합니다.\n3. 다른 모드로 바꾸려면 먼저 프록시를 중지한 뒤 다른 모드를 선택하고 다시 시작합니다.",
     ),
     "tproxyGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "Start fails with a root error: the superuser grant is missing or was denied — re-grant it in your root manager.\nConnected but no traffic: some kernels or other firewall apps rewrite the mangle table; stop other proxy/firewall tools and retry.\nA few apps detect the transparent path and refuse to connect: exclude them in your rules, or use TUN (Root) instead.",
+      "루트 오류로 시작 실패: 슈퍼유저 권한이 없거나 거부되었습니다. 루트 관리자에서 다시 부여하세요.\n연결됐지만 트래픽이 없음: 일부 커널이나 다른 방화벽 앱이 mangle 테이블을 다시 씁니다. 다른 프록시/방화벽 도구를 중지하고 다시 시도하세요.\n일부 앱은 투명 경로를 감지하고 연결을 거부합니다: 규칙에서 해당 앱을 제외하거나 대신 TUN (Root)을 사용하세요.",
     ),
     "tproxyPort": MessageLookupByLibrary.simpleMessage("Tproxy 포트"),
     "trafficRanking": MessageLookupByLibrary.simpleMessage("순위"),
@@ -2774,50 +2774,50 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tun": MessageLookupByLibrary.simpleMessage("가상 어댑터 (TUN)"),
     "tun2socksGuideNotes": MessageLookupByLibrary.simpleMessage(
-      "Only the core SOCKS5 port is used for capture; the rest of the core config is unchanged. Stopping the proxy stops the helper and removes its TUN device. This mode and VPN mode never run together.",
+      "캡처에는 코어 SOCKS5 포트만 사용되며, 코어의 나머지 구성은 변하지 않습니다. 프록시를 중지하면 도우미가 중지되고 그 TUN 기기가 제거됩니다. 이 모드와 VPN 모드는 절대 함께 실행되지 않습니다.",
     ),
     "tun2socksGuidePrereq": MessageLookupByLibrary.simpleMessage(
-      "A rooted device with superuser rights granted to this app. The bundled hev-socks5-tunnel helper (MIT licensed, see credits) creates the TUN device; nothing else to install.",
+      "이 앱에 슈퍼유저 권한을 부여한 루팅된 기기. 함께 제공되는 hev-socks5-tunnel 도우미(MIT 라이선스, 크레딧 참조)가 TUN 기기를 만듭니다. 따로 설치할 것은 없습니다.",
     ),
     "tun2socksGuideScenes": MessageLookupByLibrary.simpleMessage(
-      "A compatibility fallback: the TUN device is provided by hev-socks5-tunnel and traffic enters the core through its SOCKS5 port. Pick it when TUN (Root) behaves badly on your kernel, or when you specifically want capture decoupled from the core.",
+      "호환성을 위한 대안입니다. TUN 기기는 hev-socks5-tunnel이 제공하고 트래픽은 그 SOCKS5 포트로 코어에 들어갑니다. 사용 중인 커널에서 TUN (Root)이 이상하게 동작하거나, 캡처를 코어와 분리하고 싶을 때 선택하세요.",
     ),
     "tun2socksGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "1. Open Settings and set Run Mode to TUN2SOCKS (Root).\n2. Go back and start the proxy as usual; grant the superuser prompt if one appears.\n3. To switch away, stop the proxy first, then pick another mode and start again.",
+      "1. 설정을 열고 실행 모드를 TUN2SOCKS (Root)로 설정합니다.\n2. 돌아가서 평소처럼 프록시를 시작하고, 슈퍼유저 승인 창이 뜨면 허용합니다.\n3. 다른 모드로 바꾸려면 먼저 프록시를 중지한 뒤 다른 모드를 선택하고 다시 시작합니다.",
     ),
     "tun2socksGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "Helper exits at start: check the app log for the hev-socks5-tunnel message; usually a stale TUN device from a crashed run — the watchdog removes it, then start again.\nUDP-heavy apps (games, calls) feel laggy: this path adds one extra hop; TUN (Root) or TPROXY is leaner.\nStart fails with a root error: re-grant superuser rights.",
+      "도우미가 시작 시 종료됨: 앱 로그에서 hev-socks5-tunnel 메시지를 확인하세요. 대개 비정상 종료된 실행에서 남은 오래된 TUN 기기가 원인입니다. 와치독이 제거하니 다시 시작하세요.\nUDP가 많은 앱(게임, 통화)이 느리게 느껴짐: 이 경로는 홉이 하나 더 있습니다. TUN (Root)이나 TPROXY가 더 간결합니다.\n루트 오류로 시작 실패: 슈퍼유저 권한을 다시 부여하세요.",
     ),
     "tunDesc": MessageLookupByLibrary.simpleMessage("TUN 모드로 기기 전체 트래픽 제어"),
     "tunEnableRequireAdmin": MessageLookupByLibrary.simpleMessage(
       "TUN 가상 어댑터 기능을 사용하려면 관리자(ROOT) 권한이 필요합니다",
     ),
     "tunRootGuideNotes": MessageLookupByLibrary.simpleMessage(
-      "TUN (Root) and VPN mode never run at the same time. Because the core runs as root, the Android VPN icon and per-app VPN controls do not apply. Stopping the proxy lets the core tear down its device and routes; the watchdog sweeps anything left after a crash.",
+      "TUN (Root)과 VPN 모드는 절대 동시에 실행되지 않습니다. 코어가 루트로 실행되므로 Android VPN 아이콘과 앱별 VPN 제어는 적용되지 않습니다. 프록시를 중지하면 코어가 자체 기기와 경로를 철거합니다. 비정상 종료 후 남은 것은 와치독이 정리합니다.",
     ),
     "tunRootGuidePrereq": MessageLookupByLibrary.simpleMessage(
-      "A rooted device with superuser rights granted to this app. The core creates its TUN device itself, so no VPN permission dialog is involved.",
+      "이 앱에 슈퍼유저 권한을 부여한 루팅된 기기. 코어가 자체 TUN 기기를 직접 만들므로 VPN 권한 대화상자는 관여하지 않습니다.",
     ),
     "tunRootGuideScenes": MessageLookupByLibrary.simpleMessage(
-      "The closest root equivalent of VPN mode: full-device capture with the core managing routes itself (auto-route and auto-redirect). Pick it when VPN mode conflicts with another VPN app, or when you want the core — not Android — to own routing.",
+      "VPN 모드에 가장 가까운 루트 형태입니다. 코어가 경로를 직접 관리하는 전체 기기 캡처(auto-route와 auto-redirect)입니다. VPN 모드가 다른 VPN 앱과 충돌하거나, Android가 아닌 코어가 라우팅을 맡기를 원할 때 선택하세요.",
     ),
     "tunRootGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "1. Open Settings and set Run Mode to TUN (Root).\n2. Go back and start the proxy as usual; grant the superuser prompt if one appears.\n3. To switch away, stop the proxy first, then pick another mode and start again.",
+      "1. 설정을 열고 실행 모드를 TUN (Root)으로 설정합니다.\n2. 돌아가서 평소처럼 프록시를 시작하고, 슈퍼유저 승인 창이 뜨면 허용합니다.\n3. 다른 모드로 바꾸려면 먼저 프록시를 중지한 뒤 다른 모드를 선택하고 다시 시작합니다.",
     ),
     "tunRootGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "Start fails with a root error: re-grant superuser rights in your root manager.\nSome traffic bypasses the proxy: check that no other tool holds a conflicting route; strict-route in TUN settings tightens this.\nIPv6 leaks: enable IPv6 in settings, or exclude IPv6 routes in the TUN settings.",
+      "루트 오류로 시작 실패: 루트 관리자에서 슈퍼유저 권한을 다시 부여하세요.\n일부 트래픽이 프록시를 우회함: 충돌하는 경로를 가진 다른 도구가 없는지 확인하세요. TUN 설정의 strict-route로 조일 수 있습니다.\nIPv6 유출: 설정에서 IPv6를 활성화하거나 TUN 설정에서 IPv6 경로를 제외하세요.",
     ),
     "tunStackGvisorDesc": MessageLookupByLibrary.simpleMessage(
-      "The gVisor user-space stack: full-featured and well isolated.",
+      "gVisor 사용자 공간 스택: 기능이 풍부하고 격리가 잘 됩니다.",
     ),
     "tunStackMipsDesc": MessageLookupByLibrary.simpleMessage(
-      "A lightweight user-space stack with low overhead. This is the default.",
+      "오버헤드가 낮은 가벼운 사용자 공간 스택. 기본값입니다.",
     ),
     "tunStackMixedDesc": MessageLookupByLibrary.simpleMessage(
-      "TCP through the system stack, UDP through gVisor.",
+      "TCP는 시스템 스택으로, UDP는 gVisor로.",
     ),
     "tunStackSystemDesc": MessageLookupByLibrary.simpleMessage(
-      "Use the network stack built into the operating system.",
+      "운영체제에 내장된 네트워크 스택을 사용합니다.",
     ),
     "tunVirtualAddress": MessageLookupByLibrary.simpleMessage(
       "TUN 가상 네트워크 어댑터",
@@ -2887,7 +2887,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "updateVerifying": MessageLookupByLibrary.simpleMessage("다운로드한 파일 검증 중"),
     "upload": MessageLookupByLibrary.simpleMessage("상향 속도"),
-    "uploadSpeed": MessageLookupByLibrary.simpleMessage("Upload speed"),
+    "uploadSpeed": MessageLookupByLibrary.simpleMessage("업로드 속도"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("URL 주소로 프로필 가져오기"),
     "urlTip": m90,
@@ -2896,15 +2896,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "usageStyle": MessageLookupByLibrary.simpleMessage("사용량 스타일"),
     "usageStyleBar": MessageLookupByLibrary.simpleMessage("막대"),
     "usageStyleBarDesc": MessageLookupByLibrary.simpleMessage(
-      "Show subscription usage as a progress bar.",
+      "구독 사용량을 진행 막대로 표시합니다.",
     ),
     "usageStyleConcentric": MessageLookupByLibrary.simpleMessage("동심원"),
     "usageStyleConcentricDesc": MessageLookupByLibrary.simpleMessage(
-      "Show subscription usage as concentric rings.",
+      "구독 사용량을 동심원 링으로 표시합니다.",
     ),
     "usageStyleRing": MessageLookupByLibrary.simpleMessage("링"),
     "usageStyleRingDesc": MessageLookupByLibrary.simpleMessage(
-      "Show subscription usage as a single ring.",
+      "구독 사용량을 단일 링으로 표시합니다.",
     ),
     "usageTotalLabel": MessageLookupByLibrary.simpleMessage("총량"),
     "usageUsedLabel": MessageLookupByLibrary.simpleMessage("사용됨"),
@@ -2957,29 +2957,29 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "years": m91,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage(
-      "Zygisk DNS Enhancement",
+      "Zygisk DNS 강화",
     ),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
-      "Split system DNS per app and isolate resolver caches. Needs root and Zygisk Next (or Magisk built-in Zygisk) with the enhancement module installed.",
+      "시스템 DNS를 앱별로 나누고 리졸버 캐시를 분리합니다. 루트와 강화 모듈이 설치된 Zygisk Next(또는 Magisk 내장 Zygisk)가 필요합니다.",
     ),
     "zygiskGuideNotes": MessageLookupByLibrary.simpleMessage(
-      "The enhancement lives outside the app (a Zygisk module): uninstalling this app does not remove it, and removing it does not affect the app. Changing the toggle takes effect on the next proxy start.",
+      "강화는 앱 밖에 있습니다(Zygisk 모듈). 이 앱을 삭제해도 강화는 제거되지 않고, 강화를 제거해도 앱에 영향이 없습니다. 토글 변경은 다음 프록시 시작 때 적용됩니다.",
     ),
     "zygiskGuidePrereq": MessageLookupByLibrary.simpleMessage(
-      "A rooted device, Zygisk Next installed (or Zygisk enabled in Magisk), the AsteriskEnhance-style module installed and enabled, then a reboot. This app detects the setup; the module itself is installed from your root manager.",
+      "루팅된 기기, Zygisk Next 설치(또는 Magisk에서 Zygisk 활성화), AsteriskEnhance 방식 모듈 설치 및 활성화, 그 뒤 재부팅. 이 앱이 구성을 감지합니다. 모듈 자체는 루트 관리자에서 설치합니다.",
     ),
     "zygiskGuideScenes": MessageLookupByLibrary.simpleMessage(
-      "Use it when system DNS leaks or apps bypass the proxy DNS: the enhancement routes the system resolver per app and keeps each app resolver cache separate, so name resolution follows the same split as the traffic.",
+      "시스템 DNS가 유출되거나 앱이 프록시 DNS를 우회할 때 사용하세요. 강화는 시스템 리졸버를 앱별로 나누고 각 앱의 리졸버 캐시를 따로 유지하므로, 이름 해석이 트래픽과 같은 분기를 따릅니다.",
     ),
     "zygiskGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "1. Install Zygisk Next and the enhancement module in your root manager, enable both, and reboot.\n2. Back here, open Settings and turn on Zygisk DNS Enhancement; the status line should say Zygisk detected.\n3. Pick a root run mode (TPROXY, TUN2SOCKS or BPF2SOCKS) and start the proxy.",
+      "1. 루트 관리자에서 Zygisk Next와 강화 모듈을 설치하고 둘 다 활성화한 뒤 재부팅합니다.\n2. 여기로 돌아와 설정에서 Zygisk DNS 강화를 켭니다. 상태 줄에 Zygisk가 감지되었다고 표시되어야 합니다.\n3. 루트 실행 모드(TPROXY, TUN2SOCKS 또는 BPF2SOCKS)를 선택하고 프록시를 시작합니다.",
     ),
     "zygiskGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "Status says not detected: the module is not installed/enabled, or the device was not rebooted after installing — reboot and check again.\nEnhancement on but DNS unchanged: it only applies to the root modes listed in step 3; VPN mode and TUN (Root) manage DNS themselves.\nAn app loses network with it on: turn the enhancement off for that app in the module app list, or disable the enhancement entirely.",
+      "상태에 감지되지 않았다고 표시됨: 모듈이 설치/활성화되지 않았거나 설치 후 재부팅하지 않았습니다. 재부팅한 뒤 다시 확인하세요.\n강화를 켰는데 DNS가 변하지 않음: 3단계에 나열된 루트 모드에만 적용됩니다. VPN 모드와 TUN (Root)은 DNS를 직접 관리합니다.\n켜면 어떤 앱이 네트워크를 잃음: 모듈의 앱 목록에서 해당 앱에 대해 강화를 끄거나 강화 전체를 비활성화하세요.",
     ),
     "zygiskStatusMissing": MessageLookupByLibrary.simpleMessage(
-      "Zygisk not detected",
+      "Zygisk가 감지되지 않음",
     ),
-    "zygiskStatusOk": MessageLookupByLibrary.simpleMessage("Zygisk detected"),
+    "zygiskStatusOk": MessageLookupByLibrary.simpleMessage("Zygisk 감지됨"),
   };
 }

@@ -213,7 +213,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m86(provider) => "${provider} に切り替え";
 
   static String m87(error) =>
-      "Could not confirm these settings were applied to the current profile: ${error}";
+      "これらの設定が現在のプロファイルに適用されたか確認できませんでした：${error}";
 
   static String m88(reason) =>
       "アップデートのダウンロードに失敗しました。理由：${reason}。対処：ネットワークを確認し、「アップデートを確認」から再試行してください。繰り返し失敗する場合は、GitHub のリリースページからパッケージをダウンロードしてください。";
@@ -387,7 +387,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "back": MessageLookupByLibrary.simpleMessage("戻る"),
     "backgroundWatermark": MessageLookupByLibrary.simpleMessage("背景ウォーターマーク"),
     "backgroundWatermarkDesc": MessageLookupByLibrary.simpleMessage(
-      "Show the small watermark (guardian line art, sign name and date) at the corner of each page.",
+      "各ページの隅に小さな透かし（守護者のラインアート、星座名、日付）を表示します。",
     ),
     "backup": MessageLookupByLibrary.simpleMessage("バックアップ"),
     "backupAndRecovery": MessageLookupByLibrary.simpleMessage("バックアップと復元"),
@@ -433,19 +433,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "blacklistMode": MessageLookupByLibrary.simpleMessage("ブラックリストモード"),
     "blockComment": MessageLookupByLibrary.simpleMessage("コメント"),
     "bpf2socksGuideNotes": MessageLookupByLibrary.simpleMessage(
-      "BPF programs are detached when the proxy stops; the watchdog sweeps leftovers after a crash. The core own traffic is skipped by mark, exactly like the other root modes. This mode and VPN mode never run together.",
+      "プロキシを停止すると BPF プログラムは切り離され、異常終了後の残り物はウォッチドッグが片付けます。コア自身のトラフィックは、他のルートモードと同様にマークでスキップされます。このモードと VPN モードが同時に動くことはありません。",
     ),
     "bpf2socksGuidePrereq": MessageLookupByLibrary.simpleMessage(
-      "A rooted device with superuser rights granted to this app, and a kernel with eBPF enabled (the mode picker greys this mode out and says why when eBPF is missing).",
+      "このアプリにスーパーユーザー権限を付与したルート化済みデバイスと、eBPF が有効なカーネルが必要です（eBPF がない場合、このモードは選択画面でグレーアウトされ、理由が表示されます）。",
     ),
     "bpf2socksGuideScenes": MessageLookupByLibrary.simpleMessage(
-      "The leanest capture path: eBPF programs on the interfaces hand traffic straight to the core SOCKS5 port, with no TUN device and no iptables chains. Pick it for the lowest overhead on kernels that support it.",
+      "最も軽量な取り込み経路です。インターフェース上の eBPF プログラムがトラフィックをコアの SOCKS5 ポートへ直接渡し、TUN デバイスも iptables チェーンも使いません。対応カーネルで最もオーバーヘッドを低くしたいときに選んでください。",
     ),
     "bpf2socksGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "1. Open Settings and set Run Mode to BPF2SOCKS (Root).\n2. Go back and start the proxy as usual; grant the superuser prompt if one appears.\n3. To switch away, stop the proxy first, then pick another mode and start again.",
+      "1. 設定を開き、実行モードを BPF2SOCKS (Root) にします。\n2. 戻って通常どおりプロキシを開始し、スーパーユーザーの確認が出たら許可します。\n3. 切り替えるときは、まずプロキシを停止してから別のモードを選び、再び開始します。",
     ),
     "bpf2socksGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "The option is greyed out: your kernel does not expose eBPF — use TPROXY or TUN (Root) instead; there is no app-side fix.\nLoader fails at start: check the app log; some vendor kernels restrict BPF loading even with root.\nTraffic from one interface is not captured: tethering interfaces appear and disappear; the watchdog re-attaches on changes — toggle the watchdog setting if it was off.",
+      "選択肢がグレーアウトしている：カーネルが eBPF を公開していません。TPROXY か TUN (Root) を使ってください。アプリ側で直せる問題ではありません。\n起動時にローダーが失敗する：アプリのログを確認してください。一部のベンダーカーネルは、ルート権限があっても BPF の読み込みを制限します。\nあるインターフェースのトラフィックが取り込まれない：テザリング用インターフェースは現れたり消えたりします。ウォッチドッグが変化時に再アタッチします。ウォッチドッグをオフにしていた場合は、設定を切り替えてください。",
     ),
     "builtIn": MessageLookupByLibrary.simpleMessage("内蔵"),
     "builtInManagedMode": MessageLookupByLibrary.simpleMessage("内蔵モード"),
@@ -487,10 +487,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "cacheAlgorithm": MessageLookupByLibrary.simpleMessage("キャッシュアルゴリズム"),
     "cacheAlgorithmArcDesc": MessageLookupByLibrary.simpleMessage(
-      "Adaptive cache that balances recent and frequently used entries.",
+      "最近使ったものと頻繁に使うもののバランスを取る適応型キャッシュ。",
     ),
     "cacheAlgorithmLruDesc": MessageLookupByLibrary.simpleMessage(
-      "Evicts the least recently used entries first.",
+      "最も長く使われていないエントリから先に破棄します。",
     ),
     "cacheCorrupt": MessageLookupByLibrary.simpleMessage(
       "キャッシュが破損しています。クリアしますか？",
@@ -516,61 +516,61 @@ class MessageLookup extends MessageLookupByLibrary {
     "categoryStreaming": MessageLookupByLibrary.simpleMessage("動画配信"),
     "chainAddExit": MessageLookupByLibrary.simpleMessage("出口を追加"),
     "chainAttention": MessageLookupByLibrary.simpleMessage(
-      "Chain settings need attention",
+      "チェーン設定に注意が必要です",
     ),
     "chainBadge": MessageLookupByLibrary.simpleMessage("チェーン"),
     "chainChooseOtherProfile": MessageLookupByLibrary.simpleMessage(
-      "Choose another profile",
+      "別のプロファイルを選択",
     ),
     "chainChooseTarget": MessageLookupByLibrary.simpleMessage(
-      "Choose a proxy or group",
+      "プロキシまたはグループを選択",
     ),
-    "chainEnable": MessageLookupByLibrary.simpleMessage("Enable"),
+    "chainEnable": MessageLookupByLibrary.simpleMessage("有効化"),
     "chainEnableDesc": MessageLookupByLibrary.simpleMessage(
-      "Choose an entry from this profile and an exit proxy or group from another. After enabling, select the generated chain in a manual group; only traffic using it follows the chain. Source configs stay unchanged.",
+      "このプロファイルから入口を、別のプロファイルから出口のプロキシまたはグループを選びます。有効化したら、手動グループで生成されたチェーンを選択してください。そのチェーンを使うトラフィックだけがチェーンを経由します。元の設定は変更されません。",
     ),
-    "chainEntry": MessageLookupByLibrary.simpleMessage("Entry"),
-    "chainExit": MessageLookupByLibrary.simpleMessage("Exit"),
-    "chainExitProfile": MessageLookupByLibrary.simpleMessage("Exit profile"),
+    "chainEntry": MessageLookupByLibrary.simpleMessage("入口"),
+    "chainExit": MessageLookupByLibrary.simpleMessage("出口"),
+    "chainExitProfile": MessageLookupByLibrary.simpleMessage("出口プロファイル"),
     "chainExitScriptHint": MessageLookupByLibrary.simpleMessage(
       "出口プロファイルではスクリプトを有効にしないでください。",
     ),
     "chainIssueIncomplete": MessageLookupByLibrary.simpleMessage(
-      "Choose both an entry and an exit before enabling the chain.",
+      "チェーンを有効化する前に、入口と出口の両方を選んでください。",
     ),
     "chainIssueOtherProfile": MessageLookupByLibrary.simpleMessage(
-      "Choose the exit from a different profile.",
+      "出口は別のプロファイルから選んでください。",
     ),
     "chainIssueSameNode": MessageLookupByLibrary.simpleMessage(
-      "Entry and exit cannot be the same proxy or group.",
+      "入口と出口に同じプロキシやグループは使えません。",
     ),
     "chainIssueUnavailable": MessageLookupByLibrary.simpleMessage(
-      "A selected proxy, group, or profile is unavailable. Choose again.",
+      "選択したプロキシ、グループ、またはプロファイルが利用できません。選び直してください。",
     ),
-    "chainNoEntry": MessageLookupByLibrary.simpleMessage("No entry choices"),
+    "chainNoEntry": MessageLookupByLibrary.simpleMessage("入口の選択肢がありません"),
     "chainNoEntryDesc": MessageLookupByLibrary.simpleMessage(
-      "The current profile has no available proxies or groups.",
+      "現在のプロファイルには利用できるプロキシやグループがありません。",
     ),
     "chainNoExitChoices": MessageLookupByLibrary.simpleMessage(
-      "No exit choices",
+      "出口の選択肢がありません",
     ),
     "chainNoExitChoicesDesc": MessageLookupByLibrary.simpleMessage(
-      "The selected profile has no available proxies or groups.",
+      "選択したプロファイルには利用できるプロキシやグループがありません。",
     ),
     "chainNoExits": MessageLookupByLibrary.simpleMessage(
-      "This profile has no available exits.",
+      "このプロファイルには利用できる出口がありません。",
     ),
     "chainNoOtherProfiles": MessageLookupByLibrary.simpleMessage(
-      "No other profiles",
+      "他のプロファイルがありません",
     ),
     "chainNoOtherProfilesDesc": MessageLookupByLibrary.simpleMessage(
-      "The exit must come from another profile. Add one to configure it.",
+      "出口は別のプロファイルから選ぶ必要があります。プロファイルを追加してから設定してください。",
     ),
     "chainNotInProfile": MessageLookupByLibrary.simpleMessage(
-      "not found in this profile",
+      "このプロファイルに見つかりません",
     ),
     "chainNotInSelectedProfile": MessageLookupByLibrary.simpleMessage(
-      "not found in the selected profile",
+      "選択したプロファイルに見つかりません",
     ),
     "chainStaleEntry": MessageLookupByLibrary.simpleMessage(
       "チェーンの入口に選択したグループまたはノードは、現在のプロファイルにもう存在しません。チェーン設定で入口を選び直してください。",
@@ -584,9 +584,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainStaleExitTarget": MessageLookupByLibrary.simpleMessage(
       "チェーンの出口に選択したグループまたはノードは、出口プロファイルにもう存在しません。チェーン設定で出口を選び直してください。",
     ),
-    "chainTargetGroup": MessageLookupByLibrary.simpleMessage("Group"),
-    "chainTargetProxy": MessageLookupByLibrary.simpleMessage("Proxy"),
-    "chainTitle": MessageLookupByLibrary.simpleMessage("Chain"),
+    "chainTargetGroup": MessageLookupByLibrary.simpleMessage("グループ"),
+    "chainTargetProxy": MessageLookupByLibrary.simpleMessage("プロキシ"),
+    "chainTitle": MessageLookupByLibrary.simpleMessage("チェーン"),
     "chasingDots": MessageLookupByLibrary.simpleMessage("チェイシングドット"),
     "checkError": MessageLookupByLibrary.simpleMessage("確認失敗"),
     "checkFailed": MessageLookupByLibrary.simpleMessage(
@@ -642,13 +642,13 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "connectionsSort": MessageLookupByLibrary.simpleMessage("接続並び替え"),
     "connectionsSortDefaultDesc": MessageLookupByLibrary.simpleMessage(
-      "Newest connections first.",
+      "新しい接続が先に表示されます。",
     ),
     "connectionsSortRealTimeSpeedDesc": MessageLookupByLibrary.simpleMessage(
-      "Fastest connections first, by current speed.",
+      "現在の速度が速い接続が先に表示されます。",
     ),
     "connectionsSortTotalTrafficDesc": MessageLookupByLibrary.simpleMessage(
-      "Connections with the most total traffic first.",
+      "累計トラフィックが多い接続が先に表示されます。",
     ),
     "connectivity": MessageLookupByLibrary.simpleMessage("接続性："),
     "connectivityAllReachable": MessageLookupByLibrary.simpleMessage("すべて到達可能"),
@@ -715,7 +715,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "currentNodeUnknown": MessageLookupByLibrary.simpleMessage("ノードの状態は不明"),
     "currentSelection": MessageLookupByLibrary.simpleMessage("現在の選択"),
-    "currentTheme": MessageLookupByLibrary.simpleMessage("Current theme"),
+    "currentTheme": MessageLookupByLibrary.simpleMessage("現在のテーマ"),
     "custom": MessageLookupByLibrary.simpleMessage("カスタム"),
     "customDashboardTitle": MessageLookupByLibrary.simpleMessage("カスタムタイトル"),
     "customRuleSetUrl": MessageLookupByLibrary.simpleMessage("カスタムルールセット URL"),
@@ -723,19 +723,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "customUrl": MessageLookupByLibrary.simpleMessage("カスタムURL"),
     "cut": MessageLookupByLibrary.simpleMessage("切り取り"),
     "daemonGuideNotes": MessageLookupByLibrary.simpleMessage(
-      "The watchdog only ever touches this app own chains, rules and programs; it never edits other apps firewall state. It stops together with the proxy.",
+      "ウォッチドッグが触れるのは、このアプリ自身のチェーン、ルール、プログラムだけです。他のアプリのファイアウォール状態を編集することは決してありません。プロキシと一緒に停止します。",
     ),
     "daemonGuidePrereq": MessageLookupByLibrary.simpleMessage(
-      "Only a root mode running: the watchdog is part of every root mode and does nothing in VPN mode. No extra install.",
+      "ルートモードが動いていることだけが必要です。ウォッチドッグはすべてのルートモードの一部で、VPN モードでは何もしません。追加のインストールは不要です。",
     ),
     "daemonGuideScenes": MessageLookupByLibrary.simpleMessage(
-      "Leave it on whenever you use tethering or switch networks often: hotspot interfaces come and go, and without the watchdog the capture rules would silently miss the new interface.",
+      "テザリングを使うときや、ネットワークを頻繁に切り替えるときはオンのままにしてください。ホットスポットのインターフェースは現れたり消えたりします。ウォッチドッグがないと、取り込みルールが新しいインターフェースを静かに見逃してしまいます。",
     ),
     "daemonGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "1. It is on by default (Settings: Rule Watchdog).\n2. While a root mode runs, it watches local addresses and tethering interfaces and re-applies the mode rules when they change.\n3. Turn it off only for debugging; the mode keeps working, but rule refresh on network changes stops.",
+      "1. 既定でオンです（設定：ルールウォッチドッグ）。\n2. ルートモードの実行中、ローカルアドレスとテザリング用インターフェースを監視し、変化したらそのモードのルールを再適用します。\n3. オフにするのはデバッグのときだけにしてください。モードは動き続けますが、ネットワーク変化時のルール更新は止まります。",
     ),
     "daemonGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "Rules look stale after a network change: check the watchdog is on, then stop and start the proxy once.\nLeftovers after a crash: the watchdog runs the mode cleanup at the next start; if anything still remains, stopping the proxy from the dashboard runs the same cleanup.",
+      "ネットワーク変更後にルールが古いままに見える：ウォッチドッグがオンか確認し、プロキシを一度停止して開始してください。\n異常終了後の残り物：次回起動時にウォッチドッグがそのモードのクリーンアップを実行します。それでも残る場合は、ダッシュボードからプロキシを停止すると同じクリーンアップが実行されます。",
     ),
     "dancingSquare": MessageLookupByLibrary.simpleMessage("ダンシングスクエア"),
     "dark": MessageLookupByLibrary.simpleMessage("ダーク"),
@@ -825,16 +825,16 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "dnsMode": MessageLookupByLibrary.simpleMessage("DNSモード"),
     "dnsModeFakeIpDesc": MessageLookupByLibrary.simpleMessage(
-      "Hand out fake IPs and match rules by domain name. This is the default.",
+      "FakeIP を配布し、ドメイン名でルールを照合します。これが既定です。",
     ),
     "dnsModeHostsDesc": MessageLookupByLibrary.simpleMessage(
-      "Resolve names from the hosts configuration.",
+      "hosts 設定から名前を解決します。",
     ),
     "dnsModeNormalDesc": MessageLookupByLibrary.simpleMessage(
-      "Answer with real IPs and match rules by IP.",
+      "実 IP で応答し、IP でルールを照合します。",
     ),
     "dnsModeRedirHostDesc": MessageLookupByLibrary.simpleMessage(
-      "Match rules by domain name like fake-ip, but answer with real IPs.",
+      "fake-ip のようにドメイン名でルールを照合しますが、実 IP で応答します。",
     ),
     "dnsQuery": MessageLookupByLibrary.simpleMessage("DNS 検索"),
     "dnsQueryCompare": MessageLookupByLibrary.simpleMessage("比較"),
@@ -897,7 +897,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "domain": MessageLookupByLibrary.simpleMessage("ドメイン"),
     "doubleBounce": MessageLookupByLibrary.simpleMessage("ダブルバウンス"),
     "download": MessageLookupByLibrary.simpleMessage("受信"),
-    "downloadSpeed": MessageLookupByLibrary.simpleMessage("Download speed"),
+    "downloadSpeed": MessageLookupByLibrary.simpleMessage("ダウンロード速度"),
     "dozeSuspend": MessageLookupByLibrary.simpleMessage("スリープ連携"),
     "dozeSuspendDesc": MessageLookupByLibrary.simpleMessage(
       "OSのDozeスリープモードに同期",
@@ -957,17 +957,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "fadingFour": MessageLookupByLibrary.simpleMessage("フェードフォースクエア"),
     "fadingGrid": MessageLookupByLibrary.simpleMessage("フェードグリッド"),
     "fakeIpFilterBlacklistDesc": MessageLookupByLibrary.simpleMessage(
-      "Listed domains get real IPs; all others get fake IPs.",
+      "リストにあるドメインは実 IP、その他はすべて FakeIP を受け取ります。",
     ),
     "fakeIpFilterMode": MessageLookupByLibrary.simpleMessage("FakeIPフィルターモード"),
     "fakeIpFilterModeDesc": MessageLookupByLibrary.simpleMessage(
       "FakeIPフィルターの動作モードを指定",
     ),
     "fakeIpFilterRuleDesc": MessageLookupByLibrary.simpleMessage(
-      "Use the filter list as rules to decide domain by domain.",
+      "フィルターリストをルールとして使い、ドメインごとに決めます。",
     ),
     "fakeIpFilterWhitelistDesc": MessageLookupByLibrary.simpleMessage(
-      "Only listed domains get fake IPs; all others get real IPs.",
+      "リストにあるドメインだけが FakeIP を受け取り、その他はすべて実 IP を受け取ります。",
     ),
     "fakeipFilter": MessageLookupByLibrary.simpleMessage("FakeIPフィルターリスト"),
     "fakeipFilterDesc": MessageLookupByLibrary.simpleMessage(
@@ -975,7 +975,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "fakeipRange": MessageLookupByLibrary.simpleMessage("FakeIP範囲"),
     "fakeipRangeV6": MessageLookupByLibrary.simpleMessage("FakeIPv6範囲"),
-    "fakeipTtl": MessageLookupByLibrary.simpleMessage("FakeIP TTL"),
+    "fakeipTtl": MessageLookupByLibrary.simpleMessage("FakeIP の有効期間"),
     "fallback": MessageLookupByLibrary.simpleMessage("フォールバックDNS"),
     "fallbackConcurrent": MessageLookupByLibrary.simpleMessage("フォールバック並行検索"),
     "fallbackConcurrentDesc": MessageLookupByLibrary.simpleMessage(
@@ -1008,17 +1008,17 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "filterSystemApp": MessageLookupByLibrary.simpleMessage("システムアプリを除外"),
     "findProcessAlwaysDesc": MessageLookupByLibrary.simpleMessage(
-      "Look up the owning process for every connection; process rules match best, at slightly higher cost.",
+      "すべての接続について所有プロセスを調べます。プロセスルールの一致精度が最も高くなりますが、コストは少し上がります。",
     ),
     "findProcessMode": MessageLookupByLibrary.simpleMessage("プロセス検索"),
     "findProcessModeDesc": MessageLookupByLibrary.simpleMessage(
       "プロセス名をマッチングして検索",
     ),
     "findProcessOffDesc": MessageLookupByLibrary.simpleMessage(
-      "Never look up processes; process-name rules never match, at the lowest cost.",
+      "プロセスを一切調べません。プロセス名ルールは一致せず、コストは最小です。",
     ),
     "findProcessStrictDesc": MessageLookupByLibrary.simpleMessage(
-      "Look up the process only when a rule needs a process name. This is the default.",
+      "ルールがプロセス名を必要とするときだけプロセスを調べます。これが既定です。",
     ),
     "flagged": MessageLookupByLibrary.simpleMessage("フラグ付き"),
     "flushDnsOnNetworkChange": MessageLookupByLibrary.simpleMessage(
@@ -1482,18 +1482,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "log": MessageLookupByLibrary.simpleMessage("ログ"),
     "logLevel": MessageLookupByLibrary.simpleMessage("ログレベル"),
     "logLevelDebugDesc": MessageLookupByLibrary.simpleMessage(
-      "The most verbose level, including debug output; for troubleshooting.",
+      "デバッグ出力を含む最も詳細なレベルです。トラブルシューティング用です。",
     ),
     "logLevelDebugHint": m44,
-    "logLevelErrorDesc": MessageLookupByLibrary.simpleMessage("Errors only."),
+    "logLevelErrorDesc": MessageLookupByLibrary.simpleMessage("エラーのみ。"),
     "logLevelInfoDesc": MessageLookupByLibrary.simpleMessage(
-      "Routine running records and anything more severe.",
+      "通常の運行記録と、それより重大なもの。",
     ),
     "logLevelSilentDesc": MessageLookupByLibrary.simpleMessage(
-      "No core logs at all.",
+      "コアのログを一切出しません。",
     ),
     "logLevelWarningDesc": MessageLookupByLibrary.simpleMessage(
-      "Warnings and errors only.",
+      "警告とエラーのみ。",
     ),
     "logcat": MessageLookupByLibrary.simpleMessage("ログキャプチャ"),
     "logcatDesc": MessageLookupByLibrary.simpleMessage("有効にするとログエントリを表示"),
@@ -1538,23 +1538,23 @@ class MessageLookup extends MessageLookupByLibrary {
       "既定でカラーアイコンを表示",
     ),
     "mediaUnlockColorfulIconsDesc": MessageLookupByLibrary.simpleMessage(
-      "Show platform icons in brand colors instead of monochrome.",
+      "プラットフォームのアイコンをモノクロではなくブランドカラーで表示します。",
     ),
     "mediaUnlockDisplaySettings": MessageLookupByLibrary.simpleMessage("表示設定"),
     "mediaUnlockExtraDetails": MessageLookupByLibrary.simpleMessage(
       "IP の詳細情報を表示",
     ),
     "mediaUnlockExtraDetailsDesc": MessageLookupByLibrary.simpleMessage(
-      "Show extra details for each platform in the results, such as region and IP type.",
+      "結果に地域や IP タイプなど、各プラットフォームの追加の詳細を表示します。",
     ),
-    "mediaUnlockFailed": MessageLookupByLibrary.simpleMessage("Timeout"),
+    "mediaUnlockFailed": MessageLookupByLibrary.simpleMessage("タイムアウト"),
     "mediaUnlockMiscSettings": MessageLookupByLibrary.simpleMessage("その他の設定"),
     "mediaUnlockMoreStreamingPlatforms": MessageLookupByLibrary.simpleMessage(
       "その他のストリーミング解除項目",
     ),
     "mediaUnlockMoreStreamingPlatformsDesc":
         MessageLookupByLibrary.simpleMessage(
-          "Also check the extended streaming list, beyond the common platforms.",
+          "一般的なプラットフォームに加えて、拡張ストリーミングリストもチェックします。",
         ),
     "mediaUnlockPinnedSettingsDesc": MessageLookupByLibrary.simpleMessage(
       "ウィジェットに最大3項目を固定",
@@ -1563,13 +1563,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "現在のカテゴリに基づいて部分更新",
     ),
     "mediaUnlockRefreshByCategoryDesc": MessageLookupByLibrary.simpleMessage(
-      "Refresh one category at a time instead of all platforms at once.",
+      "すべてのプラットフォームを一度にではなく、カテゴリごとに更新します。",
     ),
     "mediaUnlockRefreshOnNodeChange": MessageLookupByLibrary.simpleMessage(
       "ノード変更時に自動更新",
     ),
     "mediaUnlockRefreshOnNodeChangeDesc": MessageLookupByLibrary.simpleMessage(
-      "Re-run the unlock checks automatically when the selected node changes.",
+      "選択中のノードが変わったら、ロック解除チェックを自動で再実行します。",
     ),
     "mediaUnlockRunAll": MessageLookupByLibrary.simpleMessage("すべてテスト"),
     "mediaUnlockSelectLimit": MessageLookupByLibrary.simpleMessage(
@@ -1605,13 +1605,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "mixedPort": MessageLookupByLibrary.simpleMessage("混合ポート (Mixed)"),
     "mode": MessageLookupByLibrary.simpleMessage("モード"),
     "modeDirectDesc": MessageLookupByLibrary.simpleMessage(
-      "Send all traffic directly without any proxy.",
+      "すべてのトラフィックをプロキシなしで直接送ります。",
     ),
     "modeGlobalDesc": MessageLookupByLibrary.simpleMessage(
-      "Send all traffic through the selected proxy group.",
+      "すべてのトラフィックを選択したプロキシグループ経由で送ります。",
     ),
     "modeRuleDesc": MessageLookupByLibrary.simpleMessage(
-      "Route by rules: each connection follows the rule it matches.",
+      "ルールで振り分けます。各接続は一致したルールに従います。",
     ),
     "monochromeScheme": MessageLookupByLibrary.simpleMessage("モノクローム"),
     "months": m51,
@@ -1644,13 +1644,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "mrsVia": m53,
     "mrsViewRules": MessageLookupByLibrary.simpleMessage("ルール一覧を表示"),
     "mtuCustomDesc": MessageLookupByLibrary.simpleMessage(
-      "Enter an MTU value manually.",
+      "MTU 値を手動で入力します。",
     ),
     "mtuJumboDesc": MessageLookupByLibrary.simpleMessage(
-      "Jumbo frames: fewer packets, but the whole link must support 9000.",
+      "ジャンボフレーム：パケット数は減りますが、リンク全体が 9000 に対応している必要があります。",
     ),
     "mtuMediumDesc": MessageLookupByLibrary.simpleMessage(
-      "A larger MTU that balances overhead and compatibility.",
+      "オーバーヘッドと互換性のバランスを取る大きめの MTU。",
     ),
     "name": MessageLookupByLibrary.simpleMessage("名前"),
     "nameSort": MessageLookupByLibrary.simpleMessage("名前順"),
@@ -2028,7 +2028,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "proxyPortDesc": MessageLookupByLibrary.simpleMessage("Clashのリスニングポート設定"),
     "proxyProviders": MessageLookupByLibrary.simpleMessage("プロキシプロバイダー"),
     "proxyProvidersCount": MessageLookupByLibrary.simpleMessage("プロキシセット"),
-    "proxyTraffic": MessageLookupByLibrary.simpleMessage("Proxy traffic"),
+    "proxyTraffic": MessageLookupByLibrary.simpleMessage("プロキシトラフィック"),
     "pulse": MessageLookupByLibrary.simpleMessage("パルス"),
     "pulsingGrid": MessageLookupByLibrary.simpleMessage("パルスグリッド"),
     "pumpingHeart": MessageLookupByLibrary.simpleMessage("ハートビート"),
@@ -2059,7 +2059,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "recoveryProfiles": MessageLookupByLibrary.simpleMessage("プロファイルのみ復元"),
     "recoveryStrategy": MessageLookupByLibrary.simpleMessage("復元戦略"),
     "recoveryStrategyCompatibleDesc": MessageLookupByLibrary.simpleMessage(
-      "Merge the backup into the current data, keeping what can be kept.",
+      "バックアップを現在のデータに統合し、残せるものは残します。",
     ),
     "recoveryStrategyDesc_compatible": MessageLookupByLibrary.simpleMessage(
       "既存を保持し、IDでバックアップを統合",
@@ -2068,7 +2068,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "既存を消去し、バックアップで完全置換",
     ),
     "recoveryStrategyOverrideDesc": MessageLookupByLibrary.simpleMessage(
-      "Replace the current data with the backup entirely.",
+      "現在のデータをバックアップで丸ごと置き換えます。",
     ),
     "recoveryStrategy_compatible": MessageLookupByLibrary.simpleMessage("互換"),
     "recoveryStrategy_override": MessageLookupByLibrary.simpleMessage("上書き"),
@@ -2142,71 +2142,71 @@ class MessageLookup extends MessageLookupByLibrary {
     "rightClickBehavior": MessageLookupByLibrary.simpleMessage("右クリック"),
     "ring": MessageLookupByLibrary.simpleMessage("リング"),
     "ripple": MessageLookupByLibrary.simpleMessage("リップル"),
-    "rootDaemonWatch": MessageLookupByLibrary.simpleMessage("Rule Watchdog"),
+    "rootDaemonWatch": MessageLookupByLibrary.simpleMessage("ルールウォッチドッグ"),
     "rootDaemonWatchDesc": MessageLookupByLibrary.simpleMessage(
-      "While a root mode runs, re-apply its rules when addresses or tethering interfaces change, and sweep leftovers after a crash.",
+      "ルートモードの実行中、アドレスやテザリング用インターフェースが変化したらそのルールを再適用し、異常終了後の残り物を片付けます。",
     ),
     "rootEbpfHelp": MessageLookupByLibrary.simpleMessage(
-      "This kernel does not expose eBPF, so BPF2SOCKS cannot run. Pick another root mode, or use a kernel with eBPF enabled.",
+      "このカーネルは eBPF を公開していないため、BPF2SOCKS は実行できません。別のルートモードを選ぶか、eBPF が有効なカーネルを使ってください。",
     ),
     "rootErrBpfMissing": MessageLookupByLibrary.simpleMessage(
-      "The bpf2socks component file is missing (the installation may be damaged), so BPF2SOCKS cannot start. Reinstall the app, or use TPROXY or TUN (Root) instead.",
+      "bpf2socks コンポーネントのファイルがありません（インストールが壊れている可能性があります）。そのため BPF2SOCKS を開始できません。アプリを再インストールするか、TPROXY か TUN (Root) を代わりに使ってください。",
     ),
     "rootErrBpfStartFailed": MessageLookupByLibrary.simpleMessage(
-      "Starting bpf2socks failed. Try again, or pick another mode. Details are in the app log.",
+      "bpf2socks の開始に失敗しました。再試行するか、別のモードを選んでください。詳細はアプリのログにあります。",
     ),
     "rootErrCoreExecMissing": MessageLookupByLibrary.simpleMessage(
-      "The core executable is missing from this build, so root modes cannot start. Reinstall a complete build, or keep using VPN mode.",
+      "このビルドにはコアの実行ファイルがないため、ルートモードを開始できません。完全なビルドを再インストールするか、VPN モードを使い続けてください。",
     ),
     "rootErrCoreExecUnpackFailed": MessageLookupByLibrary.simpleMessage(
-      "Unpacking the core executable for root modes failed (the bundled copy may be damaged). Free up storage space, then try again; if it keeps failing, reinstall the app or keep using VPN mode.",
+      "ルートモード用のコア実行ファイルの展開に失敗しました（同梱コピーが壊れている可能性があります）。ストレージの空きを作ってから再試行してください。それでも失敗する場合は、アプリを再インストールするか、VPN モードを使い続けてください。",
     ),
     "rootErrCoreLaunchFailed": MessageLookupByLibrary.simpleMessage(
-      "Launching the core as root failed. Make sure root access is still granted, then try again. Details are in the app log.",
+      "コアをルートとして起動できませんでした。ルート権限がまだ付与されていることを確認して、再試行してください。詳細はアプリのログにあります。",
     ),
     "rootErrHevMissing": MessageLookupByLibrary.simpleMessage(
-      "The hev-socks5-tunnel component file is missing (the installation may be damaged), so TUN2SOCKS cannot start. Reinstall the app, or use TPROXY or TUN (Root) instead.",
+      "hev-socks5-tunnel コンポーネントのファイルがありません（インストールが壊れている可能性があります）。そのため TUN2SOCKS を開始できません。アプリを再インストールするか、TPROXY か TUN (Root) を代わりに使ってください。",
     ),
     "rootErrHevStartFailed": MessageLookupByLibrary.simpleMessage(
-      "Starting hev-socks5-tunnel failed. Try again, or pick another mode. Details are in the app log.",
+      "hev-socks5-tunnel の開始に失敗しました。再試行するか、別のモードを選んでください。詳細はアプリのログにあります。",
     ),
     "rootErrNoSu": MessageLookupByLibrary.simpleMessage(
-      "No su binary found: this device does not appear to be rooted. Root the device with Magisk, KernelSU or APatch first, or keep using VPN mode.",
+      "su バイナリが見つかりません。このデバイスはルート化されていないようです。先に Magisk、KernelSU、APatch でデバイスをルート化するか、VPN モードを使い続けてください。",
     ),
     "rootErrRulesApplyFailed": MessageLookupByLibrary.simpleMessage(
-      "Applying the network rules failed, and all rules were rolled back. See the operation guide\'s troubleshooting section, or pick another mode. Details are in the app log.",
+      "ネットワークルールの適用に失敗し、すべてのルールがロールバックされました。操作ガイドのトラブルシューティングの節を見るか、別のモードを選んでください。詳細はアプリのログにあります。",
     ),
     "rootErrStartFailed": MessageLookupByLibrary.simpleMessage(
-      "Root mode failed to start. Make sure root access is granted, then try again, or switch back to VPN mode. Details are in the app log.",
+      "ルートモードの開始に失敗しました。ルート権限が付与されていることを確認して再試行するか、VPN モードに戻してください。詳細はアプリのログにあります。",
     ),
     "rootErrSuDenied": MessageLookupByLibrary.simpleMessage(
-      "Root was not granted: su refused this app. Allow this app in your root manager\'s superuser list, then try again.",
+      "ルートが許可されませんでした：su がこのアプリを拒否しました。ルートマネージャーのスーパーユーザー一覧でこのアプリを許可してから、再試行してください。",
     ),
     "rootErrSuNotUid0": MessageLookupByLibrary.simpleMessage(
-      "su answered, but did not give this app a root identity. Grant this app superuser rights in your root manager, then try again.",
+      "su は応答しましたが、このアプリにルート ID を与えませんでした。ルートマネージャーでこのアプリにスーパーユーザー権限を付与してから、再試行してください。",
     ),
-    "rootGuide": MessageLookupByLibrary.simpleMessage("Operation Guide"),
-    "rootGuideNotes": MessageLookupByLibrary.simpleMessage("Notes"),
-    "rootGuidePrereq": MessageLookupByLibrary.simpleMessage("Prerequisites"),
-    "rootGuideScenes": MessageLookupByLibrary.simpleMessage("When to use it"),
+    "rootGuide": MessageLookupByLibrary.simpleMessage("操作ガイド"),
+    "rootGuideNotes": MessageLookupByLibrary.simpleMessage("注意事項"),
+    "rootGuidePrereq": MessageLookupByLibrary.simpleMessage("前提条件"),
+    "rootGuideScenes": MessageLookupByLibrary.simpleMessage("使う場面"),
     "rootGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "How to enable and switch",
+      "有効化と切り替えの方法",
     ),
     "rootGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "Troubleshooting",
+      "トラブルシューティング",
     ),
     "rootNoRootHelp": MessageLookupByLibrary.simpleMessage(
-      "No root access: grant this app superuser rights in your root manager (Magisk, KernelSU or APatch), then try again.",
+      "ルート権限がありません：ルートマネージャー（Magisk、KernelSU、APatch）でこのアプリにスーパーユーザー権限を付与してから、再試行してください。",
     ),
     "rootStatusEbpfNo": MessageLookupByLibrary.simpleMessage(
-      "eBPF: not supported",
+      "eBPF：未対応",
     ),
-    "rootStatusEbpfOk": MessageLookupByLibrary.simpleMessage("eBPF: supported"),
+    "rootStatusEbpfOk": MessageLookupByLibrary.simpleMessage("eBPF：対応"),
     "rootStatusNoRoot": MessageLookupByLibrary.simpleMessage(
-      "Root access: not available",
+      "ルート権限：利用不可",
     ),
     "rootStatusRooted": MessageLookupByLibrary.simpleMessage(
-      "Root access: granted",
+      "ルート権限：付与済み",
     ),
     "rotatingCircle": MessageLookupByLibrary.simpleMessage("ローテーション"),
     "rotatingPlain": MessageLookupByLibrary.simpleMessage("プレーンローテーション"),
@@ -2287,33 +2287,33 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleSort": MessageLookupByLibrary.simpleMessage("ルールの順序"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("ルールターゲット"),
     "rulesCount": MessageLookupByLibrary.simpleMessage("ルーティング規則"),
-    "runMode": MessageLookupByLibrary.simpleMessage("Run Mode"),
+    "runMode": MessageLookupByLibrary.simpleMessage("実行モード"),
     "runModeBpf2socks": MessageLookupByLibrary.simpleMessage(
-      "BPF2SOCKS (Root)",
+      "BPF2SOCKS（Root）",
     ),
     "runModeBpf2socksDesc": MessageLookupByLibrary.simpleMessage(
-      "eBPF captures traffic into the core SOCKS5 port at low overhead. Needs an eBPF-capable kernel.",
+      "eBPF が低オーバーヘッドでトラフィックをコアの SOCKS5 ポートに取り込みます。eBPF 対応カーネルが必要です。",
     ),
     "runModeDesc": MessageLookupByLibrary.simpleMessage(
-      "How the proxy runs on Android. VPN mode needs no root; the other modes run the core as root and must be picked explicitly.",
+      "Android 上でのプロキシの実行方法です。VPN モードはルート不要です。他のモードはコアをルートとして実行し、明示的に選ぶ必要があります。",
     ),
-    "runModeTproxy": MessageLookupByLibrary.simpleMessage("TPROXY (Root)"),
+    "runModeTproxy": MessageLookupByLibrary.simpleMessage("TPROXY（Root）"),
     "runModeTproxyDesc": MessageLookupByLibrary.simpleMessage(
-      "The core runs as root and iptables steers traffic to it transparently. Does not use the VPN slot.",
+      "コアがルートとして動き、iptables がトラフィックを透過的に誘導します。VPN スロットは使いません。",
     ),
     "runModeTun2socks": MessageLookupByLibrary.simpleMessage(
-      "TUN2SOCKS (Root)",
+      "TUN2SOCKS（Root）",
     ),
     "runModeTun2socksDesc": MessageLookupByLibrary.simpleMessage(
-      "A TUN device feeds traffic into the core SOCKS5 port. A fallback when TUN mode misbehaves.",
+      "TUN デバイスがトラフィックをコアの SOCKS5 ポートへ送ります。TUN モードの調子が悪いときの代替です。",
     ),
-    "runModeTunRoot": MessageLookupByLibrary.simpleMessage("TUN (Root)"),
+    "runModeTunRoot": MessageLookupByLibrary.simpleMessage("TUN（Root）"),
     "runModeTunRootDesc": MessageLookupByLibrary.simpleMessage(
-      "The core runs as root and manages its own TUN device and routes.",
+      "コアがルートとして動き、自身の TUN デバイスとルートを管理します。",
     ),
-    "runModeVpn": MessageLookupByLibrary.simpleMessage("VPN Mode"),
+    "runModeVpn": MessageLookupByLibrary.simpleMessage("VPN モード"),
     "runModeVpnDesc": MessageLookupByLibrary.simpleMessage(
-      "Runs through the Android VPN service. No root needed; this is the default.",
+      "Android の VPN サービス経由で動きます。ルート不要で、これが既定です。",
     ),
     "runTime": MessageLookupByLibrary.simpleMessage("稼働時間"),
     "runningMode": MessageLookupByLibrary.simpleMessage("実行モード"),
@@ -2364,7 +2364,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "sidebarFlyout": MessageLookupByLibrary.simpleMessage("ホバーパネル"),
     "sidebarFlyoutDelay": MessageLookupByLibrary.simpleMessage("表示までの遅延"),
     "sidebarFlyoutDelayDesc": MessageLookupByLibrary.simpleMessage(
-      "How long the pointer hovers over the sidebar before the flyout opens.",
+      "サイドバーにポインターを合わせてからフライアウトが開くまでの時間。",
     ),
     "sidebarFlyoutDesc": MessageLookupByLibrary.simpleMessage(
       "サイドバーのホバーカードを表示",
@@ -2534,7 +2534,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "subdomains": MessageLookupByLibrary.simpleMessage("サブドメイン"),
     "submit": MessageLookupByLibrary.simpleMessage("送信"),
     "subscriptionRemaining": MessageLookupByLibrary.simpleMessage(
-      "Subscription remaining",
+      "サブスクリプションの残り",
     ),
     "success": MessageLookupByLibrary.simpleMessage("成功"),
     "switchLabel": MessageLookupByLibrary.simpleMessage("スイッチ"),
@@ -2551,120 +2551,120 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemApp": MessageLookupByLibrary.simpleMessage("システムアプリ"),
     "systemDns": MessageLookupByLibrary.simpleMessage("DNS"),
     "systemExplicitAdapt": MessageLookupByLibrary.simpleMessage(
-      "Adaptive path",
+      "適応パス",
     ),
     "systemExplicitAdaptDesc": MessageLookupByLibrary.simpleMessage(
-      "If traffic stalls, check immediately and only switch the manual group carrying it. Two failures on different check addresses are required, then stuck connections are released. Automatic groups can no longer fall back to direct. The subscription is not edited.",
+      "トラフィックが止まったら直ちにチェックし、それを運んでいる手動グループだけを切り替えます。異なるチェックアドレスで 2 回の失敗が必要で、その後、詰まった接続は解放されます。自動グループは直結へフォールバックできなくなります。サブスクリプションは編集されません。",
     ),
     "systemExplicitApplyState": MessageLookupByLibrary.simpleMessage(
-      "Settings application unconfirmed",
+      "設定の適用が未確認",
     ),
     "systemExplicitApplyUnconfirmed": m87,
-    "systemExplicitBlockAds": MessageLookupByLibrary.simpleMessage("Block ads"),
+    "systemExplicitBlockAds": MessageLookupByLibrary.simpleMessage("広告をブロック"),
     "systemExplicitBlockAdsDesc": MessageLookupByLibrary.simpleMessage(
-      "Off by default. Rejects ad domains via the Mihomo GEOSITE category-ads-all category. Replaces only same-category ad rules in the profile; unrelated rules remain.",
+      "既定ではオフです。Mihomo の GEOSITE category-ads-all カテゴリで広告ドメインを拒否します。プロファイル内の同カテゴリの広告ルールだけを置き換え、無関係なルールは残ります。",
     ),
     "systemExplicitBlockTunUdp": MessageLookupByLibrary.simpleMessage(
-      "Block all UDP inside VPN",
+      "VPN 内のすべての UDP をブロック",
     ),
     "systemExplicitBlockTunUdpDesc": MessageLookupByLibrary.simpleMessage(
-      "Off by default. Drops IPv4/IPv6 UDP entering this app’s TUN, including UDP DNS, regardless of routing mode. Calls, video, QUIC, games and DNS may fail. TCP/TLS, disguised traffic and traffic outside the VPN are not covered; inactive when VPN is stopped.",
+      "既定ではオフです。ルーティングモードにかかわらず、このアプリの TUN に入る IPv4/IPv6 の UDP（UDP DNS を含む）を落とします。通話、動画、QUIC、ゲーム、DNS が失敗することがあります。TCP/TLS、偽装トラフィック、VPN 外のトラフィックは対象外です。VPN が停止しているときは無効です。",
     ),
     "systemExplicitBlockWebRtc": MessageLookupByLibrary.simpleMessage(
-      "Block WebRTC/STUN/TURN",
+      "WebRTC/STUN/TURN をブロック",
     ),
     "systemExplicitBlockWebRtcDesc": MessageLookupByLibrary.simpleMessage(
-      "Off by default. Rejects hostnames containing stun/turn and Google STUN by domain, plus UDP 3478-3480, 5349-5355 and 19302-19305. May disrupt calls; disguised traffic is not covered, so it cannot block all WebRTC.",
+      "既定ではオフです。stun/turn を含むホスト名と Google STUN をドメインで拒否し、さらに UDP 3478-3480、5349-5355、19302-19305 を拒否します。通話に支障が出ることがあります。偽装トラフィックは対象外のため、WebRTC をすべてブロックできるわけではありません。",
     ),
     "systemExplicitChinaDirect": MessageLookupByLibrary.simpleMessage(
-      "China IPs and domains direct",
+      "中国の IP とドメインを直結",
     ),
     "systemExplicitChinaDirectDesc": MessageLookupByLibrary.simpleMessage(
-      "Uses Mihomo GEOIP/GEOSITE China rules. Replaces only same-category China IP/domain rules; unrelated rules remain.",
+      "Mihomo の GEOIP/GEOSITE 中国ルールを使います。プロファイル内の同カテゴリの中国 IP/ドメインルールだけを置き換え、無関係なルールは残ります。",
     ),
     "systemExplicitChinaDnsDirect": MessageLookupByLibrary.simpleMessage(
-      "China public DNS direct (privacy exception)",
+      "中国のパブリック DNS を直結（プライバシーの例外）",
     ),
     "systemExplicitChinaDnsDirectDesc": MessageLookupByLibrary.simpleMessage(
-      "Off by default. Listed Chinese public DNS endpoints bypass the proxy and may expose queries to the local network/provider. China-direct can also match these endpoints even if this switch is off.",
+      "既定ではオフです。リストにある中国の公共 DNS エンドポイントはプロキシを迂回し、クエリがローカルネットワークやプロバイダーに見えることがあります。このスイッチがオフでも、中国直結がこれらのエンドポイントに一致することがあります。",
     ),
     "systemExplicitDirectExceptionModeDesc":
         MessageLookupByLibrary.simpleMessage(
-          "China direct, public DNS direct and LAN direct only work in rule mode; they contradict global/direct routing. Switching restores your saved choices. Interception options work in every mode and are unaffected.",
+          "中国直結、公共 DNS 直結、LAN 直結はルールモードでのみ機能します。グローバル/直結ルーティングとは矛盾します。切り替えると保存済みの選択が復元されます。傍受オプションはすべてのモードで機能し、影響を受けません。",
         ),
     "systemExplicitExceptionsInactive": MessageLookupByLibrary.simpleMessage(
-      "Direct exceptions are not active in this mode",
+      "直結の例外はこのモードでは有効ではありません",
     ),
     "systemExplicitExceptionsInactiveDesc":
         MessageLookupByLibrary.simpleMessage(
-          "China direct, public DNS direct and LAN direct only apply in rule mode. Interception options (privacy, WebRTC, ads) stay active in every mode.",
+          "中国直結、公共 DNS 直結、LAN 直結はルールモードでのみ適用されます。傍受オプション（プライバシー、WebRTC、広告）はすべてのモードで有効なままです。",
         ),
     "systemExplicitInactive": MessageLookupByLibrary.simpleMessage(
-      "Routing options are not active",
+      "ルーティングオプションは有効ではありません",
     ),
     "systemExplicitInactiveDesc": MessageLookupByLibrary.simpleMessage(
-      "The current mode bypasses these rules. Saved choices resume in rule mode; notification privacy remains enabled.",
+      "現在のモードはこれらのルールを迂回します。保存済みの選択はルールモードで再開されます。通知のプライバシーは有効なままです。",
     ),
     "systemExplicitInterceptionActive": MessageLookupByLibrary.simpleMessage(
-      "Interception is active in this mode",
+      "傍受はこのモードで有効です",
     ),
     "systemExplicitInterceptionActiveDesc":
         MessageLookupByLibrary.simpleMessage(
-          "Privacy, WebRTC and ad blocking keep working in global/direct mode.",
+          "プライバシー、WebRTC、広告ブロックはグローバル/直結モードでも機能し続けます。",
         ),
     "systemExplicitIntro": MessageLookupByLibrary.simpleMessage(
-      "Applied after scripts and the profile without editing it. Routing options pause in global or direct mode and saved choices resume in rule mode.",
+      "スクリプトとプロファイルの後に適用され、プロファイル自体は編集しません。ルーティングオプションはグローバルまたは直結モードで一時停止し、保存済みの選択はルールモードで再開されます。",
     ),
     "systemExplicitLanDirect": MessageLookupByLibrary.simpleMessage(
-      "LAN IPs and domains direct",
+      "LAN の IP とドメインを直結",
     ),
     "systemExplicitLanDirectDesc": MessageLookupByLibrary.simpleMessage(
-      "Matches private, loopback and link-local ranges plus .local, .lan and home.arpa; direct traffic bypasses proxies.",
+      "プライベート、ループバック、リンクローカルの各範囲に加え、.local、.lan、home.arpa に一致します。直結トラフィックはプロキシを迂回します。",
     ),
     "systemExplicitLastSwitch": MessageLookupByLibrary.simpleMessage(
-      "Last switch",
+      "最後の切り替え",
     ),
     "systemExplicitLimits": MessageLookupByLibrary.simpleMessage(
-      "DNS and VPN-disconnect limits",
+      "DNS と VPN 切断時の制限",
     ),
     "systemExplicitLimitsDesc": MessageLookupByLibrary.simpleMessage(
-      "DNS is handled only for traffic routed through this app’s TUN and core DNS hijack. System VPN exclusions/bypass and app-encrypted DoH/DoT are not universally covered. VPN-disconnect lockdown must be enabled in Android system VPN settings (“Always-on” and “Block connections without VPN”, if offered); this app cannot enforce that system lock.",
+      "DNS は、このアプリの TUN を通りコアの DNS ハイジャックで処理されるトラフィックだけが対象です。システムの VPN 除外/迂回や、アプリが暗号化した DoH/DoT は一律にはカバーされません。VPN 切断時のロックダウンは、Android のシステム VPN 設定で有効にする必要があります（提供されていれば「常時接続」と「VPN なしの接続をブロック」）。このアプリがシステムのロックを強制することはできません。",
     ),
-    "systemExplicitNoneYet": MessageLookupByLibrary.simpleMessage("None yet"),
-    "systemExplicitPrivacy": MessageLookupByLibrary.simpleMessage("Privacy"),
+    "systemExplicitNoneYet": MessageLookupByLibrary.simpleMessage("まだありません"),
+    "systemExplicitPrivacy": MessageLookupByLibrary.simpleMessage("プライバシー"),
     "systemExplicitPrivacyDesc": MessageLookupByLibrary.simpleMessage(
-      "Hides the profile name in notifications and blocks local discovery.",
+      "通知でプロファイル名を隠し、ローカル探索をブロックします。",
     ),
     "systemExplicitRecommend": MessageLookupByLibrary.simpleMessage(
-      "Recommended combination",
+      "おすすめの組み合わせ",
     ),
     "systemExplicitRecommendAlreadyOn": MessageLookupByLibrary.simpleMessage(
-      "The recommended combination is already fully enabled",
+      "おすすめの組み合わせはすでにすべて有効です",
     ),
     "systemExplicitRecommendDesc": MessageLookupByLibrary.simpleMessage(
-      "One tap turns on the recommended combination: privacy protection, blocking common WebRTC leaks, and ad blocking. Every other option keeps its current state. Auto-set system DNS stays in Settings \\u2192 Network and takes effect on desktop only.",
+      "ワンタップでおすすめの組み合わせをオンにします：プライバシー保護、一般的な WebRTC リークのブロック、広告ブロックです。他のオプションは現在の状態を保ちます。システム DNS の自動設定は「設定 → ネットワーク」にあり、デスクトップでのみ有効です。",
     ),
     "systemExplicitRecommendEnabled": MessageLookupByLibrary.simpleMessage(
-      "Recommended combination enabled",
+      "おすすめの組み合わせを有効化しました",
     ),
     "systemExplicitRuleModeDesc": MessageLookupByLibrary.simpleMessage(
-      "This option needs rule mode. Switching restores saved explicit routing choices.",
+      "このオプションにはルールモードが必要です。切り替えると、保存済みの明示ルーティングの選択が復元されます。",
     ),
     "systemExplicitRuleModeNotApplied": MessageLookupByLibrary.simpleMessage(
-      "Rule mode was not applied; option not enabled.",
+      "ルールモードが適用されませんでした。オプションは有効になっていません。",
     ),
     "systemExplicitRuleModeTitle": MessageLookupByLibrary.simpleMessage(
-      "Switch to rule mode?",
+      "ルールモードに切り替えますか？",
     ),
     "systemExplicitSubtitle": MessageLookupByLibrary.simpleMessage(
-      "Adaptive path, privacy, China direct",
+      "適応パス、プライバシー、中国直結",
     ),
-    "systemExplicitSwitch": MessageLookupByLibrary.simpleMessage("Switch"),
+    "systemExplicitSwitch": MessageLookupByLibrary.simpleMessage("切り替え"),
     "systemExplicitTitle": MessageLookupByLibrary.simpleMessage(
-      "China adaptation",
+      "中国向け適応",
     ),
     "systemExplicitTurnOnRecommended": MessageLookupByLibrary.simpleMessage(
-      "Turn on recommended",
+      "おすすめをオンにする",
     ),
     "systemFont": MessageLookupByLibrary.simpleMessage("システムフォント"),
     "systemProxy": MessageLookupByLibrary.simpleMessage("システムプロキシ"),
@@ -2676,7 +2676,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "testing": MessageLookupByLibrary.simpleMessage("検出中"),
     "textScale": MessageLookupByLibrary.simpleMessage("テキスト倍率"),
     "textScaleDesc": MessageLookupByLibrary.simpleMessage(
-      "Scale the text size across the app; 100% is the design size.",
+      "アプリ全体の文字サイズを拡大縮小します。100% が設計サイズです。",
     ),
     "theme": MessageLookupByLibrary.simpleMessage("テーマ"),
     "themeColor": MessageLookupByLibrary.simpleMessage("テーマカラー"),
@@ -2713,28 +2713,28 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "toolboxEditTipTv": MessageLookupByLibrary.simpleMessage("ドラッグして並べ替え"),
     "tools": MessageLookupByLibrary.simpleMessage("ツール"),
-    "toolsSectionApp": MessageLookupByLibrary.simpleMessage("App"),
+    "toolsSectionApp": MessageLookupByLibrary.simpleMessage("アプリ"),
     "toolsSectionAppearance": MessageLookupByLibrary.simpleMessage(
-      "Appearance",
+      "外観",
     ),
     "toolsSectionDataPrivacy": MessageLookupByLibrary.simpleMessage(
-      "Data & Privacy",
+      "データとプライバシー",
     ),
     "totalTraffic": MessageLookupByLibrary.simpleMessage("総通信量"),
     "tproxyGuideNotes": MessageLookupByLibrary.simpleMessage(
-      "TPROXY and VPN mode never run at the same time; switching modes always goes through a full stop first. Stopping the proxy removes every ANGELA chain, rule and route this mode added — nothing is left behind. LAN and private addresses are never captured.",
+      "TPROXY と VPN モードが同時に動くことは決してありません。モードの切り替えは常に完全な停止を経ます。プロキシを停止すると、このモードが追加した ANGELA のチェーン、ルール、ルートはすべて取り除かれます。何も残りません。LAN とプライベートアドレスは決して取り込まれません。",
     ),
     "tproxyGuidePrereq": MessageLookupByLibrary.simpleMessage(
-      "A rooted device (Magisk, KernelSU or APatch) with superuser rights granted to this app, and iptables with the TPROXY target in the kernel (most modern kernels have it). No extra module is needed.",
+      "このアプリにスーパーユーザー権限を付与したルート化済みデバイス（Magisk、KernelSU、APatch）と、カーネルに iptables の TPROXY ターゲットがあること（最近のカーネルのほとんどにあります）。追加モジュールは不要です。",
     ),
     "tproxyGuideScenes": MessageLookupByLibrary.simpleMessage(
-      "Pick TPROXY when another app already holds the VPN slot, or when you share the proxy through tethering. It captures both this device and forwarded (hotspot) traffic without a TUN device.",
+      "別のアプリがすでに VPN スロットを占めているとき、またはテザリングでプロキシを共有するときに TPROXY を選んでください。TUN デバイスなしで、このデバイスと転送（ホットスポット）トラフィックの両方を取り込みます。",
     ),
     "tproxyGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "1. Open Settings and set Run Mode to TPROXY (Root).\n2. Go back and start the proxy as usual; grant the superuser prompt if one appears.\n3. To switch away, stop the proxy first, then pick another mode and start again.",
+      "1. 設定を開き、実行モードを TPROXY (Root) にします。\n2. 戻って通常どおりプロキシを開始し、スーパーユーザーの確認が出たら許可します。\n3. 切り替えるときは、まずプロキシを停止してから別のモードを選び、再び開始します。",
     ),
     "tproxyGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "Start fails with a root error: the superuser grant is missing or was denied — re-grant it in your root manager.\nConnected but no traffic: some kernels or other firewall apps rewrite the mangle table; stop other proxy/firewall tools and retry.\nA few apps detect the transparent path and refuse to connect: exclude them in your rules, or use TUN (Root) instead.",
+      "ルートエラーで開始に失敗する：スーパーユーザー許可がないか拒否されています。ルートマネージャーで再付与してください。\n接続できたのにトラフィックがない：一部のカーネルや他のファイアウォールアプリが mangle テーブルを書き換えます。他のプロキシ/ファイアウォールツールを止めて再試行してください。\n一部のアプリは透過経路を検出して接続を拒否します：ルールでそれらを除外するか、代わりに TUN (Root) を使ってください。",
     ),
     "tproxyPort": MessageLookupByLibrary.simpleMessage("Tproxyポート"),
     "trafficRanking": MessageLookupByLibrary.simpleMessage("ランキング"),
@@ -2779,50 +2779,50 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tun": MessageLookupByLibrary.simpleMessage("仮想NIC (TUN)"),
     "tun2socksGuideNotes": MessageLookupByLibrary.simpleMessage(
-      "Only the core SOCKS5 port is used for capture; the rest of the core config is unchanged. Stopping the proxy stops the helper and removes its TUN device. This mode and VPN mode never run together.",
+      "取り込みに使うのはコアの SOCKS5 ポートだけで、コアの他の設定は変わりません。プロキシを停止するとヘルパーが止まり、その TUN デバイスは取り除かれます。このモードと VPN モードが同時に動くことはありません。",
     ),
     "tun2socksGuidePrereq": MessageLookupByLibrary.simpleMessage(
-      "A rooted device with superuser rights granted to this app. The bundled hev-socks5-tunnel helper (MIT licensed, see credits) creates the TUN device; nothing else to install.",
+      "このアプリにスーパーユーザー権限を付与したルート化済みデバイス。同梱の hev-socks5-tunnel ヘルパー（MIT ライセンス、クレジット参照）が TUN デバイスを作成します。他にインストールするものはありません。",
     ),
     "tun2socksGuideScenes": MessageLookupByLibrary.simpleMessage(
-      "A compatibility fallback: the TUN device is provided by hev-socks5-tunnel and traffic enters the core through its SOCKS5 port. Pick it when TUN (Root) behaves badly on your kernel, or when you specifically want capture decoupled from the core.",
+      "互換性のための代替です。TUN デバイスは hev-socks5-tunnel が提供し、トラフィックはその SOCKS5 ポートからコアに入ります。お使いのカーネルで TUN (Root) の調子が悪いとき、または取り込みをコアから切り離したいときに選んでください。",
     ),
     "tun2socksGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "1. Open Settings and set Run Mode to TUN2SOCKS (Root).\n2. Go back and start the proxy as usual; grant the superuser prompt if one appears.\n3. To switch away, stop the proxy first, then pick another mode and start again.",
+      "1. 設定を開き、実行モードを TUN2SOCKS (Root) にします。\n2. 戻って通常どおりプロキシを開始し、スーパーユーザーの確認が出たら許可します。\n3. 切り替えるときは、まずプロキシを停止してから別のモードを選び、再び開始します。",
     ),
     "tun2socksGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "Helper exits at start: check the app log for the hev-socks5-tunnel message; usually a stale TUN device from a crashed run — the watchdog removes it, then start again.\nUDP-heavy apps (games, calls) feel laggy: this path adds one extra hop; TUN (Root) or TPROXY is leaner.\nStart fails with a root error: re-grant superuser rights.",
+      "ヘルパーが起動時に終了する：アプリのログで hev-socks5-tunnel のメッセージを確認してください。通常は異常終了した実行の古い TUN デバイスが原因です。ウォッチドッグがそれを取り除くので、再び開始してください。\nUDP の多いアプリ（ゲーム、通話）が重く感じる：この経路は 1 ホップ余分です。TUN (Root) か TPROXY の方が軽量です。\nルートエラーで開始に失敗する：スーパーユーザー権限を再付与してください。",
     ),
     "tunDesc": MessageLookupByLibrary.simpleMessage("TUNモードでデバイスの全通信を管理"),
     "tunEnableRequireAdmin": MessageLookupByLibrary.simpleMessage(
       "TUN仮想NIC機能の有効化には管理者（ROOT）権限が必要です",
     ),
     "tunRootGuideNotes": MessageLookupByLibrary.simpleMessage(
-      "TUN (Root) and VPN mode never run at the same time. Because the core runs as root, the Android VPN icon and per-app VPN controls do not apply. Stopping the proxy lets the core tear down its device and routes; the watchdog sweeps anything left after a crash.",
+      "TUN (Root) と VPN モードが同時に動くことはありません。コアがルートとして動くため、Android の VPN アイコンやアプリごとの VPN コントロールは適用されません。プロキシを停止すると、コアが自身のデバイスとルートを撤去します。異常終了後の残りはウォッチドッグが片付けます。",
     ),
     "tunRootGuidePrereq": MessageLookupByLibrary.simpleMessage(
-      "A rooted device with superuser rights granted to this app. The core creates its TUN device itself, so no VPN permission dialog is involved.",
+      "このアプリにスーパーユーザー権限を付与したルート化済みデバイス。コアが自身の TUN デバイスを作るため、VPN の許可ダイアログは関係ありません。",
     ),
     "tunRootGuideScenes": MessageLookupByLibrary.simpleMessage(
-      "The closest root equivalent of VPN mode: full-device capture with the core managing routes itself (auto-route and auto-redirect). Pick it when VPN mode conflicts with another VPN app, or when you want the core — not Android — to own routing.",
+      "VPN モードに最も近いルート版です。コアがルート自体を管理する全デバイス取り込み（auto-route と auto-redirect）です。VPN モードが別の VPN アプリと競合するとき、または Android ではなくコアにルーティングを持たせたいときに選んでください。",
     ),
     "tunRootGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "1. Open Settings and set Run Mode to TUN (Root).\n2. Go back and start the proxy as usual; grant the superuser prompt if one appears.\n3. To switch away, stop the proxy first, then pick another mode and start again.",
+      "1. 設定を開き、実行モードを TUN (Root) にします。\n2. 戻って通常どおりプロキシを開始し、スーパーユーザーの確認が出たら許可します。\n3. 切り替えるときは、まずプロキシを停止してから別のモードを選び、再び開始します。",
     ),
     "tunRootGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "Start fails with a root error: re-grant superuser rights in your root manager.\nSome traffic bypasses the proxy: check that no other tool holds a conflicting route; strict-route in TUN settings tightens this.\nIPv6 leaks: enable IPv6 in settings, or exclude IPv6 routes in the TUN settings.",
+      "ルートエラーで開始に失敗する：ルートマネージャーでスーパーユーザー権限を再付与してください。\n一部のトラフィックがプロキシを迂回する：競合するルートを持つ他のツールがないか確認してください。TUN 設定の strict-route で締められます。\nIPv6 リーク：設定で IPv6 を有効にするか、TUN 設定で IPv6 ルートを除外してください。",
     ),
     "tunStackGvisorDesc": MessageLookupByLibrary.simpleMessage(
-      "The gVisor user-space stack: full-featured and well isolated.",
+      "gVisor ユーザー空間スタック：機能が豊富で、よく隔離されています。",
     ),
     "tunStackMipsDesc": MessageLookupByLibrary.simpleMessage(
-      "A lightweight user-space stack with low overhead. This is the default.",
+      "オーバーヘッドの小さい軽量なユーザー空間スタック。これが既定です。",
     ),
     "tunStackMixedDesc": MessageLookupByLibrary.simpleMessage(
-      "TCP through the system stack, UDP through gVisor.",
+      "TCP はシステムスタック、UDP は gVisor 経由。",
     ),
     "tunStackSystemDesc": MessageLookupByLibrary.simpleMessage(
-      "Use the network stack built into the operating system.",
+      "オペレーティングシステム内蔵のネットワークスタックを使います。",
     ),
     "tunVirtualAddress": MessageLookupByLibrary.simpleMessage(
       "TUN 仮想ネットワークアダプター",
@@ -2890,7 +2890,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "updateVerifying": MessageLookupByLibrary.simpleMessage("ダウンロードしたファイルを検証中"),
     "upload": MessageLookupByLibrary.simpleMessage("送信"),
-    "uploadSpeed": MessageLookupByLibrary.simpleMessage("Upload speed"),
+    "uploadSpeed": MessageLookupByLibrary.simpleMessage("アップロード速度"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("URLから設定を取得"),
     "urlTip": m90,
@@ -2899,15 +2899,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "usageStyle": MessageLookupByLibrary.simpleMessage("使用量の表示"),
     "usageStyleBar": MessageLookupByLibrary.simpleMessage("バー"),
     "usageStyleBarDesc": MessageLookupByLibrary.simpleMessage(
-      "Show subscription usage as a progress bar.",
+      "サブスクリプションの使用量をプログレスバーで表示します。",
     ),
     "usageStyleConcentric": MessageLookupByLibrary.simpleMessage("同心リング"),
     "usageStyleConcentricDesc": MessageLookupByLibrary.simpleMessage(
-      "Show subscription usage as concentric rings.",
+      "サブスクリプションの使用量を同心リングで表示します。",
     ),
     "usageStyleRing": MessageLookupByLibrary.simpleMessage("リング"),
     "usageStyleRingDesc": MessageLookupByLibrary.simpleMessage(
-      "Show subscription usage as a single ring.",
+      "サブスクリプションの使用量を 1 本のリングで表示します。",
     ),
     "usageTotalLabel": MessageLookupByLibrary.simpleMessage("合計"),
     "usageUsedLabel": MessageLookupByLibrary.simpleMessage("使用済み"),
@@ -2960,29 +2960,29 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "years": m91,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage(
-      "Zygisk DNS Enhancement",
+      "Zygisk DNS 拡張",
     ),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
-      "Split system DNS per app and isolate resolver caches. Needs root and Zygisk Next (or Magisk built-in Zygisk) with the enhancement module installed.",
+      "システム DNS をアプリごとに振り分け、リゾルバのキャッシュを分離します。ルートと、拡張モジュールをインストールした Zygisk Next（または Magisk 内蔵 Zygisk）が必要です。",
     ),
     "zygiskGuideNotes": MessageLookupByLibrary.simpleMessage(
-      "The enhancement lives outside the app (a Zygisk module): uninstalling this app does not remove it, and removing it does not affect the app. Changing the toggle takes effect on the next proxy start.",
+      "拡張はアプリの外にあります（Zygisk モジュール）。このアプリをアンインストールしても拡張は消えず、拡張を外してもアプリに影響はありません。トグルの変更は次回のプロキシ開始時に効きます。",
     ),
     "zygiskGuidePrereq": MessageLookupByLibrary.simpleMessage(
-      "A rooted device, Zygisk Next installed (or Zygisk enabled in Magisk), the AsteriskEnhance-style module installed and enabled, then a reboot. This app detects the setup; the module itself is installed from your root manager.",
+      "ルート化済みデバイス、Zygisk Next のインストール（または Magisk で Zygisk を有効化）、AsteriskEnhance 方式のモジュールのインストールと有効化、その後の再起動。このアプリが構成を検出します。モジュール自体はルートマネージャーからインストールします。",
     ),
     "zygiskGuideScenes": MessageLookupByLibrary.simpleMessage(
-      "Use it when system DNS leaks or apps bypass the proxy DNS: the enhancement routes the system resolver per app and keeps each app resolver cache separate, so name resolution follows the same split as the traffic.",
+      "システム DNS が漏れるときや、アプリがプロキシ DNS を迂回するときに使います。拡張はシステムリゾルバをアプリごとに振り分け、各アプリのリゾルバキャッシュを分けて保つため、名前解決がトラフィックと同じ振り分けに従います。",
     ),
     "zygiskGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "1. Install Zygisk Next and the enhancement module in your root manager, enable both, and reboot.\n2. Back here, open Settings and turn on Zygisk DNS Enhancement; the status line should say Zygisk detected.\n3. Pick a root run mode (TPROXY, TUN2SOCKS or BPF2SOCKS) and start the proxy.",
+      "1. ルートマネージャーで Zygisk Next と拡張モジュールをインストールし、両方を有効にして再起動します。\n2. ここに戻り、設定で Zygisk DNS 拡張をオンにします。ステータス行に Zygisk が検出されたと表示されるはずです。\n3. ルート実行モード（TPROXY、TUN2SOCKS、BPF2SOCKS のいずれか）を選んでプロキシを開始します。",
     ),
     "zygiskGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "Status says not detected: the module is not installed/enabled, or the device was not rebooted after installing — reboot and check again.\nEnhancement on but DNS unchanged: it only applies to the root modes listed in step 3; VPN mode and TUN (Root) manage DNS themselves.\nAn app loses network with it on: turn the enhancement off for that app in the module app list, or disable the enhancement entirely.",
+      "ステータスが未検出と表示される：モジュールがインストール/有効化されていないか、インストール後に再起動していません。再起動して再確認してください。\n拡張がオンでも DNS が変わらない：手順 3 に挙げたルートモードにだけ適用されます。VPN モードと TUN (Root) は DNS を自分で管理します。\nオンにするとあるアプリがネットワークを失う：モジュールのアプリ一覧でそのアプリについて拡張をオフにするか、拡張自体を無効にしてください。",
     ),
     "zygiskStatusMissing": MessageLookupByLibrary.simpleMessage(
-      "Zygisk not detected",
+      "Zygisk が検出されません",
     ),
-    "zygiskStatusOk": MessageLookupByLibrary.simpleMessage("Zygisk detected"),
+    "zygiskStatusOk": MessageLookupByLibrary.simpleMessage("Zygisk を検出しました"),
   };
 }
