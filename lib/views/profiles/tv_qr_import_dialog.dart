@@ -229,7 +229,12 @@ class _TvQrImportDialogState extends State<TvQrImportDialog> {
 
     return Dialog(
       shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(20)),
-      backgroundColor: context.colorScheme.surfaceContainerHigh,
+      // T529: the dialog ground is the one PorcelainSurface token
+      // (the dialogTheme already paints it; this explicit override
+      // restated a solid tone and is retired).
+      backgroundColor: PorcelainSurface.fillFor(
+        context.colorScheme.brightness,
+      ),
       insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 680, minHeight: 340),

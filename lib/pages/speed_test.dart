@@ -3192,7 +3192,9 @@ class _HistoryItem extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Material(
-        color: colorScheme.surfaceContainer,
+        // T529: the record row card takes the one PorcelainSurface
+        // token, not a solid scheme tone.
+        color: PorcelainSurface.fillFor(colorScheme.brightness),
         borderRadius: BorderRadius.circular(14),
         clipBehavior: Clip.antiAlias,
         child: InkWell(

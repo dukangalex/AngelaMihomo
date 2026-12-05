@@ -99,11 +99,8 @@ class StarMapBand extends ConsumerWidget {
     // token, like every other panel in the app — the StarRail
     // surfaceContainer step (solid in light, 55% blend in dark)
     // is retired from this surface.
-    final bandColor = tokens != null
-        ? PorcelainSurface.fillFor(colorScheme.brightness)
-        : (isLight
-              ? colorScheme.surfaceContainer
-              : colorScheme.surfaceContainerLow);
+    // T529: unconditional — the scheme-tone fallback is gone.
+    final bandColor = PorcelainSurface.fillFor(colorScheme.brightness);
     final arcColor = (tokens?.glowLine ?? colorScheme.outlineVariant)
         .withValues(alpha: isLight ? 0.35 : 0.16);
     final starColor = isLight

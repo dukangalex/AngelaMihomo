@@ -170,8 +170,13 @@ void main() {
     }
   });
 
-  group('without a zodiac theme the legacy fills are unchanged', () {
-    testWidgets('plain dark theme keeps solid fill and its shadows', (
+  group('without a zodiac theme the token still applies (T529)', () {
+    // T529 (user ruling 2026-12-05: every module translucent) retired
+    // the legacy solid fallback this group used to pin: the fill is
+    // the PorcelainSurface token with or without the zodiac extension
+    // (production always registers it; the fallback only ever fired
+    // in isolated widget tests). The shadow stack is unchanged.
+    testWidgets('plain dark theme paints the token fill and its shadows', (
       tester,
     ) async {
       final scheme = ColorScheme.fromSeed(
@@ -179,7 +184,7 @@ void main() {
         brightness: Brightness.dark,
       );
       final card = await pumpCard(tester, ThemeData(colorScheme: scheme));
-      expect(card.fill, scheme.surfaceContainerHigh);
+      expect(card.fill, PorcelainSurface.fillFor(Brightness.dark));
       expect(card.shadows, greaterThan(0));
     });
   });

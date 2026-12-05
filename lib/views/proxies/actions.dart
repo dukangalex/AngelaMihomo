@@ -218,7 +218,11 @@ class _ProxyPreviewMenu extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final ink = colorScheme.onSurface;
     final subInk = ink.withValues(alpha: 0.6);
-    final cardColor = colorScheme.surfaceContainerHigh;
+    // T529: the lifted preview and its menu float over the blurred
+    // backdrop — they take the one PorcelainSurface token like every
+    // other surface, not a solid scheme tone (the menu's old 0.96
+    // restatement of the alpha is retired with it, D12).
+    final cardColor = PorcelainSurface.fillFor(colorScheme.brightness);
     final delay = globalState.appController.getTrayProxyDelay(
       proxyName: proxy.name,
       testUrl: testUrl,
@@ -335,7 +339,7 @@ class _ProxyPreviewMenu extends StatelessWidget {
                   width: 300,
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   decoration: BoxDecoration(
-                    color: cardColor.withValues(alpha: 0.96),
+                    color: cardColor,
                     borderRadius: BorderRadius.circular(18),
                     boxShadow: [
                       BoxShadow(

@@ -192,8 +192,10 @@ class AdaptiveSheetScaffold extends StatelessWidget {
     }
 
     final sideSheet = type == SheetType.sideSheet;
+    // T529: the side sheet's ground is the one PorcelainSurface
+    // token, not a solid scheme tone.
     final backgroundColor = sideSheet
-        ? context.colorScheme.surfaceContainerLow
+        ? PorcelainSurface.fillFor(context.colorScheme.brightness)
         : null;
     final appBar = AppBar(
       automaticallyImplyLeading: actions.isEmpty && sideSheet ? false : true,
@@ -544,7 +546,12 @@ class _ExpandableBottomSheetState extends State<_ExpandableBottomSheet>
       child: widget.body,
     );
 
-    final backgroundColor = context.colorScheme.surfaceContainerLow;
+    // T529: the expandable sheet's ground takes the one
+    // PorcelainSurface token (the modal route's bottomSheetTheme
+    // already does; this in-page sheet painted its own solid tone).
+    final backgroundColor = PorcelainSurface.fillFor(
+      context.colorScheme.brightness,
+    );
     final isTv = globalState.isAndroidTV;
 
     final sheetContent = Container(

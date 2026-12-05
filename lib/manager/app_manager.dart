@@ -1186,9 +1186,9 @@ class _SidebarFlyoutState extends ConsumerState<_SidebarFlyout>
                 end: Offset.zero,
               ).animate(_animation),
               child: Material(
-                color: isLight
-                    ? colorScheme.surfaceContainerLow
-                    : colorScheme.surfaceContainerHighest,
+                // T529: the flyout panel takes the one
+                // PorcelainSurface token, not a solid scheme tone.
+                color: PorcelainSurface.fillFor(colorScheme.brightness),
                 elevation: 6,
                 shadowColor: Colors.black.withValues(
                   alpha: isLight ? 0.35 : 0.6,

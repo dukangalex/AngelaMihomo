@@ -456,9 +456,9 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
             child: Material(
               shape: shape,
               clipBehavior: Clip.antiAlias,
-              color: isLight
-                  ? colorScheme.surfaceBright
-                  : colorScheme.surfaceContainerHighest,
+              // T529: the toast card takes the one PorcelainSurface
+              // token, not a solid scheme tone.
+              color: PorcelainSurface.fillFor(colorScheme.brightness),
               child: Stack(
                 children: [
                   Container(

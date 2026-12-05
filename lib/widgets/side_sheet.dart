@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:angelamihomo/common/color.dart';
+import 'package:angelamihomo/common/design_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 
@@ -78,7 +79,11 @@ class _SideSheetState extends State<SideSheet> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final Color color = widget.backgroundColor ?? colorScheme.surfaceContainer;
+    // T529: the default ground is the one PorcelainSurface token,
+    // not a solid scheme tone (callers may still override).
+    final Color color =
+        widget.backgroundColor ??
+        PorcelainSurface.fillFor(colorScheme.brightness);
     final Color surfaceTintColor = Colors.transparent;
     final Color shadowColor = widget.shadowColor ?? Colors.transparent;
     final double elevation = widget.elevation ?? 0;
@@ -522,7 +527,10 @@ class ModalSideSheetRoute<T> extends PopupRoute<T> {
           final colorScheme = Theme.of(context).colorScheme;
           return _ModalSideSheet<T>(
             route: this,
-            backgroundColor: backgroundColor ?? colorScheme.surfaceContainer,
+            // T529: same PorcelainSurface default as the widget.
+            backgroundColor:
+                backgroundColor ??
+                PorcelainSurface.fillFor(colorScheme.brightness),
             elevation: elevation ?? 0,
             shape: shape,
             clipBehavior: clipBehavior,
