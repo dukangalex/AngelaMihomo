@@ -41,7 +41,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m9(value) => "میانگین ${value}";
 
-  static String m10(count) => "${Intl.plural(count, other: '# روز')}";
+  static String m10(count) => "${Intl.plural(count, other: 'روز')}";
 
   static String m11(label) =>
       "این پروفایل بخشی از «${label}» است. با حذف آن، از اشتراک ادغام‌شده خارج می‌شود.";
@@ -75,7 +75,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m24(count) => "${Intl.plural(count, other: '${count} بار')}";
 
-  static String m25(count) => "${Intl.plural(count, other: '# ساعت')}";
+  static String m25(count) => "${Intl.plural(count, other: 'ساعت')}";
 
   static String m26(count) => "${count} آیکون";
 
@@ -133,9 +133,9 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m49(index) => "اشتراک ادغام‌شده ${index}";
 
-  static String m50(count) => "${Intl.plural(count, other: '# دقیقه')}";
+  static String m50(count) => "${Intl.plural(count, other: 'دقیقه')}";
 
-  static String m51(count) => "${Intl.plural(count, other: '# ماه')}";
+  static String m51(count) => "${Intl.plural(count, other: 'ماه')}";
 
   static String m52(count) => "${count} مورد";
 
@@ -231,7 +231,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m90(label) => "${label} باید یک URL معتبر باشد";
 
-  static String m91(count) => "${Intl.plural(count, other: '# سال')}";
+  static String m91(count) => "${Intl.plural(count, other: 'سال')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -809,6 +809,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "create": MessageLookupByLibrary.simpleMessage("ایجاد"),
     "creationTime": MessageLookupByLibrary.simpleMessage("زمان ایجاد"),
     "cubeGrid": MessageLookupByLibrary.simpleMessage("شبکه مکعب‌ها"),
+    "currentNode": MessageLookupByLibrary.simpleMessage("گره فعلی"),
     "currentNodeAvailable": MessageLookupByLibrary.simpleMessage(
       "گره فعلی در دسترس است",
     ),
@@ -1305,29 +1306,32 @@ class MessageLookup extends MessageLookupByLibrary {
       "فعالسازی حداکثر نرخ نوسازی",
     ),
     "hitCount": m24,
-    "homeBandOpacity": MessageLookupByLibrary.simpleMessage("Panel Opacity"),
-    "homeClear": MessageLookupByLibrary.simpleMessage("Clear"),
+    "homeBandOpacity": MessageLookupByLibrary.simpleMessage("کدری پنل"),
+    "homeClear": MessageLookupByLibrary.simpleMessage("پاک کردن"),
     "homeCustomBackground": MessageLookupByLibrary.simpleMessage(
-      "Custom Background",
+      "پس‌زمینه سفارشی",
     ),
-    "homeFollowDefault": MessageLookupByLibrary.simpleMessage("Default"),
-    "homeFontScale": MessageLookupByLibrary.simpleMessage("Text Size"),
-    "homeLabelColor": MessageLookupByLibrary.simpleMessage("Text Color"),
-    "homeLayoutSettings": MessageLookupByLibrary.simpleMessage(
-      "Layout Settings",
-    ),
-    "homePickImage": MessageLookupByLibrary.simpleMessage("Choose Image"),
-    "homeResetItem": MessageLookupByLibrary.simpleMessage("Reset"),
-    "homeTrackWidth": MessageLookupByLibrary.simpleMessage("Track Width"),
-    "homeModuleSpacing": MessageLookupByLibrary.simpleMessage("فاصله ماژول‌ها"),
-    "homeStatusLabel": MessageLookupByLibrary.simpleMessage("وضعیت اتصال"),
-    "homeDurationLabel": MessageLookupByLibrary.simpleMessage("مدت اتصال"),
-    "homeGroupLabel": MessageLookupByLibrary.simpleMessage("انتخاب گره"),
-    "homeZodiacLabel": MessageLookupByLibrary.simpleMessage("تم زودیاک"),
-    "homePowerHint": MessageLookupByLibrary.simpleMessage("روشن/خاموش · ضربه برای شروع/توقف، نگه‌داشتن برای راه‌اندازی مجدد هسته"),
     "homeDownloadLabel": MessageLookupByLibrary.simpleMessage("سرعت دانلود"),
+    "homeDurationLabel": MessageLookupByLibrary.simpleMessage("مدت اتصال"),
+    "homeFollowDefault": MessageLookupByLibrary.simpleMessage("پیش‌فرض"),
+    "homeFontScale": MessageLookupByLibrary.simpleMessage("اندازه متن"),
+    "homeGroupLabel": MessageLookupByLibrary.simpleMessage("انتخاب گره"),
+    "homeLabelColor": MessageLookupByLibrary.simpleMessage("رنگ متن"),
+    "homeLayoutSettings": MessageLookupByLibrary.simpleMessage(
+      "تنظیمات چیدمان",
+    ),
+    "homeModuleSpacing": MessageLookupByLibrary.simpleMessage("فاصله ماژول‌ها"),
+    "homePickImage": MessageLookupByLibrary.simpleMessage("انتخاب تصویر"),
+    "homePowerHint": MessageLookupByLibrary.simpleMessage(
+      "نگه‌داشتن برای راه‌اندازی مجدد هسته",
+    ),
+    "homeResetItem": MessageLookupByLibrary.simpleMessage("بازنشانی"),
+    "homeStatusLabel": MessageLookupByLibrary.simpleMessage("وضعیت اتصال"),
+    "homeSwitchOff": MessageLookupByLibrary.simpleMessage("خاموش"),
+    "homeSwitchOn": MessageLookupByLibrary.simpleMessage("روشن"),
+    "homeTrackWidth": MessageLookupByLibrary.simpleMessage("عرض مسیر"),
     "homeUploadLabel": MessageLookupByLibrary.simpleMessage("سرعت آپلود"),
-    "usageUsedLabel": MessageLookupByLibrary.simpleMessage("استفاده شده"),
+    "homeZodiacLabel": MessageLookupByLibrary.simpleMessage("تم زودیاک"),
     "host": MessageLookupByLibrary.simpleMessage("هاست"),
     "hostsDesc": MessageLookupByLibrary.simpleMessage(
       "افزودن Hosts به پروفایل فعلی",
@@ -3125,7 +3129,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tlsPortSniffer": MessageLookupByLibrary.simpleMessage("اسنیف پورت TLS"),
     "today": MessageLookupByLibrary.simpleMessage("امروز"),
-    "todayTraffic": MessageLookupByLibrary.simpleMessage("Today\'s traffic"),
+    "todayTraffic": MessageLookupByLibrary.simpleMessage("ترافیک امروز"),
     "toggle": MessageLookupByLibrary.simpleMessage("تغییر"),
     "tonalSpotScheme": MessageLookupByLibrary.simpleMessage("تونال اسپات"),
     "tooManyRules": MessageLookupByLibrary.simpleMessage(
@@ -3373,6 +3377,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Show subscription usage as a single ring.",
     ),
     "usageTotalLabel": MessageLookupByLibrary.simpleMessage("مجموع"),
+    "usageUsedLabel": MessageLookupByLibrary.simpleMessage("استفاده شده"),
     "useGlobalScriptOverride": MessageLookupByLibrary.simpleMessage(
       "اسکریپت هر پروفایل",
     ),

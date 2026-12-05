@@ -41,6 +41,7 @@ import 'dart:math' as math;
 import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
+import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/pages/media_unlock_page.dart';
 import 'package:angelamihomo/providers/providers.dart';
@@ -110,7 +111,13 @@ class BlockHomeData {
   // Node line (name + delay + speed-test button).
   final String nodeName;
   final String? nodeDelay; // bare value text ('230 ms'); null = no reading
-  final String speedTestLabel; // word printed beside the latency ('测速')
+  final String speedTestLabel; // word printed beside the latency ('当前节点')
+
+  /// A delay probe for the current node is in flight
+  /// (T532): the delay store's in-flight placeholder
+  /// (value 0, the same signal the proxy cards read).
+  /// The speed-test button animates while this is set.
+  final bool nodeTesting;
 
   // Zodiac strip.
   final String zodiacLabel; // 星座主题
@@ -211,6 +218,7 @@ class BlockHomeData {
     required this.nodeName,
     required this.nodeDelay,
     required this.speedTestLabel,
+    this.nodeTesting = false,
     required this.zodiacLabel,
     required this.activeZodiac,
     required this.onZodiacTap,
@@ -330,6 +338,24 @@ Color zodiacSignColor(String id, Brightness brightness) {
 /// the structural inks and the rim/shadow values.
 /// Dark and light carry the same structure; only
 /// the values differ, exactly as the samples ship.
+///
+/// T532 re-derivation of the ladder (user ruling
+/// 2026-12-05: the v6 build read SOLID on the real
+/// phone): the samples' numbers composite backing +
+/// gradient to ≈0.87 opaque on the main tier — tuned
+/// against the samples' bright nebula, where a 13%
+/// show-through still carried texture. The production
+/// backdrop is a smooth gradient: the same 13%
+/// carries nothing and the blocks read as flat solids,
+/// and the opacity-ratio path could push the gradient
+/// alpha into its 0.97 clamp at high user settings —
+/// literally solid. The ladder now targets the
+/// COMPOSITE (backing + gradient): main ≈0.68 dark /
+/// ≈0.70 light, sub ≈0.60/0.63, zodiac ≈0.57/0.60 —
+/// a genuine third of the field shows through — and
+/// the painter clamps the composite itself to
+/// [0.30, 0.88] at any user opacity setting, so no
+/// setting can ever make a block solid or invisible.
 class BlockPalette {
   final Brightness brightness;
   final Color backFill;
@@ -343,7 +369,27 @@ class BlockPalette {
   final Color off;
   final Color icon;
   final Color accent;
-  final Color valueGreen;
+
+  /// The dynamic-value colour (T532, user ruling
+  /// 2026-12-05: 「开关配色跟随主题，包括首页能变动的
+  /// 数值」 — the hard-coded bright green is deleted).
+  /// Resolved by [BlockHomePanel] from the active
+  /// zodiac theme's accent slot — the single theme
+  /// authority — so every live number (duration,
+  /// delay, traffic, rates, subscription figures) and
+  /// the lit status faces repaint the moment the theme
+  /// changes. The const palettes below carry only the
+  /// no-zodiac fallback (the skeleton accent); production
+  /// always has a zodiac in scope.
+  final Color valueColor;
+
+  /// The switch track's lit colour (T532): resolved by
+  /// [BlockHomePanel] from the app-wide switch theme
+  /// (zodiacSwitchTheme — the one styling source every
+  /// Material switch in the app reads), so the block
+  /// switches wear the same lit face as every other
+  /// switch. Fallback: [valueColor].
+  final Color switchTrack;
   final double glowOp;
   final double strokeOp;
   final double rimTopOp;
@@ -369,7 +415,8 @@ class BlockPalette {
     required this.off,
     required this.icon,
     required this.accent,
-    required this.valueGreen,
+    required this.valueColor,
+    required this.switchTrack,
     required this.glowOp,
     required this.strokeOp,
     required this.rimTopOp,
@@ -392,10 +439,10 @@ class BlockPalette {
   static const BlockPalette dark = BlockPalette._(
     brightness: Brightness.dark,
     backFill: Color(0xFF03050A),
-    backAlpha: 0.45,
-    mainAlpha: 0.76,
-    subAlpha: 0.58,
-    zodiacAlpha: 0.54,
+    backAlpha: 0.20,
+    mainAlpha: 0.60,
+    subAlpha: 0.50,
+    zodiacAlpha: 0.46,
     gradients: {
       'hero': (Color(0xFF14453A), Color(0xFF0F382E)),
       'node': (Color(0xFF1E3A5F), Color(0xFF172E4D)),
@@ -413,7 +460,8 @@ class BlockPalette {
     off: Color(0xFF8494B0),
     icon: Color(0xFFD9E1EF),
     accent: Color(0xFF84B4DC),
-    valueGreen: Color(0xFF3ECF8E),
+    valueColor: Color(0xFF84B4DC),
+    switchTrack: Color(0xFF84B4DC),
     glowOp: 0.13,
     strokeOp: 0.16,
     rimTopOp: 0.30,
@@ -430,10 +478,10 @@ class BlockPalette {
   static const BlockPalette light = BlockPalette._(
     brightness: Brightness.light,
     backFill: Color(0xFFFFFFFF),
-    backAlpha: 0.35,
-    mainAlpha: 0.80,
-    subAlpha: 0.64,
-    zodiacAlpha: 0.60,
+    backAlpha: 0.18,
+    mainAlpha: 0.63,
+    subAlpha: 0.55,
+    zodiacAlpha: 0.51,
     gradients: {
       'hero': (Color(0xFFC4E7D2), Color(0xFFB5DFC6)),
       'node': (Color(0xFFD0DFF5), Color(0xFFC0D5F1)),
@@ -451,7 +499,8 @@ class BlockPalette {
     off: Color(0xFF8494A7),
     icon: Color(0xFF33536F),
     accent: Color(0xFF2F6DB3),
-    valueGreen: Color(0xFF0C8A4E),
+    valueColor: Color(0xFF2F6DB3),
+    switchTrack: Color(0xFF2F6DB3),
     glowOp: 0.35,
     strokeOp: 0.55,
     rimTopOp: 0.65,
@@ -467,6 +516,43 @@ class BlockPalette {
 
   static BlockPalette of(Brightness brightness) =>
       brightness == Brightness.dark ? dark : light;
+
+  /// The theme-resolved copy (T532): every structural
+  /// value stays the const palette's; only the two
+  /// theme-derived colours — the dynamic-value colour
+  /// and the switch track — are swapped in.
+  BlockPalette withThemeColors({
+    required Color valueColor,
+    required Color switchTrack,
+  }) {
+    return BlockPalette._(
+      brightness: brightness,
+      backFill: backFill,
+      backAlpha: backAlpha,
+      mainAlpha: mainAlpha,
+      subAlpha: subAlpha,
+      zodiacAlpha: zodiacAlpha,
+      gradients: gradients,
+      title: title,
+      aux: aux,
+      off: off,
+      icon: icon,
+      accent: accent,
+      valueColor: valueColor,
+      switchTrack: switchTrack,
+      glowOp: glowOp,
+      strokeOp: strokeOp,
+      rimTopOp: rimTopOp,
+      rimBotColor: rimBotColor,
+      rimBotOp: rimBotOp,
+      shadowColor: shadowColor,
+      shadowNearAlpha: shadowNearAlpha,
+      shadowFarAlpha: shadowFarAlpha,
+      divider: divider,
+      chipFill: chipFill,
+      track: track,
+    );
+  }
 }
 
 enum _BlockTier { main, sub, zodiac }
@@ -578,17 +664,37 @@ Path _piecePath(_PieceLayout p) {
   }
 
   final path = Path()..moveTo(x + r, y);
-  edge(path, Offset(x + r, y), Offset(x + w - r, y), const Offset(0, -1),
-      knobOn(0));
+  edge(
+    path,
+    Offset(x + r, y),
+    Offset(x + w - r, y),
+    const Offset(0, -1),
+    knobOn(0),
+  );
   path.cubicTo(x + w - c, y, x + w, y + c, x + w, y + r);
-  edge(path, Offset(x + w, y + r), Offset(x + w, y + h - r),
-      const Offset(1, 0), knobOn(1));
+  edge(
+    path,
+    Offset(x + w, y + r),
+    Offset(x + w, y + h - r),
+    const Offset(1, 0),
+    knobOn(1),
+  );
   path.cubicTo(x + w, y + h - c, x + w - c, y + h, x + w - r, y + h);
-  edge(path, Offset(x + w - r, y + h), Offset(x + r, y + h),
-      const Offset(0, 1), knobOn(2));
+  edge(
+    path,
+    Offset(x + w - r, y + h),
+    Offset(x + r, y + h),
+    const Offset(0, 1),
+    knobOn(2),
+  );
   path.cubicTo(x + c, y + h, x, y + h - c, x, y + h - r);
-  edge(path, Offset(x, y + h - r), Offset(x, y + r), const Offset(-1, 0),
-      knobOn(3));
+  edge(
+    path,
+    Offset(x, y + h - r),
+    Offset(x, y + r),
+    const Offset(-1, 0),
+    knobOn(3),
+  );
   path.cubicTo(x, y + c, x + c, y, x + r, y);
   path.close();
   return path;
@@ -1056,7 +1162,12 @@ _PanelLayout _desktopLayout(double gapScale) {
   final bY = 200 + rowGap;
   final bWidths = _distribute(colW - innerGap, const [464, 222]);
   final sysRect = Rect.fromLTWH(mx, bY, bWidths[0], 200);
-  final unlockRect = Rect.fromLTWH(mx + bWidths[0] + innerGap, bY, bWidths[1], 200);
+  final unlockRect = Rect.fromLTWH(
+    mx + bWidths[0] + innerGap,
+    bY,
+    bWidths[1],
+    200,
+  );
   pieces.add(
     _PieceLayout(
       BlockPiece.sysProxy,
@@ -1180,7 +1291,25 @@ class _BlockPainter extends CustomPainter {
       final path = _piecePath(piece);
       final rect = piece.rect;
       // Far then near shadow (the generator's two
-      // drop-shadows, far first).
+      // drop-shadows, far first) — clipped to OUTSIDE
+      // the piece. T532 root cause of the "solid block"
+      // defect: unclipped, a silhouette shifted only
+      // 11/1 units with a soft blur still lies almost
+      // fully UNDER the piece's own fill, so the two
+      // shadow alphas (≈0.64 composite) stacked beneath
+      // the backing + gradient and pushed every block's
+      // real composite to ≈0.85–0.89 — the fill tokens
+      // said translucent, the pixels were solid. A drop
+      // shadow belongs outside the silhouette; the clip
+      // keeps the exterior depth cue pixel-identical and
+      // lets the interior composite be the fill's own.
+      final shadowClip = Path.combine(
+        PathOperation.difference,
+        Path()..addRect(rect.inflate(desktop ? 48 : 24)),
+        path,
+      );
+      canvas.save();
+      canvas.clipPath(shadowClip);
       canvas.save();
       canvas.translate(0, desktop ? 22 : 11);
       canvas.drawPath(
@@ -1189,10 +1318,7 @@ class _BlockPainter extends CustomPainter {
           ..color = palette.shadowColor.withValues(
             alpha: palette.shadowFarAlpha,
           )
-          ..maskFilter = MaskFilter.blur(
-            BlurStyle.normal,
-            desktop ? 19 : 9.5,
-          ),
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, desktop ? 19 : 9.5),
       );
       canvas.restore();
       canvas.save();
@@ -1209,15 +1335,27 @@ class _BlockPainter extends CustomPainter {
           ),
       );
       canvas.restore();
-      // Backing, then the tier gradient.
+      canvas.restore();
+      // Backing, then the tier gradient. T532: the
+      // controlled quantity is the COMPOSITE alpha of
+      // the two layers, clamped to [0.30, 0.88] — the
+      // old path clamped the gradient alone at 0.97,
+      // which let a high user opacity setting (ratio
+      // up to 1.68) saturate the composite to ≈0.98:
+      // a literally solid block. Solving the gradient
+      // alpha back out of the clamped composite keeps
+      // every setting translucent-but-there.
       canvas.drawPath(
         path,
         Paint()..color = palette.backFill.withValues(alpha: palette.backAlpha),
       );
-      final alpha = (palette._tierAlpha(piece.tier) * opacityRatio).clamp(
+      final back = palette.backAlpha;
+      final rawGradient = (palette._tierAlpha(piece.tier) * opacityRatio).clamp(
         0.0,
-        0.97,
+        1.0,
       );
+      final composite = (1 - (1 - back) * (1 - rawGradient)).clamp(0.30, 0.88);
+      final alpha = 1 - (1 - composite) / (1 - back);
       final (c1, c2) = palette.gradients[piece.gradient]!;
       canvas.drawPath(
         path,
@@ -1326,8 +1464,7 @@ class _BlockInk {
   /// applied, with the 11-unit floor (at the
   /// reference width that is 11dp — the fusion
   /// spec's body-text floor).
-  double fs(double design) =>
-      math.max(design * fontScale, 11.0) * scale;
+  double fs(double design) => math.max(design * fontScale, 11.0) * scale;
 
   Color get title => labelColor ?? palette.title;
   Color get aux => labelColor ?? palette.aux;
@@ -1404,9 +1541,7 @@ class _BlockSwitch extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(height / 2),
-        color: on
-            ? palette.valueGreen
-            : palette.off.withValues(alpha: 0.38),
+        color: on ? palette.switchTrack : palette.off.withValues(alpha: 0.38),
       ),
       child: AnimatedAlign(
         alignment: on ? Alignment.centerRight : Alignment.centerLeft,
@@ -1506,64 +1641,158 @@ class _FitText extends StatelessWidget {
 }
 
 /// The node line's concentric speed-test button
-/// (green core, two rings): the samples' mark,
+/// (accent core, two rings): the samples' mark,
 /// drawn — not a floating glass piece, it sits in
 /// the node block's own surface.
-class _SpeedButton extends StatelessWidget {
+///
+/// T532 (user ruling 2026-12-05): while a delay probe
+/// is in flight the button carries the news — the
+/// outer ring becomes a rotating sweep arc and the
+/// play triangle gives way to a plain core dot. Under
+/// reduced motion the sweep freezes at its first
+/// frame: a static arc still reads as "working", the
+/// block never spins against the user's setting.
+class _SpeedButton extends StatefulWidget {
   final double diameter;
   final BlockPalette palette;
+  final bool testing;
 
-  const _SpeedButton({required this.diameter, required this.palette});
+  const _SpeedButton({
+    required this.diameter,
+    required this.palette,
+    this.testing = false,
+  });
+
+  @override
+  State<_SpeedButton> createState() => _SpeedButtonState();
+}
+
+class _SpeedButtonState extends State<_SpeedButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+    // No _sync() here: it reads the ambient MediaQuery
+    // (reduced motion), which is an inherited dependency —
+    // didChangeDependencies runs right after initState and
+    // performs the first sync legally.
+  }
+
+  @override
+  void didUpdateWidget(_SpeedButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sync();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  void _sync() {
+    if (widget.testing && !context.reducedMotion) {
+      if (!_controller.isAnimating) _controller.repeat();
+    } else {
+      _controller.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      size: Size.square(diameter),
-      painter: _SpeedButtonPainter(palette),
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) => CustomPaint(
+        size: Size.square(widget.diameter),
+        painter: _SpeedButtonPainter(
+          widget.palette,
+          testing: widget.testing,
+          turns: _controller.value,
+        ),
+      ),
     );
   }
 }
 
 class _SpeedButtonPainter extends CustomPainter {
   final BlockPalette palette;
-  const _SpeedButtonPainter(this.palette);
+  final bool testing;
+  final double turns;
+  const _SpeedButtonPainter(
+    this.palette, {
+    this.testing = false,
+    this.turns = 0,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final r = size.width / 2;
-    canvas.drawCircle(
-      center,
-      r - 0.75,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
-        ..color = palette.valueGreen.withValues(alpha: 0.55),
-    );
+    final field = palette.brightness == Brightness.dark
+        ? const Color(0xFF0A2018)
+        : const Color(0xFFFFFFFF);
+    if (testing) {
+      // The sweep arc replaces the outer ring: a
+      // 240° arc whose start rotates with [turns]
+      // (frozen at frame zero under reduced motion).
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: r - 0.75),
+        -math.pi / 2 + turns * 2 * math.pi,
+        math.pi * 4 / 3,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round
+          ..color = palette.valueColor.withValues(alpha: 0.9),
+      );
+    } else {
+      canvas.drawCircle(
+        center,
+        r - 0.75,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5
+          ..color = palette.valueColor.withValues(alpha: 0.55),
+      );
+    }
     canvas.drawCircle(
       center,
       r * 0.68,
-      Paint()..color = palette.valueGreen.withValues(alpha: 0.20),
+      Paint()..color = palette.valueColor.withValues(alpha: 0.20),
     );
-    canvas.drawCircle(center, r * 0.44, Paint()..color = palette.valueGreen);
-    // Play triangle in the field colour.
-    final tri = Path()
-      ..moveTo(center.dx - r * 0.13, center.dy - r * 0.19)
-      ..lineTo(center.dx - r * 0.13, center.dy + r * 0.19)
-      ..lineTo(center.dx + r * 0.22, center.dy)
-      ..close();
-    canvas.drawPath(
-      tri,
-      Paint()
-          ..color = palette.brightness == Brightness.dark
-              ? const Color(0xFF0A2018)
-              : const Color(0xFFFFFFFF),
-    );
+    canvas.drawCircle(center, r * 0.44, Paint()..color = palette.valueColor);
+    if (testing) {
+      // Plain core dot while the probe runs.
+      canvas.drawCircle(center, r * 0.12, Paint()..color = field);
+    } else {
+      // Play triangle in the field colour.
+      final tri = Path()
+        ..moveTo(center.dx - r * 0.13, center.dy - r * 0.19)
+        ..lineTo(center.dx - r * 0.13, center.dy + r * 0.19)
+        ..lineTo(center.dx + r * 0.22, center.dy)
+        ..close();
+      canvas.drawPath(tri, Paint()..color = field);
+    }
   }
 
   @override
   bool shouldRepaint(_SpeedButtonPainter oldDelegate) =>
-      oldDelegate.palette != palette;
+      oldDelegate.palette != palette ||
+      oldDelegate.testing != testing ||
+      oldDelegate.turns != turns;
 }
 
 /// The subscription refresh button's spinning
@@ -1646,10 +1875,38 @@ class BlockHomePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
-    final palette = BlockPalette.of(brightness);
+    // T532 （设计逻辑统一）: the dynamic-value colour and
+    // the switch track resolve from the single theme
+    // authority — the zodiac extension's accent slot and
+    // the app-wide switch theme — never from a literal in
+    // this file. A theme switch repaints the whole panel
+    // through this one read.
+    final zodiac = context.zodiac;
+    var palette = BlockPalette.of(brightness);
+    if (zodiac != null) {
+      final track = SwitchTheme.of(
+        context,
+      ).trackColor?.resolve(<WidgetState>{WidgetState.selected});
+      palette = palette.withThemeColors(
+        valueColor: zodiac.accent,
+        switchTrack: track ?? zodiac.accent,
+      );
+    }
     final ratio =
         PorcelainSurface.alphaFor(brightness, data.opacitySetting) /
         PorcelainSurface.alphaFor(brightness, PorcelainSurface.defaultSetting);
+    // T532 item 8: the switch state words are localized
+    // strings like every other label on the panel. Resolve
+    // them here — the one build that always has a context —
+    // from the ambient localization, falling back to an
+    // already-loaded global instance and finally to the
+    // source words, so a scope-less surface (an embedded
+    // preview, a bare test harness) can never trip the
+    // unloaded-global assertion the raw getter carries.
+    final l10n = AppLocalizations.maybeOf(context);
+    final switchOnWord = l10n?.homeSwitchOn ?? _loadedSwitchWord(true) ?? 'On';
+    final switchOffWord =
+        l10n?.homeSwitchOff ?? _loadedSwitchWord(false) ?? 'Off';
     return LayoutBuilder(
       builder: (context, constraints) {
         final desktop = constraints.maxWidth > maxMobileWidth;
@@ -1688,6 +1945,8 @@ class BlockHomePanel extends StatelessWidget {
                     desktop: desktop,
                     ink: ink,
                     data: data,
+                    switchOnWord: switchOnWord,
+                    switchOffWord: switchOffWord,
                     size: piece.rect.size,
                   ),
                 ),
@@ -1735,11 +1994,27 @@ class BlockHomePanel extends StatelessWidget {
 
 /// One piece's inner content, in the piece's local
 /// design coordinates (sizes go through [ink]).
+/// The global switch-word probe for scope-less surfaces:
+/// the loaded instance's word, or null when no instance
+/// was ever loaded (the getter asserts in that case).
+String? _loadedSwitchWord(bool on) {
+  try {
+    return on ? appLocalizations.homeSwitchOn : appLocalizations.homeSwitchOff;
+  } catch (_) {
+    return null;
+  }
+}
+
 class _PieceContent extends StatelessWidget {
   final BlockPiece piece;
   final bool desktop;
   final _BlockInk ink;
   final BlockHomeData data;
+
+  /// The localized switch state words, resolved by the
+  /// panel's build (T532 item 8).
+  final String switchOnWord;
+  final String switchOffWord;
 
   /// The piece's design size (before the panel scale).
   final Size size;
@@ -1749,6 +2024,8 @@ class _PieceContent extends StatelessWidget {
     required this.desktop,
     required this.ink,
     required this.data,
+    required this.switchOnWord,
+    required this.switchOffWord,
     required this.size,
   });
 
@@ -1877,12 +2154,7 @@ class _PieceContent extends StatelessWidget {
           ink.iconWidget(iconData, iconSize, ink.icon),
           SizedBox(width: u(8)),
           Flexible(
-            child: _fit(
-              label,
-              labelSize,
-              ink.title,
-              weight: FontWeight.w700,
-            ),
+            child: _fit(label, labelSize, ink.title, weight: FontWeight.w700),
           ),
         ],
       ),
@@ -1890,7 +2162,7 @@ class _PieceContent extends StatelessWidget {
   }
 
   Widget _hero() {
-    final statusColor = data.statusLit ? palette.valueGreen : ink.title;
+    final statusColor = data.statusLit ? palette.valueColor : ink.title;
     if (desktop) {
       // Sample geometry (design units): the power
       // glyph spans both text rows at the left; the
@@ -1945,7 +2217,7 @@ class _PieceContent extends StatelessWidget {
             child: _fit(
               data.durationText ?? '—',
               72,
-              data.durationText != null ? palette.valueGreen : ink.aux,
+              data.durationText != null ? palette.valueColor : ink.aux,
               weight: FontWeight.w800,
               align: TextAlign.end,
             ),
@@ -2019,7 +2291,7 @@ class _PieceContent extends StatelessWidget {
                   child: _fit(
                     data.durationText ?? '—',
                     25,
-                    data.durationText != null ? palette.valueGreen : ink.aux,
+                    data.durationText != null ? palette.valueColor : ink.aux,
                     weight: FontWeight.w800,
                     align: TextAlign.end,
                   ),
@@ -2037,7 +2309,7 @@ class _PieceContent extends StatelessWidget {
   /// The sample's status badge is an outline ring
   /// with a check stroke, not a filled disc.
   Widget _statusBadge(double diameter) {
-    final color = data.statusLit ? palette.valueGreen : ink.off;
+    final color = data.statusLit ? palette.valueColor : ink.off;
     return Container(
       width: u(diameter),
       height: u(diameter),
@@ -2049,14 +2321,20 @@ class _PieceContent extends StatelessWidget {
     );
   }
 
-  /// The samples print the switch state as a word
-  /// （开/关） beside the switch: green when on, the
-  /// off colour when off.
-  Widget _stateWord(bool on, double size) => _fit(
-    on ? '开' : '关',
+  /// The samples print the switch state as a word beside
+  /// the switch, in the current locale (T532 item 8: the
+  /// word was a hard-coded Chinese pair in every locale):
+  /// accent when on, the off colour when off.
+  Widget _stateWord(
+    bool on,
+    double size, {
+    TextAlign align = TextAlign.start,
+  }) => _fit(
+    on ? switchOnWord : switchOffWord,
     size,
-    on ? palette.valueGreen : ink.off,
+    on ? palette.valueColor : ink.off,
     weight: FontWeight.w700,
+    align: align,
   );
 
   Widget _tun() {
@@ -2111,35 +2389,50 @@ class _PieceContent extends StatelessWidget {
     }
     // T530: flow layout (was absolute seats — at the
     // real phone's text scale the state word slid under
-    // the label and the switch). Glyph + label stack at
-    // the left in the sample's arrangement, state word
-    // and switch at the right with a real gap between
-    // every pair; the _net net guards the whole row.
+    // the label and the switch).
+    // T532 (user ruling 2026-12-05: 「VPN字太小」): the
+    // stacked glyph-over-label cluster squeezed the
+    // label into the row's leftover (~35 units), and the
+    // shrink-to-fit floor halved it against its row
+    // mates （规则/工具箱 at 20). The block now composes
+    // in two lines — glyph + state word + switch on the
+    // first, the label on its own full-width line at the
+    // row mates' own 20 — so 'VPN' paints at the same
+    // visual weight as its neighbours; the _net net
+    // guards the whole composition.
     return _net(
       Padding(
-        padding: EdgeInsets.symmetric(horizontal: u(9)),
-        child: Row(
+        padding: EdgeInsets.symmetric(horizontal: u(9), vertical: u(4)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Flexible(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ink.iconWidget(Icons.monitor_outlined, 19, ink.icon),
-                  SizedBox(height: u(3)),
-                  _fit(label, 16, labelColor, weight: FontWeight.w700),
-                ],
-              ),
+            Row(
+              children: [
+                ink.iconWidget(Icons.monitor_outlined, 19, ink.icon),
+                // T532 item 8 follow-up: the state word is
+                // localized now and no longer a guaranteed
+                // single glyph — in a fixed seat a long word
+                // (or the 1.4 text scale) would push the
+                // switch out of the block. The word takes the
+                // row's leftover as an end-aligned flex child
+                // instead: it hugs the switch exactly as
+                // before when it fits and shrinks (never
+                // clips, never overflows) when it does not.
+                Expanded(
+                  child: _stateWord(data.tunOn, 13, align: TextAlign.end),
+                ),
+                SizedBox(width: u(7)),
+                _BlockSwitch(
+                  on: data.tunOn,
+                  width: u(46),
+                  height: u(25),
+                  palette: palette,
+                ),
+              ],
             ),
-            const Spacer(),
-            _stateWord(data.tunOn, 13),
-            SizedBox(width: u(7)),
-            _BlockSwitch(
-              on: data.tunOn,
-              width: u(46),
-              height: u(25),
-              palette: palette,
-            ),
+            SizedBox(height: u(2)),
+            _fit(label, 20, labelColor, weight: FontWeight.w700),
           ],
         ),
       ),
@@ -2298,12 +2591,7 @@ class _PieceContent extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox(height: u(14)),
-                  _fit(
-                    data.groupLabel,
-                    38,
-                    ink.aux,
-                    weight: FontWeight.w500,
-                  ),
+                  _fit(data.groupLabel, 38, ink.aux, weight: FontWeight.w500),
                   const Spacer(),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -2361,12 +2649,7 @@ class _PieceContent extends StatelessWidget {
                 children: [
                   _fit(data.groupLabel, 14, ink.aux),
                   SizedBox(height: u(1)),
-                  _fit(
-                    data.groupName,
-                    22,
-                    ink.title,
-                    weight: FontWeight.w800,
-                  ),
+                  _fit(data.groupName, 22, ink.title, weight: FontWeight.w800),
                   if (data.groupLocation.isNotEmpty) ...[
                     SizedBox(height: u(1)),
                     _fit(data.groupLocation, 13, ink.aux),
@@ -2395,17 +2678,12 @@ class _PieceContent extends StatelessWidget {
                 color: palette.accent,
               ),
             ),
-            ink.text(
-              data.intranetLabel,
-              38,
-              ink.aux,
-              weight: FontWeight.w500,
-            ),
+            ink.text(data.intranetLabel, 38, ink.aux, weight: FontWeight.w500),
             Expanded(
               child: _fit(
                 data.intranetValue,
                 54,
-                palette.valueGreen,
+                palette.valueColor,
                 weight: FontWeight.w800,
                 align: TextAlign.end,
               ),
@@ -2435,7 +2713,7 @@ class _PieceContent extends StatelessWidget {
                   _fit(
                     data.intranetValue,
                     21,
-                    palette.valueGreen,
+                    palette.valueColor,
                     weight: FontWeight.w800,
                   ),
                 ],
@@ -2487,7 +2765,7 @@ class _PieceContent extends StatelessWidget {
                 child: _fit(
                   value,
                   valueSize,
-                  palette.valueGreen,
+                  palette.valueColor,
                   weight: FontWeight.w800,
                   align: TextAlign.center,
                 ),
@@ -2518,7 +2796,7 @@ class _PieceContent extends StatelessWidget {
                   _fit(
                     value,
                     valueSize,
-                    palette.valueGreen,
+                    palette.valueColor,
                     weight: FontWeight.w800,
                   ),
                 ],
@@ -2542,18 +2820,17 @@ class _PieceContent extends StatelessWidget {
           Positioned(
             left: u(39),
             top: u(54),
-            child: Icon(Icons.bolt_outlined, size: u(72), color: palette.accent),
+            child: Icon(
+              Icons.bolt_outlined,
+              size: u(72),
+              color: palette.accent,
+            ),
           ),
           Positioned(
             left: u(165),
             top: u(21.1),
             right: u(120),
-            child: _fit(
-              data.nodeName,
-              58,
-              ink.title,
-              weight: FontWeight.w700,
-            ),
+            child: _fit(data.nodeName, 58, ink.title, weight: FontWeight.w700),
           ),
           if (data.nodeDelay != null)
             Positioned(
@@ -2563,7 +2840,7 @@ class _PieceContent extends StatelessWidget {
               child: _fit(
                 data.nodeDelay!,
                 54,
-                palette.valueGreen,
+                palette.valueColor,
                 weight: FontWeight.w800,
               ),
             ),
@@ -2576,7 +2853,11 @@ class _PieceContent extends StatelessWidget {
           Positioned(
             right: u(34),
             top: u(44),
-            child: _SpeedButton(diameter: u(92), palette: palette),
+            child: _SpeedButton(
+              diameter: u(92),
+              palette: palette,
+              testing: data.nodeTesting,
+            ),
           ),
         ],
       );
@@ -2596,12 +2877,7 @@ class _PieceContent extends StatelessWidget {
           SizedBox(width: u(10)),
           Expanded(
             flex: 5,
-            child: _fit(
-              data.nodeName,
-              21,
-              ink.title,
-              weight: FontWeight.w700,
-            ),
+            child: _fit(data.nodeName, 21, ink.title, weight: FontWeight.w700),
           ),
           SizedBox(width: u(8)),
           Container(
@@ -2616,7 +2892,7 @@ class _PieceContent extends StatelessWidget {
               child: _fit(
                 data.nodeDelay!,
                 21,
-                palette.valueGreen,
+                palette.valueColor,
                 weight: FontWeight.w800,
               ),
             ),
@@ -2632,7 +2908,11 @@ class _PieceContent extends StatelessWidget {
             ),
           ),
           SizedBox(width: u(8)),
-          _SpeedButton(diameter: u(30), palette: palette),
+          _SpeedButton(
+            diameter: u(30),
+            palette: palette,
+            testing: data.nodeTesting,
+          ),
         ],
       ),
     );
@@ -2714,7 +2994,9 @@ extension _PieceContentBlocks on _PieceContent {
             children: [
               Expanded(
                 child: Row(
-                  children: [for (var i = 0; i < 6; i++) Expanded(child: cell(i))],
+                  children: [
+                    for (var i = 0; i < 6; i++) Expanded(child: cell(i)),
+                  ],
                 ),
               ),
               Expanded(
@@ -2817,7 +3099,7 @@ extension _PieceContentBlocks on _PieceContent {
         widthFactor: (data.usedRatio ?? 0).clamp(0.0, 1.0),
         child: Container(
           decoration: BoxDecoration(
-            color: palette.valueGreen,
+            color: palette.valueColor,
             borderRadius: BorderRadius.circular(u(radius)),
           ),
         ),
@@ -2847,7 +3129,7 @@ extension _PieceContentBlocks on _PieceContent {
               children: [
                 _fit(label, 13, ink.aux, weight: FontWeight.w500),
                 for (final (text, size, weight) in values)
-                  _fit(text, size, palette.valueGreen, weight: weight),
+                  _fit(text, size, palette.valueColor, weight: weight),
               ],
             ),
           ),
@@ -2920,9 +3202,7 @@ extension _PieceContentBlocks on _PieceContent {
                     iconSize: 21,
                     leftPad: 14,
                     label: data.remainingLabel,
-                    values: [
-                      (data.remainingValue!, 19, FontWeight.w800),
-                    ],
+                    values: [(data.remainingValue!, 19, FontWeight.w800)],
                   ),
                 ),
                 Container(width: 1, height: u(38), color: palette.divider),
@@ -3016,13 +3296,9 @@ extension _PieceContentBlocks on _PieceContent {
                         ),
                         SizedBox(height: u(1)),
                         _fit(
-                          data.downRate != null
-                              ? '↓ ${data.downRate}'
-                              : '—',
+                          data.downRate != null ? '↓ ${data.downRate}' : '—',
                           18,
-                          data.downRate != null
-                              ? palette.valueGreen
-                              : ink.aux,
+                          data.downRate != null ? palette.valueColor : ink.aux,
                           weight: FontWeight.w800,
                         ),
                       ],
@@ -3044,9 +3320,7 @@ extension _PieceContentBlocks on _PieceContent {
                         _fit(
                           data.upRate != null ? '${data.upRate} ↑' : '—',
                           18,
-                          data.upRate != null
-                              ? palette.valueGreen
-                              : ink.aux,
+                          data.upRate != null ? palette.valueColor : ink.aux,
                           weight: FontWeight.w800,
                           align: TextAlign.end,
                         ),
@@ -3085,23 +3359,13 @@ extension _PieceContentBlocks on _PieceContent {
           left: u(70),
           top: u(146),
           width: u(215),
-          child: _fit(
-            data.updatedAgo,
-            36,
-            ink.title,
-            weight: FontWeight.w600,
-          ),
+          child: _fit(data.updatedAgo, 36, ink.title, weight: FontWeight.w600),
         ),
         Positioned(
           left: u(295),
           top: u(152),
           width: u(220),
-          child: _fit(
-            data.updatedLabel,
-            32,
-            ink.aux,
-            weight: FontWeight.w500,
-          ),
+          child: _fit(data.updatedLabel, 32, ink.aux, weight: FontWeight.w500),
         ),
         Positioned(
           left: u(70),
@@ -3137,7 +3401,7 @@ extension _PieceContentBlocks on _PieceContent {
                       child: _fit(
                         stats[i].$3!,
                         stats[i].$4,
-                        palette.valueGreen,
+                        palette.valueColor,
                         weight: FontWeight.w800,
                         align: TextAlign.end,
                       ),
@@ -3214,7 +3478,7 @@ extension _PieceContentBlocks on _PieceContent {
                     child: _fit(
                       data.downRate != null ? '↓ ${data.downRate}' : '—',
                       50,
-                      data.downRate != null ? palette.valueGreen : ink.aux,
+                      data.downRate != null ? palette.valueColor : ink.aux,
                       weight: FontWeight.w800,
                       align: TextAlign.end,
                     ),
@@ -3236,7 +3500,7 @@ extension _PieceContentBlocks on _PieceContent {
                     child: _fit(
                       data.upRate != null ? '${data.upRate} ↑' : '—',
                       50,
-                      data.upRate != null ? palette.valueGreen : ink.aux,
+                      data.upRate != null ? palette.valueColor : ink.aux,
                       weight: FontWeight.w800,
                       align: TextAlign.end,
                     ),
@@ -3396,17 +3660,19 @@ class _HeroCleanFieldState extends State<HeroCleanField> {
 }
 
 /// The dashboard's in-page small watermark trio,
-/// seated at the lower LEFT of a fixed-height strip
-/// under the hero. T524: the composition itself is
-/// the shared [ZodiacWatermarkTrio] — this strip is
-/// only its dashboard seat; every other page seats
-/// the same trio through [ZodiacWatermarkOverlay] at
-/// the identical anchor, above its content. T530
-/// (user ruling 2026-12-05): the seat moves from the
-/// right edge to the left and the strip height grows
-/// with the 1.5× trio — both read the shared
-/// [kWatermarkStripHeight] / [kWatermarkSideMargin]
-/// constants, the keys the tests pin.
+/// seated at the lower LEFT under the hero. T524: the
+/// composition itself is the shared
+/// [ZodiacWatermarkTrio] — this strip is only its
+/// dashboard seat; every other page seats the same
+/// trio through [ZodiacWatermarkOverlay] at the
+/// identical anchor, above its content. T530 (user
+/// ruling 2026-12-05): the seat moves from the right
+/// edge to the left. T532: the trio (figure over text)
+/// takes its natural height — the strip reserves
+/// [watermarkStripHeightFor] for the hero's seat math
+/// and seats the trio bottom-aligned inside it, so the
+/// trio's bottom edge stays the seat's bottom edge at
+/// any text scale.
 class HomeWatermarkStrip extends StatelessWidget {
   final String themeId;
 
@@ -3414,17 +3680,22 @@ class HomeWatermarkStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final seatHeight = watermarkStripHeightFor(
+      media.size.width,
+      textScaler: media.textScaler.scale(1),
+    );
     if (zodiacGuardianForTheme(themeId) == null) {
-      return const SizedBox(height: kWatermarkStripHeight);
+      return SizedBox(height: seatHeight);
     }
     return SizedBox(
       key: const Key('home-watermark-strip'),
-      height: kWatermarkStripHeight,
-      child: Padding(
-        padding: const EdgeInsets.only(left: kWatermarkSideMargin),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: [ZodiacWatermarkTrio(themeId: themeId)],
+      height: seatHeight,
+      child: Align(
+        alignment: Alignment.bottomLeft,
+        child: Padding(
+          padding: const EdgeInsets.only(left: kWatermarkSideMargin),
+          child: ZodiacWatermarkTrio(themeId: themeId),
         ),
       ),
     );
@@ -3764,6 +4035,7 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
     }
     String nodeName;
     String? nodeDelay;
+    var nodeTesting = false;
     if (mode == Mode.direct) {
       nodeName = l10n.direct;
       nodeDelay = null;
@@ -3777,6 +4049,11 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
       final delay = ref.watch(getDelayProvider(proxyName: groupName));
       nodeName = collapseRepeatedLeadingFlag(rawName);
       nodeDelay = delay != null && delay > 0 ? '$delay ms' : null;
+      // The delay store's in-flight placeholder (value
+      // 0 is written when a probe starts, the reading
+      // when it lands — the proxy cards read the same
+      // signal): the node line's button animates on it.
+      nodeTesting = delay == 0;
     }
 
     // 版面设置 (the block-era settings set): opacity,
@@ -3871,7 +4148,8 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
       memoryValue: _memory?.show ?? '—',
       nodeName: nodeName,
       nodeDelay: nodeDelay,
-      speedTestLabel: l10n.speedTest,
+      speedTestLabel: l10n.currentNode,
+      nodeTesting: nodeTesting,
       zodiacLabel: l10n.homeZodiacLabel,
       activeZodiac: ref.watch(
         themeSettingProvider.select((s) => s.zodiacTheme),
@@ -3886,9 +4164,7 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
           : (profile.label ?? profile.id),
       updatedLabel: l10n.updateTime,
       updatedAgo: profile?.lastUpdateDate?.lastUpdateTimeDesc ?? '',
-      remainingLabel: remainingBytes != null
-          ? l10n.usageRemainingLabel
-          : null,
+      remainingLabel: remainingBytes != null ? l10n.usageRemainingLabel : null,
       remainingValue: remainingBytes != null
           ? TrafficValue(value: remainingBytes).show
           : null,
@@ -4031,7 +4307,14 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
             bottomReserve -
             16;
         var spacer =
-            room - panelHeight - (watermarkOn ? kWatermarkStripHeight : 0.0);
+            room -
+            panelHeight -
+            (watermarkOn
+                ? watermarkStripHeightFor(
+                    media.size.width,
+                    textScaler: media.textScaler.scale(1),
+                  )
+                : 0.0);
         if (spacer < 0) spacer = 0;
         if (spacer > 120) spacer = 120;
         final heroRect = layout.of(BlockPiece.hero).rect;

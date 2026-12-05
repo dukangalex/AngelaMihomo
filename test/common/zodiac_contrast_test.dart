@@ -108,8 +108,12 @@ void main() {
             'large-text gate 3:1 on the page field', () {
           // The home hero's values are display-size numerals
           // (20–38px, medium/semibold), so the AA large-text
-          // gate applies. The green itself is a user-frozen
-          // value (T521 ruling) and is not adjusted here.
+          // gate applies. The green was a user-frozen value
+          // (T521 ruling); T532 superseded that premise — the
+          // block home's dynamic values now ride each theme's
+          // own accent — but this colour remains a theme
+          // success/primary in the data tables, so its gate
+          // still stands as a data check.
           final green = brightness == Brightness.dark
               ? const Color(0xFF3ECF8E)
               : const Color(0xFF0C8A4E);

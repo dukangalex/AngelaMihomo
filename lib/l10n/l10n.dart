@@ -1255,14 +1255,14 @@ class AppLocalizations {
     );
   }
 
-  /// `Upload`
+  /// `Uplink`
   String get upload {
-    return Intl.message('Upload', name: 'upload', desc: '', args: []);
+    return Intl.message('Uplink', name: 'upload', desc: '', args: []);
   }
 
-  /// `Download`
+  /// `Downlink`
   String get download {
-    return Intl.message('Download', name: 'download', desc: '', args: []);
+    return Intl.message('Downlink', name: 'download', desc: '', args: []);
   }
 
   /// `No Proxy`
@@ -7840,6 +7840,16 @@ class AppLocalizations {
     return Intl.message('Speed Test', name: 'speedTest', desc: '', args: []);
   }
 
+  /// `Current Node`
+  String get currentNode {
+    return Intl.message(
+      'Current Node',
+      name: 'currentNode',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Start Test`
   String get speedTestStart {
     return Intl.message(
@@ -14331,12 +14341,7 @@ class AppLocalizations {
 
   /// `Node`
   String get homeGroupLabel {
-    return Intl.message(
-      'Node',
-      name: 'homeGroupLabel',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Node', name: 'homeGroupLabel', desc: '', args: []);
   }
 
   /// `Zodiac Theme`
@@ -14349,14 +14354,24 @@ class AppLocalizations {
     );
   }
 
-  /// `Power · tap to start/stop, long-press to restart core`
+  /// `Long-press to restart core`
   String get homePowerHint {
     return Intl.message(
-      'Power · tap to start/stop, long-press to restart core',
+      'Long-press to restart core',
       name: 'homePowerHint',
       desc: '',
       args: [],
     );
+  }
+
+  /// `On`
+  String get homeSwitchOn {
+    return Intl.message('On', name: 'homeSwitchOn', desc: '', args: []);
+  }
+
+  /// `Off`
+  String get homeSwitchOff {
+    return Intl.message('Off', name: 'homeSwitchOff', desc: '', args: []);
   }
 
   /// `Downlink`
@@ -14371,22 +14386,12 @@ class AppLocalizations {
 
   /// `Uplink`
   String get homeUploadLabel {
-    return Intl.message(
-      'Uplink',
-      name: 'homeUploadLabel',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Uplink', name: 'homeUploadLabel', desc: '', args: []);
   }
 
   /// `Used`
   String get usageUsedLabel {
-    return Intl.message(
-      'Used',
-      name: 'usageUsedLabel',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Used', name: 'usageUsedLabel', desc: '', args: []);
   }
 
   /// `Text Size`

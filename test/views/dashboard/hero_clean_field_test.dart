@@ -85,9 +85,7 @@ void main() {
       proxiesStyle: defaultProxiesStyle,
     );
     final container = ProviderContainer(
-      overrides: [
-        todayTrafficProvider.overrideWith((ref) async => null),
-      ],
+      overrides: [todayTrafficProvider.overrideWith((ref) async => null)],
     );
     addTearDown(container.dispose);
     await tester.pumpWidget(
@@ -106,12 +104,14 @@ void main() {
             ],
           ),
           home: Scaffold(
-            body: Builder(
-              builder: (context) {
-                globalState.theme = CommonTheme.of(context, 1);
-                globalState.measure = Measure.of(context, 1);
-                return const BlockHomeHero();
-              },
+            body: SingleChildScrollView(
+              child: Builder(
+                builder: (context) {
+                  globalState.theme = CommonTheme.of(context, 1);
+                  globalState.measure = Measure.of(context, 1);
+                  return const BlockHomeHero();
+                },
+              ),
             ),
           ),
         ),

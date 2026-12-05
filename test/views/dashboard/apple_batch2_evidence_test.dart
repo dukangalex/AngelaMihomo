@@ -78,7 +78,7 @@ BlockHomeData get _blockData => BlockHomeData(
   statusLit: true,
   durationLabel: '连接时长',
   durationText: '02:17:23',
-  powerHint: '启动键 · 点按启停，长按重启核心',
+  powerHint: '长按重启核心',
   modeLabel: '规则',
   tunLabel: '虚拟网卡',
   tunCompactLabel: 'VPN',

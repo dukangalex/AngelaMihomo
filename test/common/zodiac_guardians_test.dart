@@ -273,7 +273,11 @@ void main() {
     // opacity 0.50 on dark fields, 0.60 on light fields (T359
     // presence values, kept). T530 (user ruling 2026-12-05):
     // the anchor moves to the LEFT margin 16 and the trio
-    // grows 1.5× — strip height 100, figure 87×87.
+    // grows 1.5×. T532 (user ruling 2026-12-05): the
+    // composition inverts — figure ON TOP at a quarter of the
+    // screen width, sign name + dates BELOW at 1.15× — and the
+    // trio seats at its natural height; the overlay also
+    // carries the item-9 scrim behind the trio.
     await pumpPage(tester, themeBrightness: Brightness.dark);
     expect(find.byType(SvgPicture), findsOneWidget);
     final pageSize = tester.getSize(find.byType(Scaffold));
@@ -282,9 +286,8 @@ void main() {
     final reserve = getFloatingBottomBarReserveHeight(
       tester.element(find.byType(ZodiacWatermarkOverlay)),
     );
-    // The seat: a 100-high strip whose bottom edge sits on the
-    // reserve line; the trio fills the strip's tight height, so
-    // its own bottom edge is the reserve line too.
+    // The seat: the trio's bottom edge sits on the reserve
+    // line at its natural height (figure over text now).
     final positioned = tester.widget<Positioned>(
       find
           .ancestor(
@@ -296,9 +299,25 @@ void main() {
     expect(positioned.left, 0);
     expect(positioned.bottom, reserve);
     expect(trioRect.bottom, closeTo(pageSize.height - reserve, 0.001));
-    expect(trioRect.height, 100);
+    expect(
+      trioRect.height,
+      greaterThan(pageSize.width / 4),
+      reason: 'stacked: figure plus the two text lines below it',
+    );
+    expect(
+      trioRect.height,
+      lessThan(pageSize.width / 4 + 64),
+      reason: 'and nothing more than the gap + two lines',
+    );
     final svgSize = tester.getSize(find.byType(SvgPicture));
-    expect(svgSize, const Size(87, 87));
+    expect(svgSize, Size(pageSize.width / 4, pageSize.width / 4));
+    // Figure over text: the line art's bottom edge is above
+    // the sign name's top edge.
+    final svgRect = tester.getRect(find.byType(SvgPicture));
+    final signRect = tester.getRect(find.text('射手座'));
+    expect(svgRect.bottom, lessThanOrEqualTo(signRect.top + 0.5));
+    // Item 9: the scrim rides behind the trio on content pages.
+    expect(find.byKey(const ValueKey('watermarkOverlayScrim')), findsOneWidget);
     final opacity = tester.widget<Opacity>(
       find
           .ancestor(of: find.byType(SvgPicture), matching: find.byType(Opacity))
