@@ -1,9 +1,9 @@
 // T526 (Apple-design batch 2) evidence renders: the
 // five production items at phone size, dark + light,
-// written as PNGs next to the batch report so the
-// parent review can see exactly what shipped.
-// Output: ~/workspace/goals/angelamihomo-bettbox-mihomo/
-// hidden_files/apple-batch2-evidence/*.png
+// written as PNGs so the parent review can see exactly
+// what shipped. Output goes to a portable temp directory
+// (never a machine-specific absolute path, so CI runners
+// can create it): <systemTemp>/apple_batch2_evidence/*.png
 
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -23,8 +23,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _outDir =
-    '/home/hatch/workspace/goals/angelamihomo-bettbox-mihomo/hidden_files/apple-batch2-evidence';
+final _outDir =
+    '${Directory.systemTemp.path}/apple_batch2_evidence';
 
 bool _fontsLoaded = false;
 
