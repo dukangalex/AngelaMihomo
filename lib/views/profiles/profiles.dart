@@ -351,13 +351,23 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
     final nodesEmpty = ref.watch(
       nodesProvider.select((nodes) => nodes.isEmpty),
     );
+    // T537: where the shell's face PageView owns horizontal drags
+    // (mobile, non-TV), the profiles/nodes slide must not eat body
+    // drags that belong to face switching — its switch stays one
+    // tap away on the app-bar toggle (T436) and still slides
+    // programmatically. Where faces cannot swipe (desktop, TV),
+    // the slide keeps its own drag.
+    final faceSwipeOwnsDrag =
+        ref.watch(isMobileViewProvider) && !globalState.isAndroidTV;
     return CommonScaffold(
       title: showNodes ? appLocalizations.node : appLocalizations.profiles,
       actions: _buildActions(),
       body: SlidePages(
         index: showNodes ? 1 : 0,
         animate: animate,
-        scrollable: !(system.isAndroid && nodesEmpty && !showNodes),
+        scrollable:
+            !faceSwipeOwnsDrag &&
+            !(system.isAndroid && nodesEmpty && !showNodes),
         onChanged: _handleSlideChanged,
         children: [
           ActiveConsumer(
