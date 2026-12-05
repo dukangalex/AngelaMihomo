@@ -147,7 +147,8 @@ Future<void> _pumpGrid(WidgetTester tester, double width) async {
                       // itself now — pumped as one, exactly
                       // where the page puts it. T516: the
                       // header is the ribbon figure-8 hero.
-                      const RibbonHomeHero(),
+                      // T528: the header is the block panel.
+                      const BlockHomeHero(),
                       const SizedBox(height: spacing),
                       EditableGrid<DashboardTile>(
                         items: tiles,
@@ -182,17 +183,18 @@ void main() {
       // Every tile stays inside the padded content column —
       // the hero (dial + satellite) and the one surviving
       // tile alike.
-      for (final type in [RibbonHomeHero, WakelockSwitch]) {
+      for (final type in [BlockHomeHero, WakelockSwitch]) {
         final tileRect = tester.getRect(find.byType(type));
         expect(tileRect.left, greaterThanOrEqualTo(16 - 0.5));
         expect(tileRect.right, lessThanOrEqualTo(width - 16 + 0.5));
       }
 
-      // The ribbon figure stays inside the hero's own
+      // The block panel stays inside the hero's own
       // bounds (T516: the satellite's tuck check retires
-      // with the satellite; the figure is the header).
-      final heroRect = tester.getRect(find.byType(RibbonHomeHero));
-      final figureRect = tester.getRect(find.byType(RibbonEightHero));
+      // with the satellite; the figure is the header.
+      // T528: the figure is now the block panel).
+      final heroRect = tester.getRect(find.byType(BlockHomeHero));
+      final figureRect = tester.getRect(find.byType(BlockHomePanel));
       expect(figureRect.left, greaterThanOrEqualTo(heroRect.left - 0.5));
       expect(figureRect.right, lessThanOrEqualTo(heroRect.right + 0.5));
       expect(figureRect.top, greaterThanOrEqualTo(heroRect.top - 0.5));

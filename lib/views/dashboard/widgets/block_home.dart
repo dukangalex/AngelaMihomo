@@ -1,0 +1,3925 @@
+/// T528 (production, 2026-12-04): the block home —
+/// the dashboard hero as an interlocking set of
+/// rounded blocks, replacing the ribbon figure-8
+/// (user ruling 2026-12-04 22:08: the panel switches
+/// directly to the block layout, the tetris-panel-
+/// samples8 v8 set is the design authority).
+///
+/// Geometry, palette and translucency tokens port
+/// the sample generator (tetris-panel-samples8/
+/// gen.py + the samples7 token table) one for one:
+/// superellipse corners (control inset 0.36r),
+/// tongue-and-groove knobs chained along the
+/// reading direction on the invisible grid lines,
+/// per-block two-stop gradients over a translucent
+/// backing, top/bottom rim light and a two-layer
+/// drop shadow. The phone layout is a 411-wide
+/// design space; the desktop layout is the samples'
+/// 2220-wide three-column design space, drawn by
+/// the same pieces reflowed — one component set,
+/// one logic path.
+///
+/// Nothing here owns business logic: [BlockHomeHero]
+/// wires the panel to the exact provider paths the
+/// ribbon hero (and the orbit hero before it) used —
+/// start/stop, the VPN/TUN and system-proxy toggles,
+/// node selection and delay test, the subscription
+/// refresh, the zodiac theme switch and every
+/// readout tap land where they always landed (user
+/// 2026-12-03 20:39, carried over: only the figure
+/// differs). The layout settings （版面设置） act on
+/// the blocks as the follow-up ruling redefines
+/// them: opacity drives the block-face alpha tokens,
+/// the font scale and label colour ride along, and
+/// the new module-gap setting scales the gaps
+/// between blocks; the retired track width is gone.
+library;
+
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:angelamihomo/clash/clash.dart';
+import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/enum/enum.dart';
+import 'package:angelamihomo/models/models.dart';
+import 'package:angelamihomo/pages/media_unlock_page.dart';
+import 'package:angelamihomo/providers/providers.dart';
+import 'package:angelamihomo/state.dart';
+import 'package:angelamihomo/views/profiles/add_profile.dart';
+import 'package:angelamihomo/views/proxies/common.dart' as proxies_common;
+import 'package:angelamihomo/views/toolbox.dart';
+import 'package:angelamihomo/widgets/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_spinkit/flutter_spinkit.dart';
+// TextDirection is hidden from intl: the layout uses
+// dart:ui's (via the framework exports), intl's
+// same-named bidi class would shadow it.
+import 'package:intl/intl.dart' hide TextDirection;
+import 'package:material_ui/material_ui.dart';
+
+import 'profile_info.dart';
+import 'quick_options.dart';
+import 'core_status_dialog.dart';
+import 'intranet_ip.dart';
+import 'tile.dart';
+import 'package:angelamihomo/pages/speed_test.dart';
+import 'package:angelamihomo/pages/toolbox/traffic_stats.dart';
+import 'package:angelamihomo/views/connection/connections.dart';
+
+/// All home entries plus interaction state for the
+/// block panel. [BlockHomeHero] fills this from the
+/// live providers; tests drive the same widget with
+/// fixture data. Labels and values travel separately
+/// (the ribbon's merged "label value" strings are
+/// split) because the blocks set them in different
+/// type slots.
+class BlockHomeData {
+  // Hero block — core state.
+  final String statusLabel; // 连接状态
+  final String statusValue; // 已连接 / service-ready line
+  final bool statusLit; // status check badge lit (connected)
+  final String durationLabel; // 连接时长
+  final String? durationText; // elapsed run time, if running
+  final String powerHint; // footer hint line
+
+  // Switch / entry row.
+  final String modeLabel;
+  final String tunLabel; // desktop form （虚拟网卡）
+  final String tunCompactLabel; // phone form (VPN)
+  final bool tunOn;
+  final String sysProxyLabel;
+  final bool sysProxyOn;
+  final String unlockLabel;
+  final String toolboxLabel;
+
+  // Node group + intranet.
+  final String groupLabel; // 节点选择
+  final String groupName;
+  final String groupLocation;
+  final String intranetLabel;
+  final String intranetValue; // half-masked, as production shows it
+
+  // Small statistics.
+  final String connectionsLabel;
+  final String connectionsValue;
+  final String todayTrafficLabel;
+  final String todayTrafficValue;
+  final String memoryLabel;
+  final String memoryValue;
+
+  // Node line (name + delay + speed-test button).
+  final String nodeName;
+  final String? nodeDelay; // bare value text ('230 ms'); null = no reading
+  final String speedTestLabel; // word printed beside the latency ('测速')
+
+  // Zodiac strip.
+  final String zodiacLabel; // 星座主题
+  final String activeZodiac;
+  final void Function(String signId) onZodiacTap;
+
+  // Subscription block. The usage pieces are
+  // nullable: a profile without usage data (or no
+  // profile at all) simply omits them.
+  final String subscriptionName;
+  final String updatedLabel; // 更新时间
+  final String updatedAgo;
+  final String? remainingLabel;
+  final String? remainingValue;
+  final String? totalLabel;
+  final String? totalValue;
+  final String? expiryLabel;
+  final String? expiryValue; // '2027-11-22 (353 天）'
+  final String? usedLabel;
+  final String? usedValue; // '927.72 GB (90.6%)'
+  final String? remainingText; // '剩余 96.28 GB (9.4%)'
+  final String? remainingPctText; // '剩余 9.4%' (desktop form)
+  final double? usedRatio; // 0..1 for the progress bar
+  final String downLabel; // 下行速率
+  final String upLabel; // 上行速率
+  final String? downRate;
+  final String? upRate;
+
+  /// The subscription refresh button's live state:
+  /// it spins while a refresh runs and dims when the
+  /// current profile cannot refresh; its tap
+  /// refreshes the subscription (null = inert).
+  final bool wheelUpdating;
+  final bool wheelEnabled;
+  final VoidCallback? onWheelTap;
+
+  // The home layout settings （版面设置）, resolved by
+  // the production wrapper from the persisted
+  // AppSettingProps; fixtures take the defaults,
+  // which are the shipped presentation.
+  // [opacitySetting] is the stored 0..1 value
+  // (PorcelainSurface scale); [labelColor] null =
+  // the default ink; [customBackgroundActive] only
+  // turns on the text halo that keeps labels
+  // readable over a user-picked background image.
+  final double opacitySetting;
+  final double gapScale; // module-gap setting (1.0 = standard)
+  final double fontScale;
+  final Color? labelColor;
+  final bool customBackgroundActive;
+
+  final VoidCallback onPower;
+  final VoidCallback? onPowerLongPress;
+  final VoidCallback onSelectNode;
+  final VoidCallback? onGroupLongPress;
+  final VoidCallback onTestNode;
+  final VoidCallback onMode;
+  final VoidCallback onToggleTun;
+  final VoidCallback? onTunLongPress;
+  final VoidCallback onToggleSysProxy;
+  final VoidCallback? onSysProxyLongPress;
+  final VoidCallback onUnlock;
+  final VoidCallback onToolbox;
+  final VoidCallback onLowerCentre;
+  final VoidCallback onLowerSelect;
+  final VoidCallback onMemory;
+  final VoidCallback onIntranetIp;
+  final VoidCallback onTodayTraffic;
+  final VoidCallback onConnections;
+  final VoidCallback onSpeedTest;
+
+  const BlockHomeData({
+    required this.statusLabel,
+    required this.statusValue,
+    required this.statusLit,
+    required this.durationLabel,
+    required this.durationText,
+    required this.powerHint,
+    required this.modeLabel,
+    required this.tunLabel,
+    required this.tunCompactLabel,
+    required this.tunOn,
+    required this.sysProxyLabel,
+    required this.sysProxyOn,
+    required this.unlockLabel,
+    required this.toolboxLabel,
+    required this.groupLabel,
+    required this.groupName,
+    required this.groupLocation,
+    required this.intranetLabel,
+    required this.intranetValue,
+    required this.connectionsLabel,
+    required this.connectionsValue,
+    required this.todayTrafficLabel,
+    required this.todayTrafficValue,
+    required this.memoryLabel,
+    required this.memoryValue,
+    required this.nodeName,
+    required this.nodeDelay,
+    required this.speedTestLabel,
+    required this.zodiacLabel,
+    required this.activeZodiac,
+    required this.onZodiacTap,
+    required this.subscriptionName,
+    required this.updatedLabel,
+    required this.updatedAgo,
+    required this.remainingLabel,
+    required this.remainingValue,
+    required this.totalLabel,
+    required this.totalValue,
+    required this.expiryLabel,
+    required this.expiryValue,
+    required this.usedLabel,
+    required this.usedValue,
+    required this.remainingText,
+    required this.remainingPctText,
+    required this.usedRatio,
+    required this.downLabel,
+    required this.upLabel,
+    required this.downRate,
+    required this.upRate,
+    this.wheelUpdating = false,
+    this.wheelEnabled = false,
+    this.onWheelTap,
+    this.opacitySetting = PorcelainSurface.defaultSetting,
+    this.gapScale = 1.0,
+    this.fontScale = 1.0,
+    this.labelColor,
+    this.customBackgroundActive = false,
+    required this.onPower,
+    this.onPowerLongPress,
+    required this.onSelectNode,
+    this.onGroupLongPress,
+    required this.onTestNode,
+    required this.onMode,
+    required this.onToggleTun,
+    this.onTunLongPress,
+    required this.onToggleSysProxy,
+    this.onSysProxyLongPress,
+    required this.onUnlock,
+    required this.onToolbox,
+    required this.onLowerCentre,
+    required this.onLowerSelect,
+    required this.onMemory,
+    required this.onIntranetIp,
+    required this.onTodayTraffic,
+    required this.onConnections,
+    required this.onSpeedTest,
+  });
+}
+
+/// The twelve signs in zodiac order (ids as in
+/// zodiac_themes_data, glyphs as the app's wheel
+/// already uses them).
+const List<(String, String)> kZodiacSigns = [
+  ('aries', '♈'),
+  ('taurus', '♉'),
+  ('gemini', '♊'),
+  ('cancer', '♋'),
+  ('leo', '♌'),
+  ('virgo', '♍'),
+  ('libra', '♎'),
+  ('scorpio', '♏'),
+  ('sagittarius', '♐'),
+  ('capricorn', '♑'),
+  ('aquarius', '♒'),
+  ('pisces', '♓'),
+];
+
+/// T521 （版面设置·字体颜色）: the preset label
+/// colours for the home figure's text labels.
+/// Each preset carries a dark-field and a
+/// light-field value, both tuned to sit with the
+/// blue-and-white porcelain lines; the numeric
+/// values are never affected (they stay bright
+/// green). A null id means 跟随默认 — the figure's
+/// own ink colours.
+const List<(String, Color, Color)> kHomeLabelPresets = [
+  ('cobalt', Color(0xFF8FB4EE), Color(0xFF1E4E9E)),
+  ('teal', Color(0xFF7FD1C0), Color(0xFF14705E)),
+  ('violet', Color(0xFFC4A7E8), Color(0xFF6D43A8)),
+  ('ochre', Color(0xFFEBC07F), Color(0xFF9A6414)),
+  ('silver', Color(0xFFC9D4DC), Color(0xFF54626E)),
+];
+
+/// Resolves a stored label-colour preset id to
+/// the colour for [brightness]; null when the id
+/// is null or unknown （跟随默认）.
+Color? resolveHomeLabelColor(String? id, Brightness brightness) {
+  if (id == null) return null;
+  for (final (pid, darkColor, lightColor) in kHomeLabelPresets) {
+    if (pid == id) {
+      return brightness == Brightness.dark ? darkColor : lightColor;
+    }
+  }
+  return null;
+}
+
+/// One sign's theme colour pressed into the home's
+/// tonal range (carried over from the ribbon):
+/// hue kept, saturation capped, lightness held in
+/// a deep band, so no sign shouts over the panel.
+Color zodiacSignColor(String id, Brightness brightness) {
+  final raw = resolveZodiacTheme(id).variantFor(brightness).primary;
+  final hsl = HSLColor.fromColor(raw);
+  return hsl
+      .withSaturation(hsl.saturation.clamp(0.15, 0.55))
+      .withLightness(
+        hsl.lightness.clamp(0.34, brightness == Brightness.dark ? 0.60 : 0.46),
+      )
+      .toColor();
+}
+
+/// The samples7 token table: per-block two-stop
+/// gradients, the single translucency ladder
+/// (backing / main / secondary / zodiac alphas),
+/// the structural inks and the rim/shadow values.
+/// Dark and light carry the same structure; only
+/// the values differ, exactly as the samples ship.
+class BlockPalette {
+  final Brightness brightness;
+  final Color backFill;
+  final double backAlpha;
+  final double mainAlpha;
+  final double subAlpha;
+  final double zodiacAlpha;
+  final Map<String, (Color, Color)> gradients;
+  final Color title;
+  final Color aux;
+  final Color off;
+  final Color icon;
+  final Color accent;
+  final Color valueGreen;
+  final double glowOp;
+  final double strokeOp;
+  final double rimTopOp;
+  final Color rimBotColor;
+  final double rimBotOp;
+  final Color shadowColor;
+  final double shadowNearAlpha;
+  final double shadowFarAlpha;
+  final Color divider;
+  final Color chipFill;
+  final Color track;
+
+  const BlockPalette._({
+    required this.brightness,
+    required this.backFill,
+    required this.backAlpha,
+    required this.mainAlpha,
+    required this.subAlpha,
+    required this.zodiacAlpha,
+    required this.gradients,
+    required this.title,
+    required this.aux,
+    required this.off,
+    required this.icon,
+    required this.accent,
+    required this.valueGreen,
+    required this.glowOp,
+    required this.strokeOp,
+    required this.rimTopOp,
+    required this.rimBotColor,
+    required this.rimBotOp,
+    required this.shadowColor,
+    required this.shadowNearAlpha,
+    required this.shadowFarAlpha,
+    required this.divider,
+    required this.chipFill,
+    required this.track,
+  });
+
+  double _tierAlpha(_BlockTier tier) => switch (tier) {
+    _BlockTier.main => mainAlpha,
+    _BlockTier.sub => subAlpha,
+    _BlockTier.zodiac => zodiacAlpha,
+  };
+
+  static const BlockPalette dark = BlockPalette._(
+    brightness: Brightness.dark,
+    backFill: Color(0xFF03050A),
+    backAlpha: 0.45,
+    mainAlpha: 0.76,
+    subAlpha: 0.58,
+    zodiacAlpha: 0.54,
+    gradients: {
+      'hero': (Color(0xFF14453A), Color(0xFF0F382E)),
+      'node': (Color(0xFF1E3A5F), Color(0xFF172E4D)),
+      'sub': (Color(0xFF16424C), Color(0xFF11333C)),
+      'blue': (Color(0xFF223E5E), Color(0xFF1B324E)),
+      'purple': (Color(0xFF332F56), Color(0xFF2A2747)),
+      'orange': (Color(0xFF5E4A22), Color(0xFF4C3C1C)),
+      'teal': (Color(0xFF1C4A4C), Color(0xFF173C3E)),
+      'magenta': (Color(0xFF4E2C40), Color(0xFF402436)),
+      'blue3': (Color(0xFF24455F), Color(0xFF1D384E)),
+      'zodiac': (Color(0xFF232C47), Color(0xFF1C2339)),
+    },
+    title: Color(0xFFF5F7FA),
+    aux: Color(0xFF96A3BC),
+    off: Color(0xFF8494B0),
+    icon: Color(0xFFD9E1EF),
+    accent: Color(0xFF84B4DC),
+    valueGreen: Color(0xFF3ECF8E),
+    glowOp: 0.13,
+    strokeOp: 0.16,
+    rimTopOp: 0.30,
+    rimBotColor: Color(0xFF000000),
+    rimBotOp: 0.28,
+    shadowColor: Color(0xFF02060C),
+    shadowNearAlpha: 0.45,
+    shadowFarAlpha: 0.35,
+    divider: Color(0x21C8D7EB),
+    chipFill: Color(0x0DFFFFFF),
+    track: Color(0x24FFFFFF),
+  );
+
+  static const BlockPalette light = BlockPalette._(
+    brightness: Brightness.light,
+    backFill: Color(0xFFFFFFFF),
+    backAlpha: 0.35,
+    mainAlpha: 0.80,
+    subAlpha: 0.64,
+    zodiacAlpha: 0.60,
+    gradients: {
+      'hero': (Color(0xFFC4E7D2), Color(0xFFB5DFC6)),
+      'node': (Color(0xFFD0DFF5), Color(0xFFC0D5F1)),
+      'sub': (Color(0xFFC8E8E2), Color(0xFFB7DED6)),
+      'blue': (Color(0xFFD3E2F2), Color(0xFFC3D6EE)),
+      'purple': (Color(0xFFDED9F0), Color(0xFFCFC8EA)),
+      'orange': (Color(0xFFF2E3C4), Color(0xFFEBD7AE)),
+      'teal': (Color(0xFFCBE7E4), Color(0xFFBCE0DC)),
+      'magenta': (Color(0xFFEDD6E4), Color(0xFFE4C4D8)),
+      'blue3': (Color(0xFFC9E0F2), Color(0xFFBAD4EE)),
+      'zodiac': (Color(0xFFE1E6F0), Color(0xFFD5DCEA)),
+    },
+    title: Color(0xFF1D2937),
+    aux: Color(0xFF5C6C80),
+    off: Color(0xFF8494A7),
+    icon: Color(0xFF33536F),
+    accent: Color(0xFF2F6DB3),
+    valueGreen: Color(0xFF0C8A4E),
+    glowOp: 0.35,
+    strokeOp: 0.55,
+    rimTopOp: 0.65,
+    rimBotColor: Color(0xFF17375C),
+    rimBotOp: 0.12,
+    shadowColor: Color(0xFF172B42),
+    shadowNearAlpha: 0.16,
+    shadowFarAlpha: 0.13,
+    divider: Color(0x21172B42),
+    chipFill: Color(0x0D172B42),
+    track: Color(0x1F172B42),
+  );
+
+  static BlockPalette of(Brightness brightness) =>
+      brightness == Brightness.dark ? dark : light;
+}
+
+enum _BlockTier { main, sub, zodiac }
+
+enum BlockPiece {
+  hero,
+  mode,
+  tun,
+  toolbox,
+  sysProxy,
+  unlock,
+  group,
+  intranet,
+  connections,
+  todayTraffic,
+  memory,
+  nodeLine,
+  zodiac,
+  subscription,
+}
+
+/// One tongue/groove on one edge of a piece.
+/// [edge]: 0 top, 1 right, 2 bottom, 3 left (the
+/// traversal order of the outline); [dir]: +1 a
+/// tongue out, −1 a groove in; [s]: the knob
+/// centre's fraction along the edge's corner-free
+/// segment, in traversal direction.
+class _KnobSpec {
+  final int edge;
+  final int dir;
+  final double s;
+  const _KnobSpec(this.edge, this.dir, this.s);
+}
+
+class _PieceLayout {
+  final BlockPiece piece;
+  final Rect rect;
+  final double radius;
+  final double knobH;
+  final double kwCap;
+  final List<_KnobSpec> knobs;
+  final String gradient;
+  final _BlockTier tier;
+  const _PieceLayout(
+    this.piece,
+    this.rect, {
+    required this.radius,
+    required this.knobH,
+    required this.kwCap,
+    this.knobs = const [],
+    required this.gradient,
+    required this.tier,
+  });
+}
+
+/// The piece outline, ported from gen.py's piece():
+/// a superellipse-ish rounded rect (corner cubics
+/// with the control inset at 0.36r) whose edges may
+/// detour into one tongue or groove — the knob
+/// profile is the generator's knob_edge verbatim
+/// (half-width min(0.17·segment, cap), tip pinch
+/// 0.40, soft S transitions).
+Path _piecePath(_PieceLayout p) {
+  final rect = p.rect;
+  final x = rect.left, y = rect.top, w = rect.width, h = rect.height;
+  final r = p.radius;
+  final c = r * 0.36;
+  _KnobSpec? knobOn(int edge) {
+    for (final k in p.knobs) {
+      if (k.edge == edge) return k;
+    }
+    return null;
+  }
+
+  void edge(Path path, Offset p0, Offset p1, Offset n, _KnobSpec? knob) {
+    if (knob == null) {
+      path.lineTo(p1.dx, p1.dy);
+      return;
+    }
+    final d = p1 - p0;
+    final len = d.distance;
+    final u = d / len;
+    final kw = math.min(len * 0.17, p.kwCap);
+    final m = p0 + d * knob.s;
+    final v = n * (knob.dir * p.knobH);
+    final a = m - u * kw;
+    final b = m + u * kw;
+    final t0 = m - u * kw * 0.40 + v;
+    final t1 = m + u * kw * 0.40 + v;
+    path.lineTo(a.dx, a.dy);
+    path.cubicTo(
+      a.dx + u.dx * kw * 0.58 + v.dx * 0.04,
+      a.dy + u.dy * kw * 0.58 + v.dy * 0.04,
+      t0.dx - u.dx * kw * 0.34 - v.dx * 0.10,
+      t0.dy - u.dy * kw * 0.34 - v.dy * 0.10,
+      t0.dx,
+      t0.dy,
+    );
+    path.lineTo(t1.dx, t1.dy);
+    path.cubicTo(
+      t1.dx + u.dx * kw * 0.34 - v.dx * 0.10,
+      t1.dy + u.dy * kw * 0.34 - v.dy * 0.10,
+      b.dx - u.dx * kw * 0.58 + v.dx * 0.04,
+      b.dy - u.dy * kw * 0.58 + v.dy * 0.04,
+      b.dx,
+      b.dy,
+    );
+    path.lineTo(p1.dx, p1.dy);
+  }
+
+  final path = Path()..moveTo(x + r, y);
+  edge(path, Offset(x + r, y), Offset(x + w - r, y), const Offset(0, -1),
+      knobOn(0));
+  path.cubicTo(x + w - c, y, x + w, y + c, x + w, y + r);
+  edge(path, Offset(x + w, y + r), Offset(x + w, y + h - r),
+      const Offset(1, 0), knobOn(1));
+  path.cubicTo(x + w, y + h - c, x + w - c, y + h, x + w - r, y + h);
+  edge(path, Offset(x + w - r, y + h), Offset(x + r, y + h),
+      const Offset(0, 1), knobOn(2));
+  path.cubicTo(x + c, y + h, x, y + h - c, x, y + h - r);
+  edge(path, Offset(x, y + h - r), Offset(x, y + r), const Offset(-1, 0),
+      knobOn(3));
+  path.cubicTo(x, y + c, x + c, y, x + r, y);
+  path.close();
+  return path;
+}
+
+// Knob-centre fractions along each edge's traversal
+// (the layout passes absolute design centres; these
+// convert them into the generator's fraction form).
+double _sTop(Rect r, double rad, double cx) =>
+    (cx - (r.left + rad)) / (r.width - 2 * rad);
+double _sBottom(Rect r, double rad, double cx) =>
+    ((r.right - rad) - cx) / (r.width - 2 * rad);
+double _sRight(Rect r, double rad, double cy) =>
+    (cy - (r.top + rad)) / (r.height - 2 * rad);
+double _sLeft(Rect r, double rad, double cy) =>
+    ((r.bottom - rad) - cy) / (r.height - 2 * rad);
+
+/// Splits [total] across [base] widths in proportion
+/// (the layout's rows keep the samples' width ratios
+/// while the module-gap setting moves the gaps).
+List<double> _distribute(double total, List<double> base) {
+  final sum = base.fold<double>(0, (a, b) => a + b);
+  return [for (final b in base) b / sum * total];
+}
+
+class _PanelLayout {
+  final Size size;
+  final List<_PieceLayout> pieces;
+  const _PanelLayout(this.size, this.pieces);
+
+  _PieceLayout of(BlockPiece piece) =>
+      pieces.firstWhere((p) => p.piece == piece);
+}
+
+/// The phone layout (411-wide design space, the
+/// samples8 phone geometry): rows of interlocking
+/// blocks, uniform 12-unit row gaps, 7-unit column
+/// gaps — both scaled by the module-gap setting,
+/// widths redistributed so the row total never
+/// moves.
+_PanelLayout _phoneLayout(double gapScale) {
+  gapScale = gapScale.clamp(0.5, 1.75);
+  const marginX = 18.0;
+  const innerW = 411 - 2 * marginX;
+  const r = 20.0;
+  const knobH = 10.5;
+  const kwCap = 23.0;
+  final rowGap = 12 * gapScale;
+  final colGap = 7 * gapScale;
+  final pieces = <_PieceLayout>[];
+  var y = 0.0;
+
+  // Hero — narrower than the row, centred; its
+  // bottom groove is the main chain's head.
+  const heroW = 300.0;
+  final heroRect = Rect.fromLTWH((411 - heroW) / 2, y, heroW, 86);
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.hero,
+      heroRect,
+      radius: r,
+      knobH: knobH,
+      kwCap: kwCap,
+      knobs: [_KnobSpec(2, -1, _sBottom(heroRect, r, 205.5))],
+      gradient: 'hero',
+      tier: _BlockTier.main,
+    ),
+  );
+  y += 86 + rowGap;
+
+  // Row A: mode / VPN / toolbox. The chain centres
+  // ride the three pieces' own centres.
+  final aWidths = _distribute(innerW - 2 * colGap, const [120.5, 119, 121.5]);
+  var ax = marginX;
+  Rect aRect(int i) {
+    final rect = Rect.fromLTWH(ax, y, aWidths[i], 56);
+    ax += aWidths[i] + colGap;
+    return rect;
+  }
+
+  final modeRect = aRect(0);
+  final tunRect = aRect(1);
+  final toolboxRect = aRect(2);
+  final modeCx = modeRect.center.dx;
+  final tunCx = tunRect.center.dx;
+  final toolboxCx = toolboxRect.center.dx;
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.mode,
+      modeRect,
+      radius: r,
+      knobH: knobH,
+      kwCap: kwCap,
+      knobs: [_KnobSpec(2, -1, _sBottom(modeRect, r, modeCx))],
+      gradient: 'blue',
+      tier: _BlockTier.sub,
+    ),
+  );
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.tun,
+      tunRect,
+      radius: r,
+      knobH: knobH,
+      kwCap: kwCap,
+      knobs: [_KnobSpec(0, 1, _sTop(tunRect, r, tunCx))],
+      gradient: 'purple',
+      tier: _BlockTier.sub,
+    ),
+  );
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.toolbox,
+      toolboxRect,
+      radius: r,
+      knobH: knobH,
+      kwCap: kwCap,
+      knobs: [_KnobSpec(2, 1, _sBottom(toolboxRect, r, toolboxCx))],
+      gradient: 'orange',
+      tier: _BlockTier.sub,
+    ),
+  );
+  y += 56 + rowGap;
+
+  // Row B: system proxy (wide, with its switch) +
+  // media unlock (small). Tongues land on row A's
+  // chain centres, not their own.
+  final bWidths = _distribute(innerW - colGap, const [235, 133]);
+  final sysRect = Rect.fromLTWH(marginX, y, bWidths[0], 51);
+  final unlockRect = Rect.fromLTWH(
+    marginX + bWidths[0] + colGap,
+    y,
+    bWidths[1],
+    51,
+  );
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.sysProxy,
+      sysRect,
+      radius: r,
+      knobH: knobH,
+      kwCap: kwCap,
+      knobs: [_KnobSpec(0, 1, _sTop(sysRect, r, modeCx))],
+      gradient: 'teal',
+      tier: _BlockTier.sub,
+    ),
+  );
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.unlock,
+      unlockRect,
+      radius: r,
+      knobH: knobH,
+      kwCap: kwCap,
+      knobs: [_KnobSpec(0, -1, _sTop(unlockRect, r, toolboxCx))],
+      gradient: 'magenta',
+      tier: _BlockTier.sub,
+    ),
+  );
+  y += 51 + rowGap;
+
+  // Row C: node selection + intranet IP, chained
+  // sideways at mid-height.
+  final cWidths = _distribute(innerW - colGap, const [212, 156]);
+  final groupRect = Rect.fromLTWH(marginX, y, cWidths[0], 62);
+  final intranetRect = Rect.fromLTWH(
+    marginX + cWidths[0] + colGap,
+    y,
+    cWidths[1],
+    62,
+  );
+  final cMid = y + 31;
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.group,
+      groupRect,
+      radius: r,
+      knobH: knobH,
+      kwCap: kwCap,
+      knobs: [_KnobSpec(1, 1, _sRight(groupRect, r, cMid))],
+      gradient: 'blue',
+      tier: _BlockTier.sub,
+    ),
+  );
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.intranet,
+      intranetRect,
+      radius: r,
+      knobH: knobH,
+      kwCap: kwCap,
+      knobs: [_KnobSpec(3, -1, _sLeft(intranetRect, r, cMid))],
+      gradient: 'blue3',
+      tier: _BlockTier.sub,
+    ),
+  );
+  y += 62 + rowGap;
+
+  // Row D: the three small statistics, chained
+  // sideways in reading order.
+  final dWidths = _distribute(innerW - 2 * colGap, const [114, 122, 125]);
+  var dx = marginX;
+  Rect dRect(int i) {
+    final rect = Rect.fromLTWH(dx, y, dWidths[i], 57);
+    dx += dWidths[i] + colGap;
+    return rect;
+  }
+
+  final connRect = dRect(0);
+  final trafficRect = dRect(1);
+  final memoryRect = dRect(2);
+  final dMid = y + 28.5;
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.connections,
+      connRect,
+      radius: r,
+      knobH: knobH,
+      kwCap: kwCap,
+      knobs: [_KnobSpec(1, 1, _sRight(connRect, r, dMid))],
+      gradient: 'blue',
+      tier: _BlockTier.sub,
+    ),
+  );
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.todayTraffic,
+      trafficRect,
+      radius: r,
+      knobH: knobH,
+      kwCap: kwCap,
+      knobs: [
+        _KnobSpec(3, -1, _sLeft(trafficRect, r, dMid)),
+        _KnobSpec(1, 1, _sRight(trafficRect, r, dMid)),
+      ],
+      gradient: 'purple',
+      tier: _BlockTier.sub,
+    ),
+  );
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.memory,
+      memoryRect,
+      radius: r,
+      knobH: knobH,
+      kwCap: kwCap,
+      knobs: [_KnobSpec(3, -1, _sLeft(memoryRect, r, dMid))],
+      gradient: 'blue3',
+      tier: _BlockTier.sub,
+    ),
+  );
+  y += 57 + rowGap;
+
+  // Node line — the main chain drops through it.
+  final nodeRect = Rect.fromLTWH(marginX, y, innerW, 46);
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.nodeLine,
+      nodeRect,
+      radius: r,
+      knobH: knobH,
+      kwCap: kwCap,
+      knobs: [_KnobSpec(2, -1, _sBottom(nodeRect, r, 205.5))],
+      gradient: 'node',
+      tier: _BlockTier.main,
+    ),
+  );
+  y += 46 + rowGap;
+
+  // Zodiac strip — tongue up into the node line's
+  // groove, groove down for the subscription.
+  final zodiacRect = Rect.fromLTWH(marginX, y, innerW, 90);
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.zodiac,
+      zodiacRect,
+      radius: r,
+      knobH: knobH,
+      kwCap: kwCap,
+      knobs: [
+        _KnobSpec(0, 1, _sTop(zodiacRect, r, 205.5)),
+        _KnobSpec(2, -1, _sBottom(zodiacRect, r, 205.5)),
+      ],
+      gradient: 'zodiac',
+      tier: _BlockTier.zodiac,
+    ),
+  );
+  y += 90 + rowGap;
+
+  // Subscription — the main chain's foot.
+  final subRect = Rect.fromLTWH(marginX, y, innerW, 184);
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.subscription,
+      subRect,
+      radius: r,
+      knobH: knobH,
+      kwCap: kwCap,
+      knobs: [_KnobSpec(0, 1, _sTop(subRect, r, 205.5))],
+      gradient: 'sub',
+      tier: _BlockTier.main,
+    ),
+  );
+  y += 184;
+
+  return _PanelLayout(Size(411, y), pieces);
+}
+
+/// The desktop layout (the samples8 three-column
+/// design space, 2220 wide at the standard gap):
+/// the same pieces reflowed — hero / node line /
+/// statistics down the left column, the entry rows
+/// and node selection down the middle, the
+/// subscription as the whole right column, and the
+/// zodiac strip spanning left + middle.
+_PanelLayout _desktopLayout(double gapScale) {
+  gapScale = gapScale.clamp(0.5, 1.75);
+  const rBig = 28.0;
+  const rMid = 24.0;
+  const rIp = 22.0;
+  const knobBig = 15.0;
+  const knobMid = 13.0;
+  const knobIp = 12.0;
+  const kwCap = 46.0;
+  final colGap = 30 * gapScale;
+  final rowGap = 34 * gapScale;
+  final innerGap = 14 * gapScale;
+  const colW = 700.0;
+  const rightW = 760.0;
+  final mx = colW + colGap; // middle column left
+  final rx = mx + colW + colGap; // right column left
+  final pieces = <_PieceLayout>[];
+
+  // Left column: hero, node line, statistics.
+  final heroRect = Rect.fromLTWH(0, 0, colW, 360);
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.hero,
+      heroRect,
+      radius: rBig,
+      knobH: knobBig,
+      kwCap: kwCap,
+      knobs: [_KnobSpec(2, -1, _sBottom(heroRect, rBig, 350))],
+      gradient: 'hero',
+      tier: _BlockTier.main,
+    ),
+  );
+  final nodeY = 360 + rowGap;
+  final nodeRect = Rect.fromLTWH(0, nodeY, colW, 180);
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.nodeLine,
+      nodeRect,
+      radius: rBig,
+      knobH: knobBig,
+      kwCap: kwCap,
+      knobs: [_KnobSpec(0, 1, _sTop(nodeRect, rBig, 350))],
+      gradient: 'node',
+      tier: _BlockTier.main,
+    ),
+  );
+  final statsY = nodeY + 180 + rowGap;
+  final sWidths = _distribute(colW - 2 * innerGap, const [216, 216, 240]);
+  var sx = 0.0;
+  Rect sRect(int i) {
+    final rect = Rect.fromLTWH(sx, statsY, sWidths[i], 200);
+    sx += sWidths[i] + innerGap;
+    return rect;
+  }
+
+  final connRect = sRect(0);
+  final trafficRect = sRect(1);
+  final memoryRect = sRect(2);
+  final sMid = statsY + 100;
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.connections,
+      connRect,
+      radius: rMid,
+      knobH: knobMid,
+      kwCap: kwCap,
+      knobs: [_KnobSpec(1, 1, _sRight(connRect, rMid, sMid))],
+      gradient: 'blue',
+      tier: _BlockTier.sub,
+    ),
+  );
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.todayTraffic,
+      trafficRect,
+      radius: rMid,
+      knobH: knobMid,
+      kwCap: kwCap,
+      knobs: [
+        _KnobSpec(3, -1, _sLeft(trafficRect, rMid, sMid)),
+        _KnobSpec(1, 1, _sRight(trafficRect, rMid, sMid)),
+      ],
+      gradient: 'purple',
+      tier: _BlockTier.sub,
+    ),
+  );
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.memory,
+      memoryRect,
+      radius: rMid,
+      knobH: knobMid,
+      kwCap: kwCap,
+      knobs: [_KnobSpec(3, -1, _sLeft(memoryRect, rMid, sMid))],
+      gradient: 'blue3',
+      tier: _BlockTier.sub,
+    ),
+  );
+  final leftBottom = statsY + 200;
+
+  // Middle column: entry rows, node selection, IP.
+  final aWidths = _distribute(colW - 2 * innerGap, const [216, 216, 240]);
+  var ax = mx;
+  Rect aRect(int i) {
+    final rect = Rect.fromLTWH(ax, 0, aWidths[i], 200);
+    ax += aWidths[i] + innerGap;
+    return rect;
+  }
+
+  final modeRect = aRect(0);
+  final tunRect = aRect(1);
+  final toolboxRect = aRect(2);
+  final modeCx = modeRect.center.dx;
+  final toolboxCx = toolboxRect.center.dx;
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.mode,
+      modeRect,
+      radius: rMid,
+      knobH: knobMid,
+      kwCap: kwCap,
+      knobs: [_KnobSpec(2, -1, _sBottom(modeRect, rMid, modeCx))],
+      gradient: 'blue',
+      tier: _BlockTier.sub,
+    ),
+  );
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.tun,
+      tunRect,
+      radius: rMid,
+      knobH: knobMid,
+      kwCap: kwCap,
+      gradient: 'purple',
+      tier: _BlockTier.sub,
+    ),
+  );
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.toolbox,
+      toolboxRect,
+      radius: rMid,
+      knobH: knobMid,
+      kwCap: kwCap,
+      knobs: [_KnobSpec(2, 1, _sBottom(toolboxRect, rMid, toolboxCx))],
+      gradient: 'orange',
+      tier: _BlockTier.sub,
+    ),
+  );
+  final bY = 200 + rowGap;
+  final bWidths = _distribute(colW - innerGap, const [464, 222]);
+  final sysRect = Rect.fromLTWH(mx, bY, bWidths[0], 200);
+  final unlockRect = Rect.fromLTWH(mx + bWidths[0] + innerGap, bY, bWidths[1], 200);
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.sysProxy,
+      sysRect,
+      radius: rMid,
+      knobH: knobMid,
+      kwCap: kwCap,
+      knobs: [_KnobSpec(0, 1, _sTop(sysRect, rMid, modeCx))],
+      gradient: 'teal',
+      tier: _BlockTier.sub,
+    ),
+  );
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.unlock,
+      unlockRect,
+      radius: rMid,
+      knobH: knobMid,
+      kwCap: kwCap,
+      knobs: [_KnobSpec(0, -1, _sTop(unlockRect, rMid, toolboxCx))],
+      gradient: 'magenta',
+      tier: _BlockTier.sub,
+    ),
+  );
+  final groupY = bY + 200 + rowGap;
+  final groupRect = Rect.fromLTWH(mx, groupY, colW, 190);
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.group,
+      groupRect,
+      radius: rMid,
+      knobH: knobMid,
+      kwCap: kwCap,
+      gradient: 'blue',
+      tier: _BlockTier.sub,
+    ),
+  );
+  final ipY = groupY + 190 + rowGap;
+  final ipRect = Rect.fromLTWH(mx, ipY, colW, 116);
+  // The IP block's bottom groove and the zodiac
+  // strip's top tongue share the middle column's
+  // inner anchor line (samples: x = middle + 200).
+  final chainCx = mx + 200;
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.intranet,
+      ipRect,
+      radius: rIp,
+      knobH: knobIp,
+      kwCap: kwCap,
+      knobs: [_KnobSpec(2, -1, _sBottom(ipRect, rIp, chainCx))],
+      gradient: 'blue3',
+      tier: _BlockTier.sub,
+    ),
+  );
+
+  // Zodiac strip spanning left + middle.
+  final zodiacY = leftBottom + rowGap;
+  final zodiacRect = Rect.fromLTWH(0, zodiacY, colW + colGap + colW, 288);
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.zodiac,
+      zodiacRect,
+      radius: rBig,
+      knobH: knobBig,
+      kwCap: kwCap,
+      knobs: [_KnobSpec(0, 1, _sTop(zodiacRect, rBig, chainCx))],
+      gradient: 'zodiac',
+      tier: _BlockTier.zodiac,
+    ),
+  );
+  final totalH = zodiacY + 288;
+
+  // Right column: the subscription, full height.
+  final subRect = Rect.fromLTWH(rx, 0, rightW, totalH);
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.subscription,
+      subRect,
+      radius: rBig,
+      knobH: knobBig,
+      kwCap: kwCap,
+      gradient: 'sub',
+      tier: _BlockTier.main,
+    ),
+  );
+
+  return _PanelLayout(Size(rx + rightW, totalH), pieces);
+}
+
+/// Paints every piece's surface: two-layer drop
+/// shadow, the translucent backing, the tier-alpha
+/// gradient, the main blocks' top glow, the outline
+/// stroke and the top/bottom rim light — the
+/// generator's layer order, in design units (the
+/// canvas arrives pre-scaled).
+class _BlockPainter extends CustomPainter {
+  final List<_PieceLayout> pieces;
+  final BlockPalette palette;
+  final double opacityRatio;
+  final bool desktop;
+  final double designWidth;
+
+  const _BlockPainter({
+    required this.pieces,
+    required this.palette,
+    required this.opacityRatio,
+    required this.desktop,
+    required this.designWidth,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // The pieces are laid out in design units; the
+    // canvas arrives at the panel's logical size.
+    final s = size.width / designWidth;
+    canvas.scale(s, s);
+    final strokeW = desktop ? 2.0 : 0.625;
+    final rimW = desktop ? 2.5 : 1.0;
+    for (final piece in pieces) {
+      final path = _piecePath(piece);
+      final rect = piece.rect;
+      // Far then near shadow (the generator's two
+      // drop-shadows, far first).
+      canvas.save();
+      canvas.translate(0, desktop ? 22 : 11);
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = palette.shadowColor.withValues(
+            alpha: palette.shadowFarAlpha,
+          )
+          ..maskFilter = MaskFilter.blur(
+            BlurStyle.normal,
+            desktop ? 19 : 9.5,
+          ),
+      );
+      canvas.restore();
+      canvas.save();
+      canvas.translate(0, desktop ? 2 : 1);
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = palette.shadowColor.withValues(
+            alpha: palette.shadowNearAlpha,
+          )
+          ..maskFilter = MaskFilter.blur(
+            BlurStyle.normal,
+            desktop ? 1.5 : 0.75,
+          ),
+      );
+      canvas.restore();
+      // Backing, then the tier gradient.
+      canvas.drawPath(
+        path,
+        Paint()..color = palette.backFill.withValues(alpha: palette.backAlpha),
+      );
+      final alpha = (palette._tierAlpha(piece.tier) * opacityRatio).clamp(
+        0.0,
+        0.97,
+      );
+      final (c1, c2) = palette.gradients[piece.gradient]!;
+      canvas.drawPath(
+        path,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              c1.withValues(alpha: alpha),
+              c2.withValues(alpha: alpha),
+            ],
+          ).createShader(rect),
+      );
+      if (piece.tier == _BlockTier.main) {
+        canvas.drawPath(
+          path,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: const [0, 0.55],
+              colors: [
+                const Color(0xFFFFFFFF).withValues(alpha: palette.glowOp),
+                const Color(0xFFFFFFFF).withValues(alpha: 0),
+              ],
+            ).createShader(rect),
+        );
+      }
+      // Outline stroke.
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeW
+          ..color = const Color(0xFFFFFFFF).withValues(alpha: palette.strokeOp),
+      );
+      // Rim light: the same outline stroked through
+      // a top window and a bottom window.
+      canvas.save();
+      canvas.clipPath(path);
+      final rimTop = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = rimW
+        ..color = const Color(0xFFFFFFFF).withValues(alpha: palette.rimTopOp);
+      canvas.save();
+      canvas.clipRect(
+        Rect.fromLTWH(
+          rect.left - rimW,
+          rect.top - rimW,
+          rect.width + 2 * rimW,
+          rect.height * 0.30 + rimW,
+        ),
+      );
+      canvas.drawPath(path, rimTop);
+      canvas.restore();
+      final rimBot = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = rimW
+        ..color = palette.rimBotColor.withValues(alpha: palette.rimBotOp);
+      canvas.save();
+      canvas.clipRect(
+        Rect.fromLTWH(
+          rect.left - rimW,
+          rect.top + rect.height * 0.76,
+          rect.width + 2 * rimW,
+          rect.height * 0.24 + rimW,
+        ),
+      );
+      canvas.drawPath(path, rimBot);
+      canvas.restore();
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BlockPainter oldDelegate) =>
+      oldDelegate.pieces != pieces ||
+      oldDelegate.palette != palette ||
+      oldDelegate.opacityRatio != opacityRatio ||
+      oldDelegate.desktop != desktop ||
+      oldDelegate.designWidth != designWidth;
+}
+
+/// The per-build text/icon context for the piece
+/// contents: the design-to-logical scale, the font
+/// scale setting, the palette and the resolved
+/// label ink (the 版面设置 font-colour preset rides
+/// on labels only — values keep their own colours,
+/// exactly as the ribbon ruled).
+class _BlockInk {
+  final double scale;
+  final BlockPalette palette;
+  final Color? labelColor;
+  final double fontScale;
+  final bool halo;
+
+  const _BlockInk({
+    required this.scale,
+    required this.palette,
+    required this.labelColor,
+    required this.fontScale,
+    required this.halo,
+  });
+
+  /// A design size in logical pixels, font scale
+  /// applied, with the 11-unit floor (at the
+  /// reference width that is 11dp — the fusion
+  /// spec's body-text floor).
+  double fs(double design) =>
+      math.max(design * fontScale, 11.0) * scale;
+
+  Color get title => labelColor ?? palette.title;
+  Color get aux => labelColor ?? palette.aux;
+  Color get off => palette.off;
+  Color get icon => palette.icon;
+
+  TextStyle style(
+    double design,
+    Color color, {
+    FontWeight weight = FontWeight.w400,
+    double? letterSpacing,
+  }) {
+    return TextStyle(
+      fontSize: fs(design),
+      fontWeight: weight,
+      color: color,
+      height: 1.2,
+      letterSpacing: letterSpacing,
+      fontFeatures: const [FontFeature.tabularFigures()],
+      shadows: halo
+          ? const [Shadow(color: Color(0x8A000000), blurRadius: 3)]
+          : null,
+    );
+  }
+
+  Widget text(
+    String value,
+    double design,
+    Color color, {
+    FontWeight weight = FontWeight.w400,
+    TextAlign? align,
+    double? letterSpacing,
+  }) {
+    return Text(
+      value,
+      textAlign: align,
+      maxLines: 1,
+      softWrap: false,
+      overflow: TextOverflow.clip,
+      style: style(design, color, weight: weight, letterSpacing: letterSpacing),
+    );
+  }
+
+  Widget iconWidget(IconData iconData, double design, Color color) {
+    return Icon(iconData, size: design * scale, color: color);
+  }
+}
+
+/// The Apple-style switch the two toggle blocks
+/// carry (v7 ruling: the switch presents the same
+/// state semantics as the original rows — green
+/// track + white thumb when on, grey when off).
+/// Pure presentation: the block's own tap layer
+/// flips the state, so the switch never takes the
+/// gesture itself.
+class _BlockSwitch extends StatelessWidget {
+  final bool on;
+  final double width;
+  final double height;
+  final BlockPalette palette;
+
+  const _BlockSwitch({
+    required this.on,
+    required this.width,
+    required this.height,
+    required this.palette,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final knob = height - 5;
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(height / 2),
+        color: on
+            ? palette.valueGreen
+            : palette.off.withValues(alpha: 0.38),
+      ),
+      child: AnimatedAlign(
+        alignment: on ? Alignment.centerRight : Alignment.centerLeft,
+        duration: context.motionDuration(const Duration(milliseconds: 180)),
+        curve: AppCurves.standard,
+        child: Padding(
+          padding: const EdgeInsets.all(2.5),
+          child: Container(
+            width: knob,
+            height: knob,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: Color(0xFFFFFFFF),
+              boxShadow: [
+                BoxShadow(
+                  color: Color(0x33000000),
+                  blurRadius: 3,
+                  offset: Offset(0, 1),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One-line text that only ever shrinks to fit
+/// (never truncates): the subscription name's rule
+/// from the design spec — fit by reduction, floor
+/// at the 11-unit body minimum.
+class _FitText extends StatelessWidget {
+  final String value;
+  final TextStyle style;
+  final double minFontSize;
+
+  const _FitText({
+    required this.value,
+    required this.style,
+    required this.minFontSize,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        var size = style.fontSize!;
+        if (constraints.maxWidth.isFinite) {
+          final painter = TextPainter(
+            text: TextSpan(text: value, style: style.copyWith(fontSize: size)),
+            textDirection: Directionality.of(context),
+            maxLines: 1,
+          )..layout();
+          if (painter.width > constraints.maxWidth && painter.width > 0) {
+            size = math.max(
+              minFontSize,
+              size * constraints.maxWidth / painter.width,
+            );
+          }
+        }
+        return Text(
+          value,
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.clip,
+          style: style.copyWith(fontSize: size),
+        );
+      },
+    );
+  }
+}
+
+/// The node line's concentric speed-test button
+/// (green core, two rings): the samples' mark,
+/// drawn — not a floating glass piece, it sits in
+/// the node block's own surface.
+class _SpeedButton extends StatelessWidget {
+  final double diameter;
+  final BlockPalette palette;
+
+  const _SpeedButton({required this.diameter, required this.palette});
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size.square(diameter),
+      painter: _SpeedButtonPainter(palette),
+    );
+  }
+}
+
+class _SpeedButtonPainter extends CustomPainter {
+  final BlockPalette palette;
+  const _SpeedButtonPainter(this.palette);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final r = size.width / 2;
+    canvas.drawCircle(
+      center,
+      r - 0.75,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..color = palette.valueGreen.withValues(alpha: 0.55),
+    );
+    canvas.drawCircle(
+      center,
+      r * 0.68,
+      Paint()..color = palette.valueGreen.withValues(alpha: 0.20),
+    );
+    canvas.drawCircle(center, r * 0.44, Paint()..color = palette.valueGreen);
+    // Play triangle in the field colour.
+    final tri = Path()
+      ..moveTo(center.dx - r * 0.13, center.dy - r * 0.19)
+      ..lineTo(center.dx - r * 0.13, center.dy + r * 0.19)
+      ..lineTo(center.dx + r * 0.22, center.dy)
+      ..close();
+    canvas.drawPath(
+      tri,
+      Paint()
+          ..color = palette.brightness == Brightness.dark
+              ? const Color(0xFF0A2018)
+              : const Color(0xFFFFFFFF),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SpeedButtonPainter oldDelegate) =>
+      oldDelegate.palette != palette;
+}
+
+/// The subscription refresh button's spinning
+/// state: the refresh glyph rotates while an
+/// update runs (frozen still under reduced motion,
+/// where the block's status text carries the news).
+class _RefreshGlyph extends StatefulWidget {
+  final bool spinning;
+  final double size;
+  final Color color;
+
+  const _RefreshGlyph({
+    required this.spinning,
+    required this.size,
+    required this.color,
+  });
+
+  @override
+  State<_RefreshGlyph> createState() => _RefreshGlyphState();
+}
+
+class _RefreshGlyphState extends State<_RefreshGlyph>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+
+  @override
+  void didUpdateWidget(_RefreshGlyph oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sync();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  void _sync() {
+    if (widget.spinning && !context.reducedMotion) {
+      if (!_controller.isAnimating) _controller.repeat();
+    } else {
+      _controller.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final glyph = Icon(Icons.refresh, size: widget.size, color: widget.color);
+    if (!widget.spinning || context.reducedMotion) return glyph;
+    return RotationTransition(turns: _controller, child: glyph);
+  }
+}
+
+Rect _scaleRect(Rect rect, double scale) => Rect.fromLTWH(
+  rect.left * scale,
+  rect.top * scale,
+  rect.width * scale,
+  rect.height * scale,
+);
+
+/// The block panel itself: pure presentation,
+/// driven by [BlockHomeData]. Picks the phone or
+/// desktop layout by its own width (the desktop
+/// form is the same pieces reflowed into three
+/// columns — one component set, one logic path).
+class BlockHomePanel extends StatelessWidget {
+  final BlockHomeData data;
+
+  const BlockHomePanel({super.key, required this.data});
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    final palette = BlockPalette.of(brightness);
+    final ratio =
+        PorcelainSurface.alphaFor(brightness, data.opacitySetting) /
+        PorcelainSurface.alphaFor(brightness, PorcelainSurface.defaultSetting);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final desktop = constraints.maxWidth > maxMobileWidth;
+        final layout = desktop
+            ? _desktopLayout(data.gapScale.clamp(0.5, 1.75))
+            : _phoneLayout(data.gapScale.clamp(0.5, 1.75));
+        final scale = constraints.maxWidth / layout.size.width;
+        final ink = _BlockInk(
+          scale: scale,
+          palette: palette,
+          labelColor: data.labelColor,
+          fontScale: data.fontScale.clamp(0.90, 1.25),
+          halo: data.customBackgroundActive,
+        );
+        return SizedBox(
+          width: constraints.maxWidth,
+          height: layout.size.height * scale,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _BlockPainter(
+                    pieces: layout.pieces,
+                    palette: palette,
+                    opacityRatio: ratio,
+                    desktop: desktop,
+                    designWidth: layout.size.width,
+                  ),
+                ),
+              ),
+              for (final piece in layout.pieces)
+                Positioned.fromRect(
+                  rect: _scaleRect(piece.rect, scale),
+                  child: _PieceContent(
+                    piece: piece.piece,
+                    desktop: desktop,
+                    ink: ink,
+                    data: data,
+                  ),
+                ),
+              for (final piece in layout.pieces)
+                if (_wholePieceTap(piece.piece) != null)
+                  Positioned.fromRect(
+                    rect: _scaleRect(piece.rect, scale),
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      onTap: _wholePieceTap(piece.piece),
+                      onLongPress: _wholePieceLongPress(piece.piece),
+                    ),
+                  ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  VoidCallback? _wholePieceTap(BlockPiece piece) => switch (piece) {
+    BlockPiece.hero => data.onPower,
+    BlockPiece.mode => data.onMode,
+    BlockPiece.tun => data.onToggleTun,
+    BlockPiece.toolbox => data.onToolbox,
+    BlockPiece.sysProxy => data.onToggleSysProxy,
+    BlockPiece.unlock => data.onUnlock,
+    BlockPiece.group => data.onSelectNode,
+    BlockPiece.intranet => data.onIntranetIp,
+    BlockPiece.connections => data.onConnections,
+    BlockPiece.todayTraffic => data.onTodayTraffic,
+    BlockPiece.memory => data.onMemory,
+    BlockPiece.nodeLine => data.onTestNode,
+    BlockPiece.zodiac || BlockPiece.subscription => null,
+  };
+
+  VoidCallback? _wholePieceLongPress(BlockPiece piece) => switch (piece) {
+    BlockPiece.hero => data.onPowerLongPress,
+    BlockPiece.tun => data.onTunLongPress,
+    BlockPiece.sysProxy => data.onSysProxyLongPress,
+    BlockPiece.group => data.onGroupLongPress,
+    _ => null,
+  };
+}
+
+/// One piece's inner content, in the piece's local
+/// design coordinates (sizes go through [ink]).
+class _PieceContent extends StatelessWidget {
+  final BlockPiece piece;
+  final bool desktop;
+  final _BlockInk ink;
+  final BlockHomeData data;
+
+  const _PieceContent({
+    required this.piece,
+    required this.desktop,
+    required this.ink,
+    required this.data,
+  });
+
+  double u(double design) => design * ink.scale;
+  BlockPalette get palette => ink.palette;
+
+  @override
+  Widget build(BuildContext context) {
+    return switch (piece) {
+      BlockPiece.hero => _hero(),
+      BlockPiece.mode => _entryRow(
+        Icons.layers_outlined,
+        data.modeLabel,
+        iconSize: desktop ? 70 : 26,
+        labelSize: desktop ? 54 : 20,
+      ),
+      BlockPiece.tun => _tun(),
+      BlockPiece.toolbox => _entryRow(
+        Icons.work_outline,
+        data.toolboxLabel,
+        iconSize: desktop ? 70 : 26,
+        labelSize: desktop ? 54 : 20,
+      ),
+      BlockPiece.sysProxy => _sysProxy(),
+      BlockPiece.unlock => _unlock(),
+      BlockPiece.group => _group(),
+      BlockPiece.intranet => _intranet(),
+      BlockPiece.connections => _stat(
+        Icons.people_outline,
+        data.connectionsLabel,
+        data.connectionsValue,
+        desktop ? 62 : 24,
+      ),
+      BlockPiece.todayTraffic => _stat(
+        Icons.swap_vert,
+        data.todayTrafficLabel,
+        data.todayTrafficValue,
+        desktop ? 50 : 20,
+      ),
+      BlockPiece.memory => _stat(
+        Icons.memory,
+        data.memoryLabel,
+        data.memoryValue,
+        desktop ? 44 : 16.5,
+      ),
+      BlockPiece.nodeLine => _nodeLine(),
+      BlockPiece.zodiac => _zodiac(context),
+      BlockPiece.subscription => _subscription(context),
+    };
+  }
+
+  Widget _entryRow(
+    IconData iconData,
+    String label, {
+    required double iconSize,
+    required double labelSize,
+  }) {
+    if (desktop) {
+      // Sample geometry: glyph centred at y=92,
+      // label baseline 170 centred.
+      return Stack(
+        children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            top: u(92 - iconSize / 2),
+            child: Center(child: ink.iconWidget(iconData, iconSize, ink.icon)),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: u(170 - (labelSize * 0.95 + labelSize * 0.1)),
+            child: Center(
+              child: ink.text(
+                label,
+                labelSize,
+                ink.title,
+                weight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    return Center(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ink.iconWidget(iconData, iconSize, ink.icon),
+          SizedBox(width: u(8)),
+          Flexible(
+            child: ink.text(
+              label,
+              labelSize,
+              ink.title,
+              weight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _hero() {
+    final statusColor = data.statusLit ? palette.valueGreen : ink.title;
+    if (desktop) {
+      // Sample geometry (design units): the power
+      // glyph spans both text rows at the left; the
+      // status label and value stack at x=225; the
+      // duration value is right-anchored on the
+      // block's baseline row.
+      return Stack(
+        children: [
+          Positioned(
+            left: u(51),
+            top: u(38),
+            child: ink.iconWidget(Icons.power_settings_new, 128, ink.icon),
+          ),
+          Positioned(
+            left: u(225),
+            top: u(61),
+            child: ink.text(
+              data.statusLabel,
+              56,
+              ink.title,
+              weight: FontWeight.w700,
+            ),
+          ),
+          Positioned(
+            left: u(225),
+            top: u(144),
+            child: ink.text(
+              data.statusValue,
+              74,
+              statusColor,
+              weight: FontWeight.w800,
+            ),
+          ),
+          Positioned(right: u(45), top: u(62), child: _statusBadge(60)),
+          Positioned(
+            left: u(110),
+            top: u(256),
+            child: ink.iconWidget(Icons.schedule, 44, ink.aux),
+          ),
+          Positioned(
+            left: u(184),
+            top: u(256),
+            child: ink.text(data.durationLabel, 36, ink.aux),
+          ),
+          Positioned(
+            right: u(38),
+            top: u(224),
+            child: ink.text(
+              data.durationText ?? '—',
+              72,
+              data.durationText != null ? palette.valueGreen : ink.aux,
+              weight: FontWeight.w800,
+            ),
+          ),
+          Positioned(
+            left: u(45),
+            top: u(303.5),
+            child: ink.text(data.powerHint, 30, ink.off),
+          ),
+        ],
+      );
+    }
+    // Sample geometry (design units): power glyph
+    // centre (43, 26); status baseline 27 with the
+    // label at x=73 and the value at x=171; duration
+    // label baseline 58, its value baseline 64;
+    // footer baseline 76.
+    return Stack(
+      children: [
+        Positioned(
+          left: u(23),
+          top: u(6),
+          child: ink.iconWidget(Icons.power_settings_new, 40, ink.icon),
+        ),
+        Positioned(
+          left: u(73),
+          top: u(4),
+          right: u(52),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Flexible(
+                child: ink.text(
+                  data.statusLabel,
+                  19,
+                  ink.title,
+                  weight: FontWeight.w700,
+                ),
+              ),
+              SizedBox(width: u(6)),
+              Flexible(
+                child: ink.text(
+                  data.statusValue,
+                  22,
+                  statusColor,
+                  weight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Positioned(right: u(19), top: u(11), child: _statusBadge(22)),
+        Positioned(
+          left: u(77.5),
+          top: u(44.5),
+          child: ink.iconWidget(Icons.schedule, 17, ink.aux),
+        ),
+        Positioned(
+          left: u(101),
+          top: u(43.3),
+          child: ink.text(data.durationLabel, 14, ink.aux),
+        ),
+        Positioned(
+          left: u(163),
+          top: u(35.65),
+          child: ink.text(
+            data.durationText ?? '—',
+            27,
+            data.durationText != null ? palette.valueGreen : ink.aux,
+            weight: FontWeight.w800,
+          ),
+        ),
+        Positioned(
+          left: u(16),
+          top: u(64.45),
+          child: ink.text(data.powerHint, 11, ink.off),
+        ),
+      ],
+    );
+  }
+
+  /// The sample's status badge is an outline ring
+  /// with a check stroke, not a filled disc.
+  Widget _statusBadge(double diameter) {
+    final color = data.statusLit ? palette.valueGreen : ink.off;
+    return Container(
+      width: u(diameter),
+      height: u(diameter),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: color, width: u(diameter * 0.09)),
+      ),
+      child: Icon(Icons.check, size: u(diameter * 0.62), color: color),
+    );
+  }
+
+  /// The samples print the switch state as a word
+  /// （开/关） beside the switch: green when on, the
+  /// off colour when off.
+  Widget _stateWord(bool on, double size) => ink.text(
+    on ? '开' : '关',
+    size,
+    on ? palette.valueGreen : ink.off,
+    weight: FontWeight.w700,
+  );
+
+  Widget _tun() {
+    final label = desktop ? data.tunLabel : data.tunCompactLabel;
+    final labelColor = data.tunOn ? ink.title : ink.off;
+    if (desktop) {
+      // Sample geometry: NIC glyph centred at
+      // (108, 66), label baseline 122 centred, the
+      // 96x50 switch centred at (108, 168) with the
+      // state word ending at x=50 on baseline 180.
+      return Stack(
+        children: [
+          Positioned(
+            left: u(81),
+            top: u(39),
+            child: ink.iconWidget(Icons.monitor_outlined, 54, ink.icon),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: u(75.8),
+            child: Center(
+              child: ink.text(label, 44, labelColor, weight: FontWeight.w700),
+            ),
+          ),
+          Positioned(
+            right: u(166),
+            top: u(144.3),
+            child: _stateWord(data.tunOn, 34),
+          ),
+          Positioned(
+            left: u(60),
+            top: u(143),
+            child: _BlockSwitch(
+              on: data.tunOn,
+              width: u(96),
+              height: u(50),
+              palette: palette,
+            ),
+          ),
+        ],
+      );
+    }
+    // Sample geometry: NIC glyph centre (16.5, 22),
+    // the VPN label on baseline 48 at the bottom
+    // left, the 46x25 switch centred at (91.5,
+    // 28.5), the state word ending at x=61.5 on
+    // baseline 34.
+    return Stack(
+      children: [
+        Positioned(
+          left: u(7),
+          top: u(12.5),
+          child: ink.iconWidget(Icons.monitor_outlined, 19, ink.icon),
+        ),
+        Positioned(
+          left: u(5.5),
+          top: u(31.2),
+          child: ink.text(label, 16, labelColor, weight: FontWeight.w700),
+        ),
+        Positioned(
+          right: u(58.5),
+          top: u(20.35),
+          child: _stateWord(data.tunOn, 13),
+        ),
+        Positioned(
+          right: u(4.5),
+          top: u(16),
+          child: _BlockSwitch(
+            on: data.tunOn,
+            width: u(46),
+            height: u(25),
+            palette: palette,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _sysProxy() {
+    // The sample dims the label while the proxy is
+    // off (opacity 0.55) and prints the state word
+    // left of the switch.
+    final labelColor = data.sysProxyOn
+        ? ink.title
+        : ink.title.withValues(alpha: 0.55);
+    if (desktop) {
+      // Sample geometry: nodes glyph centre
+      // (72, 100), label baseline 116 at x=132, the
+      // state word ending at x=312 on baseline 164,
+      // the 120x68 switch centred at (384, 152).
+      return Stack(
+        children: [
+          Positioned(
+            left: u(41),
+            top: u(69),
+            child: ink.iconWidget(Icons.share_outlined, 62, ink.icon),
+          ),
+          Positioned(
+            left: u(132),
+            top: u(73.1),
+            child: ink.text(
+              data.sysProxyLabel,
+              46,
+              labelColor,
+              weight: FontWeight.w700,
+            ),
+          ),
+          Positioned(
+            right: u(152),
+            top: u(128.3),
+            child: _stateWord(data.sysProxyOn, 34),
+          ),
+          Positioned(
+            right: u(20),
+            top: u(118),
+            child: _BlockSwitch(
+              on: data.sysProxyOn,
+              width: u(120),
+              height: u(68),
+              palette: palette,
+            ),
+          ),
+        ],
+      );
+    }
+    // Sample geometry: glyph centre (29, 25.5),
+    // label baseline 31.5 at x=50, the state word
+    // ending at x=162 on the same baseline, the
+    // 51x28 switch centred at (195.5, 25.5).
+    return Stack(
+      children: [
+        Positioned(
+          left: u(16.5),
+          top: u(13),
+          child: ink.iconWidget(Icons.share_outlined, 25, ink.icon),
+        ),
+        Positioned(
+          left: u(50),
+          top: u(14.2),
+          child: ink.text(
+            data.sysProxyLabel,
+            19,
+            labelColor,
+            weight: FontWeight.w700,
+          ),
+        ),
+        Positioned(
+          right: u(73),
+          top: u(16.8),
+          child: _stateWord(data.sysProxyOn, 14),
+        ),
+        Positioned(
+          right: u(14),
+          top: u(11.5),
+          child: _BlockSwitch(
+            on: data.sysProxyOn,
+            width: u(51),
+            height: u(28),
+            palette: palette,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _unlock() {
+    if (desktop) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ink.iconWidget(Icons.smart_display_outlined, 58, ink.icon),
+            SizedBox(height: u(10)),
+            ink.text(
+              data.unlockLabel,
+              40,
+              ink.title,
+              weight: FontWeight.w700,
+            ),
+          ],
+        ),
+      );
+    }
+    // Sample geometry: glyph centre (24, 25.5),
+    // label baseline 31.5 at x=40.
+    return Stack(
+      children: [
+        Positioned(
+          left: u(13.5),
+          top: u(15),
+          child: ink.iconWidget(Icons.smart_display_outlined, 21, ink.icon),
+        ),
+        Positioned(
+          left: u(40),
+          top: u(14.2),
+          child: ink.text(
+            data.unlockLabel,
+            16.5,
+            ink.title,
+            weight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _group() {
+    if (desktop) {
+      return Padding(
+        padding: EdgeInsets.symmetric(horizontal: u(36), vertical: u(22)),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: u(126),
+              child: Padding(
+                padding: EdgeInsets.only(top: u(38)),
+                child: Icon(
+                  Icons.location_on_outlined,
+                  size: u(70),
+                  color: palette.accent,
+                ),
+              ),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(height: u(14)),
+                  ink.text(
+                    data.groupLabel,
+                    38,
+                    ink.aux,
+                    weight: FontWeight.w500,
+                  ),
+                  const Spacer(),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Flexible(
+                        child: ink.text(
+                          data.groupName,
+                          54,
+                          ink.title,
+                          weight: FontWeight.w800,
+                        ),
+                      ),
+                      if (data.groupLocation.isNotEmpty) ...[
+                        SizedBox(width: u(16)),
+                        ink.text(
+                          data.groupLocation,
+                          36,
+                          ink.aux,
+                          weight: FontWeight.w500,
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    // Sample geometry: pin glyph centre (28, 30)
+    // in the accent colour; label baseline 21,
+    // group name baseline 40, location baseline 54,
+    // all at x=52.
+    return Stack(
+      children: [
+        Positioned(
+          left: u(15),
+          top: u(17),
+          child: Icon(
+            Icons.location_on_outlined,
+            size: u(26),
+            color: palette.accent,
+          ),
+        ),
+        Positioned(
+          left: u(52),
+          top: u(6.3),
+          child: ink.text(data.groupLabel, 14, ink.aux),
+        ),
+        Positioned(
+          left: u(52),
+          top: u(16.9),
+          right: u(10),
+          child: ink.text(
+            data.groupName,
+            22,
+            ink.title,
+            weight: FontWeight.w800,
+          ),
+        ),
+        if (data.groupLocation.isNotEmpty)
+          Positioned(
+            left: u(52),
+            top: u(40.35),
+            right: u(10),
+            child: ink.text(data.groupLocation, 13, ink.aux),
+          ),
+      ],
+    );
+  }
+
+  Widget _intranet() {
+    if (desktop) {
+      return Padding(
+        padding: EdgeInsets.symmetric(horizontal: u(36)),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: u(126),
+              child: Icon(
+                Icons.share_outlined,
+                size: u(54),
+                color: palette.accent,
+              ),
+            ),
+            ink.text(
+              data.intranetLabel,
+              38,
+              ink.aux,
+              weight: FontWeight.w500,
+            ),
+            const Spacer(),
+            ink.text(
+              data.intranetValue,
+              54,
+              palette.valueGreen,
+              weight: FontWeight.w800,
+            ),
+          ],
+        ),
+      );
+    }
+    // Sample geometry: share glyph centre
+    // (27, 22.5) in the accent colour; label
+    // baseline 20, value baseline 44 in the value
+    // green, both at x=46.
+    return Stack(
+      children: [
+        Positioned(
+          left: u(16),
+          top: u(11.5),
+          child: Icon(Icons.share_outlined, size: u(22), color: palette.accent),
+        ),
+        Positioned(
+          left: u(46),
+          top: u(5.3),
+          child: ink.text(data.intranetLabel, 14, ink.aux),
+        ),
+        Positioned(
+          left: u(46),
+          top: u(21.95),
+          right: u(8),
+          child: ink.text(
+            data.intranetValue,
+            21,
+            palette.valueGreen,
+            weight: FontWeight.w800,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _stat(
+    IconData iconData,
+    String label,
+    String value,
+    double valueSize,
+  ) {
+    if (desktop) {
+      // Sample geometry: glyph centred at the top
+      // (centre y=60, size 62), label baseline 134
+      // centred, value baseline 188 centred — all
+      // values in the value green.
+      return Stack(
+        children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            top: u(29),
+            child: Center(child: ink.iconWidget(iconData, 62, ink.icon)),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: u(96.2),
+            child: Center(child: ink.text(label, 36, ink.aux)),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: u(188 - (valueSize * 0.95 + valueSize * 0.1)),
+            child: Center(
+              child: ink.text(
+                value,
+                valueSize,
+                palette.valueGreen,
+                weight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    // Sample geometry: glyph centre (24, 27.5),
+    // label baseline 21 at x=45, value baseline 49
+    // at x=45 in the value green.
+    final valueTop = 49 - (valueSize * 0.95 + valueSize * 0.1);
+    return Stack(
+      children: [
+        Positioned(
+          left: u(13),
+          top: u(16.5),
+          child: ink.iconWidget(iconData, 22, ink.icon),
+        ),
+        Positioned(
+          left: u(45),
+          top: u(6.8),
+          right: u(4),
+          child: ink.text(label, 13.5, ink.aux),
+        ),
+        Positioned(
+          left: u(45),
+          top: u(valueTop),
+          right: u(4),
+          child: ink.text(
+            value,
+            valueSize,
+            palette.valueGreen,
+            weight: FontWeight.w800,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _nodeLine() {
+    if (desktop) {
+      // Sample geometry: bolt glyph centre
+      // (75, 90); name baseline 82 and latency
+      // baseline 158 stacked at x=165; the test
+      // word on baseline 154 at x=405; the target
+      // button centred at (620, 90), diameter 92.
+      return Stack(
+        children: [
+          Positioned(
+            left: u(39),
+            top: u(54),
+            child: Icon(Icons.bolt_outlined, size: u(72), color: palette.accent),
+          ),
+          Positioned(
+            left: u(165),
+            top: u(21.1),
+            right: u(120),
+            child: ink.text(
+              data.nodeName,
+              58,
+              ink.title,
+              weight: FontWeight.w700,
+            ),
+          ),
+          if (data.nodeDelay != null)
+            Positioned(
+              left: u(165),
+              top: u(101.3),
+              child: ink.text(
+                data.nodeDelay!,
+                54,
+                palette.valueGreen,
+                weight: FontWeight.w800,
+              ),
+            ),
+          Positioned(
+            left: u(405),
+            top: u(116.2),
+            child: ink.text(data.speedTestLabel, 36, ink.aux),
+          ),
+          Positioned(
+            right: u(34),
+            top: u(44),
+            child: _SpeedButton(diameter: u(92), palette: palette),
+          ),
+        ],
+      );
+    }
+    // Sample geometry: bolt glyph centre (28, 23);
+    // name baseline 29 at x=52; a divider at
+    // x=192; latency baseline 29 at x=206; the
+    // test word baseline 27.5 at x=284; the target
+    // button centred at (340, 23), diameter 30.
+    return Stack(
+      children: [
+        Positioned(
+          left: u(16.5),
+          top: u(11.5),
+          child: Icon(Icons.bolt_outlined, size: u(23), color: palette.accent),
+        ),
+        Positioned(
+          left: u(52),
+          top: u(6.95),
+          width: u(134),
+          child: ink.text(
+            data.nodeName,
+            21,
+            ink.title,
+            weight: FontWeight.w700,
+          ),
+        ),
+        Positioned(
+          left: u(192),
+          top: u(11),
+          child: Container(width: u(1.5), height: u(24), color: ink.aux.withValues(alpha: 0.4)),
+        ),
+        if (data.nodeDelay != null)
+          Positioned(
+            left: u(206),
+            top: u(6.95),
+            child: ink.text(
+              data.nodeDelay!,
+              21,
+              palette.valueGreen,
+              weight: FontWeight.w800,
+            ),
+          ),
+        Positioned(
+          left: u(284),
+          top: u(14.4),
+          child: ink.text(data.speedTestLabel, 12.5, ink.aux),
+        ),
+        Positioned(
+          right: u(20),
+          top: u(8),
+          child: _SpeedButton(diameter: u(30), palette: palette),
+        ),
+      ],
+    );
+  }
+}
+
+extension _PieceContentBlocks on _PieceContent {
+  Widget _zodiac(BuildContext context) {
+    final chipSize = desktop ? 120.0 : 40.0;
+    final glyphSize = desktop ? 68.0 : 21.0;
+    final discD = desktop ? 104.0 : 31.0;
+    final ringW = desktop ? 5.0 : 1.75;
+    Widget cell(int i) {
+      final (id, glyph) = kZodiacSigns[i];
+      final color = zodiacSignColor(id, palette.brightness);
+      final selected = id == data.activeZodiac;
+      final glyphWidget = Text(
+        glyph,
+        style: TextStyle(
+          fontFamily: 'NotoSansSC',
+          fontFamilyFallback: const ['NotoSansSymbols'],
+          fontSize: ink.fs(glyphSize),
+          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          color: color,
+        ),
+      );
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => data.onZodiacTap(id),
+        child: Center(
+          child: selected
+              ? Container(
+                  width: u(discD),
+                  height: u(discD),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0xFFF4F1E9).withValues(alpha: 0.95),
+                    border: Border.all(color: color, width: u(ringW)),
+                  ),
+                  child: Center(child: glyphWidget),
+                )
+              : Container(
+                  width: u(chipSize),
+                  height: u(chipSize),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(u(desktop ? 36 : 13)),
+                    color: palette.chipFill,
+                  ),
+                  child: Center(child: glyphWidget),
+                ),
+        ),
+      );
+    }
+
+    return Row(
+      children: [
+        SizedBox(
+          width: u(desktop ? 130 : 57),
+          child: Center(
+            child: SizedBox(
+              width: u(desktop ? 72 : 32),
+              child: Text(
+                data.zodiacLabel,
+                textAlign: TextAlign.center,
+                style: ink.style(desktop ? 40 : 13, ink.aux),
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: Column(
+            children: [
+              Expanded(
+                child: Row(
+                  children: [for (var i = 0; i < 6; i++) Expanded(child: cell(i))],
+                ),
+              ),
+              Expanded(
+                child: Row(
+                  children: [
+                    for (var i = 6; i < 12; i++) Expanded(child: cell(i)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _subscription(BuildContext context) {
+    final hasUsage = data.remainingValue != null;
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: data.onLowerCentre,
+          ),
+        ),
+        if (hasUsage)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: u(desktop ? 240 : 62),
+            height: u(desktop ? 470 : 46),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: data.onLowerSelect,
+            ),
+          ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: u(desktop ? 210 : 34),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: data.onSpeedTest,
+          ),
+        ),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: desktop ? _subVisualsDesktop() : _subVisualsPhone(),
+          ),
+        ),
+        Positioned(
+          left: u(desktop ? 46 : 8.5),
+          top: u(desktop ? 38 : 8.5),
+          child: _updateButton(),
+        ),
+      ],
+    );
+  }
+
+  Widget _updateButton() {
+    final (c1, _) = palette.gradients['sub']!;
+    final d = desktop ? 92.0 : 41.0;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: data.onWheelTap,
+      child: Container(
+        width: u(d),
+        height: u(d),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: c1.withValues(alpha: 0.92),
+          border: Border.all(
+            color: const Color(0xFFFFFFFF).withValues(alpha: palette.strokeOp),
+          ),
+        ),
+        child: Center(
+          child: _RefreshGlyph(
+            spinning: data.wheelUpdating,
+            size: u(desktop ? 46 : 21),
+            color: data.wheelEnabled
+                ? ink.icon
+                : ink.off.withValues(alpha: 0.5),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _progress(double height, double radius) {
+    return Container(
+      height: u(height),
+      decoration: BoxDecoration(
+        color: palette.track,
+        borderRadius: BorderRadius.circular(u(radius)),
+      ),
+      child: FractionallySizedBox(
+        alignment: Alignment.centerLeft,
+        widthFactor: (data.usedRatio ?? 0).clamp(0.0, 1.0),
+        child: Container(
+          decoration: BoxDecoration(
+            color: palette.valueGreen,
+            borderRadius: BorderRadius.circular(u(radius)),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _subStatPhone({
+    required IconData icon,
+    required double iconSize,
+    required double leftPad,
+    required String? label,
+    required List<(String, double, FontWeight)> values,
+  }) {
+    if (label == null || values.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: EdgeInsets.only(left: u(leftPad)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Icon(icon, size: u(iconSize), color: palette.accent),
+          SizedBox(width: u(8)),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ink.text(label, 13, ink.aux, weight: FontWeight.w500),
+                for (final (text, size, weight) in values)
+                  ink.text(text, size, palette.valueGreen, weight: weight),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _subVisualsPhone() {
+    final hasUsage = data.remainingValue != null;
+    // The phone sample sets the expiry on two lines:
+    // the bare date, then the remaining-days suffix.
+    final expiry = data.expiryValue;
+    final splitAt = expiry?.indexOf(' (') ?? -1;
+    final expiryDate = expiry == null
+        ? null
+        : splitAt < 0
+        ? expiry
+        : expiry.substring(0, splitAt);
+    final expirySuffix = expiry == null || splitAt < 0
+        ? null
+        : expiry.substring(splitAt + 1);
+    return Stack(
+      children: [
+        Positioned(
+          left: u(58),
+          top: u(10),
+          right: u(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _FitText(
+                value: data.subscriptionName,
+                style: ink.style(18, ink.title, weight: FontWeight.w800),
+                minFontSize: 11 * ink.scale,
+              ),
+              SizedBox(height: u(6)),
+              Row(
+                children: [
+                  ink.text(
+                    data.updatedLabel,
+                    11,
+                    ink.aux,
+                    weight: FontWeight.w500,
+                  ),
+                  SizedBox(width: u(7)),
+                  ink.text(
+                    data.updatedAgo,
+                    13.5,
+                    ink.title,
+                    weight: FontWeight.w600,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        Positioned(
+          left: u(16),
+          right: u(16),
+          top: u(60),
+          child: Container(height: 1, color: palette.divider),
+        ),
+        if (hasUsage) ...[
+          Positioned(
+            left: 0,
+            right: 0,
+            top: u(66),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 138,
+                  child: _subStatPhone(
+                    icon: Icons.storage,
+                    iconSize: 21,
+                    leftPad: 14,
+                    label: data.remainingLabel,
+                    values: [
+                      (data.remainingValue!, 19, FontWeight.w800),
+                    ],
+                  ),
+                ),
+                Container(width: 1, height: u(38), color: palette.divider),
+                Expanded(
+                  flex: 133,
+                  child: _subStatPhone(
+                    icon: Icons.storage,
+                    iconSize: 21,
+                    leftPad: 14,
+                    label: data.totalLabel,
+                    values: [(data.totalValue!, 17, FontWeight.w800)],
+                  ),
+                ),
+                Container(width: 1, height: u(38), color: palette.divider),
+                Expanded(
+                  flex: 104,
+                  child: _subStatPhone(
+                    icon: Icons.event,
+                    iconSize: 14,
+                    leftPad: 6,
+                    label: data.expiryLabel,
+                    values: [
+                      (expiryDate!, 13, FontWeight.w800),
+                      if (expirySuffix != null)
+                        (expirySuffix, 12, FontWeight.w700),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: u(14),
+            right: u(14),
+            top: u(118),
+            child: _progress(8, 4),
+          ),
+          Positioned(
+            left: u(14),
+            right: u(14),
+            top: u(130),
+            child: Row(
+              children: [
+                Expanded(
+                  child: ink.text(
+                    '${data.usedLabel ?? ''} ${data.usedValue ?? ''}',
+                    12,
+                    ink.aux,
+                    weight: FontWeight.w500,
+                  ),
+                ),
+                if (data.remainingText != null)
+                  ink.text(
+                    data.remainingText!,
+                    12,
+                    ink.aux,
+                    weight: FontWeight.w500,
+                  ),
+              ],
+            ),
+          ),
+        ],
+        Positioned(
+          left: u(14),
+          top: u(149),
+          child: ink.text(
+            data.downLabel,
+            12,
+            ink.aux,
+            weight: FontWeight.w500,
+          ),
+        ),
+        Positioned(
+          right: u(14),
+          top: u(149),
+          child: ink.text(
+            data.upLabel,
+            12,
+            ink.aux,
+            weight: FontWeight.w500,
+          ),
+        ),
+        Positioned(
+          left: u(14),
+          top: u(159),
+          child: ink.text(
+            data.downRate != null ? '↓ ${data.downRate}' : '—',
+            18,
+            data.downRate != null ? palette.valueGreen : ink.aux,
+            weight: FontWeight.w800,
+          ),
+        ),
+        Positioned(
+          right: u(14),
+          top: u(159),
+          child: ink.text(
+            data.upRate != null ? '${data.upRate} ↑' : '—',
+            18,
+            data.upRate != null ? palette.valueGreen : ink.aux,
+            weight: FontWeight.w800,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _subVisualsDesktop() {
+    final hasUsage = data.remainingValue != null;
+    final stats = <(IconData, String?, String?, double)>[
+      (Icons.storage, data.remainingLabel, data.remainingValue, 62),
+      (Icons.storage, data.totalLabel, data.totalValue, 62),
+      (Icons.event, data.expiryLabel, data.expiryValue, 46),
+    ];
+    return Stack(
+      children: [
+        Positioned(
+          left: u(182),
+          top: u(58),
+          right: u(40),
+          child: _FitText(
+            value: data.subscriptionName,
+            style: ink.style(48, ink.title, weight: FontWeight.w800),
+            minFontSize: 11 * ink.scale,
+          ),
+        ),
+        Positioned(
+          left: u(70),
+          top: u(146),
+          child: ink.text(
+            data.updatedAgo,
+            36,
+            ink.title,
+            weight: FontWeight.w600,
+          ),
+        ),
+        Positioned(
+          left: u(295),
+          top: u(152),
+          child: ink.text(
+            data.updatedLabel,
+            32,
+            ink.aux,
+            weight: FontWeight.w500,
+          ),
+        ),
+        Positioned(
+          left: u(70),
+          right: u(70),
+          top: u(224),
+          child: Container(height: 1, color: palette.divider),
+        ),
+        if (hasUsage) ...[
+          for (var i = 0; i < stats.length; i++)
+            if (stats[i].$2 != null && stats[i].$3 != null)
+              Positioned(
+                left: u(70),
+                right: u(70),
+                top: u(258.0 + i * 170),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    SizedBox(
+                      width: u(110),
+                      child: Icon(
+                        stats[i].$1,
+                        size: u(58),
+                        color: palette.accent,
+                      ),
+                    ),
+                    ink.text(
+                      stats[i].$2!,
+                      40,
+                      ink.aux,
+                      weight: FontWeight.w500,
+                    ),
+                    const Spacer(),
+                    ink.text(
+                      stats[i].$3!,
+                      stats[i].$4,
+                      palette.valueGreen,
+                      weight: FontWeight.w800,
+                    ),
+                  ],
+                ),
+              ),
+          Positioned(
+            left: u(70),
+            right: u(70),
+            top: u(730),
+            child: Container(height: 1, color: palette.divider),
+          ),
+          Positioned(
+            left: u(70),
+            right: u(70),
+            top: u(770),
+            child: _progress(30, 15),
+          ),
+          Positioned(
+            left: u(70),
+            right: u(70),
+            top: u(826),
+            child: Row(
+              children: [
+                ink.text(
+                  '${data.usedLabel ?? ''} ${data.usedValue ?? ''}',
+                  30,
+                  ink.aux,
+                  weight: FontWeight.w500,
+                ),
+                const Spacer(),
+                if (data.remainingPctText != null)
+                  ink.text(
+                    data.remainingPctText!,
+                    30,
+                    ink.aux,
+                    weight: FontWeight.w500,
+                  ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: u(70),
+            right: u(70),
+            top: u(900),
+            child: Container(height: 1, color: palette.divider),
+          ),
+        ],
+        Positioned(
+          left: u(70),
+          right: u(70),
+          top: u(940),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: ink.text(
+                      data.downLabel,
+                      36,
+                      ink.aux,
+                      weight: FontWeight.w500,
+                    ),
+                  ),
+                  ink.text(
+                    data.downRate != null ? '↓ ${data.downRate}' : '—',
+                    50,
+                    data.downRate != null ? palette.valueGreen : ink.aux,
+                    weight: FontWeight.w800,
+                  ),
+                ],
+              ),
+              SizedBox(height: u(44)),
+              Row(
+                children: [
+                  Expanded(
+                    child: ink.text(
+                      data.upLabel,
+                      36,
+                      ink.aux,
+                      weight: FontWeight.w500,
+                    ),
+                  ),
+                  ink.text(
+                    data.upRate != null ? '${data.upRate} ↑' : '—',
+                    50,
+                    data.upRate != null ? palette.valueGreen : ink.aux,
+                    weight: FontWeight.w800,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Carried over verbatim from the ribbon hero: the clean field and the
+// in-page watermark strip are shared dashboard furniture, not ribbon
+// geometry — the block panel seats them exactly as before (T524 anchor).
+// ---------------------------------------------------------------------------
+
+/// T357: the hero's clean field. The shared ZodiacBackdrop
+/// paints its asterism field across the top of every page, and
+/// the hero sits right in it — on a real phone the Sagittarius
+/// lines crossed the three rings and the constellation's stars
+/// dotted the whole hero area. The user ordered the
+/// constellation graphics out of the hero: stars, asterism
+/// lines and any guardian-figure element.
+///
+/// The hero therefore paints the backdrop's own base layers
+/// over itself — the variant's background and glow spots, the
+/// first two layers of the backdrop field and nothing else —
+/// so the asterism, the guardian figure and the plate never
+/// show through the hero, while the page outside it keeps them
+/// untouched (the bottom-right watermark and name plate are
+/// not in this widget's reach at all). The shared backdrop's
+/// art and parameters are not modified.
+///
+/// Alignment: the field is laid out at full page size,
+/// translated by the hero's measured page offset and clipped
+/// to the hero's bounds, so the background gradient and the
+/// glows land exactly where the page itself paints them — no
+/// seam at the hero's edge. The offset is re-measured every
+/// frame while the hero is mounted (it moves with the
+/// dashboard's scroll); the field is opaque at any offset, so
+/// even a one-frame-old alignment can never let the
+/// constellation leak through — at worst the near-flat
+/// gradient is a frame behind during a fast scroll.
+class HeroCleanField extends StatefulWidget {
+  const HeroCleanField({super.key});
+
+  @override
+  State<HeroCleanField> createState() => _HeroCleanFieldState();
+}
+
+class _HeroCleanFieldState extends State<HeroCleanField> {
+  final _anchorKey = GlobalKey();
+  Offset _pageOffset = Offset.zero;
+  bool _tracking = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _track();
+  }
+
+  void _track() {
+    if (_tracking) return;
+    _tracking = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _tracking = false;
+      if (!mounted) return;
+      final box = _anchorKey.currentContext?.findRenderObject() as RenderBox?;
+      if (box != null && box.hasSize) {
+        final offset = box.localToGlobal(Offset.zero);
+        if (offset != _pageOffset) {
+          setState(() => _pageOffset = offset);
+        }
+      }
+      _track();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final zodiac = context.zodiac;
+    if (zodiac == null) return const SizedBox.expand();
+    final variant = zodiac.variant;
+    final background = variant.background;
+    final pageSize = MediaQuery.sizeOf(context);
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    return SizedBox.expand(
+      key: _anchorKey,
+      child: ClipRect(
+        child: OverflowBox(
+          alignment: Alignment.topLeft,
+          minWidth: pageSize.width,
+          maxWidth: pageSize.width,
+          minHeight: pageSize.height,
+          maxHeight: pageSize.height,
+          child: Transform.translate(
+            offset: -_pageOffset,
+            child: SizedBox(
+              width: pageSize.width,
+              height: pageSize.height,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: background.isGradient
+                          ? null
+                          : variant.backgroundBase,
+                      gradient: background.isGradient
+                          ? background.gradient
+                          : null,
+                    ),
+                  ),
+                  // The backdrop's glow spots, same rule as the
+                  // backdrop itself (T339): light fields skip
+                  // the top-right spot.
+                  for (final spot in variant.glows)
+                    if (!(isLight && spot.pos == ZodiacGlowPos.topRight))
+                      Positioned.fill(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: RadialGradient(
+                              center: spot.pos == ZodiacGlowPos.topRight
+                                  ? const Alignment(0.85, -0.85)
+                                  : const Alignment(-0.9, 0.1),
+                              radius: 0.9,
+                              colors: [
+                                spot.color,
+                                spot.color.withValues(alpha: 0),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  // T511 (user ruling 2026-12-02): the T394
+                  // surface-glass layer is gone with the hero's
+                  // card form — the field is now the T357 mask
+                  // and nothing else: the backdrop's own base
+                  // layers repainted at page alignment, no glass
+                  // tint, no panel. What the page shows over
+                  // the header zone is the page background
+                  // itself, so the frameless dial reads as
+                  // standing on the page while the constellation
+                  // graphics stay masked out of the zone.
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The dashboard's in-page small watermark trio,
+/// seated at the lower right of a fixed-height strip
+/// under the hero. T524: the composition itself is
+/// the shared [ZodiacWatermarkTrio] — this strip is
+/// only its dashboard seat (height 76, right margin
+/// 16, the key the tests pin); every other page
+/// seats the same trio through [ZodiacWatermarkOverlay]
+/// at the identical anchor, above its content.
+class HomeWatermarkStrip extends StatelessWidget {
+  final String themeId;
+
+  const HomeWatermarkStrip({super.key, required this.themeId});
+
+  @override
+  Widget build(BuildContext context) {
+    if (zodiacGuardianForTheme(themeId) == null) {
+      return const SizedBox(height: 76);
+    }
+    return SizedBox(
+      key: const Key('home-watermark-strip'),
+      height: 76,
+      child: Padding(
+        padding: const EdgeInsets.only(right: 16),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [ZodiacWatermarkTrio(themeId: themeId)],
+        ),
+      ),
+    );
+  }
+}
+
+/// The start button's runtime format, kept byte-identical
+/// so the hero and the button always read the same uptime
+/// (carried over from the orbit hero unchanged).
+String _formatRunTime(int? timeStamp) {
+  if (timeStamp == null) return '00:00:00';
+  final diff = timeStamp / 1000;
+  int inHours = (diff / 3600).floor();
+  int inMinutes = (diff / 60 % 60).floor();
+  int inSeconds = (diff % 60).floor();
+  if (inHours > 999) {
+    inHours = 999;
+    inMinutes = 59;
+    inSeconds = 59;
+  }
+  final hourStr = inHours < 100
+      ? inHours.toString().padLeft(2, '0')
+      : inHours.toString().padLeft(3, '0');
+  return '$hourStr:${inMinutes.toString().padLeft(2, '0')}:${inSeconds.toString().padLeft(2, '0')}';
+}
+
+/// The intranet address's face (the user's twice-stated
+/// privacy rule): the first six characters and an
+/// ellipsis — '192.16…' — never the full address.
+String _maskIntranetIp(String ip) =>
+    ip.length > 6 ? '${ip.substring(0, 6)}…' : ip;
+
+/// The subscription expiry line, exactly as the
+/// satellite composed it.
+String _blockExpiryText(ProfileUsage usage) {
+  final at = usage.expireAt;
+  if (at == null) return appLocalizations.infiniteTime;
+  final date = at.show;
+  if (usage.isExpired) return '$date (${appLocalizations.expired})';
+  final days = usage.daysLeft;
+  if (days != null) return '$date ($days ${appLocalizations.days(days)})';
+  return date;
+}
+
+/// T528 (production): the block home wired to the
+/// live providers, heading the dashboard in place
+/// of the ribbon hero. Nothing here owns business
+/// logic: every readout and tap runs the exact
+/// provider path the ribbon hero (and the orbit
+/// hero / start button / satellite before it) used
+/// — the panel is a relocation of the dashboard's
+/// existing capabilities into the new blocks, never
+/// a second implementation of them.
+///
+/// Tap division (the v8 sample contract): hero
+/// block — start/stop, long-press restarts the
+/// core; the two switch blocks toggle their
+/// providers directly (long-press opens their
+/// settings sheets); mode / toolbox / unlock blocks
+/// — their pages; node-selection block — the group
+/// sheet (long-press: the IP detail dialog or
+/// re-detect); intranet block — its detail sheet;
+/// the three small statistics — connections sheet /
+/// traffic stats page / memory dialog; node line —
+/// test the current node's delay (the node
+/// following the current subscription's main
+/// group); subscription block — centre and name to
+/// the profiles page, the usage row to the profiles
+/// page, the rates to the speed-test page, the
+/// round refresh button at the block's left end
+/// refreshes the current subscription; the twelve
+/// zodiac chips write the zodiac theme id to the
+/// same theme setting the theme page writes,
+/// re-theming the whole app and its watermark.
+class BlockHomeHero extends ConsumerStatefulWidget {
+  const BlockHomeHero({super.key});
+
+  @override
+  ConsumerState<BlockHomeHero> createState() => _BlockHomeHeroState();
+}
+
+class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
+  // The start button's exact interaction state pattern:
+  // presses are locked while a toggle is in flight and
+  // the core shows the optimistic state until the real
+  // provider lands (from _OrbitCoreState, unchanged).
+  bool _isDisabled = false;
+  bool? _optimisticStart;
+
+  // The stats poll's last readings live in statics, so
+  // a remount never resets the face to 0 / '—' until
+  // the next tick lands (from _ArcStatsItemState).
+  static int _lastConnections = 0;
+  static TrafficValue? _lastMemory;
+  int _connections = _lastConnections;
+  TrafficValue? _memory = _lastMemory;
+  bool _pollingStats = false;
+  Timer? _initTimer;
+
+  // The memory dialog's average and trend, sampled
+  // on the same rule the orbit hero's stats item
+  // used: one sample per 2 s tick, a 10-minute
+  // average window, 30 points of trend. Static, like
+  // the values above.
+  static final List<(DateTime, int)> _memorySamples = [];
+  static final List<double> _memoryHistory = [];
+  static const _averageWindow = Duration(minutes: 10);
+
+  static void _recordMemorySample(int value) {
+    final now = DateTime.now();
+    _memorySamples
+      ..add((now, value))
+      ..removeWhere((sample) => now.difference(sample.$1) > _averageWindow);
+    pushDashboardSample(_memoryHistory, value.toDouble(), max: 30);
+  }
+
+  int get _memoryAverage {
+    final now = DateTime.now();
+    final recent = [
+      for (final (time, value) in _memorySamples)
+        if (now.difference(time) <= _averageWindow) value,
+    ];
+    if (recent.isEmpty) return _memory?.value ?? 0;
+    return recent.reduce((a, b) => a + b) ~/ recent.length;
+  }
+
+  /// The memory readout's dialog: current value, the
+  /// 10-minute average, the trend line, and the
+  /// core-status entry — the orbit hero's dialog
+  /// verbatim in content.
+  void _showMemoryInfoDialog(BuildContext context) {
+    globalState.showCommonDialog<void>(
+      child: CommonDialog(
+        title: appLocalizations.memoryInfo,
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(context, rootNavigator: true).pop();
+              showCoreStatusDialog(context);
+            },
+            child: Text(appLocalizations.coreStatus),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(context, rootNavigator: true).pop();
+            },
+            child: Text(appLocalizations.confirm),
+          ),
+        ],
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _memory?.show ?? '—',
+              style: context.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              appLocalizations.dashboardAverage(
+                TrafficValue(value: _memoryAverage).show,
+              ),
+              style: context.textTheme.bodySmall?.copyWith(
+                color: context.colorScheme.onSurfaceVariant,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            if (_memoryHistory.length > 1) ...[
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 36,
+                child: DashboardTrendLine(values: _memoryHistory),
+              ),
+            ],
+            const SizedBox(height: 8),
+            Text(appLocalizations.memoryInfoDesc),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    dashboardRefreshManager.tick2s.addListener(_pollStats);
+    dashboardRefreshManager.tick1s.addListener(_onSecondTick);
+    detectionState.state.addListener(_onDetectionChanged);
+    _initTimer = Timer(const Duration(milliseconds: 1000), _pollStats);
+  }
+
+  @override
+  void dispose() {
+    _initTimer?.cancel();
+    dashboardRefreshManager.tick2s.removeListener(_pollStats);
+    dashboardRefreshManager.tick1s.removeListener(_onSecondTick);
+    detectionState.state.removeListener(_onDetectionChanged);
+    super.dispose();
+  }
+
+  void _onSecondTick() {
+    // The painted run time and the live rates advance
+    // on the same 1 s tick the start button's readout
+    // and the satellite's speed arc used.
+    if (mounted && ref.read(runTimeProvider) != null) {
+      setState(() {});
+    }
+  }
+
+  void _onDetectionChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _pollStats() async {
+    if (!mounted || _pollingStats) return;
+    _pollingStats = true;
+    try {
+      final summary = await clashCore.getConnectionsSummary();
+      final memoryValue = await clashCore.getMemory();
+      if (mounted) {
+        setState(() {
+          _connections = _lastConnections = summary.total;
+          if (memoryValue > 0) {
+            _memory = _lastMemory = TrafficValue(value: memoryValue);
+            _recordMemorySample(memoryValue);
+          }
+        });
+      }
+    } catch (_) {
+      // Keep the last values, exactly as the band did.
+    } finally {
+      _pollingStats = false;
+    }
+  }
+
+  void _handleStart() async {
+    if (_isDisabled) return;
+    final newState =
+        ref.read(isSmartStoppedProvider) || ref.read(runTimeProvider) == null;
+    setState(() {
+      _isDisabled = true;
+      _optimisticStart = newState;
+    });
+    try {
+      await globalState.appController.updateStatus(newState);
+      // Semantic haptics (research item 19) — a connect
+      // that landed earns the success tap, a stop the plain
+      // toggle tap; failure is reported in the catch below.
+      if (newState) {
+        AppHaptics.success();
+      } else {
+        AppHaptics.toggle();
+      }
+    } catch (e) {
+      AppHaptics.error();
+      commonPrint.error('updateStatus failed: $e');
+      globalState.showNotifier(serviceToggleFailureNotice(e));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isDisabled = false;
+          _optimisticStart = null;
+        });
+      }
+    }
+  }
+
+  Future<void> _handleLongPress() async {
+    final isStart = ref.read(runTimeProvider) != null;
+    if (!isStart) return;
+    final result = await globalState.showMessage(
+      title: appLocalizations.restartCoreTitle,
+      message: TextSpan(text: appLocalizations.restartCoreDesc),
+    );
+    if (result == true) {
+      await globalState.appController.restartCore();
+      globalState.showNotifier(appLocalizations.success);
+    }
+  }
+
+  void _handleShowAddProfile() {
+    showExtend(
+      context,
+      builder: (_, type) {
+        return AdaptiveSheetScaffold(
+          type: type,
+          body: AddProfileView(context: context),
+          title: appLocalizations.add,
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = appLocalizations;
+    final selector = ref.watch(startButtonSelectorStateProvider);
+    final isSmartStopped = ref.watch(isSmartStoppedProvider);
+    final isRestarting = ref.watch(isRestartingCoreProvider);
+    final runTime = ref.watch(runTimeProvider);
+    final isStart = runTime != null;
+    final displayStart = isSmartStopped ? false : (_optimisticStart ?? isStart);
+    final canPress = selector.isInit && selector.hasProfile && !_isDisabled;
+    final hasNoProfile =
+        selector.isInit &&
+        !selector.hasProfile &&
+        !_isDisabled &&
+        !isSmartStopped;
+    final busy = !selector.isInit || isRestarting || _isDisabled;
+
+    final statusValue = isSmartStopped
+        ? l10n.coreSuspended
+        : busy
+        ? ''
+        : hasNoProfile
+        ? l10n.checkOrAddProfile
+        : !displayStart
+        ? l10n.serviceReady
+        : l10n.coreConnected;
+
+    // --- Connection group ---
+    final mode = ref.watch(patchClashConfigProvider.select((s) => s.mode));
+    final groupName = ref.watch(currentMainGroupNameProvider);
+    final detection = detectionState.state.value;
+    var groupLocation = '';
+    if (groupName != null) {
+      final ipInfo = detection.ipInfo;
+      groupLocation = mode == Mode.direct || ipInfo == null
+          ? ''
+          : [
+              ipInfo.country,
+              if (ipInfo.city != ipInfo.country) ipInfo.city,
+            ].where((item) => item?.isNotEmpty ?? false).join(' · ');
+    }
+    String nodeName;
+    String? nodeDelay;
+    if (mode == Mode.direct) {
+      nodeName = l10n.direct;
+      nodeDelay = null;
+    } else if (groupName == null) {
+      nodeName = '';
+      nodeDelay = null;
+    } else {
+      final rawName = ref.watch(
+        getProxyCardStateProvider(groupName).select((s) => s.proxyName),
+      );
+      final delay = ref.watch(getDelayProvider(proxyName: groupName));
+      nodeName = collapseRepeatedLeadingFlag(rawName);
+      nodeDelay = delay != null && delay > 0 ? '$delay ms' : null;
+    }
+
+    // 版面设置 (the block-era settings set): opacity,
+    // module gap, font scale, label colour and the
+    // custom background, read live so the settings
+    // sheet's changes land on the blocks the moment
+    // they move. The retired track width is not
+    // read — the blocks have no track.
+    final homeOpacity = ref.watch(
+      appSettingProvider.select((s) => s.homeLayoutOpacity),
+    );
+    final homeGapScale = ref.watch(
+      appSettingProvider.select((s) => s.homeModuleGap),
+    );
+    final homeFontScale = ref.watch(
+      appSettingProvider.select((s) => s.homeFontScale),
+    );
+    final homeLabelColorId = ref.watch(
+      appSettingProvider.select((s) => s.homeLabelColorId),
+    );
+    final homeBackgroundName = ref.watch(
+      appSettingProvider.select((s) => s.homeBackgroundName),
+    );
+    final watermarkOn = ref.watch(
+      appSettingProvider.select((s) => s.dashboardWatermark),
+    );
+
+    final isAndroid = system.isAndroid;
+    final tunOn = isAndroid
+        ? ref.watch(vpnSettingProvider.select((s) => s.enable))
+        : ref.watch(patchClashConfigProvider.select((s) => s.tun.enable));
+    final sysProxyOn = isAndroid
+        ? ref.watch(vpnSettingProvider.select((s) => s.systemProxy))
+        : ref.watch(networkSettingProvider.select((s) => s.systemProxy));
+
+    final todayTraffic = ref.watch(todayTrafficProvider).value;
+    final network = ref.watch(localNetworkProvider);
+    final intranet = network == null
+        ? '…'
+        : network.ip.isEmpty
+        ? l10n.noNetwork
+        : _maskIntranetIp(network.ip);
+
+    // --- Subscription group ---
+    final profile = ref.watch(currentProfileProvider);
+    final usage = profile == null ? null : ProfileUsage.of(profile);
+    final traffics = ref.read(trafficsProvider).list;
+    final traffic = traffics.isEmpty ? Traffic() : traffics.last;
+    final canRefresh =
+        profile != null &&
+        !profile.isUpdating &&
+        !(profile.type == ProfileType.file &&
+            profile.providerSubscriptions.isEmpty);
+    final double? usageRatio = (usage == null || usage.unlimited)
+        ? null
+        : usage.ratio;
+    final usagePct = usageRatio != null
+        ? (usageRatio * 100).toStringAsFixed(1)
+        : null;
+    final remainingPct = usageRatio != null
+        ? ((1 - usageRatio) * 100).toStringAsFixed(1)
+        : null;
+    final remainingBytes = usage?.remaining;
+
+    final data = BlockHomeData(
+      statusLabel: l10n.homeStatusLabel,
+      statusValue: statusValue,
+      statusLit: displayStart && !busy,
+      durationLabel: l10n.homeDurationLabel,
+      durationText: displayStart && !busy ? _formatRunTime(runTime) : null,
+      powerHint: l10n.homePowerHint,
+      modeLabel: Intl.message(mode.name),
+      tunLabel: l10n.tun,
+      tunCompactLabel: 'VPN',
+      tunOn: tunOn,
+      sysProxyLabel: l10n.systemProxy,
+      sysProxyOn: sysProxyOn,
+      unlockLabel: l10n.mediaUnlock,
+      toolboxLabel: l10n.toolbox,
+      groupLabel: l10n.homeGroupLabel,
+      groupName: groupName ?? '',
+      groupLocation: groupLocation,
+      intranetLabel: l10n.intranetIP,
+      intranetValue: intranet,
+      connectionsLabel: l10n.connection,
+      connectionsValue: '$_connections',
+      todayTrafficLabel: l10n.todayTraffic,
+      todayTrafficValue: todayTraffic == null
+          ? '—'
+          : TrafficValue(value: todayTraffic).show,
+      memoryLabel: l10n.memoryInfo,
+      memoryValue: _memory?.show ?? '—',
+      nodeName: nodeName,
+      nodeDelay: nodeDelay,
+      speedTestLabel: l10n.speedTest,
+      zodiacLabel: l10n.homeZodiacLabel,
+      activeZodiac: ref.watch(
+        themeSettingProvider.select((s) => s.zodiacTheme),
+      ),
+      onZodiacTap: (id) {
+        ref
+            .read(themeSettingProvider.notifier)
+            .updateState((state) => state.copyWith(zodiacTheme: id));
+      },
+      subscriptionName: profile == null
+          ? l10n.profile
+          : (profile.label ?? profile.id),
+      updatedLabel: l10n.updateTime,
+      updatedAgo: profile?.lastUpdateDate?.lastUpdateTimeDesc ?? '',
+      remainingLabel: remainingBytes != null
+          ? l10n.usageRemainingLabel
+          : null,
+      remainingValue: remainingBytes != null
+          ? TrafficValue(value: remainingBytes).show
+          : null,
+      totalLabel: usage != null ? l10n.usageTotalLabel : null,
+      totalValue: usage?.totalText,
+      expiryLabel: usage != null ? l10n.usageExpiryLabel : null,
+      expiryValue: usage != null ? _blockExpiryText(usage) : null,
+      usedLabel: usagePct != null ? l10n.usageUsedLabel : null,
+      usedValue: usagePct != null
+          ? '${TrafficValue(value: usage!.used).show} ($usagePct%)'
+          : null,
+      remainingText: remainingBytes != null && remainingPct != null
+          ? '${l10n.usageRemainingLabel} ${TrafficValue(value: remainingBytes).show} ($remainingPct%)'
+          : null,
+      remainingPctText: remainingBytes != null && remainingPct != null
+          ? '${l10n.usageRemainingLabel} $remainingPct%'
+          : null,
+      usedRatio: usageRatio,
+      downLabel: l10n.homeDownloadLabel,
+      upLabel: l10n.homeUploadLabel,
+      downRate: '${traffic.down.show}/s',
+      upRate: '${traffic.up.show}/s',
+      wheelUpdating: profile?.isUpdating ?? false,
+      wheelEnabled: canRefresh,
+      onWheelTap: canRefresh
+          ? () => refreshProfileSubscription(context, ref, profile)
+          : null,
+      opacitySetting: homeOpacity,
+      gapScale: homeGapScale,
+      fontScale: homeFontScale,
+      labelColor: resolveHomeLabelColor(
+        homeLabelColorId,
+        Theme.of(context).brightness,
+      ),
+      customBackgroundActive: homeBackgroundName != null,
+      onPower: hasNoProfile
+          ? _handleShowAddProfile
+          : canPress
+          ? _handleStart
+          : () {},
+      onPowerLongPress: _handleLongPress,
+      onSelectNode: groupName == null
+          ? () {}
+          : () => showGroupProxySheet(context, groupName),
+      onTestNode: mode == Mode.direct || groupName == null
+          ? () {}
+          : () => proxies_common.testSwitchedGroupDelay(groupName),
+      onMode: () => showOutboundModeSheet(context),
+      onToggleTun: () {
+        AppHaptics.toggle();
+        if (isAndroid) {
+          ref
+              .read(vpnSettingProvider.notifier)
+              .updateState((state) => state.copyWith(enable: !state.enable));
+        } else {
+          ref
+              .read(patchClashConfigProvider.notifier)
+              .updateState((state) => state.copyWith.tun(enable: !tunOn));
+        }
+      },
+      onToggleSysProxy: () {
+        AppHaptics.toggle();
+        if (isAndroid) {
+          ref
+              .read(vpnSettingProvider.notifier)
+              .updateState(
+                (state) => state.copyWith(systemProxy: !state.systemProxy),
+              );
+        } else {
+          ref
+              .read(networkSettingProvider.notifier)
+              .updateState(
+                (state) => state.copyWith(systemProxy: !state.systemProxy),
+              );
+        }
+      },
+      onUnlock: () => BaseNavigator.push(context, const MediaUnlockPage()),
+      onToolbox: () => BaseNavigator.push(context, const ToolboxPage()),
+      onLowerCentre: () => globalState.appController.toProfiles(),
+      onLowerSelect: () => globalState.appController.toProfiles(),
+      onMemory: () => _showMemoryInfoDialog(context),
+      onIntranetIp: () => showIntranetIpInfoSheet(context),
+      onTodayTraffic: () =>
+          BaseNavigator.push(context, const TrafficStatsPage()),
+      onConnections: () => showExtend(
+        context,
+        builder: (_, _) => const ConnectionsView(respectCurrentPage: false),
+      ),
+      onSpeedTest: () => BaseNavigator.push(context, const SpeedTestPage()),
+      onGroupLongPress: () {
+        final rawIpInfo = detectionState.rawIpInfo;
+        if (rawIpInfo != null) {
+          showIpDetailDialog(
+            context,
+            rawIpInfo.ip,
+            preloaded: rawIpInfo,
+            showRisk: detectionState.riskyIp.value == rawIpInfo.ip,
+            detectionActions: true,
+          );
+        } else {
+          detectionState.manualRefresh();
+        }
+      },
+      onTunLongPress: () {
+        if (isAndroid) {
+          showVpnSheet(context);
+        } else {
+          showTunSheet(context);
+        }
+      },
+      onSysProxyLongPress: () => showSystemProxySheet(context),
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final media = MediaQuery.of(context);
+        final isMobile = ref.watch(isMobileViewProvider);
+        final bottomReserve = isMobile
+            ? getFloatingBottomBarReserveHeight(context)
+            : 0.0;
+        final desktop = constraints.maxWidth > maxMobileWidth;
+        final layout = desktop
+            ? _desktopLayout(homeGapScale)
+            : _phoneLayout(homeGapScale);
+        final scale = constraints.maxWidth / layout.size.width;
+        final panelHeight = layout.size.height * scale;
+        // Seat the watermark strip on the same anchor
+        // the rest of the app uses (T524): its bottom
+        // edge belongs on the floating bar's reserve
+        // line. When the room between the app bar and
+        // that line is taller than panel + strip, the
+        // difference becomes a spacer (capped, so a
+        // very tall screen never strands the strip);
+        // when the room is shorter the page scrolls,
+        // exactly as before.
+        final room =
+            media.size.height -
+            media.padding.top -
+            kToolbarHeight -
+            bottomReserve -
+            16;
+        var spacer = room - panelHeight - (watermarkOn ? 76.0 : 0.0);
+        if (spacer < 0) spacer = 0;
+        if (spacer > 120) spacer = 120;
+        final heroRect = layout.of(BlockPiece.hero).rect;
+        final heroCx = heroRect.center.dx * scale;
+        final heroCy = heroRect.center.dy * scale;
+        return Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              SizedBox(
+                width: constraints.maxWidth,
+                height: panelHeight,
+                child: Stack(
+                  children: [
+                    // The hero zone carries no constellation
+                    // line layer: the clean field repaints the
+                    // backdrop's base + glow layers at page
+                    // alignment over the zone (T357 mechanism;
+                    // the big watermark layer is deleted
+                    // app-wide, T521). With a custom
+                    // background the clean field stands down
+                    // entirely — the user's photo is the
+                    // field, and the translucent blocks show
+                    // it through.
+                    if (homeBackgroundName == null)
+                      const Positioned.fill(child: HeroCleanField()),
+                    BlockHomePanel(data: data),
+                    if (busy)
+                      Positioned(
+                        left: heroCx - 17,
+                        top: heroCy - 17,
+                        child: SpinKitThreeBounce(
+                          color: Theme.of(context).colorScheme.primary,
+                          size: 34,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (spacer > 0) SizedBox(height: spacer),
+              // The small watermark trio lives in the
+              // page on the dashboard — the shared
+              // backdrop's own trio is gated off here
+              // (the hero's clean field covers its
+              // seat), and this strip seats it whole
+              // inside the page at the lower right,
+              // clear of every edge and of the floating
+              // capsule bar (steer 1: same anchor as
+              // every other page's overlay seat).
+              if (watermarkOn) HomeWatermarkStrip(themeId: data.activeZodiac),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}

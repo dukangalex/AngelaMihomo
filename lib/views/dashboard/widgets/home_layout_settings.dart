@@ -9,29 +9,36 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
-import 'ribbon_eight.dart';
+import 'block_home.dart';
 
-/// T521 （版面设置， user ruling 2026-12-04 06:01):
-/// the home layout settings — panel opacity,
-/// track width, text size, label colour and a
-/// custom home background. Every control writes
-/// the AppSettingProps store the moment it moves
+/// T521/T528 （版面设置， user rulings 2026-12-04
+/// 06:01 and the block-era follow-up): the home
+/// layout settings — panel opacity, module gap,
+/// text size, label colour and a custom home
+/// background. Every control writes the
+/// AppSettingProps store the moment it moves
 /// (live effect, persisted with the rest of the
 /// app settings), every range is clamped to the
-/// guarded band the home figure can honour, and
+/// guarded band the home panel can honour, and
 /// every item carries its own restore-default.
 ///
 /// Ranges and defaults:
 /// - opacity 0..1 (default 0.5) — a normalized
-///   value; the painter maps it to a fill alpha
-///   that stays plainly translucent at both ends,
-///   never invisible, never opaque.
-/// - track width 0.85..1.10 (default 1.0) — the
-///   figure still contain-fits between the page
-///   columns at the widest stop.
+///   value; the painter maps it onto the block
+///   faces' alpha tokens so the faces stay plainly
+///   translucent at both ends, never invisible,
+///   never opaque. Manual setting always wins.
+/// - module gap 0.5..1.75 (default 1.0) — the
+///   block panel's gap factor: the three named
+///   stops are 紧凑 0.5 / 标准 1.0 / 宽松 1.75;
+///   block widths redistribute so the panel's
+///   total size never moves. (T528: this replaces
+///   the ribbon's track width — the blocks have
+///   no track, and the old stored value is
+///   ignored on read.)
 /// - text size 0.90..1.25 (default 1.0) — the
-///   painted arc text additionally never drops
-///   below the 11dp readability floor.
+///   block text additionally never drops below
+///   the 11dp readability floor.
 /// - label colour: a preset id or null （跟随默认）.
 /// - background: a file name inside the app data
 ///   directory, or null for the default field.
@@ -39,10 +46,10 @@ class HomeLayoutSettingsView extends ConsumerWidget {
   const HomeLayoutSettingsView({super.key});
 
   static const double opacityDefault = 0.5;
-  static const double trackWidthDefault = 1.0;
+  static const double moduleGapDefault = 1.0;
   static const double fontScaleDefault = 1.0;
-  static const double trackWidthMin = 0.85;
-  static const double trackWidthMax = 1.10;
+  static const double moduleGapMin = 0.5;
+  static const double moduleGapMax = 1.75;
   static const double fontScaleMin = 0.90;
   static const double fontScaleMax = 1.25;
 
@@ -105,14 +112,14 @@ class HomeLayoutSettingsView extends ConsumerWidget {
                 _update(ref, (s) => s.copyWith(homeLayoutOpacity: v)),
           ),
           _sliderRow(
-            title: appLocalizations.homeTrackWidth,
-            value: settings.homeTrackWidth,
-            min: trackWidthMin,
-            max: trackWidthMax,
-            divisions: 25,
-            defaultValue: trackWidthDefault,
+            title: appLocalizations.homeModuleSpacing,
+            value: settings.homeModuleGap,
+            min: moduleGapMin,
+            max: moduleGapMax,
+            divisions: 5,
+            defaultValue: moduleGapDefault,
             onChanged: (v) =>
-                _update(ref, (s) => s.copyWith(homeTrackWidth: v)),
+                _update(ref, (s) => s.copyWith(homeModuleGap: v)),
           ),
           _sliderRow(
             title: appLocalizations.homeFontScale,

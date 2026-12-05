@@ -1031,7 +1031,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "domain": MessageLookupByLibrary.simpleMessage("دامنه"),
     "doubleBounce": MessageLookupByLibrary.simpleMessage("جهش دوگانه"),
-    "download": MessageLookupByLibrary.simpleMessage("دانلود"),
+    "download": MessageLookupByLibrary.simpleMessage("سرعت دانلود"),
     "downloadSpeed": MessageLookupByLibrary.simpleMessage("Download speed"),
     "dozeSuspend": MessageLookupByLibrary.simpleMessage("پشتیبانی از Doze"),
     "dozeSuspendDesc": MessageLookupByLibrary.simpleMessage(
@@ -1319,6 +1319,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "homePickImage": MessageLookupByLibrary.simpleMessage("Choose Image"),
     "homeResetItem": MessageLookupByLibrary.simpleMessage("Reset"),
     "homeTrackWidth": MessageLookupByLibrary.simpleMessage("Track Width"),
+    "homeModuleSpacing": MessageLookupByLibrary.simpleMessage("فاصله ماژول‌ها"),
+    "homeStatusLabel": MessageLookupByLibrary.simpleMessage("وضعیت اتصال"),
+    "homeDurationLabel": MessageLookupByLibrary.simpleMessage("مدت اتصال"),
+    "homeGroupLabel": MessageLookupByLibrary.simpleMessage("انتخاب گره"),
+    "homeZodiacLabel": MessageLookupByLibrary.simpleMessage("تم زودیاک"),
+    "homePowerHint": MessageLookupByLibrary.simpleMessage("روشن/خاموش · ضربه برای شروع/توقف، نگه‌داشتن برای راه‌اندازی مجدد هسته"),
+    "homeDownloadLabel": MessageLookupByLibrary.simpleMessage("سرعت دانلود"),
+    "homeUploadLabel": MessageLookupByLibrary.simpleMessage("سرعت آپلود"),
+    "usageUsedLabel": MessageLookupByLibrary.simpleMessage("استفاده شده"),
     "host": MessageLookupByLibrary.simpleMessage("هاست"),
     "hostsDesc": MessageLookupByLibrary.simpleMessage(
       "افزودن Hosts به پروفایل فعلی",
@@ -3339,7 +3348,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateVerifying": MessageLookupByLibrary.simpleMessage(
       "در حال بررسی فایل دانلودشده",
     ),
-    "upload": MessageLookupByLibrary.simpleMessage("آپلود"),
+    "upload": MessageLookupByLibrary.simpleMessage("سرعت آپلود"),
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("Upload speed"),
     "url": MessageLookupByLibrary.simpleMessage("آدرس URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage(

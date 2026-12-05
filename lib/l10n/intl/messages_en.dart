@@ -1029,7 +1029,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "domain": MessageLookupByLibrary.simpleMessage("Domain"),
     "doubleBounce": MessageLookupByLibrary.simpleMessage("Double Bounce"),
-    "download": MessageLookupByLibrary.simpleMessage("Download"),
+    "download": MessageLookupByLibrary.simpleMessage("Downlink"),
     "downloadSpeed": MessageLookupByLibrary.simpleMessage("Download speed"),
     "dozeSuspend": MessageLookupByLibrary.simpleMessage("Doze Support"),
     "dozeSuspendDesc": MessageLookupByLibrary.simpleMessage(
@@ -1313,6 +1313,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "homePickImage": MessageLookupByLibrary.simpleMessage("Choose Image"),
     "homeResetItem": MessageLookupByLibrary.simpleMessage("Reset"),
     "homeTrackWidth": MessageLookupByLibrary.simpleMessage("Track Width"),
+    "homeModuleSpacing": MessageLookupByLibrary.simpleMessage("Module Spacing"),
+    "homeStatusLabel": MessageLookupByLibrary.simpleMessage("Connection"),
+    "homeDurationLabel": MessageLookupByLibrary.simpleMessage("Duration"),
+    "homeGroupLabel": MessageLookupByLibrary.simpleMessage("Node"),
+    "homeZodiacLabel": MessageLookupByLibrary.simpleMessage("Zodiac Theme"),
+    "homePowerHint": MessageLookupByLibrary.simpleMessage("Power · tap to start/stop, long-press to restart core"),
+    "homeDownloadLabel": MessageLookupByLibrary.simpleMessage("Downlink"),
+    "homeUploadLabel": MessageLookupByLibrary.simpleMessage("Uplink"),
+    "usageUsedLabel": MessageLookupByLibrary.simpleMessage("Used"),
     "host": MessageLookupByLibrary.simpleMessage("Host"),
     "hostsDesc": MessageLookupByLibrary.simpleMessage(
       "Append hosts to current config",
@@ -3297,7 +3306,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateVerifying": MessageLookupByLibrary.simpleMessage(
       "Verifying the downloaded file",
     ),
-    "upload": MessageLookupByLibrary.simpleMessage("Upload"),
+    "upload": MessageLookupByLibrary.simpleMessage("Uplink"),
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("Upload speed"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("Get profile via URL"),

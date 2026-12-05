@@ -162,7 +162,7 @@ void main() {
     testWidgets('on the dashboard the overlay stands down', (tester) async {
       await pumpPage(tester, true, dashboard: true);
       // The dashboard renders its trio in-page
-      // (RibbonHomeHero's strip); the overlay paints
+      // (BlockHomeHero's strip); the overlay paints
       // nothing there.
       expect(find.byType(ZodiacWatermarkTrio), findsNothing);
       expect(

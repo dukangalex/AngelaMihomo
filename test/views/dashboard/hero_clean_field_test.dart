@@ -110,7 +110,7 @@ void main() {
               builder: (context) {
                 globalState.theme = CommonTheme.of(context, 1);
                 globalState.measure = Measure.of(context, 1);
-                return const RibbonHomeHero();
+                return const BlockHomeHero();
               },
             ),
           ),
@@ -121,7 +121,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(
       find.descendant(
-        of: find.byType(RibbonHomeHero),
+        of: find.byType(BlockHomeHero),
         matching: find.byType(HeroCleanField),
       ),
       findsOneWidget,
