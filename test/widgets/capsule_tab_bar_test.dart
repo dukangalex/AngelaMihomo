@@ -1,0 +1,162 @@
+import 'package:angelamihomo/enum/enum.dart';
+import 'package:angelamihomo/l10n/l10n.dart';
+import 'package:angelamihomo/models/models.dart';
+import 'package:angelamihomo/widgets/capsule_tab_bar.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// T526 locking tests for the floating capsule tab bar
+/// (successor of the T371 orbit-rail tests): every
+/// face's name is always on screen in the full capsule,
+/// a tap reports the tapped face's index, and scroll
+/// travel minimises the bar to the current face's pill
+/// until travel reverses or the pill is tapped.
+void main() {
+  final labels = [
+    PageLabel.dashboard,
+    PageLabel.proxies,
+    PageLabel.profiles,
+    PageLabel.connections,
+    PageLabel.tools,
+    PageLabel.palace,
+  ];
+
+  List<NavigationItem> items() => [
+    for (final label in labels)
+      NavigationItem(
+        icon: const Icon(Icons.circle),
+        label: label,
+        builder: (_) => const SizedBox.shrink(),
+      ),
+  ];
+
+  Future<void> pumpBar(
+    WidgetTester tester, {
+    required int currentIndex,
+    required ValueChanged<int> onTap,
+  }) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          locale: const Locale('zh'),
+          localizationsDelegates: const [AppLocalizations.delegate],
+          home: Scaffold(
+            bottomNavigationBar: CapsuleTabBar(
+              navigationItems: items(),
+              selectedIndex: currentIndex,
+              onTabChange: onTap,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+  }
+
+  // The bar renders each face's name twice in the
+  // tree — once in the full row (10.5px) and once in
+  // the minimised pill (12.5px) — with opacities
+  // cross-fading between them; the finders separate
+  // the two layers by font size.
+  Finder itemLabel(String name) => find.byWidgetPredicate(
+    (w) => w is Text && w.data == name && w.style?.fontSize == 10.5,
+  );
+  Finder pillLabel(String name) => find.byWidgetPredicate(
+    (w) => w is Text && w.data == name && w.style?.fontSize == 12.5,
+  );
+
+  testWidgets('all six face names are visible at once', (tester) async {
+    await pumpBar(tester, currentIndex: 0, onTap: (_) {});
+    for (final label in labels) {
+      expect(itemLabel(label.localizedName), findsOneWidget, reason: '$label');
+    }
+  });
+
+  testWidgets('tapping a face reports its index', (tester) async {
+    int? tapped;
+    await pumpBar(tester, currentIndex: 0, onTap: (i) => tapped = i);
+    await tester.tap(itemLabel(PageLabel.palace.localizedName));
+    expect(tapped, 5);
+    await tester.tap(itemLabel(PageLabel.profiles.localizedName));
+    expect(tapped, 2);
+  });
+
+  testWidgets('minimised scope shows only the current face pill', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          locale: const Locale('zh'),
+          localizationsDelegates: const [AppLocalizations.delegate],
+          home: Scaffold(
+            bottomNavigationBar: CapsuleBarScope(
+              minimized: true,
+              restore: () {},
+              child: CapsuleTabBar(
+                navigationItems: items(),
+                selectedIndex: 1,
+                onTabChange: (_) {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    // The current face's name rides the pill at full
+    // opacity while the full row (including the same
+    // face's item label) is faded out completely.
+    final pill = pillLabel(PageLabel.proxies.localizedName);
+    expect(pill, findsOneWidget);
+    double opacityOf(Finder target) => tester
+        .widgetList<Opacity>(
+          find.ancestor(of: target, matching: find.byType(Opacity)),
+        )
+        .first
+        .opacity;
+    expect(opacityOf(pill), 1);
+    expect(opacityOf(itemLabel(PageLabel.proxies.localizedName)), 0);
+    expect(opacityOf(itemLabel(PageLabel.dashboard.localizedName)), 0);
+  });
+
+  testWidgets('scroll travel minimises and restores through the scope', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          locale: const Locale('zh'),
+          localizationsDelegates: const [AppLocalizations.delegate],
+          home: CapsuleBarMinimizer(
+            child: Scaffold(
+              body: ListView.builder(
+                itemCount: 60,
+                itemBuilder: (_, i) => SizedBox(height: 48, child: Text('r$i')),
+              ),
+              bottomNavigationBar: CapsuleTabBar(
+                navigationItems: items(),
+                selectedIndex: 0,
+                onTabChange: (_) {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    CapsuleBarScope scope() =>
+        tester.widget<CapsuleBarScope>(find.byType(CapsuleBarScope));
+    expect(scope().minimized, isFalse);
+    // Scroll down through the list: the bar minimises.
+    await tester.drag(find.text('r10'), const Offset(0, -600));
+    await tester.pump();
+    expect(scope().minimized, isTrue);
+    // Scroll back up: it restores. (r10 has scrolled
+    // off by now; r20 is in the visible window.)
+    await tester.drag(find.text('r20'), const Offset(0, 600));
+    await tester.pump();
+    expect(scope().minimized, isFalse);
+  });
+}

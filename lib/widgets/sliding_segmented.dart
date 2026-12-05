@@ -1,0 +1,184 @@
+import 'package:angelamihomo/common/common.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/physics.dart';
+
+/// One segment of a [SlidingSegmentedControl].
+class SlidingSegment {
+  final IconData? icon;
+  final String label;
+  const SlidingSegment({this.icon, required this.label});
+}
+
+/// T526 (Apple-design batch 2; research item 24): a
+/// segmented control whose indicator pill *slides*
+/// between segments on the house spring instead of the
+/// selection jumping cut-to-cut. The spring is
+/// [AppSprings.springSheet] — the sheet/drawer house
+/// pair (damping 0.8, response 0.3) — resolved through
+/// the shared reduced-motion policy, so under reduced
+/// motion the pill snaps with no travel (audit D6/D7).
+/// No parameter table lives here; the constants are
+/// batch 1's single source in lib/common/motion.dart.
+///
+/// The track is a translucent token fill (the glass
+/// recipe's optional track treatment is deliberately
+/// off here: inside a sheet the backdrop behind the
+/// track is the sheet's own flat surface, so sampling
+/// it would buy nothing — the sample index's own
+/// zero-cost ruling). The pill and its colours come
+/// from the ambient color scheme, so theme changes
+/// propagate like everywhere else (audit D9).
+class SlidingSegmentedControl extends StatefulWidget {
+  final List<SlidingSegment> segments;
+  final int selectedIndex;
+  final ValueChanged<int> onChanged;
+  final double height;
+
+  const SlidingSegmentedControl({
+    super.key,
+    required this.segments,
+    required this.selectedIndex,
+    required this.onChanged,
+    this.height = 42,
+  });
+
+  @override
+  State<SlidingSegmentedControl> createState() =>
+      _SlidingSegmentedControlState();
+}
+
+class _SlidingSegmentedControlState extends State<SlidingSegmentedControl>
+    with SingleTickerProviderStateMixin {
+  /// The indicator's continuous seat (0..segments-1);
+  /// mid-flight values are the spring's overshoot,
+  /// exactly the sample's three keyframes.
+  late final AnimationController _slide;
+
+  @override
+  void initState() {
+    super.initState();
+    _slide = AnimationController.unbounded(
+      vsync: this,
+      value: widget.selectedIndex.toDouble(),
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant SlidingSegmentedControl oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selectedIndex != oldWidget.selectedIndex) {
+      if (context.reducedMotion) {
+        _slide.value = widget.selectedIndex.toDouble();
+      } else {
+        _slide.animateWith(
+          SpringSimulation(
+            AppSprings.resolve(context, AppSprings.springSheet),
+            _slide.value,
+            widget.selectedIndex.toDouble(),
+            0,
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _slide.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = colorScheme.onSurface;
+    final idle = ink.withValues(alpha: 0.55);
+    final track = colorScheme.surfaceContainerHighest;
+    final pill = dark ? colorScheme.primaryContainer : colorScheme.surface;
+    return Container(
+      height: widget.height,
+      decoration: BoxDecoration(
+        color: track.withValues(alpha: dark ? 0.55 : 0.7),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      padding: const EdgeInsets.all(4),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final segW = constraints.maxWidth / widget.segments.length;
+          return AnimatedBuilder(
+            animation: _slide,
+            builder: (context, _) {
+              final position = _slide.value;
+              return Stack(
+                children: [
+                  Positioned(
+                    left: segW * position,
+                    top: 0,
+                    bottom: 0,
+                    width: segW,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: pill,
+                        borderRadius: BorderRadius.circular(999),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(
+                              alpha: dark ? 0.35 : 0.14,
+                            ),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      for (var i = 0; i < widget.segments.length; i++)
+                        Expanded(
+                          child: InkWell(
+                            onTap: () => widget.onChanged(i),
+                            borderRadius: BorderRadius.circular(999),
+                            child: Center(
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (widget.segments[i].icon != null) ...[
+                                    Icon(
+                                      widget.segments[i].icon,
+                                      size: 17,
+                                      color: (position - i).abs() < 0.5
+                                          ? ink
+                                          : idle,
+                                    ),
+                                    const SizedBox(width: 5),
+                                  ],
+                                  Text(
+                                    widget.segments[i].label,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: (position - i).abs() < 0.5
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color: (position - i).abs() < 0.5
+                                          ? ink
+                                          : idle,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}

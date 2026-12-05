@@ -93,7 +93,7 @@ class _HomePageState extends State<HomePage> {
                   navigationItems: navigationItems,
                   currentIndex: currentIndex,
                 )
-              : OrbitRailNavBar(
+              : CapsuleTabBar(
                   navigationItems: navigationItems,
                   selectedIndex: currentIndex,
                   onTabChange: (index) {
@@ -153,16 +153,22 @@ class _HomePageState extends State<HomePage> {
               context: context,
               child: bottomNavigationBar,
             );
-            bodyWidget = Stack(
-              children: [
-                Positioned.fill(child: RepaintBoundary(child: pageContent)),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: RepaintBoundary(child: navBar),
-                ),
-              ],
+            // T526: the capsule minimizer wraps the
+            // whole mobile shell so page scroll travel
+            // can minimise the floating capsule bar and
+            // the bar can read that state back.
+            bodyWidget = CapsuleBarMinimizer(
+              child: Stack(
+                children: [
+                  Positioned.fill(child: RepaintBoundary(child: pageContent)),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: RepaintBoundary(child: navBar),
+                  ),
+                ],
+              ),
             );
           }
           // The zodiac backdrop is painted once at the app root (see

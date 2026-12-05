@@ -1396,7 +1396,19 @@ class _RibbonPainter extends CustomPainter {
   final RibbonEightGeometry geo;
   final bool dark;
 
-  const _RibbonPainter(this.data, this.geo, {required this.dark});
+  /// T526: the glass specular edge colour, resolved by
+  /// the hero from the ambient StarRail glow-line token
+  /// so a constellation theme switch re-tints the
+  /// glass edge in the same frame (audit D9). Falls
+  /// back to plain white where no token rides.
+  final Color glassEdge;
+
+  const _RibbonPainter(
+    this.data,
+    this.geo, {
+    required this.dark,
+    this.glassEdge = const Color(0xFFFFFFFF),
+  });
 
   /// T521 (user ruling 2026-12-04 05:57): the
   /// lines are blue-and-white porcelain — cobalt
@@ -1503,8 +1515,40 @@ class _RibbonPainter extends CustomPainter {
     // strip polygons of the band face; the under
     // diagonal's fill is cut at the waist crossing
     // by the same clip as its lines.
+    //
+    // T526 (Apple-design batch 2): the band face is
+    // glass now — the hero stack samples the backdrop
+    // under the exact band-face clip (blur + saturation,
+    // see RibbonEightHero), so the painter no longer
+    // lays the full porcelain fill. What stays is a
+    // whisper of the porcelain tint — its alpha still
+    // driven by the user's layout transparency setting
+    // through the T521 mapping, scaled to the glass
+    // calibration (dark 0.10 / light 0.16 at the
+    // default stop) so arc text keeps its ground — and
+    // a specular edge along the face outline, bright
+    // at the top and fading down, the static
+    // approximation of lensing. The edge colour is the
+    // ambient glow-line token, never a baked white.
     final bandFill = Paint()
-      ..color = _bandFillColor.withValues(alpha: _bandFillAlpha);
+      ..color = _bandFillColor.withValues(
+        alpha: _bandFillAlpha * (dark ? 0.4 : 0.31),
+      );
+    final glassEdgeShader = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [
+        glassEdge.withValues(alpha: dark ? 0.65 : 0.85),
+        glassEdge.withValues(alpha: 0.10),
+        glassEdge.withValues(alpha: dark ? 0.28 : 0.40),
+      ],
+      stops: const [0.0, 0.45, 1.0],
+    ).createShader(geo.designBounds);
+    final glassEdgePaint = Paint()
+      ..shader = glassEdgeShader
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2
+      ..strokeJoin = StrokeJoin.round;
     // Porcelain highlight: a hair of white light
     // riding the line centres, the glaze shine.
     final highlight = Paint()
@@ -1557,13 +1601,16 @@ class _RibbonPainter extends CustomPainter {
         canvas.drawPath(p, glow);
       }
     }
-    // Band fill first (the exact face polygons),
-    // then the lines.
+    // Band tint first (the exact face polygons, over
+    // the hero's glass sample), the specular edge on
+    // the same outlines, then the lines.
     canvas.save();
     canvas.clipPath(geo.underClipComplement);
     canvas.drawPath(geo.bandFaceUnder, bandFill);
+    canvas.drawPath(geo.bandFaceUnder, glassEdgePaint);
     canvas.restore();
     canvas.drawPath(geo.bandFaceMain, bandFill);
+    canvas.drawPath(geo.bandFaceMain, glassEdgePaint);
     // The under diagonal is cut where the over
     // diagonal crosses it: a difference clip, so
     // the page background shows through the notch.
@@ -1875,6 +1922,9 @@ class _RibbonPainter extends CustomPainter {
     // sits the small concentric speed-test button —
     // deep-green rings, bright-green core, no text
     // inside (the delay rides the row beside it).
+    // T526 integration (D15): the small button stays
+    // plain concentric rings — no glass; the glass
+    // disc moved to the power button below.
     final sc = geo.speedCentreDesign;
     final ringColor = dark ? const Color(0xFF1F9D66) : const Color(0xFF0A6E3C);
     canvas.drawCircle(
@@ -1895,8 +1945,15 @@ class _RibbonPainter extends CustomPainter {
     );
     canvas.drawCircle(sc, 8.8, Paint()..color = _valueGreen);
     // The upper hole's centre is the power (start)
-    // button: a porcelain disc with a cobalt ring
-    // and the power glyph in the bright value
+    // button. T526 integration (user rulings
+    // 2026-12-04): the glass disc lives here, not
+    // on the retired big speed-test button — the
+    // hero stack samples the backdrop under a disc
+    // clip at this exact centre/radius, so the
+    // painter lays no flat porcelain fill any more;
+    // a whisper of the disc tint and a specular arc
+    // ride over the sample instead, then the cobalt
+    // ring and the power glyph in the bright value
     // green. The status / duration stack under it
     // stays part of the power zone.
     final pc = RibbonEightGeometry.powerButtonCentre;
@@ -1905,8 +1962,25 @@ class _RibbonPainter extends CustomPainter {
       RibbonEightGeometry.powerButtonRadius,
       Paint()
         ..color = (dark ? const Color(0xFF171138) : const Color(0xFFFFFFFF))
-            .withValues(alpha: 0.92),
+            .withValues(alpha: dark ? 0.25 : 0.30),
     );
+    final discRect = Rect.fromCircle(
+      center: pc,
+      radius: RibbonEightGeometry.powerButtonRadius - 7,
+    );
+    final discSpecular = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          glassEdge.withValues(alpha: dark ? 0.75 : 0.9),
+          glassEdge.withValues(alpha: 0),
+        ],
+      ).createShader(discRect)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4.5
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(discRect, -2.35, 1.5, false, discSpecular);
     canvas.drawCircle(
       pc,
       RibbonEightGeometry.powerButtonRadius,
@@ -2000,7 +2074,7 @@ class _RibbonPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RibbonPainter old) =>
-      old.data != data || old.dark != dark;
+      old.data != data || old.dark != dark || old.glassEdge != glassEdge;
 }
 
 /// A leaf render object that claims taps only inside
@@ -2083,6 +2157,32 @@ class _RenderPathHit extends RenderBox {
 
   @override
   void paint(PaintingContext context, Offset offset) {}
+}
+
+/// T526: clips the band's glass backdrop sample to
+/// the exact band face (main + under polygons under
+/// the geometry's own fit transform). Because the
+/// clip is rebuilt from [RibbonEightGeometry] on
+/// every layout, a future geometry replacement
+/// re-hangs the material on the new faces with no
+/// coordinate edits here (audit D15).
+class BandFaceClipper extends CustomClipper<Path> {
+  final RibbonEightGeometry geo;
+  const BandFaceClipper(this.geo);
+
+  @override
+  Path getClip(Size size) {
+    final m = Matrix4.identity()
+      ..translateByDouble(geo.origin.dx, geo.origin.dy, 0.0, 1.0)
+      ..scaleByDouble(geo.scale, geo.scale, 1.0, 1.0);
+    return Path()
+      ..addPath(geo.bandFaceMain.transform(m.storage), Offset.zero)
+      ..addPath(geo.bandFaceUnder.transform(m.storage), Offset.zero);
+  }
+
+  @override
+  bool shouldReclip(covariant BandFaceClipper oldClipper) =>
+      oldClipper.geo != geo;
 }
 
 /// The ribbon figure-8 hero: the constructed figure
@@ -2245,9 +2345,53 @@ class RibbonEightHero extends StatelessWidget {
           height: size.height,
           child: Stack(
             children: [
+              // T526 (Apple-design batch 2): the glass
+              // material layer. The band's backdrop
+              // sample is clipped to the geometry's own
+              // band-face paths — the material hangs on
+              // the paths, never on baked coordinates,
+              // so when the panel line (T525) replaces
+              // the figure's geometry the glass follows
+              // the new faces automatically (audit D15).
+              // The power (start) button's disc samples
+              // likewise, at the geometry's power
+              // centre/radius — the glass button object
+              // is the power key (user rulings
+              // 2026-12-04); the small speed-test button
+              // at the node row's end stays plain. The
+              // painter above lays only the calibrated
+              // tint + specular edge over these samples.
+              Positioned.fill(
+                child: ClipPath(
+                  clipper: BandFaceClipper(geo),
+                  child: BackdropFilter(
+                    filter: glassFilter(sigma: 13),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: geo.powerCentre.dx - geo.powerRadius,
+                top: geo.powerCentre.dy - geo.powerRadius,
+                width: geo.powerRadius * 2,
+                height: geo.powerRadius * 2,
+                child: ClipOval(
+                  child: BackdropFilter(
+                    filter: glassFilter(sigma: 14),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+              ),
               Positioned.fill(
                 child: CustomPaint(
-                  painter: _RibbonPainter(data, geo, dark: dark),
+                  painter: _RibbonPainter(
+                    data,
+                    geo,
+                    dark: dark,
+                    glassEdge:
+                        context.starRail?.glowLine ??
+                        const Color(0xFFFFFFFF),
+                  ),
                 ),
               ),
               ...targets,
