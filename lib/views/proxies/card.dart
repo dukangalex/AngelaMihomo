@@ -354,6 +354,27 @@ class ProxyCard extends StatelessWidget {
     );
   }
 
+  /// T526: the long-press presentation — the same
+  /// actions as [_openActions], composed as a lifted
+  /// preview + menu (see showProxyPreviewMenu for the
+  /// agreed division of labour). The secondary-tap
+  /// menu keeps the anchored presentation above.
+  void _openPreview(BuildContext context, WidgetRef ref) {
+    showProxyPreviewMenu(
+      context,
+      groupName: groupName,
+      groupType: groupType,
+      proxy: proxy,
+      testUrl: testUrl,
+      locked:
+          groupType.isComputedSelected &&
+          ref.read(getProxyNameProvider(groupName)) == proxy.name,
+      coreRunning: ref.read(runTimeProvider) != null,
+      proxyGroup: ref.read(groupsProvider).getGroup(proxy.name),
+      proxyGroupSelected: ref.read(selectedMapProvider)[proxy.name] ?? '',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Consumer(
@@ -385,7 +406,7 @@ class ProxyCard extends StatelessWidget {
               elevated: false,
               clipBehavior: Clip.none,
               onPressed: () => _changeProxy(ref),
-              onLongPress: hasActions ? () => _openActions(context, ref) : null,
+              onLongPress: hasActions ? () => _openPreview(context, ref) : null,
               isSelected: isSelected,
               child: Container(
                 alignment: Alignment.centerLeft,

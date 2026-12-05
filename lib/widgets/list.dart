@@ -210,7 +210,7 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
     required this.title,
     this.subtitle,
     this.leading,
-    this.padding = const EdgeInsets.symmetric(horizontal: 16),
+    this.padding = const EdgeInsets.symmetric(horizontal: StarRailSpace.md),
     this.trailing,
     this.horizontalTitleGap,
     this.dense,
@@ -226,7 +226,7 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
     required this.title,
     this.subtitle,
     this.leading,
-    this.padding = const EdgeInsets.symmetric(horizontal: 16),
+    this.padding = const EdgeInsets.symmetric(horizontal: StarRailSpace.md),
     this.trailing,
     required OpenDelegate this.delegate,
     this.horizontalTitleGap,
@@ -242,7 +242,7 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
     required this.title,
     this.subtitle,
     this.leading,
-    this.padding = const EdgeInsets.symmetric(horizontal: 16),
+    this.padding = const EdgeInsets.symmetric(horizontal: StarRailSpace.md),
     this.trailing,
     required NextDelegate this.delegate,
     this.horizontalTitleGap,
@@ -258,7 +258,7 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
     required this.title,
     this.subtitle,
     this.leading,
-    this.padding = const EdgeInsets.symmetric(horizontal: 16),
+    this.padding = const EdgeInsets.symmetric(horizontal: StarRailSpace.md),
     this.trailing,
     required OptionsDelegate<T> this.delegate,
     this.horizontalTitleGap,
@@ -274,7 +274,7 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
     required this.title,
     this.subtitle,
     this.leading,
-    this.padding = const EdgeInsets.symmetric(horizontal: 16),
+    this.padding = const EdgeInsets.symmetric(horizontal: StarRailSpace.md),
     this.trailing,
     required InputDelegate this.delegate,
     this.horizontalTitleGap,
@@ -363,7 +363,7 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
           subtitleTextStyle ??
           styleScope?.subtitleStyle ??
           context.textTheme.bodyMedium?.copyWith(
-            fontSize: 12.5,
+            fontSize: 13,
             color: zodiacSubtitleColor(
               context.colorScheme,
               context.zodiac?.variant,
@@ -691,7 +691,12 @@ class SectionContainer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final headerPadding = isFirst
-        ? const EdgeInsets.only(left: 24, right: 8, top: 4, bottom: 8)
+        ? const EdgeInsets.only(
+            left: StarRailSpace.lg,
+            right: StarRailSpace.sm,
+            top: StarRailSpace.xs,
+            bottom: StarRailSpace.sm,
+          )
         : null;
 
     if (plain) {
@@ -721,9 +726,12 @@ class SectionContainer extends StatelessWidget {
             ListHeader(title: title!, actions: actions, padding: headerPadding),
           for (final item in cleanItems)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              padding: const EdgeInsets.symmetric(
+                horizontal: StarRailSpace.groupInset,
+                vertical: StarRailSpace.xs,
+              ),
               child: CommonCard(
-                radius: 20,
+                radius: StarRailRadius.groupedCard,
                 subtle: true,
                 type: CommonCardType.filled,
                 child: item,
@@ -761,7 +769,10 @@ class SectionContainer extends StatelessWidget {
         if (title != null)
           ListHeader(title: title!, actions: actions, padding: headerPadding),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+          padding: const EdgeInsets.symmetric(
+            horizontal: StarRailSpace.groupInset,
+            vertical: StarRailSpace.xs,
+          ),
           child: CommonCard(type: CommonCardType.filled, child: content),
         ),
       ],
@@ -809,8 +820,12 @@ class ContinuousListItem extends StatelessWidget {
     return _ContinuousItemFrame(
       color: fill,
       borderRadius: BorderRadius.vertical(
-        top: isFirst ? const Radius.circular(20) : Radius.zero,
-        bottom: isLast ? const Radius.circular(20) : Radius.zero,
+        top: isFirst
+            ? const Radius.circular(StarRailRadius.groupedCard)
+            : Radius.zero,
+        bottom: isLast
+            ? const Radius.circular(StarRailRadius.groupedCard)
+            : Radius.zero,
       ),
       dividerColor: isLast ? null : dividerColor,
       child: Material(type: MaterialType.transparency, child: child),
@@ -1025,7 +1040,7 @@ Widget generateSectionV2({
       if (items.isNotEmpty && title != null)
         ListHeader(title: title, actions: actions),
       CommonCard(
-        radius: 18,
+        radius: StarRailRadius.groupedCard,
         type: CommonCardType.filled,
         child: Column(children: [...items]),
       ),
@@ -1083,10 +1098,10 @@ Widget generateListView(List<Widget> items, {bool shrinkWrap = false}) {
                 title: item.title,
                 subTitle: item.subTitle,
                 padding: const EdgeInsets.only(
-                  left: 24,
-                  right: 8,
-                  top: 4,
-                  bottom: 8,
+                  left: StarRailSpace.lg,
+                  right: StarRailSpace.sm,
+                  top: StarRailSpace.xs,
+                  bottom: StarRailSpace.sm,
                 ),
                 actions: item.actions,
                 space: item.space,
@@ -1104,7 +1119,10 @@ Widget generateListView(List<Widget> items, {bool shrinkWrap = false}) {
           }
 
           return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            padding: const EdgeInsets.symmetric(
+              horizontal: StarRailSpace.groupInset,
+              vertical: StarRailSpace.xs,
+            ),
             child: CommonCard(type: CommonCardType.filled, child: item),
           );
         },

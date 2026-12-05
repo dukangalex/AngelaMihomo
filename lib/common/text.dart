@@ -15,4 +15,11 @@ extension TextStyleExtension on TextStyle {
       copyWith(fontFamily: FontFamily.jetBrainsMono.value);
 
   TextStyle adjustSize(int size) => copyWith(fontSize: fontSize! + size);
+
+  /// T523 (research item 9): tabular figures for live numbers —
+  /// speeds, delays, durations and counters render with
+  /// equal-width digits so a refreshing value never jitters
+  /// sideways. (Fonts without the tnum feature ignore it.)
+  TextStyle get toTabular =>
+      copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 }

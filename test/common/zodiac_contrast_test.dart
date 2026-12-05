@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
+import 'package:angelamihomo/common/accessibility.dart';
 import 'package:angelamihomo/common/zodiac_themes.dart';
+import 'package:angelamihomo/models/config.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -60,5 +62,146 @@ void main() {
         );
       }
     }
+  });
+
+  // T523 (Apple-design batch 1, research items 29/32): the WCAG
+  // AA gates for the whole family, complementing the T177 floor
+  // above. Measured floors at landing time (2026-12-04, all 24
+  // variants): textPrimary ≥ 11.05 and textSecondary ≥ 5.37
+  // against both the composited card surface and every
+  // background stop; the home value green ≥ 3.44 against every
+  // background stop.
+  group('WCAG AA gates across the family (T523)', () {
+    for (final def in zodiacThemeDefs) {
+      for (final brightness in Brightness.values) {
+        final v = def.variantFor(brightness);
+        final surface = v.compositeOverBase(v.surface);
+        final stops = v.background.isGradient
+            ? v.background.stops!
+            : [v.background.firstColor];
+        test('${def.id} ${brightness.name}: body tiers pass 4.5:1', () {
+          expect(
+            _contrast(v.textPrimary, surface),
+            greaterThanOrEqualTo(4.5),
+            reason: 'textPrimary on composited surface',
+          );
+          expect(
+            _contrast(v.textSecondary, surface),
+            greaterThanOrEqualTo(4.5),
+            reason: 'textSecondary on composited surface',
+          );
+          for (final stop in stops) {
+            expect(
+              _contrast(v.textPrimary, stop),
+              greaterThanOrEqualTo(4.5),
+              reason: 'textPrimary on background stop $stop',
+            );
+            expect(
+              _contrast(v.textSecondary, stop),
+              greaterThanOrEqualTo(4.5),
+              reason: 'textSecondary on background stop $stop',
+            );
+          }
+        });
+
+        test('${def.id} ${brightness.name}: value green passes the '
+            'large-text gate 3:1 on the page field', () {
+          // The home hero's values are display-size numerals
+          // (20–38px, medium/semibold), so the AA large-text
+          // gate applies. The green itself is a user-frozen
+          // value (T521 ruling) and is not adjusted here.
+          final green = brightness == Brightness.dark
+              ? const Color(0xFF3ECF8E)
+              : const Color(0xFF0C8A4E);
+          for (final stop in stops) {
+            expect(
+              _contrast(green, stop),
+              greaterThanOrEqualTo(3.0),
+              reason: 'value green on background stop $stop',
+            );
+          }
+        });
+
+        test('${def.id} ${brightness.name}: onPrimary/primary stays '
+            'above the family floor', () {
+          // Known gap, recorded not hidden: several themes sit
+          // below the 4.5 body gate (worst 2.72, pisces dark) —
+          // onPrimary rides large labels and icons on the
+          // primary face. This floor pins the current worst
+          // case so the gap can only close, never widen, until
+          // a theme-tuning batch lifts it properly.
+          expect(_contrast(v.onPrimary, v.primary), greaterThanOrEqualTo(2.7));
+        });
+      }
+    }
+  });
+
+  group('semantic slot wiring (T523, research item 29)', () {
+    test('the accent lands in the scheme tertiary slot', () {
+      for (final def in zodiacThemeDefs) {
+        for (final brightness in Brightness.values) {
+          final v = def.variantFor(brightness);
+          final scheme = v.toColorScheme(brightness);
+          expect(scheme.tertiary, v.accent, reason: def.id);
+          expect(scheme.onSurface, v.textPrimary, reason: def.id);
+          expect(scheme.onSurfaceVariant, v.textSecondary, reason: def.id);
+          expect(scheme.primary, v.primary, reason: def.id);
+        }
+      }
+    });
+
+    test('extension semantic accessors mirror the variant tokens', () {
+      for (final def in zodiacThemeDefs) {
+        final ext = ZodiacThemeExtension.of(def, Brightness.dark);
+        expect(ext.accent, ext.variant.accent);
+        expect(ext.labelPrimary, ext.variant.textPrimary);
+        expect(ext.labelSecondary, ext.variant.textSecondary);
+        expect(ext.statusSuccess, ext.variant.success);
+        expect(ext.statusWarning, ext.variant.warning);
+        expect(ext.statusError, ext.variant.error);
+      }
+    });
+
+    test('glass and tab-capsule take-colour ports stay token-sourced '
+        '(fusion audit D3)', () {
+      for (final def in zodiacThemeDefs) {
+        for (final brightness in Brightness.values) {
+          final ext = ZodiacThemeExtension.of(def, brightness);
+          final v = ext.variant;
+          // Compensation: the page base at the spec alpha for
+          // the field's own brightness family.
+          expect(
+            ext.glassCompensation,
+            v.backgroundBase.withValues(
+              alpha: brightness == Brightness.dark ? 0.38 : 0.42,
+            ),
+            reason: '${def.id} ${brightness.name}',
+          );
+          // Selected capsule: the selected paint, primary as
+          // the documented fallback.
+          expect(
+            ext.tabCapsuleSelected,
+            v.selected.isNone ? v.primary : v.selected.firstColor,
+            reason: '${def.id} ${brightness.name}',
+          );
+          expect(ext.tabCapsuleSelectedLabel, v.textPrimary);
+        }
+      }
+    });
+  });
+
+  group('transparency seed (T523, home-design spec ruling)', () {
+    test('the seed constant matches the model factory default', () {
+      expect(
+        homeLayoutOpacityFactoryDefault,
+        defaultAppSettingProps.homeLayoutOpacity,
+      );
+    });
+
+    test('no system signal today, so the first default is the '
+        'factory default', () {
+      expect(systemReduceTransparencyRequested, isFalse);
+      expect(homeLayoutOpacityFirstDefault(), homeLayoutOpacityFactoryDefault);
+    });
   });
 }

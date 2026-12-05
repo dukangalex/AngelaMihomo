@@ -6,7 +6,6 @@ import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -482,7 +481,7 @@ class _GroupHeader extends ConsumerWidget {
           ref.read(
             appSettingProvider.select((s) => s.enableNavBarHapticFeedback),
           )) {
-        HapticFeedback.selectionClick();
+        AppHaptics.selection();
       }
       onToggle();
     }

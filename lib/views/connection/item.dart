@@ -147,7 +147,7 @@ class TrackerInfoItem extends ConsumerWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: context.textTheme.bodyMedium?.copyWith(
-            fontSize: 12.5,
+            fontSize: 13,
             color: context.colorScheme.onSurfaceVariant,
             // T315: the live speed figures in this line tick every
             // second; tabular figures keep the row from jittering.

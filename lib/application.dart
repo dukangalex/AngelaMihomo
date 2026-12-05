@@ -111,7 +111,7 @@ class ApplicationState extends ConsumerState<Application>
       fontFamily: fontFamily,
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(20)),
+          borderRadius: BorderRadius.all(Radius.circular(StarRailRadius.fab)),
         ),
         elevation: 3,
         hoverElevation: 5,
@@ -133,7 +133,7 @@ class ApplicationState extends ConsumerState<Application>
         elevation: 10,
         shadowColor: Colors.black.withValues(alpha: isLight ? 0.3 : 0.6),
         shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(StarRailRadius.dialog),
           side: BorderSide(
             color: colorScheme.outlineVariant.withValues(
               alpha: isLight ? 0.6 : 0.5,
@@ -144,14 +144,16 @@ class ApplicationState extends ConsumerState<Application>
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: PorcelainSurface.fillFor(colorScheme.brightness),
         shape: const RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(StarRailRadius.sheet),
+          ),
         ),
         clipBehavior: Clip.antiAlias,
       ),
       popupMenuTheme: PopupMenuThemeData(
         color: PorcelainSurface.fillFor(colorScheme.brightness),
         shape: const RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.all(Radius.circular(16)),
+          borderRadius: BorderRadius.all(Radius.circular(StarRailRadius.menu)),
         ),
       ),
       dividerTheme: DividerThemeData(
@@ -165,7 +167,7 @@ class ApplicationState extends ConsumerState<Application>
       switchTheme: zodiacSwitchTheme(colorScheme, zodiac.variant),
       chipTheme: ChipThemeData(
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(16)),
+          borderRadius: BorderRadius.all(Radius.circular(StarRailRadius.chip)),
         ),
         side: BorderSide(
           color: colorScheme.outlineVariant.withValues(
@@ -176,27 +178,22 @@ class ApplicationState extends ConsumerState<Application>
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(
           color: colorScheme.inverseSurface,
-          borderRadius: const BorderRadius.all(Radius.circular(10)),
+          borderRadius: const BorderRadius.all(
+            Radius.circular(StarRailRadius.tooltip),
+          ),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         textStyle: TextStyle(color: colorScheme.onInverseSurface, fontSize: 13),
       ),
     );
     // T334 batch 1: the app text theme takes the star-rail type
-    // scale (design_tokens.dart) for the six slots the design table
-    // defines. T177 (chain.26) stays in force for the slots the
-    // table does not cover: small text steps up one notch app-wide
-    // so captions, sub-lines and status rows stay legible on the
-    // zodiac glass surfaces. labelSmall is a covered slot — the
-    // token's 12px is exactly T177's bumped size, now with the
-    // token's 700 weight and 0.05em tracking.
-    final scaledTextTheme = applyStarRailTypeScale(base.textTheme);
-    return base.copyWith(
-      textTheme: scaledTextTheme.copyWith(
-        bodySmall: scaledTextTheme.bodySmall?.copyWith(fontSize: 13),
-        labelMedium: scaledTextTheme.labelMedium?.copyWith(fontSize: 13),
-      ),
-    );
+    // scale (design_tokens.dart). T523 completed the scale to all
+    // fifteen slots; the T177 (chain.26) small-text bumps that
+    // used to be re-applied here — bodySmall and labelMedium at
+    // 13 so captions, sub-lines and status rows stay legible on
+    // the zodiac glass surfaces — are folded into the scale
+    // itself now, so this is the single application point.
+    return base.copyWith(textTheme: applyStarRailTypeScale(base.textTheme));
   }
 
   InputDecorationTheme _inputDecorationTheme(ColorScheme colorScheme) {

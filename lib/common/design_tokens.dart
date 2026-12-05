@@ -93,24 +93,72 @@ abstract final class PorcelainSurface {
 /// established (commonCardRadius in widgets/card.dart, 24); the test
 /// suite pins the two equal so the design table and the shipped
 /// cards can never drift apart.
+///
+/// T523 (Apple-design batch 1): the ladder now covers every
+/// component the theme layer shapes — each new rung is pinned to
+/// the value the component already ships with (equal-value
+/// replacement), so the theme reads its radii from one table
+/// instead of per-component literals. The rungs follow the
+/// concentric rule (research item 5): nested surfaces step down,
+/// never sideways.
 abstract final class StarRailRadius {
   static const card = 24.0;
   static const button = 24.0;
   static const sheetRow = 24.0;
+
+  /// Floating action button (application.dart theme value, 20).
+  static const fab = 20.0;
+
+  /// Dialogs (application.dart theme value, 20).
+  static const dialog = 20.0;
+
+  /// Grouped-list cards: ContinuousListItem end caps and the
+  /// SectionContainer cards mode (both ship 20).
+  static const groupedCard = 20.0;
+
+  /// Bottom sheet top corners (application.dart theme value, 28).
+  static const sheet = 28.0;
+
+  /// Popup menus (application.dart theme value, 16).
+  static const menu = 16.0;
+
+  /// Chips (application.dart theme value, 16).
+  static const chip = 16.0;
+
+  /// Tooltips (application.dart theme value, 10).
+  static const tooltip = 10.0;
 
   /// Fully rounded (delay pills, status pills, the guardian plate).
   static const pill = 999.0;
 }
 
 /// Spacing scale (DESIGN-LANGUAGE.md token table).
+///
+/// T523 (Apple-design batch 1, research items 16/17): the scale
+/// carries the full 4/8-step ladder the inset-grouped norm uses —
+/// 4/8/12/16/20/24/32 — plus the grouped-list floor values: page
+/// groups sit at a 16 inset and no tappable row may be shorter
+/// than 44 (HIG minimum touch target).
 abstract final class StarRailSpace {
   static const xs = 4.0;
   static const sm = 8.0;
+
+  /// The 12 step between [sm] and [md] (grouped-row inner gaps).
+  static const smMd = 12.0;
   static const md = 16.0;
   static const lg = 24.0;
   static const xl = 32.0;
   static const pageMargin = 20.0;
   static const gutter = 16.0;
+
+  /// Horizontal inset of an inset-grouped section (research
+  /// item 16): groups align to the 16 margin on compact widths.
+  static const groupInset = 16.0;
+
+  /// Minimum height of a tappable grouped row (research item 17,
+  /// HIG 44pt floor). ListItem's shipped 52 already clears it;
+  /// the token pins the floor so no future row may dip below.
+  static const minRowHeight = 44.0;
 }
 
 /// The type scale. Styles carry size/weight/line-height only — color
@@ -118,6 +166,16 @@ abstract final class StarRailSpace {
 /// keeps its own ink. [readout] is the live-numbers style: tabular
 /// figures so speeds and traffic counts never jitter as digits
 /// change width (the family's standing equal-width rule, T313).
+///
+/// T523 (Apple-design batch 1, research item 7): the scale now
+/// defines all fifteen TextTheme slots, so no slot silently falls
+/// back to the Material default ladder. The six original rungs
+/// keep their frozen values; the nine filled rungs are pinned to
+/// the values the app already renders with (the Material defaults
+/// the slots resolved to, with the T177 small-text bumps folded
+/// in for bodySmall/labelMedium), so completing the ladder changes
+/// no pixel. The display tier keeps its Material sizes on purpose:
+/// displayMedium is the speed-test hero number's designed size.
 abstract final class StarRailType {
   static const headlineXl = TextStyle(
     fontSize: 32,
@@ -153,27 +211,78 @@ abstract final class StarRailType {
     fontWeight: FontWeight.w700,
     fontFeatures: [FontFeature.tabularFigures()],
   );
+
+  // The nine rungs T523 fills in. Each carries only the fields
+  // that define it; merging onto the base slot keeps the rest
+  // (family, colour, tracking) exactly as the app renders today.
+  static const displayLg = TextStyle(
+    fontSize: 57,
+    fontWeight: FontWeight.w400,
+    height: 64 / 57,
+  );
+  static const displayMd = TextStyle(
+    fontSize: 45,
+    fontWeight: FontWeight.w400,
+    height: 52 / 45,
+  );
+  static const displaySm = TextStyle(
+    fontSize: 36,
+    fontWeight: FontWeight.w400,
+    height: 44 / 36,
+  );
+  static const headlineMid = TextStyle(
+    fontSize: 28,
+    fontWeight: FontWeight.w400,
+    height: 36 / 28,
+  );
+  static const titleMd = TextStyle(fontSize: 16, fontWeight: FontWeight.w500);
+  static const titleSm = TextStyle(fontSize: 14, fontWeight: FontWeight.w500);
+  static const bodySm = TextStyle(fontSize: 13);
+  static const labelLg = TextStyle(fontSize: 14, fontWeight: FontWeight.w500);
+  static const labelMd = TextStyle(fontSize: 13);
 }
 
-/// Applies the token type scale onto [base], touching only the six
-/// slots the design table defines; every other slot keeps the base
-/// theme's values (and the T177 small-text bumps applied by the
-/// caller stay in force for the slots the table does not cover).
+/// Applies the token type scale onto [base]. Since T523 the scale
+/// covers all fifteen slots; the values are the design table's own
+/// (see [StarRailType]), so applying it is an equal-value
+/// replacement for every slot the table did not already own.
 TextTheme applyStarRailTypeScale(TextTheme base) {
   return base.copyWith(
+    displayLarge:
+        base.displayLarge?.merge(StarRailType.displayLg) ??
+        StarRailType.displayLg,
+    displayMedium:
+        base.displayMedium?.merge(StarRailType.displayMd) ??
+        StarRailType.displayMd,
+    displaySmall:
+        base.displaySmall?.merge(StarRailType.displaySm) ??
+        StarRailType.displaySm,
     headlineLarge:
         base.headlineLarge?.merge(StarRailType.headlineXl) ??
         StarRailType.headlineXl,
+    headlineMedium:
+        base.headlineMedium?.merge(StarRailType.headlineMid) ??
+        StarRailType.headlineMid,
     headlineSmall:
         base.headlineSmall?.merge(StarRailType.headlineLg) ??
         StarRailType.headlineLg,
     titleLarge:
         base.titleLarge?.merge(StarRailType.headlineMd) ??
         StarRailType.headlineMd,
+    titleMedium:
+        base.titleMedium?.merge(StarRailType.titleMd) ?? StarRailType.titleMd,
+    titleSmall:
+        base.titleSmall?.merge(StarRailType.titleSm) ?? StarRailType.titleSm,
     bodyLarge:
         base.bodyLarge?.merge(StarRailType.bodyLg) ?? StarRailType.bodyLg,
     bodyMedium:
         base.bodyMedium?.merge(StarRailType.bodyMd) ?? StarRailType.bodyMd,
+    bodySmall:
+        base.bodySmall?.merge(StarRailType.bodySm) ?? StarRailType.bodySm,
+    labelLarge:
+        base.labelLarge?.merge(StarRailType.labelLg) ?? StarRailType.labelLg,
+    labelMedium:
+        base.labelMedium?.merge(StarRailType.labelMd) ?? StarRailType.labelMd,
     labelSmall:
         base.labelSmall?.merge(StarRailType.labelSm) ?? StarRailType.labelSm,
   );

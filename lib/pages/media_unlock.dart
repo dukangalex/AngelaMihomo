@@ -484,7 +484,7 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
                             child: Text(
                               showColo,
                               style: context.textTheme.labelSmall?.copyWith(
-                                fontSize: 10,
+                                fontSize: 11,
                                 fontWeight: FontWeight.w600,
                                 color: context.colorScheme.primary,
                               ),
@@ -503,7 +503,7 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
                             child: Text(
                               'WARP',
                               style: context.textTheme.labelSmall?.copyWith(
-                                fontSize: 10,
+                                fontSize: 11,
                                 fontWeight: FontWeight.bold,
                                 color: mediaUnlockOrange,
                               ),

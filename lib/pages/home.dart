@@ -93,7 +93,7 @@ class _HomePageState extends State<HomePage> {
                   navigationItems: navigationItems,
                   currentIndex: currentIndex,
                 )
-              : OrbitRailNavBar(
+              : CapsuleTabBar(
                   navigationItems: navigationItems,
                   selectedIndex: currentIndex,
                   onTabChange: (index) {
@@ -153,20 +153,26 @@ class _HomePageState extends State<HomePage> {
               context: context,
               child: bottomNavigationBar,
             );
-            bodyWidget = Stack(
-              children: [
-                Positioned.fill(child: RepaintBoundary(child: pageContent)),
-                // T524: the watermark trio overlay — above the page
-                // content, below the bottom bar, at its unified
-                // anchor (see ZodiacWatermarkOverlay).
-                const Positioned.fill(child: ZodiacWatermarkOverlay()),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: RepaintBoundary(child: navBar),
-                ),
-              ],
+            // T526: the capsule minimizer wraps the
+            // whole mobile shell so page scroll travel
+            // can minimise the floating capsule bar and
+            // the bar can read that state back.
+            bodyWidget = CapsuleBarMinimizer(
+              child: Stack(
+                children: [
+                  Positioned.fill(child: RepaintBoundary(child: pageContent)),
+                  // T524: the watermark trio overlay — above the page
+                  // content, below the bottom bar, at its unified
+                  // anchor (see ZodiacWatermarkOverlay).
+                  const Positioned.fill(child: ZodiacWatermarkOverlay()),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: RepaintBoundary(child: navBar),
+                  ),
+                ],
+              ),
             );
           }
           if (!(isMobile && !globalState.isAndroidTV)) {

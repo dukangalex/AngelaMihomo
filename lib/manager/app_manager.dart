@@ -238,7 +238,7 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
 }
 
 const _sidebarAnimDuration = Duration(milliseconds: 200);
-const _sidebarAnimCurve = Curves.easeOutCubic;
+const _sidebarAnimCurve = AppCurves.standard;
 const double _sidebarExpandedWidth = 132.0;
 const double _sidebarCollapsedWidth = 56.0;
 const double _sidebarHeaderHeight = 46.0;
@@ -294,10 +294,10 @@ class _SidebarToggleButtonState extends State<_SidebarToggleButton> {
           child: AnimatedScale(
             scale: _isPressed ? 0.92 : 1.0,
             duration: const Duration(milliseconds: 100),
-            curve: Curves.easeOutCubic,
+            curve: AppCurves.standard,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 100),
-              curve: Curves.easeOutCubic,
+              curve: AppCurves.standard,
               width: 28,
               height: 28,
               decoration: BoxDecoration(
@@ -512,7 +512,7 @@ class AppSidebarContainer extends ConsumerWidget {
   ) {
     final textStyle = (context.textTheme.labelLarge ?? const TextStyle())
         .copyWith(
-          fontSize: 13.5,
+          fontSize: 14,
           letterSpacing: 0.2,
           fontWeight: FontWeight.w600,
         );
@@ -563,7 +563,7 @@ class AppSidebarContainer extends ConsumerWidget {
   TextStyle? _brandTextStyle(BuildContext context) {
     return context.textTheme.titleMedium?.copyWith(
       fontWeight: FontWeight.bold,
-      fontSize: 14.5,
+      fontSize: 15,
       letterSpacing: 0.3,
     );
   }
@@ -990,7 +990,7 @@ class _SidebarItemState extends State<_SidebarItem> {
                         fontWeight: isSelected
                             ? FontWeight.w600
                             : FontWeight.w500,
-                        fontSize: 13.5,
+                        fontSize: 14,
                         letterSpacing: 0.2,
                       ),
                     ),
@@ -1054,7 +1054,7 @@ class _SidebarFlyoutState extends ConsumerState<_SidebarFlyout>
   );
   late final _animation = CurvedAnimation(
     parent: _animationController,
-    curve: Curves.easeOutCubic,
+    curve: AppCurves.standard,
   );
   Timer? _timer;
 

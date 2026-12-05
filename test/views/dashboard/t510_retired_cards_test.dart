@@ -205,6 +205,12 @@ void main() {
   ) async {
     await pumpToolbox(tester);
     await tester.ensureVisible(find.text(appLocalizations.onlinePanel));
+    // T523: the toolbox rows grew a few dp with the type-ladder
+    // cleanup (ListItem subtitle 12.5 → 13pt), so this row now
+    // starts off-screen and ensureVisible's scroll has to
+    // actually run before the tap can land.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text(appLocalizations.onlinePanel));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

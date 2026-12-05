@@ -400,7 +400,7 @@ class _ZodiacRingPicker extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 10.5,
+            fontSize: 11,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
             color: isSelected ? tokens.textPrimary : tokens.textSecondary,
           ),

@@ -327,7 +327,22 @@ class _ToolboxPageState extends ConsumerState<ToolboxPage> {
 
   Widget _row(ToolboxEntry entry, {required bool tappable}) {
     return ListItem(
-      leading: Icon(entry.icon, color: entry.color),
+      // T526 (Apple-design batch 2): toolbox glyphs
+      // render layered (secondary silhouette + primary
+      // glyph in the entry's own colour) instead of
+      // one flat icon. Two entries wear the sample's
+      // named treatments: INFO's globe carries the
+      // connection status badge, and traffic stats
+      // take the palette treatment on their own glyph.
+      leading: switch (entry.id) {
+        'providersInfo' => LayeredConnectionIcon(color: entry.color),
+        'trafficStats' => LayeredIcon(
+          icon: entry.icon,
+          color: entry.color,
+          style: LayeredIconStyle.palette,
+        ),
+        _ => LayeredIcon(icon: entry.icon, color: entry.color),
+      },
       title: Text(entry.title),
       subtitle: Text(entry.description),
       trailing: tappable ? listItemNavTrailing(context) : null,

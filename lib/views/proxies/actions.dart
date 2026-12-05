@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/pages/media_unlock.dart';
@@ -7,7 +9,12 @@ import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
-Future<void> showProxyActions(
+/// The node actions, built once for both presentations
+/// (the anchored context menu and the T526 long-press
+/// preview menu). The two surfaces must never drift:
+/// whatever a node can do from one, it can do from the
+/// other, under the same availability conditions.
+List<PopupMenuItemData> proxyActionItems(
   BuildContext context, {
   required String groupName,
   required GroupType groupType,
@@ -17,9 +24,8 @@ Future<void> showProxyActions(
   required bool coreRunning,
   Group? proxyGroup,
   String proxyGroupSelected = '',
-  Offset? position,
-}) async {
-  final items = [
+}) {
+  return [
     if (proxyGroup != null)
       _buildGroupItem(context, proxyGroup, proxyGroupSelected),
     // T377 (unique-entry rule): the menu's speed-test item is
@@ -59,6 +65,31 @@ Future<void> showProxyActions(
         },
       ),
   ];
+}
+
+Future<void> showProxyActions(
+  BuildContext context, {
+  required String groupName,
+  required GroupType groupType,
+  required Proxy proxy,
+  required String? testUrl,
+  required bool locked,
+  required bool coreRunning,
+  Group? proxyGroup,
+  String proxyGroupSelected = '',
+  Offset? position,
+}) async {
+  final items = proxyActionItems(
+    context,
+    groupName: groupName,
+    groupType: groupType,
+    proxy: proxy,
+    testUrl: testUrl,
+    locked: locked,
+    coreRunning: coreRunning,
+    proxyGroup: proxyGroup,
+    proxyGroupSelected: proxyGroupSelected,
+  );
   final anchor = position == null ? _anchorOf(context) : null;
   if (position == null && anchor == null) return;
   await showContextMenu(
@@ -68,6 +99,335 @@ Future<void> showProxyActions(
     items: items,
     header: proxyGroup == null ? _ProxyMenuHeader(proxy.name) : null,
   );
+}
+
+/// T526 (Apple-design batch 2; research item 21): the
+/// long-press presentation of the same node actions —
+/// the pressed card lifts as a preview (name in full,
+/// delay, type, group) over a dimmed, blurred list,
+/// and the actions ride in a menu card under it, per
+/// the HIG context-menu composition the batch-2 sample
+/// calibrated.
+///
+/// Division of labour with the existing long-presses
+/// (audit D8, agreed before construction): this
+/// replaces only the *node card's* long-press
+/// presentation. The action set is [proxyActionItems]
+/// verbatim — nothing is added, dropped or re-gated;
+/// the one item that carries a submenu (the nested
+/// group switcher) falls back to the anchored
+/// [showProxyActions] menu, where its submenu already
+/// lives. The group rows' long-presses (the ribbon
+/// group line's IP detail / re-detect, the star-map
+/// band's group menu) and the secondary-tap menu are
+/// untouched.
+///
+/// The entrance is a fade + a small lift scale on the
+/// shared spring policy; under reduced motion it is a
+/// plain cut (audit D7). Gesture-follow lift is
+/// deliberately not in this batch (audit D10).
+Future<void> showProxyPreviewMenu(
+  BuildContext context, {
+  required String groupName,
+  required GroupType groupType,
+  required Proxy proxy,
+  required String? testUrl,
+  required bool locked,
+  required bool coreRunning,
+  Group? proxyGroup,
+  String proxyGroupSelected = '',
+}) async {
+  final items = proxyActionItems(
+    context,
+    groupName: groupName,
+    groupType: groupType,
+    proxy: proxy,
+    testUrl: testUrl,
+    locked: locked,
+    coreRunning: coreRunning,
+    proxyGroup: proxyGroup,
+    proxyGroupSelected: proxyGroupSelected,
+  );
+  final reduced = context.reducedMotion;
+  await showGeneralDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: Colors.transparent,
+    transitionDuration: reduced
+        ? Duration.zero
+        : const Duration(milliseconds: 240),
+    transitionBuilder: (context, animation, _, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: context.motionCurve(AppCurves.standard),
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: reduced ? 1 : 0.92, end: 1).animate(
+            curved,
+          ),
+          child: child,
+        ),
+      );
+    },
+    pageBuilder: (dialogContext, _, _) {
+      return _ProxyPreviewMenu(
+        groupName: groupName,
+        proxy: proxy,
+        testUrl: testUrl,
+        items: items,
+        onFallbackToContextMenu: () {
+          Navigator.of(dialogContext).pop();
+          showProxyActions(
+            context,
+            groupName: groupName,
+            groupType: groupType,
+            proxy: proxy,
+            testUrl: testUrl,
+            locked: locked,
+            coreRunning: coreRunning,
+            proxyGroup: proxyGroup,
+            proxyGroupSelected: proxyGroupSelected,
+          );
+        },
+      );
+    },
+  );
+}
+
+class _ProxyPreviewMenu extends StatelessWidget {
+  final String groupName;
+  final Proxy proxy;
+  final String? testUrl;
+  final List<PopupMenuItemData> items;
+  final VoidCallback onFallbackToContextMenu;
+
+  const _ProxyPreviewMenu({
+    required this.groupName,
+    required this.proxy,
+    required this.testUrl,
+    required this.items,
+    required this.onFallbackToContextMenu,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = colorScheme.onSurface;
+    final subInk = ink.withValues(alpha: 0.6);
+    final cardColor = colorScheme.surfaceContainerHigh;
+    final delay = globalState.appController.getTrayProxyDelay(
+      proxyName: proxy.name,
+      testUrl: testUrl,
+    );
+    final delayText = switch (delay) {
+      null => '—',
+      0 => '...',
+      final d when d < 0 => 'Timeout',
+      final d => '$d ms',
+    };
+    final delayColor = delay == null || delay <= 0
+        ? subInk
+        : zodiacDelayColor(context.zodiac?.variant, delay);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // Dim + blur over the list behind; the layer
+        // covers the screen, so it owns dismissal —
+        // a tap anywhere outside the cards pops.
+        Positioned.fill(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => Navigator.of(context).pop(),
+            child: BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: 7, sigmaY: 7),
+              child: Container(
+                color: Colors.black.withValues(alpha: dark ? 0.3 : 0.18),
+              ),
+            ),
+          ),
+        ),
+        Center(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // The lifted preview card.
+                Container(
+                  width: 300,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: cardColor,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.4),
+                        blurRadius: 30,
+                        offset: const Offset(0, 14),
+                      ),
+                    ],
+                  ),
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.dns_rounded,
+                            size: 20,
+                            color: colorScheme.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: EmojiText(
+                              // The preview is a full-name
+                              // surface, like the context
+                              // menu's header (T368): the
+                              // name wraps, never truncates.
+                              proxy.name,
+                              style: context.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: ink,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            delayText,
+                            style: context.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: delayColor,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        proxy.type,
+                        style: context.textTheme.bodySmall?.copyWith(
+                          color: subInk,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        groupName,
+                        style: context.textTheme.bodySmall?.copyWith(
+                          color: subInk,
+                        ),
+                      ),
+                    ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                // The menu card: the same actions as the
+                // anchored context menu.
+                Container(
+                  width: 300,
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  decoration: BoxDecoration(
+                    color: cardColor.withValues(alpha: 0.96),
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.35),
+                        blurRadius: 24,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final item in items)
+                        _PreviewMenuRow(
+                          item: item,
+                          ink: ink,
+                          onFallbackToContextMenu: onFallbackToContextMenu,
+                        ),
+                    ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PreviewMenuRow extends StatelessWidget {
+  final PopupMenuItemData item;
+  final Color ink;
+  final VoidCallback onFallbackToContextMenu;
+
+  const _PreviewMenuRow({
+    required this.item,
+    required this.ink,
+    required this.onFallbackToContextMenu,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hasChildren = item.children != null && item.children!.isNotEmpty;
+    final enabled = hasChildren || item.onPressed != null;
+    return InkWell(
+      onTap: !enabled
+          ? null
+          : () {
+              if (hasChildren) {
+                onFallbackToContextMenu();
+                return;
+              }
+              Navigator.of(context).pop();
+              item.onPressed?.call();
+            },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        child: Row(
+          children: [
+            if (item.icon != null) ...[
+              Icon(
+                item.icon,
+                size: 19,
+                color: enabled ? ink : ink.withValues(alpha: 0.4),
+              ),
+              const SizedBox(width: 12),
+            ],
+            Expanded(
+              child: Text(
+                item.label,
+                style: TextStyle(
+                  fontSize: 14.5,
+                  color: enabled ? ink : ink.withValues(alpha: 0.4),
+                ),
+              ),
+            ),
+            if (item.trailing != null) item.trailing!,
+            if (hasChildren)
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: ink.withValues(alpha: 0.4),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 PopupMenuItemData _buildGroupItem(

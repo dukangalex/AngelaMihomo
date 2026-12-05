@@ -315,7 +315,7 @@ class _CascadeMenuState extends State<_CascadeMenu> {
                 context,
                 AnimatedSize(
                   duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOutCubic,
+                  curve: AppCurves.standard,
                   alignment: _placement.alignment,
                   clipBehavior: Clip.none,
                   child: AnimatedSwitcher(
