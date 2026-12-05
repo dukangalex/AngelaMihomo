@@ -193,6 +193,14 @@ void main() {
     tester,
   ) async {
     final container = await pump(tester, const ToolboxPage());
+    // T523: the shared ListItem subtitle stepped 12.5 → 13pt
+    // (type-ladder cleanup), which makes each two-line toolbox
+    // row a few dp taller; on this file's 400×1600 surface the
+    // thirteenth row now falls outside the reorderable list's
+    // build range. Grow the surface so all rows build, as they
+    // do on a real scrolling page.
+    tester.view.physicalSize = const Size(400, 2400);
+    await tester.pump();
     expect(tester.takeException(), isNull);
     final editButton = find.byTooltip(appLocalizations.edit);
     expect(editButton, findsOneWidget);

@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:defer_pointer/defer_pointer.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'builder.dart';
@@ -133,7 +132,7 @@ class _EditableGridState<T extends Object> extends State<EditableGrid<T>>
       if (onLongPress == null) return child;
       return GestureDetector(
         onLongPress: () {
-          HapticFeedback.mediumImpact();
+          AppHaptics.longPress();
           onLongPress();
         },
         child: child,
@@ -152,7 +151,7 @@ class _EditableGridState<T extends Object> extends State<EditableGrid<T>>
       cells: math.max(1, widget.crossAxisCellCountOf(item)),
       onResize: canResize && onResize != null
           ? () {
-              HapticFeedback.selectionClick();
+              AppHaptics.selection();
               onResize(item);
             }
           : null,
@@ -225,7 +224,7 @@ class _FlipTileState extends State<_FlipTile>
   );
   late final _curve = CurvedAnimation(
     parent: _controller,
-    curve: Curves.easeOutCubic,
+    curve: AppCurves.standard,
   );
   Offset? _last;
   Offset _from = Offset.zero;

@@ -1876,6 +1876,10 @@ class AppController {
     await clashCore.changeProxy(
       ChangeProxyParams(groupName: groupName, proxyName: proxyName),
     );
+    // T523: semantic haptics (research item 19) — every explicit
+    // node switch funnels through here, so the selection tick
+    // lives at the funnel, not at each call site.
+    AppHaptics.selection();
     final closeConnections = system.isAndroid
         ? _ref.read(vpnSettingProvider).quickResponse
         : _ref.read(appSettingProvider).closeConnections;
@@ -2597,7 +2601,7 @@ class AppController {
     if (pageLabel != PageLabel.profiles) return;
     if (system.isAndroid &&
         _ref.read(appSettingProvider).enableNavBarHapticFeedback) {
-      HapticFeedback.selectionClick();
+      AppHaptics.selection();
     }
     _ref.read(profilesSlideProvider.notifier).toggle();
   }

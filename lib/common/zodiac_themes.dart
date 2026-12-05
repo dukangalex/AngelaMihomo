@@ -329,6 +329,71 @@ class ZodiacThemeExtension extends ThemeExtension<ZodiacThemeExtension> {
       ? variant.secondary
       : variant.primary;
 
+  // T523 (Apple-design batch 1, research items 29/32): the
+  // semantic colour layer. The twelve constellation themes plug
+  // into the app through these named slots only — a theme
+  // contributes its accent and its hues, while the STRUCTURE
+  // (which slot a surface reads) is shared by the whole app, so
+  // no page invents a raw colour role of its own. The slots map
+  // one-to-one onto the variant's frozen tokens and onto the
+  // ColorScheme [ZodiacVariant.toColorScheme] builds:
+  //
+  /// The theme's accent slot (the constellation's own colour;
+  /// ColorScheme.tertiary in the composed scheme).
+  Color get accent => variant.accent;
+
+  /// Primary label ink (ColorScheme.onSurface).
+  Color get labelPrimary => variant.textPrimary;
+
+  /// Secondary label ink (ColorScheme.onSurfaceVariant).
+  Color get labelSecondary => variant.textSecondary;
+
+  /// Tertiary label ink: the secondary ink at the family's
+  /// disabled-step alpha (the variant's standing disabled rule).
+  Color get labelTertiary => variant.disabled;
+
+  /// Separator ink, composited over the page base exactly as
+  /// the scheme's outlineVariant is.
+  Color get separator => variant.compositeOverBase(
+    variant.outline.withValues(alpha: variant.outline.a * 0.6),
+  );
+
+  /// Status colours (ColorScheme.error and the scheme's success /
+  /// warning carriers).
+  Color get statusSuccess => variant.success;
+  Color get statusWarning => variant.warning;
+  Color get statusError => variant.error;
+
+  // Reserved take-colour ports for the floating glass layer
+  // (T523, fusion audit D3; spec 通则三 propagation list). Batch
+  // 2's glass components and capsule tab bar must read their
+  // colours from these getters — never hardcode a glass colour —
+  // so a constellation switch propagates to every glass surface
+  // the moment it happens, exactly like the slots above.
+
+  /// The glass compensation colour (research item 2, the
+  /// regular variant's legibility layer): the page base at the
+  /// fusion spec's compensation alpha — 0.38 over a dark field,
+  /// 0.42 over a light one, chosen by the base's own luminance —
+  /// laid under the blur so text riding the glass keeps its
+  /// contrast on any background, including a bright custom home
+  /// background (research item 4).
+  Color get glassCompensation => variant.backgroundBase.withValues(
+    alpha: variant.backgroundBase.computeLuminance() < 0.5 ? 0.38 : 0.42,
+  );
+
+  /// The capsule tab bar's selected capsule (spec 结构面: the
+  /// selected indicator capsule is a solid accent-family face):
+  /// the variant's selected paint, falling back to primary when
+  /// the theme defines no dedicated selected face — the same
+  /// source the scheme's primaryContainer reads.
+  Color get tabCapsuleSelected =>
+      variant.selected.isNone ? variant.primary : variant.selected.firstColor;
+
+  /// Label ink on the selected capsule: the selected face's
+  /// designed foreground (the scheme's onPrimaryContainer).
+  Color get tabCapsuleSelectedLabel => variant.textPrimary;
+
   @override
   ZodiacThemeExtension copyWith({
     String? themeId,

@@ -239,7 +239,15 @@ class GlobalState {
           themeProps: defaultThemeProps,
           patchClashConfig: defaultClashConfig,
           networkProps: defaultNetworkProps,
-          appSetting: defaultAppSettingProps,
+          // T523: a fresh install seeds the home layout opacity
+          // from the system reduce-transparency preference (see
+          // common/accessibility.dart). This is the only place a
+          // system preference touches the value: once a config is
+          // stored, its homeLayoutOpacity is the user's manual
+          // 版面设置 choice and is never reseeded or overridden.
+          appSetting: defaultAppSettingProps.copyWith(
+            homeLayoutOpacity: homeLayoutOpacityFirstDefault(),
+          ),
         );
     final scriptProps = await config.scriptProps.externalize();
     if (scriptProps != config.scriptProps) {

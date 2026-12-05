@@ -1,4 +1,5 @@
 export 'android.dart';
+export 'accessibility.dart';
 export 'app_localizations.dart';
 export 'color.dart';
 export 'constant.dart';
@@ -34,6 +35,8 @@ export 'media_unlock_checker.dart';
 export 'media_unlock_state.dart';
 export 'data_integrity.dart';
 export 'design_tokens.dart';
+export 'haptics.dart';
+export 'motion.dart';
 export 'zodiac_themes.dart';
 export 'zodiac_guardians.dart';
 export 'theme_registry.dart';

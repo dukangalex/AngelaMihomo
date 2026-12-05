@@ -387,9 +387,14 @@ class _SpeedTestPageState extends ConsumerState<SpeedTestPage>
       _probe = refined;
     });
     _syncSpinner(refined);
+    // T523: semantic haptics (research item 19) — the finished
+    // test taps success, a failed or unavailable one taps error,
+    // exactly once per run at the point the result settles.
     if (refined.phase != SpeedTestPhase.done || refined.error.isNotEmpty) {
+      AppHaptics.error();
       return;
     }
+    AppHaptics.success();
     final data = await speedTestStore.addRecord(
       SpeedTestRecord(
         time: DateTime.now().millisecondsSinceEpoch,
@@ -1492,7 +1497,7 @@ class _SpeedTile extends StatelessWidget {
                   label,
                   style: context.textTheme.labelSmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
-                    fontSize: 10.5 * scale,
+                    fontSize: 11 * scale,
                   ),
                 ),
                 FittedBox(
@@ -1516,7 +1521,7 @@ class _SpeedTile extends StatelessWidget {
                             text: ' $unit',
                             style: context.textTheme.labelSmall?.copyWith(
                               color: colorScheme.onSurfaceVariant,
-                              fontSize: 10 * scale,
+                              fontSize: 11 * scale,
                             ),
                           ),
                       ],
@@ -2661,7 +2666,7 @@ class _QuickOutboundCard extends StatelessWidget {
                                   color: isSelected
                                       ? colorScheme.primary
                                       : colorScheme.onSurface,
-                                  fontSize: 13.5,
+                                  fontSize: 14,
                                 ),
                                 // T492: picker names and their sub
                                 // line get two lines in full.
@@ -2673,7 +2678,7 @@ class _QuickOutboundCard extends StatelessWidget {
                               subtitle,
                               style: textTheme.labelSmall?.copyWith(
                                 color: colorScheme.outline,
-                                fontSize: 10.5,
+                                fontSize: 11,
                               ),
                               maxLines: 2,
                             ),
@@ -3005,6 +3010,14 @@ class _OutboundProxyCard extends StatelessWidget {
                               maxLines: 2,
                               style: textTheme.labelSmall?.copyWith(
                                 color: colorScheme.outline,
+                                // T523 exception: this caption rides
+                                // inside the fixed 56px chip whose
+                                // geometry (two-line name + one-line
+                                // caption row) is sized around this
+                                // value; 11pt wraps the caption and
+                                // overflows the chip. Kept as a
+                                // designed micro-label, like the
+                                // artwork lettering exceptions.
                                 fontSize: 10.5,
                               ),
                             ),

@@ -269,7 +269,7 @@ class _DelayAnimationPickerDialogState
       _scrollController.animateToItem(
         _targetIndex,
         duration: const Duration(milliseconds: 160),
-        curve: Curves.easeOutCubic,
+        curve: AppCurves.standard,
       );
     }
   }

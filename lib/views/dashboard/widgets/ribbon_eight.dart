@@ -1618,6 +1618,13 @@ class _RibbonPainter extends CustomPainter {
     if (_isValueChar(ch)) {
       return base.copyWith(
         color: _valueGreen.withValues(alpha: dimmed ? 0.45 : 1),
+        // T523 (research item 9): live numbers never jitter —
+        // tabular figures on every value glyph. The batch-1
+        // straight-painted delay readout inside the old speed
+        // button is gone with the traced geometry; the delay
+        // now rides the node row's arc, so the tabular intent
+        // lives here, on the arc painter's value style.
+        fontFeatures: const [FontFeature.tabularFigures()],
       );
     }
     return base;
@@ -1962,6 +1969,7 @@ class _RibbonPainter extends CustomPainter {
           fontFamily: 'NotoSansSC',
           fontSize: 38,
           fontWeight: FontWeight.w600,
+          fontFeatures: const [FontFeature.tabularFigures()],
           color: _valueGreen,
           shadows: _textShadows,
         ),
@@ -1983,6 +1991,7 @@ class _RibbonPainter extends CustomPainter {
       TextStyle(
         fontFamily: 'NotoSansSC',
         fontSize: 24,
+        fontFeatures: const [FontFeature.tabularFigures()],
         color: _dim,
         shadows: _textShadows,
       ),
@@ -2655,7 +2664,16 @@ class _RibbonHomeHeroState extends ConsumerState<RibbonHomeHero> {
     });
     try {
       await globalState.appController.updateStatus(newState);
+      // T523: semantic haptics (research item 19) — a connect
+      // that landed earns the success tap, a stop the plain
+      // toggle tap; failure is reported in the catch below.
+      if (newState) {
+        AppHaptics.success();
+      } else {
+        AppHaptics.toggle();
+      }
     } catch (e) {
+      AppHaptics.error();
       commonPrint.error('updateStatus failed: $e');
       globalState.showNotifier(serviceToggleFailureNotice(e));
     } finally {
@@ -2868,6 +2886,7 @@ class _RibbonHomeHeroState extends ConsumerState<RibbonHomeHero> {
           : () => proxies_common.testSwitchedGroupDelay(groupName),
       onMode: () => showOutboundModeSheet(context),
       onToggleTun: () {
+        AppHaptics.toggle();
         if (isAndroid) {
           ref
               .read(vpnSettingProvider.notifier)
@@ -2879,6 +2898,7 @@ class _RibbonHomeHeroState extends ConsumerState<RibbonHomeHero> {
         }
       },
       onToggleSysProxy: () {
+        AppHaptics.toggle();
         if (isAndroid) {
           ref
               .read(vpnSettingProvider.notifier)

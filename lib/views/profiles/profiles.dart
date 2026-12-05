@@ -13,7 +13,6 @@ import 'package:angelamihomo/views/profiles/edit_profile.dart';
 import 'package:angelamihomo/views/profiles/merge_profile.dart';
 import 'package:angelamihomo/views/profiles/override_profile.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
@@ -58,7 +57,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
         ref.read(
           appSettingProvider.select((s) => s.enableNavBarHapticFeedback),
         )) {
-      HapticFeedback.selectionClick();
+      AppHaptics.selection();
     }
     setState(() {
       if (_expanded.remove(id)) {
@@ -112,6 +111,10 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
       },
       groupValue: currentProfileId,
       onChanged: (profileId) {
+        // T523 (fusion audit D1): a subscription switch is a
+        // state-linkage event — it earns the selection tick like
+        // a node switch does (spec 通则一/通则五).
+        AppHaptics.selection();
         ref.read(currentProfileIdProvider.notifier).value = profileId;
       },
     );
@@ -423,7 +426,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
                           context.zodiac?.variant.surface ??
                           context.colorScheme.surfaceContainerLow,
                       borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(24),
+                        top: Radius.circular(StarRailRadius.card),
                       ),
                     ),
                     child: Align(
@@ -1040,7 +1043,7 @@ class ProfileItem extends StatelessWidget {
           centerChild: Text(
             _usagePercent(info),
             style: context.textTheme.labelSmall?.copyWith(
-              fontSize: 10,
+              fontSize: 11,
               fontWeight: FontWeight.w600,
               height: 1,
             ),
