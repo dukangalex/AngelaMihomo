@@ -199,7 +199,15 @@ class HomeLayoutSettingsView extends ConsumerWidget {
     final dir = await appPath.dataDir.future;
     var ext = p.extension(picked.path).toLowerCase();
     if (!RegExp(r'^\.[a-z0-9]{2,5}$').hasMatch(ext)) ext = '.jpg';
-    final name = 'home_background$ext';
+    // T535: every pick gets a fresh stored name.
+    // A fixed name made a re-pick invisible: the
+    // stored string stayed equal, so the watching
+    // layer never rebuilt, and FileImage — keyed
+    // by path — kept serving the first image from
+    // the cache even though the file's bytes had
+    // been replaced (v7 field recording).
+    final name =
+        'home_background_${DateTime.now().microsecondsSinceEpoch}$ext';
     final previous = ref.read(appSettingProvider).homeBackgroundName;
     await File(picked.path).copy(p.join(dir.path, name));
     if (previous != null && previous != name) {
