@@ -342,6 +342,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "ageToolDesc": MessageLookupByLibrary.simpleMessage(
       "کلید Age می‌سازد، متن یا پیکربندی را برای گیرندهٔ مشخص رمز می‌کند و دریافتی‌ها را رمزگشایی می‌کند",
     ),
+    "ageToolDescShort": MessageLookupByLibrary.simpleMessage(
+      "ساخت کلید و رمزنگاری متن و پیکربندی",
+    ),
     "ageToolTip": MessageLookupByLibrary.simpleMessage(
       "همه‌چیز به‌صورت محلی انجام می‌شود و کلید خصوصی ذخیره یا ارسال نمی‌شود.",
     ),
@@ -973,6 +976,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "dnsQueryDesc": MessageLookupByLibrary.simpleMessage(
       "نشان می‌دهد دامنه واقعاً به چه IPای می‌رسد و می‌توانید DNSها را مقایسه کنید تا آلودگی را ببینید",
     ),
+    "dnsQueryDescShort": MessageLookupByLibrary.simpleMessage(
+      "بررسی解析 دامنه و مقایسه DNS",
+    ),
     "dnsQueryFakeIpOff": m14,
     "dnsQueryFakeIpOn": m15,
     "dnsQueryFilterBlackHit": MessageLookupByLibrary.simpleMessage(
@@ -1411,6 +1417,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "ipLookupDesc": MessageLookupByLibrary.simpleMessage(
       "نشان می‌دهد IP خروجی فعلی شما مال کدام شهر و اپراتور است؛ هر IP یا دامنه‌ای را هم می‌توانید بررسی کنید",
     ),
+    "ipLookupDescShort": MessageLookupByLibrary.simpleMessage(
+      "مشاهده شهر و ارائه‌دهنده هر IP",
+    ),
     "ipLookupDomesticExit": MessageLookupByLibrary.simpleMessage(
       "IP محلی داخلی",
     ),
@@ -1600,6 +1609,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "iperfTestDesc": MessageLookupByLibrary.simpleMessage(
       "سرعت واقعی بین دو دستگاه را می‌سنجد، مثلاً گوشی و رایانه در شبکه محلی (سازگار با iperf3)",
     ),
+    "iperfTestDescShort": MessageLookupByLibrary.simpleMessage(
+      "سنجش سرعت واقعی بین دو دستگاه",
+    ),
     "iperfThroughput": MessageLookupByLibrary.simpleMessage("سرعت"),
     "iperfTransferred": MessageLookupByLibrary.simpleMessage("حجم"),
     "iperfUdpUnavailable": MessageLookupByLibrary.simpleMessage(
@@ -1660,6 +1672,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "localPingCount": MessageLookupByLibrary.simpleMessage("تعداد"),
     "localPingDesc": MessageLookupByLibrary.simpleMessage(
       "بدون پروکسی، مستقیم بررسی می‌کند نشانی پاسخ می‌دهد یا نه، تأخیر و افت بسته چقدر است",
+    ),
+    "localPingDescShort": MessageLookupByLibrary.simpleMessage(
+      "سنجش مستقیم تأخیر و اتلاف بسته",
     ),
     "localPingDone": MessageLookupByLibrary.simpleMessage("Ping تمام شد"),
     "localPingErrorDenied": MessageLookupByLibrary.simpleMessage(
@@ -1890,6 +1905,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "mrsLookupDesc": MessageLookupByLibrary.simpleMessage(
       "دامنه یا IP را وارد کنید تا ببینید در کدام مجموعه‌قوانین مسیریابی است و چرا سایتی از پروکسی می‌رود یا مستقیم",
     ),
+    "mrsLookupDescShort": MessageLookupByLibrary.simpleMessage(
+      "مشاهده مجموعه‌قوانین پوشش‌دهنده دامنه",
+    ),
     "mrsLookupHint": MessageLookupByLibrary.simpleMessage("دامنه یا IP"),
     "mrsMissing": MessageLookupByLibrary.simpleMessage(
       "BundleMRS داخلی پیدا نشد",
@@ -2000,6 +2018,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "natTest": MessageLookupByLibrary.simpleMessage("تشخیص NAT"),
     "natTestDesc": MessageLookupByLibrary.simpleMessage(
       "نوع NAT شبکه شما را مشخص می‌کند؛ همین تعیین می‌کند بازی و P2P مستقیم وصل می‌شوند یا نه",
+    ),
+    "natTestDescShort": MessageLookupByLibrary.simpleMessage(
+      "بررسی نوع NAT و دسترس‌پذیری UDP",
     ),
     "natType": MessageLookupByLibrary.simpleMessage("نوع NAT"),
     "natTypeBlocked": MessageLookupByLibrary.simpleMessage("UDP مسدود است"),
@@ -2618,6 +2639,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "routeTraceDesc": MessageLookupByLibrary.simpleMessage(
       "مسیر یک دامنه را در برنامه دنبال می‌کند: چطور تبدیل می‌شود، به کدام قانون می‌خورد و سرانجام از پروکسی می‌رود یا مستقیم",
     ),
+    "routeTraceDescShort": MessageLookupByLibrary.simpleMessage(
+      "ردیابی روند解析 و مسیریابی دامنه",
+    ),
     "routeTraceDns": MessageLookupByLibrary.simpleMessage("تفکیک DNS"),
     "routeTraceDnsBy": m73,
     "routeTraceDnsIp": MessageLookupByLibrary.simpleMessage(
@@ -3185,6 +3209,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "trafficStatsDesc": MessageLookupByLibrary.simpleMessage(
       "به‌صورت روزانه، هفتگی و ماهانه می‌بینید ترافیک به کدام سایت‌ها، برنامه‌ها و گره‌ها رفته است",
+    ),
+    "trafficStatsDescShort": MessageLookupByLibrary.simpleMessage(
+      "ترافیک بر اساس روز، هفته و ماه",
     ),
     "trafficStatsDetail": MessageLookupByLibrary.simpleMessage("ثبت جزئیات"),
     "trafficStatsDetailDesc": MessageLookupByLibrary.simpleMessage(

@@ -321,6 +321,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "ageToolDesc": MessageLookupByLibrary.simpleMessage(
       "Age 키를 만들고, 텍스트나 설정을 지정한 상대에게만 암호화해 보내거나, 받은 것을 복호화합니다",
     ),
+    "ageToolDescShort": MessageLookupByLibrary.simpleMessage(
+      "키 생성, 텍스트와 설정 암호화",
+    ),
     "ageToolTip": MessageLookupByLibrary.simpleMessage(
       "모든 작업은 기기에서 처리되며 개인 키는 저장·전송되지 않습니다.",
     ),
@@ -856,6 +859,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "dnsQueryDesc": MessageLookupByLibrary.simpleMessage(
       "도메인이 실제로 어떤 IP로 해석되는지 확인하고, DNS별 결과를 비교해 오염을 찾을 수 있습니다",
     ),
+    "dnsQueryDescShort": MessageLookupByLibrary.simpleMessage(
+      "도메인 해석과 DNS 결과 비교",
+    ),
     "dnsQueryFakeIpOff": m14,
     "dnsQueryFakeIpOn": m15,
     "dnsQueryFilterBlackHit": MessageLookupByLibrary.simpleMessage("블랙리스트 포함"),
@@ -1222,6 +1228,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "ipLookupDesc": MessageLookupByLibrary.simpleMessage(
       "현재 출구 IP가 어느 도시, 어느 사업자인지 보여줍니다. 임의의 IP나 도메인도 조회할 수 있습니다",
     ),
+    "ipLookupDescShort": MessageLookupByLibrary.simpleMessage(
+      "출구 IP나 임의 주소 조회",
+    ),
     "ipLookupDomesticExit": MessageLookupByLibrary.simpleMessage("국내 로컬 IP"),
     "ipLookupHint": MessageLookupByLibrary.simpleMessage("IP 또는 도메인"),
     "ipLookupInvalid": MessageLookupByLibrary.simpleMessage(
@@ -1383,6 +1392,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "iperfTestDesc": MessageLookupByLibrary.simpleMessage(
       "두 기기 사이의 실제 속도를 측정합니다. 예: LAN에서 폰과 PC 사이 속도(iperf3 호환)",
     ),
+    "iperfTestDescShort": MessageLookupByLibrary.simpleMessage(
+      "두 기기 사이의 실제 속도 측정",
+    ),
     "iperfThroughput": MessageLookupByLibrary.simpleMessage("처리량"),
     "iperfTransferred": MessageLookupByLibrary.simpleMessage("전송량"),
     "iperfUdpUnavailable": MessageLookupByLibrary.simpleMessage(
@@ -1429,6 +1441,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "localPingCount": MessageLookupByLibrary.simpleMessage("횟수"),
     "localPingDesc": MessageLookupByLibrary.simpleMessage(
       "프록시를 거치지 않고 주소의 응답 여부, 지연, 패킷 손실을 직접 측정합니다",
+    ),
+    "localPingDescShort": MessageLookupByLibrary.simpleMessage(
+      "직접 지연과 패킷 손실 측정",
     ),
     "localPingDone": MessageLookupByLibrary.simpleMessage("Ping 완료"),
     "localPingErrorDenied": MessageLookupByLibrary.simpleMessage(
@@ -1617,6 +1632,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "mrsLookupDesc": MessageLookupByLibrary.simpleMessage(
       "도메인이나 IP를 입력하면 어떤 분기 규칙에 속하는지 보여줍니다. 왜 프록시를 타는지, 직접인지 확인할 수 있습니다",
     ),
+    "mrsLookupDescShort": MessageLookupByLibrary.simpleMessage(
+      "도메인을 포함하는 규칙 세트 조회",
+    ),
     "mrsLookupHint": MessageLookupByLibrary.simpleMessage("도메인 또는 IP"),
     "mrsMissing": MessageLookupByLibrary.simpleMessage(
       "내장 BundleMRS를 찾을 수 없습니다",
@@ -1715,6 +1733,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "natTest": MessageLookupByLibrary.simpleMessage("NAT 감지"),
     "natTestDesc": MessageLookupByLibrary.simpleMessage(
       "NAT 유형을 측정합니다. 게임과 P2P가 직접 연결되는지는 이것으로 결정됩니다",
+    ),
+    "natTestDescShort": MessageLookupByLibrary.simpleMessage(
+      "NAT 유형과 UDP 연결성 검사",
     ),
     "natType": MessageLookupByLibrary.simpleMessage("NAT 유형"),
     "natTypeBlocked": MessageLookupByLibrary.simpleMessage("UDP 차단됨"),
@@ -2215,6 +2236,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "routeTraceDesc": MessageLookupByLibrary.simpleMessage(
       "도메인이 앱에서 어떻게 해석되고, 어떤 규칙에 걸려, 마지막에 프록시인지 직접인지 추적합니다",
     ),
+    "routeTraceDescShort": MessageLookupByLibrary.simpleMessage(
+      "도메인의 해석과 라우팅 과정 추적",
+    ),
     "routeTraceDns": MessageLookupByLibrary.simpleMessage("DNS 확인"),
     "routeTraceDnsBy": m73,
     "routeTraceDnsIp": MessageLookupByLibrary.simpleMessage("대상이 IP이므로 확인 불필요"),
@@ -2714,6 +2738,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "trafficStatsDesc": MessageLookupByLibrary.simpleMessage(
       "일, 주, 월 단위로 트래픽이 어떤 사이트, 앱, 노드로 갔는지 봅니다",
+    ),
+    "trafficStatsDescShort": MessageLookupByLibrary.simpleMessage(
+      "일·주·월별 트래픽 사용처",
     ),
     "trafficStatsDetail": MessageLookupByLibrary.simpleMessage("상세 기록"),
     "trafficStatsDetailDesc": MessageLookupByLibrary.simpleMessage(

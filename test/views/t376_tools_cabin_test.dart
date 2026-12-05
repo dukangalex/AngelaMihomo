@@ -10,6 +10,7 @@ import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/dashboard/widgets/block_home.dart';
 import 'package:angelamihomo/views/toolbox.dart';
 import 'package:angelamihomo/views/tools.dart';
+import 'package:angelamihomo/widgets/card.dart';
 import 'package:angelamihomo/widgets/list.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,7 +29,11 @@ import 'package:flutter_test/flutter_test.dart';
 /// History: T376 deleted a toolbox facade row in favour of
 /// the grid; T377 retired the toolbox page and made the grid
 /// the tools' home. T385 supersedes both placements on the
-/// user's explicit ruling.
+/// user's explicit ruling. T533 (user ruling 2026-12-05)
+/// supersedes the T385 presentation on the toolbox page
+/// itself: the normal state is now a fixed small-module
+/// grid that holds all thirteen tools on one screen; the
+/// hub's single entry row is unchanged.
 void main() {
   Future<ProviderContainer> pump(WidgetTester tester, Widget home) async {
     tester.view.devicePixelRatio = 1.0;
@@ -100,8 +105,29 @@ void main() {
         .toList();
   }
 
+  /// T533: the toolbox page's titles live on its grid
+  /// tiles — the first Text of each tile card, in order.
+  List<String> tileTitles(WidgetTester tester, Finder scope) {
+    return tester
+        .widgetList<CommonCard>(
+          find.descendant(of: scope, matching: find.byType(CommonCard)),
+        )
+        .map(
+          (card) => tester
+              .widgetList<Text>(
+                find.descendant(
+                  of: find.byWidget(card),
+                  matching: find.byType(Text),
+                ),
+              )
+              .first
+              .data!,
+        )
+        .toList();
+  }
+
   testWidgets('hub: toolbox is one entry row, no grid; the row opens the '
-      'toolbox page holding all thirteen rows', (tester) async {
+      'toolbox page holding all thirteen tiles', (tester) async {
     await pump(tester, const ToolsView());
     expect(tester.takeException(), isNull);
     // No tile grid anywhere on the hub page anymore.
@@ -113,14 +139,14 @@ void main() {
       1,
       reason: 'the toolbox appears as exactly one entry row',
     );
-    // Open it: the toolbox page lists all ten tools as rows,
-    // in the toolbox's own order.
+    // Open it: the toolbox page shows all thirteen tools
+    // as grid tiles, in the toolbox's own order (T533).
     await tester.ensureVisible(find.text(appLocalizations.toolbox));
     await tester.tap(find.text(appLocalizations.toolbox));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(ToolboxPage), findsOneWidget);
-    final pageTitles = rowTitles(tester, find.byType(ToolboxPage));
+    final pageTitles = tileTitles(tester, find.byType(ToolboxPage));
     expect(
       pageTitles,
       orderedToolboxEntries(const []).map((e) => e.title).toList(),
@@ -129,7 +155,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('toolbox page: speed test row opens the speed test page', (
+  testWidgets('toolbox page: speed test tile opens the speed test page', (
     tester,
   ) async {
     await pump(tester, const ToolboxPage());

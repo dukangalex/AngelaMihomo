@@ -363,6 +363,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "ageToolDesc": MessageLookupByLibrary.simpleMessage(
       "Создаёт ключи Age, шифрует текст и конфиги для выбранного получателя и расшифровывает полученные",
     ),
+    "ageToolDescShort": MessageLookupByLibrary.simpleMessage(
+      "Ключи и шифрование текста и конфигов",
+    ),
     "ageToolTip": MessageLookupByLibrary.simpleMessage(
       "Всё выполняется локально, закрытые ключи не сохраняются и не передаются.",
     ),
@@ -1006,6 +1009,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "dnsQueryDesc": MessageLookupByLibrary.simpleMessage(
       "Показывает, в какой IP на самом деле разрешается домен; можно сравнить серверы DNS и заметить подмену",
     ),
+    "dnsQueryDescShort": MessageLookupByLibrary.simpleMessage(
+      "Разрешение домена и сравнение DNS",
+    ),
     "dnsQueryFakeIpOff": m14,
     "dnsQueryFakeIpOn": m15,
     "dnsQueryFilterBlackHit": MessageLookupByLibrary.simpleMessage(
@@ -1470,6 +1476,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "ipLookupDesc": MessageLookupByLibrary.simpleMessage(
       "Показывает город и провайдера вашего текущего выходного IP; можно проверить любой IP или домен",
     ),
+    "ipLookupDescShort": MessageLookupByLibrary.simpleMessage(
+      "Город и провайдер любого IP",
+    ),
     "ipLookupDomesticExit": MessageLookupByLibrary.simpleMessage(
       "Внутренний локальный IP",
     ),
@@ -1675,6 +1684,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "iperfTestDesc": MessageLookupByLibrary.simpleMessage(
       "Измеряет реальную скорость между двумя устройствами, например телефоном и ПК в локальной сети (совместимо с iperf3)",
     ),
+    "iperfTestDescShort": MessageLookupByLibrary.simpleMessage(
+      "Реальная скорость между устройствами",
+    ),
     "iperfThroughput": MessageLookupByLibrary.simpleMessage("Скорость"),
     "iperfTransferred": MessageLookupByLibrary.simpleMessage("Объём"),
     "iperfUdpUnavailable": MessageLookupByLibrary.simpleMessage(
@@ -1733,6 +1745,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "localPingCount": MessageLookupByLibrary.simpleMessage("Количество"),
     "localPingDesc": MessageLookupByLibrary.simpleMessage(
       "Без прокси проверяет доступность адреса, задержку и потери пакетов",
+    ),
+    "localPingDescShort": MessageLookupByLibrary.simpleMessage(
+      "Задержка и потери напрямую",
     ),
     "localPingDone": MessageLookupByLibrary.simpleMessage("Ping завершён"),
     "localPingErrorDenied": MessageLookupByLibrary.simpleMessage(
@@ -1963,6 +1978,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "mrsLookupDesc": MessageLookupByLibrary.simpleMessage(
       "Введите домен или IP, чтобы увидеть, в какие наборы правил он входит, и понять, почему сайт идёт через прокси или напрямую",
     ),
+    "mrsLookupDescShort": MessageLookupByLibrary.simpleMessage(
+      "Какие наборы правил покрывают домен",
+    ),
     "mrsLookupHint": MessageLookupByLibrary.simpleMessage("Домен или IP"),
     "mrsMissing": MessageLookupByLibrary.simpleMessage(
       "Встроенный BundleMRS не найден",
@@ -2079,6 +2097,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "natTest": MessageLookupByLibrary.simpleMessage("Проверка NAT"),
     "natTestDesc": MessageLookupByLibrary.simpleMessage(
       "Определяет тип NAT — от него зависит, смогут ли игры и P2P соединяться напрямую",
+    ),
+    "natTestDescShort": MessageLookupByLibrary.simpleMessage(
+      "Тип NAT и доступность по UDP",
     ),
     "natType": MessageLookupByLibrary.simpleMessage("Тип NAT"),
     "natTypeBlocked": MessageLookupByLibrary.simpleMessage("UDP заблокирован"),
@@ -2705,6 +2726,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "routeTraceDesc": MessageLookupByLibrary.simpleMessage(
       "Прослеживает домен внутри приложения: как разрешается, в какое правило попадает и идёт ли через прокси или напрямую",
     ),
+    "routeTraceDescShort": MessageLookupByLibrary.simpleMessage(
+      "Проследить разрешение и маршрут домена",
+    ),
     "routeTraceDns": MessageLookupByLibrary.simpleMessage("Разрешение DNS"),
     "routeTraceDnsBy": m73,
     "routeTraceDnsIp": MessageLookupByLibrary.simpleMessage(
@@ -3294,6 +3318,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "trafficStatsDesc": MessageLookupByLibrary.simpleMessage(
       "По дням, неделям и месяцам видно, на какие сайты, приложения и узлы ушёл трафик",
+    ),
+    "trafficStatsDescShort": MessageLookupByLibrary.simpleMessage(
+      "Трафик по дням, неделям и месяцам",
     ),
     "trafficStatsDetail": MessageLookupByLibrary.simpleMessage(
       "Записывать детали",

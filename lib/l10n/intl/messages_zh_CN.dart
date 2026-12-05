@@ -306,6 +306,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "ageToolDesc": MessageLookupByLibrary.simpleMessage(
       "生成 Age 密钥，把文本或配置加密后只发给指定的人，也能解密收到的内容",
     ),
+    "ageToolDescShort": MessageLookupByLibrary.simpleMessage(
+      "生成密钥，加解密文本与配置",
+    ),
     "ageToolTip": MessageLookupByLibrary.simpleMessage(
       "所有操作都在本机完成，私钥不会被保存或上传。",
     ),
@@ -767,6 +770,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "dnsQueryDesc": MessageLookupByLibrary.simpleMessage(
       "查一个域名真正连到哪个 IP，可对比不同 DNS 的结果，看有没有被污染",
     ),
+    "dnsQueryDescShort": MessageLookupByLibrary.simpleMessage(
+      "查域名解析，对比 DNS 结果",
+    ),
     "dnsQueryFakeIpOff": m14,
     "dnsQueryFakeIpOn": m15,
     "dnsQueryFilterBlackHit": MessageLookupByLibrary.simpleMessage("黑名单已命中"),
@@ -1101,6 +1107,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "ipLookupDesc": MessageLookupByLibrary.simpleMessage(
       "看你现在的出口 IP 在哪个城市、哪家运营商，也能查任意 IP 或域名",
     ),
+    "ipLookupDescShort": MessageLookupByLibrary.simpleMessage(
+      "查出口 IP 的城市与运营商",
+    ),
     "ipLookupDomesticExit": MessageLookupByLibrary.simpleMessage("国内本地 IP"),
     "ipLookupHint": MessageLookupByLibrary.simpleMessage("输入 IP 或域名"),
     "ipLookupInvalid": MessageLookupByLibrary.simpleMessage("请输入有效的 IP 或域名"),
@@ -1246,6 +1255,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "iperfTestDesc": MessageLookupByLibrary.simpleMessage(
       "测两台设备之间实际能跑多快，比如手机和电脑在局域网里的速度（兼容 iperf3）",
     ),
+    "iperfTestDescShort": MessageLookupByLibrary.simpleMessage(
+      "测两台设备之间的实际速度",
+    ),
     "iperfThroughput": MessageLookupByLibrary.simpleMessage("吞吐"),
     "iperfTransferred": MessageLookupByLibrary.simpleMessage("传输量"),
     "iperfUdpUnavailable": MessageLookupByLibrary.simpleMessage(
@@ -1288,6 +1300,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "localPingCount": MessageLookupByLibrary.simpleMessage("次数"),
     "localPingDesc": MessageLookupByLibrary.simpleMessage(
       "不经过代理，直接测某个地址通不通、延迟多高、丢不丢包",
+    ),
+    "localPingDescShort": MessageLookupByLibrary.simpleMessage(
+      "直连测延迟与丢包",
     ),
     "localPingDone": MessageLookupByLibrary.simpleMessage("Ping 完成"),
     "localPingErrorDenied": MessageLookupByLibrary.simpleMessage(
@@ -1454,6 +1469,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "mrsLookupDesc": MessageLookupByLibrary.simpleMessage(
       "输入域名或 IP，查它被哪些分流规则收录——用来确认某个网站为什么走代理或直连",
     ),
+    "mrsLookupDescShort": MessageLookupByLibrary.simpleMessage(
+      "查域名被哪些分流规则收录",
+    ),
     "mrsLookupHint": MessageLookupByLibrary.simpleMessage("输入域名或 IP"),
     "mrsMissing": MessageLookupByLibrary.simpleMessage("未找到内置的 BundleMRS"),
     "mrsNoMatch": MessageLookupByLibrary.simpleMessage("未匹配到任何规则集"),
@@ -1538,6 +1556,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "natTest": MessageLookupByLibrary.simpleMessage("NAT 检测"),
     "natTestDesc": MessageLookupByLibrary.simpleMessage(
       "测你的网络是哪种 NAT 类型——决定游戏联机、P2P 能不能直接连上对方",
+    ),
+    "natTestDescShort": MessageLookupByLibrary.simpleMessage(
+      "测 NAT 类型与 UDP 连通性",
     ),
     "natType": MessageLookupByLibrary.simpleMessage("NAT 类型"),
     "natTypeBlocked": MessageLookupByLibrary.simpleMessage("UDP 被阻断"),
@@ -1992,6 +2013,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "routeTraceDesc": MessageLookupByLibrary.simpleMessage(
       "跟踪一个域名在 App 里的全过程：怎么解析、命中哪条规则、最后走代理还是直连",
     ),
+    "routeTraceDescShort": MessageLookupByLibrary.simpleMessage(
+      "追踪域名的解析与分流过程",
+    ),
     "routeTraceDns": MessageLookupByLibrary.simpleMessage("DNS 解析"),
     "routeTraceDnsBy": m73,
     "routeTraceDnsIp": MessageLookupByLibrary.simpleMessage("目标本身是 IP，无需解析"),
@@ -2431,6 +2455,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "trafficStatsDesc": MessageLookupByLibrary.simpleMessage(
       "按日、周、月看流量都用在了哪些网站、应用和节点上",
+    ),
+    "trafficStatsDescShort": MessageLookupByLibrary.simpleMessage(
+      "按日、周、月看流量去向",
     ),
     "trafficStatsDetail": MessageLookupByLibrary.simpleMessage("记录明细"),
     "trafficStatsDetailDesc": MessageLookupByLibrary.simpleMessage(
