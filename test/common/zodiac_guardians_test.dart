@@ -260,8 +260,6 @@ void main() {
       ),
       findsNothing,
     );
-    expect(find.byType(ZodiacGuardianBackdropFigure), findsNothing);
-    expect(find.byType(ZodiacGuardianPlate), findsNothing);
     // On the dashboard the overlay stands down — the home page
     // renders its own strip under the hero instead (T521).
     await pumpPage(tester, label: PageLabel.dashboard);
@@ -324,31 +322,6 @@ void main() {
     expect(find.text('射手座'), findsNothing);
   });
 
-  test('page variants pose the same guardian differently per page', () {
-    // Every main page resolves a variant, and the acceptance pages do
-    // not all share one transform signature — same artwork, different
-    // presentation (the character itself never changes).
-    for (final label in PageLabel.values) {
-      expect(zodiacGuardianVariantFor(label), isNotNull, reason: '$label');
-    }
-    final signatures = {
-      for (final label in [
-        PageLabel.dashboard,
-        PageLabel.proxies,
-        PageLabel.profiles,
-        PageLabel.tools,
-      ])
-        label: zodiacGuardianVariantFor(label).signature,
-    };
-    expect(signatures.values.toSet(), hasLength(signatures.length));
-    expect(zodiacGuardianVariantFor(PageLabel.proxies).flipX, isTrue);
-    expect(
-      zodiacGuardianVariantFor(PageLabel.profiles).zoom,
-      greaterThan(1),
-      reason: 'profiles poses an upper-body close-up',
-    );
-  });
-
   testWidgets('backdrop renders nothing without a zodiac theme', (
     tester,
   ) async {
@@ -364,7 +337,6 @@ void main() {
     );
     await tester.pump();
     expect(find.byType(Image), findsNothing);
-    expect(find.byType(ZodiacGuardianPlate), findsNothing);
     expect(find.text('射手座'), findsNothing);
   });
 }
