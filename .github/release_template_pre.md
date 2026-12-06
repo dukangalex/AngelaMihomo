@@ -1,14 +1,17 @@
 <!--
   预览版发布说明模板：每版必填，不许留空。
-  下方「本版内容」与「已知问题」两节是占位符，必须在发预览 tag
-  之前逐项换成本版文案——旧版文案残留曾随新版发出（chain.28
-  教训），且本节旧稿曾长期挂着已撤下系列的介绍（chain.32 文档
-  同步时清理）。下载链接中的版本号记号由流水线自动替换，不要
-  改动。
+  占位符必须在打预览 tag 之前逐项换成本版文案；构建流水线会
+  检查成稿，残留占位符直接失败（chain.28 旧文随新版发出的
+  教训）。下载链接中的版本号记号由流水线自动替换，不要改动。
+  本注释块由流水线在成稿时剥除，不会出现在发布正文里。
+  写作规矩与正式版模板相同（T548 定版）：固定分组、用户视角
+  一句一条、不写内部代号与实现细节、行为变更单独 ⚠️ 段置前、
+  emoji 只出现在分组标题。
 -->
 
-# Angela Mihomo 预览版本发布 / Preview Release
-**注意：预览版本通常包含最新的功能修复增强或不确定性，如遇问题请提交issue[[反馈]](https://github.com/dukangalex/AngelaMihomo/issues/new?template=bug_report.yml)联系社区交流。**
+# AngelaMihomo vVERSION 预览版 / Preview
+
+**注意：预览版本通常包含最新的功能修复增强或不确定性，如遇问题请提交 issue [[反馈]](https://github.com/dukangalex/AngelaMihomo/issues/new?template=bug_report.yml) 联系社区交流。**
 
 <div align="left">
 
@@ -19,17 +22,24 @@
 ---
 </div>
 
-### ✨ 本版内容 / What's in this preview（占位符 · 发版前换成本版文案）
+⚠️ **一处行为变更**：TODO_FILL_行为变更一句话（没有就整段删掉）
 
-- **（本版夺目点标题）**：（中文说明。）
-  ((English summary of the headline change.))
-- **（其余变更）**：（中文说明。）
-  ((English summary.))
-- **内核 / Core**：Mihomo （版本号）
+### ✨ 新变化
+
+- TODO_FILL_用户视角一句话：位置＋变化＋对你有什么不同
+
+### 🐞 修复
+
+- TODO_FILL_修了什么、用户此前会遇到的现象
+
+### 📦 其他
+
+- TODO_FILL_次要变化合并写，一句带过
+- 内核 Mihomo TODO_FILL_内核版本
 
 ### ⚠️ 已知问题 / Known issues
 
-- （无已知问题时整节删除；有则逐条写明现象与临时办法，中英双语。）
+- TODO_FILL_现象与临时办法（无已知问题时整节删掉）
 
 ### ⬇️ Download / 下载链接
 
