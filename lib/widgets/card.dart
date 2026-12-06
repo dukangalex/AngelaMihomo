@@ -226,9 +226,16 @@ class CommonCard extends StatelessWidget {
     // blends the primary colour over the fill, together with the 2px
     // primary border above, so the selected proxy is recognisable at
     // a glance on a real device.
+    // T539+T542 独立件②: the blend drops from 0.30 to 0.10 — at 0.30
+    // it was the first of three stacked primary washes (blend, the
+    // marker's overlay wash, the border) that dyed the current
+    // profile's card bright purple and crushed its ink contrast
+    // (measured primary 3.52 / secondary 1.76 in dark mode). The
+    // border, the marker bar and the badge keep the selected state
+    // unmistakable at the lighter blend.
     final fill = PorcelainSurface.fillFor(colorScheme.brightness);
     var base = isSelected
-        ? Color.alphaBlend(colorScheme.primary.withValues(alpha: 0.30), fill)
+        ? Color.alphaBlend(colorScheme.primary.withValues(alpha: 0.10), fill)
         : fill;
     final tint = states.contains(WidgetState.pressed)
         ? 0.07

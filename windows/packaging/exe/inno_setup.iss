@@ -55,33 +55,13 @@ procedure ForceKillProcesses(IsUninstall: Boolean);
 var
   ResultCode: Integer;
   WaitCount: Integer;
+  HelperPath: String;
 begin
-  if IsProcessRunning('{{HELPER_EXECUTABLE_NAME}}') then
-  begin
-    Exec('sc', 'stop {{HELPER_SERVICE_NAME}}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-
-    WaitCount := 0;
-    while (WaitCount < 5) and IsProcessRunning('{{HELPER_EXECUTABLE_NAME}}') do
-    begin
-      Sleep(400);
-      WaitCount := WaitCount + 1;
-    end;
-
-    if IsProcessRunning('{{HELPER_EXECUTABLE_NAME}}') then
-    begin
-      Exec('taskkill', '/f /im {{HELPER_EXECUTABLE_NAME}}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-
-      { Wait until the process is really gone so its file is unlocked
-        before Inno Setup starts copying. }
-      WaitCount := 0;
-      while (WaitCount < 6) and IsProcessRunning('{{HELPER_EXECUTABLE_NAME}}') do
-      begin
-        Sleep(500);
-        WaitCount := WaitCount + 1;
-      end;
-    end;
-  end;
-
+  { The main app and core go first: while the app is alive it manages
+    the helper service's lifecycle and can relaunch it, which would
+    silently undo the service stop below and leave the helper
+    executable locked again by the time files are copied (the upgrade
+    then fails replacing it with DeleteFile error 5). }
   { Try to elegantly exit the main app using --exit parameter }
   if FileExists(ExpandConstant('{app}\{{EXECUTABLE_NAME}}')) and IsProcessRunning('{{EXECUTABLE_NAME}}') then
   begin
@@ -112,6 +92,47 @@ begin
   begin
     Sleep(500);
     WaitCount := WaitCount + 1;
+  end;
+
+  { Now stop the helper service and wait until its process is really
+    gone so its file is unlocked before Inno Setup starts copying.
+    sc stop only initiates the stop, so poll for up to 10 seconds;
+    force-kill as a fallback and poll again for up to 5 seconds. }
+  if IsProcessRunning('{{HELPER_EXECUTABLE_NAME}}') then
+  begin
+    Exec('sc', 'stop {{HELPER_SERVICE_NAME}}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+
+    WaitCount := 0;
+    while (WaitCount < 20) and IsProcessRunning('{{HELPER_EXECUTABLE_NAME}}') do
+    begin
+      Sleep(500);
+      WaitCount := WaitCount + 1;
+    end;
+
+    if IsProcessRunning('{{HELPER_EXECUTABLE_NAME}}') then
+    begin
+      Exec('taskkill', '/f /im {{HELPER_EXECUTABLE_NAME}}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+
+      WaitCount := 0;
+      while (WaitCount < 10) and IsProcessRunning('{{HELPER_EXECUTABLE_NAME}}') do
+      begin
+        Sleep(500);
+        WaitCount := WaitCount + 1;
+      end;
+    end;
+  end;
+
+  { Last resort: a running executable can still be renamed, which
+    frees its original path for the file copy even while the old
+    process finishes exiting. The post-install step restarts the
+    service from the new binary and removes the renamed copy; on
+    uninstall the renamed copy is removed in the post-uninstall
+    step. }
+  HelperPath := ExpandConstant('{app}\{{HELPER_EXECUTABLE_NAME}}');
+  if IsProcessRunning('{{HELPER_EXECUTABLE_NAME}}') and FileExists(HelperPath) then
+  begin
+    DeleteFile(HelperPath + '.bak-old');
+    RenameFile(HelperPath, HelperPath + '.bak-old');
   end;
 end;
 
@@ -421,6 +442,12 @@ begin
     RegisterHelperService;
     RemoveLegacyHelperService;
     CleanPreviousInstallDir;
+    { RegisterHelperService has restarted the service from the new
+      binary, so the renamed copy of the old executable (see
+      ForceKillProcesses) is no longer running and can be removed.
+      Best effort: if it is somehow still locked, the next upgrade's
+      ForceKillProcesses deletes it before renaming again. }
+    DeleteFile(ExpandConstant('{app}\{{HELPER_EXECUTABLE_NAME}}.bak-old'));
   end;
 end;
 
@@ -435,7 +462,8 @@ begin
   if CurUninstallStep = usPostUninstall then
   begin
     UnregisterHelperService;
-    
+    DeleteFile(ExpandConstant('{app}\{{HELPER_EXECUTABLE_NAME}}.bak-old'));
+
     UnregisterTaskScheduler;
     
     if ShouldCleanUserData then
