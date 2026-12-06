@@ -164,6 +164,7 @@ BlockHomeData _fixture({
     onPower: () {},
     onSelectNode: () {},
     onTestNode: () {},
+    onNodeInfo: () {},
     onMode: () {},
     onToggleTun: () {},
     onToggleSysProxy: () {},

@@ -146,6 +146,7 @@ BlockHomeData _realFixture() {
     onPower: () {},
     onSelectNode: () {},
     onTestNode: () {},
+    onNodeInfo: () {},
     onMode: () {},
     onToggleTun: () {},
     onToggleSysProxy: () {},

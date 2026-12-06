@@ -127,6 +127,7 @@ BlockHomeData get _blockData => BlockHomeData(
   onPower: () {},
   onSelectNode: () {},
   onTestNode: () {},
+  onNodeInfo: () {},
   onMode: () {},
   onToggleTun: () {},
   onToggleSysProxy: () {},
