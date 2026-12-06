@@ -3,21 +3,26 @@
 // Three things are proven here, against the user's own
 // ruling (2026-12-06): the home is ONE screen on every
 // platform at every module-gap setting, constructively
-// (A4 — gaps absorb first, overall scale takes the rest,
-// the watermark's anchored band counts into the total);
-// the watermark trio seats on the dashboard through the
-// same viewport overlay as every other page (A5); and
-// the twelve zodiac glyphs are the app's own vector line
-// work (B1/B2), painted identically on every platform.
+// (A4 — the watermark's anchored band counts into the
+// total, and since T551 the fit is bought by the
+// overall scale alone: the user's gap setting passes
+// through the solver untouched, after the T549 solver's
+// gap-pressing left the setting's slider dead on the
+// user's phone); the watermark trio seats on the
+// dashboard through the same viewport overlay as every
+// other page (A5); and the twelve zodiac glyphs are
+// the app's own vector line work (B1/B2), painted
+// identically on every platform.
 //
 // The solver matrix is a plain test: for each surface ×
-// gap setting it asserts the solved panel fits its
-// height budget and its width, and prints the solved
-// numbers (gap scale actually used, overall scale, the
-// smallest rendered label) for the T549 report. The
-// widget benches seat the real panel + the real overlay
-// on phone and desktop surfaces in both brightnesses and
-// capture PNGs to the goal's hidden_files/t549-t550/.
+// gap setting it asserts the solved gap scale EQUALS
+// the user's setting (T551), the solved panel fits its
+// height budget and its width, and it prints the solved
+// numbers (gap scale used, overall scale, the smallest
+// rendered label) for the report. The widget benches
+// seat the real panel + the real overlay on phone and
+// desktop surfaces in both brightnesses and capture
+// PNGs to the goal's hidden_files/t549-t550/.
 
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -340,8 +345,14 @@ void main() {
           '${surface.band.toStringAsFixed(0)} minLabel='
           '${minLabel.toStringAsFixed(1)}',
         );
-        expect(fit.gapScale, greaterThanOrEqualTo(0.2));
-        expect(fit.gapScale, lessThanOrEqualTo(gs + 1e-9));
+        // T551: the setting passes through untouched —
+        // the solved gap scale is the user's own value,
+        // never pressed down to buy the fit.
+        expect(
+          fit.gapScale,
+          closeTo(gs, 1e-9),
+          reason: '${surface.name} gap=$gs passes through',
+        );
         expect(fit.scale, greaterThan(0));
         // The constructive guarantee itself: the solved
         // panel, painted at the solved scale, fits the
@@ -357,6 +368,57 @@ void main() {
           lessThanOrEqualTo(surface.availWidth + 0.6),
           reason: '${surface.name} gap=$gs width',
         );
+      }
+    }
+  });
+
+  // T551 regression (the user's dead slider): on the
+  // user's own phone geometry and on the desktop bench
+  // surface, the three gap settings must come out of
+  // the solver unchanged, every one must still fit one
+  // screen, and the VISIBLE gap (setting × the solved
+  // overall scale) must strictly grow with the setting
+  // — a slider that moves nothing is the failure this
+  // guards.
+  test('T551 regression: gap setting passes through, visible gap grows', () {
+    for (final surface in [_surfaces[0], _surfaces[2]]) {
+      var prevVisible = 0.0;
+      for (final gs in [0.5, 1.0, 1.75]) {
+        final fit = solveBlockHomeFit(
+          desktop: surface.desktop,
+          availWidth: surface.availWidth,
+          heightBudget: surface.budget,
+          userGapScale: gs,
+          subHasUsage: true,
+        );
+        expect(
+          fit.gapScale,
+          closeTo(gs, 1e-9),
+          reason: '${surface.name} gap=$gs solved unchanged',
+        );
+        expect(
+          fit.size.height * fit.scale,
+          lessThanOrEqualTo(surface.budget + 0.6),
+          reason: '${surface.name} gap=$gs still fits one screen',
+        );
+        expect(
+          fit.size.width * fit.scale,
+          lessThanOrEqualTo(surface.availWidth + 0.6),
+          reason: '${surface.name} gap=$gs fits the width',
+        );
+        final visible = gs * fit.scale;
+        // ignore: avoid_print
+        print(
+          'T551 ${surface.name} gap=$gs -> scale='
+          '${fit.scale.toStringAsFixed(3)} visibleGap='
+          '${visible.toStringAsFixed(3)}',
+        );
+        expect(
+          visible,
+          greaterThan(prevVisible),
+          reason: '${surface.name} gap=$gs visible gap strictly grows',
+        );
+        prevVisible = visible;
       }
     }
   });
@@ -518,6 +580,54 @@ void main() {
       );
     });
   }
+
+  // T551 benches: the gap slider's two ends on the
+  // user's phone and the desktop, dark only — the pair
+  // a reader compares to SEE the gaps differ now that
+  // the setting survives the solver.
+  testWidgets('bench user phone, gap 0.5 (dark, T551)', (tester) async {
+    await benchSurface(
+      tester,
+      surface: _surfaces[0],
+      brightness: Brightness.dark,
+      gapScale: 0.5,
+      name: 't551_phone_411x915_gap0.5_dark',
+    );
+  });
+
+  testWidgets('bench user phone, gap 1.75 (dark, T551)', (tester) async {
+    await benchSurface(
+      tester,
+      surface: _surfaces[0],
+      brightness: Brightness.dark,
+      gapScale: 1.75,
+      name: 't551_phone_411x915_gap1.75_dark',
+    );
+  });
+
+  testWidgets('bench desktop 1280x720, gap 0.5 (dark, T551)', (
+    tester,
+  ) async {
+    await benchSurface(
+      tester,
+      surface: _surfaces[2],
+      brightness: Brightness.dark,
+      gapScale: 0.5,
+      name: 't551_desktop_1280x720_gap0.5_dark',
+    );
+  });
+
+  testWidgets('bench desktop 1280x720, gap 1.75 (dark, T551)', (
+    tester,
+  ) async {
+    await benchSurface(
+      tester,
+      surface: _surfaces[2],
+      brightness: Brightness.dark,
+      gapScale: 1.75,
+      name: 't551_desktop_1280x720_gap1.75_dark',
+    );
+  });
 
   testWidgets('bench small phone, gap 1.75 (dark)', (tester) async {
     await benchSurface(

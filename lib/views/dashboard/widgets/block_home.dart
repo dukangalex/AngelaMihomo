@@ -757,11 +757,11 @@ class _PanelLayout {
 /// widths redistributed so the row total never
 /// moves.
 _PanelLayout _phoneLayout(double gapScale) {
-  // The clamp's lower bound is the one-screen fit
-  // solver's elastic floor (T549 A4): the layout
-  // setting itself never goes below 0.5, but the
-  // solver may press the gaps further before it
-  // gives up any overall scale.
+  // The clamp's 0.2 lower bound is a defensive floor
+  // only: the setting itself never goes below 0.5,
+  // and since T551 the fit solver passes the user's
+  // setting through untouched — nothing presses the
+  // gaps below it any more.
   gapScale = gapScale.clamp(0.2, 1.75);
   const marginX = 18.0;
   const innerW = 411 - 2 * marginX;
@@ -1310,22 +1310,28 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   return _PanelLayout(Size(rx + rightW, totalH), pieces);
 }
 
-/// T549 A4 (user ruling 2026-12-06): the home's
-/// one-screen fit is constructive, not best-effort.
-/// The fixed layout — the block panel, with the
-/// watermark trio's anchored band reserved by the
-/// caller — must show whole on every platform and
-/// at every module-gap setting in the setting's
-/// range. Two elastic layers, in order: the gaps
-/// give first (the solver walks the gap scale down
-/// from the user's setting toward the elastic floor
-/// of 0.2, below the setting's own 0.5 minimum,
-/// while the panel still paints at the full width
-/// scale); only the overflow the gaps cannot absorb
-/// at the floor is taken by the overall scale. The
-/// block set, the block sizes and the information
-/// content never change — fit is bought with air
-/// and scale only, never with scrolling or removal.
+/// T549 A4 (user ruling 2026-12-06), solver口径
+/// replaced by T551 (user's real-device finding,
+/// 2026-12-06): the home's one-screen fit is
+/// constructive, not best-effort — the fixed layout,
+/// with the watermark trio's anchored band reserved
+/// by the caller, must show whole on every platform
+/// and at every module-gap setting in the setting's
+/// range. But the gap scale is the USER'S SETTING,
+/// not an elastic layer: the T549 solver walked it
+/// down toward a 0.2 floor to buy the fit, and on
+/// the user's own phone it landed in the pinned-at-
+/// floor branch, silently nullifying the module-gap
+/// slider across its whole range. The setting now
+/// passes through untouched (clamped to its own
+/// 0.5–1.75 range, exactly as the layouts clamp it)
+/// and the fit is bought by the ONE remaining
+/// elasticity — the overall scale, taken as the
+/// smaller of the width and height ratios against
+/// the layout at the user's own gap scale. The block
+/// set, the block sizes and the information content
+/// never change — fit is bought with scale only,
+/// never with the user's air, scrolling or removal.
 ({double gapScale, double scale, Size size}) solveBlockHomeFit({
   required bool desktop,
   required double availWidth,
@@ -1333,46 +1339,15 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   required double userGapScale,
   required bool subHasUsage,
 }) {
-  _PanelLayout at(double gs) => desktop
+  final gs = userGapScale.clamp(0.5, 1.75);
+  final layout = desktop
       ? _desktopLayout(gs, subHasUsage: subHasUsage)
       : _phoneLayout(gs);
-  final userGs = userGapScale.clamp(0.5, 1.75);
-  final atUser = at(userGs);
-  final wScaleUser = availWidth / atUser.size.width;
-  if (atUser.size.height * wScaleUser <= heightBudget) {
-    return (gapScale: userGs, scale: wScaleUser, size: atUser.size);
-  }
-  const floor = 0.2;
-  final atFloor = at(floor);
-  final wScaleFloor = availWidth / atFloor.size.width;
-  if (atFloor.size.height * wScaleFloor > heightBudget) {
-    return (
-      gapScale: floor,
-      scale: heightBudget / atFloor.size.height,
-      size: atFloor.size,
-    );
-  }
-  // The painted height grows monotonically with the
-  // gap scale (both layouts grow only through their
-  // gap terms), so bisection lands the gap scale
-  // whose painted height is exactly the budget.
-  var lo = floor;
-  var hi = userGs;
-  for (var i = 0; i < 24; i++) {
-    final mid = (lo + hi) / 2;
-    final l = at(mid);
-    if (l.size.height * (availWidth / l.size.width) <= heightBudget) {
-      lo = mid;
-    } else {
-      hi = mid;
-    }
-  }
-  final solved = at(lo);
-  return (
-    gapScale: lo,
-    scale: availWidth / solved.size.width,
-    size: solved.size,
+  final scale = math.min(
+    availWidth / layout.size.width,
+    heightBudget / layout.size.height,
   );
+  return (gapScale: gs, scale: scale, size: layout.size);
 }
 
 /// Paints every piece's surface: two-layer drop
@@ -2060,12 +2035,14 @@ Rect _nodeTestZone(Rect piece, bool desktop) {
 class BlockHomePanel extends StatelessWidget {
   final BlockHomeData data;
 
-  /// The gap scale the one-screen fit solver settled
-  /// on (T549 A4); when present it replaces the data's
-  /// setting value, which the solver may have pressed
-  /// below the setting's floor to buy the fit. Direct
-  /// constructions (previews, benches) omit it and get
-  /// the setting's own value.
+  /// The gap scale the one-screen fit solver hands
+  /// down (T549 A4,口径 T551): the user's own setting
+  /// value, clamped to its range — the solver never
+  /// presses it down to buy the fit (that was the
+  /// T549 behaviour the user's dead slider exposed);
+  /// the fit is bought by the overall scale alone.
+  /// Direct constructions (previews, benches) omit it
+  /// and get the setting's own value.
   final double? gapScaleOverride;
 
   const BlockHomePanel({super.key, required this.data, this.gapScaleOverride});
@@ -4594,10 +4571,11 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
         // the full band on the phone, the band's text
         // zone on desktop). The fit solver then
         // guarantees the panel fits that budget
-        // constructively (gaps absorb first, overall
-        // scale takes the rest); the page no longer
-        // scrolls the fixed layout off-screen on short
-        // viewports.
+        // constructively — the user's gap setting
+        // passes through untouched and the overall
+        // scale alone absorbs the overflow (T551);
+        // the page no longer scrolls the fixed layout
+        // off-screen on short viewports.
         final room =
             media.size.height -
             media.padding.top -
