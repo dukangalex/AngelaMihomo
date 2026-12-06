@@ -1,8 +1,12 @@
-<h4 align="right">
-  <a href="../README.md">简⁠体⁠中⁠文</a> | <a href="README_en.md">English</a> | <a href="README_ru.md">Русский</a> | <strong>فارسی</strong> | <a href="README_ja.md">日⁠本⁠語</a> | <a href="README_ko.md">한⁠국⁠어</a>
-</h4>
+<p align="center">
+  <img src="../snapshots/banner.png" alt="Angela Mihomo" width="100%" />
+</p>
 
-<h1 align="center">⚡ Angela Mihomo</h1>
+<p align="center" dir="ltr">
+  <sub><a href="../README.md">简⁠体⁠中⁠文</a> · <a href="README_en.md">English</a> · <a href="README_ru.md">Русский</a> · <strong>فارسی</strong> · <a href="README_ja.md">日⁠本⁠語</a> · <a href="README_ko.md">한⁠국⁠어</a></sub>
+</p>
+
+<h1 align="center">♐ Angela Mihomo</h1>
 <p align="center">
   <strong>کلاینت Mihomo با پشتیبانی پیشرفته از پراکسی زنجیره‌ای</strong>
 </p>
