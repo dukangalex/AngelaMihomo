@@ -44,7 +44,7 @@ import 'common/update_installer.dart';
 import 'models/models.dart';
 import 'views/profiles/override_profile.dart';
 import 'views/proxies/common.dart'
-    show cancelDelayTests, scheduleSwitchDelayTest;
+    show cancelDelayTests, scheduleSwitchDelayTest, testSwitchedGroupDelay;
 
 class AppController {
   int? lastProfileModified;
@@ -88,6 +88,11 @@ class AppController {
   int _setupGeneration = 0;
   String? _loadedProfileId;
   final Set<String> _updatingProfileIds = {};
+  // T552: the profile id an [updateProfile] of the CURRENT profile
+  // armed a one-shot delay test for. Consumed by [applyProfile] once
+  // an apply has actually landed that profile's new configuration in
+  // the core (see [_testCurrentNodeAfterPendingApply]).
+  String? _delayTestOnAppliedProfileId;
   final Lock _bundleLock = Lock();
   final Set<String> _pendingBundleIds = {};
   final Set<String> _refreshingBundleIds = {};
@@ -719,6 +724,13 @@ class AppController {
       if (modified != null && modified == await profile.profileLastModified) {
         return;
       }
+      // T552: arm the one-shot delay test BEFORE queueing the
+      // debounced apply. The probe itself must not fire here —
+      // updateProfile returns long before the debounced apply
+      // pushes the new configuration into the core, so a probe
+      // fired now would measure the old configuration. The arm
+      // is consumed by applyProfile once an apply has landed.
+      _delayTestOnAppliedProfileId = profile.id;
       applyProfileDebounce(silence: true);
     } finally {
       _updatingProfileIds.remove(profile.id);
@@ -1334,21 +1346,64 @@ class AppController {
     });
   }
 
-  Future<void> applyProfile({bool silence = false}) {
-    return _coreLifecycleLock.synchronized(() async {
+  Future<void> applyProfile({bool silence = false}) async {
+    final applied = await _coreLifecycleLock.synchronized(() async {
       if (silence) {
         try {
-          await _applyProfile();
+          return await _applyProfile();
         } catch (err) {
           globalState.showNotifier(failureNoticeOf(err));
           rethrow;
         }
-      } else {
-        await safeRun(() async {
-          await _applyProfile();
-        }, needLoading: true);
       }
+      var ok = false;
+      await safeRun(() async {
+        ok = await _applyProfile();
+      }, needLoading: true);
+      return ok;
     });
+    // Outside the lifecycle lock on purpose: the probe below talks
+    // to the core's delay endpoint and must not hold up other
+    // lifecycle work while it measures.
+    if (applied) {
+      _testCurrentNodeAfterPendingApply();
+    }
+  }
+
+  /// T552: consume the delay-test arm an [updateProfile] of the
+  /// current profile left behind. Reaching this point means an
+  /// apply has completed — _applyProfile returned true, so the
+  /// new configuration has been pushed into the core
+  /// (_setupCoreConfig) and the groups have been re-read — which
+  /// is what orders the probe after the apply despite the apply's
+  /// debounce: the arm is set before the debounced apply is even
+  /// queued, and only an apply's completion can consume it.
+  ///
+  /// The conditions are re-checked at fire time, because any of
+  /// them may have moved since the update: the updated profile
+  /// must still be the current one, the core must be running and
+  /// the mode must not be direct. The measurement itself is the
+  /// switch test's own single-node path (testSwitchedGroupDelay —
+  /// the same target/URL resolution, request pool and
+  /// epoch-guarded delay store as a manual test), aimed at the
+  /// main group the home node line reads, so the line's readout
+  /// is refreshed by the probe: the store first takes the
+  /// in-flight placeholder (value 0, the line's testing signal),
+  /// then the measured value. A group test already in flight
+  /// coalesces through the shared request pool instead of
+  /// doubling the probe.
+  void _testCurrentNodeAfterPendingApply() {
+    final profileId = _delayTestOnAppliedProfileId;
+    if (profileId == null) return;
+    _delayTestOnAppliedProfileId = null;
+    if (profileId != _ref.read(currentProfileIdProvider)) return;
+    final isRunning =
+        globalState.isStart || _ref.read(runTimeProvider.notifier).isStart;
+    if (!isRunning) return;
+    if (_ref.read(patchClashConfigProvider).mode == Mode.direct) return;
+    final groupName = _ref.read(currentMainGroupNameProvider);
+    if (groupName == null) return;
+    unawaited(testSwitchedGroupDelay(groupName));
   }
 
   Future<void> handleChangeProfile({
