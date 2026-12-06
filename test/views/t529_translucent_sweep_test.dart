@@ -165,8 +165,8 @@ void main() {
               body: Builder(
                 builder: (context) {
                   // InfoHeader and TooltipText read the app theme metrics.
-                  globalState.theme = CommonTheme.of(context, 1);
-                  globalState.measure = Measure.of(context, 1);
+                  globalState.theme = CommonTheme.of(context, MediaQuery.textScalerOf(context).scale(1));
+                  globalState.measure = Measure.of(context, MediaQuery.textScalerOf(context).scale(1));
                   return const SettingsBlock(
                     title: '分组',
                     settings: [ListTile(title: Text('行'))],
@@ -243,7 +243,7 @@ void main() {
                             context,
                             ref,
                           );
-                          globalState.measure = Measure.of(context, 1);
+                          globalState.measure = Measure.of(context, MediaQuery.textScalerOf(context).scale(1));
                           return const ProxiesListView();
                         },
                       ),
@@ -347,8 +347,8 @@ void main() {
                 key,
                 Builder(
                   builder: (context) {
-                    globalState.theme = CommonTheme.of(context, 1);
-                    globalState.measure = Measure.of(context, 1);
+                    globalState.theme = CommonTheme.of(context, MediaQuery.textScalerOf(context).scale(1));
+                    globalState.measure = Measure.of(context, MediaQuery.textScalerOf(context).scale(1));
                     return const Stack(
                       fit: StackFit.expand,
                       children: [ZodiacBackdrop(), TrajectoryPage()],
@@ -385,8 +385,8 @@ void main() {
               Scaffold(
                 body: Builder(
                   builder: (context) {
-                    globalState.theme = CommonTheme.of(context, 1);
-                    globalState.measure = Measure.of(context, 1);
+                    globalState.theme = CommonTheme.of(context, MediaQuery.textScalerOf(context).scale(1));
+                    globalState.measure = Measure.of(context, MediaQuery.textScalerOf(context).scale(1));
                     return Stack(
                       fit: StackFit.expand,
                       children: [
@@ -521,8 +521,8 @@ void main() {
                 key,
                 Builder(
                   builder: (context) {
-                    globalState.theme = CommonTheme.of(context, 1);
-                    globalState.measure = Measure.of(context, 1);
+                    globalState.theme = CommonTheme.of(context, MediaQuery.textScalerOf(context).scale(1));
+                    globalState.measure = Measure.of(context, MediaQuery.textScalerOf(context).scale(1));
                     return const Stack(
                       fit: StackFit.expand,
                       children: [
