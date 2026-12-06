@@ -34,18 +34,18 @@
 遵循 GPL-3.0 开源协议，独立开发与发布。
 
 <p align="center">
-  <img src="snapshots/shot-home-windows.png" alt="Angela Mihomo · Windows 真机实拍" width="63%" />
-  <img src="snapshots/shot-home-android.png" alt="Angela Mihomo · Android 真机实拍" width="30%" />
+  <img src="snapshots/shot-home-windows.png" alt="Angela Mihomo · Windows 首页（现行版本）" width="63%" />
+  <img src="snapshots/shot-home-android.png" alt="Angela Mihomo · Android 首页（现行版本）" width="30%" />
 </p>
-<p align="center"><sub>真机实拍：Windows 与 Android 首页（敏感信息已打码）</sub></p>
+<p align="center"><sub>现行版本界面：Windows 与 Android 首页（台架渲染，示例数据）</sub></p>
 
 ### 界面实拍
 
 <p align="center">
-  <img src="snapshots/shot-proxies.jpg" alt="Angela Mihomo · 代理页实拍" width="32%" />
-  <img src="snapshots/shot-more.jpg" alt="Angela Mihomo · 更多页实拍" width="32%" />
+  <img src="snapshots/shot-proxies.png" alt="Angela Mihomo · 代理页（现行版本）" width="32%" />
+  <img src="snapshots/shot-toolbox.png" alt="Angela Mihomo · 工具箱（现行版本）" width="32%" />
 </p>
-<p align="center"><sub>代理页与更多页实拍（Android）</sub></p>
+<p align="center"><sub>代理页与工具箱（Android，现行版本台架渲染，示例数据）</sub></p>
 
 ### 📣 发布频道
 
@@ -79,7 +79,10 @@
 * **DNS 仲裁**：覆写开启时，应用的 DNS 设置全局生效；关闭时，订阅配置自带的 DNS 生效。任一时刻只有一套规则说了算，不冲突、不重复。
 * **隐私本地优先**：出口 IP 的国家、地区、ASN、运营商全部由本地数据库查询得出，零外发；无广告、无统计收集；更新检查只指向本仓库。
 * **托管模式内置脚本**：为配置开启托管模式后，内置脚本自动生成代理组与规则；新装与已有配置都不会被默认开启，按配置自愿开启。脚本内容可按需自定义，正本随本仓库维护；设备端经数据通道自动更新（签名必验），不需等 App 发版。
-* **首页合并卡与状态提示灯**：当前配置、运行模式与节点状态集中在一张固定置顶的卡片上，不会被误删、误缩放；提示灯实时显示当前节点可用状态（绿可用、红不可用、灰未测），点灯即测速。
+* **方块拼块首页与版面设置**：首页模块以方块拼块咬合排布；版面设置可调透明度、模块间距、字号、字体颜色与自定义背景（选图复制进应用私有目录保存），全部即时生效并持久保存，每项可恢复默认。
+* **当前节点点开 IP 详情**：点首页「当前节点」行主体打开「更多 IP 信息」，对象就是当前出口 IP（欺诈值、机房或住宅、黑名单、代理类型、国家/地区、省市、归属/ASN、运营商），与工具箱 IP 全能查同源同形态；右侧圆钮仍是测速，测速中带旋转动效。
+* **工具箱**：13 个常用工具（网速测试、路由追踪、IP 全能查、MRS 速查、DNS 查询、NAT 检测、本地 Ping、iPerf3 工具、Age 加解密、流量统计、INFO、FCM、在线面板）收进两列小卡网格，一屏装下不滚动，可拖拽排序。
+* **全页滑动**：每个页面、任何位置起手都能横划切页；次级页面支持整页宽滑返回（带未保存确认的编辑页除外，仍按其确认流程退出）。
 * **启动自动测速**：每次开启服务后自动执行一次全局联动测速，只测不选、不改动你的节点选择，开局即是真实延迟与可用状态。
 * **延迟常新**：打开代理页、从其他应用切回时自动刷新一轮延迟，页面停留期间每分钟续刷；内核停止时不自动测、更不会弹出错误提示，手动测速与自动刷新互不叠跑。
 * **连接进程按需查**：连接页的进程查找分三档（始终 / 严格 / 关闭，默认严格）——严格档优先用内核已给出的进程信息，缺失的由应用在本机按需补查（仅限本应用的 VPN 流量），兼顾信息完整与开销克制。
@@ -88,9 +91,12 @@
 * **失败明示**：操作失败时，提示会写清具体原因与解决办法——例如链式引用失效会指明是哪一端失效、该去哪里重新选择，不让用户对着一句「失败」猜。
 * **独立包名**：Android 包名为 `app.angelamihomo`，可与其他同类客户端并存安装，互不影响。注：chain.26 起包名由旧名更换为现名，旧版用户需先在旧版导出配置、再到新版导入，一次迁移后后续版本可直接覆盖升级。
 * **版本与内核跟进**：内核基线与 Mihomo 官方版本对齐（当前为 Mihomo v1.19.34）。运行时数据全部由本项目自有数据仓 [angelamihomo-geo](https://github.com/dukangalex/angelamihomo-geo) 分发：源头只取官方发布、每份带哈希清单与签名，App 每日自动更新。
+* **运行模式**：默认 VPN 模式；Root 运行模式因条件不成熟，自 v1.19.8-chain.32 起取消。
 
 ---
 ## 🛠️ 安装与下载
+
+**当前版本**：v1.19.8-chain.32（Android、Windows、macOS、Linux 四平台同版）。
 
 请前往本仓库的 **[[Releases]](https://github.com/dukangalex/AngelaMihomo/releases)** 页面下载对应平台的安装包：
 
