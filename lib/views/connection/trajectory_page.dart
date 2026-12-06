@@ -5,6 +5,7 @@ import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/providers/providers.dart';
+import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -443,6 +444,15 @@ class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
           Expanded(
             child: TabBarView(
               controller: _tabController,
+              // T537: on the mobile shell the face PageView owns
+              // horizontal drags (swipe anywhere switches faces);
+              // the connections/logs tabs keep their TabBar taps
+              // but stop eating body drags. Desktop/TV shells,
+              // whose faces cannot swipe, keep the tab drag.
+              physics:
+                  ref.watch(isMobileViewProvider) && !globalState.isAndroidTV
+                  ? const NeverScrollableScrollPhysics()
+                  : null,
               children: [
                 _KeepAliveTab(
                   child: Column(

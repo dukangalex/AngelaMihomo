@@ -392,7 +392,18 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
             ? _buildTvTabBar(groups)
             : _buildGroupTabBar(groups),
         Expanded(
-          child: TabBarView(controller: _tabController, children: children),
+          child: TabBarView(
+            controller: _tabController,
+            // T537: on the mobile shell the face PageView owns
+            // horizontal drags (swipe anywhere switches faces);
+            // group switching keeps the group tab bar's taps but
+            // stops eating body drags. Desktop/TV shells, whose
+            // faces cannot swipe, keep the group drag.
+            physics: ref.watch(isMobileViewProvider) && !globalState.isAndroidTV
+                ? const NeverScrollableScrollPhysics()
+                : null,
+            children: children,
+          ),
         ),
       ],
     );

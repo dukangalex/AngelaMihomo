@@ -8,8 +8,7 @@ import 'dart:ui' show FlutterView;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart' show MaterialPageRoute;
-import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform;
+import 'package:flutter/gestures.dart' show HorizontalDragGestureRecognizer;
 
 class BaseNavigator {
   static const _keyboardTimeout = Duration(milliseconds: 350);
@@ -125,20 +124,257 @@ class _CleanCupertinoPageRoute<T> extends CupertinoPageRoute<T> {
     Widget child,
   ) {
     final page = _PageWithBackdrop(child: child);
-    if (defaultTargetPlatform != TargetPlatform.android) {
-      return super.buildTransitions(
-        context,
-        animation,
-        secondaryAnimation,
-        page,
+    if (fullscreenDialog) {
+      return CupertinoFullscreenDialogTransition(
+        primaryRouteAnimation: animation,
+        secondaryRouteAnimation: secondaryAnimation,
+        linearTransition: popGestureInProgress,
+        child: page,
       );
     }
+    // T537 (user: every page swipes, from anywhere on the page —
+    // including pushed pages): this override used to bypass the
+    // Cupertino mixin's buildTransitions entirely, which silently
+    // dropped the framework's back-gesture detector with it, so a
+    // pushed page could not be swiped back at all. The stock
+    // detector would not be enough either: it only listens in a
+    // 20dp strip at the start edge. The detector below mirrors
+    // the framework's own gesture state machine (same fling
+    // threshold, same dropped-swipe duration and curve, same
+    // user-gesture bookkeeping) with the listening area widened
+    // to the whole page. Deeper horizontal gestures inside the
+    // page (sliders, switches, horizontal scrollers, inner tab
+    // pagers, long-press drags) still win the arena first — the
+    // detector only feeds its recognizer on pointer down and
+    // never consumes a pointer itself.
     return CupertinoPageTransition(
       primaryRouteAnimation: animation,
       secondaryRouteAnimation: secondaryAnimation,
-      linearTransition: false,
-      child: page,
+      linearTransition: popGestureInProgress,
+      child: _FullWidthBackGestureDetector(
+        enabledCallback: () => popGestureEnabled,
+        onStartPopGesture: () => _FullWidthBackGestureController(
+          navigator: navigator!,
+          controller: controller!,
+          getIsActive: () => isActive,
+          getIsCurrent: () => isCurrent,
+        ),
+        child: page,
+      ),
     );
+  }
+}
+
+/// T537: the framework's `_CupertinoBackGestureDetector` with the
+/// drag area widened from the start-edge strip to the full page,
+/// so a back drag may start anywhere — on the app bar, on body
+/// text, on a card. Everything else mirrors the framework widget:
+/// the recognizer is only fed pointers while the route reports
+/// its pop gesture enabled, drag deltas are converted to logical
+/// (directionality-aware) fractions of the page width, and a
+/// dispose mid-drag still closes the user-gesture bookkeeping.
+class _FullWidthBackGestureDetector extends StatefulWidget {
+  const _FullWidthBackGestureDetector({
+    required this.enabledCallback,
+    required this.onStartPopGesture,
+    required this.child,
+  });
+
+  final Widget child;
+  final ValueGetter<bool> enabledCallback;
+  final ValueGetter<_FullWidthBackGestureController> onStartPopGesture;
+
+  @override
+  State<_FullWidthBackGestureDetector> createState() =>
+      _FullWidthBackGestureDetectorState();
+}
+
+class _FullWidthBackGestureDetectorState
+    extends State<_FullWidthBackGestureDetector> {
+  _FullWidthBackGestureController? _backGestureController;
+
+  late HorizontalDragGestureRecognizer _recognizer;
+
+  @override
+  void initState() {
+    super.initState();
+    _recognizer = HorizontalDragGestureRecognizer(debugOwner: this)
+      ..onStart = _handleDragStart
+      ..onUpdate = _handleDragUpdate
+      ..onEnd = _handleDragEnd
+      ..onCancel = _handleDragCancel;
+  }
+
+  @override
+  void dispose() {
+    _recognizer.dispose();
+
+    // If this is disposed during a drag, call navigator.didStopUserGesture.
+    if (_backGestureController != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_backGestureController?.navigator.mounted ?? false) {
+          _backGestureController?.navigator.didStopUserGesture();
+        }
+        _backGestureController = null;
+      });
+    }
+    super.dispose();
+  }
+
+  void _handleDragStart(DragStartDetails details) {
+    assert(mounted);
+    assert(_backGestureController == null);
+    _backGestureController = widget.onStartPopGesture();
+  }
+
+  void _handleDragUpdate(DragUpdateDetails details) {
+    assert(mounted);
+    assert(_backGestureController != null);
+    _backGestureController!.dragUpdate(
+      _convertToLogical(details.primaryDelta! / context.size!.width),
+    );
+  }
+
+  void _handleDragEnd(DragEndDetails details) {
+    assert(mounted);
+    assert(_backGestureController != null);
+    _backGestureController!.dragEnd(
+      _convertToLogical(
+        details.velocity.pixelsPerSecond.dx / context.size!.width,
+      ),
+    );
+    _backGestureController = null;
+  }
+
+  void _handleDragCancel() {
+    assert(mounted);
+    // This can be called even if start is not called, paired with the "down"
+    // event that we don't consider here.
+    _backGestureController?.dragEnd(0.0);
+    _backGestureController = null;
+  }
+
+  void _handlePointerDown(PointerDownEvent event) {
+    if (widget.enabledCallback()) {
+      _recognizer.addPointer(event);
+    }
+  }
+
+  double _convertToLogical(double value) {
+    return switch (Directionality.of(context)) {
+      TextDirection.rtl => -value,
+      TextDirection.ltr => value,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    assert(debugCheckHasDirectionality(context));
+    // The listener WRAPS the page instead of overlaying it (the
+    // framework detector overlays a strip; an overlay this wide
+    // would register its recognizer before every control in the
+    // page and win the arena against sliders and switches). As
+    // an ancestor, this listener is last in the hit path: deeper
+    // horizontal gestures register first and win their drags, and
+    // this recognizer only ever claims drags nothing else took.
+    return Listener(
+      onPointerDown: _handlePointerDown,
+      behavior: HitTestBehavior.translucent,
+      child: widget.child,
+    );
+  }
+}
+
+/// T537: the framework's `_CupertinoBackGestureController`,
+/// mirrored constant for constant (1.0 screen-widths/sec fling
+/// threshold, 350ms dropped-swipe duration, fastEaseInToSlowEaseOut
+/// curve, half-way settle rule), driving this route's own
+/// animation controller.
+class _FullWidthBackGestureController {
+  _FullWidthBackGestureController({
+    required this.navigator,
+    required this.controller,
+    required this.getIsActive,
+    required this.getIsCurrent,
+  }) {
+    navigator.didStartUserGesture();
+  }
+
+  final AnimationController controller;
+  final NavigatorState navigator;
+  final ValueGetter<bool> getIsActive;
+  final ValueGetter<bool> getIsCurrent;
+
+  /// The drag gesture has changed by [delta]. The total range of
+  /// the drag should be 0.0 to 1.0.
+  void dragUpdate(double delta) {
+    controller.value -= delta;
+  }
+
+  /// The drag gesture has ended with a horizontal motion of
+  /// [velocity] as a fraction of screen width per second.
+  void dragEnd(double velocity) {
+    // Fling in the appropriate direction.
+    //
+    // This curve has been determined through rigorously eyeballing
+    // native iOS animations (framework comment, kept with the port).
+    const Curve animationCurve = Curves.fastEaseInToSlowEaseOut;
+    const flingVelocity = 1.0; // Screen widths per second.
+    const droppedSwipeDuration = Duration(milliseconds: 350);
+    final bool isCurrent = getIsCurrent();
+    final bool animateForward;
+
+    if (!isCurrent) {
+      // If the page has already been navigated away from, then the
+      // animation direction depends on whether or not it's still in
+      // the navigation stack, regardless of velocity or drag position.
+      animateForward = getIsActive();
+    } else if (velocity.abs() >= flingVelocity) {
+      // If the user releases the page before mid screen with
+      // sufficient velocity, or after mid screen, we should animate
+      // the page out. Otherwise, the page should be animated back in.
+      animateForward = velocity <= 0;
+    } else {
+      animateForward = controller.value > 0.5;
+    }
+
+    if (animateForward) {
+      controller.animateTo(
+        1.0,
+        duration: droppedSwipeDuration,
+        curve: animationCurve,
+      );
+    } else {
+      if (isCurrent) {
+        // This route is destined to pop at this point. Reuse
+        // navigator's pop.
+        navigator.pop();
+      }
+
+      // The popping may have finished inline if already at the target
+      // destination.
+      if (controller.isAnimating) {
+        controller.animateBack(
+          0.0,
+          duration: droppedSwipeDuration,
+          curve: animationCurve,
+        );
+      }
+    }
+
+    if (controller.isAnimating) {
+      // Keep the userGestureInProgress in true state so we don't
+      // change the curve of the page transition mid-flight since
+      // CupertinoPageTransition depends on userGestureInProgress.
+      late AnimationStatusListener animationStatusCallback;
+      animationStatusCallback = (AnimationStatus status) {
+        navigator.didStopUserGesture();
+        controller.removeStatusListener(animationStatusCallback);
+      };
+      controller.addStatusListener(animationStatusCallback);
+    } else {
+      navigator.didStopUserGesture();
+    }
   }
 }
 
