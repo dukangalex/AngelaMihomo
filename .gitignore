@@ -89,8 +89,6 @@ app.*.map.json
 /assets/data/ASN.mmdb
 /assets/data/zash.zip
 /assets/data/BundleMRS.7z
-/assets/data/libcoreexec.so.gz
-/assets/data/libcoreexec.so.sha256
 /test/private/
 
 # Self-built in CI from tools/loopback-manager; staged here for the

@@ -328,99 +328,6 @@ class Build {
     return corePaths;
   }
 
-  /// T441: the root run modes launch the standalone core
-  /// executable (core/main.go, !cgo) as root. Build it for
-  /// every Android ABI next to libmeta.so, named
-  /// libcoreexec.so. T473: it no longer rides copyNativeLibs
-  /// into nativeLibraryDir — after each build it is packaged
-  /// as a compressed asset (see [packageAndroidCoreExecAsset])
-  /// and unpacked by the app on first root-mode use.
-  static Future<void> buildAndroidCoreExec({
-    Arch? arch,
-    String? coreVersion,
-  }) async {
-    final resolvedVersion = await resolveCoreVersion(
-      explicitVersion: coreVersion,
-    );
-    final items = buildItems.where(
-      (element) =>
-          element.target == Target.android &&
-          (arch == null ? true : element.arch == arch),
-    );
-    for (final item in items) {
-      final outPath = join(
-        outDir,
-        item.target.name,
-        item.archName,
-        'libcoreexec.so',
-      );
-      // android/amd64 and android/arm require external
-      // (cgo) linking for this dependency graph, so unlike
-      // the desktop core this executable builds with cgo and
-      // the NDK toolchain, entering through main_exec.go
-      // (tag `coreexec`). The API-26 clang is required:
-      // android_bride.go links mallopt, which only exists
-      // from API 26 — also the app's minSdk, so every
-      // supported device provides it.
-      final Map<String, String> env = {
-        'GOOS': 'android',
-        'CGO_ENABLED': '1',
-        'CC': _getCc(item).replaceAll('21-clang', '26-clang'),
-        'CFLAGS': '-O3 -Werror',
-      };
-      if (item.arch != null) {
-        env['GOARCH'] = item.arch!.name;
-      }
-      final buildTags = '${getTags(item)},coreexec';
-      final ldflags = [
-        '-w',
-        '-s',
-        '-X github.com/metacubex/mihomo/constant.Version=$resolvedVersion',
-        if (item.arch == Arch.arm64 || item.arch == Arch.amd64)
-          '-extldflags "-Wl,-z,max-page-size=16384"',
-      ].join(' ');
-      await exec(
-        [
-          'go',
-          'build',
-          '-trimpath',
-          '-ldflags=$ldflags',
-          '-tags=$buildTags',
-          '-o',
-          outPath,
-          '.',
-        ],
-        name: 'build core exec (${item.archName})',
-        environment: env,
-        workingDirectory: _coreDir,
-      );
-      await packageAndroidCoreExecAsset(outPath);
-    }
-  }
-
-  /// T473: package the just-built core executable as a
-  /// compressed Flutter asset plus the SHA-256 of the raw
-  /// file. The app unpacks and verifies it on first
-  /// root-mode use (lib/common/core_exec_provision.dart);
-  /// copyNativeLibs excludes the .so, so it never reaches
-  /// the APK's lib/ tree and no install pays its 65.6 MB
-  /// extraction. Release builds are per-arch (CI passes
-  /// --arch), so the single asset always matches the APK
-  /// being built; an all-arch local build leaves the last
-  /// arch's asset in place.
-  static Future<void> packageAndroidCoreExecAsset(String outPath) async {
-    final assetsDir = Directory(join(current, 'assets', 'data'));
-    await assetsDir.create(recursive: true);
-    final hash = await calcSha256(outPath);
-    await File(
-      join(assetsDir.path, 'libcoreexec.so.sha256'),
-    ).writeAsString('$hash\n');
-    final packed = GZipCodec().encode(await File(outPath).readAsBytes());
-    await File(
-      join(assetsDir.path, 'libcoreexec.so.gz'),
-    ).writeAsBytes(packed, flush: true);
-  }
-
   static Future<void> buildHelper(Target target, String token) async {
     await exec(
       ['cargo', 'build', '--release', '--features', 'windows-service'],
@@ -1071,10 +978,6 @@ class BuildCommand extends Command {
       lite: lite,
       coreVersion: coreVersion,
     );
-
-    if (target == Target.android) {
-      await Build.buildAndroidCoreExec(arch: arch, coreVersion: coreVersion);
-    }
 
     if (actualOut == 'core-only') {
       return;
