@@ -556,7 +556,7 @@ class _IpDetailDialogState extends ConsumerState<_IpDetailDialog> {
       transitionBuilder: (child, animation) => FadeTransition(
         opacity: CurvedAnimation(
           parent: animation,
-          curve: const Interval(0.4, 1, curve: Curves.easeOut),
+          curve: const Interval(0.4, 1, curve: AppCurves.easeOut),
         ),
         child: child,
       ),
@@ -865,7 +865,7 @@ class _IpDetailDialogState extends ConsumerState<_IpDetailDialog> {
             ],
             AnimatedSize(
               duration: const Duration(milliseconds: 300),
-              curve: Curves.easeInOutCubic,
+              curve: AppCurves.easeInOutCubic,
               alignment: Alignment.topCenter,
               child: _fadeSwitcher(content),
             ),

@@ -653,7 +653,7 @@ class GlobalState {
       transitionDuration: const Duration(milliseconds: 250),
       pageBuilder: (context, animation, secondaryAnimation) => child,
       transitionBuilder: (context, animation, secondaryAnimation, child) {
-        final curved = animation.drive(CurveTween(curve: Curves.easeOutCubic));
+        final curved = animation.drive(CurveTween(curve: AppCurves.standard));
         return FadeTransition(
           opacity: curved,
           child: ScaleTransition(

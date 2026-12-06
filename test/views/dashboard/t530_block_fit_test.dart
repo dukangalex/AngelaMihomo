@@ -469,30 +469,58 @@ void main() {
       _expectFullyShown(tester, '系统代理');
       _expectFullyShown(tester, 'VPN');
 
-      // 6 — zodiac chips: text-presentation glyphs (no
-      // colour-emoji discs on device), the selected sign
-      // on the warm white disc with its sign-colour ring.
+      // 6 — zodiac chips (T549 B1): the glyphs are the
+      // app's own vector line work on each sign's own
+      // colour disc — never a text glyph (the T530 text
+      // approach fell through to each platform's emoji /
+      // symbol font on real devices: purple squares on
+      // Windows, OEM colour discs on the phone). The
+      // selected sign carries the white outer ring.
       for (final (id, glyph) in kZodiacSigns) {
         expect(
-          find.text('$glyph\uFE0E'),
-          findsOneWidget,
-          reason: '$id glyph carries the text-presentation selector',
+          find.textContaining(glyph),
+          findsNothing,
+          reason: '$id glyph is vector work, never text',
         );
       }
-      final ariesGlyph = tester.widget<Text>(find.text('♈\uFE0E'));
-      expect(
-        ariesGlyph.style!.color,
-        zodiacSignColor('aries', brightness),
-        reason: 'unselected glyph in its own sign colour',
+      final glyphPainters = find.byWidgetPredicate(
+        (w) =>
+            w is CustomPaint &&
+            w.painter != null &&
+            w.painter.runtimeType.toString() == '_ZodiacGlyphPainter',
       );
-      final selectedDisc = find.byWidgetPredicate((w) {
+      expect(
+        glyphPainters,
+        findsNWidgets(12),
+        reason: 'twelve vector glyph painters',
+      );
+      final ariesDisc = find.byWidgetPredicate((w) {
         if (w is! Container) return false;
         final d = w.decoration;
         return d is BoxDecoration &&
             d.shape == BoxShape.circle &&
-            d.color == const Color(0xFFF4F1E9).withValues(alpha: 0.95);
+            d.color == zodiacSignColor('aries', brightness) &&
+            d.border == null;
       });
-      expect(selectedDisc, findsOneWidget, reason: 'selected white disc');
+      expect(
+        ariesDisc,
+        findsOneWidget,
+        reason: 'unselected disc in its own sign colour',
+      );
+      final selectedDisc = find.byWidgetPredicate((w) {
+        if (w is! Container) return false;
+        final d = w.decoration;
+        if (d is! BoxDecoration || d.shape != BoxShape.circle) return false;
+        final border = d.border;
+        return d.color == zodiacSignColor('scorpio', brightness) &&
+            border is Border &&
+            border.top.color == Colors.white;
+      });
+      expect(
+        selectedDisc,
+        findsOneWidget,
+        reason: 'selected disc: sign colour with the white ring',
+      );
       final discRect = tester.getRect(selectedDisc);
       expect(
         discRect.center.dx,

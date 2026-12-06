@@ -100,7 +100,7 @@ class _ScrollToEndBoxState<T> extends State<ScrollToEndBox<T>> {
           await widget.controller.animateTo(
             end,
             duration: kThemeAnimationDuration,
-            curve: Curves.easeOut,
+            curve: AppCurves.easeOut,
           );
         }
       }

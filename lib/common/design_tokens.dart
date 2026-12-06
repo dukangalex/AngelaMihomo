@@ -275,6 +275,8 @@ abstract final class StarRailRadius {
   /// (T546 D1/D4: both shipped at 10 outside the ladder; the
   /// rung pins the shipped value so the sidebar reads its
   /// corners from the same table as every other component).
+  /// T549 C1: the popup menu's item highlights take this
+  /// rung too — the concentric step below [menu].
   static const navItem = 10.0;
 
   /// Miniature shell controls: the sidebar collapse toggle and
@@ -370,6 +372,32 @@ abstract final class StarRailShadow {
   static const darkSubtle = [
     BoxShadow(color: Color(0x30000000), offset: Offset(0, 1.5), blurRadius: 3.5),
   ];
+
+  /// The floating capsule tab bar's lift (T549 D2):
+  /// one soft black stack whose strength follows the
+  /// field. The geometry lives here like every other
+  /// stack — the bar's own file used to hand-write it.
+  static List<BoxShadow> capsuleBar({required bool dark}) => [
+    BoxShadow(
+      color: Colors.black.withValues(alpha: dark ? 0.42 : 0.18),
+      blurRadius: 22,
+      offset: const Offset(0, 8),
+    ),
+  ];
+
+  /// A call-to-action glow in the action's own tint
+  /// (T549 C2): the first-run empty state's CTA
+  /// carries its primary colour's halo. The geometry
+  /// is tokenised here; the tint is the caller's,
+  /// like every surface colour in the system.
+  static List<BoxShadow> ctaGlow(Color tint) => [
+    BoxShadow(
+      color: tint.withValues(alpha: 0.5),
+      blurRadius: 22,
+      offset: const Offset(0, 10),
+      spreadRadius: -12,
+    ),
+  ];
 }
 
 /// The type scale. Styles carry size/weight/line-height only — color
@@ -418,6 +446,15 @@ abstract final class StarRailType {
     fontWeight: FontWeight.w700,
     letterSpacing: 0.6, // 0.05em at 12px
   );
+
+  /// The dense micro-label size (T549 E2): the 11px
+  /// the status dialog, the profile badges, the unlock
+  /// rows and the download button already render their
+  /// smallest labels and readouts at. It is a size, not
+  /// a theme slot — the fifteen slots keep their T523
+  /// values — pinned here so those faces read the one
+  /// source instead of scattering the literal.
+  static const double microLabelSize = 11.0;
   static const readout = TextStyle(
     fontWeight: FontWeight.w700,
     fontFeatures: [FontFeature.tabularFigures()],

@@ -148,7 +148,7 @@ class _SpeedTestPageState extends ConsumerState<SpeedTestPage>
         tween: Tween(
           begin: 0.0,
           end: 1.0,
-        ).chain(CurveTween(curve: Curves.easeOutCubic)),
+        ).chain(CurveTween(curve: AppCurves.standard)),
         weight: 38,
       ),
       TweenSequenceItem(tween: ConstantTween(1.0), weight: 12),
@@ -156,7 +156,7 @@ class _SpeedTestPageState extends ConsumerState<SpeedTestPage>
         tween: Tween(
           begin: 1.0,
           end: 0.0,
-        ).chain(CurveTween(curve: Curves.easeInOutCubic)),
+        ).chain(CurveTween(curve: AppCurves.easeInOutCubic)),
         weight: 50,
       ),
     ]).animate(_intro);
@@ -970,7 +970,7 @@ class _SpeedGauge extends StatelessWidget {
       child: TweenAnimationBuilder<double>(
         tween: Tween(end: speedGaugeFraction(value)),
         duration: const Duration(milliseconds: 450),
-        curve: Curves.easeOutCubic,
+        curve: AppCurves.standard,
         builder: (context, fraction, _) {
           return AnimatedBuilder(
             animation: Listenable.merge([introSweep, spinner]),
@@ -988,7 +988,7 @@ class _SpeedGauge extends StatelessWidget {
                   labelStyle: labelStyle,
                   passedLabelColor: colorScheme.onSurface,
                   spin: spinner.isAnimating
-                      ? Curves.easeInOut.transform(spinner.value)
+                      ? AppCurves.easeInOut.transform(spinner.value)
                       : null,
                   showNeedle: showNumber || introRunning,
                 ),
@@ -1342,7 +1342,7 @@ class _PhaseDot extends StatelessWidget {
           duration: const Duration(milliseconds: 300),
           style: (context.textTheme.labelSmall ?? const TextStyle()).copyWith(
             color: color,
-            fontSize: (context.textTheme.labelSmall?.fontSize ?? 11) * scale,
+            fontSize: (context.textTheme.labelSmall?.fontSize ?? StarRailType.microLabelSize) * scale,
             fontWeight: active ? FontWeight.w600 : FontWeight.w400,
           ),
           child: Text(label),
@@ -1500,7 +1500,7 @@ class _SpeedTile extends StatelessWidget {
                   label,
                   style: context.textTheme.labelSmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
-                    fontSize: 11 * scale,
+                    fontSize: StarRailType.microLabelSize * scale,
                   ),
                 ),
                 FittedBox(
@@ -1524,7 +1524,7 @@ class _SpeedTile extends StatelessWidget {
                             text: ' $unit',
                             style: context.textTheme.labelSmall?.copyWith(
                               color: colorScheme.onSurfaceVariant,
-                              fontSize: 11 * scale,
+                              fontSize: StarRailType.microLabelSize * scale,
                             ),
                           ),
                       ],
@@ -2614,7 +2614,9 @@ class _QuickOutboundCard extends StatelessWidget {
                     ? colorScheme.secondaryContainer
                     : colorScheme.surface,
                 shape: RoundedSuperellipseBorder(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(
+                    StarRailRadius.groupedCard,
+                  ),
                   side: BorderSide(
                     color: isSelected || focused
                         ? colorScheme.primary
@@ -2624,7 +2626,9 @@ class _QuickOutboundCard extends StatelessWidget {
                 ),
               ),
               child: InkWell(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(
+                  StarRailRadius.groupedCard,
+                ),
                 onTap: onTap,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -2640,7 +2644,9 @@ class _QuickOutboundCard extends StatelessWidget {
                           color: isSelected
                               ? colorScheme.primary.withValues(alpha: 0.15)
                               : colorScheme.surfaceContainerHigh,
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(
+                            StarRailRadius.navItem,
+                          ),
                         ),
                         child: Icon(
                           icon,
@@ -2669,7 +2675,7 @@ class _QuickOutboundCard extends StatelessWidget {
                                   color: isSelected
                                       ? colorScheme.primary
                                       : colorScheme.onSurface,
-                                  fontSize: 14,
+                                  fontSize: StarRailType.bodyMd.fontSize,
                                 ),
                                 // T492: picker names and their sub
                                 // line get two lines in full.
@@ -2681,7 +2687,7 @@ class _QuickOutboundCard extends StatelessWidget {
                               subtitle,
                               style: textTheme.labelSmall?.copyWith(
                                 color: colorScheme.outline,
-                                fontSize: 11,
+                                fontSize: StarRailType.microLabelSize,
                               ),
                               maxLines: 2,
                             ),
@@ -2754,7 +2760,9 @@ class _OutboundGroupCard extends ConsumerWidget {
                     ? colorScheme.secondaryContainer.withValues(alpha: 0.7)
                     : colorScheme.surface,
                 shape: RoundedSuperellipseBorder(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(
+                    StarRailRadius.groupedCard,
+                  ),
                   side: BorderSide(
                     color: isSelected || focused
                         ? colorScheme.primary
@@ -2764,7 +2772,9 @@ class _OutboundGroupCard extends ConsumerWidget {
                 ),
               ),
               child: InkWell(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(
+                  StarRailRadius.groupedCard,
+                ),
                 onTap: onToggle,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -2799,7 +2809,7 @@ class _OutboundGroupCard extends ConsumerWidget {
                               style: textTheme.bodyMedium?.copyWith(
                                 fontWeight: FontWeight.w600,
                                 color: colorScheme.onSurface,
-                                fontSize: 14,
+                                fontSize: StarRailType.bodyMd.fontSize,
                               ),
                             ),
                             if (activeProxyName.isNotEmpty) ...[
@@ -2809,7 +2819,7 @@ class _OutboundGroupCard extends ConsumerWidget {
                                 maxLines: 2,
                                 style: textTheme.labelSmall?.copyWith(
                                   color: colorScheme.outline,
-                                  fontSize: 11,
+                                  fontSize: StarRailType.microLabelSize,
                                 ),
                               ),
                             ],
@@ -2965,7 +2975,9 @@ class _OutboundProxyCard extends StatelessWidget {
                     ? colorScheme.secondaryContainer
                     : colorScheme.surface,
                 shape: RoundedSuperellipseBorder(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(
+                    StarRailRadius.groupedCard,
+                  ),
                   side: BorderSide(
                     color: isSelected || focused
                         ? colorScheme.primary
@@ -2975,7 +2987,9 @@ class _OutboundProxyCard extends StatelessWidget {
                 ),
               ),
               child: InkWell(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(
+                  StarRailRadius.groupedCard,
+                ),
                 onTap: onTap,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -2999,7 +3013,7 @@ class _OutboundProxyCard extends StatelessWidget {
                             color: isSelected
                                 ? colorScheme.primary
                                 : colorScheme.onSurface,
-                            fontSize: 13,
+                            fontSize: StarRailType.labelMd.fontSize,
                           ),
                         ),
                       ),
@@ -3205,7 +3219,7 @@ class _HistoryItem extends StatelessWidget {
           focusColor: toolFocusColor(context),
           child: AnimatedSize(
             duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
+            curve: AppCurves.standard,
             alignment: Alignment.topCenter,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),

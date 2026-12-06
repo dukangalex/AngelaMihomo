@@ -539,7 +539,7 @@ class _IperfPageState extends ConsumerState<IperfPage>
               value.text.trim() == _scannedText;
           return AnimatedSize(
             duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
+            curve: AppCurves.standard,
             alignment: Alignment.topCenter,
             child: show
                 ? Padding(
@@ -791,7 +791,7 @@ class _OptionsCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: AnimatedSize(
         duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
+        curve: AppCurves.standard,
         alignment: Alignment.topCenter,
         child: Table(
           columnWidths: const {0: IntrinsicColumnWidth(), 1: FlexColumnWidth()},

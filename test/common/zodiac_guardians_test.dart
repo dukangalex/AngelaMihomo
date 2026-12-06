@@ -260,11 +260,14 @@ void main() {
       ),
       findsNothing,
     );
-    // On the dashboard the overlay stands down — the home page
-    // renders its own strip under the hero instead (T521).
+    // On the dashboard the overlay paints too (T549 A5,
+    // superseding the T521 stand-down): the home page's
+    // trio takes this same viewport anchor as every other
+    // page, and the hero reserves its band in the
+    // one-screen fit instead of seating a strip in flow.
     await pumpPage(tester, label: PageLabel.dashboard);
-    expect(find.byType(ZodiacWatermarkTrio), findsNothing);
-    expect(find.byType(SvgPicture), findsNothing);
+    expect(find.byType(ZodiacWatermarkTrio), findsOneWidget);
+    expect(find.byType(SvgPicture), findsOneWidget);
   });
 
   testWidgets('overlay seats the trio at the unified anchor', (tester) async {

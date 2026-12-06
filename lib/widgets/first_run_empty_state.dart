@@ -16,6 +16,9 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:angelamihomo/common/design_tokens.dart';
+import 'package:angelamihomo/common/motion.dart';
+
 import 'lucian_tokens.dart';
 
 class FirstRunEmptyState extends StatefulWidget {
@@ -94,7 +97,7 @@ class _FirstRunEmptyStateState extends State<FirstRunEmptyState>
             AnimatedBuilder(
               animation: Listenable.merge([_float, _twinkle]),
               builder: (context, _) {
-                final lift = Curves.easeInOut.transform(_float.value);
+                final lift = AppCurves.easeInOut.transform(_float.value);
                 return Transform.translate(
                   offset: Offset(0, -6 * lift),
                   child: CustomPaint(
@@ -163,15 +166,10 @@ class _FirstRunEmptyStateState extends State<FirstRunEmptyState>
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     decoration: BoxDecoration(
                       color: colorScheme.primary,
-                      borderRadius: BorderRadius.circular(22),
-                      boxShadow: [
-                        BoxShadow(
-                          color: colorScheme.primary.withValues(alpha: 0.5),
-                          blurRadius: 22,
-                          offset: const Offset(0, 10),
-                          spreadRadius: -12,
-                        ),
-                      ],
+                      borderRadius: BorderRadius.circular(
+                        StarRailRadius.pill,
+                      ),
+                      boxShadow: StarRailShadow.ctaGlow(colorScheme.primary),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,

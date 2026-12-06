@@ -279,7 +279,7 @@ class MessageManagerState extends State<MessageManager> {
       child: TweenAnimationBuilder<double>(
         tween: Tween<double>(end: offsetFromBottom),
         duration: const Duration(milliseconds: 500),
-        curve: const Cubic(0.34, 1.45, 0.64, 1),
+        curve: AppCurves.springBack,
         builder: (context, offset, child) {
           return Transform.translate(
             offset: Offset(0, -offset),
@@ -412,7 +412,7 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
     return AnimatedBuilder(
       animation: _enter,
       builder: (context, child) {
-        final t = const Cubic(0.34, 1.45, 0.64, 1).transform(_enter.value);
+        final t = AppCurves.springBack.transform(_enter.value);
         return Opacity(
           opacity: (_enter.value.clamp(0.0, 1.0) * swipeOpacity * exitOpacity)
               .clamp(0.0, 1.0),

@@ -477,7 +477,7 @@ class _QuickTargets extends StatelessWidget {
     final colorScheme = context.colorScheme;
     return AnimatedSize(
       duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOutCubic,
+      curve: AppCurves.standard,
       alignment: Alignment.topCenter,
       child: items.isEmpty
           ? const SizedBox(width: double.infinity)
@@ -569,7 +569,7 @@ class _OptionsCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: AnimatedSize(
         duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
+        curve: AppCurves.standard,
         alignment: Alignment.topCenter,
         child: Table(
           columnWidths: const {0: IntrinsicColumnWidth(), 1: FlexColumnWidth()},

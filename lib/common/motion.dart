@@ -73,6 +73,23 @@ abstract final class AppSprings {
   ) {
     return MediaQuery.disableAnimationsOf(context) ? springReduced : base;
   }
+
+  /// The tab thumb's spring (T549 E1): the raw values
+  /// the tab bar shipped with, named here like every
+  /// other shared spring.
+  static const SpringDescription tabThumb = SpringDescription(
+    mass: 1,
+    stiffness: 503.551,
+    damping: 44.8799,
+  );
+
+  /// The detent sheet's settle spring (T549 E1): the
+  /// raw values the sheet shipped with.
+  static const SpringDescription detent = SpringDescription(
+    mass: 1,
+    stiffness: 320,
+    damping: 25,
+  );
 }
 
 /// Named curves for the call sites that still animate by curve
@@ -84,6 +101,33 @@ abstract final class AppSprings {
 abstract final class AppCurves {
   static const Curve standard = Curves.easeOutCubic;
   static const Curve reverse = Curves.easeInCubic;
+
+  // T549 E1: the rest of the app's curve vocabulary,
+  // named here so no call site reaches for a raw
+  // Curves.* literal. Each constant is the identical
+  // curve the call sites already used — the
+  // consolidation moves the source, never the motion.
+  // Curves used by exactly one non-shared component
+  // are not added; they are registered exemptions in
+  // the T549 report.
+  /// The spring-back cubic of the toast/message
+  /// animations (T549 E1): the same value the uxui
+  /// port keeps as lucianSpring for its widgets; the
+  /// app-wide message manager reads it from here.
+  static const Curve springBack = Cubic(0.34, 1.45, 0.64, 1);
+
+  static const Curve easeOut = Curves.easeOut;
+  static const Curve easeIn = Curves.easeIn;
+  static const Curve easeInOut = Curves.easeInOut;
+  static const Curve easeInOutCubic = Curves.easeInOutCubic;
+  static const Curve easeOutQuad = Curves.easeOutQuad;
+  static const Curve easeOutBack = Curves.easeOutBack;
+  static const Curve ease = Curves.ease;
+  static const Curve fastOutSlowIn = Curves.fastOutSlowIn;
+
+  /// The page-route helper's long ease (navigator):
+  /// named for its one role, like the springs above.
+  static const Curve pageRoute = Curves.fastEaseInToSlowEaseOut;
 }
 
 /// The app-wide motion policy for one ambient context.

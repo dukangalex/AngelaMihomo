@@ -39,6 +39,7 @@ export 'haptics.dart';
 export 'motion.dart';
 export 'zodiac_themes.dart';
 export 'zodiac_guardians.dart';
+export 'zodiac_glyphs.dart';
 export 'theme_registry.dart';
 export 'lock.dart';
 export 'glass.dart';

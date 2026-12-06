@@ -93,7 +93,7 @@ class _PopupTransitionState extends State<_PopupTransition>
   );
   late final CurvedAnimation _curve = CurvedAnimation(
     parent: AnimationMin(widget.animation, _enter),
-    curve: Curves.easeIn,
+    curve: AppCurves.easeIn,
   );
   late final Animation<double> _opacity = Tween<double>(
     begin: 0.1,
@@ -241,7 +241,7 @@ class _CascadeMenuState extends State<_CascadeMenu> {
     final colorScheme = context.colorScheme;
     return InkWell(
       customBorder: RoundedSuperellipseBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(StarRailRadius.navItem),
       ),
       onTap: () => _handleSubmenu(null, null),
       child: Padding(
@@ -320,8 +320,8 @@ class _CascadeMenuState extends State<_CascadeMenu> {
                   clipBehavior: Clip.none,
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 120),
-                    switchInCurve: Curves.easeOut,
-                    switchOutCurve: Curves.easeIn,
+                    switchInCurve: AppCurves.easeOut,
+                    switchOutCurve: AppCurves.easeIn,
                     layoutBuilder: (current, previous) => Stack(
                       alignment: Alignment.topLeft,
                       children: [...previous, ?current],
@@ -345,7 +345,7 @@ class _CascadeMenuState extends State<_CascadeMenu> {
                 key: ObjectKey(submenu),
                 tween: Tween(begin: 0, end: 1),
                 duration: const Duration(milliseconds: 120),
-                curve: Curves.easeOut,
+                curve: AppCurves.easeOut,
                 builder: (_, value, child) => Opacity(
                   opacity: value,
                   child: Transform.translate(
@@ -694,7 +694,7 @@ class CommonPopupMenu extends StatelessWidget {
 
         return InkWell(
           customBorder: RoundedSuperellipseBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(StarRailRadius.navItem),
           ),
           onHover: onSubmenu == null || !hoverSubmenu
               ? null
@@ -718,7 +718,7 @@ class CommonPopupMenu extends StatelessWidget {
                 ? ShapeDecoration(
                     color: highlight,
                     shape: RoundedSuperellipseBorder(
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(StarRailRadius.navItem),
                     ),
                   )
                 : null,
@@ -822,7 +822,7 @@ class CommonPopupMenu extends StatelessWidget {
       color: floatingFillFor(context),
       clipBehavior: Clip.antiAlias,
       shape: RoundedSuperellipseBorder(
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: BorderRadius.circular(StarRailRadius.menu),
         side: BorderSide(
           color: colorScheme.outlineVariant.withValues(
             alpha: isLight ? 0.45 : 0.25,

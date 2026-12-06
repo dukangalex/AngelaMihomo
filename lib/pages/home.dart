@@ -294,7 +294,15 @@ class _HomePageState extends State<HomePage> {
                     final isFocused = focusNode.hasFocus;
                     return InkWell(
                       focusNode: focusNode,
-                      borderRadius: BorderRadius.circular(16),
+                      // T549 C4: this is the TV shell's
+                      // bottom-navigation item — the same
+                      // navigation form as the phone's
+                      // capsule bar, whose items are full
+                      // pills; it takes the pill rung like
+                      // the capsule does, not a literal.
+                      borderRadius: BorderRadius.circular(
+                        StarRailRadius.pill,
+                      ),
                       onTap: () {
                         globalState.appController.toPage(item.label);
                       },
@@ -314,7 +322,9 @@ class _HomePageState extends State<HomePage> {
                                       : 0.26,
                                 )
                               : Colors.transparent,
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(
+                            StarRailRadius.pill,
+                          ),
                           border: isFocused
                               ? Border.all(
                                   color: context.colorScheme.primary,
@@ -566,7 +576,7 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
     await _pageController.animateToPage(
       index,
       duration: kTabScrollDuration,
-      curve: Curves.easeOut,
+      curve: AppCurves.easeOut,
     );
     if (mounted && slide == _slide) {
       _activeLabels.value = {pageLabel};

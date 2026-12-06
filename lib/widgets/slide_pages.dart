@@ -1,3 +1,4 @@
+import 'package:angelamihomo/common/motion.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -55,7 +56,7 @@ class _SlidePagesState extends ConsumerState<SlidePages> {
       _controller.animateToPage(
         index,
         duration: kTabScrollDuration,
-        curve: Curves.easeOut,
+        curve: AppCurves.easeOut,
       );
     } else {
       _controller.jumpToPage(index);

@@ -351,7 +351,7 @@ class ToolInfoTile extends StatelessWidget {
                 height: 32,
                 decoration: BoxDecoration(
                   color: accent.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(StarRailRadius.navItem),
                 ),
                 child: Icon(icon, size: 18, color: accent),
               ),
@@ -595,7 +595,7 @@ class ToolOutboundValue extends StatelessWidget {
           duration: const Duration(milliseconds: 220),
           opacity: loading ? 0 : 1,
           child: InkWell(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(StarRailRadius.miniControl),
             focusColor: toolFocusColor(context),
             onTap: loading ? null : onTap,
             child: Row(
@@ -673,7 +673,7 @@ class ToolSegmented<T> extends StatelessWidget {
             children: [
               AnimatedPositionedDirectional(
                 duration: const Duration(milliseconds: 260),
-                curve: Curves.easeOutCubic,
+                curve: AppCurves.standard,
                 start: width * index,
                 top: 0,
                 bottom: 0,
@@ -860,7 +860,7 @@ class ToolHistoryBar extends StatelessWidget {
     final colorScheme = context.colorScheme;
     return AnimatedSize(
       duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOutCubic,
+      curve: AppCurves.standard,
       alignment: Alignment.topCenter,
       child: items.isEmpty
           ? const SizedBox(width: double.infinity)
@@ -941,8 +941,8 @@ class ToolLoadingSwitcher extends StatelessWidget {
   Widget build(BuildContext context) {
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 280),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
+      switchInCurve: AppCurves.standard,
+      switchOutCurve: AppCurves.reverse,
       layoutBuilder: (current, previous) => Stack(
         alignment: Alignment.topCenter,
         fit: StackFit.passthrough,

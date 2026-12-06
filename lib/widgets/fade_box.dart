@@ -95,7 +95,7 @@ class _FadeScaleEnterBoxState extends State<FadeScaleEnterBox>
     _animation = Tween<double>(
       begin: 0,
       end: 1,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+    ).animate(CurvedAnimation(parent: _controller, curve: AppCurves.easeInOut));
     _controller.forward();
   }
 

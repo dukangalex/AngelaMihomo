@@ -125,7 +125,7 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
                 '($percent)',
                 style: context.textTheme.labelSmall?.copyWith(
                   color: context.colorScheme.outline,
-                  fontSize: 11,
+                  fontSize: StarRailType.microLabelSize,
                 ),
               ),
             ],
@@ -170,7 +170,7 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
                     '($percent)',
                     style: context.textTheme.labelSmall?.copyWith(
                       color: context.colorScheme.outline,
-                      fontSize: 11,
+                      fontSize: StarRailType.microLabelSize,
                     ),
                   ),
                 ],
@@ -227,7 +227,7 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
                   totalTraffic.showValue,
                   style: context.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
-                    fontSize: 16,
+                    fontSize: StarRailType.bodyLg.fontSize,
                     height: 1.0,
                     letterSpacing: -0.3,
                   ),
@@ -237,7 +237,7 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
                   totalTraffic.showUnit,
                   style: context.textTheme.labelSmall?.copyWith(
                     color: context.colorScheme.onSurfaceVariant,
-                    fontSize: 11,
+                    fontSize: StarRailType.microLabelSize,
                     height: 1.0,
                     letterSpacing: 0.6,
                   ),
@@ -457,7 +457,7 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
             appLocalizations.none,
             style: context.textTheme.labelSmall?.copyWith(
               color: context.colorScheme.onSurfaceVariant,
-              fontSize: 11,
+              fontSize: StarRailType.microLabelSize,
             ),
           ),
         ),
@@ -480,7 +480,7 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
               style: context.textTheme.labelSmall?.copyWith(
                 color: context.colorScheme.onPrimaryContainer,
                 fontWeight: FontWeight.w600,
-                fontSize: 11,
+                fontSize: StarRailType.microLabelSize,
               ),
             ),
           ),

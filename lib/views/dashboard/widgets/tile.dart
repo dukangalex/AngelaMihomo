@@ -141,7 +141,7 @@ class DashboardCapsules extends StatelessWidget {
             for (final (index, value) in data.indexed)
               AnimatedContainer(
                 duration: const Duration(milliseconds: 360),
-                curve: Curves.easeOutCubic,
+                curve: AppCurves.standard,
                 width: width,
                 height: math.max(
                   width,

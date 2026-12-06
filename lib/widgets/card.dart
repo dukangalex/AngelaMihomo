@@ -364,7 +364,7 @@ class _CardPressScaleState extends State<_CardPressScale> {
       duration: _pressed
           ? const Duration(milliseconds: 100)
           : const Duration(milliseconds: 260),
-      curve: _pressed ? Curves.easeOut : Curves.easeOutBack,
+      curve: _pressed ? AppCurves.easeOut : AppCurves.easeOutBack,
       child: widget.builder(_controller),
     );
   }

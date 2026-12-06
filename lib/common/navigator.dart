@@ -1,3 +1,4 @@
+import 'package:angelamihomo/common/motion.dart';
 import 'package:angelamihomo/common/zodiac_guardians.dart';
 import 'package:angelamihomo/common/zodiac_themes.dart';
 import 'package:angelamihomo/enum/enum.dart';
@@ -318,7 +319,7 @@ class _FullWidthBackGestureController {
     //
     // This curve has been determined through rigorously eyeballing
     // native iOS animations (framework comment, kept with the port).
-    const Curve animationCurve = Curves.fastEaseInToSlowEaseOut;
+    const Curve animationCurve = AppCurves.pageRoute;
     const flingVelocity = 1.0; // Screen widths per second.
     const droppedSwipeDuration = Duration(milliseconds: 350);
     final bool isCurrent = getIsCurrent();

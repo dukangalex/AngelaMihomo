@@ -16,6 +16,7 @@
 // the page behind, which a modal route cannot reach — the dim is
 // the part that lands.
 import 'package:angelamihomo/common/accessibility.dart';
+import 'package:angelamihomo/common/motion.dart';
 import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -120,12 +121,7 @@ class _DetentSheetState extends State<DetentSheet>
       return;
     }
     _spring.animateWith(
-      SpringSimulation(
-        const SpringDescription(mass: 1, stiffness: 320, damping: 25),
-        _topY!,
-        target,
-        velocityY,
-      ),
+      SpringSimulation(AppSprings.detent, _topY!, target, velocityY),
     );
   }
 

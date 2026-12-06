@@ -365,10 +365,14 @@ void main() {
       inInclusiveRange(0.32, 0.48),
       reason: 'connections sub tier show-through $conn (design ≈0.40)',
     );
-    // Zodiac tier (zodiac block, top band beside the label).
+    // Zodiac tier (zodiac block surface). T549 B1: the
+    // old scan band (designY 445) now crosses the
+    // signs' opaque colour discs; the scan moves to
+    // the surface band between the two disc rows,
+    // which is the block's own fill, unchanged.
     final zod = await _showThrough(
       tester,
-      designY: 445,
+      designY: 475,
       fromX: 120,
       toX: 380,
       brightness: Brightness.dark,
