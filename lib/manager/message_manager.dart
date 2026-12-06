@@ -460,7 +460,7 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
               // token, not a solid scheme tone.
               // T539+T542: the toast floats over whatever page is
               // up, so it takes the token's sheet tier.
-              color: PorcelainSurface.sheetFillFor(colorScheme.brightness),
+              color: floatingFillFor(context),
               child: Stack(
                 children: [
                   Container(

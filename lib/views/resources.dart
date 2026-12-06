@@ -442,7 +442,8 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
                   isBundleMRS
                       ? 'https://github.com/dukangalex/angelamihomo-geo/releases/download/core-bundle-2026.12/BundleMRS.7z'
                       : url!,
-                  style: context.textTheme.bodyMedium?.toLight,
+                  // T543: a source URL is data — full ink.
+                  style: context.textTheme.bodyMedium,
                 ),
                 if (!isBundleMRS) ...[
                   const SizedBox(height: 12),
@@ -706,7 +707,8 @@ class _CityDataListItemState extends ConsumerState<CityDataListItem> {
                         (meta == null
                             ? (latestUrl ?? _releasesUrl)
                             : _repoAssetUrl(meta.tag)),
-                    style: context.textTheme.bodyMedium?.toLight,
+                    // T543: a source URL is data — full ink.
+                    style: context.textTheme.bodyMedium,
                   ),
                 ],
               );
@@ -955,7 +957,8 @@ class ManagedScriptChannelListItem extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     '${bundleMRSRawUrl}managed.js',
-                    style: context.textTheme.bodyMedium?.toLight,
+                    // T543: a source URL is data — full ink.
+                    style: context.textTheme.bodyMedium,
                   ),
                   if (failed) ...[
                     const SizedBox(height: 4),

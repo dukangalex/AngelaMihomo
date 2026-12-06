@@ -3194,7 +3194,7 @@ class _HistoryItem extends StatelessWidget {
       child: Material(
         // T529: the record row card takes the one PorcelainSurface
         // token, not a solid scheme tone.
-        color: PorcelainSurface.fillFor(colorScheme.brightness),
+        color: contentFillFor(context),
         borderRadius: BorderRadius.circular(14),
         clipBehavior: Clip.antiAlias,
         child: InkWell(

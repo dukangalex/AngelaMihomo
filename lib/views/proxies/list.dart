@@ -487,7 +487,9 @@ class _GroupHeader extends ConsumerWidget {
     }
 
     final textTheme = context.textTheme;
-    final labelLightStyle = textTheme.labelMedium?.toLight;
+    // T543: node count, group type and the selected name are
+    // all readings — the shared header style is secondary tier.
+    final labelLightStyle = textTheme.labelMedium;
 
     return CommonCard(
       radius: 20.0,

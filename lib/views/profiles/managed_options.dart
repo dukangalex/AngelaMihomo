@@ -142,7 +142,12 @@ class _ServicePill extends StatelessWidget {
     final trailing = removing
         ? Icon(Icons.remove_circle, size: 16, color: colorScheme.error)
         : !enabled
-        ? Text(appLocalizations.disabled, style: textTheme.labelSmall?.toLight)
+        ? Text(
+            appLocalizations.disabled,
+            // T543: an inactive-state marker — the one role the
+            // tertiary tier keeps (via the a11y-aware resolver).
+            style: textTheme.labelSmall?.toLightFor(context),
+          )
         : present
         ? Icon(Icons.check_circle, size: 16, color: colorScheme.primary)
         : tag == null
@@ -463,8 +468,7 @@ class _ManagedOptionsSheetState extends ConsumerState<ManagedOptionsSheet> {
         if (!mounted) return;
         if (values.containsKey('禁用内核QUIC流量') ||
             values.containsKey('屏蔽内核QUIC流量')) {
-          final quic =
-              values['禁用内核QUIC流量'] ?? values['屏蔽内核QUIC流量'] ?? true;
+          final quic = values['禁用内核QUIC流量'] ?? values['屏蔽内核QUIC流量'] ?? true;
           ref
               .read(vpnSettingProvider.notifier)
               .updateState((state) => state.copyWith(disableQuic: quic));
@@ -636,7 +640,8 @@ class _ManagedOptionsSheetState extends ConsumerState<ManagedOptionsSheet> {
               padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
               child: Text(
                 appLocalizations.groupOrderTip,
-                style: context.textTheme.labelSmall?.toLight,
+                // T543: guidance the user reads — secondary tier.
+                style: context.textTheme.labelSmall,
               ),
             )
           : null,
@@ -662,14 +667,16 @@ class _ManagedOptionsSheetState extends ConsumerState<ManagedOptionsSheet> {
                                 // T492: the region list gets two
                                 // lines in full.
                                 maxLines: 2,
-                                style: context.textTheme.bodySmall?.toLight,
+                                // T543: chosen region names — data.
+                                style: context.textTheme.bodySmall,
                               ),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
                               '${_regions.length}',
-                              style: context.textTheme.labelLarge?.toLight,
+                              // T543: a count — secondary tier.
+                              style: context.textTheme.labelLarge,
                             ),
                             const Icon(Icons.chevron_right),
                           ],
@@ -756,20 +763,19 @@ class _CustomRegionDialog extends StatefulWidget {
   final CustomRegion? region;
   final Set<String> existingNames;
 
-  const _CustomRegionDialog({
-    this.region,
-    required this.existingNames,
-  });
+  const _CustomRegionDialog({this.region, required this.existingNames});
 
   @override
   State<_CustomRegionDialog> createState() => _CustomRegionDialogState();
 }
 
 class _CustomRegionDialogState extends State<_CustomRegionDialog> {
-  late final TextEditingController _nameController =
-      TextEditingController(text: widget.region?.name ?? '');
-  late final TextEditingController _regexController =
-      TextEditingController(text: widget.region?.regex ?? '');
+  late final TextEditingController _nameController = TextEditingController(
+    text: widget.region?.name ?? '',
+  );
+  late final TextEditingController _regexController = TextEditingController(
+    text: widget.region?.regex ?? '',
+  );
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   @override
@@ -797,10 +803,7 @@ class _CustomRegionDialogState extends State<_CustomRegionDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: Text(appLocalizations.cancel),
         ),
-        TextButton(
-          onPressed: _submit,
-          child: Text(appLocalizations.confirm),
-        ),
+        TextButton(onPressed: _submit, child: Text(appLocalizations.confirm)),
       ],
       child: Form(
         key: _formKey,
@@ -824,7 +827,9 @@ class _CustomRegionDialogState extends State<_CustomRegionDialog> {
                 }
                 if (widget.region?.name != trimmed &&
                     widget.existingNames.contains(trimmed)) {
-                  return appLocalizations.existsTip(appLocalizations.regionName);
+                  return appLocalizations.existsTip(
+                    appLocalizations.regionName,
+                  );
                 }
                 return null;
               },
@@ -838,7 +843,9 @@ class _CustomRegionDialogState extends State<_CustomRegionDialog> {
               validator: (value) {
                 final trimmed = value?.trim() ?? '';
                 if (trimmed.isEmpty) {
-                  return appLocalizations.emptyTip(appLocalizations.regionRegex);
+                  return appLocalizations.emptyTip(
+                    appLocalizations.regionRegex,
+                  );
                 }
                 try {
                   RegExp(trimmed);
@@ -862,7 +869,7 @@ class _RegionsSheet extends StatefulWidget {
   final Map<String, String?> icons;
   final List<String> enabled;
   final void Function(List<String> enabled, List<CustomRegion> customRegions)
-      onSave;
+  onSave;
 
   const _RegionsSheet({
     required this.type,
@@ -910,10 +917,7 @@ class _RegionsSheetState extends State<_RegionsSheet> {
         if (cr != region) cr.name,
     };
     final res = await globalState.showCommonDialog<CustomRegion>(
-      child: _CustomRegionDialog(
-        region: region,
-        existingNames: existingNames,
-      ),
+      child: _CustomRegionDialog(region: region, existingNames: existingNames),
     );
     if (res == null) return;
     setState(() {
@@ -941,7 +945,8 @@ class _RegionsSheetState extends State<_RegionsSheet> {
   }
 
   String? _customIconUrl(String name) {
-    final alias = defaultRouteAliases[name.trim().toLowerCase()] ??
+    final alias =
+        defaultRouteAliases[name.trim().toLowerCase()] ??
         defaultRouteAliases[name.trim()];
     if (alias != null) {
       return routeIconUrl(alias);
@@ -979,7 +984,8 @@ class _RegionsSheetState extends State<_RegionsSheet> {
                 padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
                 child: Text(
                   appLocalizations.regionGroupsTip,
-                  style: context.textTheme.labelSmall?.toLight,
+                  // T543: guidance the user reads — secondary tier.
+                  style: context.textTheme.labelSmall,
                 ),
               );
             }
@@ -1025,7 +1031,8 @@ class _RegionsSheetState extends State<_RegionsSheet> {
                       customRegion.regex,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: context.textTheme.bodySmall?.toLight,
+                      // T543: the regex is data — secondary tier.
+                      style: context.textTheme.bodySmall,
                     ),
                   ),
                   trailing: Row(
@@ -1528,7 +1535,8 @@ class _RouteSheetState extends State<_RouteSheet> {
                       ? appLocalizations.ruleCount(count)
                       : appLocalizations.ruleCountIncluded(count, group),
                   maxLines: 2,
-                  style: context.textTheme.labelSmall?.toLight,
+                  // T543: a rule count — secondary tier.
+                  style: context.textTheme.labelSmall,
                 ),
               ],
             ),
@@ -1583,7 +1591,8 @@ class _RouteSheetState extends State<_RouteSheet> {
               if (selected != null) _buildSelected(context, selected),
               Text(
                 appLocalizations.routeTarget,
-                style: context.textTheme.labelMedium?.toLight,
+                // T543: a section label — secondary tier.
+                style: context.textTheme.labelMedium,
               ),
               const SizedBox(height: 8),
               SingleChildScrollView(

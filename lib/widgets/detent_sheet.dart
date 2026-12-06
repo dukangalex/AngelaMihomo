@@ -15,7 +15,7 @@
 // black as the sheet rises from half to full; the spec also scales
 // the page behind, which a modal route cannot reach — the dim is
 // the part that lands.
-import 'package:angelamihomo/common/design_tokens.dart';
+import 'package:angelamihomo/common/accessibility.dart';
 import 'package:flutter/physics.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -176,7 +176,7 @@ class _DetentSheetState extends State<DetentSheet>
                 // takes the token's sheet tier, not the content
                 // tier — at the content fill its ink measured
                 // 3.80 / 1.90 in dark mode.
-                color: PorcelainSurface.sheetFillFor(colorScheme.brightness),
+                color: floatingFillFor(context),
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(26),
                 ),

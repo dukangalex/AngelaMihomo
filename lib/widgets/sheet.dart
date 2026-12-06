@@ -76,7 +76,7 @@ ShapeDecoration panelTileDecoration(BuildContext context) {
   final borderRadius = BorderRadius.circular(20);
   // T524 浮层组： panel tiles inside and outside sheets take the
   // one PorcelainSurface fill; the in-sheet border side stays.
-  final fill = PorcelainSurface.fillFor(colorScheme.brightness);
+  final fill = contentFillFor(context);
   if (!isInBottomSheet(context)) {
     return ShapeDecoration(
       color: fill,
@@ -563,9 +563,7 @@ class _ExpandableBottomSheetState extends State<_ExpandableBottomSheet>
     // layer treatment the design spec reserves for sheets — so
     // the page's blocks and words behind the sheet stop mixing
     // into the sheet's own text.
-    final backgroundColor = PorcelainSurface.sheetFillFor(
-      context.colorScheme.brightness,
-    );
+    final backgroundColor = floatingFillFor(context);
     final isTv = globalState.isAndroidTV;
 
     // T530 item 8: the sheet's bottom edge stops on the

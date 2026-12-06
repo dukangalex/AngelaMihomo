@@ -330,11 +330,12 @@ class ProviderItem extends StatelessWidget {
         ),
         if (subtitleText != null && subtitleText.isNotEmpty) ...[
           const SizedBox(width: 6),
-          Text('·', style: context.textTheme.labelMedium?.toLight),
+          Text('·', style: context.textTheme.labelMedium?.toLightFor(context)),
           const SizedBox(width: 6),
           Text(
             subtitleText,
-            style: context.textTheme.labelMedium?.toLight,
+            // T543: the provider reading — secondary tier.
+            style: context.textTheme.labelMedium,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),

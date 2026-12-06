@@ -819,7 +819,7 @@ class CommonPopupMenu extends StatelessWidget {
       // T539+T542: the menu takes the token's sheet tier — it
       // floats over arbitrary page content with no barrier
       // (see the theme note in application.dart).
-      color: PorcelainSurface.sheetFillFor(colorScheme.brightness),
+      color: floatingFillFor(context),
       clipBehavior: Clip.antiAlias,
       shape: RoundedSuperellipseBorder(
         borderRadius: BorderRadius.circular(26),
