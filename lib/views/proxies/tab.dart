@@ -494,6 +494,21 @@ class _ProxyGroupViewState extends ConsumerState<ProxyGroupView> {
     final extra = isMobileView
         ? getFloatingBottomBarReserveHeight(context)
         : 0.0;
+    // T545: same watermark trap as the list view — the shell
+    // trio floats over the grid's lower-left, and 88 + reserve
+    // never reaches past its top edge, so the last row's left
+    // cards stayed under the watermark in every card mode. The
+    // grid makes room; the trio does not move. Zero when the
+    // watermark is off.
+    final watermarkClearance = watermarkTopClearanceFor(
+      context,
+      watermarkOn: ref.watch(
+        appSettingProvider.select((s) => s.dashboardWatermark),
+      ),
+    );
+    final gridBottom = watermarkClearance > 0
+        ? max(baseBottom + extra, watermarkClearance + 16)
+        : baseBottom + extra;
 
     // T371 (星群 · 星图选星): above the star table (the existing
     // grid, unchanged) sit the star-map band for this group, the
@@ -528,7 +543,7 @@ class _ProxyGroupViewState extends ConsumerState<ProxyGroupView> {
                   top: 8,
                   left: 16,
                   right: 16,
-                  bottom: baseBottom + extra,
+                  bottom: gridBottom,
                 ),
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: widget.columns,

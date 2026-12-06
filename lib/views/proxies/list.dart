@@ -197,8 +197,22 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
   }
 
   double _bottomPadding(bool isMobileView) {
-    return 16.0 +
+    final base =
+        16.0 +
         (isMobileView ? getFloatingBottomBarReserveHeight(context) : 0);
+    // T545: the shell watermark trio floats over this list's
+    // lower-left; unless the bottom padding reaches past the
+    // trio's top edge, the last group can never scroll clear of
+    // it and sits permanently under the watermark. The trio
+    // itself does not move — the list makes room. Zero when the
+    // watermark is off, so no phantom space is left behind.
+    final clearance = watermarkTopClearanceFor(
+      context,
+      watermarkOn: ref.read(
+        appSettingProvider.select((s) => s.dashboardWatermark),
+      ),
+    );
+    return clearance > 0 ? math.max(base, clearance + 16) : base;
   }
 
   double _getHeaderHeight() {

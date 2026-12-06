@@ -192,7 +192,15 @@ double getItemHeight(ProxyCardType proxyCardType) {
     ProxyCardType.expand =>
       baseHeight - measure.bodySmallHeight + measure.labelSmallHeight * 2 + 4,
     ProxyCardType.shrink => baseHeight,
-    ProxyCardType.min => baseHeight - measure.bodyMediumHeight,
+    // T545: min used to discount one bodyMedium line — the
+    // one-line name it no longer has. T492 gave every card
+    // type the two-line name box, so min's content is now
+    // shrink's content; the stale discount subtracted a
+    // SCALED metric from the family's scale-invariant 20dp
+    // slack, and the card overflowed by exactly the growth
+    // (8dp at text scale 1.4). Min keeps the full baseHeight
+    // and the family's slack with it.
+    ProxyCardType.min => baseHeight,
   };
 }
 

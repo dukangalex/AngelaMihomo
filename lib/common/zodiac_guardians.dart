@@ -436,6 +436,35 @@ double watermarkStripHeightFor(
   return figureHeight + kWatermarkFigureTextGap + 2 + line * 2;
 }
 
+/// T545: the distance from the screen's bottom edge up to the
+/// TOP edge of the watermark trio as [ZodiacWatermarkOverlay]
+/// seats it — the floating-bar reserve under the trio's bottom
+/// edge, plus the trio's own strip height. Scrollable content
+/// whose bottom padding stays below this value can never scroll
+/// its tail fully clear of the trio's band: the proxies list
+/// kept only ~100dp, so its last group sat permanently under
+/// the watermark. Returns 0 when the overlay paints nothing,
+/// under the overlay's own conditions minus its dashboard-page
+/// skip and provider-scope guard (callers are content pages):
+/// [watermarkOn] is the dashboardWatermark setting as the
+/// caller reads it.
+double watermarkTopClearanceFor(
+  BuildContext context, {
+  required bool watermarkOn,
+}) {
+  if (!watermarkOn) return 0;
+  final zodiac = context.zodiac;
+  if (zodiac == null || !zodiac.showGuardian) return 0;
+  if (_activeGuardian(context) == null) return 0;
+  final media = MediaQuery.of(context);
+  return getFloatingBottomBarReserveHeight(context) +
+      watermarkStripHeightFor(
+        media.size.width,
+        textScaler: media.textScaler.scale(1),
+        themeId: zodiac.themeId,
+      );
+}
+
 /// The guardian line art seated at the T536 measure: the
 /// slot is exactly the ink's box — [watermarkInkWidth]
 /// wide and the ink's own aspect tall — and the square
