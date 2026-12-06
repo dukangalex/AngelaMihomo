@@ -2,9 +2,9 @@
   <img src="snapshots/banner.png" alt="Angela Mihomo" width="100%" />
 </p>
 
-<h4 align="right">
-  <strong>简⁠体⁠中⁠文</strong> | <a href="readme/README_en.md">English</a> | <a href="readme/README_ru.md">Русский</a> | <a href="readme/README_fa.md">فارسی</a> | <a href="readme/README_ja.md">日⁠本⁠語</a> | <a href="readme/README_ko.md">한⁠국⁠어</a>
-</h4>
+<p align="center" dir="ltr">
+  <sub><strong>简⁠体⁠中⁠文</strong> · <a href="readme/README_en.md">English</a> · <a href="readme/README_ru.md">Русский</a> · <a href="readme/README_fa.md">فارسی</a> · <a href="readme/README_ja.md">日⁠本⁠語</a> · <a href="readme/README_ko.md">한⁠국⁠어</a></sub>
+</p>
 
 <h1 align="center">♐ Angela Mihomo（羲和）</h1>
 <p align="center">
