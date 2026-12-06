@@ -792,7 +792,7 @@ class _PortDialogState extends ConsumerState<_PortDialog> {
           padding: EdgeInsets.only(top: 8),
           child: AnimatedSize(
             duration: midDuration,
-            curve: Curves.easeOutQuad,
+            curve: AppCurves.easeOutQuad,
             alignment: Alignment.topCenter,
             child: Column(
               spacing: 24,

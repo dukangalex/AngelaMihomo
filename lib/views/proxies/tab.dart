@@ -147,7 +147,7 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
                             _tabController?.animateTo(
                               index,
                               duration: const Duration(milliseconds: 220),
-                              curve: Curves.easeOutCubic,
+                              curve: AppCurves.standard,
                             );
                             globalState.appController.updateCurrentGroupName(
                               groupName,
@@ -468,7 +468,7 @@ class _ProxyGroupViewState extends ConsumerState<ProxyGroupView> {
         _controller.position.maxScrollExtent,
       ),
       duration: const Duration(milliseconds: 300),
-      curve: Curves.easeIn,
+      curve: AppCurves.easeIn,
     );
   }
 

@@ -5,6 +5,8 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'package:angelamihomo/common/motion.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 
@@ -42,7 +44,7 @@ const FontWeight _kHighlightedFontWeight = FontWeight.w600;
 const Color _kDisabledContentColor = Color.fromARGB(115, 122, 122, 122);
 
 final SpringSimulation _kThumbSpringAnimationSimulation = SpringSimulation(
-  const SpringDescription(mass: 1, stiffness: 503.551, damping: 44.8799),
+  AppSprings.tabThumb,
   0,
   1,
   0,
@@ -492,7 +494,7 @@ class _SegmentState<T> extends State<_Segment<T>>
                 ? _kContentPressedMinOpacity
                 : 1,
             duration: _kOpacityAnimationDuration,
-            curve: Curves.ease,
+            curve: AppCurves.ease,
             child: AnimatedDefaultTextStyle(
               style: DefaultTextStyle.of(context).style.merge(
                 TextStyle(
@@ -504,7 +506,7 @@ class _SegmentState<T> extends State<_Segment<T>>
                 ),
               ),
               duration: _kHighlightAnimationDuration,
-              curve: Curves.ease,
+              curve: AppCurves.ease,
               child: ScaleTransition(
                 alignment: scaleAlignment,
                 scale: highlightPressScaleAnimation,
@@ -561,7 +563,7 @@ class _SegmentSeparatorState extends State<_SegmentSeparator>
       separatorOpacityController.animateTo(
         widget.highlighted ? 0 : 1,
         duration: _kSpringAnimationDuration,
-        curve: Curves.ease,
+        curve: AppCurves.ease,
       );
     }
   }

@@ -436,7 +436,7 @@ class _GroupTabChipState extends State<_GroupTabChip>
   late final Animation<double> _animation = CurvedAnimation(
     parent: _controller,
     curve: AppCurves.standard,
-    reverseCurve: Curves.easeOutQuad,
+    reverseCurve: AppCurves.easeOutQuad,
   );
   bool _selected = false;
   bool _pressed = false;

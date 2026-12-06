@@ -201,19 +201,11 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
                   width: width,
                   height: height,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(999),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(
-                          alpha: dark ? 0.42 : 0.18,
-                        ),
-                        blurRadius: 22,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
+                    borderRadius: BorderRadius.circular(StarRailRadius.pill),
+                    boxShadow: StarRailShadow.capsuleBar(dark: dark),
                   ),
                   child: GlassSurface(
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(StarRailRadius.pill),
                     sigma: 16,
                     tint: navColor.withValues(alpha: dark ? 0.5 : 0.6),
                     borderColor: borderColor,
@@ -273,7 +265,7 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
                             ignoring: t <= 0.5,
                             child: InkWell(
                               onTap: widget.onRestore,
-                              borderRadius: BorderRadius.circular(999),
+                              borderRadius: BorderRadius.circular(StarRailRadius.pill),
                               child: Center(
                                 child: Padding(
                                 padding: const EdgeInsets.symmetric(
@@ -349,13 +341,13 @@ class _CapsuleFace extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: BorderRadius.circular(StarRailRadius.pill),
       child: Container(
         decoration: BoxDecoration(
           color: selected
               ? selectedColor.withValues(alpha: dark ? 0.32 : 0.16)
               : Colors.transparent,
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(StarRailRadius.pill),
           border: selected
               ? Border.all(
                   color: (context.starRail?.glowLine ?? Colors.white)

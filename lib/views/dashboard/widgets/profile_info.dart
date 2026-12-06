@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/common/common.dart';
@@ -296,20 +295,22 @@ class _ZodiacWheelUpdateIconState extends State<ZodiacWheelUpdateIcon>
   }
 }
 
-/// The twelve sign glyphs in zodiac order, one per wheel sector.
-const List<String> _zodiacGlyphs = [
-  '♈',
-  '♉',
-  '♊',
-  '♋',
-  '♌',
-  '♍',
-  '♎',
-  '♏',
-  '♐',
-  '♑',
-  '♒',
-  '♓',
+/// The twelve signs in zodiac order, one per wheel sector
+/// (ids as in zodiac_themes_data; the figures themselves
+/// are [ZodiacGlyphs]' vector paths, T549 B2).
+const List<String> _zodiacSignIds = [
+  'aries',
+  'taurus',
+  'gemini',
+  'cancer',
+  'leo',
+  'virgo',
+  'libra',
+  'scorpio',
+  'sagittarius',
+  'capricorn',
+  'aquarius',
+  'pisces',
 ];
 
 class _ZodiacWheelPainter extends CustomPainter {
@@ -377,18 +378,21 @@ class _ZodiacWheelPainter extends CustomPainter {
       canvas.save();
       canvas.rotate(i * math.pi / 6);
       canvas.translate(0, -10.5);
-      final glyph = TextPainter(
-        text: TextSpan(
-          text: _zodiacGlyphs[i],
-          style: TextStyle(
-            fontSize: 4.6,
-            fontWeight: FontWeight.w700,
-            color: deep.withValues(alpha: 0.9 * fade),
-          ),
-        ),
-        textDirection: ui.TextDirection.ltr,
-      )..layout();
-      glyph.paint(canvas, Offset(-glyph.width / 2, -glyph.height / 2));
+      // T549 B2: the wheel's glyphs are the same vector
+      // line work as the home chips ([ZodiacGlyphs]),
+      // not text — the TextPainter version inherited
+      // whichever symbol font the platform offered, so
+      // the wheel's figures changed with the OS.
+      const glyphBox = Rect.fromLTWH(-1.7, -1.7, 3.4, 3.4);
+      canvas.drawPath(
+        ZodiacGlyphs.pathFor(_zodiacSignIds[i], glyphBox),
+        Paint()
+          ..color = deep.withValues(alpha: 0.9 * fade)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = ZodiacGlyphs.strokeWidthFor(glyphBox)
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
       canvas.restore();
     }
     canvas.restore();

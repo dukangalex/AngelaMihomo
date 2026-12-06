@@ -17,6 +17,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:angelamihomo/common/design_tokens.dart';
+
 import 'lucian_tokens.dart';
 
 enum ProgressDownloadPhase { idle, running, done }
@@ -335,7 +337,7 @@ class _ProgressDownloadButtonState extends State<ProgressDownloadButton>
             widget.label,
             style: TextStyle(
               color: color,
-              fontSize: 14,
+              fontSize: StarRailType.bodyMd.fontSize,
               fontWeight: FontWeight.w700,
               letterSpacing: -0.3,
             ),
@@ -346,7 +348,7 @@ class _ProgressDownloadButtonState extends State<ProgressDownloadButton>
               widget.detail!,
               style: TextStyle(
                 color: color.withValues(alpha: 0.55),
-                fontSize: 12,
+                fontSize: StarRailType.labelSm.fontSize,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -364,9 +366,9 @@ class _ProgressDownloadButtonState extends State<ProgressDownloadButton>
         children: [
           Text(
             percentText,
-            style: const TextStyle(
+            style: TextStyle(
               color: Colors.white,
-              fontSize: 16,
+              fontSize: StarRailType.bodyLg.fontSize,
               fontWeight: FontWeight.w700,
               letterSpacing: -0.3,
               fontFeatures: [FontFeature.tabularFigures()],
@@ -377,7 +379,7 @@ class _ProgressDownloadButtonState extends State<ProgressDownloadButton>
               widget.runningDetail!,
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.82),
-                fontSize: 12,
+                fontSize: StarRailType.labelSm.fontSize,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -417,7 +419,7 @@ class _ProgressDownloadButtonState extends State<ProgressDownloadButton>
                     widget.doneLabel,
                     style: TextStyle(
                       color: ink,
-                      fontSize: 14,
+                      fontSize: StarRailType.bodyMd.fontSize,
                       fontWeight: FontWeight.w700,
                     ),
                   ),

@@ -21,7 +21,7 @@
 // the no-usage subscription block compacts to its
 // content (≈470 design units) with the speed rows moved
 // up under the divider; the usage block keeps its full
-// 1130 height and every seat; the hero's label, value
+// 1223 height and every seat (T549 A1–A3 geometry); the hero's label, value
 // and duration sit in separate flow rows that can never
 // touch, fully shown, inside the hero piece.
 // Captures go to <systemTemp>/t540_desktop_layout/*.png.
@@ -267,16 +267,16 @@ Future<GlobalKey> _pumpDesktop(
 
 /// The subscription piece's content rect, found among
 /// the panel's piece contents by its design seat (right
-/// column: left 1460, width 760 in the 2220 design
+/// column: left 1482, width 760 in the 2242 design
 /// space at gapScale 1).
 Rect _subPieceRect(WidgetTester tester, Rect panel) {
-  final s = panel.width / 2220;
+  final s = panel.width / 2242;
   final pieces = find.byWidgetPredicate(
     (w) => w.runtimeType.toString() == '_PieceContent',
   );
   for (final e in pieces.evaluate()) {
     final r = tester.getRect(find.byWidget(e.widget));
-    if ((r.left - (panel.left + 1460 * s)).abs() < 2 &&
+    if ((r.left - (panel.left + 1482 * s)).abs() < 2 &&
         (r.width - 760 * s).abs() < 2) {
       return r;
     }
@@ -304,11 +304,11 @@ void main() {
       expect(tester.takeException(), isNull);
 
       final panel = tester.getRect(find.byType(BlockHomePanel));
-      final s = panel.width / 2220;
+      final s = panel.width / 2242;
       // The panel keeps its full design height (the
       // left/middle columns set it); only the
       // subscription block shrinks.
-      expect(panel.height, closeTo(1130 * s, 2));
+      expect(panel.height, closeTo(1223 * s, 2));
       final sub = _subPieceRect(tester, panel);
       expect(
         sub.height,
@@ -342,11 +342,11 @@ void main() {
       expect(tester.takeException(), isNull);
 
       final panel = tester.getRect(find.byType(BlockHomePanel));
-      final s = panel.width / 2220;
+      final s = panel.width / 2242;
       final sub = _subPieceRect(tester, panel);
       expect(
         sub.height,
-        closeTo(1130 * s, 2),
+        closeTo(1223 * s, 2),
         reason: 'usage subscription block keeps the full column height',
       );
       final down = tester.getRect(find.text('↓ 82.78 KB/s'));
@@ -376,7 +376,7 @@ void main() {
         expect(tester.takeException(), isNull);
 
         final panel = tester.getRect(find.byType(BlockHomePanel));
-        final s = panel.width / 2220;
+        final s = panel.width / 2242;
         final hero = Rect.fromLTWH(
           panel.left,
           panel.top,

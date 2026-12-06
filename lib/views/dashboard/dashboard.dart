@@ -379,6 +379,25 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                     verticalPadding: verticalPadding,
                   );
 
+                  // T549 A5: the watermark trio is
+                  // viewport-anchored over this page's
+                  // lower-left now (the overlay's unified
+                  // seat); the scroll tail takes the same
+                  // clearance the proxies list takes, so
+                  // the last grid tiles can scroll fully
+                  // clear of the trio's band. Zero when
+                  // the watermark is off.
+                  final watermarkClearance = watermarkTopClearanceFor(
+                    context,
+                    watermarkOn: watermark,
+                  );
+                  final bottomPadding = watermarkClearance > 0
+                      ? math.max(
+                          16 + bottomReserve,
+                          watermarkClearance + 16,
+                        )
+                      : 16 + bottomReserve;
+
                   final dashboardContent = ConstrainedBox(
                     constraints: const BoxConstraints(
                       maxWidth: dashboardMaxGridWidth,
@@ -388,7 +407,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                         16,
                         16 + rise,
                         16,
-                        16 + bottomReserve,
+                        bottomPadding,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,

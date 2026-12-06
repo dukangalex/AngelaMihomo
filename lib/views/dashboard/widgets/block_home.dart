@@ -641,8 +641,23 @@ Path _piecePath(_PieceLayout p) {
     final d = p1 - p0;
     final len = d.distance;
     final u = d / len;
-    final kw = math.min(len * 0.17, p.kwCap);
-    final m = p0 + d * knob.s;
+    // T549 A1: with the desktop radii at the phone's
+    // proportions the corner-free segment shrank, and
+    // a chain knob seated near a segment end (the
+    // system-proxy tongue rides the mode block's
+    // centre, close to its own left corner) would
+    // otherwise swell past the corner arc and fold
+    // the outline. The half-width is therefore also
+    // capped by the room the segment leaves around
+    // the knob's centre — a construction guard only:
+    // on the phone layout, whose proportions the
+    // values derive from, it never binds.
+    final sFrac = knob.s.clamp(0.0, 1.0);
+    final kw = math.min(
+      math.min(len * 0.17, p.kwCap),
+      math.min(sFrac, 1 - sFrac) * len * 0.96,
+    );
+    final m = p0 + d * sFrac;
     final v = n * (knob.dir * p.knobH);
     final a = m - u * kw;
     final b = m + u * kw;
@@ -742,7 +757,12 @@ class _PanelLayout {
 /// widths redistributed so the row total never
 /// moves.
 _PanelLayout _phoneLayout(double gapScale) {
-  gapScale = gapScale.clamp(0.5, 1.75);
+  // The clamp's lower bound is the one-screen fit
+  // solver's elastic floor (T549 A4): the layout
+  // setting itself never goes below 0.5, but the
+  // solver may press the gaps further before it
+  // gives up any overall scale.
+  gapScale = gapScale.clamp(0.2, 1.75);
   const marginX = 18.0;
   const innerW = 411 - 2 * marginX;
   const r = 20.0;
@@ -1017,17 +1037,37 @@ _PanelLayout _phoneLayout(double gapScale) {
 /// subscription as the whole right column, and the
 /// zodiac strip spanning left + middle.
 _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
-  gapScale = gapScale.clamp(0.5, 1.75);
-  const rBig = 28.0;
-  const rMid = 24.0;
-  const rIp = 22.0;
-  const knobBig = 15.0;
-  const knobMid = 13.0;
-  const knobIp = 12.0;
-  const kwCap = 46.0;
-  final colGap = 30 * gapScale;
-  final rowGap = 34 * gapScale;
-  final innerGap = 14 * gapScale;
+  gapScale = gapScale.clamp(0.2, 1.75);
+  // T549 A1–A3: the desktop geometry now carries the
+  // phone layout's proportions. The old desktop set
+  // (r 28/24/22, knobs 15/13/12, kwCap 46, gaps
+  // 34/30/14) had grown only ~1.4× from the phone's
+  // while the design space grew 5.4×, so every corner
+  // rendered proportionally squarer and harder than
+  // the phone's. Each value below is the phone's ratio
+  // for that piece (radius/knob ÷ the piece's own
+  // height, gaps ÷ the design width) applied to the
+  // desktop piece — the audit table in the T549
+  // report. The values live here as the layout's one
+  // constant set; the phone layout's 20/10.5/23 and
+  // its gap bases stay the reference they derive from.
+  const rHero = 84.0;
+  const rNode = 78.0;
+  const rZodiac = 64.0;
+  const rSub = 123.0;
+  const rStats = 70.0;
+  const rEntry = 71.0;
+  const rPair = 78.0;
+  const rGroup = 61.0;
+  const rIp = 37.0;
+  const knobMain = 44.0;
+  const knobZodiac = 34.0;
+  const knobSub = 38.0;
+  const knobIp = 20.0;
+  const kwCap = 124.0;
+  final colGap = 41 * gapScale;
+  final rowGap = 65 * gapScale;
+  final innerGap = 41 * gapScale;
   const colW = 700.0;
   const rightW = 760.0;
   final mx = colW + colGap; // middle column left
@@ -1040,10 +1080,10 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
     _PieceLayout(
       BlockPiece.hero,
       heroRect,
-      radius: rBig,
-      knobH: knobBig,
+      radius: rHero,
+      knobH: knobMain,
       kwCap: kwCap,
-      knobs: [_KnobSpec(2, -1, _sBottom(heroRect, rBig, 350))],
+      knobs: [_KnobSpec(2, -1, _sBottom(heroRect, rHero, 350))],
       gradient: 'hero',
       tier: _BlockTier.main,
     ),
@@ -1054,10 +1094,10 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
     _PieceLayout(
       BlockPiece.nodeLine,
       nodeRect,
-      radius: rBig,
-      knobH: knobBig,
+      radius: rNode,
+      knobH: knobMain,
       kwCap: kwCap,
-      knobs: [_KnobSpec(0, 1, _sTop(nodeRect, rBig, 350))],
+      knobs: [_KnobSpec(0, 1, _sTop(nodeRect, rNode, 350))],
       gradient: 'node',
       tier: _BlockTier.main,
     ),
@@ -1079,10 +1119,10 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
     _PieceLayout(
       BlockPiece.connections,
       connRect,
-      radius: rMid,
-      knobH: knobMid,
+      radius: rStats,
+      knobH: knobSub,
       kwCap: kwCap,
-      knobs: [_KnobSpec(1, 1, _sRight(connRect, rMid, sMid))],
+      knobs: [_KnobSpec(1, 1, _sRight(connRect, rStats, sMid))],
       gradient: 'blue',
       tier: _BlockTier.sub,
     ),
@@ -1091,12 +1131,12 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
     _PieceLayout(
       BlockPiece.todayTraffic,
       trafficRect,
-      radius: rMid,
-      knobH: knobMid,
+      radius: rStats,
+      knobH: knobSub,
       kwCap: kwCap,
       knobs: [
-        _KnobSpec(3, -1, _sLeft(trafficRect, rMid, sMid)),
-        _KnobSpec(1, 1, _sRight(trafficRect, rMid, sMid)),
+        _KnobSpec(3, -1, _sLeft(trafficRect, rStats, sMid)),
+        _KnobSpec(1, 1, _sRight(trafficRect, rStats, sMid)),
       ],
       gradient: 'purple',
       tier: _BlockTier.sub,
@@ -1106,10 +1146,10 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
     _PieceLayout(
       BlockPiece.memory,
       memoryRect,
-      radius: rMid,
-      knobH: knobMid,
+      radius: rStats,
+      knobH: knobSub,
       kwCap: kwCap,
-      knobs: [_KnobSpec(3, -1, _sLeft(memoryRect, rMid, sMid))],
+      knobs: [_KnobSpec(3, -1, _sLeft(memoryRect, rStats, sMid))],
       gradient: 'blue3',
       tier: _BlockTier.sub,
     ),
@@ -1134,10 +1174,10 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
     _PieceLayout(
       BlockPiece.mode,
       modeRect,
-      radius: rMid,
-      knobH: knobMid,
+      radius: rEntry,
+      knobH: knobSub,
       kwCap: kwCap,
-      knobs: [_KnobSpec(2, -1, _sBottom(modeRect, rMid, modeCx))],
+      knobs: [_KnobSpec(2, -1, _sBottom(modeRect, rEntry, modeCx))],
       gradient: 'blue',
       tier: _BlockTier.sub,
     ),
@@ -1146,8 +1186,8 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
     _PieceLayout(
       BlockPiece.tun,
       tunRect,
-      radius: rMid,
-      knobH: knobMid,
+      radius: rEntry,
+      knobH: knobSub,
       kwCap: kwCap,
       gradient: 'purple',
       tier: _BlockTier.sub,
@@ -1157,10 +1197,10 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
     _PieceLayout(
       BlockPiece.toolbox,
       toolboxRect,
-      radius: rMid,
-      knobH: knobMid,
+      radius: rEntry,
+      knobH: knobSub,
       kwCap: kwCap,
-      knobs: [_KnobSpec(2, 1, _sBottom(toolboxRect, rMid, toolboxCx))],
+      knobs: [_KnobSpec(2, 1, _sBottom(toolboxRect, rEntry, toolboxCx))],
       gradient: 'orange',
       tier: _BlockTier.sub,
     ),
@@ -1178,10 +1218,10 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
     _PieceLayout(
       BlockPiece.sysProxy,
       sysRect,
-      radius: rMid,
-      knobH: knobMid,
+      radius: rPair,
+      knobH: knobSub,
       kwCap: kwCap,
-      knobs: [_KnobSpec(0, 1, _sTop(sysRect, rMid, modeCx))],
+      knobs: [_KnobSpec(0, 1, _sTop(sysRect, rPair, modeCx))],
       gradient: 'teal',
       tier: _BlockTier.sub,
     ),
@@ -1190,10 +1230,10 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
     _PieceLayout(
       BlockPiece.unlock,
       unlockRect,
-      radius: rMid,
-      knobH: knobMid,
+      radius: rPair,
+      knobH: knobSub,
       kwCap: kwCap,
-      knobs: [_KnobSpec(0, -1, _sTop(unlockRect, rMid, toolboxCx))],
+      knobs: [_KnobSpec(0, -1, _sTop(unlockRect, rPair, toolboxCx))],
       gradient: 'magenta',
       tier: _BlockTier.sub,
     ),
@@ -1204,8 +1244,8 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
     _PieceLayout(
       BlockPiece.group,
       groupRect,
-      radius: rMid,
-      knobH: knobMid,
+      radius: rGroup,
+      knobH: knobSub,
       kwCap: kwCap,
       gradient: 'blue',
       tier: _BlockTier.sub,
@@ -1237,10 +1277,10 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
     _PieceLayout(
       BlockPiece.zodiac,
       zodiacRect,
-      radius: rBig,
-      knobH: knobBig,
+      radius: rZodiac,
+      knobH: knobZodiac,
       kwCap: kwCap,
-      knobs: [_KnobSpec(0, 1, _sTop(zodiacRect, rBig, chainCx))],
+      knobs: [_KnobSpec(0, 1, _sTop(zodiacRect, rZodiac, chainCx))],
       gradient: 'zodiac',
       tier: _BlockTier.zodiac,
     ),
@@ -1259,8 +1299,8 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
     _PieceLayout(
       BlockPiece.subscription,
       subRect,
-      radius: rBig,
-      knobH: knobBig,
+      radius: rSub,
+      knobH: knobMain,
       kwCap: kwCap,
       gradient: 'sub',
       tier: _BlockTier.main,
@@ -1268,6 +1308,71 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   );
 
   return _PanelLayout(Size(rx + rightW, totalH), pieces);
+}
+
+/// T549 A4 (user ruling 2026-12-06): the home's
+/// one-screen fit is constructive, not best-effort.
+/// The fixed layout — the block panel, with the
+/// watermark trio's anchored band reserved by the
+/// caller — must show whole on every platform and
+/// at every module-gap setting in the setting's
+/// range. Two elastic layers, in order: the gaps
+/// give first (the solver walks the gap scale down
+/// from the user's setting toward the elastic floor
+/// of 0.2, below the setting's own 0.5 minimum,
+/// while the panel still paints at the full width
+/// scale); only the overflow the gaps cannot absorb
+/// at the floor is taken by the overall scale. The
+/// block set, the block sizes and the information
+/// content never change — fit is bought with air
+/// and scale only, never with scrolling or removal.
+({double gapScale, double scale, Size size}) solveBlockHomeFit({
+  required bool desktop,
+  required double availWidth,
+  required double heightBudget,
+  required double userGapScale,
+  required bool subHasUsage,
+}) {
+  _PanelLayout at(double gs) => desktop
+      ? _desktopLayout(gs, subHasUsage: subHasUsage)
+      : _phoneLayout(gs);
+  final userGs = userGapScale.clamp(0.5, 1.75);
+  final atUser = at(userGs);
+  final wScaleUser = availWidth / atUser.size.width;
+  if (atUser.size.height * wScaleUser <= heightBudget) {
+    return (gapScale: userGs, scale: wScaleUser, size: atUser.size);
+  }
+  const floor = 0.2;
+  final atFloor = at(floor);
+  final wScaleFloor = availWidth / atFloor.size.width;
+  if (atFloor.size.height * wScaleFloor > heightBudget) {
+    return (
+      gapScale: floor,
+      scale: heightBudget / atFloor.size.height,
+      size: atFloor.size,
+    );
+  }
+  // The painted height grows monotonically with the
+  // gap scale (both layouts grow only through their
+  // gap terms), so bisection lands the gap scale
+  // whose painted height is exactly the budget.
+  var lo = floor;
+  var hi = userGs;
+  for (var i = 0; i < 24; i++) {
+    final mid = (lo + hi) / 2;
+    final l = at(mid);
+    if (l.size.height * (availWidth / l.size.width) <= heightBudget) {
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  final solved = at(lo);
+  return (
+    gapScale: lo,
+    scale: availWidth / solved.size.width,
+    size: solved.size,
+  );
 }
 
 /// Paints every piece's surface: two-layer drop
@@ -1592,11 +1697,23 @@ class _FitText extends StatelessWidget {
   final double minFontSize;
   final TextAlign textAlign;
 
+  /// T549 B3: route the value through the app's one
+  /// emoji mechanism ([EmojiText.buildSpans], the
+  /// bundled Twemoji font) instead of the platform's
+  /// emoji/symbol fonts. Node names carry flag emoji
+  /// from the subscription data; as plain text the
+  /// flag rendered on the phone and vanished into
+  /// fallback letters on Windows. Only the node line
+  /// opts in — every other fitted line is plain data
+  /// with no emoji to segment.
+  final bool emojiAware;
+
   const _FitText({
     required this.value,
     required this.style,
     required this.minFontSize,
     this.textAlign = TextAlign.start,
+    this.emojiAware = false,
   });
 
   @override
@@ -1618,11 +1735,12 @@ class _FitText extends StatelessWidget {
           // back to the 1em-per-glyph default font and
           // everything over-shrank to the floor.
           final effective = DefaultTextStyle.of(context).style.merge(style);
+          final useEmoji = emojiAware && EmojiText.hasEmoji(value);
+          final measureStyle = effective.copyWith(fontSize: size);
           final painter = TextPainter(
-            text: TextSpan(
-              text: value,
-              style: effective.copyWith(fontSize: size),
-            ),
+            text: useEmoji
+                ? TextSpan(children: EmojiText.buildSpans(value, measureStyle))
+                : TextSpan(text: value, style: measureStyle),
             textDirection: Directionality.of(context),
             textScaler: MediaQuery.textScalerOf(context),
             maxLines: 1,
@@ -1639,17 +1757,61 @@ class _FitText extends StatelessWidget {
             );
           }
         }
+        final fitted = style.copyWith(fontSize: size);
+        if (emojiAware && EmojiText.hasEmoji(value)) {
+          return Text.rich(
+            TextSpan(children: EmojiText.buildSpans(value, fitted)),
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.clip,
+            textAlign: textAlign,
+          );
+        }
         return Text(
           value,
           maxLines: 1,
           softWrap: false,
           overflow: TextOverflow.clip,
           textAlign: textAlign,
-          style: style.copyWith(fontSize: size),
+          style: fitted,
         );
       },
     );
   }
+}
+
+/// Paints one zodiac glyph (T549 B1) as white vector
+/// line work centred in the cell's disc: the glyph
+/// box is 58% of the disc, the stroke follows
+/// [ZodiacGlyphs]' authored weight. No text is
+/// involved, so no platform font can substitute its
+/// own figure.
+class _ZodiacGlyphPainter extends CustomPainter {
+  final String signId;
+
+  const _ZodiacGlyphPainter({required this.signId});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final box = Rect.fromCenter(
+      center: Offset(size.width / 2, size.height / 2),
+      width: size.width * 0.58,
+      height: size.height * 0.58,
+    );
+    canvas.drawPath(
+      ZodiacGlyphs.pathFor(signId, box),
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = ZodiacGlyphs.strokeWidthFor(box)
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ZodiacGlyphPainter oldDelegate) =>
+      signId != oldDelegate.signId;
 }
 
 /// The node line's concentric speed-test button
@@ -1898,7 +2060,15 @@ Rect _nodeTestZone(Rect piece, bool desktop) {
 class BlockHomePanel extends StatelessWidget {
   final BlockHomeData data;
 
-  const BlockHomePanel({super.key, required this.data});
+  /// The gap scale the one-screen fit solver settled
+  /// on (T549 A4); when present it replaces the data's
+  /// setting value, which the solver may have pressed
+  /// below the setting's floor to buy the fit. Direct
+  /// constructions (previews, benches) omit it and get
+  /// the setting's own value.
+  final double? gapScaleOverride;
+
+  const BlockHomePanel({super.key, required this.data, this.gapScaleOverride});
 
   @override
   Widget build(BuildContext context) {
@@ -1940,10 +2110,10 @@ class BlockHomePanel extends StatelessWidget {
         final desktop = constraints.maxWidth > maxMobileWidth;
         final layout = desktop
             ? _desktopLayout(
-                data.gapScale.clamp(0.5, 1.75),
+                gapScaleOverride ?? data.gapScale,
                 subHasUsage: data.remainingValue != null,
               )
-            : _phoneLayout(data.gapScale.clamp(0.5, 1.75));
+            : _phoneLayout(gapScaleOverride ?? data.gapScale);
         final scale = constraints.maxWidth / layout.size.width;
         final ink = _BlockInk(
           scale: scale,
@@ -2093,12 +2263,14 @@ class _PieceContent extends StatelessWidget {
     Color color, {
     FontWeight weight = FontWeight.w400,
     TextAlign align = TextAlign.start,
+    bool emoji = false,
   }) {
     return _FitText(
       value: value,
       style: ink.style(design, color, weight: weight),
       minFontSize: ink.fs(design) * 0.35,
       textAlign: align,
+      emojiAware: emoji,
     );
   }
 
@@ -2906,7 +3078,13 @@ class _PieceContent extends StatelessWidget {
             left: u(165),
             top: u(21.1),
             right: u(120),
-            child: _fit(data.nodeName, 58, ink.title, weight: FontWeight.w700),
+            child: _fit(
+              data.nodeName,
+              58,
+              ink.title,
+              weight: FontWeight.w700,
+              emoji: true,
+            ),
           ),
           if (data.nodeDelay != null)
             Positioned(
@@ -2953,7 +3131,13 @@ class _PieceContent extends StatelessWidget {
           SizedBox(width: u(10)),
           Expanded(
             flex: 5,
-            child: _fit(data.nodeName, 21, ink.title, weight: FontWeight.w700),
+            child: _fit(
+              data.nodeName,
+              21,
+              ink.title,
+              weight: FontWeight.w700,
+              emoji: true,
+            ),
           ),
           SizedBox(width: u(8)),
           Container(
@@ -2997,55 +3181,47 @@ class _PieceContent extends StatelessWidget {
 
 extension _PieceContentBlocks on _PieceContent {
   Widget _zodiac(BuildContext context) {
-    final chipSize = desktop ? 120.0 : 40.0;
-    final glyphSize = desktop ? 68.0 : 21.0;
-    final discD = desktop ? 104.0 : 31.0;
+    final cellSize = desktop ? 120.0 : 40.0;
+    // One disc ratio on both platforms (the audit's
+    // calibration note: the desktop disc sat relatively
+    // larger in its cell than the phone's).
+    final discD = cellSize * 0.86;
     final ringW = desktop ? 5.0 : 1.75;
     Widget cell(int i) {
-      final (id, glyph) = kZodiacSigns[i];
+      final (id, _) = kZodiacSigns[i];
       final color = zodiacSignColor(id, palette.brightness);
       final selected = id == data.activeZodiac;
-      // T530: the glyph carries U+FE0E (text presentation
-      // selector) — without it Android renders the zodiac
-      // codepoints as full-colour emoji discs with a white
-      // glyph, which is what the real phone showed; the
-      // samples (and the design) want the plain text glyph
-      // in the sign's own colour on the dark chip (selected:
-      // on the white disc inside the sign-coloured ring).
-      final glyphWidget = Text(
-        '$glyph\uFE0E',
-        style: TextStyle(
-          fontFamily: 'NotoSansSC',
-          fontFamilyFallback: const ['NotoSansSymbols'],
-          fontSize: ink.fs(glyphSize),
-          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-          color: color,
-        ),
-      );
+      // T549 B1 (user ruling 2026-12-06): the glyph is
+      // the app's own vector line work, never a text
+      // glyph. The T530 text approach (codepoint +
+      // U+FE0E) still fell through to each platform's
+      // emoji/symbol font on real devices — uniform
+      // purple squares on Windows, OEM colour discs on
+      // the phone — two faces, neither the design. The
+      // face now follows the phone's ratified look on
+      // every platform: the sign's own colour disc
+      // (zodiacSignColor's tonal pressing, unchanged),
+      // a white vector glyph, and for the active sign
+      // a white outer ring.
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => data.onZodiacTap(id),
         child: Center(
-          child: selected
-              ? Container(
-                  width: u(discD),
-                  height: u(discD),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: const Color(0xFFF4F1E9).withValues(alpha: 0.95),
-                    border: Border.all(color: color, width: u(ringW)),
-                  ),
-                  child: Center(child: glyphWidget),
-                )
-              : Container(
-                  width: u(chipSize),
-                  height: u(chipSize),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(u(desktop ? 36 : 13)),
-                    color: palette.chipFill,
-                  ),
-                  child: Center(child: glyphWidget),
-                ),
+          child: Container(
+            width: u(discD),
+            height: u(discD),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: color,
+              border: selected
+                  ? Border.all(color: Colors.white, width: u(ringW))
+                  : null,
+            ),
+            child: CustomPaint(
+              size: Size.square(u(discD)),
+              painter: _ZodiacGlyphPainter(signId: id),
+            ),
+          ),
         ),
       );
     }
@@ -4402,97 +4578,112 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final media = MediaQuery.of(context);
-        final isMobile = ref.watch(isMobileViewProvider);
-        final bottomReserve = isMobile
-            ? getFloatingBottomBarReserveHeight(context)
-            : 0.0;
+        // The band's seat reserve counts on every
+        // platform (T549 A4/A5): the trio anchors at
+        // this reserve height on desktop too, so the
+        // panel's budget ends above the band there as
+        // well, not only on the phone.
+        final bottomReserve = getFloatingBottomBarReserveHeight(context);
         final desktop = constraints.maxWidth > maxMobileWidth;
-        final layout = desktop
-            ? _desktopLayout(
-                homeGapScale,
-                subHasUsage: data.remainingValue != null,
-              )
-            : _phoneLayout(homeGapScale);
-        final scale = constraints.maxWidth / layout.size.width;
-        final panelHeight = layout.size.height * scale;
-        // Seat the watermark strip on the same anchor
-        // the rest of the app uses (T524): its bottom
-        // edge belongs on the floating bar's reserve
-        // line. When the room between the app bar and
-        // that line is taller than panel + strip, the
-        // difference becomes a spacer (capped, so a
-        // very tall screen never strands the strip);
-        // when the room is shorter the page scrolls,
-        // exactly as before.
+        // T549 A4/A5: the watermark trio no longer rides
+        // in this page's flow. It seats on the shell's
+        // ZodiacWatermarkOverlay at the floating bar's
+        // reserve line — the same viewport anchor as
+        // every other page — so its band counts into
+        // the one-screen total here (bandReserve below:
+        // the full band on the phone, the band's text
+        // zone on desktop). The fit solver then
+        // guarantees the panel fits that budget
+        // constructively (gaps absorb first, overall
+        // scale takes the rest); the page no longer
+        // scrolls the fixed layout off-screen on short
+        // viewports.
         final room =
             media.size.height -
             media.padding.top -
             kToolbarHeight -
             bottomReserve -
             16;
-        var spacer =
-            room -
-            panelHeight -
-            (watermarkOn
-                ? watermarkStripHeightFor(
-                    media.size.width,
-                    textScaler: media.textScaler.scale(1),
-                    themeId: data.activeZodiac,
-                  )
-                : 0.0);
-        if (spacer < 0) spacer = 0;
-        if (spacer > 120) spacer = 120;
+        final stripReserve = watermarkOn
+            ? watermarkStripHeightFor(
+                media.size.width,
+                textScaler: media.textScaler.scale(1),
+                themeId: data.activeZodiac,
+              )
+            : 0.0;
+        // How much of the band the panel must clear.
+        // On the phone the panel spans the band's whole
+        // width, so the full band counts (above). On
+        // desktop the trio seats at the content region's
+        // lower-left and its figure is the same faint
+        // line art every other page lets content pass
+        // under (the zodiac page's own treatment) — what
+        // must never strike through a block there is the
+        // band's text zone: the name and date lines under
+        // the figure. Counting the figure's full height
+        // on desktop too would leave a 720p window a
+        // ~40-unit budget and crush the panel to a stamp
+        // (measured in the T549 bench), which the
+        // beauty/utility charter forbids as surely as a
+        // scroll would; the text zone is the part that
+        // carries information, so it is the part that
+        // counts there.
+        final guardian = zodiacGuardianForTheme(data.activeZodiac);
+        final bandReserve = desktop
+            ? (watermarkOn && guardian != null
+                  ? stripReserve -
+                        watermarkFigureHeight(guardian, media.size.width)
+                  : 0.0)
+            : stripReserve;
+        final fit = solveBlockHomeFit(
+          desktop: desktop,
+          availWidth: constraints.maxWidth,
+          heightBudget: room - bandReserve,
+          userGapScale: homeGapScale,
+          subHasUsage: data.remainingValue != null,
+        );
+        final layout = desktop
+            ? _desktopLayout(
+                fit.gapScale,
+                subHasUsage: data.remainingValue != null,
+              )
+            : _phoneLayout(fit.gapScale);
+        final scale = fit.scale;
+        final panelWidth = layout.size.width * scale;
+        final panelHeight = layout.size.height * scale;
         final heroRect = layout.of(BlockPiece.hero).rect;
         final heroCx = heroRect.center.dx * scale;
         final heroCy = heroRect.center.dy * scale;
         return Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              SizedBox(
-                width: constraints.maxWidth,
-                height: panelHeight,
-                child: Stack(
-                  children: [
-                    // The hero zone carries no constellation
-                    // line layer: the clean field repaints the
-                    // backdrop's base + glow layers at page
-                    // alignment over the zone (T357 mechanism;
-                    // the big watermark layer is deleted
-                    // app-wide, T521). With a custom
-                    // background the clean field stands down
-                    // entirely — the user's photo is the
-                    // field, and the translucent blocks show
-                    // it through.
-                    if (homeBackgroundName == null)
-                      const Positioned.fill(child: HeroCleanField()),
-                    BlockHomePanel(data: data),
-                    if (busy)
-                      Positioned(
-                        left: heroCx - 17,
-                        top: heroCy - 17,
-                        child: SpinKitThreeBounce(
-                          color: Theme.of(context).colorScheme.primary,
-                          size: 34,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              if (spacer > 0) SizedBox(height: spacer),
-              // The small watermark trio lives in the
-              // page on the dashboard — the shared
-              // backdrop's own trio is gated off here
-              // (the hero's clean field covers its
-              // seat), and this strip seats it whole
-              // inside the page at the lower left
-              // (T530: the anchor moved from the right),
-              // clear of every edge and of the floating
-              // capsule bar (same anchor as every other
-              // page's overlay seat).
-              if (watermarkOn) HomeWatermarkStrip(themeId: data.activeZodiac),
-            ],
+          child: SizedBox(
+            width: panelWidth,
+            height: panelHeight,
+            child: Stack(
+              children: [
+                // The hero zone carries no constellation
+                // line layer: the clean field repaints the
+                // backdrop's base + glow layers at page
+                // alignment over the zone (T357 mechanism;
+                // the big watermark layer is deleted
+                // app-wide, T521). With a custom
+                // background the clean field stands down
+                // entirely — the user's photo is the
+                // field, and the translucent blocks show
+                // it through.
+                if (homeBackgroundName == null)
+                  const Positioned.fill(child: HeroCleanField()),
+                BlockHomePanel(data: data, gapScaleOverride: fit.gapScale),
+                if (busy)
+                  Positioned(
+                    left: heroCx - 17,
+                    top: heroCy - 17,
+                    child: SpinKitThreeBounce(
+                      color: Theme.of(context).colorScheme.primary,
+                      size: 34,
+                    ),
+                  ),
+              ],
+            ),
           ),
         );
       },

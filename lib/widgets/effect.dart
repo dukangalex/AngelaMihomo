@@ -42,7 +42,7 @@ class _EffectGestureDetectorState extends State<EffectGestureDetector>
     return AnimatedScale(
       scale: _scale,
       duration: kThemeAnimationDuration,
-      curve: Curves.easeOut,
+      curve: AppCurves.easeOut,
       child: GestureDetector(
         onLongPress: widget.onLongPress,
         onLongPressStart: (_) {
@@ -84,7 +84,7 @@ class _CommonExpandIconState extends State<CommonExpandIcon>
   static final Animatable<double> _iconTurnTween = Tween<double>(
     begin: 0.0,
     end: 0.5,
-  ).chain(CurveTween(curve: Curves.fastOutSlowIn));
+  ).chain(CurveTween(curve: AppCurves.fastOutSlowIn));
 
   @override
   void initState() {
@@ -132,7 +132,7 @@ Widget proxyDecorator(Widget child, int index, Animation<double> animation) {
   return AnimatedBuilder(
     animation: animation,
     builder: (_, Widget? child) {
-      final double animValue = Curves.easeInOut.transform(animation.value);
+      final double animValue = AppCurves.easeInOut.transform(animation.value);
       final double scale = lerpDouble(1, 1.02, animValue)!;
       return Transform.scale(scale: scale, child: child);
     },

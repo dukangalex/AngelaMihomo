@@ -3,8 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-import 'package:angelamihomo/enum/enum.dart';
-import 'package:angelamihomo/providers/app.dart';
 import 'package:angelamihomo/providers/config.dart';
 
 import 'constant.dart';
@@ -444,8 +442,8 @@ double watermarkStripHeightFor(
 /// its tail fully clear of the trio's band: the proxies list
 /// kept only ~100dp, so its last group sat permanently under
 /// the watermark. Returns 0 when the overlay paints nothing,
-/// under the overlay's own conditions minus its dashboard-page
-/// skip and provider-scope guard (callers are content pages):
+/// under the overlay's own conditions minus its
+/// provider-scope guard (callers are content pages):
 /// [watermarkOn] is the dashboardWatermark setting as the
 /// caller reads it.
 double watermarkTopClearanceFor(
@@ -572,10 +570,16 @@ class ZodiacWatermarkTrio extends StatelessWidget {
 /// [ZodiacWatermarkTrio]) — its bottom edge is the reserve
 /// line by construction.
 ///
-/// The dashboard itself is skipped: it seats its own in-page
-/// strip (the reference seat) under the hero. The background
-/// watermark switch (dashboardWatermark) governs this overlay —
-/// it is the switch's only object now. Pointer-transparent.
+/// The background watermark switch (dashboardWatermark)
+/// governs this overlay — it is the switch's only object
+/// now. Pointer-transparent.
+///
+/// T549 A5: the dashboard is no longer skipped. Its trio
+/// used to ride in the page flow under the hero, where a
+/// short viewport pushed it below the fold (the user had
+/// to scroll to see it); it now takes this same viewport
+/// anchor as every other page, and the hero reserves the
+/// trio's band in its one-screen fit budget instead.
 ///
 /// D13 (fusion audit): against the batch-2 capsule bar's sample
 /// geometry (capsule height 62, bottom offset 10 → top edge 72
@@ -608,8 +612,6 @@ class ZodiacWatermarkOverlay extends ConsumerWidget {
       appSettingProvider.select((state) => state.dashboardWatermark),
     );
     if (!on) return const SizedBox.shrink();
-    final pageLabel = ref.watch(currentPageLabelProvider);
-    if (pageLabel == PageLabel.dashboard) return const SizedBox.shrink();
     final zodiac = context.zodiac;
     if (zodiac == null || !zodiac.showGuardian) {
       return const SizedBox.shrink();

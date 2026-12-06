@@ -488,7 +488,17 @@ void main() {
     expect(taps.nodeInfo, 1, reason: 'the button does not open the detail');
     await tester.tap(find.byIcon(Icons.refresh));
     expect(taps.wheel, 1, reason: 'round refresh button updates');
-    await tester.tap(find.text('♌\uFE0E'));
+    // T549 B1: the glyph is vector line work — tap the
+    // leo disc by its painter, not by glyph text.
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) =>
+            w is CustomPaint &&
+            w.painter != null &&
+            w.painter.runtimeType.toString() == '_ZodiacGlyphPainter' &&
+            (w.painter as dynamic).signId == 'leo',
+      ),
+    );
     expect(taps.zodiac, 'leo', reason: 'zodiac chip switches the theme');
     await tester.tap(find.text('96.28 GB'));
     expect(taps.select, 1, reason: 'usage row goes to profiles');

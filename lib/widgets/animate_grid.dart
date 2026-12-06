@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:angelamihomo/common/motion.dart';
+
 typedef AnimatedGridBuilder<T> = Widget Function(BuildContext, T item);
 
 class AnimateGrid<T> extends StatelessWidget {
@@ -20,7 +22,7 @@ class AnimateGrid<T> extends StatelessWidget {
     required this.builder,
     this.gap = 8,
     this.duration = const Duration(milliseconds: 300),
-    this.curve = Curves.easeOut,
+    this.curve = AppCurves.easeOut,
     this.columns = 2,
   });
 

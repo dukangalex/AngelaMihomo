@@ -478,7 +478,7 @@ class MenuDotsIcon extends StatelessWidget {
       child: AnimatedRotation(
         turns: isOpen ? 0.125 : 0,
         duration: midDuration,
-        curve: Curves.easeOutBack,
+        curve: AppCurves.easeOutBack,
         child: TweenAnimationBuilder<Color?>(
           tween: ColorTween(end: accent ?? color),
           duration: midDuration,

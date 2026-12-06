@@ -36,13 +36,13 @@ class _FakeAppSetting extends AppSetting {
 }
 
 /// The overlay reads the setting and the current page label,
-/// so pumps run under a ProviderScope like the app itself. The
-/// label is pinned OFF the dashboard by default: the dashboard
-/// seats its own in-page strip under the hero (T521) and the
-/// overlay stands down there; the big constellation watermark
-/// layer is deleted app-wide (T521) — this file's contract is
-/// the watermark SETTING's scope over what remains: the small
-/// trio, now on the overlay.
+/// so pumps run under a ProviderScope like the app itself.
+/// Since T549 A5 the overlay paints on the dashboard too —
+/// the T521 in-page strip seat and the overlay's stand-down
+/// there are both superseded; the big constellation watermark
+/// layer stays deleted app-wide (T521). This file's contract
+/// is the watermark SETTING's scope over what remains: the
+/// small trio, on the overlay, on every page.
 class _FixedPageLabel extends CurrentPageLabel {
   @override
   PageLabel build() => PageLabel.proxies;
@@ -157,12 +157,20 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('on the dashboard the overlay stands down', (tester) async {
+    testWidgets('on the dashboard the overlay paints too', (tester) async {
       await pumpPage(tester, true, dashboard: true);
-      // The dashboard renders its trio in-page
-      // (BlockHomeHero's strip); the overlay paints
-      // nothing there.
-      expect(find.byType(ZodiacWatermarkTrio), findsNothing);
+      // T549 A5: the dashboard's trio seats on the
+      // overlay like every other page's — the hero
+      // reserves the band in its fit budget instead of
+      // seating a strip in the page flow.
+      expect(find.byType(ZodiacWatermarkTrio), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(ZodiacWatermarkOverlay),
+          matching: find.byType(ZodiacWatermarkTrio),
+        ),
+        findsOneWidget,
+      );
       expect(
         find.descendant(
           of: find.byType(ZodiacBackdrop),

@@ -519,7 +519,7 @@ class IpRiskNoteView extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
             decoration: BoxDecoration(
               color: colorScheme.onSurface.withValues(alpha: 0.05),
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(StarRailRadius.groupedCard),
             ),
             child: Column(children: rows),
           ),

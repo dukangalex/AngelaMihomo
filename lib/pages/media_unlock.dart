@@ -304,7 +304,7 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
         // T529: the summary card takes the one PorcelainSurface
         // token, not a solid scheme tone.
         color: contentFillFor(context),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(StarRailRadius.groupedCard),
         border: Border.all(
           color: context.colorScheme.outlineVariant.withValues(
             alpha: isLight ? 0.45 : 0.25,
@@ -477,7 +477,7 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
                             regionDisplay,
                             style: context.textTheme.bodySmall?.copyWith(
                               color: context.colorScheme.onSurfaceVariant,
-                              fontSize: 11,
+                              fontSize: StarRailType.microLabelSize,
                             ),
                           ),
                         if (showColo != null)
@@ -494,7 +494,7 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
                             child: Text(
                               showColo,
                               style: context.textTheme.labelSmall?.copyWith(
-                                fontSize: 11,
+                                fontSize: StarRailType.microLabelSize,
                                 fontWeight: FontWeight.w600,
                                 color: context.colorScheme.primary,
                               ),
@@ -513,7 +513,7 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
                             child: Text(
                               'WARP',
                               style: context.textTheme.labelSmall?.copyWith(
-                                fontSize: 11,
+                                fontSize: StarRailType.microLabelSize,
                                 fontWeight: FontWeight.bold,
                                 color: mediaUnlockOrange,
                               ),
@@ -525,7 +525,7 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
                             style: context.textTheme.bodySmall?.copyWith(
                               color: context.colorScheme.onSurfaceVariant
                                   .withValues(alpha: 0.8),
-                              fontSize: 11,
+                              fontSize: StarRailType.microLabelSize,
                             ),
                           ),
                         if (latencyText != null)
@@ -533,7 +533,7 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
                             latencyText,
                             style: context.textTheme.bodySmall?.copyWith(
                               color: context.colorScheme.onSurfaceVariant,
-                              fontSize: 11,
+                              fontSize: StarRailType.microLabelSize,
                             ),
                           ),
                       ],

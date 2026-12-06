@@ -76,7 +76,7 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
   // (a blank field mid-animation), and the slide pushed rows up
   // into the header spacing.
   static final _expandFade = CurveTween(
-    curve: const Interval(0, 0.55, curve: Curves.easeOutCubic),
+    curve: const Interval(0, 0.55, curve: AppCurves.standard),
   );
 
   final ScrollController _scrollController = ScrollController();
@@ -192,7 +192,7 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
       duration: Duration(
         milliseconds: (240 + distance * 0.12).clamp(240, 560).round(),
       ),
-      curve: Curves.easeInOutCubic,
+      curve: AppCurves.easeInOutCubic,
     );
   }
 
@@ -280,7 +280,7 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
     _scrollController.animateTo(
       targetOffset.clamp(0.0, _scrollController.position.maxScrollExtent),
       duration: const Duration(milliseconds: 300),
-      curve: Curves.easeIn,
+      curve: AppCurves.easeIn,
     );
   }
 

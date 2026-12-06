@@ -39,7 +39,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
   ) {
     final begin = index * 0.07;
     return CurveTween(
-      curve: Interval(begin, begin + 0.58, curve: Curves.easeOutCubic),
+      curve: Interval(begin, begin + 0.58, curve: AppCurves.standard),
     );
   }, growable: false);
 
@@ -511,7 +511,7 @@ double _badgePillWidth(
   double iconWidth = 0,
 }) {
   const badgeStyle = TextStyle(
-    fontSize: 11,
+    fontSize: StarRailType.microLabelSize,
     fontWeight: FontWeight.w700,
     height: 1.2,
   );
@@ -1059,7 +1059,7 @@ class ProfileItem extends StatelessWidget {
           centerChild: Text(
             _usagePercent(info),
             style: context.textTheme.labelSmall?.copyWith(
-              fontSize: 11,
+              fontSize: StarRailType.microLabelSize,
               fontWeight: FontWeight.w600,
               height: 1,
             ),
@@ -2194,7 +2194,7 @@ class _CurrentProfileBadge extends StatelessWidget {
         appLocalizations.profileCurrent,
         style: TextStyle(
           color: colorScheme.onPrimary,
-          fontSize: 11,
+          fontSize: StarRailType.microLabelSize,
           fontWeight: FontWeight.w700,
           height: 1.2,
         ),
@@ -2223,7 +2223,7 @@ class _ManagedProfileBadge extends StatelessWidget {
         appLocalizations.managedMode,
         style: TextStyle(
           color: colorScheme.onSurfaceVariant,
-          fontSize: 11,
+          fontSize: StarRailType.microLabelSize,
           fontWeight: FontWeight.w700,
           height: 1.2,
         ),
@@ -2264,7 +2264,7 @@ class _ChainProfileBadge extends StatelessWidget {
             appLocalizations.chainBadge,
             style: TextStyle(
               color: color,
-              fontSize: 11,
+              fontSize: StarRailType.microLabelSize,
               fontWeight: FontWeight.w700,
               height: 1.2,
             ),
@@ -2304,7 +2304,7 @@ class _ReorderableProfilesSheetState extends State<ReorderableProfilesSheet> {
     return AnimatedBuilder(
       animation: animation,
       builder: (_, Widget? child) {
-        final double animValue = Curves.easeInOut.transform(animation.value);
+        final double animValue = AppCurves.easeInOut.transform(animation.value);
         final double scale = lerpDouble(1, 1.02, animValue)!;
         return Transform.scale(scale: scale, child: child);
       },
@@ -2407,7 +2407,7 @@ class _ReorderableNodesSheetState extends State<ReorderableNodesSheet> {
     return AnimatedBuilder(
       animation: animation,
       builder: (_, Widget? child) {
-        final double animValue = Curves.easeInOut.transform(animation.value);
+        final double animValue = AppCurves.easeInOut.transform(animation.value);
         final double scale = lerpDouble(1, 1.02, animValue)!;
         return Transform.scale(scale: scale, child: child);
       },

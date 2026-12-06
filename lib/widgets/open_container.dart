@@ -1,4 +1,5 @@
 import 'package:angelamihomo/common/color.dart';
+import 'package:angelamihomo/common/motion.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 
@@ -441,10 +442,10 @@ class _OpenContainerRoute<T> extends ModalRoute<T> {
 
           final Animation<double> curvedAnimation = CurvedAnimation(
             parent: animation,
-            curve: Curves.fastOutSlowIn,
+            curve: AppCurves.fastOutSlowIn,
             reverseCurve: _transitionWasInterrupted
                 ? null
-                : Curves.fastOutSlowIn.flipped,
+                : AppCurves.fastOutSlowIn.flipped,
           );
           TweenSequence<Color?>? colorTween;
           TweenSequence<double>? closedOpacityTween, openOpacityTween;

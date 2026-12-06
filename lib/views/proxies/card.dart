@@ -479,7 +479,7 @@ class _ProxyOrbitDot extends StatelessWidget {
           ),
           AnimatedContainer(
             duration: const Duration(milliseconds: 150),
-            curve: Curves.easeOutCubic,
+            curve: AppCurves.standard,
             width: isSelected ? 9.5 : 6,
             height: isSelected ? 9.5 : 6,
             decoration: BoxDecoration(

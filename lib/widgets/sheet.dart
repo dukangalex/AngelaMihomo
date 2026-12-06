@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
@@ -324,7 +323,7 @@ class _ExpandableBottomSheetState extends State<_ExpandableBottomSheet>
     _curve = CurvedAnimation(
       parent: _controller,
       curve: AppCurves.standard,
-      reverseCurve: Curves.easeInCubic,
+      reverseCurve: AppCurves.reverse,
     );
     _dismissController = AnimationController(
       vsync: this,
@@ -586,7 +585,12 @@ class _ExpandableBottomSheetState extends State<_ExpandableBottomSheet>
         children: [
           Positioned.fill(
             child: BackdropFilter(
-              filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              // T549 D1: the glass recipe (blur composed
+              // over the saturation lift) comes from the
+              // one source like every other glass face;
+              // this sheet keeps its own sigma for its
+              // area, as glass.dart's contract allows.
+              filter: glassFilter(sigma: 18),
               child: Container(color: backgroundColor),
             ),
           ),
