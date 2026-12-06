@@ -170,7 +170,13 @@ class _DetentSheetState extends State<DetentSheet>
               child: Material(
                 // T524 浮层组： the detent sheet takes the one
                 // PorcelainSurface fill like every other surface.
-                color: PorcelainSurface.fillFor(colorScheme.brightness),
+                // T539+T542: the detent panel is a floating layer
+                // (its route barrier is transparent and its own
+                // dim fades to zero at the half detent), so it
+                // takes the token's sheet tier, not the content
+                // tier — at the content fill its ink measured
+                // 3.80 / 1.90 in dark mode.
+                color: PorcelainSurface.sheetFillFor(colorScheme.brightness),
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(26),
                 ),

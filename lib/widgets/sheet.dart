@@ -197,9 +197,15 @@ class AdaptiveSheetScaffold extends StatelessWidget {
     // token, not a solid scheme tone. T530 item 8: floating
     // layers take the sheet tier of that token (higher alpha),
     // so page content no longer bleeds through.
-    final backgroundColor = sideSheet
-        ? PorcelainSurface.sheetFillFor(context.colorScheme.brightness)
-        : null;
+    // T539+T542: the scaffold no longer paints that ground a
+    // second time. The ModalSideSheetRoute's own Material
+    // already paints sheetFillFor under this scaffold; the two
+    // stacked layers composed to ≈0.70 white in dark mode and
+    // washed the sheet's ink out entirely (measured primary
+    // 1.65). CommonScaffold falls back to transparent when the
+    // color is null, so the route's single layer is the one
+    // and only sheet ground now.
+    final backgroundColor = null;
     final appBar = AppBar(
       automaticallyImplyLeading: actions.isEmpty && sideSheet ? false : true,
       backgroundColor: Colors.transparent,

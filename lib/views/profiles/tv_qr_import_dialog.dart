@@ -232,7 +232,10 @@ class _TvQrImportDialogState extends State<TvQrImportDialog> {
       // T529: the dialog ground is the one PorcelainSurface token
       // (the dialogTheme already paints it; this explicit override
       // restated a solid tone and is retired).
-      backgroundColor: PorcelainSurface.fillFor(
+      // T539+T542: the override now restates the dialogTheme's
+      // own sheet tier — it was the one dialog left on the
+      // content tier, against the T530 floating-layer ruling.
+      backgroundColor: PorcelainSurface.sheetFillFor(
         context.colorScheme.brightness,
       ),
       insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),

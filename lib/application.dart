@@ -130,8 +130,15 @@ class ApplicationState extends ConsumerState<Application>
       // T530 item 8: dialogs and bottom sheets take the token's
       // sheet tier (a fixed alpha premium over the content tier) —
       // on a real phone the content alpha let the page's own text
-      // bleed through and fight the floating layer's text. Popup
-      // menus stay on the content tier.
+      // bleed through and fight the floating layer's text.
+      // T539+T542: popup menus move up to the sheet tier too —
+      // the T530 carve-out assumed the content tier under them,
+      // but a menu floats over arbitrary page content with NO
+      // barrier at all and measured the worst ink contrast in
+      // the app (dark primary 2.65 / secondary 1.33 over a card).
+      // The modal barrier for sheets takes the same dim as the
+      // common dialog's (the side-sheet route's black26 fallback
+      // measured primary 1.65 — the 版面设置 photo).
       dialogTheme: DialogThemeData(
         backgroundColor: PorcelainSurface.sheetFillFor(colorScheme.brightness),
         surfaceTintColor: Colors.transparent,
@@ -148,6 +155,9 @@ class ApplicationState extends ConsumerState<Application>
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: PorcelainSurface.sheetFillFor(colorScheme.brightness),
+        modalBarrierColor: isLight
+            ? const Color(0x99000000)
+            : const Color(0xCC000000),
         shape: const RoundedSuperellipseBorder(
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(StarRailRadius.sheet),
@@ -156,9 +166,35 @@ class ApplicationState extends ConsumerState<Application>
         clipBehavior: Clip.antiAlias,
       ),
       popupMenuTheme: PopupMenuThemeData(
-        color: PorcelainSurface.fillFor(colorScheme.brightness),
+        color: PorcelainSurface.sheetFillFor(colorScheme.brightness),
         shape: const RoundedSuperellipseBorder(
           borderRadius: BorderRadius.all(Radius.circular(StarRailRadius.menu)),
+        ),
+      ),
+      // T539+T542 独立件③: outlined buttons had no app theme and
+      // fell back to the M3 default (primary text, scheme.outline
+      // border), which collided with the surfaces they sit on —
+      // on the current profile's chart card the 编辑/应用 buttons
+      // measured 1.26 (text) and 1.56 (light border) and read as
+      // near-invisible in the user's screenshot. The house
+      // outlined button takes the main ink for its text and the
+      // secondary ink for its border, both of which clear the
+      // contrast floor on every recalibrated surface. (CommonCard
+      // is itself an OutlinedButton but overrides background,
+      // side and icon colour in its own style; only properties
+      // it leaves unset — text ink — inherit from here, which is
+      // the same onSurface its content already reads in.)
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: ButtonStyle(
+          foregroundColor: WidgetStatePropertyAll(colorScheme.onSurface),
+          side: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.disabled)) {
+              return BorderSide(
+                color: colorScheme.onSurface.withValues(alpha: 0.12),
+              );
+            }
+            return BorderSide(color: colorScheme.onSurfaceVariant);
+          }),
         ),
       ),
       dividerTheme: DividerThemeData(

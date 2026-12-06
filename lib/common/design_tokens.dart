@@ -60,8 +60,21 @@ abstract final class StarRailColors {
 /// app resolve their fill here, so the homepage and every other
 /// page read as one material. [setting] is the stored home-layout
 /// opacity (0..1, default 0.5); surfaces that are not the home
-/// band take [defaultSetting], which lands on the 定版 values —
-/// dark 0.25, light 0.51.
+/// band take [defaultSetting].
+///
+/// T539+T542 recalibration (2026-12-05, bench-measured — see
+/// hidden_files/t539-t542-surface-2026-12-05.md): the T524 values
+/// failed readability on real composites. A near-white glaze at
+/// dark alpha 0.25 over the near-black field composes to a
+/// mid-grey (L≈0.20–0.25) that caps the secondary ink's contrast
+/// at ≈1.8 — the user's 「灰蒙蒙的，看不清」. The tiers therefore
+/// split by role, all still resolved here and nowhere else:
+/// [alphaFor] stays the home band's own approved curve (the band
+/// follows the live setting); [fillFor] is the page-content tier
+/// with its own dark curve ([contentAlphaFor], 0.14 at the
+/// default setting — the band's old default, reached at the top
+/// of the new curve instead); [sheetFillFor] is the floating
+/// tier, recalibrated per brightness below.
 abstract final class PorcelainSurface {
   /// The 定版 home-layout opacity the app-wide surfaces resolve
   /// at (the band itself follows the live setting instead).
@@ -75,6 +88,8 @@ abstract final class PorcelainSurface {
 
   /// The band's alpha mapping (T521): even the lowest stop stays
   /// plainly translucent-but-there, never invisible, never opaque.
+  /// This curve is the home band's own and is not the page tier's
+  /// (see [contentAlphaFor]).
   static double alphaFor(
     Brightness brightness, [
     double setting = defaultSetting,
@@ -83,35 +98,73 @@ abstract final class PorcelainSurface {
     return brightness == Brightness.dark ? 0.08 + v * 0.34 : 0.26 + v * 0.50;
   }
 
+  /// The page-content tier's alpha mapping (T539+T542). Light
+  /// keeps the band's curve (light composites passed: the dark
+  /// ink on a light glaze sits far above the contrast floor).
+  /// Dark drops to 0.03 + v·0.16 — 0.11 at the default setting —
+  /// because every point of white glaze over the dark field
+  /// raises the composed luminance toward the secondary ink's
+  /// own, and 0.25 measured a 1.5–1.8 contrast cap on it (the
+  /// backdrop's glow fields make the local composite brighter
+  /// than the flat field, which is what sets the slope).
+  static double contentAlphaFor(
+    Brightness brightness, [
+    double setting = defaultSetting,
+  ]) {
+    final v = setting.clamp(0.0, 1.0);
+    return brightness == Brightness.dark ? 0.03 + v * 0.16 : 0.26 + v * 0.50;
+  }
+
   static Color fillFor(
     Brightness brightness, [
     double setting = defaultSetting,
-  ]) => colorFor(brightness).withValues(alpha: alphaFor(brightness, setting));
+  ]) =>
+      colorFor(brightness).withValues(alpha: contentAlphaFor(brightness, setting));
 
   /// The floating-layer tier (T530 item 8, user ruling
   /// 2026-12-05): sheets and dialogs float over busy page
   /// content, and at the content alpha the page's own text
-  /// bled through and fought the sheet's text. The sheet
-  /// tier sits a fixed premium above the content alpha —
-  /// dark +0.20 (0.45 at the default setting), light +0.31
-  /// (0.82) — still below 1, so the layer keeps its
-  /// translucent identity while the words on it win. The
-  /// premium rides on [alphaFor], so a user's own opacity
-  /// setting lifts sheets and content together.
+  /// bled through and fought the sheet's text.
+  ///
+  /// T539+T542 recalibration: the T530 white-glaze premium
+  /// (dark 0.45) measured primary ink 3.85 / secondary 1.93 on
+  /// dialogs and 1.65 / 1.21 on the desktop side sheet — a
+  /// white glaze at ANY alpha composes to a mid-grey over a
+  /// dark field, so no premium on it can let the words win.
+  /// The dark floating tier therefore changes material: a deep
+  /// glass in the skeleton's own surface violet
+  /// ([StarRailColors.surfacePurple]) at [sheetGlassAlpha] —
+  /// still translucent (the page ghosts through over bright
+  /// content), but dark enough that both inks clear the floor
+  /// over every measured background, custom images included.
+  /// The light tier stays porcelain and rises to 0.90 at the
+  /// default setting (light 0.82 measured secondary 4.60,
+  /// already passing; the raise buys margin over bright page
+  /// content). [sheetAlphaFor] reports the alpha each
+  /// brightness paints at: the glass alpha in dark, the
+  /// porcelain alpha in light.
+  static const double sheetGlassAlpha = 0.92;
+
   static double sheetAlphaFor(
     Brightness brightness, [
     double setting = defaultSetting,
   ]) {
-    final premium = brightness == Brightness.dark ? 0.20 : 0.31;
-    return (alphaFor(brightness, setting) + premium).clamp(0.0, 0.92);
+    if (brightness == Brightness.dark) return sheetGlassAlpha;
+    final premium = 0.39;
+    return (contentAlphaFor(brightness, setting) + premium).clamp(0.0, 0.92);
   }
 
   static Color sheetFillFor(
     Brightness brightness, [
     double setting = defaultSetting,
-  ]) => colorFor(
-    brightness,
-  ).withValues(alpha: sheetAlphaFor(brightness, setting));
+  ]) {
+    if (brightness == Brightness.dark) {
+      return StarRailColors.surfacePurple.withValues(alpha: sheetGlassAlpha);
+    }
+    return colorFor(
+      brightness,
+    ).withValues(alpha: sheetAlphaFor(brightness, setting));
+  }
 }
 
 /// Corner radii. The card radius is the family token T328 already
