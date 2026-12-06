@@ -551,6 +551,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "clearCacheDesc": MessageLookupByLibrary.simpleMessage(
       "是否需要清理 FakeIP & DNS 缓存？",
     ),
+    "checkUpdateFailed": MessageLookupByLibrary.simpleMessage(
+      "检查更新失败，请检查网络后重试。",
+    ),
     "clearCacheTitle": MessageLookupByLibrary.simpleMessage("清理缓存"),
     "clearData": MessageLookupByLibrary.simpleMessage("清除数据"),
     "clearDataTipDesc": MessageLookupByLibrary.simpleMessage(

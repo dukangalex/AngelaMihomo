@@ -49,6 +49,12 @@ import 'views/proxies/common.dart'
 class AppController {
   int? lastProfileModified;
 
+  /// T545: set when the startup update check failed while the core
+  /// was not running yet — the direct connection may simply have had
+  /// no route to GitHub. [updateRunTime] retries the check once when
+  /// the core comes up, through the core's proxy.
+  bool _updateRecheckAfterCoreStart = false;
+
   final BuildContext context;
   final WidgetRef _ref;
   WidgetRef get ref => _ref;
@@ -563,6 +569,13 @@ class AppController {
     final current = _ref.read(runTimeProvider);
     if (current == null) {
       _ref.read(runTimeProvider.notifier).value = elapsed;
+      // T545: the core just came up — if the startup update check
+      // failed in the pre-core direct-connection window, retry it
+      // once now that the check can ride the core's proxy.
+      if (_updateRecheckAfterCoreStart) {
+        _updateRecheckAfterCoreStart = false;
+        unawaited(autoCheckUpdate());
+      }
       return;
     }
     _ref.read(runTimeProvider.notifier).value = elapsed;
@@ -2002,10 +2015,22 @@ class AppController {
     if (!isAutoCheck && !forceCheck) return;
 
     final res = await request.checkForUpdate();
-    if (res != null) {
-      checkUpdateResultHandle(data: res);
+    if (res.status == UpdateCheckStatus.updateAvailable) {
+      checkUpdateResultHandle(data: res.release);
+    }
+    if (res.status == UpdateCheckStatus.failed) {
+      // T545: a failed check is silent here, but it must not
+      // masquerade as a successful one — the 28-day clock below only
+      // advances on a definitive answer, and a failure suffered
+      /// before the core was up earns one retry once it is (see
+      /// [_updateRecheckAfterCoreStart]).
+      if (globalState.appState.runTime == null) {
+        _updateRecheckAfterCoreStart = true;
+      }
+      return;
     }
 
+    _updateRecheckAfterCoreStart = false;
     await prefs?.setInt('last_check_update_time', now);
   }
 
@@ -2081,6 +2106,11 @@ class AppController {
 
       globalState.openUrl(downloadUrl);
     } else if (handleError) {
+      // T545: this branch is only reached by a manual check that
+      // genuinely found no newer version — check failures are
+      // reported separately (see AboutView._checkUpdate). The
+      // checkUpdateError key carries the "already up to date" text
+      // in every locale despite its legacy name.
       globalState.showMessage(
         title: appLocalizations.checkUpdate,
         message: TextSpan(text: appLocalizations.checkUpdateError),

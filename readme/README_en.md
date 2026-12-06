@@ -19,16 +19,16 @@
 The project's first hard rule is its six foundation pillars, equal in rank with none subordinate to another; no trade-off may sacrifice one to serve another, and a genuine conflict means finding a solution that satisfies all six or stopping for the project owner's decision: privacy (user privacy protected to the maximum within our capability — every feature kept, none hollowed out, nothing leaked; see PRIVACY-GUIDELINES.md), data security (configuration, subscriptions, and credentials stored and transferred on a security baseline, credentials encrypted, backups and exports controlled and redacted first), efficiency (restrained resource use that respects memory and battery, never spent on decorative features), stability (reliable connections, dependable subscription updates, accurate speed tests, correct modes and routing, over any decoration), explicit capabilities (every kernel capability on screen, with an explanation and a source), and out-of-the-box usability (import a subscription and it just runs, no concepts to learn first). It is developed and released independently under the GPL-3.0 license.
 
 <p align="center">
-  <img src="../snapshots/shot-home-windows.png" alt="Angela Mihomo on Windows, real device" width="63%" />
-  <img src="../snapshots/shot-home-android.png" alt="Angela Mihomo on Android, real device" width="30%" />
+  <img src="../snapshots/shot-home-windows.png" alt="Angela Mihomo home screen on Windows (current version)" width="63%" />
+  <img src="../snapshots/shot-home-android.png" alt="Angela Mihomo home screen on Android (current version)" width="30%" />
 </p>
-<p align="center"><sub>Real-device screenshots: home screen on Windows and Android (sensitive details redacted)</sub></p>
+<p align="center"><sub>Current version: home screen on Windows and Android (bench renders, sample data)</sub></p>
 
 <p align="center">
-  <img src="../snapshots/shot-proxies.jpg" alt="Proxies page, real device" width="32%" />
-  <img src="../snapshots/shot-more.jpg" alt="More page, real device" width="32%" />
+  <img src="../snapshots/shot-proxies.png" alt="Proxies page (current version)" width="32%" />
+  <img src="../snapshots/shot-toolbox.png" alt="Toolbox (current version)" width="32%" />
 </p>
-<p align="center"><sub>Proxies and More pages on Android</sub></p>
+<p align="center"><sub>Proxies and Toolbox pages on Android (current-version bench renders, sample data)</sub></p>
 
 Release announcements: https://t.me/AngelaNexus
 
@@ -43,7 +43,10 @@ Highlights:
 * **DNS arbitration**: with override on, the app's DNS settings win globally; with it off, the subscription profile's own DNS applies. Exactly one rule set is in charge at any moment — no conflicts, no duplication.
 * **Local-first privacy**: the exit IP's country, region, ASN and carrier are resolved from a local database with zero outbound queries; no ads, no telemetry; update checks point only at this repository.
 * **Managed mode with a built-in script**: turn managed mode on for a profile and the bundled script generates its proxy groups and rules. It is never enabled by default — not for new installs, not for existing profiles — and is strictly opt-in per profile. The script's content stays customizable; its canonical copy lives in this repository, and devices receive updates through the signed data channel without waiting for an app release.
-* **Merged home card and status light**: the current profile, run mode and node status live on one card pinned to the top of the home screen, where it cannot be removed, resized or moved by accident. The status light shows live node availability (green available, red unavailable, grey untested), and tapping it runs a delay test.
+* **Square-block home and layout settings**: home modules interlock as square blocks; the layout settings adjust surface opacity, module spacing, font size, font colour and a custom background (the picked image is copied into the app's private storage), all applied instantly, persisted, and each individually resettable to its default.
+* **Current node opens IP details**: tapping the body of the home screen's Current Node row opens the full IP information view for the current exit IP (fraud score, datacenter or residential, blacklist status, proxy type, country/region, province/city, ASN and carrier) — the same source and presentation as the toolbox IP lookup; the round button on the right still runs the delay test, with a spinning indicator while testing.
+* **Toolbox**: thirteen everyday tools (speed test, traceroute, full IP lookup, MRS quick lookup, DNS query, NAT check, local ping, iPerf3, Age encryption, traffic statistics, INFO, FCM, online dashboard) in a two-column grid of small cards that fits one screen without scrolling, with drag-to-reorder.
+* **Swipe anywhere**: every page accepts a horizontal swipe starting anywhere to switch pages, and secondary pages support a full-width swipe back (pages guarded by an unsaved-changes confirmation keep their confirmation flow).
 * **Automatic delay test on start**: every time the service starts, one global linked delay test runs automatically — measure only, never changing your node selection — so delays and availability are real data from the first second.
 * **Delays kept fresh**: opening the Proxies page or returning to the app refreshes delays automatically, and a one-minute cadence keeps them fresh while the page stays open; a stopped core never triggers an automatic test or an error pop-up, and automatic runs never stack on manual ones.
 * **On-demand process lookup**: the Connections page resolves process names in three modes (always / strict / off, default strict) — strict trusts what the core already reports and fills the gaps with an on-device lookup scoped to this app's own VPN traffic, balancing completeness against cost.
@@ -52,8 +55,11 @@ Highlights:
 * **Failures explained**: when an operation fails, the notice states the concrete cause and the remedy — a stale chain reference, for example, names which end went stale and where to re-select it, instead of leaving you guessing at a bare "failed".
 * **Independent package identity**: the Android application id is `app.angelamihomo`, so it can be installed alongside other clients. Note: the id changed with chain.26 — users of older builds export their configuration in the old app and import it in the new one once; after that, upgrades install in place again.
 * **Core and data alignment**: the bundled Mihomo core tracks official Mihomo releases (currently v1.19.34). All runtime data is distributed from the project's own data repository [angelamihomo-geo](https://github.com/dukangalex/angelamihomo-geo) — official sources only, every file with a hash manifest and a signature, updated by the app daily.
+* **Run mode**: VPN mode by default; the Root run mode was retired in v1.19.8-chain.32, as its prerequisites are not yet in place.
 
 ## Downloads
+
+**Current release**: v1.19.8-chain.32 (one version across Android, Windows, macOS and Linux).
 
 Get packages for your platform from this repository's **[Releases](https://github.com/dukangalex/AngelaMihomo/releases)** page (Windows, Linux, macOS, Android, Android TV). Distribution is GitHub-only: the Windows installer is not commercially code-signed and the macOS build is not notarized.
 

@@ -3300,6 +3300,15 @@ class AppLocalizations {
     );
   }
 
+  String get checkUpdateFailed {
+    return Intl.message(
+      "Couldn't check for updates. Check your network connection and try again.",
+      name: 'checkUpdateFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Download Now`
   String get goDownload {
     return Intl.message('Download Now', name: 'goDownload', desc: '', args: []);

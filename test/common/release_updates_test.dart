@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:angelamihomo/common/constant.dart';
 import 'package:angelamihomo/common/release_updates.dart';
+import 'package:angelamihomo/common/utils.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -379,6 +380,59 @@ void main() {
       );
       expect(asset, isNotNull);
       expect(asset!.sha256, isNull);
+    });
+  });
+
+  group('UpdateCheckResult.fromLatest (T545)', () {
+    final compare = Utils().compareVersions;
+
+    test('a newer tag is updateAvailable and carries the release', () {
+      final payload = {'tag_name': 'v1.19.8-chain.32'};
+      final result = UpdateCheckResult.fromLatest(
+        payload,
+        '1.19.8-chain.30',
+        compare,
+      );
+      expect(result.status, UpdateCheckStatus.updateAvailable);
+      expect(result.release, payload);
+    });
+
+    test('the same or an older tag is upToDate', () {
+      expect(
+        UpdateCheckResult.fromLatest(
+          {'tag_name': 'v1.19.8-chain.32'},
+          '1.19.8-chain.32',
+          compare,
+        ).status,
+        UpdateCheckStatus.upToDate,
+      );
+      expect(
+        UpdateCheckResult.fromLatest(
+          {'tag_name': 'v1.19.8-chain.30'},
+          '1.19.8-chain.32',
+          compare,
+        ).status,
+        UpdateCheckStatus.upToDate,
+      );
+    });
+
+    test('an indeterminate payload is failed, never upToDate', () {
+      expect(
+        UpdateCheckResult.fromLatest(null, '1.19.8-chain.32', compare).status,
+        UpdateCheckStatus.failed,
+      );
+      expect(
+        UpdateCheckResult.fromLatest({}, '1.19.8-chain.32', compare).status,
+        UpdateCheckStatus.failed,
+      );
+      expect(
+        UpdateCheckResult.fromLatest(
+          {'tag_name': ''},
+          '1.19.8-chain.32',
+          compare,
+        ).status,
+        UpdateCheckStatus.failed,
+      );
     });
   });
 }

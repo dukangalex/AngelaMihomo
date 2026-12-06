@@ -192,6 +192,19 @@ abstract final class PorcelainSurface {
     return lightColor.withValues(alpha: emphasisLightAlpha);
   }
 
+  /// The modal barrier scrim per brightness (T546 D3): the
+  /// values application.dart's bottomSheetTheme ships
+  /// (0x99000000 light / 0xCC000000 dark), tokenised so every
+  /// modal route resolves its barrier from the same numbers.
+  /// Until T546 the side sheet route carried its own black26
+  /// fallback literal — the retired T530-era weak barrier —
+  /// which any call site that forgot to pass a barrier colour
+  /// would silently fall back to.
+  static Color modalBarrierFor(Brightness brightness) =>
+      brightness == Brightness.light
+      ? const Color(0x99000000)
+      : const Color(0xCC000000);
+
   /// The high-contrast content fill (T543 item 3): when the
   /// system asks for higher contrast, content surfaces thicken
   /// toward solid — the accessibility upgrade path HIG requires
@@ -257,6 +270,17 @@ abstract final class StarRailRadius {
 
   /// Fully rounded (delay pills, status pills, the guardian plate).
   static const pill = 999.0;
+
+  /// Sidebar navigation items and the sidebar flyout's items
+  /// (T546 D1/D4: both shipped at 10 outside the ladder; the
+  /// rung pins the shipped value so the sidebar reads its
+  /// corners from the same table as every other component).
+  static const navItem = 10.0;
+
+  /// Miniature shell controls: the sidebar collapse toggle and
+  /// the window title-bar action buttons (T546 D1/D2: both
+  /// shipped at 6 outside the ladder).
+  static const miniControl = 6.0;
 }
 
 /// Spacing scale (DESIGN-LANGUAGE.md token table).
@@ -286,6 +310,66 @@ abstract final class StarRailSpace {
   /// HIG 44pt floor). ListItem's shipped 52 already clears it;
   /// the token pins the floor so no future row may dip below.
   static const minRowHeight = 44.0;
+
+  /// Sidebar list horizontal inset (T546 D1: the sidebar list
+  /// shipped 9 outside the ladder; pinned, value unchanged).
+  static const navInset = 9.0;
+
+  /// Sidebar item separator height (T546 D1: shipped 3.5).
+  static const navItemGap = 3.5;
+
+  /// Sidebar flyout panel inner padding unit (T546 D4:
+  /// shipped 10).
+  static const panelInset = 10.0;
+
+  /// Sidebar flyout panel trailing inset (T546 D4: shipped 14).
+  static const panelInsetEnd = 14.0;
+
+  /// Sidebar flyout panel offset from the sidebar edge
+  /// (T546 D4: shipped 13).
+  static const panelOffset = 13.0;
+
+  /// Sidebar flyout item vertical padding (T546 D4: shipped 9).
+  static const panelItemPadV = 9.0;
+}
+
+/// The one card shadow ladder (T546 D7). The fusion spec
+/// allows exactly one tokenised elevation ladder and no
+/// scattered hand-written shadow stacks; CommonCard's four
+/// stacks (full and subtle, per brightness) lived as private
+/// literals in card.dart until T546. The values are the
+/// shipped ones, moved unchanged — dark cards still paint no
+/// shadow at all (the glass discipline in card.dart), these
+/// stacks serve the light field and the non-glass fallbacks.
+abstract final class StarRailShadow {
+  static const light = [
+    BoxShadow(color: Color(0x0D000000), offset: Offset(0, 0.5)),
+    BoxShadow(color: Color(0x0A000000), offset: Offset(0, 2), blurRadius: 4),
+    BoxShadow(
+      color: Color(0x14000000),
+      offset: Offset(0, 10),
+      blurRadius: 26,
+      spreadRadius: -6,
+    ),
+  ];
+
+  static const dark = [
+    BoxShadow(color: Color(0x80000000), offset: Offset(0, 1)),
+    BoxShadow(
+      color: Color(0x80000000),
+      offset: Offset(0, 8),
+      blurRadius: 22,
+      spreadRadius: -6,
+    ),
+  ];
+
+  static const lightSubtle = [
+    BoxShadow(color: Color(0x0E000000), offset: Offset(0, 1.5), blurRadius: 3),
+  ];
+
+  static const darkSubtle = [
+    BoxShadow(color: Color(0x30000000), offset: Offset(0, 1.5), blurRadius: 3.5),
+  ];
 }
 
 /// The type scale. Styles carry size/weight/line-height only — color

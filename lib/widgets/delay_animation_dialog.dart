@@ -296,9 +296,10 @@ class _DelayAnimationPickerDialogState
             height: 68,
             width: double.infinity,
             decoration: BoxDecoration(
-              color: context.colorScheme.surfaceContainerHighest.withValues(
-                alpha: 0.45,
-              ),
+              // T546 D8: the preview panel takes the porcelain
+              // content tier (its own alpha), not a scheme tone
+              // at a hand-set 0.45.
+              color: contentFillFor(context),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: context.colorScheme.outlineVariant.withValues(

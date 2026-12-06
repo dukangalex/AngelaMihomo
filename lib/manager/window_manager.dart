@@ -9,6 +9,87 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:window_ext/window_ext.dart';
 import 'package:window_manager/window_manager.dart';
 
+/// One window title-bar action (T546 D2). The upstream
+/// shell shipped bare Material IconButtons here — no house
+/// geometry, no house state colours. This is the house mini
+/// control instead: the sidebar toggle's own recipe (28px
+/// box, StarRailRadius.miniControl corners, onSurface
+/// hover/pressed washes), so the window chrome speaks the
+/// same language as the shell it sits in. The close action
+/// takes the semantic error colour while hovered/pressed —
+/// the platform danger convention in the app's own token.
+class _WindowActionButton extends StatefulWidget {
+  final VoidCallback onPressed;
+  final Widget icon;
+  final bool isDanger;
+
+  const _WindowActionButton({
+    required this.onPressed,
+    required this.icon,
+    this.isDanger = false,
+  });
+
+  @override
+  State<_WindowActionButton> createState() => _WindowActionButtonState();
+}
+
+class _WindowActionButtonState extends State<_WindowActionButton> {
+  bool _isHovering = false;
+  bool _isPressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final isLight = colorScheme.brightness == Brightness.light;
+    final active = _isHovering || _isPressed;
+    final Color bgColor;
+    final Color iconColor;
+    if (widget.isDanger && active) {
+      bgColor = _isPressed
+          ? colorScheme.error.withValues(alpha: 0.85)
+          : colorScheme.error;
+      iconColor = colorScheme.onError;
+    } else {
+      bgColor = _isPressed
+          ? colorScheme.onSurface.withValues(alpha: isLight ? 0.16 : 0.22)
+          : (_isHovering
+                ? colorScheme.onSurface.withValues(alpha: isLight ? 0.08 : 0.12)
+                : Colors.transparent);
+      iconColor = active ? colorScheme.onSurface : colorScheme.onSurfaceVariant;
+    }
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _isHovering = true),
+      onExit: (_) => setState(() {
+        _isHovering = false;
+        _isPressed = false;
+      }),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => _isPressed = true),
+        onTapUp: (_) => setState(() => _isPressed = false),
+        onTapCancel: () => setState(() => _isPressed = false),
+        onTap: widget.onPressed,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 100),
+          curve: AppCurves.standard,
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(StarRailRadius.miniControl),
+          ),
+          alignment: Alignment.center,
+          child: IconTheme(
+            data: IconThemeData(color: iconColor, size: 18),
+            child: widget.icon,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class WindowManager extends ConsumerStatefulWidget {
   final Widget child;
 
@@ -358,7 +439,7 @@ class _WindowHeaderState extends ConsumerState<WindowHeader> {
                   ValueListenableBuilder(
                     valueListenable: isPinNotifier,
                     builder: (_, value, _) {
-                      return IconButton(
+                      return _WindowActionButton(
                         onPressed: _updatePin,
                         icon: value
                             ? const Icon(Icons.push_pin)
@@ -367,26 +448,30 @@ class _WindowHeaderState extends ConsumerState<WindowHeader> {
                     },
                   ),
                   if (!system.isMacOS) ...[
-                    IconButton(
+                    const SizedBox(width: 4),
+                    _WindowActionButton(
                       onPressed: () {
                         windowManager.minimize();
                       },
                       icon: const Icon(Icons.remove),
                     ),
+                    const SizedBox(width: 4),
                     ValueListenableBuilder(
                       valueListenable: isMaximizedNotifier,
                       builder: (_, value, _) {
-                        return IconButton(
+                        return _WindowActionButton(
                           onPressed: () async {
                             _updateMaximized();
                           },
                           icon: value
-                              ? const Icon(Icons.filter_none, size: 20)
+                              ? const Icon(Icons.filter_none)
                               : const Icon(Icons.crop_square),
                         );
                       },
                     ),
-                    IconButton(
+                    const SizedBox(width: 4),
+                    _WindowActionButton(
+                      isDanger: true,
                       onPressed: () {
                         FocusManager.instance.primaryFocus?.unfocus();
                         globalState.appController.unBackBlock();
