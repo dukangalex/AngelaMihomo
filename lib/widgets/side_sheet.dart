@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:angelamihomo/common/accessibility.dart';
 import 'package:angelamihomo/common/color.dart';
+import 'package:angelamihomo/common/design_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 
@@ -426,7 +427,7 @@ class ModalSideSheetRoute<T> extends PopupRoute<T> {
     this.shape,
     this.clipBehavior,
     this.constraints,
-    this.modalBarrierColor,
+    required this.modalBarrierColor,
     this.isDismissible = true,
     this.isScrollControlled = false,
     this.scrollControlDisabledMaxHeightRatio =
@@ -456,7 +457,11 @@ class ModalSideSheetRoute<T> extends PopupRoute<T> {
 
   final BoxConstraints? constraints;
 
-  final Color? modalBarrierColor;
+  /// T546 D3: required and resolved by showModalSideSheet
+  /// from the theme (or the PorcelainSurface.modalBarrierFor
+  /// token) — the route no longer carries its own black26
+  /// fallback literal for a forgotten call site to land on.
+  final Color modalBarrierColor;
 
   final bool isDismissible;
 
@@ -498,7 +503,7 @@ class ModalSideSheetRoute<T> extends PopupRoute<T> {
   final String? barrierLabel;
 
   @override
-  Color get barrierColor => modalBarrierColor ?? Colors.black26;
+  Color get barrierColor => modalBarrierColor;
 
   AnimationController? _animationController;
 
@@ -626,7 +631,9 @@ Future<T?> showModalSideSheet<T>({
       constraints: constraints,
       isDismissible: isDismissible,
       modalBarrierColor:
-          barrierColor ?? Theme.of(context).bottomSheetTheme.modalBarrierColor,
+          barrierColor ??
+          Theme.of(context).bottomSheetTheme.modalBarrierColor ??
+          PorcelainSurface.modalBarrierFor(Theme.of(context).brightness),
       settings: routeSettings,
       transitionAnimationController: transitionAnimationController,
       anchorPoint: anchorPoint,
