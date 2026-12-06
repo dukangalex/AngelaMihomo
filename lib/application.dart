@@ -155,9 +155,9 @@ class ApplicationState extends ConsumerState<Application>
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: PorcelainSurface.sheetFillFor(colorScheme.brightness),
-        modalBarrierColor: isLight
-            ? const Color(0x99000000)
-            : const Color(0xCC000000),
+        modalBarrierColor: PorcelainSurface.modalBarrierFor(
+          colorScheme.brightness,
+        ),
         shape: const RoundedSuperellipseBorder(
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(StarRailRadius.sheet),

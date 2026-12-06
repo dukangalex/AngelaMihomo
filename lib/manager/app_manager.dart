@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:angelamihomo/clash/core.dart';
 import 'package:angelamihomo/common/common.dart';
@@ -10,6 +11,7 @@ import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/tools.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:window_manager/window_manager.dart';
@@ -237,21 +239,33 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
   }
 }
 
+// State-colour fades only (the loading spacer, an item's
+// hover/selected tint). The expand/collapse TRAVEL no longer
+// rides these: it is spring-driven by _SidebarExpandScope
+// (T546 D1), like every other travelling surface in the app.
 const _sidebarAnimDuration = Duration(milliseconds: 200);
 const _sidebarAnimCurve = AppCurves.standard;
 const double _sidebarExpandedWidth = 132.0;
 const double _sidebarCollapsedWidth = 56.0;
 const double _sidebarHeaderHeight = 46.0;
-const double _sidebarItemHeight = 38.0;
+// T546 D1: the item height takes the token ladder's touch
+// floor (StarRailSpace.minRowHeight, 44) — the sidebar shipped
+// 38, below the floor every other tappable row honours.
+const double _sidebarItemHeight = StarRailSpace.minRowHeight;
 const double _sidebarIconSize = 21.0;
-const double _sidebarItemRadius = 10.0;
+const double _sidebarItemRadius = StarRailRadius.navItem;
 const double _sidebarToggleTouchSlack = 12.0;
 
 class _SidebarToggleButton extends StatefulWidget {
   final VoidCallback onTap;
-  final bool isCollapsed;
 
-  const _SidebarToggleButton({required this.onTap, this.isCollapsed = false});
+  /// Collapse progress (0 = expanded glyph, 1 = collapsed
+  /// glyph), driven by the sidebar's spring scope (T546 D1) —
+  /// the glyph morphs with the same motion as the travel it
+  /// controls instead of running its own tween.
+  final double progress;
+
+  const _SidebarToggleButton({required this.onTap, required this.progress});
 
   @override
   State<_SidebarToggleButton> createState() => _SidebarToggleButtonState();
@@ -302,21 +316,14 @@ class _SidebarToggleButtonState extends State<_SidebarToggleButton> {
               height: 28,
               decoration: BoxDecoration(
                 color: bgColor,
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.circular(StarRailRadius.miniControl),
               ),
               alignment: Alignment.center,
-              child: TweenAnimationBuilder<double>(
-                tween: Tween<double>(end: widget.isCollapsed ? 1.0 : 0.0),
-                duration: _sidebarAnimDuration,
-                curve: _sidebarAnimCurve,
-                builder: (context, progress, _) {
-                  return _SidebarIcon(
-                    color: iconColor,
-                    width: 15,
-                    height: 13,
-                    progress: progress,
-                  );
-                },
+              child: _SidebarIcon(
+                color: iconColor,
+                width: 15,
+                height: 13,
+                progress: widget.progress,
               ),
             ),
           ),
@@ -437,6 +444,66 @@ class _SidebarOverlayState extends State<_SidebarOverlay> {
   }
 }
 
+/// Drives the sidebar's expand/collapse travel with the
+/// house spring (T546 D1). The sidebar was the last surface
+/// still travelling on a 200ms ease curve while the rest of
+/// the app — the capsule bar above all — moves on the
+/// AppSprings table (fusion spec: motion has one vocabulary).
+/// [t] is 1 expanded, 0 collapsed; the drawer spring is the
+/// table's drawer/sheet pair, and reduced motion snaps, the
+/// same degradation the capsule bar applies.
+class _SidebarExpandScope extends StatefulWidget {
+  final bool collapsed;
+  final Widget Function(BuildContext context, double t) builder;
+
+  const _SidebarExpandScope({required this.collapsed, required this.builder});
+
+  @override
+  State<_SidebarExpandScope> createState() => _SidebarExpandScopeState();
+}
+
+class _SidebarExpandScopeState extends State<_SidebarExpandScope>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController.unbounded(
+    vsync: this,
+    value: widget.collapsed ? 0.0 : 1.0,
+  );
+
+  @override
+  void didUpdateWidget(covariant _SidebarExpandScope oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.collapsed == oldWidget.collapsed) return;
+    final target = widget.collapsed ? 0.0 : 1.0;
+    if (context.reducedMotion) {
+      _controller.value = target;
+    } else {
+      _controller.animateWith(
+        SpringSimulation(
+          AppSprings.resolve(context, AppSprings.springDrawer),
+          _controller.value,
+          target,
+          0,
+        ),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) =>
+          widget.builder(context, _controller.value.clamp(0.0, 1.0)),
+    );
+  }
+}
+
 class AppSidebarContainer extends ConsumerWidget {
   final Widget child;
 
@@ -532,7 +599,11 @@ class AppSidebarContainer extends ConsumerWidget {
       painter.dispose();
     }
 
-    final requiredWidth = 18.0 + _sidebarItemHeight + maxTextWidth + 10.0;
+    final requiredWidth =
+        StarRailSpace.navInset * 2 +
+        _sidebarItemHeight +
+        maxTextWidth +
+        StarRailSpace.panelInset;
     final itemsWidth = requiredWidth <= 110.0
         ? 118.0
         : requiredWidth <= 120.0
@@ -570,15 +641,18 @@ class AppSidebarContainer extends ConsumerWidget {
 
   Widget _buildBackground({
     required BuildContext context,
-    required bool isCollapsed,
+    required double expandT,
     required double expandedWidth,
     required double leftInset,
     required Widget child,
   }) {
-    return AnimatedContainer(
-      duration: _sidebarAnimDuration,
-      curve: _sidebarAnimCurve,
-      width: (isCollapsed ? _sidebarCollapsedWidth : expandedWidth) + leftInset,
+    // T546 D1: the width is the spring scope's value, lerped
+    // between the collapsed and expanded stops — no curve
+    // container of its own any more.
+    return SizedBox(
+      width:
+          lerpDouble(_sidebarCollapsedWidth, expandedWidth, expandT)! +
+          leftInset,
       child: ClipRect(
         child: Material(color: Colors.transparent, child: child),
       ),
@@ -588,7 +662,7 @@ class AppSidebarContainer extends ConsumerWidget {
   Widget _buildHeader(
     BuildContext context, {
     required VoidCallback onToggle,
-    required bool isCollapsed,
+    required double expandT,
   }) {
     final dragArea = Positioned.fill(
       child: GestureDetector(
@@ -626,7 +700,7 @@ class AppSidebarContainer extends ConsumerWidget {
                 children: [
                   _SidebarToggleButton(
                     onTap: onToggle,
-                    isCollapsed: isCollapsed,
+                    progress: 1 - expandT,
                   ),
                 ],
               ),
@@ -649,27 +723,42 @@ class AppSidebarContainer extends ConsumerWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                AnimatedSize(
-                  duration: _sidebarAnimDuration,
-                  curve: _sidebarAnimCurve,
-                  alignment: Alignment.centerLeft,
-                  child: isCollapsed && !system.isDesktop
-                      ? const SizedBox.shrink()
-                      : Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: Text(
-                            AppIdentity.productName,
-                            maxLines: 1,
-                            softWrap: false,
-                            style: _brandTextStyle(context),
-                          ),
+                // Desktop keeps the brand at full width (the
+                // header spans the expanded width regardless of
+                // collapse); other shells clip it with the
+                // spring travel (T546 D1, replacing AnimatedSize
+                // on the retired curve).
+                if (system.isDesktop)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Text(
+                      AppIdentity.productName,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: _brandTextStyle(context),
+                    ),
+                  )
+                else
+                  ClipRect(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: expandT,
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: Text(
+                          AppIdentity.productName,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: _brandTextStyle(context),
                         ),
-                ),
+                      ),
+                    ),
+                  ),
                 Padding(
                   padding: const EdgeInsets.only(top: 1),
                   child: _SidebarToggleButton(
                     onTap: onToggle,
-                    isCollapsed: isCollapsed,
+                    progress: 1 - expandT,
                   ),
                 ),
               ],
@@ -723,7 +812,10 @@ class AppSidebarContainer extends ConsumerWidget {
           isTools &&
           !(sidebarFlyoutOutsideTools && isSelected);
       final sidebarItem = _SidebarItem(
-        icon: isTools ? const Icon(Icons.settings) : item.icon,
+        // T546 D1: the tools item takes the shared navigation
+        // icon like every other item (it shipped a hardcoded
+        // Icons.settings the capsule bar does not use).
+        icon: item.icon,
         label: _sidebarLabelOf(item.label),
         isSelected: isSelected,
         isCollapsed: isCollapsed,
@@ -759,7 +851,9 @@ class AppSidebarContainer extends ConsumerWidget {
         washColor: washColor,
         child: Material(
           color: Colors.transparent,
-          child: Stack(
+          child: _SidebarExpandScope(
+            collapsed: isCollapsed,
+            builder: (context, expandT) => Stack(
             children: [
               Row(
                 children: [
@@ -769,7 +863,7 @@ class AppSidebarContainer extends ConsumerWidget {
                       children: [
                         _buildBackground(
                           context: context,
-                          isCollapsed: isCollapsed,
+                          expandT: expandT,
                           expandedWidth: expandedWidth,
                           leftInset: leftInset,
                           child: SafeArea(
@@ -817,14 +911,17 @@ class AppSidebarContainer extends ConsumerWidget {
                                         autofocus: true,
                                         child: ListView.separated(
                                           padding: const EdgeInsets.symmetric(
-                                            horizontal: 9,
-                                            vertical: 4,
+                                            horizontal: StarRailSpace.navInset,
+                                            vertical: StarRailSpace.xs,
                                           ),
                                           itemCount: hasBottomItem
                                               ? navigationItems.length - 1
                                               : navigationItems.length,
                                           separatorBuilder: (_, _) =>
-                                              const SizedBox(height: 3.5),
+                                              const SizedBox(
+                                                height:
+                                                    StarRailSpace.navItemGap,
+                                              ),
                                           itemBuilder: (_, index) =>
                                               buildItem(index),
                                         ),
@@ -835,14 +932,14 @@ class AppSidebarContainer extends ConsumerWidget {
                                 if (hasBottomItem)
                                   Padding(
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: 9,
-                                      vertical: 4,
+                                      horizontal: StarRailSpace.navInset,
+                                      vertical: StarRailSpace.xs,
                                     ),
                                     child: buildItem(
                                       navigationItems.length - 1,
                                     ),
                                   ),
-                                const SizedBox(height: 8),
+                                const SizedBox(height: StarRailSpace.sm),
                               ],
                             ),
                           ),
@@ -885,12 +982,13 @@ class AppSidebarContainer extends ConsumerWidget {
                     child: _buildHeader(
                       context,
                       onToggle: onToggle,
-                      isCollapsed: isCollapsed,
+                      expandT: expandT,
                     ),
                   ),
                 ),
               ),
             ],
+            ),
           ),
         ),
       ),
@@ -934,32 +1032,50 @@ class _SidebarItemState extends State<_SidebarItem> {
     final isSelected = widget.isSelected;
     final isCollapsed = widget.isCollapsed;
 
+    // T546 D1: the selected state speaks the capsule bar's
+    // language — the constellation navSelected token lays the
+    // wash (the capsule face's own 0.32 dark / 0.16 light),
+    // the glow-line hairline rings it, the icon takes the
+    // token colour and the label the primary ink. The retired
+    // recipe dyed icon and label with colorScheme.primary over
+    // a primary wash, a dialect no other surface speaks.
+    final selectedColor = context.zodiac?.navSelected ?? colorScheme.primary;
     final backgroundColor = isSelected
-        ? (isLight
-              ? colorScheme.primary.withValues(alpha: 0.12)
-              : colorScheme.primary.withValues(alpha: 0.20))
+        ? selectedColor.withValues(alpha: isLight ? 0.16 : 0.32)
         : (_isHovering
               ? colorScheme.onSurface.withValues(alpha: isLight ? 0.05 : 0.08)
               : Colors.transparent);
 
     final foregroundColor = isSelected
-        ? colorScheme.primary
+        ? colorScheme.onSurface
         : colorScheme.onSurfaceVariant;
 
     final iconWidget = IconTheme(
-      data: IconThemeData(color: foregroundColor, size: _sidebarIconSize),
+      data: IconThemeData(
+        color: isSelected ? selectedColor : colorScheme.onSurfaceVariant,
+        size: _sidebarIconSize,
+      ),
       child: widget.icon,
     );
 
     final expandedItemWidth = widget.expandedWidth - 18.0;
 
     final content = AnimatedContainer(
+      // Colour fade only — the item's geometry is fixed and
+      // the sidebar's travel is the spring scope's business.
       duration: _sidebarAnimDuration,
       curve: _sidebarAnimCurve,
       height: _sidebarItemHeight,
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(_sidebarItemRadius),
+        border: isSelected
+            ? Border.all(
+                color: (context.starRail?.glowLine ?? Colors.white).withValues(
+                  alpha: isLight ? 0.6 : 0.25,
+                ),
+              )
+            : null,
       ),
       child: ClipRect(
         child: OverflowBox(
@@ -975,7 +1091,7 @@ class _SidebarItemState extends State<_SidebarItem> {
               ),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.only(right: 10),
+                  padding: const EdgeInsets.only(right: StarRailSpace.panelInset),
                   child: AnimatedOpacity(
                     duration: const Duration(milliseconds: 150),
                     opacity: isCollapsed ? 0.0 : 1.0,
@@ -1114,7 +1230,10 @@ class _SidebarFlyoutState extends ConsumerState<_SidebarFlyout>
       borderRadius: BorderRadius.circular(_sidebarItemRadius),
       onTap: () => _handleOpen(shortcut),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        padding: const EdgeInsets.symmetric(
+          horizontal: StarRailSpace.panelInset,
+          vertical: StarRailSpace.panelItemPadV,
+        ),
         child: Row(
           children: [
             IconTheme(
@@ -1177,7 +1296,10 @@ class _SidebarFlyoutState extends ConsumerState<_SidebarFlyout>
         onEnter: (_) => _handleEnter(),
         onExit: (_) => _handleExit(),
         child: Padding(
-          padding: EdgeInsets.only(left: 13, bottom: viewPadding.bottom + 8),
+          padding: EdgeInsets.only(
+            left: StarRailSpace.panelOffset,
+            bottom: viewPadding.bottom + StarRailSpace.sm,
+          ),
           child: FadeTransition(
             opacity: _animation,
             child: SlideTransition(
@@ -1196,7 +1318,7 @@ class _SidebarFlyoutState extends ConsumerState<_SidebarFlyout>
                   alpha: isLight ? 0.35 : 0.6,
                 ),
                 shape: RoundedSuperellipseBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(StarRailRadius.menu),
                   side: BorderSide(
                     color: colorScheme.outlineVariant.withValues(
                       alpha: isLight ? 0.6 : 0.5,
@@ -1211,12 +1333,22 @@ class _SidebarFlyoutState extends ConsumerState<_SidebarFlyout>
                   ),
                   child: IntrinsicWidth(
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
+                      padding: const EdgeInsets.fromLTRB(
+                        StarRailSpace.panelInset,
+                        StarRailSpace.panelInset,
+                        StarRailSpace.panelInsetEnd,
+                        StarRailSpace.panelInset,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
+                            padding: const EdgeInsets.fromLTRB(
+                              StarRailSpace.panelInset,
+                              StarRailSpace.panelInset,
+                              StarRailSpace.panelInset,
+                              StarRailSpace.smMd,
+                            ),
                             child: Text(
                               widget.title,
                               style: context.textTheme.titleMedium?.copyWith(

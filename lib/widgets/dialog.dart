@@ -161,8 +161,13 @@ class CommonDialog extends ConsumerWidget {
         content: Theme(
           data: theme.copyWith(
             inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+              // T546 D8: dialog fields take the porcelain
+              // content tier, not a solid scheme tone — the
+              // dialog floats on the sheet tier, and its
+              // fields now inset in the same material family
+              // instead of an opaque scheme slab.
               fillColor: theme.brightness == Brightness.light
-                  ? theme.colorScheme.surfaceContainer
+                  ? contentFillFor(context)
                   : null,
             ),
           ),

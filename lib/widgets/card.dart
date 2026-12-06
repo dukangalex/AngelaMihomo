@@ -77,34 +77,8 @@ class InfoHeader extends StatelessWidget {
   }
 }
 
-const _lightShadows = [
-  BoxShadow(color: Color(0x0D000000), offset: Offset(0, 0.5)),
-  BoxShadow(color: Color(0x0A000000), offset: Offset(0, 2), blurRadius: 4),
-  BoxShadow(
-    color: Color(0x14000000),
-    offset: Offset(0, 10),
-    blurRadius: 26,
-    spreadRadius: -6,
-  ),
-];
-
-const _darkShadows = [
-  BoxShadow(color: Color(0x80000000), offset: Offset(0, 1)),
-  BoxShadow(
-    color: Color(0x80000000),
-    offset: Offset(0, 8),
-    blurRadius: 22,
-    spreadRadius: -6,
-  ),
-];
-
-const _lightSubtleShadows = [
-  BoxShadow(color: Color(0x0E000000), offset: Offset(0, 1.5), blurRadius: 3),
-];
-
-const _darkSubtleShadows = [
-  BoxShadow(color: Color(0x30000000), offset: Offset(0, 1.5), blurRadius: 3.5),
-];
+// T546 D7: the four shadow stacks live in the token layer
+// (StarRailShadow in design_tokens.dart), values unchanged.
 
 /// The one corner radius for page-level cards (T328, user ruling
 /// 2026-11-27: the network-speed card is the reference — every card
@@ -330,8 +304,8 @@ class CommonCard extends StatelessWidget {
       final hasShadows = (elevated || subtle) && !glassDark;
       if (hasShadows) {
         final shadows = subtle
-            ? (isLight ? _lightSubtleShadows : _darkSubtleShadows)
-            : (isLight ? _lightShadows : _darkShadows);
+            ? (isLight ? StarRailShadow.lightSubtle : StarRailShadow.darkSubtle)
+            : (isLight ? StarRailShadow.light : StarRailShadow.dark);
         card = DecoratedBox(
           decoration: ShapeDecoration(shape: shape, shadows: shadows),
           child: card,

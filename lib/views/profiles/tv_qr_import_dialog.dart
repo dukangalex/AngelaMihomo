@@ -423,7 +423,10 @@ class _TvQrImportDialogState extends State<TvQrImportDialog> {
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: context.colorScheme.surfaceContainerHighest,
+                  // T546 D8: the dialog's info panel takes the
+                  // porcelain content tier, not a solid scheme
+                  // tone.
+                  color: contentFillFor(context),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: context.colorScheme.outlineVariant.withValues(
