@@ -174,6 +174,11 @@ class BlockHomeData {
   final VoidCallback onSelectNode;
   final VoidCallback? onGroupLongPress;
   final VoidCallback onTestNode;
+
+  /// T538: the node line body's tap — the current exit
+  /// IP's full detail. Only the round speed-test
+  /// button at the row's right end keeps [onTestNode].
+  final VoidCallback onNodeInfo;
   final VoidCallback onMode;
   final VoidCallback onToggleTun;
   final VoidCallback? onTunLongPress;
@@ -253,6 +258,7 @@ class BlockHomeData {
     required this.onSelectNode,
     this.onGroupLongPress,
     required this.onTestNode,
+    required this.onNodeInfo,
     required this.onMode,
     required this.onToggleTun,
     this.onTunLongPress,
@@ -1862,6 +1868,22 @@ Rect _scaleRect(Rect rect, double scale) => Rect.fromLTWH(
   rect.height * scale,
 );
 
+/// T538: the node line's speed-test button zone, in
+/// panel design coordinates (the caller scales it
+/// with the piece). It hugs the button seats
+/// _PieceContent._nodeLine paints — phone: 30 across
+/// at the right end inside 14 of padding; desktop:
+/// 92 across centred on (620, 90) — with a few units
+/// of margin on every side, and stays clear of the
+/// latency value and the 'current node' label, which
+/// belong to the row body.
+Rect _nodeTestZone(Rect piece, bool desktop) {
+  if (desktop) {
+    return Rect.fromLTWH(piece.left + 566, piece.top + 36, 108, 108);
+  }
+  return Rect.fromLTWH(piece.right - 52, piece.top + 2, 52, piece.height - 4);
+}
+
 /// The block panel itself: pure presentation,
 /// driven by [BlockHomeData]. Picks the phone or
 /// desktop layout by its own width (the desktop
@@ -1960,6 +1982,27 @@ class BlockHomePanel extends StatelessWidget {
                       onLongPress: _wholePieceLongPress(piece.piece),
                     ),
                   ),
+              // T538: the node line is the one piece with
+              // two tap actions — its body opens the
+              // current exit IP's detail (the mapping
+              // above), while the round speed-test
+              // button at its right end keeps the delay
+              // test. The button's zone rides on top of
+              // the body overlay, so a tap there lands
+              // on the test; everywhere else on the row
+              // the body action wins.
+              for (final piece in layout.pieces)
+                if (piece.piece == BlockPiece.nodeLine)
+                  Positioned.fromRect(
+                    rect: _scaleRect(
+                      _nodeTestZone(piece.rect, desktop),
+                      scale,
+                    ),
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      onTap: data.onTestNode,
+                    ),
+                  ),
             ],
           ),
         );
@@ -1979,7 +2022,7 @@ class BlockHomePanel extends StatelessWidget {
     BlockPiece.connections => data.onConnections,
     BlockPiece.todayTraffic => data.onTodayTraffic,
     BlockPiece.memory => data.onMemory,
-    BlockPiece.nodeLine => data.onTestNode,
+    BlockPiece.nodeLine => data.onNodeInfo,
     BlockPiece.zodiac || BlockPiece.subscription => null,
   };
 
@@ -3741,6 +3784,39 @@ String _blockExpiryText(ProfileUsage usage) {
   return date;
 }
 
+/// T538: the node line body's tap — the current exit
+/// IP's full detail, in the same dialog the toolbox
+/// IP lookup opens (the subscription block's long
+/// press has opened it from this page all along).
+/// The data object is the detection state's current
+/// exit IP, which follows the outbound node whenever
+/// the subscription or the group selection changes.
+///
+/// With no exit IP on hand — core stopped, or the
+/// first detection still in flight — there is
+/// nothing truthful to show, so the tap never opens
+/// an empty page: it says so, and when the core is
+/// running it also kicks a fresh detection.
+void showCurrentExitIpInfo(BuildContext context, {required bool coreRunning}) {
+  final rawIpInfo = detectionState.rawIpInfo;
+  if (rawIpInfo != null) {
+    showIpDetailDialog(
+      context,
+      rawIpInfo.ip,
+      preloaded: rawIpInfo,
+      showRisk: detectionState.riskyIp.value == rawIpInfo.ip,
+      detectionActions: true,
+    );
+    return;
+  }
+  if (coreRunning) {
+    detectionState.manualRefresh();
+  }
+  context.showSnackBar(
+    coreRunning ? appLocalizations.checking : appLocalizations.checkFailed,
+  );
+}
+
 /// T528 (production): the block home wired to the
 /// live providers, heading the dashboard in place
 /// of the ribbon hero. Nothing here owns business
@@ -3761,9 +3837,11 @@ String _blockExpiryText(ProfileUsage usage) {
 /// re-detect); intranet block — its detail sheet;
 /// the three small statistics — connections sheet /
 /// traffic stats page / memory dialog; node line —
-/// test the current node's delay (the node
-/// following the current subscription's main
-/// group); subscription block — centre and name to
+/// the round button at the right end tests the
+/// current node's delay (the node following the
+/// current subscription's main group), the rest of
+/// the row opens the current exit IP's detail
+/// (T538); subscription block — centre and name to
 /// the profiles page, the usage row to the profiles
 /// page, the rates to the speed-test page, the
 /// round refresh button at the block's left end
@@ -4213,6 +4291,10 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
       onTestNode: mode == Mode.direct || groupName == null
           ? () {}
           : () => proxies_common.testSwitchedGroupDelay(groupName),
+      onNodeInfo: () => showCurrentExitIpInfo(
+        context,
+        coreRunning: displayStart && !busy,
+      ),
       onMode: () => showOutboundModeSheet(context),
       onToggleTun: () {
         AppHaptics.toggle();

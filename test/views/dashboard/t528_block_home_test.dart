@@ -104,6 +104,7 @@ class _Taps {
   int traffic = 0;
   int memory = 0;
   int testNode = 0;
+  int nodeInfo = 0;
   int centre = 0;
   int select = 0;
   int speed = 0;
@@ -174,6 +175,7 @@ BlockHomeData _fixture(
     onPower: () => taps.power++,
     onSelectNode: () => taps.selectNode++,
     onTestNode: () => taps.testNode++,
+    onNodeInfo: () => taps.nodeInfo++,
     onMode: () => taps.mode++,
     onToggleTun: () => taps.tun++,
     onToggleSysProxy: () => taps.sysProxy++,
@@ -470,8 +472,20 @@ void main() {
     expect(taps.traffic, 1, reason: 'traffic block opens the stats page');
     await tester.tap(find.text('51.07 MB'));
     expect(taps.memory, 1, reason: 'memory block opens its dialog');
+    // T538 (user ruling): the node line's body opens
+    // the current exit IP's detail; only the round
+    // speed-test button at the row's right end still
+    // tests the current node.
     await tester.tap(find.text('US snell-v6'));
-    expect(taps.testNode, 1, reason: 'node line tests the current node');
+    expect(taps.nodeInfo, 1, reason: 'node line body opens the IP detail');
+    expect(taps.testNode, 0, reason: 'the body no longer tests the node');
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) => w.runtimeType.toString() == '_SpeedButton',
+      ),
+    );
+    expect(taps.testNode, 1, reason: 'speed button tests the current node');
+    expect(taps.nodeInfo, 1, reason: 'the button does not open the detail');
     await tester.tap(find.byIcon(Icons.refresh));
     expect(taps.wheel, 1, reason: 'round refresh button updates');
     await tester.tap(find.text('♌\uFE0E'));
