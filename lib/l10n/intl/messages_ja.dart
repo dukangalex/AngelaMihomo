@@ -605,6 +605,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "clearCacheDesc": MessageLookupByLibrary.simpleMessage(
       "FakeIPとDNSキャッシュをクリアしますか？",
     ),
+    "checkUpdateFailed": MessageLookupByLibrary.simpleMessage(
+      "アップデートを確認できませんでした。ネットワーク接続を確認してもう一度お試しください。",
+    ),
     "clearCacheTitle": MessageLookupByLibrary.simpleMessage("キャッシュ削除"),
     "clearData": MessageLookupByLibrary.simpleMessage("データ消去"),
     "clearDataTipDesc": MessageLookupByLibrary.simpleMessage(

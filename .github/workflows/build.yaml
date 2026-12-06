@@ -698,6 +698,39 @@ jobs:
             exit 1
           fi
 
+      - name: Sign release checksum manifest
+        if: ${{ env.SHOULD_RELEASE == 'true' }}
+        env:
+          ANGELA_UPDATE_SIGNING_KEY: ${{ secrets.ANGELA_UPDATE_SIGNING_KEY }}
+        run: |
+          # T273/T545: the in-app updater only installs from a release
+          # whose sha256sums.txt carries a valid Ed25519 signature made
+          # with the project's update signing key (public half embedded
+          # in lib/common/data_signature.dart). Until this step existed,
+          # no release ever shipped the manifest and the in-app path
+          # silently fell back to the browser for every user. Fail the
+          # release rather than publish another unsigned one. The
+          # secret holds the PEM private key; it is written to a
+          # private temp file for the signing script and removed on
+          # exit — it never enters the repository or the assets.
+          if [ -z "$ANGELA_UPDATE_SIGNING_KEY" ]; then
+            echo "::error::ANGELA_UPDATE_SIGNING_KEY secret is not set; refusing to publish a release the in-app updater cannot verify."
+            exit 1
+          fi
+          key_file="$(mktemp)"
+          trap 'rm -f "$key_file"' EXIT
+          chmod 600 "$key_file"
+          printf '%s\n' "$ANGELA_UPDATE_SIGNING_KEY" > "$key_file"
+          # Guard against the wrong key landing in the secret: the
+          # derived public half must match the key embedded in the
+          # app, or every installed copy would reject the manifest.
+          pub_b64="$(openssl pkey -in "$key_file" -pubout -outform DER 2>/dev/null | tail -c 32 | base64 -w0)"
+          if [ "$pub_b64" != "1G9pV+rGbniklK890UnYbHaEkf+aWdoQ0pqfewge7ko=" ]; then
+            echo "::error::ANGELA_UPDATE_SIGNING_KEY does not match the update signing public key embedded in the app (lib/common/data_signature.dart)."
+            exit 1
+          fi
+          bash tools/release/sign-release-assets.sh ./dist "$key_file"
+
       - name: Release
         if: ${{ env.SHOULD_RELEASE == 'true' }}
         uses: softprops/action-gh-release@b4309332981a82ec1c5618f44dd2e27cc8bfbfda # v3.0.0
