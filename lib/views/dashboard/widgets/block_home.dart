@@ -1016,7 +1016,7 @@ _PanelLayout _phoneLayout(double gapScale) {
 /// and node selection down the middle, the
 /// subscription as the whole right column, and the
 /// zodiac strip spanning left + middle.
-_PanelLayout _desktopLayout(double gapScale) {
+_PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   gapScale = gapScale.clamp(0.5, 1.75);
   const rBig = 28.0;
   const rMid = 24.0;
@@ -1247,8 +1247,14 @@ _PanelLayout _desktopLayout(double gapScale) {
   );
   final totalH = zodiacY + 288;
 
-  // Right column: the subscription, full height.
-  final subRect = Rect.fromLTWH(rx, 0, rightW, totalH);
+  // Right column: the subscription. With usage data it
+  // takes the full column height; without, the block
+  // compacts to its content (T540: the name/update head
+  // plus the speed rows, ≈470 units) instead of leaving
+  // the ~700-unit void the full-height seat produced —
+  // the content layer seats the speed rows by the same
+  // predicate, so layout and content never disagree.
+  final subRect = Rect.fromLTWH(rx, 0, rightW, subHasUsage ? totalH : 470);
   pieces.add(
     _PieceLayout(
       BlockPiece.subscription,
@@ -1933,7 +1939,10 @@ class BlockHomePanel extends StatelessWidget {
       builder: (context, constraints) {
         final desktop = constraints.maxWidth > maxMobileWidth;
         final layout = desktop
-            ? _desktopLayout(data.gapScale.clamp(0.5, 1.75))
+            ? _desktopLayout(
+                data.gapScale.clamp(0.5, 1.75),
+                subHasUsage: data.remainingValue != null,
+              )
             : _phoneLayout(data.gapScale.clamp(0.5, 1.75));
         final scale = constraints.maxWidth / layout.size.width;
         final ink = _BlockInk(
@@ -2207,11 +2216,25 @@ class _PieceContent extends StatelessWidget {
   Widget _hero() {
     final statusColor = data.statusLit ? palette.valueColor : ink.title;
     if (desktop) {
-      // Sample geometry (design units): the power
-      // glyph spans both text rows at the left; the
-      // status label and value stack at x=225; the
-      // duration value is right-anchored on the
-      // block's baseline row.
+      // T540: flow layout replaces the samples' absolute
+      // text seats (the T530 phone pattern, at desktop
+      // sizes). The seats never moved while the text
+      // scales with the font-size setting, so the status
+      // value's line box (top 144, 74pt × 1.2) reached
+      // design 233 while the duration value's seat
+      // started at 224 — a 9-unit overlap at fontScale
+      // 1.0, ~31 at the 1.25 clamp, the glyphs colliding
+      // exactly as the user's photo shows (00:05:22
+      // printed over the status value). Now the label,
+      // value, duration row and hint stack in one column
+      // inside a scale-down net: the rows can never
+      // touch, and if the font scale inflates the stack
+      // past the block the whole stack shrinks as one
+      // unit, the block's geometry unmoved. The power
+      // glyph's seat (51, 38, 128) and the badge's seat
+      // (right 45, top 62) are the samples' own, kept
+      // verbatim; the label keeps its old slot width
+      // (225..560, clear of the badge) via the padding.
       return Stack(
         children: [
           Positioned(
@@ -2219,57 +2242,67 @@ class _PieceContent extends StatelessWidget {
             top: u(38),
             child: ink.iconWidget(Icons.power_settings_new, 128, ink.icon),
           ),
-          Positioned(
-            left: u(225),
-            top: u(61),
-            right: u(140),
-            child: _fit(
-              data.statusLabel,
-              56,
-              ink.title,
-              weight: FontWeight.w700,
-            ),
-          ),
-          Positioned(
-            left: u(225),
-            top: u(144),
-            right: u(45),
-            child: _fit(
-              data.statusValue,
-              74,
-              statusColor,
-              weight: FontWeight.w800,
-            ),
-          ),
           Positioned(right: u(45), top: u(62), child: _statusBadge(60)),
           Positioned(
-            left: u(110),
-            top: u(256),
-            child: ink.iconWidget(Icons.schedule, 44, ink.aux),
-          ),
-          Positioned(
-            left: u(184),
-            top: u(256),
-            width: u(280),
-            child: _fit(data.durationLabel, 36, ink.aux),
-          ),
-          Positioned(
-            right: u(38),
-            top: u(224),
-            width: u(430),
-            child: _fit(
-              data.durationText ?? '—',
-              72,
-              data.durationText != null ? palette.valueColor : ink.aux,
-              weight: FontWeight.w800,
-              align: TextAlign.end,
-            ),
-          ),
-          Positioned(
             left: u(45),
-            top: u(303.5),
-            right: u(45),
-            child: _fit(data.powerHint, 30, ink.off),
+            top: u(40),
+            right: u(38),
+            bottom: u(6),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: u(617),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.only(left: u(180), right: u(102)),
+                      child: _fit(
+                        data.statusLabel,
+                        56,
+                        ink.title,
+                        weight: FontWeight.w700,
+                      ),
+                    ),
+                    SizedBox(height: u(6)),
+                    Padding(
+                      padding: EdgeInsets.only(left: u(180)),
+                      child: _fit(
+                        data.statusValue,
+                        74,
+                        statusColor,
+                        weight: FontWeight.w800,
+                      ),
+                    ),
+                    SizedBox(height: u(12)),
+                    Row(
+                      children: [
+                        SizedBox(width: u(65)),
+                        ink.iconWidget(Icons.schedule, 44, ink.aux),
+                        SizedBox(width: u(15)),
+                        _fit(data.durationLabel, 36, ink.aux),
+                        const Spacer(),
+                        Flexible(
+                          child: _fit(
+                            data.durationText ?? '—',
+                            72,
+                            data.durationText != null
+                                ? palette.valueColor
+                                : ink.aux,
+                            weight: FontWeight.w800,
+                            align: TextAlign.end,
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: u(8)),
+                    _fit(data.powerHint, 30, ink.off),
+                  ],
+                ),
+              ),
+            ),
           ),
         ],
       );
@@ -3500,10 +3533,15 @@ extension _PieceContentBlocks on _PieceContent {
             child: Container(height: 1, color: palette.divider),
           ),
         ],
+        // T540: the speed rows seat under the last
+        // divider — at 900/940 in the full layout, and
+        // right under the head divider (224) in the
+        // compact no-usage form, matching the layout
+        // layer's compacted block height.
         Positioned(
           left: u(70),
           right: u(70),
-          top: u(940),
+          top: u(hasUsage ? 940 : 264),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -4370,7 +4408,10 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
             : 0.0;
         final desktop = constraints.maxWidth > maxMobileWidth;
         final layout = desktop
-            ? _desktopLayout(homeGapScale)
+            ? _desktopLayout(
+                homeGapScale,
+                subHasUsage: data.remainingValue != null,
+              )
             : _phoneLayout(homeGapScale);
         final scale = constraints.maxWidth / layout.size.width;
         final panelHeight = layout.size.height * scale;
