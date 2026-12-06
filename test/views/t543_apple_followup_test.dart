@@ -37,9 +37,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// 3. The tertiary ink resolver (toLightFor): full strength
 ///    under high contrast, 80% otherwise.
 ///
-/// Captures land in the goal workspace's t543-shots folder.
-const _outDir =
-    '/home/hatch/workspace/goals/angelamihomo-bettbox-mihomo/hidden_files/t543-shots';
+/// Captures land in a scratch folder under the system temp dir
+/// (same convention as the t539/t542 benches; never a hard-coded
+/// developer-machine path, so CI runners can create it too).
+final _outDir = '${Directory.systemTemp.path}/t543_apple_followup';
 
 bool _fontsLoaded = false;
 
