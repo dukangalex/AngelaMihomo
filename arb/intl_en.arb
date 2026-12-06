@@ -381,6 +381,7 @@
   "checkUpdate": "Check for Updates",
   "discoverNewVersion": "New Version Available",
   "checkUpdateError": "Already on the latest version",
+  "checkUpdateFailed": "Couldn't check for updates. Check your network connection and try again.",
   "goDownload": "Download Now",
   "unknown": "Unknown",
   "geoData": "GeoData",

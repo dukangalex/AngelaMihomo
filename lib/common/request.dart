@@ -477,18 +477,36 @@ class Request {
     return _decompressIfNeeded(data, response.headers);
   }
 
-  Future<Map<String, dynamic>?> checkForUpdate() async {
+  /// T545: tri-state update check. A check that fails (network,
+  /// rate limit, malformed payload) reports
+  /// [UpdateCheckStatus.failed] instead of collapsing into the same
+  /// null that used to mean "already up to date", so callers can be
+  /// honest about which of the three happened. The check rides the
+  /// core's proxy while the core is running (see
+  /// [AngelaHttpOverrides.proxyAwareDio]) instead of the bare direct
+  /// connection it used before, which routinely died on networks
+  /// where GitHub is only reachable through the core.
+  Future<UpdateCheckResult> checkForUpdate() async {
     try {
-      final release = await ReleaseUpdates(repository: repository).latest();
-      if (release == null) return null;
-      final tag = release['tag_name'] as String;
-      final version = globalState.packageInfo.version;
-      if (utils.compareVersions(tag, version) <= 0) return null;
-      return release;
+      final release = await ReleaseUpdates(
+        repository: repository,
+        client: AngelaHttpOverrides.proxyAwareDio(
+          options: BaseOptions(
+            connectTimeout: const Duration(seconds: 10),
+            sendTimeout: const Duration(seconds: 10),
+            receiveTimeout: const Duration(seconds: 10),
+          ),
+        ),
+      ).latest();
+      return UpdateCheckResult.fromLatest(
+        release,
+        globalState.packageInfo.version,
+        utils.compareVersions,
+      );
     } catch (e) {
       commonPrint.warn('Check update failed: ${e.formatErrorLog}');
+      return const UpdateCheckResult(UpdateCheckStatus.failed);
     }
-    return null;
   }
 
   // AngelaMihomo (chain.26, T100): exit-IP discovery uses only

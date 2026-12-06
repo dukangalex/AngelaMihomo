@@ -208,3 +208,38 @@ class ReleaseAsset {
     this.sha256,
   });
 }
+
+/// The three honestly-distinguished outcomes of an update check
+/// (T545). Before this, a failed check and "already up to date"
+/// collapsed into the same null, and the manual check reported a
+/// network failure to the user as "already on the latest version".
+enum UpdateCheckStatus { updateAvailable, upToDate, failed }
+
+/// Tri-state result of an update check: the fetched [release] is only
+/// carried when [status] is [UpdateCheckStatus.updateAvailable].
+class UpdateCheckResult {
+  final UpdateCheckStatus status;
+  final Map<String, dynamic>? release;
+
+  const UpdateCheckResult(this.status, [this.release]);
+
+  /// Maps a fetched latest-release payload to an outcome. A null
+  /// payload — or one without a usable tag — means the check could
+  /// not determine the latest release, which is a failure, not
+  /// "up to date". [compareVersions] returns a positive value when
+  /// its first argument is the newer version.
+  factory UpdateCheckResult.fromLatest(
+    Map<String, dynamic>? release,
+    String currentVersion,
+    int Function(String newer, String current) compareVersions,
+  ) {
+    final tag = release?['tag_name'];
+    if (release == null || tag is! String || tag.isEmpty) {
+      return const UpdateCheckResult(UpdateCheckStatus.failed);
+    }
+    if (compareVersions(tag, currentVersion) <= 0) {
+      return const UpdateCheckResult(UpdateCheckStatus.upToDate);
+    }
+    return UpdateCheckResult(UpdateCheckStatus.updateAvailable, release);
+  }
+}

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/common/release_updates.dart';
 import 'package:angelamihomo/providers/config.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
@@ -14,15 +15,32 @@ class AboutView extends StatelessWidget {
   Future<void> _checkUpdate(BuildContext context) async {
     final commonScaffoldState = context.commonScaffoldState;
     if (commonScaffoldState?.mounted != true) return;
-    final data = await globalState.appController.safeRun<Map<String, dynamic>?>(
+    final result = await globalState.appController.safeRun<UpdateCheckResult>(
       request.checkForUpdate,
       title: appLocalizations.checkUpdate,
       needLoading: true,
     );
-    globalState.appController.checkUpdateResultHandle(
-      data: data,
-      handleError: true,
-    );
+    // T545: the three outcomes get three honest answers — a failed
+    // check is no longer reported as "already up to date".
+    switch (result?.status) {
+      case UpdateCheckStatus.updateAvailable:
+        globalState.appController.checkUpdateResultHandle(
+          data: result!.release,
+          handleError: true,
+        );
+      case UpdateCheckStatus.upToDate:
+        globalState.appController.checkUpdateResultHandle(
+          data: null,
+          handleError: true,
+        );
+      case UpdateCheckStatus.failed:
+      case null:
+        globalState.showMessage(
+          title: appLocalizations.checkUpdate,
+          message: TextSpan(text: appLocalizations.checkUpdateFailed),
+          cancelable: false,
+        );
+    }
   }
 
   List<Widget> _buildMoreSection(BuildContext context) {

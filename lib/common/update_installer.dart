@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:angelamihomo/common/data_signature.dart';
+import 'package:angelamihomo/common/http.dart';
 import 'package:angelamihomo/common/path.dart';
 import 'package:angelamihomo/common/release_updates.dart';
 import 'package:crypto/crypto.dart';
@@ -54,7 +55,13 @@ class PausableDownloadHandle {
 class UpdateInstaller {
   final Dio _dio;
 
-  UpdateInstaller({Dio? dio}) : _dio = dio ?? Dio();
+  /// T545: downloads (checksum manifest, signature and the package
+  /// itself) ride the core's proxy while the core is running, like
+  /// the update check — the bare direct connection used before could
+  /// not reach GitHub on exactly the networks where the in-app path
+  /// matters most.
+  UpdateInstaller({Dio? dio})
+    : _dio = dio ?? AngelaHttpOverrides.proxyAwareDio();
 
   /// Downloads a small release asset (the checksum manifest or its
   /// signature) into memory through the same validated URL.

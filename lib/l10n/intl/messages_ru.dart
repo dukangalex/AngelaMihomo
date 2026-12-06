@@ -702,6 +702,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "checkUpdateError": MessageLookupByLibrary.simpleMessage(
       "Установлена последняя версия",
     ),
+    "checkUpdateFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось проверить обновления. Проверьте подключение к сети и повторите попытку.",
+    ),
     "checkUrlTip": MessageLookupByLibrary.simpleMessage(
       "Проверьте правильность URL",
     ),
