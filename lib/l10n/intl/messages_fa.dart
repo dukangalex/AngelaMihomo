@@ -673,6 +673,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "checkUpdateError": MessageLookupByLibrary.simpleMessage(
       "شما از آخرین نسخه استفاده می‌کنید",
     ),
+    "checkUpdateFailed": MessageLookupByLibrary.simpleMessage(
+      "بررسی به‌روزرسانی ناموفق بود. اتصال شبکه را بررسی کنید و دوباره تلاش کنید.",
+    ),
     "checkUrlTip": MessageLookupByLibrary.simpleMessage(
       "لطفاً درستی نشانی URL را بررسی کنید",
     ),

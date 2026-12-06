@@ -381,6 +381,7 @@
   "checkUpdate": "更新の確認",
   "discoverNewVersion": "新しいバージョンが見つかりました",
   "checkUpdateError": "最新バージョンを使用中です",
+  "checkUpdateFailed": "アップデートを確認できませんでした。ネットワーク接続を確認してもう一度お試しください。",
   "goDownload": "ダウンロードへ",
   "unknown": "不明",
   "geoData": "Geoデータ",

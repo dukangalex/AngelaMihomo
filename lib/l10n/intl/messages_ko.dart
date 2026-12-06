@@ -604,6 +604,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "checkUpdateError": MessageLookupByLibrary.simpleMessage(
       "현재 최신 버전을 사용 중입니다",
     ),
+    "checkUpdateFailed": MessageLookupByLibrary.simpleMessage(
+      "업데이트를 확인하지 못했습니다. 네트워크 연결을 확인한 뒤 다시 시도해 주세요.",
+    ),
     "checkUrlTip": MessageLookupByLibrary.simpleMessage("URL이 올바른지 확인해 주세요"),
     "checking": MessageLookupByLibrary.simpleMessage("확인 중..."),
     "chooseFront": MessageLookupByLibrary.simpleMessage("노드 또는 그룹 선택"),
