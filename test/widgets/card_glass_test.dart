@@ -117,11 +117,14 @@ void main() {
         // base fill so the selected card reads at a glance; the base
         // alone was not recognisable on a real device. T524: the
         // base under the tint is the PorcelainSurface token.
+        // T539+T542 独立件②: the blend is 0.10, not 0.30 — at 0.30
+        // the stacked primary washes crushed the selected card's
+        // ink contrast (measured secondary 1.76 in dark mode).
         final scheme = def.dark.toColorScheme(Brightness.dark);
         expect(
           card.fill,
           Color.alphaBlend(
-            scheme.primary.withValues(alpha: 0.30),
+            scheme.primary.withValues(alpha: 0.10),
             PorcelainSurface.fillFor(Brightness.dark),
           ),
           reason: def.id,

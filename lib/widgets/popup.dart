@@ -816,7 +816,10 @@ class CommonPopupMenu extends StatelessWidget {
       shadowColor: Colors.black.withValues(alpha: isLight ? 0.5 : 0.8),
       // T524 浮层组： the custom menu surface takes the one
       // PorcelainSurface fill like every other surface.
-      color: PorcelainSurface.fillFor(colorScheme.brightness),
+      // T539+T542: the menu takes the token's sheet tier — it
+      // floats over arbitrary page content with no barrier
+      // (see the theme note in application.dart).
+      color: PorcelainSurface.sheetFillFor(colorScheme.brightness),
       clipBehavior: Clip.antiAlias,
       shape: RoundedSuperellipseBorder(
         borderRadius: BorderRadius.circular(26),

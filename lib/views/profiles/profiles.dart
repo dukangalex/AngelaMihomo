@@ -426,47 +426,41 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
                             ? getFloatingBottomBarReserveHeight(context)
                             : 0),
                   );
-                  return DecoratedBox(
-                    decoration: BoxDecoration(
-                      // T358: the list sheet is a card-family surface —
-                      // it takes the single glass token like every
-                      // CommonCard, not the composited solid, so the
-                      // backdrop reads through it on this page too.
-                      // T524: that token is now PorcelainSurface —
-                      // the one app-wide translucent fill.
-                      // T529: unconditional, no solid fallback.
-                      color: PorcelainSurface.fillFor(
-                        context.colorScheme.brightness,
-                      ),
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(StarRailRadius.card),
-                      ),
-                    ),
-                    child: Align(
-                      alignment: Alignment.topCenter,
-                      child: columns == 1
-                          ? ListView.separated(
-                              key: profilesStoreKey,
-                              padding: padding,
-                              itemCount: items.length,
-                              itemBuilder: (_, index) => KeyedSubtree(
-                                key: items[index].key,
-                                child: items[index].child,
-                              ),
-                              separatorBuilder: (_, _) =>
-                                  const SizedBox(height: 14),
-                            )
-                          : SingleChildScrollView(
-                              key: profilesStoreKey,
-                              padding: padding,
-                              child: Grid(
-                                mainAxisSpacing: 14,
-                                crossAxisSpacing: 14,
-                                crossAxisCount: columns,
-                                children: items,
-                              ),
+                  // T539+T542 独立件④: the list sheet underlay is
+                  // gone. It painted a second content-tier fill
+                  // under every card on this page (sheet + card =
+                  // two stacked glazes), which measured the worst
+                  // page-surface contrast in the app (spine cards
+                  // 3.04 / 1.52 in dark mode) and made this page
+                  // hazier than every other page, whose cards sit
+                  // directly on the backdrop. The cards now sit on
+                  // the backdrop here too — one fill, like
+                  // everywhere else. (T358's grouping read is
+                  // carried by the cards' own spacing and radius.)
+                  return Align(
+                    alignment: Alignment.topCenter,
+                    child: columns == 1
+                        ? ListView.separated(
+                            key: profilesStoreKey,
+                            padding: padding,
+                            itemCount: items.length,
+                            itemBuilder: (_, index) => KeyedSubtree(
+                              key: items[index].key,
+                              child: items[index].child,
                             ),
-                    ),
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 14),
+                          )
+                        : SingleChildScrollView(
+                            key: profilesStoreKey,
+                            padding: padding,
+                            child: Grid(
+                              mainAxisSpacing: 14,
+                              crossAxisSpacing: 14,
+                              crossAxisCount: columns,
+                              children: items,
+                            ),
+                          ),
                   );
                 },
               );
@@ -1694,7 +1688,14 @@ class ProfileItem extends StatelessWidget {
                   ? TrafficValue(value: singleInfo.total).show
                   : '∞',
             )
-          else
+          else if (hasRing)
+            // T539+T542 独立件①: the quota slot used to repeat
+            // 「无用量统计」 here even when the ring slot above had
+            // already said it (the no-data profile showed the same
+            // line twice, per the user's screenshot). The ring
+            // slot owns the message when there is no ring; this
+            // slot only speaks when a ring exists but no quota
+            // scale data does.
             Text(
               appLocalizations.noUsageData,
               style: context.textTheme.labelSmall?.toLight,
@@ -2116,8 +2117,14 @@ class _CurrentProfileMarker extends StatelessWidget {
         IgnorePointer(
           child: DecoratedBox(
             decoration: BoxDecoration(
+              // T539+T542 独立件②: the wash drops from 0.12/0.07 to
+              // 0.05/0.03 — it paints OVER the card's text, so at
+              // the old strength it taxed the ink contrast a
+              // second time on top of the (also reduced) selected
+              // blend in card.dart. The gradient bar below stays
+              // the marker's loud signal.
               color: colorScheme.primary.withValues(
-                alpha: isLight ? 0.07 : 0.12,
+                alpha: isLight ? 0.03 : 0.05,
               ),
             ),
           ),
