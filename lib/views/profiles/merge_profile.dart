@@ -218,10 +218,7 @@ class _MergeProfileViewState extends ConsumerState<MergeProfileView> {
                 SegmentButtonGroup<ProfileUsageStyle>(
                   options: [
                     for (final style in ProfileUsageStyle.values)
-                      SegmentOption(
-                        value: style,
-                        label: style.localizedName,
-                      ),
+                      SegmentOption(value: style, label: style.localizedName),
                   ],
                   selected: _usageStyle,
                   onSelected: (style) => update(() => _usageStyle = style),
@@ -240,7 +237,8 @@ class _MergeProfileViewState extends ConsumerState<MergeProfileView> {
                           const SizedBox(height: 2),
                           Text(
                             appLocalizations.bundleCollapseDesc,
-                            style: context.textTheme.bodySmall?.toLight,
+                            // T543: a setting description — secondary.
+                            style: context.textTheme.bodySmall,
                           ),
                         ],
                       ),
@@ -506,7 +504,8 @@ class _MergeProfileViewState extends ConsumerState<MergeProfileView> {
             padding: const EdgeInsets.fromLTRB(20, 6, 16, 0),
             child: Text(
               appLocalizations.bundleDedupTip,
-              style: context.textTheme.labelSmall?.toLight,
+              // T543: guidance the user reads — secondary tier.
+              style: context.textTheme.labelSmall,
             ),
           ),
         ],

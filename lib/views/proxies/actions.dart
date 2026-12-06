@@ -223,8 +223,10 @@ class _ProxyPreviewMenu extends StatelessWidget {
     // other surface, not a solid scheme tone (the menu's old 0.96
     // restatement of the alpha is retired with it, D12).
     // T539+T542: as floating layers they take the token's sheet
-    // tier, not the content tier.
-    final cardColor = PorcelainSurface.sheetFillFor(colorScheme.brightness);
+    // tier, not the content tier. T543: resolved through
+    // floatingFillFor — the sheet tier, opaque under a system
+    // high-contrast request.
+    final cardColor = floatingFillFor(context);
     final delay = globalState.appController.getTrayProxyDelay(
       proxyName: proxy.name,
       testUrl: testUrl,

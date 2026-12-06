@@ -1,7 +1,7 @@
 import 'dart:ui';
 
+import 'package:angelamihomo/common/accessibility.dart';
 import 'package:angelamihomo/common/color.dart';
-import 'package:angelamihomo/common/design_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 
@@ -78,13 +78,12 @@ class _SideSheetState extends State<SideSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     // T529: the default ground is the one PorcelainSurface token,
     // not a solid scheme tone (callers may still override).
     // T530 item 8: floating layers take the token's sheet tier.
-    final Color color =
-        widget.backgroundColor ??
-        PorcelainSurface.sheetFillFor(colorScheme.brightness);
+    // T543: resolved through floatingFillFor — the sheet tier,
+    // opaque under a system high-contrast request.
+    final Color color = widget.backgroundColor ?? floatingFillFor(context);
     final Color surfaceTintColor = Colors.transparent;
     final Color shadowColor = widget.shadowColor ?? Colors.transparent;
     final double elevation = widget.elevation ?? 0;
@@ -525,14 +524,11 @@ class ModalSideSheetRoute<T> extends PopupRoute<T> {
       anchorPoint: anchorPoint,
       child: Builder(
         builder: (BuildContext context) {
-          final colorScheme = Theme.of(context).colorScheme;
           return _ModalSideSheet<T>(
             route: this,
             // T529: same PorcelainSurface default as the widget.
             // T530 item 8: the token's sheet tier.
-            backgroundColor:
-                backgroundColor ??
-                PorcelainSurface.sheetFillFor(colorScheme.brightness),
+            backgroundColor: backgroundColor ?? floatingFillFor(context),
             elevation: elevation ?? 0,
             shape: shape,
             clipBehavior: clipBehavior,

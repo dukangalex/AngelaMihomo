@@ -731,9 +731,11 @@ class ProfileItem extends StatelessWidget {
     // line, nothing truncated.
     final name = profile.label ?? profile.id;
     final nameStyle = context.textTheme.titleMedium;
+    // T543: the expiry/update reading is information — it
+    // resolves at the secondary tier, never the tertiary.
     final subtitleStyle = expiryColor != null
         ? context.textTheme.labelMedium?.copyWith(color: expiryColor)
-        : context.textTheme.labelMedium?.toLight;
+        : context.textTheme.labelMedium;
     final hasSubtitle = subtitleText != null && subtitleText.isNotEmpty;
     final badges = <Widget>[
       if (profile.id == groupValue) const _CurrentProfileBadge(),
@@ -791,7 +793,10 @@ class ProfileItem extends StatelessWidget {
               for (final badge in badges) ...[const SizedBox(width: 8), badge],
               if (hasSubtitle) ...[
                 const SizedBox(width: 6),
-                Text('·', style: context.textTheme.labelMedium?.toLight),
+                Text(
+                  '·',
+                  style: context.textTheme.labelMedium?.toLightFor(context),
+                ),
                 const SizedBox(width: 6),
                 Text(
                   subtitleText,
@@ -835,11 +840,13 @@ class ProfileItem extends StatelessWidget {
     // T57 carryback (T141): subscription warnings (expiring within
     // seven days, under a tenth of traffic left) paint the summary
     // line in the error color.
+    // T543: the summary line (update time, bundle counts) is
+    // information — secondary tier, never the tertiary.
     final style = warning
         ? context.textTheme.labelMedium?.copyWith(
             color: context.colorScheme.error,
           )
-        : context.textTheme.labelMedium?.toLight;
+        : context.textTheme.labelMedium;
     final bundle = profile.bundle;
     if (bundle == null) {
       return Text(
@@ -920,11 +927,13 @@ class ProfileItem extends StatelessWidget {
   ) {
     // T57 carryback (T141): expired, expiring within seven days, or
     // under a tenth of traffic left all read as warnings.
+    // T543: provider traffic readings are information —
+    // secondary tier, never the tertiary.
     return info.hasWarning
         ? context.textTheme.labelSmall?.copyWith(
             color: context.colorScheme.error,
           )
-        : context.textTheme.labelSmall?.toLight;
+        : context.textTheme.labelSmall;
   }
 
   Widget _buildProviderName(BuildContext context, String name) {
@@ -1275,7 +1284,8 @@ class ProfileItem extends StatelessWidget {
                     alignment: Alignment.centerLeft,
                     child: Text(
                       appLocalizations.noUsageData,
-                      style: context.textTheme.labelSmall?.toLight.copyWith(
+                      // T543: a state the user reads — secondary tier.
+                      style: context.textTheme.labelSmall?.copyWith(
                         height: 1.0,
                       ),
                       maxLines: 1,
@@ -1575,7 +1585,8 @@ class ProfileItem extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               appLocalizations.merged,
-              style: context.textTheme.labelSmall?.toLight,
+              // T543: a state the user reads — secondary tier.
+              style: context.textTheme.labelSmall,
             ),
           ],
           const SizedBox(height: 14),
@@ -1602,7 +1613,8 @@ class ProfileItem extends StatelessWidget {
               else
                 Text(
                   appLocalizations.noUsageData,
-                  style: context.textTheme.labelMedium?.toLight,
+                  // T543: a state the user reads — secondary tier.
+                  style: context.textTheme.labelMedium,
                 ),
               const SizedBox(width: 16),
               Expanded(
@@ -1672,7 +1684,8 @@ class ProfileItem extends StatelessWidget {
                 child: Text(
                   '+${usages.length - 3}',
                   textAlign: TextAlign.right,
-                  style: context.textTheme.labelSmall?.toLight,
+                  // T543: a count the user reads — secondary tier.
+                  style: context.textTheme.labelSmall,
                 ),
               ),
           ] else if (singleInfo != null &&
@@ -1698,7 +1711,8 @@ class ProfileItem extends StatelessWidget {
             // scale data does.
             Text(
               appLocalizations.noUsageData,
-              style: context.textTheme.labelSmall?.toLight,
+              // T543: a state the user reads — secondary tier.
+              style: context.textTheme.labelSmall,
             ),
           const SizedBox(height: 14),
           Row(
@@ -1835,7 +1849,8 @@ class ProfileItem extends StatelessWidget {
         const SizedBox(height: 3),
         Text(
           subline,
-          style: context.textTheme.labelSmall?.toLight,
+          // T543: bundle summary / state — secondary tier.
+          style: context.textTheme.labelSmall,
           // T492: below-name lines get two lines in full.
           maxLines: 2,
         ),
@@ -2048,6 +2063,9 @@ class ProfileItem extends StatelessWidget {
     final isTV = globalState.isAndroidTV;
     final card = CommonCard(
       isSelected: profile.id == groupValue,
+      // T543: the current profile's card — and only it — takes
+      // the emphasis (thick) tier; see PorcelainSurface.
+      emphasis: profile.id == groupValue,
       selectWidget: profile.id == groupValue
           ? const _CurrentProfileMarker()
           : null,

@@ -148,6 +148,7 @@ class CommonCard extends StatelessWidget {
     this.clipBehavior = Clip.antiAlias,
     this.elevated = true,
     this.subtle = false,
+    this.emphasis = false,
   }) : isSelected = isSelected ?? false;
 
   final bool enterAnimated;
@@ -163,6 +164,12 @@ class CommonCard extends StatelessWidget {
   final Clip clipBehavior;
   final bool elevated;
   final bool subtle;
+
+  /// T543: the emphasis （厚档） tier — see
+  /// [PorcelainSurface.emphasisFillFor]. Only the current
+  /// profile's chart card passes this; it replaces the content
+  /// fill (the selected primary blend still rides on top).
+  final bool emphasis;
 
   // final WidgetStateProperty<Color?>? backgroundColor;
   // final WidgetStateProperty<BorderSide?>? borderSide;
@@ -233,7 +240,15 @@ class CommonCard extends StatelessWidget {
     // (measured primary 3.52 / secondary 1.76 in dark mode). The
     // border, the marker bar and the badge keep the selected state
     // unmistakable at the lighter blend.
-    final fill = PorcelainSurface.fillFor(colorScheme.brightness);
+    // T543: the fill resolves by tier — a system high-contrast
+    // request thickens every card toward solid (contentFillFor),
+    // the one emphasis card takes the thick tier, and everything
+    // else keeps the content tier exactly as T539+T542 left it.
+    final fill = systemHighContrastRequested(context)
+        ? PorcelainSurface.highContrastFillFor(colorScheme.brightness)
+        : emphasis
+        ? PorcelainSurface.emphasisFillFor(colorScheme.brightness)
+        : PorcelainSurface.fillFor(colorScheme.brightness);
     var base = isSelected
         ? Color.alphaBlend(colorScheme.primary.withValues(alpha: 0.10), fill)
         : fill;
@@ -415,9 +430,10 @@ class SettingsBlock extends StatelessWidget {
             // single-source PorcelainSurface token over the light
             // field, never the opaque composited tone. T529: the
             // token is unconditional — no solid fallback remains.
-            color: PorcelainSurface.fillFor(
-              Theme.of(context).colorScheme.brightness,
-            ),
+            // T543: resolved through contentFillFor — identical
+            // outside a system high-contrast request, thickened
+            // toward solid while one is active.
+            color: contentFillFor(context),
             clipBehavior: Clip.antiAlias,
             child: Column(children: settings),
           ),

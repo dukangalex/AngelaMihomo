@@ -69,7 +69,9 @@ class QuotaScale extends StatelessWidget {
         ? StarRailColors.lightLine
         : colorScheme.onSurfaceVariant;
     final trackColor = lineColor.withValues(alpha: isLight ? 0.18 : 0.25);
-    final labelStyle = context.textTheme.labelMedium?.toLight.copyWith(
+    // T543: the quota labels are traffic readings — the
+    // secondary tier, never the tertiary.
+    final labelStyle = context.textTheme.labelMedium?.copyWith(
       fontFeatures: const [FontFeature.tabularFigures()],
     );
     return Column(

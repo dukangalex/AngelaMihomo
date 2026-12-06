@@ -118,8 +118,9 @@ abstract final class PorcelainSurface {
   static Color fillFor(
     Brightness brightness, [
     double setting = defaultSetting,
-  ]) =>
-      colorFor(brightness).withValues(alpha: contentAlphaFor(brightness, setting));
+  ]) => colorFor(
+    brightness,
+  ).withValues(alpha: contentAlphaFor(brightness, setting));
 
   /// The floating-layer tier (T530 item 8, user ruling
   /// 2026-12-05): sheets and dialogs float over busy page
@@ -164,6 +165,54 @@ abstract final class PorcelainSurface {
     return colorFor(
       brightness,
     ).withValues(alpha: sheetAlphaFor(brightness, setting));
+  }
+
+  /// The emphasis tier (T543, residual 2 — the Apple "thick
+  /// material" move; see the peer research in the goal workspace,
+  /// hidden_files/peer-surface-research-2026-12-05.md). Exactly
+  /// one surface in the app takes it: the current profile's
+  /// chart card, whose secondary ink measured 3.94 at its text
+  /// anchor (dark desktop) on the content tier — the fill, not
+  /// the ink, was the ceiling, and no ink change can beat a
+  /// mid-grey composite. Dark takes the sheet glass's own
+  /// violet one notch down ([emphasisGlassAlpha] against
+  /// [sheetGlassAlpha]): near-solid, same family, still a
+  /// breath of translucency. Light takes the porcelain at
+  /// [emphasisLightAlpha]. Every other page card keeps the
+  /// content tier — the porcelain identity is untouched, and
+  /// the current card gains exactly the hierarchy step HIG
+  /// prescribes for a thick element over a regular field.
+  static const double emphasisGlassAlpha = 0.88;
+  static const double emphasisLightAlpha = 0.88;
+
+  static Color emphasisFillFor(Brightness brightness) {
+    if (brightness == Brightness.dark) {
+      return StarRailColors.surfacePurple.withValues(alpha: emphasisGlassAlpha);
+    }
+    return lightColor.withValues(alpha: emphasisLightAlpha);
+  }
+
+  /// The high-contrast content fill (T543 item 3): when the
+  /// system asks for higher contrast, content surfaces thicken
+  /// toward solid — the accessibility upgrade path HIG requires
+  /// of any app whose default tier trades contrast for
+  /// atmosphere. Dark takes the deep violet at the full sheet
+  /// glass alpha (a thicker WHITE glaze would only compose
+  /// greyer over the dark field; thickening there means
+  /// switching material, exactly as the sheet tier did). Light
+  /// takes the porcelain near-opaque at
+  /// [highContrastLightAlpha]. Resolved through
+  /// `contentFillFor` in accessibility.dart; the manual
+  /// home-layout opacity setting is never consulted or
+  /// overridden by this path (system preferences seed and
+  /// assist, manual settings win — T523 doctrine).
+  static const double highContrastLightAlpha = 0.95;
+
+  static Color highContrastFillFor(Brightness brightness) {
+    if (brightness == Brightness.dark) {
+      return StarRailColors.surfacePurple.withValues(alpha: sheetGlassAlpha);
+    }
+    return lightColor.withValues(alpha: highContrastLightAlpha);
   }
 }
 

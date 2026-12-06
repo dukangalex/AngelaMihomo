@@ -100,7 +100,7 @@ class StarMapBand extends ConsumerWidget {
     // surfaceContainer step (solid in light, 55% blend in dark)
     // is retired from this surface.
     // T529: unconditional — the scheme-tone fallback is gone.
-    final bandColor = PorcelainSurface.fillFor(colorScheme.brightness);
+    final bandColor = contentFillFor(context);
     final arcColor = (tokens?.glowLine ?? colorScheme.outlineVariant)
         .withValues(alpha: isLight ? 0.35 : 0.16);
     final starColor = isLight
@@ -375,7 +375,8 @@ class CurrentStarRow extends ConsumerWidget {
                   const SizedBox(height: 3),
                   EmojiText(
                     subtitleParts.join(' · '),
-                    style: context.textTheme.labelMedium?.toLight,
+                    // T543: exit readings — secondary tier.
+                    style: context.textTheme.labelMedium,
                   ),
                 ],
               ),

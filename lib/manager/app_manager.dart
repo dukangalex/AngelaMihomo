@@ -1190,7 +1190,7 @@ class _SidebarFlyoutState extends ConsumerState<_SidebarFlyout>
                 // PorcelainSurface token, not a solid scheme tone.
                 // T539+T542: the flyout floats over the page, so
                 // it takes the token's sheet tier.
-                color: PorcelainSurface.sheetFillFor(colorScheme.brightness),
+                color: floatingFillFor(context),
                 elevation: 6,
                 shadowColor: Colors.black.withValues(
                   alpha: isLight ? 0.35 : 0.6,

@@ -156,23 +156,21 @@ class _FcmStatusState extends State<FcmStatus> {
                         children: [
                           Text(
                             '${status.minutes}',
-                            style: context.textTheme.bodyLarge?.toLight
-                                .adjustSize(2),
+                            // T543: a live reading — full ink.
+                            style: context.textTheme.bodyLarge?.adjustSize(2),
                           ),
                           const SizedBox(width: 4),
                           Text(
                             ' Minutes',
-                            style: context.textTheme.bodyMedium?.toLight
-                                .adjustSize(0),
+                            style: context.textTheme.bodyMedium?.adjustSize(0),
                           ),
                         ],
                       );
                     } else {
                       return Text(
                         appLocalizations.noStatusAvailable,
-                        style: context.textTheme.bodyMedium?.toLight.adjustSize(
-                          0,
-                        ),
+                        // T543: the status line is information.
+                        style: context.textTheme.bodyMedium?.adjustSize(0),
                       );
                     }
                   },

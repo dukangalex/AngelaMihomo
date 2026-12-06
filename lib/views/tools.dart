@@ -236,7 +236,8 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     // rows carry the circular tonal chevron of the group headers.
     return ListItemStyleScope(
       titleStyle: context.textTheme.titleMedium,
-      subtitleStyle: context.textTheme.labelMedium?.toLight,
+      // T543: tool descriptions are read — secondary tier.
+      subtitleStyle: context.textTheme.labelMedium,
       circularTrailing: true,
       child: SectionContainer(
         title: title,
@@ -266,7 +267,8 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         StarRailTokens.forBrightness(Theme.of(context).brightness);
     return ListItemStyleScope(
       titleStyle: context.textTheme.titleMedium,
-      subtitleStyle: context.textTheme.labelMedium?.toLight,
+      // T543: tool descriptions are read — secondary tier.
+      subtitleStyle: context.textTheme.labelMedium,
       circularTrailing: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -328,7 +330,8 @@ class _ToolViewState extends ConsumerState<ToolsView> {
   Widget _buildToolboxEntryRow(BuildContext context) {
     return ListItemStyleScope(
       titleStyle: context.textTheme.titleMedium,
-      subtitleStyle: context.textTheme.labelMedium?.toLight,
+      // T543: tool descriptions are read — secondary tier.
+      subtitleStyle: context.textTheme.labelMedium,
       circularTrailing: true,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),

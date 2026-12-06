@@ -809,7 +809,7 @@ class ContinuousListItem extends StatelessWidget {
     // the same porcelain fill as the home band and every card.
     // T529: unconditional — the opaque scheme-tone fallback is
     // retired with every other solid module fill.
-    final fill = PorcelainSurface.fillFor(context.colorScheme.brightness);
+    final fill = contentFillFor(context);
     return _ContinuousItemFrame(
       color: fill,
       borderRadius: BorderRadius.vertical(

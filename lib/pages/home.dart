@@ -235,7 +235,7 @@ class _HomePageState extends State<HomePage> {
         // T529: the TV bottom bar's ground is the one
         // PorcelainSurface token, not a solid scheme tone (the
         // phone/desktop capsule bar is untouched).
-        color: PorcelainSurface.fillFor(context.colorScheme.brightness),
+        color: contentFillFor(context),
         boxShadow: [
           BoxShadow(
             blurRadius: 20,

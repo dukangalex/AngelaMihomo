@@ -203,7 +203,9 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
                     title: Text(
                       appLocalizations.mediaUnlockMoreStreamingPlatforms,
                     ),
-                    subtitle: Text(appLocalizations.mediaUnlockMoreStreamingPlatformsDesc),
+                    subtitle: Text(
+                      appLocalizations.mediaUnlockMoreStreamingPlatformsDesc,
+                    ),
                     delegate: SwitchDelegate(
                       value: setting.mediaUnlockMoreStreamingPlatforms,
                       onChanged: (value) {
@@ -218,7 +220,9 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
                   divider,
                   ListItem.switchItem(
                     title: Text(appLocalizations.mediaUnlockExtraDetails),
-                    subtitle: Text(appLocalizations.mediaUnlockExtraDetailsDesc),
+                    subtitle: Text(
+                      appLocalizations.mediaUnlockExtraDetailsDesc,
+                    ),
                     delegate: SwitchDelegate(
                       value: setting.mediaUnlockExtraDetails,
                       onChanged: (value) {
@@ -233,7 +237,9 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
                     title: Text(
                       appLocalizations.mediaUnlockRefreshOnNodeChange,
                     ),
-                    subtitle: Text(appLocalizations.mediaUnlockRefreshOnNodeChangeDesc),
+                    subtitle: Text(
+                      appLocalizations.mediaUnlockRefreshOnNodeChangeDesc,
+                    ),
                     delegate: SwitchDelegate(
                       value: setting.mediaUnlockRefreshOnNodeChange,
                       onChanged: (value) {
@@ -247,7 +253,9 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
                   divider,
                   ListItem.switchItem(
                     title: Text(appLocalizations.mediaUnlockColorfulIcons),
-                    subtitle: Text(appLocalizations.mediaUnlockColorfulIconsDesc),
+                    subtitle: Text(
+                      appLocalizations.mediaUnlockColorfulIconsDesc,
+                    ),
                     delegate: SwitchDelegate(
                       value: setting.mediaUnlockColorfulIcons,
                       onChanged: (value) {
@@ -260,7 +268,9 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
                   divider,
                   ListItem.switchItem(
                     title: Text(appLocalizations.mediaUnlockRefreshByCategory),
-                    subtitle: Text(appLocalizations.mediaUnlockRefreshByCategoryDesc),
+                    subtitle: Text(
+                      appLocalizations.mediaUnlockRefreshByCategoryDesc,
+                    ),
                     delegate: SwitchDelegate(
                       value: setting.mediaUnlockRefreshByCategory,
                       onChanged: (value) {
@@ -293,7 +303,7 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
       decoration: BoxDecoration(
         // T529: the summary card takes the one PorcelainSurface
         // token, not a solid scheme tone.
-        color: PorcelainSurface.fillFor(context.colorScheme.brightness),
+        color: contentFillFor(context),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: context.colorScheme.outlineVariant.withValues(
@@ -419,7 +429,7 @@ class _MediaUnlockPageState extends ConsumerState<MediaUnlockPage>
         decoration: BoxDecoration(
           // T529: the platform row card takes the one
           // PorcelainSurface token, not a solid scheme tone.
-          color: PorcelainSurface.fillFor(context.colorScheme.brightness),
+          color: contentFillFor(context),
           borderRadius: BorderRadius.circular(16),
         ),
         child: Row(

@@ -235,9 +235,7 @@ class _TvQrImportDialogState extends State<TvQrImportDialog> {
       // T539+T542: the override now restates the dialogTheme's
       // own sheet tier — it was the one dialog left on the
       // content tier, against the T530 floating-layer ruling.
-      backgroundColor: PorcelainSurface.sheetFillFor(
-        context.colorScheme.brightness,
-      ),
+      backgroundColor: floatingFillFor(context),
       insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 680, minHeight: 340),
