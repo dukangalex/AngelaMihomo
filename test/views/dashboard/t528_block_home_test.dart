@@ -95,7 +95,9 @@ class _Taps {
   int power = 0;
   int mode = 0;
   int tun = 0;
+  int tunSheet = 0;
   int sysProxy = 0;
+  int sysProxySheet = 0;
   int toolbox = 0;
   int unlock = 0;
   int selectNode = 0;
@@ -178,7 +180,9 @@ BlockHomeData _fixture(
     onNodeInfo: () => taps.nodeInfo++,
     onMode: () => taps.mode++,
     onToggleTun: () => taps.tun++,
+    onTunSettings: () => taps.tunSheet++,
     onToggleSysProxy: () => taps.sysProxy++,
+    onSysProxySettings: () => taps.sysProxySheet++,
     onUnlock: () => taps.unlock++,
     onToolbox: () => taps.toolbox++,
     onLowerCentre: () => taps.centre++,
@@ -190,6 +194,14 @@ BlockHomeData _fixture(
     onSpeedTest: () => taps.speed++,
   );
 }
+
+/// The two painted switches (T570: they carry the
+/// toggles through their own hit zones) — first is
+/// the VPN block's, last the system proxy's, in the
+/// panel's piece order.
+Finder _switchFinder() => find.byWidgetPredicate(
+  (w) => w.runtimeType.toString() == '_BlockSwitch',
+);
 
 List<NavigationItem> _navItems() => [
   NavigationItem(
@@ -454,12 +466,30 @@ void main() {
     expect(taps.power, 1, reason: 'hero block starts/stops');
     await tester.tap(find.text('规则'));
     expect(taps.mode, 1, reason: 'mode block opens the mode sheet');
+    // T570: the VPN block's body tap opens its
+    // settings sheet; only the switch itself toggles.
     await tester.tap(find.text('VPN'));
-    expect(taps.tun, 1, reason: 'VPN block toggles (phone label)');
+    expect(taps.tunSheet, 1, reason: 'VPN block body opens its sheet');
+    expect(taps.tun, 0, reason: 'VPN block body never toggles');
+    await tester.tap(_switchFinder().first);
+    expect(taps.tun, 1, reason: 'VPN switch toggles');
+    expect(taps.tunSheet, 1, reason: 'VPN switch never opens the sheet');
     await tester.tap(find.text('工具箱'));
     expect(taps.toolbox, 1, reason: 'toolbox block opens the toolbox');
     await tester.tap(find.text('系统代理'));
-    expect(taps.sysProxy, 1, reason: 'system proxy block toggles');
+    expect(
+      taps.sysProxySheet,
+      1,
+      reason: 'system proxy block body opens its sheet',
+    );
+    expect(taps.sysProxy, 0, reason: 'system proxy body never toggles');
+    await tester.tap(_switchFinder().last);
+    expect(taps.sysProxy, 1, reason: 'system proxy switch toggles');
+    expect(
+      taps.sysProxySheet,
+      1,
+      reason: 'system proxy switch never opens the sheet',
+    );
     await tester.tap(find.text('解锁检测'));
     expect(taps.unlock, 1, reason: 'unlock block opens media unlock');
     await tester.tap(find.text('PROXY'));
@@ -527,9 +557,9 @@ void main() {
       _fixture(taps, tunOn: false, sysProxyOn: true),
       disableAnimations: true,
     );
-    await tester.tap(find.text('VPN'));
+    await tester.tap(_switchFinder().first);
     expect(taps.tun, 1);
-    await tester.tap(find.text('系统代理'));
+    await tester.tap(_switchFinder().last);
     expect(taps.sysProxy, 1);
     expect(tester.takeException(), isNull);
   });

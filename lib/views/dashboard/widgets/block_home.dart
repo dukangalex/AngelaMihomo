@@ -193,9 +193,22 @@ class BlockHomeData {
   final VoidCallback onNodeInfo;
   final VoidCallback onMode;
   final VoidCallback onToggleTun;
-  final VoidCallback? onTunLongPress;
+
+  /// T570: the VPN block's body tap — it opens the
+  /// VPN settings sheet (the sheet the block's
+  /// long-press used to open). The switch keeps
+  /// [onToggleTun] alone, through its own hit zone
+  /// (see _switchZone): body taps never toggle and
+  /// switch taps never open the sheet.
+  final VoidCallback? onTunSettings;
   final VoidCallback onToggleSysProxy;
-  final VoidCallback? onSysProxyLongPress;
+
+  /// T570: the system-proxy block's body tap — it
+  /// opens the system-proxy settings sheet (the
+  /// sheet the block's long-press used to open).
+  /// The switch keeps [onToggleSysProxy] alone,
+  /// through its own hit zone.
+  final VoidCallback? onSysProxySettings;
   final VoidCallback onUnlock;
   final VoidCallback onToolbox;
   final VoidCallback onLowerCentre;
@@ -274,9 +287,9 @@ class BlockHomeData {
     required this.onNodeInfo,
     required this.onMode,
     required this.onToggleTun,
-    this.onTunLongPress,
+    this.onTunSettings,
     required this.onToggleSysProxy,
-    this.onSysProxyLongPress,
+    this.onSysProxySettings,
     required this.onUnlock,
     required this.onToolbox,
     required this.onLowerCentre,
@@ -3083,6 +3096,62 @@ Rect _nodeTestZone(Rect piece, bool desktop) {
   return Rect.fromLTWH(piece.right - 52, piece.top + 2, 52, piece.height - 4);
 }
 
+/// T570: the switch hit zone for the two switch
+/// blocks (VPN / system proxy), in panel design
+/// coordinates like [_nodeTestZone]. The blocks'
+/// body tap opens their settings sheets now, so the
+/// switch — painted inside the piece content, with
+/// no gesture handling of its own — gets its own
+/// zone riding on top of the body overlay. Each
+/// zone hugs the seat _PieceContent paints, with a
+/// few units of margin that stay clear of the state
+/// word beside the switch.
+Rect _switchZone(Rect piece, BlockPiece kind, bool desktop) {
+  if (desktop) {
+    if (kind == BlockPiece.tun) {
+      // The 96x50 switch seats at (60, 143) — in
+      // this width the state word's seat overlaps
+      // the switch's right end, so the zone sides
+      // with the painted switch and covers that
+      // overlap. Below, the zone follows the
+      // switch past the piece's bottom edge into
+      // the row gap, where the painted track
+      // already reaches.
+      return Rect.fromLTWH(piece.left + 48, piece.top + 133, 114, 68);
+    }
+    // The 120x68 switch seats at (right 20, 118);
+    // the state word ends 12 units left of it.
+    return Rect.fromLTWH(piece.right - 150, piece.top + 108, 142, 80);
+  }
+  if (kind == BlockPiece.sysProxy) {
+    // One row, vertically centred: the switch (46
+    // across in the pair seat, 51 at full width)
+    // ends 10/14 units short of the right edge, the
+    // state word 6/8 units left of it. The zone is
+    // the right strip over a band centred on the
+    // row — clear of the word, clear of the label.
+    final pair = piece.width < 300;
+    final strip = pair ? 61.0 : 71.0;
+    final band = pair ? 37.0 : 40.0;
+    return Rect.fromLTWH(
+      piece.right - strip,
+      piece.center.dy - band / 2,
+      strip,
+      band,
+    );
+  }
+  // VPN, phone kinds: the block composes in two
+  // lines — glyph/state word/switch, then the
+  // label — centred vertically as one unit, which
+  // seats the 46x25 switch's centre ~13 units
+  // above the piece's centre at every font scale
+  // and text scaler in the supported envelope. The
+  // switch is right-anchored, 9 units short of the
+  // right edge; the state word ends 7 units left
+  // of it, so the zone's left margin stays at 6.
+  return Rect.fromLTWH(piece.right - 61, piece.center.dy - 32, 61, 36);
+}
+
 /// The block panel itself: pure presentation,
 /// driven by [BlockHomeData]. Picks the phone or
 /// desktop layout by its own width (the desktop
@@ -3237,6 +3306,30 @@ class BlockHomePanel extends StatelessWidget {
                       onTap: data.onTestNode,
                     ),
                   ),
+              // T570: the two switch blocks split their
+              // taps the same way the node line does —
+              // the body tap opens the block's settings
+              // sheet (the mapping above), while the
+              // switch's own zone rides on top of the
+              // body overlay and keeps the toggle. A
+              // tap on the switch never opens the
+              // sheet; a tap anywhere else on the block
+              // never toggles.
+              for (final piece in layout.pieces)
+                if (piece.piece == BlockPiece.tun ||
+                    piece.piece == BlockPiece.sysProxy)
+                  Positioned.fromRect(
+                    rect: _scaleRect(
+                      _switchZone(piece.rect, piece.piece, desktop),
+                      scale,
+                    ),
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      onTap: piece.piece == BlockPiece.tun
+                          ? data.onToggleTun
+                          : data.onToggleSysProxy,
+                    ),
+                  ),
             ],
           ),
         );
@@ -3247,9 +3340,9 @@ class BlockHomePanel extends StatelessWidget {
   VoidCallback? _wholePieceTap(BlockPiece piece) => switch (piece) {
     BlockPiece.hero => data.onPower,
     BlockPiece.mode => data.onMode,
-    BlockPiece.tun => data.onToggleTun,
+    BlockPiece.tun => data.onTunSettings,
     BlockPiece.toolbox => data.onToolbox,
-    BlockPiece.sysProxy => data.onToggleSysProxy,
+    BlockPiece.sysProxy => data.onSysProxySettings,
     BlockPiece.unlock => data.onUnlock,
     BlockPiece.group => data.onSelectNode,
     BlockPiece.intranet => data.onIntranetIp,
@@ -3262,9 +3355,10 @@ class BlockHomePanel extends StatelessWidget {
 
   VoidCallback? _wholePieceLongPress(BlockPiece piece) => switch (piece) {
     BlockPiece.hero => data.onPowerLongPress,
-    BlockPiece.tun => data.onTunLongPress,
-    BlockPiece.sysProxy => data.onSysProxyLongPress,
     BlockPiece.group => data.onGroupLongPress,
+    // T570: the two switch blocks no longer carry a
+    // long-press — their sheets moved to the body
+    // tap (the mapping above).
     _ => null,
   };
 }
@@ -5689,14 +5783,14 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
           detectionState.manualRefresh();
         }
       },
-      onTunLongPress: () {
+      onTunSettings: () {
         if (isAndroid) {
           showVpnSheet(context);
         } else {
           showTunSheet(context);
         }
       },
-      onSysProxyLongPress: () => showSystemProxySheet(context),
+      onSysProxySettings: () => showSystemProxySheet(context),
     );
 
     return LayoutBuilder(
