@@ -1676,7 +1676,7 @@
   "homeStatusLabel": "连接状态",
   "homeDurationLabel": "连接时长",
   "homeGroupLabel": "节点选择",
-  "homeZodiacLabel": "星座主题",
+  "homeZodiacLabel": "主题",
   "homePowerHint": "长按重启核心",
   "homeSwitchOn": "开",
   "homeSwitchOff": "关",

@@ -1109,7 +1109,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeSwitchOn": MessageLookupByLibrary.simpleMessage("开"),
     "homeTrackWidth": MessageLookupByLibrary.simpleMessage("轨道宽度"),
     "homeUploadLabel": MessageLookupByLibrary.simpleMessage("上行速率"),
-    "homeZodiacLabel": MessageLookupByLibrary.simpleMessage("星座主题"),
+    "homeZodiacLabel": MessageLookupByLibrary.simpleMessage("主题"),
     "host": MessageLookupByLibrary.simpleMessage("主机"),
     "hostsDesc": MessageLookupByLibrary.simpleMessage("追加当前配置 Hosts"),
     "hotReload": MessageLookupByLibrary.simpleMessage("热重载"),

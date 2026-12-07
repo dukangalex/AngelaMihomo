@@ -268,17 +268,22 @@ void main() {
     // T565: the pair row (system proxy + node selection
     // side by side at 176), the full-width hero, the
     // fuller seats — the stack stands 730 tall.
+    // T568: the cluster is a strict 2×2 (equal halves
+    // at 184, both rows 68, one shared split at x=209)
+    // and the data rows are equal thirds (120.3); the
+    // taller switch row is paid out of the vertical
+    // gaps, so the stack still stands 730 tall.
     'hero': Rect.fromLTWH(18, 0, 375, 96),
-    'tun': Rect.fromLTWH(210.1, 108, 182.9, 56),
-    'sysProxy': Rect.fromLTWH(18, 176, 200, 68),
-    'group': Rect.fromLTWH(225, 176, 168, 68),
-    'intranet': Rect.fromLTWH(18, 576, 137.2, 56),
-    'connections': Rect.fromLTWH(147, 512, 114, 56),
-    'todayTraffic': Rect.fromLTWH(18, 512, 122, 56),
-    'memory': Rect.fromLTWH(268, 512, 125, 56),
-    'nodeLine': Rect.fromLTWH(18, 452, 375, 48),
+    'tun': Rect.fromLTWH(209, 106, 184, 68),
+    'sysProxy': Rect.fromLTWH(18, 184, 184, 68),
+    'group': Rect.fromLTWH(209, 184, 184, 68),
+    'intranet': Rect.fromLTWH(18, 578, 120.3, 56),
+    'connections': Rect.fromLTWH(145.3, 516, 120.3, 56),
+    'todayTraffic': Rect.fromLTWH(18, 516, 120.3, 56),
+    'memory': Rect.fromLTWH(272.7, 516, 120.3, 56),
+    'nodeLine': Rect.fromLTWH(18, 458, 375, 48),
     'zodiac': Rect.fromLTWH(18, 644, 375, 86),
-    'subscription': Rect.fromLTWH(18, 256, 375, 190),
+    'subscription': Rect.fromLTWH(18, 262, 375, 190),
   };
 
   for (final brightness in Brightness.values) {

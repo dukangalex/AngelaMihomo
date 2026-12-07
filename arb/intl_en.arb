@@ -1676,7 +1676,7 @@
   "homeStatusLabel": "Connection",
   "homeDurationLabel": "Duration",
   "homeGroupLabel": "Node",
-  "homeZodiacLabel": "Zodiac Theme",
+  "homeZodiacLabel": "Theme",
   "homePowerHint": "Long-press to restart core",
   "homeSwitchOn": "On",
   "homeSwitchOff": "Off",

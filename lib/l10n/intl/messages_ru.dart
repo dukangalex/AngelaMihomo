@@ -1490,7 +1490,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeUploadLabel": MessageLookupByLibrary.simpleMessage(
       "Исходящая скорость",
     ),
-    "homeZodiacLabel": MessageLookupByLibrary.simpleMessage("Тема зодиака"),
+    "homeZodiacLabel": MessageLookupByLibrary.simpleMessage("Тема"),
     "host": MessageLookupByLibrary.simpleMessage("Хост"),
     "hostsDesc": MessageLookupByLibrary.simpleMessage(
       "Добавить hosts к текущей конфигурации",

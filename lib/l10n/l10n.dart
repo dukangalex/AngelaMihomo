@@ -14456,14 +14456,9 @@ class AppLocalizations {
     return Intl.message('Node', name: 'homeGroupLabel', desc: '', args: []);
   }
 
-  /// `Zodiac Theme`
+  /// `Theme`
   String get homeZodiacLabel {
-    return Intl.message(
-      'Zodiac Theme',
-      name: 'homeZodiacLabel',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Theme', name: 'homeZodiacLabel', desc: '', args: []);
   }
 
   /// `Long-press to restart core`
