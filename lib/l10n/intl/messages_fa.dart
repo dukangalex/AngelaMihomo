@@ -621,7 +621,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainIssueUnavailable": MessageLookupByLibrary.simpleMessage(
       "یک پروکسی، گروه یا پروفایل انتخاب‌شده در دسترس نیست. دوباره انتخاب کنید.",
     ),
-    "chainNoEntry": MessageLookupByLibrary.simpleMessage("گزینه‌ای برای ورودی نیست"),
+    "chainNoEntry": MessageLookupByLibrary.simpleMessage(
+      "گزینه‌ای برای ورودی نیست",
+    ),
     "chainNoEntryDesc": MessageLookupByLibrary.simpleMessage(
       "پروفایل کنونی هیچ پروکسی یا گروه در دسترسی ندارد.",
     ),
@@ -788,6 +790,179 @@ class MessageLookup extends MessageLookupByLibrary {
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "رمز عبور دسترسی به RESTful API",
     ),
+    "converterAddress": MessageLookupByLibrary.simpleMessage("نشانی"),
+    "converterChangeToken": MessageLookupByLibrary.simpleMessage("تغییر توکن"),
+    "converterClearLocal": MessageLookupByLibrary.simpleMessage(
+      "پاک کردن سابقه محلی",
+    ),
+    "converterDeploy": MessageLookupByLibrary.simpleMessage(
+      "استقرار در Cloudflare من",
+    ),
+    "converterDeployDone": MessageLookupByLibrary.simpleMessage(
+      "مبدل شما مستقر شد و پاسخ می‌دهد.",
+    ),
+    "converterDeploySection": MessageLookupByLibrary.simpleMessage("مبدل من"),
+    "converterDesc": MessageLookupByLibrary.simpleMessage(
+      "پیوندهای اشتراک را با مبدل خودتان — مستقر در حساب Cloudflare خودتان — به پیکربندی آماده تبدیل کنید؛ سرور هیچ‌کس دیگری هرگز استفاده نمی‌شود.",
+    ),
+    "converterDescShort": MessageLookupByLibrary.simpleMessage(
+      "مبدل خودتان در حساب Cloudflare خودتان",
+    ),
+    "converterEntryLabel": MessageLookupByLibrary.simpleMessage(
+      "پیوند اشتراک ورودی",
+    ),
+    "converterErrChainRequired": MessageLookupByLibrary.simpleMessage(
+      "تبدیل زنجیره‌ای به هر دو پیوند اشتراک ورودی و خروجی نیاز دارد.",
+    ),
+    "converterErrFetch": MessageLookupByLibrary.simpleMessage(
+      "برنامه مبدل از مخزن رسمی دانلود نشد. شبکه را بررسی و دوباره تلاش کنید.",
+    ),
+    "converterErrGeneric": MessageLookupByLibrary.simpleMessage(
+      "استقرار کامل نشد. شبکه و توکن را بررسی و دوباره تلاش کنید — گام‌های کامل‌شده دوباره استفاده می‌شوند و چیزی دوبار ساخته نمی‌شود.",
+    ),
+    "converterErrNetwork": MessageLookupByLibrary.simpleMessage(
+      "مبدل مستقر شد اما هنوز به بررسی سلامت پاسخ نمی‌دهد. یک دقیقه صبر کنید و دوباره مستقر کنید، یا نشانی را در مرورگر باز کنید.",
+    ),
+    "converterErrPermission": MessageLookupByLibrary.simpleMessage(
+      "این توکن یکی از مجوزهای لازم برای استقرار را ندارد. آن را با چهار مجوزی که در بخش توکنِ راهنما آمده دوباره بسازید.",
+    ),
+    "converterErrQuota": MessageLookupByLibrary.simpleMessage(
+      "به سقف سهمیه رایگان Cloudflare رسیدید. کمی صبر کنید و دوباره تلاش کنید؛ هیچ هزینه‌ای کسر نشده است.",
+    ),
+    "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
+      "حداقل یک پیوند اشتراک مبدأ وارد کنید.",
+    ),
+    "converterErrTokenInvalid": MessageLookupByLibrary.simpleMessage(
+      "Cloudflare این توکن را رد کرد. بررسی کنید که آن را کامل کپی کرده‌اید و منقضی نشده است، سپس دوباره تلاش کنید.",
+    ),
+    "converterErrVersion": MessageLookupByLibrary.simpleMessage(
+      "برنامه دانلودشده بررسی یکپارچگی را رد کرد (نسخه داخل آن با سابقه انتشار همخوان نیست)، پس مستقر نشد. بعداً دوباره تلاش کنید.",
+    ),
+    "converterExitLabel": MessageLookupByLibrary.simpleMessage(
+      "پیوند اشتراک خروجی",
+    ),
+    "converterGuideDataBody": MessageLookupByLibrary.simpleMessage(
+      "به‌روزرسانی همان دکمه است: استقرار دوباره تازه‌ترین نسخه مبدل را دانلود می‌کند، همان بررسی را انجام می‌دهد و با همان نام و همان ذخیره‌سازی دوباره بارگذاری می‌کند. پیوندهای کوتاه، تنظیمات و داده‌های شما دقیقاً سر جایشان می‌مانند — به‌روزرسانی هرگز چیزی را پاک نمی‌کند. مرکز همیشه نسخه‌ای را که در حال اجراست و اثر انگشت برنامه بارگذاری‌شده را نشان می‌دهد.\nچیزها کجا زندگی می‌کنند: برنامه مبدل و داده‌هایش در حساب Cloudflare شما هستند؛ این دستگاه فقط سابقه استقرار (حساب، نشانی، نسخه) و توکن شما را در ذخیره‌سازی امن نگه می‌دارد. پاک کردن سابقه محلی فقط همین دو را از این دستگاه حذف می‌کند — خود مبدل در حسابتان به کار ادامه می‌دهد تا وقتی خودتان آنجا حذفش کنید.",
+    ),
+    "converterGuideDataTitle": MessageLookupByLibrary.simpleMessage(
+      "به‌روزرسانی و داده‌های شما",
+    ),
+    "converterGuideDeployBody": MessageLookupByLibrary.simpleMessage(
+      "توکن را در صفحه مرکز بچسبانید و استقرار را بزنید. برنامه سپس:\n۱. توکن را نزد Cloudflare تأیید می‌کند.\n۲. حساب شما را می‌خواند (نخستینی که توکن می‌بیند).\n۳. اگر هرگز از Workers استفاده نکرده‌اید، زیردامنه workers.dev شما را آماده می‌کند — بخشی از نشانی مبدلتان می‌شود.\n۴. ذخیره‌سازی را می‌سازد: KV (الزامی — پیوندهای کوتاه و آینه قوانین)، به‌علاوه D1 و R2 (توصیه‌شده — پایگاه داده‌ای برای پیوندها و سطلی برای فایل‌های بزرگ قوانین؛ اگر حسابتان نتواند آن‌ها را بسازد، مبدل فقط با KV هم کار می‌کند و مرکز ذخیره‌سازی را «پایه» نشان می‌دهد).\n۵. برنامه مبدل را از مخزن رسمی متن‌باز دانلود و یکپارچگی‌اش را بررسی می‌کند: نسخه داخل برنامه باید با سابقه انتشار مخزن یکی باشد و اثر انگشتش همراه سابقه استقرار ذخیره می‌شود.\n۶. برنامه را با نام subscription-chain-converter بارگذاری می‌کند، ذخیره‌سازی را به آن می‌بندد و راز تازه‌ای برای نگهبانی از نقطه نوسازی‌اش می‌سازد.\n۷. زمان‌بند نوسازی روزانه (۰۴:۳۵ به وقت پکن) را تنظیم می‌کند تا آینه قوانین تازه بماند.\n۸. نشانی workers.dev آن را فعال می‌کند و یک بار صدایش می‌زند تا مطمئن شود پاسخ می‌دهد.\nدر هیچ گامی هزینه‌ای نیست: هر چه ساخته می‌شود داخل سهمیه رایگان Cloudflare است.",
+    ),
+    "converterGuideDeployTitle": MessageLookupByLibrary.simpleMessage(
+      "استقرار: هر گام چه می‌کند",
+    ),
+    "converterGuideErrorsBody": MessageLookupByLibrary.simpleMessage(
+      "توکن رد شد: کپی ناقص بوده، توکن منقضی شده یا حذف شده است. طبق بخش توکن راهنما یکی تازه بسازید و کامل بچسبانید.\nمجوز ناقص: یکی از چهار مجوز کم است. با هر چهار مجوز دوباره بسازید؛ ساختن دوباره از ویرایش آسان‌تر است.\nسقف سهمیه رایگان: صبر کنید و دوباره مستقر کنید — گام‌های کامل‌شده دوباره استفاده می‌شوند، پس چیزی دوبار ساخته نمی‌شود.\nR2 فعال نیست: برخی حساب‌ها باید یک بار صفحه R2 را در داشبورد Cloudflare باز کنند تا سطل ساخته شود. استقرار در این میان با ذخیره‌سازی پایه ادامه می‌یابد؛ R2 را آنجا فعال کنید و برای سطح کامل دوباره مستقر کنید.\nگام زیردامنه ناموفق: شاید حسابتان از پیش زیردامنه workers.dev در حال استفاده دارد — اشکالی ندارد، برنامه همان را دوباره استفاده می‌کند. اگر باز هم نشد، یک بار Workers را در داشبورد باز کنید تا راه‌اندازی نخست تمام شود، سپس دوباره مستقر کنید.\nمبدل در دسترس نیست: درست پس از استقرار، نشانی ممکن است یک دو دقیقه طول بکشد تا پخش شود. صبر کنید و دوباره مستقر کنید (همان روند است و داده‌هایتان می‌ماند).\nپیوند مبدأ نامعتبر: خود اشتراک مبدأ دانلود نشده یا اشتراک نیست. ابتدا در مرورگر بازش کنید.\nپیکربندی تبدیل‌شده را برنامه رد کرد: مبدأ ممکن است خالی باشد یا قالبی داشته باشد که مبدل پشتیبانی نمی‌کند — مبدأ را مستقیم با وارد کردن معمولی URL امتحان کنید و مقایسه کنید.",
+    ),
+    "converterGuideErrorsTitle": MessageLookupByLibrary.simpleMessage(
+      "وقتی چیزی خراب می‌شود",
+    ),
+    "converterGuideImportBody": MessageLookupByLibrary.simpleMessage(
+      "پس از استقرار، وارد کردن یک گام است: پیوند اشتراک مبدأ را بنویسید (هر خط یکی — چند مبدأ در یک پیکربندی ادغام می‌شوند)، اگر خواستید نامی انتخاب کنید و «تبدیل و وارد کردن» را بزنید. برنامه روی مبدل خودتان یک پیوند تبدیل می‌سازد و آن را به‌عنوان اشتراک اضافه می‌کند. چون خود پیوند تبدیل را حمل می‌کند، هر به‌روزرسانی بعدی آن اشتراک به‌طور خودکار تبدیل را دوباره اجرا می‌کند — گره‌ها تازه، قوانین همان.\nحالت زنجیره‌ای یک اشتراک ورودی و یک اشتراک خروجی می‌گیرد و پیکربندی‌ای می‌سازد که ترافیک از زنجیره فرود می‌آید. مبدل پیش‌فرض‌های استاندارد گروه‌ها را اعمال می‌کند (گروه‌های منطقه‌ای خودکار انتخاب می‌شوند، پروکسی پیش‌فرض جلو است، زنجیره‌ها طبق پیکربندی فرود می‌آیند)؛ برنامه بعداً آن‌ها را بازنویسی نمی‌کند.",
+    ),
+    "converterGuideImportTitle": MessageLookupByLibrary.simpleMessage(
+      "وارد کردن از طریق مبدل خودتان",
+    ),
+    "converterGuideRegisterBody": MessageLookupByLibrary.simpleMessage(
+      "۱. cloudflare.com را باز کنید و Sign Up را بزنید.\n۲. با ایمیل و گذرواژه ثبت‌نام کنید و ایمیل را تأیید کنید.\n۳. همین — نه دامنه لازم است، نه روش پرداخت و نه انتخاب طرح پولی. سهمیه رایگان حساب تازه برای مبدل خودتان بیش از کافی است.\nحساب را مال خودتان نگه دارید: مبدل، داده‌هایش و نشانی‌اش همه زیر همین حساب‌اند.",
+    ),
+    "converterGuideRegisterTitle": MessageLookupByLibrary.simpleMessage(
+      "ساخت حساب Cloudflare",
+    ),
+    "converterGuideTitle": MessageLookupByLibrary.simpleMessage("راهنمای مبدل"),
+    "converterGuideTokenBody": MessageLookupByLibrary.simpleMessage(
+      "توکن کلیدی است که برنامه با آن از طرف شما استقرار را انجام می‌دهد. یک بار بسازیدش:\n۱. پایین روی «باز کردن صفحه توکن Cloudflare» بزنید (یا dash.cloudflare.com ← آواتار ← My Profile ← API Tokens).\n۲. Create Token ← Create Custom Token ← Get started را انتخاب کنید.\n۳. هر نامی بگذارید، مثلاً AngelaMihomo Converter.\n۴. در Permissions منبع را Account بگذارید و این چهار مجوز را اضافه کنید — به زبان ساده، فقط اجازه می‌دهند برنامه مبدل، ذخیره‌سازی یادداشتش، پایگاه داده دفترکلش و سطل فایلش را بسازد و هیچ کار دیگری نه:\n• Workers Scripts — Edit (انتشار برنامه مبدل)\n• Workers KV Storage — Edit (ساخت ذخیره‌سازی کوچک کلید-مقدار)\n• D1 — Edit (ساخت پایگاه داده پیوندهای کوتاه)\n• Workers R2 Storage — Edit (ساخت سطل فایل‌های قوانین)\n۵. در Account Resources حساب خودتان را شامل کنید. Continue ← Create Token و توکن نمایش‌داده‌شده را کپی کنید — Cloudflare آن را فقط یک بار نشان می‌دهد.\nتوکن فقط در ذخیره‌سازی امن همین دستگاه نگه داشته می‌شود و فقط به api.cloudflare.com فرستاده می‌شود.",
+    ),
+    "converterGuideTokenTitle": MessageLookupByLibrary.simpleMessage(
+      "ساخت توکن API",
+    ),
+    "converterGuideWhatBody": MessageLookupByLibrary.simpleMessage(
+      "برخی اشتراک‌ها پیش از استفاده در این برنامه به تبدیل نیاز دارند: قالب عوض می‌شود، گره‌ها گروه‌بندی می‌شوند و می‌توان زنجیره (گره ورودی ← گره خروجی) را هم ساخت. آن تبدیل باید روی یک سرور اجرا شود. این قابلیت مبدل را در حساب Cloudflare خودتان مستقر می‌کند، پس سروری که برای شما تبدیل می‌کند فقط مال شماست. برنامه هرگز اشتراک‌های شما را به مبدل توسعه‌دهنده یا هیچ‌کس دیگری نمی‌فرستد — سرویس اشتراکی‌ای وجود ندارد. مبدل متن‌باز است، روی سهمیه رایگان Cloudflare کار می‌کند و پس از استقرار همان‌جا به تبدیل ادامه می‌دهد؛ شما فقط برای به‌روزرسانی یا وارد کردن اشتراک تازه برمی‌گردید.",
+    ),
+    "converterGuideWhatTitle": MessageLookupByLibrary.simpleMessage(
+      "این چیست؟",
+    ),
+    "converterImport": MessageLookupByLibrary.simpleMessage(
+      "تبدیل و وارد کردن",
+    ),
+    "converterImportButton": MessageLookupByLibrary.simpleMessage(
+      "تبدیل و وارد کردن",
+    ),
+    "converterImportDesc": MessageLookupByLibrary.simpleMessage(
+      "وارد کردن اشتراک از طریق مبدل خودتان",
+    ),
+    "converterModeChain": MessageLookupByLibrary.simpleMessage(
+      "تبدیل زنجیره‌ای",
+    ),
+    "converterModeNormal": MessageLookupByLibrary.simpleMessage(
+      "تبدیل استاندارد",
+    ),
+    "converterNameLabel": MessageLookupByLibrary.simpleMessage(
+      "نام اشتراک (اختیاری)",
+    ),
+    "converterNeedDeployFirst": MessageLookupByLibrary.simpleMessage(
+      "ابتدا مبدل خودتان را در بالا مستقر کنید — وارد کردن از طریق آن انجام می‌شود، پس اشتراک‌های شما هرگز از سرویس کس دیگری عبور نمی‌کند.",
+    ),
+    "converterNotDeployedHint": MessageLookupByLibrary.simpleMessage(
+      "هنوز مبدل خودتان را ندارید. آن را در حساب Cloudflare خودتان مستقر کنید — حدود یک دقیقه طول می‌کشد، روی سهمیه رایگان Cloudflare کار می‌کند و از آن پس اشتراک‌های شما را فقط سرویس خودتان تبدیل می‌کند.",
+    ),
+    "converterOpenTokenPage": MessageLookupByLibrary.simpleMessage(
+      "باز کردن صفحه توکن Cloudflare",
+    ),
+    "converterRedeploy": MessageLookupByLibrary.simpleMessage(
+      "استقرار دوباره / به‌روزرسانی",
+    ),
+    "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
+      "هر خط یکی؛ چند مبدأ در یک پیکربندی ادغام می‌شوند",
+    ),
+    "converterSourcesLabel": MessageLookupByLibrary.simpleMessage(
+      "پیوندهای اشتراک مبدأ",
+    ),
+    "converterStatusDeployed": MessageLookupByLibrary.simpleMessage(
+      "مستقر شده در",
+    ),
+    "converterStepAccount": MessageLookupByLibrary.simpleMessage("خواندن حساب"),
+    "converterStepCron": MessageLookupByLibrary.simpleMessage(
+      "تنظیم نوسازی روزانه",
+    ),
+    "converterStepFetch": MessageLookupByLibrary.simpleMessage("دانلود مبدل"),
+    "converterStepRoute": MessageLookupByLibrary.simpleMessage(
+      "فعال کردن نشانی",
+    ),
+    "converterStepSmoke": MessageLookupByLibrary.simpleMessage("بررسی اتصال"),
+    "converterStepStorage": MessageLookupByLibrary.simpleMessage(
+      "ساخت ذخیره‌سازی (KV · D1 · R2)",
+    ),
+    "converterStepSubdomain": MessageLookupByLibrary.simpleMessage(
+      "آماده‌سازی زیردامنه workers.dev",
+    ),
+    "converterStepUpload": MessageLookupByLibrary.simpleMessage(
+      "بارگذاری و اتصال ذخیره‌سازی",
+    ),
+    "converterStepVerify": MessageLookupByLibrary.simpleMessage("تأیید توکن"),
+    "converterStorage": MessageLookupByLibrary.simpleMessage("ذخیره‌سازی"),
+    "converterStorageBasic": MessageLookupByLibrary.simpleMessage(
+      "پایه (فقط KV)",
+    ),
+    "converterStorageFull": MessageLookupByLibrary.simpleMessage(
+      "کامل (KV + D1 + R2)",
+    ),
+    "converterTitle": MessageLookupByLibrary.simpleMessage("مبدل اشتراک"),
+    "converterTokenHint": MessageLookupByLibrary.simpleMessage(
+      "توکنی را که ساخته‌اید بچسبانید",
+    ),
+    "converterTokenLabel": MessageLookupByLibrary.simpleMessage(
+      "توکن API کلودفلر",
+    ),
+    "converterTokenRequired": MessageLookupByLibrary.simpleMessage(
+      "ابتدا توکن API کلودفلر خود را بچسبانید — روش ساخت آن در بخش توکنِ راهنما آمده است.",
+    ),
+    "converterTokenSaved": MessageLookupByLibrary.simpleMessage(
+      "توکن در این دستگاه ذخیره شده است",
+    ),
+    "converterVersion": MessageLookupByLibrary.simpleMessage("نسخه"),
     "copiedPackageName": MessageLookupByLibrary.simpleMessage(
       "نام پکیج کپی شد",
     ),
@@ -2597,16 +2772,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "rootGuideSteps": MessageLookupByLibrary.simpleMessage(
       "نحوه فعال‌کردن و جابه‌جایی",
     ),
-    "rootGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "عیب‌یابی",
-    ),
+    "rootGuideTroubles": MessageLookupByLibrary.simpleMessage("عیب‌یابی"),
     "rootNoRootHelp": MessageLookupByLibrary.simpleMessage(
       "دسترسی روت نیست: در مدیر روت خود (Magisk، KernelSU یا APatch) به این برنامه حقوق سوپریوزر بدهید، سپس دوباره تلاش کنید.",
     ),
     "rootStatusEbpfNo": MessageLookupByLibrary.simpleMessage(
       "eBPF: پشتیبانی نمی‌شود",
     ),
-    "rootStatusEbpfOk": MessageLookupByLibrary.simpleMessage("eBPF: پشتیبانی می‌شود"),
+    "rootStatusEbpfOk": MessageLookupByLibrary.simpleMessage(
+      "eBPF: پشتیبانی می‌شود",
+    ),
     "rootStatusNoRoot": MessageLookupByLibrary.simpleMessage(
       "دسترسی روت: در دسترس نیست",
     ),
@@ -3005,9 +3180,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "system": MessageLookupByLibrary.simpleMessage("سیستم"),
     "systemApp": MessageLookupByLibrary.simpleMessage("برنامه‌های سیستم"),
     "systemDns": MessageLookupByLibrary.simpleMessage("DNS"),
-    "systemExplicitAdapt": MessageLookupByLibrary.simpleMessage(
-      "مسیر تطبیقی",
-    ),
+    "systemExplicitAdapt": MessageLookupByLibrary.simpleMessage("مسیر تطبیقی"),
     "systemExplicitAdaptDesc": MessageLookupByLibrary.simpleMessage(
       "اگر ترافیک گیر کرد، فوراً بررسی کنید و فقط گروه دستی‌ای را که آن را حمل می‌کند جابه‌جا کنید. دو شکست در نشانی‌های بررسی متفاوت لازم است، سپس اتصال‌های گیرکرده رها می‌شوند. گروه‌های خودکار دیگر نمی‌توانند به اتصال مستقیم برگردند. اشتراک ویرایش نمی‌شود.",
     ),
@@ -3015,7 +3188,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "اعمال تنظیمات تأیید نشد",
     ),
     "systemExplicitApplyUnconfirmed": m87,
-    "systemExplicitBlockAds": MessageLookupByLibrary.simpleMessage("مسدودکردن تبلیغات"),
+    "systemExplicitBlockAds": MessageLookupByLibrary.simpleMessage(
+      "مسدودکردن تبلیغات",
+    ),
     "systemExplicitBlockAdsDesc": MessageLookupByLibrary.simpleMessage(
       "به‌طور پیش‌فرض خاموش است. دامنه‌های تبلیغاتی را با دسته GEOSITE category-ads-all در Mihomo رد می‌کند. فقط قوانین تبلیغاتی هم‌دسته در پروفایل را جایگزین می‌کند؛ قوانین نامرتبط می‌مانند.",
     ),
@@ -3183,9 +3358,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tools": MessageLookupByLibrary.simpleMessage("ابزارها"),
     "toolsSectionApp": MessageLookupByLibrary.simpleMessage("برنامه"),
-    "toolsSectionAppearance": MessageLookupByLibrary.simpleMessage(
-      "ظاهر",
-    ),
+    "toolsSectionAppearance": MessageLookupByLibrary.simpleMessage("ظاهر"),
     "toolsSectionDataPrivacy": MessageLookupByLibrary.simpleMessage(
       "داده و حریم خصوصی",
     ),
@@ -3466,9 +3639,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "سیستم فایل از قابلیت‌های فایل (xattr) پشتیبانی نمی‌کند؛ به setuid بازگشت داده شد",
     ),
     "years": m91,
-    "zygiskEnhance": MessageLookupByLibrary.simpleMessage(
-      "تقویت DNS زیگیسک",
-    ),
+    "zygiskEnhance": MessageLookupByLibrary.simpleMessage("تقویت DNS زیگیسک"),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
       "DNS سیستمی را بر پایه برنامه تقسیم کنید و حافظه‌های نهان حل‌کننده را جدا کنید. به روت و Zygisk Next (یا Zygisk توکار Magisk) با ماژول تقویت نصب‌شده نیاز دارد.",
     ),
@@ -3490,6 +3661,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "zygiskStatusMissing": MessageLookupByLibrary.simpleMessage(
       "Zygisk تشخیص داده نشد",
     ),
-    "zygiskStatusOk": MessageLookupByLibrary.simpleMessage("Zygisk تشخیص داده شد"),
+    "zygiskStatusOk": MessageLookupByLibrary.simpleMessage(
+      "Zygisk تشخیص داده شد",
+    ),
   };
 }

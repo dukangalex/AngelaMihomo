@@ -352,10 +352,13 @@ void main() {
       reason: 'hero main tier show-through $hero (design ≈0.32)',
     );
     // Sub tier (connections block, lower band, clear of the
-    // group block's drop shadow).
+    // group block's drop shadow). T559: the phone stack
+    // swapped the node line and the stats row, so the
+    // stats block's band moved down by the node line's
+    // height plus one row gap (352 → 410).
     final conn = await _showThrough(
       tester,
-      designY: 352,
+      designY: 410,
       fromX: 25,
       toX: 125,
       brightness: Brightness.dark,
@@ -494,15 +497,16 @@ void main() {
       lessThanOrEqualTo(signRect.top + 0.5),
       reason: 'figure rides above the sign name',
     );
-    // Text: 1.15× the ambient labelSmall (the T530 1.5× is
-    // rolled back).
+    // Text: scaled by kWatermarkTextScale off the ambient
+    // labelSmall (T530's 1.5× was rolled back to 1.15 by
+    // T532; T560 shrank the words again to 0.95).
     final signWidget = tester.widget<Text>(signFinder.first);
     final labelSmall = Theme.of(tester.element(trio)).textTheme.labelSmall!;
     expect(
       signWidget.style!.fontSize,
       closeTo((labelSmall.fontSize ?? 11) * kWatermarkTextScale, 0.01),
     );
-    expect(kWatermarkTextScale, 1.15);
+    expect(kWatermarkTextScale, 0.95);
     expect(tester.takeException(), isNull);
   });
 

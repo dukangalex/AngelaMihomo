@@ -2,6 +2,7 @@ import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/pages/scan.dart';
+import 'package:angelamihomo/pages/toolbox/converter_hub.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
@@ -57,14 +58,18 @@ Future<void> addProfileFromClipboard(BuildContext context) async {
 
     if (text == null || text.isEmpty) {
       if (context.mounted) {
-        context.showSnackBar(appLocalizations.emptyTip(appLocalizations.clipboard));
+        context.showSnackBar(
+          appLocalizations.emptyTip(appLocalizations.clipboard),
+        );
       }
       return;
     }
 
     if (!text.isUrl) {
       if (context.mounted) {
-        context.showSnackBar(appLocalizations.urlTip(appLocalizations.clipboard));
+        context.showSnackBar(
+          appLocalizations.urlTip(appLocalizations.clipboard),
+        );
       }
       return;
     }
@@ -84,7 +89,10 @@ Future<void> addProfileFromScan(BuildContext context) async {
     return;
   }
   if (globalState.isAndroidTV) {
-    await showDialog(context: context, builder: (_) => const TvQrImportDialog());
+    await showDialog(
+      context: context,
+      builder: (_) => const TvQrImportDialog(),
+    );
     return;
   }
   final url = await BaseNavigator.push(context, const ScanPage());
@@ -233,6 +241,26 @@ class AddProfileView extends StatelessWidget {
                   title: Text(appLocalizations.url),
                   subtitle: Text(appLocalizations.urlDesc),
                   onTap: _toAdd,
+                ),
+                Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: context.colorScheme.outlineVariant.withValues(
+                    alpha: context.colorScheme.brightness == Brightness.light
+                        ? 0.6
+                        : 0.45,
+                  ),
+                  indent: 16,
+                  endIndent: 16,
+                ),
+                ListItem(
+                  leading: const Icon(Icons.transform_rounded),
+                  title: Text(appLocalizations.converterImport),
+                  subtitle: Text(appLocalizations.converterImportDesc),
+                  onTap: () => BaseNavigator.push(
+                    context,
+                    const ConverterHubPage(focusImport: true),
+                  ),
                 ),
               ],
             ),

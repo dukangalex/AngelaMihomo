@@ -268,10 +268,13 @@ void main() {
     'sysProxy': Rect.fromLTWH(18, 166, 235, 51),
     'group': Rect.fromLTWH(18, 229, 212, 62),
     'intranet': Rect.fromLTWH(237, 229, 156, 62),
-    'connections': Rect.fromLTWH(18, 303, 114, 57),
-    'todayTraffic': Rect.fromLTWH(139, 303, 122, 57),
-    'memory': Rect.fromLTWH(268, 303, 125, 57),
-    'nodeLine': Rect.fromLTWH(18, 372, 375, 46),
+    // T559: the node line and the stats row swapped
+    // seats (node line up, stats below it); the zodiac
+    // and subscription seats below them are unchanged.
+    'connections': Rect.fromLTWH(18, 361, 114, 57),
+    'todayTraffic': Rect.fromLTWH(139, 361, 122, 57),
+    'memory': Rect.fromLTWH(268, 361, 125, 57),
+    'nodeLine': Rect.fromLTWH(18, 303, 375, 46),
     'zodiac': Rect.fromLTWH(18, 430, 375, 90),
     'subscription': Rect.fromLTWH(18, 532, 375, 184),
   };
@@ -331,15 +334,19 @@ void main() {
                         child: Column(
                           children: [
                             const SizedBox(height: 4),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Stack(
-                              children: [
-                                const Positioned.fill(child: HeroCleanField()),
-                                BlockHomePanel(data: _realFixture()),
-                              ],
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
+                              child: Stack(
+                                children: [
+                                  const Positioned.fill(
+                                    child: HeroCleanField(),
+                                  ),
+                                  BlockHomePanel(data: _realFixture()),
+                                ],
+                              ),
                             ),
-                          ),
                             const SizedBox(height: 12),
                             const HomeWatermarkStrip(themeId: 'scorpio'),
                             const SizedBox(height: 84),

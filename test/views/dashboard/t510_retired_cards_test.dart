@@ -87,8 +87,11 @@ void main() {
     // way the add-panel preview test does.
     await AppLocalizations.load(const Locale('en'));
     final entries = orderedToolboxEntries(const []);
-    expect(entries.length, 13);
-    final moved = entries.sublist(10);
+    // T558 appended the converter hub after these three:
+    // 14 entries, the three still sit right after the ten.
+    expect(entries.length, 14);
+    expect(entries[13].id, 'converter');
+    final moved = entries.sublist(10, 13);
     expect(moved.map((e) => e.id), [
       'providersInfo',
       'fcmStatus',
