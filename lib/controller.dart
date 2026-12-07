@@ -44,7 +44,11 @@ import 'common/update_installer.dart';
 import 'models/models.dart';
 import 'views/profiles/override_profile.dart';
 import 'views/proxies/common.dart'
-    show cancelDelayTests, scheduleSwitchDelayTest, testSwitchedGroupDelay;
+    show
+        cancelDelayTests,
+        scheduleSwitchDelayTest,
+        switchDelayTestScheduler,
+        testSwitchedGroupDelay;
 
 class AppController {
   int? lastProfileModified;
@@ -88,11 +92,19 @@ class AppController {
   int _setupGeneration = 0;
   String? _loadedProfileId;
   final Set<String> _updatingProfileIds = {};
-  // T552: the profile id an [updateProfile] of the CURRENT profile
-  // armed a one-shot delay test for. Consumed by [applyProfile] once
-  // an apply has actually landed that profile's new configuration in
-  // the core (see [_testCurrentNodeAfterPendingApply]).
-  String? _delayTestOnAppliedProfileId;
+  // T571: set when a config reload's delay-test teardown killed a
+  // measurement that was still in flight (its placeholder stood in
+  // the delay store, or a switch test sat in its settle window).
+  // The reload discards the killed measurement's result through
+  // the epoch guard, so without a record the tap or switch that
+  // asked for it would silently never land; [applyProfile]'s
+  // post-apply step reads this and re-measures the current node
+  // once the new configuration is in the core. Reset at the start
+  // of every apply cycle. (The T552 arm itself — the profile an
+  // [updateProfile] armed a linked test for — lives in
+  // linkedDelayTestArmProvider, so the home node line can show
+  // the armed window as testing; see [testCurrentNodeAfterApply].)
+  bool _reloadDroppedDelayTest = false;
   final Lock _bundleLock = Lock();
   final Set<String> _pendingBundleIds = {};
   final Set<String> _refreshingBundleIds = {};
@@ -191,8 +203,27 @@ class AppController {
   }
 
   void _cancelDelayTests() {
+    cancelDelayTestsCompletely();
+  }
+
+  /// T571: the one teardown every delay-test cancellation goes
+  /// through: the coordinator / request pool / switch scheduler
+  /// cancel AND the testing placeholders dropped from the shared
+  /// delay store. The drop is not garnish — a placeholder left
+  /// behind is a readout stuck on "testing" forever, because the
+  /// result that would replace it is discarded by the epoch guard
+  /// the same cancel raises (the global run's cancel used to skip
+  /// the drop, which stranded every placeholder it had written).
+  /// Whether a measurement died here — a placeholder dropped, or
+  /// a switch test still in its settle window — is remembered in
+  /// [_reloadDroppedDelayTest] for the post-apply step.
+  void cancelDelayTestsCompletely() {
+    final pendingSwitchTest = switchDelayTestScheduler.pendingGroupName != null;
     cancelDelayTests();
-    _ref.read(delayDataSourceProvider.notifier).dropTesting();
+    final dropped = _ref.read(delayDataSourceProvider.notifier).dropTesting();
+    if (dropped || pendingSwitchTest) {
+      _reloadDroppedDelayTest = true;
+    }
   }
 
   Future<void> flushDns() async {
@@ -730,7 +761,11 @@ class AppController {
       // pushes the new configuration into the core, so a probe
       // fired now would measure the old configuration. The arm
       // is consumed by applyProfile once an apply has landed.
-      _delayTestOnAppliedProfileId = profile.id;
+      // T571: the arm lives in a provider so the home node line
+      // can show the armed window as testing — the refresh and
+      // its linked test read as one continuous measurement
+      // instead of the button sitting idle while the apply lands.
+      _ref.read(linkedDelayTestArmProvider.notifier).state = profile.id;
       applyProfileDebounce(silence: true);
     } finally {
       _updatingProfileIds.remove(profile.id);
@@ -1318,6 +1353,9 @@ class AppController {
 
   Future<bool> _applyProfile() async {
     if (_ref.read(currentProfileProvider) == null) return false;
+    // A new apply cycle starts clean: only a measurement THIS
+    // reload kills may ask the post-apply step for a re-test.
+    _reloadDroppedDelayTest = false;
     _invalidateCoreReads();
     unawaited(
       clashCore.requestGc().then<void>(
@@ -1347,27 +1385,76 @@ class AppController {
   }
 
   Future<void> applyProfile({bool silence = false}) async {
-    final applied = await _coreLifecycleLock.synchronized(() async {
-      if (silence) {
-        try {
-          return await _applyProfile();
-        } catch (err) {
-          globalState.showNotifier(failureNoticeOf(err));
-          rethrow;
+    final bool applied;
+    try {
+      applied = await _coreLifecycleLock.synchronized(() async {
+        if (silence) {
+          try {
+            return await _applyProfile();
+          } catch (err) {
+            globalState.showNotifier(failureNoticeOf(err));
+            rethrow;
+          }
         }
-      }
-      var ok = false;
-      await safeRun(() async {
-        ok = await _applyProfile();
-      }, needLoading: true);
-      return ok;
-    });
+        var ok = false;
+        await safeRun(() async {
+          ok = await _applyProfile();
+        }, needLoading: true);
+        return ok;
+      });
+    } catch (_) {
+      // The apply died midway: no landed apply will consume the
+      // armed linked test, so the cycle ends here instead of
+      // leaving the home line showing a test that never comes.
+      _clearLinkedDelayTestArm();
+      rethrow;
+    }
     // Outside the lifecycle lock on purpose: the probe below talks
     // to the core's delay endpoint and must not hold up other
     // lifecycle work while it measures.
     if (applied) {
-      _testCurrentNodeAfterPendingApply();
+      testCurrentNodeAfterApply();
+    } else {
+      _clearLinkedDelayTestArm();
     }
+  }
+
+  void _clearLinkedDelayTestArm() {
+    if (_ref.read(linkedDelayTestArmProvider) != null) {
+      _ref.read(linkedDelayTestArmProvider.notifier).state = null;
+    }
+  }
+
+  /// T571: the post-apply delay-test step of [applyProfile]. The
+  /// T552 arm an [updateProfile] left is consumed first — the
+  /// refresh's own linked test. When no arm fires (a plain config
+  /// apply, or the arm's conditions no longer hold), a reload
+  /// that killed an in-flight measurement gets its re-test here
+  /// instead: the measurement a tap or a node switch asked for
+  /// is never silently swallowed by a reload landing mid-probe.
+  void testCurrentNodeAfterApply() {
+    if (_testCurrentNodeAfterPendingApply()) {
+      _reloadDroppedDelayTest = false;
+      return;
+    }
+    if (!_reloadDroppedDelayTest) return;
+    _reloadDroppedDelayTest = false;
+    _fireCurrentNodeDelayTest();
+  }
+
+  /// The fire-time conditions and the probe itself, shared by
+  /// the armed linked test and the reload re-test: the core must
+  /// be running, the mode must not be direct and the main group
+  /// must be known. Returns whether the probe actually fired.
+  bool _fireCurrentNodeDelayTest() {
+    final isRunning =
+        globalState.isStart || _ref.read(runTimeProvider.notifier).isStart;
+    if (!isRunning) return false;
+    if (_ref.read(patchClashConfigProvider).mode == Mode.direct) return false;
+    final groupName = _ref.read(currentMainGroupNameProvider);
+    if (groupName == null) return false;
+    unawaited(testSwitchedGroupDelay(groupName));
+    return true;
   }
 
   /// T552: consume the delay-test arm an [updateProfile] of the
@@ -1392,18 +1479,12 @@ class AppController {
   /// then the measured value. A group test already in flight
   /// coalesces through the shared request pool instead of
   /// doubling the probe.
-  void _testCurrentNodeAfterPendingApply() {
-    final profileId = _delayTestOnAppliedProfileId;
-    if (profileId == null) return;
-    _delayTestOnAppliedProfileId = null;
-    if (profileId != _ref.read(currentProfileIdProvider)) return;
-    final isRunning =
-        globalState.isStart || _ref.read(runTimeProvider.notifier).isStart;
-    if (!isRunning) return;
-    if (_ref.read(patchClashConfigProvider).mode == Mode.direct) return;
-    final groupName = _ref.read(currentMainGroupNameProvider);
-    if (groupName == null) return;
-    unawaited(testSwitchedGroupDelay(groupName));
+  bool _testCurrentNodeAfterPendingApply() {
+    final profileId = _ref.read(linkedDelayTestArmProvider);
+    if (profileId == null) return false;
+    _ref.read(linkedDelayTestArmProvider.notifier).state = null;
+    if (profileId != _ref.read(currentProfileIdProvider)) return false;
+    return _fireCurrentNodeDelayTest();
   }
 
   Future<void> handleChangeProfile({
@@ -1413,6 +1494,10 @@ class AppController {
     String? requestedProfileId,
   }) {
     return _coreLifecycleLock.synchronized(() async {
+      // A switch supersedes any linked test the previous
+      // profile's refresh armed (T571): the arm belongs to the
+      // old profile's update cycle, not to this one.
+      if (profileChanged) _clearLinkedDelayTestArm();
       if (profileChanged &&
           !_hasProfileRollbackId &&
           previousProfileId != null) {
