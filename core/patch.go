@@ -1081,6 +1081,25 @@ func patchProxyGroups(raw *config.RawConfig, params *PatchParams) {
 			}
 		}
 	}
+
+	// T574 (F2): a provider-sourced group (use / include-all*) whose
+	// author declared no empty-fallback inherits the kernel default
+	// COMPATIBLE — a direct connection — whenever a provider refresh
+	// enumerates zero members (empty payload, a filter that no longer
+	// matches renamed nodes, a corrupt provider file). Force a
+	// fail-closed fallback for those groups. A group that declares
+	// its own non-empty fallback keeps it, and static-list groups are
+	// untouched: their emptied case is the T86 fail-closed above,
+	// which only applies when the exclusion filter ran.
+	for _, group := range raw.ProxyGroup {
+		if group == nil || !hasGroupSource(group) {
+			continue
+		}
+		if value, _ := group["empty-fallback"].(string); strings.TrimSpace(value) != "" {
+			continue
+		}
+		group["empty-fallback"] = "REJECT"
+	}
 }
 
 const explicitChainGroup = "链式落地"
@@ -1576,6 +1595,13 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 				"tolerance": 200,
 				"timeout":   5000,
 				"hidden":    true,
+				// T574 (F1): the subgroup's members come from a
+				// provider enumeration at runtime; if a refresh
+				// empties it, the kernel would fall back to
+				// COMPATIBLE (a direct connection) because
+				// copyGroupSourceKeys does not carry the source
+				// group's empty-fallback. Fail closed instead.
+				"empty-fallback": "REJECT",
 			}
 			if len(landingMembers) > 0 {
 				auto["proxies"] = landingMembers
@@ -1602,6 +1628,11 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 			// keys are inherited the same way.
 			expandedGroup["type"] = "select"
 			expandedGroup["proxies"] = landingMembers
+			// T574 (F1): this group becomes the chain landing; like
+			// the hardened entry group, it must fail closed rather
+			// than fall back to a direct connection if its runtime
+			// member enumeration ever comes up empty.
+			expandedGroup["empty-fallback"] = "REJECT"
 			delete(expandedGroup, "url")
 			if sourceFromChild {
 				copyGroupSourceKeys(expandedGroup, sourceGroup)
@@ -1613,6 +1644,9 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 				"name":    chainGroup,
 				"type":    "select",
 				"proxies": landingMembers,
+				// T574 (F1): see the auto subgroup above — a
+				// provider-sourced landing must fail closed.
+				"empty-fallback": "REJECT",
 			}
 			if sourceGroup != nil {
 				copyGroupSourceKeys(landing, sourceGroup)
@@ -1624,6 +1658,8 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 				"name":    chainGroup,
 				"type":    "select",
 				"proxies": landingMembers,
+				// T574 (F1): generated landing groups fail closed.
+				"empty-fallback": "REJECT",
 			})
 		}
 		// The chain must not be inserted into its own entry group or any

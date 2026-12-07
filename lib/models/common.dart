@@ -530,7 +530,16 @@ extension GroupExt on Group {
     if (type.isComputedSelected) {
       return realNow.isNotEmpty ? realNow : proxyName;
     }
-    return proxyName.isNotEmpty ? proxyName : realNow;
+    // T574 (F3): a stored selection that names a member the group no
+    // longer has (a subscription update renamed or removed it) must
+    // not be presented as current — the core has already landed the
+    // group somewhere safe, and realNow names that landing. When the
+    // member list is unavailable the stored name cannot be judged, so
+    // it is kept as before.
+    final storedIsMember =
+        proxyName.isNotEmpty &&
+        (all.isEmpty || all.any((proxy) => proxy.name == proxyName));
+    return storedIsMember ? proxyName : realNow;
   }
 }
 
