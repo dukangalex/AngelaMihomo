@@ -265,17 +265,20 @@ void main() {
   const designPieces = <String, Rect>{
     // T563: the phone stack carries the user's numbered
     // reading order (subscription fifth, zodiac last).
-    'hero': Rect.fromLTWH(55.5, 0, 300, 82),
-    'tun': Rect.fromLTWH(210.1, 94, 182.9, 52),
-    'sysProxy': Rect.fromLTWH(18, 158, 375, 46),
-    'group': Rect.fromLTWH(18, 401, 375, 57),
-    'intranet': Rect.fromLTWH(18, 584, 137.2, 52),
-    'connections': Rect.fromLTWH(147, 524, 114, 52),
-    'todayTraffic': Rect.fromLTWH(18, 524, 122, 52),
-    'memory': Rect.fromLTWH(268, 524, 125, 52),
-    'nodeLine': Rect.fromLTWH(18, 470, 375, 42),
-    'zodiac': Rect.fromLTWH(18, 648, 375, 78),
-    'subscription': Rect.fromLTWH(18, 216, 375, 173),
+    // T565: the pair row (system proxy + node selection
+    // side by side at 176), the full-width hero, the
+    // fuller seats — the stack stands 730 tall.
+    'hero': Rect.fromLTWH(18, 0, 375, 96),
+    'tun': Rect.fromLTWH(210.1, 108, 182.9, 56),
+    'sysProxy': Rect.fromLTWH(18, 176, 200, 68),
+    'group': Rect.fromLTWH(225, 176, 168, 68),
+    'intranet': Rect.fromLTWH(18, 576, 137.2, 56),
+    'connections': Rect.fromLTWH(147, 512, 114, 56),
+    'todayTraffic': Rect.fromLTWH(18, 512, 122, 56),
+    'memory': Rect.fromLTWH(268, 512, 125, 56),
+    'nodeLine': Rect.fromLTWH(18, 452, 375, 48),
+    'zodiac': Rect.fromLTWH(18, 644, 375, 86),
+    'subscription': Rect.fromLTWH(18, 256, 375, 190),
   };
 
   for (final brightness in Brightness.values) {

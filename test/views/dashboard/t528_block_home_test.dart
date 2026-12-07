@@ -486,7 +486,17 @@ void main() {
     );
     expect(taps.testNode, 1, reason: 'speed button tests the current node');
     expect(taps.nodeInfo, 1, reason: 'the button does not open the detail');
-    await tester.tap(find.byIcon(Icons.refresh));
+    // T565: the round refresh button's face is the
+    // helm wheel now — tap it by its painter, the way
+    // the zodiac discs are tapped below.
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) =>
+            w is CustomPaint &&
+            w.painter != null &&
+            w.painter.runtimeType.toString() == '_HelmWheelPainter',
+      ),
+    );
     expect(taps.wheel, 1, reason: 'round refresh button updates');
     // T549 B1: the glyph is vector line work — tap the
     // leo disc by its painter, not by glyph text.

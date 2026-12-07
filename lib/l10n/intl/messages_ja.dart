@@ -1825,6 +1825,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "ボトムナビゲーションのアニメーションと触覚フィードバック",
     ),
     "navConnections": MessageLookupByLibrary.simpleMessage("セッション"),
+    "navHome": MessageLookupByLibrary.simpleMessage("ホーム"),
     "navPalace": MessageLookupByLibrary.simpleMessage("テーマ"),
     "navTools": MessageLookupByLibrary.simpleMessage("ツール"),
     "network": MessageLookupByLibrary.simpleMessage("ネットワーク"),

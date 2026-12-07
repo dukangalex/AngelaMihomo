@@ -2225,6 +2225,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Анимация и тактильная отдача нижней панели навигации",
     ),
     "navConnections": MessageLookupByLibrary.simpleMessage("Сессии"),
+    "navHome": MessageLookupByLibrary.simpleMessage("Главная"),
     "navPalace": MessageLookupByLibrary.simpleMessage("Темы"),
     "navTools": MessageLookupByLibrary.simpleMessage("Еще"),
     "network": MessageLookupByLibrary.simpleMessage("Сеть"),

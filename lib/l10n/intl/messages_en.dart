@@ -2122,6 +2122,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Bottom navigation bar animation and haptic feedback",
     ),
     "navConnections": MessageLookupByLibrary.simpleMessage("Connections"),
+    "navHome": MessageLookupByLibrary.simpleMessage("Home"),
     "navPalace": MessageLookupByLibrary.simpleMessage("Theme"),
     "navTools": MessageLookupByLibrary.simpleMessage("More"),
     "network": MessageLookupByLibrary.simpleMessage("Network"),

@@ -14,6 +14,16 @@
 // both brightnesses, with captures for the visual
 // audit.
 //
+// T565 (user ruling 2026-12-07): ONE deliberate
+// exception to the strict sequence — on the stack,
+// duo and trio the system proxy (4) and the node
+// selection (6) form a side-by-side pair row above
+// the subscription, so those kinds read 4, 6 before
+// 5. The wide reflow keeps its columns (and with
+// them the strict 4, 5, 6). The pair assertions
+// themselves (one shared row, long names whole)
+// live in t565_test.dart.
+//
 // T564 (user ruling 2026-12-06): the watermark's
 // name + date text shares the figure's presence —
 // the same opacity and the same blur, painted at
@@ -185,19 +195,34 @@ Future<void> _capture(WidgetTester tester, GlobalKey key, String name) async {
 /// One layout kind at its design size: the surface
 /// the bench seats, and the column split lines (in
 /// design x) that define its reading order.
+/// [pairFirst] marks the kinds carrying the T565
+/// pair row (4 and 6 read before 5).
 class _KindBench {
   final HomeLayoutKind kind;
   final Size design;
   final List<double> columnSplits;
   final String tunLabel;
+  final bool pairFirst;
 
-  const _KindBench(this.kind, this.design, this.columnSplits, this.tunLabel);
+  const _KindBench(
+    this.kind,
+    this.design,
+    this.columnSplits,
+    this.tunLabel, {
+    this.pairFirst = false,
+  });
 }
 
 const _benches = <_KindBench>[
-  _KindBench(HomeLayoutKind.stack, Size(411, 726), [], 'VPN'),
-  _KindBench(HomeLayoutKind.duo, Size(764, 523), [382], 'VPN'),
-  _KindBench(HomeLayoutKind.trio, Size(1156, 336), [389, 767], 'VPN'),
+  _KindBench(HomeLayoutKind.stack, Size(411, 730), [], 'VPN', pairFirst: true),
+  _KindBench(HomeLayoutKind.duo, Size(764, 556), [382], 'VPN', pairFirst: true),
+  _KindBench(
+    HomeLayoutKind.trio,
+    Size(1156, 346),
+    [389, 767],
+    'VPN',
+    pairFirst: true,
+  ),
   _KindBench(HomeLayoutKind.wide, Size(2242, 1277), [741, 1482], '虚拟网卡'),
 ];
 
@@ -270,14 +295,18 @@ void main() {
           expect(panel.height, closeTo(bench.design.height, 1.5));
 
           // The user's numbered sequence, located by
-          // each piece's own label.
+          // each piece's own label. T565: on the pair
+          // kinds the selection (6) reads before the
+          // subscription (5) — the user's deliberate
+          // exception, not a regression.
           final labels = <String>[
             '连接状态',
             '规则',
             bench.tunLabel,
             '系统代理',
+            if (bench.pairFirst) '节点选择',
             'Kitty Network(1)',
-            '节点选择',
+            if (!bench.pairFirst) '节点选择',
             '当前节点',
             '今日流量',
             '活跃连接',
@@ -292,6 +321,22 @@ void main() {
             final f = find.text(label);
             expect(f, findsOneWidget, reason: 'label present: $label');
             rects[label] = tester.getRect(f);
+          }
+          if (bench.pairFirst) {
+            // T565: on the pair kinds the selection
+            // piece is a three-line stack sharing the
+            // system proxy's row; its band for the
+            // row test is the whole stack's extent
+            // (caption over name over location), not
+            // the caption line alone — a single line
+            // of a centred stack rides above the row's
+            // centre by construction, which is not a
+            // reading-order fact.
+            var band = rects['节点选择']!;
+            for (final line in ['默认代理', 'Boulder (Downtown)']) {
+              band = band.expandToInclude(tester.getRect(find.text(line)));
+            }
+            rects['节点选择'] = band;
           }
 
           int columnOf(Rect r, String label) {

@@ -5925,6 +5925,18 @@ class AppLocalizations {
     );
   }
 
+  /// `Home`
+  ///
+  /// T565 (user ruling 2026-12-07): the bottom nav's
+  /// labels take plain functional wording. The
+  /// dashboard item reads through this key （首页）;
+  /// the home page's header carries the brand
+  /// wordmark (AppIdentity.displayName), not a page
+  /// name.
+  String get navHome {
+    return Intl.message('Home', name: 'navHome', desc: '', args: []);
+  }
+
   /// `More`
   String get navTools {
     return Intl.message('More', name: 'navTools', desc: '', args: []);
