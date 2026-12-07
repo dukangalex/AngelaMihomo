@@ -454,6 +454,50 @@ class Request {
     return _getResponseForUrl(url, ResponseType.plain);
   }
 
+  /// T562: one subscription fetch for the local converter,
+  /// through the same guarded download chain as profile
+  /// downloads (per-hop target guard, proxy handling), but
+  /// with the caller's User-Agent — the converter rotates
+  /// UAs because some providers answer differently per
+  /// client. The reference implementation gives each fetch
+  /// 20 seconds; anything non-2xx throws, like its
+  /// `if (!resp.ok) throw`.
+  Future<({String text, String? userinfo})> fetchConverterText(
+    String url,
+    String userAgent,
+  ) async {
+    final (requestUrl, baseHeaders) = _authorizedRequest(url);
+    final headers = {...baseHeaders, 'User-Agent': userAgent};
+    final response = await _withPlainEncodingRetry(
+      headers,
+      (requestHeaders) => _sendFollowingRedirects(
+        requestUrl,
+        (target) => _clashDio.get(
+          target,
+          options: Options(
+            responseType: ResponseType.bytes,
+            headers: requestHeaders,
+            followRedirects: false,
+            validateStatus: _acceptRedirectResponses,
+            receiveTimeout: const Duration(seconds: 20),
+          ),
+        ),
+      ),
+    );
+    final status = response.statusCode ?? 0;
+    if (status < 200 || status >= 300) {
+      throw HttpException('HTTP $status for $url');
+    }
+    final bytes = _decompressIfNeeded(
+      _bytesFromResponse(response),
+      response.headers,
+    );
+    return (
+      text: utf8.decode(bytes, allowMalformed: true),
+      userinfo: response.headers.value('subscription-userinfo'),
+    );
+  }
+
   Future<MemoryImage?> getImage(String url) async {
     if (url.isEmpty) return null;
     final response = await _dio.get<Uint8List>(

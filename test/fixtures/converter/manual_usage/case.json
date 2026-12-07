@@ -1,0 +1,10 @@
+{
+ "items": "ss://YWVzLTI1Ni1nY206bXlwYXNz@self.example.com:8388#自建 01",
+ "params": {
+  "name": "自建订阅",
+  "traffic": "1.5TB",
+  "used": "20G",
+  "expire": "1798761600"
+ },
+ "fetch": {}
+}

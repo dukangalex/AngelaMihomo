@@ -1,0 +1,5 @@
+{
+ "items": "{\"outbounds\":[{\"type\":\"selector\",\"tag\":\"节点选择\",\"outbounds\":[\"a\"]},{\"type\":\"direct\",\"tag\":\"direct\"},{\"type\":\"vless\",\"tag\":\"韩国 首尔 01\",\"server\":\"kr1.example.com\",\"server_port\":443,\"uuid\":\"33333333-4444-5555-6666-777777777777\",\"tls\":{\"enabled\":true,\"server_name\":\"c.example.com\",\"reality\":{\"enabled\":true,\"public_key\":\"PK2\",\"short_id\":\"cd34\"},\"utls\":{\"enabled\":true,\"fingerprint\":\"chrome\"}},\"transport\":{\"type\":\"ws\",\"path\":\"/p\",\"headers\":{\"Host\":\"h.example.com\"}}},{\"type\":\"shadowsocks\",\"tag\":\"德国 法兰克福\",\"server\":\"de1.example.com\",\"server_port\":8388,\"method\":\"aes-128-gcm\",\"password\":\"pw3\"},{\"type\":\"hysteria2\",\"tag\":\"法国 巴黎\",\"server\":\"fr1.example.com\",\"server_port\":443,\"password\":\"pw4\",\"obfs\":{\"type\":\"salamander\",\"password\":\"obfspw\"},\"tls\":{\"enabled\":true,\"server_name\":\"d.example.com\"}}]}",
+ "params": {},
+ "fetch": {}
+}

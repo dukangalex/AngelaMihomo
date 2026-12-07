@@ -786,102 +786,60 @@ class MessageLookup extends MessageLookupByLibrary {
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "RESTful API access password",
     ),
-    "converterAddress": MessageLookupByLibrary.simpleMessage("Address"),
-    "converterChangeToken": MessageLookupByLibrary.simpleMessage(
-      "Change token",
-    ),
-    "converterClearLocal": MessageLookupByLibrary.simpleMessage(
-      "Clear local record",
-    ),
-    "converterDeploy": MessageLookupByLibrary.simpleMessage(
-      "Deploy to my Cloudflare",
-    ),
-    "converterDeployDone": MessageLookupByLibrary.simpleMessage(
-      "Your converter is deployed and answering.",
-    ),
-    "converterDeploySection": MessageLookupByLibrary.simpleMessage(
-      "My Converter",
-    ),
+    "converterConverting": MessageLookupByLibrary.simpleMessage("Converting…"),
     "converterDesc": MessageLookupByLibrary.simpleMessage(
-      "Convert subscription links into ready-to-use configs with your own converter, deployed into your own Cloudflare account — nobody else\'s server is ever used.",
+      "Convert subscriptions into ready-to-use configs right on this device — no account, no token, no server in between.",
     ),
     "converterDescShort": MessageLookupByLibrary.simpleMessage(
-      "Your own converter in your own account",
+      "Convert subscriptions on this device",
     ),
-    "converterEntryLabel": MessageLookupByLibrary.simpleMessage(
-      "Entry subscription URL",
+    "converterErrFetchFailed": MessageLookupByLibrary.simpleMessage(
+      "The subscription address could not be opened. Check the network connection and the address, then try again.",
     ),
-    "converterErrChainRequired": MessageLookupByLibrary.simpleMessage(
-      "Chain conversion needs both an entry and an exit subscription URL.",
-    ),
-    "converterErrFetch": MessageLookupByLibrary.simpleMessage(
-      "The converter program could not be downloaded from its official repository. Check the network and try again.",
-    ),
-    "converterErrGeneric": MessageLookupByLibrary.simpleMessage(
-      "The deploy did not finish. Check the network and token, then try again — completed steps are reused, nothing is duplicated.",
-    ),
-    "converterErrNetwork": MessageLookupByLibrary.simpleMessage(
-      "The converter was deployed but did not answer the health check yet. Wait a minute and redeploy, or check the address in a browser.",
-    ),
-    "converterErrPermission": MessageLookupByLibrary.simpleMessage(
-      "This token is missing a permission the deploy needs. Recreate it with the four permissions listed in the guide\'s token section.",
-    ),
-    "converterErrQuota": MessageLookupByLibrary.simpleMessage(
-      "A Cloudflare free-tier limit was hit. Wait a while and try again; nothing was charged.",
+    "converterErrNoNodes": MessageLookupByLibrary.simpleMessage(
+      "No usable nodes were found. Check that the sources are valid subscriptions and that the links are complete.",
     ),
     "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
-      "Add at least one source subscription URL.",
+      "Add at least one subscription source.",
     ),
-    "converterErrTokenInvalid": MessageLookupByLibrary.simpleMessage(
-      "Cloudflare rejected this token. Check that you copied it whole and that it has not expired, then try again.",
+    "converterExpireLabel": MessageLookupByLibrary.simpleMessage(
+      "Expiry date (optional)",
     ),
-    "converterErrVersion": MessageLookupByLibrary.simpleMessage(
-      "The downloaded converter program failed its integrity check (its version does not match the release record), so it was not deployed. Try again later.",
+    "converterGuideChainBody": MessageLookupByLibrary.simpleMessage(
+      "Earlier converter setups built chained configs (entry subscription → exit subscription) on a server. In this app, chaining is a native feature instead: import the subscriptions normally, then set up the chain in the app\'s chain settings — the landing group, entry and exit are chosen there and applied by the core directly. Converted subscriptions work with chains exactly like any other subscription.",
     ),
-    "converterExitLabel": MessageLookupByLibrary.simpleMessage(
-      "Exit subscription URL",
+    "converterGuideChainTitle": MessageLookupByLibrary.simpleMessage(
+      "About chains",
     ),
     "converterGuideDataBody": MessageLookupByLibrary.simpleMessage(
-      "Updating is the same button: Redeploy downloads the newest converter release, checks it the same way, and uploads it under the same name with the same storage bound. Your short links, settings and data stay exactly where they were — an update never wipes them. The hub always shows the version you are running and the fingerprint of the program that was uploaded.\nWhere things live: the converter program and its data live in your Cloudflare account; this device keeps only the deployment record (account, address, version) and, in its secure storage, your token. Clearing the local record removes both from this device — the converter itself keeps running in your account until you delete it there.",
+      "Everything happens on this device. The sources you paste, the nodes they contain and the converted config never leave the device, except for one thing: fetching your own subscription addresses, which is the same request any subscription update makes. No account, no token and no third-party service is involved, and nothing about your subscriptions is sent to the developer. The imported subscription stores its sources on the device so updates can re-convert locally; delete the subscription and its sources go with it.",
     ),
     "converterGuideDataTitle": MessageLookupByLibrary.simpleMessage(
-      "Updates & your data",
-    ),
-    "converterGuideDeployBody": MessageLookupByLibrary.simpleMessage(
-      "Paste the token on the hub page and tap Deploy. The app then:\n1. Verifies the token with Cloudflare.\n2. Reads your account (the first one the token can see).\n3. Prepares your workers.dev subdomain if you have never used Workers — this becomes part of your converter\'s address.\n4. Creates the storage: KV (required — short links and the rule mirror), plus D1 and R2 (recommended — a database for links and a bucket for large rule files; if your account cannot create them, the converter still works on KV alone and the hub shows “Basic” storage).\n5. Downloads the converter program from its official open-source repository and checks its integrity: the version inside the program must match the repository\'s release record, and its fingerprint is saved with your deployment.\n6. Uploads the program under the name subscription-chain-converter and binds the storage to it, with a fresh secret that guards its refresh endpoint.\n7. Sets the daily refresh timer (04:35 Beijing time) that keeps its rule mirror current.\n8. Enables its workers.dev address and calls it once to confirm it answers.\nNothing is charged at any step: everything created sits inside Cloudflare\'s free allowances.",
-    ),
-    "converterGuideDeployTitle": MessageLookupByLibrary.simpleMessage(
-      "Deploy: what each step does",
+      "Privacy & your data",
     ),
     "converterGuideErrorsBody": MessageLookupByLibrary.simpleMessage(
-      "Token rejected: the copy was incomplete, the token expired, or it was deleted. Create a fresh one (guide: token section) and paste it whole.\nMissing permission: the token lacks one of the four permissions. Recreate it with all four; recreating is easier than editing.\nFree-tier limit: a Cloudflare allowance was hit. Wait and redeploy — finished steps are reused, so nothing is created twice.\nR2 not enabled: some accounts must open the R2 page in the Cloudflare dashboard once before a bucket can be created. The deploy continues with Basic storage meanwhile; enable R2 there and redeploy for the full tier.\nSubdomain step fails: your account may already have a workers.dev subdomain in use — that is fine, the app reuses it. If it keeps failing, open Workers in the dashboard once to finish the first-time setup, then redeploy.\nConverter unreachable: right after deploying, the address can take a minute to spread. Wait, then redeploy (it is the same flow and keeps your data).\nSource link invalid: the source subscription itself failed to download or is not a subscription. Check it in a browser first.\nConverted config rejected by the app: the source may be empty or in a format the converter does not support — try the source directly as a normal URL import to compare.",
+      "No usable nodes: every source failed to produce a node — the links may be incomplete, the subscriptions empty or expired, or in a format the converter does not read. Try opening a source link in a browser to check it answers.\\nAddress could not be opened: the device could not fetch a subscription at all. Check the network (the app fetches through the same guarded path as subscription downloads) and the address itself.\\nA source that answers with an error page is skipped after several tries with different client identities; if at least one source yields nodes, the conversion still succeeds with those.\\nConverted config rejected by the app: report the source to its provider — the converter only emits configs in the standard layout, so a rejection usually means the source itself was malformed.",
     ),
     "converterGuideErrorsTitle": MessageLookupByLibrary.simpleMessage(
       "When something goes wrong",
     ),
     "converterGuideImportBody": MessageLookupByLibrary.simpleMessage(
-      "Once deployed, importing is one step: fill in the source subscription URL (one per line — several sources merge into a single config), pick a name if you like, and tap Convert & import. The app builds a conversion link on YOUR converter and adds it as the subscription. Because the link itself carries the conversion, every later update of that subscription re-runs the conversion automatically — fresh nodes, same rules.\nChain mode takes an entry subscription and an exit subscription and produces a config where traffic lands through the chain. The converter applies the standard group defaults (region groups pick automatically, the default proxy leads, chains land where configured); the app does not rewrite them afterwards.",
+      "Fill in the sources — subscription links or individual node links, one per line (the | separator also works). Several sources merge into a single config. Or tap “Use an existing subscription” to start from a subscription already in the app. Give it a name if you like, then tap Convert & import. Supported inputs: subscription URLs (Clash YAML, sing-box JSON, base64 lists and proxy-provider documents are all detected automatically) and direct node links (Shadowsocks, VMess, VLESS, Trojan, Hysteria2, TUIC, AnyTLS and HTTP(S) proxy endpoints). The converted config carries the standard layout: region groups that pick automatically, service groups, the rule sets, and the default proxy leading with automatic selection.",
     ),
     "converterGuideImportTitle": MessageLookupByLibrary.simpleMessage(
-      "Import through your converter",
-    ),
-    "converterGuideRegisterBody": MessageLookupByLibrary.simpleMessage(
-      "1. Open cloudflare.com and choose Sign Up.\n2. Register with your email and a password, then verify the email.\n3. That is all — no domain, no payment method and no plan selection is needed. The free allowances of a new account are more than enough for your own converter.\nKeep the account yours: the converter, its data and its address all live under it.",
-    ),
-    "converterGuideRegisterTitle": MessageLookupByLibrary.simpleMessage(
-      "Get a Cloudflare account",
+      "Convert & import",
     ),
     "converterGuideTitle": MessageLookupByLibrary.simpleMessage(
       "Converter Guide",
     ),
-    "converterGuideTokenBody": MessageLookupByLibrary.simpleMessage(
-      "The token is the key the app uses to deploy on your behalf. Create it once:\n1. Tap “Open the Cloudflare token page” below (or open dash.cloudflare.com → your avatar → My Profile → API Tokens).\n2. Choose Create Token → Create Custom Token → Get started.\n3. Name it anything, e.g. AngelaMihomo Converter.\n4. Under Permissions, set the resource to Account and add these four permissions — in plain words, they let the app create the converter program, its note-book storage, its ledger database and its file bucket, and nothing else:\n• Workers Scripts — Edit (publish the converter program)\n• Workers KV Storage — Edit (create the small key-value storage)\n• D1 — Edit (create the database for short links)\n• Workers R2 Storage — Edit (create the bucket for rule files)\n5. Under Account Resources, include your account. Continue → Create Token, and copy the token shown — Cloudflare shows it only once.\nThe token is stored only in this device\'s secure storage and is only ever sent to api.cloudflare.com.",
+    "converterGuideUsageBody": MessageLookupByLibrary.simpleMessage(
+      "When a source subscription reports its own usage, the converter adds the reports of all sources together (the earliest expiry wins) and shows them on the imported subscription. The three optional fields are only fallbacks for sources that report nothing: total traffic (a plain number means GB; units like 1.5TB or 500GB work too), used traffic, and an expiry date (YYYY-MM-DD, taken as the end of that day, Beijing time). Leave them empty unless a source shows no usage and you want it displayed.",
     ),
-    "converterGuideTokenTitle": MessageLookupByLibrary.simpleMessage(
-      "Create the API token",
+    "converterGuideUsageTitle": MessageLookupByLibrary.simpleMessage(
+      "Traffic & expiry",
     ),
     "converterGuideWhatBody": MessageLookupByLibrary.simpleMessage(
-      "Some subscriptions need converting before this app can use them: the format changes, nodes get grouped, and a chain (entry node → exit node) can be built in. That conversion has to run on a server. This feature deploys the converter into YOUR OWN Cloudflare account, so the server doing your converting belongs to you alone. The app never sends your subscriptions to the developer\'s or anyone else\'s converter — there is no shared service. The converter is open source, runs on Cloudflare\'s free tier, and once deployed it just sits there converting; you only come back here to update it or import something new.",
+      "Some subscriptions need converting before this app can use them: formats differ, nodes need grouping, and traffic and expiry info has to be carried over. This converter runs entirely on this device — the same conversion the standalone converter service performs, done locally. There is no account to create, no token to paste and no server in between: you paste subscription links (or pick a subscription you already have), tap convert, and the result is imported as a normal subscription. Updating that subscription later re-runs the conversion on this device, so fresh nodes arrive with the same groups and rules.",
     ),
     "converterGuideWhatTitle": MessageLookupByLibrary.simpleMessage(
       "What is this?",
@@ -891,82 +849,38 @@ class MessageLookup extends MessageLookupByLibrary {
       "Convert & import",
     ),
     "converterImportDesc": MessageLookupByLibrary.simpleMessage(
-      "Import a subscription through your own converter",
+      "Convert a subscription locally and import it",
     ),
-    "converterModeChain": MessageLookupByLibrary.simpleMessage("Chain"),
-    "converterModeNormal": MessageLookupByLibrary.simpleMessage("Standard"),
+    "converterImportDone": MessageLookupByLibrary.simpleMessage(
+      "Converted and imported as a subscription.",
+    ),
+    "converterLocalNote": MessageLookupByLibrary.simpleMessage(
+      "Conversion runs entirely on this device. Your sources are never uploaded anywhere — the only network requests fetch your own subscription addresses.",
+    ),
     "converterNameLabel": MessageLookupByLibrary.simpleMessage(
       "Subscription name (optional)",
     ),
-    "converterNeedDeployFirst": MessageLookupByLibrary.simpleMessage(
-      "Deploy your own converter above first — imports run through it, so your subscriptions never pass through anyone else\'s service.",
-    ),
-    "converterNotDeployedHint": MessageLookupByLibrary.simpleMessage(
-      "No converter yet. Deploy one into your own Cloudflare account — it takes about a minute, runs on Cloudflare\'s free tier, and from then on your subscriptions are converted by your own service.",
-    ),
-    "converterOpenTokenPage": MessageLookupByLibrary.simpleMessage(
-      "Open the Cloudflare token page",
-    ),
-    "converterRedeploy": MessageLookupByLibrary.simpleMessage(
-      "Redeploy / Update",
+    "converterPickExisting": MessageLookupByLibrary.simpleMessage(
+      "Use an existing subscription",
     ),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
-      "One per line; several merge into one config",
+      "Subscription links or node links, one per line or separated by | — several merge into one config",
     ),
     "converterSourcesLabel": MessageLookupByLibrary.simpleMessage(
-      "Source subscription URLs",
-    ),
-    "converterStatusDeployed": MessageLookupByLibrary.simpleMessage(
-      "Deployed to",
-    ),
-    "converterStepAccount": MessageLookupByLibrary.simpleMessage(
-      "Read the account",
-    ),
-    "converterStepCron": MessageLookupByLibrary.simpleMessage(
-      "Set the daily refresh",
-    ),
-    "converterStepFetch": MessageLookupByLibrary.simpleMessage(
-      "Download the converter",
-    ),
-    "converterStepRoute": MessageLookupByLibrary.simpleMessage(
-      "Enable the address",
-    ),
-    "converterStepSmoke": MessageLookupByLibrary.simpleMessage("Health check"),
-    "converterStepStorage": MessageLookupByLibrary.simpleMessage(
-      "Create storage (KV · D1 · R2)",
-    ),
-    "converterStepSubdomain": MessageLookupByLibrary.simpleMessage(
-      "Prepare the workers.dev subdomain",
-    ),
-    "converterStepUpload": MessageLookupByLibrary.simpleMessage(
-      "Upload & bind storage",
-    ),
-    "converterStepVerify": MessageLookupByLibrary.simpleMessage(
-      "Verify the token",
-    ),
-    "converterStorage": MessageLookupByLibrary.simpleMessage("Storage"),
-    "converterStorageBasic": MessageLookupByLibrary.simpleMessage(
-      "Basic (KV only)",
-    ),
-    "converterStorageFull": MessageLookupByLibrary.simpleMessage(
-      "Full (KV + D1 + R2)",
+      "Subscription sources",
     ),
     "converterTitle": MessageLookupByLibrary.simpleMessage(
       "Subscription Converter",
     ),
-    "converterTokenHint": MessageLookupByLibrary.simpleMessage(
-      "Paste the token you created",
+    "converterTrafficLabel": MessageLookupByLibrary.simpleMessage(
+      "Total traffic (optional)",
     ),
-    "converterTokenLabel": MessageLookupByLibrary.simpleMessage(
-      "Cloudflare API token",
+    "converterUsageHint": MessageLookupByLibrary.simpleMessage(
+      "Only used when a source does not report usage itself — e.g. total 1.5TB, used 200GB, expiry 2027-01-01.",
     ),
-    "converterTokenRequired": MessageLookupByLibrary.simpleMessage(
-      "Paste your Cloudflare API token first — the guide\'s token section shows how to create one.",
+    "converterUsedLabel": MessageLookupByLibrary.simpleMessage(
+      "Used traffic (optional)",
     ),
-    "converterTokenSaved": MessageLookupByLibrary.simpleMessage(
-      "Token saved on this device",
-    ),
-    "converterVersion": MessageLookupByLibrary.simpleMessage("Version"),
     "copiedPackageName": MessageLookupByLibrary.simpleMessage(
       "Copied package name",
     ),

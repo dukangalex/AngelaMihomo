@@ -790,96 +790,58 @@ class MessageLookup extends MessageLookupByLibrary {
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "رمز عبور دسترسی به RESTful API",
     ),
-    "converterAddress": MessageLookupByLibrary.simpleMessage("نشانی"),
-    "converterChangeToken": MessageLookupByLibrary.simpleMessage("تغییر توکن"),
-    "converterClearLocal": MessageLookupByLibrary.simpleMessage(
-      "پاک کردن سابقه محلی",
-    ),
-    "converterDeploy": MessageLookupByLibrary.simpleMessage(
-      "استقرار در Cloudflare من",
-    ),
-    "converterDeployDone": MessageLookupByLibrary.simpleMessage(
-      "مبدل شما مستقر شد و پاسخ می‌دهد.",
-    ),
-    "converterDeploySection": MessageLookupByLibrary.simpleMessage("مبدل من"),
+    "converterConverting": MessageLookupByLibrary.simpleMessage("Converting…"),
     "converterDesc": MessageLookupByLibrary.simpleMessage(
-      "پیوندهای اشتراک را با مبدل خودتان — مستقر در حساب Cloudflare خودتان — به پیکربندی آماده تبدیل کنید؛ سرور هیچ‌کس دیگری هرگز استفاده نمی‌شود.",
+      "Convert subscriptions into ready-to-use configs right on this device — no account, no token, no server in between.",
     ),
     "converterDescShort": MessageLookupByLibrary.simpleMessage(
-      "مبدل خودتان در حساب Cloudflare خودتان",
+      "Convert subscriptions on this device",
     ),
-    "converterEntryLabel": MessageLookupByLibrary.simpleMessage(
-      "پیوند اشتراک ورودی",
+    "converterErrFetchFailed": MessageLookupByLibrary.simpleMessage(
+      "The subscription address could not be opened. Check the network connection and the address, then try again.",
     ),
-    "converterErrChainRequired": MessageLookupByLibrary.simpleMessage(
-      "تبدیل زنجیره‌ای به هر دو پیوند اشتراک ورودی و خروجی نیاز دارد.",
-    ),
-    "converterErrFetch": MessageLookupByLibrary.simpleMessage(
-      "برنامه مبدل از مخزن رسمی دانلود نشد. شبکه را بررسی و دوباره تلاش کنید.",
-    ),
-    "converterErrGeneric": MessageLookupByLibrary.simpleMessage(
-      "استقرار کامل نشد. شبکه و توکن را بررسی و دوباره تلاش کنید — گام‌های کامل‌شده دوباره استفاده می‌شوند و چیزی دوبار ساخته نمی‌شود.",
-    ),
-    "converterErrNetwork": MessageLookupByLibrary.simpleMessage(
-      "مبدل مستقر شد اما هنوز به بررسی سلامت پاسخ نمی‌دهد. یک دقیقه صبر کنید و دوباره مستقر کنید، یا نشانی را در مرورگر باز کنید.",
-    ),
-    "converterErrPermission": MessageLookupByLibrary.simpleMessage(
-      "این توکن یکی از مجوزهای لازم برای استقرار را ندارد. آن را با چهار مجوزی که در بخش توکنِ راهنما آمده دوباره بسازید.",
-    ),
-    "converterErrQuota": MessageLookupByLibrary.simpleMessage(
-      "به سقف سهمیه رایگان Cloudflare رسیدید. کمی صبر کنید و دوباره تلاش کنید؛ هیچ هزینه‌ای کسر نشده است.",
+    "converterErrNoNodes": MessageLookupByLibrary.simpleMessage(
+      "No usable nodes were found. Check that the sources are valid subscriptions and that the links are complete.",
     ),
     "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
       "حداقل یک پیوند اشتراک مبدأ وارد کنید.",
     ),
-    "converterErrTokenInvalid": MessageLookupByLibrary.simpleMessage(
-      "Cloudflare این توکن را رد کرد. بررسی کنید که آن را کامل کپی کرده‌اید و منقضی نشده است، سپس دوباره تلاش کنید.",
+    "converterExpireLabel": MessageLookupByLibrary.simpleMessage(
+      "Expiry date (optional)",
     ),
-    "converterErrVersion": MessageLookupByLibrary.simpleMessage(
-      "برنامه دانلودشده بررسی یکپارچگی را رد کرد (نسخه داخل آن با سابقه انتشار همخوان نیست)، پس مستقر نشد. بعداً دوباره تلاش کنید.",
+    "converterGuideChainBody": MessageLookupByLibrary.simpleMessage(
+      "Earlier converter setups built chained configs (entry subscription → exit subscription) on a server. In this app, chaining is a native feature instead: import the subscriptions normally, then set up the chain in the app\'s chain settings — the landing group, entry and exit are chosen there and applied by the core directly. Converted subscriptions work with chains exactly like any other subscription.",
     ),
-    "converterExitLabel": MessageLookupByLibrary.simpleMessage(
-      "پیوند اشتراک خروجی",
+    "converterGuideChainTitle": MessageLookupByLibrary.simpleMessage(
+      "About chains",
     ),
     "converterGuideDataBody": MessageLookupByLibrary.simpleMessage(
-      "به‌روزرسانی همان دکمه است: استقرار دوباره تازه‌ترین نسخه مبدل را دانلود می‌کند، همان بررسی را انجام می‌دهد و با همان نام و همان ذخیره‌سازی دوباره بارگذاری می‌کند. پیوندهای کوتاه، تنظیمات و داده‌های شما دقیقاً سر جایشان می‌مانند — به‌روزرسانی هرگز چیزی را پاک نمی‌کند. مرکز همیشه نسخه‌ای را که در حال اجراست و اثر انگشت برنامه بارگذاری‌شده را نشان می‌دهد.\nچیزها کجا زندگی می‌کنند: برنامه مبدل و داده‌هایش در حساب Cloudflare شما هستند؛ این دستگاه فقط سابقه استقرار (حساب، نشانی، نسخه) و توکن شما را در ذخیره‌سازی امن نگه می‌دارد. پاک کردن سابقه محلی فقط همین دو را از این دستگاه حذف می‌کند — خود مبدل در حسابتان به کار ادامه می‌دهد تا وقتی خودتان آنجا حذفش کنید.",
+      "Everything happens on this device. The sources you paste, the nodes they contain and the converted config never leave the device, except for one thing: fetching your own subscription addresses, which is the same request any subscription update makes. No account, no token and no third-party service is involved, and nothing about your subscriptions is sent to the developer. The imported subscription stores its sources on the device so updates can re-convert locally; delete the subscription and its sources go with it.",
     ),
     "converterGuideDataTitle": MessageLookupByLibrary.simpleMessage(
-      "به‌روزرسانی و داده‌های شما",
-    ),
-    "converterGuideDeployBody": MessageLookupByLibrary.simpleMessage(
-      "توکن را در صفحه مرکز بچسبانید و استقرار را بزنید. برنامه سپس:\n۱. توکن را نزد Cloudflare تأیید می‌کند.\n۲. حساب شما را می‌خواند (نخستینی که توکن می‌بیند).\n۳. اگر هرگز از Workers استفاده نکرده‌اید، زیردامنه workers.dev شما را آماده می‌کند — بخشی از نشانی مبدلتان می‌شود.\n۴. ذخیره‌سازی را می‌سازد: KV (الزامی — پیوندهای کوتاه و آینه قوانین)، به‌علاوه D1 و R2 (توصیه‌شده — پایگاه داده‌ای برای پیوندها و سطلی برای فایل‌های بزرگ قوانین؛ اگر حسابتان نتواند آن‌ها را بسازد، مبدل فقط با KV هم کار می‌کند و مرکز ذخیره‌سازی را «پایه» نشان می‌دهد).\n۵. برنامه مبدل را از مخزن رسمی متن‌باز دانلود و یکپارچگی‌اش را بررسی می‌کند: نسخه داخل برنامه باید با سابقه انتشار مخزن یکی باشد و اثر انگشتش همراه سابقه استقرار ذخیره می‌شود.\n۶. برنامه را با نام subscription-chain-converter بارگذاری می‌کند، ذخیره‌سازی را به آن می‌بندد و راز تازه‌ای برای نگهبانی از نقطه نوسازی‌اش می‌سازد.\n۷. زمان‌بند نوسازی روزانه (۰۴:۳۵ به وقت پکن) را تنظیم می‌کند تا آینه قوانین تازه بماند.\n۸. نشانی workers.dev آن را فعال می‌کند و یک بار صدایش می‌زند تا مطمئن شود پاسخ می‌دهد.\nدر هیچ گامی هزینه‌ای نیست: هر چه ساخته می‌شود داخل سهمیه رایگان Cloudflare است.",
-    ),
-    "converterGuideDeployTitle": MessageLookupByLibrary.simpleMessage(
-      "استقرار: هر گام چه می‌کند",
+      "Privacy & your data",
     ),
     "converterGuideErrorsBody": MessageLookupByLibrary.simpleMessage(
-      "توکن رد شد: کپی ناقص بوده، توکن منقضی شده یا حذف شده است. طبق بخش توکن راهنما یکی تازه بسازید و کامل بچسبانید.\nمجوز ناقص: یکی از چهار مجوز کم است. با هر چهار مجوز دوباره بسازید؛ ساختن دوباره از ویرایش آسان‌تر است.\nسقف سهمیه رایگان: صبر کنید و دوباره مستقر کنید — گام‌های کامل‌شده دوباره استفاده می‌شوند، پس چیزی دوبار ساخته نمی‌شود.\nR2 فعال نیست: برخی حساب‌ها باید یک بار صفحه R2 را در داشبورد Cloudflare باز کنند تا سطل ساخته شود. استقرار در این میان با ذخیره‌سازی پایه ادامه می‌یابد؛ R2 را آنجا فعال کنید و برای سطح کامل دوباره مستقر کنید.\nگام زیردامنه ناموفق: شاید حسابتان از پیش زیردامنه workers.dev در حال استفاده دارد — اشکالی ندارد، برنامه همان را دوباره استفاده می‌کند. اگر باز هم نشد، یک بار Workers را در داشبورد باز کنید تا راه‌اندازی نخست تمام شود، سپس دوباره مستقر کنید.\nمبدل در دسترس نیست: درست پس از استقرار، نشانی ممکن است یک دو دقیقه طول بکشد تا پخش شود. صبر کنید و دوباره مستقر کنید (همان روند است و داده‌هایتان می‌ماند).\nپیوند مبدأ نامعتبر: خود اشتراک مبدأ دانلود نشده یا اشتراک نیست. ابتدا در مرورگر بازش کنید.\nپیکربندی تبدیل‌شده را برنامه رد کرد: مبدأ ممکن است خالی باشد یا قالبی داشته باشد که مبدل پشتیبانی نمی‌کند — مبدأ را مستقیم با وارد کردن معمولی URL امتحان کنید و مقایسه کنید.",
+      "No usable nodes: every source failed to produce a node — the links may be incomplete, the subscriptions empty or expired, or in a format the converter does not read. Try opening a source link in a browser to check it answers.\\nAddress could not be opened: the device could not fetch a subscription at all. Check the network (the app fetches through the same guarded path as subscription downloads) and the address itself.\\nA source that answers with an error page is skipped after several tries with different client identities; if at least one source yields nodes, the conversion still succeeds with those.\\nConverted config rejected by the app: report the source to its provider — the converter only emits configs in the standard layout, so a rejection usually means the source itself was malformed.",
     ),
     "converterGuideErrorsTitle": MessageLookupByLibrary.simpleMessage(
       "وقتی چیزی خراب می‌شود",
     ),
     "converterGuideImportBody": MessageLookupByLibrary.simpleMessage(
-      "پس از استقرار، وارد کردن یک گام است: پیوند اشتراک مبدأ را بنویسید (هر خط یکی — چند مبدأ در یک پیکربندی ادغام می‌شوند)، اگر خواستید نامی انتخاب کنید و «تبدیل و وارد کردن» را بزنید. برنامه روی مبدل خودتان یک پیوند تبدیل می‌سازد و آن را به‌عنوان اشتراک اضافه می‌کند. چون خود پیوند تبدیل را حمل می‌کند، هر به‌روزرسانی بعدی آن اشتراک به‌طور خودکار تبدیل را دوباره اجرا می‌کند — گره‌ها تازه، قوانین همان.\nحالت زنجیره‌ای یک اشتراک ورودی و یک اشتراک خروجی می‌گیرد و پیکربندی‌ای می‌سازد که ترافیک از زنجیره فرود می‌آید. مبدل پیش‌فرض‌های استاندارد گروه‌ها را اعمال می‌کند (گروه‌های منطقه‌ای خودکار انتخاب می‌شوند، پروکسی پیش‌فرض جلو است، زنجیره‌ها طبق پیکربندی فرود می‌آیند)؛ برنامه بعداً آن‌ها را بازنویسی نمی‌کند.",
+      "Fill in the sources — subscription links or individual node links, one per line (the | separator also works). Several sources merge into a single config. Or tap “Use an existing subscription” to start from a subscription already in the app. Give it a name if you like, then tap Convert & import. Supported inputs: subscription URLs (Clash YAML, sing-box JSON, base64 lists and proxy-provider documents are all detected automatically) and direct node links (Shadowsocks, VMess, VLESS, Trojan, Hysteria2, TUIC, AnyTLS and HTTP(S) proxy endpoints). The converted config carries the standard layout: region groups that pick automatically, service groups, the rule sets, and the default proxy leading with automatic selection.",
     ),
     "converterGuideImportTitle": MessageLookupByLibrary.simpleMessage(
-      "وارد کردن از طریق مبدل خودتان",
-    ),
-    "converterGuideRegisterBody": MessageLookupByLibrary.simpleMessage(
-      "۱. cloudflare.com را باز کنید و Sign Up را بزنید.\n۲. با ایمیل و گذرواژه ثبت‌نام کنید و ایمیل را تأیید کنید.\n۳. همین — نه دامنه لازم است، نه روش پرداخت و نه انتخاب طرح پولی. سهمیه رایگان حساب تازه برای مبدل خودتان بیش از کافی است.\nحساب را مال خودتان نگه دارید: مبدل، داده‌هایش و نشانی‌اش همه زیر همین حساب‌اند.",
-    ),
-    "converterGuideRegisterTitle": MessageLookupByLibrary.simpleMessage(
-      "ساخت حساب Cloudflare",
+      "Convert & import",
     ),
     "converterGuideTitle": MessageLookupByLibrary.simpleMessage("راهنمای مبدل"),
-    "converterGuideTokenBody": MessageLookupByLibrary.simpleMessage(
-      "توکن کلیدی است که برنامه با آن از طرف شما استقرار را انجام می‌دهد. یک بار بسازیدش:\n۱. پایین روی «باز کردن صفحه توکن Cloudflare» بزنید (یا dash.cloudflare.com ← آواتار ← My Profile ← API Tokens).\n۲. Create Token ← Create Custom Token ← Get started را انتخاب کنید.\n۳. هر نامی بگذارید، مثلاً AngelaMihomo Converter.\n۴. در Permissions منبع را Account بگذارید و این چهار مجوز را اضافه کنید — به زبان ساده، فقط اجازه می‌دهند برنامه مبدل، ذخیره‌سازی یادداشتش، پایگاه داده دفترکلش و سطل فایلش را بسازد و هیچ کار دیگری نه:\n• Workers Scripts — Edit (انتشار برنامه مبدل)\n• Workers KV Storage — Edit (ساخت ذخیره‌سازی کوچک کلید-مقدار)\n• D1 — Edit (ساخت پایگاه داده پیوندهای کوتاه)\n• Workers R2 Storage — Edit (ساخت سطل فایل‌های قوانین)\n۵. در Account Resources حساب خودتان را شامل کنید. Continue ← Create Token و توکن نمایش‌داده‌شده را کپی کنید — Cloudflare آن را فقط یک بار نشان می‌دهد.\nتوکن فقط در ذخیره‌سازی امن همین دستگاه نگه داشته می‌شود و فقط به api.cloudflare.com فرستاده می‌شود.",
+    "converterGuideUsageBody": MessageLookupByLibrary.simpleMessage(
+      "When a source subscription reports its own usage, the converter adds the reports of all sources together (the earliest expiry wins) and shows them on the imported subscription. The three optional fields are only fallbacks for sources that report nothing: total traffic (a plain number means GB; units like 1.5TB or 500GB work too), used traffic, and an expiry date (YYYY-MM-DD, taken as the end of that day, Beijing time). Leave them empty unless a source shows no usage and you want it displayed.",
     ),
-    "converterGuideTokenTitle": MessageLookupByLibrary.simpleMessage(
-      "ساخت توکن API",
+    "converterGuideUsageTitle": MessageLookupByLibrary.simpleMessage(
+      "Traffic & expiry",
     ),
     "converterGuideWhatBody": MessageLookupByLibrary.simpleMessage(
-      "برخی اشتراک‌ها پیش از استفاده در این برنامه به تبدیل نیاز دارند: قالب عوض می‌شود، گره‌ها گروه‌بندی می‌شوند و می‌توان زنجیره (گره ورودی ← گره خروجی) را هم ساخت. آن تبدیل باید روی یک سرور اجرا شود. این قابلیت مبدل را در حساب Cloudflare خودتان مستقر می‌کند، پس سروری که برای شما تبدیل می‌کند فقط مال شماست. برنامه هرگز اشتراک‌های شما را به مبدل توسعه‌دهنده یا هیچ‌کس دیگری نمی‌فرستد — سرویس اشتراکی‌ای وجود ندارد. مبدل متن‌باز است، روی سهمیه رایگان Cloudflare کار می‌کند و پس از استقرار همان‌جا به تبدیل ادامه می‌دهد؛ شما فقط برای به‌روزرسانی یا وارد کردن اشتراک تازه برمی‌گردید.",
+      "Some subscriptions need converting before this app can use them: formats differ, nodes need grouping, and traffic and expiry info has to be carried over. This converter runs entirely on this device — the same conversion the standalone converter service performs, done locally. There is no account to create, no token to paste and no server in between: you paste subscription links (or pick a subscription you already have), tap convert, and the result is imported as a normal subscription. Updating that subscription later re-runs the conversion on this device, so fresh nodes arrive with the same groups and rules.",
     ),
     "converterGuideWhatTitle": MessageLookupByLibrary.simpleMessage(
       "این چیست؟",
@@ -891,78 +853,36 @@ class MessageLookup extends MessageLookupByLibrary {
       "تبدیل و وارد کردن",
     ),
     "converterImportDesc": MessageLookupByLibrary.simpleMessage(
-      "وارد کردن اشتراک از طریق مبدل خودتان",
+      "Convert a subscription locally and import it",
     ),
-    "converterModeChain": MessageLookupByLibrary.simpleMessage(
-      "تبدیل زنجیره‌ای",
+    "converterImportDone": MessageLookupByLibrary.simpleMessage(
+      "Converted and imported as a subscription.",
     ),
-    "converterModeNormal": MessageLookupByLibrary.simpleMessage(
-      "تبدیل استاندارد",
+    "converterLocalNote": MessageLookupByLibrary.simpleMessage(
+      "Conversion runs entirely on this device. Your sources are never uploaded anywhere — the only network requests fetch your own subscription addresses.",
     ),
     "converterNameLabel": MessageLookupByLibrary.simpleMessage(
       "نام اشتراک (اختیاری)",
     ),
-    "converterNeedDeployFirst": MessageLookupByLibrary.simpleMessage(
-      "ابتدا مبدل خودتان را در بالا مستقر کنید — وارد کردن از طریق آن انجام می‌شود، پس اشتراک‌های شما هرگز از سرویس کس دیگری عبور نمی‌کند.",
-    ),
-    "converterNotDeployedHint": MessageLookupByLibrary.simpleMessage(
-      "هنوز مبدل خودتان را ندارید. آن را در حساب Cloudflare خودتان مستقر کنید — حدود یک دقیقه طول می‌کشد، روی سهمیه رایگان Cloudflare کار می‌کند و از آن پس اشتراک‌های شما را فقط سرویس خودتان تبدیل می‌کند.",
-    ),
-    "converterOpenTokenPage": MessageLookupByLibrary.simpleMessage(
-      "باز کردن صفحه توکن Cloudflare",
-    ),
-    "converterRedeploy": MessageLookupByLibrary.simpleMessage(
-      "استقرار دوباره / به‌روزرسانی",
+    "converterPickExisting": MessageLookupByLibrary.simpleMessage(
+      "Use an existing subscription",
     ),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
-      "هر خط یکی؛ چند مبدأ در یک پیکربندی ادغام می‌شوند",
+      "Subscription links or node links, one per line or separated by | — several merge into one config",
     ),
     "converterSourcesLabel": MessageLookupByLibrary.simpleMessage(
       "پیوندهای اشتراک مبدأ",
     ),
-    "converterStatusDeployed": MessageLookupByLibrary.simpleMessage(
-      "مستقر شده در",
-    ),
-    "converterStepAccount": MessageLookupByLibrary.simpleMessage("خواندن حساب"),
-    "converterStepCron": MessageLookupByLibrary.simpleMessage(
-      "تنظیم نوسازی روزانه",
-    ),
-    "converterStepFetch": MessageLookupByLibrary.simpleMessage("دانلود مبدل"),
-    "converterStepRoute": MessageLookupByLibrary.simpleMessage(
-      "فعال کردن نشانی",
-    ),
-    "converterStepSmoke": MessageLookupByLibrary.simpleMessage("بررسی اتصال"),
-    "converterStepStorage": MessageLookupByLibrary.simpleMessage(
-      "ساخت ذخیره‌سازی (KV · D1 · R2)",
-    ),
-    "converterStepSubdomain": MessageLookupByLibrary.simpleMessage(
-      "آماده‌سازی زیردامنه workers.dev",
-    ),
-    "converterStepUpload": MessageLookupByLibrary.simpleMessage(
-      "بارگذاری و اتصال ذخیره‌سازی",
-    ),
-    "converterStepVerify": MessageLookupByLibrary.simpleMessage("تأیید توکن"),
-    "converterStorage": MessageLookupByLibrary.simpleMessage("ذخیره‌سازی"),
-    "converterStorageBasic": MessageLookupByLibrary.simpleMessage(
-      "پایه (فقط KV)",
-    ),
-    "converterStorageFull": MessageLookupByLibrary.simpleMessage(
-      "کامل (KV + D1 + R2)",
-    ),
     "converterTitle": MessageLookupByLibrary.simpleMessage("مبدل اشتراک"),
-    "converterTokenHint": MessageLookupByLibrary.simpleMessage(
-      "توکنی را که ساخته‌اید بچسبانید",
+    "converterTrafficLabel": MessageLookupByLibrary.simpleMessage(
+      "Total traffic (optional)",
     ),
-    "converterTokenLabel": MessageLookupByLibrary.simpleMessage(
-      "توکن API کلودفلر",
+    "converterUsageHint": MessageLookupByLibrary.simpleMessage(
+      "Only used when a source does not report usage itself — e.g. total 1.5TB, used 200GB, expiry 2027-01-01.",
     ),
-    "converterTokenRequired": MessageLookupByLibrary.simpleMessage(
-      "ابتدا توکن API کلودفلر خود را بچسبانید — روش ساخت آن در بخش توکنِ راهنما آمده است.",
+    "converterUsedLabel": MessageLookupByLibrary.simpleMessage(
+      "Used traffic (optional)",
     ),
-    "converterTokenSaved": MessageLookupByLibrary.simpleMessage(
-      "توکن در این دستگاه ذخیره شده است",
-    ),
-    "converterVersion": MessageLookupByLibrary.simpleMessage("نسخه"),
     "copiedPackageName": MessageLookupByLibrary.simpleMessage(
       "نام پکیج کپی شد",
     ),

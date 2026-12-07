@@ -101,6 +101,7 @@ flutter:
     - assets/images/
     - assets/images/avatars/
     - assets/scripts/
+    - assets/converter/
     - assets/svg/
     - assets/svg/guardians_wm/
     - assets/svg/guardians_wm_light/

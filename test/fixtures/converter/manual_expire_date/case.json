@@ -1,0 +1,8 @@
+{
+ "items": "trojan://pw@self2.example.com:443#自建 02",
+ "params": {
+  "traffic": "100",
+  "expire": "2027-06-30"
+ },
+ "fetch": {}
+}

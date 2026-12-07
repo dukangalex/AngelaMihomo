@@ -679,157 +679,93 @@ class MessageLookup extends MessageLookupByLibrary {
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "RESTful APIアクセスパスワード",
     ),
-    "converterAddress": MessageLookupByLibrary.simpleMessage("アドレス"),
-    "converterChangeToken": MessageLookupByLibrary.simpleMessage("トークンを変更"),
-    "converterClearLocal": MessageLookupByLibrary.simpleMessage("ローカル記録を消去"),
-    "converterDeploy": MessageLookupByLibrary.simpleMessage(
-      "自分の Cloudflare にデプロイ",
-    ),
-    "converterDeployDone": MessageLookupByLibrary.simpleMessage(
-      "コンバーターをデプロイし、応答を確認しました。",
-    ),
-    "converterDeploySection": MessageLookupByLibrary.simpleMessage("マイコンバーター"),
+    "converterConverting": MessageLookupByLibrary.simpleMessage("Converting…"),
     "converterDesc": MessageLookupByLibrary.simpleMessage(
-      "サブスクリプションリンクを使える設定に変換します。コンバーターはあなた自身の Cloudflare アカウントにデプロイされ、他人のサーバーは一切使いません。",
+      "Convert subscriptions into ready-to-use configs right on this device — no account, no token, no server in between.",
     ),
     "converterDescShort": MessageLookupByLibrary.simpleMessage(
-      "自分の Cloudflare アカウントに置く自分のコンバーター",
+      "Convert subscriptions on this device",
     ),
-    "converterEntryLabel": MessageLookupByLibrary.simpleMessage(
-      "入口サブスクリプション URL",
+    "converterErrFetchFailed": MessageLookupByLibrary.simpleMessage(
+      "The subscription address could not be opened. Check the network connection and the address, then try again.",
     ),
-    "converterErrChainRequired": MessageLookupByLibrary.simpleMessage(
-      "チェーン変換には入口と出口の両方の URL が必要です。",
-    ),
-    "converterErrFetch": MessageLookupByLibrary.simpleMessage(
-      "公式リポジトリからコンバーター本体をダウンロードできませんでした。ネットワークを確認して再試行してください。",
-    ),
-    "converterErrGeneric": MessageLookupByLibrary.simpleMessage(
-      "デプロイが完了しませんでした。ネットワークとトークンを確認して再試行してください。完了した手順は再利用され、二重に作られることはありません。",
-    ),
-    "converterErrNetwork": MessageLookupByLibrary.simpleMessage(
-      "デプロイは終わりましたが、ヘルスチェックにまだ応答しません。1分ほど待って再デプロイするか、アドレスをブラウザで開いて確認してください。",
-    ),
-    "converterErrPermission": MessageLookupByLibrary.simpleMessage(
-      "このトークンにはデプロイに必要な権限が足りません。ガイドのトークンの節にある4つの権限で作り直してください。",
-    ),
-    "converterErrQuota": MessageLookupByLibrary.simpleMessage(
-      "Cloudflare の無料枠の上限に達しました。しばらく待って再試行してください。料金は発生していません。",
+    "converterErrNoNodes": MessageLookupByLibrary.simpleMessage(
+      "No usable nodes were found. Check that the sources are valid subscriptions and that the links are complete.",
     ),
     "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
       "変換元 URL を少なくとも1つ入力してください。",
     ),
-    "converterErrTokenInvalid": MessageLookupByLibrary.simpleMessage(
-      "Cloudflare にトークンを拒否されました。全体をコピーしたか、有効期限が切れていないか確認して再試行してください。",
+    "converterExpireLabel": MessageLookupByLibrary.simpleMessage(
+      "Expiry date (optional)",
     ),
-    "converterErrVersion": MessageLookupByLibrary.simpleMessage(
-      "ダウンロードしたコンバーターが完全性チェックに失敗したため（内部バージョンとリリース記録が不一致）、デプロイしませんでした。後でもう一度お試しください。",
+    "converterGuideChainBody": MessageLookupByLibrary.simpleMessage(
+      "Earlier converter setups built chained configs (entry subscription → exit subscription) on a server. In this app, chaining is a native feature instead: import the subscriptions normally, then set up the chain in the app\'s chain settings — the landing group, entry and exit are chosen there and applied by the core directly. Converted subscriptions work with chains exactly like any other subscription.",
     ),
-    "converterExitLabel": MessageLookupByLibrary.simpleMessage(
-      "出口サブスクリプション URL",
+    "converterGuideChainTitle": MessageLookupByLibrary.simpleMessage(
+      "About chains",
     ),
     "converterGuideDataBody": MessageLookupByLibrary.simpleMessage(
-      "更新は同じボタンです。再デプロイはコンバーターの最新リリースをダウンロードし、同じチェックを行い、同じ名前・同じストレージ接続でアップロードし直します。短縮リンク、設定、データはそのまま残ります。更新で消えることはありません。ハブには常に、動いているバージョンとアップロードされた本体の指紋が表示されます。\nものの置き場所：コンバーター本体とそのデータはあなたの Cloudflare アカウントにあります。この端末が保持するのはデプロイ記録（アカウント、アドレス、バージョン）と、安全なストレージ内のトークンだけです。ローカル記録を消しても消えるのはこの2つだけです。コンバーター自体は、あなたがアカウント側で削除するまで動き続けます。",
+      "Everything happens on this device. The sources you paste, the nodes they contain and the converted config never leave the device, except for one thing: fetching your own subscription addresses, which is the same request any subscription update makes. No account, no token and no third-party service is involved, and nothing about your subscriptions is sent to the developer. The imported subscription stores its sources on the device so updates can re-convert locally; delete the subscription and its sources go with it.",
     ),
     "converterGuideDataTitle": MessageLookupByLibrary.simpleMessage(
-      "更新とあなたのデータ",
-    ),
-    "converterGuideDeployBody": MessageLookupByLibrary.simpleMessage(
-      "ハブのページにトークンを貼ってデプロイを押すと、アプリは次のことを行います：\n1. Cloudflare でトークンを検証します。\n2. あなたのアカウントを読み取ります（トークンが見られる最初のもの）。\n3. Workers を使ったことがなければ workers.dev サブドメインを準備します。これはコンバーターのアドレスの一部になります。\n4. ストレージを作成します：KV（必須 — 短縮リンクとルールのミラー）、加えて D1 と R2（推奨 — リンク用データベースと大きなルールファイル用バケット。アカウントで作れない場合、コンバーターは KV だけでも動き、ハブにはストレージ「ベーシック」と表示されます）。\n5. 公式オープンソースリポジトリからコンバーター本体をダウンロードし、完全性をチェックします。本体内のバージョンがリポジトリのリリース記録と一致しなければならず、指紋はデプロイ記録と一緒に保存されます。\n6. subscription-chain-converter という名前で本体をアップロードし、ストレージを接続します。更新エンドポイントを守る新しいシークレットも生成します。\n7. ルールミラーを最新に保つ毎日の更新タイマー（北京時間 04:35）を設定します。\n8. workers.dev アドレスを有効にし、実際に応答するか一度呼び出します。\nどの手順でも料金は発生しません。作られるものはすべて Cloudflare の無料枠の中です。",
-    ),
-    "converterGuideDeployTitle": MessageLookupByLibrary.simpleMessage(
-      "デプロイ：各手順で何をするか",
+      "Privacy & your data",
     ),
     "converterGuideErrorsBody": MessageLookupByLibrary.simpleMessage(
-      "トークンが拒否された：コピーが不完全、期限切れ、または削除済みです。ガイドのトークンの節に従って新しく作り、全体を貼り付けてください。\n権限不足：4つの権限のどれかが欠けています。4つ全部で作り直すのが、後から編集するより簡単です。\n無料枠の上限：しばらく待って再デプロイしてください。完了した手順は再利用され、二重に作られません。\nR2 が未有効：一部のアカウントは、バケットを作る前に Cloudflare ダッシュボードで R2 ページを一度開く必要があります。その間デプロイはベーシックストレージで続行します。ダッシュボードで R2 を有効にして再デプロイすればフルになります。\nサブドメインの手順が失敗：アカウントに使用中の workers.dev サブドメインがすでにあるかもしれません。それで問題ありません。アプリが再利用します。繰り返し失敗する場合は、ダッシュボードで Workers を一度開いて初回設定を終えてから再デプロイしてください。\nコンバーターに届かない：デプロイ直後はアドレスの伝播に1〜2分かかります。待ってから再デプロイしてください（同じ流れで、データは保持されます）。\n変換元リンクが無効：元サブスクリプション自体のダウンロードに失敗したか、サブスクリプションではありません。先にブラウザで開いて確認してください。\n変換後の設定がアプリに拒否された：元が空か、コンバーターが対応しない形式かもしれません。元リンクを通常の URL インポートで直接試して比べてください。",
+      "No usable nodes: every source failed to produce a node — the links may be incomplete, the subscriptions empty or expired, or in a format the converter does not read. Try opening a source link in a browser to check it answers.\\nAddress could not be opened: the device could not fetch a subscription at all. Check the network (the app fetches through the same guarded path as subscription downloads) and the address itself.\\nA source that answers with an error page is skipped after several tries with different client identities; if at least one source yields nodes, the conversion still succeeds with those.\\nConverted config rejected by the app: report the source to its provider — the converter only emits configs in the standard layout, so a rejection usually means the source itself was malformed.",
     ),
     "converterGuideErrorsTitle": MessageLookupByLibrary.simpleMessage(
       "うまくいかないとき",
     ),
     "converterGuideImportBody": MessageLookupByLibrary.simpleMessage(
-      "デプロイ後はインポートは1ステップです。変換元 URL を入力し（1行に1つ — 複数の元は1つの設定に統合されます）、必要なら名前を付け、「変換してインポート」をタップします。アプリはあなた自身のコンバーター上に変換リンクを作り、それをサブスクリプションとして追加します。リンク自体が変換を担うので、そのサブスクリプションの以後の更新はすべて自動で変換を再実行します。ノードは新しく、ルールは同じままです。\nチェーンモードは入口と出口のサブスクリプションを受け取り、チェーン経由で着地する設定を生成します。コンバーターは既定のグループ既定値（地域グループは自動選択、既定プロキシが先頭、チェーンは設定どおりに着地）を適用し、アプリが後から書き換えることはありません。",
+      "Fill in the sources — subscription links or individual node links, one per line (the | separator also works). Several sources merge into a single config. Or tap “Use an existing subscription” to start from a subscription already in the app. Give it a name if you like, then tap Convert & import. Supported inputs: subscription URLs (Clash YAML, sing-box JSON, base64 lists and proxy-provider documents are all detected automatically) and direct node links (Shadowsocks, VMess, VLESS, Trojan, Hysteria2, TUIC, AnyTLS and HTTP(S) proxy endpoints). The converted config carries the standard layout: region groups that pick automatically, service groups, the rule sets, and the default proxy leading with automatic selection.",
     ),
     "converterGuideImportTitle": MessageLookupByLibrary.simpleMessage(
-      "コンバーター経由のインポート方法",
-    ),
-    "converterGuideRegisterBody": MessageLookupByLibrary.simpleMessage(
-      "1. cloudflare.com を開いて Sign Up を選びます。\n2. メールとパスワードで登録し、メールを確認します。\n3. それだけです。ドメインも支払い方法も有料プランも不要です。新規アカウントの無料枠で自分のコンバーターには十分すぎます。\nアカウントは自分のものに：コンバーターも、そのデータも、アドレスも、そのアカウントの下にあります。",
-    ),
-    "converterGuideRegisterTitle": MessageLookupByLibrary.simpleMessage(
-      "Cloudflare アカウントを作る",
+      "Convert & import",
     ),
     "converterGuideTitle": MessageLookupByLibrary.simpleMessage("コンバーターガイド"),
-    "converterGuideTokenBody": MessageLookupByLibrary.simpleMessage(
-      "トークンは、アプリがあなたの代わりにデプロイするための鍵です。一度だけ作ります：\n1. 下の「Cloudflare のトークンページを開く」をタップ（または dash.cloudflare.com → アバター → My Profile → API Tokens）。\n2. Create Token → Create Custom Token → Get started を選びます。\n3. 名前は自由です。例：AngelaMihomo Converter。\n4. Permissions でリソースを Account にし、次の4つの権限を追加します。平たく言えば、コンバーター本体、そのメモ用ストレージ、台帳データベース、ファイルバケットを作ることだけを許可するものです：\n• Workers Scripts — Edit（コンバーター本体を公開）\n• Workers KV Storage — Edit（小さなキーバリューストレージを作成）\n• D1 — Edit（短縮リンク用データベースを作成）\n• Workers R2 Storage — Edit（ルールファイル用バケットを作成）\n5. Account Resources で自分のアカウントを含め、Continue → Create Token。表示されたトークンをコピーしてください。Cloudflare が表示するのは一度だけです。\nトークンはこの端末の安全なストレージにのみ保存され、api.cloudflare.com にだけ送信されます。",
+    "converterGuideUsageBody": MessageLookupByLibrary.simpleMessage(
+      "When a source subscription reports its own usage, the converter adds the reports of all sources together (the earliest expiry wins) and shows them on the imported subscription. The three optional fields are only fallbacks for sources that report nothing: total traffic (a plain number means GB; units like 1.5TB or 500GB work too), used traffic, and an expiry date (YYYY-MM-DD, taken as the end of that day, Beijing time). Leave them empty unless a source shows no usage and you want it displayed.",
     ),
-    "converterGuideTokenTitle": MessageLookupByLibrary.simpleMessage(
-      "API トークンを作成する",
+    "converterGuideUsageTitle": MessageLookupByLibrary.simpleMessage(
+      "Traffic & expiry",
     ),
     "converterGuideWhatBody": MessageLookupByLibrary.simpleMessage(
-      "サブスクリプションの中には、このアプリで使う前に変換が必要なものがあります。形式を変え、ノードをグループ化し、チェーン（入口ノード→出口ノード）まで組み立てます。その変換はサーバー上で動かす必要があります。この機能はコンバーターをあなた自身の Cloudflare アカウントにデプロイします。変換を行うサーバーはあなただけのものです。アプリがあなたのサブスクリプションを開発者や他人のコンバーターに送ることは決してありません。共有サービスは存在しません。コンバーターはオープンソースで、Cloudflare の無料枠で動き、一度デプロイすれば変換し続けます。ここに戻るのは更新するか新しいものをインポートするときだけです。",
+      "Some subscriptions need converting before this app can use them: formats differ, nodes need grouping, and traffic and expiry info has to be carried over. This converter runs entirely on this device — the same conversion the standalone converter service performs, done locally. There is no account to create, no token to paste and no server in between: you paste subscription links (or pick a subscription you already have), tap convert, and the result is imported as a normal subscription. Updating that subscription later re-runs the conversion on this device, so fresh nodes arrive with the same groups and rules.",
     ),
     "converterGuideWhatTitle": MessageLookupByLibrary.simpleMessage("これは何ですか"),
     "converterImport": MessageLookupByLibrary.simpleMessage("変換してインポート"),
     "converterImportButton": MessageLookupByLibrary.simpleMessage("変換してインポート"),
     "converterImportDesc": MessageLookupByLibrary.simpleMessage(
-      "自分のコンバーター経由でサブスクリプションをインポート",
+      "Convert a subscription locally and import it",
     ),
-    "converterModeChain": MessageLookupByLibrary.simpleMessage("チェーン変換"),
-    "converterModeNormal": MessageLookupByLibrary.simpleMessage("標準変換"),
+    "converterImportDone": MessageLookupByLibrary.simpleMessage(
+      "Converted and imported as a subscription.",
+    ),
+    "converterLocalNote": MessageLookupByLibrary.simpleMessage(
+      "Conversion runs entirely on this device. Your sources are never uploaded anywhere — the only network requests fetch your own subscription addresses.",
+    ),
     "converterNameLabel": MessageLookupByLibrary.simpleMessage(
       "サブスクリプション名（任意）",
     ),
-    "converterNeedDeployFirst": MessageLookupByLibrary.simpleMessage(
-      "まず上で自分のコンバーターをデプロイしてください。インポートはそれを経由します。あなたのサブスクリプションが他人のサービスを通ることはありません。",
+    "converterPickExisting": MessageLookupByLibrary.simpleMessage(
+      "Use an existing subscription",
     ),
-    "converterNotDeployedHint": MessageLookupByLibrary.simpleMessage(
-      "まだコンバーターがありません。あなた自身の Cloudflare アカウントにデプロイしましょう。約1分で終わり、Cloudflare の無料枠で動きます。以後、あなたのサブスクリプションはあなた自身のサービスだけが変換します。",
-    ),
-    "converterOpenTokenPage": MessageLookupByLibrary.simpleMessage(
-      "Cloudflare のトークンページを開く",
-    ),
-    "converterRedeploy": MessageLookupByLibrary.simpleMessage("再デプロイ / 更新"),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
-      "1行に1つ。複数は1つの設定に統合されます",
+      "Subscription links or node links, one per line or separated by | — several merge into one config",
     ),
     "converterSourcesLabel": MessageLookupByLibrary.simpleMessage(
       "変換元サブスクリプション URL",
     ),
-    "converterStatusDeployed": MessageLookupByLibrary.simpleMessage("デプロイ先"),
-    "converterStepAccount": MessageLookupByLibrary.simpleMessage("アカウントを読み取り"),
-    "converterStepCron": MessageLookupByLibrary.simpleMessage("毎日の自動更新を設定"),
-    "converterStepFetch": MessageLookupByLibrary.simpleMessage("コンバーターをダウンロード"),
-    "converterStepRoute": MessageLookupByLibrary.simpleMessage("アドレスを有効化"),
-    "converterStepSmoke": MessageLookupByLibrary.simpleMessage("接続チェック"),
-    "converterStepStorage": MessageLookupByLibrary.simpleMessage(
-      "ストレージを作成（KV · D1 · R2）",
-    ),
-    "converterStepSubdomain": MessageLookupByLibrary.simpleMessage(
-      "workers.dev サブドメインを準備",
-    ),
-    "converterStepUpload": MessageLookupByLibrary.simpleMessage(
-      "アップロードしてストレージを接続",
-    ),
-    "converterStepVerify": MessageLookupByLibrary.simpleMessage("トークンを検証"),
-    "converterStorage": MessageLookupByLibrary.simpleMessage("ストレージ"),
-    "converterStorageBasic": MessageLookupByLibrary.simpleMessage(
-      "ベーシック（KV のみ）",
-    ),
-    "converterStorageFull": MessageLookupByLibrary.simpleMessage(
-      "フル（KV + D1 + R2）",
-    ),
     "converterTitle": MessageLookupByLibrary.simpleMessage("サブスクリプション変換"),
-    "converterTokenHint": MessageLookupByLibrary.simpleMessage("作成したトークンを貼り付け"),
-    "converterTokenLabel": MessageLookupByLibrary.simpleMessage(
-      "Cloudflare API トークン",
+    "converterTrafficLabel": MessageLookupByLibrary.simpleMessage(
+      "Total traffic (optional)",
     ),
-    "converterTokenRequired": MessageLookupByLibrary.simpleMessage(
-      "先に Cloudflare API トークンを貼り付けてください。作り方はガイドの「API トークンの作成」にあります。",
+    "converterUsageHint": MessageLookupByLibrary.simpleMessage(
+      "Only used when a source does not report usage itself — e.g. total 1.5TB, used 200GB, expiry 2027-01-01.",
     ),
-    "converterTokenSaved": MessageLookupByLibrary.simpleMessage(
-      "トークンはこの端末に保存済み",
+    "converterUsedLabel": MessageLookupByLibrary.simpleMessage(
+      "Used traffic (optional)",
     ),
-    "converterVersion": MessageLookupByLibrary.simpleMessage("バージョン"),
     "copiedPackageName": MessageLookupByLibrary.simpleMessage("パッケージ名をコピーしました"),
     "copiedToClipboard": MessageLookupByLibrary.simpleMessage(
       "クリップボードにコピーしました",

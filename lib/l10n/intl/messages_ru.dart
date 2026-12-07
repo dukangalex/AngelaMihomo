@@ -815,102 +815,60 @@ class MessageLookup extends MessageLookupByLibrary {
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "Пароль для доступа к RESTful API",
     ),
-    "converterAddress": MessageLookupByLibrary.simpleMessage("Адрес"),
-    "converterChangeToken": MessageLookupByLibrary.simpleMessage(
-      "Сменить токен",
-    ),
-    "converterClearLocal": MessageLookupByLibrary.simpleMessage(
-      "Очистить локальную запись",
-    ),
-    "converterDeploy": MessageLookupByLibrary.simpleMessage(
-      "Развернуть в мой Cloudflare",
-    ),
-    "converterDeployDone": MessageLookupByLibrary.simpleMessage(
-      "Ваш конвертер развёрнут и отвечает.",
-    ),
-    "converterDeploySection": MessageLookupByLibrary.simpleMessage(
-      "Мой конвертер",
-    ),
+    "converterConverting": MessageLookupByLibrary.simpleMessage("Converting…"),
     "converterDesc": MessageLookupByLibrary.simpleMessage(
-      "Преобразуйте ссылки подписок в готовые конфиги своим собственным конвертером, развёрнутым в вашем собственном аккаунте Cloudflare, — чужие серверы не используются никогда.",
+      "Convert subscriptions into ready-to-use configs right on this device — no account, no token, no server in between.",
     ),
     "converterDescShort": MessageLookupByLibrary.simpleMessage(
-      "Ваш собственный конвертер в вашем аккаунте Cloudflare",
+      "Convert subscriptions on this device",
     ),
-    "converterEntryLabel": MessageLookupByLibrary.simpleMessage(
-      "Ссылка входной подписки",
+    "converterErrFetchFailed": MessageLookupByLibrary.simpleMessage(
+      "The subscription address could not be opened. Check the network connection and the address, then try again.",
     ),
-    "converterErrChainRequired": MessageLookupByLibrary.simpleMessage(
-      "Для цепочки нужны обе ссылки: входная и выходная подписки.",
-    ),
-    "converterErrFetch": MessageLookupByLibrary.simpleMessage(
-      "Не удалось скачать программу конвертера из официального репозитория. Проверьте сеть и попробуйте снова.",
-    ),
-    "converterErrGeneric": MessageLookupByLibrary.simpleMessage(
-      "Развёртывание не завершилось. Проверьте сеть и токен и попробуйте снова — завершённые шаги переиспользуются, ничего не создаётся дважды.",
-    ),
-    "converterErrNetwork": MessageLookupByLibrary.simpleMessage(
-      "Конвертер развёрнут, но пока не ответил на проверку. Подождите минуту и разверните заново или откройте адрес в браузере.",
-    ),
-    "converterErrPermission": MessageLookupByLibrary.simpleMessage(
-      "Этому токену не хватает разрешения, нужного для развёртывания. Создайте его заново с четырьмя разрешениями из раздела руководства про токен.",
-    ),
-    "converterErrQuota": MessageLookupByLibrary.simpleMessage(
-      "Достигнут предел бесплатного тарифа Cloudflare. Подождите и попробуйте снова; ничего не было списано.",
+    "converterErrNoNodes": MessageLookupByLibrary.simpleMessage(
+      "No usable nodes were found. Check that the sources are valid subscriptions and that the links are complete.",
     ),
     "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
       "Добавьте хотя бы одну исходную ссылку подписки.",
     ),
-    "converterErrTokenInvalid": MessageLookupByLibrary.simpleMessage(
-      "Cloudflare отклонил этот токен. Проверьте, что скопировали его целиком и что он не истёк, и попробуйте снова.",
+    "converterExpireLabel": MessageLookupByLibrary.simpleMessage(
+      "Expiry date (optional)",
     ),
-    "converterErrVersion": MessageLookupByLibrary.simpleMessage(
-      "Скачанная программа конвертера не прошла проверку целостности (её версия не совпадает с записью релиза), поэтому не была развёрнута. Попробуйте позже.",
+    "converterGuideChainBody": MessageLookupByLibrary.simpleMessage(
+      "Earlier converter setups built chained configs (entry subscription → exit subscription) on a server. In this app, chaining is a native feature instead: import the subscriptions normally, then set up the chain in the app\'s chain settings — the landing group, entry and exit are chosen there and applied by the core directly. Converted subscriptions work with chains exactly like any other subscription.",
     ),
-    "converterExitLabel": MessageLookupByLibrary.simpleMessage(
-      "Ссылка выходной подписки",
+    "converterGuideChainTitle": MessageLookupByLibrary.simpleMessage(
+      "About chains",
     ),
     "converterGuideDataBody": MessageLookupByLibrary.simpleMessage(
-      "Обновление — та же кнопка: повторное развёртывание скачивает новейший релиз конвертера, проверяет его так же и загружает под тем же именем с тем же подключённым хранилищем. Ваши короткие ссылки, настройки и данные остаются ровно на месте — обновление никогда их не стирает. В центре всегда видны версия, которая у вас работает, и отпечаток загруженной программы.\nГде что живёт: программа конвертера и её данные живут в вашем аккаунте Cloudflare; это устройство хранит только запись развёртывания (аккаунт, адрес, версию) и, в защищённом хранилище, ваш токен. Очистка локальной записи удаляет только эти две вещи с этого устройства — сам конвертер продолжает работать в вашем аккаунте, пока вы не удалите его там.",
+      "Everything happens on this device. The sources you paste, the nodes they contain and the converted config never leave the device, except for one thing: fetching your own subscription addresses, which is the same request any subscription update makes. No account, no token and no third-party service is involved, and nothing about your subscriptions is sent to the developer. The imported subscription stores its sources on the device so updates can re-convert locally; delete the subscription and its sources go with it.",
     ),
     "converterGuideDataTitle": MessageLookupByLibrary.simpleMessage(
-      "Обновления и ваши данные",
-    ),
-    "converterGuideDeployBody": MessageLookupByLibrary.simpleMessage(
-      "Вставьте токен на странице центра и нажмите «Развернуть». Приложение затем:\n1. Проверяет токен в Cloudflare.\n2. Читает ваш аккаунт (первый, который видит токен).\n3. Готовит ваш поддомен workers.dev, если вы никогда не пользовались Workers, — он станет частью адреса конвертера.\n4. Создаёт хранилище: KV (обязательно — короткие ссылки и зеркало правил), плюс D1 и R2 (рекомендуется — база для ссылок и ведро для больших файлов правил; если аккаунт не может их создать, конвертер работает и на одном KV, а в центре хранилище покажется как «Базовое»).\n5. Скачивает программу конвертера из официального открытого репозитория и проверяет её целостность: версия внутри программы должна совпадать с записью релиза репозитория, а её отпечаток сохраняется вместе с записью развёртывания.\n6. Загружает программу под именем subscription-chain-converter и подключает к ней хранилище, со свежим секретом, охраняющим её эндпоинт обновления.\n7. Ставит ежедневный таймер обновления (04:35 по Пекину), чтобы зеркало правил оставалось свежим.\n8. Включает её адрес workers.dev и один раз вызывает его, чтобы убедиться, что он отвечает.\nНи на одном шаге ничего не списывается: всё созданное находится в бесплатных лимитах Cloudflare.",
-    ),
-    "converterGuideDeployTitle": MessageLookupByLibrary.simpleMessage(
-      "Развёртывание: что делает каждый шаг",
+      "Privacy & your data",
     ),
     "converterGuideErrorsBody": MessageLookupByLibrary.simpleMessage(
-      "Токен отклонён: копия неполная, токен истёк или был удалён. Создайте свежий (руководство: раздел про токен) и вставьте целиком.\nНе хватает разрешения: токену недостаёт одного из четырёх разрешений. Создайте заново со всеми четырьмя — пересоздать проще, чем редактировать.\nПредел бесплатного тарифа: подождите и разверните заново — завершённые шаги переиспользуются, ничего не создаётся дважды.\nR2 не включён: некоторым аккаунтам нужно один раз открыть страницу R2 в панели Cloudflare, прежде чем можно создать ведро. Развёртывание тем временем продолжается на базовом хранилище; включите R2 там и разверните заново для полного уровня.\nШаг поддомена не проходит: у вашего аккаунта, возможно, уже есть используемый поддомен workers.dev — это нормально, приложение его переиспользует. Если всё равно не выходит, один раз откройте Workers в панели, чтобы завершить первичную настройку, и разверните заново.\nКонвертер недоступен: сразу после развёртывания адресу может понадобиться минута-две на распространение. Подождите и разверните заново (тот же процесс, ваши данные сохраняются).\nИсходная ссылка недействительна: сама исходная подписка не скачалась или не является подпиской. Сначала проверьте её в браузере.\nПриложение отклонило сконвертированный конфиг: источник может быть пуст или в формате, который конвертер не поддерживает, — попробуйте источник напрямую обычным импортом по URL для сравнения.",
+      "No usable nodes: every source failed to produce a node — the links may be incomplete, the subscriptions empty or expired, or in a format the converter does not read. Try opening a source link in a browser to check it answers.\\nAddress could not be opened: the device could not fetch a subscription at all. Check the network (the app fetches through the same guarded path as subscription downloads) and the address itself.\\nA source that answers with an error page is skipped after several tries with different client identities; if at least one source yields nodes, the conversion still succeeds with those.\\nConverted config rejected by the app: report the source to its provider — the converter only emits configs in the standard layout, so a rejection usually means the source itself was malformed.",
     ),
     "converterGuideErrorsTitle": MessageLookupByLibrary.simpleMessage(
       "Когда что-то идёт не так",
     ),
     "converterGuideImportBody": MessageLookupByLibrary.simpleMessage(
-      "После развёртывания импорт — один шаг: впишите исходную ссылку подписки (по одной на строку — несколько источников объединятся в один конфиг), при желании дайте имя и нажмите «Конвертировать и импортировать». Приложение строит ссылку конвертации на ВАШЕМ конвертере и добавляет её как подписку. Поскольку сама ссылка несёт конвертацию, каждое последующее обновление этой подписки автоматически повторяет конвертацию — свежие узлы, те же правила.\nРежим цепочки берёт входную и выходную подписки и даёт конфиг, где трафик приземляется через цепочку. Конвертер применяет установленные умолчания групп (региональные группы выбирают автоматически, прокси по умолчанию идёт первым, цепочки приземляются как настроено); приложение потом их не переписывает.",
+      "Fill in the sources — subscription links or individual node links, one per line (the | separator also works). Several sources merge into a single config. Or tap “Use an existing subscription” to start from a subscription already in the app. Give it a name if you like, then tap Convert & import. Supported inputs: subscription URLs (Clash YAML, sing-box JSON, base64 lists and proxy-provider documents are all detected automatically) and direct node links (Shadowsocks, VMess, VLESS, Trojan, Hysteria2, TUIC, AnyTLS and HTTP(S) proxy endpoints). The converted config carries the standard layout: region groups that pick automatically, service groups, the rule sets, and the default proxy leading with automatic selection.",
     ),
     "converterGuideImportTitle": MessageLookupByLibrary.simpleMessage(
-      "Импорт через ваш конвертер",
-    ),
-    "converterGuideRegisterBody": MessageLookupByLibrary.simpleMessage(
-      "1. Откройте cloudflare.com и выберите Sign Up.\n2. Зарегистрируйтесь по почте с паролем и подтвердите почту.\n3. Это всё — не нужны ни домен, ни способ оплаты, ни выбор платного тарифа. Бесплатных лимитов нового аккаунта для вашего конвертера более чем достаточно.\nАккаунт должен быть вашим: конвертер, его данные и его адрес живут под ним.",
-    ),
-    "converterGuideRegisterTitle": MessageLookupByLibrary.simpleMessage(
-      "Заведите аккаунт Cloudflare",
+      "Convert & import",
     ),
     "converterGuideTitle": MessageLookupByLibrary.simpleMessage(
       "Руководство по конвертеру",
     ),
-    "converterGuideTokenBody": MessageLookupByLibrary.simpleMessage(
-      "Токен — это ключ, которым приложение разворачивает от вашего имени. Создаётся один раз:\n1. Нажмите ниже «Открыть страницу токенов Cloudflare» (или откройте dash.cloudflare.com → аватар → My Profile → API Tokens).\n2. Выберите Create Token → Create Custom Token → Get started.\n3. Имя — любое, например AngelaMihomo Converter.\n4. В Permissions поставьте ресурс Account и добавьте четыре разрешения — простыми словами, они позволяют приложению создать программу конвертера, её блокнот-хранилище, её базу-журнал и её файловое ведро, и ничего больше:\n• Workers Scripts — Edit (публикация программы конвертера)\n• Workers KV Storage — Edit (создание небольшого хранилища ключ-значение)\n• D1 — Edit (создание базы для коротких ссылок)\n• Workers R2 Storage — Edit (создание ведра для файлов правил)\n5. В Account Resources включите свой аккаунт. Continue → Create Token и скопируйте показанный токен — Cloudflare показывает его только один раз.\nТокен хранится только в защищённом хранилище этого устройства и отправляется только на api.cloudflare.com.",
+    "converterGuideUsageBody": MessageLookupByLibrary.simpleMessage(
+      "When a source subscription reports its own usage, the converter adds the reports of all sources together (the earliest expiry wins) and shows them on the imported subscription. The three optional fields are only fallbacks for sources that report nothing: total traffic (a plain number means GB; units like 1.5TB or 500GB work too), used traffic, and an expiry date (YYYY-MM-DD, taken as the end of that day, Beijing time). Leave them empty unless a source shows no usage and you want it displayed.",
     ),
-    "converterGuideTokenTitle": MessageLookupByLibrary.simpleMessage(
-      "Создайте API-токен",
+    "converterGuideUsageTitle": MessageLookupByLibrary.simpleMessage(
+      "Traffic & expiry",
     ),
     "converterGuideWhatBody": MessageLookupByLibrary.simpleMessage(
-      "Некоторым подпискам перед использованием в этом приложении нужна конвертация: меняется формат, узлы группируются, можно встроить цепочку (входной узел → выходной узел). Конвертация должна выполняться на сервере. Эта функция разворачивает конвертер в ВАШЕМ СОБСТВЕННОМ аккаунте Cloudflare, поэтому сервер, который конвертирует для вас, принадлежит только вам. Приложение никогда не отправляет ваши подписки конвертеру разработчика или кого-либо ещё — общего сервиса не существует. Конвертер открыт, работает на бесплатном тарифе Cloudflare и после развёртывания просто продолжает конвертировать; вы возвращаетесь сюда только чтобы обновить его или импортировать что-то новое.",
+      "Some subscriptions need converting before this app can use them: formats differ, nodes need grouping, and traffic and expiry info has to be carried over. This converter runs entirely on this device — the same conversion the standalone converter service performs, done locally. There is no account to create, no token to paste and no server in between: you paste subscription links (or pick a subscription you already have), tap convert, and the result is imported as a normal subscription. Updating that subscription later re-runs the conversion on this device, so fresh nodes arrive with the same groups and rules.",
     ),
     "converterGuideWhatTitle": MessageLookupByLibrary.simpleMessage(
       "Что это такое",
@@ -922,86 +880,38 @@ class MessageLookup extends MessageLookupByLibrary {
       "Конвертировать и импортировать",
     ),
     "converterImportDesc": MessageLookupByLibrary.simpleMessage(
-      "Импорт подписки через ваш собственный конвертер",
+      "Convert a subscription locally and import it",
     ),
-    "converterModeChain": MessageLookupByLibrary.simpleMessage("Цепочка"),
-    "converterModeNormal": MessageLookupByLibrary.simpleMessage(
-      "Обычная конвертация",
+    "converterImportDone": MessageLookupByLibrary.simpleMessage(
+      "Converted and imported as a subscription.",
+    ),
+    "converterLocalNote": MessageLookupByLibrary.simpleMessage(
+      "Conversion runs entirely on this device. Your sources are never uploaded anywhere — the only network requests fetch your own subscription addresses.",
     ),
     "converterNameLabel": MessageLookupByLibrary.simpleMessage(
       "Название подписки (необязательно)",
     ),
-    "converterNeedDeployFirst": MessageLookupByLibrary.simpleMessage(
-      "Сначала разверните выше ваш собственный конвертер — импорт идёт через него, и ваши подписки никогда не проходят через чужой сервис.",
-    ),
-    "converterNotDeployedHint": MessageLookupByLibrary.simpleMessage(
-      "Своего конвертера пока нет. Разверните его в собственном аккаунте Cloudflare — это займёт около минуты, работает на бесплатном тарифе Cloudflare, и дальше ваши подписки конвертирует только ваш собственный сервис.",
-    ),
-    "converterOpenTokenPage": MessageLookupByLibrary.simpleMessage(
-      "Открыть страницу токенов Cloudflare",
-    ),
-    "converterRedeploy": MessageLookupByLibrary.simpleMessage(
-      "Развернуть заново / обновить",
+    "converterPickExisting": MessageLookupByLibrary.simpleMessage(
+      "Use an existing subscription",
     ),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
-      "По одной на строку; несколько объединятся в один конфиг",
+      "Subscription links or node links, one per line or separated by | — several merge into one config",
     ),
     "converterSourcesLabel": MessageLookupByLibrary.simpleMessage(
       "Исходные ссылки подписок",
     ),
-    "converterStatusDeployed": MessageLookupByLibrary.simpleMessage(
-      "Развёрнуто в",
-    ),
-    "converterStepAccount": MessageLookupByLibrary.simpleMessage(
-      "Чтение аккаунта",
-    ),
-    "converterStepCron": MessageLookupByLibrary.simpleMessage(
-      "Ежедневное обновление",
-    ),
-    "converterStepFetch": MessageLookupByLibrary.simpleMessage(
-      "Загрузка конвертера",
-    ),
-    "converterStepRoute": MessageLookupByLibrary.simpleMessage(
-      "Включение адреса",
-    ),
-    "converterStepSmoke": MessageLookupByLibrary.simpleMessage(
-      "Проверка связи",
-    ),
-    "converterStepStorage": MessageLookupByLibrary.simpleMessage(
-      "Создание хранилища (KV · D1 · R2)",
-    ),
-    "converterStepSubdomain": MessageLookupByLibrary.simpleMessage(
-      "Подготовка поддомена workers.dev",
-    ),
-    "converterStepUpload": MessageLookupByLibrary.simpleMessage(
-      "Загрузка и подключение хранилища",
-    ),
-    "converterStepVerify": MessageLookupByLibrary.simpleMessage(
-      "Проверка токена",
-    ),
-    "converterStorage": MessageLookupByLibrary.simpleMessage("Хранилище"),
-    "converterStorageBasic": MessageLookupByLibrary.simpleMessage(
-      "Базовое (только KV)",
-    ),
-    "converterStorageFull": MessageLookupByLibrary.simpleMessage(
-      "Полное (KV + D1 + R2)",
-    ),
     "converterTitle": MessageLookupByLibrary.simpleMessage(
       "Конвертер подписок",
     ),
-    "converterTokenHint": MessageLookupByLibrary.simpleMessage(
-      "Вставьте созданный токен",
+    "converterTrafficLabel": MessageLookupByLibrary.simpleMessage(
+      "Total traffic (optional)",
     ),
-    "converterTokenLabel": MessageLookupByLibrary.simpleMessage(
-      "API-токен Cloudflare",
+    "converterUsageHint": MessageLookupByLibrary.simpleMessage(
+      "Only used when a source does not report usage itself — e.g. total 1.5TB, used 200GB, expiry 2027-01-01.",
     ),
-    "converterTokenRequired": MessageLookupByLibrary.simpleMessage(
-      "Сначала вставьте ваш API-токен Cloudflare — как его создать, рассказано в разделе руководства про токен.",
+    "converterUsedLabel": MessageLookupByLibrary.simpleMessage(
+      "Used traffic (optional)",
     ),
-    "converterTokenSaved": MessageLookupByLibrary.simpleMessage(
-      "Токен сохранён на этом устройстве",
-    ),
-    "converterVersion": MessageLookupByLibrary.simpleMessage("Версия"),
     "copiedPackageName": MessageLookupByLibrary.simpleMessage(
       "Скопировано имя пакета",
     ),
