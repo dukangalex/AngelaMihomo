@@ -1,4 +1,4 @@
-// @version 2026120401
+// @version 2026120601
 /**
  * AngelaMihomo 内置托管脚本（managed.js）——改写范围自述（T234）
  *
@@ -1339,8 +1339,6 @@ const serviceConfigs = [
   {
     name: 'Claude',
     baseOption: selectBaseOption,
-    // 默认走美国节点。境外流量一律不直连，组内不提供「直连」，避免暴露真实 IP。
-    defaultSelected: '美国',
     providers: {
       anthropic: {
         ...ruleProviderCommonDomain,
@@ -1368,7 +1366,6 @@ const serviceConfigs = [
   {
     name: 'AI',
     baseOption: selectBaseOption,
-    defaultSelected: '美国',
     providers: {
       ai: {
         ...ruleProviderCommonDomain,
@@ -1464,7 +1461,6 @@ const serviceConfigs = [
   {
     name: 'TikTok',
     baseOption: selectBaseOption,
-    defaultSelected: '日本',
     providers: {
       tiktok: {
         ...ruleProviderCommonDomain,
@@ -1689,7 +1685,6 @@ const serviceConfigs = [
   {
     name: 'Crypto',
     baseOption: selectBaseOption,
-    defaultSelected: '日本',
     providers: {
       cryptocurrency: {
         ...ruleProviderCommonDomain,
@@ -1704,7 +1699,6 @@ const serviceConfigs = [
   {
     name: 'EHentai',
     baseOption: selectBaseOption,
-    defaultSelected: '美国',
     providers: {
       ehentai: {
         ...ruleProviderCommonDomain,
@@ -2121,7 +2115,11 @@ function createRegionGroup(name, icon, proxies) {
         ...selectBaseOption,
         name,
         icon,
-        proxies: [...proxies, urlTestName, loadBalanceName],
+        // T556: a region group's default is its paired
+        // auto-select group — the paired url-test leads
+        // the member list, the region's own nodes and
+        // the load-balance subgroup follow.
+        proxies: [urlTestName, ...proxies, loadBalanceName],
         hidden: hideManualSelectGroupEnabled,
       },
     ];
@@ -2227,10 +2225,23 @@ function buildFunctionalGroups(filteredProxies, generatedRegionGroups) {
     };
   }
 
+  // T556: with no chain configured, the default proxy
+  // group's own default is the auto-select group —
+  // when 自动选择 is among the members it leads the
+  // list and is also named as the explicit default.
+  // (Once a chain is configured, the core's chain
+  // pass puts the chain landing in front instead.)
+  const defaultProxyMembers = [...groupNamesOfSelect, ...baseGroupNames];
+  const autoSelectAt = defaultProxyMembers.indexOf('自动选择');
+  if (autoSelectAt > 0) {
+    defaultProxyMembers.splice(autoSelectAt, 1);
+    defaultProxyMembers.unshift('自动选择');
+  }
   functionalGroups.push({
     ...selectBaseOption,
     name: '默认代理',
-    proxies: [...groupNamesOfSelect, ...baseGroupNames],
+    proxies: defaultProxyMembers,
+    ...(autoSelectAt >= 0 && { 'default-selected': '自动选择' }),
     icon: 'https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Proxy.svg',
   });
 

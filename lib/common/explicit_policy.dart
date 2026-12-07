@@ -1,6 +1,14 @@
 /// Runtime config changes. The saved subscription is not touched.
 const explicitChainGroup = '链式落地';
 
+/// T556: the default proxy group's name — the group the
+/// default-alignment rules single out (same name as
+/// `managedDefaultGroup` in managed_script.dart). When a
+/// chain is configured, this group — not merely the first
+/// eligible selector — carries the chain landing as its
+/// default.
+const defaultProxyGroup = '默认代理';
+
 /// Whether a group carries a proxy choice (T85): at least one
 /// reachable member can route traffic through a real proxy — a proxy
 /// whose type is not direct-capable, a nested group that itself
@@ -134,21 +142,37 @@ bool applyChainPolicy(
         group['name'].toString(): group,
   };
 
-  var selectors = 0;
+  // T556 (tightening T40): region groups never receive the
+  // chain landing — not even as the would-be main selector.
+  // T85: only selectors carrying a proxy choice are eligible.
+  final eligible = <Map>[];
   for (final group in list) {
     if (group is! Map || group['type']?.toString() != 'select') continue;
     if (group['name']?.toString() == explicitChainGroup) continue;
     final members = group['proxies'];
     if (members is! List || members.contains(explicitChainGroup)) continue;
-    // T85: only selectors carrying a proxy choice receive the chain
-    // landing; direct-only and action-only selectors never do, and
-    // the first eligible selector is the main selector below.
+    if (isRegionGroup(group)) continue;
     if (!_carriesProxyChoice(group, proxyTypes, groupsByName, <String>{})) {
       continue;
     }
-    selectors++;
-    if (selectors > 1 && isRegionGroup(group)) continue;
-    if (selectors == 1) {
+    eligible.add(group);
+  }
+  // T556: the main selector — the one whose default the
+  // chain landing becomes — is the default proxy group
+  // when it is among the eligible selectors; other
+  // profiles keep the first eligible selector in that
+  // role. Mirrors core/patch.go patchChainPolicy.
+  Map? mainSelector;
+  for (final group in eligible) {
+    if (group['name']?.toString() == defaultProxyGroup) {
+      mainSelector = group;
+      break;
+    }
+  }
+  mainSelector ??= eligible.firstOrNull;
+  for (final group in eligible) {
+    final members = group['proxies'] as List;
+    if (identical(group, mainSelector)) {
       // The main selector lists the chain first so it is the default
       // choice once a chain is configured; other selectors keep the
       // chain as an extra option at the end.
