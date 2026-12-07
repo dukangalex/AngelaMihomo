@@ -212,8 +212,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m86(provider) => "${provider} に切り替え";
 
-  static String m87(error) =>
-      "これらの設定が現在のプロファイルに適用されたか確認できませんでした：${error}";
+  static String m87(error) => "これらの設定が現在のプロファイルに適用されたか確認できませんでした：${error}";
 
   static String m88(reason) =>
       "アップデートのダウンロードに失敗しました。理由：${reason}。対処：ネットワークを確認し、「アップデートを確認」から再試行してください。繰り返し失敗する場合は、GitHub のリリースページからパッケージをダウンロードしてください。";
@@ -515,16 +514,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "categorySocial": MessageLookupByLibrary.simpleMessage("コミュニティ"),
     "categoryStreaming": MessageLookupByLibrary.simpleMessage("動画配信"),
     "chainAddExit": MessageLookupByLibrary.simpleMessage("出口を追加"),
-    "chainAttention": MessageLookupByLibrary.simpleMessage(
-      "チェーン設定に注意が必要です",
-    ),
+    "chainAttention": MessageLookupByLibrary.simpleMessage("チェーン設定に注意が必要です"),
     "chainBadge": MessageLookupByLibrary.simpleMessage("チェーン"),
     "chainChooseOtherProfile": MessageLookupByLibrary.simpleMessage(
       "別のプロファイルを選択",
     ),
-    "chainChooseTarget": MessageLookupByLibrary.simpleMessage(
-      "プロキシまたはグループを選択",
-    ),
+    "chainChooseTarget": MessageLookupByLibrary.simpleMessage("プロキシまたはグループを選択"),
     "chainEnable": MessageLookupByLibrary.simpleMessage("有効化"),
     "chainEnableDesc": MessageLookupByLibrary.simpleMessage(
       "このプロファイルから入口を、別のプロファイルから出口のプロキシまたはグループを選びます。有効化したら、手動グループで生成されたチェーンを選択してください。そのチェーンを使うトラフィックだけがチェーンを経由します。元の設定は変更されません。",
@@ -551,9 +546,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainNoEntryDesc": MessageLookupByLibrary.simpleMessage(
       "現在のプロファイルには利用できるプロキシやグループがありません。",
     ),
-    "chainNoExitChoices": MessageLookupByLibrary.simpleMessage(
-      "出口の選択肢がありません",
-    ),
+    "chainNoExitChoices": MessageLookupByLibrary.simpleMessage("出口の選択肢がありません"),
     "chainNoExitChoicesDesc": MessageLookupByLibrary.simpleMessage(
       "選択したプロファイルには利用できるプロキシやグループがありません。",
     ),
@@ -597,6 +590,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "checkUpdate": MessageLookupByLibrary.simpleMessage("更新の確認"),
     "checkUpdateError": MessageLookupByLibrary.simpleMessage("最新バージョンを使用中です"),
+    "checkUpdateFailed": MessageLookupByLibrary.simpleMessage(
+      "アップデートを確認できませんでした。ネットワーク接続を確認してもう一度お試しください。",
+    ),
     "checkUrlTip": MessageLookupByLibrary.simpleMessage("URL が正しいか確認してください"),
     "checking": MessageLookupByLibrary.simpleMessage("確認中..."),
     "chooseFront": MessageLookupByLibrary.simpleMessage("ノードまたはグループを選択"),
@@ -604,9 +600,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "clear": MessageLookupByLibrary.simpleMessage("消去"),
     "clearCacheDesc": MessageLookupByLibrary.simpleMessage(
       "FakeIPとDNSキャッシュをクリアしますか？",
-    ),
-    "checkUpdateFailed": MessageLookupByLibrary.simpleMessage(
-      "アップデートを確認できませんでした。ネットワーク接続を確認してもう一度お試しください。",
     ),
     "clearCacheTitle": MessageLookupByLibrary.simpleMessage("キャッシュ削除"),
     "clearData": MessageLookupByLibrary.simpleMessage("データ消去"),
@@ -686,6 +679,157 @@ class MessageLookup extends MessageLookupByLibrary {
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "RESTful APIアクセスパスワード",
     ),
+    "converterAddress": MessageLookupByLibrary.simpleMessage("アドレス"),
+    "converterChangeToken": MessageLookupByLibrary.simpleMessage("トークンを変更"),
+    "converterClearLocal": MessageLookupByLibrary.simpleMessage("ローカル記録を消去"),
+    "converterDeploy": MessageLookupByLibrary.simpleMessage(
+      "自分の Cloudflare にデプロイ",
+    ),
+    "converterDeployDone": MessageLookupByLibrary.simpleMessage(
+      "コンバーターをデプロイし、応答を確認しました。",
+    ),
+    "converterDeploySection": MessageLookupByLibrary.simpleMessage("マイコンバーター"),
+    "converterDesc": MessageLookupByLibrary.simpleMessage(
+      "サブスクリプションリンクを使える設定に変換します。コンバーターはあなた自身の Cloudflare アカウントにデプロイされ、他人のサーバーは一切使いません。",
+    ),
+    "converterDescShort": MessageLookupByLibrary.simpleMessage(
+      "自分の Cloudflare アカウントに置く自分のコンバーター",
+    ),
+    "converterEntryLabel": MessageLookupByLibrary.simpleMessage(
+      "入口サブスクリプション URL",
+    ),
+    "converterErrChainRequired": MessageLookupByLibrary.simpleMessage(
+      "チェーン変換には入口と出口の両方の URL が必要です。",
+    ),
+    "converterErrFetch": MessageLookupByLibrary.simpleMessage(
+      "公式リポジトリからコンバーター本体をダウンロードできませんでした。ネットワークを確認して再試行してください。",
+    ),
+    "converterErrGeneric": MessageLookupByLibrary.simpleMessage(
+      "デプロイが完了しませんでした。ネットワークとトークンを確認して再試行してください。完了した手順は再利用され、二重に作られることはありません。",
+    ),
+    "converterErrNetwork": MessageLookupByLibrary.simpleMessage(
+      "デプロイは終わりましたが、ヘルスチェックにまだ応答しません。1分ほど待って再デプロイするか、アドレスをブラウザで開いて確認してください。",
+    ),
+    "converterErrPermission": MessageLookupByLibrary.simpleMessage(
+      "このトークンにはデプロイに必要な権限が足りません。ガイドのトークンの節にある4つの権限で作り直してください。",
+    ),
+    "converterErrQuota": MessageLookupByLibrary.simpleMessage(
+      "Cloudflare の無料枠の上限に達しました。しばらく待って再試行してください。料金は発生していません。",
+    ),
+    "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
+      "変換元 URL を少なくとも1つ入力してください。",
+    ),
+    "converterErrTokenInvalid": MessageLookupByLibrary.simpleMessage(
+      "Cloudflare にトークンを拒否されました。全体をコピーしたか、有効期限が切れていないか確認して再試行してください。",
+    ),
+    "converterErrVersion": MessageLookupByLibrary.simpleMessage(
+      "ダウンロードしたコンバーターが完全性チェックに失敗したため（内部バージョンとリリース記録が不一致）、デプロイしませんでした。後でもう一度お試しください。",
+    ),
+    "converterExitLabel": MessageLookupByLibrary.simpleMessage(
+      "出口サブスクリプション URL",
+    ),
+    "converterGuideDataBody": MessageLookupByLibrary.simpleMessage(
+      "更新は同じボタンです。再デプロイはコンバーターの最新リリースをダウンロードし、同じチェックを行い、同じ名前・同じストレージ接続でアップロードし直します。短縮リンク、設定、データはそのまま残ります。更新で消えることはありません。ハブには常に、動いているバージョンとアップロードされた本体の指紋が表示されます。\nものの置き場所：コンバーター本体とそのデータはあなたの Cloudflare アカウントにあります。この端末が保持するのはデプロイ記録（アカウント、アドレス、バージョン）と、安全なストレージ内のトークンだけです。ローカル記録を消しても消えるのはこの2つだけです。コンバーター自体は、あなたがアカウント側で削除するまで動き続けます。",
+    ),
+    "converterGuideDataTitle": MessageLookupByLibrary.simpleMessage(
+      "更新とあなたのデータ",
+    ),
+    "converterGuideDeployBody": MessageLookupByLibrary.simpleMessage(
+      "ハブのページにトークンを貼ってデプロイを押すと、アプリは次のことを行います：\n1. Cloudflare でトークンを検証します。\n2. あなたのアカウントを読み取ります（トークンが見られる最初のもの）。\n3. Workers を使ったことがなければ workers.dev サブドメインを準備します。これはコンバーターのアドレスの一部になります。\n4. ストレージを作成します：KV（必須 — 短縮リンクとルールのミラー）、加えて D1 と R2（推奨 — リンク用データベースと大きなルールファイル用バケット。アカウントで作れない場合、コンバーターは KV だけでも動き、ハブにはストレージ「ベーシック」と表示されます）。\n5. 公式オープンソースリポジトリからコンバーター本体をダウンロードし、完全性をチェックします。本体内のバージョンがリポジトリのリリース記録と一致しなければならず、指紋はデプロイ記録と一緒に保存されます。\n6. subscription-chain-converter という名前で本体をアップロードし、ストレージを接続します。更新エンドポイントを守る新しいシークレットも生成します。\n7. ルールミラーを最新に保つ毎日の更新タイマー（北京時間 04:35）を設定します。\n8. workers.dev アドレスを有効にし、実際に応答するか一度呼び出します。\nどの手順でも料金は発生しません。作られるものはすべて Cloudflare の無料枠の中です。",
+    ),
+    "converterGuideDeployTitle": MessageLookupByLibrary.simpleMessage(
+      "デプロイ：各手順で何をするか",
+    ),
+    "converterGuideErrorsBody": MessageLookupByLibrary.simpleMessage(
+      "トークンが拒否された：コピーが不完全、期限切れ、または削除済みです。ガイドのトークンの節に従って新しく作り、全体を貼り付けてください。\n権限不足：4つの権限のどれかが欠けています。4つ全部で作り直すのが、後から編集するより簡単です。\n無料枠の上限：しばらく待って再デプロイしてください。完了した手順は再利用され、二重に作られません。\nR2 が未有効：一部のアカウントは、バケットを作る前に Cloudflare ダッシュボードで R2 ページを一度開く必要があります。その間デプロイはベーシックストレージで続行します。ダッシュボードで R2 を有効にして再デプロイすればフルになります。\nサブドメインの手順が失敗：アカウントに使用中の workers.dev サブドメインがすでにあるかもしれません。それで問題ありません。アプリが再利用します。繰り返し失敗する場合は、ダッシュボードで Workers を一度開いて初回設定を終えてから再デプロイしてください。\nコンバーターに届かない：デプロイ直後はアドレスの伝播に1〜2分かかります。待ってから再デプロイしてください（同じ流れで、データは保持されます）。\n変換元リンクが無効：元サブスクリプション自体のダウンロードに失敗したか、サブスクリプションではありません。先にブラウザで開いて確認してください。\n変換後の設定がアプリに拒否された：元が空か、コンバーターが対応しない形式かもしれません。元リンクを通常の URL インポートで直接試して比べてください。",
+    ),
+    "converterGuideErrorsTitle": MessageLookupByLibrary.simpleMessage(
+      "うまくいかないとき",
+    ),
+    "converterGuideImportBody": MessageLookupByLibrary.simpleMessage(
+      "デプロイ後はインポートは1ステップです。変換元 URL を入力し（1行に1つ — 複数の元は1つの設定に統合されます）、必要なら名前を付け、「変換してインポート」をタップします。アプリはあなた自身のコンバーター上に変換リンクを作り、それをサブスクリプションとして追加します。リンク自体が変換を担うので、そのサブスクリプションの以後の更新はすべて自動で変換を再実行します。ノードは新しく、ルールは同じままです。\nチェーンモードは入口と出口のサブスクリプションを受け取り、チェーン経由で着地する設定を生成します。コンバーターは既定のグループ既定値（地域グループは自動選択、既定プロキシが先頭、チェーンは設定どおりに着地）を適用し、アプリが後から書き換えることはありません。",
+    ),
+    "converterGuideImportTitle": MessageLookupByLibrary.simpleMessage(
+      "コンバーター経由のインポート方法",
+    ),
+    "converterGuideRegisterBody": MessageLookupByLibrary.simpleMessage(
+      "1. cloudflare.com を開いて Sign Up を選びます。\n2. メールとパスワードで登録し、メールを確認します。\n3. それだけです。ドメインも支払い方法も有料プランも不要です。新規アカウントの無料枠で自分のコンバーターには十分すぎます。\nアカウントは自分のものに：コンバーターも、そのデータも、アドレスも、そのアカウントの下にあります。",
+    ),
+    "converterGuideRegisterTitle": MessageLookupByLibrary.simpleMessage(
+      "Cloudflare アカウントを作る",
+    ),
+    "converterGuideTitle": MessageLookupByLibrary.simpleMessage("コンバーターガイド"),
+    "converterGuideTokenBody": MessageLookupByLibrary.simpleMessage(
+      "トークンは、アプリがあなたの代わりにデプロイするための鍵です。一度だけ作ります：\n1. 下の「Cloudflare のトークンページを開く」をタップ（または dash.cloudflare.com → アバター → My Profile → API Tokens）。\n2. Create Token → Create Custom Token → Get started を選びます。\n3. 名前は自由です。例：AngelaMihomo Converter。\n4. Permissions でリソースを Account にし、次の4つの権限を追加します。平たく言えば、コンバーター本体、そのメモ用ストレージ、台帳データベース、ファイルバケットを作ることだけを許可するものです：\n• Workers Scripts — Edit（コンバーター本体を公開）\n• Workers KV Storage — Edit（小さなキーバリューストレージを作成）\n• D1 — Edit（短縮リンク用データベースを作成）\n• Workers R2 Storage — Edit（ルールファイル用バケットを作成）\n5. Account Resources で自分のアカウントを含め、Continue → Create Token。表示されたトークンをコピーしてください。Cloudflare が表示するのは一度だけです。\nトークンはこの端末の安全なストレージにのみ保存され、api.cloudflare.com にだけ送信されます。",
+    ),
+    "converterGuideTokenTitle": MessageLookupByLibrary.simpleMessage(
+      "API トークンを作成する",
+    ),
+    "converterGuideWhatBody": MessageLookupByLibrary.simpleMessage(
+      "サブスクリプションの中には、このアプリで使う前に変換が必要なものがあります。形式を変え、ノードをグループ化し、チェーン（入口ノード→出口ノード）まで組み立てます。その変換はサーバー上で動かす必要があります。この機能はコンバーターをあなた自身の Cloudflare アカウントにデプロイします。変換を行うサーバーはあなただけのものです。アプリがあなたのサブスクリプションを開発者や他人のコンバーターに送ることは決してありません。共有サービスは存在しません。コンバーターはオープンソースで、Cloudflare の無料枠で動き、一度デプロイすれば変換し続けます。ここに戻るのは更新するか新しいものをインポートするときだけです。",
+    ),
+    "converterGuideWhatTitle": MessageLookupByLibrary.simpleMessage("これは何ですか"),
+    "converterImport": MessageLookupByLibrary.simpleMessage("変換してインポート"),
+    "converterImportButton": MessageLookupByLibrary.simpleMessage("変換してインポート"),
+    "converterImportDesc": MessageLookupByLibrary.simpleMessage(
+      "自分のコンバーター経由でサブスクリプションをインポート",
+    ),
+    "converterModeChain": MessageLookupByLibrary.simpleMessage("チェーン変換"),
+    "converterModeNormal": MessageLookupByLibrary.simpleMessage("標準変換"),
+    "converterNameLabel": MessageLookupByLibrary.simpleMessage(
+      "サブスクリプション名（任意）",
+    ),
+    "converterNeedDeployFirst": MessageLookupByLibrary.simpleMessage(
+      "まず上で自分のコンバーターをデプロイしてください。インポートはそれを経由します。あなたのサブスクリプションが他人のサービスを通ることはありません。",
+    ),
+    "converterNotDeployedHint": MessageLookupByLibrary.simpleMessage(
+      "まだコンバーターがありません。あなた自身の Cloudflare アカウントにデプロイしましょう。約1分で終わり、Cloudflare の無料枠で動きます。以後、あなたのサブスクリプションはあなた自身のサービスだけが変換します。",
+    ),
+    "converterOpenTokenPage": MessageLookupByLibrary.simpleMessage(
+      "Cloudflare のトークンページを開く",
+    ),
+    "converterRedeploy": MessageLookupByLibrary.simpleMessage("再デプロイ / 更新"),
+    "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
+      "1行に1つ。複数は1つの設定に統合されます",
+    ),
+    "converterSourcesLabel": MessageLookupByLibrary.simpleMessage(
+      "変換元サブスクリプション URL",
+    ),
+    "converterStatusDeployed": MessageLookupByLibrary.simpleMessage("デプロイ先"),
+    "converterStepAccount": MessageLookupByLibrary.simpleMessage("アカウントを読み取り"),
+    "converterStepCron": MessageLookupByLibrary.simpleMessage("毎日の自動更新を設定"),
+    "converterStepFetch": MessageLookupByLibrary.simpleMessage("コンバーターをダウンロード"),
+    "converterStepRoute": MessageLookupByLibrary.simpleMessage("アドレスを有効化"),
+    "converterStepSmoke": MessageLookupByLibrary.simpleMessage("接続チェック"),
+    "converterStepStorage": MessageLookupByLibrary.simpleMessage(
+      "ストレージを作成（KV · D1 · R2）",
+    ),
+    "converterStepSubdomain": MessageLookupByLibrary.simpleMessage(
+      "workers.dev サブドメインを準備",
+    ),
+    "converterStepUpload": MessageLookupByLibrary.simpleMessage(
+      "アップロードしてストレージを接続",
+    ),
+    "converterStepVerify": MessageLookupByLibrary.simpleMessage("トークンを検証"),
+    "converterStorage": MessageLookupByLibrary.simpleMessage("ストレージ"),
+    "converterStorageBasic": MessageLookupByLibrary.simpleMessage(
+      "ベーシック（KV のみ）",
+    ),
+    "converterStorageFull": MessageLookupByLibrary.simpleMessage(
+      "フル（KV + D1 + R2）",
+    ),
+    "converterTitle": MessageLookupByLibrary.simpleMessage("サブスクリプション変換"),
+    "converterTokenHint": MessageLookupByLibrary.simpleMessage("作成したトークンを貼り付け"),
+    "converterTokenLabel": MessageLookupByLibrary.simpleMessage(
+      "Cloudflare API トークン",
+    ),
+    "converterTokenRequired": MessageLookupByLibrary.simpleMessage(
+      "先に Cloudflare API トークンを貼り付けてください。作り方はガイドの「API トークンの作成」にあります。",
+    ),
+    "converterTokenSaved": MessageLookupByLibrary.simpleMessage(
+      "トークンはこの端末に保存済み",
+    ),
+    "converterVersion": MessageLookupByLibrary.simpleMessage("バージョン"),
     "copiedPackageName": MessageLookupByLibrary.simpleMessage("パッケージ名をコピーしました"),
     "copiedToClipboard": MessageLookupByLibrary.simpleMessage(
       "クリップボードにコピーしました",
@@ -1495,9 +1639,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "logLevelSilentDesc": MessageLookupByLibrary.simpleMessage(
       "コアのログを一切出しません。",
     ),
-    "logLevelWarningDesc": MessageLookupByLibrary.simpleMessage(
-      "警告とエラーのみ。",
-    ),
+    "logLevelWarningDesc": MessageLookupByLibrary.simpleMessage("警告とエラーのみ。"),
     "logcat": MessageLookupByLibrary.simpleMessage("ログキャプチャ"),
     "logcatDesc": MessageLookupByLibrary.simpleMessage("有効にするとログエントリを表示"),
     "logs": MessageLookupByLibrary.simpleMessage("ログ"),
@@ -1646,9 +1788,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "mrsTapAction": MessageLookupByLibrary.simpleMessage("タップ時の動作"),
     "mrsVia": m53,
     "mrsViewRules": MessageLookupByLibrary.simpleMessage("ルール一覧を表示"),
-    "mtuCustomDesc": MessageLookupByLibrary.simpleMessage(
-      "MTU 値を手動で入力します。",
-    ),
+    "mtuCustomDesc": MessageLookupByLibrary.simpleMessage("MTU 値を手動で入力します。"),
     "mtuJumboDesc": MessageLookupByLibrary.simpleMessage(
       "ジャンボフレーム：パケット数は減りますが、リンク全体が 9000 に対応している必要があります。",
     ),
@@ -2192,25 +2332,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "rootGuideNotes": MessageLookupByLibrary.simpleMessage("注意事項"),
     "rootGuidePrereq": MessageLookupByLibrary.simpleMessage("前提条件"),
     "rootGuideScenes": MessageLookupByLibrary.simpleMessage("使う場面"),
-    "rootGuideSteps": MessageLookupByLibrary.simpleMessage(
-      "有効化と切り替えの方法",
-    ),
-    "rootGuideTroubles": MessageLookupByLibrary.simpleMessage(
-      "トラブルシューティング",
-    ),
+    "rootGuideSteps": MessageLookupByLibrary.simpleMessage("有効化と切り替えの方法"),
+    "rootGuideTroubles": MessageLookupByLibrary.simpleMessage("トラブルシューティング"),
     "rootNoRootHelp": MessageLookupByLibrary.simpleMessage(
       "ルート権限がありません：ルートマネージャー（Magisk、KernelSU、APatch）でこのアプリにスーパーユーザー権限を付与してから、再試行してください。",
     ),
-    "rootStatusEbpfNo": MessageLookupByLibrary.simpleMessage(
-      "eBPF：未対応",
-    ),
+    "rootStatusEbpfNo": MessageLookupByLibrary.simpleMessage("eBPF：未対応"),
     "rootStatusEbpfOk": MessageLookupByLibrary.simpleMessage("eBPF：対応"),
-    "rootStatusNoRoot": MessageLookupByLibrary.simpleMessage(
-      "ルート権限：利用不可",
-    ),
-    "rootStatusRooted": MessageLookupByLibrary.simpleMessage(
-      "ルート権限：付与済み",
-    ),
+    "rootStatusNoRoot": MessageLookupByLibrary.simpleMessage("ルート権限：利用不可"),
+    "rootStatusRooted": MessageLookupByLibrary.simpleMessage("ルート権限：付与済み"),
     "rotatingCircle": MessageLookupByLibrary.simpleMessage("ローテーション"),
     "rotatingPlain": MessageLookupByLibrary.simpleMessage("プレーンローテーション"),
     "routeAddCount": m71,
@@ -2291,9 +2421,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleTarget": MessageLookupByLibrary.simpleMessage("ルールターゲット"),
     "rulesCount": MessageLookupByLibrary.simpleMessage("ルーティング規則"),
     "runMode": MessageLookupByLibrary.simpleMessage("実行モード"),
-    "runModeBpf2socks": MessageLookupByLibrary.simpleMessage(
-      "BPF2SOCKS（Root）",
-    ),
+    "runModeBpf2socks": MessageLookupByLibrary.simpleMessage("BPF2SOCKS（Root）"),
     "runModeBpf2socksDesc": MessageLookupByLibrary.simpleMessage(
       "eBPF が低オーバーヘッドでトラフィックをコアの SOCKS5 ポートに取り込みます。eBPF 対応カーネルが必要です。",
     ),
@@ -2304,9 +2432,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "runModeTproxyDesc": MessageLookupByLibrary.simpleMessage(
       "コアがルートとして動き、iptables がトラフィックを透過的に誘導します。VPN スロットは使いません。",
     ),
-    "runModeTun2socks": MessageLookupByLibrary.simpleMessage(
-      "TUN2SOCKS（Root）",
-    ),
+    "runModeTun2socks": MessageLookupByLibrary.simpleMessage("TUN2SOCKS（Root）"),
     "runModeTun2socksDesc": MessageLookupByLibrary.simpleMessage(
       "TUN デバイスがトラフィックをコアの SOCKS5 ポートへ送ります。TUN モードの調子が悪いときの代替です。",
     ),
@@ -2553,9 +2679,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "system": MessageLookupByLibrary.simpleMessage("システム"),
     "systemApp": MessageLookupByLibrary.simpleMessage("システムアプリ"),
     "systemDns": MessageLookupByLibrary.simpleMessage("DNS"),
-    "systemExplicitAdapt": MessageLookupByLibrary.simpleMessage(
-      "適応パス",
-    ),
+    "systemExplicitAdapt": MessageLookupByLibrary.simpleMessage("適応パス"),
     "systemExplicitAdaptDesc": MessageLookupByLibrary.simpleMessage(
       "トラフィックが止まったら直ちにチェックし、それを運んでいる手動グループだけを切り替えます。異なるチェックアドレスで 2 回の失敗が必要で、その後、詰まった接続は解放されます。自動グループは直結へフォールバックできなくなります。サブスクリプションは編集されません。",
     ),
@@ -2624,9 +2748,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemExplicitLanDirectDesc": MessageLookupByLibrary.simpleMessage(
       "プライベート、ループバック、リンクローカルの各範囲に加え、.local、.lan、home.arpa に一致します。直結トラフィックはプロキシを迂回します。",
     ),
-    "systemExplicitLastSwitch": MessageLookupByLibrary.simpleMessage(
-      "最後の切り替え",
-    ),
+    "systemExplicitLastSwitch": MessageLookupByLibrary.simpleMessage("最後の切り替え"),
     "systemExplicitLimits": MessageLookupByLibrary.simpleMessage(
       "DNS と VPN 切断時の制限",
     ),
@@ -2663,9 +2785,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "適応パス、プライバシー、中国直結",
     ),
     "systemExplicitSwitch": MessageLookupByLibrary.simpleMessage("切り替え"),
-    "systemExplicitTitle": MessageLookupByLibrary.simpleMessage(
-      "中国向け適応",
-    ),
+    "systemExplicitTitle": MessageLookupByLibrary.simpleMessage("中国向け適応"),
     "systemExplicitTurnOnRecommended": MessageLookupByLibrary.simpleMessage(
       "おすすめをオンにする",
     ),
@@ -2717,9 +2837,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "toolboxEditTipTv": MessageLookupByLibrary.simpleMessage("ドラッグして並べ替え"),
     "tools": MessageLookupByLibrary.simpleMessage("ツール"),
     "toolsSectionApp": MessageLookupByLibrary.simpleMessage("アプリ"),
-    "toolsSectionAppearance": MessageLookupByLibrary.simpleMessage(
-      "外観",
-    ),
+    "toolsSectionAppearance": MessageLookupByLibrary.simpleMessage("外観"),
     "toolsSectionDataPrivacy": MessageLookupByLibrary.simpleMessage(
       "データとプライバシー",
     ),
@@ -2962,9 +3080,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "ファイルシステムがファイルケーパビリティ（xattr）に対応していないため、setuid にフォールバックしました",
     ),
     "years": m91,
-    "zygiskEnhance": MessageLookupByLibrary.simpleMessage(
-      "Zygisk DNS 拡張",
-    ),
+    "zygiskEnhance": MessageLookupByLibrary.simpleMessage("Zygisk DNS 拡張"),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
       "システム DNS をアプリごとに振り分け、リゾルバのキャッシュを分離します。ルートと、拡張モジュールをインストールした Zygisk Next（または Magisk 内蔵 Zygisk）が必要です。",
     ),

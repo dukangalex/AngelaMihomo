@@ -306,9 +306,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "ageToolDesc": MessageLookupByLibrary.simpleMessage(
       "生成 Age 密钥，把文本或配置加密后只发给指定的人，也能解密收到的内容",
     ),
-    "ageToolDescShort": MessageLookupByLibrary.simpleMessage(
-      "生成密钥，加解密文本与配置",
-    ),
+    "ageToolDescShort": MessageLookupByLibrary.simpleMessage("生成密钥，加解密文本与配置"),
     "ageToolTip": MessageLookupByLibrary.simpleMessage(
       "所有操作都在本机完成，私钥不会被保存或上传。",
     ),
@@ -543,6 +541,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "checkOrAddProfile": MessageLookupByLibrary.simpleMessage("请先添加配置"),
     "checkUpdate": MessageLookupByLibrary.simpleMessage("检查更新"),
     "checkUpdateError": MessageLookupByLibrary.simpleMessage("当前应用已经是最新版了"),
+    "checkUpdateFailed": MessageLookupByLibrary.simpleMessage(
+      "检查更新失败，请检查网络后重试。",
+    ),
     "checkUrlTip": MessageLookupByLibrary.simpleMessage("请检查 URL 是否正确"),
     "checking": MessageLookupByLibrary.simpleMessage("检测中..."),
     "chooseFront": MessageLookupByLibrary.simpleMessage("选择节点或代理组"),
@@ -550,9 +551,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "clear": MessageLookupByLibrary.simpleMessage("清空"),
     "clearCacheDesc": MessageLookupByLibrary.simpleMessage(
       "是否需要清理 FakeIP & DNS 缓存？",
-    ),
-    "checkUpdateFailed": MessageLookupByLibrary.simpleMessage(
-      "检查更新失败，请检查网络后重试。",
     ),
     "clearCacheTitle": MessageLookupByLibrary.simpleMessage("清理缓存"),
     "clearData": MessageLookupByLibrary.simpleMessage("清除数据"),
@@ -624,6 +622,139 @@ class MessageLookup extends MessageLookupByLibrary {
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "RESTful API 的访问密码",
     ),
+    "converterAddress": MessageLookupByLibrary.simpleMessage("地址"),
+    "converterChangeToken": MessageLookupByLibrary.simpleMessage("更换令牌"),
+    "converterClearLocal": MessageLookupByLibrary.simpleMessage("清除本机记录"),
+    "converterDeploy": MessageLookupByLibrary.simpleMessage(
+      "一键部署到我的 Cloudflare",
+    ),
+    "converterDeployDone": MessageLookupByLibrary.simpleMessage(
+      "你的转换器已部署完成并正常应答。",
+    ),
+    "converterDeploySection": MessageLookupByLibrary.simpleMessage("我的转换器"),
+    "converterDesc": MessageLookupByLibrary.simpleMessage(
+      "把订阅链接转换成可直接使用的配置——转换器部署在你自己的 Cloudflare 账号里，全程不经过任何别人的服务器。",
+    ),
+    "converterDescShort": MessageLookupByLibrary.simpleMessage(
+      "部署在你自己 Cloudflare 账号里的转换器",
+    ),
+    "converterEntryLabel": MessageLookupByLibrary.simpleMessage("入口订阅链接"),
+    "converterErrChainRequired": MessageLookupByLibrary.simpleMessage(
+      "链式转换需要同时填写入口和出口订阅链接。",
+    ),
+    "converterErrFetch": MessageLookupByLibrary.simpleMessage(
+      "没能从官方仓库下载转换器程序。检查网络后重试。",
+    ),
+    "converterErrGeneric": MessageLookupByLibrary.simpleMessage(
+      "部署没有完成。检查网络和令牌后重试——已完成的步骤会被复用，不会重复创建。",
+    ),
+    "converterErrNetwork": MessageLookupByLibrary.simpleMessage(
+      "转换器已部署，但健康检查暂时没有应答。等一分钟再重新部署，或用浏览器打开地址确认。",
+    ),
+    "converterErrPermission": MessageLookupByLibrary.simpleMessage(
+      "这个令牌缺少部署需要的权限。按指引「创建 API 令牌」一节的四项权限重新创建一个。",
+    ),
+    "converterErrQuota": MessageLookupByLibrary.simpleMessage(
+      "碰到了 Cloudflare 免费额度上限。等一会儿再重试，不会产生任何费用。",
+    ),
+    "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
+      "至少填写一个源订阅链接。",
+    ),
+    "converterErrTokenInvalid": MessageLookupByLibrary.simpleMessage(
+      "Cloudflare 拒绝了这个令牌。确认复制完整、没有过期，再重试。",
+    ),
+    "converterErrVersion": MessageLookupByLibrary.simpleMessage(
+      "下载到的转换器程序没通过完整性校验（程序内版本与发布记录对不上），已拒绝部署。稍后再试。",
+    ),
+    "converterExitLabel": MessageLookupByLibrary.simpleMessage("出口订阅链接"),
+    "converterGuideDataBody": MessageLookupByLibrary.simpleMessage(
+      "更新就是同一个按钮：重新部署会下载转换器的最新发布版、做同样的校验、以相同的名字和相同的存储绑定重新上传。你的短链接、设置和数据都原样保留——更新永远不会清数据。中枢里随时能看到你正在跑的版本和上传程序的指纹。\n东西都放在哪：转换器程序和它的数据在你的 Cloudflare 账号里；本机只留部署记录（账号、地址、版本），以及保存在安全存储里的令牌。清除本机记录只删这两样——转换器本身会继续在你账号里运行，直到你去那边删掉它。",
+    ),
+    "converterGuideDataTitle": MessageLookupByLibrary.simpleMessage("更新与你的数据"),
+    "converterGuideDeployBody": MessageLookupByLibrary.simpleMessage(
+      "在中枢页粘贴令牌、点部署，应用会依次：\n1. 向 Cloudflare 验证令牌。\n2. 读取你的账号（令牌能看到的第一个）。\n3. 如果你从没用过 Workers，帮你准备 workers.dev 子域——它会成为你转换器地址的一部分。\n4. 创建存储：KV（必需——短链接和规则镜像），外加 D1 和 R2（推荐——一个存链接的数据库、一个存大规则文件的桶；账号建不了时转换器只用 KV 也能工作，中枢会显示存储为「基础」）。\n5. 从官方开源仓库下载转换器程序并做完整性校验：程序内的版本必须与仓库的发布记录一致，程序的指纹会和部署记录一起保存。\n6. 以 subscription-chain-converter 为名上传程序、绑定存储，并生成一把新密钥守护它的刷新接口。\n7. 设置每日定时刷新（北京时间 04:35），让规则镜像保持最新。\n8. 开启它的 workers.dev 地址，并实际调用一次确认它在应答。\n每一步都不会收费：创建的一切都在 Cloudflare 免费额度内。",
+    ),
+    "converterGuideDeployTitle": MessageLookupByLibrary.simpleMessage(
+      "部署：每一步在做什么",
+    ),
+    "converterGuideErrorsBody": MessageLookupByLibrary.simpleMessage(
+      "令牌被拒绝：复制不完整、令牌过期或已被删除。按指引「创建 API 令牌」一节重新建一个，粘贴时粘完整。\n权限不足：令牌缺了四项权限中的某一项。带齐四项重新创建——重建比事后修改省事。\n免费额度上限：等一会儿再重新部署，已完成的步骤会被复用，不会重复创建。\nR2 没开通：有些账号要先在 Cloudflare 控制台打开一次 R2 页面才能建桶。部署会先以「基础」存储继续；去控制台开通 R2 后重新部署即可补齐。\n子域步骤失败：你的账号可能已经有 workers.dev 子域在用——没关系，应用会直接复用。如果反复失败，先去控制台打开一次 Workers 完成首次设置，再重新部署。\n转换器连不上：刚部署完地址传播需要一两分钟。等一会儿再重新部署（流程相同，你的数据都在）。\n源链接无效：源订阅本身下载失败或根本不是订阅。先用浏览器打开确认。\n转换出的配置被应用拒绝：源可能为空或格式不受转换器支持——把源链接直接按普通 URL 导入对比一下。",
+    ),
+    "converterGuideErrorsTitle": MessageLookupByLibrary.simpleMessage("出错了怎么办"),
+    "converterGuideImportBody": MessageLookupByLibrary.simpleMessage(
+      "部署完成后，导入只有一步：填源订阅链接（每行一个，多个源会合并成一份配置），愿意的话起个名字，点「转换并导入」。应用会在你自己的转换器上拼出一条转换链接，并把它添加为订阅。因为转换就写在这条链接里，这个订阅以后每次更新都会自动重新走一遍转换——节点是新的，规则不变。\n链式模式要填入口订阅和出口订阅，产出的配置会让流量按链落地。转换器会按既定的分组默认产出（地区组自动优选、默认代理领头、链式按配置落地），应用不会再事后改写。",
+    ),
+    "converterGuideImportTitle": MessageLookupByLibrary.simpleMessage(
+      "转换导入怎么用",
+    ),
+    "converterGuideRegisterBody": MessageLookupByLibrary.simpleMessage(
+      "1. 打开 cloudflare.com，点 Sign Up 注册。\n2. 用邮箱和密码注册，并完成邮箱验证。\n3. 就这些——不需要域名、不需要绑支付方式、不需要选付费套餐。新账号的免费额度对你自己的转换器绰绰有余。\n账号要归你自己：转换器、它的数据和地址都在这个账号名下。",
+    ),
+    "converterGuideRegisterTitle": MessageLookupByLibrary.simpleMessage(
+      "注册 Cloudflare 账号",
+    ),
+    "converterGuideTitle": MessageLookupByLibrary.simpleMessage("订阅转换指引"),
+    "converterGuideTokenBody": MessageLookupByLibrary.simpleMessage(
+      "令牌就是应用替你执行部署的钥匙，只需要创建一次：\n1. 点下方「打开 Cloudflare 令牌页」（或打开 dash.cloudflare.com → 头像 → My Profile → API Tokens）。\n2. 选 Create Token → Create Custom Token → Get started。\n3. 名字随便起，例如 AngelaMihomo Converter。\n4. 在 Permissions 里把资源选为 Account，添加下面四项权限——说人话：它们只允许应用创建转换器程序、它的记事本存储、它的台账数据库和它的文件桶，别的不行：\n• Workers Scripts — Edit（发布转换器程序）\n• Workers KV Storage — Edit（创建小型键值存储）\n• D1 — Edit（创建短链接用的数据库）\n• Workers R2 Storage — Edit（创建规则文件用的存储桶）\n5. 在 Account Resources 里包含你的账号，Continue → Create Token，把显示出来的令牌复制下来——Cloudflare 只显示这一次。\n令牌只保存在本机的安全存储里，只会发往 api.cloudflare.com。",
+    ),
+    "converterGuideTokenTitle": MessageLookupByLibrary.simpleMessage(
+      "创建 API 令牌",
+    ),
+    "converterGuideWhatBody": MessageLookupByLibrary.simpleMessage(
+      "有些订阅要先转换才能在本应用里用：格式要变、节点要分组，还可以把链式（入口节点→出口节点）一起搭好。转换必须在一台服务器上跑。这个功能就是把转换器部署进你自己的 Cloudflare 账号——给你干活的服务器只属于你一个人。本应用永远不会把你的订阅发到开发者或任何别人的转换器上，没有共享服务这一说。转换器是开源的，跑在 Cloudflare 免费额度内，部署好之后它就一直在那转换；你只需要回来更新它、或者导入新订阅。",
+    ),
+    "converterGuideWhatTitle": MessageLookupByLibrary.simpleMessage("这是什么"),
+    "converterImport": MessageLookupByLibrary.simpleMessage("转换导入"),
+    "converterImportButton": MessageLookupByLibrary.simpleMessage("转换并导入"),
+    "converterImportDesc": MessageLookupByLibrary.simpleMessage(
+      "通过你自己的转换器导入订阅",
+    ),
+    "converterModeChain": MessageLookupByLibrary.simpleMessage("链式转换"),
+    "converterModeNormal": MessageLookupByLibrary.simpleMessage("普通转换"),
+    "converterNameLabel": MessageLookupByLibrary.simpleMessage("订阅名称（可选）"),
+    "converterNeedDeployFirst": MessageLookupByLibrary.simpleMessage(
+      "先在上方部署你自己的转换器——导入要经过它，你的订阅不会经过任何别人的服务。",
+    ),
+    "converterNotDeployedHint": MessageLookupByLibrary.simpleMessage(
+      "还没有你自己的转换器。一键部署到你自己的 Cloudflare 账号，约一分钟完成，跑在免费额度内；部署好之后，你的订阅只由你自己的服务转换。",
+    ),
+    "converterOpenTokenPage": MessageLookupByLibrary.simpleMessage(
+      "打开 Cloudflare 令牌页",
+    ),
+    "converterRedeploy": MessageLookupByLibrary.simpleMessage("重新部署 / 更新"),
+    "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
+      "每行一个，多个会合并成一份配置",
+    ),
+    "converterSourcesLabel": MessageLookupByLibrary.simpleMessage("源订阅链接"),
+    "converterStatusDeployed": MessageLookupByLibrary.simpleMessage("已部署到"),
+    "converterStepAccount": MessageLookupByLibrary.simpleMessage("读取账号"),
+    "converterStepCron": MessageLookupByLibrary.simpleMessage("设置每日定时刷新"),
+    "converterStepFetch": MessageLookupByLibrary.simpleMessage("下载转换器程序"),
+    "converterStepRoute": MessageLookupByLibrary.simpleMessage("开启访问地址"),
+    "converterStepSmoke": MessageLookupByLibrary.simpleMessage("连通性检查"),
+    "converterStepStorage": MessageLookupByLibrary.simpleMessage(
+      "创建存储（KV · D1 · R2）",
+    ),
+    "converterStepSubdomain": MessageLookupByLibrary.simpleMessage(
+      "准备 workers.dev 子域",
+    ),
+    "converterStepUpload": MessageLookupByLibrary.simpleMessage("上传并绑定存储"),
+    "converterStepVerify": MessageLookupByLibrary.simpleMessage("验证令牌"),
+    "converterStorage": MessageLookupByLibrary.simpleMessage("存储"),
+    "converterStorageBasic": MessageLookupByLibrary.simpleMessage("基础（仅 KV）"),
+    "converterStorageFull": MessageLookupByLibrary.simpleMessage(
+      "完整（KV + D1 + R2）",
+    ),
+    "converterTitle": MessageLookupByLibrary.simpleMessage("订阅转换"),
+    "converterTokenHint": MessageLookupByLibrary.simpleMessage("粘贴你创建的令牌"),
+    "converterTokenLabel": MessageLookupByLibrary.simpleMessage(
+      "Cloudflare API 令牌",
+    ),
+    "converterTokenRequired": MessageLookupByLibrary.simpleMessage(
+      "先粘贴你的 Cloudflare API 令牌——创建方法见指引的「创建 API 令牌」一节。",
+    ),
+    "converterTokenSaved": MessageLookupByLibrary.simpleMessage("令牌已保存在本机"),
+    "converterVersion": MessageLookupByLibrary.simpleMessage("版本"),
     "copiedPackageName": MessageLookupByLibrary.simpleMessage("已复制包名"),
     "copiedToClipboard": MessageLookupByLibrary.simpleMessage("已复制到剪贴板"),
     "copy": MessageLookupByLibrary.simpleMessage("复制"),
@@ -1110,9 +1241,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "ipLookupDesc": MessageLookupByLibrary.simpleMessage(
       "看你现在的出口 IP 在哪个城市、哪家运营商，也能查任意 IP 或域名",
     ),
-    "ipLookupDescShort": MessageLookupByLibrary.simpleMessage(
-      "查出口 IP 的城市与运营商",
-    ),
+    "ipLookupDescShort": MessageLookupByLibrary.simpleMessage("查出口 IP 的城市与运营商"),
     "ipLookupDomesticExit": MessageLookupByLibrary.simpleMessage("国内本地 IP"),
     "ipLookupHint": MessageLookupByLibrary.simpleMessage("输入 IP 或域名"),
     "ipLookupInvalid": MessageLookupByLibrary.simpleMessage("请输入有效的 IP 或域名"),
@@ -1258,9 +1387,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "iperfTestDesc": MessageLookupByLibrary.simpleMessage(
       "测两台设备之间实际能跑多快，比如手机和电脑在局域网里的速度（兼容 iperf3）",
     ),
-    "iperfTestDescShort": MessageLookupByLibrary.simpleMessage(
-      "测两台设备之间的实际速度",
-    ),
+    "iperfTestDescShort": MessageLookupByLibrary.simpleMessage("测两台设备之间的实际速度"),
     "iperfThroughput": MessageLookupByLibrary.simpleMessage("吞吐"),
     "iperfTransferred": MessageLookupByLibrary.simpleMessage("传输量"),
     "iperfUdpUnavailable": MessageLookupByLibrary.simpleMessage(
@@ -1304,9 +1431,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "localPingDesc": MessageLookupByLibrary.simpleMessage(
       "不经过代理，直接测某个地址通不通、延迟多高、丢不丢包",
     ),
-    "localPingDescShort": MessageLookupByLibrary.simpleMessage(
-      "直连测延迟与丢包",
-    ),
+    "localPingDescShort": MessageLookupByLibrary.simpleMessage("直连测延迟与丢包"),
     "localPingDone": MessageLookupByLibrary.simpleMessage("Ping 完成"),
     "localPingErrorDenied": MessageLookupByLibrary.simpleMessage(
       "系统不允许发送 ICMP，请改用 TCP 或 UDP Ping",
@@ -1472,9 +1597,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "mrsLookupDesc": MessageLookupByLibrary.simpleMessage(
       "输入域名或 IP，查它被哪些分流规则收录——用来确认某个网站为什么走代理或直连",
     ),
-    "mrsLookupDescShort": MessageLookupByLibrary.simpleMessage(
-      "查域名被哪些分流规则收录",
-    ),
+    "mrsLookupDescShort": MessageLookupByLibrary.simpleMessage("查域名被哪些分流规则收录"),
     "mrsLookupHint": MessageLookupByLibrary.simpleMessage("输入域名或 IP"),
     "mrsMissing": MessageLookupByLibrary.simpleMessage("未找到内置的 BundleMRS"),
     "mrsNoMatch": MessageLookupByLibrary.simpleMessage("未匹配到任何规则集"),
@@ -2016,9 +2139,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "routeTraceDesc": MessageLookupByLibrary.simpleMessage(
       "跟踪一个域名在 App 里的全过程：怎么解析、命中哪条规则、最后走代理还是直连",
     ),
-    "routeTraceDescShort": MessageLookupByLibrary.simpleMessage(
-      "追踪域名的解析与分流过程",
-    ),
+    "routeTraceDescShort": MessageLookupByLibrary.simpleMessage("追踪域名的解析与分流过程"),
     "routeTraceDns": MessageLookupByLibrary.simpleMessage("DNS 解析"),
     "routeTraceDnsBy": m73,
     "routeTraceDnsIp": MessageLookupByLibrary.simpleMessage("目标本身是 IP，无需解析"),

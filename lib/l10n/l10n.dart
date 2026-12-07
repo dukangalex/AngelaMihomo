@@ -3300,9 +3300,10 @@ class AppLocalizations {
     );
   }
 
+  /// `Couldn't check for updates. Check your network connection and try again.`
   String get checkUpdateFailed {
     return Intl.message(
-      "Couldn't check for updates. Check your network connection and try again.",
+      'Couldn\'t check for updates. Check your network connection and try again.',
       name: 'checkUpdateFailed',
       desc: '',
       args: [],
@@ -14546,6 +14547,656 @@ class AppLocalizations {
   /// `Reset`
   String get homeResetItem {
     return Intl.message('Reset', name: 'homeResetItem', desc: '', args: []);
+  }
+
+  /// `Subscription Converter`
+  String get converterTitle {
+    return Intl.message(
+      'Subscription Converter',
+      name: 'converterTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Convert subscription links into ready-to-use configs with your own converter, deployed into your own Cloudflare account — nobody else's server is ever used.`
+  String get converterDesc {
+    return Intl.message(
+      'Convert subscription links into ready-to-use configs with your own converter, deployed into your own Cloudflare account — nobody else\'s server is ever used.',
+      name: 'converterDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your own converter in your own account`
+  String get converterDescShort {
+    return Intl.message(
+      'Your own converter in your own account',
+      name: 'converterDescShort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Convert & Import`
+  String get converterImport {
+    return Intl.message(
+      'Convert & Import',
+      name: 'converterImport',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Import a subscription through your own converter`
+  String get converterImportDesc {
+    return Intl.message(
+      'Import a subscription through your own converter',
+      name: 'converterImportDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Converter Guide`
+  String get converterGuideTitle {
+    return Intl.message(
+      'Converter Guide',
+      name: 'converterGuideTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open the Cloudflare token page`
+  String get converterOpenTokenPage {
+    return Intl.message(
+      'Open the Cloudflare token page',
+      name: 'converterOpenTokenPage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `My Converter`
+  String get converterDeploySection {
+    return Intl.message(
+      'My Converter',
+      name: 'converterDeploySection',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Deployed to`
+  String get converterStatusDeployed {
+    return Intl.message(
+      'Deployed to',
+      name: 'converterStatusDeployed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Version`
+  String get converterVersion {
+    return Intl.message(
+      'Version',
+      name: 'converterVersion',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Address`
+  String get converterAddress {
+    return Intl.message(
+      'Address',
+      name: 'converterAddress',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Storage`
+  String get converterStorage {
+    return Intl.message(
+      'Storage',
+      name: 'converterStorage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Full (KV + D1 + R2)`
+  String get converterStorageFull {
+    return Intl.message(
+      'Full (KV + D1 + R2)',
+      name: 'converterStorageFull',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Basic (KV only)`
+  String get converterStorageBasic {
+    return Intl.message(
+      'Basic (KV only)',
+      name: 'converterStorageBasic',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Redeploy / Update`
+  String get converterRedeploy {
+    return Intl.message(
+      'Redeploy / Update',
+      name: 'converterRedeploy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Change token`
+  String get converterChangeToken {
+    return Intl.message(
+      'Change token',
+      name: 'converterChangeToken',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Clear local record`
+  String get converterClearLocal {
+    return Intl.message(
+      'Clear local record',
+      name: 'converterClearLocal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No converter yet. Deploy one into your own Cloudflare account — it takes about a minute, runs on Cloudflare's free tier, and from then on your subscriptions are converted by your own service.`
+  String get converterNotDeployedHint {
+    return Intl.message(
+      'No converter yet. Deploy one into your own Cloudflare account — it takes about a minute, runs on Cloudflare\'s free tier, and from then on your subscriptions are converted by your own service.',
+      name: 'converterNotDeployedHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Token saved on this device`
+  String get converterTokenSaved {
+    return Intl.message(
+      'Token saved on this device',
+      name: 'converterTokenSaved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Cloudflare API token`
+  String get converterTokenLabel {
+    return Intl.message(
+      'Cloudflare API token',
+      name: 'converterTokenLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Paste the token you created`
+  String get converterTokenHint {
+    return Intl.message(
+      'Paste the token you created',
+      name: 'converterTokenHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Paste your Cloudflare API token first — the guide's token section shows how to create one.`
+  String get converterTokenRequired {
+    return Intl.message(
+      'Paste your Cloudflare API token first — the guide\'s token section shows how to create one.',
+      name: 'converterTokenRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Deploy to my Cloudflare`
+  String get converterDeploy {
+    return Intl.message(
+      'Deploy to my Cloudflare',
+      name: 'converterDeploy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your converter is deployed and answering.`
+  String get converterDeployDone {
+    return Intl.message(
+      'Your converter is deployed and answering.',
+      name: 'converterDeployDone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Deploy your own converter above first — imports run through it, so your subscriptions never pass through anyone else's service.`
+  String get converterNeedDeployFirst {
+    return Intl.message(
+      'Deploy your own converter above first — imports run through it, so your subscriptions never pass through anyone else\'s service.',
+      name: 'converterNeedDeployFirst',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Standard`
+  String get converterModeNormal {
+    return Intl.message(
+      'Standard',
+      name: 'converterModeNormal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Chain`
+  String get converterModeChain {
+    return Intl.message(
+      'Chain',
+      name: 'converterModeChain',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Entry subscription URL`
+  String get converterEntryLabel {
+    return Intl.message(
+      'Entry subscription URL',
+      name: 'converterEntryLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exit subscription URL`
+  String get converterExitLabel {
+    return Intl.message(
+      'Exit subscription URL',
+      name: 'converterExitLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Source subscription URLs`
+  String get converterSourcesLabel {
+    return Intl.message(
+      'Source subscription URLs',
+      name: 'converterSourcesLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `One per line; several merge into one config`
+  String get converterSourcesHint {
+    return Intl.message(
+      'One per line; several merge into one config',
+      name: 'converterSourcesHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Subscription name (optional)`
+  String get converterNameLabel {
+    return Intl.message(
+      'Subscription name (optional)',
+      name: 'converterNameLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Convert & import`
+  String get converterImportButton {
+    return Intl.message(
+      'Convert & import',
+      name: 'converterImportButton',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Chain conversion needs both an entry and an exit subscription URL.`
+  String get converterErrChainRequired {
+    return Intl.message(
+      'Chain conversion needs both an entry and an exit subscription URL.',
+      name: 'converterErrChainRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add at least one source subscription URL.`
+  String get converterErrSourcesRequired {
+    return Intl.message(
+      'Add at least one source subscription URL.',
+      name: 'converterErrSourcesRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Cloudflare rejected this token. Check that you copied it whole and that it has not expired, then try again.`
+  String get converterErrTokenInvalid {
+    return Intl.message(
+      'Cloudflare rejected this token. Check that you copied it whole and that it has not expired, then try again.',
+      name: 'converterErrTokenInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This token is missing a permission the deploy needs. Recreate it with the four permissions listed in the guide's token section.`
+  String get converterErrPermission {
+    return Intl.message(
+      'This token is missing a permission the deploy needs. Recreate it with the four permissions listed in the guide\'s token section.',
+      name: 'converterErrPermission',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A Cloudflare free-tier limit was hit. Wait a while and try again; nothing was charged.`
+  String get converterErrQuota {
+    return Intl.message(
+      'A Cloudflare free-tier limit was hit. Wait a while and try again; nothing was charged.',
+      name: 'converterErrQuota',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The converter program could not be downloaded from its official repository. Check the network and try again.`
+  String get converterErrFetch {
+    return Intl.message(
+      'The converter program could not be downloaded from its official repository. Check the network and try again.',
+      name: 'converterErrFetch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The downloaded converter program failed its integrity check (its version does not match the release record), so it was not deployed. Try again later.`
+  String get converterErrVersion {
+    return Intl.message(
+      'The downloaded converter program failed its integrity check (its version does not match the release record), so it was not deployed. Try again later.',
+      name: 'converterErrVersion',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The converter was deployed but did not answer the health check yet. Wait a minute and redeploy, or check the address in a browser.`
+  String get converterErrNetwork {
+    return Intl.message(
+      'The converter was deployed but did not answer the health check yet. Wait a minute and redeploy, or check the address in a browser.',
+      name: 'converterErrNetwork',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The deploy did not finish. Check the network and token, then try again — completed steps are reused, nothing is duplicated.`
+  String get converterErrGeneric {
+    return Intl.message(
+      'The deploy did not finish. Check the network and token, then try again — completed steps are reused, nothing is duplicated.',
+      name: 'converterErrGeneric',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Verify the token`
+  String get converterStepVerify {
+    return Intl.message(
+      'Verify the token',
+      name: 'converterStepVerify',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Read the account`
+  String get converterStepAccount {
+    return Intl.message(
+      'Read the account',
+      name: 'converterStepAccount',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Prepare the workers.dev subdomain`
+  String get converterStepSubdomain {
+    return Intl.message(
+      'Prepare the workers.dev subdomain',
+      name: 'converterStepSubdomain',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Create storage (KV · D1 · R2)`
+  String get converterStepStorage {
+    return Intl.message(
+      'Create storage (KV · D1 · R2)',
+      name: 'converterStepStorage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Download the converter`
+  String get converterStepFetch {
+    return Intl.message(
+      'Download the converter',
+      name: 'converterStepFetch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Upload & bind storage`
+  String get converterStepUpload {
+    return Intl.message(
+      'Upload & bind storage',
+      name: 'converterStepUpload',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Set the daily refresh`
+  String get converterStepCron {
+    return Intl.message(
+      'Set the daily refresh',
+      name: 'converterStepCron',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enable the address`
+  String get converterStepRoute {
+    return Intl.message(
+      'Enable the address',
+      name: 'converterStepRoute',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Health check`
+  String get converterStepSmoke {
+    return Intl.message(
+      'Health check',
+      name: 'converterStepSmoke',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What is this?`
+  String get converterGuideWhatTitle {
+    return Intl.message(
+      'What is this?',
+      name: 'converterGuideWhatTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Some subscriptions need converting before this app can use them: the format changes, nodes get grouped, and a chain (entry node → exit node) can be built in. That conversion has to run on a server. This feature deploys the converter into YOUR OWN Cloudflare account, so the server doing your converting belongs to you alone. The app never sends your subscriptions to the developer's or anyone else's converter — there is no shared service. The converter is open source, runs on Cloudflare's free tier, and once deployed it just sits there converting; you only come back here to update it or import something new.`
+  String get converterGuideWhatBody {
+    return Intl.message(
+      'Some subscriptions need converting before this app can use them: the format changes, nodes get grouped, and a chain (entry node → exit node) can be built in. That conversion has to run on a server. This feature deploys the converter into YOUR OWN Cloudflare account, so the server doing your converting belongs to you alone. The app never sends your subscriptions to the developer\'s or anyone else\'s converter — there is no shared service. The converter is open source, runs on Cloudflare\'s free tier, and once deployed it just sits there converting; you only come back here to update it or import something new.',
+      name: 'converterGuideWhatBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Get a Cloudflare account`
+  String get converterGuideRegisterTitle {
+    return Intl.message(
+      'Get a Cloudflare account',
+      name: 'converterGuideRegisterTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `1. Open cloudflare.com and choose Sign Up.\n2. Register with your email and a password, then verify the email.\n3. That is all — no domain, no payment method and no plan selection is needed. The free allowances of a new account are more than enough for your own converter.\nKeep the account yours: the converter, its data and its address all live under it.`
+  String get converterGuideRegisterBody {
+    return Intl.message(
+      '1. Open cloudflare.com and choose Sign Up.\n2. Register with your email and a password, then verify the email.\n3. That is all — no domain, no payment method and no plan selection is needed. The free allowances of a new account are more than enough for your own converter.\nKeep the account yours: the converter, its data and its address all live under it.',
+      name: 'converterGuideRegisterBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Create the API token`
+  String get converterGuideTokenTitle {
+    return Intl.message(
+      'Create the API token',
+      name: 'converterGuideTokenTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The token is the key the app uses to deploy on your behalf. Create it once:\n1. Tap “Open the Cloudflare token page” below (or open dash.cloudflare.com → your avatar → My Profile → API Tokens).\n2. Choose Create Token → Create Custom Token → Get started.\n3. Name it anything, e.g. AngelaMihomo Converter.\n4. Under Permissions, set the resource to Account and add these four permissions — in plain words, they let the app create the converter program, its note-book storage, its ledger database and its file bucket, and nothing else:\n• Workers Scripts — Edit (publish the converter program)\n• Workers KV Storage — Edit (create the small key-value storage)\n• D1 — Edit (create the database for short links)\n• Workers R2 Storage — Edit (create the bucket for rule files)\n5. Under Account Resources, include your account. Continue → Create Token, and copy the token shown — Cloudflare shows it only once.\nThe token is stored only in this device's secure storage and is only ever sent to api.cloudflare.com.`
+  String get converterGuideTokenBody {
+    return Intl.message(
+      'The token is the key the app uses to deploy on your behalf. Create it once:\n1. Tap “Open the Cloudflare token page” below (or open dash.cloudflare.com → your avatar → My Profile → API Tokens).\n2. Choose Create Token → Create Custom Token → Get started.\n3. Name it anything, e.g. AngelaMihomo Converter.\n4. Under Permissions, set the resource to Account and add these four permissions — in plain words, they let the app create the converter program, its note-book storage, its ledger database and its file bucket, and nothing else:\n• Workers Scripts — Edit (publish the converter program)\n• Workers KV Storage — Edit (create the small key-value storage)\n• D1 — Edit (create the database for short links)\n• Workers R2 Storage — Edit (create the bucket for rule files)\n5. Under Account Resources, include your account. Continue → Create Token, and copy the token shown — Cloudflare shows it only once.\nThe token is stored only in this device\'s secure storage and is only ever sent to api.cloudflare.com.',
+      name: 'converterGuideTokenBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Deploy: what each step does`
+  String get converterGuideDeployTitle {
+    return Intl.message(
+      'Deploy: what each step does',
+      name: 'converterGuideDeployTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Paste the token on the hub page and tap Deploy. The app then:\n1. Verifies the token with Cloudflare.\n2. Reads your account (the first one the token can see).\n3. Prepares your workers.dev subdomain if you have never used Workers — this becomes part of your converter's address.\n4. Creates the storage: KV (required — short links and the rule mirror), plus D1 and R2 (recommended — a database for links and a bucket for large rule files; if your account cannot create them, the converter still works on KV alone and the hub shows “Basic” storage).\n5. Downloads the converter program from its official open-source repository and checks its integrity: the version inside the program must match the repository's release record, and its fingerprint is saved with your deployment.\n6. Uploads the program under the name subscription-chain-converter and binds the storage to it, with a fresh secret that guards its refresh endpoint.\n7. Sets the daily refresh timer (04:35 Beijing time) that keeps its rule mirror current.\n8. Enables its workers.dev address and calls it once to confirm it answers.\nNothing is charged at any step: everything created sits inside Cloudflare's free allowances.`
+  String get converterGuideDeployBody {
+    return Intl.message(
+      'Paste the token on the hub page and tap Deploy. The app then:\n1. Verifies the token with Cloudflare.\n2. Reads your account (the first one the token can see).\n3. Prepares your workers.dev subdomain if you have never used Workers — this becomes part of your converter\'s address.\n4. Creates the storage: KV (required — short links and the rule mirror), plus D1 and R2 (recommended — a database for links and a bucket for large rule files; if your account cannot create them, the converter still works on KV alone and the hub shows “Basic” storage).\n5. Downloads the converter program from its official open-source repository and checks its integrity: the version inside the program must match the repository\'s release record, and its fingerprint is saved with your deployment.\n6. Uploads the program under the name subscription-chain-converter and binds the storage to it, with a fresh secret that guards its refresh endpoint.\n7. Sets the daily refresh timer (04:35 Beijing time) that keeps its rule mirror current.\n8. Enables its workers.dev address and calls it once to confirm it answers.\nNothing is charged at any step: everything created sits inside Cloudflare\'s free allowances.',
+      name: 'converterGuideDeployBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Import through your converter`
+  String get converterGuideImportTitle {
+    return Intl.message(
+      'Import through your converter',
+      name: 'converterGuideImportTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Once deployed, importing is one step: fill in the source subscription URL (one per line — several sources merge into a single config), pick a name if you like, and tap Convert & import. The app builds a conversion link on YOUR converter and adds it as the subscription. Because the link itself carries the conversion, every later update of that subscription re-runs the conversion automatically — fresh nodes, same rules.\nChain mode takes an entry subscription and an exit subscription and produces a config where traffic lands through the chain. The converter applies the standard group defaults (region groups pick automatically, the default proxy leads, chains land where configured); the app does not rewrite them afterwards.`
+  String get converterGuideImportBody {
+    return Intl.message(
+      'Once deployed, importing is one step: fill in the source subscription URL (one per line — several sources merge into a single config), pick a name if you like, and tap Convert & import. The app builds a conversion link on YOUR converter and adds it as the subscription. Because the link itself carries the conversion, every later update of that subscription re-runs the conversion automatically — fresh nodes, same rules.\nChain mode takes an entry subscription and an exit subscription and produces a config where traffic lands through the chain. The converter applies the standard group defaults (region groups pick automatically, the default proxy leads, chains land where configured); the app does not rewrite them afterwards.',
+      name: 'converterGuideImportBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `When something goes wrong`
+  String get converterGuideErrorsTitle {
+    return Intl.message(
+      'When something goes wrong',
+      name: 'converterGuideErrorsTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Token rejected: the copy was incomplete, the token expired, or it was deleted. Create a fresh one (guide: token section) and paste it whole.\nMissing permission: the token lacks one of the four permissions. Recreate it with all four; recreating is easier than editing.\nFree-tier limit: a Cloudflare allowance was hit. Wait and redeploy — finished steps are reused, so nothing is created twice.\nR2 not enabled: some accounts must open the R2 page in the Cloudflare dashboard once before a bucket can be created. The deploy continues with Basic storage meanwhile; enable R2 there and redeploy for the full tier.\nSubdomain step fails: your account may already have a workers.dev subdomain in use — that is fine, the app reuses it. If it keeps failing, open Workers in the dashboard once to finish the first-time setup, then redeploy.\nConverter unreachable: right after deploying, the address can take a minute to spread. Wait, then redeploy (it is the same flow and keeps your data).\nSource link invalid: the source subscription itself failed to download or is not a subscription. Check it in a browser first.\nConverted config rejected by the app: the source may be empty or in a format the converter does not support — try the source directly as a normal URL import to compare.`
+  String get converterGuideErrorsBody {
+    return Intl.message(
+      'Token rejected: the copy was incomplete, the token expired, or it was deleted. Create a fresh one (guide: token section) and paste it whole.\nMissing permission: the token lacks one of the four permissions. Recreate it with all four; recreating is easier than editing.\nFree-tier limit: a Cloudflare allowance was hit. Wait and redeploy — finished steps are reused, so nothing is created twice.\nR2 not enabled: some accounts must open the R2 page in the Cloudflare dashboard once before a bucket can be created. The deploy continues with Basic storage meanwhile; enable R2 there and redeploy for the full tier.\nSubdomain step fails: your account may already have a workers.dev subdomain in use — that is fine, the app reuses it. If it keeps failing, open Workers in the dashboard once to finish the first-time setup, then redeploy.\nConverter unreachable: right after deploying, the address can take a minute to spread. Wait, then redeploy (it is the same flow and keeps your data).\nSource link invalid: the source subscription itself failed to download or is not a subscription. Check it in a browser first.\nConverted config rejected by the app: the source may be empty or in a format the converter does not support — try the source directly as a normal URL import to compare.',
+      name: 'converterGuideErrorsBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Updates & your data`
+  String get converterGuideDataTitle {
+    return Intl.message(
+      'Updates & your data',
+      name: 'converterGuideDataTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Updating is the same button: Redeploy downloads the newest converter release, checks it the same way, and uploads it under the same name with the same storage bound. Your short links, settings and data stay exactly where they were — an update never wipes them. The hub always shows the version you are running and the fingerprint of the program that was uploaded.\nWhere things live: the converter program and its data live in your Cloudflare account; this device keeps only the deployment record (account, address, version) and, in its secure storage, your token. Clearing the local record removes both from this device — the converter itself keeps running in your account until you delete it there.`
+  String get converterGuideDataBody {
+    return Intl.message(
+      'Updating is the same button: Redeploy downloads the newest converter release, checks it the same way, and uploads it under the same name with the same storage bound. Your short links, settings and data stay exactly where they were — an update never wipes them. The hub always shows the version you are running and the fingerprint of the program that was uploaded.\nWhere things live: the converter program and its data live in your Cloudflare account; this device keeps only the deployment record (account, address, version) and, in its secure storage, your token. Clearing the local record removes both from this device — the converter itself keeps running in your account until you delete it there.',
+      name: 'converterGuideDataBody',
+      desc: '',
+      args: [],
+    );
   }
 }
 

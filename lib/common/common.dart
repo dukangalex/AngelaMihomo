@@ -7,6 +7,7 @@ export 'context.dart';
 export 'dashboard_metrics.dart';
 export 'data_signature.dart';
 export 'converter.dart';
+export 'converter_deploy.dart';
 export 'datetime.dart';
 export 'error_toast_deduper.dart';
 export 'provider_cache_sweep.dart';

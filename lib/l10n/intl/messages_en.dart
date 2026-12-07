@@ -670,7 +670,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Already on the latest version",
     ),
     "checkUpdateFailed": MessageLookupByLibrary.simpleMessage(
-      "Couldn't check for updates. Check your network connection and try again.",
+      "Couldn\'t check for updates. Check your network connection and try again.",
     ),
     "checkUrlTip": MessageLookupByLibrary.simpleMessage(
       "Please check that the URL is correct",
@@ -786,6 +786,187 @@ class MessageLookup extends MessageLookupByLibrary {
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "RESTful API access password",
     ),
+    "converterAddress": MessageLookupByLibrary.simpleMessage("Address"),
+    "converterChangeToken": MessageLookupByLibrary.simpleMessage(
+      "Change token",
+    ),
+    "converterClearLocal": MessageLookupByLibrary.simpleMessage(
+      "Clear local record",
+    ),
+    "converterDeploy": MessageLookupByLibrary.simpleMessage(
+      "Deploy to my Cloudflare",
+    ),
+    "converterDeployDone": MessageLookupByLibrary.simpleMessage(
+      "Your converter is deployed and answering.",
+    ),
+    "converterDeploySection": MessageLookupByLibrary.simpleMessage(
+      "My Converter",
+    ),
+    "converterDesc": MessageLookupByLibrary.simpleMessage(
+      "Convert subscription links into ready-to-use configs with your own converter, deployed into your own Cloudflare account — nobody else\'s server is ever used.",
+    ),
+    "converterDescShort": MessageLookupByLibrary.simpleMessage(
+      "Your own converter in your own account",
+    ),
+    "converterEntryLabel": MessageLookupByLibrary.simpleMessage(
+      "Entry subscription URL",
+    ),
+    "converterErrChainRequired": MessageLookupByLibrary.simpleMessage(
+      "Chain conversion needs both an entry and an exit subscription URL.",
+    ),
+    "converterErrFetch": MessageLookupByLibrary.simpleMessage(
+      "The converter program could not be downloaded from its official repository. Check the network and try again.",
+    ),
+    "converterErrGeneric": MessageLookupByLibrary.simpleMessage(
+      "The deploy did not finish. Check the network and token, then try again — completed steps are reused, nothing is duplicated.",
+    ),
+    "converterErrNetwork": MessageLookupByLibrary.simpleMessage(
+      "The converter was deployed but did not answer the health check yet. Wait a minute and redeploy, or check the address in a browser.",
+    ),
+    "converterErrPermission": MessageLookupByLibrary.simpleMessage(
+      "This token is missing a permission the deploy needs. Recreate it with the four permissions listed in the guide\'s token section.",
+    ),
+    "converterErrQuota": MessageLookupByLibrary.simpleMessage(
+      "A Cloudflare free-tier limit was hit. Wait a while and try again; nothing was charged.",
+    ),
+    "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
+      "Add at least one source subscription URL.",
+    ),
+    "converterErrTokenInvalid": MessageLookupByLibrary.simpleMessage(
+      "Cloudflare rejected this token. Check that you copied it whole and that it has not expired, then try again.",
+    ),
+    "converterErrVersion": MessageLookupByLibrary.simpleMessage(
+      "The downloaded converter program failed its integrity check (its version does not match the release record), so it was not deployed. Try again later.",
+    ),
+    "converterExitLabel": MessageLookupByLibrary.simpleMessage(
+      "Exit subscription URL",
+    ),
+    "converterGuideDataBody": MessageLookupByLibrary.simpleMessage(
+      "Updating is the same button: Redeploy downloads the newest converter release, checks it the same way, and uploads it under the same name with the same storage bound. Your short links, settings and data stay exactly where they were — an update never wipes them. The hub always shows the version you are running and the fingerprint of the program that was uploaded.\nWhere things live: the converter program and its data live in your Cloudflare account; this device keeps only the deployment record (account, address, version) and, in its secure storage, your token. Clearing the local record removes both from this device — the converter itself keeps running in your account until you delete it there.",
+    ),
+    "converterGuideDataTitle": MessageLookupByLibrary.simpleMessage(
+      "Updates & your data",
+    ),
+    "converterGuideDeployBody": MessageLookupByLibrary.simpleMessage(
+      "Paste the token on the hub page and tap Deploy. The app then:\n1. Verifies the token with Cloudflare.\n2. Reads your account (the first one the token can see).\n3. Prepares your workers.dev subdomain if you have never used Workers — this becomes part of your converter\'s address.\n4. Creates the storage: KV (required — short links and the rule mirror), plus D1 and R2 (recommended — a database for links and a bucket for large rule files; if your account cannot create them, the converter still works on KV alone and the hub shows “Basic” storage).\n5. Downloads the converter program from its official open-source repository and checks its integrity: the version inside the program must match the repository\'s release record, and its fingerprint is saved with your deployment.\n6. Uploads the program under the name subscription-chain-converter and binds the storage to it, with a fresh secret that guards its refresh endpoint.\n7. Sets the daily refresh timer (04:35 Beijing time) that keeps its rule mirror current.\n8. Enables its workers.dev address and calls it once to confirm it answers.\nNothing is charged at any step: everything created sits inside Cloudflare\'s free allowances.",
+    ),
+    "converterGuideDeployTitle": MessageLookupByLibrary.simpleMessage(
+      "Deploy: what each step does",
+    ),
+    "converterGuideErrorsBody": MessageLookupByLibrary.simpleMessage(
+      "Token rejected: the copy was incomplete, the token expired, or it was deleted. Create a fresh one (guide: token section) and paste it whole.\nMissing permission: the token lacks one of the four permissions. Recreate it with all four; recreating is easier than editing.\nFree-tier limit: a Cloudflare allowance was hit. Wait and redeploy — finished steps are reused, so nothing is created twice.\nR2 not enabled: some accounts must open the R2 page in the Cloudflare dashboard once before a bucket can be created. The deploy continues with Basic storage meanwhile; enable R2 there and redeploy for the full tier.\nSubdomain step fails: your account may already have a workers.dev subdomain in use — that is fine, the app reuses it. If it keeps failing, open Workers in the dashboard once to finish the first-time setup, then redeploy.\nConverter unreachable: right after deploying, the address can take a minute to spread. Wait, then redeploy (it is the same flow and keeps your data).\nSource link invalid: the source subscription itself failed to download or is not a subscription. Check it in a browser first.\nConverted config rejected by the app: the source may be empty or in a format the converter does not support — try the source directly as a normal URL import to compare.",
+    ),
+    "converterGuideErrorsTitle": MessageLookupByLibrary.simpleMessage(
+      "When something goes wrong",
+    ),
+    "converterGuideImportBody": MessageLookupByLibrary.simpleMessage(
+      "Once deployed, importing is one step: fill in the source subscription URL (one per line — several sources merge into a single config), pick a name if you like, and tap Convert & import. The app builds a conversion link on YOUR converter and adds it as the subscription. Because the link itself carries the conversion, every later update of that subscription re-runs the conversion automatically — fresh nodes, same rules.\nChain mode takes an entry subscription and an exit subscription and produces a config where traffic lands through the chain. The converter applies the standard group defaults (region groups pick automatically, the default proxy leads, chains land where configured); the app does not rewrite them afterwards.",
+    ),
+    "converterGuideImportTitle": MessageLookupByLibrary.simpleMessage(
+      "Import through your converter",
+    ),
+    "converterGuideRegisterBody": MessageLookupByLibrary.simpleMessage(
+      "1. Open cloudflare.com and choose Sign Up.\n2. Register with your email and a password, then verify the email.\n3. That is all — no domain, no payment method and no plan selection is needed. The free allowances of a new account are more than enough for your own converter.\nKeep the account yours: the converter, its data and its address all live under it.",
+    ),
+    "converterGuideRegisterTitle": MessageLookupByLibrary.simpleMessage(
+      "Get a Cloudflare account",
+    ),
+    "converterGuideTitle": MessageLookupByLibrary.simpleMessage(
+      "Converter Guide",
+    ),
+    "converterGuideTokenBody": MessageLookupByLibrary.simpleMessage(
+      "The token is the key the app uses to deploy on your behalf. Create it once:\n1. Tap “Open the Cloudflare token page” below (or open dash.cloudflare.com → your avatar → My Profile → API Tokens).\n2. Choose Create Token → Create Custom Token → Get started.\n3. Name it anything, e.g. AngelaMihomo Converter.\n4. Under Permissions, set the resource to Account and add these four permissions — in plain words, they let the app create the converter program, its note-book storage, its ledger database and its file bucket, and nothing else:\n• Workers Scripts — Edit (publish the converter program)\n• Workers KV Storage — Edit (create the small key-value storage)\n• D1 — Edit (create the database for short links)\n• Workers R2 Storage — Edit (create the bucket for rule files)\n5. Under Account Resources, include your account. Continue → Create Token, and copy the token shown — Cloudflare shows it only once.\nThe token is stored only in this device\'s secure storage and is only ever sent to api.cloudflare.com.",
+    ),
+    "converterGuideTokenTitle": MessageLookupByLibrary.simpleMessage(
+      "Create the API token",
+    ),
+    "converterGuideWhatBody": MessageLookupByLibrary.simpleMessage(
+      "Some subscriptions need converting before this app can use them: the format changes, nodes get grouped, and a chain (entry node → exit node) can be built in. That conversion has to run on a server. This feature deploys the converter into YOUR OWN Cloudflare account, so the server doing your converting belongs to you alone. The app never sends your subscriptions to the developer\'s or anyone else\'s converter — there is no shared service. The converter is open source, runs on Cloudflare\'s free tier, and once deployed it just sits there converting; you only come back here to update it or import something new.",
+    ),
+    "converterGuideWhatTitle": MessageLookupByLibrary.simpleMessage(
+      "What is this?",
+    ),
+    "converterImport": MessageLookupByLibrary.simpleMessage("Convert & Import"),
+    "converterImportButton": MessageLookupByLibrary.simpleMessage(
+      "Convert & import",
+    ),
+    "converterImportDesc": MessageLookupByLibrary.simpleMessage(
+      "Import a subscription through your own converter",
+    ),
+    "converterModeChain": MessageLookupByLibrary.simpleMessage("Chain"),
+    "converterModeNormal": MessageLookupByLibrary.simpleMessage("Standard"),
+    "converterNameLabel": MessageLookupByLibrary.simpleMessage(
+      "Subscription name (optional)",
+    ),
+    "converterNeedDeployFirst": MessageLookupByLibrary.simpleMessage(
+      "Deploy your own converter above first — imports run through it, so your subscriptions never pass through anyone else\'s service.",
+    ),
+    "converterNotDeployedHint": MessageLookupByLibrary.simpleMessage(
+      "No converter yet. Deploy one into your own Cloudflare account — it takes about a minute, runs on Cloudflare\'s free tier, and from then on your subscriptions are converted by your own service.",
+    ),
+    "converterOpenTokenPage": MessageLookupByLibrary.simpleMessage(
+      "Open the Cloudflare token page",
+    ),
+    "converterRedeploy": MessageLookupByLibrary.simpleMessage(
+      "Redeploy / Update",
+    ),
+    "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
+      "One per line; several merge into one config",
+    ),
+    "converterSourcesLabel": MessageLookupByLibrary.simpleMessage(
+      "Source subscription URLs",
+    ),
+    "converterStatusDeployed": MessageLookupByLibrary.simpleMessage(
+      "Deployed to",
+    ),
+    "converterStepAccount": MessageLookupByLibrary.simpleMessage(
+      "Read the account",
+    ),
+    "converterStepCron": MessageLookupByLibrary.simpleMessage(
+      "Set the daily refresh",
+    ),
+    "converterStepFetch": MessageLookupByLibrary.simpleMessage(
+      "Download the converter",
+    ),
+    "converterStepRoute": MessageLookupByLibrary.simpleMessage(
+      "Enable the address",
+    ),
+    "converterStepSmoke": MessageLookupByLibrary.simpleMessage("Health check"),
+    "converterStepStorage": MessageLookupByLibrary.simpleMessage(
+      "Create storage (KV · D1 · R2)",
+    ),
+    "converterStepSubdomain": MessageLookupByLibrary.simpleMessage(
+      "Prepare the workers.dev subdomain",
+    ),
+    "converterStepUpload": MessageLookupByLibrary.simpleMessage(
+      "Upload & bind storage",
+    ),
+    "converterStepVerify": MessageLookupByLibrary.simpleMessage(
+      "Verify the token",
+    ),
+    "converterStorage": MessageLookupByLibrary.simpleMessage("Storage"),
+    "converterStorageBasic": MessageLookupByLibrary.simpleMessage(
+      "Basic (KV only)",
+    ),
+    "converterStorageFull": MessageLookupByLibrary.simpleMessage(
+      "Full (KV + D1 + R2)",
+    ),
+    "converterTitle": MessageLookupByLibrary.simpleMessage(
+      "Subscription Converter",
+    ),
+    "converterTokenHint": MessageLookupByLibrary.simpleMessage(
+      "Paste the token you created",
+    ),
+    "converterTokenLabel": MessageLookupByLibrary.simpleMessage(
+      "Cloudflare API token",
+    ),
+    "converterTokenRequired": MessageLookupByLibrary.simpleMessage(
+      "Paste your Cloudflare API token first — the guide\'s token section shows how to create one.",
+    ),
+    "converterTokenSaved": MessageLookupByLibrary.simpleMessage(
+      "Token saved on this device",
+    ),
+    "converterVersion": MessageLookupByLibrary.simpleMessage("Version"),
     "copiedPackageName": MessageLookupByLibrary.simpleMessage(
       "Copied package name",
     ),

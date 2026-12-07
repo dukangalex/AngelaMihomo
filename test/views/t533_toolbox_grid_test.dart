@@ -9,7 +9,7 @@
 // Assertions:
 //  * the grid never scrolls (physics + zero scroll
 //    extent + a drag moves nothing) and every one of
-//    the thirteen tiles lands inside the body, in the
+//    the fourteen tiles lands inside the body, in the
 //    saved order, titles and short summaries as shipped;
 //  * every tile text fits its slot: the painted
 //    paragraph neither exceeds its line cap nor paints
@@ -217,7 +217,8 @@ Finder _tiles() => find.descendant(
 /// paints past its box in either dimension.
 void _assertTileTextsFit(WidgetTester tester) {
   final tiles = tester.widgetList(_tiles()).toList();
-  expect(tiles.length, 13, reason: 'all thirteen tools are on the page');
+  // T558: the converter hub is the fourteenth tool.
+  expect(tiles.length, 14, reason: 'all fourteen tools are on the page');
   for (final tile in tiles) {
     final texts = tester.widgetList<Text>(
       find.descendant(of: find.byWidget(tile), matching: find.byType(Text)),
@@ -291,7 +292,7 @@ void main() {
       _assertOneScreen(tester);
       // Titles and short summaries, in the shipped order.
       final entries = orderedToolboxEntries(const []);
-      expect(entries.length, 13);
+      expect(entries.length, 14);
       final tiles = tester.widgetList(_tiles()).toList();
       for (var i = 0; i < entries.length; i++) {
         final texts = tester

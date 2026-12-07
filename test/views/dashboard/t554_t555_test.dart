@@ -274,11 +274,8 @@ class _Surface {
     required this.themeId,
   });
 
-  double get strip => watermarkStripHeightFor(
-    width,
-    textScaler: textScaler,
-    themeId: themeId,
-  );
+  double get strip =>
+      watermarkStripHeightFor(width, textScaler: textScaler, themeId: themeId);
 
   double get figure =>
       watermarkFigureHeight(zodiacGuardianForTheme(themeId)!, width);
@@ -470,12 +467,17 @@ void main() {
     // And at the standard gap the panel all but fills
     // its budget: the width ratio (379/411 = 0.9221)
     // binds a hair before the height does, leaving
-    // 2.9 units of the 663 budget unpainted — the dead
+    // 2.9 units of the budget unpainted — the dead
     // band between the panel's bottom and the
     // watermark's text is, for any eye, zero.
+    // T560 grew the budget by shrinking the watermark
+    // words (the reserved text zone is ~8.8 shorter);
+    // the width-bound panel cannot spend that room,
+    // so the slack grows by the same ~8.8 — the panel
+    // still fills everything its width allows.
     expect(
       user.budgetNew - newFit.size.height * newFit.scale,
-      lessThan(4.0),
+      lessThan(12.5),
       reason: 'user phone panel fills its budget at gap 1.0',
     );
   });
@@ -722,10 +724,7 @@ void main() {
                 viewPadding: EdgeInsets.only(top: 24),
               ),
               child: Center(
-                child: SizedBox(
-                  width: 411,
-                  child: BlockHomePanel(data: data),
-                ),
+                child: SizedBox(width: 411, child: BlockHomePanel(data: data)),
               ),
             ),
           ),
@@ -751,7 +750,12 @@ void main() {
       findsOneWidget,
       reason: 'the testing word occupies the delay slot during a probe',
     );
-    expect(find.byType(AnimatedSwitcher), findsWidgets);
+    // T561: the readout's transition machinery is its
+    // own sequential two-phase one now (the shared
+    // AnimatedSwitcher crossfade stacked the states —
+    // the very defect T561 removed), so the switcher
+    // assertion from T555 no longer applies here; the
+    // sequence itself is proven in the T561 bench.
     expect(find.text('239 ms'), findsNothing);
     // The pulse runs: half a period on, the word is
     // still there and nothing threw.
@@ -760,7 +764,11 @@ void main() {
     expect(tester.takeException(), isNull);
 
     // The reading lands: the word gives way to the
-    // value through the readout's crossfade.
+    // value through the readout's transition. T561:
+    // the transition is sequential (never a stacked
+    // crossfade) and the testing state is held to its
+    // 600 ms minimum-visible floor first, so the
+    // landing completes later than T555's 400 ms.
     await tester.pumpWidget(
       seat(
         _fixture(
@@ -772,6 +780,10 @@ void main() {
       ),
     );
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1200));
+    // The hold timer can fire inside that long pump's
+    // time advance; the readout's own 300 ms sequence
+    // then still needs its frames.
     await tester.pump(const Duration(milliseconds: 400));
     expect(
       find.text('194 ms'),

@@ -313,6 +313,20 @@ List<_ToolItem> _buildTools() {
       shortDescription: appLocalizations.openDashboard,
       open: _openOnlinePanel,
     ),
+    // T558: the subscription converter's hub — deploy
+    // into the user's own Cloudflare account, update,
+    // and conversion imports. Appended last like the
+    // T510 entries, so a saved toolbox order keeps its
+    // shape and gains it at the end.
+    _ToolItem(
+      id: 'converter',
+      icon: Icons.transform_rounded,
+      color: const Color(0xFFF6821F),
+      title: appLocalizations.converterTitle,
+      description: appLocalizations.converterDesc,
+      shortDescription: appLocalizations.converterDescShort,
+      open: (context) => push(context, const ConverterHubPage()),
+    ),
   ];
 }
 

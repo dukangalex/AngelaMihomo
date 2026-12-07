@@ -336,24 +336,23 @@ void main() {
     final signRect = tester.getRect(find.text('射手座'));
     expect(figureRect.bottom, lessThanOrEqualTo(signRect.top + 0.5));
     // T536: the item-9 scrim no longer rides behind the trio.
-    expect(
-      find.byKey(const ValueKey('watermarkOverlayScrim')),
-      findsNothing,
-    );
+    expect(find.byKey(const ValueKey('watermarkOverlayScrim')), findsNothing);
     final opacity = tester.widget<Opacity>(
       find
           .ancestor(of: find.byType(SvgPicture), matching: find.byType(Opacity))
           .first,
     );
-    expect(opacity.opacity, 0.5);
-    // Light fields take the light presence (0.60).
+    // T560 softened the presence (was 0.5 / 0.60): the
+    // figure reads as a whisper under the content now.
+    expect(opacity.opacity, 0.34);
+    // Light fields take the light presence.
     await pumpPage(tester, themeBrightness: Brightness.light);
     final lightOpacity = tester.widget<Opacity>(
       find
           .ancestor(of: find.byType(SvgPicture), matching: find.byType(Opacity))
           .first,
     );
-    expect(lightOpacity.opacity, 0.60);
+    expect(lightOpacity.opacity, 0.42);
   });
 
   testWidgets('backdrop renders no guardian when switched off', (tester) async {

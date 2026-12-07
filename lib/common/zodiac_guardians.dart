@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -388,13 +390,8 @@ double watermarkInkWidth(double screenWidth) => screenWidth / 4;
 /// The figure slot height for [guardian] at [screenWidth]:
 /// the ink width is pinned at [watermarkInkWidth] and the
 /// height follows the ink's own aspect.
-double watermarkFigureHeight(
-  ZodiacGuardian guardian,
-  double screenWidth,
-) =>
-    watermarkInkWidth(screenWidth) *
-    guardian.ink.height /
-    guardian.ink.width;
+double watermarkFigureHeight(ZodiacGuardian guardian, double screenWidth) =>
+    watermarkInkWidth(screenWidth) * guardian.ink.height / guardian.ink.width;
 
 /// The rendered edge of [guardian]'s square asset when its
 /// ink is scaled to [watermarkInkWidth].
@@ -405,9 +402,12 @@ double watermarkAssetSize(ZodiacGuardian guardian, double screenWidth) =>
 const double kWatermarkFigureTextGap = 6.0;
 
 /// The trio's text scale against labelSmall: the T530
-/// 1.5× step is rolled back to 1.15× (T532 ruling — the
-/// constellation words read too large).
-const double kWatermarkTextScale = 1.15;
+/// 1.5× step was rolled back to 1.15× (T532 ruling —
+/// the constellation words read too large), and T560
+/// (user's circled screenshot, 2026-12-06) takes it
+/// down once more to 0.95×: the name and date lines
+/// sit quieter under the softened figure.
+const double kWatermarkTextScale = 0.95;
 
 /// The strip height the dashboard's layout math reserves
 /// for the trio: the figure, the gap, and the two text
@@ -470,8 +470,13 @@ double watermarkTopClearanceFor(
 /// ink's top-left corner is the slot's own. What the eye
 /// lands on (and what the quarter rule measures) is the
 /// drawing itself, never the viewBox whitespace around
-/// it. The presence opacity rides the asset exactly as
-/// before (T359: 0.50 on dark fields, 0.60 on light).
+/// it. The presence opacity rides the asset (T359: 0.50
+/// on dark fields, 0.60 on light; T560 softened it to
+/// 0.34 / 0.42 with a light blur — the user's circled
+/// screenshot asked for the line art fainter and more
+/// diffuse, a watermark that whispers. The seat, the
+/// quarter-screen width and the ink box are unchanged:
+/// only the presence is dialled down.)
 class ZodiacGuardianFigure extends StatelessWidget {
   final String themeId;
 
@@ -488,25 +493,28 @@ class ZodiacGuardianFigure extends StatelessWidget {
     return SizedBox(
       width: watermarkInkWidth(screenWidth),
       height: watermarkFigureHeight(guardian, screenWidth),
-      child: Stack(
-        clipBehavior: Clip.hardEdge,
-        children: [
-          Positioned(
-            left: -ink.left * assetSize,
-            top: -ink.top * assetSize,
-            width: assetSize,
-            height: assetSize,
-            child: Opacity(
-              opacity: brightness == Brightness.dark ? 0.5 : 0.6,
-              child: SvgPicture.asset(
-                guardian.assetPathFor(brightness),
-                width: assetSize,
-                height: assetSize,
-                fit: BoxFit.contain,
+      child: ImageFiltered(
+        imageFilter: ui.ImageFilter.blur(sigmaX: 0.9, sigmaY: 0.9),
+        child: Stack(
+          clipBehavior: Clip.hardEdge,
+          children: [
+            Positioned(
+              left: -ink.left * assetSize,
+              top: -ink.top * assetSize,
+              width: assetSize,
+              height: assetSize,
+              child: Opacity(
+                opacity: brightness == Brightness.dark ? 0.34 : 0.42,
+                child: SvgPicture.asset(
+                  guardian.assetPathFor(brightness),
+                  width: assetSize,
+                  height: assetSize,
+                  fit: BoxFit.contain,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
