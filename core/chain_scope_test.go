@@ -240,6 +240,80 @@ func assertNoDirectIntroduced(t *testing.T, raw *config.RawConfig, allowedDirect
 	}
 }
 
+// T556: the default-alignment rules tighten the targeting in both
+// chain paths. A region group never receives the chain landing —
+// not even when it leads the group list — and the main selector
+// (the one whose default the chain landing becomes) is the default
+// proxy group 默认代理 when it is among the eligible selectors,
+// not merely the first eligible selector in list order.
+func TestChainDefaultAlignmentRegionFirst(t *testing.T) {
+	raw := parsePatchProfile(t, `
+proxy-providers:
+  subscription:
+    type: inline
+    payload:
+      - {name: Entry, type: ss, server: e.example.com, port: 8388, cipher: aes-128-gcm, password: p}
+      - {name: Landing, type: ss, server: l.example.com, port: 8388, cipher: aes-128-gcm, password: p}
+      - {name: SGNode, type: ss, server: s.example.com, port: 8388, cipher: aes-128-gcm, password: p}
+      - {name: NodeA, type: ss, server: a.example.com, port: 8388, cipher: aes-128-gcm, password: p}
+proxy-groups:
+  - {name: Singapore, type: select, proxies: [Singapore-自动选择, SGNode]}
+  - {name: Singapore-自动选择, type: url-test, proxies: [SGNode], url: "https://example.com", interval: 300}
+  - {name: Front, type: select, proxies: [NodeA]}
+  - {name: 默认代理, type: select, proxies: [NodeA, Singapore]}
+rules:
+  - MATCH,默认代理
+`)
+	params := patchParams(t, `{"chain-policy": {"enabled": true, "entry": "Entry", "landing": "Landing"}}`)
+	if _, err := applyPatch(raw, params); err != nil {
+		t.Fatal(err)
+	}
+	if got := findGroup(raw.ProxyGroup, "Singapore")["proxies"]; !reflect.DeepEqual(got, []any{"Singapore-自动选择", "SGNode"}) {
+		t.Fatalf("region group must not receive the chain landing: %#v", got)
+	}
+	if got := anyStrings(findGroup(raw.ProxyGroup, "默认代理")["proxies"]); len(got) == 0 || got[0] != explicitChainGroup {
+		t.Fatalf("default proxy group must lead with the chain landing: %v", got)
+	}
+	if got := anyStrings(findGroup(raw.ProxyGroup, "Front")["proxies"]); len(got) == 0 || got[len(got)-1] != explicitChainGroup || got[0] == explicitChainGroup {
+		t.Fatalf("plain selector keeps the chain as a trailing option only: %v", got)
+	}
+}
+
+func TestExternalChainDefaultAlignment(t *testing.T) {
+	raw := parsePatchProfile(t, `
+proxies:
+  - {name: Entry, type: http, server: entry.example, port: 80}
+  - {name: Node, type: http, server: node.example, port: 80}
+  - {name: SGNode, type: http, server: sg.example, port: 80}
+proxy-groups:
+  - {name: Singapore, type: select, proxies: [Singapore-自动选择, SGNode]}
+  - {name: Singapore-自动选择, type: url-test, proxies: [SGNode], url: "https://example.com", interval: 300}
+  - {name: Front, type: select, proxies: [Node]}
+  - {name: 默认代理, type: select, proxies: [Node, Singapore]}
+rules:
+  - MATCH,默认代理
+`)
+	params := &PatchParams{ChainPolicy: &PatchChainPolicy{
+		Enabled: true, Entry: "Entry", EntryKind: "proxy",
+		Landing: "[ext] Exit Group", LandingKind: "group",
+		ExternalProfile: "other", ExternalTarget: "[ext] Exit Group", ExternalKind: "group",
+		ExternalProxies: []map[string]any{{"name": "[ext] Exit", "type": "http", "server": "exit.example", "port": 80}},
+		ExternalGroups:  []map[string]any{{"name": "[ext] Exit Group", "type": "select", "proxies": []any{"[ext] Exit"}}},
+	}}
+	if _, err := applyPatch(raw, params); err != nil {
+		t.Fatal(err)
+	}
+	if got := findGroup(raw.ProxyGroup, "Singapore")["proxies"]; !reflect.DeepEqual(got, []any{"Singapore-自动选择", "SGNode"}) {
+		t.Fatalf("region group must not receive the chain landing: %#v", got)
+	}
+	if got := anyStrings(findGroup(raw.ProxyGroup, "默认代理")["proxies"]); len(got) == 0 || got[0] != explicitChainGroup {
+		t.Fatalf("default proxy group must lead with the chain landing: %v", got)
+	}
+	if got := anyStrings(findGroup(raw.ProxyGroup, "Front")["proxies"]); len(got) == 0 || got[len(got)-1] != explicitChainGroup || got[0] == explicitChainGroup {
+		t.Fatalf("plain selector keeps the chain as a trailing option only: %v", got)
+	}
+}
+
 // The cross-profile path applies the T40 region rule as well: a
 // region group (select group carrying its paired "<name>-自动选择"
 // url-test group) keeps only its own region's nodes, while the main

@@ -64,6 +64,62 @@ void main() {
     });
   });
 
+  group('applyChainPolicy default alignment (T556)', () {
+    Map<String, dynamic> profile() => {
+      'proxies': [
+        {'name': 'Entry', 'type': 'ss'},
+        {'name': 'Other', 'type': 'ss'},
+      ],
+      'proxy-groups': [
+        // The region group leads the list: it must still
+        // never receive the chain landing.
+        {
+          'name': 'Singapore',
+          'type': 'select',
+          'proxies': ['Singapore-自动选择', 'Other'],
+        },
+        {
+          'name': 'Singapore-自动选择',
+          'type': 'url-test',
+          'proxies': ['Other'],
+        },
+        {
+          'name': 'Front',
+          'type': 'select',
+          'proxies': ['Entry', 'Other'],
+        },
+        {
+          'name': '默认代理',
+          'type': 'select',
+          'proxies': ['Other', 'Singapore'],
+        },
+      ],
+    };
+
+    List<dynamic> membersOf(Map<String, dynamic> raw, String name) {
+      final groups = raw['proxy-groups'] as List;
+      final group = groups.firstWhere((g) => g['name'] == name);
+      return group['proxies'] as List;
+    }
+
+    test('region group first: chain defaults on 默认代理, never the region', () {
+      final raw = profile();
+      final applied = applyChainPolicy(
+        raw,
+        entry: 'Entry',
+        landing: 'ProviderLanding',
+      );
+      expect(applied, isTrue);
+      expect(membersOf(raw, 'Singapore'), ['Singapore-自动选择', 'Other']);
+      // 默认代理 is the main selector by name even though
+      // it is not the first eligible selector in the list.
+      expect(membersOf(raw, '默认代理').first, explicitChainGroup);
+      // The earlier plain selector keeps the chain as a
+      // trailing option only.
+      expect(membersOf(raw, 'Front'), ['Entry', 'Other', explicitChainGroup]);
+    });
+  });
+
   group('applyChainPolicy traffic attribute match (T85)', () {
     Map<String, dynamic> profile() => {
       'proxies': [

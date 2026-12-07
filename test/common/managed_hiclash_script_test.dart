@@ -192,7 +192,8 @@ void main() {
     final result =
         json.decode(output.readAsStringSync()) as Map<String, dynamic>;
 
-    // 动作 20：地区组增产负载均衡子组，成员序在自动选择之后
+    // 动作 20：地区组增产负载均衡子组（T556 起成员序调整：
+    // 配套自动选择组领头作地区组默认，负载均衡殿后）
     final groups = {
       for (final g in result['proxy-groups'] as List)
         (g as Map)['name'] as String: g,
@@ -201,11 +202,31 @@ void main() {
     expect(hkLb['type'], 'load-balance');
     expect(hkLb['hidden'], isTrue);
     final hkMembers = (groups['香港'] as Map)['proxies'] as List;
-    expect(
-      hkMembers.sublist(hkMembers.length - 2),
-      ['香港-自动选择', '香港-负载均衡'],
-    );
+    expect(hkMembers.first, '香港-自动选择');
+    expect(hkMembers.last, '香港-负载均衡');
     expect(groups['美国-负载均衡'], isNotNull);
+
+    // T556: 默认代理的默认是自动选择（组内领头且写明
+    // default-selected）；策略组默认默认代理（Claude 等
+    // 不再写死地区默认）。
+    final defaultGroup = groups['默认代理'] as Map;
+    final defaultMembers = defaultGroup['proxies'] as List;
+    expect(defaultMembers.first, '自动选择');
+    expect(defaultGroup['default-selected'], '自动选择');
+    for (final svc in ['Claude', 'AI', 'TikTok', 'Crypto', 'EHentai']) {
+      final group = groups[svc];
+      if (group == null) continue;
+      expect(
+        group['default-selected'],
+        isNull,
+        reason: '$svc must not pin a region default (T556)',
+      );
+      expect(
+        (group['proxies'] as List).first,
+        '默认代理',
+        reason: '$svc leads with 默认代理 (T556)',
+      );
+    }
 
     final rules = (result['rules'] as List).cast<String>();
     // 动作 2/18：teg 钉死与微信直连包

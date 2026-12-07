@@ -249,11 +249,12 @@ class _Surface {
       watermarkFigureHeight(zodiacGuardianForTheme('scorpio')!, width);
 
   /// The band the panel must clear, mirroring the
-  /// hero's own model: the full band on the phone (the
-  /// panel spans its whole width); on desktop only the
-  /// band's text zone — the figure is the faint overlay
-  /// every page lets content pass under.
-  double get band => desktop ? strip - figure : strip;
+  /// hero's own model: only the band's text zone — the
+  /// figure is the faint overlay every page lets
+  /// content pass under. (T549 priced the FULL band on
+  /// the phone; T554's audit superseded that clause —
+  /// see the hero's bandReserve comment.)
+  double get band => strip - figure;
 
   double get budget => height - topPad - 56 - reserve - 16 - band;
 }
@@ -537,13 +538,11 @@ void main() {
     );
     final panelRect = tester.getRect(find.byType(BlockHomePanel));
     final trioRect = tester.getRect(find.byType(ZodiacWatermarkTrio));
-    // The clearance line: the band's top on the phone;
-    // on desktop the top of the band's TEXT zone (the
-    // figure's foot) — the panel may pass under the
-    // faint figure there, never through the words.
-    final clearanceLine = surface.desktop
-        ? trioRect.top + surface.figure
-        : trioRect.top;
+    // The clearance line: the top of the band's TEXT
+    // zone (the figure's foot) on every platform since
+    // T554 — the panel may pass under the faint figure,
+    // never through the words.
+    final clearanceLine = trioRect.top + surface.figure;
     expect(
       panelRect.bottom,
       lessThanOrEqualTo(clearanceLine + 1.0),

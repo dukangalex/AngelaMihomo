@@ -116,8 +116,20 @@ class BlockHomeData {
   /// A delay probe for the current node is in flight
   /// (T532): the delay store's in-flight placeholder
   /// (value 0, the same signal the proxy cards read).
-  /// The speed-test button animates while this is set.
+  /// The speed-test button animates while this is set,
+  /// and since T555 the delay slot itself carries the
+  /// news too: [testingLabel] pulses in the slot the
+  /// reading vacated, so a linked test (subscription
+  /// update, node switch) never reads as a silent
+  /// number swap.
   final bool nodeTesting;
+
+  /// The word the delay slot shows while [nodeTesting]
+  /// is set (the shared globalDelayTesting string, the
+  /// same word the proxies page and the status light
+  /// use). Empty in scope-less fixtures, which then
+  /// fall back to the bare pulsing slot.
+  final String testingLabel;
 
   // Zodiac strip.
   final String zodiacLabel; // 星座主题
@@ -224,6 +236,7 @@ class BlockHomeData {
     required this.nodeDelay,
     required this.speedTestLabel,
     this.nodeTesting = false,
+    this.testingLabel = '',
     required this.zodiacLabel,
     required this.activeZodiac,
     required this.onZodiacTap,
@@ -362,6 +375,18 @@ Color zodiacSignColor(String id, Brightness brightness) {
 /// the painter clamps the composite itself to
 /// [0.30, 0.88] at any user opacity setting, so no
 /// setting can ever make a block solid or invisible.
+///
+/// T557 retune (2026-12-06, the user's 「看起来是平的」):
+/// the composite ladder above is untouched — what
+/// changed is the MODELING inside each piece. The tier
+/// gradients' top→bottom lightness step roughly
+/// tripled (hue and saturation kept), the top sheen
+/// now covers every tier (see [_sheenAlpha]), and the
+/// two exterior shadows plus the top rim carry more
+/// alpha. Same pass structure, no new blur anywhere,
+/// PorcelainSurface untouched: the pieces read as
+/// bodies with volume instead of flat decals at the
+/// same size, so the T554 fit account is unaffected.
 class BlockPalette {
   final Brightness brightness;
   final Color backFill;
@@ -442,6 +467,19 @@ class BlockPalette {
     _BlockTier.zodiac => zodiacAlpha,
   };
 
+  /// T557: the top sheen's strength per tier. The main
+  /// tier takes the full [glowOp]; the sub and zodiac
+  /// tiers take a little over half — enough to model
+  /// their surfaces as lit from above without competing
+  /// with the main tier. (Before T557 only the main
+  /// tier carried a sheen at all, one of the reasons
+  /// the band read as flat贴纸.)
+  double _sheenAlpha(_BlockTier tier) => switch (tier) {
+    _BlockTier.main => glowOp,
+    _BlockTier.sub => glowOp * 0.55,
+    _BlockTier.zodiac => glowOp * 0.55,
+  };
+
   static const BlockPalette dark = BlockPalette._(
     brightness: Brightness.dark,
     backFill: Color(0xFF03050A),
@@ -450,16 +488,16 @@ class BlockPalette {
     subAlpha: 0.50,
     zodiacAlpha: 0.46,
     gradients: {
-      'hero': (Color(0xFF14453A), Color(0xFF0F382E)),
-      'node': (Color(0xFF1E3A5F), Color(0xFF172E4D)),
-      'sub': (Color(0xFF16424C), Color(0xFF11333C)),
-      'blue': (Color(0xFF223E5E), Color(0xFF1B324E)),
-      'purple': (Color(0xFF332F56), Color(0xFF2A2747)),
-      'orange': (Color(0xFF5E4A22), Color(0xFF4C3C1C)),
-      'teal': (Color(0xFF1C4A4C), Color(0xFF173C3E)),
-      'magenta': (Color(0xFF4E2C40), Color(0xFF402436)),
-      'blue3': (Color(0xFF24455F), Color(0xFF1D384E)),
-      'zodiac': (Color(0xFF232C47), Color(0xFF1C2339)),
+      'hero': (Color(0xFF185346), Color(0xFF0C2C24)),
+      'node': (Color(0xFF22426D), Color(0xFF132741)),
+      'sub': (Color(0xFF1A4E5A), Color(0xFF0E2930)),
+      'blue': (Color(0xFF27476B), Color(0xFF172B43)),
+      'purple': (Color(0xFF3A3562), Color(0xFF24223D)),
+      'orange': (Color(0xFF6B5427), Color(0xFF413318)),
+      'teal': (Color(0xFF215759), Color(0xFF133133)),
+      'magenta': (Color(0xFF593249), Color(0xFF361E2E)),
+      'blue3': (Color(0xFF294E6C), Color(0xFF193043)),
+      'zodiac': (Color(0xFF293353), Color(0xFF171D2F)),
     },
     title: Color(0xFFF5F7FA),
     aux: Color(0xFF96A3BC),
@@ -468,14 +506,14 @@ class BlockPalette {
     accent: Color(0xFF84B4DC),
     valueColor: Color(0xFF84B4DC),
     switchTrack: Color(0xFF84B4DC),
-    glowOp: 0.13,
-    strokeOp: 0.16,
-    rimTopOp: 0.30,
+    glowOp: 0.16,
+    strokeOp: 0.20,
+    rimTopOp: 0.36,
     rimBotColor: Color(0xFF000000),
     rimBotOp: 0.28,
     shadowColor: Color(0xFF02060C),
-    shadowNearAlpha: 0.45,
-    shadowFarAlpha: 0.35,
+    shadowNearAlpha: 0.50,
+    shadowFarAlpha: 0.44,
     divider: Color(0x21C8D7EB),
     chipFill: Color(0x0DFFFFFF),
     track: Color(0x24FFFFFF),
@@ -489,16 +527,16 @@ class BlockPalette {
     subAlpha: 0.55,
     zodiacAlpha: 0.51,
     gradients: {
-      'hero': (Color(0xFFC4E7D2), Color(0xFFB5DFC6)),
-      'node': (Color(0xFFD0DFF5), Color(0xFFC0D5F1)),
-      'sub': (Color(0xFFC8E8E2), Color(0xFFB7DED6)),
-      'blue': (Color(0xFFD3E2F2), Color(0xFFC3D6EE)),
-      'purple': (Color(0xFFDED9F0), Color(0xFFCFC8EA)),
-      'orange': (Color(0xFFF2E3C4), Color(0xFFEBD7AE)),
-      'teal': (Color(0xFFCBE7E4), Color(0xFFBCE0DC)),
-      'magenta': (Color(0xFFEDD6E4), Color(0xFFE4C4D8)),
-      'blue3': (Color(0xFFC9E0F2), Color(0xFFBAD4EE)),
-      'zodiac': (Color(0xFFE1E6F0), Color(0xFFD5DCEA)),
+      'hero': (Color(0xFFCBEAD7), Color(0xFFA6D9BA)),
+      'node': (Color(0xFFD8E4F7), Color(0xFFAEC9ED)),
+      'sub': (Color(0xFFCEEBE5), Color(0xFFA8D7CE)),
+      'blue': (Color(0xFFDAE7F4), Color(0xFFB2CBE9)),
+      'purple': (Color(0xFFE4E0F3), Color(0xFFC1B8E4)),
+      'orange': (Color(0xFFF4E7CC), Color(0xFFE7CF9D)),
+      'teal': (Color(0xFFD1EAE7), Color(0xFFADD9D4)),
+      'magenta': (Color(0xFFF0DCE8), Color(0xFFDDB5CE)),
+      'blue3': (Color(0xFFD0E4F4), Color(0xFFA9C9EA)),
+      'zodiac': (Color(0xFFE7EBF3), Color(0xFFC7D0E3)),
     },
     title: Color(0xFF1D2937),
     aux: Color(0xFF5C6C80),
@@ -507,14 +545,14 @@ class BlockPalette {
     accent: Color(0xFF2F6DB3),
     valueColor: Color(0xFF2F6DB3),
     switchTrack: Color(0xFF2F6DB3),
-    glowOp: 0.35,
+    glowOp: 0.38,
     strokeOp: 0.55,
-    rimTopOp: 0.65,
+    rimTopOp: 0.68,
     rimBotColor: Color(0xFF17375C),
     rimBotOp: 0.12,
     shadowColor: Color(0xFF172B42),
-    shadowNearAlpha: 0.16,
-    shadowFarAlpha: 0.13,
+    shadowNearAlpha: 0.20,
+    shadowFarAlpha: 0.19,
     divider: Color(0x21172B42),
     chipFill: Color(0x0D172B42),
     track: Color(0x1F172B42),
@@ -1461,21 +1499,26 @@ class _BlockPainter extends CustomPainter {
             ],
           ).createShader(rect),
       );
-      if (piece.tier == _BlockTier.main) {
-        canvas.drawPath(
-          path,
-          Paint()
-            ..shader = LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              stops: const [0, 0.55],
-              colors: [
-                const Color(0xFFFFFFFF).withValues(alpha: palette.glowOp),
-                const Color(0xFFFFFFFF).withValues(alpha: 0),
-              ],
-            ).createShader(rect),
-        );
-      }
+      // Top sheen (T557: every tier, strength per
+      // [_sheenAlpha]) — a soft light falloff from the
+      // top edge that models the surface as a body, not
+      // a decal. One extra gradient fill per piece, no
+      // blur, no new pass structure.
+      canvas.drawPath(
+        path,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: const [0, 0.55],
+            colors: [
+              const Color(
+                0xFFFFFFFF,
+              ).withValues(alpha: palette._sheenAlpha(piece.tier)),
+              const Color(0xFFFFFFFF).withValues(alpha: 0),
+            ],
+          ).createShader(rect),
+      );
       // Outline stroke.
       canvas.drawPath(
         path,
@@ -1942,6 +1985,157 @@ class _SpeedButtonPainter extends CustomPainter {
       oldDelegate.palette != palette ||
       oldDelegate.testing != testing ||
       oldDelegate.turns != turns;
+}
+
+/// The node line's delay readout (T555): the slot the
+/// latency value lives in, across its three states —
+/// a reading, a probe in flight, and no reading yet.
+///
+/// T555 (user's real-device finding, 2026-12-06): the
+/// signal chain behind the slot was always sound (the
+/// store's value-0 placeholder resolves through the
+/// same group→leaf key a manual test writes, and the
+/// speed button's sweep arc animated on it), but the
+/// slot itself went BLANK for the whole probe — the
+/// reading is null while the placeholder stands, so
+/// the number vanished and a new one popped in, which
+/// reads as a silent swap; the only motion was the
+/// 30-unit button's arc, sweeping for the few hundred
+/// milliseconds a fast probe takes. Now the slot
+/// carries the states itself: while a probe runs, the
+/// shared testing word pulses in the slot (never an
+/// empty gap, and the row never reflows — the slot
+/// keeps its flex/width in every state), and every
+/// change of state or value lands through a short
+/// fade-and-settle crossfade on the house curves, so
+/// a linked test after a subscription update is
+/// visibly a test, start to finish. Reduced motion
+/// collapses the crossfade to a cut and stills the
+/// pulse, per the app-wide motion policy.
+class _DelayReadout extends StatelessWidget {
+  final bool testing;
+  final String? value;
+  final Widget? valueChild;
+  final Widget testingChild;
+
+  const _DelayReadout({
+    required this.testing,
+    required this.value,
+    required this.valueChild,
+    required this.testingChild,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget child;
+    if (testing) {
+      child = KeyedSubtree(
+        key: const ValueKey('node-delay-testing'),
+        child: _PulsingLabel(child: testingChild),
+      );
+    } else if (value != null) {
+      child = KeyedSubtree(
+        key: ValueKey('node-delay-$value'),
+        child: valueChild ?? const SizedBox.shrink(),
+      );
+    } else {
+      child = const KeyedSubtree(
+        key: ValueKey('node-delay-none'),
+        child: SizedBox.shrink(),
+      );
+    }
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: AnimatedSwitcher(
+        duration: context.motionDuration(const Duration(milliseconds: 260)),
+        switchInCurve: context.motionCurve(AppCurves.standard),
+        switchOutCurve: context.motionCurve(AppCurves.reverse),
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position:
+                Tween<Offset>(
+                  begin: const Offset(0, 0.35),
+                  end: Offset.zero,
+                ).animate(animation),
+            child: child,
+          ),
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// A gentle opacity pulse for the delay slot's
+/// testing word: 900ms back and forth on the house
+/// easeInOut, frozen at full opacity under reduced
+/// motion (a still word still reads as a state, never
+/// as a reading).
+class _PulsingLabel extends StatefulWidget {
+  final Widget child;
+
+  const _PulsingLabel({required this.child});
+
+  @override
+  State<_PulsingLabel> createState() => _PulsingLabelState();
+}
+
+class _PulsingLabelState extends State<_PulsingLabel>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+    // No _sync() here for the same reason as the speed
+    // button's: it reads the ambient MediaQuery, an
+    // inherited dependency — didChangeDependencies
+    // performs the first sync legally.
+  }
+
+  @override
+  void didUpdateWidget(_PulsingLabel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sync();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  void _sync() {
+    if (context.reducedMotion) {
+      _controller.stop();
+      _controller.value = 1.0;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) => Opacity(
+        opacity: 0.45 + 0.55 * AppCurves.easeInOut.transform(_controller.value),
+        child: child,
+      ),
+      child: widget.child,
+    );
+  }
 }
 
 /// The subscription refresh button's spinning
@@ -3063,16 +3257,28 @@ class _PieceContent extends StatelessWidget {
               emoji: true,
             ),
           ),
-          if (data.nodeDelay != null)
+          if (data.nodeDelay != null || data.nodeTesting)
             Positioned(
               left: u(165),
               top: u(101.3),
               width: u(230),
-              child: _fit(
-                data.nodeDelay!,
-                54,
-                palette.valueColor,
-                weight: FontWeight.w800,
+              child: _DelayReadout(
+                testing: data.nodeTesting,
+                value: data.nodeDelay,
+                testingChild: _fit(
+                  data.testingLabel,
+                  54,
+                  palette.valueColor,
+                  weight: FontWeight.w800,
+                ),
+                valueChild: data.nodeDelay == null
+                    ? null
+                    : _fit(
+                        data.nodeDelay!,
+                        54,
+                        palette.valueColor,
+                        weight: FontWeight.w800,
+                      ),
               ),
             ),
           Positioned(
@@ -3123,14 +3329,26 @@ class _PieceContent extends StatelessWidget {
             color: ink.aux.withValues(alpha: 0.4),
           ),
           SizedBox(width: u(8)),
-          if (data.nodeDelay != null) ...[
+          if (data.nodeDelay != null || data.nodeTesting) ...[
             Expanded(
               flex: 3,
-              child: _fit(
-                data.nodeDelay!,
-                21,
-                palette.valueColor,
-                weight: FontWeight.w800,
+              child: _DelayReadout(
+                testing: data.nodeTesting,
+                value: data.nodeDelay,
+                testingChild: _fit(
+                  data.testingLabel,
+                  21,
+                  palette.valueColor,
+                  weight: FontWeight.w800,
+                ),
+                valueChild: data.nodeDelay == null
+                    ? null
+                    : _fit(
+                        data.nodeDelay!,
+                        21,
+                        palette.valueColor,
+                        weight: FontWeight.w800,
+                      ),
               ),
             ),
             SizedBox(width: u(8)),
@@ -4420,6 +4638,7 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
       nodeDelay: nodeDelay,
       speedTestLabel: l10n.currentNode,
       nodeTesting: nodeTesting,
+      testingLabel: l10n.globalDelayTesting,
       zodiacLabel: l10n.homeZodiacLabel,
       activeZodiac: ref.watch(
         themeSettingProvider.select((s) => s.zodiacTheme),
@@ -4568,8 +4787,9 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
         // reserve line — the same viewport anchor as
         // every other page — so its band counts into
         // the one-screen total here (bandReserve below:
-        // the full band on the phone, the band's text
-        // zone on desktop). The fit solver then
+        // the band's text zone on every platform since
+        // T554 — see the bandReserve comment). The fit
+        // solver then
         // guarantees the panel fits that budget
         // constructively — the user's gap setting
         // passes through untouched and the overall
@@ -4590,29 +4810,44 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
               )
             : 0.0;
         // How much of the band the panel must clear.
-        // On the phone the panel spans the band's whole
-        // width, so the full band counts (above). On
-        // desktop the trio seats at the content region's
+        // The trio seats at the content region's
         // lower-left and its figure is the same faint
         // line art every other page lets content pass
         // under (the zodiac page's own treatment) — what
-        // must never strike through a block there is the
-        // band's text zone: the name and date lines under
-        // the figure. Counting the figure's full height
-        // on desktop too would leave a 720p window a
-        // ~40-unit budget and crush the panel to a stamp
-        // (measured in the T549 bench), which the
-        // beauty/utility charter forbids as surely as a
-        // scroll would; the text zone is the part that
-        // carries information, so it is the part that
-        // counts there.
+        // must never strike through a block is the band's
+        // text zone: the name and date lines under the
+        // figure. The text zone is the part that carries
+        // information, so it is the part that counts.
+        //
+        // T554 (user's real-device finding, 2026-12-06):
+        // the phone used to count the FULL band, figure
+        // included. The T554 audit priced that clause:
+        // the strip reserve itself is honest (the
+        // figure's ink boxes re-measured from the SVG
+        // geometry match the painted heights, and the
+        // text estimate carries only ~2–8 units of
+        // slack), but pricing the faint figure as opaque
+        // content cost the user's phone ~0.23 of overall
+        // scale (0.70 → 0.93 at the standard gap) — the
+        // modules shrank by a quarter so a hairline
+        // drawing would never touch a block, while the
+        // overlay paints that drawing ABOVE the panel
+        // anyway (it stays fully visible, exactly as on
+        // desktop and every other page). The text-zone
+        // doctrine now holds on the phone too; the
+        // desktop clause that preceded it (counting the
+        // figure there would leave a 720p window a
+        // ~40-unit budget and crush the panel to a
+        // stamp, T549 bench) applies there unchanged.
+        // A theme without a guardian keeps the phone's
+        // old full-strip placeholder (nothing paints
+        // then; the reserve is only the seat's estimate)
+        // and the desktop's zero.
         final guardian = zodiacGuardianForTheme(data.activeZodiac);
-        final bandReserve = desktop
-            ? (watermarkOn && guardian != null
-                  ? stripReserve -
-                        watermarkFigureHeight(guardian, media.size.width)
-                  : 0.0)
-            : stripReserve;
+        final bandReserve = watermarkOn && guardian != null
+            ? stripReserve -
+                  watermarkFigureHeight(guardian, media.size.width)
+            : (desktop ? 0.0 : stripReserve);
         final fit = solveBlockHomeFit(
           desktop: desktop,
           availWidth: constraints.maxWidth,

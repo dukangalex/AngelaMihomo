@@ -1085,6 +1085,12 @@ func patchProxyGroups(raw *config.RawConfig, params *PatchParams) {
 
 const explicitChainGroup = "链式落地"
 
+// T556: the default proxy group's name — the group the
+// default-alignment rules single out. When a chain is
+// configured, this group (not merely the first eligible
+// selector) carries the chain landing as its default.
+const defaultProxyGroup = "默认代理"
+
 // proxyChoiceIndex answers whether a group carries a proxy choice
 // (T85): at least one reachable member must be able to route traffic
 // through a real proxy — a proxy node whose type is not direct-capable,
@@ -1652,8 +1658,11 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 		// fall back to the unrestricted sweep so an exotic profile
 		// keeps the chain reachable somewhere instead of failing.
 		inject := func(eligibleOnly bool) int {
-			injected := 0
-			selectors := 0
+			type target struct {
+				group map[string]any
+				name  string
+			}
+			var targets []target
 			for _, group := range originalGroups {
 				if group == nil {
 					continue
@@ -1663,31 +1672,48 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 				if groupType != "select" || entryGroups[groupName] {
 					continue
 				}
+				// T556 (tightening T40): region groups keep
+				// only their own region's nodes — the chain
+				// landing is not a region node and is never
+				// injected there, not even when a region
+				// group would otherwise be the main selector.
+				if isRegionSelectGroup(group, originalGroups) {
+					continue
+				}
 				if eligibleOnly && !choice.carriesProxyChoice(group) {
 					continue
 				}
-				selectors++
-				// T40: region groups keep only their own region's
-				// nodes — the chain landing is not a region node
-				// and must not be appended there. The main selector
-				// (first) is exempt so its behaviour never changes.
-				if selectors > 1 && isRegionSelectGroup(group, originalGroups) {
-					continue
-				}
-				members := anyStrings(group["proxies"])
-				if selectors == 1 {
-					// The main selector lists the chain first so it
-					// is the default choice once a chain is
-					// configured; other selectors keep the chain as
-					// an extra option at the end without hijacking
-					// their own defaults.
-					group["proxies"] = append([]any{chainGroup}, members...)
-				} else {
-					group["proxies"] = append(members, chainGroup)
-				}
-				injected++
+				targets = append(targets, target{group, groupName})
 			}
-			return injected
+			if len(targets) == 0 {
+				return 0
+			}
+			// T556: the main selector — the one whose
+			// default the chain landing becomes — is the
+			// default proxy group when it is among the
+			// targets; other profiles keep the first
+			// eligible selector in that role.
+			main := 0
+			for i, t := range targets {
+				if t.name == defaultProxyGroup {
+					main = i
+					break
+				}
+			}
+			for i, t := range targets {
+				members := anyStrings(t.group["proxies"])
+				if i == main {
+					// The main selector lists the chain first
+					// so it is the default choice once a chain
+					// is configured; other selectors keep the
+					// chain as an extra option at the end
+					// without hijacking their own defaults.
+					t.group["proxies"] = append([]any{chainGroup}, members...)
+				} else {
+					t.group["proxies"] = append(members, chainGroup)
+				}
+			}
+			return len(targets)
 		}
 		if inject(true) == 0 && inject(false) == 0 {
 			return fmt.Errorf("the active profile has no manual selector to expose the chain")
@@ -1853,14 +1879,23 @@ func patchLegacyChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) err
 	choice := newProxyChoiceIndex(raw, raw.ProxyGroup)
 	// T85: same traffic-attribute match as the cross-profile path —
 	// direct-only and action-only selectors never receive the chain
-	// landing, and the first eligible selector is the main selector.
-	// If no selector carries a proxy choice at all, fall back to the
-	// unrestricted sweep so the chain stays reachable somewhere.
+	// landing. If no selector carries a proxy choice at all, fall
+	// back to the unrestricted sweep so the chain stays reachable
+	// somewhere.
 	inject := func(eligibleOnly bool) int {
-		injected := 0
-		selectors := 0
+		type target struct {
+			group   map[string]any
+			name    string
+			members []any
+		}
+		var targets []target
 		for _, group := range originalGroups {
 			if groupType, _ := group["type"].(string); groupType != "select" {
+				continue
+			}
+			// T556 (tightening T40): region groups never
+			// receive the chain landing (see patchChainPolicy).
+			if isRegionSelectGroup(group, originalGroups) {
 				continue
 			}
 			if eligibleOnly && !choice.carriesProxyChoice(group) {
@@ -1876,25 +1911,35 @@ func patchLegacyChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) err
 					members = append(members, value)
 				}
 			}
-			selectors++
-			// T40: skip region groups (see patchChainPolicy); the
-			// main selector still takes the chain first.
-			if selectors > 1 && isRegionSelectGroup(group, originalGroups) {
-				continue
-			}
-			if selectors == 1 {
-				// The main selector lists the chain first so it is
-				// the default choice once a chain is configured;
-				// other selectors keep the chain as an extra option
-				// at the end without hijacking their own defaults.
-				// Mirrors the cross-profile chain path.
-				group["proxies"] = append([]any{chainGroup}, members...)
-			} else {
-				group["proxies"] = append(members, chainGroup)
-			}
-			injected++
+			name, _ := group["name"].(string)
+			targets = append(targets, target{group, name, members})
 		}
-		return injected
+		if len(targets) == 0 {
+			return 0
+		}
+		// T556: the main selector is the default proxy
+		// group when present, else the first eligible
+		// selector (mirrors the cross-profile chain path).
+		main := 0
+		for i, t := range targets {
+			if t.name == defaultProxyGroup {
+				main = i
+				break
+			}
+		}
+		for i, t := range targets {
+			if i == main {
+				// The main selector lists the chain first so
+				// it is the default choice once a chain is
+				// configured; other selectors keep the chain
+				// as an extra option at the end without
+				// hijacking their own defaults.
+				t.group["proxies"] = append([]any{chainGroup}, t.members...)
+			} else {
+				t.group["proxies"] = append(t.members, chainGroup)
+			}
+		}
+		return len(targets)
 	}
 	if inject(true) == 0 {
 		inject(false)
