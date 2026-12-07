@@ -477,17 +477,17 @@ class Build {
           'https://github.com/dukangalex/angelamihomo-geo/releases/download/core-bundle-2026.12/BundleMRS.7z',
       fileName: 'BundleMRS.7z',
       sha256:
-          '6d357bde4bb37cfc7708cae0843c365950b171e755842912a24ae0febf8832c3',
+          '7c33c961f8c4f3f341e12d24549c4c0518abf940ed106d429c94adbf338a95af',
     ),
     AssetDownloadItem(
-      // zashboard v3.29.1 dist-no-fonts, mirrored into the project's
+      // zashboard v3.30.0 dist-no-fonts, mirrored into the project's
       // own data repo (T214); original: Zephyruso/zashboard. Pinned
       // to the mirrored file's SHA-256, like BundleMRS.7z above.
       url:
           'https://github.com/dukangalex/angelamihomo-geo/releases/download/core-bundle-2026.12/zash.zip',
       fileName: 'zash.zip',
       sha256:
-          '21371cd111b6b3d87774f3ea3ddeacdcb0f6aff8690a16d652daa3ea6e3b0145',
+          'ec794e7c4daf4c839ecbc0a1292fdaf7bc7a6e3e4a4ce284db2b32379145c278',
     ),
   ];
 
