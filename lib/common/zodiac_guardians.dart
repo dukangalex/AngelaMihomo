@@ -401,6 +401,22 @@ double watermarkAssetSize(ZodiacGuardian guardian, double screenWidth) =>
 /// The figure-to-text gap in the stacked trio.
 const double kWatermarkFigureTextGap = 6.0;
 
+/// The watermark presence shared by the figure and its
+/// name/date text (T564, user ruling 2026-12-06): one
+/// opacity per brightness and one blur for the whole
+/// trio. The text used to keep a stronger 0.62 alpha
+/// with no blur, so on pages where the trio overlays
+/// content — the proxies page's group cards are the
+/// acceptance sample — the words struck through the
+/// cards while the line art whispered. Now the words
+/// are painted at full-strength onSurface and pass
+/// through the same Opacity + blur as the figure, so
+/// figure and text sit at exactly one presence.
+const double kWatermarkBlurSigma = 0.9;
+
+double watermarkPresenceOpacity(Brightness brightness) =>
+    brightness == Brightness.dark ? 0.34 : 0.42;
+
 /// The trio's text scale against labelSmall: the T530
 /// 1.5× step was rolled back to 1.15× (T532 ruling —
 /// the constellation words read too large), and T560
@@ -494,7 +510,10 @@ class ZodiacGuardianFigure extends StatelessWidget {
       width: watermarkInkWidth(screenWidth),
       height: watermarkFigureHeight(guardian, screenWidth),
       child: ImageFiltered(
-        imageFilter: ui.ImageFilter.blur(sigmaX: 0.9, sigmaY: 0.9),
+        imageFilter: ui.ImageFilter.blur(
+          sigmaX: kWatermarkBlurSigma,
+          sigmaY: kWatermarkBlurSigma,
+        ),
         child: Stack(
           clipBehavior: Clip.hardEdge,
           children: [
@@ -504,7 +523,7 @@ class ZodiacGuardianFigure extends StatelessWidget {
               width: assetSize,
               height: assetSize,
               child: Opacity(
-                opacity: brightness == Brightness.dark ? 0.34 : 0.42,
+                opacity: watermarkPresenceOpacity(brightness),
                 child: SvgPicture.asset(
                   guardian.assetPathFor(brightness),
                   width: assetSize,
@@ -543,19 +562,38 @@ class ZodiacWatermarkTrio extends StatelessWidget {
     final sign = zodiacGuardianSignName(themeId, locale);
     final dateRange = zodiacDateRangeLabel(themeId, locale);
     final labelSmall = Theme.of(context).textTheme.labelSmall;
+    // T564: full-strength ink — the presence comes from
+    // the shared Opacity + blur wrapped around the text
+    // below, never from a per-element alpha again.
     final textStyle = labelSmall?.copyWith(
-      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62),
+      color: Theme.of(context).colorScheme.onSurface,
       fontSize: (labelSmall.fontSize ?? 11) * kWatermarkTextScale,
     );
+    final brightness = Theme.of(context).brightness;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ZodiacGuardianFigure(themeId: themeId),
         const SizedBox(height: kWatermarkFigureTextGap),
-        Text(sign, style: textStyle),
-        const SizedBox(height: 2),
-        Text(dateRange, style: textStyle),
+        ImageFiltered(
+          imageFilter: ui.ImageFilter.blur(
+            sigmaX: kWatermarkBlurSigma,
+            sigmaY: kWatermarkBlurSigma,
+          ),
+          child: Opacity(
+            opacity: watermarkPresenceOpacity(brightness),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(sign, style: textStyle),
+                const SizedBox(height: 2),
+                Text(dateRange, style: textStyle),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }
