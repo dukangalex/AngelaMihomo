@@ -160,7 +160,54 @@ func patchSelectGroup(mapping map[string]string) {
 			continue
 		}
 
-		selector.ForceSet(selected)
+		group, isGroup := outbound.ProxyAdapter.(outboundgroup.ProxyGroup)
+		if !isGroup {
+			selector.ForceSet(selected)
+			continue
+		}
+
+		members := group.Proxies()
+		if len(members) == 0 {
+			// Membership cannot be judged yet (a provider that has
+			// not enumerated); keep the stored name — while the
+			// group is empty, dialing resolves through its
+			// empty-fallback, never through this name.
+			selector.ForceSet(selected)
+			continue
+		}
+		valid := false
+		for _, member := range members {
+			if member.Name() == selected {
+				valid = true
+				break
+			}
+		}
+		if valid {
+			selector.ForceSet(selected)
+			continue
+		}
+
+		// T574 (F3): the stored selection names a member the group no
+		// longer has — a subscription update renamed or removed it.
+		// ForceSet would keep the stale name and the group would
+		// silently resolve to its first member; for the synthesized
+		// GLOBAL that first member is DIRECT, a silent direct
+		// connection for every flow the group carries. Land safely
+		// instead: url-test and fallback groups keep their own
+		// test-driven choice (their selection logic ignores a name
+		// that was never set), while a selector is pinned to its
+		// first member that cannot dial direct. The group's reported
+		// now then names the real landing, so the UI shows the truth.
+		log.Warnln("[APP] stored selection %q is no longer a member of group %q, discarding it", selected, name)
+		if _, isSelector := outbound.ProxyAdapter.(*outboundgroup.Selector); isSelector {
+			for _, member := range members {
+				if member.Type() == constant.Direct || member.Type() == constant.Compatible {
+					continue
+				}
+				selector.ForceSet(member.Name())
+				break
+			}
+		}
 	}
 }
 
