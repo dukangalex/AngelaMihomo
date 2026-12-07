@@ -1828,6 +1828,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "하단 내비게이션 바 애니메이션 및 진동 피드백",
     ),
     "navConnections": MessageLookupByLibrary.simpleMessage("연결"),
+    "navHome": MessageLookupByLibrary.simpleMessage("홈"),
     "navPalace": MessageLookupByLibrary.simpleMessage("테마"),
     "navTools": MessageLookupByLibrary.simpleMessage("도구"),
     "network": MessageLookupByLibrary.simpleMessage("네트워크"),

@@ -358,10 +358,13 @@ void main() {
     // height plus one row gap (352 → 410). T563: the
     // numbered order moved the stats row again — the
     // connections block now seats at design (147, 524)
-    // in the data row, under the node line.
+    // in the data row, under the node line. T565: the
+    // fuller stack seats it at (147, 512), 56 tall; the
+    // scan keeps its relative seat, 16 above the
+    // block's bottom edge (560 → 552).
     final conn = await _showThrough(
       tester,
-      designY: 560,
+      designY: 552,
       fromX: 155,
       toX: 245,
       brightness: Brightness.dark,
@@ -378,7 +381,9 @@ void main() {
     // which is the block's own fill, unchanged.
     // T563: the strip seats last (design 648..726,
     // cells 39 tall), so the between-rows band is
-    // designY 687.
+    // designY 687. T565: the strip seats at 644..730
+    // with 43-unit rows — the between-rows band lands
+    // on designY 687 again, unchanged.
     final zod = await _showThrough(
       tester,
       designY: 687,
@@ -586,7 +591,7 @@ void main() {
 
   // Item 7 — the speed button animates while testing, and
   // is static under reduced motion.
-  testWidgets('item7: speed button sweep animates only when testing', (
+  testWidgets('item7: speed button indicator animates only when testing', (
     tester,
   ) async {
     await _loadFonts(tester);
@@ -628,7 +633,9 @@ void main() {
     expect(
       animated,
       greaterThan(40),
-      reason: 'the sweep arc moves while a test is in flight',
+      reason:
+          'the indicator moves while a test is in flight '
+          '(T565: the radar pulse, was the sweep arc)',
     );
     final frozen = await regionDiff(true, true);
     expect(

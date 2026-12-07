@@ -556,7 +556,11 @@ extension PageLabelExtension on PageLabel {
   String get localizedName {
     switch (this) {
       case PageLabel.dashboard:
-        return appLocalizations.dashboard;
+        // T565 (user ruling 2026-12-07): nav surfaces
+        // read the plain functional navHome （首页）;
+        // the home header carries the brand wordmark,
+        // not this label.
+        return appLocalizations.navHome;
       case PageLabel.proxies:
         return appLocalizations.proxies;
       case PageLabel.profiles:

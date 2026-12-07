@@ -290,7 +290,13 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
           (widget: item, size: resolveDashboardSize(item, sizes)),
     ];
 
-    final title = customTitle ?? appLocalizations.dashboard;
+    // T565 (user ruling 2026-12-07): the header's
+    // nameplate is the app brand wordmark itself —
+    // AppIdentity.displayName ("Angela Mihomo") —
+    // not a page name; the PRE badge beside it is a
+    // release-stage marker and stays as it was. A
+    // user-set custom title still wins.
+    final title = customTitle ?? AppIdentity.displayName;
     // T159: the guardian figure and name plate are app-wide since the
     // 2026-11-16 scope widening — they are composed inside
     // ZodiacBackdrop itself, not in the dashboard.

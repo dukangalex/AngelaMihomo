@@ -473,20 +473,28 @@ class BlockPalette {
   /// their surfaces as lit from above without competing
   /// with the main tier. (Before T557 only the main
   /// tier carried a sheen at all, one of the reasons
-  /// the band read as flat贴纸.)
+  /// the band read as flat贴纸.) T565's fullness pass
+  /// raises the sub/zodiac share to 0.65.
   double _sheenAlpha(_BlockTier tier) => switch (tier) {
     _BlockTier.main => glowOp,
-    _BlockTier.sub => glowOp * 0.55,
-    _BlockTier.zodiac => glowOp * 0.55,
+    _BlockTier.sub => glowOp * 0.65,
+    _BlockTier.zodiac => glowOp * 0.65,
   };
 
+  // T565 (user amendment 2026-12-07, 模块再加点饱满）:
+  // both palettes carry a touch more body than the
+  // approved sample — tier fills a step denser, the
+  // top rim and the soft shadows a step stronger.
+  // Presence, not decoration: the fills stay
+  // translucent (the T532 show-through ranges hold)
+  // and no colour is added.
   static const BlockPalette dark = BlockPalette._(
     brightness: Brightness.dark,
     backFill: Color(0xFF03050A),
     backAlpha: 0.20,
-    mainAlpha: 0.60,
-    subAlpha: 0.50,
-    zodiacAlpha: 0.46,
+    mainAlpha: 0.62,
+    subAlpha: 0.52,
+    zodiacAlpha: 0.48,
     gradients: {
       'hero': (Color(0xFF185346), Color(0xFF0C2C24)),
       'node': (Color(0xFF22426D), Color(0xFF132741)),
@@ -508,12 +516,12 @@ class BlockPalette {
     switchTrack: Color(0xFF84B4DC),
     glowOp: 0.16,
     strokeOp: 0.20,
-    rimTopOp: 0.36,
+    rimTopOp: 0.40,
     rimBotColor: Color(0xFF000000),
-    rimBotOp: 0.28,
+    rimBotOp: 0.30,
     shadowColor: Color(0xFF02060C),
-    shadowNearAlpha: 0.50,
-    shadowFarAlpha: 0.44,
+    shadowNearAlpha: 0.54,
+    shadowFarAlpha: 0.47,
     divider: Color(0x21C8D7EB),
     chipFill: Color(0x0DFFFFFF),
     track: Color(0x24FFFFFF),
@@ -523,9 +531,9 @@ class BlockPalette {
     brightness: Brightness.light,
     backFill: Color(0xFFFFFFFF),
     backAlpha: 0.18,
-    mainAlpha: 0.63,
-    subAlpha: 0.55,
-    zodiacAlpha: 0.51,
+    mainAlpha: 0.65,
+    subAlpha: 0.57,
+    zodiacAlpha: 0.53,
     gradients: {
       'hero': (Color(0xFFCBEAD7), Color(0xFFA6D9BA)),
       'node': (Color(0xFFD8E4F7), Color(0xFFAEC9ED)),
@@ -547,12 +555,12 @@ class BlockPalette {
     switchTrack: Color(0xFF2F6DB3),
     glowOp: 0.38,
     strokeOp: 0.55,
-    rimTopOp: 0.68,
+    rimTopOp: 0.72,
     rimBotColor: Color(0xFF17375C),
-    rimBotOp: 0.12,
+    rimBotOp: 0.14,
     shadowColor: Color(0xFF172B42),
-    shadowNearAlpha: 0.20,
-    shadowFarAlpha: 0.19,
+    shadowNearAlpha: 0.22,
+    shadowFarAlpha: 0.21,
     divider: Color(0x21172B42),
     chipFill: Color(0x0D172B42),
     track: Color(0x1F172B42),
@@ -789,31 +797,42 @@ class _PanelLayout {
 }
 
 /// The phone layout (411-wide design space): rows of
-/// interlocking blocks in the user's numbered reading
-/// order (T563, user ruling 2026-12-06) — 1 hero,
-/// 2 mode, 3 VPN, 4 system proxy, 5 subscription,
-/// 6 node selection, 7 current node, 8 traffic,
+/// blocks in the user's numbered reading order
+/// (T563, user ruling 2026-12-06) — 1 hero, 2 mode,
+/// 3 VPN, 4 system proxy, 5 subscription, 6 node
+/// selection, 7 current node, 8 traffic,
 /// 9 connections, 10 memory, 11 intranet, 12 unlock,
 /// 13 toolbox, 14 zodiac — top to bottom, left to
-/// right, each cluster unbroken. Row gaps are the
-/// 12-unit base scaled by the module-gap setting,
-/// 7-unit column gaps likewise; the one tighter gap
-/// (8) binds the six mini blocks — the data row and
-/// the network row — into a single data band.
+/// right, each cluster unbroken.
 ///
-/// The numbered order is taller than the pre-T563
-/// interleave: the subscription's move from last to
-/// fifth dissolves two row pairings. The fit is
-/// rebalanced out of the pieces' own air, never out
-/// of text — the subscription's inter-zone slack
-/// (the re-seat in _subVisualsPhone), the switch
-/// rows' vertical air and the zodiac strip's cell
-/// air pay for the order, and no content seat moves.
-/// At the standard gap the stack stands 726 units
-/// tall (was 716); the user's phone stays
-/// width-bound at 0.9221, so the T554 account —
+/// T565 (user ruling 2026-12-07, sample approved):
+/// the order gains one deliberate exception — the
+/// system proxy (4) and the node selection (6) are
+/// shortened into ONE side-by-side pair row at the
+/// system proxy's seat, above the subscription, so
+/// the stack reads 4, 6 before 5. The pair keeps the
+/// switch cluster in one piece; the subscription
+/// follows it, and the current-node strip seats
+/// directly beneath the subscription (a 6-unit story
+/// gap) as the tail of the same story. The design
+/// language follows the approved sample's three
+/// tiers: the hero is the one strong card and now
+/// spans the full row width (every module shares
+/// the one left/right grid edge); the control
+/// cluster — the mode/VPN row and the pair row — is
+/// the only family still carrying the interlocking
+/// tongue seams; the subscription is the only other
+/// large card, clean-rounded; the statistics and
+/// network tiles and the zodiac strip are clean.
+/// The height the dissolved full-width rows free
+/// (the system proxy's and the selection's separate
+/// seats plus one row gap) is spent on fullness —
+/// taller pieces with fuller seats — never on text:
+/// at the standard gap the stack stands 730 units
+/// tall (T563: 726), the user's phone stays
+/// width-bound at 0.9221, and the T554 account —
 /// gap pass-through, budget filled, no dead band —
-/// holds exactly.
+/// holds.
 _PanelLayout _phoneLayout(double gapScale) {
   // The clamp's 0.2 lower bound is a defensive floor
   // only: the setting itself never goes below 0.5,
@@ -829,13 +848,18 @@ _PanelLayout _phoneLayout(double gapScale) {
   final rowGap = 12 * gapScale;
   final colGap = 7 * gapScale;
   final bandGap = 8 * gapScale;
+  // T565: the subscription and the current-node
+  // strip are one story — a tighter gap binds them.
+  final storyGap = 6 * gapScale;
   final pieces = <_PieceLayout>[];
   var y = 0.0;
 
-  // 1 — Hero: narrower than the row, centred; its
-  // bottom groove is the main chain's head.
-  const heroW = 300.0;
-  final heroRect = Rect.fromLTWH((411 - heroW) / 2, y, heroW, 82);
+  // 1 — Hero: the one strong card, full row width
+  // like every other module (T565: the pre-T565
+  // centred 300-wide seat broke the shared grid
+  // edge). Clean outline — the seams live on the
+  // control cluster only now.
+  final heroRect = Rect.fromLTWH(marginX, y, innerW, 96);
   pieces.add(
     _PieceLayout(
       BlockPiece.hero,
@@ -843,22 +867,21 @@ _PanelLayout _phoneLayout(double gapScale) {
       radius: r,
       knobH: knobH,
       kwCap: kwCap,
-      knobs: [_KnobSpec(2, -1, _sBottom(heroRect, r, 205.5))],
       gradient: 'hero',
       tier: _BlockTier.main,
     ),
   );
-  y += 82 + rowGap;
+  y += 96 + rowGap;
 
   // 2/3 — Mode / VPN: the switch pair leads; the
   // chain centres ride the two pieces' own centres.
   final aWidths = _distribute(innerW - colGap, const [120.5, 119]);
-  final modeRect = Rect.fromLTWH(marginX, y, aWidths[0], 52);
+  final modeRect = Rect.fromLTWH(marginX, y, aWidths[0], 56);
   final tunRect = Rect.fromLTWH(
     marginX + aWidths[0] + colGap,
     y,
     aWidths[1],
-    52,
+    56,
   );
   final modeCx = modeRect.center.dx;
   final tunCx = tunRect.center.dx;
@@ -886,12 +909,26 @@ _PanelLayout _phoneLayout(double gapScale) {
       tier: _BlockTier.sub,
     ),
   );
-  y += 52 + rowGap;
+  y += 56 + rowGap;
 
-  // 4 — System proxy, the full row: glyph, label,
-  // state word and switch on one line. Its top
-  // tongue lands on the mode block's chain centre.
-  final sysRect = Rect.fromLTWH(marginX, y, innerW, 46);
+  // 4+6 — THE PAIR (T565): system proxy and node
+  // selection, shortened, side by side in one row at
+  // the system proxy's seat. The system proxy keeps
+  // its top tongue into the mode block's groove and
+  // throws a tongue right; the selection answers
+  // with the groove and mirrors the VPN block's top
+  // tongue under the VPN seat. The selection's
+  // stacked content (caption / name / location)
+  // shrink-fits its half, never truncates.
+  final pWidths = _distribute(innerW - colGap, const [200, 168]);
+  final sysRect = Rect.fromLTWH(marginX, y, pWidths[0], 68);
+  final groupRect = Rect.fromLTWH(
+    marginX + pWidths[0] + colGap,
+    y,
+    pWidths[1],
+    68,
+  );
+  final pairMid = y + 34;
   pieces.add(
     _PieceLayout(
       BlockPiece.sysProxy,
@@ -899,35 +936,14 @@ _PanelLayout _phoneLayout(double gapScale) {
       radius: r,
       knobH: knobH,
       kwCap: kwCap,
-      knobs: [_KnobSpec(0, 1, _sTop(sysRect, r, modeCx))],
+      knobs: [
+        _KnobSpec(0, 1, _sTop(sysRect, r, modeCx)),
+        _KnobSpec(1, 1, _sRight(sysRect, r, pairMid)),
+      ],
       gradient: 'teal',
       tier: _BlockTier.sub,
     ),
   );
-  y += 46 + rowGap;
-
-  // 5 — Subscription, directly under the switches:
-  // the source seats before the nodes it feeds. The
-  // main chain's tongue rides at 205.5.
-  final subRect = Rect.fromLTWH(marginX, y, innerW, 173);
-  pieces.add(
-    _PieceLayout(
-      BlockPiece.subscription,
-      subRect,
-      radius: r,
-      knobH: knobH,
-      kwCap: kwCap,
-      knobs: [_KnobSpec(0, 1, _sTop(subRect, r, 205.5))],
-      gradient: 'sub',
-      tier: _BlockTier.main,
-    ),
-  );
-  y += 173 + rowGap;
-
-  // 6 — Node selection, full width; its bottom
-  // groove hands the spine at 205.5 down to the
-  // current-node line.
-  final groupRect = Rect.fromLTWH(marginX, y, innerW, 57);
   pieces.add(
     _PieceLayout(
       BlockPiece.group,
@@ -935,16 +951,39 @@ _PanelLayout _phoneLayout(double gapScale) {
       radius: r,
       knobH: knobH,
       kwCap: kwCap,
-      knobs: [_KnobSpec(2, -1, _sBottom(groupRect, r, 205.5))],
+      knobs: [
+        _KnobSpec(0, 1, _sTop(groupRect, r, tunCx)),
+        _KnobSpec(3, -1, _sLeft(groupRect, r, pairMid)),
+      ],
       gradient: 'blue',
       tier: _BlockTier.sub,
     ),
   );
-  y += 57 + rowGap;
+  y += 68 + rowGap;
 
-  // 7 — Current node: tongue up into the selection's
-  // groove, groove down the spine.
-  final nodeRect = Rect.fromLTWH(marginX, y, innerW, 42);
+  // 5 — Subscription, directly under the control
+  // cluster: the source seats before the nodes it
+  // feeds. Clean-rounded (T565): no tongue — the
+  // seams stay on the control cluster.
+  final subRect = Rect.fromLTWH(marginX, y, innerW, 190);
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.subscription,
+      subRect,
+      radius: r,
+      knobH: knobH,
+      kwCap: kwCap,
+      gradient: 'sub',
+      tier: _BlockTier.main,
+    ),
+  );
+  y += 190 + storyGap;
+
+  // 7 — Current node, attached directly beneath the
+  // subscription (T565): the strip is the tail of
+  // the subscription's story — source, selection,
+  // the node it landed on. Clean outline.
+  final nodeRect = Rect.fromLTWH(marginX, y, innerW, 48);
   pieces.add(
     _PieceLayout(
       BlockPiece.nodeLine,
@@ -952,23 +991,21 @@ _PanelLayout _phoneLayout(double gapScale) {
       radius: r,
       knobH: knobH,
       kwCap: kwCap,
-      knobs: [
-        _KnobSpec(0, 1, _sTop(nodeRect, r, 205.5)),
-        _KnobSpec(2, -1, _sBottom(nodeRect, r, 205.5)),
-      ],
       gradient: 'node',
       tier: _BlockTier.main,
     ),
   );
-  y += 42 + rowGap;
+  y += 48 + rowGap;
 
   // 8/9/10 — The running data in the user's order:
-  // traffic, connections, memory, chained sideways
-  // at mid-height.
+  // traffic, connections, memory. Clean tiles since
+  // T565 (the sideways chain belonged to the old
+  // all-seams language; the seams live on the
+  // control cluster only now).
   final dWidths = _distribute(innerW - 2 * colGap, const [122, 114, 125]);
   var dx = marginX;
   Rect dRect(int i) {
-    final rect = Rect.fromLTWH(dx, y, dWidths[i], 52);
+    final rect = Rect.fromLTWH(dx, y, dWidths[i], 56);
     dx += dWidths[i] + colGap;
     return rect;
   }
@@ -976,7 +1013,6 @@ _PanelLayout _phoneLayout(double gapScale) {
   final trafficRect = dRect(0);
   final connRect = dRect(1);
   final memoryRect = dRect(2);
-  final dMid = y + 26;
   pieces.add(
     _PieceLayout(
       BlockPiece.todayTraffic,
@@ -984,7 +1020,6 @@ _PanelLayout _phoneLayout(double gapScale) {
       radius: r,
       knobH: knobH,
       kwCap: kwCap,
-      knobs: [_KnobSpec(1, 1, _sRight(trafficRect, r, dMid))],
       gradient: 'purple',
       tier: _BlockTier.sub,
     ),
@@ -996,10 +1031,6 @@ _PanelLayout _phoneLayout(double gapScale) {
       radius: r,
       knobH: knobH,
       kwCap: kwCap,
-      knobs: [
-        _KnobSpec(3, -1, _sLeft(connRect, r, dMid)),
-        _KnobSpec(1, 1, _sRight(connRect, r, dMid)),
-      ],
       gradient: 'blue',
       tier: _BlockTier.sub,
     ),
@@ -1011,20 +1042,20 @@ _PanelLayout _phoneLayout(double gapScale) {
       radius: r,
       knobH: knobH,
       kwCap: kwCap,
-      knobs: [_KnobSpec(3, -1, _sLeft(memoryRect, r, dMid))],
       gradient: 'blue3',
       tier: _BlockTier.sub,
     ),
   );
-  y += 52 + bandGap;
+  y += 56 + bandGap;
 
   // 11/12/13 — Network info and the toolbox:
-  // intranet, unlock, toolbox, chained sideways
-  // like the data row above them.
+  // intranet, unlock, toolbox — clean tiles like
+  // the data row above them, bound to it by the
+  // tighter band gap into one quiet data band.
   final nWidths = _distribute(innerW - 2 * colGap, const [156, 133, 121.5]);
   var nx = marginX;
   Rect nRect(int i) {
-    final rect = Rect.fromLTWH(nx, y, nWidths[i], 52);
+    final rect = Rect.fromLTWH(nx, y, nWidths[i], 56);
     nx += nWidths[i] + colGap;
     return rect;
   }
@@ -1032,7 +1063,6 @@ _PanelLayout _phoneLayout(double gapScale) {
   final intranetRect = nRect(0);
   final unlockRect = nRect(1);
   final toolboxRect = nRect(2);
-  final nMid = y + 26;
   pieces.add(
     _PieceLayout(
       BlockPiece.intranet,
@@ -1040,7 +1070,6 @@ _PanelLayout _phoneLayout(double gapScale) {
       radius: r,
       knobH: knobH,
       kwCap: kwCap,
-      knobs: [_KnobSpec(1, 1, _sRight(intranetRect, r, nMid))],
       gradient: 'blue3',
       tier: _BlockTier.sub,
     ),
@@ -1052,10 +1081,6 @@ _PanelLayout _phoneLayout(double gapScale) {
       radius: r,
       knobH: knobH,
       kwCap: kwCap,
-      knobs: [
-        _KnobSpec(3, -1, _sLeft(unlockRect, r, nMid)),
-        _KnobSpec(1, 1, _sRight(unlockRect, r, nMid)),
-      ],
       gradient: 'magenta',
       tier: _BlockTier.sub,
     ),
@@ -1067,19 +1092,19 @@ _PanelLayout _phoneLayout(double gapScale) {
       radius: r,
       knobH: knobH,
       kwCap: kwCap,
-      knobs: [_KnobSpec(3, -1, _sLeft(toolboxRect, r, nMid))],
       gradient: 'orange',
       tier: _BlockTier.sub,
     ),
   );
-  y += 52 + rowGap;
+  y += 56 + rowGap;
 
   // 14 — Zodiac strip, last: the theme takes the
-  // quietest seat on the page. Its tongue keeps the
-  // spine at 205.5; the strip's cells still hold the
-  // discs at their own size — the T563 trim took
-  // only the cells' air.
-  final zodiacRect = Rect.fromLTWH(marginX, y, innerW, 78);
+  // quietest seat on the page, a clean footer strip
+  // (T565: its tongue is gone with the rest of the
+  // non-cluster seams). The cells' air grew a
+  // little with the T565 fullness pass; the discs
+  // keep their own size class.
+  final zodiacRect = Rect.fromLTWH(marginX, y, innerW, 86);
   pieces.add(
     _PieceLayout(
       BlockPiece.zodiac,
@@ -1087,12 +1112,11 @@ _PanelLayout _phoneLayout(double gapScale) {
       radius: r,
       knobH: knobH,
       kwCap: kwCap,
-      knobs: [_KnobSpec(0, 1, _sTop(zodiacRect, r, 205.5))],
       gradient: 'zodiac',
       tier: _BlockTier.zodiac,
     ),
   );
-  y += 78;
+  y += 86;
 
   return _PanelLayout(Size(411, y), pieces);
 }
@@ -1111,6 +1135,15 @@ _PanelLayout _phoneLayout(double gapScale) {
 /// rides the left column at column width; its phone
 /// content is fluid across the seat (the rates block
 /// shrink-fits its box, as it does on the phone).
+/// T565: the pair row rides the left column under
+/// the switch pair (system proxy + node selection
+/// side by side, the stack's 4,6-before-5 exception
+/// in column form), the right column opens with the
+/// current node, and the non-cluster seams are gone
+/// here too; the stack's fullness heights carry
+/// over (hero 92, switches 58, pair 68, subscription
+/// 190, node 54, tiles 72, band 100), so the duo
+/// stands 556 tall at the standard gap (was 523).
 _PanelLayout _duoLayout(double gapScale) {
   gapScale = gapScale.clamp(0.2, 1.75);
   const marginX = 18.0;
@@ -1147,20 +1180,14 @@ _PanelLayout _duoLayout(double gapScale) {
     );
   }
 
-  // Left column: hero, mode/VPN, system proxy,
-  // subscription.
-  final heroRect = Rect.fromLTWH(lx, 0, colW, 88);
-  add(
-    BlockPiece.hero,
-    heroRect,
-    knobs: [_KnobSpec(2, -1, _sBottom(heroRect, r, 205.5))],
-    gradient: 'hero',
-    tier: _BlockTier.main,
-  );
-  var y = 88 + rowGap;
+  // Left column: hero, mode/VPN, the T565 pair
+  // (system proxy + node selection), subscription.
+  final heroRect = Rect.fromLTWH(lx, 0, colW, 92);
+  add(BlockPiece.hero, heroRect, gradient: 'hero', tier: _BlockTier.main);
+  var y = 92 + rowGap;
   final aWidths = _distribute(colW - innerGap, const [120.5, 119]);
-  final modeRect = Rect.fromLTWH(lx, y, aWidths[0], 56);
-  final tunRect = Rect.fromLTWH(lx + aWidths[0] + innerGap, y, aWidths[1], 56);
+  final modeRect = Rect.fromLTWH(lx, y, aWidths[0], 58);
+  final tunRect = Rect.fromLTWH(lx + aWidths[0] + innerGap, y, aWidths[1], 58);
   add(
     BlockPiece.mode,
     modeRect,
@@ -1178,38 +1205,56 @@ _PanelLayout _duoLayout(double gapScale) {
     gradient: 'purple',
     tier: _BlockTier.sub,
   );
-  y += 56 + rowGap;
-  final sysRect = Rect.fromLTWH(lx, y, colW, 51);
+  y += 58 + rowGap;
+  // The pair, at the stack's own widths ratio: the
+  // system proxy's tongue chain mirrors the stack
+  // (top tongue into the mode groove, tongue right,
+  // the selection's groove answering, its own top
+  // tongue under the VPN seat).
+  final pWidths = _distribute(colW - innerGap, const [200, 168]);
+  final sysRect = Rect.fromLTWH(lx, y, pWidths[0], 68);
+  final groupRect = Rect.fromLTWH(lx + pWidths[0] + innerGap, y, pWidths[1], 68);
+  final pairMid = y + 34;
   add(
     BlockPiece.sysProxy,
     sysRect,
-    knobs: [_KnobSpec(0, 1, _sTop(sysRect, r, modeRect.center.dx))],
+    knobs: [
+      _KnobSpec(0, 1, _sTop(sysRect, r, modeRect.center.dx)),
+      _KnobSpec(1, 1, _sRight(sysRect, r, pairMid)),
+    ],
     gradient: 'teal',
     tier: _BlockTier.sub,
   );
-  y += 51 + rowGap;
-  final subRect = Rect.fromLTWH(lx, y, colW, 184);
+  add(
+    BlockPiece.group,
+    groupRect,
+    knobs: [
+      _KnobSpec(0, 1, _sTop(groupRect, r, tunRect.center.dx)),
+      _KnobSpec(3, -1, _sLeft(groupRect, r, pairMid)),
+    ],
+    gradient: 'blue',
+    tier: _BlockTier.sub,
+  );
+  y += 68 + rowGap;
+  final subRect = Rect.fromLTWH(lx, y, colW, 190);
   add(
     BlockPiece.subscription,
     subRect,
-    knobs: [_KnobSpec(0, 1, _sTop(subRect, r, 205.5))],
     gradient: 'sub',
     tier: _BlockTier.main,
   );
-  final leftBottom = y + 184;
+  final leftBottom = y + 190;
 
-  // Right column: node selection, current node, the
-  // three statistics in the user's order, intranet
-  // IP, unlock/toolbox.
-  final groupRect = Rect.fromLTWH(rx, 0, colW, 90);
-  add(BlockPiece.group, groupRect, gradient: 'blue', tier: _BlockTier.sub);
-  var ry = 90 + rowGap;
-  final nodeRect = Rect.fromLTWH(rx, ry, colW, 52);
-  ry += 52 + rowGap;
+  // Right column: current node, the three
+  // statistics in the user's order, intranet IP,
+  // unlock/toolbox — clean tiles since T565.
+  final nodeRect = Rect.fromLTWH(rx, 0, colW, 54);
+  add(BlockPiece.nodeLine, nodeRect, gradient: 'node', tier: _BlockTier.main);
+  var ry = 54 + rowGap;
   final dWidths = _distribute(colW - 2 * innerGap, const [122, 114, 125]);
   var dx = rx;
   Rect dRect(int i) {
-    final rect = Rect.fromLTWH(dx, ry, dWidths[i], 70);
+    final rect = Rect.fromLTWH(dx, ry, dWidths[i], 72);
     dx += dWidths[i] + innerGap;
     return rect;
   }
@@ -1217,90 +1262,67 @@ _PanelLayout _duoLayout(double gapScale) {
   final trafficRect = dRect(0);
   final connRect = dRect(1);
   final memoryRect = dRect(2);
-  final dMid = ry + 35;
-  add(
-    BlockPiece.nodeLine,
-    nodeRect,
-    knobs: [
-      _KnobSpec(0, 1, _sTop(nodeRect, r, nodeRect.center.dx)),
-      _KnobSpec(2, -1, _sBottom(nodeRect, r, trafficRect.center.dx)),
-    ],
-    gradient: 'node',
-    tier: _BlockTier.main,
-  );
   add(
     BlockPiece.todayTraffic,
     trafficRect,
-    knobs: [
-      _KnobSpec(0, 1, _sTop(trafficRect, r, trafficRect.center.dx)),
-      _KnobSpec(1, 1, _sRight(trafficRect, r, dMid)),
-    ],
     gradient: 'purple',
     tier: _BlockTier.sub,
   );
   add(
     BlockPiece.connections,
     connRect,
-    knobs: [
-      _KnobSpec(3, -1, _sLeft(connRect, r, dMid)),
-      _KnobSpec(1, 1, _sRight(connRect, r, dMid)),
-    ],
     gradient: 'blue',
     tier: _BlockTier.sub,
   );
   add(
     BlockPiece.memory,
     memoryRect,
-    knobs: [_KnobSpec(3, -1, _sLeft(memoryRect, r, dMid))],
     gradient: 'blue3',
     tier: _BlockTier.sub,
   );
-  ry += 70 + rowGap;
-  final intranetRect = Rect.fromLTWH(rx, ry, colW, 70);
+  ry += 72 + rowGap;
+  final intranetRect = Rect.fromLTWH(rx, ry, colW, 72);
   add(
     BlockPiece.intranet,
     intranetRect,
     gradient: 'blue3',
     tier: _BlockTier.sub,
   );
-  ry += 70 + rowGap;
+  ry += 72 + rowGap;
   final bWidths = _distribute(colW - innerGap, const [133, 121.5]);
-  final unlockRect = Rect.fromLTWH(rx, ry, bWidths[0], 57);
+  final unlockRect = Rect.fromLTWH(rx, ry, bWidths[0], 58);
   final toolboxRect = Rect.fromLTWH(
     rx + bWidths[0] + innerGap,
     ry,
     bWidths[1],
-    57,
+    58,
   );
   add(
     BlockPiece.unlock,
     unlockRect,
-    knobs: [_KnobSpec(0, -1, _sTop(unlockRect, r, toolboxRect.center.dx))],
     gradient: 'magenta',
     tier: _BlockTier.sub,
   );
   add(
     BlockPiece.toolbox,
     toolboxRect,
-    knobs: [_KnobSpec(2, 1, _sBottom(toolboxRect, r, toolboxRect.center.dx))],
     gradient: 'orange',
     tier: _BlockTier.sub,
   );
-  final rightBottom = ry + 57;
+  final rightBottom = ry + 58;
 
   // The zodiac band spans the full width under both
-  // columns; the spine accent at 205.5 rides it.
+  // columns — a clean footer strip since T565.
   final bandY = math.max(leftBottom, rightBottom) + rowGap;
-  final zodiacRect = Rect.fromLTWH(marginX, bandY, width - 2 * marginX, 96);
+  final zodiacRect = Rect.fromLTWH(marginX, bandY, width - 2 * marginX, 100);
   add(
     BlockPiece.zodiac,
     zodiacRect,
-    knobs: [_KnobSpec(0, 1, _sTop(zodiacRect, r, 205.5))],
     gradient: 'zodiac',
     tier: _BlockTier.zodiac,
   );
 
-  return _PanelLayout(Size(width, bandY + 96), pieces);
+  return _PanelLayout(Size(width, bandY + 100), pieces);
 }
 
 /// T559: the three-column reflow for short wide
@@ -1318,6 +1340,13 @@ _PanelLayout _duoLayout(double gapScale) {
 /// feet are the reflow's own rhythm, and the total
 /// height (336 at the standard gap) keeps the trio
 /// surfaces width-bound exactly as before.
+/// T565: the pair row closes column A (system proxy
+/// + node selection side by side — the 4,6-before-5
+/// exception in column form), column B is the
+/// subscription over the current node, column C
+/// keeps 8–14 with the stack's fuller tile heights;
+/// the non-cluster seams are gone here too. The
+/// total stands 346 at the standard gap.
 _PanelLayout _trioLayout(double gapScale) {
   gapScale = gapScale.clamp(0.2, 1.75);
   const marginX = 18.0;
@@ -1355,15 +1384,10 @@ _PanelLayout _trioLayout(double gapScale) {
     );
   }
 
-  // Column A: hero, mode/VPN, system proxy.
+  // Column A: hero, mode/VPN, the T565 pair
+  // (system proxy + node selection).
   final heroRect = Rect.fromLTWH(ax, 0, colW, 124);
-  add(
-    BlockPiece.hero,
-    heroRect,
-    knobs: [_KnobSpec(2, -1, _sBottom(heroRect, r, 205.5))],
-    gradient: 'hero',
-    tier: _BlockTier.main,
-  );
+  add(BlockPiece.hero, heroRect, gradient: 'hero', tier: _BlockTier.main);
   var y = 124 + rowGap;
   final aWidths = _distribute(colW - innerGap, const [120.5, 119]);
   final modeRect = Rect.fromLTWH(ax, y, aWidths[0], 66);
@@ -1386,42 +1410,54 @@ _PanelLayout _trioLayout(double gapScale) {
     tier: _BlockTier.sub,
   );
   y += 66 + rowGap;
-  final sysRect = Rect.fromLTWH(ax, y, colW, 64);
+  final pWidths = _distribute(colW - innerGap, const [200, 168]);
+  final sysRect = Rect.fromLTWH(ax, y, pWidths[0], 68);
+  final groupRect = Rect.fromLTWH(ax + pWidths[0] + innerGap, y, pWidths[1], 68);
+  final pairMid = y + 34;
   add(
     BlockPiece.sysProxy,
     sysRect,
-    knobs: [_KnobSpec(0, 1, _sTop(sysRect, r, modeRect.center.dx))],
+    knobs: [
+      _KnobSpec(0, 1, _sTop(sysRect, r, modeRect.center.dx)),
+      _KnobSpec(1, 1, _sRight(sysRect, r, pairMid)),
+    ],
     gradient: 'teal',
     tier: _BlockTier.sub,
   );
+  add(
+    BlockPiece.group,
+    groupRect,
+    knobs: [
+      _KnobSpec(0, 1, _sTop(groupRect, r, tunRect.center.dx)),
+      _KnobSpec(3, -1, _sLeft(groupRect, r, pairMid)),
+    ],
+    gradient: 'blue',
+    tier: _BlockTier.sub,
+  );
 
-  // Column B: subscription, node selection, current
-  // node.
-  final subRect = Rect.fromLTWH(bx, 0, colW, 186);
+  // Column B: subscription, current node.
+  final subRect = Rect.fromLTWH(bx, 0, colW, 190);
   add(
     BlockPiece.subscription,
     subRect,
-    knobs: [_KnobSpec(0, 1, _sTop(subRect, r, subRect.center.dx))],
     gradient: 'sub',
     tier: _BlockTier.main,
   );
-  final groupRect = Rect.fromLTWH(bx, 186 + rowGap, colW, 58);
-  add(BlockPiece.group, groupRect, gradient: 'blue', tier: _BlockTier.sub);
-  final nodeRect = Rect.fromLTWH(bx, 186 + rowGap + 58 + rowGap, colW, 44);
+  final nodeRect = Rect.fromLTWH(bx, 190 + rowGap, colW, 46);
   add(
     BlockPiece.nodeLine,
     nodeRect,
-    knobs: [_KnobSpec(0, 1, _sTop(nodeRect, r, nodeRect.center.dx))],
     gradient: 'node',
     tier: _BlockTier.main,
   );
 
   // Column C: the three statistics in the user's
-  // order, intranet, unlock, toolbox, zodiac.
+  // order, intranet, unlock, toolbox, zodiac —
+  // clean tiles since T565.
   final dWidths = _distribute(colW - 2 * innerGap, const [122, 114, 125]);
   var dx = cx;
   Rect dRect(int i) {
-    final rect = Rect.fromLTWH(dx, 0, dWidths[i], 54);
+    final rect = Rect.fromLTWH(dx, 0, dWidths[i], 56);
     dx += dWidths[i] + innerGap;
     return rect;
   }
@@ -1429,45 +1465,38 @@ _PanelLayout _trioLayout(double gapScale) {
   final trafficRect = dRect(0);
   final connRect = dRect(1);
   final memoryRect = dRect(2);
-  const dMid = 27.0;
   add(
     BlockPiece.todayTraffic,
     trafficRect,
-    knobs: [_KnobSpec(1, 1, _sRight(trafficRect, r, dMid))],
     gradient: 'purple',
     tier: _BlockTier.sub,
   );
   add(
     BlockPiece.connections,
     connRect,
-    knobs: [
-      _KnobSpec(3, -1, _sLeft(connRect, r, dMid)),
-      _KnobSpec(1, 1, _sRight(connRect, r, dMid)),
-    ],
     gradient: 'blue',
     tier: _BlockTier.sub,
   );
   add(
     BlockPiece.memory,
     memoryRect,
-    knobs: [_KnobSpec(3, -1, _sLeft(memoryRect, r, dMid))],
     gradient: 'blue3',
     tier: _BlockTier.sub,
   );
-  final intranetRect = Rect.fromLTWH(cx, 54 + rowGap, colW, 54);
+  final intranetRect = Rect.fromLTWH(cx, 56 + rowGap, colW, 56);
   add(
     BlockPiece.intranet,
     intranetRect,
     gradient: 'blue3',
     tier: _BlockTier.sub,
   );
-  final unlockRect = Rect.fromLTWH(cx, 54 + rowGap + 54 + rowGap, colW, 48);
+  final unlockRect = Rect.fromLTWH(cx, 56 + rowGap + 56 + rowGap, colW, 50);
   add(BlockPiece.unlock, unlockRect, gradient: 'magenta', tier: _BlockTier.sub);
   final toolboxRect = Rect.fromLTWH(
     cx,
-    54 + rowGap + 54 + rowGap + 48 + rowGap,
+    56 + rowGap + 56 + rowGap + 50 + rowGap,
     colW,
-    48,
+    50,
   );
   add(
     BlockPiece.toolbox,
@@ -1477,9 +1506,9 @@ _PanelLayout _trioLayout(double gapScale) {
   );
   final zodiacRect = Rect.fromLTWH(
     cx,
-    54 + rowGap + 54 + rowGap + 48 + rowGap + 48 + rowGap,
+    56 + rowGap + 56 + rowGap + 50 + rowGap + 50 + rowGap,
     colW,
-    84,
+    86,
   );
   add(
     BlockPiece.zodiac,
@@ -1554,6 +1583,10 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   final pieces = <_PieceLayout>[];
 
   // Left column: hero, mode/VPN, system proxy.
+  // T565: the hero's outline is clean like the other
+  // kinds' — the seams live on the control cluster
+  // (the mode groove and the system proxy's tongue
+  // below) only.
   final heroRect = Rect.fromLTWH(0, 0, colW, 360);
   pieces.add(
     _PieceLayout(
@@ -1562,7 +1595,6 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
       radius: rHero,
       knobH: knobMain,
       kwCap: kwCap,
-      knobs: [_KnobSpec(2, -1, _sBottom(heroRect, rHero, 350))],
       gradient: 'hero',
       tier: _BlockTier.main,
     ),
@@ -1642,7 +1674,6 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
       radius: rNode,
       knobH: knobMain,
       kwCap: kwCap,
-      knobs: [_KnobSpec(0, 1, _sTop(nodeRect, rNode, rx + rightW / 2))],
       gradient: 'node',
       tier: _BlockTier.main,
     ),
@@ -1659,7 +1690,8 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   final trafficRect = sRect(0);
   final connRect = sRect(1);
   final memoryRect = sRect(2);
-  final sMid = statsY + 100;
+  // T565: the statistics' sideways chain is gone —
+  // clean tiles, as on the phone.
   pieces.add(
     _PieceLayout(
       BlockPiece.todayTraffic,
@@ -1667,7 +1699,6 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
       radius: rStats,
       knobH: knobSub,
       kwCap: kwCap,
-      knobs: [_KnobSpec(1, 1, _sRight(trafficRect, rStats, sMid))],
       gradient: 'purple',
       tier: _BlockTier.sub,
     ),
@@ -1679,10 +1710,6 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
       radius: rStats,
       knobH: knobSub,
       kwCap: kwCap,
-      knobs: [
-        _KnobSpec(3, -1, _sLeft(connRect, rStats, sMid)),
-        _KnobSpec(1, 1, _sRight(connRect, rStats, sMid)),
-      ],
       gradient: 'blue',
       tier: _BlockTier.sub,
     ),
@@ -1694,7 +1721,6 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
       radius: rStats,
       knobH: knobSub,
       kwCap: kwCap,
-      knobs: [_KnobSpec(3, -1, _sLeft(memoryRect, rStats, sMid))],
       gradient: 'blue3',
       tier: _BlockTier.sub,
     ),
@@ -1773,9 +1799,9 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   // taller of the left column and the subscription,
   // never the right column (the strip's width ends
   // before the right column starts, so the two can
-  // never collide). Its top tongue keeps the left
-  // column's spine at x=350. The strip's two cell
-  // rows keep the desktop discs at their own size.
+  // never collide). Clean outline since T565. The
+  // strip's two cell rows keep the desktop discs at
+  // their own size.
   final zodiacY = math.max(leftBottom, subH) + rowGap;
   final zodiacRect = Rect.fromLTWH(0, zodiacY, colW + colGap + colW, 212);
   pieces.add(
@@ -1785,7 +1811,6 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
       radius: rZodiac,
       knobH: knobZodiac,
       kwCap: kwCap,
-      knobs: [_KnobSpec(0, 1, _sTop(zodiacRect, rZodiac, 350))],
       gradient: 'zodiac',
       tier: _BlockTier.zodiac,
     ),
@@ -2360,6 +2385,12 @@ class _ZodiacGlyphPainter extends CustomPainter {
 /// back to zero in the same frame the painter swaps
 /// back to ring + triangle, so the idle button never
 /// sits rotated.
+///
+/// T565 (user ruling 2026-12-07): the face is redrawn
+/// as concentric circles (see _SpeedButtonPainter);
+/// the rotation retires with the sweep — the radar
+/// pulse is the testing motion now, on this same
+/// controller and the same held signal.
 class _SpeedButton extends StatefulWidget {
   final double diameter;
   final BlockPalette palette;
@@ -2409,9 +2440,9 @@ class _SpeedButtonState extends State<_SpeedButton>
       if (!_controller.isAnimating) _controller.repeat();
     } else {
       _controller.stop();
-      // The idle face (ring + play triangle) must sit
-      // unrotated: reset in the same frame the painter
-      // swaps back, so the snap is never seen.
+      // The idle face must sit at phase zero: reset
+      // in the same frame the painter swaps back, so
+      // the resting rings never jump.
       if (!widget.testing && _controller.value != 0) {
         _controller.value = 0;
       }
@@ -2426,91 +2457,95 @@ class _SpeedButtonState extends State<_SpeedButton>
 
   @override
   Widget build(BuildContext context) {
-    return RotationTransition(
-      turns: _controller,
-      child: CustomPaint(
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) => CustomPaint(
         size: Size.square(widget.diameter),
-        painter: _SpeedButtonPainter(widget.palette, testing: widget.testing),
+        painter: _SpeedButtonPainter(
+          widget.palette,
+          testing: widget.testing,
+          phase: _controller.value,
+        ),
       ),
     );
   }
 }
 
+/// T565 (user ruling 2026-12-07): the node line's
+/// speed-test button is a small set of concentric
+/// circles — a target/radar motif: a centre dot with
+/// three clean rings around it (it replaced the
+/// green play disc and its testing sweep arc). Idle
+/// it sits quiet in the live-value colour at low
+/// alpha; while a probe runs, two pulse rings ripple
+/// outward from the dot and fade at the rim — the
+/// radar read — on the same controller and the same
+/// T561 held signal the sweep used, so the testing
+/// feedback (unmistakable motion, minimum visible
+/// duration, the readout's two-phase landing) is
+/// unchanged. Under reduced motion the controller
+/// stands still and the pulses freeze at phase zero
+/// in full testing colours.
 class _SpeedButtonPainter extends CustomPainter {
   final BlockPalette palette;
   final bool testing;
-  const _SpeedButtonPainter(this.palette, {this.testing = false});
+  final double phase;
+  const _SpeedButtonPainter(
+    this.palette, {
+    this.testing = false,
+    this.phase = 0,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final r = size.width / 2;
-    final field = palette.brightness == Brightness.dark
-        ? const Color(0xFF0A2018)
-        : const Color(0xFFFFFFFF);
+    final value = palette.valueColor;
+    final ringStroke = (size.width * 0.05).clamp(1.4, 3.0);
+    Paint ring(double alpha, [double? width]) => Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width ?? ringStroke
+      ..color = value.withValues(alpha: alpha);
     if (testing) {
-      // The sweep arc replaces the outer ring: a
-      // fixed 240° arc — the button's own rotation
-      // (RotationTransition in the widget) carries it
-      // around, frozen at frame zero under reduced
-      // motion. A bright head dot rides the arc's
-      // leading end so the spin reads at a glance.
-      const start = -math.pi / 2;
-      const sweep = math.pi * 4 / 3;
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: r - 0.75),
-        start,
-        sweep,
-        false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2
-          ..strokeCap = StrokeCap.round
-          ..color = palette.valueColor.withValues(alpha: 0.9),
-      );
-      final headAngle = start + sweep;
-      canvas.drawCircle(
-        center +
-            Offset(
-              (r - 0.75) * math.cos(headAngle),
-              (r - 0.75) * math.sin(headAngle),
-            ),
-        2.2,
-        Paint()..color = palette.valueColor,
-      );
+      // The rim the pulses die against, and one
+      // quiet mid ring to hold the target together.
+      canvas.drawCircle(center, r - ringStroke / 2, ring(0.30));
+      canvas.drawCircle(center, r * 0.55, ring(0.35));
+      // Two pulse rings, half a cycle apart,
+      // breathing outward and fading as they grow.
+      // The radius runs on an ease-out curve (the
+      // fusion spec's motion discipline: functional
+      // motion decelerates, never bounces), so each
+      // pulse leaves the dot quickly and settles as
+      // it reaches the rim.
+      final pulseStroke = (size.width * 0.065).clamp(1.8, 4.0);
+      for (var i = 0; i < 2; i++) {
+        final p = (phase + i * 0.5) % 1.0;
+        final eased = 1 - (1 - p) * (1 - p);
+        canvas.drawCircle(
+          center,
+          r * (0.16 + 0.72 * eased),
+          ring(0.9 * (1 - p), pulseStroke),
+        );
+      }
+      canvas.drawCircle(center, r * 0.13, Paint()..color = value);
     } else {
+      canvas.drawCircle(center, r - ringStroke / 2, ring(0.45));
+      canvas.drawCircle(center, r * 0.62, ring(0.60));
+      canvas.drawCircle(center, r * 0.36, ring(0.75));
       canvas.drawCircle(
         center,
-        r - 0.75,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5
-          ..color = palette.valueColor.withValues(alpha: 0.55),
+        r * 0.13,
+        Paint()..color = value.withValues(alpha: 0.85),
       );
-    }
-    canvas.drawCircle(
-      center,
-      r * 0.68,
-      Paint()..color = palette.valueColor.withValues(alpha: 0.20),
-    );
-    canvas.drawCircle(center, r * 0.44, Paint()..color = palette.valueColor);
-    if (testing) {
-      // Plain core dot while the probe runs.
-      canvas.drawCircle(center, r * 0.12, Paint()..color = field);
-    } else {
-      // Play triangle in the field colour.
-      final tri = Path()
-        ..moveTo(center.dx - r * 0.13, center.dy - r * 0.19)
-        ..lineTo(center.dx - r * 0.13, center.dy + r * 0.19)
-        ..lineTo(center.dx + r * 0.22, center.dy)
-        ..close();
-      canvas.drawPath(tri, Paint()..color = field);
     }
   }
 
   @override
   bool shouldRepaint(_SpeedButtonPainter oldDelegate) =>
-      oldDelegate.palette != palette || oldDelegate.testing != testing;
+      oldDelegate.palette != palette ||
+      oldDelegate.testing != testing ||
+      oldDelegate.phase != phase;
 }
 
 /// T561: the minimum time the node line's testing
@@ -2872,34 +2907,46 @@ class _PulsingLabelState extends State<_PulsingLabel>
   }
 }
 
-/// The subscription refresh button's spinning
-/// state: the refresh glyph rotates while an
-/// update runs (frozen still under reduced motion,
-/// where the block's status text carries the news).
-class _RefreshGlyph extends StatefulWidget {
+/// T565 (user ruling 2026-12-07): the subscription
+/// refresh button's face is a ship's helm wheel —
+/// outer rim, eight spokes, centre hub, and the
+/// short handle pegs standing proud of the rim —
+/// drawn in the block system's own vector language
+/// (it replaced the circular-arrow refresh icon).
+/// While an update runs the wheel TURNS: a helm
+/// that turns while it works. The turn runs on the
+/// held signal _updateButton feeds it (the T561
+/// minimum-visible hold), so even a fast refresh
+/// reads as a turn, never a flicker; at rest the
+/// wheel stands still, and under reduced motion it
+/// never turns — the block's status text carries
+/// the news there.
+class _HelmWheel extends StatefulWidget {
   final bool spinning;
   final double size;
   final Color color;
 
-  const _RefreshGlyph({
+  const _HelmWheel({
     required this.spinning,
     required this.size,
     required this.color,
   });
 
   @override
-  State<_RefreshGlyph> createState() => _RefreshGlyphState();
+  State<_HelmWheel> createState() => _HelmWheelState();
 }
 
-class _RefreshGlyphState extends State<_RefreshGlyph>
+class _HelmWheelState extends State<_HelmWheel>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 900),
+    // A helm turns with weight: one slow revolution,
+    // not the refresh icon's quick spin.
+    duration: const Duration(milliseconds: 1400),
   );
 
   @override
-  void didUpdateWidget(_RefreshGlyph oldWidget) {
+  void didUpdateWidget(_HelmWheel oldWidget) {
     super.didUpdateWidget(oldWidget);
     _sync();
   }
@@ -2926,10 +2973,85 @@ class _RefreshGlyphState extends State<_RefreshGlyph>
 
   @override
   Widget build(BuildContext context) {
-    final glyph = Icon(Icons.refresh, size: widget.size, color: widget.color);
-    if (!widget.spinning || context.reducedMotion) return glyph;
-    return RotationTransition(turns: _controller, child: glyph);
+    final wheel = CustomPaint(
+      size: Size.square(widget.size),
+      painter: _HelmWheelPainter(widget.color),
+    );
+    if (!widget.spinning || context.reducedMotion) return wheel;
+    return RotationTransition(turns: _controller, child: wheel);
   }
+}
+
+/// The helm's line work, all proportions of the
+/// painted size: a double rim (outer ring and a
+/// finer inner ring), eight spokes running from the
+/// hub out through the rim into the handle pegs,
+/// each peg ending in a round knob. The motif is
+/// reduced to its essential geometry — ring,
+/// spokes, hub, pegs — drawn as a clean glyph in a
+/// single token colour at SF-Symbols discipline
+/// (the fusion spec's rule for the app's own
+/// identity marks: no skeuomorphic detail, no
+/// nautical illustration). Line weights scale with
+/// the size so the wheel reads as a helm at a
+/// glance at its real seat (33 units on the phone
+/// button, 74 on the desktop one).
+class _HelmWheelPainter extends CustomPainter {
+  final Color color;
+  const _HelmWheelPainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width;
+    final center = Offset(s / 2, s / 2);
+    Offset polar(double radius, double angle) =>
+        center + Offset(radius * math.cos(angle), radius * math.sin(angle));
+    final rimPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..color = color;
+    // Outer rim.
+    canvas.drawCircle(
+      center,
+      s * 0.335,
+      rimPaint..strokeWidth = s * 0.060,
+    );
+    // Inner rim — the finer second ring.
+    canvas.drawCircle(
+      center,
+      s * 0.262,
+      rimPaint..strokeWidth = s * 0.028,
+    );
+    final spokePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = s * 0.042
+      ..strokeCap = StrokeCap.round
+      ..color = color;
+    final pegPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = s * 0.058
+      ..strokeCap = StrokeCap.round
+      ..color = color;
+    final fillPaint = Paint()..color = color;
+    for (var i = 0; i < 8; i++) {
+      final angle = i * math.pi / 4;
+      // Spoke: hub to rim.
+      canvas.drawLine(polar(s * 0.075, angle), polar(s * 0.335, angle), spokePaint);
+      // Handle peg: proud of the rim, knob-ended.
+      canvas.drawLine(polar(s * 0.30, angle), polar(s * 0.455, angle), pegPaint);
+      canvas.drawCircle(polar(s * 0.455, angle), s * 0.040, fillPaint);
+    }
+    // Hub: a ring around a solid centre.
+    canvas.drawCircle(
+      center,
+      s * 0.125,
+      rimPaint..strokeWidth = s * 0.038,
+    );
+    canvas.drawCircle(center, s * 0.055, fillPaint);
+  }
+
+  @override
+  bool shouldRepaint(_HelmWheelPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 Rect _scaleRect(Rect rect, double scale) => Rect.fromLTWH(
@@ -3229,14 +3351,14 @@ class _PieceContent extends StatelessWidget {
       BlockPiece.mode => _entryRow(
         Icons.layers_outlined,
         data.modeLabel,
-        iconSize: desktop ? 70 : 26,
+        iconSize: desktop ? 70 : 27,
         labelSize: desktop ? 54 : 20,
       ),
       BlockPiece.tun => _tun(),
       BlockPiece.toolbox => _entryRow(
         Icons.work_outline,
         data.toolboxLabel,
-        iconSize: desktop ? 70 : 26,
+        iconSize: desktop ? 70 : 27,
         labelSize: desktop ? 54 : 20,
       ),
       BlockPiece.sysProxy => _sysProxy(),
@@ -3440,7 +3562,7 @@ class _PieceContent extends StatelessWidget {
           children: [
             Row(
               children: [
-                ink.iconWidget(Icons.power_settings_new, 34, ink.icon),
+                ink.iconWidget(Icons.power_settings_new, 36, ink.icon),
                 SizedBox(width: u(10)),
                 Flexible(
                   child: _fit(
@@ -3676,13 +3798,21 @@ class _PieceContent extends StatelessWidget {
     // the real phone's text scale). One row, token gaps:
     // glyph / label / state word / switch, the label
     // shrinking to fit whatever room the row leaves.
+    // T565: in the pair seat (half width) the row runs
+    // a touch tighter — smaller switch and glyph, same
+    // four elements, nothing dropped.
+    final pair = size.width < 300;
     return _net(
       Padding(
-        padding: EdgeInsets.symmetric(horizontal: u(14)),
+        padding: EdgeInsets.symmetric(horizontal: u(pair ? 10 : 14)),
         child: Row(
           children: [
-            ink.iconWidget(Icons.share_outlined, 25, ink.icon),
-            SizedBox(width: u(10)),
+            ink.iconWidget(
+              Icons.share_outlined,
+              pair ? 23 : 25,
+              ink.icon,
+            ),
+            SizedBox(width: u(pair ? 8 : 10)),
             Flexible(
               child: _fit(
                 data.sysProxyLabel,
@@ -3691,13 +3821,13 @@ class _PieceContent extends StatelessWidget {
                 weight: FontWeight.w700,
               ),
             ),
-            SizedBox(width: u(8)),
+            SizedBox(width: u(pair ? 6 : 8)),
             _stateWord(data.sysProxyOn, 14),
-            SizedBox(width: u(8)),
+            SizedBox(width: u(pair ? 6 : 8)),
             _BlockSwitch(
               on: data.sysProxyOn,
-              width: u(51),
-              height: u(28),
+              width: u(pair ? 46 : 51),
+              height: u(pair ? 25 : 28),
               palette: palette,
             ),
           ],
@@ -3735,7 +3865,7 @@ class _PieceContent extends StatelessWidget {
         padding: EdgeInsets.only(left: u(13.5), right: u(8)),
         child: Row(
           children: [
-            ink.iconWidget(Icons.smart_display_outlined, 21, ink.icon),
+            ink.iconWidget(Icons.smart_display_outlined, 22, ink.icon),
             SizedBox(width: u(6)),
             Flexible(
               child: _fit(
@@ -3814,18 +3944,27 @@ class _PieceContent extends StatelessWidget {
     // scale and the location clipped). Pin glyph at the
     // left in the accent colour; the label / group name /
     // location stack in a real column, each line
-    // shrink-to-fit on its own row.
+    // shrink-to-fit on its own row. T565: the pair seat
+    // (half width) runs the same stack a touch tighter;
+    // a long node name still shrink-fits whole — the
+    // pair never truncates (T565 acceptance).
+    final pair = size.width < 300;
     return _net(
       Padding(
-        padding: EdgeInsets.fromLTRB(u(15), u(6), u(10), u(5)),
+        padding: EdgeInsets.fromLTRB(
+          u(pair ? 12 : 15),
+          u(6),
+          u(pair ? 8 : 10),
+          u(5),
+        ),
         child: Row(
           children: [
             Icon(
               Icons.location_on_outlined,
-              size: u(26),
+              size: u(pair ? 23 : 26),
               color: palette.accent,
             ),
-            SizedBox(width: u(11)),
+            SizedBox(width: u(pair ? 8 : 11)),
             Expanded(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -3885,7 +4024,7 @@ class _PieceContent extends StatelessWidget {
         padding: EdgeInsets.fromLTRB(u(16), u(6), u(8), u(5)),
         child: Row(
           children: [
-            Icon(Icons.share_outlined, size: u(22), color: palette.accent),
+            Icon(Icons.share_outlined, size: u(23), color: palette.accent),
             SizedBox(width: u(8)),
             Expanded(
               child: Column(
@@ -3968,7 +4107,7 @@ class _PieceContent extends StatelessWidget {
         padding: EdgeInsets.fromLTRB(u(13), u(6), u(6), u(5)),
         child: Row(
           children: [
-            ink.iconWidget(iconData, 22, ink.icon),
+            ink.iconWidget(iconData, 23, ink.icon),
             SizedBox(width: u(10)),
             Expanded(
               child: Column(
@@ -4075,7 +4214,7 @@ class _PieceContent extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(Icons.bolt_outlined, size: u(23), color: palette.accent),
+          Icon(Icons.bolt_outlined, size: u(24), color: palette.accent),
           SizedBox(width: u(10)),
           Expanded(
             flex: 5,
@@ -4137,7 +4276,9 @@ class _PieceContent extends StatelessWidget {
 
 extension _PieceContentBlocks on _PieceContent {
   Widget _zodiac(BuildContext context) {
-    final cellSize = desktop ? 120.0 : 40.0;
+    // T565 fullness: the phone discs grow a touch
+    // (40 → 43) with their taller strip.
+    final cellSize = desktop ? 120.0 : 43.0;
     // One disc ratio on both platforms (the audit's
     // calibration note: the desktop disc sat relatively
     // larger in its cell than the phone's).
@@ -4242,8 +4383,8 @@ extension _PieceContentBlocks on _PieceContent {
           Positioned(
             left: 0,
             right: 0,
-            top: u(desktop ? 240 : 62),
-            height: u(desktop ? 470 : 46),
+            top: u(desktop ? 240 : 68),
+            height: u(desktop ? 470 : 50),
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: data.onLowerSelect,
@@ -4253,7 +4394,7 @@ extension _PieceContentBlocks on _PieceContent {
           left: 0,
           right: 0,
           bottom: 0,
-          height: u(desktop ? 210 : 36),
+          height: u(desktop ? 210 : 40),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: data.onSpeedTest,
@@ -4266,7 +4407,7 @@ extension _PieceContentBlocks on _PieceContent {
         ),
         Positioned(
           left: u(desktop ? 46 : 8.5),
-          top: u(desktop ? 38 : 8.5),
+          top: u(desktop ? 38 : 11),
           child: _updateButton(),
         ),
       ],
@@ -4290,12 +4431,22 @@ extension _PieceContentBlocks on _PieceContent {
           ),
         ),
         child: Center(
-          child: _RefreshGlyph(
-            spinning: data.wheelUpdating,
-            size: u(desktop ? 46 : 21),
-            color: data.wheelEnabled
-                ? ink.icon
-                : ink.off.withValues(alpha: 0.5),
+          // T565: the helm turns on the T561 held
+          // signal — the same minimum-visible hold
+          // the node test uses — so a fast refresh
+          // still reads as a turn. The wheel fills
+          // more of the round button than the old
+          // arrow glyph did; the button itself, its
+          // seat and its tap behaviour are unchanged.
+          child: _NodeTestHold(
+            testing: data.wheelUpdating,
+            builder: (held) => _HelmWheel(
+              spinning: held,
+              size: u(desktop ? 74 : 33),
+              color: data.wheelEnabled
+                  ? ink.icon
+                  : ink.off.withValues(alpha: 0.5),
+            ),
           ),
         ),
       ),
@@ -4363,9 +4514,13 @@ extension _PieceContentBlocks on _PieceContent {
     final expiry = data.expiryValue;
     return Stack(
       children: [
+        // T565: the phone seats breathe with the
+        // fuller 190-unit block (was 173) — every zone
+        // below the header takes a share of the added
+        // air; no font size moves.
         Positioned(
           left: u(58),
-          top: u(10),
+          top: u(12),
           right: u(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -4399,14 +4554,14 @@ extension _PieceContentBlocks on _PieceContent {
         Positioned(
           left: u(16),
           right: u(16),
-          top: u(60),
+          top: u(66),
           child: Container(height: 1, color: palette.divider),
         ),
         if (hasUsage) ...[
           Positioned(
             left: 0,
             right: 0,
-            top: u(66),
+            top: u(73),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -4414,7 +4569,7 @@ extension _PieceContentBlocks on _PieceContent {
                   flex: 128,
                   child: _subStatPhone(
                     icon: Icons.storage,
-                    iconSize: 21,
+                    iconSize: 22,
                     leftPad: 14,
                     label: data.remainingLabel,
                     values: [(data.remainingValue!, 19, FontWeight.w800)],
@@ -4425,7 +4580,7 @@ extension _PieceContentBlocks on _PieceContent {
                   flex: 123,
                   child: _subStatPhone(
                     icon: Icons.storage,
-                    iconSize: 21,
+                    iconSize: 22,
                     leftPad: 14,
                     label: data.totalLabel,
                     values: [(data.totalValue!, 17, FontWeight.w800)],
@@ -4445,23 +4600,21 @@ extension _PieceContentBlocks on _PieceContent {
               ],
             ),
           ),
-          // T563: the progress, used line and rates ride
-          // 11 units higher than the pre-T563 seats —
-          // the usage row's underside carried ~17 units
-          // of air, and that air is what the numbered
-          // order spends. No font size moves; the rates
-          // block keeps its 32-unit zone (138..170 of
-          // the block's new 173).
+          // T563 moved these seats up into the usage
+          // row's underside air; T565's fuller block
+          // (190) spreads them back out — progress
+          // 122, used line 134, the rates zone
+          // 150..186 (36 units, was 32).
           Positioned(
             left: u(14),
             right: u(14),
-            top: u(112),
+            top: u(122),
             child: _progress(8, 4),
           ),
           Positioned(
             left: u(14),
             right: u(14),
-            top: u(123),
+            top: u(134),
             child: Row(
               children: [
                 Expanded(
@@ -4495,8 +4648,8 @@ extension _PieceContentBlocks on _PieceContent {
         Positioned(
           left: u(14),
           right: u(14),
-          top: u(138),
-          bottom: u(3),
+          top: u(150),
+          bottom: u(4),
           child: FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.topCenter,

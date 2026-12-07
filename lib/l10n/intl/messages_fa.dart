@@ -2140,6 +2140,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "انیمیشن و بازخورد لمسی نوار ناوبری پایین",
     ),
     "navConnections": MessageLookupByLibrary.simpleMessage("اتصالات"),
+    "navHome": MessageLookupByLibrary.simpleMessage("داشبورد"),
     "navPalace": MessageLookupByLibrary.simpleMessage("تم"),
     "navTools": MessageLookupByLibrary.simpleMessage("ابزارها"),
     "network": MessageLookupByLibrary.simpleMessage("شبکه"),

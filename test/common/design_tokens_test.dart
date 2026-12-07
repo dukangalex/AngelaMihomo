@@ -146,28 +146,36 @@ void main() {
     expect(copy.background, StarRailTokens.dark.background);
   });
 
-  test('nav labels: chinese locales take the star-rail names, '
-      'other locales keep their words', () {
+  test('nav labels: plain functional wording in every locale '
+      '(T565, user ruling 2026-12-07)', () {
     Map<String, dynamic> arb(String lang) =>
         jsonDecode(File('arb/intl_$lang.arb').readAsStringSync())
             as Map<String, dynamic>;
 
+    // Final label set (T565, user ruling 2026-12-07):
+    // 首页 / 代理 / 配置 / 轨迹 / 设置 — plain
+    // functional wording, with 轨迹 keeping its name
+    // by the user's own exception. The home header's
+    // nameplate is the brand wordmark
+    // (AppIdentity.displayName), not an l10n page
+    // name, so no arb key carries it.
     final zhCn = arb('zh_CN');
-    expect(zhCn['dashboard'], '星轨');
-    expect(zhCn['proxies'], '星群');
-    expect(zhCn['profiles'], '星图');
+    expect(zhCn['navHome'], '首页');
+    expect(zhCn['proxies'], '代理');
+    expect(zhCn['profiles'], '配置');
     expect(zhCn['navConnections'], '轨迹');
-    expect(zhCn['navTools'], '天枢');
+    expect(zhCn['navTools'], '设置');
 
     final zhTc = arb('zh_TC');
-    expect(zhTc['dashboard'], '星軌');
-    expect(zhTc['proxies'], '星群');
-    expect(zhTc['profiles'], '星圖');
+    expect(zhTc['navHome'], '首頁');
+    expect(zhTc['proxies'], '代理');
+    expect(zhTc['profiles'], '配置');
     expect(zhTc['navConnections'], '軌跡');
-    expect(zhTc['navTools'], '天樞');
+    expect(zhTc['navTools'], '設定');
 
     final en = arb('en');
     expect(en['dashboard'], 'Home');
+    expect(en['navHome'], 'Home');
     expect(en['proxies'], 'Proxies');
     expect(en['profiles'], 'Profiles');
     expect(en['navConnections'], 'Connections');
