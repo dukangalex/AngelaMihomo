@@ -563,12 +563,16 @@ Future<void> globalDelayTest({GlobalDelayTestController? controller}) async {
 
 /// Cancels an in-flight global run: pending results are discarded via the
 /// shared delay-test epoch, and in-flight core measurements finish
-/// silently without being applied.
+/// silently without being applied. The teardown goes through the
+/// controller's complete cancel (T571), which also drops the run's
+/// testing placeholders from the shared delay store — discarding
+/// the results alone would strand every placeholder the run wrote
+/// at "testing" forever, the home node line's readout included.
 void cancelGlobalDelayTest({GlobalDelayTestController? controller}) {
   final state = controller ?? globalDelayTestController;
   if (!state.isRunning) return;
   state._cancel();
-  cancelDelayTests();
+  globalState.appController.cancelDelayTestsCompletely();
 }
 
 double getScrollToSelectedOffset({

@@ -5566,6 +5566,22 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
       // when it lands — the proxy cards read the same
       // signal): the node line's button animates on it.
       nodeTesting = delay == 0;
+      if (!nodeTesting) {
+        // T571: a completed refresh arms its linked test
+        // (T552) before the debounced apply lands, and the
+        // probe fires the moment the apply completes — its
+        // own placeholder takes over from there. Counting
+        // the armed window as testing keeps the line's
+        // state truthful throughout: the button never sits
+        // idle between the refresh finishing and its linked
+        // test running, which read as the test button not
+        // keeping up with the refresh.
+        final armedProfileId = ref.watch(linkedDelayTestArmProvider);
+        nodeTesting =
+            armedProfileId != null &&
+            armedProfileId == ref.watch(currentProfileIdProvider) &&
+            isStart;
+      }
     }
 
     // 版面设置 (the block-era settings set): opacity,
