@@ -1,0 +1,5 @@
+{
+ "items": "ss://YWVzLTI1Ni1nY206cGFzc3dvcmQx@hk1.example.com:8388#香港 01|ss://YWVzLTEyOC1nY206cHcyQGpwMi5leGFtcGxlLmNvbTo4Mzg5#日本 02|vmess://eyJ2IjoiMiIsInBzIjoi576O5Zu9IDAzIiwiYWRkIjoidXMzLmV4YW1wbGUuY29tIiwicG9ydCI6IjQ0MyIsImlkIjoiNTU1NTU1NTUtNjY2Ni03Nzc3LTg4ODgtOTk5OTk5OTk5OTk5IiwiYWlkIjoiMCIsInNjeSI6ImF1dG8iLCJuZXQiOiJ3cyIsInR5cGUiOiJub25lIiwiaG9zdCI6IndzLmV4YW1wbGUuY29tIiwicGF0aCI6Ii92bSIsInRscyI6InRscyIsInNuaSI6InMuZXhhbXBsZS5jb20ifQ==|trojan://secretpw@sg2.example.com:443?sni=cdn2.example.com#新加坡 04",
+ "params": {},
+ "fetch": {}
+}

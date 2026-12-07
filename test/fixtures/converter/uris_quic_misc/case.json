@@ -1,0 +1,5 @@
+{
+ "items": "hysteria2://pw@ca2.example.com:443?sni=g.example.com&obfs=salamander&obfs-password=opw&insecure=1#加拿大 01|hy2://pw2@au2.example.com:8443?sni=h.example.com#澳洲 01|tuic://88888888-9999-aaaa-bbbb-cccccccccccc:pw3@nz1.example.com:443?sni=i.example.com&alpn=h3&congestion_control=bbr&udp_relay_mode=native#新西兰 01|anytls://pw4@ch1.example.com:443?sni=j.example.com#瑞士 01|https://user:pw5@proxy.example.com:8443#意大利 01|http://proxy2.example.com:8080#西班牙 01",
+ "params": {},
+ "fetch": {}
+}

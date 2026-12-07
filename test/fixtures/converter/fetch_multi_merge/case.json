@@ -1,0 +1,17 @@
+{
+ "items": "https://suba.example.com/feed?token=aaa|https://subb.example.com/clash|ss://YWVzLTI1Ni1nY206b3B3@mx1.example.com:8388#墨西哥 01",
+ "params": {
+  "name": "合并订阅",
+  "traffic": "200G"
+ },
+ "fetch": {
+  "https://suba.example.com/feed?token=aaa": {
+   "body": "c3M6Ly9ZV1Z6TFRJMU5pMW5ZMjA2Y0dGemMzZHZjbVF4QGhrMS5leGFtcGxlLmNvbTo4Mzg4I+mmmea4ryAwMQp2bGVzczovLzExMTExMTExLTIyMjItMzMzMy00NDQ0LTU1NTU1NTU1NTU1NUB1czEuZXhhbXBsZS5jb206NDQzP3NlY3VyaXR5PXJlYWxpdHkmc25pPXd3dy5taWNyb3NvZnQuY29tJnBiaz1QVUJMSUNLRVkwMTIzNDU2Nzg5YWJjZGVmJnNpZD1hYjEyJmZsb3c9eHRscy1ycHJ4LXZpc2lvbiZ0eXBlPXRjcCPnvo7lm70g6JC955+2IDAxCnRyb2phbjovL3NlY3JldHB3QGpwMS5leGFtcGxlLmNvbTo0NDM/c25pPWNkbi5leGFtcGxlLmNvbSZ0eXBlPXdzJnBhdGg9JTJGd3MmaG9zdD1jZG4uZXhhbXBsZS5jb20j5pel5pysIOS4nOS6rCAwMQ==",
+   "userinfo": "upload=1000; download=2000; total=100000000000; expire=1893456000"
+  },
+  "https://subb.example.com/clash": {
+   "body": "proxies:\n  - {name: \"🇸🇬 新加坡 01\", type: ss, server: sg1.example.com, port: 8388, cipher: aes-256-gcm, password: pw1}\n  - {name: \"剩余流量：100GB\", type: ss, server: info.example.com, port: 1, cipher: aes-256-gcm, password: x}\n  - {name: \"🇹🇼 台湾 家宽\", type: trojan, server: tw1.example.com, port: 443, password: pw2, sni: a.example.com}\n  - {name: \"英国 伦敦 0.5x\", type: vless, server: uk1.example.com, port: 443, uuid: 22222222-3333-4444-5555-666666666666, tls: true, servername: b.example.com}\n",
+   "userinfo": "upload=500; download=600; total=50000000000; expire=1767225600"
+  }
+ }
+}

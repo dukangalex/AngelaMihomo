@@ -1,0 +1,10 @@
+{
+ "items": "https://subb.example.com/clash",
+ "params": {},
+ "fetch": {
+  "https://subb.example.com/clash": {
+   "body": "proxies:\n  - {name: \"🇸🇬 新加坡 01\", type: ss, server: sg1.example.com, port: 8388, cipher: aes-256-gcm, password: pw1}\n  - {name: \"剩余流量：100GB\", type: ss, server: info.example.com, port: 1, cipher: aes-256-gcm, password: x}\n  - {name: \"🇹🇼 台湾 家宽\", type: trojan, server: tw1.example.com, port: 443, password: pw2, sni: a.example.com}\n  - {name: \"英国 伦敦 0.5x\", type: vless, server: uk1.example.com, port: 443, uuid: 22222222-3333-4444-5555-666666666666, tls: true, servername: b.example.com}\n",
+   "userinfo": "upload=500; download=600; total=50000000000; expire=1767225600"
+  }
+ }
+}

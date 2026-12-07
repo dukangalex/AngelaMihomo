@@ -1,0 +1,5 @@
+{
+ "items": "vless://66666666-7777-8888-9999-aaaaaaaaaaaa@de2.example.com:443?security=tls&sni=e.example.com&type=grpc&serviceName=guns#德国 01|vless://66666666-7777-8888-9999-aaaaaaaaaaaa@fr2.example.com:443?security=none&type=xhttp&path=%2Fxh&host=xh.example.com&mode=auto&extra=%7B%22xPaddingObfsMode%22%3Atrue%2C%22xPaddingKey%22%3A%22k%22%2C%22xmux%22%3A%7B%22maxConnections%22%3A4%7D%7D#法国 01|vless://66666666-7777-8888-9999-aaaaaaaaaaaa@uk2.example.com:443?security=reality&sni=f.example.com&pbk=PK3&sid=ef56&type=ws&path=%2Fv&host=v.example.com&fp=chrome#英国 01|vmess://eyJ2IjoiMiIsInBzIjoi6I235YWwIDAxIiwiYWRkIjoibmwxLmV4YW1wbGUuY29tIiwicG9ydCI6Ijg0NDMiLCJpZCI6Ijc3Nzc3Nzc3LTg4ODgtOTk5OS1hYWFhLWJiYmJiYmJiYmJiYiIsImFpZCI6IjAiLCJzY3kiOiJhdXRvIiwibmV0IjoiZ3JwYyIsInR5cGUiOiJub25lIiwicGF0aCI6ImdzdmMiLCJ0bHMiOiIifQ==",
+ "params": {},
+ "fetch": {}
+}

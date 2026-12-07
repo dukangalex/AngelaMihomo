@@ -1,0 +1,4075 @@
+dns:
+  enable: true
+  ipv6: true
+  use-hosts: true
+  cache-algorithm: arc
+  prefer-h3: false
+  use-system-hosts: true
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/15
+  fake-ip-range6: 2001:2::1/48
+  fake-ip-filter:
+    - rule-set:private
+    - rule-set:fakeip_filter
+    - rule-set:geolocation-cn
+    - rule-set:googlefcm
+  default-nameserver:
+    - tls://223.5.5.5#DIRECT
+    - https://1.12.12.12/dns-query#DIRECT
+  proxy-server-nameserver:
+    - tls://223.5.5.5#DIRECT
+    - https://doh.pub/dns-query#DIRECT
+  nameserver:
+    - https://cloudflare-dns.com/dns-query#默认代理
+    - https://dns.google/dns-query#默认代理
+  nameserver-policy:
+    rule-set:cn:
+      - https://223.5.5.5/dns-query#DIRECT
+      - https://1.12.12.12/dns-query#DIRECT
+  direct-nameserver:
+    - https://223.5.5.5/dns-query#DIRECT
+    - https://1.12.12.12/dns-query#DIRECT
+  fake-ip-filter-mode: blacklist
+  respect-rules: false
+hosts:
+  dns.alidns.com:
+    - 223.5.5.5
+    - 223.6.6.6
+    - 2400:3200::1
+    - 2400:3200:baba::1
+  doh.pub:
+    - 1.12.12.12
+    - 120.53.53.53
+  dns.google:
+    - 8.8.8.8
+    - 8.8.4.4
+  cloudflare-dns.com:
+    - 1.1.1.1
+    - 1.0.0.1
+  services.googleapis.cn: services.googleapis.com
+  +.mcdn.bilivideo.com:
+    - 0.0.0.0
+  +.mcdn.bilivideo.cn:
+    - 0.0.0.0
+  +.edge.mountaintoys.cn:
+    - 0.0.0.0
+  +.h2.smtcdns.net:
+    - 0.0.0.0
+mixed-port: 7890
+allow-lan: false
+bind-address: 127.0.0.1
+ipv6: true
+mode: rule
+log-level: info
+unified-delay: true
+tcp-concurrent: true
+keep-alive-interval: 15
+keep-alive-idle: 15
+disable-keep-alive: false
+find-process-mode: strict
+etag-support: true
+external-controller: 127.0.0.1:9090
+external-ui: ui
+external-ui-url: https://github.com/Zephyruso/zashboard/releases/download/v3.29.1/dist.zip
+geodata-mode: false
+geodata-loader: memconservative
+geosite-matcher: succinct
+geo-auto-update: true
+geo-update-interval: 168
+geox-url:
+  geoip: https://golden.test/rules/clash/geoip.dat
+  geosite: https://golden.test/rules/clash/geosite.dat
+  mmdb: https://golden.test/rules/clash/geoip.metadb
+  asn: https://golden.test/rules/clash/GeoLite2-ASN.mmdb
+profile:
+  store-selected: true
+  store-fake-ip: true
+ntp:
+  enable: false
+  write-to-system: false
+  server: ntp.aliyun.com
+  port: 123
+  interval: 30
+experimental:
+  quic-go-disable-gso: false
+  quic-go-disable-ecn: false
+external-controller-cors:
+  allow-origins:
+    - http://127.0.0.1:9090
+    - https://127.0.0.1:9090
+    - http://localhost:9090
+    - https://localhost:9090
+  allow-private-network: false
+sniffer:
+  enable: true
+  force-dns-mapping: true
+  parse-pure-ip: true
+  override-destination: false
+  sniff:
+    HTTP:
+      ports:
+        - '80'
+        - 8080-8880
+      override-destination: true
+    TLS:
+      ports:
+        - '443'
+        - '8443'
+    QUIC:
+      ports:
+        - '443'
+        - '8443'
+  force-domain:
+    - +.google.com
+    - +.youtube.com
+    - +.telegram.org
+    - +.openai.com
+    - +.anthropic.com
+    - +.claude.ai
+    - +.claude.com
+    - +.claude.dev
+    - +.claudeusercontent.com
+    - +.twitter.com
+    - +.x.com
+    - +.googlevideo.com
+    - +.ytimg.com
+    - +.chatgpt.com
+  skip-dst-address:
+    - 91.105.192.0/23
+    - 91.108.4.0/22
+    - 91.108.8.0/21
+    - 91.108.16.0/21
+    - 91.108.56.0/22
+    - 95.161.64.0/20
+    - 149.154.160.0/20
+    - 185.76.151.0/24
+    - 2001:b28:f23d::/48
+    - 2001:b28:f23f::/48
+    - 2001:67c:4e8::/48
+  skip-domain:
+    - geosite:cn
+    - geosite:geolocation-cn
+    - geosite:category-ads-all
+    - geosite:category-games-cn
+    - +.gstatic.com
+    - +.msftconnecttest.com
+    - +.msftncsi.com
+    - +.captive.apple.com
+    - +.router.asus.com
+    - +.tplogin.cn
+    - +.hiwifi.com
+    - +.phicomm.me
+    - +.local
+    - +.lan
+    - +.home.arpa
+    - +.unionpay.com
+    - +.95516.com
+    - +.alipay.com
+    - +.alipayobjects.com
+    - +.tenpay.com
+    - +.wechatpay.cn
+    - +.abchina.com
+    - +.abchina.com.cn
+    - +.icbc.com.cn
+    - +.ccb.com
+    - +.boc.cn
+    - +.bankofchina.com
+    - +.cmbchina.com
+    - +.bankcomm.com
+    - +.psbc.com
+    - +.spdb.com.cn
+    - +.cib.com.cn
+    - +.cmbc.com.cn
+    - +.pingan.com
+    - +.cgbchina.com.cn
+    - +.hxb.com.cn
+    - +.cebbank.com
+    - +.citicbank.com
+    - +.ecitic.com
+    - +.gfbazc.com
+    - +.fzuol.com
+    - +.netsunion.org.cn
+    - +.tongdun.net
+    - +.ishumei.com
+    - +.geetest.com
+    - +.trustdevice.net
+    - +.rongcloud.cn
+    - +.rongcloud.com
+    - +.umeng.com
+    - +.umengcloud.com
+    - +.tongduncdn.com
+    - +.dingxiangyun.com
+    - +.dingxiangyun.cn
+    - +.rong360.com
+    - +.99bill.com
+    - +.chinapay.com
+    - +.yeepay.com
+    - +.jdpay.com
+    - +.unionpaysecure.com
+    - +.pingan.com.cn
+    - +.aegis.qq.com
+    - +.riskradar.net
+    - +.cpic.com.cn
+    - +.zhongan.com
+    - +.eastmoney.com
+    - +.htsc.com.cn
+    - +.gtja.com
+    - +.jpush.cn
+    - +.jpush.io
+    - +.jiguang.cn
+    - +.weixin.qq.com
+    - +.wx.qq.com
+    - +.servicewechat.com
+    - +.12306.cn
+    - +.railway12306.cn
+    - +.chinatax.gov.cn
+    - +.fuwu.nhsa.gov.cn
+    - +.gjzwfw.gov.cn
+    - +.xiaojukeji.com
+    - +.didichuxing.com
+    - +.work.weixin.qq.com
+    - +.meeting.tencent.com
+    - +.taobao.com
+    - +.jd.com
+    - +.pinduoduo.com
+    - +.meituan.com
+    - +.dianping.com
+    - +.ele.me
+    - +.amap.com
+    - +.baidu.com
+    - +.xiaohongshu.com
+    - +.kuaishou.com
+    - +.163.com
+    - +.weibo.com
+    - +.zhihu.com
+    - +.ctrip.com
+    - +.qunar.com
+    - +.sf-express.com
+    - +.dingtalk.com
+    - +.feishu.cn
+    - +.xuexi.cn
+    - +.chsi.com.cn
+tun:
+  enable: true
+  stack: mips
+  congestion-controller: bbr
+  auto-route: true
+  strict-route: true
+  auto-redirect: true
+  auto-detect-interface: true
+  dns-hijack:
+    - 0.0.0.0:53
+  udp-timeout: 300
+  route-exclude-address:
+    - 127.0.0.0/8
+    - ::1/128
+proxies:
+  - name: 🇭🇰 香港 节点 0
+    type: ss
+    server: n0.example.com
+    port: 8000
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇯🇵 日本 节点 1
+    type: ss
+    server: n1.example.com
+    port: 8001
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇺🇸 美国 节点 2
+    type: ss
+    server: n2.example.com
+    port: 8002
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇸🇬 新加坡 节点 3
+    type: ss
+    server: n3.example.com
+    port: 8003
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇹🇼 台湾 节点 4
+    type: ss
+    server: n4.example.com
+    port: 8004
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇬🇧 英国 节点 5
+    type: ss
+    server: n5.example.com
+    port: 8005
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇩🇪 德国 节点 6
+    type: ss
+    server: n6.example.com
+    port: 8006
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇰🇷 韩国 节点 7
+    type: ss
+    server: n7.example.com
+    port: 8007
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇭🇰 香港 节点 8
+    type: ss
+    server: n8.example.com
+    port: 8008
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇯🇵 日本 节点 9
+    type: ss
+    server: n9.example.com
+    port: 8009
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇺🇸 美国 节点 10
+    type: ss
+    server: n10.example.com
+    port: 8010
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇸🇬 新加坡 节点 11
+    type: ss
+    server: n11.example.com
+    port: 8011
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇹🇼 台湾 节点 12
+    type: ss
+    server: n12.example.com
+    port: 8012
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇬🇧 英国 节点 13
+    type: ss
+    server: n13.example.com
+    port: 8013
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇩🇪 德国 节点 14
+    type: ss
+    server: n14.example.com
+    port: 8014
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇰🇷 韩国 节点 15
+    type: ss
+    server: n15.example.com
+    port: 8015
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇭🇰 香港 节点 16
+    type: ss
+    server: n16.example.com
+    port: 8016
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇯🇵 日本 节点 17
+    type: ss
+    server: n17.example.com
+    port: 8017
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇺🇸 美国 节点 18
+    type: ss
+    server: n18.example.com
+    port: 8018
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇸🇬 新加坡 节点 19
+    type: ss
+    server: n19.example.com
+    port: 8019
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇹🇼 台湾 节点 20
+    type: ss
+    server: n20.example.com
+    port: 8020
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇬🇧 英国 节点 21
+    type: ss
+    server: n21.example.com
+    port: 8021
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇩🇪 德国 节点 22
+    type: ss
+    server: n22.example.com
+    port: 8022
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇰🇷 韩国 节点 23
+    type: ss
+    server: n23.example.com
+    port: 8023
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇭🇰 香港 节点 24
+    type: ss
+    server: n24.example.com
+    port: 8024
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇯🇵 日本 节点 25
+    type: ss
+    server: n25.example.com
+    port: 8025
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇺🇸 美国 节点 26
+    type: ss
+    server: n26.example.com
+    port: 8026
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇸🇬 新加坡 节点 27
+    type: ss
+    server: n27.example.com
+    port: 8027
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇹🇼 台湾 节点 28
+    type: ss
+    server: n28.example.com
+    port: 8028
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇬🇧 英国 节点 29
+    type: ss
+    server: n29.example.com
+    port: 8029
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇩🇪 德国 节点 30
+    type: ss
+    server: n30.example.com
+    port: 8030
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇰🇷 韩国 节点 31
+    type: ss
+    server: n31.example.com
+    port: 8031
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇭🇰 香港 节点 32
+    type: ss
+    server: n32.example.com
+    port: 8032
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇯🇵 日本 节点 33
+    type: ss
+    server: n33.example.com
+    port: 8033
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇺🇸 美国 节点 34
+    type: ss
+    server: n34.example.com
+    port: 8034
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇸🇬 新加坡 节点 35
+    type: ss
+    server: n35.example.com
+    port: 8035
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇹🇼 台湾 节点 36
+    type: ss
+    server: n36.example.com
+    port: 8036
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇬🇧 英国 节点 37
+    type: ss
+    server: n37.example.com
+    port: 8037
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇩🇪 德国 节点 38
+    type: ss
+    server: n38.example.com
+    port: 8038
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇰🇷 韩国 节点 39
+    type: ss
+    server: n39.example.com
+    port: 8039
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇭🇰 香港 节点 40
+    type: ss
+    server: n40.example.com
+    port: 8040
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇯🇵 日本 节点 41
+    type: ss
+    server: n41.example.com
+    port: 8041
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇺🇸 美国 节点 42
+    type: ss
+    server: n42.example.com
+    port: 8042
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇸🇬 新加坡 节点 43
+    type: ss
+    server: n43.example.com
+    port: 8043
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇹🇼 台湾 节点 44
+    type: ss
+    server: n44.example.com
+    port: 8044
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇬🇧 英国 节点 45
+    type: ss
+    server: n45.example.com
+    port: 8045
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇩🇪 德国 节点 46
+    type: ss
+    server: n46.example.com
+    port: 8046
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇰🇷 韩国 节点 47
+    type: ss
+    server: n47.example.com
+    port: 8047
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇭🇰 香港 节点 48
+    type: ss
+    server: n48.example.com
+    port: 8048
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇯🇵 日本 节点 49
+    type: ss
+    server: n49.example.com
+    port: 8049
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇺🇸 美国 节点 50
+    type: ss
+    server: n50.example.com
+    port: 8050
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇸🇬 新加坡 节点 51
+    type: ss
+    server: n51.example.com
+    port: 8051
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇹🇼 台湾 节点 52
+    type: ss
+    server: n52.example.com
+    port: 8052
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇬🇧 英国 节点 53
+    type: ss
+    server: n53.example.com
+    port: 8053
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇩🇪 德国 节点 54
+    type: ss
+    server: n54.example.com
+    port: 8054
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇰🇷 韩国 节点 55
+    type: ss
+    server: n55.example.com
+    port: 8055
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇭🇰 香港 节点 56
+    type: ss
+    server: n56.example.com
+    port: 8056
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇯🇵 日本 节点 57
+    type: ss
+    server: n57.example.com
+    port: 8057
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇺🇸 美国 节点 58
+    type: ss
+    server: n58.example.com
+    port: 8058
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇸🇬 新加坡 节点 59
+    type: ss
+    server: n59.example.com
+    port: 8059
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇹🇼 台湾 节点 60
+    type: ss
+    server: n60.example.com
+    port: 8060
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇬🇧 英国 节点 61
+    type: ss
+    server: n61.example.com
+    port: 8061
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇩🇪 德国 节点 62
+    type: ss
+    server: n62.example.com
+    port: 8062
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇰🇷 韩国 节点 63
+    type: ss
+    server: n63.example.com
+    port: 8063
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇭🇰 香港 节点 64
+    type: ss
+    server: n64.example.com
+    port: 8064
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇯🇵 日本 节点 65
+    type: ss
+    server: n65.example.com
+    port: 8065
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇺🇸 美国 节点 66
+    type: ss
+    server: n66.example.com
+    port: 8066
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇸🇬 新加坡 节点 67
+    type: ss
+    server: n67.example.com
+    port: 8067
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇹🇼 台湾 节点 68
+    type: ss
+    server: n68.example.com
+    port: 8068
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇬🇧 英国 节点 69
+    type: ss
+    server: n69.example.com
+    port: 8069
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇩🇪 德国 节点 70
+    type: ss
+    server: n70.example.com
+    port: 8070
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇰🇷 韩国 节点 71
+    type: ss
+    server: n71.example.com
+    port: 8071
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇭🇰 香港 节点 72
+    type: ss
+    server: n72.example.com
+    port: 8072
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇯🇵 日本 节点 73
+    type: ss
+    server: n73.example.com
+    port: 8073
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇺🇸 美国 节点 74
+    type: ss
+    server: n74.example.com
+    port: 8074
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇸🇬 新加坡 节点 75
+    type: ss
+    server: n75.example.com
+    port: 8075
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇹🇼 台湾 节点 76
+    type: ss
+    server: n76.example.com
+    port: 8076
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇬🇧 英国 节点 77
+    type: ss
+    server: n77.example.com
+    port: 8077
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇩🇪 德国 节点 78
+    type: ss
+    server: n78.example.com
+    port: 8078
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇰🇷 韩国 节点 79
+    type: ss
+    server: n79.example.com
+    port: 8079
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇭🇰 香港 节点 80
+    type: ss
+    server: n80.example.com
+    port: 8080
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇯🇵 日本 节点 81
+    type: ss
+    server: n81.example.com
+    port: 8081
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇺🇸 美国 节点 82
+    type: ss
+    server: n82.example.com
+    port: 8082
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇸🇬 新加坡 节点 83
+    type: ss
+    server: n83.example.com
+    port: 8083
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇹🇼 台湾 节点 84
+    type: ss
+    server: n84.example.com
+    port: 8084
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇬🇧 英国 节点 85
+    type: ss
+    server: n85.example.com
+    port: 8085
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇩🇪 德国 节点 86
+    type: ss
+    server: n86.example.com
+    port: 8086
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇰🇷 韩国 节点 87
+    type: ss
+    server: n87.example.com
+    port: 8087
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇭🇰 香港 节点 88
+    type: ss
+    server: n88.example.com
+    port: 8088
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇯🇵 日本 节点 89
+    type: ss
+    server: n89.example.com
+    port: 8089
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇺🇸 美国 节点 90
+    type: ss
+    server: n90.example.com
+    port: 8090
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇸🇬 新加坡 节点 91
+    type: ss
+    server: n91.example.com
+    port: 8091
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇹🇼 台湾 节点 92
+    type: ss
+    server: n92.example.com
+    port: 8092
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇬🇧 英国 节点 93
+    type: ss
+    server: n93.example.com
+    port: 8093
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇩🇪 德国 节点 94
+    type: ss
+    server: n94.example.com
+    port: 8094
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇰🇷 韩国 节点 95
+    type: ss
+    server: n95.example.com
+    port: 8095
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇭🇰 香港 节点 96
+    type: ss
+    server: n96.example.com
+    port: 8096
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇯🇵 日本 节点 97
+    type: ss
+    server: n97.example.com
+    port: 8097
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇺🇸 美国 节点 98
+    type: ss
+    server: n98.example.com
+    port: 8098
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇸🇬 新加坡 节点 99
+    type: ss
+    server: n99.example.com
+    port: 8099
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇹🇼 台湾 节点 100
+    type: ss
+    server: n100.example.com
+    port: 8100
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇬🇧 英国 节点 101
+    type: ss
+    server: n101.example.com
+    port: 8101
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇩🇪 德国 节点 102
+    type: ss
+    server: n102.example.com
+    port: 8102
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇰🇷 韩国 节点 103
+    type: ss
+    server: n103.example.com
+    port: 8103
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇭🇰 香港 节点 104
+    type: ss
+    server: n104.example.com
+    port: 8104
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇯🇵 日本 节点 105
+    type: ss
+    server: n105.example.com
+    port: 8105
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇺🇸 美国 节点 106
+    type: ss
+    server: n106.example.com
+    port: 8106
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇸🇬 新加坡 节点 107
+    type: ss
+    server: n107.example.com
+    port: 8107
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇹🇼 台湾 节点 108
+    type: ss
+    server: n108.example.com
+    port: 8108
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇬🇧 英国 节点 109
+    type: ss
+    server: n109.example.com
+    port: 8109
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇩🇪 德国 节点 110
+    type: ss
+    server: n110.example.com
+    port: 8110
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇰🇷 韩国 节点 111
+    type: ss
+    server: n111.example.com
+    port: 8111
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇭🇰 香港 节点 112
+    type: ss
+    server: n112.example.com
+    port: 8112
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇯🇵 日本 节点 113
+    type: ss
+    server: n113.example.com
+    port: 8113
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇺🇸 美国 节点 114
+    type: ss
+    server: n114.example.com
+    port: 8114
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇸🇬 新加坡 节点 115
+    type: ss
+    server: n115.example.com
+    port: 8115
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇹🇼 台湾 节点 116
+    type: ss
+    server: n116.example.com
+    port: 8116
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇬🇧 英国 节点 117
+    type: ss
+    server: n117.example.com
+    port: 8117
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇩🇪 德国 节点 118
+    type: ss
+    server: n118.example.com
+    port: 8118
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇰🇷 韩国 节点 119
+    type: ss
+    server: n119.example.com
+    port: 8119
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇭🇰 香港 节点 120
+    type: ss
+    server: n120.example.com
+    port: 8120
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇯🇵 日本 节点 121
+    type: ss
+    server: n121.example.com
+    port: 8121
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇺🇸 美国 节点 122
+    type: ss
+    server: n122.example.com
+    port: 8122
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇸🇬 新加坡 节点 123
+    type: ss
+    server: n123.example.com
+    port: 8123
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇹🇼 台湾 节点 124
+    type: ss
+    server: n124.example.com
+    port: 8124
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇬🇧 英国 节点 125
+    type: ss
+    server: n125.example.com
+    port: 8125
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇩🇪 德国 节点 126
+    type: ss
+    server: n126.example.com
+    port: 8126
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇰🇷 韩国 节点 127
+    type: ss
+    server: n127.example.com
+    port: 8127
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇭🇰 香港 节点 128
+    type: ss
+    server: n128.example.com
+    port: 8128
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇯🇵 日本 节点 129
+    type: ss
+    server: n129.example.com
+    port: 8129
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇺🇸 美国 节点 130
+    type: ss
+    server: n130.example.com
+    port: 8130
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇸🇬 新加坡 节点 131
+    type: ss
+    server: n131.example.com
+    port: 8131
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇹🇼 台湾 节点 132
+    type: ss
+    server: n132.example.com
+    port: 8132
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇬🇧 英国 节点 133
+    type: ss
+    server: n133.example.com
+    port: 8133
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇩🇪 德国 节点 134
+    type: ss
+    server: n134.example.com
+    port: 8134
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇰🇷 韩国 节点 135
+    type: ss
+    server: n135.example.com
+    port: 8135
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇭🇰 香港 节点 136
+    type: ss
+    server: n136.example.com
+    port: 8136
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇯🇵 日本 节点 137
+    type: ss
+    server: n137.example.com
+    port: 8137
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇺🇸 美国 节点 138
+    type: ss
+    server: n138.example.com
+    port: 8138
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇸🇬 新加坡 节点 139
+    type: ss
+    server: n139.example.com
+    port: 8139
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇹🇼 台湾 节点 140
+    type: ss
+    server: n140.example.com
+    port: 8140
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇬🇧 英国 节点 141
+    type: ss
+    server: n141.example.com
+    port: 8141
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇩🇪 德国 节点 142
+    type: ss
+    server: n142.example.com
+    port: 8142
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇰🇷 韩国 节点 143
+    type: ss
+    server: n143.example.com
+    port: 8143
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇭🇰 香港 节点 144
+    type: ss
+    server: n144.example.com
+    port: 8144
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇯🇵 日本 节点 145
+    type: ss
+    server: n145.example.com
+    port: 8145
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇺🇸 美国 节点 146
+    type: ss
+    server: n146.example.com
+    port: 8146
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇸🇬 新加坡 节点 147
+    type: ss
+    server: n147.example.com
+    port: 8147
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇹🇼 台湾 节点 148
+    type: ss
+    server: n148.example.com
+    port: 8148
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇬🇧 英国 节点 149
+    type: ss
+    server: n149.example.com
+    port: 8149
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇩🇪 德国 节点 150
+    type: ss
+    server: n150.example.com
+    port: 8150
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇰🇷 韩国 节点 151
+    type: ss
+    server: n151.example.com
+    port: 8151
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇭🇰 香港 节点 152
+    type: ss
+    server: n152.example.com
+    port: 8152
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇯🇵 日本 节点 153
+    type: ss
+    server: n153.example.com
+    port: 8153
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇺🇸 美国 节点 154
+    type: ss
+    server: n154.example.com
+    port: 8154
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇸🇬 新加坡 节点 155
+    type: ss
+    server: n155.example.com
+    port: 8155
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇹🇼 台湾 节点 156
+    type: ss
+    server: n156.example.com
+    port: 8156
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇬🇧 英国 节点 157
+    type: ss
+    server: n157.example.com
+    port: 8157
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇩🇪 德国 节点 158
+    type: ss
+    server: n158.example.com
+    port: 8158
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇰🇷 韩国 节点 159
+    type: ss
+    server: n159.example.com
+    port: 8159
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇭🇰 香港 节点 160
+    type: ss
+    server: n160.example.com
+    port: 8160
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇯🇵 日本 节点 161
+    type: ss
+    server: n161.example.com
+    port: 8161
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇺🇸 美国 节点 162
+    type: ss
+    server: n162.example.com
+    port: 8162
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇸🇬 新加坡 节点 163
+    type: ss
+    server: n163.example.com
+    port: 8163
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇹🇼 台湾 节点 164
+    type: ss
+    server: n164.example.com
+    port: 8164
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇬🇧 英国 节点 165
+    type: ss
+    server: n165.example.com
+    port: 8165
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇩🇪 德国 节点 166
+    type: ss
+    server: n166.example.com
+    port: 8166
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇰🇷 韩国 节点 167
+    type: ss
+    server: n167.example.com
+    port: 8167
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇭🇰 香港 节点 168
+    type: ss
+    server: n168.example.com
+    port: 8168
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇯🇵 日本 节点 169
+    type: ss
+    server: n169.example.com
+    port: 8169
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇺🇸 美国 节点 170
+    type: ss
+    server: n170.example.com
+    port: 8170
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇸🇬 新加坡 节点 171
+    type: ss
+    server: n171.example.com
+    port: 8171
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇹🇼 台湾 节点 172
+    type: ss
+    server: n172.example.com
+    port: 8172
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇬🇧 英国 节点 173
+    type: ss
+    server: n173.example.com
+    port: 8173
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇩🇪 德国 节点 174
+    type: ss
+    server: n174.example.com
+    port: 8174
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇰🇷 韩国 节点 175
+    type: ss
+    server: n175.example.com
+    port: 8175
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇭🇰 香港 节点 176
+    type: ss
+    server: n176.example.com
+    port: 8176
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇯🇵 日本 节点 177
+    type: ss
+    server: n177.example.com
+    port: 8177
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇺🇸 美国 节点 178
+    type: ss
+    server: n178.example.com
+    port: 8178
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇸🇬 新加坡 节点 179
+    type: ss
+    server: n179.example.com
+    port: 8179
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇹🇼 台湾 节点 180
+    type: ss
+    server: n180.example.com
+    port: 8180
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇬🇧 英国 节点 181
+    type: ss
+    server: n181.example.com
+    port: 8181
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇩🇪 德国 节点 182
+    type: ss
+    server: n182.example.com
+    port: 8182
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇰🇷 韩国 节点 183
+    type: ss
+    server: n183.example.com
+    port: 8183
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇭🇰 香港 节点 184
+    type: ss
+    server: n184.example.com
+    port: 8184
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇯🇵 日本 节点 185
+    type: ss
+    server: n185.example.com
+    port: 8185
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇺🇸 美国 节点 186
+    type: ss
+    server: n186.example.com
+    port: 8186
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇸🇬 新加坡 节点 187
+    type: ss
+    server: n187.example.com
+    port: 8187
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇹🇼 台湾 节点 188
+    type: ss
+    server: n188.example.com
+    port: 8188
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇬🇧 英国 节点 189
+    type: ss
+    server: n189.example.com
+    port: 8189
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇩🇪 德国 节点 190
+    type: ss
+    server: n190.example.com
+    port: 8190
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇰🇷 韩国 节点 191
+    type: ss
+    server: n191.example.com
+    port: 8191
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇭🇰 香港 节点 192
+    type: ss
+    server: n192.example.com
+    port: 8192
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇯🇵 日本 节点 193
+    type: ss
+    server: n193.example.com
+    port: 8193
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇺🇸 美国 节点 194
+    type: ss
+    server: n194.example.com
+    port: 8194
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇸🇬 新加坡 节点 195
+    type: ss
+    server: n195.example.com
+    port: 8195
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇹🇼 台湾 节点 196
+    type: ss
+    server: n196.example.com
+    port: 8196
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇬🇧 英国 节点 197
+    type: ss
+    server: n197.example.com
+    port: 8197
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇩🇪 德国 节点 198
+    type: ss
+    server: n198.example.com
+    port: 8198
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇰🇷 韩国 节点 199
+    type: ss
+    server: n199.example.com
+    port: 8199
+    cipher: aes-256-gcm
+    password: pw123
+  - name: 🇨🇳 直连 | 双栈
+    type: direct
+  - name: 🇨🇳 直连 | IPv4优先
+    type: direct
+    ip-version: ipv4-prefer
+  - name: 🇨🇳 直连 | IPv6优先
+    type: direct
+    ip-version: ipv6-prefer
+  - name: 🇨🇳 直连 | 仅IPv4
+    type: direct
+    ip-version: ipv4
+  - name: 🇨🇳 直连 | 仅IPv6
+    type: direct
+    ip-version: ipv6
+proxy-groups:
+  - name: 香港-自动选择
+    type: url-test
+    interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    tolerance: 50
+    exclude-type: DIRECT
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    hidden: true
+    proxies:
+      - 🇭🇰 香港 节点 0
+      - 🇭🇰 香港 节点 8
+      - 🇭🇰 香港 节点 16
+      - 🇭🇰 香港 节点 24
+      - 🇭🇰 香港 节点 32
+      - 🇭🇰 香港 节点 40
+      - 🇭🇰 香港 节点 48
+      - 🇭🇰 香港 节点 56
+      - 🇭🇰 香港 节点 64
+      - 🇭🇰 香港 节点 72
+      - 🇭🇰 香港 节点 80
+      - 🇭🇰 香港 节点 88
+      - 🇭🇰 香港 节点 96
+      - 🇭🇰 香港 节点 104
+      - 🇭🇰 香港 节点 112
+      - 🇭🇰 香港 节点 120
+      - 🇭🇰 香港 节点 128
+      - 🇭🇰 香港 节点 136
+      - 🇭🇰 香港 节点 144
+      - 🇭🇰 香港 节点 152
+      - 🇭🇰 香港 节点 160
+      - 🇭🇰 香港 节点 168
+      - 🇭🇰 香港 节点 176
+      - 🇭🇰 香港 节点 184
+      - 🇭🇰 香港 节点 192
+  - name: 香港
+    type: select
+    interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    proxies:
+      - 香港-自动选择
+      - 🇭🇰 香港 节点 0
+      - 🇭🇰 香港 节点 8
+      - 🇭🇰 香港 节点 16
+      - 🇭🇰 香港 节点 24
+      - 🇭🇰 香港 节点 32
+      - 🇭🇰 香港 节点 40
+      - 🇭🇰 香港 节点 48
+      - 🇭🇰 香港 节点 56
+      - 🇭🇰 香港 节点 64
+      - 🇭🇰 香港 节点 72
+      - 🇭🇰 香港 节点 80
+      - 🇭🇰 香港 节点 88
+      - 🇭🇰 香港 节点 96
+      - 🇭🇰 香港 节点 104
+      - 🇭🇰 香港 节点 112
+      - 🇭🇰 香港 节点 120
+      - 🇭🇰 香港 节点 128
+      - 🇭🇰 香港 节点 136
+      - 🇭🇰 香港 节点 144
+      - 🇭🇰 香港 节点 152
+      - 🇭🇰 香港 节点 160
+      - 🇭🇰 香港 节点 168
+      - 🇭🇰 香港 节点 176
+      - 🇭🇰 香港 节点 184
+      - 🇭🇰 香港 节点 192
+  - name: 台湾-自动选择
+    type: url-test
+    interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    tolerance: 50
+    exclude-type: DIRECT
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    hidden: true
+    proxies:
+      - 🇹🇼 台湾 节点 4
+      - 🇹🇼 台湾 节点 12
+      - 🇹🇼 台湾 节点 20
+      - 🇹🇼 台湾 节点 28
+      - 🇹🇼 台湾 节点 36
+      - 🇹🇼 台湾 节点 44
+      - 🇹🇼 台湾 节点 52
+      - 🇹🇼 台湾 节点 60
+      - 🇹🇼 台湾 节点 68
+      - 🇹🇼 台湾 节点 76
+      - 🇹🇼 台湾 节点 84
+      - 🇹🇼 台湾 节点 92
+      - 🇹🇼 台湾 节点 100
+      - 🇹🇼 台湾 节点 108
+      - 🇹🇼 台湾 节点 116
+      - 🇹🇼 台湾 节点 124
+      - 🇹🇼 台湾 节点 132
+      - 🇹🇼 台湾 节点 140
+      - 🇹🇼 台湾 节点 148
+      - 🇹🇼 台湾 节点 156
+      - 🇹🇼 台湾 节点 164
+      - 🇹🇼 台湾 节点 172
+      - 🇹🇼 台湾 节点 180
+      - 🇹🇼 台湾 节点 188
+      - 🇹🇼 台湾 节点 196
+  - name: 台湾
+    type: select
+    interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    proxies:
+      - 台湾-自动选择
+      - 🇹🇼 台湾 节点 4
+      - 🇹🇼 台湾 节点 12
+      - 🇹🇼 台湾 节点 20
+      - 🇹🇼 台湾 节点 28
+      - 🇹🇼 台湾 节点 36
+      - 🇹🇼 台湾 节点 44
+      - 🇹🇼 台湾 节点 52
+      - 🇹🇼 台湾 节点 60
+      - 🇹🇼 台湾 节点 68
+      - 🇹🇼 台湾 节点 76
+      - 🇹🇼 台湾 节点 84
+      - 🇹🇼 台湾 节点 92
+      - 🇹🇼 台湾 节点 100
+      - 🇹🇼 台湾 节点 108
+      - 🇹🇼 台湾 节点 116
+      - 🇹🇼 台湾 节点 124
+      - 🇹🇼 台湾 节点 132
+      - 🇹🇼 台湾 节点 140
+      - 🇹🇼 台湾 节点 148
+      - 🇹🇼 台湾 节点 156
+      - 🇹🇼 台湾 节点 164
+      - 🇹🇼 台湾 节点 172
+      - 🇹🇼 台湾 节点 180
+      - 🇹🇼 台湾 节点 188
+      - 🇹🇼 台湾 节点 196
+  - name: 日本-自动选择
+    type: url-test
+    interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    tolerance: 50
+    exclude-type: DIRECT
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    hidden: true
+    proxies:
+      - 🇯🇵 日本 节点 1
+      - 🇯🇵 日本 节点 9
+      - 🇯🇵 日本 节点 17
+      - 🇯🇵 日本 节点 25
+      - 🇯🇵 日本 节点 33
+      - 🇯🇵 日本 节点 41
+      - 🇯🇵 日本 节点 49
+      - 🇯🇵 日本 节点 57
+      - 🇯🇵 日本 节点 65
+      - 🇯🇵 日本 节点 73
+      - 🇯🇵 日本 节点 81
+      - 🇯🇵 日本 节点 89
+      - 🇯🇵 日本 节点 97
+      - 🇯🇵 日本 节点 105
+      - 🇯🇵 日本 节点 113
+      - 🇯🇵 日本 节点 121
+      - 🇯🇵 日本 节点 129
+      - 🇯🇵 日本 节点 137
+      - 🇯🇵 日本 节点 145
+      - 🇯🇵 日本 节点 153
+      - 🇯🇵 日本 节点 161
+      - 🇯🇵 日本 节点 169
+      - 🇯🇵 日本 节点 177
+      - 🇯🇵 日本 节点 185
+      - 🇯🇵 日本 节点 193
+  - name: 日本
+    type: select
+    interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    proxies:
+      - 日本-自动选择
+      - 🇯🇵 日本 节点 1
+      - 🇯🇵 日本 节点 9
+      - 🇯🇵 日本 节点 17
+      - 🇯🇵 日本 节点 25
+      - 🇯🇵 日本 节点 33
+      - 🇯🇵 日本 节点 41
+      - 🇯🇵 日本 节点 49
+      - 🇯🇵 日本 节点 57
+      - 🇯🇵 日本 节点 65
+      - 🇯🇵 日本 节点 73
+      - 🇯🇵 日本 节点 81
+      - 🇯🇵 日本 节点 89
+      - 🇯🇵 日本 节点 97
+      - 🇯🇵 日本 节点 105
+      - 🇯🇵 日本 节点 113
+      - 🇯🇵 日本 节点 121
+      - 🇯🇵 日本 节点 129
+      - 🇯🇵 日本 节点 137
+      - 🇯🇵 日本 节点 145
+      - 🇯🇵 日本 节点 153
+      - 🇯🇵 日本 节点 161
+      - 🇯🇵 日本 节点 169
+      - 🇯🇵 日本 节点 177
+      - 🇯🇵 日本 节点 185
+      - 🇯🇵 日本 节点 193
+  - name: 韩国-自动选择
+    type: url-test
+    interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    tolerance: 50
+    exclude-type: DIRECT
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    hidden: true
+    proxies:
+      - 🇰🇷 韩国 节点 7
+      - 🇰🇷 韩国 节点 15
+      - 🇰🇷 韩国 节点 23
+      - 🇰🇷 韩国 节点 31
+      - 🇰🇷 韩国 节点 39
+      - 🇰🇷 韩国 节点 47
+      - 🇰🇷 韩国 节点 55
+      - 🇰🇷 韩国 节点 63
+      - 🇰🇷 韩国 节点 71
+      - 🇰🇷 韩国 节点 79
+      - 🇰🇷 韩国 节点 87
+      - 🇰🇷 韩国 节点 95
+      - 🇰🇷 韩国 节点 103
+      - 🇰🇷 韩国 节点 111
+      - 🇰🇷 韩国 节点 119
+      - 🇰🇷 韩国 节点 127
+      - 🇰🇷 韩国 节点 135
+      - 🇰🇷 韩国 节点 143
+      - 🇰🇷 韩国 节点 151
+      - 🇰🇷 韩国 节点 159
+      - 🇰🇷 韩国 节点 167
+      - 🇰🇷 韩国 节点 175
+      - 🇰🇷 韩国 节点 183
+      - 🇰🇷 韩国 节点 191
+      - 🇰🇷 韩国 节点 199
+  - name: 韩国
+    type: select
+    interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    proxies:
+      - 韩国-自动选择
+      - 🇰🇷 韩国 节点 7
+      - 🇰🇷 韩国 节点 15
+      - 🇰🇷 韩国 节点 23
+      - 🇰🇷 韩国 节点 31
+      - 🇰🇷 韩国 节点 39
+      - 🇰🇷 韩国 节点 47
+      - 🇰🇷 韩国 节点 55
+      - 🇰🇷 韩国 节点 63
+      - 🇰🇷 韩国 节点 71
+      - 🇰🇷 韩国 节点 79
+      - 🇰🇷 韩国 节点 87
+      - 🇰🇷 韩国 节点 95
+      - 🇰🇷 韩国 节点 103
+      - 🇰🇷 韩国 节点 111
+      - 🇰🇷 韩国 节点 119
+      - 🇰🇷 韩国 节点 127
+      - 🇰🇷 韩国 节点 135
+      - 🇰🇷 韩国 节点 143
+      - 🇰🇷 韩国 节点 151
+      - 🇰🇷 韩国 节点 159
+      - 🇰🇷 韩国 节点 167
+      - 🇰🇷 韩国 节点 175
+      - 🇰🇷 韩国 节点 183
+      - 🇰🇷 韩国 节点 191
+      - 🇰🇷 韩国 节点 199
+  - name: 新加坡-自动选择
+    type: url-test
+    interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    tolerance: 50
+    exclude-type: DIRECT
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    hidden: true
+    proxies:
+      - 🇸🇬 新加坡 节点 3
+      - 🇸🇬 新加坡 节点 11
+      - 🇸🇬 新加坡 节点 19
+      - 🇸🇬 新加坡 节点 27
+      - 🇸🇬 新加坡 节点 35
+      - 🇸🇬 新加坡 节点 43
+      - 🇸🇬 新加坡 节点 51
+      - 🇸🇬 新加坡 节点 59
+      - 🇸🇬 新加坡 节点 67
+      - 🇸🇬 新加坡 节点 75
+      - 🇸🇬 新加坡 节点 83
+      - 🇸🇬 新加坡 节点 91
+      - 🇸🇬 新加坡 节点 99
+      - 🇸🇬 新加坡 节点 107
+      - 🇸🇬 新加坡 节点 115
+      - 🇸🇬 新加坡 节点 123
+      - 🇸🇬 新加坡 节点 131
+      - 🇸🇬 新加坡 节点 139
+      - 🇸🇬 新加坡 节点 147
+      - 🇸🇬 新加坡 节点 155
+      - 🇸🇬 新加坡 节点 163
+      - 🇸🇬 新加坡 节点 171
+      - 🇸🇬 新加坡 节点 179
+      - 🇸🇬 新加坡 节点 187
+      - 🇸🇬 新加坡 节点 195
+  - name: 新加坡
+    type: select
+    interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    proxies:
+      - 新加坡-自动选择
+      - 🇸🇬 新加坡 节点 3
+      - 🇸🇬 新加坡 节点 11
+      - 🇸🇬 新加坡 节点 19
+      - 🇸🇬 新加坡 节点 27
+      - 🇸🇬 新加坡 节点 35
+      - 🇸🇬 新加坡 节点 43
+      - 🇸🇬 新加坡 节点 51
+      - 🇸🇬 新加坡 节点 59
+      - 🇸🇬 新加坡 节点 67
+      - 🇸🇬 新加坡 节点 75
+      - 🇸🇬 新加坡 节点 83
+      - 🇸🇬 新加坡 节点 91
+      - 🇸🇬 新加坡 节点 99
+      - 🇸🇬 新加坡 节点 107
+      - 🇸🇬 新加坡 节点 115
+      - 🇸🇬 新加坡 节点 123
+      - 🇸🇬 新加坡 节点 131
+      - 🇸🇬 新加坡 节点 139
+      - 🇸🇬 新加坡 节点 147
+      - 🇸🇬 新加坡 节点 155
+      - 🇸🇬 新加坡 节点 163
+      - 🇸🇬 新加坡 节点 171
+      - 🇸🇬 新加坡 节点 179
+      - 🇸🇬 新加坡 节点 187
+      - 🇸🇬 新加坡 节点 195
+  - name: 美国-自动选择
+    type: url-test
+    interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    tolerance: 50
+    exclude-type: DIRECT
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    hidden: true
+    proxies:
+      - 🇺🇸 美国 节点 2
+      - 🇺🇸 美国 节点 10
+      - 🇺🇸 美国 节点 18
+      - 🇺🇸 美国 节点 26
+      - 🇺🇸 美国 节点 34
+      - 🇺🇸 美国 节点 42
+      - 🇺🇸 美国 节点 50
+      - 🇺🇸 美国 节点 58
+      - 🇺🇸 美国 节点 66
+      - 🇺🇸 美国 节点 74
+      - 🇺🇸 美国 节点 82
+      - 🇺🇸 美国 节点 90
+      - 🇺🇸 美国 节点 98
+      - 🇺🇸 美国 节点 106
+      - 🇺🇸 美国 节点 114
+      - 🇺🇸 美国 节点 122
+      - 🇺🇸 美国 节点 130
+      - 🇺🇸 美国 节点 138
+      - 🇺🇸 美国 节点 146
+      - 🇺🇸 美国 节点 154
+      - 🇺🇸 美国 节点 162
+      - 🇺🇸 美国 节点 170
+      - 🇺🇸 美国 节点 178
+      - 🇺🇸 美国 节点 186
+      - 🇺🇸 美国 节点 194
+  - name: 美国
+    type: select
+    interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    proxies:
+      - 美国-自动选择
+      - 🇺🇸 美国 节点 2
+      - 🇺🇸 美国 节点 10
+      - 🇺🇸 美国 节点 18
+      - 🇺🇸 美国 节点 26
+      - 🇺🇸 美国 节点 34
+      - 🇺🇸 美国 节点 42
+      - 🇺🇸 美国 节点 50
+      - 🇺🇸 美国 节点 58
+      - 🇺🇸 美国 节点 66
+      - 🇺🇸 美国 节点 74
+      - 🇺🇸 美国 节点 82
+      - 🇺🇸 美国 节点 90
+      - 🇺🇸 美国 节点 98
+      - 🇺🇸 美国 节点 106
+      - 🇺🇸 美国 节点 114
+      - 🇺🇸 美国 节点 122
+      - 🇺🇸 美国 节点 130
+      - 🇺🇸 美国 节点 138
+      - 🇺🇸 美国 节点 146
+      - 🇺🇸 美国 节点 154
+      - 🇺🇸 美国 节点 162
+      - 🇺🇸 美国 节点 170
+      - 🇺🇸 美国 节点 178
+      - 🇺🇸 美国 节点 186
+      - 🇺🇸 美国 节点 194
+  - name: 英国-自动选择
+    type: url-test
+    interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    tolerance: 50
+    exclude-type: DIRECT
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    hidden: true
+    proxies:
+      - 🇬🇧 英国 节点 5
+      - 🇬🇧 英国 节点 13
+      - 🇬🇧 英国 节点 21
+      - 🇬🇧 英国 节点 29
+      - 🇬🇧 英国 节点 37
+      - 🇬🇧 英国 节点 45
+      - 🇬🇧 英国 节点 53
+      - 🇬🇧 英国 节点 61
+      - 🇬🇧 英国 节点 69
+      - 🇬🇧 英国 节点 77
+      - 🇬🇧 英国 节点 85
+      - 🇬🇧 英国 节点 93
+      - 🇬🇧 英国 节点 101
+      - 🇬🇧 英国 节点 109
+      - 🇬🇧 英国 节点 117
+      - 🇬🇧 英国 节点 125
+      - 🇬🇧 英国 节点 133
+      - 🇬🇧 英国 节点 141
+      - 🇬🇧 英国 节点 149
+      - 🇬🇧 英国 节点 157
+      - 🇬🇧 英国 节点 165
+      - 🇬🇧 英国 节点 173
+      - 🇬🇧 英国 节点 181
+      - 🇬🇧 英国 节点 189
+      - 🇬🇧 英国 节点 197
+  - name: 英国
+    type: select
+    interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    proxies:
+      - 英国-自动选择
+      - 🇬🇧 英国 节点 5
+      - 🇬🇧 英国 节点 13
+      - 🇬🇧 英国 节点 21
+      - 🇬🇧 英国 节点 29
+      - 🇬🇧 英国 节点 37
+      - 🇬🇧 英国 节点 45
+      - 🇬🇧 英国 节点 53
+      - 🇬🇧 英国 节点 61
+      - 🇬🇧 英国 节点 69
+      - 🇬🇧 英国 节点 77
+      - 🇬🇧 英国 节点 85
+      - 🇬🇧 英国 节点 93
+      - 🇬🇧 英国 节点 101
+      - 🇬🇧 英国 节点 109
+      - 🇬🇧 英国 节点 117
+      - 🇬🇧 英国 节点 125
+      - 🇬🇧 英国 节点 133
+      - 🇬🇧 英国 节点 141
+      - 🇬🇧 英国 节点 149
+      - 🇬🇧 英国 节点 157
+      - 🇬🇧 英国 节点 165
+      - 🇬🇧 英国 节点 173
+      - 🇬🇧 英国 节点 181
+      - 🇬🇧 英国 节点 189
+      - 🇬🇧 英国 节点 197
+  - name: 德国-自动选择
+    type: url-test
+    interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    tolerance: 50
+    exclude-type: DIRECT
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    hidden: true
+    proxies:
+      - 🇩🇪 德国 节点 6
+      - 🇩🇪 德国 节点 14
+      - 🇩🇪 德国 节点 22
+      - 🇩🇪 德国 节点 30
+      - 🇩🇪 德国 节点 38
+      - 🇩🇪 德国 节点 46
+      - 🇩🇪 德国 节点 54
+      - 🇩🇪 德国 节点 62
+      - 🇩🇪 德国 节点 70
+      - 🇩🇪 德国 节点 78
+      - 🇩🇪 德国 节点 86
+      - 🇩🇪 德国 节点 94
+      - 🇩🇪 德国 节点 102
+      - 🇩🇪 德国 节点 110
+      - 🇩🇪 德国 节点 118
+      - 🇩🇪 德国 节点 126
+      - 🇩🇪 德国 节点 134
+      - 🇩🇪 德国 节点 142
+      - 🇩🇪 德国 节点 150
+      - 🇩🇪 德国 节点 158
+      - 🇩🇪 德国 节点 166
+      - 🇩🇪 德国 节点 174
+      - 🇩🇪 德国 节点 182
+      - 🇩🇪 德国 节点 190
+      - 🇩🇪 德国 节点 198
+  - name: 德国
+    type: select
+    interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    proxies:
+      - 德国-自动选择
+      - 🇩🇪 德国 节点 6
+      - 🇩🇪 德国 节点 14
+      - 🇩🇪 德国 节点 22
+      - 🇩🇪 德国 节点 30
+      - 🇩🇪 德国 节点 38
+      - 🇩🇪 德国 节点 46
+      - 🇩🇪 德国 节点 54
+      - 🇩🇪 德国 节点 62
+      - 🇩🇪 德国 节点 70
+      - 🇩🇪 德国 节点 78
+      - 🇩🇪 德国 节点 86
+      - 🇩🇪 德国 节点 94
+      - 🇩🇪 德国 节点 102
+      - 🇩🇪 德国 节点 110
+      - 🇩🇪 德国 节点 118
+      - 🇩🇪 德国 节点 126
+      - 🇩🇪 德国 节点 134
+      - 🇩🇪 德国 节点 142
+      - 🇩🇪 德国 节点 150
+      - 🇩🇪 德国 节点 158
+      - 🇩🇪 德国 节点 166
+      - 🇩🇪 德国 节点 174
+      - 🇩🇪 德国 节点 182
+      - 🇩🇪 德国 节点 190
+      - 🇩🇪 德国 节点 198
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: GLOBAL
+    proxies:
+      - 默认代理
+      - 手动选择
+      - 自动选择
+      - 负载均衡
+      - 故障转移
+      - FCM
+      - YouTube
+      - Google
+      - Claude
+      - AI
+      - GitHub
+      - Microsoft
+      - Apple
+      - Telegram
+      - Steam
+      - TikTok
+      - Twitter
+      - Meta
+      - Line
+      - Netflix
+      - Emby
+      - PikPak
+      - Spotify
+      - Crypto
+      - EHentai
+      - 远控工具
+      - AdBlock
+      - 漏网之鱼
+      - 香港-自动选择
+      - 香港
+      - 台湾-自动选择
+      - 台湾
+      - 日本-自动选择
+      - 日本
+      - 韩国-自动选择
+      - 韩国
+      - 新加坡-自动选择
+      - 新加坡
+      - 美国-自动选择
+      - 美国
+      - 英国-自动选择
+      - 英国
+      - 德国-自动选择
+      - 德国
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Global.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: 默认代理
+    proxies:
+      - 自动选择
+      - 香港
+      - 台湾
+      - 日本
+      - 韩国
+      - 新加坡
+      - 美国
+      - 英国
+      - 德国
+      - 手动选择
+      - 负载均衡
+      - 故障转移
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Proxy.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: 手动选择
+    proxies:
+      - 🇭🇰 香港 节点 0
+      - 🇯🇵 日本 节点 1
+      - 🇺🇸 美国 节点 2
+      - 🇸🇬 新加坡 节点 3
+      - 🇹🇼 台湾 节点 4
+      - 🇬🇧 英国 节点 5
+      - 🇩🇪 德国 节点 6
+      - 🇰🇷 韩国 节点 7
+      - 🇭🇰 香港 节点 8
+      - 🇯🇵 日本 节点 9
+      - 🇺🇸 美国 节点 10
+      - 🇸🇬 新加坡 节点 11
+      - 🇹🇼 台湾 节点 12
+      - 🇬🇧 英国 节点 13
+      - 🇩🇪 德国 节点 14
+      - 🇰🇷 韩国 节点 15
+      - 🇭🇰 香港 节点 16
+      - 🇯🇵 日本 节点 17
+      - 🇺🇸 美国 节点 18
+      - 🇸🇬 新加坡 节点 19
+      - 🇹🇼 台湾 节点 20
+      - 🇬🇧 英国 节点 21
+      - 🇩🇪 德国 节点 22
+      - 🇰🇷 韩国 节点 23
+      - 🇭🇰 香港 节点 24
+      - 🇯🇵 日本 节点 25
+      - 🇺🇸 美国 节点 26
+      - 🇸🇬 新加坡 节点 27
+      - 🇹🇼 台湾 节点 28
+      - 🇬🇧 英国 节点 29
+      - 🇩🇪 德国 节点 30
+      - 🇰🇷 韩国 节点 31
+      - 🇭🇰 香港 节点 32
+      - 🇯🇵 日本 节点 33
+      - 🇺🇸 美国 节点 34
+      - 🇸🇬 新加坡 节点 35
+      - 🇹🇼 台湾 节点 36
+      - 🇬🇧 英国 节点 37
+      - 🇩🇪 德国 节点 38
+      - 🇰🇷 韩国 节点 39
+      - 🇭🇰 香港 节点 40
+      - 🇯🇵 日本 节点 41
+      - 🇺🇸 美国 节点 42
+      - 🇸🇬 新加坡 节点 43
+      - 🇹🇼 台湾 节点 44
+      - 🇬🇧 英国 节点 45
+      - 🇩🇪 德国 节点 46
+      - 🇰🇷 韩国 节点 47
+      - 🇭🇰 香港 节点 48
+      - 🇯🇵 日本 节点 49
+      - 🇺🇸 美国 节点 50
+      - 🇸🇬 新加坡 节点 51
+      - 🇹🇼 台湾 节点 52
+      - 🇬🇧 英国 节点 53
+      - 🇩🇪 德国 节点 54
+      - 🇰🇷 韩国 节点 55
+      - 🇭🇰 香港 节点 56
+      - 🇯🇵 日本 节点 57
+      - 🇺🇸 美国 节点 58
+      - 🇸🇬 新加坡 节点 59
+      - 🇹🇼 台湾 节点 60
+      - 🇬🇧 英国 节点 61
+      - 🇩🇪 德国 节点 62
+      - 🇰🇷 韩国 节点 63
+      - 🇭🇰 香港 节点 64
+      - 🇯🇵 日本 节点 65
+      - 🇺🇸 美国 节点 66
+      - 🇸🇬 新加坡 节点 67
+      - 🇹🇼 台湾 节点 68
+      - 🇬🇧 英国 节点 69
+      - 🇩🇪 德国 节点 70
+      - 🇰🇷 韩国 节点 71
+      - 🇭🇰 香港 节点 72
+      - 🇯🇵 日本 节点 73
+      - 🇺🇸 美国 节点 74
+      - 🇸🇬 新加坡 节点 75
+      - 🇹🇼 台湾 节点 76
+      - 🇬🇧 英国 节点 77
+      - 🇩🇪 德国 节点 78
+      - 🇰🇷 韩国 节点 79
+      - 🇭🇰 香港 节点 80
+      - 🇯🇵 日本 节点 81
+      - 🇺🇸 美国 节点 82
+      - 🇸🇬 新加坡 节点 83
+      - 🇹🇼 台湾 节点 84
+      - 🇬🇧 英国 节点 85
+      - 🇩🇪 德国 节点 86
+      - 🇰🇷 韩国 节点 87
+      - 🇭🇰 香港 节点 88
+      - 🇯🇵 日本 节点 89
+      - 🇺🇸 美国 节点 90
+      - 🇸🇬 新加坡 节点 91
+      - 🇹🇼 台湾 节点 92
+      - 🇬🇧 英国 节点 93
+      - 🇩🇪 德国 节点 94
+      - 🇰🇷 韩国 节点 95
+      - 🇭🇰 香港 节点 96
+      - 🇯🇵 日本 节点 97
+      - 🇺🇸 美国 节点 98
+      - 🇸🇬 新加坡 节点 99
+      - 🇹🇼 台湾 节点 100
+      - 🇬🇧 英国 节点 101
+      - 🇩🇪 德国 节点 102
+      - 🇰🇷 韩国 节点 103
+      - 🇭🇰 香港 节点 104
+      - 🇯🇵 日本 节点 105
+      - 🇺🇸 美国 节点 106
+      - 🇸🇬 新加坡 节点 107
+      - 🇹🇼 台湾 节点 108
+      - 🇬🇧 英国 节点 109
+      - 🇩🇪 德国 节点 110
+      - 🇰🇷 韩国 节点 111
+      - 🇭🇰 香港 节点 112
+      - 🇯🇵 日本 节点 113
+      - 🇺🇸 美国 节点 114
+      - 🇸🇬 新加坡 节点 115
+      - 🇹🇼 台湾 节点 116
+      - 🇬🇧 英国 节点 117
+      - 🇩🇪 德国 节点 118
+      - 🇰🇷 韩国 节点 119
+      - 🇭🇰 香港 节点 120
+      - 🇯🇵 日本 节点 121
+      - 🇺🇸 美国 节点 122
+      - 🇸🇬 新加坡 节点 123
+      - 🇹🇼 台湾 节点 124
+      - 🇬🇧 英国 节点 125
+      - 🇩🇪 德国 节点 126
+      - 🇰🇷 韩国 节点 127
+      - 🇭🇰 香港 节点 128
+      - 🇯🇵 日本 节点 129
+      - 🇺🇸 美国 节点 130
+      - 🇸🇬 新加坡 节点 131
+      - 🇹🇼 台湾 节点 132
+      - 🇬🇧 英国 节点 133
+      - 🇩🇪 德国 节点 134
+      - 🇰🇷 韩国 节点 135
+      - 🇭🇰 香港 节点 136
+      - 🇯🇵 日本 节点 137
+      - 🇺🇸 美国 节点 138
+      - 🇸🇬 新加坡 节点 139
+      - 🇹🇼 台湾 节点 140
+      - 🇬🇧 英国 节点 141
+      - 🇩🇪 德国 节点 142
+      - 🇰🇷 韩国 节点 143
+      - 🇭🇰 香港 节点 144
+      - 🇯🇵 日本 节点 145
+      - 🇺🇸 美国 节点 146
+      - 🇸🇬 新加坡 节点 147
+      - 🇹🇼 台湾 节点 148
+      - 🇬🇧 英国 节点 149
+      - 🇩🇪 德国 节点 150
+      - 🇰🇷 韩国 节点 151
+      - 🇭🇰 香港 节点 152
+      - 🇯🇵 日本 节点 153
+      - 🇺🇸 美国 节点 154
+      - 🇸🇬 新加坡 节点 155
+      - 🇹🇼 台湾 节点 156
+      - 🇬🇧 英国 节点 157
+      - 🇩🇪 德国 节点 158
+      - 🇰🇷 韩国 节点 159
+      - 🇭🇰 香港 节点 160
+      - 🇯🇵 日本 节点 161
+      - 🇺🇸 美国 节点 162
+      - 🇸🇬 新加坡 节点 163
+      - 🇹🇼 台湾 节点 164
+      - 🇬🇧 英国 节点 165
+      - 🇩🇪 德国 节点 166
+      - 🇰🇷 韩国 节点 167
+      - 🇭🇰 香港 节点 168
+      - 🇯🇵 日本 节点 169
+      - 🇺🇸 美国 节点 170
+      - 🇸🇬 新加坡 节点 171
+      - 🇹🇼 台湾 节点 172
+      - 🇬🇧 英国 节点 173
+      - 🇩🇪 德国 节点 174
+      - 🇰🇷 韩国 节点 175
+      - 🇭🇰 香港 节点 176
+      - 🇯🇵 日本 节点 177
+      - 🇺🇸 美国 节点 178
+      - 🇸🇬 新加坡 节点 179
+      - 🇹🇼 台湾 节点 180
+      - 🇬🇧 英国 节点 181
+      - 🇩🇪 德国 节点 182
+      - 🇰🇷 韩国 节点 183
+      - 🇭🇰 香港 节点 184
+      - 🇯🇵 日本 节点 185
+      - 🇺🇸 美国 节点 186
+      - 🇸🇬 新加坡 节点 187
+      - 🇹🇼 台湾 节点 188
+      - 🇬🇧 英国 节点 189
+      - 🇩🇪 德国 节点 190
+      - 🇰🇷 韩国 节点 191
+      - 🇭🇰 香港 节点 192
+      - 🇯🇵 日本 节点 193
+      - 🇺🇸 美国 节点 194
+      - 🇸🇬 新加坡 节点 195
+      - 🇹🇼 台湾 节点 196
+      - 🇬🇧 英国 节点 197
+      - 🇩🇪 德国 节点 198
+      - 🇰🇷 韩国 节点 199
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Static.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: url-test
+    tolerance: 50
+    exclude-type: DIRECT
+    hidden: true
+    name: 自动选择
+    proxies:
+      - 🇭🇰 香港 节点 0
+      - 🇯🇵 日本 节点 1
+      - 🇺🇸 美国 节点 2
+      - 🇸🇬 新加坡 节点 3
+      - 🇹🇼 台湾 节点 4
+      - 🇬🇧 英国 节点 5
+      - 🇩🇪 德国 节点 6
+      - 🇰🇷 韩国 节点 7
+      - 🇭🇰 香港 节点 8
+      - 🇯🇵 日本 节点 9
+      - 🇺🇸 美国 节点 10
+      - 🇸🇬 新加坡 节点 11
+      - 🇹🇼 台湾 节点 12
+      - 🇬🇧 英国 节点 13
+      - 🇩🇪 德国 节点 14
+      - 🇰🇷 韩国 节点 15
+      - 🇭🇰 香港 节点 16
+      - 🇯🇵 日本 节点 17
+      - 🇺🇸 美国 节点 18
+      - 🇸🇬 新加坡 节点 19
+      - 🇹🇼 台湾 节点 20
+      - 🇬🇧 英国 节点 21
+      - 🇩🇪 德国 节点 22
+      - 🇰🇷 韩国 节点 23
+      - 🇭🇰 香港 节点 24
+      - 🇯🇵 日本 节点 25
+      - 🇺🇸 美国 节点 26
+      - 🇸🇬 新加坡 节点 27
+      - 🇹🇼 台湾 节点 28
+      - 🇬🇧 英国 节点 29
+      - 🇩🇪 德国 节点 30
+      - 🇰🇷 韩国 节点 31
+      - 🇭🇰 香港 节点 32
+      - 🇯🇵 日本 节点 33
+      - 🇺🇸 美国 节点 34
+      - 🇸🇬 新加坡 节点 35
+      - 🇹🇼 台湾 节点 36
+      - 🇬🇧 英国 节点 37
+      - 🇩🇪 德国 节点 38
+      - 🇰🇷 韩国 节点 39
+      - 🇭🇰 香港 节点 40
+      - 🇯🇵 日本 节点 41
+      - 🇺🇸 美国 节点 42
+      - 🇸🇬 新加坡 节点 43
+      - 🇹🇼 台湾 节点 44
+      - 🇬🇧 英国 节点 45
+      - 🇩🇪 德国 节点 46
+      - 🇰🇷 韩国 节点 47
+      - 🇭🇰 香港 节点 48
+      - 🇯🇵 日本 节点 49
+      - 🇺🇸 美国 节点 50
+      - 🇸🇬 新加坡 节点 51
+      - 🇹🇼 台湾 节点 52
+      - 🇬🇧 英国 节点 53
+      - 🇩🇪 德国 节点 54
+      - 🇰🇷 韩国 节点 55
+      - 🇭🇰 香港 节点 56
+      - 🇯🇵 日本 节点 57
+      - 🇺🇸 美国 节点 58
+      - 🇸🇬 新加坡 节点 59
+      - 🇹🇼 台湾 节点 60
+      - 🇬🇧 英国 节点 61
+      - 🇩🇪 德国 节点 62
+      - 🇰🇷 韩国 节点 63
+      - 🇭🇰 香港 节点 64
+      - 🇯🇵 日本 节点 65
+      - 🇺🇸 美国 节点 66
+      - 🇸🇬 新加坡 节点 67
+      - 🇹🇼 台湾 节点 68
+      - 🇬🇧 英国 节点 69
+      - 🇩🇪 德国 节点 70
+      - 🇰🇷 韩国 节点 71
+      - 🇭🇰 香港 节点 72
+      - 🇯🇵 日本 节点 73
+      - 🇺🇸 美国 节点 74
+      - 🇸🇬 新加坡 节点 75
+      - 🇹🇼 台湾 节点 76
+      - 🇬🇧 英国 节点 77
+      - 🇩🇪 德国 节点 78
+      - 🇰🇷 韩国 节点 79
+      - 🇭🇰 香港 节点 80
+      - 🇯🇵 日本 节点 81
+      - 🇺🇸 美国 节点 82
+      - 🇸🇬 新加坡 节点 83
+      - 🇹🇼 台湾 节点 84
+      - 🇬🇧 英国 节点 85
+      - 🇩🇪 德国 节点 86
+      - 🇰🇷 韩国 节点 87
+      - 🇭🇰 香港 节点 88
+      - 🇯🇵 日本 节点 89
+      - 🇺🇸 美国 节点 90
+      - 🇸🇬 新加坡 节点 91
+      - 🇹🇼 台湾 节点 92
+      - 🇬🇧 英国 节点 93
+      - 🇩🇪 德国 节点 94
+      - 🇰🇷 韩国 节点 95
+      - 🇭🇰 香港 节点 96
+      - 🇯🇵 日本 节点 97
+      - 🇺🇸 美国 节点 98
+      - 🇸🇬 新加坡 节点 99
+      - 🇹🇼 台湾 节点 100
+      - 🇬🇧 英国 节点 101
+      - 🇩🇪 德国 节点 102
+      - 🇰🇷 韩国 节点 103
+      - 🇭🇰 香港 节点 104
+      - 🇯🇵 日本 节点 105
+      - 🇺🇸 美国 节点 106
+      - 🇸🇬 新加坡 节点 107
+      - 🇹🇼 台湾 节点 108
+      - 🇬🇧 英国 节点 109
+      - 🇩🇪 德国 节点 110
+      - 🇰🇷 韩国 节点 111
+      - 🇭🇰 香港 节点 112
+      - 🇯🇵 日本 节点 113
+      - 🇺🇸 美国 节点 114
+      - 🇸🇬 新加坡 节点 115
+      - 🇹🇼 台湾 节点 116
+      - 🇬🇧 英国 节点 117
+      - 🇩🇪 德国 节点 118
+      - 🇰🇷 韩国 节点 119
+      - 🇭🇰 香港 节点 120
+      - 🇯🇵 日本 节点 121
+      - 🇺🇸 美国 节点 122
+      - 🇸🇬 新加坡 节点 123
+      - 🇹🇼 台湾 节点 124
+      - 🇬🇧 英国 节点 125
+      - 🇩🇪 德国 节点 126
+      - 🇰🇷 韩国 节点 127
+      - 🇭🇰 香港 节点 128
+      - 🇯🇵 日本 节点 129
+      - 🇺🇸 美国 节点 130
+      - 🇸🇬 新加坡 节点 131
+      - 🇹🇼 台湾 节点 132
+      - 🇬🇧 英国 节点 133
+      - 🇩🇪 德国 节点 134
+      - 🇰🇷 韩国 节点 135
+      - 🇭🇰 香港 节点 136
+      - 🇯🇵 日本 节点 137
+      - 🇺🇸 美国 节点 138
+      - 🇸🇬 新加坡 节点 139
+      - 🇹🇼 台湾 节点 140
+      - 🇬🇧 英国 节点 141
+      - 🇩🇪 德国 节点 142
+      - 🇰🇷 韩国 节点 143
+      - 🇭🇰 香港 节点 144
+      - 🇯🇵 日本 节点 145
+      - 🇺🇸 美国 节点 146
+      - 🇸🇬 新加坡 节点 147
+      - 🇹🇼 台湾 节点 148
+      - 🇬🇧 英国 节点 149
+      - 🇩🇪 德国 节点 150
+      - 🇰🇷 韩国 节点 151
+      - 🇭🇰 香港 节点 152
+      - 🇯🇵 日本 节点 153
+      - 🇺🇸 美国 节点 154
+      - 🇸🇬 新加坡 节点 155
+      - 🇹🇼 台湾 节点 156
+      - 🇬🇧 英国 节点 157
+      - 🇩🇪 德国 节点 158
+      - 🇰🇷 韩国 节点 159
+      - 🇭🇰 香港 节点 160
+      - 🇯🇵 日本 节点 161
+      - 🇺🇸 美国 节点 162
+      - 🇸🇬 新加坡 节点 163
+      - 🇹🇼 台湾 节点 164
+      - 🇬🇧 英国 节点 165
+      - 🇩🇪 德国 节点 166
+      - 🇰🇷 韩国 节点 167
+      - 🇭🇰 香港 节点 168
+      - 🇯🇵 日本 节点 169
+      - 🇺🇸 美国 节点 170
+      - 🇸🇬 新加坡 节点 171
+      - 🇹🇼 台湾 节点 172
+      - 🇬🇧 英国 节点 173
+      - 🇩🇪 德国 节点 174
+      - 🇰🇷 韩国 节点 175
+      - 🇭🇰 香港 节点 176
+      - 🇯🇵 日本 节点 177
+      - 🇺🇸 美国 节点 178
+      - 🇸🇬 新加坡 节点 179
+      - 🇹🇼 台湾 节点 180
+      - 🇬🇧 英国 节点 181
+      - 🇩🇪 德国 节点 182
+      - 🇰🇷 韩国 节点 183
+      - 🇭🇰 香港 节点 184
+      - 🇯🇵 日本 节点 185
+      - 🇺🇸 美国 节点 186
+      - 🇸🇬 新加坡 节点 187
+      - 🇹🇼 台湾 节点 188
+      - 🇬🇧 英国 节点 189
+      - 🇩🇪 德国 节点 190
+      - 🇰🇷 韩国 节点 191
+      - 🇭🇰 香港 节点 192
+      - 🇯🇵 日本 节点 193
+      - 🇺🇸 美国 节点 194
+      - 🇸🇬 新加坡 节点 195
+      - 🇹🇼 台湾 节点 196
+      - 🇬🇧 英国 节点 197
+      - 🇩🇪 德国 节点 198
+      - 🇰🇷 韩国 节点 199
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: load-balance
+    strategy: sticky-sessions
+    exclude-type: DIRECT
+    hidden: true
+    name: 负载均衡
+    proxies:
+      - 🇭🇰 香港 节点 0
+      - 🇯🇵 日本 节点 1
+      - 🇺🇸 美国 节点 2
+      - 🇸🇬 新加坡 节点 3
+      - 🇹🇼 台湾 节点 4
+      - 🇬🇧 英国 节点 5
+      - 🇩🇪 德国 节点 6
+      - 🇰🇷 韩国 节点 7
+      - 🇭🇰 香港 节点 8
+      - 🇯🇵 日本 节点 9
+      - 🇺🇸 美国 节点 10
+      - 🇸🇬 新加坡 节点 11
+      - 🇹🇼 台湾 节点 12
+      - 🇬🇧 英国 节点 13
+      - 🇩🇪 德国 节点 14
+      - 🇰🇷 韩国 节点 15
+      - 🇭🇰 香港 节点 16
+      - 🇯🇵 日本 节点 17
+      - 🇺🇸 美国 节点 18
+      - 🇸🇬 新加坡 节点 19
+      - 🇹🇼 台湾 节点 20
+      - 🇬🇧 英国 节点 21
+      - 🇩🇪 德国 节点 22
+      - 🇰🇷 韩国 节点 23
+      - 🇭🇰 香港 节点 24
+      - 🇯🇵 日本 节点 25
+      - 🇺🇸 美国 节点 26
+      - 🇸🇬 新加坡 节点 27
+      - 🇹🇼 台湾 节点 28
+      - 🇬🇧 英国 节点 29
+      - 🇩🇪 德国 节点 30
+      - 🇰🇷 韩国 节点 31
+      - 🇭🇰 香港 节点 32
+      - 🇯🇵 日本 节点 33
+      - 🇺🇸 美国 节点 34
+      - 🇸🇬 新加坡 节点 35
+      - 🇹🇼 台湾 节点 36
+      - 🇬🇧 英国 节点 37
+      - 🇩🇪 德国 节点 38
+      - 🇰🇷 韩国 节点 39
+      - 🇭🇰 香港 节点 40
+      - 🇯🇵 日本 节点 41
+      - 🇺🇸 美国 节点 42
+      - 🇸🇬 新加坡 节点 43
+      - 🇹🇼 台湾 节点 44
+      - 🇬🇧 英国 节点 45
+      - 🇩🇪 德国 节点 46
+      - 🇰🇷 韩国 节点 47
+      - 🇭🇰 香港 节点 48
+      - 🇯🇵 日本 节点 49
+      - 🇺🇸 美国 节点 50
+      - 🇸🇬 新加坡 节点 51
+      - 🇹🇼 台湾 节点 52
+      - 🇬🇧 英国 节点 53
+      - 🇩🇪 德国 节点 54
+      - 🇰🇷 韩国 节点 55
+      - 🇭🇰 香港 节点 56
+      - 🇯🇵 日本 节点 57
+      - 🇺🇸 美国 节点 58
+      - 🇸🇬 新加坡 节点 59
+      - 🇹🇼 台湾 节点 60
+      - 🇬🇧 英国 节点 61
+      - 🇩🇪 德国 节点 62
+      - 🇰🇷 韩国 节点 63
+      - 🇭🇰 香港 节点 64
+      - 🇯🇵 日本 节点 65
+      - 🇺🇸 美国 节点 66
+      - 🇸🇬 新加坡 节点 67
+      - 🇹🇼 台湾 节点 68
+      - 🇬🇧 英国 节点 69
+      - 🇩🇪 德国 节点 70
+      - 🇰🇷 韩国 节点 71
+      - 🇭🇰 香港 节点 72
+      - 🇯🇵 日本 节点 73
+      - 🇺🇸 美国 节点 74
+      - 🇸🇬 新加坡 节点 75
+      - 🇹🇼 台湾 节点 76
+      - 🇬🇧 英国 节点 77
+      - 🇩🇪 德国 节点 78
+      - 🇰🇷 韩国 节点 79
+      - 🇭🇰 香港 节点 80
+      - 🇯🇵 日本 节点 81
+      - 🇺🇸 美国 节点 82
+      - 🇸🇬 新加坡 节点 83
+      - 🇹🇼 台湾 节点 84
+      - 🇬🇧 英国 节点 85
+      - 🇩🇪 德国 节点 86
+      - 🇰🇷 韩国 节点 87
+      - 🇭🇰 香港 节点 88
+      - 🇯🇵 日本 节点 89
+      - 🇺🇸 美国 节点 90
+      - 🇸🇬 新加坡 节点 91
+      - 🇹🇼 台湾 节点 92
+      - 🇬🇧 英国 节点 93
+      - 🇩🇪 德国 节点 94
+      - 🇰🇷 韩国 节点 95
+      - 🇭🇰 香港 节点 96
+      - 🇯🇵 日本 节点 97
+      - 🇺🇸 美国 节点 98
+      - 🇸🇬 新加坡 节点 99
+      - 🇹🇼 台湾 节点 100
+      - 🇬🇧 英国 节点 101
+      - 🇩🇪 德国 节点 102
+      - 🇰🇷 韩国 节点 103
+      - 🇭🇰 香港 节点 104
+      - 🇯🇵 日本 节点 105
+      - 🇺🇸 美国 节点 106
+      - 🇸🇬 新加坡 节点 107
+      - 🇹🇼 台湾 节点 108
+      - 🇬🇧 英国 节点 109
+      - 🇩🇪 德国 节点 110
+      - 🇰🇷 韩国 节点 111
+      - 🇭🇰 香港 节点 112
+      - 🇯🇵 日本 节点 113
+      - 🇺🇸 美国 节点 114
+      - 🇸🇬 新加坡 节点 115
+      - 🇹🇼 台湾 节点 116
+      - 🇬🇧 英国 节点 117
+      - 🇩🇪 德国 节点 118
+      - 🇰🇷 韩国 节点 119
+      - 🇭🇰 香港 节点 120
+      - 🇯🇵 日本 节点 121
+      - 🇺🇸 美国 节点 122
+      - 🇸🇬 新加坡 节点 123
+      - 🇹🇼 台湾 节点 124
+      - 🇬🇧 英国 节点 125
+      - 🇩🇪 德国 节点 126
+      - 🇰🇷 韩国 节点 127
+      - 🇭🇰 香港 节点 128
+      - 🇯🇵 日本 节点 129
+      - 🇺🇸 美国 节点 130
+      - 🇸🇬 新加坡 节点 131
+      - 🇹🇼 台湾 节点 132
+      - 🇬🇧 英国 节点 133
+      - 🇩🇪 德国 节点 134
+      - 🇰🇷 韩国 节点 135
+      - 🇭🇰 香港 节点 136
+      - 🇯🇵 日本 节点 137
+      - 🇺🇸 美国 节点 138
+      - 🇸🇬 新加坡 节点 139
+      - 🇹🇼 台湾 节点 140
+      - 🇬🇧 英国 节点 141
+      - 🇩🇪 德国 节点 142
+      - 🇰🇷 韩国 节点 143
+      - 🇭🇰 香港 节点 144
+      - 🇯🇵 日本 节点 145
+      - 🇺🇸 美国 节点 146
+      - 🇸🇬 新加坡 节点 147
+      - 🇹🇼 台湾 节点 148
+      - 🇬🇧 英国 节点 149
+      - 🇩🇪 德国 节点 150
+      - 🇰🇷 韩国 节点 151
+      - 🇭🇰 香港 节点 152
+      - 🇯🇵 日本 节点 153
+      - 🇺🇸 美国 节点 154
+      - 🇸🇬 新加坡 节点 155
+      - 🇹🇼 台湾 节点 156
+      - 🇬🇧 英国 节点 157
+      - 🇩🇪 德国 节点 158
+      - 🇰🇷 韩国 节点 159
+      - 🇭🇰 香港 节点 160
+      - 🇯🇵 日本 节点 161
+      - 🇺🇸 美国 节点 162
+      - 🇸🇬 新加坡 节点 163
+      - 🇹🇼 台湾 节点 164
+      - 🇬🇧 英国 节点 165
+      - 🇩🇪 德国 节点 166
+      - 🇰🇷 韩国 节点 167
+      - 🇭🇰 香港 节点 168
+      - 🇯🇵 日本 节点 169
+      - 🇺🇸 美国 节点 170
+      - 🇸🇬 新加坡 节点 171
+      - 🇹🇼 台湾 节点 172
+      - 🇬🇧 英国 节点 173
+      - 🇩🇪 德国 节点 174
+      - 🇰🇷 韩国 节点 175
+      - 🇭🇰 香港 节点 176
+      - 🇯🇵 日本 节点 177
+      - 🇺🇸 美国 节点 178
+      - 🇸🇬 新加坡 节点 179
+      - 🇹🇼 台湾 节点 180
+      - 🇬🇧 英国 节点 181
+      - 🇩🇪 德国 节点 182
+      - 🇰🇷 韩国 节点 183
+      - 🇭🇰 香港 节点 184
+      - 🇯🇵 日本 节点 185
+      - 🇺🇸 美国 节点 186
+      - 🇸🇬 新加坡 节点 187
+      - 🇹🇼 台湾 节点 188
+      - 🇬🇧 英国 节点 189
+      - 🇩🇪 德国 节点 190
+      - 🇰🇷 韩国 节点 191
+      - 🇭🇰 香港 节点 192
+      - 🇯🇵 日本 节点 193
+      - 🇺🇸 美国 节点 194
+      - 🇸🇬 新加坡 节点 195
+      - 🇹🇼 台湾 节点 196
+      - 🇬🇧 英国 节点 197
+      - 🇩🇪 德国 节点 198
+      - 🇰🇷 韩国 节点 199
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/RoundRobin.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: fallback
+    exclude-type: DIRECT
+    name: 故障转移
+    proxies:
+      - 🇭🇰 香港 节点 0
+      - 🇯🇵 日本 节点 1
+      - 🇺🇸 美国 节点 2
+      - 🇸🇬 新加坡 节点 3
+      - 🇹🇼 台湾 节点 4
+      - 🇬🇧 英国 节点 5
+      - 🇩🇪 德国 节点 6
+      - 🇰🇷 韩国 节点 7
+      - 🇭🇰 香港 节点 8
+      - 🇯🇵 日本 节点 9
+      - 🇺🇸 美国 节点 10
+      - 🇸🇬 新加坡 节点 11
+      - 🇹🇼 台湾 节点 12
+      - 🇬🇧 英国 节点 13
+      - 🇩🇪 德国 节点 14
+      - 🇰🇷 韩国 节点 15
+      - 🇭🇰 香港 节点 16
+      - 🇯🇵 日本 节点 17
+      - 🇺🇸 美国 节点 18
+      - 🇸🇬 新加坡 节点 19
+      - 🇹🇼 台湾 节点 20
+      - 🇬🇧 英国 节点 21
+      - 🇩🇪 德国 节点 22
+      - 🇰🇷 韩国 节点 23
+      - 🇭🇰 香港 节点 24
+      - 🇯🇵 日本 节点 25
+      - 🇺🇸 美国 节点 26
+      - 🇸🇬 新加坡 节点 27
+      - 🇹🇼 台湾 节点 28
+      - 🇬🇧 英国 节点 29
+      - 🇩🇪 德国 节点 30
+      - 🇰🇷 韩国 节点 31
+      - 🇭🇰 香港 节点 32
+      - 🇯🇵 日本 节点 33
+      - 🇺🇸 美国 节点 34
+      - 🇸🇬 新加坡 节点 35
+      - 🇹🇼 台湾 节点 36
+      - 🇬🇧 英国 节点 37
+      - 🇩🇪 德国 节点 38
+      - 🇰🇷 韩国 节点 39
+      - 🇭🇰 香港 节点 40
+      - 🇯🇵 日本 节点 41
+      - 🇺🇸 美国 节点 42
+      - 🇸🇬 新加坡 节点 43
+      - 🇹🇼 台湾 节点 44
+      - 🇬🇧 英国 节点 45
+      - 🇩🇪 德国 节点 46
+      - 🇰🇷 韩国 节点 47
+      - 🇭🇰 香港 节点 48
+      - 🇯🇵 日本 节点 49
+      - 🇺🇸 美国 节点 50
+      - 🇸🇬 新加坡 节点 51
+      - 🇹🇼 台湾 节点 52
+      - 🇬🇧 英国 节点 53
+      - 🇩🇪 德国 节点 54
+      - 🇰🇷 韩国 节点 55
+      - 🇭🇰 香港 节点 56
+      - 🇯🇵 日本 节点 57
+      - 🇺🇸 美国 节点 58
+      - 🇸🇬 新加坡 节点 59
+      - 🇹🇼 台湾 节点 60
+      - 🇬🇧 英国 节点 61
+      - 🇩🇪 德国 节点 62
+      - 🇰🇷 韩国 节点 63
+      - 🇭🇰 香港 节点 64
+      - 🇯🇵 日本 节点 65
+      - 🇺🇸 美国 节点 66
+      - 🇸🇬 新加坡 节点 67
+      - 🇹🇼 台湾 节点 68
+      - 🇬🇧 英国 节点 69
+      - 🇩🇪 德国 节点 70
+      - 🇰🇷 韩国 节点 71
+      - 🇭🇰 香港 节点 72
+      - 🇯🇵 日本 节点 73
+      - 🇺🇸 美国 节点 74
+      - 🇸🇬 新加坡 节点 75
+      - 🇹🇼 台湾 节点 76
+      - 🇬🇧 英国 节点 77
+      - 🇩🇪 德国 节点 78
+      - 🇰🇷 韩国 节点 79
+      - 🇭🇰 香港 节点 80
+      - 🇯🇵 日本 节点 81
+      - 🇺🇸 美国 节点 82
+      - 🇸🇬 新加坡 节点 83
+      - 🇹🇼 台湾 节点 84
+      - 🇬🇧 英国 节点 85
+      - 🇩🇪 德国 节点 86
+      - 🇰🇷 韩国 节点 87
+      - 🇭🇰 香港 节点 88
+      - 🇯🇵 日本 节点 89
+      - 🇺🇸 美国 节点 90
+      - 🇸🇬 新加坡 节点 91
+      - 🇹🇼 台湾 节点 92
+      - 🇬🇧 英国 节点 93
+      - 🇩🇪 德国 节点 94
+      - 🇰🇷 韩国 节点 95
+      - 🇭🇰 香港 节点 96
+      - 🇯🇵 日本 节点 97
+      - 🇺🇸 美国 节点 98
+      - 🇸🇬 新加坡 节点 99
+      - 🇹🇼 台湾 节点 100
+      - 🇬🇧 英国 节点 101
+      - 🇩🇪 德国 节点 102
+      - 🇰🇷 韩国 节点 103
+      - 🇭🇰 香港 节点 104
+      - 🇯🇵 日本 节点 105
+      - 🇺🇸 美国 节点 106
+      - 🇸🇬 新加坡 节点 107
+      - 🇹🇼 台湾 节点 108
+      - 🇬🇧 英国 节点 109
+      - 🇩🇪 德国 节点 110
+      - 🇰🇷 韩国 节点 111
+      - 🇭🇰 香港 节点 112
+      - 🇯🇵 日本 节点 113
+      - 🇺🇸 美国 节点 114
+      - 🇸🇬 新加坡 节点 115
+      - 🇹🇼 台湾 节点 116
+      - 🇬🇧 英国 节点 117
+      - 🇩🇪 德国 节点 118
+      - 🇰🇷 韩国 节点 119
+      - 🇭🇰 香港 节点 120
+      - 🇯🇵 日本 节点 121
+      - 🇺🇸 美国 节点 122
+      - 🇸🇬 新加坡 节点 123
+      - 🇹🇼 台湾 节点 124
+      - 🇬🇧 英国 节点 125
+      - 🇩🇪 德国 节点 126
+      - 🇰🇷 韩国 节点 127
+      - 🇭🇰 香港 节点 128
+      - 🇯🇵 日本 节点 129
+      - 🇺🇸 美国 节点 130
+      - 🇸🇬 新加坡 节点 131
+      - 🇹🇼 台湾 节点 132
+      - 🇬🇧 英国 节点 133
+      - 🇩🇪 德国 节点 134
+      - 🇰🇷 韩国 节点 135
+      - 🇭🇰 香港 节点 136
+      - 🇯🇵 日本 节点 137
+      - 🇺🇸 美国 节点 138
+      - 🇸🇬 新加坡 节点 139
+      - 🇹🇼 台湾 节点 140
+      - 🇬🇧 英国 节点 141
+      - 🇩🇪 德国 节点 142
+      - 🇰🇷 韩国 节点 143
+      - 🇭🇰 香港 节点 144
+      - 🇯🇵 日本 节点 145
+      - 🇺🇸 美国 节点 146
+      - 🇸🇬 新加坡 节点 147
+      - 🇹🇼 台湾 节点 148
+      - 🇬🇧 英国 节点 149
+      - 🇩🇪 德国 节点 150
+      - 🇰🇷 韩国 节点 151
+      - 🇭🇰 香港 节点 152
+      - 🇯🇵 日本 节点 153
+      - 🇺🇸 美国 节点 154
+      - 🇸🇬 新加坡 节点 155
+      - 🇹🇼 台湾 节点 156
+      - 🇬🇧 英国 节点 157
+      - 🇩🇪 德国 节点 158
+      - 🇰🇷 韩国 节点 159
+      - 🇭🇰 香港 节点 160
+      - 🇯🇵 日本 节点 161
+      - 🇺🇸 美国 节点 162
+      - 🇸🇬 新加坡 节点 163
+      - 🇹🇼 台湾 节点 164
+      - 🇬🇧 英国 节点 165
+      - 🇩🇪 德国 节点 166
+      - 🇰🇷 韩国 节点 167
+      - 🇭🇰 香港 节点 168
+      - 🇯🇵 日本 节点 169
+      - 🇺🇸 美国 节点 170
+      - 🇸🇬 新加坡 节点 171
+      - 🇹🇼 台湾 节点 172
+      - 🇬🇧 英国 节点 173
+      - 🇩🇪 德国 节点 174
+      - 🇰🇷 韩国 节点 175
+      - 🇭🇰 香港 节点 176
+      - 🇯🇵 日本 节点 177
+      - 🇺🇸 美国 节点 178
+      - 🇸🇬 新加坡 节点 179
+      - 🇹🇼 台湾 节点 180
+      - 🇬🇧 英国 节点 181
+      - 🇩🇪 德国 节点 182
+      - 🇰🇷 韩国 节点 183
+      - 🇭🇰 香港 节点 184
+      - 🇯🇵 日本 节点 185
+      - 🇺🇸 美国 节点 186
+      - 🇸🇬 新加坡 节点 187
+      - 🇹🇼 台湾 节点 188
+      - 🇬🇧 英国 节点 189
+      - 🇩🇪 德国 节点 190
+      - 🇰🇷 韩国 节点 191
+      - 🇭🇰 香港 节点 192
+      - 🇯🇵 日本 节点 193
+      - 🇺🇸 美国 节点 194
+      - 🇸🇬 新加坡 节点 195
+      - 🇹🇼 台湾 节点 196
+      - 🇬🇧 英国 节点 197
+      - 🇩🇪 德国 节点 198
+      - 🇰🇷 韩国 节点 199
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: FCM
+    proxies:
+      - 默认代理
+      - 手动选择
+      - 自动选择
+      - 负载均衡
+      - 故障转移
+      - 香港
+      - 台湾
+      - 日本
+      - 韩国
+      - 新加坡
+      - 美国
+      - 英国
+      - 德国
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Fcm.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: YouTube
+    proxies:
+      - 默认代理
+      - 手动选择
+      - 自动选择
+      - 负载均衡
+      - 故障转移
+      - 香港
+      - 台湾
+      - 日本
+      - 韩国
+      - 新加坡
+      - 美国
+      - 英国
+      - 德国
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/YouTube.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: Google
+    proxies:
+      - 默认代理
+      - 手动选择
+      - 自动选择
+      - 负载均衡
+      - 故障转移
+      - 香港
+      - 台湾
+      - 日本
+      - 韩国
+      - 新加坡
+      - 美国
+      - 英国
+      - 德国
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Google.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: Claude
+    proxies:
+      - 默认代理
+      - 手动选择
+      - 自动选择
+      - 负载均衡
+      - 故障转移
+      - 香港
+      - 台湾
+      - 日本
+      - 韩国
+      - 新加坡
+      - 美国
+      - 英国
+      - 德国
+    default-selected: 美国
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Proxy.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: AI
+    proxies:
+      - 默认代理
+      - 手动选择
+      - 自动选择
+      - 负载均衡
+      - 故障转移
+      - 香港
+      - 台湾
+      - 日本
+      - 韩国
+      - 新加坡
+      - 美国
+      - 英国
+      - 德国
+    default-selected: 美国
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/ChatGPT.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: GitHub
+    proxies:
+      - 默认代理
+      - 手动选择
+      - 自动选择
+      - 负载均衡
+      - 故障转移
+      - 香港
+      - 台湾
+      - 日本
+      - 韩国
+      - 新加坡
+      - 美国
+      - 英国
+      - 德国
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/GitHub.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: Microsoft
+    proxies:
+      - 默认代理
+      - 手动选择
+      - 自动选择
+      - 负载均衡
+      - 故障转移
+      - 香港
+      - 台湾
+      - 日本
+      - 韩国
+      - 新加坡
+      - 美国
+      - 英国
+      - 德国
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Microsoft.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: Apple
+    proxies:
+      - 默认代理
+      - 手动选择
+      - 自动选择
+      - 负载均衡
+      - 故障转移
+      - 香港
+      - 台湾
+      - 日本
+      - 韩国
+      - 新加坡
+      - 美国
+      - 英国
+      - 德国
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Apple.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: Telegram
+    proxies:
+      - 默认代理
+      - 手动选择
+      - 自动选择
+      - 负载均衡
+      - 故障转移
+      - 香港
+      - 台湾
+      - 日本
+      - 韩国
+      - 新加坡
+      - 美国
+      - 英国
+      - 德国
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Telegram.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: Steam
+    proxies:
+      - 默认代理
+      - 手动选择
+      - 自动选择
+      - 负载均衡
+      - 故障转移
+      - 香港
+      - 台湾
+      - 日本
+      - 韩国
+      - 新加坡
+      - 美国
+      - 英国
+      - 德国
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Steam.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: TikTok
+    proxies:
+      - 默认代理
+      - 手动选择
+      - 自动选择
+      - 负载均衡
+      - 故障转移
+      - 香港
+      - 台湾
+      - 日本
+      - 韩国
+      - 新加坡
+      - 美国
+      - 英国
+      - 德国
+    default-selected: 日本
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/TikTok.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: Twitter
+    proxies:
+      - 默认代理
+      - 手动选择
+      - 自动选择
+      - 负载均衡
+      - 故障转移
+      - 香港
+      - 台湾
+      - 日本
+      - 韩国
+      - 新加坡
+      - 美国
+      - 英国
+      - 德国
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Twitter.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: Meta
+    proxies:
+      - 默认代理
+      - 手动选择
+      - 自动选择
+      - 负载均衡
+      - 故障转移
+      - 香港
+      - 台湾
+      - 日本
+      - 韩国
+      - 新加坡
+      - 美国
+      - 英国
+      - 德国
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Meta.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: Line
+    proxies:
+      - 默认代理
+      - 手动选择
+      - 自动选择
+      - 负载均衡
+      - 故障转移
+      - 香港
+      - 台湾
+      - 日本
+      - 韩国
+      - 新加坡
+      - 美国
+      - 英国
+      - 德国
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Line.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: Netflix
+    proxies:
+      - 默认代理
+      - 手动选择
+      - 自动选择
+      - 负载均衡
+      - 故障转移
+      - 香港
+      - 台湾
+      - 日本
+      - 韩国
+      - 新加坡
+      - 美国
+      - 英国
+      - 德国
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Netflix.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: Emby
+    proxies:
+      - 默认代理
+      - 手动选择
+      - 自动选择
+      - 负载均衡
+      - 故障转移
+      - 香港
+      - 台湾
+      - 日本
+      - 韩国
+      - 新加坡
+      - 美国
+      - 英国
+      - 德国
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Emby.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: PikPak
+    proxies:
+      - 默认代理
+      - 手动选择
+      - 自动选择
+      - 负载均衡
+      - 故障转移
+      - 香港
+      - 台湾
+      - 日本
+      - 韩国
+      - 新加坡
+      - 美国
+      - 英国
+      - 德国
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Pikpak.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: Spotify
+    proxies:
+      - 默认代理
+      - 手动选择
+      - 自动选择
+      - 负载均衡
+      - 故障转移
+      - 香港
+      - 台湾
+      - 日本
+      - 韩国
+      - 新加坡
+      - 美国
+      - 英国
+      - 德国
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Spotify.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: Crypto
+    proxies:
+      - 默认代理
+      - 手动选择
+      - 自动选择
+      - 负载均衡
+      - 故障转移
+      - 香港
+      - 台湾
+      - 日本
+      - 韩国
+      - 新加坡
+      - 美国
+      - 英国
+      - 德国
+    default-selected: 日本
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Bitcoin.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: EHentai
+    proxies:
+      - 默认代理
+      - 手动选择
+      - 自动选择
+      - 负载均衡
+      - 故障转移
+      - 香港
+      - 台湾
+      - 日本
+      - 韩国
+      - 新加坡
+      - 美国
+      - 英国
+      - 德国
+    default-selected: 美国
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Ehentai.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: 远控工具
+    proxies:
+      - 默认代理
+      - DIRECT
+      - REJECT-DROP
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Remote.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: AdBlock
+    proxies:
+      - REJECT
+      - REJECT-DROP
+      - PASS
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/AdBlock.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: 漏网之鱼
+    proxies:
+      - 默认代理
+      - 香港
+      - 台湾
+      - 日本
+      - 韩国
+      - 新加坡
+      - 美国
+      - 英国
+      - 德国
+    default-selected: 默认代理
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Stack.svg
+  - interval: 600
+    timeout: 3000
+    url: https://www.apple.com/library/test/success.html
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    type: select
+    name: 直连
+    proxies:
+      - 🇨🇳 直连 | 双栈
+      - 🇨🇳 直连 | IPv4优先
+      - 🇨🇳 直连 | IPv6优先
+      - 🇨🇳 直连 | 仅IPv4
+      - 🇨🇳 直连 | 仅IPv6
+    hidden: false
+    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/China.svg
+rule-providers:
+  private:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/private.mrs
+    path: ./ruleset/private.mrs
+    path-in-bundle: geo/geosite/private.mrs
+  private_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/private_ip.mrs
+    path: ./ruleset/private_ip.mrs
+    path-in-bundle: geo/geoip/private.mrs
+  games_cn:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/category-games@cn.mrs
+    path: ./ruleset/category-games@cn.mrs
+    path-in-bundle: geo/geosite/category-games@cn.mrs
+  nvidia_cn:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/nvidia@cn.mrs
+    path: ./ruleset/nvidia@cn.mrs
+    path-in-bundle: geo/geosite/nvidia@cn.mrs
+  apple_cn:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/apple@cn.mrs
+    path: ./ruleset/apple@cn.mrs
+    path-in-bundle: geo/geosite/apple@cn.mrs
+  microsoft_cn:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/microsoft@cn.mrs
+    path: ./ruleset/microsoft@cn.mrs
+    path-in-bundle: geo/geosite/microsoft@cn.mrs
+  geolocation-cn:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/geolocation-cn.mrs
+    path: ./ruleset/geolocation-cn.mrs
+    path-in-bundle: geo/geosite/geolocation-cn.mrs
+  cn_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/cn.mrs
+    path: ./ruleset/cn_ip.mrs
+    path-in-bundle: geo/geoip/cn.mrs
+  geolocation-!cn:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/geolocation-!cn.mrs
+    path: ./ruleset/geolocation-!cn.mrs
+    path-in-bundle: geo/geosite/geolocation-!cn.mrs
+  fakeip_filter:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/category-stun.mrs
+    path: ./ruleset/category-stun.mrs
+    path-in-bundle: geo/geosite/category-stun.mrs
+  cn:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/cn-domain.mrs
+    path: ./ruleset/cn.mrs
+    path-in-bundle: geo/geosite/cn.mrs
+  bilibili:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/bilibili.mrs
+    path: ./ruleset/bilibili.mrs
+    path-in-bundle: geo/geosite/bilibili.mrs
+  biliintl:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/biliintl.mrs
+    path: ./ruleset/biliintl.mrs
+    path-in-bundle: geo/geosite/biliintl.mrs
+  disney:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/disney.mrs
+    path: ./ruleset/disney.mrs
+    path-in-bundle: geo/geosite/disney.mrs
+  adblockmihomolite:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/category-ads-all.mrs
+    path: ./ruleset/category-ads-all.mrs
+    path-in-bundle: geo/geosite/category-ads-all.mrs
+  googlefcm:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/googlefcm.mrs
+    path: ./ruleset/googlefcm.mrs
+    path-in-bundle: geo/geosite/googlefcm.mrs
+  youtube:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/youtube.mrs
+    path: ./ruleset/youtube.mrs
+    path-in-bundle: geo/geosite/youtube.mrs
+  google:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/google.mrs
+    path: ./ruleset/google.mrs
+    path-in-bundle: geo/geosite/google.mrs
+  google_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/google_ip.mrs
+    path: ./ruleset/google_ip.mrs
+    path-in-bundle: geo/geoip/google.mrs
+  anthropic:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/anthropic.mrs
+    path: ./ruleset/anthropic.mrs
+    path-in-bundle: geo/geosite/anthropic.mrs
+  ai:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/category-ai-!cn.mrs
+    path: ./ruleset/ai.mrs
+    path-in-bundle: geo/geosite/category-ai-!cn.mrs
+  github:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/github.mrs
+    path: ./ruleset/github.mrs
+    path-in-bundle: geo/geosite/github.mrs
+  microsoft:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/microsoft.mrs
+    path: ./ruleset/microsoft.mrs
+    path-in-bundle: geo/geosite/microsoft.mrs
+  apple:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/apple.mrs
+    path: ./ruleset/apple.mrs
+    path-in-bundle: geo/geosite/apple.mrs
+  telegram:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/telegram.mrs
+    path: ./ruleset/telegram.mrs
+    path-in-bundle: geo/geosite/telegram.mrs
+  telegram_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/telegram_ip.mrs
+    path: ./ruleset/telegram_ip.mrs
+    path-in-bundle: geo/geoip/telegram.mrs
+  steam:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/steam.mrs
+    path: ./ruleset/steam.mrs
+    path-in-bundle: geo/geosite/steam.mrs
+  tiktok:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/tiktok.mrs
+    path: ./ruleset/tiktok.mrs
+    path-in-bundle: geo/geosite/tiktok.mrs
+  twitter:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/twitter.mrs
+    path: ./ruleset/twitter.mrs
+    path-in-bundle: geo/geosite/twitter.mrs
+  twitter_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/twitter_ip.mrs
+    path: ./ruleset/twitter_ip.mrs
+    path-in-bundle: geo/geoip/twitter.mrs
+  meta:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/meta.mrs
+    path: ./ruleset/meta.mrs
+    path-in-bundle: geo/geosite/meta.mrs
+  facebook_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/facebook.mrs
+    path: ./ruleset/facebook_ip.mrs
+    path-in-bundle: geo/geoip/facebook.mrs
+  line:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/line.mrs
+    path: ./ruleset/line.mrs
+    path-in-bundle: geo/geosite/line.mrs
+  netflix:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/netflix.mrs
+    path: ./ruleset/netflix.mrs
+    path-in-bundle: geo/geosite/netflix.mrs
+  netflix_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/netflix_ip.mrs
+    path: ./ruleset/netflix_ip.mrs
+    path-in-bundle: geo/geoip/netflix.mrs
+  emby:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/category-emby.mrs
+    path: ./ruleset/category-emby.mrs
+    path-in-bundle: geo/geosite/category-emby.mrs
+  pikpak:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/pikpak.mrs
+    path: ./ruleset/pikpak.mrs
+    path-in-bundle: geo/geosite/pikpak.mrs
+  spotify:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/spotify.mrs
+    path: ./ruleset/spotify.mrs
+    path-in-bundle: geo/geosite/spotify.mrs
+  cryptocurrency:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/category-cryptocurrency.mrs
+    path: ./ruleset/cryptocurrency.mrs
+    path-in-bundle: geo/geosite/category-cryptocurrency.mrs
+  ehentai:
+    type: http
+    behavior: domain
+    format: mrs
+    interval: 86400
+    proxy: 默认代理
+    header:
+      User-Agent:
+        - mihomo
+    url: https://golden.test/rules/clash/ehentai.mrs
+    path: ./ruleset/ehentai.mrs
+    path-in-bundle: geo/geosite/ehentai.mrs
+rules:
+  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR6,::1/128,DIRECT,no-resolve
+  - RULE-SET,private,直连
+  - RULE-SET,geolocation-cn,直连
+  - RULE-SET,games_cn,直连
+  - RULE-SET,nvidia_cn,直连
+  - RULE-SET,apple_cn,直连
+  - RULE-SET,microsoft_cn,直连
+  - RULE-SET,bilibili,直连
+  - DOMAIN,fsend.cn,直连
+  - RULE-SET,biliintl,默认代理
+  - RULE-SET,disney,默认代理
+  - AND,((NETWORK,UDP),(DST-PORT,3478-3497)),REJECT
+  - AND,((NETWORK,UDP),(DST-PORT,5349)),REJECT
+  - AND,((NETWORK,UDP),(DST-PORT,19302-19309)),REJECT
+  - AND,((NETWORK,TCP),(DST-PORT,3478-3497)),REJECT
+  - AND,((NETWORK,TCP),(DST-PORT,5349)),REJECT
+  - AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn),(RULE-SET,cn_ip,no-resolve)))))),REJECT
+  - RULE-SET,adblockmihomolite,AdBlock
+  - RULE-SET,googlefcm,FCM
+  - RULE-SET,youtube,YouTube
+  - RULE-SET,google,Google
+  - RULE-SET,google_ip,Google,no-resolve
+  - RULE-SET,anthropic,Claude
+  - DOMAIN,anthropic.auth0.com,Claude
+  - DOMAIN,anthropic.com.cdn.cloudflare.net,Claude
+  - DOMAIN,browser-intake-us5-datadoghq.com,Claude
+  - IP-CIDR,160.79.104.0/21,Claude,no-resolve
+  - IP-CIDR6,2607:6bc0::/48,Claude,no-resolve
+  - IP-CIDR6,2607:6bc0:11::/48,Claude,no-resolve
+  - IP-ASN,399358,Claude,no-resolve
+  - RULE-SET,ai,AI
+  - RULE-SET,github,GitHub
+  - RULE-SET,microsoft,Microsoft
+  - RULE-SET,apple,Apple
+  - RULE-SET,telegram,Telegram
+  - RULE-SET,telegram_ip,Telegram,no-resolve
+  - RULE-SET,steam,Steam
+  - RULE-SET,tiktok,TikTok
+  - RULE-SET,twitter,Twitter
+  - RULE-SET,twitter_ip,Twitter,no-resolve
+  - RULE-SET,meta,Meta
+  - RULE-SET,facebook_ip,Meta,no-resolve
+  - RULE-SET,line,Line
+  - RULE-SET,netflix,Netflix
+  - RULE-SET,netflix_ip,Netflix,no-resolve
+  - RULE-SET,emby,Emby
+  - DOMAIN-SUFFIX,mb3admin.com,Emby
+  - DOMAIN-SUFFIX,nubebelle.com,Emby
+  - DOMAIN-KEYWORD,emby,Emby
+  - PROCESS-NAME,com.mb.android,Emby
+  - PROCESS-NAME,tv.emby.embyatv,Emby
+  - PROCESS-NAME,com.hush.yamby,Emby
+  - PROCESS-NAME,com.jellycine.app,Emby
+  - PROCESS-NAME,com.mountains.hills,Emby
+  - PROCESS-NAME,RodelPlayer.App.exe,Emby
+  - PROCESS-NAME,com.feifeiduck.capyplayer,Emby
+  - RULE-SET,pikpak,PikPak
+  - RULE-SET,spotify,Spotify
+  - RULE-SET,cryptocurrency,Crypto
+  - RULE-SET,ehentai,EHentai
+  - PROCESS-NAME-WILDCARD,*AnyDesk*,远控工具
+  - PROCESS-NAME-WILDCARD,*ToDesk*,远控工具
+  - PROCESS-NAME-WILDCARD,*TeamViewer*,远控工具
+  - PROCESS-NAME-WILDCARD,*RustDesk*,远控工具
+  - PROCESS-NAME-WILDCARD,*rustdesk*,远控工具
+  - PROCESS-NAME-WILDCARD,*tailscale*,远控工具
+  - PROCESS-NAME-WILDCARD,*zerotier*,远控工具
+  - PROCESS-NAME-WILDCARD,*ngrok*,远控工具
+  - PROCESS-NAME-WILDCARD,*frpc*,远控工具
+  - PROCESS-NAME-WILDCARD,*frps*,远控工具
+  - PROCESS-NAME-WILDCARD,*cloudflared*,远控工具
+  - PROCESS-NAME-WILDCARD,*natapp*,远控工具
+  - PROCESS-NAME-WILDCARD,*nblink*,远控工具
+  - RULE-SET,geolocation-!cn,默认代理
+  - RULE-SET,cn_ip,直连
+  - RULE-SET,private_ip,直连
+  - MATCH,漏网之鱼

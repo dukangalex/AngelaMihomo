@@ -1,0 +1,10 @@
+{
+ "items": "https://suba.example.com/feed?token=aaa",
+ "params": {},
+ "fetch": {
+  "https://suba.example.com/feed?token=aaa": {
+   "body": "c3M6Ly9ZV1Z6TFRJMU5pMW5ZMjA2Y0dGemMzZHZjbVF4QGhrMS5leGFtcGxlLmNvbTo4Mzg4I+mmmea4ryAwMQp2bGVzczovLzExMTExMTExLTIyMjItMzMzMy00NDQ0LTU1NTU1NTU1NTU1NUB1czEuZXhhbXBsZS5jb206NDQzP3NlY3VyaXR5PXJlYWxpdHkmc25pPXd3dy5taWNyb3NvZnQuY29tJnBiaz1QVUJMSUNLRVkwMTIzNDU2Nzg5YWJjZGVmJnNpZD1hYjEyJmZsb3c9eHRscy1ycHJ4LXZpc2lvbiZ0eXBlPXRjcCPnvo7lm70g6JC955+2IDAxCnRyb2phbjovL3NlY3JldHB3QGpwMS5leGFtcGxlLmNvbTo0NDM/c25pPWNkbi5leGFtcGxlLmNvbSZ0eXBlPXdzJnBhdGg9JTJGd3MmaG9zdD1jZG4uZXhhbXBsZS5jb20j5pel5pysIOS4nOS6rCAwMQ==",
+   "userinfo": "upload=1000; download=2000; total=100000000000; expire=1893456000"
+  }
+ }
+}

@@ -1,0 +1,9 @@
+{
+ "items": "https://dead.example.com/nothing",
+ "params": {},
+ "fetch": {
+  "https://dead.example.com/nothing": {
+   "body": "not a subscription"
+  }
+ }
+}

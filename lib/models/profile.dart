@@ -116,6 +116,15 @@ abstract class Profile with _$Profile {
     @Default(false) bool managed,
     @Default(false) bool managedStyleApplied,
     String? ageSecretKey,
+    // T562: local-conversion sources. When converterItems is
+    // set, update() re-runs the on-device converter over
+    // these sources instead of downloading [url]; the manual
+    // usage fields mirror the converter's optional
+    // traffic/used/expire inputs.
+    String? converterItems,
+    String? converterTraffic,
+    String? converterUsed,
+    String? converterExpire,
     @JsonKey(name: 'group-switches')
     @Default({})
     Map<String, bool> groupSwitches,
@@ -262,7 +271,11 @@ extension ProfileExtension on Profile {
       ? ProfileType.file
       : ProfileType.url;
 
-  bool get realAutoUpdate => url.isEmpty == true ? false : autoUpdate;
+  bool get hasConverterSources =>
+      converterItems != null && converterItems!.trim().isNotEmpty;
+
+  bool get realAutoUpdate =>
+      (url.isEmpty && !hasConverterSources) ? false : autoUpdate;
 
   bool get isManaged => bundle != null || managed;
 
@@ -291,7 +304,7 @@ extension ProfileExtension on Profile {
   Future<void> checkAndUpdate() async {
     final isExists = await check();
     if (!isExists) {
-      if (url.isNotEmpty) {
+      if (url.isNotEmpty || hasConverterSources) {
         await update();
       }
     }
@@ -487,6 +500,31 @@ extension ProfileExtension on Profile {
   }
 
   Future<Profile> update({bool validate = true}) async {
+    // T562: locally converted profiles re-run the on-device
+    // converter over their stored sources; the produced YAML
+    // lands through the same save path as a downloaded
+    // profile, so managed overlays, chain injection and the
+    // group defaults downstream see an ordinary profile file.
+    if (hasConverterSources) {
+      final result = await LocalConverterService.convert(
+        converterItems!,
+        traffic: converterTraffic,
+        used: converterUsed,
+        expire: converterExpire,
+      );
+      final usage = result.usage;
+      final withInfo = copyWith(
+        subscriptionInfo: usage == null
+            ? const SubscriptionInfo()
+            : SubscriptionInfo(
+                upload: usage.upload,
+                download: usage.download,
+                total: usage.total,
+                expire: usage.expire,
+              ),
+      );
+      return withInfo.saveFileWithString(result.yaml);
+    }
     final downloadPath = _stagingPath(
       await appPath.getProfilePath(id),
       'download',

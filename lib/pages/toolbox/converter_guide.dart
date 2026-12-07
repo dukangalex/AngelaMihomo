@@ -1,30 +1,19 @@
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-/// T558: the converter guide's sections. The guide
-/// entry rule (apple-fusion-spec §5, app-wide): an
-/// item's info icon jumps to the guide page's MATCHING
-/// section — the hub's deploy card lands on [deploy],
-/// its import card on [import], and so on.
-enum ConverterGuideSection {
-  what,
-  register,
-  token,
-  deploy,
-  import,
-  errors,
-  data,
-}
+/// T562: the local converter guide's sections. The guide
+/// entry rule (apple-fusion-spec §5, app-wide): an item's
+/// info icon jumps to the guide page's MATCHING section —
+/// the hub's form lands on [import], its usage fields on
+/// [usage], and so on.
+enum ConverterGuideSection { what, import, usage, chain, errors, data }
 
-/// The subscription-converter guide: plain language,
-/// one section per question a first-time user hits —
-/// what this is, getting a Cloudflare account,
-/// creating the API token (each permission in plain
-/// words), what every deploy step does, how to import
-/// through the converter, what each failure means,
-/// and how updates and the user's data work.
+/// The local subscription-converter guide: plain language,
+/// one section per question a first-time user hits — what
+/// this is, how to convert and import, the optional
+/// traffic/expiry fields, how chains work now, what each
+/// failure means, and where the user's data stays.
 class ConverterGuidePage extends StatefulWidget {
   final ConverterGuideSection initialSection;
 
@@ -72,21 +61,17 @@ class _ConverterGuidePageState extends State<ConverterGuidePage> {
         l10n.converterGuideWhatTitle,
         l10n.converterGuideWhatBody,
       ),
-      ConverterGuideSection.register => (
-        l10n.converterGuideRegisterTitle,
-        l10n.converterGuideRegisterBody,
-      ),
-      ConverterGuideSection.token => (
-        l10n.converterGuideTokenTitle,
-        l10n.converterGuideTokenBody,
-      ),
-      ConverterGuideSection.deploy => (
-        l10n.converterGuideDeployTitle,
-        l10n.converterGuideDeployBody,
-      ),
       ConverterGuideSection.import => (
         l10n.converterGuideImportTitle,
         l10n.converterGuideImportBody,
+      ),
+      ConverterGuideSection.usage => (
+        l10n.converterGuideUsageTitle,
+        l10n.converterGuideUsageBody,
+      ),
+      ConverterGuideSection.chain => (
+        l10n.converterGuideChainTitle,
+        l10n.converterGuideChainBody,
       ),
       ConverterGuideSection.errors => (
         l10n.converterGuideErrorsTitle,
@@ -128,17 +113,6 @@ class _ConverterGuidePageState extends State<ConverterGuidePage> {
                         height: 1.55,
                       ),
                     ),
-                    if (section == ConverterGuideSection.token) ...[
-                      const SizedBox(height: 10),
-                      OutlinedButton.icon(
-                        onPressed: () => launchUrl(
-                          Uri.parse(ConverterContract.tokenCreateUrl),
-                          mode: LaunchMode.externalApplication,
-                        ),
-                        icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                        label: Text(appLocalizations.converterOpenTokenPage),
-                      ),
-                    ],
                   ],
                 ),
                 const SizedBox(height: 26),

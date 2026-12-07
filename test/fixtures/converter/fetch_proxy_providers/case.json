@@ -1,0 +1,12 @@
+{
+ "items": "https://prov.example.com/main",
+ "params": {},
+ "fetch": {
+  "https://prov.example.com/main": {
+   "body": "proxy-providers:\n  inner:\n    type: http\n    url: \"https://prov.example.com/feed\"\n    interval: 3600\nproxies: []\n"
+  },
+  "https://prov.example.com/feed": {
+   "body": "proxies:\n  - {name: \"加拿大 多伦多\", type: ss, server: ca1.example.com, port: 8388, cipher: chacha20-ietf-poly1305, password: pw5}\n  - {name: \"澳洲 悉尼\", type: vmess, server: au1.example.com, port: 443, uuid: 44444444-5555-6666-7777-888888888888, alterId: 0, cipher: auto, network: ws, ws-opts: {path: /au, headers: {Host: au.example.com}}}\n"
+  }
+ }
+}
