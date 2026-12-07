@@ -217,6 +217,19 @@ final wakelockStateProvider = StateProvider<bool>((ref) => false);
 
 final isRestartingCoreProvider = StateProvider<bool>((ref) => false);
 
+/// T571: the profile whose completed update armed the one-shot
+/// linked delay test (T552) — the id of the updated profile while
+/// its debounced apply is still landing, null otherwise. The
+/// controller sets it when an update of the current profile
+/// finishes downloading and clears it when the post-apply step
+/// consumes it, or when the cycle dies without a landed apply
+/// (a failed apply, a profile switch). The home node line
+/// watches it so the line already shows the testing state
+/// during the armed window: the refresh and its linked test
+/// read as one continuous measurement, and the probe's own
+/// placeholder takes over seamlessly when the test fires.
+final linkedDelayTestArmProvider = StateProvider<String?>((ref) => null);
+
 /// T152: per-profile chain health for the profile cards' markers. A
 /// read-only display projection over the same existence facts the chain
 /// assembly consumes (the profile list plus the target sets of each

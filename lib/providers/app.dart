@@ -521,9 +521,15 @@ class DelayDataSource extends _$DelayDataSource with AutoDisposeNotifierMixin {
     state = {};
   }
 
-  void dropTesting() {
+  /// Drops every in-flight placeholder (value 0) from the
+  /// store, e.g. when the measurements behind them are cancelled
+  /// and their results will never be applied. Returns whether
+  /// anything was dropped — a dropped placeholder means a
+  /// measurement died mid-flight, which the caller may need to
+  /// answer for (T571: the post-apply re-test).
+  bool dropTesting() {
     flush();
-    if (!state.values.any((delays) => delays.containsValue(0))) return;
+    if (!state.values.any((delays) => delays.containsValue(0))) return false;
     state = {
       for (final MapEntry(:key, :value) in state.entries)
         if (value.values.any((delay) => delay != 0))
@@ -532,6 +538,7 @@ class DelayDataSource extends _$DelayDataSource with AutoDisposeNotifierMixin {
               if (entry.value != 0) entry.key: entry.value,
           },
     };
+    return true;
   }
 
   DelayMap? _merge(DelayMap current) {
