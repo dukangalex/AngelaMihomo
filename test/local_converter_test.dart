@@ -236,6 +236,57 @@ void main() {
     });
   });
 
+  // T569 regression guard: a proxy group without an explicit
+  // empty-fallback falls back to COMPATIBLE in the core when
+  // its members empty out at runtime — and COMPATIBLE is bare
+  // DIRECT, i.e. a silent direct-connection leak. Every group
+  // the converter can emit must fail closed with REJECT. The
+  // chain skeleton groups (⛓ 出口优选 / ⛓ 入口优选) only exist
+  // in the skeleton (plain mode deletes them), so the skeleton
+  // itself is audited directly, not just generated output.
+  group('T569 empty-fallback guard', () {
+    test('every skeleton group carries empty-fallback REJECT', () {
+      final parsed = jsonDecode(skeleton) as Map<String, dynamic>;
+      final groups = (parsed['proxy-groups'] as List)
+          .cast<Map<String, dynamic>>();
+      expect(groups, isNotEmpty);
+      for (final g in groups) {
+        expect(
+          g['empty-fallback'],
+          'REJECT',
+          reason: 'skeleton group ${g['name']} (${g['type']})',
+        );
+      }
+    });
+
+    test('every url-test/fallback group in a generated config '
+        'carries empty-fallback', () async {
+      final converter = LocalConverter(
+        fetcher: (_, _) async => throw Exception('unused'),
+        skeletonJson: skeleton,
+      );
+      final result = await converter.convert(
+        'ss://YWVzLTI1Ni1nY206cHc=@hk1.example.com:8388#香港 01|'
+        'ss://YWVzLTI1Ni1nY206cHc=@jp1.example.com:8388#日本 01',
+      );
+      final parsed = yamlLoadPlain(result.yaml) as Map;
+      final groups = (parsed['proxy-groups'] as List).cast<Map>();
+      expect(groups, isNotEmpty);
+      var checked = 0;
+      for (final g in groups) {
+        if (g['type'] == 'url-test' || g['type'] == 'fallback') {
+          checked++;
+          expect(
+            g['empty-fallback'],
+            'REJECT',
+            reason: 'generated group ${g['name']} (${g['type']})',
+          );
+        }
+      }
+      expect(checked, greaterThan(0));
+    });
+  });
+
   test('skeleton has no unmapped rule origin left', () {
     final converter = LocalConverter(
       fetcher: (_, _) async => throw Exception('unused'),
