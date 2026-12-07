@@ -788,12 +788,32 @@ class _PanelLayout {
       pieces.firstWhere((p) => p.piece == piece);
 }
 
-/// The phone layout (411-wide design space, the
-/// samples8 phone geometry): rows of interlocking
-/// blocks, uniform 12-unit row gaps, 7-unit column
-/// gaps — both scaled by the module-gap setting,
-/// widths redistributed so the row total never
-/// moves.
+/// The phone layout (411-wide design space): rows of
+/// interlocking blocks in the user's numbered reading
+/// order (T563, user ruling 2026-12-06) — 1 hero,
+/// 2 mode, 3 VPN, 4 system proxy, 5 subscription,
+/// 6 node selection, 7 current node, 8 traffic,
+/// 9 connections, 10 memory, 11 intranet, 12 unlock,
+/// 13 toolbox, 14 zodiac — top to bottom, left to
+/// right, each cluster unbroken. Row gaps are the
+/// 12-unit base scaled by the module-gap setting,
+/// 7-unit column gaps likewise; the one tighter gap
+/// (8) binds the six mini blocks — the data row and
+/// the network row — into a single data band.
+///
+/// The numbered order is taller than the pre-T563
+/// interleave: the subscription's move from last to
+/// fifth dissolves two row pairings. The fit is
+/// rebalanced out of the pieces' own air, never out
+/// of text — the subscription's inter-zone slack
+/// (the re-seat in _subVisualsPhone), the switch
+/// rows' vertical air and the zodiac strip's cell
+/// air pay for the order, and no content seat moves.
+/// At the standard gap the stack stands 726 units
+/// tall (was 716); the user's phone stays
+/// width-bound at 0.9221, so the T554 account —
+/// gap pass-through, budget filled, no dead band —
+/// holds exactly.
 _PanelLayout _phoneLayout(double gapScale) {
   // The clamp's 0.2 lower bound is a defensive floor
   // only: the setting itself never goes below 0.5,
@@ -808,13 +828,14 @@ _PanelLayout _phoneLayout(double gapScale) {
   const kwCap = 23.0;
   final rowGap = 12 * gapScale;
   final colGap = 7 * gapScale;
+  final bandGap = 8 * gapScale;
   final pieces = <_PieceLayout>[];
   var y = 0.0;
 
-  // Hero — narrower than the row, centred; its
+  // 1 — Hero: narrower than the row, centred; its
   // bottom groove is the main chain's head.
   const heroW = 300.0;
-  final heroRect = Rect.fromLTWH((411 - heroW) / 2, y, heroW, 86);
+  final heroRect = Rect.fromLTWH((411 - heroW) / 2, y, heroW, 82);
   pieces.add(
     _PieceLayout(
       BlockPiece.hero,
@@ -827,24 +848,20 @@ _PanelLayout _phoneLayout(double gapScale) {
       tier: _BlockTier.main,
     ),
   );
-  y += 86 + rowGap;
+  y += 82 + rowGap;
 
-  // Row A: mode / VPN / toolbox. The chain centres
-  // ride the three pieces' own centres.
-  final aWidths = _distribute(innerW - 2 * colGap, const [120.5, 119, 121.5]);
-  var ax = marginX;
-  Rect aRect(int i) {
-    final rect = Rect.fromLTWH(ax, y, aWidths[i], 56);
-    ax += aWidths[i] + colGap;
-    return rect;
-  }
-
-  final modeRect = aRect(0);
-  final tunRect = aRect(1);
-  final toolboxRect = aRect(2);
+  // 2/3 — Mode / VPN: the switch pair leads; the
+  // chain centres ride the two pieces' own centres.
+  final aWidths = _distribute(innerW - colGap, const [120.5, 119]);
+  final modeRect = Rect.fromLTWH(marginX, y, aWidths[0], 52);
+  final tunRect = Rect.fromLTWH(
+    marginX + aWidths[0] + colGap,
+    y,
+    aWidths[1],
+    52,
+  );
   final modeCx = modeRect.center.dx;
   final tunCx = tunRect.center.dx;
-  final toolboxCx = toolboxRect.center.dx;
   pieces.add(
     _PieceLayout(
       BlockPiece.mode,
@@ -869,31 +886,12 @@ _PanelLayout _phoneLayout(double gapScale) {
       tier: _BlockTier.sub,
     ),
   );
-  pieces.add(
-    _PieceLayout(
-      BlockPiece.toolbox,
-      toolboxRect,
-      radius: r,
-      knobH: knobH,
-      kwCap: kwCap,
-      knobs: [_KnobSpec(2, 1, _sBottom(toolboxRect, r, toolboxCx))],
-      gradient: 'orange',
-      tier: _BlockTier.sub,
-    ),
-  );
-  y += 56 + rowGap;
+  y += 52 + rowGap;
 
-  // Row B: system proxy (wide, with its switch) +
-  // media unlock (small). Tongues land on row A's
-  // chain centres, not their own.
-  final bWidths = _distribute(innerW - colGap, const [235, 133]);
-  final sysRect = Rect.fromLTWH(marginX, y, bWidths[0], 51);
-  final unlockRect = Rect.fromLTWH(
-    marginX + bWidths[0] + colGap,
-    y,
-    bWidths[1],
-    51,
-  );
+  // 4 — System proxy, the full row: glyph, label,
+  // state word and switch on one line. Its top
+  // tongue lands on the mode block's chain centre.
+  final sysRect = Rect.fromLTWH(marginX, y, innerW, 46);
   pieces.add(
     _PieceLayout(
       BlockPiece.sysProxy,
@@ -906,31 +904,30 @@ _PanelLayout _phoneLayout(double gapScale) {
       tier: _BlockTier.sub,
     ),
   );
+  y += 46 + rowGap;
+
+  // 5 — Subscription, directly under the switches:
+  // the source seats before the nodes it feeds. The
+  // main chain's tongue rides at 205.5.
+  final subRect = Rect.fromLTWH(marginX, y, innerW, 173);
   pieces.add(
     _PieceLayout(
-      BlockPiece.unlock,
-      unlockRect,
+      BlockPiece.subscription,
+      subRect,
       radius: r,
       knobH: knobH,
       kwCap: kwCap,
-      knobs: [_KnobSpec(0, -1, _sTop(unlockRect, r, toolboxCx))],
-      gradient: 'magenta',
-      tier: _BlockTier.sub,
+      knobs: [_KnobSpec(0, 1, _sTop(subRect, r, 205.5))],
+      gradient: 'sub',
+      tier: _BlockTier.main,
     ),
   );
-  y += 51 + rowGap;
+  y += 173 + rowGap;
 
-  // Row C: node selection + intranet IP, chained
-  // sideways at mid-height.
-  final cWidths = _distribute(innerW - colGap, const [212, 156]);
-  final groupRect = Rect.fromLTWH(marginX, y, cWidths[0], 62);
-  final intranetRect = Rect.fromLTWH(
-    marginX + cWidths[0] + colGap,
-    y,
-    cWidths[1],
-    62,
-  );
-  final cMid = y + 31;
+  // 6 — Node selection, full width; its bottom
+  // groove hands the spine at 205.5 down to the
+  // current-node line.
+  final groupRect = Rect.fromLTWH(marginX, y, innerW, 57);
   pieces.add(
     _PieceLayout(
       BlockPiece.group,
@@ -938,35 +935,16 @@ _PanelLayout _phoneLayout(double gapScale) {
       radius: r,
       knobH: knobH,
       kwCap: kwCap,
-      knobs: [_KnobSpec(1, 1, _sRight(groupRect, r, cMid))],
+      knobs: [_KnobSpec(2, -1, _sBottom(groupRect, r, 205.5))],
       gradient: 'blue',
       tier: _BlockTier.sub,
     ),
   );
-  pieces.add(
-    _PieceLayout(
-      BlockPiece.intranet,
-      intranetRect,
-      radius: r,
-      knobH: knobH,
-      kwCap: kwCap,
-      knobs: [_KnobSpec(3, -1, _sLeft(intranetRect, r, cMid))],
-      gradient: 'blue3',
-      tier: _BlockTier.sub,
-    ),
-  );
-  y += 62 + rowGap;
+  y += 57 + rowGap;
 
-  // Node line (T559 cluster order): the current-node
-  // row rides directly under the node-selection row —
-  // pick a node, then read the one in use — and the
-  // running-data row follows it. The swap is height-
-  // neutral (46 + 57 either way); the main chain's
-  // groove at 205.5 now faces the statistics row and
-  // the zodiac's tongue the same row's underside, the
-  // spine accents reading through the data row as
-  // they do down the desktop's left column.
-  final nodeRect = Rect.fromLTWH(marginX, y, innerW, 46);
+  // 7 — Current node: tongue up into the selection's
+  // groove, groove down the spine.
+  final nodeRect = Rect.fromLTWH(marginX, y, innerW, 42);
   pieces.add(
     _PieceLayout(
       BlockPiece.nodeLine,
@@ -974,39 +952,31 @@ _PanelLayout _phoneLayout(double gapScale) {
       radius: r,
       knobH: knobH,
       kwCap: kwCap,
-      knobs: [_KnobSpec(2, -1, _sBottom(nodeRect, r, 205.5))],
+      knobs: [
+        _KnobSpec(0, 1, _sTop(nodeRect, r, 205.5)),
+        _KnobSpec(2, -1, _sBottom(nodeRect, r, 205.5)),
+      ],
       gradient: 'node',
       tier: _BlockTier.main,
     ),
   );
-  y += 46 + rowGap;
+  y += 42 + rowGap;
 
-  // Row D: the three small statistics, chained
-  // sideways in reading order.
-  final dWidths = _distribute(innerW - 2 * colGap, const [114, 122, 125]);
+  // 8/9/10 — The running data in the user's order:
+  // traffic, connections, memory, chained sideways
+  // at mid-height.
+  final dWidths = _distribute(innerW - 2 * colGap, const [122, 114, 125]);
   var dx = marginX;
   Rect dRect(int i) {
-    final rect = Rect.fromLTWH(dx, y, dWidths[i], 57);
+    final rect = Rect.fromLTWH(dx, y, dWidths[i], 52);
     dx += dWidths[i] + colGap;
     return rect;
   }
 
-  final connRect = dRect(0);
-  final trafficRect = dRect(1);
+  final trafficRect = dRect(0);
+  final connRect = dRect(1);
   final memoryRect = dRect(2);
-  final dMid = y + 28.5;
-  pieces.add(
-    _PieceLayout(
-      BlockPiece.connections,
-      connRect,
-      radius: r,
-      knobH: knobH,
-      kwCap: kwCap,
-      knobs: [_KnobSpec(1, 1, _sRight(connRect, r, dMid))],
-      gradient: 'blue',
-      tier: _BlockTier.sub,
-    ),
-  );
+  final dMid = y + 26;
   pieces.add(
     _PieceLayout(
       BlockPiece.todayTraffic,
@@ -1014,11 +984,23 @@ _PanelLayout _phoneLayout(double gapScale) {
       radius: r,
       knobH: knobH,
       kwCap: kwCap,
-      knobs: [
-        _KnobSpec(3, -1, _sLeft(trafficRect, r, dMid)),
-        _KnobSpec(1, 1, _sRight(trafficRect, r, dMid)),
-      ],
+      knobs: [_KnobSpec(1, 1, _sRight(trafficRect, r, dMid))],
       gradient: 'purple',
+      tier: _BlockTier.sub,
+    ),
+  );
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.connections,
+      connRect,
+      radius: r,
+      knobH: knobH,
+      kwCap: kwCap,
+      knobs: [
+        _KnobSpec(3, -1, _sLeft(connRect, r, dMid)),
+        _KnobSpec(1, 1, _sRight(connRect, r, dMid)),
+      ],
+      gradient: 'blue',
       tier: _BlockTier.sub,
     ),
   );
@@ -1034,12 +1016,70 @@ _PanelLayout _phoneLayout(double gapScale) {
       tier: _BlockTier.sub,
     ),
   );
-  y += 57 + rowGap;
+  y += 52 + bandGap;
 
-  // Zodiac strip — tongue up toward the node line's
-  // groove across the data row, groove down for the
-  // subscription.
-  final zodiacRect = Rect.fromLTWH(marginX, y, innerW, 90);
+  // 11/12/13 — Network info and the toolbox:
+  // intranet, unlock, toolbox, chained sideways
+  // like the data row above them.
+  final nWidths = _distribute(innerW - 2 * colGap, const [156, 133, 121.5]);
+  var nx = marginX;
+  Rect nRect(int i) {
+    final rect = Rect.fromLTWH(nx, y, nWidths[i], 52);
+    nx += nWidths[i] + colGap;
+    return rect;
+  }
+
+  final intranetRect = nRect(0);
+  final unlockRect = nRect(1);
+  final toolboxRect = nRect(2);
+  final nMid = y + 26;
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.intranet,
+      intranetRect,
+      radius: r,
+      knobH: knobH,
+      kwCap: kwCap,
+      knobs: [_KnobSpec(1, 1, _sRight(intranetRect, r, nMid))],
+      gradient: 'blue3',
+      tier: _BlockTier.sub,
+    ),
+  );
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.unlock,
+      unlockRect,
+      radius: r,
+      knobH: knobH,
+      kwCap: kwCap,
+      knobs: [
+        _KnobSpec(3, -1, _sLeft(unlockRect, r, nMid)),
+        _KnobSpec(1, 1, _sRight(unlockRect, r, nMid)),
+      ],
+      gradient: 'magenta',
+      tier: _BlockTier.sub,
+    ),
+  );
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.toolbox,
+      toolboxRect,
+      radius: r,
+      knobH: knobH,
+      kwCap: kwCap,
+      knobs: [_KnobSpec(3, -1, _sLeft(toolboxRect, r, nMid))],
+      gradient: 'orange',
+      tier: _BlockTier.sub,
+    ),
+  );
+  y += 52 + rowGap;
+
+  // 14 — Zodiac strip, last: the theme takes the
+  // quietest seat on the page. Its tongue keeps the
+  // spine at 205.5; the strip's cells still hold the
+  // discs at their own size — the T563 trim took
+  // only the cells' air.
+  final zodiacRect = Rect.fromLTWH(marginX, y, innerW, 78);
   pieces.add(
     _PieceLayout(
       BlockPiece.zodiac,
@@ -1047,43 +1087,30 @@ _PanelLayout _phoneLayout(double gapScale) {
       radius: r,
       knobH: knobH,
       kwCap: kwCap,
-      knobs: [
-        _KnobSpec(0, 1, _sTop(zodiacRect, r, 205.5)),
-        _KnobSpec(2, -1, _sBottom(zodiacRect, r, 205.5)),
-      ],
+      knobs: [_KnobSpec(0, 1, _sTop(zodiacRect, r, 205.5))],
       gradient: 'zodiac',
       tier: _BlockTier.zodiac,
     ),
   );
-  y += 90 + rowGap;
-
-  // Subscription — the main chain's foot.
-  final subRect = Rect.fromLTWH(marginX, y, innerW, 184);
-  pieces.add(
-    _PieceLayout(
-      BlockPiece.subscription,
-      subRect,
-      radius: r,
-      knobH: knobH,
-      kwCap: kwCap,
-      knobs: [_KnobSpec(0, 1, _sTop(subRect, r, 205.5))],
-      gradient: 'sub',
-      tier: _BlockTier.main,
-    ),
-  );
-  y += 184;
+  y += 78;
 
   return _PanelLayout(Size(411, y), pieces);
 }
 
 /// T559: the two-column reflow for mid-size surfaces
 /// (portrait tablets, narrow tall windows) — the
-/// phone-proportioned pieces in two balanced columns
-/// over full-width zodiac and subscription bands.
-/// The left column reads state → control → entry, the
-/// right node → data; both columns carry the same
-/// height sum by construction (244 + 3 row gaps), so
-/// the bands below start level.
+/// phone-proportioned pieces in two columns over a
+/// full-width zodiac band. T563 (user ruling
+/// 2026-12-06): the columns carry the user's numbered
+/// order column by column — the left reads 1–5
+/// (hero, the switch pair, system proxy, the
+/// subscription), the right 6–13 (node selection,
+/// current node, the statistics in the user's order,
+/// intranet IP, unlock/toolbox) — and the zodiac
+/// band closes the page at 14. The subscription
+/// rides the left column at column width; its phone
+/// content is fluid across the seat (the rates block
+/// shrink-fits its box, as it does on the phone).
 _PanelLayout _duoLayout(double gapScale) {
   gapScale = gapScale.clamp(0.2, 1.75);
   const marginX = 18.0;
@@ -1121,8 +1148,8 @@ _PanelLayout _duoLayout(double gapScale) {
   }
 
   // Left column: hero, mode/VPN, system proxy,
-  // toolbox/unlock.
-  final heroRect = Rect.fromLTWH(lx, 0, colW, 86);
+  // subscription.
+  final heroRect = Rect.fromLTWH(lx, 0, colW, 88);
   add(
     BlockPiece.hero,
     heroRect,
@@ -1130,7 +1157,7 @@ _PanelLayout _duoLayout(double gapScale) {
     gradient: 'hero',
     tier: _BlockTier.main,
   );
-  var y = 86 + rowGap;
+  var y = 88 + rowGap;
   final aWidths = _distribute(colW - innerGap, const [120.5, 119]);
   final modeRect = Rect.fromLTWH(lx, y, aWidths[0], 56);
   final tunRect = Rect.fromLTWH(lx + aWidths[0] + innerGap, y, aWidths[1], 56);
@@ -1161,49 +1188,36 @@ _PanelLayout _duoLayout(double gapScale) {
     tier: _BlockTier.sub,
   );
   y += 51 + rowGap;
-  final bWidths = _distribute(colW - innerGap, const [121.5, 119]);
-  final toolboxRect = Rect.fromLTWH(lx, y, bWidths[0], 51);
-  final unlockRect = Rect.fromLTWH(
-    lx + bWidths[0] + innerGap,
-    y,
-    bWidths[1],
-    51,
-  );
+  final subRect = Rect.fromLTWH(lx, y, colW, 184);
   add(
-    BlockPiece.toolbox,
-    toolboxRect,
-    knobs: [_KnobSpec(2, 1, _sBottom(toolboxRect, r, toolboxRect.center.dx))],
-    gradient: 'orange',
-    tier: _BlockTier.sub,
+    BlockPiece.subscription,
+    subRect,
+    knobs: [_KnobSpec(0, 1, _sTop(subRect, r, 205.5))],
+    gradient: 'sub',
+    tier: _BlockTier.main,
   );
-  add(
-    BlockPiece.unlock,
-    unlockRect,
-    knobs: [_KnobSpec(0, -1, _sTop(unlockRect, r, toolboxRect.center.dx))],
-    gradient: 'magenta',
-    tier: _BlockTier.sub,
-  );
-  final leftBottom = y + 51;
+  final leftBottom = y + 184;
 
   // Right column: node selection, current node, the
-  // three statistics, intranet IP.
-  final groupRect = Rect.fromLTWH(rx, 0, colW, 78);
+  // three statistics in the user's order, intranet
+  // IP, unlock/toolbox.
+  final groupRect = Rect.fromLTWH(rx, 0, colW, 90);
   add(BlockPiece.group, groupRect, gradient: 'blue', tier: _BlockTier.sub);
-  var ry = 78 + rowGap;
-  final nodeRect = Rect.fromLTWH(rx, ry, colW, 46);
-  ry += 46 + rowGap;
-  final dWidths = _distribute(colW - 2 * innerGap, const [114, 122, 125]);
+  var ry = 90 + rowGap;
+  final nodeRect = Rect.fromLTWH(rx, ry, colW, 52);
+  ry += 52 + rowGap;
+  final dWidths = _distribute(colW - 2 * innerGap, const [122, 114, 125]);
   var dx = rx;
   Rect dRect(int i) {
-    final rect = Rect.fromLTWH(dx, ry, dWidths[i], 60);
+    final rect = Rect.fromLTWH(dx, ry, dWidths[i], 70);
     dx += dWidths[i] + innerGap;
     return rect;
   }
 
-  final connRect = dRect(0);
-  final trafficRect = dRect(1);
+  final trafficRect = dRect(0);
+  final connRect = dRect(1);
   final memoryRect = dRect(2);
-  final dMid = ry + 30;
+  final dMid = ry + 35;
   add(
     BlockPiece.nodeLine,
     nodeRect,
@@ -1215,21 +1229,23 @@ _PanelLayout _duoLayout(double gapScale) {
     tier: _BlockTier.main,
   );
   add(
-    BlockPiece.connections,
-    connRect,
-    knobs: [_KnobSpec(1, 1, _sRight(connRect, r, dMid))],
-    gradient: 'blue',
-    tier: _BlockTier.sub,
-  );
-  add(
     BlockPiece.todayTraffic,
     trafficRect,
     knobs: [
       _KnobSpec(0, 1, _sTop(trafficRect, r, trafficRect.center.dx)),
-      _KnobSpec(3, -1, _sLeft(trafficRect, r, dMid)),
       _KnobSpec(1, 1, _sRight(trafficRect, r, dMid)),
     ],
     gradient: 'purple',
+    tier: _BlockTier.sub,
+  );
+  add(
+    BlockPiece.connections,
+    connRect,
+    knobs: [
+      _KnobSpec(3, -1, _sLeft(connRect, r, dMid)),
+      _KnobSpec(1, 1, _sRight(connRect, r, dMid)),
+    ],
+    gradient: 'blue',
     tier: _BlockTier.sub,
   );
   add(
@@ -1239,55 +1255,69 @@ _PanelLayout _duoLayout(double gapScale) {
     gradient: 'blue3',
     tier: _BlockTier.sub,
   );
-  ry += 60 + rowGap;
-  final intranetRect = Rect.fromLTWH(rx, ry, colW, 60);
+  ry += 70 + rowGap;
+  final intranetRect = Rect.fromLTWH(rx, ry, colW, 70);
   add(
     BlockPiece.intranet,
     intranetRect,
     gradient: 'blue3',
     tier: _BlockTier.sub,
   );
-  final rightBottom = ry + 60;
+  ry += 70 + rowGap;
+  final bWidths = _distribute(colW - innerGap, const [133, 121.5]);
+  final unlockRect = Rect.fromLTWH(rx, ry, bWidths[0], 57);
+  final toolboxRect = Rect.fromLTWH(
+    rx + bWidths[0] + innerGap,
+    ry,
+    bWidths[1],
+    57,
+  );
+  add(
+    BlockPiece.unlock,
+    unlockRect,
+    knobs: [_KnobSpec(0, -1, _sTop(unlockRect, r, toolboxRect.center.dx))],
+    gradient: 'magenta',
+    tier: _BlockTier.sub,
+  );
+  add(
+    BlockPiece.toolbox,
+    toolboxRect,
+    knobs: [_KnobSpec(2, 1, _sBottom(toolboxRect, r, toolboxRect.center.dx))],
+    gradient: 'orange',
+    tier: _BlockTier.sub,
+  );
+  final rightBottom = ry + 57;
 
-  // Full-width bands: zodiac, then subscription —
-  // the spine accents at 205.5 ride both.
+  // The zodiac band spans the full width under both
+  // columns; the spine accent at 205.5 rides it.
   final bandY = math.max(leftBottom, rightBottom) + rowGap;
-  final zodiacRect = Rect.fromLTWH(marginX, bandY, width - 2 * marginX, 90);
+  final zodiacRect = Rect.fromLTWH(marginX, bandY, width - 2 * marginX, 96);
   add(
     BlockPiece.zodiac,
     zodiacRect,
-    knobs: [
-      _KnobSpec(0, 1, _sTop(zodiacRect, r, 205.5)),
-      _KnobSpec(2, -1, _sBottom(zodiacRect, r, 205.5)),
-    ],
+    knobs: [_KnobSpec(0, 1, _sTop(zodiacRect, r, 205.5))],
     gradient: 'zodiac',
     tier: _BlockTier.zodiac,
   );
-  final subRect = Rect.fromLTWH(
-    marginX,
-    bandY + 90 + rowGap,
-    width - 2 * marginX,
-    184,
-  );
-  add(
-    BlockPiece.subscription,
-    subRect,
-    knobs: [_KnobSpec(0, 1, _sTop(subRect, r, 205.5))],
-    gradient: 'sub',
-    tier: _BlockTier.main,
-  );
 
-  return _PanelLayout(Size(width, subRect.bottom), pieces);
+  return _PanelLayout(Size(width, bandY + 96), pieces);
 }
 
 /// T559: the three-column reflow for short wide
 /// surfaces (landscape tablets, short desktop
 /// windows) — phone-proportioned pieces in three
-/// columns over a full-width zodiac band. Column A
-/// reads state → control, B node → data, C entry →
-/// subscription; the three columns carry the same
-/// height sum at the standard gap (252 design units),
-/// so the band below starts level.
+/// columns. T563 (user ruling 2026-12-06): the
+/// columns carry the user's numbered order column
+/// by column — A reads 1–4 (hero, the switch pair,
+/// system proxy), B 5–7 (subscription, node
+/// selection, current node), C 8–14 (the statistics
+/// in the user's order, intranet, unlock, toolbox,
+/// zodiac). The zodiac closes the third column
+/// instead of spanning a band: at trio widths its
+/// glyph grid fits the column, the columns' staggered
+/// feet are the reflow's own rhythm, and the total
+/// height (336 at the standard gap) keeps the trio
+/// surfaces width-bound exactly as before.
 _PanelLayout _trioLayout(double gapScale) {
   gapScale = gapScale.clamp(0.2, 1.75);
   const marginX = 18.0;
@@ -1326,7 +1356,7 @@ _PanelLayout _trioLayout(double gapScale) {
   }
 
   // Column A: hero, mode/VPN, system proxy.
-  final heroRect = Rect.fromLTWH(ax, 0, colW, 110);
+  final heroRect = Rect.fromLTWH(ax, 0, colW, 124);
   add(
     BlockPiece.hero,
     heroRect,
@@ -1334,10 +1364,10 @@ _PanelLayout _trioLayout(double gapScale) {
     gradient: 'hero',
     tier: _BlockTier.main,
   );
-  var y = 110 + rowGap;
+  var y = 124 + rowGap;
   final aWidths = _distribute(colW - innerGap, const [120.5, 119]);
-  final modeRect = Rect.fromLTWH(ax, y, aWidths[0], 60);
-  final tunRect = Rect.fromLTWH(ax + aWidths[0] + innerGap, y, aWidths[1], 60);
+  final modeRect = Rect.fromLTWH(ax, y, aWidths[0], 66);
+  final tunRect = Rect.fromLTWH(ax + aWidths[0] + innerGap, y, aWidths[1], 66);
   add(
     BlockPiece.mode,
     modeRect,
@@ -1355,8 +1385,8 @@ _PanelLayout _trioLayout(double gapScale) {
     gradient: 'purple',
     tier: _BlockTier.sub,
   );
-  y += 60 + rowGap;
-  final sysRect = Rect.fromLTWH(ax, y, colW, 58);
+  y += 66 + rowGap;
+  final sysRect = Rect.fromLTWH(ax, y, colW, 64);
   add(
     BlockPiece.sysProxy,
     sysRect,
@@ -1364,53 +1394,57 @@ _PanelLayout _trioLayout(double gapScale) {
     gradient: 'teal',
     tier: _BlockTier.sub,
   );
-  final aBottom = y + 58;
 
-  // Column B: node selection, current node, the
-  // three statistics, intranet IP.
-  final groupRect = Rect.fromLTWH(bx, 0, colW, 62);
+  // Column B: subscription, node selection, current
+  // node.
+  final subRect = Rect.fromLTWH(bx, 0, colW, 186);
+  add(
+    BlockPiece.subscription,
+    subRect,
+    knobs: [_KnobSpec(0, 1, _sTop(subRect, r, subRect.center.dx))],
+    gradient: 'sub',
+    tier: _BlockTier.main,
+  );
+  final groupRect = Rect.fromLTWH(bx, 186 + rowGap, colW, 58);
   add(BlockPiece.group, groupRect, gradient: 'blue', tier: _BlockTier.sub);
-  var by = 62 + rowGap;
-  final nodeRect = Rect.fromLTWH(bx, by, colW, 46);
-  by += 46 + rowGap;
-  final dWidths = _distribute(colW - 2 * innerGap, const [114, 122, 125]);
-  var dx = bx;
+  final nodeRect = Rect.fromLTWH(bx, 186 + rowGap + 58 + rowGap, colW, 44);
+  add(
+    BlockPiece.nodeLine,
+    nodeRect,
+    knobs: [_KnobSpec(0, 1, _sTop(nodeRect, r, nodeRect.center.dx))],
+    gradient: 'node',
+    tier: _BlockTier.main,
+  );
+
+  // Column C: the three statistics in the user's
+  // order, intranet, unlock, toolbox, zodiac.
+  final dWidths = _distribute(colW - 2 * innerGap, const [122, 114, 125]);
+  var dx = cx;
   Rect dRect(int i) {
-    final rect = Rect.fromLTWH(dx, by, dWidths[i], 57);
+    final rect = Rect.fromLTWH(dx, 0, dWidths[i], 54);
     dx += dWidths[i] + innerGap;
     return rect;
   }
 
-  final connRect = dRect(0);
-  final trafficRect = dRect(1);
+  final trafficRect = dRect(0);
+  final connRect = dRect(1);
   final memoryRect = dRect(2);
-  final dMid = by + 28.5;
+  const dMid = 27.0;
   add(
-    BlockPiece.nodeLine,
-    nodeRect,
-    knobs: [
-      _KnobSpec(0, 1, _sTop(nodeRect, r, nodeRect.center.dx)),
-      _KnobSpec(2, -1, _sBottom(nodeRect, r, trafficRect.center.dx)),
-    ],
-    gradient: 'node',
-    tier: _BlockTier.main,
+    BlockPiece.todayTraffic,
+    trafficRect,
+    knobs: [_KnobSpec(1, 1, _sRight(trafficRect, r, dMid))],
+    gradient: 'purple',
+    tier: _BlockTier.sub,
   );
   add(
     BlockPiece.connections,
     connRect,
-    knobs: [_KnobSpec(1, 1, _sRight(connRect, r, dMid))],
-    gradient: 'blue',
-    tier: _BlockTier.sub,
-  );
-  add(
-    BlockPiece.todayTraffic,
-    trafficRect,
     knobs: [
-      _KnobSpec(0, 1, _sTop(trafficRect, r, trafficRect.center.dx)),
-      _KnobSpec(3, -1, _sLeft(trafficRect, r, dMid)),
-      _KnobSpec(1, 1, _sRight(trafficRect, r, dMid)),
+      _KnobSpec(3, -1, _sLeft(connRect, r, dMid)),
+      _KnobSpec(1, 1, _sRight(connRect, r, dMid)),
     ],
-    gradient: 'purple',
+    gradient: 'blue',
     tier: _BlockTier.sub,
   );
   add(
@@ -1420,57 +1454,36 @@ _PanelLayout _trioLayout(double gapScale) {
     gradient: 'blue3',
     tier: _BlockTier.sub,
   );
-  by += 57 + rowGap;
-  final intranetRect = Rect.fromLTWH(bx, by, colW, 51);
+  final intranetRect = Rect.fromLTWH(cx, 54 + rowGap, colW, 54);
   add(
     BlockPiece.intranet,
     intranetRect,
     gradient: 'blue3',
     tier: _BlockTier.sub,
   );
-  final bBottom = by + 51;
-
-  // Column C: toolbox/unlock, then the subscription.
-  final cWidths = _distribute(colW - innerGap, const [121.5, 119]);
-  final toolboxRect = Rect.fromLTWH(cx, 0, cWidths[0], 51);
-  final unlockRect = Rect.fromLTWH(
-    cx + cWidths[0] + innerGap,
-    0,
-    cWidths[1],
-    51,
+  final unlockRect = Rect.fromLTWH(cx, 54 + rowGap + 54 + rowGap, colW, 48);
+  add(BlockPiece.unlock, unlockRect, gradient: 'magenta', tier: _BlockTier.sub);
+  final toolboxRect = Rect.fromLTWH(
+    cx,
+    54 + rowGap + 54 + rowGap + 48 + rowGap,
+    colW,
+    48,
   );
   add(
     BlockPiece.toolbox,
     toolboxRect,
-    knobs: [_KnobSpec(2, 1, _sBottom(toolboxRect, r, toolboxRect.center.dx))],
     gradient: 'orange',
     tier: _BlockTier.sub,
   );
-  add(
-    BlockPiece.unlock,
-    unlockRect,
-    knobs: [_KnobSpec(0, -1, _sTop(unlockRect, r, toolboxRect.center.dx))],
-    gradient: 'magenta',
-    tier: _BlockTier.sub,
+  final zodiacRect = Rect.fromLTWH(
+    cx,
+    54 + rowGap + 54 + rowGap + 48 + rowGap + 48 + rowGap,
+    colW,
+    84,
   );
-  final subRect = Rect.fromLTWH(cx, 51 + rowGap, colW, 189);
-  add(
-    BlockPiece.subscription,
-    subRect,
-    knobs: [_KnobSpec(0, 1, _sTop(subRect, r, subRect.center.dx))],
-    gradient: 'sub',
-    tier: _BlockTier.main,
-  );
-  final cBottom = subRect.bottom;
-
-  // The zodiac band spans the full width under all
-  // three columns.
-  final bandY = math.max(aBottom, math.max(bBottom, cBottom)) + rowGap;
-  final zodiacRect = Rect.fromLTWH(marginX, bandY, width - 2 * marginX, 90);
   add(
     BlockPiece.zodiac,
     zodiacRect,
-    knobs: [_KnobSpec(0, 1, _sTop(zodiacRect, r, 205.5))],
     gradient: 'zodiac',
     tier: _BlockTier.zodiac,
   );
@@ -1479,27 +1492,44 @@ _PanelLayout _trioLayout(double gapScale) {
 }
 
 /// The desktop layout (the samples8 three-column
-/// design space, 2220 wide at the standard gap):
-/// the same pieces reflowed — hero / node line /
-/// statistics down the left column, the entry rows
-/// and node selection down the middle, the
-/// subscription as the whole right column, and the
-/// zodiac strip spanning left + middle.
+/// design space, 2242 wide at the standard gap).
+/// T563 (user ruling 2026-12-06): the columns carry
+/// the user's numbered order column by column — the
+/// left column reads 1–4 (hero, mode, VPN, system
+/// proxy), the middle column is the subscription
+/// (5), the right column reads 6–13 (node selection,
+/// current node, the statistics in the user's order,
+/// intranet, unlock, toolbox) — and the zodiac strip
+/// (14) spans left + middle underneath those two
+/// columns. The subscription no longer stretches to
+/// the panel's full height: with usage it stands
+/// 1000 units tall (its content seats are compressed
+/// to match — the stat rows' spread was the old
+/// full-height form's air), without usage it keeps
+/// the T540 compact 470. The strip's seat follows
+/// the left and middle columns only, so the panel
+/// stands 1277 tall with usage (1137 without) —
+/// inside the wide kind's own line (its smallest
+/// text still renders at 12 px or more on a 720p
+/// window), and a 1080p window stays width-bound,
+/// so the fit there is unchanged. The geometry
+/// constants keep the T549 proportions (the phone's
+/// ratios applied to the desktop pieces); the piece
+/// heights are trimmed to their content seats (the
+/// entry rows' seats end at 178, the system proxy's
+/// at 186, the node line's at 166) — except the node
+/// selection, which grows to 200: at the 1.25 font
+/// clamp its flow column (label + name row between
+/// the padding) needs every one of them.
 _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   gapScale = gapScale.clamp(0.2, 1.75);
-  // T549 A1–A3: the desktop geometry now carries the
-  // phone layout's proportions. The old desktop set
-  // (r 28/24/22, knobs 15/13/12, kwCap 46, gaps
-  // 34/30/14) had grown only ~1.4× from the phone's
-  // while the design space grew 5.4×, so every corner
-  // rendered proportionally squarer and harder than
-  // the phone's. Each value below is the phone's ratio
-  // for that piece (radius/knob ÷ the piece's own
-  // height, gaps ÷ the design width) applied to the
-  // desktop piece — the audit table in the T549
-  // report. The values live here as the layout's one
-  // constant set; the phone layout's 20/10.5/23 and
-  // its gap bases stay the reference they derive from.
+  // T549 A1–A3: the desktop geometry carries the
+  // phone layout's proportions (see the audit table
+  // in the T549 report): each value below is the
+  // phone's ratio for that piece applied to the
+  // desktop piece. The phone layout's 20/10.5/23 and
+  // its gap bases stay the reference they derive
+  // from.
   const rHero = 84.0;
   const rNode = 78.0;
   const rZodiac = 64.0;
@@ -1523,7 +1553,7 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   final rx = mx + colW + colGap; // right column left
   final pieces = <_PieceLayout>[];
 
-  // Left column: hero, node line, statistics.
+  // Left column: hero, mode/VPN, system proxy.
   final heroRect = Rect.fromLTWH(0, 0, colW, 360);
   pieces.add(
     _PieceLayout(
@@ -1537,105 +1567,18 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
       tier: _BlockTier.main,
     ),
   );
-  final nodeY = 360 + rowGap;
-  final nodeRect = Rect.fromLTWH(0, nodeY, colW, 180);
-  pieces.add(
-    _PieceLayout(
-      BlockPiece.nodeLine,
-      nodeRect,
-      radius: rNode,
-      knobH: knobMain,
-      kwCap: kwCap,
-      knobs: [_KnobSpec(0, 1, _sTop(nodeRect, rNode, 350))],
-      gradient: 'node',
-      tier: _BlockTier.main,
-    ),
-  );
-  final statsY = nodeY + 180 + rowGap;
-  final sWidths = _distribute(colW - 2 * innerGap, const [216, 216, 240]);
-  var sx = 0.0;
-  Rect sRect(int i) {
-    final rect = Rect.fromLTWH(sx, statsY, sWidths[i], 200);
-    sx += sWidths[i] + innerGap;
-    return rect;
-  }
-
-  final connRect = sRect(0);
-  final trafficRect = sRect(1);
-  final memoryRect = sRect(2);
-  final sMid = statsY + 100;
-  pieces.add(
-    _PieceLayout(
-      BlockPiece.connections,
-      connRect,
-      radius: rStats,
-      knobH: knobSub,
-      kwCap: kwCap,
-      knobs: [_KnobSpec(1, 1, _sRight(connRect, rStats, sMid))],
-      gradient: 'blue',
-      tier: _BlockTier.sub,
-    ),
-  );
-  pieces.add(
-    _PieceLayout(
-      BlockPiece.todayTraffic,
-      trafficRect,
-      radius: rStats,
-      knobH: knobSub,
-      kwCap: kwCap,
-      knobs: [
-        _KnobSpec(3, -1, _sLeft(trafficRect, rStats, sMid)),
-        _KnobSpec(1, 1, _sRight(trafficRect, rStats, sMid)),
-      ],
-      gradient: 'purple',
-      tier: _BlockTier.sub,
-    ),
-  );
-  pieces.add(
-    _PieceLayout(
-      BlockPiece.memory,
-      memoryRect,
-      radius: rStats,
-      knobH: knobSub,
-      kwCap: kwCap,
-      knobs: [_KnobSpec(3, -1, _sLeft(memoryRect, rStats, sMid))],
-      gradient: 'blue3',
-      tier: _BlockTier.sub,
-    ),
-  );
-  final leftBottom = statsY + 200;
-
-  // Middle column (T559 cluster order): node
-  // selection leads — the column reads pick → switch
-  // → reach — then the entry rows, the proxy pair and
-  // the intranet IP. The reorder is height-neutral:
-  // the same four blocks in the same total.
-  final groupRect = Rect.fromLTWH(mx, 0, colW, 190);
-  pieces.add(
-    _PieceLayout(
-      BlockPiece.group,
-      groupRect,
-      radius: rGroup,
-      knobH: knobSub,
-      kwCap: kwCap,
-      gradient: 'blue',
-      tier: _BlockTier.sub,
-    ),
-  );
-  final aY = 190 + rowGap;
-  final aWidths = _distribute(colW - 2 * innerGap, const [216, 216, 240]);
-  var ax = mx;
+  final aY = 360 + rowGap;
+  final aWidths = _distribute(colW - innerGap, const [216, 216]);
+  var ax = 0.0;
   Rect aRect(int i) {
-    final rect = Rect.fromLTWH(ax, aY, aWidths[i], 200);
+    final rect = Rect.fromLTWH(ax, aY, aWidths[i], 182);
     ax += aWidths[i] + innerGap;
     return rect;
   }
 
   final modeRect = aRect(0);
   final tunRect = aRect(1);
-  final toolboxRect = aRect(2);
   final modeCx = modeRect.center.dx;
-  final toolboxCx = toolboxRect.center.dx;
   pieces.add(
     _PieceLayout(
       BlockPiece.mode,
@@ -1659,27 +1602,8 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
       tier: _BlockTier.sub,
     ),
   );
-  pieces.add(
-    _PieceLayout(
-      BlockPiece.toolbox,
-      toolboxRect,
-      radius: rEntry,
-      knobH: knobSub,
-      kwCap: kwCap,
-      knobs: [_KnobSpec(2, 1, _sBottom(toolboxRect, rEntry, toolboxCx))],
-      gradient: 'orange',
-      tier: _BlockTier.sub,
-    ),
-  );
-  final bY = aY + 200 + rowGap;
-  final bWidths = _distribute(colW - innerGap, const [464, 222]);
-  final sysRect = Rect.fromLTWH(mx, bY, bWidths[0], 200);
-  final unlockRect = Rect.fromLTWH(
-    mx + bWidths[0] + innerGap,
-    bY,
-    bWidths[1],
-    200,
-  );
+  final bY = aY + 182 + rowGap;
+  final sysRect = Rect.fromLTWH(0, bY, colW, 188);
   pieces.add(
     _PieceLayout(
       BlockPiece.sysProxy,
@@ -1692,24 +1616,91 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
       tier: _BlockTier.sub,
     ),
   );
+  final leftBottom = bY + 188;
+
+  // Right column: node selection, current node, the
+  // three statistics in the user's order, intranet
+  // IP, unlock/toolbox.
+  final groupRect = Rect.fromLTWH(rx, 0, rightW, 200);
   pieces.add(
     _PieceLayout(
-      BlockPiece.unlock,
-      unlockRect,
-      radius: rPair,
+      BlockPiece.group,
+      groupRect,
+      radius: rGroup,
       knobH: knobSub,
       kwCap: kwCap,
-      knobs: [_KnobSpec(0, -1, _sTop(unlockRect, rPair, toolboxCx))],
-      gradient: 'magenta',
+      gradient: 'blue',
       tier: _BlockTier.sub,
     ),
   );
-  final ipY = bY + 200 + rowGap;
-  final ipRect = Rect.fromLTWH(mx, ipY, colW, 116);
-  // The IP block's bottom groove and the zodiac
-  // strip's top tongue share the middle column's
-  // inner anchor line (samples: x = middle + 200).
-  final chainCx = mx + 200;
+  final nodeY = 200 + rowGap;
+  final nodeRect = Rect.fromLTWH(rx, nodeY, rightW, 168);
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.nodeLine,
+      nodeRect,
+      radius: rNode,
+      knobH: knobMain,
+      kwCap: kwCap,
+      knobs: [_KnobSpec(0, 1, _sTop(nodeRect, rNode, rx + rightW / 2))],
+      gradient: 'node',
+      tier: _BlockTier.main,
+    ),
+  );
+  final statsY = nodeY + 168 + rowGap;
+  final sWidths = _distribute(rightW - 2 * innerGap, const [216, 216, 240]);
+  var sx = rx;
+  Rect sRect(int i) {
+    final rect = Rect.fromLTWH(sx, statsY, sWidths[i], 200);
+    sx += sWidths[i] + innerGap;
+    return rect;
+  }
+
+  final trafficRect = sRect(0);
+  final connRect = sRect(1);
+  final memoryRect = sRect(2);
+  final sMid = statsY + 100;
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.todayTraffic,
+      trafficRect,
+      radius: rStats,
+      knobH: knobSub,
+      kwCap: kwCap,
+      knobs: [_KnobSpec(1, 1, _sRight(trafficRect, rStats, sMid))],
+      gradient: 'purple',
+      tier: _BlockTier.sub,
+    ),
+  );
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.connections,
+      connRect,
+      radius: rStats,
+      knobH: knobSub,
+      kwCap: kwCap,
+      knobs: [
+        _KnobSpec(3, -1, _sLeft(connRect, rStats, sMid)),
+        _KnobSpec(1, 1, _sRight(connRect, rStats, sMid)),
+      ],
+      gradient: 'blue',
+      tier: _BlockTier.sub,
+    ),
+  );
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.memory,
+      memoryRect,
+      radius: rStats,
+      knobH: knobSub,
+      kwCap: kwCap,
+      knobs: [_KnobSpec(3, -1, _sLeft(memoryRect, rStats, sMid))],
+      gradient: 'blue3',
+      tier: _BlockTier.sub,
+    ),
+  );
+  final ipY = statsY + 200 + rowGap;
+  final ipRect = Rect.fromLTWH(rx, ipY, rightW, 86);
   pieces.add(
     _PieceLayout(
       BlockPiece.intranet,
@@ -1717,37 +1708,54 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
       radius: rIp,
       knobH: knobIp,
       kwCap: kwCap,
-      knobs: [_KnobSpec(2, -1, _sBottom(ipRect, rIp, chainCx))],
       gradient: 'blue3',
       tier: _BlockTier.sub,
     ),
   );
-
-  // Zodiac strip spanning left + middle.
-  final zodiacY = leftBottom + rowGap;
-  final zodiacRect = Rect.fromLTWH(0, zodiacY, colW + colGap + colW, 288);
+  final pairY = ipY + 86 + rowGap;
+  final pWidths = _distribute(rightW - innerGap, const [222, 464]);
+  final unlockRect = Rect.fromLTWH(rx, pairY, pWidths[0], 182);
+  final toolboxRect = Rect.fromLTWH(
+    rx + pWidths[0] + innerGap,
+    pairY,
+    pWidths[1],
+    182,
+  );
   pieces.add(
     _PieceLayout(
-      BlockPiece.zodiac,
-      zodiacRect,
-      radius: rZodiac,
-      knobH: knobZodiac,
+      BlockPiece.unlock,
+      unlockRect,
+      radius: rPair,
+      knobH: knobSub,
       kwCap: kwCap,
-      knobs: [_KnobSpec(0, 1, _sTop(zodiacRect, rZodiac, chainCx))],
-      gradient: 'zodiac',
-      tier: _BlockTier.zodiac,
+      gradient: 'magenta',
+      tier: _BlockTier.sub,
     ),
   );
-  final totalH = zodiacY + 288;
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.toolbox,
+      toolboxRect,
+      radius: rPair,
+      knobH: knobSub,
+      kwCap: kwCap,
+      gradient: 'orange',
+      tier: _BlockTier.sub,
+    ),
+  );
+  final rightBottom = pairY + 182;
 
-  // Right column: the subscription. With usage data it
-  // takes the full column height; without, the block
-  // compacts to its content (T540: the name/update head
-  // plus the speed rows, ≈470 units) instead of leaving
-  // the ~700-unit void the full-height seat produced —
-  // the content layer seats the speed rows by the same
-  // predicate, so layout and content never disagree.
-  final subRect = Rect.fromLTWH(rx, 0, rightW, subHasUsage ? totalH : 470);
+  // Middle column: the subscription. With usage data
+  // it stands 1000 units tall — its content seats are
+  // compressed to that height (see _subVisualsDesktop);
+  // without, the block compacts to its content (T540:
+  // the name/update head plus the speed rows, ≈470
+  // units) — the content layer seats the speed rows
+  // by the same predicate, so layout and content
+  // never disagree.
+  const subFullHeight = 1000.0;
+  final subH = subHasUsage ? subFullHeight : 470.0;
+  final subRect = Rect.fromLTWH(mx, 0, colW, subH);
   pieces.add(
     _PieceLayout(
       BlockPiece.subscription,
@@ -1759,6 +1767,30 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
       tier: _BlockTier.main,
     ),
   );
+
+  // Zodiac strip spanning left + middle, seated
+  // under THOSE two columns: its top follows the
+  // taller of the left column and the subscription,
+  // never the right column (the strip's width ends
+  // before the right column starts, so the two can
+  // never collide). Its top tongue keeps the left
+  // column's spine at x=350. The strip's two cell
+  // rows keep the desktop discs at their own size.
+  final zodiacY = math.max(leftBottom, subH) + rowGap;
+  final zodiacRect = Rect.fromLTWH(0, zodiacY, colW + colGap + colW, 212);
+  pieces.add(
+    _PieceLayout(
+      BlockPiece.zodiac,
+      zodiacRect,
+      radius: rZodiac,
+      knobH: knobZodiac,
+      kwCap: kwCap,
+      knobs: [_KnobSpec(0, 1, _sTop(zodiacRect, rZodiac, 350))],
+      gradient: 'zodiac',
+      tier: _BlockTier.zodiac,
+    ),
+  );
+  final totalH = math.max(zodiacY + 212, rightBottom);
 
   return _PanelLayout(Size(rx + rightW, totalH), pieces);
 }
@@ -2918,7 +2950,13 @@ Rect _scaleRect(Rect rect, double scale) => Rect.fromLTWH(
 /// belong to the row body.
 Rect _nodeTestZone(Rect piece, bool desktop) {
   if (desktop) {
-    return Rect.fromLTWH(piece.left + 566, piece.top + 36, 108, 108);
+    // The button is right-anchored in the piece
+    // (right 34, diameter 92, centre 90 from the
+    // top), so the zone anchors to the right edge
+    // too — the old left-anchored 566 offset was
+    // calibrated to the pre-T563 700-wide seat and
+    // missed the button in its 760-wide column.
+    return Rect.fromLTWH(piece.right - 134, piece.top + 36, 108, 108);
   }
   return Rect.fromLTWH(piece.right - 52, piece.top + 2, 52, piece.height - 4);
 }
@@ -4150,7 +4188,14 @@ extension _PieceContentBlocks on _PieceContent {
           width: u(desktop ? 130 : 57),
           child: Center(
             child: SizedBox(
-              width: u(desktop ? 72 : 32),
+              // T563: the desktop strip is shorter than
+              // the old 288 form, so the label's measure
+              // widens to two characters per line (104
+              // inside the 130 column) — at the 1.25
+              // font clamp the old 72 measure stacked
+              // four lines (240) past the strip's 212
+              // and clipped the last character.
+              width: u(desktop ? 104 : 32),
               child: Text(
                 data.zodiacLabel,
                 textAlign: TextAlign.center,
@@ -4208,7 +4253,7 @@ extension _PieceContentBlocks on _PieceContent {
           left: 0,
           right: 0,
           bottom: 0,
-          height: u(desktop ? 210 : 34),
+          height: u(desktop ? 210 : 36),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: data.onSpeedTest,
@@ -4400,16 +4445,23 @@ extension _PieceContentBlocks on _PieceContent {
               ],
             ),
           ),
+          // T563: the progress, used line and rates ride
+          // 11 units higher than the pre-T563 seats —
+          // the usage row's underside carried ~17 units
+          // of air, and that air is what the numbered
+          // order spends. No font size moves; the rates
+          // block keeps its 32-unit zone (138..170 of
+          // the block's new 173).
           Positioned(
             left: u(14),
             right: u(14),
-            top: u(123),
+            top: u(112),
             child: _progress(8, 4),
           ),
           Positioned(
             left: u(14),
             right: u(14),
-            top: u(134),
+            top: u(123),
             child: Row(
               children: [
                 Expanded(
@@ -4443,7 +4495,7 @@ extension _PieceContentBlocks on _PieceContent {
         Positioned(
           left: u(14),
           right: u(14),
-          top: u(149),
+          top: u(138),
           bottom: u(3),
           child: FittedBox(
             fit: BoxFit.scaleDown,
@@ -4549,7 +4601,7 @@ extension _PieceContentBlocks on _PieceContent {
               Positioned(
                 left: u(70),
                 right: u(70),
-                top: u(258.0 + i * 170),
+                top: u(258.0 + i * 118),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
@@ -4582,19 +4634,19 @@ extension _PieceContentBlocks on _PieceContent {
           Positioned(
             left: u(70),
             right: u(70),
-            top: u(730),
+            top: u(600),
             child: Container(height: 1, color: palette.divider),
           ),
           Positioned(
             left: u(70),
             right: u(70),
-            top: u(770),
+            top: u(632),
             child: _progress(30, 15),
           ),
           Positioned(
             left: u(70),
             right: u(70),
-            top: u(826),
+            top: u(688),
             child: Row(
               children: [
                 Expanded(
@@ -4623,19 +4675,21 @@ extension _PieceContentBlocks on _PieceContent {
           Positioned(
             left: u(70),
             right: u(70),
-            top: u(900),
+            top: u(756),
             child: Container(height: 1, color: palette.divider),
           ),
         ],
         // T540: the speed rows seat under the last
-        // divider — at 900/940 in the full layout, and
+        // divider — at 756/796 in the full layout
+        // (T563: the seats are compressed with the
+        // block's new 1000-unit full-form height), and
         // right under the head divider (224) in the
         // compact no-usage form, matching the layout
         // layer's compacted block height.
         Positioned(
           left: u(70),
           right: u(70),
-          top: u(hasUsage ? 940 : 264),
+          top: u(hasUsage ? 796 : 264),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

@@ -355,12 +355,15 @@ void main() {
     // group block's drop shadow). T559: the phone stack
     // swapped the node line and the stats row, so the
     // stats block's band moved down by the node line's
-    // height plus one row gap (352 → 410).
+    // height plus one row gap (352 → 410). T563: the
+    // numbered order moved the stats row again — the
+    // connections block now seats at design (147, 524)
+    // in the data row, under the node line.
     final conn = await _showThrough(
       tester,
-      designY: 410,
-      fromX: 25,
-      toX: 125,
+      designY: 560,
+      fromX: 155,
+      toX: 245,
       brightness: Brightness.dark,
     );
     expect(
@@ -373,9 +376,12 @@ void main() {
     // signs' opaque colour discs; the scan moves to
     // the surface band between the two disc rows,
     // which is the block's own fill, unchanged.
+    // T563: the strip seats last (design 648..726,
+    // cells 39 tall), so the between-rows band is
+    // designY 687.
     final zod = await _showThrough(
       tester,
-      designY: 475,
+      designY: 687,
       fromX: 120,
       toX: 380,
       brightness: Brightness.dark,

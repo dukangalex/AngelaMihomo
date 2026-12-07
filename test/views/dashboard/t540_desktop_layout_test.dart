@@ -20,8 +20,9 @@
 // at fontScale 1.0 and at the 1.25 clamp, and asserts:
 // the no-usage subscription block compacts to its
 // content (≈470 design units) with the speed rows moved
-// up under the divider; the usage block keeps its full
-// 1223 height and every seat (T549 A1–A3 geometry); the hero's label, value
+// up under the divider; the usage block stands at its
+// full-form height (1000 units in a 1277 panel, T563
+// column order and compressed seats); the hero's label, value
 // and duration sit in separate flow rows that can never
 // touch, fully shown, inside the hero piece.
 // Captures go to <systemTemp>/t540_desktop_layout/*.png.
@@ -99,10 +100,7 @@ ThemeData _theme(Brightness brightness) => ThemeData(
   ],
 );
 
-BlockHomeData _fixture({
-  required bool usage,
-  double fontScale = 1.0,
-}) {
+BlockHomeData _fixture({required bool usage, double fontScale = 1.0}) {
   return BlockHomeData(
     statusLabel: '连接状态',
     statusValue: '已连接',
@@ -266,9 +264,10 @@ Future<GlobalKey> _pumpDesktop(
 }
 
 /// The subscription piece's content rect, found among
-/// the panel's piece contents by its design seat (right
-/// column: left 1482, width 760 in the 2242 design
-/// space at gapScale 1).
+/// the panel's piece contents by its design seat
+/// (middle column: left 741, width 700 in the 2242
+/// design space at gapScale 1 — T563 moved the
+/// subscription from the right column to the middle).
 Rect _subPieceRect(WidgetTester tester, Rect panel) {
   final s = panel.width / 2242;
   final pieces = find.byWidgetPredicate(
@@ -276,8 +275,8 @@ Rect _subPieceRect(WidgetTester tester, Rect panel) {
   );
   for (final e in pieces.evaluate()) {
     final r = tester.getRect(find.byWidget(e.widget));
-    if ((r.left - (panel.left + 1482 * s)).abs() < 2 &&
-        (r.width - 760 * s).abs() < 2) {
+    if ((r.left - (panel.left + 741 * s)).abs() < 2 &&
+        (r.width - 700 * s).abs() < 2) {
       return r;
     }
   }
@@ -305,10 +304,11 @@ void main() {
 
       final panel = tester.getRect(find.byType(BlockHomePanel));
       final s = panel.width / 2242;
-      // The panel keeps its full design height (the
-      // left/middle columns set it); only the
-      // subscription block shrinks.
-      expect(panel.height, closeTo(1223 * s, 2));
+      // The panel keeps its no-usage design height
+      // (the zodiac strip under the left/middle
+      // columns sets it); only the subscription
+      // block shrinks.
+      expect(panel.height, closeTo(1137 * s, 2));
       final sub = _subPieceRect(tester, panel);
       expect(
         sub.height,
@@ -346,14 +346,20 @@ void main() {
       final sub = _subPieceRect(tester, panel);
       expect(
         sub.height,
-        closeTo(1223 * s, 2),
-        reason: 'usage subscription block keeps the full column height',
+        closeTo(1000 * s, 2),
+        reason: 'usage subscription block stands at its full-form height',
       );
+      expect(panel.height, closeTo(1277 * s, 2));
       final down = tester.getRect(find.text('↓ 82.78 KB/s'));
       expect(
         down.top,
-        greaterThan(panel.top + 900 * s),
-        reason: 'speed rows keep their full-height seat',
+        greaterThan(panel.top + 700 * s),
+        reason: 'speed rows keep their full-form seat',
+      );
+      expect(
+        down.top,
+        lessThan(panel.top + 900 * s),
+        reason: 'speed rows ride the compressed full-form seats (T563)',
       );
       _expectFullyShown(tester, 'Kitty Network(1)');
       _expectFullyShown(tester, '956.28 GB');
@@ -377,12 +383,7 @@ void main() {
 
         final panel = tester.getRect(find.byType(BlockHomePanel));
         final s = panel.width / 2242;
-        final hero = Rect.fromLTWH(
-          panel.left,
-          panel.top,
-          700 * s,
-          360 * s,
-        );
+        final hero = Rect.fromLTWH(panel.left, panel.top, 700 * s, 360 * s);
         final label = tester.getRect(find.text('连接状态'));
         final value = tester.getRect(find.text('已连接'));
         final duration = tester.getRect(find.text('00:05:22'));
