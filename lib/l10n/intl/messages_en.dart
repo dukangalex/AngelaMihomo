@@ -786,25 +786,80 @@ class MessageLookup extends MessageLookupByLibrary {
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "RESTful API access password",
     ),
+    "converterAuthorizeHint": MessageLookupByLibrary.simpleMessage(
+      "The Cloudflare authorization page is open in your browser: sign in with your account and tap \"Authorize\"; deployment continues here automatically afterwards.",
+    ),
+    "converterBundledVersion": MessageLookupByLibrary.simpleMessage(
+      "Bundled version",
+    ),
     "converterConverting": MessageLookupByLibrary.simpleMessage("Converting…"),
+    "converterDeployButton": MessageLookupByLibrary.simpleMessage(
+      "One-click deploy",
+    ),
+    "converterDeployDone": MessageLookupByLibrary.simpleMessage(
+      "Deployment complete",
+    ),
+    "converterDeployedVersion": MessageLookupByLibrary.simpleMessage(
+      "Deployed version",
+    ),
     "converterDesc": MessageLookupByLibrary.simpleMessage(
       "Convert subscriptions into ready-to-use configs right on this device — no account, no token, no server in between.",
     ),
     "converterDescShort": MessageLookupByLibrary.simpleMessage(
       "Convert subscriptions on this device",
     ),
+    "converterDisconnectButton": MessageLookupByLibrary.simpleMessage(
+      "Disconnect and clear",
+    ),
+    "converterEntryLabel": MessageLookupByLibrary.simpleMessage(
+      "Entry (nodes or subscriptions, one per line)",
+    ),
+    "converterErrAuthNeeded": MessageLookupByLibrary.simpleMessage(
+      "Cloudflare authorization is needed first.",
+    ),
+    "converterErrBundle": MessageLookupByLibrary.simpleMessage(
+      "The converter file inside the app package is damaged. Please reinstall the app.",
+    ),
+    "converterErrChainRequired": MessageLookupByLibrary.simpleMessage(
+      "Chain conversion needs both an entry and an exit.",
+    ),
+    "converterErrConsent": MessageLookupByLibrary.simpleMessage(
+      "Authorization did not complete. If you cancelled on the consent page, just tap one-click deploy again whenever you are ready.",
+    ),
     "converterErrFetchFailed": MessageLookupByLibrary.simpleMessage(
       "The subscription address could not be opened. Check the network connection and the address, then try again.",
+    ),
+    "converterErrGeneric": MessageLookupByLibrary.simpleMessage(
+      "The deployment did not finish. Please try again.",
+    ),
+    "converterErrNetwork": MessageLookupByLibrary.simpleMessage(
+      "The network failed, so the deployment did not finish. Anything already created is reused on retry — reconnect and tap once more.",
     ),
     "converterErrNoNodes": MessageLookupByLibrary.simpleMessage(
       "No usable nodes were found. Check that the sources are valid subscriptions and that the links are complete.",
     ),
+    "converterErrPermission": MessageLookupByLibrary.simpleMessage(
+      "The granted permissions were not enough to finish the deployment. When authorizing again, keep all permissions on the consent page.",
+    ),
+    "converterErrQuota": MessageLookupByLibrary.simpleMessage(
+      "This Cloudflare account is out of free quota, so the deployment could not finish.",
+    ),
     "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
       "Add at least one subscription source.",
+    ),
+    "converterErrTokenInvalid": MessageLookupByLibrary.simpleMessage(
+      "The authorization has expired. Deploy again (the authorization page will open again).",
+    ),
+    "converterExitLabel": MessageLookupByLibrary.simpleMessage(
+      "Exit (nodes or subscriptions, one per line)",
     ),
     "converterExpireLabel": MessageLookupByLibrary.simpleMessage(
       "Expiry date (optional)",
     ),
+    "converterFieldAccount": MessageLookupByLibrary.simpleMessage("Account"),
+    "converterFieldAddress": MessageLookupByLibrary.simpleMessage("Address"),
+    "converterFieldStorage": MessageLookupByLibrary.simpleMessage("Storage"),
+    "converterFieldVersion": MessageLookupByLibrary.simpleMessage("Version"),
     "converterGuideChainBody": MessageLookupByLibrary.simpleMessage(
       "Earlier converter setups built chained configs (entry subscription → exit subscription) on a server. In this app, chaining is a native feature instead: import the subscriptions normally, then set up the chain in the app\'s chain settings — the landing group, entry and exit are chosen there and applied by the core directly. Converted subscriptions work with chains exactly like any other subscription.",
     ),
@@ -822,6 +877,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "converterGuideErrorsTitle": MessageLookupByLibrary.simpleMessage(
       "When something goes wrong",
+    ),
+    "converterGuideHostedBody": MessageLookupByLibrary.simpleMessage(
+      "Local conversion needs no account. If you want conversion to run in the cloud instead — for example so converted links can be shared across your devices and clients — one-click deploy installs the converter into your own Cloudflare account. After you tap deploy, the browser opens Cloudflare\'s authorization page; you sign in with your own account and tap Authorize once, and everything else is automatic: storage is created, the program uploaded, the address opened, the rules filled in, and a self-check runs. When it finishes, the address comes back into the app on its own — there is nothing to copy. The converter only ever runs in your account, and your subscription content only passes through your own account: the project never handles, stores, or sees it. A free Cloudflare account is enough to run one converter. When a newer converter ships with an app update, the app offers a one-tap \"update deployment\": only the program is replaced; your data and address stay untouched. To take the authorization back, tap \"Disconnect and clear\" in the app, or revoke it in Cloudflare\'s authorization management — either takes effect immediately.",
+    ),
+    "converterGuideHostedTitle": MessageLookupByLibrary.simpleMessage(
+      "Hosted converter (one-click deploy)",
     ),
     "converterGuideImportBody": MessageLookupByLibrary.simpleMessage(
       "Fill in the sources — subscription links or individual node links, one per line (the | separator also works). Several sources merge into a single config. Or tap “Use an existing subscription” to start from a subscription already in the app. Give it a name if you like, then tap Convert & import. Supported inputs: subscription URLs (Clash YAML, sing-box JSON, base64 lists and proxy-provider documents are all detected automatically) and direct node links (Shadowsocks, VMess, VLESS, Trojan, Hysteria2, TUIC, AnyTLS and HTTP(S) proxy endpoints). The converted config carries the standard layout: region groups that pick automatically, service groups, the rule sets, and the default proxy leading with automatic selection.",
@@ -844,6 +905,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterGuideWhatTitle": MessageLookupByLibrary.simpleMessage(
       "What is this?",
     ),
+    "converterHostedImportButton": MessageLookupByLibrary.simpleMessage(
+      "Build and import",
+    ),
+    "converterHostedImportTitle": MessageLookupByLibrary.simpleMessage(
+      "Import via the hosted converter",
+    ),
+    "converterHostedIntro": MessageLookupByLibrary.simpleMessage(
+      "Deploy the converter into your own Cloudflare account with one tap, and get conversion links you can share across devices. It runs in your account; the project never touches your data.",
+    ),
+    "converterHostedNotOpen": MessageLookupByLibrary.simpleMessage(
+      "Hosted deployment is coming soon.",
+    ),
+    "converterHostedSection": MessageLookupByLibrary.simpleMessage(
+      "Hosted converter",
+    ),
     "converterImport": MessageLookupByLibrary.simpleMessage("Convert & Import"),
     "converterImportButton": MessageLookupByLibrary.simpleMessage(
       "Convert & import",
@@ -857,23 +933,65 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterLocalNote": MessageLookupByLibrary.simpleMessage(
       "Conversion runs entirely on this device. Your sources are never uploaded anywhere — the only network requests fetch your own subscription addresses.",
     ),
+    "converterModeChain": MessageLookupByLibrary.simpleMessage(
+      "Chain conversion",
+    ),
+    "converterModePlain": MessageLookupByLibrary.simpleMessage(
+      "Plain conversion",
+    ),
     "converterNameLabel": MessageLookupByLibrary.simpleMessage(
       "Subscription name (optional)",
     ),
     "converterPickExisting": MessageLookupByLibrary.simpleMessage(
       "Use an existing subscription",
     ),
+    "converterRedeployButton": MessageLookupByLibrary.simpleMessage("Redeploy"),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
       "Subscription links or node links, one per line or separated by | — several merge into one config",
     ),
     "converterSourcesLabel": MessageLookupByLibrary.simpleMessage(
       "Subscription sources",
     ),
+    "converterStepAccount": MessageLookupByLibrary.simpleMessage(
+      "Read account",
+    ),
+    "converterStepBundle": MessageLookupByLibrary.simpleMessage(
+      "Load converter",
+    ),
+    "converterStepCron": MessageLookupByLibrary.simpleMessage(
+      "Set daily refresh",
+    ),
+    "converterStepRoute": MessageLookupByLibrary.simpleMessage("Open address"),
+    "converterStepSmoke": MessageLookupByLibrary.simpleMessage("Self-check"),
+    "converterStepStorage": MessageLookupByLibrary.simpleMessage(
+      "Prepare storage",
+    ),
+    "converterStepSubdomain": MessageLookupByLibrary.simpleMessage(
+      "Prepare address",
+    ),
+    "converterStepUpload": MessageLookupByLibrary.simpleMessage(
+      "Upload program",
+    ),
+    "converterStepVerify": MessageLookupByLibrary.simpleMessage(
+      "Verify authorization",
+    ),
+    "converterStorageBasic": MessageLookupByLibrary.simpleMessage(
+      "Basic (KV only)",
+    ),
+    "converterStorageFull": MessageLookupByLibrary.simpleMessage(
+      "Full (KV + D1 + R2)",
+    ),
     "converterTitle": MessageLookupByLibrary.simpleMessage(
       "Subscription Converter",
     ),
     "converterTrafficLabel": MessageLookupByLibrary.simpleMessage(
       "Total traffic (optional)",
+    ),
+    "converterUpdateButton": MessageLookupByLibrary.simpleMessage(
+      "Update deployment",
+    ),
+    "converterUpdateDone": MessageLookupByLibrary.simpleMessage(
+      "Update complete",
     ),
     "converterUsageHint": MessageLookupByLibrary.simpleMessage(
       "Only used when a source does not report usage itself — e.g. total 1.5TB, used 200GB, expiry 2027-01-01.",

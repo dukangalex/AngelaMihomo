@@ -815,25 +815,80 @@ class MessageLookup extends MessageLookupByLibrary {
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "Пароль для доступа к RESTful API",
     ),
+    "converterAuthorizeHint": MessageLookupByLibrary.simpleMessage(
+      "Страница авторизации Cloudflare открыта в вашем браузере: войдите в свой аккаунт и нажмите «Authorize»; после этого развёртывание автоматически продолжится здесь.",
+    ),
+    "converterBundledVersion": MessageLookupByLibrary.simpleMessage(
+      "Встроенная версия",
+    ),
     "converterConverting": MessageLookupByLibrary.simpleMessage("Converting…"),
+    "converterDeployButton": MessageLookupByLibrary.simpleMessage(
+      "Развернуть в один клик",
+    ),
+    "converterDeployDone": MessageLookupByLibrary.simpleMessage(
+      "Развёртывание завершено",
+    ),
+    "converterDeployedVersion": MessageLookupByLibrary.simpleMessage(
+      "Развёрнутая версия",
+    ),
     "converterDesc": MessageLookupByLibrary.simpleMessage(
       "Convert subscriptions into ready-to-use configs right on this device — no account, no token, no server in between.",
     ),
     "converterDescShort": MessageLookupByLibrary.simpleMessage(
       "Convert subscriptions on this device",
     ),
+    "converterDisconnectButton": MessageLookupByLibrary.simpleMessage(
+      "Отключить и очистить",
+    ),
+    "converterEntryLabel": MessageLookupByLibrary.simpleMessage(
+      "Вход (узлы или подписки, по одному на строку)",
+    ),
+    "converterErrAuthNeeded": MessageLookupByLibrary.simpleMessage(
+      "Сначала нужна авторизация Cloudflare.",
+    ),
+    "converterErrBundle": MessageLookupByLibrary.simpleMessage(
+      "Файл конвертера внутри пакета приложения повреждён. Переустановите приложение.",
+    ),
+    "converterErrChainRequired": MessageLookupByLibrary.simpleMessage(
+      "Для цепной конвертации нужны и вход, и выход.",
+    ),
+    "converterErrConsent": MessageLookupByLibrary.simpleMessage(
+      "Авторизация не завершилась. Если вы отменили её на странице согласия, просто нажмите развёртывание в один клик ещё раз, когда будете готовы.",
+    ),
     "converterErrFetchFailed": MessageLookupByLibrary.simpleMessage(
       "The subscription address could not be opened. Check the network connection and the address, then try again.",
+    ),
+    "converterErrGeneric": MessageLookupByLibrary.simpleMessage(
+      "Развёртывание не завершилось. Попробуйте ещё раз.",
+    ),
+    "converterErrNetwork": MessageLookupByLibrary.simpleMessage(
+      "Сеть подвела, и развёртывание не завершилось. Уже созданное будет переиспользовано при повторе — восстановите соединение и нажмите ещё раз.",
     ),
     "converterErrNoNodes": MessageLookupByLibrary.simpleMessage(
       "No usable nodes were found. Check that the sources are valid subscriptions and that the links are complete.",
     ),
+    "converterErrPermission": MessageLookupByLibrary.simpleMessage(
+      "Выданных разрешений не хватило, чтобы завершить развёртывание. При повторной авторизации оставьте все разрешения на странице согласия.",
+    ),
+    "converterErrQuota": MessageLookupByLibrary.simpleMessage(
+      "В этом аккаунте Cloudflare закончилась бесплатная квота, поэтому развёртывание не завершилось.",
+    ),
     "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
       "Добавьте хотя бы одну исходную ссылку подписки.",
+    ),
+    "converterErrTokenInvalid": MessageLookupByLibrary.simpleMessage(
+      "Авторизация истекла. Разверните снова (страница авторизации откроется ещё раз).",
+    ),
+    "converterExitLabel": MessageLookupByLibrary.simpleMessage(
+      "Выход (узлы или подписки, по одному на строку)",
     ),
     "converterExpireLabel": MessageLookupByLibrary.simpleMessage(
       "Expiry date (optional)",
     ),
+    "converterFieldAccount": MessageLookupByLibrary.simpleMessage("Аккаунт"),
+    "converterFieldAddress": MessageLookupByLibrary.simpleMessage("Адрес"),
+    "converterFieldStorage": MessageLookupByLibrary.simpleMessage("Хранилище"),
+    "converterFieldVersion": MessageLookupByLibrary.simpleMessage("Версия"),
     "converterGuideChainBody": MessageLookupByLibrary.simpleMessage(
       "Earlier converter setups built chained configs (entry subscription → exit subscription) on a server. In this app, chaining is a native feature instead: import the subscriptions normally, then set up the chain in the app\'s chain settings — the landing group, entry and exit are chosen there and applied by the core directly. Converted subscriptions work with chains exactly like any other subscription.",
     ),
@@ -851,6 +906,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "converterGuideErrorsTitle": MessageLookupByLibrary.simpleMessage(
       "Когда что-то идёт не так",
+    ),
+    "converterGuideHostedBody": MessageLookupByLibrary.simpleMessage(
+      "Локальной конвертации аккаунт не нужен. Если вы хотите, чтобы конвертация работала в облаке — например, чтобы конвертированными ссылками можно было делиться между вашими устройствами и клиентами, — развёртывание в один клик установит конвертер в ваш собственный аккаунт Cloudflare. После нажатия кнопки браузер откроет страницу авторизации Cloudflare; вы входите в свой аккаунт и один раз нажимаете Authorize, а всё остальное происходит автоматически: создаётся хранилище, загружается программа, открывается адрес, заполняются правила и выполняется самопроверка. Когда всё готово, адрес сам возвращается в приложение — копировать ничего не нужно. Конвертер работает только в вашем аккаунте, и содержимое ваших подписок проходит только через ваш аккаунт: проект его не обрабатывает, не хранит и не видит. Бесплатного аккаунта Cloudflare достаточно для одного конвертера. Когда новая версия конвертера выйдет с обновлением приложения, приложение предложит «обновить развёртывание» в один клик: заменяется только программа, ваши данные и адрес не трогаются. Чтобы отозвать авторизацию, нажмите «Отключить и очистить» в приложении или отзовите её в управлении авторизациями Cloudflare — и то и другое действует немедленно.",
+    ),
+    "converterGuideHostedTitle": MessageLookupByLibrary.simpleMessage(
+      "Облачный конвертер (развёртывание в один клик)",
     ),
     "converterGuideImportBody": MessageLookupByLibrary.simpleMessage(
       "Fill in the sources — subscription links or individual node links, one per line (the | separator also works). Several sources merge into a single config. Or tap “Use an existing subscription” to start from a subscription already in the app. Give it a name if you like, then tap Convert & import. Supported inputs: subscription URLs (Clash YAML, sing-box JSON, base64 lists and proxy-provider documents are all detected automatically) and direct node links (Shadowsocks, VMess, VLESS, Trojan, Hysteria2, TUIC, AnyTLS and HTTP(S) proxy endpoints). The converted config carries the standard layout: region groups that pick automatically, service groups, the rule sets, and the default proxy leading with automatic selection.",
@@ -873,6 +934,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterGuideWhatTitle": MessageLookupByLibrary.simpleMessage(
       "Что это такое",
     ),
+    "converterHostedImportButton": MessageLookupByLibrary.simpleMessage(
+      "Собрать и импортировать",
+    ),
+    "converterHostedImportTitle": MessageLookupByLibrary.simpleMessage(
+      "Импорт через облачный конвертер",
+    ),
+    "converterHostedIntro": MessageLookupByLibrary.simpleMessage(
+      "Разверните конвертер в свой собственный аккаунт Cloudflare в один клик и получите ссылки конвертации, которыми можно делиться между устройствами. Он работает в вашем аккаунте; проект не касается ваших данных.",
+    ),
+    "converterHostedNotOpen": MessageLookupByLibrary.simpleMessage(
+      "Облачное развёртывание скоро появится.",
+    ),
+    "converterHostedSection": MessageLookupByLibrary.simpleMessage(
+      "Облачный конвертер",
+    ),
     "converterImport": MessageLookupByLibrary.simpleMessage(
       "Конвертировать и импортировать",
     ),
@@ -888,11 +964,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterLocalNote": MessageLookupByLibrary.simpleMessage(
       "Conversion runs entirely on this device. Your sources are never uploaded anywhere — the only network requests fetch your own subscription addresses.",
     ),
+    "converterModeChain": MessageLookupByLibrary.simpleMessage(
+      "Цепная конвертация",
+    ),
+    "converterModePlain": MessageLookupByLibrary.simpleMessage(
+      "Обычная конвертация",
+    ),
     "converterNameLabel": MessageLookupByLibrary.simpleMessage(
       "Название подписки (необязательно)",
     ),
     "converterPickExisting": MessageLookupByLibrary.simpleMessage(
       "Use an existing subscription",
+    ),
+    "converterRedeployButton": MessageLookupByLibrary.simpleMessage(
+      "Развернуть заново",
     ),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
       "Subscription links or node links, one per line or separated by | — several merge into one config",
@@ -900,11 +985,48 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterSourcesLabel": MessageLookupByLibrary.simpleMessage(
       "Исходные ссылки подписок",
     ),
+    "converterStepAccount": MessageLookupByLibrary.simpleMessage(
+      "Чтение аккаунта",
+    ),
+    "converterStepBundle": MessageLookupByLibrary.simpleMessage(
+      "Загрузка конвертера",
+    ),
+    "converterStepCron": MessageLookupByLibrary.simpleMessage(
+      "Настройка ежедневного обновления",
+    ),
+    "converterStepRoute": MessageLookupByLibrary.simpleMessage(
+      "Открытие адреса",
+    ),
+    "converterStepSmoke": MessageLookupByLibrary.simpleMessage("Самопроверка"),
+    "converterStepStorage": MessageLookupByLibrary.simpleMessage(
+      "Подготовка хранилища",
+    ),
+    "converterStepSubdomain": MessageLookupByLibrary.simpleMessage(
+      "Подготовка адреса",
+    ),
+    "converterStepUpload": MessageLookupByLibrary.simpleMessage(
+      "Загрузка программы",
+    ),
+    "converterStepVerify": MessageLookupByLibrary.simpleMessage(
+      "Проверка авторизации",
+    ),
+    "converterStorageBasic": MessageLookupByLibrary.simpleMessage(
+      "Базовое (только KV)",
+    ),
+    "converterStorageFull": MessageLookupByLibrary.simpleMessage(
+      "Полное (KV + D1 + R2)",
+    ),
     "converterTitle": MessageLookupByLibrary.simpleMessage(
       "Конвертер подписок",
     ),
     "converterTrafficLabel": MessageLookupByLibrary.simpleMessage(
       "Total traffic (optional)",
+    ),
+    "converterUpdateButton": MessageLookupByLibrary.simpleMessage(
+      "Обновить развёртывание",
+    ),
+    "converterUpdateDone": MessageLookupByLibrary.simpleMessage(
+      "Обновление завершено",
     ),
     "converterUsageHint": MessageLookupByLibrary.simpleMessage(
       "Only used when a source does not report usage itself — e.g. total 1.5TB, used 200GB, expiry 2027-01-01.",

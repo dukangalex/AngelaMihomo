@@ -78,6 +78,7 @@
                 <data android:scheme="flclash" android:host="install-config" />
                 <data android:scheme="bettbox" android:host="install-config" />
                 <data android:scheme="angelamihomo" android:host="install-config" />
+                <data android:scheme="angelamihomo" android:host="oauth" android:path="/callback" />
             </intent-filter>
         </activity>
 
@@ -108,6 +109,7 @@
                 <data android:scheme="flclash" android:host="install-config" />
                 <data android:scheme="bettbox" android:host="install-config" />
                 <data android:scheme="angelamihomo" android:host="install-config" />
+                <data android:scheme="angelamihomo" android:host="oauth" android:path="/callback" />
             </intent-filter>
         </activity-alias>
 
@@ -140,6 +142,7 @@
                 <data android:scheme="flclash" android:host="install-config" />
                 <data android:scheme="bettbox" android:host="install-config" />
                 <data android:scheme="angelamihomo" android:host="install-config" />
+                <data android:scheme="angelamihomo" android:host="oauth" android:path="/callback" />
             </intent-filter>
         </activity-alias>
 
