@@ -798,6 +798,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterDeployDone": MessageLookupByLibrary.simpleMessage(
       "Deployment complete",
     ),
+    "converterDeployPending": MessageLookupByLibrary.simpleMessage(
+      "Deployed and saved — but the self-check has not confirmed the address yet. A fresh address can take a few minutes to start answering; tap Re-run self-check on the card in a little while.",
+    ),
     "converterDeployedVersion": MessageLookupByLibrary.simpleMessage(
       "Deployed version",
     ),
@@ -843,6 +846,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterErrQuota": MessageLookupByLibrary.simpleMessage(
       "This Cloudflare account is out of free quota, so the deployment could not finish.",
     ),
+    "converterErrSmokeTimeout": MessageLookupByLibrary.simpleMessage(
+      "The self-check timed out: the converter address never answered.",
+    ),
     "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
       "Add at least one subscription source.",
     ),
@@ -881,7 +887,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "When something goes wrong",
     ),
     "converterGuideHostedBody": MessageLookupByLibrary.simpleMessage(
-      "Local conversion needs no account. If you want conversion to run in the cloud instead — for example so converted links can be shared across your devices and clients — you can deploy the converter into your own Cloudflare account; a free account is enough. Tap One-click deploy and the app opens a Cloudflare page where the token name and the permissions are already filled in. The permissions are exactly the ones the deploy needs — read your account list, and create and update the converter\'s Worker, its KV storage and, for the recommended tier, its D1 database and R2 bucket — nothing more, and that link cannot widen them. On that page you only tap Continue, then Create Token. The token is shown only once: tap Copy next to it, come back to this app and paste it in. The app checks the token, finds your account, and then does everything else on its own: storage, program upload, address, rules and a self-check. The finished address comes back here automatically. Everything runs in your own account: your subscriptions pass only through your own converter — the project never touches, stores or sees them. The token you paste is kept only in this device\'s secure storage and is only ever sent to Cloudflare. When the converter gets a new version, the app offers Update deployment: only the program is replaced, your data and address stay untouched. To disconnect, tap Disconnect and clear here; to revoke the token completely, delete it on the same Cloudflare page (My Profile → API Tokens) — it stops working immediately.",
+      "Local conversion needs no account. If you want conversion to run in the cloud instead — for example so converted links can be shared across your devices and clients — you can deploy the converter into your own Cloudflare account; a free account is enough. Tap One-click deploy and the app opens a Cloudflare page where the token name and the permissions are already filled in. The permissions are exactly the ones the deploy needs — read your account list, and create and update the converter\'s Worker, its KV storage and, for the recommended tier, its D1 database and R2 bucket — nothing more, and that link cannot widen them. On that page you only tap Continue, then Create Token. The token is shown only once: tap Copy next to it, come back to this app and paste it in. The app checks the token, finds your account, and then does everything else on its own: storage, program upload, address, rules and a self-check. The finished address comes back here automatically. Everything runs in your own account: your subscriptions pass only through your own converter — the project never touches, stores or sees them. The token you paste is kept only in this device\'s secure storage and is only ever sent to Cloudflare. When the converter gets a new version, the app offers Update deployment: only the program is replaced, your data and address stay untouched. To disconnect, tap Disconnect and clear here; to revoke the token completely, delete it on the same Cloudflare page (My Profile → API Tokens) — it stops working immediately.\\nIf the final self-check cannot reach the new address in time, the deployment is still saved and the card marks it as waiting for confirmation — a fresh address often takes a few minutes to start answering, and some networks cannot reach it right away. Wait a little, then tap Re-run self-check on the card; once the address answers, the deployment is confirmed. If it keeps failing, the card shows the concrete reason (for example the HTTP status the address returned) — check the network, or deploy again: everything already created is reused, nothing is built twice.",
     ),
     "converterGuideHostedTitle": MessageLookupByLibrary.simpleMessage(
       "Hosted converter (one-click deploy)",
@@ -941,8 +947,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterNameLabel": MessageLookupByLibrary.simpleMessage(
       "Subscription name (optional)",
     ),
+    "converterPendingNote": MessageLookupByLibrary.simpleMessage(
+      "Deployed — waiting for confirmation. The address may still be starting up, or the current network cannot reach it yet. The deployment is saved; nothing is lost.",
+    ),
     "converterPickExisting": MessageLookupByLibrary.simpleMessage(
       "Use an existing subscription",
+    ),
+    "converterRecheckButton": MessageLookupByLibrary.simpleMessage(
+      "Re-run self-check",
     ),
     "converterRedeployButton": MessageLookupByLibrary.simpleMessage("Redeploy"),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
