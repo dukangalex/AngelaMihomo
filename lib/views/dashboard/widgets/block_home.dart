@@ -4721,10 +4721,11 @@ extension _PieceContentBlocks on _PieceContent {
     required double leftPad,
     required String? label,
     required List<(String, double, FontWeight)> values,
+    double rightPad = 0,
   }) {
     if (label == null || values.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: EdgeInsets.only(left: u(leftPad)),
+      padding: EdgeInsets.only(left: u(leftPad), right: u(rightPad)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -4835,6 +4836,19 @@ extension _PieceContentBlocks on _PieceContent {
                     icon: Icons.event,
                     iconSize: 14,
                     leftPad: 6,
+                    // T583: the usage row spans the block
+                    // edge to edge and each cell carries its
+                    // own inset (the first cell's leftPad 14
+                    // on the left) — the expiry cell never
+                    // carried the matching right inset, so
+                    // its shrink-fitted value ended flush at
+                    // the card's right edge (user screenshot
+                    // 2026-12-08, text scale 1.4). rightPad
+                    // 14 is the card's own right inset (the
+                    // progress bar and used line sit at
+                    // u(14)); the value scale-fits the
+                    // narrower slot, whole, one line.
+                    rightPad: 14,
                     label: data.expiryLabel,
                     values: [(expiry!, 15, FontWeight.w800)],
                   ),
