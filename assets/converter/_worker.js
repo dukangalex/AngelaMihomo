@@ -3173,11 +3173,11 @@ var skeleton_clash_default = {
       "rule-set:googlefcm"
     ],
     "default-nameserver": [
-      "tls://223.5.5.5#DIRECT",
+      "https://223.5.5.5/dns-query#DIRECT",
       "https://1.12.12.12/dns-query#DIRECT"
     ],
     "proxy-server-nameserver": [
-      "tls://223.5.5.5#DIRECT",
+      "https://223.5.5.5/dns-query#DIRECT",
       "https://doh.pub/dns-query#DIRECT"
     ],
     nameserver: [
@@ -8469,7 +8469,7 @@ function assembleSurge(entries, exits) {
     lines.push(`${ENTRY_AUTO} = url-test, ${en.join(", ")}, url=${TEST_URL}, interval=20, tolerance=50`);
     lines.push(`${EXIT_AUTO} = url-test, ${xn.join(", ")}, url=${TEST_URL}, interval=20, tolerance=100`);
   }
-  lines.push("Proxy = select, " + (entries ? `${EXIT_AUTO}, ${ENTRY_AUTO}, ` : "") + `${AUTO_GROUP}, ${all.join(", ")}, DIRECT`);
+  lines.push("Proxy = select, " + (entries ? `${EXIT_AUTO}, ${ENTRY_AUTO}, ` : "") + `${AUTO_GROUP}, ${all.join(", ")}`);
   lines.push(`${AUTO_GROUP} = url-test, ${xn.join(", ")}, url=${TEST_URL}, interval=20, tolerance=100`);
   lines.push("", "[Rule]");
   for (const [cidr] of PRIVATE_RULES) {
@@ -8504,7 +8504,7 @@ function assembleLoon(entries, exits) {
     lines.push(`${ENTRY_AUTO} = url-test,${en.join(",")},url=${TEST_URL},interval=20,tolerance=50`);
     lines.push(`${EXIT_AUTO} = url-test,${xn.join(",")},url=${TEST_URL},interval=20,tolerance=100`);
   }
-  lines.push("Proxy = select," + (entries ? `${CHAIN_GROUP},${EXIT_AUTO},${ENTRY_AUTO},` : "") + `${AUTO_GROUP},${all.join(",")},DIRECT`);
+  lines.push("Proxy = select," + (entries ? `${CHAIN_GROUP},${EXIT_AUTO},${ENTRY_AUTO},` : "") + `${AUTO_GROUP},${all.join(",")}`);
   lines.push(`${AUTO_GROUP} = url-test,${xn.join(",")},url=${TEST_URL},interval=20,tolerance=100`);
   lines.push("", "[Rule]");
   for (const [cidr] of PRIVATE_RULES) {
@@ -8537,7 +8537,7 @@ function assembleQuanx(entries, exits) {
     lines.push(`url-latency-benchmark=${ENTRY_AUTO}, ${en.join(", ")}, check-interval=20, tolerance=50`);
     lines.push(`url-latency-benchmark=${EXIT_AUTO}, ${xn.join(", ")}, check-interval=20, tolerance=100`);
   }
-  lines.push("static=Proxy, " + (entries ? `${EXIT_AUTO}, ${ENTRY_AUTO}, ` : "") + `${AUTO_GROUP}, ${all.join(", ")}, direct`);
+  lines.push("static=Proxy, " + (entries ? `${EXIT_AUTO}, ${ENTRY_AUTO}, ` : "") + `${AUTO_GROUP}, ${all.join(", ")}`);
   lines.push(`url-latency-benchmark=${AUTO_GROUP}, ${xn.join(", ")}, check-interval=20, tolerance=100`);
   lines.push("", "[filter_local]");
   for (const [cidr] of PRIVATE_RULES) {
