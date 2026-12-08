@@ -474,6 +474,16 @@ class BlockPalette {
   /// switches wear the same lit face as every other
   /// switch. Fallback: [valueColor].
   final Color switchTrack;
+
+  /// The switch thumb's lit colour (T588): resolved the
+  /// same way as [switchTrack] — the switch theme's
+  /// selected thumb (the selected gradient's end, the
+  /// secondary for solid faces) — so the whole lit
+  /// switch, track and thumb, wears the active theme.
+  /// Before T588 the block thumb was a hard-coded white
+  /// and only the track followed the theme. Fallback:
+  /// white, the const palettes' value.
+  final Color switchThumb;
   final double glowOp;
   final double strokeOp;
   final double rimTopOp;
@@ -503,6 +513,7 @@ class BlockPalette {
     required this.plumpShadeOp,
     required this.valueColor,
     required this.switchTrack,
+    required this.switchThumb,
     required this.glowOp,
     required this.strokeOp,
     required this.rimTopOp,
@@ -571,6 +582,7 @@ class BlockPalette {
     plumpShadeOp: 0.20,
     valueColor: Color(0xFF84B4DC),
     switchTrack: Color(0xFF84B4DC),
+    switchThumb: Color(0xFFFFFFFF),
     glowOp: 0.16,
     strokeOp: 0.20,
     rimTopOp: 0.40,
@@ -612,6 +624,7 @@ class BlockPalette {
     plumpShadeOp: 0.10,
     valueColor: Color(0xFF2F6DB3),
     switchTrack: Color(0xFF2F6DB3),
+    switchThumb: Color(0xFFFFFFFF),
     glowOp: 0.38,
     strokeOp: 0.55,
     rimTopOp: 0.72,
@@ -635,6 +648,7 @@ class BlockPalette {
   BlockPalette withThemeColors({
     required Color valueColor,
     required Color switchTrack,
+    required Color switchThumb,
   }) {
     return BlockPalette._(
       brightness: brightness,
@@ -653,6 +667,7 @@ class BlockPalette {
       plumpShadeOp: plumpShadeOp,
       valueColor: valueColor,
       switchTrack: switchTrack,
+      switchThumb: switchThumb,
       glowOp: glowOp,
       strokeOp: strokeOp,
       rimTopOp: rimTopOp,
@@ -2318,8 +2333,12 @@ class _BlockInk {
 
 /// The Apple-style switch the two toggle blocks
 /// carry (v7 ruling: the switch presents the same
-/// state semantics as the original rows — green
-/// track + white thumb when on, grey when off).
+/// state semantics as the original rows). The lit
+/// face follows the app-wide switch theme through
+/// the palette (T532 track, T588 thumb): the track
+/// takes the selected face's start and the thumb
+/// its end, so an on switch wears the active theme;
+/// off stays the neutral grey track + white thumb.
 /// Pure presentation: the block's own tap layer
 /// flips the state, so the switch never takes the
 /// gesture itself.
@@ -2355,9 +2374,9 @@ class _BlockSwitch extends StatelessWidget {
           child: Container(
             width: knob,
             height: knob,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Color(0xFFFFFFFF),
+              color: on ? palette.switchThumb : const Color(0xFFFFFFFF),
               boxShadow: [
                 BoxShadow(
                   color: Color(0x33000000),
@@ -3326,12 +3345,17 @@ class BlockHomePanel extends StatelessWidget {
     final zodiac = context.zodiac;
     var palette = BlockPalette.of(brightness);
     if (zodiac != null) {
-      final track = SwitchTheme.of(
-        context,
-      ).trackColor?.resolve(<WidgetState>{WidgetState.selected});
+      final switchTheme = SwitchTheme.of(context);
+      final track = switchTheme.trackColor?.resolve(<WidgetState>{
+        WidgetState.selected,
+      });
+      final thumb = switchTheme.thumbColor?.resolve(<WidgetState>{
+        WidgetState.selected,
+      });
       palette = palette.withThemeColors(
         valueColor: zodiac.accent,
         switchTrack: track ?? zodiac.accent,
+        switchThumb: thumb ?? const Color(0xFFFFFFFF),
       );
     }
     final ratio =

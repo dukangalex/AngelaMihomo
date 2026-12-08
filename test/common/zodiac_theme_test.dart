@@ -44,15 +44,15 @@ void main() {
 
   test('sagittarius tokens match the design table', () {
     final sag = resolveZodiacTheme('sagittarius');
-    expect(sag.dark.primary, const Color(0xFF6C4DF6));
-    expect(sag.dark.secondary, const Color(0xFF2DD4BF));
+    expect(sag.dark.primary, const Color(0xFF8B75D1));
+    expect(sag.dark.secondary, const Color(0xFF60C7BD));
     expect(sag.dark.backgroundBase, const Color(0xFF081A2E));
     expect(sag.dark.surface, const Color(0x12FFFFFF));
     expect(sag.dark.selected.stops, [
-      const Color(0xFF6C4DF6),
-      const Color(0xFF2DD4BF),
+      const Color(0xFF8B75D1),
+      const Color(0xFF60C7BD),
     ]);
-    expect(sag.dark.glow, const Color(0x802DD4BF));
+    expect(sag.dark.glow, const Color(0x8060C7BD));
     expect(sag.dark.glows, hasLength(2));
     expect(sag.dark.navBar, const Color(0x8C08081A));
   });
@@ -82,7 +82,7 @@ void main() {
     expect(lightScheme.onSurface, sag.light.textPrimary);
     final leo = resolveZodiacTheme('leo');
     final leoScheme = leo.dark.toColorScheme(Brightness.dark);
-    expect(leoScheme.primary, const Color(0xFFE8A812));
+    expect(leoScheme.primary, const Color(0xFFCEB064));
     expect(leoScheme.onPrimary, const Color(0xFF2A1A05));
   });
 
@@ -100,12 +100,12 @@ void main() {
       resolveZodiacTheme('sagittarius'),
       Brightness.dark,
     );
-    expect(sag.navSelected, const Color(0xFF2DD4BF));
+    expect(sag.navSelected, const Color(0xFF60C7BD));
     final aries = ZodiacThemeExtension.of(
       resolveZodiacTheme('aries'),
       Brightness.dark,
     );
-    expect(aries.navSelected, const Color(0xFFFF5A2A));
+    expect(aries.navSelected, const Color(0xFFD5856D));
   });
 
   test('delay colors come from the variant tiers', () {
