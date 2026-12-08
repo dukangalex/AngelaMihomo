@@ -1179,6 +1179,16 @@ class ProfileItem extends StatelessWidget {
     );
   }
 
+  // T578: when the patch layer retargeted subscription rules
+  // off DIRECT at the last setup, append the count to the
+  // card's info line.
+  String _withRetargetedNote(String text) {
+    final count = profile.directRulesRetargeted;
+    if (count <= 0) return text;
+    final note = appLocalizations.directRulesRetargeted(count);
+    return text.isEmpty ? note : '$text · $note';
+  }
+
   Widget _buildProviderUsages(
     BuildContext context,
     List<MapEntry<String, SubscriptionInfo>> usages,
@@ -1215,7 +1225,11 @@ class ProfileItem extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        _buildBottomText(context, bottomText, warning: warning),
+        _buildBottomText(
+          context,
+          _withRetargetedNote(bottomText),
+          warning: warning,
+        ),
       ],
     );
   }
@@ -1242,6 +1256,7 @@ class ProfileItem extends StatelessWidget {
     } else {
       bottomText = '${appLocalizations.lastEdit} · $updateTimeText';
     }
+    bottomText = _withRetargetedNote(bottomText);
 
     return Column(
       mainAxisSize: MainAxisSize.min,

@@ -488,6 +488,7 @@
   "currentNodeUnavailable": "Текущий узел недоступен",
   "currentNodeUnknown": "Статус узла неизвестен",
   "groupNodeCount": "Узлов: {count}",
+  "directRulesRetargeted": "Правил прямого подключения перенаправлено через прокси: {count}",
   "addProfile": "Добавить профиль",
   "customUrl": "Пользовательский URL",
   "sync": "Синхронизировать",

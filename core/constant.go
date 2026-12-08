@@ -56,6 +56,10 @@ type SetupParams struct {
 type SetupResult struct {
 	Message string `json:"message"`
 	Global  string `json:"global"`
+	// DirectRulesRetargeted is the T578 (F5) count: how many of
+	// the profile's own rules the patch retargeted from a direct
+	// target to the default proxy path during this setup.
+	DirectRulesRetargeted int `json:"direct-rules-retargeted"`
 }
 
 type UpdateParams struct {

@@ -63,7 +63,7 @@ func t127RunSetup(t *testing.T, dir, file, content string) (time.Duration, error
 		t.Fatal(err)
 	}
 	start := time.Now()
-	_, err := setupConfig(&SetupParams{ProfilePath: path, TestURL: "http://127.0.0.1/"})
+	_, _, err := setupConfig(&SetupParams{ProfilePath: path, TestURL: "http://127.0.0.1/"})
 	return time.Since(start), err
 }
 

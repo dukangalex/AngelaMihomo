@@ -51,6 +51,12 @@ abstract class SetupResult with _$SetupResult {
   const factory SetupResult({
     @Default('') String message,
     @Default('') String global,
+    // T578: subscription rules the patch layer retargeted off
+    // DIRECT (or a direct-only group) onto the proxy path
+    // because they were not China/private rules.
+    @JsonKey(name: 'direct-rules-retargeted')
+    @Default(0)
+    int directRulesRetargeted,
   }) = _SetupResult;
 
   factory SetupResult.fromJson(Map<String, dynamic> json) =>

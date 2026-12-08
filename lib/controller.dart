@@ -558,6 +558,7 @@ class AppController {
       throw message;
     }
     _applyGlobalSelection(result.global);
+    _recordDirectRulesRetargeted(result.directRulesRetargeted);
     _loadedProfileId = currentProfile.id;
     if (system.isDesktop) {
       final prefs = await preferences.sharedPreferencesCompleter.future;
@@ -580,6 +581,17 @@ class AppController {
     setProfile(
       profile.copyWith(selectedMap: {...profile.selectedMap, 'GLOBAL': global}),
     );
+  }
+
+  // T578: persist the patch layer's retargeted-direct-rule
+  // count from the latest setup so the profile card can
+  // surface it (see Profile.directRulesRetargeted).
+  void _recordDirectRulesRetargeted(int count) {
+    final profile = _ref.read(currentProfileProvider);
+    if (profile == null || profile.directRulesRetargeted == count) {
+      return;
+    }
+    setProfile(profile.copyWith(directRulesRetargeted: count));
   }
 
   Future<bool?> _quickSetupConfig({bool? enableTun}) async {

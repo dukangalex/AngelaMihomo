@@ -4260,6 +4260,16 @@ class AppLocalizations {
     );
   }
 
+  /// `{count} direct rules rerouted to proxy`
+  String directRulesRetargeted(Object count) {
+    return Intl.message(
+      '$count direct rules rerouted to proxy',
+      name: 'directRulesRetargeted',
+      desc: '',
+      args: [count],
+    );
+  }
+
   /// `Add Profile`
   String get addProfile {
     return Intl.message('Add Profile', name: 'addProfile', desc: '', args: []);

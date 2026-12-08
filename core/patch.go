@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net"
+	"net/netip"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -151,11 +152,23 @@ func hasPatchValue(data json.RawMessage) bool {
 	return len(data) > 0 && string(data) != "null"
 }
 
+// patchReport carries patch outcomes the Dart side surfaces to
+// the user (T578: the profile page shows how many of the profile's
+// own direct rules the patch retargeted to the proxy path).
+type patchReport struct {
+	directRulesRetargeted int
+}
+
 func applyPatch(raw *config.RawConfig, params *PatchParams) (string, error) {
+	global, _, err := applyPatchWithReport(raw, params)
+	return global, err
+}
+
+func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *patchReport, error) {
 	defaults := config.DefaultRawConfig()
 	if hasPatchValue(params.General) {
 		if err := yaml.Unmarshal(params.General, raw); err != nil {
-			return "", fmt.Errorf("patch general: %w", err)
+			return "", nil, fmt.Errorf("patch general: %w", err)
 		}
 		var nullable struct {
 			GlobalUA *string `json:"global-ua"`
@@ -169,14 +182,14 @@ func applyPatch(raw *config.RawConfig, params *PatchParams) (string, error) {
 	if hasPatchValue(params.GeoXUrl) {
 		raw.GeoXUrl = defaults.GeoXUrl
 		if err := yaml.Unmarshal(params.GeoXUrl, &raw.GeoXUrl); err != nil {
-			return "", fmt.Errorf("patch geox-url: %w", err)
+			return "", nil, fmt.Errorf("patch geox-url: %w", err)
 		}
 	}
 	patchProviderPaths(raw.ProxyProvider, params.ProvidersPath, "proxies")
 	patchProviderPaths(raw.RuleProvider, params.ProvidersPath, "rules")
 	hostOrder := patchHosts(raw, params.Hosts)
 	if err := patchDns(raw, params, defaults, hostOrder); err != nil {
-		return "", err
+		return "", nil, err
 	}
 	if !raw.AllowLan {
 		raw.DNS.Listen = loopbackAddress(raw.DNS.Listen)
@@ -184,7 +197,7 @@ func applyPatch(raw *config.RawConfig, params *PatchParams) (string, error) {
 	if hasPatchValue(params.Ntp) {
 		raw.NTP = defaults.NTP
 		if err := yaml.Unmarshal(params.Ntp, &raw.NTP); err != nil {
-			return "", fmt.Errorf("patch ntp: %w", err)
+			return "", nil, fmt.Errorf("patch ntp: %w", err)
 		}
 	}
 	if patchForAndroid {
@@ -193,20 +206,20 @@ func applyPatch(raw *config.RawConfig, params *PatchParams) (string, error) {
 	if hasPatchValue(params.Sniffer) {
 		raw.Sniffer = defaults.Sniffer
 		if err := yaml.Unmarshal(params.Sniffer, &raw.Sniffer); err != nil {
-			return "", fmt.Errorf("patch sniffer: %w", err)
+			return "", nil, fmt.Errorf("patch sniffer: %w", err)
 		}
 	}
 	if hasPatchValue(params.Tunnels) {
 		var tunnels []LC.Tunnel
 		if err := yaml.Unmarshal(params.Tunnels, &tunnels); err != nil {
-			return "", fmt.Errorf("patch tunnels: %w", err)
+			return "", nil, fmt.Errorf("patch tunnels: %w", err)
 		}
 		raw.Tunnels = append(raw.Tunnels, tunnels...)
 	}
 	if hasPatchValue(params.Experimental) {
 		raw.Experimental = defaults.Experimental
 		if err := yaml.Unmarshal(params.Experimental, &raw.Experimental); err != nil {
-			return "", fmt.Errorf("patch experimental: %w", err)
+			return "", nil, fmt.Errorf("patch experimental: %w", err)
 		}
 	}
 	patchProxyGroups(raw, params)
@@ -220,7 +233,7 @@ func applyPatch(raw *config.RawConfig, params *PatchParams) (string, error) {
 	// AngelaMihomo fork: per-profile chain proxy (was applyChainPolicy in
 	// the fork's explicit_policy.dart).
 	if err := patchChainPolicy(raw, params.ChainPolicy); err != nil {
-		return "", fmt.Errorf("patch chain: %w", err)
+		return "", nil, fmt.Errorf("patch chain: %w", err)
 	}
 
 	rules := raw.Rule
@@ -244,11 +257,11 @@ func applyPatch(raw *config.RawConfig, params *PatchParams) (string, error) {
 
 	patchProxies(raw)
 
-	if len(params.DisabledGroups) > 0 {
-		disabled := make(map[string]bool, len(params.DisabledGroups))
-		for _, name := range params.DisabledGroups {
-			disabled[name] = true
-		}
+	disabled := make(map[string]bool, len(params.DisabledGroups))
+	for _, name := range params.DisabledGroups {
+		disabled[name] = true
+	}
+	if len(disabled) > 0 {
 		raw.ProxyGroup = disableGroups(raw.ProxyGroup, disabled)
 		for i, rule := range rules {
 			parsed := parseRule(rule)
@@ -258,6 +271,18 @@ func applyPatch(raw *config.RawConfig, params *PatchParams) (string, error) {
 			}
 		}
 	}
+
+	// T578 (F5): a DIRECT entry may only live in a group with an
+	// explicit direct-traffic purpose. Subscription-authored rules
+	// that send non-China traffic to DIRECT — or to a group whose
+	// reachable members can only land on a direct adapter — sit
+	// outside every stated exception, so they are retargeted to the
+	// profile's default proxy path (the first proxy-carrying group,
+	// the tail guard's convention). China/private rules keep their
+	// direct target: that traffic is the standing exception. The
+	// retarget count is reported for the profile page.
+	report := &patchReport{}
+	rules, report.directRulesRetargeted = retargetDirectRules(rules, raw, disabled)
 
 	// T87: China-routing invariant (rule mode). The assembled rule
 	// list must end at a proxy choice: the kernel falls back to
@@ -272,11 +297,7 @@ func applyPatch(raw *config.RawConfig, params *PatchParams) (string, error) {
 	// and it runs last so it sees the final group universe and the
 	// disabled-group retargeting above.
 	if tailGuardArmed(raw, params.SystemExplicitRules) {
-		disabledNames := make(map[string]bool, len(params.DisabledGroups))
-		for _, name := range params.DisabledGroups {
-			disabledNames[name] = true
-		}
-		rules = enforceChinaRoutingTail(rules, raw, disabledNames)
+		rules = enforceChinaRoutingTail(rules, raw, disabled)
 	}
 
 	global := ""
@@ -287,7 +308,7 @@ func applyPatch(raw *config.RawConfig, params *PatchParams) (string, error) {
 		return name != "GLOBAL"
 	})
 	raw.Rule = rules
-	return global, nil
+	return global, report, nil
 }
 
 // Explicit settings replace positive routes in known equivalent categories.
@@ -586,6 +607,7 @@ func patchDns(raw *config.RawConfig, params *PatchParams, defaults *config.RawCo
 	}
 	raw.DNS.FallbackFilter.GeoSite = []string{}
 	sanitizeDnsRuleSetRefs(raw)
+	enforceDnsProxyPosture(raw, params)
 
 	if !patchForAndroid {
 		return nil
@@ -606,6 +628,180 @@ func patchDns(raw *config.RawConfig, params *PatchParams, defaults *config.RawCo
 		raw.DNS.Listen = "127.0.0.1" + strings.TrimPrefix(listen, "0.0.0.0")
 	}
 	return nil
+}
+
+// Bootstrap resolver slots filled by enforceDnsProxyPosture when a
+// profile leaves them empty: IP-hosted domestic resolvers, reached
+// directly. They exist so the kernel can resolve the proxy
+// servers' and the resolvers' own hostnames before any proxy
+// exists. The form is DoH on port 443, not DoT on 853: real-device
+// logs (2026-12-04..07) show 853 dials to 223.5.5.5 repeatedly
+// canceled in clusters on domestic networks (209 canceled of 828
+// dial lines) while the 443 DoH endpoints (1.12.12.12 /
+// 120.53.53.53) show no cancellations at all — 853 is the fragile
+// port, 443 is the stable one.
+var dnsBootstrapProxyServers = []string{"https://223.5.5.5/dns-query#DIRECT", "https://1.12.12.12/dns-query#DIRECT"}
+var dnsBootstrapDefaults = []string{"https://223.5.5.5/dns-query#DIRECT", "https://1.12.12.12/dns-query#DIRECT"}
+var dnsCnPolicyFallback = []string{"https://223.5.5.5/dns-query#DIRECT", "https://1.12.12.12/dns-query#DIRECT"}
+
+// Domestic resolver hosts recognised when harvesting a profile's own
+// nameservers for the geosite:cn policy (the profile's choice is kept
+// and merely retagged direct — resolver addresses are never replaced).
+var dnsDomesticHosts = map[string]bool{
+	"223.5.5.5": true, "223.6.6.6": true, "119.29.29.29": true,
+	"119.28.28.28": true, "1.12.12.12": true, "120.53.53.53": true,
+	"180.76.76.76": true, "114.114.114.114": true, "101.226.4.6": true,
+	"218.30.118.6": true, "123.125.81.6": true, "140.207.198.6": true,
+	"1.2.4.8": true, "210.2.4.8": true,
+	"doh.pub": true, "dot.pub": true, "dns.pub": true,
+	"dns.alidns.com": true, "alidns.com": true, "onedns.net": true,
+}
+
+// dnsServerHost extracts the host from a nameserver entry in any of
+// the forms mihomo accepts: bare IP/host, scheme://host[:port][/path],
+// with an optional #fragment.
+func dnsServerHost(server string) string {
+	host := strings.TrimSpace(server)
+	if i := strings.Index(host, "#"); i >= 0 {
+		host = host[:i]
+	}
+	if i := strings.Index(host, "://"); i >= 0 {
+		host = host[i+3:]
+	}
+	if i := strings.Index(host, "/"); i >= 0 {
+		host = host[:i]
+	}
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		return strings.ToLower(h)
+	}
+	return strings.ToLower(strings.Trim(host, "[]"))
+}
+
+func dnsServerTag(server string) string {
+	if i := strings.Index(server, "#"); i >= 0 {
+		return server[i+1:]
+	}
+	return ""
+}
+
+func dnsServerWithTag(server, tag string) string {
+	base := server
+	if i := strings.Index(base, "#"); i >= 0 {
+		base = base[:i]
+	}
+	return base + "#" + tag
+}
+
+// T579 (F6): bring a profile's own DNS to the converter skeleton's
+// posture without replacing the resolvers the profile chose.
+//   - Untagged nameserver / fallback entries are reached through
+//     the profile's default proxy group (the #tag mechanism), so
+//     target resolution never egresses direct; entries that are
+//     already tagged, system/dhcp resolvers and loopback resolvers
+//     keep their form.
+//   - respect-rules is enabled, so rule-evaluation resolution
+//     follows the routing rules instead of dialing out directly.
+//   - A geosite:cn nameserver-policy keeps domestic resolution on
+//     domestic resolvers direct (the China-traffic exception),
+//     reusing the profile's own domestic entries when it has any.
+//   - The bootstrap slots stay direct — the named cold-start
+//     exception: default-nameserver and proxy-server-nameserver
+//     only resolve the proxy servers and the resolvers themselves,
+//     before any proxy can exist. The kernel hard-rejects a config
+//     whose respect-rules is on while proxy-server-nameserver is
+//     empty, so an empty bootstrap slot is filled, never left.
+//
+// When no group in the profile carries a proxy choice there is no
+// lawful path to tag with, and the DNS is left exactly as authored.
+func enforceDnsProxyPosture(raw *config.RawConfig, params *PatchParams) {
+	dns := &raw.DNS
+	if !dns.Enable {
+		return
+	}
+	disabled := make(map[string]bool, len(params.DisabledGroups))
+	for _, name := range params.DisabledGroups {
+		disabled[name] = true
+	}
+	idx := newProxyChoiceIndex(raw, raw.ProxyGroup)
+	tag := ""
+	for _, group := range raw.ProxyGroup {
+		name, ok := groupName(group)
+		if ok && !disabled[name] && idx.carriesProxyChoice(group) {
+			tag = name
+			break
+		}
+	}
+	if tag == "" {
+		return
+	}
+
+	// Harvest the profile's own domestic resolvers before tagging.
+	var domestic []string
+	seenDomestic := map[string]bool{}
+	for _, server := range dns.NameServer {
+		if dnsDomesticHosts[dnsServerHost(server)] && !seenDomestic[server] {
+			seenDomestic[server] = true
+			domestic = append(domestic, server)
+		}
+	}
+
+	tagServer := func(server string) string {
+		trimmed := strings.TrimSpace(server)
+		if trimmed == "" || strings.Contains(trimmed, "#") {
+			return server
+		}
+		lower := strings.ToLower(trimmed)
+		if strings.HasPrefix(lower, "system://") || strings.HasPrefix(lower, "dhcp://") {
+			return server
+		}
+		if host := dnsServerHost(trimmed); host == "localhost" || host == "127.0.0.1" || host == "::1" {
+			return server
+		}
+		return trimmed + "#" + tag
+	}
+	for i, server := range dns.NameServer {
+		dns.NameServer[i] = tagServer(server)
+	}
+	for i, server := range dns.Fallback {
+		dns.Fallback[i] = tagServer(server)
+	}
+
+	if len(dns.ProxyServerNameserver) == 0 {
+		dns.ProxyServerNameserver = append([]string{}, dnsBootstrapProxyServers...)
+	}
+	if len(dns.DefaultNameserver) == 0 {
+		dns.DefaultNameserver = append([]string{}, dnsBootstrapDefaults...)
+	}
+	ensureCnNameserverPolicy(dns, domestic)
+	dns.RespectRules = true
+}
+
+// ensureCnNameserverPolicy adds a geosite:cn entry pointing at
+// domestic resolvers tagged DIRECT, unless an existing policy key
+// already covers China (geosite:cn / geosite:geolocation-cn /
+// rule-set:cn, alone or inside a comma list).
+func ensureCnNameserverPolicy(dns *config.RawDNS, domestic []string) {
+	if dns.NameServerPolicy != nil {
+		for pair := dns.NameServerPolicy.Oldest(); pair != nil; pair = pair.Next() {
+			for _, token := range strings.Split(pair.Key, ",") {
+				switch strings.ToLower(strings.TrimSpace(token)) {
+				case "geosite:cn", "geosite:geolocation-cn", "rule-set:cn":
+					return
+				}
+			}
+		}
+	}
+	servers := make([]string, 0, len(domestic))
+	for _, server := range domestic {
+		servers = append(servers, dnsServerWithTag(server, "DIRECT"))
+	}
+	if len(servers) == 0 {
+		servers = append([]string{}, dnsCnPolicyFallback...)
+	}
+	if dns.NameServerPolicy == nil {
+		dns.NameServerPolicy = orderedmap.New[string, any]()
+	}
+	dns.NameServerPolicy.Set("geosite:cn", servers)
 }
 
 // T162: DNS fields must never reference a rule-set the final config does
@@ -1100,6 +1296,82 @@ func patchProxyGroups(raw *config.RawConfig, params *PatchParams) {
 		}
 		group["empty-fallback"] = "REJECT"
 	}
+
+	// T578 (F4): automatic groups (url-test / fallback /
+	// load-balance) pick their landing by latency, not by the
+	// user's hand, so a DIRECT member inside one is not the
+	// explicit direct option the no-direct invariant exempts — the
+	// algorithm would park traffic on the local direct adapter,
+	// whose measured latency is almost always the lowest. Exclude
+	// the direct adapter family from such groups: statically listed
+	// DIRECT/COMPATIBLE members, and — mirroring the chain
+	// overlay's treatment of imported provider groups — any
+	// provider-sourced auto group, whose enumerated members cannot
+	// be inspected here. Manual select groups are untouched: their
+	// DIRECT member is the user's explicit, visible choice.
+	for _, group := range raw.ProxyGroup {
+		if group == nil {
+			continue
+		}
+		typ, _ := group["type"].(string)
+		switch strings.ToLower(strings.TrimSpace(typ)) {
+		case "url-test", "fallback", "load-balance":
+		default:
+			continue
+		}
+		hasDirect, hasCompatible := false, false
+		for _, member := range anyStrings(group["proxies"]) {
+			if name, ok := member.(string); ok {
+				switch name {
+				case "DIRECT":
+					hasDirect = true
+				case "COMPATIBLE":
+					hasCompatible = true
+				}
+			}
+		}
+		sourced := hasGroupSource(group)
+		if !hasDirect && !hasCompatible && !sourced {
+			continue
+		}
+		var add []string
+		if hasDirect || sourced {
+			add = append(add, "Direct")
+		}
+		if hasCompatible || sourced {
+			add = append(add, "Compatible")
+		}
+		if sourced {
+			add = append(add, "Pass")
+		}
+		mergeExcludeTypes(group, add)
+	}
+}
+
+// mergeExcludeTypes unions adapter type names into a group's
+// pipe-delimited exclude-type list, preserving existing entries
+// and never duplicating one (comparison is case-insensitive —
+// GroupBase matches exclude-type with EqualFold).
+func mergeExcludeTypes(group map[string]any, types []string) {
+	old, _ := group["exclude-type"].(string)
+	seen := map[string]bool{}
+	parts := []string{}
+	for _, part := range strings.Split(old, "|") {
+		part = strings.TrimSpace(part)
+		if part == "" || seen[strings.ToLower(part)] {
+			continue
+		}
+		seen[strings.ToLower(part)] = true
+		parts = append(parts, part)
+	}
+	for _, typ := range types {
+		if seen[strings.ToLower(typ)] {
+			continue
+		}
+		seen[strings.ToLower(typ)] = true
+		parts = append(parts, typ)
+	}
+	group["exclude-type"] = strings.Join(parts, "|")
 }
 
 const explicitChainGroup = "链式落地"
@@ -2244,6 +2516,200 @@ func patchProxies(raw *config.RawConfig) {
 // rewriting it would silently turn the user's direct mode into
 // proxy mode. Rule-mode explicit rules never contain a MATCH, so a
 // MATCH among the additions is exactly that synthesized tail.
+// firstProxyChoiceTarget is the assembled config's default proxy
+// path: the first group in configuration order that is not disabled
+// and carries a proxy choice (the T85/T87 convention — the first
+// eligible group is the profile's main selector).
+func firstProxyChoiceTarget(idx *proxyChoiceIndex, groups []map[string]any, disabled map[string]bool) string {
+	for _, group := range groups {
+		name, ok := groupName(group)
+		if ok && !disabled[name] && idx.carriesProxyChoice(group) {
+			return name
+		}
+	}
+	return ""
+}
+
+// retargetDirectRules implements T578 (F5). In rule mode, every
+// rule whose target can only produce a direct connection — the
+// DIRECT/COMPATIBLE builtins, a leaf proxy of type direct, or a
+// group that carries a direct adapter but no proxy choice — is
+// retargeted to the default proxy path, unless the rule itself is
+// a China/private rule (the standing direct exception). MATCH is
+// left to the tail guard; rules pointing at disabled groups were
+// already retargeted to PASS above; unknown target names follow
+// the index convention (provider-resolved names count as proxy
+// evidence) and are kept. Returns the rewritten list and the
+// number of retargeted rules.
+func retargetDirectRules(rules []string, raw *config.RawConfig, disabled map[string]bool) ([]string, int) {
+	if raw.Mode != tunnel.Rule {
+		return rules, 0
+	}
+	idx := newProxyChoiceIndex(raw, raw.ProxyGroup)
+	target := firstProxyChoiceTarget(idx, raw.ProxyGroup, disabled)
+	if target == "" {
+		return rules, 0
+	}
+	count := 0
+	for i, rule := range rules {
+		parsed := parseRule(rule)
+		if !parsed.hasTarget || parsed.action == "MATCH" {
+			continue
+		}
+		if isChinaOrPrivateRule(parsed) {
+			continue
+		}
+		if !directRuleTarget(parsed.target, idx, disabled) {
+			continue
+		}
+		parsed.target = target
+		rules[i] = parsed.String()
+		count++
+	}
+	return rules, count
+}
+
+// directRuleTarget reports whether a rule target can only land on
+// a direct connection.
+func directRuleTarget(target string, idx *proxyChoiceIndex, disabled map[string]bool) bool {
+	target = strings.TrimSpace(target)
+	switch target {
+	case "DIRECT", "COMPATIBLE":
+		return true
+	case "REJECT", "REJECT-DROP", "PASS", "":
+		return false
+	}
+	if disabled[target] {
+		return false
+	}
+	if group, isGroup := idx.groups[target]; isGroup {
+		return !idx.carriesProxyChoice(group) && idx.carriesDirect(group, map[string]bool{})
+	}
+	if typ, isProxy := idx.proxyTypes[target]; isProxy {
+		return typ == "direct"
+	}
+	return false
+}
+
+// carriesDirect reports whether a group can reach a direct
+// adapter: a DIRECT/COMPATIBLE member, a nested group that can, or
+// a leaf proxy whose type is direct. An entirely empty static
+// group with no reject empty-fallback also qualifies — the kernel
+// resolves it to COMPATIBLE (a direct connection) when hit.
+// Provider-sourced groups enumerate proxies at runtime; per the
+// index convention they count as proxy evidence, and callers check
+// carriesProxyChoice first, so they never reach the empty case.
+func (idx *proxyChoiceIndex) carriesDirect(group map[string]any, visiting map[string]bool) bool {
+	if group == nil {
+		return false
+	}
+	members := anyStrings(group["proxies"])
+	for _, member := range members {
+		name, ok := member.(string)
+		if !ok || name == "" {
+			continue
+		}
+		switch name {
+		case "DIRECT", "COMPATIBLE":
+			return true
+		case "REJECT", "REJECT-DROP", "PASS":
+			continue
+		}
+		if child, isGroup := idx.groups[name]; isGroup {
+			if visiting[name] {
+				continue
+			}
+			visiting[name] = true
+			found := idx.carriesDirect(child, visiting)
+			delete(visiting, name)
+			if found {
+				return true
+			}
+			continue
+		}
+		if typ, isProxy := idx.proxyTypes[name]; isProxy && typ == "direct" {
+			return true
+		}
+	}
+	if len(members) == 0 && !hasGroupSource(group) {
+		if fallback, _ := group["empty-fallback"].(string); fallback != "REJECT" && fallback != "REJECT-DROP" {
+			return true
+		}
+	}
+	return false
+}
+
+// Rule-set names that are China/private sets by the project's own
+// catalogue (the converter skeleton's direct-bound sets), matched
+// as whole names in addition to the token test below.
+var chinaRuleSetNames = map[string]bool{"bilibili": true}
+
+// isChinaOrPrivateRule classifies a rule as belonging to the
+// standing direct exception: China traffic and private/LAN traffic
+// may go direct. The classifier is deliberately conservative — a
+// rule it cannot recognise as China/private is not exempt.
+func isChinaOrPrivateRule(parsed parsedRule) bool {
+	content := strings.TrimSpace(parsed.content)
+	lower := strings.ToLower(content)
+	switch strings.ToUpper(parsed.action) {
+	case "GEOIP":
+		return lower == "cn" || lower == "private"
+	case "GEOSITE":
+		return lower == "cn" || lower == "geolocation-cn" || lower == "private" ||
+			strings.HasSuffix(lower, "@cn")
+	case "RULE-SET":
+		if chinaRuleSetNames[lower] {
+			return true
+		}
+		for _, token := range strings.FieldsFunc(lower, func(r rune) bool {
+			return !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9')
+		}) {
+			if token == "cn" || token == "private" || token == "lan" {
+				return true
+			}
+		}
+		return false
+	case "IP-CIDR", "IP-CIDR6", "IP-SUFFIX", "SRC-IP-CIDR", "SRC-IP-SUFFIX":
+		if explicitChinaDnsCIDR(content) || explicitLanCIDR(content) {
+			return true
+		}
+		return cidrIsPrivate(content)
+	case "DOMAIN", "DOMAIN-SUFFIX":
+		if lower == "cn" || strings.HasSuffix(lower, ".cn") ||
+			lower == "local" || lower == "lan" || lower == "home.arpa" ||
+			strings.HasSuffix(lower, ".lan") || strings.HasSuffix(lower, ".local") ||
+			strings.HasSuffix(lower, ".home.arpa") {
+			return true
+		}
+		for _, domain := range []string{"alidns.com", "doh.pub", "dot.pub", "onedns.net"} {
+			if lower == domain || strings.HasSuffix(lower, "."+domain) {
+				return true
+			}
+		}
+		return false
+	case "AND", "OR", "NOT":
+		compact := strings.ToUpper(strings.Join(strings.Fields(content), ""))
+		return strings.Contains(compact, "GEOIP,CN") || strings.Contains(compact, "GEOIP,PRIVATE") ||
+			strings.Contains(compact, "GEOSITE,CN") || strings.Contains(compact, "GEOSITE,GEOLOCATION-CN") ||
+			strings.Contains(compact, "GEOSITE,PRIVATE")
+	}
+	return false
+}
+
+func cidrIsPrivate(value string) bool {
+	isPrivateAddr := func(addr netip.Addr) bool {
+		return addr.IsPrivate() || addr.IsLoopback() || addr.IsLinkLocalUnicast() ||
+			addr.IsLinkLocalMulticast() || addr.IsUnspecified()
+	}
+	if prefix, err := netip.ParsePrefix(strings.TrimSpace(value)); err == nil {
+		return isPrivateAddr(prefix.Addr())
+	}
+	if addr, err := netip.ParseAddr(strings.TrimSpace(value)); err == nil {
+		return isPrivateAddr(addr)
+	}
+	return false
+}
+
 func tailGuardArmed(raw *config.RawConfig, additions []string) bool {
 	if raw.Mode != tunnel.Rule {
 		return false
@@ -2270,14 +2736,7 @@ func tailGuardArmed(raw *config.RawConfig, additions []string) bool {
 // irrelevant to the guarantee.
 func enforceChinaRoutingTail(rules []string, raw *config.RawConfig, disabled map[string]bool) []string {
 	idx := newProxyChoiceIndex(raw, raw.ProxyGroup)
-	target := ""
-	for _, group := range raw.ProxyGroup {
-		name, ok := groupName(group)
-		if ok && !disabled[name] && idx.carriesProxyChoice(group) {
-			target = name
-			break
-		}
-	}
+	target := firstProxyChoiceTarget(idx, raw.ProxyGroup, disabled)
 	if target == "" {
 		return rules
 	}
