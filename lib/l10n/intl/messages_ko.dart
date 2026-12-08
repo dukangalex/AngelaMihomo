@@ -692,78 +692,34 @@ class MessageLookup extends MessageLookupByLibrary {
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "RESTful API 접근 비밀번호",
     ),
-    "converterBundledVersion": MessageLookupByLibrary.simpleMessage("내장 버전"),
     "converterConverting": MessageLookupByLibrary.simpleMessage("Converting…"),
-    "converterDeployButton": MessageLookupByLibrary.simpleMessage("원클릭 배포"),
-    "converterDeployDone": MessageLookupByLibrary.simpleMessage("배포가 완료되었습니다"),
-    "converterDeployPending": MessageLookupByLibrary.simpleMessage(
-      "배포가 저장되었습니다——다만 자가 점검에서 주소 응답이 아직 확인되지 않았습니다. 새 주소는 응답을 시작하기까지 몇 분 걸릴 수 있으니, 잠시 후 카드의 \'자가 점검 다시 실행\'을 눌러 주세요.",
-    ),
-    "converterDeployedVersion": MessageLookupByLibrary.simpleMessage("배포된 버전"),
     "converterDesc": MessageLookupByLibrary.simpleMessage(
       "Convert subscriptions into ready-to-use configs right on this device — no account, no token, no server in between.",
     ),
     "converterDescShort": MessageLookupByLibrary.simpleMessage(
       "Convert subscriptions on this device",
     ),
-    "converterDisconnectButton": MessageLookupByLibrary.simpleMessage(
-      "연결 해제 및 지우기",
-    ),
-    "converterEntryLabel": MessageLookupByLibrary.simpleMessage(
-      "입구(노드 또는 구독, 한 줄에 하나씩)",
-    ),
-    "converterErrAuthNeeded": MessageLookupByLibrary.simpleMessage(
-      "먼저 Cloudflare 토큰이 필요합니다. 원클릭 배포를 누르고 토큰을 붙여 넣어 주세요.",
-    ),
-    "converterErrBundle": MessageLookupByLibrary.simpleMessage(
-      "앱 패키지 안의 변환기가 손상되었습니다. 앱을 다시 설치해 주세요.",
-    ),
-    "converterErrChainRequired": MessageLookupByLibrary.simpleMessage(
-      "체인 변환에는 입구와 출구가 모두 필요합니다.",
-    ),
     "converterErrFetchFailed": MessageLookupByLibrary.simpleMessage(
       "The subscription address could not be opened. Check the network connection and the address, then try again.",
-    ),
-    "converterErrGeneric": MessageLookupByLibrary.simpleMessage(
-      "배포가 완료되지 않았습니다. 다시 시도해 주세요.",
-    ),
-    "converterErrNetwork": MessageLookupByLibrary.simpleMessage(
-      "네트워크 오류로 배포가 완료되지 않았습니다. 이미 만든 것은 재시도 때 재사용되니, 연결을 복구하고 한 번 더 눌러 주세요.",
-    ),
-    "converterErrNoAccount": MessageLookupByLibrary.simpleMessage(
-      "그 토큰으로는 어떤 Cloudflare 계정도 볼 수 없어 배포할 곳이 없습니다. 사용하려는 계정에 로그인한 상태에서 미리 채워진 페이지에서 토큰을 만들어 주세요.",
     ),
     "converterErrNoNodes": MessageLookupByLibrary.simpleMessage(
       "No usable nodes were found. Check that the sources are valid subscriptions and that the links are complete.",
     ),
-    "converterErrPermission": MessageLookupByLibrary.simpleMessage(
-      "부여된 권한이 부족해 배포를 마치지 못했습니다. 다시 승인할 때는 동의 페이지에서 모든 권한을 유지해 주세요.",
-    ),
-    "converterErrQuota": MessageLookupByLibrary.simpleMessage(
-      "이 Cloudflare 계정의 무료 할당량이 부족해 배포를 마치지 못했습니다.",
-    ),
-    "converterErrSmokeTimeout": MessageLookupByLibrary.simpleMessage(
-      "자가 점검 시간 초과: 변환기 주소가 끝내 응답하지 않았습니다.",
-    ),
     "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
       "원본 구독 링크를 최소 하나 입력하세요.",
     ),
-    "converterErrTokenEmpty": MessageLookupByLibrary.simpleMessage(
-      "아직 토큰이 없습니다. Cloudflare 페이지에서 새 토큰 옆의 복사 버튼을 누른 뒤 여기로 돌아와 붙여 넣어 주세요.",
+    "converterErrTooBig": MessageLookupByLibrary.simpleMessage(
+      "The subscription content is too large to convert on this device (limits: 32 MB per source, 64 MB in total). Remove some sources and try again.",
     ),
-    "converterErrTokenInvalid": MessageLookupByLibrary.simpleMessage(
-      "그 토큰이 수락되지 않았습니다. 토큰 전체를 복사했는지 확인하거나, 미리 채워진 페이지에서 새로 만들어 다시 붙여 넣어 주세요.",
+    "converterErrTooManyNodes": MessageLookupByLibrary.simpleMessage(
+      "Too many nodes (over 20,000). Split the sources and convert them separately.",
     ),
-    "converterExitLabel": MessageLookupByLibrary.simpleMessage(
-      "출구(노드 또는 구독, 한 줄에 하나씩)",
+    "converterErrUnrecognized": MessageLookupByLibrary.simpleMessage(
+      "This content could not be recognized as a subscription. Paste a subscription link, a Clash or sing-box document, or node links.",
     ),
     "converterExpireLabel": MessageLookupByLibrary.simpleMessage(
       "Expiry date (optional)",
     ),
-    "converterFieldAccount": MessageLookupByLibrary.simpleMessage("계정"),
-    "converterFieldAddress": MessageLookupByLibrary.simpleMessage("주소"),
-    "converterFieldStorage": MessageLookupByLibrary.simpleMessage("스토리지"),
-    "converterFieldVersion": MessageLookupByLibrary.simpleMessage("버전"),
     "converterGuideChainBody": MessageLookupByLibrary.simpleMessage(
       "Earlier converter setups built chained configs (entry subscription → exit subscription) on a server. In this app, chaining is a native feature instead: import the subscriptions normally, then set up the chain in the app\'s chain settings — the landing group, entry and exit are chosen there and applied by the core directly. Converted subscriptions work with chains exactly like any other subscription.",
     ),
@@ -782,17 +738,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterGuideErrorsTitle": MessageLookupByLibrary.simpleMessage(
       "문제가 생겼을 때",
     ),
-    "converterGuideHostedBody": MessageLookupByLibrary.simpleMessage(
-      "로컬 변환에는 계정이 필요 없습니다. 변환을 클라우드에서 실행하고 싶다면(예를 들어 변환 링크를 여러 기기와 클라이언트에서 공유하려는 경우) 변환기를 본인의 Cloudflare 계정에 배포할 수 있으며, 무료 계정이면 충분합니다. \'원클릭 배포\'를 누르면 토큰 이름과 권한이 이미 채워진 Cloudflare 페이지가 열립니다. 권한은 배포에 꼭 필요한 것만 포함합니다(계정 목록 읽기, 변환기의 Worker와 KV 스토리지 생성 및 업데이트, 그리고 권장 등급에서는 D1 데이터베이스와 R2 버킷). 그 이상은 요구되지 않으며, 이 링크로 권한을 넓힐 수도 없습니다. 페이지에서는 \'계속\' → \'토큰 만들기\'만 누르면 됩니다. 토큰은 한 번만 표시됩니다. 옆의 복사 버튼을 누르고 이 앱으로 돌아와 붙여 넣으세요. 앱이 토큰을 확인하고 계정을 찾으면 나머지는 전부 자동입니다: 스토리지, 프로그램 업로드, 주소, 규칙, 자체 점검. 완성된 주소는 자동으로 여기로 돌아옵니다. 모든 것은 본인 계정에서 실행됩니다. 구독은 본인의 변환기만 거치며, 프로젝트 측은 이를 만지거나 저장하거나 보지 않습니다. 붙여 넣은 토큰은 이 기기의 보안 저장소에만 보관되고 Cloudflare에만 전송됩니다. 변환기의 새 버전이 나오면 앱이 \'배포 업데이트\'를 제안합니다: 프로그램만 교체되고 데이터와 주소는 그대로 유지됩니다. 연결을 끊으려면 여기서 \'연결 해제 및 지우기\'를 누르세요. 토큰을 완전히 폐기하려면 같은 Cloudflare 페이지(내 프로필 → API 토큰)에서 삭제하면 즉시 효력을 잃습니다.\\n마지막 자가 점검이 제한 시간 안에 새 주소에 닿지 못해도 배포는 저장되고 카드에 확인 대기로 표시됩니다——새 주소는 응답을 시작하기까지 몇 분 걸리는 경우가 많고, 네트워크에 따라 바로 닿지 않을 수도 있습니다. 잠시 기다린 뒤 카드의 \'자가 점검 다시 실행\'을 누르세요. 주소가 응답하면 배포가 확정됩니다. 계속 실패하면 카드에 구체적인 이유(예: 주소가 반환한 HTTP 상태)가 표시됩니다——네트워크를 확인하거나 다시 배포하세요. 이미 만든 것은 모두 재사용되며 두 번 만들어지지 않습니다.",
-    ),
-    "converterGuideHostedTitle": MessageLookupByLibrary.simpleMessage(
-      "호스팅 변환기(원클릭 배포)",
-    ),
     "converterGuideImportBody": MessageLookupByLibrary.simpleMessage(
       "Fill in the sources — subscription links or individual node links, one per line (the | separator also works). Several sources merge into a single config. Or tap “Use an existing subscription” to start from a subscription already in the app. Give it a name if you like, then tap Convert & import. Supported inputs: subscription URLs (Clash YAML, sing-box JSON, base64 lists and proxy-provider documents are all detected automatically) and direct node links (Shadowsocks, VMess, VLESS, Trojan, Hysteria2, TUIC, AnyTLS and HTTP(S) proxy endpoints). The converted config carries the standard layout: region groups that pick automatically, service groups, the rule sets, and the default proxy leading with automatic selection.",
     ),
     "converterGuideImportTitle": MessageLookupByLibrary.simpleMessage(
       "Convert & import",
+    ),
+    "converterGuideRemovedBody": MessageLookupByLibrary.simpleMessage(
+      "이전 버전에서는 변환기를 본인의 Cloudflare 계정에 원클릭으로 배포할 수 있었지만, 이 기능은 종료되었습니다. 이제 변환은 전적으로 이 기기에서 이루어지며 계정도 토큰도 필요 없고, 본인의 구독을 가져오는 것 외에는 어떤 데이터도 전송하지 않습니다. 이전 버전에서 배포한 변환기는 본인의 Cloudflare 계정에 그대로 남아 실행되지만, 이 앱은 더 이상 연결하지 않습니다. 다른 앱에서 그 주소를 계속 사용하거나, Cloudflare 대시보드(Workers & Pages → subscription-chain-converter → 설정 → 삭제)에서 삭제할 수 있습니다. 로컬 변환은 변함이 없습니다.",
+    ),
+    "converterGuideRemovedTitle": MessageLookupByLibrary.simpleMessage(
+      "클라우드 배포(종료됨)",
     ),
     "converterGuideTitle": MessageLookupByLibrary.simpleMessage("변환기 안내"),
     "converterGuideUsageBody": MessageLookupByLibrary.simpleMessage(
@@ -805,16 +761,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "Some subscriptions need converting before this app can use them: formats differ, nodes need grouping, and traffic and expiry info has to be carried over. This converter runs entirely on this device — the same conversion the standalone converter service performs, done locally. There is no account to create, no token to paste and no server in between: you paste subscription links (or pick a subscription you already have), tap convert, and the result is imported as a normal subscription. Updating that subscription later re-runs the conversion on this device, so fresh nodes arrive with the same groups and rules.",
     ),
     "converterGuideWhatTitle": MessageLookupByLibrary.simpleMessage("이게 무엇인가요"),
-    "converterHostedImportButton": MessageLookupByLibrary.simpleMessage(
-      "생성하고 가져오기",
-    ),
-    "converterHostedImportTitle": MessageLookupByLibrary.simpleMessage(
-      "호스팅 변환기로 가져오기",
-    ),
-    "converterHostedIntro": MessageLookupByLibrary.simpleMessage(
-      "변환기를 본인의 Cloudflare 계정에 배포하고, 기기 간에 공유할 수 있는 변환 링크를 받으세요. 본인 계정에서 실행되며 프로젝트 측은 데이터에 손대지 않습니다.",
-    ),
-    "converterHostedSection": MessageLookupByLibrary.simpleMessage("호스팅 변환기"),
     "converterImport": MessageLookupByLibrary.simpleMessage("변환 가져오기"),
     "converterImportButton": MessageLookupByLibrary.simpleMessage("변환하고 가져오기"),
     "converterImportDesc": MessageLookupByLibrary.simpleMessage(
@@ -826,52 +772,24 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterLocalNote": MessageLookupByLibrary.simpleMessage(
       "Conversion runs entirely on this device. Your sources are never uploaded anywhere — the only network requests fetch your own subscription addresses.",
     ),
-    "converterModeChain": MessageLookupByLibrary.simpleMessage("체인 변환"),
-    "converterModePlain": MessageLookupByLibrary.simpleMessage("일반 변환"),
     "converterNameLabel": MessageLookupByLibrary.simpleMessage("구독 이름 (선택)"),
-    "converterPendingNote": MessageLookupByLibrary.simpleMessage(
-      "배포됨——확인 대기 중입니다. 주소가 아직 시작 중일 수 있고, 현재 네트워크에서 아직 닿지 않을 수도 있습니다. 배포는 저장되어 있으니 사라지지 않습니다.",
-    ),
     "converterPickExisting": MessageLookupByLibrary.simpleMessage(
       "Use an existing subscription",
     ),
-    "converterRecheckButton": MessageLookupByLibrary.simpleMessage(
-      "자가 점검 다시 실행",
+    "converterPreviewGroupsLabel": MessageLookupByLibrary.simpleMessage(
+      "Proxy groups",
     ),
-    "converterRedeployButton": MessageLookupByLibrary.simpleMessage("다시 배포"),
+    "converterPreviewNodesLabel": MessageLookupByLibrary.simpleMessage("Nodes"),
+    "converterPreviewTitle": MessageLookupByLibrary.simpleMessage(
+      "Conversion result",
+    ),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
       "Subscription links or node links, one per line or separated by | — several merge into one config",
     ),
     "converterSourcesLabel": MessageLookupByLibrary.simpleMessage("원본 구독 링크"),
-    "converterStepAccount": MessageLookupByLibrary.simpleMessage("계정 읽기"),
-    "converterStepBundle": MessageLookupByLibrary.simpleMessage("변환기 불러오기"),
-    "converterStepCron": MessageLookupByLibrary.simpleMessage("매일 새로고침 설정"),
-    "converterStepRoute": MessageLookupByLibrary.simpleMessage("주소 열기"),
-    "converterStepSmoke": MessageLookupByLibrary.simpleMessage("자체 점검"),
-    "converterStepStorage": MessageLookupByLibrary.simpleMessage("스토리지 준비"),
-    "converterStepSubdomain": MessageLookupByLibrary.simpleMessage("주소 준비"),
-    "converterStepUpload": MessageLookupByLibrary.simpleMessage("프로그램 업로드"),
-    "converterStepVerify": MessageLookupByLibrary.simpleMessage("토큰 확인"),
-    "converterStorageBasic": MessageLookupByLibrary.simpleMessage("기본(KV만)"),
-    "converterStorageFull": MessageLookupByLibrary.simpleMessage(
-      "전체(KV + D1 + R2)",
-    ),
     "converterTitle": MessageLookupByLibrary.simpleMessage("구독 변환"),
-    "converterTokenAwaiting": MessageLookupByLibrary.simpleMessage(
-      "Cloudflare 페이지에서: \'계속\' → \'토큰 만들기\' → 새 토큰 옆의 복사 버튼을 누르세요. 여기로 돌아와 붙여 넣으면 배포가 자동으로 진행됩니다.",
-    ),
-    "converterTokenFieldLabel": MessageLookupByLibrary.simpleMessage(
-      "Cloudflare API 토큰",
-    ),
-    "converterTokenOpenHint": MessageLookupByLibrary.simpleMessage(
-      "브라우저에 Cloudflare 토큰 페이지가 열렸습니다. 이름과 권한은 이미 채워져 있습니다. 페이지에서 \'계속\' → \'토큰 만들기\'를 누르고 토큰을 복사해 여기에 붙여 넣어 주세요.",
-    ),
     "converterTrafficLabel": MessageLookupByLibrary.simpleMessage(
       "Total traffic (optional)",
-    ),
-    "converterUpdateButton": MessageLookupByLibrary.simpleMessage("배포 업데이트"),
-    "converterUpdateDone": MessageLookupByLibrary.simpleMessage(
-      "업데이트가 완료되었습니다",
     ),
     "converterUsageHint": MessageLookupByLibrary.simpleMessage(
       "Only used when a source does not report usage itself — e.g. total 1.5TB, used 200GB, expiry 2027-01-01.",

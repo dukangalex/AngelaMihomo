@@ -2,35 +2,22 @@ import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'common.dart';
 import 'converter_guide.dart';
 
-/// The subscription converter's hub. The local card
-/// (T562) is the zero-config base: paste subscription
-/// sources (or pick an existing subscription), convert
-/// on this device and import the result as a
-/// subscription whose updates re-run the same local
-/// conversion — no account, no token, no server.
+/// The subscription converter's hub (T562): paste
+/// subscription sources (or pick an existing
+/// subscription), convert on this device and import
+/// the result as a subscription whose updates re-run
+/// the same local conversion — no account, no token,
+/// no server.
 ///
-/// The hosted card is the optional tier beside it:
-/// one tap opens Cloudflare's token page with the
-/// name and the exact permissions pre-filled (T580 —
-/// the T567 OAuth entry was replaced by the user's
-/// ruling that a user-facing entry must not sit dead
-/// waiting for a publisher-side registration); the
-/// user creates the token there, pastes it back once,
-/// and the app deploys the bundled converter into the
-/// user's OWN Cloudflare account (token only in
-/// secure storage — converter_token.dart /
-/// converter_deploy.dart). The resulting address
-/// comes back here automatically as an import
-/// endpoint. The project owner's services are never a
-/// default or a fallback: there is no endpoint until
-/// the user deploys their own.
+/// The hosted tier that used to sit beside it (deploy
+/// the converter into the user's own Cloudflare
+/// account) was removed by the user's 2026-12-08
+/// ruling (T586): local conversion is the only path.
 class ConverterHubPage extends StatefulWidget {
   /// Opened from the add-profile sheet's converter
   /// entry: land on the import card.
@@ -53,30 +40,9 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
   bool _converting = false;
   String? _error;
 
-  // Hosted tier state (T567 engine, T580 token entry).
-  final _token = ConverterTokenService();
-  final _deploy = ConverterDeployService();
-  final _tokenController = TextEditingController();
-  final _hostedSourcesController = TextEditingController();
-  final _hostedNameController = TextEditingController();
-  final _hostedEntryController = TextEditingController();
-  final _hostedExitController = TextEditingController();
-
-  ConverterDeployment? _deployment;
-  bool _hostedLoaded = false;
-  bool _awaitingToken = false;
-  bool _deploying = false;
-  bool _rechecking = false;
-  bool _hostedImporting = false;
-  bool _hostedChain = false;
-  String? _hostedError;
-  String? _remoteVersion;
-  ConverterDeployStep? _deployStep;
-
   @override
   void initState() {
     super.initState();
-    _loadHosted();
     if (widget.focusImport) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final target = _importKey.currentContext;
@@ -98,692 +64,73 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
     _trafficController.dispose();
     _usedController.dispose();
     _expireController.dispose();
-    _tokenController.dispose();
-    _hostedSourcesController.dispose();
-    _hostedNameController.dispose();
-    _hostedEntryController.dispose();
-    _hostedExitController.dispose();
     super.dispose();
-  }
-
-  // ---- hosted tier (T567 engine, T580 token entry) ----------------------
-
-  Future<void> _loadHosted() async {
-    final record = await _deploy.readRecord();
-    if (!mounted) return;
-    setState(() {
-      _deployment = record;
-      _hostedLoaded = true;
-    });
-    // A pending deployment's address is by definition
-    // not answering yet — don't probe it for a version.
-    if (record != null && !record.smokePending) {
-      final remote = await _deploy.fetchRemoteVersion(record.workerUrl);
-      if (!mounted) return;
-      setState(() => _remoteVersion = remote);
-    }
-  }
-
-  String _hostedErrorText(Object error) {
-    final l10n = appLocalizations;
-    if (error is ConverterTokenException) {
-      return switch (error.kind) {
-        ConverterTokenErrorKind.empty => l10n.converterErrTokenEmpty,
-        ConverterTokenErrorKind.invalid => l10n.converterErrTokenInvalid,
-        ConverterTokenErrorKind.network => l10n.converterErrNetwork,
-      };
-    }
-    if (error is ConverterDeployException) {
-      return switch (error.kind) {
-        ConverterDeployErrorKind.tokenInvalid => l10n.converterErrTokenInvalid,
-        ConverterDeployErrorKind.permissionDenied =>
-          l10n.converterErrPermission,
-        ConverterDeployErrorKind.quotaExceeded => l10n.converterErrQuota,
-        ConverterDeployErrorKind.bundleCorrupt => l10n.converterErrBundle,
-        ConverterDeployErrorKind.network => l10n.converterErrNetwork,
-        // T581: the plain-language lead-in plus the
-        // concrete underlying failure the smoke poll
-        // last saw (HTTP status, or the connection
-        // error) — never the bare lead-in alone.
-        ConverterDeployErrorKind.smokeTimeout =>
-          '${l10n.converterErrSmokeTimeout}\n${error.detail}',
-        ConverterDeployErrorKind.api => l10n.converterErrGeneric,
-      };
-    }
-    return l10n.converterErrGeneric;
-  }
-
-  /// Step one of the entry: open Cloudflare's token
-  /// page from the official template URL — name and
-  /// the exact permission set are already filled in,
-  /// so on that page the user only taps Continue →
-  /// Create Token → Copy. The card then waits for the
-  /// paste.
-  Future<void> _startDeploy() async {
-    setState(() {
-      _awaitingToken = true;
-      _hostedError = null;
-    });
-    await launchUrl(
-      ConverterTokenConfig.templateUri(),
-      mode: LaunchMode.externalApplication,
-    );
-    if (!mounted) return;
-    context.showSnackBar(appLocalizations.converterTokenOpenHint);
-  }
-
-  /// The paste button: read the clipboard into the
-  /// token field. The field itself stays the fallback
-  /// for platforms where clipboard reads are limited
-  /// (and for users who copied the token elsewhere).
-  Future<void> _pasteFromClipboard() async {
-    final data = await Clipboard.getData(Clipboard.kTextPlain);
-    final text = data?.text?.trim() ?? '';
-    if (!mounted) return;
-    if (text.isEmpty) {
-      setState(() => _hostedError = appLocalizations.converterErrTokenEmpty);
-      return;
-    }
-    setState(() {
-      _tokenController.text = text;
-      _hostedError = null;
-    });
-  }
-
-  /// Step two: verify the pasted token, find the
-  /// account (asking when the token sees several),
-  /// then hand the token to the deploy engine.
-  Future<void> _submitToken() async {
-    final l10n = appLocalizations;
-    setState(() {
-      _deploying = true;
-      _hostedError = null;
-      _deployStep = ConverterDeployStep.verifyToken;
-    });
-    try {
-      final token = await _token.acceptToken(_tokenController.text);
-      final accounts = await _token.listAccounts(token);
-      if (!mounted) return;
-      if (accounts.isEmpty) {
-        setState(() {
-          _deploying = false;
-          _deployStep = null;
-          _hostedError = l10n.converterErrNoAccount;
-        });
-        return;
-      }
-      var accountId = accounts.first.id;
-      if (accounts.length > 1) {
-        final picked = await showDialog<({String id, String name})>(
-          context: context,
-          builder: (dialogContext) {
-            return AlertDialog(
-              title: Text(l10n.converterFieldAccount),
-              content: SizedBox(
-                width: 420,
-                child: ListView(
-                  shrinkWrap: true,
-                  children: [
-                    for (final account in accounts)
-                      ListTile(
-                        title: Text(account.name),
-                        subtitle: Text(
-                          account.id,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        onTap: () => Navigator.of(dialogContext).pop(account),
-                      ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-        if (!mounted) return;
-        if (picked == null) {
-          // Backed out of the picker: stay in the
-          // awaiting state so the paste can be retried
-          // or a different token used.
-          setState(() {
-            _deploying = false;
-            _deployStep = null;
-          });
-          return;
-        }
-        accountId = picked.id;
-      }
-      await _deployWithToken(
-        token,
-        accountId: accountId,
-        isUpdate: _deployment != null,
-      );
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _deploying = false;
-        _deployStep = null;
-        _hostedError = _hostedErrorText(e);
-      });
-    }
-  }
-
-  /// Runs the engine with [token]. A token Cloudflare
-  /// refuses mid-deploy is forgotten again, so the
-  /// card returns to the paste step instead of
-  /// retrying a dead credential forever.
-  Future<void> _deployWithToken(
-    String token, {
-    String? accountId,
-    required bool isUpdate,
-  }) async {
-    setState(() {
-      _deploying = true;
-      _hostedError = null;
-      _deployStep = null;
-    });
-    try {
-      final record = await _deploy.deploy(
-        accessToken: token,
-        accountId: accountId ?? _deployment?.accountId,
-        onStep: (step) {
-          if (mounted) setState(() => _deployStep = step);
-        },
-      );
-      if (!mounted) return;
-      setState(() {
-        _deployment = record;
-        _remoteVersion = record.version;
-        _awaitingToken = false;
-        _tokenController.clear();
-      });
-      context.showSnackBar(
-        record.smokePending
-            ? appLocalizations.converterDeployPending
-            : isUpdate
-            ? appLocalizations.converterUpdateDone
-            : appLocalizations.converterDeployDone,
-      );
-    } catch (e) {
-      if (e is ConverterDeployException &&
-          e.kind == ConverterDeployErrorKind.tokenInvalid) {
-        await _token.clearToken();
-        if (!mounted) return;
-        setState(() => _awaitingToken = true);
-      }
-      if (!mounted) return;
-      setState(() => _hostedError = _hostedErrorText(e));
-    } finally {
-      if (mounted) {
-        setState(() {
-          _deploying = false;
-          _deployStep = null;
-        });
-      }
-    }
-  }
-
-  /// Redeploy/update from the deployed state: the
-  /// stored token drives it directly; when none is
-  /// stored anymore (secure storage was cleared), the
-  /// card goes back to the paste step with the reason
-  /// shown.
-  Future<void> _runDeploy({required bool isUpdate}) async {
-    final token = await _token.readToken();
-    if (!mounted) return;
-    if (token == null) {
-      setState(() {
-        _awaitingToken = true;
-        _hostedError = appLocalizations.converterErrAuthNeeded;
-      });
-      return;
-    }
-    await _deployWithToken(token, isUpdate: isUpdate);
-  }
-
-  /// T581: the pending state's re-check — smoke only,
-  /// against the saved address, no token involved.
-  /// Success flips the record to fully deployed;
-  /// failure reloads the record (the service saved
-  /// the freshest failure detail) and shows the
-  /// concrete reason under the card.
-  Future<void> _recheckSmoke() async {
-    final deployment = _deployment;
-    if (deployment == null) return;
-    setState(() {
-      _rechecking = true;
-      _hostedError = null;
-    });
-    try {
-      final updated = await _deploy.recheckSmoke(deployment);
-      if (!mounted) return;
-      setState(() {
-        _deployment = updated;
-        _remoteVersion = updated.version;
-      });
-      context.showSnackBar(appLocalizations.converterDeployDone);
-    } catch (e) {
-      final fresh = await _deploy.readRecord();
-      if (!mounted) return;
-      setState(() {
-        if (fresh != null) _deployment = fresh;
-        _hostedError = _hostedErrorText(e);
-      });
-    } finally {
-      if (mounted) setState(() => _rechecking = false);
-    }
-  }
-
-  Future<void> _disconnect() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          content: Text(appLocalizations.converterGuideHostedBody),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(appLocalizations.cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(appLocalizations.converterDisconnectButton),
-            ),
-          ],
-        );
-      },
-    );
-    if (confirmed != true || !mounted) return;
-    await _token.clearToken();
-    await _deploy.clearRecord();
-    if (!mounted) return;
-    setState(() {
-      _deployment = null;
-      _remoteVersion = null;
-      _hostedError = null;
-      _awaitingToken = false;
-      _tokenController.clear();
-    });
-  }
-
-  Future<void> _hostedImport() async {
-    final deployment = _deployment;
-    if (deployment == null) return;
-    final l10n = appLocalizations;
-    final name = _hostedNameController.text.trim();
-    final String url;
-    if (_hostedChain) {
-      final entry = _hostedEntryController.text.trim();
-      final exitNode = _hostedExitController.text.trim();
-      if (entry.isEmpty || exitNode.isEmpty) {
-        setState(() => _hostedError = l10n.converterErrChainRequired);
-        return;
-      }
-      url = buildConverterImportUrl(
-        base: deployment.workerUrl,
-        chain: true,
-        entry: entry,
-        exitNode: exitNode,
-        name: name,
-      );
-    } else {
-      final items = _hostedSourcesController.text
-          .split('\n')
-          .map((s) => s.trim())
-          .where((s) => s.isNotEmpty)
-          .toList();
-      if (items.isEmpty) {
-        setState(() => _hostedError = l10n.converterErrSourcesRequired);
-        return;
-      }
-      url = buildConverterImportUrl(
-        base: deployment.workerUrl,
-        chain: false,
-        sources: items,
-        name: name,
-      );
-    }
-    setState(() {
-      _hostedImporting = true;
-      _hostedError = null;
-    });
-    try {
-      final profile = Profile.normal(
-        label: name.isEmpty ? null : name,
-        url: url,
-      );
-      final updated = await profile.update();
-      await globalState.appController.addProfile(updated);
-      if (!mounted) return;
-      context.showSnackBar(l10n.converterImportDone);
-      final navigator = Navigator.of(context);
-      if (navigator.canPop()) navigator.popUntil((route) => route.isFirst);
-      globalState.appController.toProfiles();
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _hostedError = e.formatError);
-    } finally {
-      if (mounted) setState(() => _hostedImporting = false);
-    }
-  }
-
-  String _stepLabel(ConverterDeployStep step) {
-    final l10n = appLocalizations;
-    return switch (step) {
-      ConverterDeployStep.verifyToken => l10n.converterStepVerify,
-      ConverterDeployStep.account => l10n.converterStepAccount,
-      ConverterDeployStep.subdomain => l10n.converterStepSubdomain,
-      ConverterDeployStep.storage => l10n.converterStepStorage,
-      ConverterDeployStep.loadBundle => l10n.converterStepBundle,
-      ConverterDeployStep.upload => l10n.converterStepUpload,
-      ConverterDeployStep.cron => l10n.converterStepCron,
-      ConverterDeployStep.route => l10n.converterStepRoute,
-      ConverterDeployStep.smoke => l10n.converterStepSmoke,
-    };
-  }
-
-  Widget _kvRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 92,
-            child: Text(
-              label,
-              style: context.textTheme.bodySmall?.copyWith(
-                color: context.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          Expanded(child: Text(value, style: context.textTheme.bodyMedium)),
-        ],
-      ),
-    );
-  }
-
-  /// The awaiting state: the template page is open in
-  /// the browser; here the user pastes the token they
-  /// copied there. The paste button fills the field
-  /// from the clipboard; the field itself is the
-  /// fallback (long-press paste, or a token copied
-  /// somewhere else).
-  List<Widget> _tokenEntry() {
-    final l10n = appLocalizations;
-    return [
-      Text(l10n.converterTokenAwaiting, style: context.textTheme.bodyMedium),
-      const SizedBox(height: 10),
-      _field(_tokenController, label: l10n.converterTokenFieldLabel),
-      const SizedBox(height: 10),
-      Row(
-        children: [
-          OutlinedButton.icon(
-            onPressed: _deploying ? null : _pasteFromClipboard,
-            icon: const Icon(Icons.content_paste_rounded, size: 18),
-            label: Text(l10n.paste),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: FilledButton.icon(
-              onPressed: _deploying ? null : _submitToken,
-              icon: const Icon(Icons.cloud_upload_rounded, size: 18),
-              label: Text(l10n.converterDeployButton),
-            ),
-          ),
-        ],
-      ),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: TextButton(
-          onPressed: _deploying
-              ? null
-              : () => setState(() {
-                  _awaitingToken = false;
-                  _hostedError = null;
-                }),
-          child: Text(l10n.cancel),
-        ),
-      ),
-    ];
-  }
-
-  Widget _hostedCard() {
-    final l10n = appLocalizations;
-    final deployment = _deployment;
-    final updateAvailable =
-        deployment != null &&
-        _remoteVersion != null &&
-        compareConverterVersions(_remoteVersion!, ConverterBundle.version) < 0;
-    return ToolSurface(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _sectionHeader(
-            l10n.converterHostedSection,
-            ConverterGuideSection.hosted,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            l10n.converterHostedIntro,
-            style: context.textTheme.bodySmall?.copyWith(
-              color: context.colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (!_hostedLoaded)
-            const Center(
-              child: SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            )
-          else if (_awaitingToken)
-            ..._tokenEntry()
-          else if (deployment == null) ...[
-            FilledButton.icon(
-              onPressed: _deploying ? null : _startDeploy,
-              icon: const Icon(Icons.cloud_upload_rounded, size: 18),
-              label: Text(l10n.converterDeployButton),
-            ),
-          ] else ...[
-            _kvRow(l10n.converterFieldAccount, deployment.accountName),
-            _kvRow(l10n.converterFieldAddress, deployment.workerUrl),
-            _kvRow(
-              l10n.converterDeployedVersion,
-              _remoteVersion ?? deployment.version,
-            ),
-            _kvRow(l10n.converterBundledVersion, ConverterBundle.version),
-            _kvRow(
-              l10n.converterFieldStorage,
-              deployment.storageFull
-                  ? l10n.converterStorageFull
-                  : l10n.converterStorageBasic,
-            ),
-            const SizedBox(height: 10),
-            if (deployment.smokePending) ...[
-              // T581 pending state: deployed, but the
-              // smoke check has not confirmed the
-              // address yet. Show why, the concrete
-              // last failure, and the re-check that
-              // flips the state — the import section
-              // waits until the instance answers.
-              Text(
-                l10n.converterPendingNote,
-                style: context.textTheme.bodyMedium,
-              ),
-              if (deployment.smokeDetail.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Text(
-                  deployment.smokeDetail,
-                  style: context.textTheme.bodySmall?.copyWith(
-                    color: context.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: (_deploying || _rechecking)
-                          ? null
-                          : _recheckSmoke,
-                      icon: _rechecking
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.fact_check_rounded, size: 18),
-                      label: Text(l10n.converterRecheckButton),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  OutlinedButton(
-                    onPressed: (_deploying || _rechecking) ? null : _disconnect,
-                    child: Text(l10n.converterDisconnectButton),
-                  ),
-                ],
-              ),
-            ] else ...[
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: _deploying
-                          ? null
-                          : () => _runDeploy(isUpdate: true),
-                      icon: const Icon(Icons.update_rounded, size: 18),
-                      label: Text(
-                        updateAvailable
-                            ? l10n.converterUpdateButton
-                            : l10n.converterRedeployButton,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  OutlinedButton(
-                    onPressed: _deploying ? null : _disconnect,
-                    child: Text(l10n.converterDisconnectButton),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Text(
-                l10n.converterHostedImportTitle,
-                style: context.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 8),
-              SegmentedButton<bool>(
-                segments: [
-                  ButtonSegment(
-                    value: false,
-                    label: Text(l10n.converterModePlain),
-                  ),
-                  ButtonSegment(
-                    value: true,
-                    label: Text(l10n.converterModeChain),
-                  ),
-                ],
-                selected: {_hostedChain},
-                onSelectionChanged: _hostedImporting
-                    ? null
-                    : (selection) =>
-                          setState(() => _hostedChain = selection.first),
-              ),
-              const SizedBox(height: 10),
-              if (_hostedChain) ...[
-                _field(
-                  _hostedEntryController,
-                  label: l10n.converterEntryLabel,
-                  minLines: 2,
-                  maxLines: 4,
-                ),
-                const SizedBox(height: 10),
-                _field(
-                  _hostedExitController,
-                  label: l10n.converterExitLabel,
-                  minLines: 2,
-                  maxLines: 4,
-                ),
-              ] else
-                _field(
-                  _hostedSourcesController,
-                  label: l10n.converterSourcesLabel,
-                  hint: l10n.converterSourcesHint,
-                  minLines: 3,
-                  maxLines: 6,
-                  keyboardType: TextInputType.url,
-                ),
-              const SizedBox(height: 10),
-              _field(_hostedNameController, label: l10n.converterNameLabel),
-              const SizedBox(height: 12),
-              FilledButton.icon(
-                onPressed: _hostedImporting ? null : _hostedImport,
-                icon: _hostedImporting
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.download_rounded, size: 18),
-                label: Text(l10n.converterHostedImportButton),
-              ),
-            ],
-          ],
-          if (_deploying) ...[
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  _deployStep == null
-                      ? l10n.converterDeployButton
-                      : _stepLabel(_deployStep!),
-                  style: context.textTheme.bodyMedium,
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            LinearProgressIndicator(
-              value: _deployStep == null
-                  ? null
-                  : (_deployStep!.index + 1) /
-                        ConverterDeployStep.values.length,
-            ),
-          ],
-          if (_hostedError != null) ...[
-            const SizedBox(height: 12),
-            Text(
-              _hostedError!,
-              style: context.textTheme.bodyMedium?.copyWith(
-                color: context.colorScheme.error,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
   }
 
   void _openGuide(ConverterGuideSection section) {
     BaseNavigator.push(context, ConverterGuidePage(initialSection: section));
   }
 
-  String _localizedError(String message) {
+  /// T587: local-conversion failures localize by the
+  /// engine's error kind, so every failure mode — no
+  /// nodes, unrecognized format, oversize, fetch failure —
+  /// surfaces its own plain-language reason.
+  String _localizedConverterError(ConverterException error) {
     final l10n = appLocalizations;
-    if (message.contains('打不开')) return l10n.converterErrFetchFailed;
-    if (message.contains('没有可用节点')) return l10n.converterErrNoNodes;
-    return message;
+    return switch (error.kind) {
+      ConverterErrorKind.noNodes => l10n.converterErrNoNodes,
+      ConverterErrorKind.unrecognizedFormat => l10n.converterErrUnrecognized,
+      ConverterErrorKind.fetchFailed => l10n.converterErrFetchFailed,
+      ConverterErrorKind.sourceTooBig ||
+      ConverterErrorKind.itemsTooBig => l10n.converterErrTooBig,
+      ConverterErrorKind.tooManyNodes => l10n.converterErrTooManyNodes,
+    };
+  }
+
+  /// T587 result preview: what the conversion produced —
+  /// node count and the proxy-group summary — before the
+  /// result becomes a subscription.
+  Future<bool?> _showConvertPreview(ConverterResult result) {
+    final l10n = appLocalizations;
+    return showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text(l10n.converterPreviewTitle),
+          content: SizedBox(
+            width: 420,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${l10n.converterPreviewNodesLabel}: ${result.nodeCount}',
+                    style: context.textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${l10n.converterPreviewGroupsLabel}: '
+                    '${result.groupNames.join(', ')}',
+                    style: context.textTheme.bodyMedium,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l10n.converterImportButton),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Future<void> _pickExisting() async {
@@ -849,6 +196,21 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
         return value.isEmpty ? null : value;
       }
 
+      // T587: convert first and show the result preview;
+      // the profile is only created once the user confirms
+      // what the conversion produced.
+      final result = await LocalConverterService.convert(
+        items,
+        traffic: optional(_trafficController),
+        used: optional(_usedController),
+        expire: optional(_expireController),
+      );
+      if (!mounted) return;
+      final confirmed = await _showConvertPreview(result);
+      if (confirmed != true || !mounted) {
+        setState(() => _converting = false);
+        return;
+      }
       final name = _nameController.text.trim();
       final profile = Profile.normal(label: name.isEmpty ? null : name)
           .copyWith(
@@ -857,7 +219,18 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
             converterUsed: optional(_usedController),
             converterExpire: optional(_expireController),
           );
-      final updated = await profile.update();
+      final usage = result.usage;
+      final withInfo = profile.copyWith(
+        subscriptionInfo: usage == null
+            ? const SubscriptionInfo()
+            : SubscriptionInfo(
+                upload: usage.upload,
+                download: usage.download,
+                total: usage.total,
+                expire: usage.expire,
+              ),
+      );
+      final updated = await withInfo.saveFileWithString(result.yaml);
       await globalState.appController.addProfile(updated);
       if (!mounted) return;
       context.showSnackBar(appLocalizations.converterImportDone);
@@ -868,7 +241,7 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
       if (!mounted) return;
       setState(() {
         _converting = false;
-        _error = _localizedError(e.message);
+        _error = _localizedConverterError(e);
       });
     } catch (e) {
       if (!mounted) return;
@@ -1043,7 +416,7 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
       ConverterGuideSection.chain: l10n.converterGuideChainTitle,
       ConverterGuideSection.errors: l10n.converterGuideErrorsTitle,
       ConverterGuideSection.data: l10n.converterGuideDataTitle,
-      ConverterGuideSection.hosted: l10n.converterGuideHostedTitle,
+      ConverterGuideSection.removed: l10n.converterGuideRemovedTitle,
     };
     return ToolSurface(
       child: Column(
@@ -1069,13 +442,7 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
       title: appLocalizations.converterTitle,
       body: ToolPageBody(
         intro: appLocalizations.converterDesc,
-        children: [
-          _importCard(),
-          const SizedBox(height: 12),
-          _hostedCard(),
-          const SizedBox(height: 12),
-          _guideCard(),
-        ],
+        children: [_importCard(), const SizedBox(height: 12), _guideCard()],
       ),
     );
   }

@@ -1,3 +1,5 @@
+import 'dart:isolate';
+
 import 'package:flutter/services.dart';
 
 import '../request.dart';
@@ -39,11 +41,21 @@ class LocalConverterService {
     String? expire,
   }) async {
     final converter = await _instance();
-    return converter.convert(
-      items,
-      traffic: traffic,
-      used: used,
-      expire: expire,
+    // T587: gather (fetching the user's own subscription
+    // addresses through the guarded download chain) stays
+    // on this isolate; the pure build phase — the seconds
+    // of CPU a multi-thousand-node subscription costs —
+    // runs on a background isolate so conversion never
+    // blocks the UI thread.
+    final gathered = await converter.gather(items);
+    return Isolate.run(
+      () => buildFromGathered(
+        gathered,
+        skeletonJson: converter.skeletonJson,
+        traffic: traffic,
+        used: used,
+        expire: expire,
+      ),
     );
   }
 }
