@@ -2828,6 +2828,10 @@ class AppController {
         return;
       }
       addProfileFormURL(url);
+    }, onOtherLink: (uri) {
+      // T567: OAuth callbacks (and any future
+      // non-install-config links) go to their sink.
+      if (!converterOAuthLinks.isClosed) converterOAuthLinks.add(uri);
     });
   }
 

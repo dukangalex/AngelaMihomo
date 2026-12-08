@@ -793,25 +793,80 @@ class MessageLookup extends MessageLookupByLibrary {
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "رمز عبور دسترسی به RESTful API",
     ),
+    "converterAuthorizeHint": MessageLookupByLibrary.simpleMessage(
+      "صفحهٔ مجوزدهی Cloudflare در مرورگرتان باز است: با حساب خودتان وارد شوید و «Authorize» را بزنید؛ پس از آن استقرار به‌صورت خودکار همین‌جا ادامه پیدا می‌کند.",
+    ),
+    "converterBundledVersion": MessageLookupByLibrary.simpleMessage(
+      "نسخهٔ همراه برنامه",
+    ),
     "converterConverting": MessageLookupByLibrary.simpleMessage("Converting…"),
+    "converterDeployButton": MessageLookupByLibrary.simpleMessage(
+      "استقرار با یک لمس",
+    ),
+    "converterDeployDone": MessageLookupByLibrary.simpleMessage(
+      "استقرار کامل شد",
+    ),
+    "converterDeployedVersion": MessageLookupByLibrary.simpleMessage(
+      "نسخهٔ مستقرشده",
+    ),
     "converterDesc": MessageLookupByLibrary.simpleMessage(
       "Convert subscriptions into ready-to-use configs right on this device — no account, no token, no server in between.",
     ),
     "converterDescShort": MessageLookupByLibrary.simpleMessage(
       "Convert subscriptions on this device",
     ),
+    "converterDisconnectButton": MessageLookupByLibrary.simpleMessage(
+      "قطع اتصال و پاک‌کردن",
+    ),
+    "converterEntryLabel": MessageLookupByLibrary.simpleMessage(
+      "ورودی (گره‌ها یا اشتراک‌ها، هر کدام در یک خط)",
+    ),
+    "converterErrAuthNeeded": MessageLookupByLibrary.simpleMessage(
+      "ابتدا مجوزدهی Cloudflare لازم است.",
+    ),
+    "converterErrBundle": MessageLookupByLibrary.simpleMessage(
+      "پروندهٔ مبدل داخل بستهٔ برنامه آسیب دیده است. لطفاً برنامه را دوباره نصب کنید.",
+    ),
+    "converterErrChainRequired": MessageLookupByLibrary.simpleMessage(
+      "تبدیل زنجیره‌ای هم ورودی می‌خواهد هم خروجی.",
+    ),
+    "converterErrConsent": MessageLookupByLibrary.simpleMessage(
+      "مجوزدهی کامل نشد. اگر در صفحهٔ رضایت آن را لغو کردید، هر وقت آماده بودید دوباره استقرار با یک لمس را بزنید.",
+    ),
     "converterErrFetchFailed": MessageLookupByLibrary.simpleMessage(
       "The subscription address could not be opened. Check the network connection and the address, then try again.",
+    ),
+    "converterErrGeneric": MessageLookupByLibrary.simpleMessage(
+      "استقرار کامل نشد. لطفاً دوباره تلاش کنید.",
+    ),
+    "converterErrNetwork": MessageLookupByLibrary.simpleMessage(
+      "شبکه قطع شد و استقرار کامل نشد. هرچه ساخته شده در تلاش بعدی دوباره استفاده می‌شود — اتصال را برقرار کنید و یک بار دیگر بزنید.",
     ),
     "converterErrNoNodes": MessageLookupByLibrary.simpleMessage(
       "No usable nodes were found. Check that the sources are valid subscriptions and that the links are complete.",
     ),
+    "converterErrPermission": MessageLookupByLibrary.simpleMessage(
+      "مجوزهای داده‌شده برای کامل‌کردن استقرار کافی نبود. هنگام مجوزدهی دوباره، همهٔ مجوزها را در صفحهٔ رضایت نگه دارید.",
+    ),
+    "converterErrQuota": MessageLookupByLibrary.simpleMessage(
+      "سهمیهٔ رایگان این حساب Cloudflare تمام شده و استقرار کامل نشد.",
+    ),
     "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
       "حداقل یک پیوند اشتراک مبدأ وارد کنید.",
+    ),
+    "converterErrTokenInvalid": MessageLookupByLibrary.simpleMessage(
+      "مجوز منقضی شده است. دوباره مستقر کنید (صفحهٔ مجوزدهی دوباره باز می‌شود).",
+    ),
+    "converterExitLabel": MessageLookupByLibrary.simpleMessage(
+      "خروجی (گره‌ها یا اشتراک‌ها، هر کدام در یک خط)",
     ),
     "converterExpireLabel": MessageLookupByLibrary.simpleMessage(
       "Expiry date (optional)",
     ),
+    "converterFieldAccount": MessageLookupByLibrary.simpleMessage("حساب"),
+    "converterFieldAddress": MessageLookupByLibrary.simpleMessage("نشانی"),
+    "converterFieldStorage": MessageLookupByLibrary.simpleMessage("ذخیره‌سازی"),
+    "converterFieldVersion": MessageLookupByLibrary.simpleMessage("نسخه"),
     "converterGuideChainBody": MessageLookupByLibrary.simpleMessage(
       "Earlier converter setups built chained configs (entry subscription → exit subscription) on a server. In this app, chaining is a native feature instead: import the subscriptions normally, then set up the chain in the app\'s chain settings — the landing group, entry and exit are chosen there and applied by the core directly. Converted subscriptions work with chains exactly like any other subscription.",
     ),
@@ -829,6 +884,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "converterGuideErrorsTitle": MessageLookupByLibrary.simpleMessage(
       "وقتی چیزی خراب می‌شود",
+    ),
+    "converterGuideHostedBody": MessageLookupByLibrary.simpleMessage(
+      "تبدیل محلی به هیچ حسابی نیاز ندارد. اگر می‌خواهید تبدیل در ابر انجام شود — مثلاً تا پیوندهای تبدیل‌شده را میان دستگاه‌ها و کلاینت‌هایتان به اشتراک بگذارید — استقرار با یک لمس، مبدل را در حساب Cloudflare خودتان نصب می‌کند. پس از زدن استقرار، مرورگر صفحهٔ مجوزدهی Cloudflare را باز می‌کند؛ با حساب خودتان وارد می‌شوید و یک بار Authorize را می‌زنید و بقیه خودکار است: ذخیره‌سازی ساخته می‌شود، برنامه بارگذاری می‌شود، نشانی باز می‌شود، قواعد پر می‌شود و یک خودآزمایی اجرا می‌شود. وقتی تمام شد، نشانی خودش به برنامه برمی‌گردد و چیزی برای کپی‌کردن نیست. مبدل همیشه فقط در حساب شما اجرا می‌شود و محتوای اشتراکتان هم فقط از حساب خودتان می‌گذرد: پروژه آن را در دست نمی‌گیرد، ذخیره نمی‌کند و نمی‌بیند. یک حساب رایگان Cloudflare برای اجرای یک مبدل کافی است. وقتی نسخهٔ تازهٔ مبدل همراه به‌روزرسانی برنامه بیاید، برنامه «به‌روزرسانی استقرار» را با یک لمس پیشنهاد می‌کند: فقط برنامه عوض می‌شود و داده و نشانی شما دست‌نخورده می‌ماند. برای پس‌گرفتن مجوز، در برنامه «قطع اتصال و پاک‌کردن» را بزنید یا آن را در مدیریت مجوزهای Cloudflare لغو کنید — هر دو فوراً اثر می‌کنند.",
+    ),
+    "converterGuideHostedTitle": MessageLookupByLibrary.simpleMessage(
+      "مبدل ابری (استقرار با یک لمس)",
     ),
     "converterGuideImportBody": MessageLookupByLibrary.simpleMessage(
       "Fill in the sources — subscription links or individual node links, one per line (the | separator also works). Several sources merge into a single config. Or tap “Use an existing subscription” to start from a subscription already in the app. Give it a name if you like, then tap Convert & import. Supported inputs: subscription URLs (Clash YAML, sing-box JSON, base64 lists and proxy-provider documents are all detected automatically) and direct node links (Shadowsocks, VMess, VLESS, Trojan, Hysteria2, TUIC, AnyTLS and HTTP(S) proxy endpoints). The converted config carries the standard layout: region groups that pick automatically, service groups, the rule sets, and the default proxy leading with automatic selection.",
@@ -849,6 +910,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterGuideWhatTitle": MessageLookupByLibrary.simpleMessage(
       "این چیست؟",
     ),
+    "converterHostedImportButton": MessageLookupByLibrary.simpleMessage(
+      "ساختن و واردکردن",
+    ),
+    "converterHostedImportTitle": MessageLookupByLibrary.simpleMessage(
+      "واردکردن با مبدل ابری",
+    ),
+    "converterHostedIntro": MessageLookupByLibrary.simpleMessage(
+      "مبدل را با یک لمس در حساب Cloudflare خودتان مستقر کنید و پیوندهای تبدیلی بگیرید که میان دستگاه‌ها قابل اشتراک‌اند. در حساب شما اجرا می‌شود و پروژه هرگز به داده‌هایتان دست نمی‌زند.",
+    ),
+    "converterHostedNotOpen": MessageLookupByLibrary.simpleMessage(
+      "استقرار ابری به‌زودی می‌آید.",
+    ),
+    "converterHostedSection": MessageLookupByLibrary.simpleMessage("مبدل ابری"),
     "converterImport": MessageLookupByLibrary.simpleMessage(
       "تبدیل و وارد کردن",
     ),
@@ -864,11 +938,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterLocalNote": MessageLookupByLibrary.simpleMessage(
       "Conversion runs entirely on this device. Your sources are never uploaded anywhere — the only network requests fetch your own subscription addresses.",
     ),
+    "converterModeChain": MessageLookupByLibrary.simpleMessage(
+      "تبدیل زنجیره‌ای",
+    ),
+    "converterModePlain": MessageLookupByLibrary.simpleMessage("تبدیل ساده"),
     "converterNameLabel": MessageLookupByLibrary.simpleMessage(
       "نام اشتراک (اختیاری)",
     ),
     "converterPickExisting": MessageLookupByLibrary.simpleMessage(
       "Use an existing subscription",
+    ),
+    "converterRedeployButton": MessageLookupByLibrary.simpleMessage(
+      "استقرار دوباره",
     ),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
       "Subscription links or node links, one per line or separated by | — several merge into one config",
@@ -876,9 +957,40 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterSourcesLabel": MessageLookupByLibrary.simpleMessage(
       "پیوندهای اشتراک مبدأ",
     ),
+    "converterStepAccount": MessageLookupByLibrary.simpleMessage("خواندن حساب"),
+    "converterStepBundle": MessageLookupByLibrary.simpleMessage("بارگیری مبدل"),
+    "converterStepCron": MessageLookupByLibrary.simpleMessage(
+      "تنظیم نوسازی روزانه",
+    ),
+    "converterStepRoute": MessageLookupByLibrary.simpleMessage("بازکردن نشانی"),
+    "converterStepSmoke": MessageLookupByLibrary.simpleMessage("خودآزمایی"),
+    "converterStepStorage": MessageLookupByLibrary.simpleMessage(
+      "آماده‌سازی ذخیره‌سازی",
+    ),
+    "converterStepSubdomain": MessageLookupByLibrary.simpleMessage(
+      "آماده‌سازی نشانی",
+    ),
+    "converterStepUpload": MessageLookupByLibrary.simpleMessage(
+      "بارگذاری برنامه",
+    ),
+    "converterStepVerify": MessageLookupByLibrary.simpleMessage(
+      "راستی‌آزمایی مجوز",
+    ),
+    "converterStorageBasic": MessageLookupByLibrary.simpleMessage(
+      "پایه (فقط KV)",
+    ),
+    "converterStorageFull": MessageLookupByLibrary.simpleMessage(
+      "کامل (KV + D1 + R2)",
+    ),
     "converterTitle": MessageLookupByLibrary.simpleMessage("مبدل اشتراک"),
     "converterTrafficLabel": MessageLookupByLibrary.simpleMessage(
       "Total traffic (optional)",
+    ),
+    "converterUpdateButton": MessageLookupByLibrary.simpleMessage(
+      "به‌روزرسانی استقرار",
+    ),
+    "converterUpdateDone": MessageLookupByLibrary.simpleMessage(
+      "به‌روزرسانی کامل شد",
     ),
     "converterUsageHint": MessageLookupByLibrary.simpleMessage(
       "Only used when a source does not report usage itself — e.g. total 1.5TB, used 200GB, expiry 2027-01-01.",

@@ -165,6 +165,446 @@ class AppLocalizations {
     );
   }
 
+  /// `The Cloudflare authorization page is open in your browser: sign in with your account and tap "Authorize"; deployment continues here automatically afterwards.`
+  String get converterAuthorizeHint {
+    return Intl.message(
+      'The Cloudflare authorization page is open in your browser: sign in with your account and tap "Authorize"; deployment continues here automatically afterwards.',
+      name: 'converterAuthorizeHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Bundled version`
+  String get converterBundledVersion {
+    return Intl.message(
+      'Bundled version',
+      name: 'converterBundledVersion',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `One-click deploy`
+  String get converterDeployButton {
+    return Intl.message(
+      'One-click deploy',
+      name: 'converterDeployButton',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Deployment complete`
+  String get converterDeployDone {
+    return Intl.message(
+      'Deployment complete',
+      name: 'converterDeployDone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Deployed version`
+  String get converterDeployedVersion {
+    return Intl.message(
+      'Deployed version',
+      name: 'converterDeployedVersion',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Disconnect and clear`
+  String get converterDisconnectButton {
+    return Intl.message(
+      'Disconnect and clear',
+      name: 'converterDisconnectButton',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Entry (nodes or subscriptions, one per line)`
+  String get converterEntryLabel {
+    return Intl.message(
+      'Entry (nodes or subscriptions, one per line)',
+      name: 'converterEntryLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Cloudflare authorization is needed first.`
+  String get converterErrAuthNeeded {
+    return Intl.message(
+      'Cloudflare authorization is needed first.',
+      name: 'converterErrAuthNeeded',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The converter file inside the app package is damaged. Please reinstall the app.`
+  String get converterErrBundle {
+    return Intl.message(
+      'The converter file inside the app package is damaged. Please reinstall the app.',
+      name: 'converterErrBundle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Chain conversion needs both an entry and an exit.`
+  String get converterErrChainRequired {
+    return Intl.message(
+      'Chain conversion needs both an entry and an exit.',
+      name: 'converterErrChainRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Authorization did not complete. If you cancelled on the consent page, just tap one-click deploy again whenever you are ready.`
+  String get converterErrConsent {
+    return Intl.message(
+      'Authorization did not complete. If you cancelled on the consent page, just tap one-click deploy again whenever you are ready.',
+      name: 'converterErrConsent',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The deployment did not finish. Please try again.`
+  String get converterErrGeneric {
+    return Intl.message(
+      'The deployment did not finish. Please try again.',
+      name: 'converterErrGeneric',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The network failed, so the deployment did not finish. Anything already created is reused on retry — reconnect and tap once more.`
+  String get converterErrNetwork {
+    return Intl.message(
+      'The network failed, so the deployment did not finish. Anything already created is reused on retry — reconnect and tap once more.',
+      name: 'converterErrNetwork',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The granted permissions were not enough to finish the deployment. When authorizing again, keep all permissions on the consent page.`
+  String get converterErrPermission {
+    return Intl.message(
+      'The granted permissions were not enough to finish the deployment. When authorizing again, keep all permissions on the consent page.',
+      name: 'converterErrPermission',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This Cloudflare account is out of free quota, so the deployment could not finish.`
+  String get converterErrQuota {
+    return Intl.message(
+      'This Cloudflare account is out of free quota, so the deployment could not finish.',
+      name: 'converterErrQuota',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The authorization has expired. Deploy again (the authorization page will open again).`
+  String get converterErrTokenInvalid {
+    return Intl.message(
+      'The authorization has expired. Deploy again (the authorization page will open again).',
+      name: 'converterErrTokenInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exit (nodes or subscriptions, one per line)`
+  String get converterExitLabel {
+    return Intl.message(
+      'Exit (nodes or subscriptions, one per line)',
+      name: 'converterExitLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Account`
+  String get converterFieldAccount {
+    return Intl.message(
+      'Account',
+      name: 'converterFieldAccount',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Address`
+  String get converterFieldAddress {
+    return Intl.message(
+      'Address',
+      name: 'converterFieldAddress',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Storage`
+  String get converterFieldStorage {
+    return Intl.message(
+      'Storage',
+      name: 'converterFieldStorage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Version`
+  String get converterFieldVersion {
+    return Intl.message(
+      'Version',
+      name: 'converterFieldVersion',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Local conversion needs no account. If you want conversion to run in the cloud instead — for example so converted links can be shared across your devices and clients — one-click deploy installs the converter into your own Cloudflare account. After you tap deploy, the browser opens Cloudflare's authorization page; you sign in with your own account and tap Authorize once, and everything else is automatic: storage is created, the program uploaded, the address opened, the rules filled in, and a self-check runs. When it finishes, the address comes back into the app on its own — there is nothing to copy. The converter only ever runs in your account, and your subscription content only passes through your own account: the project never handles, stores, or sees it. A free Cloudflare account is enough to run one converter. When a newer converter ships with an app update, the app offers a one-tap "update deployment": only the program is replaced; your data and address stay untouched. To take the authorization back, tap "Disconnect and clear" in the app, or revoke it in Cloudflare's authorization management — either takes effect immediately.`
+  String get converterGuideHostedBody {
+    return Intl.message(
+      'Local conversion needs no account. If you want conversion to run in the cloud instead — for example so converted links can be shared across your devices and clients — one-click deploy installs the converter into your own Cloudflare account. After you tap deploy, the browser opens Cloudflare\'s authorization page; you sign in with your own account and tap Authorize once, and everything else is automatic: storage is created, the program uploaded, the address opened, the rules filled in, and a self-check runs. When it finishes, the address comes back into the app on its own — there is nothing to copy. The converter only ever runs in your account, and your subscription content only passes through your own account: the project never handles, stores, or sees it. A free Cloudflare account is enough to run one converter. When a newer converter ships with an app update, the app offers a one-tap "update deployment": only the program is replaced; your data and address stay untouched. To take the authorization back, tap "Disconnect and clear" in the app, or revoke it in Cloudflare\'s authorization management — either takes effect immediately.',
+      name: 'converterGuideHostedBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hosted converter (one-click deploy)`
+  String get converterGuideHostedTitle {
+    return Intl.message(
+      'Hosted converter (one-click deploy)',
+      name: 'converterGuideHostedTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Build and import`
+  String get converterHostedImportButton {
+    return Intl.message(
+      'Build and import',
+      name: 'converterHostedImportButton',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Import via the hosted converter`
+  String get converterHostedImportTitle {
+    return Intl.message(
+      'Import via the hosted converter',
+      name: 'converterHostedImportTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Deploy the converter into your own Cloudflare account with one tap, and get conversion links you can share across devices. It runs in your account; the project never touches your data.`
+  String get converterHostedIntro {
+    return Intl.message(
+      'Deploy the converter into your own Cloudflare account with one tap, and get conversion links you can share across devices. It runs in your account; the project never touches your data.',
+      name: 'converterHostedIntro',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hosted deployment is coming soon.`
+  String get converterHostedNotOpen {
+    return Intl.message(
+      'Hosted deployment is coming soon.',
+      name: 'converterHostedNotOpen',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hosted converter`
+  String get converterHostedSection {
+    return Intl.message(
+      'Hosted converter',
+      name: 'converterHostedSection',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Chain conversion`
+  String get converterModeChain {
+    return Intl.message(
+      'Chain conversion',
+      name: 'converterModeChain',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Plain conversion`
+  String get converterModePlain {
+    return Intl.message(
+      'Plain conversion',
+      name: 'converterModePlain',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Redeploy`
+  String get converterRedeployButton {
+    return Intl.message(
+      'Redeploy',
+      name: 'converterRedeployButton',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Read account`
+  String get converterStepAccount {
+    return Intl.message(
+      'Read account',
+      name: 'converterStepAccount',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Load converter`
+  String get converterStepBundle {
+    return Intl.message(
+      'Load converter',
+      name: 'converterStepBundle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Set daily refresh`
+  String get converterStepCron {
+    return Intl.message(
+      'Set daily refresh',
+      name: 'converterStepCron',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open address`
+  String get converterStepRoute {
+    return Intl.message(
+      'Open address',
+      name: 'converterStepRoute',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Self-check`
+  String get converterStepSmoke {
+    return Intl.message(
+      'Self-check',
+      name: 'converterStepSmoke',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Prepare storage`
+  String get converterStepStorage {
+    return Intl.message(
+      'Prepare storage',
+      name: 'converterStepStorage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Prepare address`
+  String get converterStepSubdomain {
+    return Intl.message(
+      'Prepare address',
+      name: 'converterStepSubdomain',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Upload program`
+  String get converterStepUpload {
+    return Intl.message(
+      'Upload program',
+      name: 'converterStepUpload',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Verify authorization`
+  String get converterStepVerify {
+    return Intl.message(
+      'Verify authorization',
+      name: 'converterStepVerify',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Basic (KV only)`
+  String get converterStorageBasic {
+    return Intl.message(
+      'Basic (KV only)',
+      name: 'converterStorageBasic',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Full (KV + D1 + R2)`
+  String get converterStorageFull {
+    return Intl.message(
+      'Full (KV + D1 + R2)',
+      name: 'converterStorageFull',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Update deployment`
+  String get converterUpdateButton {
+    return Intl.message(
+      'Update deployment',
+      name: 'converterUpdateButton',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Update complete`
+  String get converterUpdateDone {
+    return Intl.message(
+      'Update complete',
+      name: 'converterUpdateDone',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `The watchdog only ever touches this app own chains, rules and programs; it never edits other apps firewall state. It stops together with the proxy.`
   String get daemonGuideNotes {
     return Intl.message(
