@@ -642,6 +642,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
       "至少填寫一個來源訂閱連結。",
     ),
+    "converterErrTooBig": MessageLookupByLibrary.simpleMessage(
+      "訂閱內容太大，無法在本機轉換（上限：單一來源 32MB、合計 64MB）。請減少來源後重試。",
+    ),
+    "converterErrTooManyNodes": MessageLookupByLibrary.simpleMessage(
+      "節點數量太多（超過 20000 個）。請拆分來源後分開轉換。",
+    ),
+    "converterErrUnrecognized": MessageLookupByLibrary.simpleMessage(
+      "無法識別這份內容的格式。請貼上訂閱連結、Clash 或 sing-box 訂閱文件，或節點連結。",
+    ),
     "converterExpireLabel": MessageLookupByLibrary.simpleMessage(
       "Expiry date (optional)",
     ),
@@ -699,6 +708,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterPickExisting": MessageLookupByLibrary.simpleMessage(
       "Use an existing subscription",
     ),
+    "converterPreviewGroupsLabel": MessageLookupByLibrary.simpleMessage("代理組"),
+    "converterPreviewNodesLabel": MessageLookupByLibrary.simpleMessage("節點數"),
+    "converterPreviewTitle": MessageLookupByLibrary.simpleMessage("轉換結果"),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
       "Subscription links or node links, one per line or separated by | — several merge into one config",
     ),
