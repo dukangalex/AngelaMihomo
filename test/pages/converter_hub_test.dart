@@ -10,16 +10,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // Hub smoke: the local conversion form is the base
-// (T562), and beside it sits the T567 hosted tier —
-// one-click deploy into the user's OWN Cloudflare
-// account. In a build whose OAuth client id is not
-// filled in yet (the publisher registration has not
-// happened), the hosted card shows its not-open note
-// and offers no deploy action and no token field:
-// credentials only ever arrive via OAuth, never by
-// pasting.
+// (T562), and beside it sits the hosted tier — deploy
+// into the user's OWN Cloudflare account. Since T580
+// the entry is the token template link: the card
+// offers the deploy button immediately (there is no
+// not-open state and nothing waits on a publisher
+// registration), tapping it opens Cloudflare's
+// pre-filled token page and moves the card to its
+// awaiting state — instructions, a token field, a
+// clipboard paste button — and submitting an empty
+// field explains itself without any network call.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  String clipboardText = '';
 
   setUp(() {
     // The app scaffold reads the global app state; seed
@@ -41,6 +45,19 @@ void main() {
       proxiesStyle: defaultProxiesStyle,
     );
     SharedPreferences.setMockInitialValues({});
+    clipboardText = '';
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.getData') {
+        return {'text': clipboardText};
+      }
+      return null;
+    });
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/url_launcher'),
+      (call) async => true,
+    );
   });
 
   Future<void> pumpHub(WidgetTester tester) async {
@@ -57,22 +74,21 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
   }
 
-  testWidgets('hub renders the local conversion form directly', (
-    tester,
-  ) async {
+  testWidgets('hub renders the local conversion form directly', (tester) async {
     await pumpHub(tester);
     expect(tester.takeException(), isNull);
     expect(find.text('订阅转换'), findsWidgets);
     expect(find.text('订阅来源'), findsOneWidget);
     expect(find.text('转换并导入'), findsOneWidget);
     expect(find.text('选已有订阅'), findsOneWidget);
-    // The hosted tier is present as its own card. The
-    // test build has no OAuth client id filled in, so
-    // the card is in its not-open state: no deploy
-    // button, no address, no token field anywhere.
+    // The hosted tier is present as its own card, and
+    // its entry is live from the start: the deploy
+    // button is offered, there is no coming-soon note
+    // and no token field until the flow asks for one.
     expect(find.text('云端转换器'), findsWidgets);
-    expect(find.text('云端部署即将开放，敬请期待。'), findsOneWidget);
-    expect(find.text('一键部署'), findsNothing);
+    expect(find.text('一键部署'), findsOneWidget);
+    expect(find.text('云端部署即将开放，敬请期待。'), findsNothing);
+    expect(find.text('Cloudflare API 令牌'), findsNothing);
     expect(find.textContaining('workers.dev'), findsNothing);
   });
 
@@ -83,5 +99,58 @@ void main() {
     await tester.tap(find.text('转换并导入'));
     await tester.pump();
     expect(find.text('先填至少一个订阅来源。'), findsOneWidget);
+  });
+
+  testWidgets('deploy opens the awaiting state; paste fills the field; '
+      'cancel returns', (tester) async {
+    await pumpHub(tester);
+    await tester.ensureVisible(find.text('一键部署'));
+    await tester.pump();
+    await tester.tap(find.text('一键部署'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    // Awaiting: instructions, the token field and the
+    // paste button are all on the card.
+    expect(find.textContaining('在 Cloudflare 页面'), findsOneWidget);
+    expect(find.text('Cloudflare API 令牌'), findsOneWidget);
+    expect(find.text('粘贴'), findsOneWidget);
+    // The clipboard paste button fills the field.
+    clipboardText = 'tok-from-clipboard';
+    await tester.tap(find.text('粘贴'));
+    await tester.pump();
+    expect(find.text('tok-from-clipboard'), findsOneWidget);
+    // Cancel returns to the plain deploy entry.
+    await tester.tap(find.text('取消'));
+    await tester.pump();
+    expect(find.text('Cloudflare API 令牌'), findsNothing);
+    expect(find.text('一键部署'), findsOneWidget);
+    // Let the hint snackbar's dismiss timer run out.
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('submitting an empty token explains itself, no network', (
+    tester,
+  ) async {
+    await pumpHub(tester);
+    await tester.ensureVisible(find.text('一键部署'));
+    await tester.pump();
+    await tester.tap(find.text('一键部署'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    // In the awaiting state the entry button is gone —
+    // the card switched states — so the submit is the
+    // only FilledButton with the upload icon.
+    await tester.tap(
+      find.widgetWithIcon(FilledButton, Icons.cloud_upload_rounded),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(
+      find.text('还没有令牌。在 Cloudflare 页面点新令牌旁边的复制按钮，再回到这里粘贴。'),
+      findsOneWidget,
+    );
+    // Still in the awaiting state, ready for a paste.
+    expect(find.text('Cloudflare API 令牌'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
   });
 }

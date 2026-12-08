@@ -681,9 +681,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "RESTful APIアクセスパスワード",
     ),
-    "converterAuthorizeHint": MessageLookupByLibrary.simpleMessage(
-      "ブラウザで Cloudflare の認可ページを開きました。自分のアカウントでログインし、「Authorize」をタップしてください。完了すると自動的にここへ戻り、デプロイが続きます。",
-    ),
     "converterBundledVersion": MessageLookupByLibrary.simpleMessage("同梱バージョン"),
     "converterConverting": MessageLookupByLibrary.simpleMessage("Converting…"),
     "converterDeployButton": MessageLookupByLibrary.simpleMessage("ワンタップでデプロイ"),
@@ -702,16 +699,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "入口（ノードまたはサブスクリプション、1行に1つ）",
     ),
     "converterErrAuthNeeded": MessageLookupByLibrary.simpleMessage(
-      "先に Cloudflare の認可が必要です。",
+      "先に Cloudflare トークンが必要です。ワンタップデプロイを押して貼り付けてください。",
     ),
     "converterErrBundle": MessageLookupByLibrary.simpleMessage(
       "アプリパッケージ内のコンバーターが破損しています。アプリを再インストールしてください。",
     ),
     "converterErrChainRequired": MessageLookupByLibrary.simpleMessage(
       "チェーン変換には入口と出口の両方が必要です。",
-    ),
-    "converterErrConsent": MessageLookupByLibrary.simpleMessage(
-      "認可が完了しませんでした。認可ページでキャンセルした場合は、準備ができたらもう一度ワンタップデプロイを押してください。",
     ),
     "converterErrFetchFailed": MessageLookupByLibrary.simpleMessage(
       "The subscription address could not be opened. Check the network connection and the address, then try again.",
@@ -721,6 +715,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "converterErrNetwork": MessageLookupByLibrary.simpleMessage(
       "ネットワークエラーのためデプロイが完了しませんでした。作成済みのものは再試行時に再利用されます。接続を直してもう一度タップしてください。",
+    ),
+    "converterErrNoAccount": MessageLookupByLibrary.simpleMessage(
+      "そのトークンからは Cloudflare アカウントが見えないため、デプロイ先がありません。使いたいアカウントにログインした状態で、事前入力済みのページからトークンを作成してください。",
     ),
     "converterErrNoNodes": MessageLookupByLibrary.simpleMessage(
       "No usable nodes were found. Check that the sources are valid subscriptions and that the links are complete.",
@@ -734,8 +731,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
       "変換元 URL を少なくとも1つ入力してください。",
     ),
+    "converterErrTokenEmpty": MessageLookupByLibrary.simpleMessage(
+      "まだトークンがありません。Cloudflare のページで新しいトークンの横のコピーボタンをタップし、ここに戻って貼り付けてください。",
+    ),
     "converterErrTokenInvalid": MessageLookupByLibrary.simpleMessage(
-      "認可の有効期限が切れました。再度デプロイしてください（認可ページが再び開きます）。",
+      "そのトークンは受け付けられませんでした。トークン全体をコピーしたか確認するか、事前入力済みのページで新しいものを作成して貼り直してください。",
     ),
     "converterExitLabel": MessageLookupByLibrary.simpleMessage(
       "出口（ノードまたはサブスクリプション、1行に1つ）",
@@ -766,7 +766,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "うまくいかないとき",
     ),
     "converterGuideHostedBody": MessageLookupByLibrary.simpleMessage(
-      "ローカル変換にアカウントは不要です。変換をクラウドで実行したい場合（例えば変換リンクを複数のデバイスやクライアントで共有したい場合）は、ワンタップデプロイでコンバーターをあなた自身の Cloudflare アカウントにインストールできます。デプロイをタップするとブラウザで Cloudflare の認可ページが開きます。自分のアカウントでログインし、Authorize を一度タップすれば、あとは全て自動です。ストレージの作成、プログラムのアップロード、アドレスの開通、ルールの投入、セルフチェックまで行われ、完了するとアドレスが自動的にアプリへ戻ります。コピーするものは何もありません。コンバーターは常にあなたのアカウント内でのみ動作し、サブスクリプションの内容もあなたのアカウントだけを経由します。プロジェクト側が扱ったり、保存したり、見ることはありません。無料の Cloudflare アカウントでコンバーター1つを十分に動かせます。新しいコンバーターがアプリの更新に含まれると、アプリが「デプロイを更新」を提案します。プログラムだけが差し替わり、データとアドレスはそのまま残ります。認可を取り消すには、アプリで「切断して消去」をタップするか、Cloudflare の認可管理で取り消してください。どちらも即時に有効になります。",
+      "ローカル変換にアカウントは不要です。変換をクラウドで実行したい場合（例えば変換リンクを複数のデバイスやクライアントで共有したい場合）は、コンバーターをあなた自身の Cloudflare アカウントにデプロイできます。無料アカウントで十分です。「ワンタップデプロイ」をタップすると、トークン名と権限がすでに入力された Cloudflare のページが開きます。権限はデプロイに必要なものだけです（アカウント一覧の読み取り、コンバーターの Worker と KV ストレージの作成・更新、そして推奨ティアでは D1 データベースと R2 バケット）。それ以上は要求されず、このリンクで権限を広げることもできません。ページでは「続行」→「トークンを作成」をタップするだけです。トークンは一度しか表示されません。横のコピーボタンをタップし、このアプリに戻って貼り付けてください。アプリがトークンを確認し、あなたのアカウントを見つけたら、残りはすべて自動です：ストレージ、プログラムのアップロード、アドレス、ルール、セルフチェック。完成したアドレスは自動的にここへ戻ってきます。すべてあなた自身のアカウントで動作します：あなたの購読はあなた自身のコンバーターだけを経由し、プロジェクト側が触れたり、保存したり、見たりすることはありません。貼り付けたトークンはこのデバイスの安全なストレージにのみ保存され、Cloudflare にだけ送信されます。コンバーターの新バージョンが出ると、アプリは「デプロイを更新」を提案します：プログラムだけが置き換わり、データとアドレスはそのままです。切断するにはここで「切断してクリア」をタップしてください。トークンを完全に失効させるには、同じ Cloudflare ページ（マイプロフィール → API トークン）で削除してください。即座に無効になります。",
     ),
     "converterGuideHostedTitle": MessageLookupByLibrary.simpleMessage(
       "ホスト型コンバーター（ワンタップデプロイ）",
@@ -795,10 +795,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "ホスト型コンバーターでインポート",
     ),
     "converterHostedIntro": MessageLookupByLibrary.simpleMessage(
-      "コンバーターをあなた自身の Cloudflare アカウントへワンタップでデプロイし、デバイス間で共有できる変換リンクを取得します。あなたのアカウントで動作し、プロジェクト側があなたのデータに触れることはありません。",
-    ),
-    "converterHostedNotOpen": MessageLookupByLibrary.simpleMessage(
-      "ホスト型デプロイは近日公開です。",
+      "コンバーターをあなた自身の Cloudflare アカウントへデプロイし、デバイス間で共有できる変換リンクを取得します。あなたのアカウントで動作し、プロジェクト側があなたのデータに触れることはありません。",
     ),
     "converterHostedSection": MessageLookupByLibrary.simpleMessage(
       "ホスト型コンバーター",
@@ -837,12 +834,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterStepStorage": MessageLookupByLibrary.simpleMessage("ストレージを準備"),
     "converterStepSubdomain": MessageLookupByLibrary.simpleMessage("アドレスを準備"),
     "converterStepUpload": MessageLookupByLibrary.simpleMessage("プログラムをアップロード"),
-    "converterStepVerify": MessageLookupByLibrary.simpleMessage("認可を確認"),
+    "converterStepVerify": MessageLookupByLibrary.simpleMessage("トークンを確認"),
     "converterStorageBasic": MessageLookupByLibrary.simpleMessage("基本（KV のみ）"),
     "converterStorageFull": MessageLookupByLibrary.simpleMessage(
       "完全（KV + D1 + R2）",
     ),
     "converterTitle": MessageLookupByLibrary.simpleMessage("サブスクリプション変換"),
+    "converterTokenAwaiting": MessageLookupByLibrary.simpleMessage(
+      "Cloudflare のページで：「続行」→「トークンを作成」→ 新しいトークンの横のコピーボタンをタップ。ここに戻って貼り付けると、デプロイは自動で進みます。",
+    ),
+    "converterTokenFieldLabel": MessageLookupByLibrary.simpleMessage(
+      "Cloudflare API トークン",
+    ),
+    "converterTokenOpenHint": MessageLookupByLibrary.simpleMessage(
+      "ブラウザで Cloudflare のトークンページを開きました。名前と権限は入力済みです。ページで「続行」→「トークンを作成」をタップし、トークンをコピーしてここへ貼り付けてください。",
+    ),
     "converterTrafficLabel": MessageLookupByLibrary.simpleMessage(
       "Total traffic (optional)",
     ),

@@ -1,12 +1,13 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// T567: the small slice of the platform secure
+/// T567/T580: the small slice of the platform secure
 /// storage the converter's hosted tier needs. The
 /// production implementation wraps
 /// [FlutterSecureStorage] (Keychain / Keystore /
 /// OS credential vault); tests substitute an in-memory
-/// fake. OAuth grants live ONLY behind this interface —
-/// never in shared preferences, never in logs.
+/// fake. The user's Cloudflare API token lives ONLY
+/// behind this interface — never in shared
+/// preferences, never in logs.
 abstract interface class ConverterSecureStore {
   Future<String?> read(String key);
   Future<void> write(String key, String value);

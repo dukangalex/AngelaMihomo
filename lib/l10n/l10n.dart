@@ -165,16 +165,6 @@ class AppLocalizations {
     );
   }
 
-  /// `The Cloudflare authorization page is open in your browser: sign in with your account and tap "Authorize"; deployment continues here automatically afterwards.`
-  String get converterAuthorizeHint {
-    return Intl.message(
-      'The Cloudflare authorization page is open in your browser: sign in with your account and tap "Authorize"; deployment continues here automatically afterwards.',
-      name: 'converterAuthorizeHint',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Bundled version`
   String get converterBundledVersion {
     return Intl.message(
@@ -235,10 +225,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Cloudflare authorization is needed first.`
+  /// `A Cloudflare token is needed first: tap One-click deploy and paste one in.`
   String get converterErrAuthNeeded {
     return Intl.message(
-      'Cloudflare authorization is needed first.',
+      'A Cloudflare token is needed first: tap One-click deploy and paste one in.',
       name: 'converterErrAuthNeeded',
       desc: '',
       args: [],
@@ -265,16 +255,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Authorization did not complete. If you cancelled on the consent page, just tap one-click deploy again whenever you are ready.`
-  String get converterErrConsent {
-    return Intl.message(
-      'Authorization did not complete. If you cancelled on the consent page, just tap one-click deploy again whenever you are ready.',
-      name: 'converterErrConsent',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `The deployment did not finish. Please try again.`
   String get converterErrGeneric {
     return Intl.message(
@@ -290,6 +270,16 @@ class AppLocalizations {
     return Intl.message(
       'The network failed, so the deployment did not finish. Anything already created is reused on retry — reconnect and tap once more.',
       name: 'converterErrNetwork',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `That token cannot see any Cloudflare account, so there is nowhere to deploy. Create the token from the pre-filled page while signed in to the account you want to use.`
+  String get converterErrNoAccount {
+    return Intl.message(
+      'That token cannot see any Cloudflare account, so there is nowhere to deploy. Create the token from the pre-filled page while signed in to the account you want to use.',
+      name: 'converterErrNoAccount',
       desc: '',
       args: [],
     );
@@ -315,10 +305,20 @@ class AppLocalizations {
     );
   }
 
-  /// `The authorization has expired. Deploy again (the authorization page will open again).`
+  /// `No token yet. On the Cloudflare page, tap the copy button next to the new token, then come back and paste it here.`
+  String get converterErrTokenEmpty {
+    return Intl.message(
+      'No token yet. On the Cloudflare page, tap the copy button next to the new token, then come back and paste it here.',
+      name: 'converterErrTokenEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `That token was not accepted. Check that the whole token was copied, or create a fresh one from the pre-filled page and paste it again.`
   String get converterErrTokenInvalid {
     return Intl.message(
-      'The authorization has expired. Deploy again (the authorization page will open again).',
+      'That token was not accepted. Check that the whole token was copied, or create a fresh one from the pre-filled page and paste it again.',
       name: 'converterErrTokenInvalid',
       desc: '',
       args: [],
@@ -375,10 +375,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Local conversion needs no account. If you want conversion to run in the cloud instead — for example so converted links can be shared across your devices and clients — one-click deploy installs the converter into your own Cloudflare account. After you tap deploy, the browser opens Cloudflare's authorization page; you sign in with your own account and tap Authorize once, and everything else is automatic: storage is created, the program uploaded, the address opened, the rules filled in, and a self-check runs. When it finishes, the address comes back into the app on its own — there is nothing to copy. The converter only ever runs in your account, and your subscription content only passes through your own account: the project never handles, stores, or sees it. A free Cloudflare account is enough to run one converter. When a newer converter ships with an app update, the app offers a one-tap "update deployment": only the program is replaced; your data and address stay untouched. To take the authorization back, tap "Disconnect and clear" in the app, or revoke it in Cloudflare's authorization management — either takes effect immediately.`
+  /// `Local conversion needs no account. If you want conversion to run in the cloud instead — for example so converted links can be shared across your devices and clients — you can deploy the converter into your own Cloudflare account; a free account is enough. Tap One-click deploy and the app opens a Cloudflare page where the token name and the permissions are already filled in. The permissions are exactly the ones the deploy needs — read your account list, and create and update the converter's Worker, its KV storage and, for the recommended tier, its D1 database and R2 bucket — nothing more, and that link cannot widen them. On that page you only tap Continue, then Create Token. The token is shown only once: tap Copy next to it, come back to this app and paste it in. The app checks the token, finds your account, and then does everything else on its own: storage, program upload, address, rules and a self-check. The finished address comes back here automatically. Everything runs in your own account: your subscriptions pass only through your own converter — the project never touches, stores or sees them. The token you paste is kept only in this device's secure storage and is only ever sent to Cloudflare. When the converter gets a new version, the app offers Update deployment: only the program is replaced, your data and address stay untouched. To disconnect, tap Disconnect and clear here; to revoke the token completely, delete it on the same Cloudflare page (My Profile → API Tokens) — it stops working immediately.`
   String get converterGuideHostedBody {
     return Intl.message(
-      'Local conversion needs no account. If you want conversion to run in the cloud instead — for example so converted links can be shared across your devices and clients — one-click deploy installs the converter into your own Cloudflare account. After you tap deploy, the browser opens Cloudflare\'s authorization page; you sign in with your own account and tap Authorize once, and everything else is automatic: storage is created, the program uploaded, the address opened, the rules filled in, and a self-check runs. When it finishes, the address comes back into the app on its own — there is nothing to copy. The converter only ever runs in your account, and your subscription content only passes through your own account: the project never handles, stores, or sees it. A free Cloudflare account is enough to run one converter. When a newer converter ships with an app update, the app offers a one-tap "update deployment": only the program is replaced; your data and address stay untouched. To take the authorization back, tap "Disconnect and clear" in the app, or revoke it in Cloudflare\'s authorization management — either takes effect immediately.',
+      'Local conversion needs no account. If you want conversion to run in the cloud instead — for example so converted links can be shared across your devices and clients — you can deploy the converter into your own Cloudflare account; a free account is enough. Tap One-click deploy and the app opens a Cloudflare page where the token name and the permissions are already filled in. The permissions are exactly the ones the deploy needs — read your account list, and create and update the converter\'s Worker, its KV storage and, for the recommended tier, its D1 database and R2 bucket — nothing more, and that link cannot widen them. On that page you only tap Continue, then Create Token. The token is shown only once: tap Copy next to it, come back to this app and paste it in. The app checks the token, finds your account, and then does everything else on its own: storage, program upload, address, rules and a self-check. The finished address comes back here automatically. Everything runs in your own account: your subscriptions pass only through your own converter — the project never touches, stores or sees them. The token you paste is kept only in this device\'s secure storage and is only ever sent to Cloudflare. When the converter gets a new version, the app offers Update deployment: only the program is replaced, your data and address stay untouched. To disconnect, tap Disconnect and clear here; to revoke the token completely, delete it on the same Cloudflare page (My Profile → API Tokens) — it stops working immediately.',
       name: 'converterGuideHostedBody',
       desc: '',
       args: [],
@@ -415,21 +415,11 @@ class AppLocalizations {
     );
   }
 
-  /// `Deploy the converter into your own Cloudflare account with one tap, and get conversion links you can share across devices. It runs in your account; the project never touches your data.`
+  /// `Deploy the converter into your own Cloudflare account and get conversion links you can share across devices. It runs in your account; the project never touches your data.`
   String get converterHostedIntro {
     return Intl.message(
-      'Deploy the converter into your own Cloudflare account with one tap, and get conversion links you can share across devices. It runs in your account; the project never touches your data.',
+      'Deploy the converter into your own Cloudflare account and get conversion links you can share across devices. It runs in your account; the project never touches your data.',
       name: 'converterHostedIntro',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Hosted deployment is coming soon.`
-  String get converterHostedNotOpen {
-    return Intl.message(
-      'Hosted deployment is coming soon.',
-      name: 'converterHostedNotOpen',
       desc: '',
       args: [],
     );
@@ -555,10 +545,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Verify authorization`
+  /// `Verify token`
   String get converterStepVerify {
     return Intl.message(
-      'Verify authorization',
+      'Verify token',
       name: 'converterStepVerify',
       desc: '',
       args: [],
@@ -580,6 +570,36 @@ class AppLocalizations {
     return Intl.message(
       'Full (KV + D1 + R2)',
       name: 'converterStorageFull',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `On the Cloudflare page: tap Continue, then Create Token, then Copy next to the new token. Come back here and paste it — deployment then runs on its own.`
+  String get converterTokenAwaiting {
+    return Intl.message(
+      'On the Cloudflare page: tap Continue, then Create Token, then Copy next to the new token. Come back here and paste it — deployment then runs on its own.',
+      name: 'converterTokenAwaiting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Cloudflare API token`
+  String get converterTokenFieldLabel {
+    return Intl.message(
+      'Cloudflare API token',
+      name: 'converterTokenFieldLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Cloudflare's token page is open in your browser — the name and permissions are already filled in. There, tap Continue, then Create Token, copy the token, and paste it back here.`
+  String get converterTokenOpenHint {
+    return Intl.message(
+      'Cloudflare\'s token page is open in your browser — the name and permissions are already filled in. There, tap Continue, then Create Token, copy the token, and paste it back here.',
+      name: 'converterTokenOpenHint',
       desc: '',
       args: [],
     );

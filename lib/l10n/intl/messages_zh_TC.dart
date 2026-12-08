@@ -626,9 +626,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "RESTful API 的存取密碼",
     ),
-    "converterAuthorizeHint": MessageLookupByLibrary.simpleMessage(
-      "已在瀏覽器打開 Cloudflare 授權頁：登入你的帳號並點「Authorize」授權，完成後會自動回到這裡繼續部署。",
-    ),
     "converterBundledVersion": MessageLookupByLibrary.simpleMessage("內建版本"),
     "converterConverting": MessageLookupByLibrary.simpleMessage("Converting…"),
     "converterDeployButton": MessageLookupByLibrary.simpleMessage("一鍵部署"),
@@ -645,7 +642,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "入口（節點或訂閱，每行一個）",
     ),
     "converterErrAuthNeeded": MessageLookupByLibrary.simpleMessage(
-      "需要先完成 Cloudflare 授權。",
+      "需要先提供 Cloudflare 令牌：點一鍵部署並貼上一枚令牌。",
     ),
     "converterErrBundle": MessageLookupByLibrary.simpleMessage(
       "安裝包裡的轉換器檔案損壞，請重新安裝應用。",
@@ -653,15 +650,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterErrChainRequired": MessageLookupByLibrary.simpleMessage(
       "鏈式轉換要把入口和出口都填上。",
     ),
-    "converterErrConsent": MessageLookupByLibrary.simpleMessage(
-      "授權沒有完成。如果是你在授權頁取消了，想部署時再點一次一鍵部署即可。",
-    ),
     "converterErrFetchFailed": MessageLookupByLibrary.simpleMessage(
       "The subscription address could not be opened. Check the network connection and the address, then try again.",
     ),
     "converterErrGeneric": MessageLookupByLibrary.simpleMessage("部署沒能完成，請重試。"),
     "converterErrNetwork": MessageLookupByLibrary.simpleMessage(
       "網路不通，部署沒能完成。已經建好的部分重試時不會重複建，連上網路後再點一次即可。",
+    ),
+    "converterErrNoAccount": MessageLookupByLibrary.simpleMessage(
+      "這枚令牌看不到任何 Cloudflare 帳號，沒有地方可以部署。請在登入了目標帳號的狀態下，從預填頁面建立令牌。",
     ),
     "converterErrNoNodes": MessageLookupByLibrary.simpleMessage(
       "No usable nodes were found. Check that the sources are valid subscriptions and that the links are complete.",
@@ -675,8 +672,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
       "至少填寫一個來源訂閱連結。",
     ),
+    "converterErrTokenEmpty": MessageLookupByLibrary.simpleMessage(
+      "還沒有令牌。在 Cloudflare 頁面點新令牌旁邊的複製按鈕，再回到這裡貼上。",
+    ),
     "converterErrTokenInvalid": MessageLookupByLibrary.simpleMessage(
-      "授權已失效，請重新部署（會重新打開授權頁）。",
+      "這枚令牌沒有被接受。檢查一下是否完整複製了整枚令牌，或者從預填頁面重新建立一枚再貼上。",
     ),
     "converterExitLabel": MessageLookupByLibrary.simpleMessage(
       "出口（節點或訂閱，每行一個）",
@@ -705,7 +705,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "converterGuideErrorsTitle": MessageLookupByLibrary.simpleMessage("出錯了怎麼辦"),
     "converterGuideHostedBody": MessageLookupByLibrary.simpleMessage(
-      "本地轉換不需要帳號；如果你想讓轉換在雲端進行（比如轉換連結要在多個裝置、多個用戶端之間共用），可以用一鍵部署：它把轉換器裝到你自己的 Cloudflare 帳號裡。點一鍵部署後，瀏覽器會打開 Cloudflare 的授權頁，你用自己的帳號登入、點一次授權，剩下的全自動：建儲存、傳程式、開地址、填規則、自檢。部署完成後地址會自動回到應用裡，不用複製任何東西。整個過程裡，轉換器只運行在你的帳號上，你的訂閱內容只經過你自己的帳號——專案方不經手、不保存，也看不到。Cloudflare 免費帳號就夠跑一個轉換器。以後轉換器出新版，應用會提示你點一次「更新部署」：只換程式，你的資料和地址都不動。要收回授權，在應用裡點「中斷並清除」，或者在 Cloudflare 控制台的授權管理裡撤銷，都立即生效。",
+      "本地轉換不需要帳號。如果你想讓轉換在雲端進行（比如轉換連結要在多個裝置、多個用戶端之間共用），可以把轉換器部署到你自己的 Cloudflare 帳號裡，免費帳號就夠用。點「一鍵部署」，應用會打開一個 Cloudflare 頁面：令牌的名字和權限都已預先填好——只有部署真正需要的權限（讀取你的帳號列表；建立和更新轉換器的 Worker、KV 儲存，以及推薦檔的 D1 資料庫和 R2 儲存桶），不多要，這條連結也無法把權限改大。你在頁面上只需點「繼續」→「建立令牌」。令牌只顯示一次：點它旁邊的複製按鈕，回到應用貼上。應用會先驗明令牌、找到你的帳號，剩下的全自動：建儲存、傳程式、開地址、填規則、自檢，部署完成後地址會自動回到應用裡。整個過程裡轉換器只運行在你的帳號上，你的訂閱只經過你自己的轉換器——專案方不經手、不保存，也看不到。你貼上的令牌只保存在這台裝置的安全儲存裡，只發送給 Cloudflare。以後轉換器出新版，應用會提示「更新部署」：只換程式，你的資料和地址都不動。要中斷，在應用裡點「中斷並清除」；想徹底作廢這枚令牌，在同一個 Cloudflare 頁面（個人資料 → API 令牌）把它刪掉即可，立即失效。",
     ),
     "converterGuideHostedTitle": MessageLookupByLibrary.simpleMessage(
       "雲端轉換器（一鍵部署）",
@@ -734,10 +734,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "用雲端轉換器導入",
     ),
     "converterHostedIntro": MessageLookupByLibrary.simpleMessage(
-      "把轉換器一鍵部署到你自己的 Cloudflare 帳號，產生可跨裝置共用的轉換連結。部署在你的帳號上運行，專案方不經手你的資料。",
-    ),
-    "converterHostedNotOpen": MessageLookupByLibrary.simpleMessage(
-      "雲端部署即將開放，敬請期待。",
+      "把轉換器部署到你自己的 Cloudflare 帳號，產生可跨裝置共用的轉換連結。部署在你的帳號上運行，專案方不經手你的資料。",
     ),
     "converterHostedSection": MessageLookupByLibrary.simpleMessage("雲端轉換器"),
     "converterImport": MessageLookupByLibrary.simpleMessage("轉換匯入"),
@@ -770,12 +767,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterStepStorage": MessageLookupByLibrary.simpleMessage("準備儲存"),
     "converterStepSubdomain": MessageLookupByLibrary.simpleMessage("準備地址"),
     "converterStepUpload": MessageLookupByLibrary.simpleMessage("上傳程式"),
-    "converterStepVerify": MessageLookupByLibrary.simpleMessage("驗證授權"),
+    "converterStepVerify": MessageLookupByLibrary.simpleMessage("驗證令牌"),
     "converterStorageBasic": MessageLookupByLibrary.simpleMessage("基礎（僅 KV）"),
     "converterStorageFull": MessageLookupByLibrary.simpleMessage(
       "完整（KV + D1 + R2）",
     ),
     "converterTitle": MessageLookupByLibrary.simpleMessage("訂閱轉換"),
+    "converterTokenAwaiting": MessageLookupByLibrary.simpleMessage(
+      "在 Cloudflare 頁面：點「繼續」→「建立令牌」→ 點新令牌旁邊的複製按鈕。回到這裡貼上，之後部署會自動完成。",
+    ),
+    "converterTokenFieldLabel": MessageLookupByLibrary.simpleMessage(
+      "Cloudflare API 令牌",
+    ),
+    "converterTokenOpenHint": MessageLookupByLibrary.simpleMessage(
+      "已在瀏覽器打開 Cloudflare 令牌頁，名字和權限都已預填。在頁面上點「繼續」→「建立令牌」，複製令牌後回到這裡貼上。",
+    ),
     "converterTrafficLabel": MessageLookupByLibrary.simpleMessage(
       "Total traffic (optional)",
     ),

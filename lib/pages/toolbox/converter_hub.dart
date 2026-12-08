@@ -1,9 +1,8 @@
-import 'dart:io';
-
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -17,16 +16,21 @@ import 'converter_guide.dart';
 /// subscription whose updates re-run the same local
 /// conversion — no account, no token, no server.
 ///
-/// The hosted card (T567) is the optional tier beside
-/// it: one tap deploys the converter bundled with the
-/// app into the user's OWN Cloudflare account (OAuth
-/// in the system browser, token only in secure
-/// storage — converter_oauth.dart / converter_deploy
-/// .dart), and the resulting address comes back here
-/// automatically as an import endpoint. The project
-/// owner's services are never a default or a fallback:
-/// there is no endpoint until the user deploys their
-/// own.
+/// The hosted card is the optional tier beside it:
+/// one tap opens Cloudflare's token page with the
+/// name and the exact permissions pre-filled (T580 —
+/// the T567 OAuth entry was replaced by the user's
+/// ruling that a user-facing entry must not sit dead
+/// waiting for a publisher-side registration); the
+/// user creates the token there, pastes it back once,
+/// and the app deploys the bundled converter into the
+/// user's OWN Cloudflare account (token only in
+/// secure storage — converter_token.dart /
+/// converter_deploy.dart). The resulting address
+/// comes back here automatically as an import
+/// endpoint. The project owner's services are never a
+/// default or a fallback: there is no endpoint until
+/// the user deploys their own.
 class ConverterHubPage extends StatefulWidget {
   /// Opened from the add-profile sheet's converter
   /// entry: land on the import card.
@@ -49,9 +53,10 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
   bool _converting = false;
   String? _error;
 
-  // T567 hosted tier state.
-  final _oauth = ConverterOAuthService();
+  // Hosted tier state (T567 engine, T580 token entry).
+  final _token = ConverterTokenService();
   final _deploy = ConverterDeployService();
+  final _tokenController = TextEditingController();
   final _hostedSourcesController = TextEditingController();
   final _hostedNameController = TextEditingController();
   final _hostedEntryController = TextEditingController();
@@ -59,6 +64,7 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
 
   ConverterDeployment? _deployment;
   bool _hostedLoaded = false;
+  bool _awaitingToken = false;
   bool _deploying = false;
   bool _hostedImporting = false;
   bool _hostedChain = false;
@@ -91,6 +97,7 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
     _trafficController.dispose();
     _usedController.dispose();
     _expireController.dispose();
+    _tokenController.dispose();
     _hostedSourcesController.dispose();
     _hostedNameController.dispose();
     _hostedEntryController.dispose();
@@ -98,7 +105,7 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
     super.dispose();
   }
 
-  // ---- T567 hosted tier ------------------------------------------------
+  // ---- hosted tier (T567 engine, T580 token entry) ----------------------
 
   Future<void> _loadHosted() async {
     final record = await _deploy.readRecord();
@@ -116,22 +123,16 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
 
   String _hostedErrorText(Object error) {
     final l10n = appLocalizations;
-    if (error is ConverterOAuthException) {
+    if (error is ConverterTokenException) {
       return switch (error.kind) {
-        ConverterOAuthErrorKind.notConfigured => l10n.converterHostedNotOpen,
-        ConverterOAuthErrorKind.authRequired => l10n.converterErrAuthNeeded,
-        ConverterOAuthErrorKind.cancelled ||
-        ConverterOAuthErrorKind.consentDenied ||
-        ConverterOAuthErrorKind.stateMismatch ||
-        ConverterOAuthErrorKind.missingCode => l10n.converterErrConsent,
-        ConverterOAuthErrorKind.network => l10n.converterErrNetwork,
-        _ => l10n.converterErrGeneric,
+        ConverterTokenErrorKind.empty => l10n.converterErrTokenEmpty,
+        ConverterTokenErrorKind.invalid => l10n.converterErrTokenInvalid,
+        ConverterTokenErrorKind.network => l10n.converterErrNetwork,
       };
     }
     if (error is ConverterDeployException) {
       return switch (error.kind) {
-        ConverterDeployErrorKind.tokenInvalid =>
-          l10n.converterErrTokenInvalid,
+        ConverterDeployErrorKind.tokenInvalid => l10n.converterErrTokenInvalid,
         ConverterDeployErrorKind.permissionDenied =>
           l10n.converterErrPermission,
         ConverterDeployErrorKind.quotaExceeded => l10n.converterErrQuota,
@@ -143,63 +144,139 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
     return l10n.converterErrGeneric;
   }
 
-  /// A usable access token: the stored grant while it
-  /// is fresh, or one full authorize round in the
-  /// system browser (Android: the app's own deep link
-  /// brings the consent back; desktop: a one-shot
-  /// loopback server on 127.0.0.1 does).
-  Future<String> _ensureAccessToken() async {
-    try {
-      return await _oauth.validAccessToken();
-    } on ConverterOAuthException catch (e) {
-      if (e.kind != ConverterOAuthErrorKind.authRequired) rethrow;
-    }
-    if (mounted) {
-      context.showSnackBar(appLocalizations.converterAuthorizeHint);
-    }
-    if (Platform.isAndroid) {
-      await _oauth.authorize(
-        redirectUri: ConverterOAuthConfig.schemeRedirectUri,
-        openBrowser: (url) async {
-          await launchUrl(url, mode: LaunchMode.externalApplication);
-        },
-        waitForRedirect: () => _oauth.waitForSchemeRedirect(),
-      );
-    } else {
-      final server = LoopbackOAuthServer();
-      await server.start();
-      try {
-        await _oauth.authorize(
-          redirectUri: ConverterOAuthConfig.loopbackRedirectUri,
-          openBrowser: (url) async {
-            await launchUrl(url, mode: LaunchMode.externalApplication);
-          },
-          waitForRedirect: () => server.redirect.timeout(
-            const Duration(minutes: 5),
-            onTimeout: () => throw const ConverterOAuthException(
-              ConverterOAuthErrorKind.cancelled,
-              'loopback redirect timed out',
-            ),
-          ),
-        );
-      } finally {
-        await server.close();
-      }
-    }
-    return _oauth.validAccessToken();
+  /// Step one of the entry: open Cloudflare's token
+  /// page from the official template URL — name and
+  /// the exact permission set are already filled in,
+  /// so on that page the user only taps Continue →
+  /// Create Token → Copy. The card then waits for the
+  /// paste.
+  Future<void> _startDeploy() async {
+    setState(() {
+      _awaitingToken = true;
+      _hostedError = null;
+    });
+    await launchUrl(
+      ConverterTokenConfig.templateUri(),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!mounted) return;
+    context.showSnackBar(appLocalizations.converterTokenOpenHint);
   }
 
-  Future<void> _runDeploy({required bool isUpdate}) async {
+  /// The paste button: read the clipboard into the
+  /// token field. The field itself stays the fallback
+  /// for platforms where clipboard reads are limited
+  /// (and for users who copied the token elsewhere).
+  Future<void> _pasteFromClipboard() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = data?.text?.trim() ?? '';
+    if (!mounted) return;
+    if (text.isEmpty) {
+      setState(() => _hostedError = appLocalizations.converterErrTokenEmpty);
+      return;
+    }
+    setState(() {
+      _tokenController.text = text;
+      _hostedError = null;
+    });
+  }
+
+  /// Step two: verify the pasted token, find the
+  /// account (asking when the token sees several),
+  /// then hand the token to the deploy engine.
+  Future<void> _submitToken() async {
+    final l10n = appLocalizations;
+    setState(() {
+      _deploying = true;
+      _hostedError = null;
+      _deployStep = ConverterDeployStep.verifyToken;
+    });
+    try {
+      final token = await _token.acceptToken(_tokenController.text);
+      final accounts = await _token.listAccounts(token);
+      if (!mounted) return;
+      if (accounts.isEmpty) {
+        setState(() {
+          _deploying = false;
+          _deployStep = null;
+          _hostedError = l10n.converterErrNoAccount;
+        });
+        return;
+      }
+      var accountId = accounts.first.id;
+      if (accounts.length > 1) {
+        final picked = await showDialog<({String id, String name})>(
+          context: context,
+          builder: (dialogContext) {
+            return AlertDialog(
+              title: Text(l10n.converterFieldAccount),
+              content: SizedBox(
+                width: 420,
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final account in accounts)
+                      ListTile(
+                        title: Text(account.name),
+                        subtitle: Text(
+                          account.id,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        onTap: () => Navigator.of(dialogContext).pop(account),
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+        if (!mounted) return;
+        if (picked == null) {
+          // Backed out of the picker: stay in the
+          // awaiting state so the paste can be retried
+          // or a different token used.
+          setState(() {
+            _deploying = false;
+            _deployStep = null;
+          });
+          return;
+        }
+        accountId = picked.id;
+      }
+      await _deployWithToken(
+        token,
+        accountId: accountId,
+        isUpdate: _deployment != null,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _deploying = false;
+        _deployStep = null;
+        _hostedError = _hostedErrorText(e);
+      });
+    }
+  }
+
+  /// Runs the engine with [token]. A token Cloudflare
+  /// refuses mid-deploy is forgotten again, so the
+  /// card returns to the paste step instead of
+  /// retrying a dead credential forever.
+  Future<void> _deployWithToken(
+    String token, {
+    String? accountId,
+    required bool isUpdate,
+  }) async {
     setState(() {
       _deploying = true;
       _hostedError = null;
       _deployStep = null;
     });
     try {
-      final token = await _ensureAccessToken();
       final record = await _deploy.deploy(
         accessToken: token,
-        accountId: _deployment?.accountId,
+        accountId: accountId ?? _deployment?.accountId,
         onStep: (step) {
           if (mounted) setState(() => _deployStep = step);
         },
@@ -208,6 +285,8 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
       setState(() {
         _deployment = record;
         _remoteVersion = record.version;
+        _awaitingToken = false;
+        _tokenController.clear();
       });
       context.showSnackBar(
         isUpdate
@@ -215,6 +294,12 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
             : appLocalizations.converterDeployDone,
       );
     } catch (e) {
+      if (e is ConverterDeployException &&
+          e.kind == ConverterDeployErrorKind.tokenInvalid) {
+        await _token.clearToken();
+        if (!mounted) return;
+        setState(() => _awaitingToken = true);
+      }
       if (!mounted) return;
       setState(() => _hostedError = _hostedErrorText(e));
     } finally {
@@ -225,6 +310,24 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
         });
       }
     }
+  }
+
+  /// Redeploy/update from the deployed state: the
+  /// stored token drives it directly; when none is
+  /// stored anymore (secure storage was cleared), the
+  /// card goes back to the paste step with the reason
+  /// shown.
+  Future<void> _runDeploy({required bool isUpdate}) async {
+    final token = await _token.readToken();
+    if (!mounted) return;
+    if (token == null) {
+      setState(() {
+        _awaitingToken = true;
+        _hostedError = appLocalizations.converterErrAuthNeeded;
+      });
+      return;
+    }
+    await _deployWithToken(token, isUpdate: isUpdate);
   }
 
   Future<void> _disconnect() async {
@@ -247,13 +350,15 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
       },
     );
     if (confirmed != true || !mounted) return;
-    await _oauth.revoke();
+    await _token.clearToken();
     await _deploy.clearRecord();
     if (!mounted) return;
     setState(() {
       _deployment = null;
       _remoteVersion = null;
       _hostedError = null;
+      _awaitingToken = false;
+      _tokenController.clear();
     });
   }
 
@@ -348,23 +453,64 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
               ),
             ),
           ),
-          Expanded(
-            child: Text(value, style: context.textTheme.bodyMedium),
-          ),
+          Expanded(child: Text(value, style: context.textTheme.bodyMedium)),
         ],
       ),
     );
   }
 
+  /// The awaiting state: the template page is open in
+  /// the browser; here the user pastes the token they
+  /// copied there. The paste button fills the field
+  /// from the clipboard; the field itself is the
+  /// fallback (long-press paste, or a token copied
+  /// somewhere else).
+  List<Widget> _tokenEntry() {
+    final l10n = appLocalizations;
+    return [
+      Text(l10n.converterTokenAwaiting, style: context.textTheme.bodyMedium),
+      const SizedBox(height: 10),
+      _field(_tokenController, label: l10n.converterTokenFieldLabel),
+      const SizedBox(height: 10),
+      Row(
+        children: [
+          OutlinedButton.icon(
+            onPressed: _deploying ? null : _pasteFromClipboard,
+            icon: const Icon(Icons.content_paste_rounded, size: 18),
+            label: Text(l10n.paste),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: _deploying ? null : _submitToken,
+              icon: const Icon(Icons.cloud_upload_rounded, size: 18),
+              label: Text(l10n.converterDeployButton),
+            ),
+          ),
+        ],
+      ),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton(
+          onPressed: _deploying
+              ? null
+              : () => setState(() {
+                  _awaitingToken = false;
+                  _hostedError = null;
+                }),
+          child: Text(l10n.cancel),
+        ),
+      ),
+    ];
+  }
+
   Widget _hostedCard() {
     final l10n = appLocalizations;
     final deployment = _deployment;
-    final configured = ConverterOAuthConfig.isConfigured;
     final updateAvailable =
         deployment != null &&
         _remoteVersion != null &&
-        compareConverterVersions(_remoteVersion!, ConverterBundle.version) <
-            0;
+        compareConverterVersions(_remoteVersion!, ConverterBundle.version) < 0;
     return ToolSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -389,16 +535,11 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
                 child: CircularProgressIndicator(strokeWidth: 2),
               ),
             )
-          else if (!configured)
-            Text(
-              l10n.converterHostedNotOpen,
-              style: context.textTheme.bodyMedium,
-            )
+          else if (_awaitingToken)
+            ..._tokenEntry()
           else if (deployment == null) ...[
             FilledButton.icon(
-              onPressed: _deploying
-                  ? null
-                  : () => _runDeploy(isUpdate: false),
+              onPressed: _deploying ? null : _startDeploy,
               icon: const Icon(Icons.cloud_upload_rounded, size: 18),
               label: Text(l10n.converterDeployButton),
             ),
@@ -409,10 +550,7 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
               l10n.converterDeployedVersion,
               _remoteVersion ?? deployment.version,
             ),
-            _kvRow(
-              l10n.converterBundledVersion,
-              ConverterBundle.version,
-            ),
+            _kvRow(l10n.converterBundledVersion, ConverterBundle.version),
             _kvRow(
               l10n.converterFieldStorage,
               deployment.storageFull
@@ -607,9 +745,7 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
   Future<void> _convert() async {
     final items = _sourcesController.text.trim();
     if (items.isEmpty) {
-      setState(
-        () => _error = appLocalizations.converterErrSourcesRequired,
-      );
+      setState(() => _error = appLocalizations.converterErrSourcesRequired);
       return;
     }
     setState(() {
@@ -623,14 +759,13 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
       }
 
       final name = _nameController.text.trim();
-      final profile = Profile.normal(
-        label: name.isEmpty ? null : name,
-      ).copyWith(
-        converterItems: items,
-        converterTraffic: optional(_trafficController),
-        converterUsed: optional(_usedController),
-        converterExpire: optional(_expireController),
-      );
+      final profile = Profile.normal(label: name.isEmpty ? null : name)
+          .copyWith(
+            converterItems: items,
+            converterTraffic: optional(_trafficController),
+            converterUsed: optional(_usedController),
+            converterExpire: optional(_expireController),
+          );
       final updated = await profile.update();
       await globalState.appController.addProfile(updated);
       if (!mounted) return;
@@ -737,9 +872,16 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: _field(_trafficController, label: l10n.converterTrafficLabel)),
+              Expanded(
+                child: _field(
+                  _trafficController,
+                  label: l10n.converterTrafficLabel,
+                ),
+              ),
               const SizedBox(width: 10),
-              Expanded(child: _field(_usedController, label: l10n.converterUsedLabel)),
+              Expanded(
+                child: _field(_usedController, label: l10n.converterUsedLabel),
+              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -771,7 +913,9 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
                   )
                 : const Icon(Icons.swap_horiz_rounded, size: 18),
             label: Text(
-              _converting ? l10n.converterConverting : l10n.converterImportButton,
+              _converting
+                  ? l10n.converterConverting
+                  : l10n.converterImportButton,
             ),
           ),
           const SizedBox(height: 10),

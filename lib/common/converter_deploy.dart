@@ -21,9 +21,13 @@ import 'converter_bundle.g.dart';
 /// removed by T562 when conversion went local-only)
 /// with exactly the two changes the T566 design
 /// prescribes:
-///  1. Credentials arrive as an OAuth access token
-///     (see converter_oauth.dart) instead of a
-///     hand-created API token pasted by the user.
+///  1. Credentials arrive as a user API token the
+///     user creates from the app's pre-filled
+///     template link and pastes once (T580, see
+///     converter_token.dart). The T567 OAuth entry
+///     was replaced by the user's own ruling: a
+///     user-facing entry must not sit dead waiting
+///     for a publisher-side OAuth registration.
 ///  2. The program bytes are the artifact bundled
 ///     with the app (assets/converter/_worker.js)
 ///     instead of files fetched from the repository
@@ -54,10 +58,10 @@ import 'converter_bundle.g.dart';
 ///   deploy and stored as a Worker secret; it guards
 ///   the converter's own refresh endpoint. The app
 ///   never needs it again and does not keep a copy.
-/// - The user's OAuth grant lives ONLY in the
-///   platform secure storage (converter_oauth.dart),
-///   is only ever sent to dash.cloudflare.com and
-///   api.cloudflare.com, and is never logged.
+/// - The user's API token lives ONLY in the
+///   platform secure storage (converter_token.dart),
+///   is only ever sent to api.cloudflare.com, and
+///   is never logged.
 class ConverterContract {
   ConverterContract._();
 
@@ -71,7 +75,7 @@ class ConverterContract {
 }
 
 /// One finished deployment, as the app remembers it.
-/// Everything here is non-secret; the OAuth grant
+/// Everything here is non-secret; the API token
 /// lives in the secure storage, never in this record.
 class ConverterDeployment {
   final String accountId;
@@ -344,12 +348,11 @@ class ConverterDeployService {
     return resp.data;
   }
 
-  /// The accounts this credential can see. For an
-  /// OAuth grant this is also the credential check:
-  /// the authorize page's account selection decides
-  /// what the token may reach (the reachable range is
-  /// verified against GET /accounts after consent —
-  /// see the T567 report, unverified item 5).
+  /// The accounts this credential can see — for the
+  /// template-created token this doubles as its scope
+  /// check: the token was minted for all of the
+  /// user's accounts, and this list is what the
+  /// deploy may pick from.
   Future<List<({String id, String name})>> listAccounts(String token) async {
     final dio = _dioFactory();
     final data = await _api(dio, token, 'GET', '/accounts');
@@ -666,12 +669,12 @@ class ConverterDeployService {
   /// same flow — storage is reused by name, the
   /// script is re-uploaded under the same name, the
   /// data in KV/D1/R2 is untouched). [accessToken] is
-  /// a live OAuth access token from
-  /// ConverterOAuthService; the engine never stores
-  /// it. When [accountId] is null the first visible
-  /// account is used (the consent page normally
-  /// leaves exactly one). Reports each step as it
-  /// starts through [onStep].
+  /// the user's API token (created from the template
+  /// link, held by ConverterTokenService); the engine
+  /// never stores it. When [accountId] is null the
+  /// first visible account is used (the hub asks the
+  /// user first when several are visible). Reports
+  /// each step as it starts through [onStep].
   Future<ConverterDeployment> deploy({
     required String accessToken,
     String? accountId,

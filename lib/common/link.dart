@@ -30,8 +30,10 @@ class LinkManager {
           installConfigCallBack(url);
         }
       } else {
-        // T567: anything else (today: the OAuth
-        // callback) goes to the registered sink.
+        // Anything else goes to the registered sink.
+        // T580 removed the last consumer (the T567
+        // OAuth callback); the hook stays for future
+        // non-install-config links.
         onOtherLink?.call(uri);
       }
     });

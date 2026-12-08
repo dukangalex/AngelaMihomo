@@ -7,11 +7,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-// T567: the hosted deploy engine (the T558 nine-step
-// engine, recovered and adapted — OAuth token in,
-// bundled bytes instead of fetched files). Everything
-// here runs against a fake Cloudflare API adapter: no
-// real account is ever touched.
+// T567/T580: the hosted deploy engine (the T558
+// nine-step engine, recovered and adapted — the
+// user's API token in via the T580 template-link
+// entry, bundled bytes instead of fetched files).
+// Everything here runs against a fake Cloudflare API
+// adapter: no real account is ever touched.
 
 /// A scripted Cloudflare API. [existing] flips the
 /// storage reads to "already created" so redeploy
@@ -19,6 +20,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// first call to fail with that HTTP status.
 class FakeCloudflareAdapter implements HttpClientAdapter {
   bool existing = false;
+  bool twoAccounts = false;
   int? failAccountsWith;
   final List<String> calls = [];
 
@@ -35,7 +37,11 @@ class FakeCloudflareAdapter implements HttpClientAdapter {
     );
   }
 
-  Map<String, dynamic> get _ok => {'success': true, 'errors': [], 'messages': []};
+  Map<String, dynamic> get _ok => {
+    'success': true,
+    'errors': [],
+    'messages': [],
+  };
 
   @override
   Future<ResponseBody> fetch(
@@ -71,15 +77,23 @@ class FakeCloudflareAdapter implements HttpClientAdapter {
         return _json({
           'success': false,
           'errors': [
-            {'code': failAccountsWith == 401 ? 10000 : 7003, 'message': 'forced'},
+            {
+              'code': failAccountsWith == 401 ? 10000 : 7003,
+              'message': 'forced',
+            },
           ],
         }, failAccountsWith!);
       }
       return _json({
         ..._ok,
-        'result': [
-          {'id': 'acc1', 'name': 'My Account'},
-        ],
+        'result': twoAccounts
+            ? [
+                {'id': 'acc1', 'name': 'My Account'},
+                {'id': 'acc2', 'name': 'Second Account'},
+              ]
+            : [
+                {'id': 'acc1', 'name': 'My Account'},
+              ],
       });
     }
     if (path.endsWith('/workers/subdomain')) {
@@ -171,8 +185,9 @@ void main() {
     Future<Uint8List> Function()? bundleLoader,
   }) {
     return ConverterDeployService(
-      dioFactory: () => Dio(BaseOptions(validateStatus: (_) => true))
-        ..httpClientAdapter = adapter,
+      dioFactory: () =>
+          Dio(BaseOptions(validateStatus: (_) => true))
+            ..httpClientAdapter = adapter,
       bundleLoader: bundleLoader,
     );
   }
@@ -195,16 +210,19 @@ void main() {
   });
 
   group('bundled artifact', () {
-    test('the shipped asset matches the generated facts byte for byte', () async {
-      final bytes = await realBundleBytes();
-      expect(bytes.length, ConverterBundle.sizeBytes);
-      expect(sha256.convert(bytes).toString(), ConverterBundle.sha256);
-      final service = ConverterDeployService(bundleLoader: realBundleBytes);
-      final bundle = await service.loadBundle();
-      expect(bundle.version, ConverterBundle.version);
-      expect(bundle.sha256, ConverterBundle.sha256);
-      expect(bundle.bytes.length, bytes.length);
-    });
+    test(
+      'the shipped asset matches the generated facts byte for byte',
+      () async {
+        final bytes = await realBundleBytes();
+        expect(bytes.length, ConverterBundle.sizeBytes);
+        expect(sha256.convert(bytes).toString(), ConverterBundle.sha256);
+        final service = ConverterDeployService(bundleLoader: realBundleBytes);
+        final bundle = await service.loadBundle();
+        expect(bundle.version, ConverterBundle.version);
+        expect(bundle.sha256, ConverterBundle.sha256);
+        expect(bundle.bytes.length, bytes.length);
+      },
+    );
 
     test('a damaged asset is reported as a damaged install package', () async {
       final service = ConverterDeployService(
@@ -260,7 +278,10 @@ void main() {
         exitNode: 'node://out',
       );
       expect(url, startsWith('https://w.example.workers.dev/chain?'));
-      expect(url, contains('entry=${Uri.encodeComponent('https://in.example/sub')}'));
+      expect(
+        url,
+        contains('entry=${Uri.encodeComponent('https://in.example/sub')}'),
+      );
       expect(url, contains('exit=${Uri.encodeComponent('node://out')}'));
       expect(url, isNot(contains('url=')));
     });
@@ -288,10 +309,7 @@ void main() {
       final adapter = FakeCloudflareAdapter();
       final service = serviceFor(adapter, bundleLoader: realBundleBytes);
       expect(await service.readRecord(), isNull);
-      await service.deploy(
-        accessToken: 'token',
-        onStep: (_) {},
-      );
+      await service.deploy(accessToken: 'token', onStep: (_) {});
       final record = await service.readRecord();
       expect(record, isNotNull);
       expect(record!.version, ConverterBundle.version);
@@ -323,7 +341,9 @@ void main() {
       // Storage was created, the script uploaded, the
       // schedule written and the route enabled.
       expect(
-        adapter.calls.where((c) => c.startsWith('POST') && c.contains('kv/namespaces')),
+        adapter.calls.where(
+          (c) => c.startsWith('POST') && c.contains('kv/namespaces'),
+        ),
         hasLength(1),
       );
       expect(
@@ -337,10 +357,7 @@ void main() {
     test('redeploy reuses storage by name instead of recreating it', () async {
       final adapter = FakeCloudflareAdapter()..existing = true;
       final service = serviceFor(adapter, bundleLoader: realBundleBytes);
-      final record = await service.deploy(
-        accessToken: 'token',
-        onStep: (_) {},
-      );
+      final record = await service.deploy(accessToken: 'token', onStep: (_) {});
       expect(record.storageFull, isTrue);
       final creates = adapter.calls.where(
         (c) =>
@@ -353,11 +370,35 @@ void main() {
       // The script is still re-uploaded under the same name.
       expect(
         adapter.calls.where(
-          (c) => c.startsWith('PUT') && c.endsWith(ConverterContract.workerName),
+          (c) =>
+              c.startsWith('PUT') && c.endsWith(ConverterContract.workerName),
         ),
         hasLength(1),
       );
     });
+
+    test(
+      'an explicit accountId deploys into that account (T580 picker)',
+      () async {
+        final adapter = FakeCloudflareAdapter()..twoAccounts = true;
+        final service = serviceFor(adapter, bundleLoader: realBundleBytes);
+        final record = await service.deploy(
+          accessToken: 'token',
+          accountId: 'acc2',
+          onStep: (_) {},
+        );
+        expect(record.accountId, 'acc2');
+        expect(record.accountName, 'Second Account');
+        expect(
+          adapter.calls.where((c) => c.contains('/accounts/acc2/')),
+          isNotEmpty,
+        );
+        expect(
+          adapter.calls.where((c) => c.contains('/accounts/acc1/')),
+          isEmpty,
+        );
+      },
+    );
 
     test('a 401 surfaces as tokenInvalid, a 403 as permissionDenied', () async {
       for (final (status, kind) in [
