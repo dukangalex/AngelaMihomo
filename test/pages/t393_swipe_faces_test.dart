@@ -1,4 +1,5 @@
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/common/page_chain.dart';
 import 'package:angelamihomo/controller.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/l10n/l10n.dart';
@@ -23,6 +24,47 @@ import 'package:material_ui/material_ui.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => AppLocalizations.load(const Locale('zh', 'CN')));
+
+  // T590: these fixtures are bare faces with no stations of
+  // their own, and the subject here is the face-switch / rail
+  // mechanics — run them against a faces-only chain. The
+  // production chain (faces interleaved with station pages) is
+  // covered by t590_chain_test.
+  setUp(() {
+    pageChain.debugChainOverride = const [
+      ChainStation(
+        id: 'dashboard.face',
+        section: PageLabel.dashboard,
+        kind: ChainStationKind.face,
+        name: '首页',
+      ),
+      ChainStation(
+        id: 'proxies.face',
+        section: PageLabel.proxies,
+        kind: ChainStationKind.face,
+        name: '代理',
+      ),
+      ChainStation(
+        id: 'profiles.face',
+        section: PageLabel.profiles,
+        kind: ChainStationKind.face,
+        name: '配置',
+      ),
+      ChainStation(
+        id: 'connections.face',
+        section: PageLabel.connections,
+        kind: ChainStationKind.face,
+        name: '轨迹',
+      ),
+      ChainStation(
+        id: 'tools.face',
+        section: PageLabel.tools,
+        kind: ChainStationKind.face,
+        name: '设置',
+      ),
+    ];
+  });
+  tearDown(() => pageChain.debugChainOverride = null);
 
   const labels = [
     PageLabel.dashboard,

@@ -1,4 +1,5 @@
 import 'package:angelamihomo/common/motion.dart';
+import 'package:angelamihomo/common/page_chain.dart';
 import 'package:angelamihomo/common/zodiac_guardians.dart';
 import 'package:angelamihomo/common/zodiac_themes.dart';
 import 'package:angelamihomo/enum/enum.dart';
@@ -43,13 +44,74 @@ class BaseNavigator {
     }
     await _dismissKeyboard(context);
     if (!navigator.mounted) return null;
-    return await navigator.push<T>(
-      _CleanCupertinoPageRoute(
-        builder: (context) => child,
-        maintainState: maintainState,
-      ),
+    final route = _CleanCupertinoPageRoute<T>(
+      builder: (context) => child,
+      maintainState: maintainState,
     );
+    _tagChainStation(route, context, child);
+    return await navigator.push<T>(route);
   }
+
+  /// T590: when a page that is a station of the current section's
+  /// chain is pushed through its normal entry point, tag its route
+  /// so the chain gesture layer drives it. A push that originates
+  /// inside another pushed page is a deep page by definition (its
+  /// opener is a page, not the section face) and is never tagged —
+  /// it keeps the plain T537 swipe-back.
+  static void _tagChainStation(
+    _CleanCupertinoPageRoute<dynamic> route,
+    BuildContext context,
+    Widget child,
+  ) {
+    final current = ModalRoute.of(context);
+    if (current is _CleanCupertinoPageRoute ||
+        current is CommonDesktopRoute) {
+      return;
+    }
+    final station = pageChain.stationForPushedWidget(
+      child,
+      globalState.appState.pageLabel,
+    );
+    if (station != null) {
+      route.chainStation = station;
+    }
+  }
+
+  /// T590: pushes the page of chain station [station] and returns
+  /// a handle so the caller (a chain gesture layer) can drive the
+  /// route's animation controller with the finger. With
+  /// [enterFromLeft] the page slides in from the left — the chain
+  /// walking backwards into an earlier station.
+  static ChainRouteHandle pushChainStation(
+    NavigatorState navigator,
+    ChainStation station, {
+    bool enterFromLeft = false,
+  }) {
+    final route = _CleanCupertinoPageRoute<dynamic>(
+      builder: station.routeBuilder!,
+      maintainState: true,
+    );
+    route.chainStation = station;
+    if (enterFromLeft) {
+      route.chainLeftAnchored.value = true;
+    }
+    navigator.push<dynamic>(route);
+    return ChainRouteHandle._(route);
+  }
+}
+
+/// T590: a chain-driven station route, exposed to the gesture
+/// layers that pushed it. [ModalRoute.controller] is protected,
+/// so the route hands its animation controller out through here.
+class ChainRouteHandle {
+  ChainRouteHandle._(this.route);
+
+  final ModalRoute<dynamic> route;
+
+  AnimationController? get controller =>
+      (route as _CleanCupertinoPageRoute<dynamic>).chainAnimationController;
+
+  bool get isActive => route.isActive;
 }
 
 class _KeyboardObserver with WidgetsBindingObserver {
@@ -101,6 +163,40 @@ class _CleanCupertinoPageRoute<T> extends CupertinoPageRoute<T> {
     super.maintainState,
   });
 
+  /// T590: the chain station this route carries, when it is one.
+  /// Set before the push by [BaseNavigator] (entry-point
+  /// recognition or a chain-driven push); null for deep pages,
+  /// which keep the plain T537 back gesture.
+  ChainStation? chainStation;
+
+  /// T590: set before the push when this route enters as an
+  /// earlier chain station — its primary transition then anchors
+  /// to the left edge (the page sits off-screen left at animation
+  /// value 0). Never changed after the first build: switching the
+  /// transition structure mid-gesture would rebuild the page
+  /// subtree and kill the running gesture with it.
+  final ValueNotifier<bool> chainLeftAnchored = ValueNotifier(false);
+
+  /// T590: an extra horizontal shift, in page widths, applied
+  /// around the route's own transition. Chain moves that leave
+  /// the page sideways without a pop animation — exiting into the
+  /// next section's face, leaning against the chain's end, and a
+  /// left-anchored page leaving back to the right — drive this
+  /// instead of the route animation, so the transition structure
+  /// (and the page's state) never changes mid-gesture.
+  final ValueNotifier<double> chainShift = ValueNotifier(0);
+
+  /// The route's animation controller, for the chain gesture
+  /// layers (the framework member is protected).
+  AnimationController? get chainAnimationController => controller;
+
+  @override
+  void dispose() {
+    chainLeftAnchored.dispose();
+    chainShift.dispose();
+    super.dispose();
+  }
+
   @override
   Color? get barrierColor => null;
 
@@ -148,22 +244,75 @@ class _CleanCupertinoPageRoute<T> extends CupertinoPageRoute<T> {
     // pagers, long-press drags) still win the arena first — the
     // detector only feeds its recognizer on pointer down and
     // never consumes a pointer itself.
-    return CupertinoPageTransition(
-      primaryRouteAnimation: animation,
-      secondaryRouteAnimation: secondaryAnimation,
-      linearTransition: popGestureInProgress,
-      child: _FullWidthBackGestureDetector(
-        enabledCallback: () => popGestureEnabled,
-        onStartPopGesture: () => _FullWidthBackGestureController(
-          navigator: navigator!,
-          controller: controller!,
-          getIsActive: () => isActive,
-          getIsCurrent: () => isCurrent,
-        ),
-        child: page,
+    final detector = _FullWidthBackGestureDetector(
+      enabledCallback: () => popGestureEnabled,
+      onStartPopGesture: _startGestureController,
+      child: page,
+    );
+    // T590: a route born left-anchored (a chain station entered
+    // from the left) gets a plain left-edge slide instead of the
+    // Cupertino slide, which only knows how to enter from the
+    // right. The choice is fixed at birth — see chainLeftAnchored.
+    final Widget transition;
+    if (chainLeftAnchored.value) {
+      transition = SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(-1, 0),
+          end: Offset.zero,
+        ).animate(animation),
+        child: detector,
+      );
+    } else {
+      transition = CupertinoPageTransition(
+        primaryRouteAnimation: animation,
+        secondaryRouteAnimation: secondaryAnimation,
+        linearTransition: popGestureInProgress,
+        child: detector,
+      );
+    }
+    // The chain shift wraps the finished transition of a station
+    // route; the wrapped subtree is the builder's stable child,
+    // so driving the shift never rebuilds the page or the
+    // gesture detector. Deep pages skip the wrapper entirely and
+    // keep their exact pre-chain structure.
+    if (chainStation == null) {
+      return transition;
+    }
+    return AnimatedBuilder(
+      animation: chainShift,
+      builder: (context, child) => FractionalTranslation(
+        translation: Offset(chainShift.value, 0),
+        child: child!,
       ),
+      child: transition,
     );
   }
+
+  _RouteGestureController _startGestureController() {
+    final station = chainStation;
+    if (station != null) {
+      return _ChainGestureController(
+        route: this,
+        station: station,
+        controller: controller!,
+      );
+    }
+    return _FullWidthBackGestureController(
+      navigator: navigator!,
+      controller: controller!,
+      getIsActive: () => isActive,
+      getIsCurrent: () => isCurrent,
+    );
+  }
+}
+
+/// The gesture state machine a [_FullWidthBackGestureDetector]
+/// drives: the T537 back controller for ordinary pages, the T590
+/// chain controller for station pages.
+abstract class _RouteGestureController {
+  NavigatorState get navigator;
+  void dragUpdate(double delta);
+  void dragEnd(double velocity);
 }
 
 /// T537: the framework's `_CupertinoBackGestureDetector` with the
@@ -183,7 +332,7 @@ class _FullWidthBackGestureDetector extends StatefulWidget {
 
   final Widget child;
   final ValueGetter<bool> enabledCallback;
-  final ValueGetter<_FullWidthBackGestureController> onStartPopGesture;
+  final ValueGetter<_RouteGestureController> onStartPopGesture;
 
   @override
   State<_FullWidthBackGestureDetector> createState() =>
@@ -192,7 +341,7 @@ class _FullWidthBackGestureDetector extends StatefulWidget {
 
 class _FullWidthBackGestureDetectorState
     extends State<_FullWidthBackGestureDetector> {
-  _FullWidthBackGestureController? _backGestureController;
+  _RouteGestureController? _backGestureController;
 
   late HorizontalDragGestureRecognizer _recognizer;
 
@@ -291,7 +440,7 @@ class _FullWidthBackGestureDetectorState
 /// threshold, 350ms dropped-swipe duration, fastEaseInToSlowEaseOut
 /// curve, half-way settle rule), driving this route's own
 /// animation controller.
-class _FullWidthBackGestureController {
+class _FullWidthBackGestureController implements _RouteGestureController {
   _FullWidthBackGestureController({
     required this.navigator,
     required this.controller,
@@ -302,18 +451,22 @@ class _FullWidthBackGestureController {
   }
 
   final AnimationController controller;
+
+  @override
   final NavigatorState navigator;
   final ValueGetter<bool> getIsActive;
   final ValueGetter<bool> getIsCurrent;
 
   /// The drag gesture has changed by [delta]. The total range of
   /// the drag should be 0.0 to 1.0.
+  @override
   void dragUpdate(double delta) {
     controller.value -= delta;
   }
 
   /// The drag gesture has ended with a horizontal motion of
   /// [velocity] as a fraction of screen width per second.
+  @override
   void dragEnd(double velocity) {
     // Fling in the appropriate direction.
     //
@@ -374,6 +527,333 @@ class _FullWidthBackGestureController {
       };
       controller.addStatusListener(animationStatusCallback);
     } else {
+      navigator.didStopUserGesture();
+    }
+  }
+}
+
+enum _ChainDragMode {
+  /// A right drag whose previous station is the section face (or
+  /// one of its pager pages): the classic pop, revealing the face.
+  backPop,
+
+  /// The same move on a page that was born left-anchored (it
+  /// entered as an earlier station): a pop would exit it to the
+  /// left, against the finger — so the page leaves to the right
+  /// through the chain shift instead, and is removed once out.
+  backShift,
+
+  /// The previous station is another station page: it enters from
+  /// the left driven by the finger; on completion this route is
+  /// removed underneath it, keeping the stack one station deep.
+  backReplace,
+
+  /// The next station is another station page: it enters from the
+  /// right driven by the finger; on completion this route is
+  /// removed underneath it.
+  forwardReplace,
+
+  /// The next station is the next section's face: the face is
+  /// pre-staged underneath and this page exits to the left.
+  forwardExit,
+
+  /// The chain's last station: a left drag only leans the page
+  /// against the end of the chain and springs back.
+  resist,
+
+  /// No chain move applies (the chain's first station dragged
+  /// right would land here — station pages always have a previous
+  /// station, so this is only a defensive rest state).
+  inert,
+}
+
+/// T590: the chain gesture state machine for a station page. One
+/// horizontal drag walks exactly one station: right goes to the
+/// previous station, left to the next, with the same settle rules
+/// as the T537 back gesture (1.0 screen-widths/sec fling, 350ms,
+/// half-way rule). The direction is decided once the finger has
+/// travelled 2% of the page width; before that nothing moves, so
+/// a drag that turns out to be something else never flashes a
+/// half-started transition.
+class _ChainGestureController implements _RouteGestureController {
+  _ChainGestureController({
+    required this.route,
+    required this.station,
+    required this.controller,
+  }) : navigator = route.navigator! {
+    navigator.didStartUserGesture();
+  }
+
+  final _CleanCupertinoPageRoute<dynamic> route;
+  final ChainStation station;
+
+  @override
+  final NavigatorState navigator;
+  final AnimationController controller;
+
+  double _cum = 0;
+  _ChainDragMode? _mode;
+  ChainRouteHandle? _guest;
+  bool _stopped = false;
+
+  @override
+  void dragUpdate(double delta) {
+    if (_stopped) return;
+    _cum += delta;
+    if (_mode == null) {
+      if (_cum.abs() < 0.02) return;
+      _decide();
+    }
+    _drive();
+  }
+
+  void _decide() {
+    if (_cum > 0) {
+      final prev = pageChain.previousOf(station);
+      if (prev == null) {
+        _mode = _ChainDragMode.inert;
+      } else if (prev.kind == ChainStationKind.route) {
+        _mode = _ChainDragMode.backReplace;
+        _guest = BaseNavigator.pushChainStation(
+          navigator,
+          prev,
+          enterFromLeft: true,
+        );
+      } else if (route.chainLeftAnchored.value) {
+        _mode = _ChainDragMode.backShift;
+      } else {
+        _mode = _ChainDragMode.backPop;
+      }
+    } else {
+      final next = pageChain.nextOf(station);
+      if (next == null) {
+        _mode = _ChainDragMode.resist;
+      } else if (next.kind == ChainStationKind.route) {
+        _mode = _ChainDragMode.forwardReplace;
+        _guest = BaseNavigator.pushChainStation(navigator, next);
+      } else {
+        _mode = _ChainDragMode.forwardExit;
+        pageChain.faceDriver?.jumpToSection(next.section);
+      }
+    }
+    if ((_mode == _ChainDragMode.backReplace ||
+            _mode == _ChainDragMode.forwardReplace) &&
+        _guest?.controller == null) {
+      // The guest route failed to materialise its controller;
+      // fall back to resting rather than driving blind.
+      _mode = _ChainDragMode.inert;
+      _guest = null;
+    }
+  }
+
+  void _drive() {
+    switch (_mode) {
+      case _ChainDragMode.backPop:
+        controller.value = (1 - _cum).clamp(0.0, 1.0);
+      case _ChainDragMode.backShift:
+        route.chainShift.value = _cum.clamp(0.0, 1.0);
+      case _ChainDragMode.backReplace:
+        _guest?.controller?.value = _cum.clamp(0.0, 1.0);
+      case _ChainDragMode.forwardReplace:
+        _guest?.controller?.value = (-_cum).clamp(0.0, 1.0);
+      case _ChainDragMode.forwardExit:
+        route.chainShift.value = _cum.clamp(-1.0, 0.0);
+      case _ChainDragMode.resist:
+        route.chainShift.value = (_cum * 0.35).clamp(-0.15, 0.0);
+      case _ChainDragMode.inert || null:
+        break;
+    }
+  }
+
+  @override
+  void dragEnd(double velocity) {
+    switch (_mode) {
+      case _ChainDragMode.backPop:
+        _endBackPop(velocity);
+      case _ChainDragMode.backShift:
+        _endShiftMove(velocity, exitTarget: 1.0);
+      case _ChainDragMode.backReplace:
+        _endReplace(velocity, backward: true);
+      case _ChainDragMode.forwardReplace:
+        _endReplace(velocity, backward: false);
+      case _ChainDragMode.forwardExit:
+        _endShiftMove(velocity, exitTarget: -1.0);
+      case _ChainDragMode.resist:
+        _animateShift(0, after: _stop);
+      case _ChainDragMode.inert || null:
+        _stop();
+    }
+  }
+
+  /// The T537 settle, verbatim: fling threshold, half-way rule,
+  /// pop through the navigator, then the user-gesture bookkeeping.
+  void _endBackPop(double velocity) {
+    const animationCurve = AppCurves.pageRoute;
+    const droppedSwipeDuration = kChainRouteSettleDuration;
+    final bool isCurrent = route.isCurrent;
+    final bool animateForward;
+    if (!isCurrent) {
+      animateForward = route.isActive;
+    } else if (velocity.abs() >= kChainFlingVelocity) {
+      animateForward = velocity <= 0;
+    } else {
+      animateForward = controller.value > 0.5;
+    }
+
+    if (animateForward) {
+      controller.animateTo(
+        1.0,
+        duration: droppedSwipeDuration,
+        curve: animationCurve,
+      );
+    } else {
+      if (isCurrent) {
+        navigator.pop();
+      }
+      if (controller.isAnimating) {
+        controller.animateBack(
+          0.0,
+          duration: droppedSwipeDuration,
+          curve: animationCurve,
+        );
+      }
+    }
+
+    if (controller.isAnimating) {
+      late AnimationStatusListener animationStatusCallback;
+      animationStatusCallback = (AnimationStatus status) {
+        _stop();
+        controller.removeStatusListener(animationStatusCallback);
+      };
+      controller.addStatusListener(animationStatusCallback);
+    } else {
+      _stop();
+    }
+  }
+
+  void _endReplace(double velocity, {required bool backward}) {
+    final guest = _guest;
+    if (guest == null || guest.controller == null) {
+      _stop();
+      return;
+    }
+    final guestController = guest.controller!;
+    final progress = guestController.value;
+    final complete = backward
+        ? velocity >= kChainFlingVelocity ||
+              (progress > 0.5 && velocity > -kChainFlingVelocity)
+        : velocity <= -kChainFlingVelocity ||
+              (progress > 0.5 && velocity < kChainFlingVelocity);
+    if (complete) {
+      _animateSettle(guestController, forward: true, after: () {
+        // The guest now covers this page as the current station;
+        // remove this route underneath it so the stack stays one
+        // station deep and back still lands on the section face.
+        if (route.isActive) {
+          navigator.removeRoute(route);
+        }
+        _stop();
+      });
+    } else {
+      _animateSettle(guestController, forward: false, after: () {
+        if (guest.isActive) {
+          navigator.removeRoute(guest.route);
+        }
+        _stop();
+      });
+    }
+  }
+
+  /// Settles a shift-driven exit (forward into the next face, or
+  /// back out of a left-anchored page): past the threshold the
+  /// page leaves fully through the shift and is removed once
+  /// off-screen; short of it, the shift springs back and any
+  /// pre-staged face jump is taken back.
+  void _endShiftMove(double velocity, {required double exitTarget}) {
+    final progress = route.chainShift.value.abs();
+    final towardExit = exitTarget < 0
+        ? velocity <= -kChainFlingVelocity ||
+              (progress > 0.5 && velocity < kChainFlingVelocity)
+        : velocity >= kChainFlingVelocity ||
+              (progress > 0.5 && velocity > -kChainFlingVelocity);
+    if (towardExit) {
+      _animateShift(exitTarget, after: () {
+        if (route.isActive) {
+          navigator.removeRoute(route);
+        }
+        _stop();
+      });
+    } else {
+      _animateShift(0, after: () {
+        if (exitTarget < 0) {
+          pageChain.faceDriver?.jumpToSection(station.section);
+        }
+        _stop();
+      });
+    }
+  }
+
+  /// Animates the chain shift to [target] with the dropped-swipe
+  /// timing, on a short-lived controller (the route's own
+  /// animation is not involved in shift moves).
+  void _animateShift(double target, {VoidCallback? after}) {
+    final settle = AnimationController(
+      vsync: navigator,
+      duration: kChainRouteSettleDuration,
+    );
+    final animation = Tween<double>(begin: route.chainShift.value, end: target)
+        .animate(
+          CurvedAnimation(parent: settle, curve: AppCurves.pageRoute),
+        );
+    void apply() {
+      route.chainShift.value = animation.value;
+    }
+
+    animation.addListener(apply);
+    settle.forward().whenComplete(() {
+      animation.removeListener(apply);
+      settle.dispose();
+      after?.call();
+    });
+  }
+
+  void _animateSettle(
+    AnimationController target, {
+    required bool forward,
+    VoidCallback? after,
+  }) {
+    if (forward) {
+      target.animateTo(
+        1.0,
+        duration: kChainRouteSettleDuration,
+        curve: AppCurves.pageRoute,
+      );
+    } else {
+      target.animateBack(
+        0.0,
+        duration: kChainRouteSettleDuration,
+        curve: AppCurves.pageRoute,
+      );
+    }
+    if (target.isAnimating) {
+      late AnimationStatusListener listener;
+      listener = (AnimationStatus status) {
+        if (status == AnimationStatus.completed ||
+            status == AnimationStatus.dismissed) {
+          target.removeStatusListener(listener);
+          after?.call();
+        }
+      };
+      target.addStatusListener(listener);
+    } else {
+      after?.call();
+    }
+  }
+
+  void _stop() {
+    if (_stopped) return;
+    _stopped = true;
+    if (navigator.mounted) {
       navigator.didStopUserGesture();
     }
   }

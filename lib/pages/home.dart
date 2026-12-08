@@ -1,4 +1,5 @@
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/common/page_chain.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/providers/providers.dart';
@@ -6,6 +7,7 @@ import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show HorizontalDragGestureRecognizer;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -421,6 +423,9 @@ class _NavigationPage extends StatelessWidget {
   }
 }
 
+/// T590: what one face-layer chain drag ended up driving.
+enum _ChainFaceDragMode { pager, face, routePush, bounce }
+
 class _HomePageView extends ConsumerStatefulWidget {
   final IndexedWidgetBuilder pageBuilder;
   final List<NavigationItem> navigationItems;
@@ -434,7 +439,8 @@ class _HomePageView extends ConsumerStatefulWidget {
   ConsumerState createState() => _HomePageViewState();
 }
 
-class _HomePageViewState extends ConsumerState<_HomePageView> {
+class _HomePageViewState extends ConsumerState<_HomePageView>
+    implements ChainFaceDriver {
   late PageController _pageController;
   late final ProviderSubscription<PageLabel> _pageLabelSubscription;
   int _currentPageIndex = 0;
@@ -451,9 +457,38 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
   int _programmaticMoves = 0;
   final ValueNotifier<Set<PageLabel>> _activeLabels = ValueNotifier(const {});
 
+  // T590: the face layer of the page chain. A horizontal drag
+  // that no deeper gesture claims walks one chain station —
+  // within the face's own pager, across faces, or into the
+  // neighbouring station page — driven by this state's own
+  // recognizer while the face PageView itself stays non-scrollable
+  // (the arrangement T537 proved: deeper horizontal gestures
+  // register first and keep their drags).
+  late final HorizontalDragGestureRecognizer _chainRecognizer;
+  bool _chainSwipeActive = false;
+  double _chainCum = 0;
+  bool _chainDecided = false;
+  _ChainFaceDragMode? _chainDragMode;
+  ChainStation? _chainStartStation;
+  ChainStation? _chainTargetStation;
+  double _chainStartFacePixels = 0;
+  int _chainStartFaceSlot = 0;
+  double _chainStartPagerPage = 0;
+  ChainPagerAdapter? _chainPager;
+  PageLabel? _chainStagedSection;
+  int? _chainStagedFrom;
+  ChainRouteHandle? _chainGuest;
+  bool _chainGuestBackward = false;
+
   @override
   initState() {
     super.initState();
+    _chainRecognizer = HorizontalDragGestureRecognizer(debugOwner: this)
+      ..onStart = _handleChainDragStart
+      ..onUpdate = _handleChainDragUpdate
+      ..onEnd = _handleChainDragEnd
+      ..onCancel = _handleChainDragCancel;
+    pageChain.faceDriver = this;
     _currentPageIndex = _pageIndex;
     final currentLabel =
         _currentPageIndex >= 0 &&
@@ -591,10 +626,293 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
 
   @override
   void dispose() {
+    if (pageChain.faceDriver == this) {
+      pageChain.faceDriver = null;
+    }
+    _chainRecognizer.dispose();
     _pageLabelSubscription.close();
     _pageController.dispose();
     _activeLabels.dispose();
     super.dispose();
+  }
+
+  // -- T590 chain face layer -------------------------------------
+
+  @override
+  PageLabel? get currentSection => _currentChainStation()?.section;
+
+  @override
+  void jumpToSection(PageLabel section) {
+    if (!_pageController.hasClients) return;
+    final slot = _slotForLabel(section);
+    if (slot >= 0) {
+      _pageController.jumpToPage(slot);
+    }
+  }
+
+  int _slotForLabel(PageLabel label) {
+    final index = widget.navigationItems.indexWhere(
+      (item) => item.label == label,
+    );
+    if (index == -1) return -1;
+    return _order?.indexOf(index) ?? index;
+  }
+
+  List<ChainStation> get _chainStations => pageChain.stationsFor([
+    for (final item in widget.navigationItems) item.label,
+  ]);
+
+  ChainStation? _currentChainStation() {
+    if (!_pageController.hasClients) return null;
+    final page = _pageController.page ?? _currentPageIndex.toDouble();
+    final slot = page.round();
+    final index = _order?[slot] ?? slot;
+    if (index < 0 || index >= widget.navigationItems.length) return null;
+    final label = widget.navigationItems[index].label;
+    final stations = pageChain.sectionStations(label);
+    final adapter = pageChain.pagerFor(label);
+    if (adapter != null) {
+      final pagerPage = adapter.page.round();
+      if (pagerPage > 0) {
+        for (final station in stations) {
+          if (station.kind == ChainStationKind.pager &&
+              station.pagerIndex == pagerPage) {
+            return station;
+          }
+        }
+      }
+    }
+    return stations.first;
+  }
+
+  double _chainLogical(double value) {
+    return switch (Directionality.of(context)) {
+      TextDirection.rtl => -value,
+      TextDirection.ltr => value,
+    };
+  }
+
+  void _handleChainPointerDown(PointerDownEvent event) {
+    if (_chainSwipeActive && _pageController.hasClients) {
+      _chainRecognizer.addPointer(event);
+    }
+  }
+
+  void _handleChainDragStart(DragStartDetails details) {
+    _chainCum = 0;
+    _chainDecided = false;
+    _chainDragMode = null;
+    _chainStartStation = _currentChainStation();
+    _chainTargetStation = null;
+    _chainPager = null;
+    _chainStagedSection = null;
+    _chainStagedFrom = null;
+    _chainGuest = null;
+  }
+
+  void _handleChainDragUpdate(DragUpdateDetails details) {
+    _chainCum += _chainLogical(details.primaryDelta!);
+    if (!_chainDecided) {
+      if (_chainCum.abs() < 6) return;
+      _decideChainDrag();
+      _chainDecided = true;
+      if (_chainDragMode == null) return;
+    }
+    _driveChainDrag();
+  }
+
+  void _handleChainDragEnd(DragEndDetails details) {
+    _endChainDrag(_chainLogical(details.velocity.pixelsPerSecond.dx));
+  }
+
+  void _handleChainDragCancel() {
+    _endChainDrag(0);
+  }
+
+  void _decideChainDrag() {
+    final start = _chainStartStation;
+    if (start == null || !_pageController.hasClients) return;
+    final forward = _chainCum < 0;
+    final chain = _chainStations;
+    final target = forward
+        ? pageChain.nextOf(start, chain)
+        : pageChain.previousOf(start, chain);
+    _chainTargetStation = target;
+    _chainStartFacePixels = _pageController.position.pixels;
+    _chainStartFaceSlot = (_pageController.page ?? 0).round();
+    if (target == null) {
+      _chainDragMode = _ChainFaceDragMode.bounce;
+      return;
+    }
+    switch (target.kind) {
+      case ChainStationKind.face:
+        if (start.kind == ChainStationKind.pager &&
+            target.section == start.section) {
+          // Back to the pager's own first page (the face station
+          // is the pager's page 0): still a pager move.
+          _chainDragMode = _ChainFaceDragMode.pager;
+          _chainPager = pageChain.pagerFor(target.section);
+          _chainStartPagerPage =
+              _chainPager?.page ?? start.pagerIndex.toDouble();
+        } else {
+          _chainDragMode = _ChainFaceDragMode.face;
+        }
+      case ChainStationKind.pager:
+        if (target.section == start.section) {
+          _chainDragMode = _ChainFaceDragMode.pager;
+          _chainPager = pageChain.pagerFor(target.section);
+          _chainStartPagerPage =
+              _chainPager?.page ?? target.pagerIndex.toDouble();
+        } else {
+          // The previous section's last pager page: drive the
+          // face across and stage the pager landing before the
+          // face slides into view.
+          _chainDragMode = _ChainFaceDragMode.face;
+          final adapter = pageChain.pagerFor(target.section);
+          _chainStagedSection = target.section;
+          _chainStagedFrom = adapter?.page.round();
+          pageChain.stagePagerJump(target.section, target.pagerIndex);
+        }
+      case ChainStationKind.route:
+        _chainDragMode = _ChainFaceDragMode.routePush;
+        _chainGuestBackward = !forward;
+        _chainGuest = BaseNavigator.pushChainStation(
+          Navigator.of(context),
+          target,
+          enterFromLeft: !forward,
+        );
+    }
+  }
+
+  void _driveChainDrag() {
+    if (!_pageController.hasClients) return;
+    final position = _pageController.position;
+    final width = position.viewportDimension;
+    switch (_chainDragMode) {
+      case _ChainFaceDragMode.pager:
+        _chainPager?.dragTo(_chainStartPagerPage - _chainCum / width);
+      case _ChainFaceDragMode.face || _ChainFaceDragMode.bounce:
+        var pixels = _chainStartFacePixels - _chainCum;
+        if (pixels < position.minScrollExtent) {
+          pixels =
+              position.minScrollExtent +
+              (pixels - position.minScrollExtent) * 0.35;
+        }
+        if (pixels > position.maxScrollExtent) {
+          pixels =
+              position.maxScrollExtent +
+              (pixels - position.maxScrollExtent) * 0.35;
+        }
+        position.jumpTo(pixels);
+      case _ChainFaceDragMode.routePush:
+        _chainGuest?.controller?.value = (_chainCum.abs() / width).clamp(
+          0.0,
+          1.0,
+        );
+      case null:
+        break;
+    }
+  }
+
+  void _endChainDrag(double velocityPx) {
+    if (!_chainDecided || !_pageController.hasClients) return;
+    _chainDecided = false;
+    final width = _pageController.position.viewportDimension;
+    final velocity = velocityPx / width;
+    final target = _chainTargetStation;
+    switch (_chainDragMode) {
+      case _ChainFaceDragMode.pager:
+        final adapter = _chainPager;
+        if (adapter == null || target == null) return;
+        final startPage = _chainStartPagerPage.round();
+        final progress = (adapter.page - startPage).abs();
+        final complete =
+            (target.pagerIndex > startPage
+                ? velocity <= -kChainFlingVelocity ||
+                      (progress > 0.5 && velocity < kChainFlingVelocity)
+                : velocity >= kChainFlingVelocity ||
+                      (progress > 0.5 && velocity > -kChainFlingVelocity));
+        adapter.settleTo(complete ? target.pagerIndex : startPage);
+      case _ChainFaceDragMode.face:
+        if (target == null) return;
+        final startSlot = _chainStartFaceSlot;
+        final targetSlot = _slotForLabel(target.section);
+        final current = _pageController.page ?? startSlot.toDouble();
+        final progress = (current - startSlot).abs();
+        final complete =
+            (targetSlot > startSlot
+                ? velocity <= -kChainFlingVelocity ||
+                      (progress > 0.5 && velocity < kChainFlingVelocity)
+                : velocity >= kChainFlingVelocity ||
+                      (progress > 0.5 && velocity > -kChainFlingVelocity));
+        final settle = _pageController.animateToPage(
+          complete ? targetSlot : startSlot,
+          duration: kTabScrollDuration,
+          curve: AppCurves.easeOut,
+        );
+        if (!complete && _chainStagedSection != null) {
+          final stagedSection = _chainStagedSection!;
+          final stagedFrom = _chainStagedFrom;
+          settle.whenComplete(() {
+            if (stagedFrom != null) {
+              pageChain.stagePagerJump(stagedSection, stagedFrom);
+            } else {
+              pageChain.clearStagedPagerJump(
+                stagedSection,
+                target.pagerIndex,
+              );
+            }
+          });
+        }
+      case _ChainFaceDragMode.bounce:
+        _pageController.animateToPage(
+          _chainStartFaceSlot,
+          duration: kTabScrollDuration,
+          curve: AppCurves.easeOut,
+        );
+      case _ChainFaceDragMode.routePush:
+        final guest = _chainGuest;
+        if (guest == null || guest.controller == null || target == null) {
+          return;
+        }
+        final guestController = guest.controller!;
+        final progress = guestController.value;
+        final complete = _chainGuestBackward
+            ? velocity >= kChainFlingVelocity ||
+                  (progress > 0.5 && velocity > -kChainFlingVelocity)
+            : velocity <= -kChainFlingVelocity ||
+                  (progress > 0.5 && velocity < kChainFlingVelocity);
+        if (complete) {
+          final settled = guestController.animateTo(
+            1.0,
+            duration: kChainRouteSettleDuration,
+            curve: AppCurves.pageRoute,
+          );
+          if (_chainGuestBackward) {
+            // Once the guest covers the shell, land the face on
+            // the guest's section so popping it later reveals its
+            // own face, not the one the drag started from.
+            settled.whenComplete(() => jumpToSection(target.section));
+          }
+        } else {
+          final navigator = Navigator.of(context);
+          guestController
+              .animateBack(
+                0.0,
+                duration: kChainRouteSettleDuration,
+                curve: AppCurves.pageRoute,
+              )
+              .whenComplete(() {
+                if (guest.isActive) {
+                  navigator.removeRoute(guest.route);
+                }
+              });
+        }
+      case null:
+        break;
+    }
+    _chainDragMode = null;
+    _chainGuest = null;
   }
 
   /// T393 (user: 「能否设计成左右滑动进入/返回下一页/上一页」):
@@ -634,13 +952,15 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
     // swipe can never fire inside one.
     final swipeable =
         ref.watch(isMobileViewProvider) && !globalState.isAndroidTV;
-    return _ActivePageLabelsScope(
-      activeLabels: _activeLabels,
-      child: PageView.builder(
+    _chainSwipeActive = swipeable;
+    final pageView = PageView.builder(
         controller: _pageController,
-        physics: swipeable
-            ? const PageScrollPhysics()
-            : const NeverScrollableScrollPhysics(),
+        // T590: the chain recognizer owns horizontal drags on the
+        // mobile shell (it walks pagers and station pages too,
+        // which a plain PageView scroll cannot), so the PageView
+        // itself no longer scrolls — its position is driven by the
+        // chain layer and by the existing programmatic moves.
+        physics: const NeverScrollableScrollPhysics(),
         onPageChanged: swipeable ? _handlePageChanged : null,
         scrollBehavior: ScrollConfiguration.of(
           context,
@@ -661,7 +981,16 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
         itemBuilder: (context, index) {
           return widget.pageBuilder(context, _order?[index] ?? index);
         },
-      ),
+      );
+    return _ActivePageLabelsScope(
+      activeLabels: _activeLabels,
+      child: swipeable
+          ? Listener(
+              onPointerDown: _handleChainPointerDown,
+              behavior: HitTestBehavior.translucent,
+              child: pageView,
+            )
+          : pageView,
     );
   }
 }

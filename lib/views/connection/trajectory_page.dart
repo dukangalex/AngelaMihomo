@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/common/page_chain.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/providers/providers.dart';
@@ -55,17 +56,25 @@ class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
   late final TextEditingController _footerSearchController;
   late final FocusNode _footerSearchFocusNode;
 
+  // T590: the connections/logs tabs are page-chain stations —
+  // the chain's pager adapter drives this same controller, so
+  // swipes and tab taps can never disagree about the position.
+  late final TabControllerChainPagerAdapter _tabChainAdapter;
+
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this)
       ..addListener(_handleTabChanged);
+    _tabChainAdapter = TabControllerChainPagerAdapter(_tabController);
+    pageChain.registerPager(PageLabel.connections, _tabChainAdapter);
     _footerSearchController = TextEditingController();
     _footerSearchFocusNode = FocusNode();
   }
 
   @override
   void dispose() {
+    pageChain.unregisterPager(PageLabel.connections, _tabChainAdapter);
     _tabController.dispose();
     _footerSearchController.dispose();
     _footerSearchFocusNode.dispose();

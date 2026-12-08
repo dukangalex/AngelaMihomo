@@ -10,6 +10,12 @@ class SlidePages extends ConsumerStatefulWidget {
   final bool animate;
   final bool scrollable;
 
+  /// T590: an externally owned controller, when the owner needs
+  /// to drive the slide itself (the page chain's pager adapter).
+  /// The owner creates it with the current index as its initial
+  /// page and disposes it; SlidePages only borrows it.
+  final PageController? controller;
+
   const SlidePages({
     super.key,
     required this.index,
@@ -17,6 +23,7 @@ class SlidePages extends ConsumerStatefulWidget {
     this.scrollable = true,
     required this.onChanged,
     required this.children,
+    this.controller,
   });
 
   @override
@@ -24,7 +31,8 @@ class SlidePages extends ConsumerStatefulWidget {
 }
 
 class _SlidePagesState extends ConsumerState<SlidePages> {
-  late final _controller = PageController(initialPage: widget.index);
+  late final _controller =
+      widget.controller ?? PageController(initialPage: widget.index);
   late bool _scrollable = widget.scrollable;
 
   bool get _isScrolling =>
@@ -65,7 +73,9 @@ class _SlidePagesState extends ConsumerState<SlidePages> {
 
   @override
   void dispose() {
-    _controller.dispose();
+    if (widget.controller == null) {
+      _controller.dispose();
+    }
     super.dispose();
   }
 
