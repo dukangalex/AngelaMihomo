@@ -331,12 +331,16 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
         icon: const Icon(Icons.sort),
         iconSize: 26,
       ),
-      // T436: the profiles/nodes slide switch — the node
-      // library's top-level entrance, level with the
-      // subscription list (upstream Bettbox's arrangement).
+      // T436: the profiles/nodes slide switch — the
+      // independent nodes page's top-level entrance, level
+      // with the subscription list (upstream Bettbox's
+      // arrangement). T589: the page is titled 独立节点
+      // (independentNodes), not the generic node key.
       IconButton(
         onPressed: () => ref.read(profilesSlideProvider.notifier).toggle(),
-        tooltip: _showNodes ? appLocalizations.profiles : appLocalizations.node,
+        tooltip: _showNodes
+            ? appLocalizations.profiles
+            : appLocalizations.independentNodes,
         icon: Icon(
           _showNodes ? Icons.description_outlined : Icons.hive_outlined,
         ),
@@ -360,7 +364,9 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
     final faceSwipeOwnsDrag =
         ref.watch(isMobileViewProvider) && !globalState.isAndroidTV;
     return CommonScaffold(
-      title: showNodes ? appLocalizations.node : appLocalizations.profiles,
+      title: showNodes
+          ? appLocalizations.independentNodes
+          : appLocalizations.profiles,
       actions: _buildActions(),
       body: SlidePages(
         index: showNodes ? 1 : 0,
