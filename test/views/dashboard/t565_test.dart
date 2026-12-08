@@ -354,12 +354,13 @@ void main() {
       expect(f, findsOneWidget, reason: 'the long name is present whole');
       final rect = tester.getRect(f);
       // The name lives inside the pair's right half
-      // (design x 225..393) — shrink-fitted, never
-      // clipped by the piece or the panel.
-      expect(rect.left, greaterThanOrEqualTo(225));
+      // (design x 209..393 since T568's equal split)
+      // — shrink-fitted, never clipped by the piece
+      // or the panel.
+      expect(rect.left, greaterThanOrEqualTo(209));
       expect(rect.right, lessThanOrEqualTo(393 + 0.5));
-      expect(rect.top, greaterThanOrEqualTo(176));
-      expect(rect.bottom, lessThanOrEqualTo(244 + 0.5));
+      expect(rect.top, greaterThanOrEqualTo(184));
+      expect(rect.bottom, lessThanOrEqualTo(252 + 0.5));
       expect(tester.takeException(), isNull);
     });
 

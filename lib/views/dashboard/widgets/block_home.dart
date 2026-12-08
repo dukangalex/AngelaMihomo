@@ -132,7 +132,7 @@ class BlockHomeData {
   final String testingLabel;
 
   // Zodiac strip.
-  final String zodiacLabel; // 星座主题
+  final String zodiacLabel; // 主题 (T568: shortened from 星座主题）
   final String activeZodiac;
   final void Function(String signId) onZodiacTap;
 
@@ -425,6 +425,18 @@ class BlockPalette {
   /// changes. The const palettes below carry only the
   /// no-zodiac fallback (the skeleton accent); production
   /// always has a zodiac in scope.
+  /// T568: the plump dome's sheen and shade strengths
+  /// for the sub-tier pieces (the control cluster and
+  /// the data tiles — the finalized sample's two
+  /// plump families). The dome is a single vertical
+  /// gradient: a bright crown fading through the
+  /// piece's own face into a soft bottom shade, so
+  /// the card reads as a rounded solid in both
+  /// themes — the light face carries the fullness
+  /// too (the user's explicit call on the sample).
+  final double plumpSheenOp;
+  final double plumpShadeOp;
+
   final Color valueColor;
 
   /// The switch track's lit colour (T532): resolved by
@@ -459,6 +471,8 @@ class BlockPalette {
     required this.off,
     required this.icon,
     required this.accent,
+    required this.plumpSheenOp,
+    required this.plumpShadeOp,
     required this.valueColor,
     required this.switchTrack,
     required this.glowOp,
@@ -525,6 +539,8 @@ class BlockPalette {
     off: Color(0xFF8494B0),
     icon: Color(0xFFD9E1EF),
     accent: Color(0xFF84B4DC),
+    plumpSheenOp: 0.24,
+    plumpShadeOp: 0.20,
     valueColor: Color(0xFF84B4DC),
     switchTrack: Color(0xFF84B4DC),
     glowOp: 0.16,
@@ -564,6 +580,8 @@ class BlockPalette {
     off: Color(0xFF8494A7),
     icon: Color(0xFF33536F),
     accent: Color(0xFF2F6DB3),
+    plumpSheenOp: 0.80,
+    plumpShadeOp: 0.10,
     valueColor: Color(0xFF2F6DB3),
     switchTrack: Color(0xFF2F6DB3),
     glowOp: 0.38,
@@ -603,6 +621,8 @@ class BlockPalette {
       off: off,
       icon: icon,
       accent: accent,
+      plumpSheenOp: plumpSheenOp,
+      plumpShadeOp: plumpShadeOp,
       valueColor: valueColor,
       switchTrack: switchTrack,
       glowOp: glowOp,
@@ -780,18 +800,6 @@ Path _piecePath(_PieceLayout p) {
   return path;
 }
 
-// Knob-centre fractions along each edge's traversal
-// (the layout passes absolute design centres; these
-// convert them into the generator's fraction form).
-double _sTop(Rect r, double rad, double cx) =>
-    (cx - (r.left + rad)) / (r.width - 2 * rad);
-double _sBottom(Rect r, double rad, double cx) =>
-    ((r.right - rad) - cx) / (r.width - 2 * rad);
-double _sRight(Rect r, double rad, double cy) =>
-    (cy - (r.top + rad)) / (r.height - 2 * rad);
-double _sLeft(Rect r, double rad, double cy) =>
-    ((r.bottom - rad) - cy) / (r.height - 2 * rad);
-
 /// Splits [total] across [base] widths in proportion
 /// (the layout's rows keep the samples' width ratios
 /// while the module-gap setting moves the gaps).
@@ -831,21 +839,28 @@ class _PanelLayout {
 /// language follows the approved sample's three
 /// tiers: the hero is the one strong card and now
 /// spans the full row width (every module shares
-/// the one left/right grid edge); the control
-/// cluster — the mode/VPN row and the pair row — is
-/// the only family still carrying the interlocking
-/// tongue seams; the subscription is the only other
-/// large card, clean-rounded; the statistics and
-/// network tiles and the zodiac strip are clean.
-/// The height the dissolved full-width rows free
-/// (the system proxy's and the selection's separate
-/// seats plus one row gap) is spent on fullness —
-/// taller pieces with fuller seats — never on text:
-/// at the standard gap the stack stands 730 units
-/// tall (T563: 726), the user's phone stays
-/// width-bound at 0.9221, and the T554 account —
-/// gap pass-through, budget filled, no dead band —
-/// holds.
+/// the one left/right grid edge); the subscription
+/// is the only other large card, clean-rounded; the
+/// statistics and network tiles and the zodiac
+/// strip are clean. The height the dissolved
+/// full-width rows free (the system proxy's and the
+/// selection's separate seats plus one row gap) is
+/// spent on fullness — taller pieces with fuller
+/// seats — never on text: at the standard gap the
+/// stack stands 730 units tall (T563: 726), the
+/// user's phone stays width-bound at 0.9221, and
+/// the T554 account — gap pass-through, budget
+/// filled, no dead band — holds.
+/// T568 (finalized sample, user 样图定版）: the
+/// control cluster's tongue seams are retired —
+/// the four controls are independent cards in a
+/// strict 2×2 (equal halves, equal 68-unit rows,
+/// one shared split line), plump-rounded at radius
+/// 30 with the painter's dome treatment; the six
+/// data cells form a strict equal 3×2 at radius
+/// 27. The taller switch row is paid for out of
+/// the vertical gaps, so the stack still stands
+/// 730.
 _PanelLayout _phoneLayout(double gapScale) {
   // The clamp's 0.2 lower bound is a defensive floor
   // only: the setting itself never goes below 0.5,
@@ -856,11 +871,26 @@ _PanelLayout _phoneLayout(double gapScale) {
   const marginX = 18.0;
   const innerW = 411 - 2 * marginX;
   const r = 20.0;
+  // T568 (finalized sample): the control cluster's
+  // cards take the sample's plump radius (30) and
+  // the data tiles theirs (27); the hero, the
+  // subscription, the node strip and the zodiac
+  // band keep the standing 20. With the cluster's
+  // seams retired (below) nothing constrains the
+  // larger corner arcs.
+  const rCluster = 30.0;
+  const rTile = 27.0;
   const knobH = 10.5;
   const kwCap = 23.0;
-  final rowGap = 12 * gapScale;
+  // T568: the switch row grows to the pair row's
+  // height so the cluster's two rows stand equal
+  // (68) — the 12 units come out of the vertical
+  // gaps (row gap 12 → 10, band gap 8 → 6), the
+  // sample's own trade, so the stack still stands
+  // 730 tall and the T554 account holds.
+  final rowGap = 10 * gapScale;
   final colGap = 7 * gapScale;
-  final bandGap = 8 * gapScale;
+  final bandGap = 6 * gapScale;
   // T565: the subscription and the current-node
   // strip are one story — a tighter gap binds them.
   final storyGap = 6 * gapScale;
@@ -886,26 +916,32 @@ _PanelLayout _phoneLayout(double gapScale) {
   );
   y += 96 + rowGap;
 
-  // 2/3 — Mode / VPN: the switch pair leads; the
-  // chain centres ride the two pieces' own centres.
-  final aWidths = _distribute(innerW - colGap, const [120.5, 119]);
-  final modeRect = Rect.fromLTWH(marginX, y, aWidths[0], 56);
+  // 2/3 — Mode / VPN: T568 — the control cluster
+  // is a strict 2×2 of independent cards: this row
+  // and the pair row below share ONE column split
+  // (equal halves, so the split line runs straight
+  // through both rows with zero offset) and ONE
+  // height (68), and the interlocking tongues are
+  // retired — the T565 "seams live on the control
+  // cluster" language ends with the finalized
+  // sample. The pieces' main labels centre in
+  // equal-height cards, so the label centrelines
+  // align within the row by construction.
+  final aWidths = _distribute(innerW - colGap, const [1, 1]);
+  final modeRect = Rect.fromLTWH(marginX, y, aWidths[0], 68);
   final tunRect = Rect.fromLTWH(
     marginX + aWidths[0] + colGap,
     y,
     aWidths[1],
-    56,
+    68,
   );
-  final modeCx = modeRect.center.dx;
-  final tunCx = tunRect.center.dx;
   pieces.add(
     _PieceLayout(
       BlockPiece.mode,
       modeRect,
-      radius: r,
+      radius: rCluster,
       knobH: knobH,
       kwCap: kwCap,
-      knobs: [_KnobSpec(2, -1, _sBottom(modeRect, r, modeCx))],
       gradient: 'blue',
       tier: _BlockTier.sub,
     ),
@@ -914,26 +950,25 @@ _PanelLayout _phoneLayout(double gapScale) {
     _PieceLayout(
       BlockPiece.tun,
       tunRect,
-      radius: r,
+      radius: rCluster,
       knobH: knobH,
       kwCap: kwCap,
-      knobs: [_KnobSpec(0, 1, _sTop(tunRect, r, tunCx))],
       gradient: 'purple',
       tier: _BlockTier.sub,
     ),
   );
-  y += 56 + rowGap;
+  y += 68 + rowGap;
 
   // 4+6 — THE PAIR (T565): system proxy and node
   // selection, shortened, side by side in one row at
-  // the system proxy's seat. The system proxy keeps
-  // its top tongue into the mode block's groove and
-  // throws a tongue right; the selection answers
-  // with the groove and mirrors the VPN block's top
-  // tongue under the VPN seat. The selection's
-  // stacked content (caption / name / location)
-  // shrink-fits its half, never truncates.
-  final pWidths = _distribute(innerW - colGap, const [200, 168]);
+  // the system proxy's seat. T568: the pair takes
+  // the same equal halves as the switch row (the
+  // one shared split line) and stands clean — no
+  // tongues, no grooves. The selection's wider
+  // half-seat only helps its stacked content
+  // (caption / name / location), which still
+  // shrink-fits whole, never truncates.
+  final pWidths = _distribute(innerW - colGap, const [1, 1]);
   final sysRect = Rect.fromLTWH(marginX, y, pWidths[0], 68);
   final groupRect = Rect.fromLTWH(
     marginX + pWidths[0] + colGap,
@@ -941,18 +976,13 @@ _PanelLayout _phoneLayout(double gapScale) {
     pWidths[1],
     68,
   );
-  final pairMid = y + 34;
   pieces.add(
     _PieceLayout(
       BlockPiece.sysProxy,
       sysRect,
-      radius: r,
+      radius: rCluster,
       knobH: knobH,
       kwCap: kwCap,
-      knobs: [
-        _KnobSpec(0, 1, _sTop(sysRect, r, modeCx)),
-        _KnobSpec(1, 1, _sRight(sysRect, r, pairMid)),
-      ],
       gradient: 'teal',
       tier: _BlockTier.sub,
     ),
@@ -961,13 +991,9 @@ _PanelLayout _phoneLayout(double gapScale) {
     _PieceLayout(
       BlockPiece.group,
       groupRect,
-      radius: r,
+      radius: rCluster,
       knobH: knobH,
       kwCap: kwCap,
-      knobs: [
-        _KnobSpec(0, 1, _sTop(groupRect, r, tunCx)),
-        _KnobSpec(3, -1, _sLeft(groupRect, r, pairMid)),
-      ],
       gradient: 'blue',
       tier: _BlockTier.sub,
     ),
@@ -1012,10 +1038,11 @@ _PanelLayout _phoneLayout(double gapScale) {
 
   // 8/9/10 — The running data in the user's order:
   // traffic, connections, memory. Clean tiles since
-  // T565 (the sideways chain belonged to the old
-  // all-seams language; the seams live on the
-  // control cluster only now).
-  final dWidths = _distribute(innerW - 2 * colGap, const [122, 114, 125]);
+  // T565; T568 makes the two data rows a strict
+  // equal 3×2 grid — every cell the same width and
+  // height, the sample's grid — so the widths are
+  // equal thirds here and in the network row below.
+  final dWidths = _distribute(innerW - 2 * colGap, const [1, 1, 1]);
   var dx = marginX;
   Rect dRect(int i) {
     final rect = Rect.fromLTWH(dx, y, dWidths[i], 56);
@@ -1030,7 +1057,7 @@ _PanelLayout _phoneLayout(double gapScale) {
     _PieceLayout(
       BlockPiece.todayTraffic,
       trafficRect,
-      radius: r,
+      radius: rTile,
       knobH: knobH,
       kwCap: kwCap,
       gradient: 'purple',
@@ -1041,7 +1068,7 @@ _PanelLayout _phoneLayout(double gapScale) {
     _PieceLayout(
       BlockPiece.connections,
       connRect,
-      radius: r,
+      radius: rTile,
       knobH: knobH,
       kwCap: kwCap,
       gradient: 'blue',
@@ -1052,7 +1079,7 @@ _PanelLayout _phoneLayout(double gapScale) {
     _PieceLayout(
       BlockPiece.memory,
       memoryRect,
-      radius: r,
+      radius: rTile,
       knobH: knobH,
       kwCap: kwCap,
       gradient: 'blue3',
@@ -1062,10 +1089,13 @@ _PanelLayout _phoneLayout(double gapScale) {
   y += 56 + bandGap;
 
   // 11/12/13 — Network info and the toolbox:
-  // intranet, unlock, toolbox — clean tiles like
-  // the data row above them, bound to it by the
-  // tighter band gap into one quiet data band.
-  final nWidths = _distribute(innerW - 2 * colGap, const [156, 133, 121.5]);
+  // intranet, unlock, toolbox — the grid's second
+  // row of equal thirds (T568), bound to the row
+  // above by the tighter band gap into one quiet
+  // data band. The intranet cell gives up its old
+  // extra width; its masked value shrink-fits the
+  // equal cell whole, as the sample's does.
+  final nWidths = _distribute(innerW - 2 * colGap, const [1, 1, 1]);
   var nx = marginX;
   Rect nRect(int i) {
     final rect = Rect.fromLTWH(nx, y, nWidths[i], 56);
@@ -1080,7 +1110,7 @@ _PanelLayout _phoneLayout(double gapScale) {
     _PieceLayout(
       BlockPiece.intranet,
       intranetRect,
-      radius: r,
+      radius: rTile,
       knobH: knobH,
       kwCap: kwCap,
       gradient: 'blue3',
@@ -1091,7 +1121,7 @@ _PanelLayout _phoneLayout(double gapScale) {
     _PieceLayout(
       BlockPiece.unlock,
       unlockRect,
-      radius: r,
+      radius: rTile,
       knobH: knobH,
       kwCap: kwCap,
       gradient: 'magenta',
@@ -1102,7 +1132,7 @@ _PanelLayout _phoneLayout(double gapScale) {
     _PieceLayout(
       BlockPiece.toolbox,
       toolboxRect,
-      radius: r,
+      radius: rTile,
       knobH: knobH,
       kwCap: kwCap,
       gradient: 'orange',
@@ -1157,11 +1187,20 @@ _PanelLayout _phoneLayout(double gapScale) {
 /// over (hero 92, switches 58, pair 68, subscription
 /// 190, node 54, tiles 72, band 100), so the duo
 /// stands 556 tall at the standard gap (was 523).
+/// T568: the cluster takes the stack's strict
+/// construction (equal halves, both rows 68, seams
+/// retired, plump radii) and the band trims to 90
+/// to pay for the switch row's growth — the duo
+/// still stands 556.
 _PanelLayout _duoLayout(double gapScale) {
   gapScale = gapScale.clamp(0.2, 1.75);
   const marginX = 18.0;
   const width = 764.0;
   const r = 20.0;
+  // T568: the stack's plump radii ride the reflow
+  // (cluster 30, data tiles 27); the rest keep 20.
+  const rCluster = 30.0;
+  const rTile = 27.0;
   const knobH = 10.5;
   const kwCap = 23.0;
   final rowGap = 12 * gapScale;
@@ -1176,6 +1215,7 @@ _PanelLayout _duoLayout(double gapScale) {
     BlockPiece piece,
     Rect rect, {
     List<_KnobSpec> knobs = const [],
+    double radius = r,
     required String gradient,
     required _BlockTier tier,
   }) {
@@ -1183,7 +1223,7 @@ _PanelLayout _duoLayout(double gapScale) {
       _PieceLayout(
         piece,
         rect,
-        radius: r,
+        radius: radius,
         knobH: knobH,
         kwCap: kwCap,
         knobs: knobs,
@@ -1198,53 +1238,43 @@ _PanelLayout _duoLayout(double gapScale) {
   final heroRect = Rect.fromLTWH(lx, 0, colW, 92);
   add(BlockPiece.hero, heroRect, gradient: 'hero', tier: _BlockTier.main);
   var y = 92 + rowGap;
-  final aWidths = _distribute(colW - innerGap, const [120.5, 119]);
-  final modeRect = Rect.fromLTWH(lx, y, aWidths[0], 58);
-  final tunRect = Rect.fromLTWH(lx + aWidths[0] + innerGap, y, aWidths[1], 58);
+  // T568: the duo's cluster carries the stack's
+  // construction — equal halves (one shared split
+  // line through both rows), equal 68-unit rows,
+  // no tongues.
+  final aWidths = _distribute(colW - innerGap, const [1, 1]);
+  final modeRect = Rect.fromLTWH(lx, y, aWidths[0], 68);
+  final tunRect = Rect.fromLTWH(lx + aWidths[0] + innerGap, y, aWidths[1], 68);
   add(
     BlockPiece.mode,
     modeRect,
-    knobs: [_KnobSpec(2, -1, _sBottom(modeRect, r, modeRect.center.dx))],
+    radius: rCluster,
     gradient: 'blue',
     tier: _BlockTier.sub,
   );
   add(
     BlockPiece.tun,
     tunRect,
-    knobs: [
-      _KnobSpec(0, 1, _sTop(tunRect, r, tunRect.center.dx)),
-      _KnobSpec(2, -1, _sBottom(tunRect, r, tunRect.center.dx)),
-    ],
+    radius: rCluster,
     gradient: 'purple',
     tier: _BlockTier.sub,
   );
-  y += 58 + rowGap;
-  // The pair, at the stack's own widths ratio: the
-  // system proxy's tongue chain mirrors the stack
-  // (top tongue into the mode groove, tongue right,
-  // the selection's groove answering, its own top
-  // tongue under the VPN seat).
-  final pWidths = _distribute(colW - innerGap, const [200, 168]);
+  y += 68 + rowGap;
+  // The pair, at the same equal halves.
+  final pWidths = _distribute(colW - innerGap, const [1, 1]);
   final sysRect = Rect.fromLTWH(lx, y, pWidths[0], 68);
   final groupRect = Rect.fromLTWH(lx + pWidths[0] + innerGap, y, pWidths[1], 68);
-  final pairMid = y + 34;
   add(
     BlockPiece.sysProxy,
     sysRect,
-    knobs: [
-      _KnobSpec(0, 1, _sTop(sysRect, r, modeRect.center.dx)),
-      _KnobSpec(1, 1, _sRight(sysRect, r, pairMid)),
-    ],
+    radius: rCluster,
     gradient: 'teal',
     tier: _BlockTier.sub,
   );
   add(
     BlockPiece.group,
     groupRect,
-    knobs: [
-      _KnobSpec(0, 1, _sTop(groupRect, r, tunRect.center.dx)),
-      _KnobSpec(3, -1, _sLeft(groupRect, r, pairMid)),
-    ],
+    radius: rCluster,
     gradient: 'blue',
     tier: _BlockTier.sub,
   );
@@ -1278,18 +1308,21 @@ _PanelLayout _duoLayout(double gapScale) {
   add(
     BlockPiece.todayTraffic,
     trafficRect,
+    radius: rTile,
     gradient: 'purple',
     tier: _BlockTier.sub,
   );
   add(
     BlockPiece.connections,
     connRect,
+    radius: rTile,
     gradient: 'blue',
     tier: _BlockTier.sub,
   );
   add(
     BlockPiece.memory,
     memoryRect,
+    radius: rTile,
     gradient: 'blue3',
     tier: _BlockTier.sub,
   );
@@ -1298,6 +1331,7 @@ _PanelLayout _duoLayout(double gapScale) {
   add(
     BlockPiece.intranet,
     intranetRect,
+    radius: rTile,
     gradient: 'blue3',
     tier: _BlockTier.sub,
   );
@@ -1313,12 +1347,14 @@ _PanelLayout _duoLayout(double gapScale) {
   add(
     BlockPiece.unlock,
     unlockRect,
+    radius: rTile,
     gradient: 'magenta',
     tier: _BlockTier.sub,
   );
   add(
     BlockPiece.toolbox,
     toolboxRect,
+    radius: rTile,
     gradient: 'orange',
     tier: _BlockTier.sub,
   );
@@ -1326,8 +1362,12 @@ _PanelLayout _duoLayout(double gapScale) {
 
   // The zodiac band spans the full width under both
   // columns — a clean footer strip since T565.
+  // T568: the band gives back 10 units (100 → 90,
+  // still above the stack's 86) to pay for the
+  // switch row's growth to the shared 68, so the
+  // duo still stands 556 tall.
   final bandY = math.max(leftBottom, rightBottom) + rowGap;
-  final zodiacRect = Rect.fromLTWH(marginX, bandY, width - 2 * marginX, 100);
+  final zodiacRect = Rect.fromLTWH(marginX, bandY, width - 2 * marginX, 90);
   add(
     BlockPiece.zodiac,
     zodiacRect,
@@ -1335,7 +1375,7 @@ _PanelLayout _duoLayout(double gapScale) {
     tier: _BlockTier.zodiac,
   );
 
-  return _PanelLayout(Size(width, bandY + 100), pieces);
+  return _PanelLayout(Size(width, bandY + 90), pieces);
 }
 
 /// T559: the three-column reflow for short wide
@@ -1365,6 +1405,10 @@ _PanelLayout _trioLayout(double gapScale) {
   const marginX = 18.0;
   const width = 1156.0;
   const r = 20.0;
+  // T568: the stack's plump radii (cluster 30,
+  // data tiles 27); the rest keep 20.
+  const rCluster = 30.0;
+  const rTile = 27.0;
   const knobH = 10.5;
   const kwCap = 23.0;
   final rowGap = 12 * gapScale;
@@ -1380,6 +1424,7 @@ _PanelLayout _trioLayout(double gapScale) {
     BlockPiece piece,
     Rect rect, {
     List<_KnobSpec> knobs = const [],
+    double radius = r,
     required String gradient,
     required _BlockTier tier,
   }) {
@@ -1387,7 +1432,7 @@ _PanelLayout _trioLayout(double gapScale) {
       _PieceLayout(
         piece,
         rect,
-        radius: r,
+        radius: radius,
         knobH: knobH,
         kwCap: kwCap,
         knobs: knobs,
@@ -1398,52 +1443,47 @@ _PanelLayout _trioLayout(double gapScale) {
   }
 
   // Column A: hero, mode/VPN, the T565 pair
-  // (system proxy + node selection).
+  // (system proxy + node selection). T568: the
+  // cluster carries the stack's construction —
+  // equal halves (one shared split line), both
+  // rows 68, seams retired, plump radii. Column A
+  // stays the short column, so the trio's total
+  // (driven by column C) is unchanged.
   final heroRect = Rect.fromLTWH(ax, 0, colW, 124);
   add(BlockPiece.hero, heroRect, gradient: 'hero', tier: _BlockTier.main);
   var y = 124 + rowGap;
-  final aWidths = _distribute(colW - innerGap, const [120.5, 119]);
-  final modeRect = Rect.fromLTWH(ax, y, aWidths[0], 66);
-  final tunRect = Rect.fromLTWH(ax + aWidths[0] + innerGap, y, aWidths[1], 66);
+  final aWidths = _distribute(colW - innerGap, const [1, 1]);
+  final modeRect = Rect.fromLTWH(ax, y, aWidths[0], 68);
+  final tunRect = Rect.fromLTWH(ax + aWidths[0] + innerGap, y, aWidths[1], 68);
   add(
     BlockPiece.mode,
     modeRect,
-    knobs: [_KnobSpec(2, -1, _sBottom(modeRect, r, modeRect.center.dx))],
+    radius: rCluster,
     gradient: 'blue',
     tier: _BlockTier.sub,
   );
   add(
     BlockPiece.tun,
     tunRect,
-    knobs: [
-      _KnobSpec(0, 1, _sTop(tunRect, r, tunRect.center.dx)),
-      _KnobSpec(2, -1, _sBottom(tunRect, r, tunRect.center.dx)),
-    ],
+    radius: rCluster,
     gradient: 'purple',
     tier: _BlockTier.sub,
   );
-  y += 66 + rowGap;
-  final pWidths = _distribute(colW - innerGap, const [200, 168]);
+  y += 68 + rowGap;
+  final pWidths = _distribute(colW - innerGap, const [1, 1]);
   final sysRect = Rect.fromLTWH(ax, y, pWidths[0], 68);
   final groupRect = Rect.fromLTWH(ax + pWidths[0] + innerGap, y, pWidths[1], 68);
-  final pairMid = y + 34;
   add(
     BlockPiece.sysProxy,
     sysRect,
-    knobs: [
-      _KnobSpec(0, 1, _sTop(sysRect, r, modeRect.center.dx)),
-      _KnobSpec(1, 1, _sRight(sysRect, r, pairMid)),
-    ],
+    radius: rCluster,
     gradient: 'teal',
     tier: _BlockTier.sub,
   );
   add(
     BlockPiece.group,
     groupRect,
-    knobs: [
-      _KnobSpec(0, 1, _sTop(groupRect, r, tunRect.center.dx)),
-      _KnobSpec(3, -1, _sLeft(groupRect, r, pairMid)),
-    ],
+    radius: rCluster,
     gradient: 'blue',
     tier: _BlockTier.sub,
   );
@@ -1481,18 +1521,21 @@ _PanelLayout _trioLayout(double gapScale) {
   add(
     BlockPiece.todayTraffic,
     trafficRect,
+    radius: rTile,
     gradient: 'purple',
     tier: _BlockTier.sub,
   );
   add(
     BlockPiece.connections,
     connRect,
+    radius: rTile,
     gradient: 'blue',
     tier: _BlockTier.sub,
   );
   add(
     BlockPiece.memory,
     memoryRect,
+    radius: rTile,
     gradient: 'blue3',
     tier: _BlockTier.sub,
   );
@@ -1500,11 +1543,18 @@ _PanelLayout _trioLayout(double gapScale) {
   add(
     BlockPiece.intranet,
     intranetRect,
+    radius: rTile,
     gradient: 'blue3',
     tier: _BlockTier.sub,
   );
   final unlockRect = Rect.fromLTWH(cx, 56 + rowGap + 56 + rowGap, colW, 50);
-  add(BlockPiece.unlock, unlockRect, gradient: 'magenta', tier: _BlockTier.sub);
+  add(
+    BlockPiece.unlock,
+    unlockRect,
+    radius: rTile,
+    gradient: 'magenta',
+    tier: _BlockTier.sub,
+  );
   final toolboxRect = Rect.fromLTWH(
     cx,
     56 + rowGap + 56 + rowGap + 50 + rowGap,
@@ -1514,6 +1564,7 @@ _PanelLayout _trioLayout(double gapScale) {
   add(
     BlockPiece.toolbox,
     toolboxRect,
+    radius: rTile,
     gradient: 'orange',
     tier: _BlockTier.sub,
   );
@@ -1576,11 +1627,18 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   const rNode = 78.0;
   const rZodiac = 64.0;
   const rSub = 123.0;
-  const rStats = 70.0;
-  const rEntry = 71.0;
-  const rPair = 78.0;
-  const rGroup = 61.0;
-  const rIp = 37.0;
+  // T568: the sub-tier radii follow the T549
+  // discipline at the phone's NEW ratios — the
+  // cluster's 30/68 for the control pieces (stats
+  // entry rows, the system proxy, the selection)
+  // and the tiles' 27/56 for the data pieces
+  // (statistics, intranet, unlock/toolbox).
+  const rStats = 96.0;
+  const rEntry = 80.0;
+  const rPair = 88.0;
+  const rCluster = 83.0;
+  const rGroup = 88.0;
+  const rIp = 41.0;
   const knobMain = 44.0;
   const knobZodiac = 34.0;
   const knobSub = 38.0;
@@ -1597,9 +1655,10 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
 
   // Left column: hero, mode/VPN, system proxy.
   // T565: the hero's outline is clean like the other
-  // kinds' — the seams live on the control cluster
-  // (the mode groove and the system proxy's tongue
-  // below) only.
+  // kinds'. T568: the last cluster seams (the mode
+  // groove, the system proxy's tongue) are retired
+  // here too — every piece on the page is a clean,
+  // independent card now.
   final heroRect = Rect.fromLTWH(0, 0, colW, 360);
   pieces.add(
     _PieceLayout(
@@ -1623,7 +1682,6 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
 
   final modeRect = aRect(0);
   final tunRect = aRect(1);
-  final modeCx = modeRect.center.dx;
   pieces.add(
     _PieceLayout(
       BlockPiece.mode,
@@ -1631,7 +1689,6 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
       radius: rEntry,
       knobH: knobSub,
       kwCap: kwCap,
-      knobs: [_KnobSpec(2, -1, _sBottom(modeRect, rEntry, modeCx))],
       gradient: 'blue',
       tier: _BlockTier.sub,
     ),
@@ -1653,10 +1710,9 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
     _PieceLayout(
       BlockPiece.sysProxy,
       sysRect,
-      radius: rPair,
+      radius: rCluster,
       knobH: knobSub,
       kwCap: kwCap,
-      knobs: [_KnobSpec(0, 1, _sTop(sysRect, rPair, modeCx))],
       gradient: 'teal',
       tier: _BlockTier.sub,
     ),
@@ -1985,14 +2041,23 @@ class _BlockPainter extends CustomPainter {
       canvas.save();
       canvas.clipPath(shadowClip);
       canvas.save();
-      canvas.translate(0, desktop ? 22 : 11);
+      // T568: the plump families (sub tier) sit on a
+      // larger, softer far shadow — the sample's
+      // 14-unit drop with its wide blur — so the
+      // rounded solid lifts off the page; the other
+      // tiers keep the standing shadow.
+      final plump = piece.tier == _BlockTier.sub;
+      canvas.translate(0, plump ? (desktop ? 28 : 14) : (desktop ? 22 : 11));
       canvas.drawPath(
         path,
         Paint()
           ..color = palette.shadowColor.withValues(
             alpha: palette.shadowFarAlpha,
           )
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, desktop ? 19 : 9.5),
+          ..maskFilter = MaskFilter.blur(
+            BlurStyle.normal,
+            plump ? (desktop ? 32 : 16) : (desktop ? 19 : 9.5),
+          ),
       );
       canvas.restore();
       canvas.save();
@@ -2048,21 +2113,52 @@ class _BlockPainter extends CustomPainter {
       // top edge that models the surface as a body, not
       // a decal. One extra gradient fill per piece, no
       // blur, no new pass structure.
-      canvas.drawPath(
-        path,
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            stops: const [0, 0.55],
-            colors: [
-              const Color(
-                0xFFFFFFFF,
-              ).withValues(alpha: palette._sheenAlpha(piece.tier)),
-              const Color(0xFFFFFFFF).withValues(alpha: 0),
-            ],
-          ).createShader(rect),
-      );
+      // T568: the sub tier's sheen becomes the
+      // sample's dome — the crown stays bright a
+      // little longer, the face clears through the
+      // middle, and a soft shade settles at the
+      // bottom edge, so the plump cards read as
+      // rounded solids rather than lit decals. The
+      // main and zodiac tiers keep the T557 sheen.
+      if (piece.tier == _BlockTier.sub) {
+        canvas.drawPath(
+          path,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: const [0, 0.44, 0.62, 1],
+              colors: [
+                const Color(
+                  0xFFFFFFFF,
+                ).withValues(alpha: palette.plumpSheenOp),
+                const Color(
+                  0xFFFFFFFF,
+                ).withValues(alpha: palette.plumpSheenOp * 0.3),
+                const Color(0xFFFFFFFF).withValues(alpha: 0),
+                const Color(
+                  0xFF000000,
+                ).withValues(alpha: palette.plumpShadeOp),
+              ],
+            ).createShader(rect),
+        );
+      } else {
+        canvas.drawPath(
+          path,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: const [0, 0.55],
+              colors: [
+                const Color(
+                  0xFFFFFFFF,
+                ).withValues(alpha: palette._sheenAlpha(piece.tier)),
+                const Color(0xFFFFFFFF).withValues(alpha: 0),
+              ],
+            ).createShader(rect),
+        );
+      }
       // Outline stroke.
       canvas.drawPath(
         path,
@@ -4394,6 +4490,17 @@ extension _PieceContentBlocks on _PieceContent {
       // (zodiacSignColor's tonal pressing, unchanged),
       // a white vector glyph, and for the active sign
       // a white outer ring.
+      // T568 (finalized sample): the disc gains its
+      // raised relief — a domed light/shade gradient
+      // over the sign's own colour (bright crown,
+      // clear face, shaded foot) and a soft drop
+      // shadow under the disc, in both themes. The
+      // base colour stays the sign colour itself
+      // (the gradient only models light over it),
+      // the glyph is untouched, and the selected
+      // disc's white ring rides on top exactly as
+      // before, still unmistakable against the dome.
+      final dark = palette.brightness == Brightness.dark;
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => data.onZodiacTap(id),
@@ -4404,6 +4511,34 @@ extension _PieceContentBlocks on _PieceContent {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: color,
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: const [0, 0.35, 0.62, 1],
+                colors: [
+                  const Color(
+                    0xFFFFFFFF,
+                  ).withValues(alpha: dark ? 0.36 : 0.62),
+                  const Color(
+                    0xFFFFFFFF,
+                  ).withValues(alpha: dark ? 0.12 : 0.26),
+                  const Color(0xFFFFFFFF).withValues(alpha: 0),
+                  (dark
+                          ? const Color(0xFF000000)
+                          : const Color(0xFF462C78))
+                      .withValues(alpha: dark ? 0.30 : 0.20),
+                ],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: (dark
+                          ? const Color(0xFF000000)
+                          : const Color(0xFF50378C))
+                      .withValues(alpha: dark ? 0.45 : 0.30),
+                  blurRadius: u(6),
+                  offset: Offset(0, u(3)),
+                ),
+              ],
               border: selected
                   ? Border.all(color: Colors.white, width: u(ringW))
                   : null,
@@ -4430,11 +4565,24 @@ extension _PieceContentBlocks on _PieceContent {
               // font clamp the old 72 measure stacked
               // four lines (240) past the strip's 212
               // and clipped the last character.
-              width: u(desktop ? 104 : 32),
-              child: Text(
-                data.zodiacLabel,
-                textAlign: TextAlign.center,
-                style: ink.style(desktop ? 40 : 13, ink.aux),
+              // T568: the label is the short form now
+              // （主题 and its locale equivalents) and
+              // rides one line; the phone measure
+              // widens to 40 for the two glyphs, and a
+              // scale-down fit guards any locale whose
+              // word runs wider at the font clamp —
+              // shrunk whole, never clipped, never
+              // stacked.
+              width: u(desktop ? 104 : 40),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  data.zodiacLabel,
+                  maxLines: 1,
+                  softWrap: false,
+                  textAlign: TextAlign.center,
+                  style: ink.style(desktop ? 40 : 13, ink.aux),
+                ),
               ),
             ),
           ),

@@ -1676,7 +1676,7 @@
   "homeStatusLabel": "Состояние",
   "homeDurationLabel": "Время работы",
   "homeGroupLabel": "Выбор узла",
-  "homeZodiacLabel": "Тема зодиака",
+  "homeZodiacLabel": "Тема",
   "homePowerHint": "Долгое нажатие — перезапуск ядра",
   "homeSwitchOn": "Вкл",
   "homeSwitchOff": "Выкл",

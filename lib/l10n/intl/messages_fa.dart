@@ -1435,7 +1435,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeSwitchOn": MessageLookupByLibrary.simpleMessage("روشن"),
     "homeTrackWidth": MessageLookupByLibrary.simpleMessage("عرض مسیر"),
     "homeUploadLabel": MessageLookupByLibrary.simpleMessage("سرعت آپلود"),
-    "homeZodiacLabel": MessageLookupByLibrary.simpleMessage("تم زودیاک"),
+    "homeZodiacLabel": MessageLookupByLibrary.simpleMessage("تم"),
     "host": MessageLookupByLibrary.simpleMessage("هاست"),
     "hostsDesc": MessageLookupByLibrary.simpleMessage(
       "افزودن Hosts به پروفایل فعلی",

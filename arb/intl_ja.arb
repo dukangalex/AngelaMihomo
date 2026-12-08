@@ -1676,7 +1676,7 @@
   "homeStatusLabel": "接続状態",
   "homeDurationLabel": "接続時間",
   "homeGroupLabel": "ノード選択",
-  "homeZodiacLabel": "星座テーマ",
+  "homeZodiacLabel": "テーマ",
   "homePowerHint": "長押しでコア再起動",
   "homeSwitchOn": "オン",
   "homeSwitchOff": "オフ",
