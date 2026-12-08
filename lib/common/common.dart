@@ -11,7 +11,7 @@ export 'converter/local_converter.dart';
 export 'converter/local_converter_service.dart';
 export 'converter_bundle.g.dart';
 export 'converter_deploy.dart';
-export 'converter_oauth.dart';
+export 'converter_token.dart';
 export 'converter_secure_store.dart';
 export 'datetime.dart';
 export 'error_toast_deduper.dart';

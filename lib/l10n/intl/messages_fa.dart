@@ -793,9 +793,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "رمز عبور دسترسی به RESTful API",
     ),
-    "converterAuthorizeHint": MessageLookupByLibrary.simpleMessage(
-      "صفحهٔ مجوزدهی Cloudflare در مرورگرتان باز است: با حساب خودتان وارد شوید و «Authorize» را بزنید؛ پس از آن استقرار به‌صورت خودکار همین‌جا ادامه پیدا می‌کند.",
-    ),
     "converterBundledVersion": MessageLookupByLibrary.simpleMessage(
       "نسخهٔ همراه برنامه",
     ),
@@ -822,16 +819,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "ورودی (گره‌ها یا اشتراک‌ها، هر کدام در یک خط)",
     ),
     "converterErrAuthNeeded": MessageLookupByLibrary.simpleMessage(
-      "ابتدا مجوزدهی Cloudflare لازم است.",
+      "ابتدا یک توکن Cloudflare لازم است: «استقرار با یک لمس» را بزنید و یک توکن بچسبانید.",
     ),
     "converterErrBundle": MessageLookupByLibrary.simpleMessage(
       "پروندهٔ مبدل داخل بستهٔ برنامه آسیب دیده است. لطفاً برنامه را دوباره نصب کنید.",
     ),
     "converterErrChainRequired": MessageLookupByLibrary.simpleMessage(
       "تبدیل زنجیره‌ای هم ورودی می‌خواهد هم خروجی.",
-    ),
-    "converterErrConsent": MessageLookupByLibrary.simpleMessage(
-      "مجوزدهی کامل نشد. اگر در صفحهٔ رضایت آن را لغو کردید، هر وقت آماده بودید دوباره استقرار با یک لمس را بزنید.",
     ),
     "converterErrFetchFailed": MessageLookupByLibrary.simpleMessage(
       "The subscription address could not be opened. Check the network connection and the address, then try again.",
@@ -841,6 +835,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "converterErrNetwork": MessageLookupByLibrary.simpleMessage(
       "شبکه قطع شد و استقرار کامل نشد. هرچه ساخته شده در تلاش بعدی دوباره استفاده می‌شود — اتصال را برقرار کنید و یک بار دیگر بزنید.",
+    ),
+    "converterErrNoAccount": MessageLookupByLibrary.simpleMessage(
+      "آن توکن هیچ حساب Cloudflareای را نمی‌بیند، پس جایی برای استقرار نیست. در حالی که وارد حساب موردنظرتان هستید، توکن را از صفحهٔ ازپیش‌پرشده بسازید.",
     ),
     "converterErrNoNodes": MessageLookupByLibrary.simpleMessage(
       "No usable nodes were found. Check that the sources are valid subscriptions and that the links are complete.",
@@ -854,8 +851,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
       "حداقل یک پیوند اشتراک مبدأ وارد کنید.",
     ),
+    "converterErrTokenEmpty": MessageLookupByLibrary.simpleMessage(
+      "هنوز توکنی نیست. در صفحهٔ Cloudflare دکمهٔ کپی کنار توکن تازه را بزنید، بعد به این‌جا برگردید و بچسبانید.",
+    ),
     "converterErrTokenInvalid": MessageLookupByLibrary.simpleMessage(
-      "مجوز منقضی شده است. دوباره مستقر کنید (صفحهٔ مجوزدهی دوباره باز می‌شود).",
+      "آن توکن پذیرفته نشد. بررسی کنید که کل توکن کپی شده باشد، یا از صفحهٔ ازپیش‌پرشده یک توکن تازه بسازید و دوباره بچسبانید.",
     ),
     "converterExitLabel": MessageLookupByLibrary.simpleMessage(
       "خروجی (گره‌ها یا اشتراک‌ها، هر کدام در یک خط)",
@@ -886,7 +886,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "وقتی چیزی خراب می‌شود",
     ),
     "converterGuideHostedBody": MessageLookupByLibrary.simpleMessage(
-      "تبدیل محلی به هیچ حسابی نیاز ندارد. اگر می‌خواهید تبدیل در ابر انجام شود — مثلاً تا پیوندهای تبدیل‌شده را میان دستگاه‌ها و کلاینت‌هایتان به اشتراک بگذارید — استقرار با یک لمس، مبدل را در حساب Cloudflare خودتان نصب می‌کند. پس از زدن استقرار، مرورگر صفحهٔ مجوزدهی Cloudflare را باز می‌کند؛ با حساب خودتان وارد می‌شوید و یک بار Authorize را می‌زنید و بقیه خودکار است: ذخیره‌سازی ساخته می‌شود، برنامه بارگذاری می‌شود، نشانی باز می‌شود، قواعد پر می‌شود و یک خودآزمایی اجرا می‌شود. وقتی تمام شد، نشانی خودش به برنامه برمی‌گردد و چیزی برای کپی‌کردن نیست. مبدل همیشه فقط در حساب شما اجرا می‌شود و محتوای اشتراکتان هم فقط از حساب خودتان می‌گذرد: پروژه آن را در دست نمی‌گیرد، ذخیره نمی‌کند و نمی‌بیند. یک حساب رایگان Cloudflare برای اجرای یک مبدل کافی است. وقتی نسخهٔ تازهٔ مبدل همراه به‌روزرسانی برنامه بیاید، برنامه «به‌روزرسانی استقرار» را با یک لمس پیشنهاد می‌کند: فقط برنامه عوض می‌شود و داده و نشانی شما دست‌نخورده می‌ماند. برای پس‌گرفتن مجوز، در برنامه «قطع اتصال و پاک‌کردن» را بزنید یا آن را در مدیریت مجوزهای Cloudflare لغو کنید — هر دو فوراً اثر می‌کنند.",
+      "تبدیل محلی به هیچ حسابی نیاز ندارد. اگر می‌خواهید تبدیل در ابر انجام شود — مثلاً تا پیوندهای تبدیل‌شده را میان دستگاه‌ها و کلاینت‌هایتان به اشتراک بگذارید — می‌توانید مبدل را در حساب Cloudflare خودتان مستقر کنید؛ یک حساب رایگان کافی است. روی «استقرار با یک لمس» بزنید تا صفحه‌ای از Cloudflare باز شود که نام توکن و مجوزها از پیش در آن پر شده‌اند. مجوزها دقیقاً همان‌هایی‌اند که استقرار نیاز دارد — خواندن فهرست حساب‌های شما، و ساخت و به‌روزرسانی Worker مبدل، ذخیره‌سازی KV آن و در ردهٔ پیشنهادی پایگاه دادهٔ D1 و سطل R2 — نه چیزی بیشتر، و این پیوند نمی‌تواند آن‌ها را گسترده‌تر کند. در آن صفحه فقط «ادامه» و سپس «ساخت توکن» را می‌زنید. توکن فقط یک بار نشان داده می‌شود: دکمهٔ کپی کنارش را بزنید، به این برنامه برگردید و آن را بچسبانید. برنامه توکن را بررسی می‌کند، حساب شما را پیدا می‌کند و بقیهٔ کارها را خودش انجام می‌دهد: ذخیره‌سازی، بارگذاری برنامه، آدرس، قوانین و خودآزمایی. آدرس آماده به‌صورت خودکار به همین‌جا برمی‌گردد. همه‌چیز در حساب خودتان اجرا می‌شود: اشتراک‌های شما فقط از مبدل خودتان می‌گذرند — پروژه هرگز آن‌ها را لمس، ذخیره یا مشاهده نمی‌کند. توکنی که می‌چسبانید فقط در ذخیره‌سازی امن همین دستگاه نگه داشته می‌شود و فقط برای Cloudflare ارسال می‌شود. وقتی نسخهٔ تازه‌ای از مبدل منتشر شود، برنامه «به‌روزرسانی استقرار» را پیشنهاد می‌کند: فقط برنامه جایگزین می‌شود و داده‌ها و آدرس شما دست‌نخورده می‌مانند. برای قطع اتصال، همین‌جا «قطع و پاک‌کردن» را بزنید؛ و برای لغو کامل توکن، آن را در همان صفحهٔ Cloudflare (نمایهٔ من ← توکن‌های API) حذف کنید — بی‌درنگ از کار می‌افتد.",
     ),
     "converterGuideHostedTitle": MessageLookupByLibrary.simpleMessage(
       "مبدل ابری (استقرار با یک لمس)",
@@ -917,10 +917,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "واردکردن با مبدل ابری",
     ),
     "converterHostedIntro": MessageLookupByLibrary.simpleMessage(
-      "مبدل را با یک لمس در حساب Cloudflare خودتان مستقر کنید و پیوندهای تبدیلی بگیرید که میان دستگاه‌ها قابل اشتراک‌اند. در حساب شما اجرا می‌شود و پروژه هرگز به داده‌هایتان دست نمی‌زند.",
-    ),
-    "converterHostedNotOpen": MessageLookupByLibrary.simpleMessage(
-      "استقرار ابری به‌زودی می‌آید.",
+      "مبدل را در حساب Cloudflare خودتان مستقر کنید و پیوندهای تبدیلی بگیرید که میان دستگاه‌ها قابل اشتراک‌اند. در حساب شما اجرا می‌شود و پروژه هرگز به داده‌های شما دست نمی‌زند.",
     ),
     "converterHostedSection": MessageLookupByLibrary.simpleMessage("مبدل ابری"),
     "converterImport": MessageLookupByLibrary.simpleMessage(
@@ -974,7 +971,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "بارگذاری برنامه",
     ),
     "converterStepVerify": MessageLookupByLibrary.simpleMessage(
-      "راستی‌آزمایی مجوز",
+      "راستی‌آزمایی توکن",
     ),
     "converterStorageBasic": MessageLookupByLibrary.simpleMessage(
       "پایه (فقط KV)",
@@ -983,6 +980,15 @@ class MessageLookup extends MessageLookupByLibrary {
       "کامل (KV + D1 + R2)",
     ),
     "converterTitle": MessageLookupByLibrary.simpleMessage("مبدل اشتراک"),
+    "converterTokenAwaiting": MessageLookupByLibrary.simpleMessage(
+      "در صفحهٔ Cloudflare: «ادامه» ← «ساخت توکن» ← دکمهٔ کپی کنار توکن تازه را بزنید. به این‌جا برگردید و بچسبانید — پس از آن استقرار خودش انجام می‌شود.",
+    ),
+    "converterTokenFieldLabel": MessageLookupByLibrary.simpleMessage(
+      "توکن API Cloudflare",
+    ),
+    "converterTokenOpenHint": MessageLookupByLibrary.simpleMessage(
+      "صفحهٔ توکن Cloudflare در مرورگرتان باز است — نام و مجوزها از پیش پر شده‌اند. آنجا «ادامه» و سپس «ساخت توکن» را بزنید، توکن را کپی کنید و همین‌جا بچسبانید.",
+    ),
     "converterTrafficLabel": MessageLookupByLibrary.simpleMessage(
       "Total traffic (optional)",
     ),
