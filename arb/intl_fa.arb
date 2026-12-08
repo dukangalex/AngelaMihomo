@@ -444,6 +444,7 @@
   "currentNodeUnavailable": "گره فعلی در دسترس نیست",
   "currentNodeUnknown": "وضعیت گره نامشخص است",
   "groupNodeCount": "{count} گره",
+  "directRulesRetargeted": "{count} قانون اتصال مستقیم از طریق پروکسی هدایت شد",
   "addProfile": "افزودن پروفایل",
   "customUrl": "آدرس URL سفارشی",
   "sync": "همگام‌سازی",

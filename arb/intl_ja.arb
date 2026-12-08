@@ -444,6 +444,7 @@
   "currentNodeUnavailable": "現在のノードは利用不可",
   "currentNodeUnknown": "ノードの状態は不明",
   "groupNodeCount": "{count} ノード",
+  "directRulesRetargeted": "直接接続ルール {count} 件をプロキシ経由に変更しました",
   "addProfile": "プロファイル追加",
   "customUrl": "カスタムURL",
   "sync": "同期",

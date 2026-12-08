@@ -358,7 +358,7 @@ void main() {
     expect(plain.content, contains(r'`${name}-负载均衡`'));
     expect(plain.content, contains("region.name + '-负载均衡'"));
     // DNS 补齐：双栈引导、直连双活、hosts 钉址
-    expect(plain.content, contains('tls://[2400:3200::1]#DIRECT'));
+    expect(plain.content, contains('https://[2400:3200::1]/dns-query#DIRECT'));
     expect(plain.content, contains('https://doh.pub/dns-query#DIRECT'));
     // T419（T417 案 A）：follow-policy 已删，脚本本体不得再
     // 写出此键（生成级断言在 managed_hiclash_script_test）。

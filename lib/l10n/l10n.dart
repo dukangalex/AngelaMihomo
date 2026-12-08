@@ -3820,6 +3820,16 @@ class AppLocalizations {
     );
   }
 
+  /// `{count} direct rules rerouted to proxy`
+  String directRulesRetargeted(Object count) {
+    return Intl.message(
+      '$count direct rules rerouted to proxy',
+      name: 'directRulesRetargeted',
+      desc: '',
+      args: [count],
+    );
+  }
+
   /// `Add Profile`
   String get addProfile {
     return Intl.message('Add Profile', name: 'addProfile', desc: '', args: []);
@@ -5925,21 +5935,14 @@ class AppLocalizations {
     );
   }
 
-  /// `Home`
-  ///
-  /// T565 (user ruling 2026-12-07): the bottom nav's
-  /// labels take plain functional wording. The
-  /// dashboard item reads through this key （首页）;
-  /// the home page's header carries the brand
-  /// wordmark (AppIdentity.displayName), not a page
-  /// name.
-  String get navHome {
-    return Intl.message('Home', name: 'navHome', desc: '', args: []);
-  }
-
   /// `More`
   String get navTools {
     return Intl.message('More', name: 'navTools', desc: '', args: []);
+  }
+
+  /// `Home`
+  String get navHome {
+    return Intl.message('Home', name: 'navHome', desc: '', args: []);
   }
 
   /// `Theme`

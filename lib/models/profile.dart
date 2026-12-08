@@ -61,8 +61,7 @@ extension SubscriptionInfoExtension on SubscriptionInfo {
   // left. The card paints these in the error color so a subscription
   // about to run out is visible at a glance.
   bool get isExpired =>
-      expire > 0 &&
-      expire * 1000 < DateTime.now().millisecondsSinceEpoch;
+      expire > 0 && expire * 1000 < DateTime.now().millisecondsSinceEpoch;
 
   bool get isExpiringSoon {
     if (expire <= 0 || isExpired) return false;
@@ -128,6 +127,11 @@ abstract class Profile with _$Profile {
     @JsonKey(name: 'group-switches')
     @Default({})
     Map<String, bool> groupSwitches,
+    // T578: count reported by the core after the last setup —
+    // subscription rules retargeted off DIRECT onto the proxy
+    // path (see SetupResult.directRulesRetargeted). Shown on
+    // the profile card when greater than zero.
+    @Default(0) int directRulesRetargeted,
     @Default(ProfileUsageStyle.bar) ProfileUsageStyle usageStyle,
     ProfileBundle? bundle,
   }) = _Profile;

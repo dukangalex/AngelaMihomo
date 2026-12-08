@@ -33,10 +33,10 @@ type fakeSweepProxy struct {
 	closed atomic.Int32
 }
 
-func (f *fakeSweepProxy) Name() string               { return f.name }
-func (f *fakeSweepProxy) Type() cProxy.AdapterType   { return f.typ }
-func (f *fakeSweepProxy) Addr() string               { return "127.0.0.1:1" }
-func (f *fakeSweepProxy) SupportUDP() bool           { return true }
+func (f *fakeSweepProxy) Name() string                { return f.name }
+func (f *fakeSweepProxy) Type() cProxy.AdapterType    { return f.typ }
+func (f *fakeSweepProxy) Addr() string                { return "127.0.0.1:1" }
+func (f *fakeSweepProxy) SupportUDP() bool            { return true }
 func (f *fakeSweepProxy) ProxyInfo() cProxy.ProxyInfo { return cProxy.ProxyInfo{} }
 func (f *fakeSweepProxy) MarshalJSON() ([]byte, error) {
 	return json.Marshal(map[string]string{"name": f.name})
@@ -47,8 +47,8 @@ func (f *fakeSweepProxy) DialContext(context.Context, *cProxy.Metadata) (cProxy.
 func (f *fakeSweepProxy) ListenPacketContext(context.Context, *cProxy.Metadata) (cProxy.PacketConn, error) {
 	return nil, errors.New("fake")
 }
-func (f *fakeSweepProxy) SupportUOT() bool                      { return false }
-func (f *fakeSweepProxy) IsL3Protocol(*cProxy.Metadata) bool    { return false }
+func (f *fakeSweepProxy) SupportUOT() bool                           { return false }
+func (f *fakeSweepProxy) IsL3Protocol(*cProxy.Metadata) bool         { return false }
 func (f *fakeSweepProxy) Unwrap(*cProxy.Metadata, bool) cProxy.Proxy { return nil }
 func (f *fakeSweepProxy) Close() error {
 	f.closed.Add(1)
@@ -70,17 +70,17 @@ type fakeSweepProvider struct {
 	proxies []cProxy.Proxy
 }
 
-func (f *fakeSweepProvider) Name() string                  { return f.name }
-func (f *fakeSweepProvider) VehicleType() cp.VehicleType   { return cp.Inline }
-func (f *fakeSweepProvider) Type() cp.ProviderType         { return cp.Proxy }
-func (f *fakeSweepProvider) Initial() error                { return nil }
-func (f *fakeSweepProvider) Update() error                 { return nil }
-func (f *fakeSweepProvider) Proxies() []cProxy.Proxy       { return f.proxies }
-func (f *fakeSweepProvider) Count() int                    { return len(f.proxies) }
-func (f *fakeSweepProvider) Touch()                        {}
-func (f *fakeSweepProvider) HealthCheck()                  {}
-func (f *fakeSweepProvider) Version() uint32               { return 0 }
-func (f *fakeSweepProvider) HealthCheckURL() string        { return "" }
+func (f *fakeSweepProvider) Name() string                { return f.name }
+func (f *fakeSweepProvider) VehicleType() cp.VehicleType { return cp.Inline }
+func (f *fakeSweepProvider) Type() cp.ProviderType       { return cp.Proxy }
+func (f *fakeSweepProvider) Initial() error              { return nil }
+func (f *fakeSweepProvider) Update() error               { return nil }
+func (f *fakeSweepProvider) Proxies() []cProxy.Proxy     { return f.proxies }
+func (f *fakeSweepProvider) Count() int                  { return len(f.proxies) }
+func (f *fakeSweepProvider) Touch()                      {}
+func (f *fakeSweepProvider) HealthCheck()                {}
+func (f *fakeSweepProvider) Version() uint32             { return 0 }
+func (f *fakeSweepProvider) HealthCheckURL() string      { return "" }
 func (f *fakeSweepProvider) RegisterHealthCheckTask(string, utils.IntRanges[uint16], string, uint) {
 }
 
@@ -232,7 +232,7 @@ func TestSetupConfigClosesReplacedWireGuard(t *testing.T) {
 		return path
 	}
 
-	if _, err := setupConfig(&SetupParams{ProfilePath: write("a.yaml", t461ProfileA), TestURL: "http://127.0.0.1/"}); err != nil {
+	if _, _, err := setupConfig(&SetupParams{ProfilePath: write("a.yaml", t461ProfileA), TestURL: "http://127.0.0.1/"}); err != nil {
 		t.Fatalf("setup A failed: %v", err)
 	}
 	wg := tunnel.Proxies()["Cloudflare WARP"]
@@ -244,7 +244,7 @@ func TestSetupConfigClosesReplacedWireGuard(t *testing.T) {
 		t.Fatalf("WG runCtx already canceled right after setup A: %v", err)
 	}
 
-	if _, err := setupConfig(&SetupParams{ProfilePath: write("b.yaml", t461ProfileB), TestURL: "http://127.0.0.1/"}); err != nil {
+	if _, _, err := setupConfig(&SetupParams{ProfilePath: write("b.yaml", t461ProfileB), TestURL: "http://127.0.0.1/"}); err != nil {
 		t.Fatalf("setup B failed: %v", err)
 	}
 	if _, ok := tunnel.Proxies()["Cloudflare WARP"]; ok {

@@ -245,17 +245,35 @@ void main() {
     expect(rules, contains('DOMAIN-SUFFIX,weixin.qq.com,直连'));
     expect(rules, contains('IP-CIDR,101.226.0.0/16,DIRECT,no-resolve'));
     expect(rules, contains('IP-CIDR,140.207.0.0/16,DIRECT,no-resolve'));
-    // 动作 19：进程名直连包（38 条）
+    // 动作 19：进程名直连包（38 条）。T578 收窄：每条都与目的条件
+    // AND 合并（国内域名集/国内 IP 集/私有集），不再无条件直连。
+    expect(
+      rules.where(
+        (r) =>
+            r.startsWith('AND,((PROCESS-NAME-WILDCARD,') &&
+            r.endsWith('))),直连'),
+      ),
+      hasLength(38),
+    );
+    expect(
+      rules,
+      contains(
+        'AND,((PROCESS-NAME-WILDCARD,*com.icbc*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+      ),
+    );
+    expect(
+      rules,
+      contains(
+        'AND,((PROCESS-NAME-WILDCARD,*com.eg.android.Alipay*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),直连',
+      ),
+    );
+    // 无条件进程直连不得回潮（回退即红）。指向「远控工具」组的
+    // 进程规则不在此列——那是明确的直连需求组，成员由用户点选。
     expect(
       rules.where(
         (r) => r.startsWith('PROCESS-NAME-WILDCARD,') && r.endsWith(',直连'),
       ),
-      hasLength(38),
-    );
-    expect(rules, contains('PROCESS-NAME-WILDCARD,*com.icbc*,直连'));
-    expect(
-      rules,
-      contains('PROCESS-NAME-WILDCARD,*com.eg.android.Alipay*,直连'),
+      isEmpty,
     );
     // T336 二版：远控组改按目标判别，tailscale 进程规则与 SRC-IP 死规则已删，
     // Tailscale 基础设施域名与 WireGuard 数据面端口（41641）指向远控工具
@@ -298,7 +316,7 @@ void main() {
     final dns = result['dns'] as Map;
     // 动作 12/13：引导与直连 DNS 补齐、双栈齐全
     expect(dns['default-nameserver'], hasLength(7));
-    expect(dns['default-nameserver'], contains('tls://[2400:3200::1]#DIRECT'));
+    expect(dns['default-nameserver'], contains('https://[2400:3200::1]/dns-query#DIRECT'));
     expect(
       dns['direct-nameserver'],
       contains('https://doh.pub/dns-query#DIRECT'),
@@ -310,7 +328,7 @@ void main() {
     // T330：引导解析的 IPv6 端点同为国内解析商（DNSPod），无境外端点混入
     expect(
       dns['default-nameserver'],
-      contains('tls://[2402:4e00::]#DIRECT'),
+      contains('https://[2402:4e00::]/dns-query#DIRECT'),
     );
     // 动作 3/4 与 respect-rules 定版
     expect(dns['disable-qtype-65'], isTrue);

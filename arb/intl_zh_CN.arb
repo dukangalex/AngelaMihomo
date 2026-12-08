@@ -444,6 +444,7 @@
   "currentNodeUnavailable": "当前节点不可用",
   "currentNodeUnknown": "节点状态未知",
   "groupNodeCount": "{count} 个节点",
+  "directRulesRetargeted": "已将 {count} 条直连规则改走代理",
   "addProfile": "添加配置",
   "customUrl": "自定义URL",
   "sync": "同步",

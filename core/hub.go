@@ -1130,7 +1130,7 @@ func parseProfile(bytes []byte, ageSecretKey string) (*config.RawConfig, error) 
 	return config.UnmarshalRawConfig(patchYamlShortID(bytes))
 }
 
-func loadPatchedConfig(params *SetupParams) (*config.RawConfig, string, error) {
+func loadPatchedConfig(params *SetupParams) (*config.RawConfig, string, *patchReport, error) {
 	var rawCfg *config.RawConfig
 	var err error
 	if params.ScriptedConfig != "" {
@@ -1138,23 +1138,23 @@ func loadPatchedConfig(params *SetupParams) (*config.RawConfig, string, error) {
 		var bytes []byte
 		bytes, err = readFile(params.ScriptedConfig)
 		if err != nil {
-			return nil, "", err
+			return nil, "", nil, err
 		}
 		rawCfg, err = decodeScriptedConfig(bytes)
 	} else {
 		rawCfg, err = readProfile(params.ProfilePath, params.AgeSecretKey)
 	}
 	if err != nil {
-		return nil, "", err
+		return nil, "", nil, err
 	}
 	if params.Patch == nil {
-		return rawCfg, "", nil
+		return rawCfg, "", nil, nil
 	}
-	global, err := applyPatch(rawCfg, params.Patch)
+	global, report, err := applyPatchWithReport(rawCfg, params.Patch)
 	if err != nil {
-		return nil, "", err
+		return nil, "", nil, err
 	}
-	return rawCfg, global, nil
+	return rawCfg, global, report, nil
 }
 
 func decodeScriptedConfig(data []byte) (*config.RawConfig, error) {
@@ -1226,7 +1226,7 @@ func handleGetRuntimeConfig(params *SetupParams) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	after, _, err := loadPatchedConfig(params)
+	after, _, _, err := loadPatchedConfig(params)
 	if err != nil {
 		return "", err
 	}
@@ -1356,11 +1356,15 @@ func handleSetupConfig(bytes []byte) *SetupResult {
 	currentSuspendMode = 0
 	toolbox.SuspendTrafficStats(false)
 	suspendModeLock.Unlock()
-	global, err := setupConfig(params)
+	global, report, err := setupConfig(params)
 	if err != nil {
 		return &SetupResult{Message: err.Error()}
 	}
-	return &SetupResult{Global: global}
+	result := &SetupResult{Global: global}
+	if report != nil {
+		result.DirectRulesRetargeted = report.directRulesRetargeted
+	}
+	return result
 }
 
 var (

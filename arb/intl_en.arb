@@ -444,6 +444,7 @@
   "currentNodeUnavailable": "Current node unavailable",
   "currentNodeUnknown": "Node status unknown",
   "groupNodeCount": "{count} nodes",
+  "directRulesRetargeted": "{count} direct rules rerouted to proxy",
   "addProfile": "Add Profile",
   "customUrl": "Custom URL",
   "sync": "Sync",

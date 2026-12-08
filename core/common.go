@@ -470,6 +470,7 @@ type preparedSetup struct {
 	rawCfg *config.RawConfig
 	cfg    *config.Config
 	global string
+	report *patchReport
 	expire time.Time
 	reused bool
 }
@@ -534,25 +535,25 @@ func setupKey(params *SetupParams, profile []byte) string {
 	return hex.EncodeToString(hash.Sum(nil))
 }
 
-func loadSetupConfig(params *SetupParams) (*config.RawConfig, string, string, error) {
+func loadSetupConfig(params *SetupParams) (*config.RawConfig, string, string, *patchReport, error) {
 	if params.ScriptedConfig != "" {
-		rawCfg, global, err := loadPatchedConfig(params)
-		return rawCfg, global, "", err
+		rawCfg, global, report, err := loadPatchedConfig(params)
+		return rawCfg, global, "", report, err
 	}
 	if params.ProfilePath == "" {
-		return nil, "", "", errors.New("profile path is empty")
+		return nil, "", "", nil, errors.New("profile path is empty")
 	}
 	buf, err := readFile(params.ProfilePath)
 	if err != nil {
-		return nil, "", "", err
+		return nil, "", "", nil, err
 	}
 	key := setupKey(params, buf)
 	rawCfg, err := parseProfile(buf, params.AgeSecretKey)
 	if err != nil || params.Patch == nil {
-		return rawCfg, "", key, err
+		return rawCfg, "", key, nil, err
 	}
-	global, err := applyPatch(rawCfg, params.Patch)
-	return rawCfg, global, key, err
+	global, report, err := applyPatchWithReport(rawCfg, params.Patch)
+	return rawCfg, global, key, report, err
 }
 
 func prepareSetup(params *SetupParams) (*preparedSetup, error) {
@@ -567,7 +568,7 @@ func prepareSetup(params *SetupParams) (*preparedSetup, error) {
 	} else {
 		takePreparedSetup("")
 	}
-	rawCfg, global, key, err := loadSetupConfig(params)
+	rawCfg, global, key, report, err := loadSetupConfig(params)
 	if err != nil {
 		return nil, err
 	}
@@ -577,10 +578,10 @@ func prepareSetup(params *SetupParams) (*preparedSetup, error) {
 		return nil, err
 	}
 	ensureTunInet6(cfg)
-	return &preparedSetup{key: key, rawCfg: rawCfg, cfg: cfg, global: global}, nil
+	return &preparedSetup{key: key, rawCfg: rawCfg, cfg: cfg, global: global, report: report}, nil
 }
 
-func setupConfig(params *SetupParams) (global string, err error) {
+func setupConfig(params *SetupParams) (global string, report *patchReport, err error) {
 	runLock.Lock()
 	defer runLock.Unlock()
 	defer func() {
@@ -596,7 +597,7 @@ func setupConfig(params *SetupParams) (global string, err error) {
 	prepareStart := time.Now()
 	prepared, err := prepareSetup(params)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	preloadBundledRuleSets(prepared.rawCfg)
 	reclaimUnreferencedBundledRuleSets(prepared.rawCfg)
@@ -626,7 +627,7 @@ func setupConfig(params *SetupParams) (global string, err error) {
 		prepared.reused,
 		time.Since(applyStart).Round(time.Millisecond),
 	)
-	return prepared.global, nil
+	return prepared.global, prepared.report, nil
 }
 
 func UnmarshalJson(data []byte, v any) error {
