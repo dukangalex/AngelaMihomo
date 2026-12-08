@@ -22,6 +22,16 @@ class FakeCloudflareAdapter implements HttpClientAdapter {
   bool existing = false;
   bool twoAccounts = false;
   int? failAccountsWith;
+
+  /// T581 smoke scripting: the rules-status endpoint
+  /// fails [smokeFailuresLeft] times (with
+  /// [smokeFailureStatus], or by throwing a
+  /// DioException when [smokeThrows] is set) before
+  /// it starts answering 2xx.
+  int smokeFailuresLeft = 0;
+  int smokeFailureStatus = 530;
+  bool smokeThrows = false;
+  int smokeCalls = 0;
   final List<String> calls = [];
 
   @override
@@ -59,7 +69,21 @@ class FakeCloudflareAdapter implements HttpClientAdapter {
 
     // The deployed instance itself (smoke + /version).
     if (uri.host.endsWith('workers.dev')) {
-      if (path == '/api/rules-status') return _json({'ok': true});
+      if (path == '/api/rules-status') {
+        smokeCalls++;
+        if (smokeFailuresLeft > 0) {
+          smokeFailuresLeft--;
+          if (smokeThrows) {
+            throw DioException(
+              requestOptions: options,
+              type: DioExceptionType.connectionError,
+              message: 'simulated connection failure',
+            );
+          }
+          return _json({'ok': false}, smokeFailureStatus);
+        }
+        return _json({'ok': true});
+      }
       if (path == '/version') {
         return ResponseBody.fromString(
           'subscription-converter cf-worker ${ConverterBundle.version}',
@@ -183,14 +207,22 @@ void main() {
   ConverterDeployService serviceFor(
     FakeCloudflareAdapter adapter, {
     Future<Uint8List> Function()? bundleLoader,
+    List<Duration>? smokeDelays,
   }) {
     return ConverterDeployService(
       dioFactory: () =>
           Dio(BaseOptions(validateStatus: (_) => true))
             ..httpClientAdapter = adapter,
       bundleLoader: bundleLoader,
+      smokeDelays: smokeDelays,
     );
   }
+
+  /// Zero-delay smoke schedule with [attempts] waits,
+  /// so polling tests run instantly but still walk
+  /// the whole window.
+  List<Duration> instantSmoke({int attempts = 14}) =>
+      List<Duration>.filled(attempts, Duration.zero);
 
   Future<Uint8List> realBundleBytes() async {
     final data = await rootBundle.load(ConverterBundle.assetPath);
@@ -298,11 +330,23 @@ void main() {
         hasD1: true,
         hasR2: false,
         deployedAt: '2026-12-07T00:00:00.000Z',
+        smokePending: true,
+        smokeDetail: 'smoke check: last failure: HTTP 530',
       );
       final back = ConverterDeployment.fromJson(record.toJson());
       expect(back.accountId, 'acc1');
       expect(back.storageFull, isFalse);
+      expect(back.smokePending, isTrue);
+      expect(back.smokeDetail, contains('HTTP 530'));
       expect(back.toJson(), record.toJson());
+      // Records written before T581 carry no smoke
+      // fields and must read as fully deployed.
+      final legacy = ConverterDeployment.fromJson({
+        'accountId': 'acc1',
+        'workerUrl': 'https://w.example.workers.dev',
+      });
+      expect(legacy.smokePending, isFalse);
+      expect(legacy.smokeDetail, '');
     });
 
     test('read/write/clear through the service', () async {
@@ -423,6 +467,138 @@ void main() {
         'https://subscription-chain-converter.my-account.workers.dev',
       );
       expect(version, ConverterBundle.version);
+    });
+  });
+
+  group('smoke check (T581)', () {
+    test('the default window is about two minutes of backoff', () {
+      final delays = ConverterDeployService.defaultSmokeDelays();
+      final total = delays.fold<Duration>(Duration.zero, (sum, d) => sum + d);
+      expect(total.inSeconds, greaterThanOrEqualTo(110));
+      expect(total.inSeconds, lessThanOrEqualTo(130));
+      expect(delays.first, const Duration(seconds: 2));
+    });
+
+    test('polling succeeds after N failures inside the window', () async {
+      final adapter = FakeCloudflareAdapter()..smokeFailuresLeft = 5;
+      final service = serviceFor(
+        adapter,
+        bundleLoader: realBundleBytes,
+        smokeDelays: instantSmoke(),
+      );
+      final record = await service.deploy(accessToken: 'token', onStep: (_) {});
+      expect(record.smokePending, isFalse);
+      expect(adapter.smokeCalls, 6); // 5 failures, then the answer
+      final saved = await service.readRecord();
+      expect(saved!.smokePending, isFalse);
+    });
+
+    test('a smoke timeout keeps the deployment as pending, with the '
+        'underlying status in the saved detail', () async {
+      final adapter = FakeCloudflareAdapter()..smokeFailuresLeft = 999;
+      final service = serviceFor(
+        adapter,
+        bundleLoader: realBundleBytes,
+        smokeDelays: instantSmoke(attempts: 3),
+      );
+      // Every deploy step succeeded — deploy returns
+      // normally instead of throwing the result away.
+      final record = await service.deploy(accessToken: 'token', onStep: (_) {});
+      expect(record.smokePending, isTrue);
+      expect(record.smokeDetail, contains('HTTP 530'));
+      expect(
+        record.workerUrl,
+        'https://subscription-chain-converter.my-account.workers.dev',
+      );
+      final saved = await service.readRecord();
+      expect(saved!.smokePending, isTrue);
+      expect(saved.smokeDetail, contains('HTTP 530'));
+      expect(adapter.smokeCalls, 4); // 1 + 3 waits
+    });
+
+    test('connection errors surface their type in the detail, not a bare '
+        '"network failed"', () async {
+      final adapter = FakeCloudflareAdapter()
+        ..smokeFailuresLeft = 999
+        ..smokeThrows = true;
+      final service = serviceFor(
+        adapter,
+        bundleLoader: realBundleBytes,
+        smokeDelays: instantSmoke(attempts: 2),
+      );
+      final record = await service.deploy(accessToken: 'token', onStep: (_) {});
+      expect(record.smokePending, isTrue);
+      expect(record.smokeDetail, contains('connectionError'));
+      expect(record.smokeDetail, contains('simulated connection failure'));
+    });
+
+    test(
+      'the smoke runs on its own Dio, not the API Dio (T581 channel)',
+      () async {
+        final apiAdapter = FakeCloudflareAdapter();
+        final smokeAdapter = FakeCloudflareAdapter();
+        final service = ConverterDeployService(
+          dioFactory: () =>
+              Dio(BaseOptions(validateStatus: (_) => true))
+                ..httpClientAdapter = apiAdapter,
+          smokeDioFactory: () =>
+              Dio(BaseOptions(validateStatus: (_) => true))
+                ..httpClientAdapter = smokeAdapter,
+          bundleLoader: realBundleBytes,
+          smokeDelays: instantSmoke(),
+        );
+        final record = await service.deploy(
+          accessToken: 'token',
+          onStep: (_) {},
+        );
+        expect(record.smokePending, isFalse);
+        expect(smokeAdapter.smokeCalls, greaterThan(0));
+        expect(apiAdapter.smokeCalls, 0);
+        expect(apiAdapter.calls, isNotEmpty);
+      },
+    );
+
+    test('recheck flips a pending deployment once the instance answers, '
+        'and a failing recheck keeps it pending with the reason', () async {
+      final adapter = FakeCloudflareAdapter()..smokeFailuresLeft = 999;
+      final service = serviceFor(
+        adapter,
+        bundleLoader: realBundleBytes,
+        smokeDelays: instantSmoke(attempts: 2),
+      );
+      final pending = await service.deploy(
+        accessToken: 'token',
+        onStep: (_) {},
+      );
+      expect(pending.smokePending, isTrue);
+
+      // Still not answering: the recheck throws a
+      // smokeTimeout whose detail names the status,
+      // and the saved record stays pending with the
+      // fresh detail.
+      await expectLater(
+        service.recheckSmoke(pending),
+        throwsA(
+          isA<ConverterDeployException>()
+              .having(
+                (e) => e.kind,
+                'kind',
+                ConverterDeployErrorKind.smokeTimeout,
+              )
+              .having((e) => e.detail, 'detail', contains('HTTP 530')),
+        ),
+      );
+      var saved = await service.readRecord();
+      expect(saved!.smokePending, isTrue);
+      expect(saved.smokeDetail, contains('HTTP 530'));
+
+      // Now it answers: the recheck flips and saves.
+      adapter.smokeFailuresLeft = 0;
+      final flipped = await service.recheckSmoke(saved);
+      expect(flipped.smokePending, isFalse);
+      expect(flipped.smokeDetail, '');
+      saved = await service.readRecord();
+      expect(saved!.smokePending, isFalse);
     });
   });
 }

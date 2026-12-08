@@ -685,6 +685,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterConverting": MessageLookupByLibrary.simpleMessage("Converting…"),
     "converterDeployButton": MessageLookupByLibrary.simpleMessage("ワンタップでデプロイ"),
     "converterDeployDone": MessageLookupByLibrary.simpleMessage("デプロイが完了しました"),
+    "converterDeployPending": MessageLookupByLibrary.simpleMessage(
+      "デプロイは保存されました——ただしセルフチェックでアドレスの応答がまだ確認できていません。新しいアドレスが応答し始めるまで数分かかることがあります。しばらくしてからカードの「セルフチェックを再実行」をタップしてください。",
+    ),
     "converterDeployedVersion": MessageLookupByLibrary.simpleMessage(
       "デプロイ済みバージョン",
     ),
@@ -728,6 +731,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterErrQuota": MessageLookupByLibrary.simpleMessage(
       "この Cloudflare アカウントの無料枠が不足し、デプロイを完了できませんでした。",
     ),
+    "converterErrSmokeTimeout": MessageLookupByLibrary.simpleMessage(
+      "セルフチェックがタイムアウトしました：変換器のアドレスが応答しませんでした。",
+    ),
     "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
       "変換元 URL を少なくとも1つ入力してください。",
     ),
@@ -766,7 +772,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "うまくいかないとき",
     ),
     "converterGuideHostedBody": MessageLookupByLibrary.simpleMessage(
-      "ローカル変換にアカウントは不要です。変換をクラウドで実行したい場合（例えば変換リンクを複数のデバイスやクライアントで共有したい場合）は、コンバーターをあなた自身の Cloudflare アカウントにデプロイできます。無料アカウントで十分です。「ワンタップデプロイ」をタップすると、トークン名と権限がすでに入力された Cloudflare のページが開きます。権限はデプロイに必要なものだけです（アカウント一覧の読み取り、コンバーターの Worker と KV ストレージの作成・更新、そして推奨ティアでは D1 データベースと R2 バケット）。それ以上は要求されず、このリンクで権限を広げることもできません。ページでは「続行」→「トークンを作成」をタップするだけです。トークンは一度しか表示されません。横のコピーボタンをタップし、このアプリに戻って貼り付けてください。アプリがトークンを確認し、あなたのアカウントを見つけたら、残りはすべて自動です：ストレージ、プログラムのアップロード、アドレス、ルール、セルフチェック。完成したアドレスは自動的にここへ戻ってきます。すべてあなた自身のアカウントで動作します：あなたの購読はあなた自身のコンバーターだけを経由し、プロジェクト側が触れたり、保存したり、見たりすることはありません。貼り付けたトークンはこのデバイスの安全なストレージにのみ保存され、Cloudflare にだけ送信されます。コンバーターの新バージョンが出ると、アプリは「デプロイを更新」を提案します：プログラムだけが置き換わり、データとアドレスはそのままです。切断するにはここで「切断してクリア」をタップしてください。トークンを完全に失効させるには、同じ Cloudflare ページ（マイプロフィール → API トークン）で削除してください。即座に無効になります。",
+      "ローカル変換にアカウントは不要です。変換をクラウドで実行したい場合（例えば変換リンクを複数のデバイスやクライアントで共有したい場合）は、コンバーターをあなた自身の Cloudflare アカウントにデプロイできます。無料アカウントで十分です。「ワンタップデプロイ」をタップすると、トークン名と権限がすでに入力された Cloudflare のページが開きます。権限はデプロイに必要なものだけです（アカウント一覧の読み取り、コンバーターの Worker と KV ストレージの作成・更新、そして推奨ティアでは D1 データベースと R2 バケット）。それ以上は要求されず、このリンクで権限を広げることもできません。ページでは「続行」→「トークンを作成」をタップするだけです。トークンは一度しか表示されません。横のコピーボタンをタップし、このアプリに戻って貼り付けてください。アプリがトークンを確認し、あなたのアカウントを見つけたら、残りはすべて自動です：ストレージ、プログラムのアップロード、アドレス、ルール、セルフチェック。完成したアドレスは自動的にここへ戻ってきます。すべてあなた自身のアカウントで動作します：あなたの購読はあなた自身のコンバーターだけを経由し、プロジェクト側が触れたり、保存したり、見たりすることはありません。貼り付けたトークンはこのデバイスの安全なストレージにのみ保存され、Cloudflare にだけ送信されます。コンバーターの新バージョンが出ると、アプリは「デプロイを更新」を提案します：プログラムだけが置き換わり、データとアドレスはそのままです。切断するにはここで「切断してクリア」をタップしてください。トークンを完全に失効させるには、同じ Cloudflare ページ（マイプロフィール → API トークン）で削除してください。即座に無効になります。\\n最後のセルフチェックが時間内に新しいアドレスへ届かなかった場合でも、デプロイは保存され、カードには確認待ちと表示されます——新しいアドレスが応答し始めるまで数分かかることがよくあり、ネットワークによってはすぐには届かないこともあります。少し待ってからカードの「セルフチェックを再実行」をタップしてください。応答があればデプロイは確定します。失敗が続く場合、カードには具体的な理由（アドレスが返した HTTP ステータスなど）が表示されます——ネットワークを確認するか、再デプロイしてください。作成済みのものはすべて再利用され、二重に作られることはありません。",
     ),
     "converterGuideHostedTitle": MessageLookupByLibrary.simpleMessage(
       "ホスト型コンバーター（ワンタップデプロイ）",
@@ -816,8 +822,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterNameLabel": MessageLookupByLibrary.simpleMessage(
       "サブスクリプション名（任意）",
     ),
+    "converterPendingNote": MessageLookupByLibrary.simpleMessage(
+      "デプロイ済み——確認待ちです。アドレスはまだ起動中の可能性があり、現在のネットワークからまだ届かないこともあります。デプロイは保存されており、失われることはありません。",
+    ),
     "converterPickExisting": MessageLookupByLibrary.simpleMessage(
       "Use an existing subscription",
+    ),
+    "converterRecheckButton": MessageLookupByLibrary.simpleMessage(
+      "セルフチェックを再実行",
     ),
     "converterRedeployButton": MessageLookupByLibrary.simpleMessage("再デプロイ"),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(

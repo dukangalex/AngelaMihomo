@@ -8,6 +8,8 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'converter_bundle.g.dart';
+import 'http.dart';
+import 'print.dart';
 
 /// T567 (Route A, user-approved per the T566
 /// research): the subscription converter is a PUBLIC
@@ -87,6 +89,18 @@ class ConverterDeployment {
   final bool hasR2;
   final String deployedAt;
 
+  /// T581: every deploy step succeeded but the final
+  /// smoke check never got an answer inside its
+  /// window. The deployment is real and is kept —
+  /// the card shows it as deployed-but-unconfirmed
+  /// until a re-check (or a redeploy) sees the
+  /// instance answer. [smokeDetail] is the last
+  /// underlying failure the smoke poll saw, kept so
+  /// the card can show the concrete reason instead
+  /// of a bare "network failed".
+  final bool smokePending;
+  final String smokeDetail;
+
   const ConverterDeployment({
     required this.accountId,
     required this.accountName,
@@ -96,9 +110,26 @@ class ConverterDeployment {
     required this.hasD1,
     required this.hasR2,
     required this.deployedAt,
+    this.smokePending = false,
+    this.smokeDetail = '',
   });
 
   bool get storageFull => hasD1 && hasR2;
+
+  ConverterDeployment copyWith({bool? smokePending, String? smokeDetail}) {
+    return ConverterDeployment(
+      accountId: accountId,
+      accountName: accountName,
+      workerUrl: workerUrl,
+      version: version,
+      scriptSha256: scriptSha256,
+      hasD1: hasD1,
+      hasR2: hasR2,
+      deployedAt: deployedAt,
+      smokePending: smokePending ?? this.smokePending,
+      smokeDetail: smokeDetail ?? this.smokeDetail,
+    );
+  }
 
   Map<String, dynamic> toJson() => {
     'accountId': accountId,
@@ -109,6 +140,8 @@ class ConverterDeployment {
     'hasD1': hasD1,
     'hasR2': hasR2,
     'deployedAt': deployedAt,
+    'smokePending': smokePending,
+    'smokeDetail': smokeDetail,
   };
 
   factory ConverterDeployment.fromJson(Map<String, dynamic> json) =>
@@ -121,6 +154,8 @@ class ConverterDeployment {
         hasD1: json['hasD1'] as bool? ?? false,
         hasR2: json['hasR2'] as bool? ?? false,
         deployedAt: json['deployedAt'] as String? ?? '',
+        smokePending: json['smokePending'] as bool? ?? false,
+        smokeDetail: json['smokeDetail'] as String? ?? '',
       );
 }
 
@@ -137,6 +172,13 @@ enum ConverterDeployErrorKind {
   /// there is only one version source.
   bundleCorrupt,
   network,
+
+  /// The smoke poll exhausted its window without a
+  /// 2xx. [ConverterDeployException.detail] always
+  /// carries the last underlying failure (HTTP status
+  /// or DioException type/message) — never a bare
+  /// "did not answer".
+  smokeTimeout,
   api,
 }
 
@@ -234,11 +276,78 @@ class ConverterDeployService {
   final Dio Function() _dioFactory;
   final Future<Uint8List> Function() _bundleLoader;
 
+  /// The smoke check gets its OWN Dio (T581): the
+  /// plain deploy Dio's requests leave the app
+  /// process directly — the real-device log of two
+  /// failed first deploys shows no core connection
+  /// entries at all for the whole deploy, i.e. the
+  /// app's own HTTP does not pass through its TUN
+  /// core (the app is excluded from its own tunnel).
+  /// From a China network a direct hit on
+  /// *.workers.dev is unreliable (SNI interference)
+  /// while api.cloudflare.com answers — exactly the
+  /// observed pattern of nine green API steps and a
+  /// dead smoke check. So the smoke Dio is the app's
+  /// proxy-aware one (the T545 mechanism): while the
+  /// core runs, its findProxy sends the request
+  /// through the core's mixed port, and the core
+  /// carries it out on the profile's routed path;
+  /// with the core stopped it goes direct, there
+  /// being nothing better. The smoke thereby proves
+  /// "the converter is answering", not "this phone's
+  /// direct route can reach workers.dev" — the
+  /// address is meant for many devices and networks.
+  /// Only the smoke uses this Dio; the Cloudflare API
+  /// calls keep the plain one.
+  final Dio Function() _smokeDioFactory;
+
+  /// Waits between smoke-check attempts. The default
+  /// schedule backs off 2s → 4s → 6s → 10s… for a
+  /// total window of about two minutes: a brand-new
+  /// workers.dev subdomain plus a first script route
+  /// commonly takes far longer than the old ~12s
+  /// window to start answering (T581 — two real
+  /// first-time deploys "failed" there while every
+  /// API step had succeeded). Tests inject zero
+  /// delays.
+  final List<Duration> _smokeDelays;
+
   ConverterDeployService({
     Dio Function()? dioFactory,
     Future<Uint8List> Function()? bundleLoader,
+    List<Duration>? smokeDelays,
+    Dio Function()? smokeDioFactory,
   }) : _dioFactory = dioFactory ?? _defaultDio,
-       _bundleLoader = bundleLoader ?? _assetBundleLoader;
+       _bundleLoader = bundleLoader ?? _assetBundleLoader,
+       _smokeDelays = smokeDelays ?? defaultSmokeDelays(),
+       // A caller that injects one Dio for everything
+       // (tests, the token service) gets it for the
+       // smoke too; the production default is the
+       // proxy-aware smoke Dio.
+       _smokeDioFactory = smokeDioFactory ?? dioFactory ?? _defaultSmokeDio;
+
+  static Dio _defaultSmokeDio() => AngelaHttpOverrides.proxyAwareDio(
+    options: BaseOptions(
+      connectTimeout: const Duration(seconds: 15),
+      sendTimeout: const Duration(seconds: 30),
+      receiveTimeout: const Duration(seconds: 60),
+      validateStatus: (_) => true,
+    ),
+  );
+
+  static List<Duration> defaultSmokeDelays() {
+    final delays = <Duration>[
+      const Duration(seconds: 2),
+      const Duration(seconds: 4),
+      const Duration(seconds: 6),
+    ];
+    var totalSeconds = 12;
+    while (totalSeconds < 120) {
+      delays.add(const Duration(seconds: 10));
+      totalSeconds += 10;
+    }
+    return delays;
+  }
 
   static Dio _defaultDio() => Dio(
     BaseOptions(
@@ -604,35 +713,87 @@ class ConverterDeployService {
     );
   }
 
-  Future<void> _smoke(Dio dio, String workerUrl) async {
+  /// One-line description of why a smoke request
+  /// failed — an HTTP status for a answered-but-not-2xx
+  /// response, or the DioException type and message
+  /// for a request that never got a response. This is
+  /// what the exception detail, the app log and the
+  /// card all carry (T581): a concrete reason, never
+  /// a bare "network failed".
+  static String _describeHttpFailure(Response<dynamic> resp) =>
+      'HTTP ${resp.statusCode}';
+
+  static String _describeDioFailure(DioException e) {
+    final message = e.message?.trim() ?? '';
+    return message.isEmpty ? e.type.name : '${e.type.name}: $message';
+  }
+
+  Future<void> _smoke(String workerUrl) async {
+    final dio = _smokeDioFactory();
     // Opening the instance once makes the converter
     // start its first rule fill in the background
     // (fresh one-click deployments become usable
     // without any manual step); the status poll then
     // confirms it answers. A fresh workers.dev route
-    // can take a few seconds to propagate, so poll
-    // briefly before calling it a failure.
+    // can take minutes to propagate, so the poll runs
+    // on the patient backoff schedule above and the
+    // first 2xx ends it immediately. Every failure is
+    // remembered: when the window runs out, the last
+    // one rides the exception instead of being
+    // swallowed (T581).
+    var lastFailure = 'no response yet';
     try {
-      await dio.get<dynamic>(workerUrl);
-    } on DioException {
-      // The status poll below is the real check.
+      final resp = await dio.get<dynamic>(workerUrl);
+      if ((resp.statusCode ?? 0) ~/ 100 != 2) {
+        lastFailure = _describeHttpFailure(resp);
+      }
+    } on DioException catch (e) {
+      lastFailure = _describeDioFailure(e);
     }
-    for (var attempt = 0; attempt < 6; attempt++) {
+    for (var attempt = 0; attempt <= _smokeDelays.length; attempt++) {
       try {
         final resp = await dio.get<dynamic>(
           '$workerUrl/api/rules-status',
           options: Options(responseType: ResponseType.json),
         );
         if ((resp.statusCode ?? 0) ~/ 100 == 2) return;
-      } on DioException {
-        // fall through to the retry
+        lastFailure = _describeHttpFailure(resp);
+      } on DioException catch (e) {
+        lastFailure = _describeDioFailure(e);
       }
-      await Future<void>.delayed(const Duration(seconds: 2));
+      if (attempt < _smokeDelays.length) {
+        await Future<void>.delayed(_smokeDelays[attempt]);
+      }
     }
-    throw const ConverterDeployException(
-      ConverterDeployErrorKind.network,
-      'smoke check: converter did not answer',
+    throw ConverterDeployException(
+      ConverterDeployErrorKind.smokeTimeout,
+      'smoke check: converter did not answer; last failure: $lastFailure',
     );
+  }
+
+  /// Re-runs ONLY the smoke check against a saved
+  /// deployment's address (T581 pending state). On
+  /// success the record flips to fully deployed and
+  /// is saved; on failure the record keeps its
+  /// pending state with the freshest failure detail
+  /// saved, and the exception propagates so the card
+  /// can show the concrete reason. No token is
+  /// involved — the instance's status endpoint is
+  /// public.
+  Future<ConverterDeployment> recheckSmoke(ConverterDeployment record) async {
+    try {
+      await _smoke(record.workerUrl);
+    } on ConverterDeployException catch (e) {
+      commonPrint.warn(
+        'converter recheck: ${record.workerUrl} still not answering — '
+        '${e.detail}',
+      );
+      await _saveRecord(record.copyWith(smokeDetail: e.detail));
+      rethrow;
+    }
+    final updated = record.copyWith(smokePending: false, smokeDetail: '');
+    await _saveRecord(updated);
+    return updated;
   }
 
   /// Reads the version a deployed instance reports
@@ -726,9 +887,7 @@ class ConverterDeployService {
     await _enableRoute(dio, accessToken, account.id);
     final workerUrl =
         'https://${ConverterContract.workerName}.$subdomain.workers.dev';
-    onStep(ConverterDeployStep.smoke);
-    await _smoke(dio, workerUrl);
-    final record = ConverterDeployment(
+    var record = ConverterDeployment(
       accountId: account.id,
       accountName: account.name,
       workerUrl: workerUrl,
@@ -738,6 +897,24 @@ class ConverterDeployService {
       hasR2: hasR2,
       deployedAt: DateTime.now().toUtc().toIso8601String(),
     );
+    onStep(ConverterDeployStep.smoke);
+    try {
+      await _smoke(workerUrl);
+    } on ConverterDeployException catch (e) {
+      if (e.kind != ConverterDeployErrorKind.smokeTimeout) rethrow;
+      // T581: every deploy step succeeded — only the
+      // confirmation is missing (a fresh route still
+      // propagating, or this network cannot reach the
+      // address yet). The deployment is NOT discarded:
+      // it is saved as deployed-but-unconfirmed, and
+      // the card offers a re-check that flips it once
+      // the instance answers.
+      commonPrint.warn(
+        'converter deploy: $workerUrl deployed but the smoke check timed '
+        'out — ${e.detail}',
+      );
+      record = record.copyWith(smokePending: true, smokeDetail: e.detail);
+    }
     await _saveRecord(record);
     return record;
   }

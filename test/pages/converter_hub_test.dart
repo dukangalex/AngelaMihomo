@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/models/models.dart';
@@ -152,5 +154,39 @@ void main() {
     // Still in the awaiting state, ready for a paste.
     expect(find.text('Cloudflare API 令牌'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('a pending deployment shows its state, the concrete '
+      'reason and the re-check (T581)', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'converterDeployment.v1': jsonEncode({
+        'accountId': 'acc1',
+        'accountName': 'My Account',
+        'workerUrl':
+            'https://subscription-chain-converter.my-account.workers.dev',
+        'version': '1.1.16',
+        'scriptSha256': 'abc',
+        'hasD1': true,
+        'hasR2': true,
+        'deployedAt': '2026-12-08T00:00:00.000Z',
+        'smokePending': true,
+        'smokeDetail': 'smoke check: last failure: HTTP 530',
+      }),
+    });
+    await pumpHub(tester);
+    // The card keeps the deployment: address shown,
+    // pending note shown, the concrete failure shown,
+    // and the re-check offered. No import section yet.
+    expect(
+      find.textContaining(
+        'subscription-chain-converter.my-account.workers.dev',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('待确认'), findsOneWidget);
+    expect(find.textContaining('HTTP 530'), findsOneWidget);
+    expect(find.text('重新自检'), findsOneWidget);
+    expect(find.text('生成并导入'), findsNothing);
+    expect(find.text('一键部署'), findsNothing);
   });
 }
