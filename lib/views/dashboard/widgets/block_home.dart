@@ -364,6 +364,34 @@ Color zodiacSignColor(String id, Brightness brightness) {
       .toColor();
 }
 
+/// T582 (user ruling 2026-12-08): the glyph's ink —
+/// the sign's own theme colour, so the twelve signs
+/// read apart at a glance （只填充每个圆点中间的符号，
+/// 圆点不用填充）. The disc keeps its pressed tone
+/// above, untouched; the glyph takes the SAME
+/// primary token pressed out of the disc's range:
+/// hue never changes and saturation stays vivid,
+/// only lightness moves. The direction follows the
+/// ground the strokes actually sit on, as the bench
+/// renders it (and the user's phone shows it): under
+/// the dome and the strip's glass the discs read
+/// PALE in light mode and NEAR-BLACK in dark mode,
+/// whatever the flat tone above says — so light
+/// mode presses the glyph deep and dark mode
+/// presses it bright. No colour is invented: every
+/// glyph's hue is exactly its theme primary's hue.
+Color zodiacGlyphColor(String id, Brightness brightness) {
+  final raw = resolveZodiacTheme(id).variantFor(brightness).primary;
+  final hsl = HSLColor.fromColor(raw);
+  final dark = brightness == Brightness.dark;
+  return hsl
+      .withSaturation(hsl.saturation.clamp(0.60, 1.0))
+      .withLightness(
+        dark ? hsl.lightness.clamp(0.80, 0.92) : hsl.lightness.clamp(0.10, 0.22),
+      )
+      .toColor();
+}
+
 /// The samples7 token table: per-block two-stop
 /// gradients, the single translucency ladder
 /// (backing / main / secondary / zodiac alphas),
@@ -2447,7 +2475,12 @@ class _FitText extends StatelessWidget {
 class _ZodiacGlyphPainter extends CustomPainter {
   final String signId;
 
-  const _ZodiacGlyphPainter({required this.signId});
+  /// The glyph's ink (T582): the sign's own theme
+  /// colour pressed for legibility — see
+  /// [zodiacGlyphColor]. Never a fixed white.
+  final Color color;
+
+  const _ZodiacGlyphPainter({required this.signId, required this.color});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -2459,7 +2492,7 @@ class _ZodiacGlyphPainter extends CustomPainter {
     canvas.drawPath(
       ZodiacGlyphs.pathFor(signId, box),
       Paint()
-        ..color = Colors.white
+        ..color = color
         ..style = PaintingStyle.stroke
         ..strokeWidth = ZodiacGlyphs.strokeWidthFor(box)
         ..strokeCap = StrokeCap.round
@@ -2469,7 +2502,7 @@ class _ZodiacGlyphPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ZodiacGlyphPainter oldDelegate) =>
-      signId != oldDelegate.signId;
+      signId != oldDelegate.signId || color != oldDelegate.color;
 }
 
 /// The node line's concentric speed-test button
@@ -4488,8 +4521,16 @@ extension _PieceContentBlocks on _PieceContent {
       // face now follows the phone's ratified look on
       // every platform: the sign's own colour disc
       // (zodiacSignColor's tonal pressing, unchanged),
-      // a white vector glyph, and for the active sign
+      // a vector glyph, and for the active sign
       // a white outer ring.
+      // T582 (user ruling 2026-12-08): the glyph's ink
+      // is the sign's own theme colour now
+      // (zodiacGlyphColor — the primary pressed deep
+      // or bright for legibility), so the twelve signs
+      // read apart at a glance. The disc itself — its
+      // pressed tone, the dome below, the selected
+      // ring — is exactly as it was; only the symbol
+      // inside each disc changed colour.
       // T568 (finalized sample): the disc gains its
       // raised relief — a domed light/shade gradient
       // over the sign's own colour (bright crown,
@@ -4545,7 +4586,10 @@ extension _PieceContentBlocks on _PieceContent {
             ),
             child: CustomPaint(
               size: Size.square(u(discD)),
-              painter: _ZodiacGlyphPainter(signId: id),
+              painter: _ZodiacGlyphPainter(
+                signId: id,
+                color: zodiacGlyphColor(id, palette.brightness),
+              ),
             ),
           ),
         ),

@@ -665,7 +665,10 @@ void main() {
         decoration: BoxDecoration(shape: BoxShape.circle, color: color),
         child: CustomPaint(
           size: const Size.square(120),
-          painter: _SheetGlyphPainter(id),
+          painter: _SheetGlyphPainter(
+            id,
+            zodiacGlyphColor(id, Brightness.dark),
+          ),
         ),
       );
     }
@@ -696,12 +699,14 @@ void main() {
 }
 
 /// The production glyph painting (block_home's disc
-/// painter), restated for the sheet: white vector line
-/// work in a 58% box over the sign's own colour disc.
+/// painter), restated for the sheet: vector line work
+/// in a 58% box over the sign's own colour disc, inked
+/// in the sign's own theme colour (T582).
 class _SheetGlyphPainter extends CustomPainter {
   final String signId;
+  final Color color;
 
-  const _SheetGlyphPainter(this.signId);
+  const _SheetGlyphPainter(this.signId, this.color);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -713,7 +718,7 @@ class _SheetGlyphPainter extends CustomPainter {
     canvas.drawPath(
       ZodiacGlyphs.pathFor(signId, box),
       Paint()
-        ..color = const Color(0xFFFFFFFF)
+        ..color = color
         ..style = PaintingStyle.stroke
         ..strokeWidth = ZodiacGlyphs.strokeWidthFor(box)
         ..strokeCap = StrokeCap.round
@@ -723,5 +728,5 @@ class _SheetGlyphPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SheetGlyphPainter oldDelegate) =>
-      signId != oldDelegate.signId;
+      signId != oldDelegate.signId || color != oldDelegate.color;
 }
