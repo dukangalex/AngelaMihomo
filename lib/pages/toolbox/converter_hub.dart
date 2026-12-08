@@ -66,6 +66,7 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
   bool _hostedLoaded = false;
   bool _awaitingToken = false;
   bool _deploying = false;
+  bool _rechecking = false;
   bool _hostedImporting = false;
   bool _hostedChain = false;
   String? _hostedError;
@@ -114,7 +115,9 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
       _deployment = record;
       _hostedLoaded = true;
     });
-    if (record != null) {
+    // A pending deployment's address is by definition
+    // not answering yet — don't probe it for a version.
+    if (record != null && !record.smokePending) {
       final remote = await _deploy.fetchRemoteVersion(record.workerUrl);
       if (!mounted) return;
       setState(() => _remoteVersion = remote);
@@ -138,6 +141,12 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
         ConverterDeployErrorKind.quotaExceeded => l10n.converterErrQuota,
         ConverterDeployErrorKind.bundleCorrupt => l10n.converterErrBundle,
         ConverterDeployErrorKind.network => l10n.converterErrNetwork,
+        // T581: the plain-language lead-in plus the
+        // concrete underlying failure the smoke poll
+        // last saw (HTTP status, or the connection
+        // error) — never the bare lead-in alone.
+        ConverterDeployErrorKind.smokeTimeout =>
+          '${l10n.converterErrSmokeTimeout}\n${error.detail}',
         ConverterDeployErrorKind.api => l10n.converterErrGeneric,
       };
     }
@@ -289,7 +298,9 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
         _tokenController.clear();
       });
       context.showSnackBar(
-        isUpdate
+        record.smokePending
+            ? appLocalizations.converterDeployPending
+            : isUpdate
             ? appLocalizations.converterUpdateDone
             : appLocalizations.converterDeployDone,
       );
@@ -328,6 +339,39 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
       return;
     }
     await _deployWithToken(token, isUpdate: isUpdate);
+  }
+
+  /// T581: the pending state's re-check — smoke only,
+  /// against the saved address, no token involved.
+  /// Success flips the record to fully deployed;
+  /// failure reloads the record (the service saved
+  /// the freshest failure detail) and shows the
+  /// concrete reason under the card.
+  Future<void> _recheckSmoke() async {
+    final deployment = _deployment;
+    if (deployment == null) return;
+    setState(() {
+      _rechecking = true;
+      _hostedError = null;
+    });
+    try {
+      final updated = await _deploy.recheckSmoke(deployment);
+      if (!mounted) return;
+      setState(() {
+        _deployment = updated;
+        _remoteVersion = updated.version;
+      });
+      context.showSnackBar(appLocalizations.converterDeployDone);
+    } catch (e) {
+      final fresh = await _deploy.readRecord();
+      if (!mounted) return;
+      setState(() {
+        if (fresh != null) _deployment = fresh;
+        _hostedError = _hostedErrorText(e);
+      });
+    } finally {
+      if (mounted) setState(() => _rechecking = false);
+    }
   }
 
   Future<void> _disconnect() async {
@@ -558,91 +602,138 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
                   : l10n.converterStorageBasic,
             ),
             const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: _deploying
-                        ? null
-                        : () => _runDeploy(isUpdate: true),
-                    icon: const Icon(Icons.update_rounded, size: 18),
-                    label: Text(
-                      updateAvailable
-                          ? l10n.converterUpdateButton
-                          : l10n.converterRedeployButton,
-                    ),
+            if (deployment.smokePending) ...[
+              // T581 pending state: deployed, but the
+              // smoke check has not confirmed the
+              // address yet. Show why, the concrete
+              // last failure, and the re-check that
+              // flips the state — the import section
+              // waits until the instance answers.
+              Text(
+                l10n.converterPendingNote,
+                style: context.textTheme.bodyMedium,
+              ),
+              if (deployment.smokeDetail.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  deployment.smokeDetail,
+                  style: context.textTheme.bodySmall?.copyWith(
+                    color: context.colorScheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(width: 10),
-                OutlinedButton(
-                  onPressed: _deploying ? null : _disconnect,
-                  child: Text(l10n.converterDisconnectButton),
-                ),
               ],
-            ),
-            const SizedBox(height: 16),
-            Text(
-              l10n.converterHostedImportTitle,
-              style: context.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: (_deploying || _rechecking)
+                          ? null
+                          : _recheckSmoke,
+                      icon: _rechecking
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.fact_check_rounded, size: 18),
+                      label: Text(l10n.converterRecheckButton),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  OutlinedButton(
+                    onPressed: (_deploying || _rechecking) ? null : _disconnect,
+                    child: Text(l10n.converterDisconnectButton),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: 8),
-            SegmentedButton<bool>(
-              segments: [
-                ButtonSegment(
-                  value: false,
-                  label: Text(l10n.converterModePlain),
+            ] else ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: _deploying
+                          ? null
+                          : () => _runDeploy(isUpdate: true),
+                      icon: const Icon(Icons.update_rounded, size: 18),
+                      label: Text(
+                        updateAvailable
+                            ? l10n.converterUpdateButton
+                            : l10n.converterRedeployButton,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  OutlinedButton(
+                    onPressed: _deploying ? null : _disconnect,
+                    child: Text(l10n.converterDisconnectButton),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Text(
+                l10n.converterHostedImportTitle,
+                style: context.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
                 ),
-                ButtonSegment(
-                  value: true,
-                  label: Text(l10n.converterModeChain),
-                ),
-              ],
-              selected: {_hostedChain},
-              onSelectionChanged: _hostedImporting
-                  ? null
-                  : (selection) =>
-                        setState(() => _hostedChain = selection.first),
-            ),
-            const SizedBox(height: 10),
-            if (_hostedChain) ...[
-              _field(
-                _hostedEntryController,
-                label: l10n.converterEntryLabel,
-                minLines: 2,
-                maxLines: 4,
+              ),
+              const SizedBox(height: 8),
+              SegmentedButton<bool>(
+                segments: [
+                  ButtonSegment(
+                    value: false,
+                    label: Text(l10n.converterModePlain),
+                  ),
+                  ButtonSegment(
+                    value: true,
+                    label: Text(l10n.converterModeChain),
+                  ),
+                ],
+                selected: {_hostedChain},
+                onSelectionChanged: _hostedImporting
+                    ? null
+                    : (selection) =>
+                          setState(() => _hostedChain = selection.first),
               ),
               const SizedBox(height: 10),
-              _field(
-                _hostedExitController,
-                label: l10n.converterExitLabel,
-                minLines: 2,
-                maxLines: 4,
+              if (_hostedChain) ...[
+                _field(
+                  _hostedEntryController,
+                  label: l10n.converterEntryLabel,
+                  minLines: 2,
+                  maxLines: 4,
+                ),
+                const SizedBox(height: 10),
+                _field(
+                  _hostedExitController,
+                  label: l10n.converterExitLabel,
+                  minLines: 2,
+                  maxLines: 4,
+                ),
+              ] else
+                _field(
+                  _hostedSourcesController,
+                  label: l10n.converterSourcesLabel,
+                  hint: l10n.converterSourcesHint,
+                  minLines: 3,
+                  maxLines: 6,
+                  keyboardType: TextInputType.url,
+                ),
+              const SizedBox(height: 10),
+              _field(_hostedNameController, label: l10n.converterNameLabel),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: _hostedImporting ? null : _hostedImport,
+                icon: _hostedImporting
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.download_rounded, size: 18),
+                label: Text(l10n.converterHostedImportButton),
               ),
-            ] else
-              _field(
-                _hostedSourcesController,
-                label: l10n.converterSourcesLabel,
-                hint: l10n.converterSourcesHint,
-                minLines: 3,
-                maxLines: 6,
-                keyboardType: TextInputType.url,
-              ),
-            const SizedBox(height: 10),
-            _field(_hostedNameController, label: l10n.converterNameLabel),
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              onPressed: _hostedImporting ? null : _hostedImport,
-              icon: _hostedImporting
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.download_rounded, size: 18),
-              label: Text(l10n.converterHostedImportButton),
-            ),
+            ],
           ],
           if (_deploying) ...[
             const SizedBox(height: 14),

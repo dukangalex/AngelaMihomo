@@ -630,6 +630,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterConverting": MessageLookupByLibrary.simpleMessage("Converting…"),
     "converterDeployButton": MessageLookupByLibrary.simpleMessage("一鍵部署"),
     "converterDeployDone": MessageLookupByLibrary.simpleMessage("部署完成"),
+    "converterDeployPending": MessageLookupByLibrary.simpleMessage(
+      "已部署並保存——只是自檢還沒確認地址通。新地址可能要過幾分鐘才開始應答，過一會兒點卡片上的「重新自檢」即可。",
+    ),
     "converterDeployedVersion": MessageLookupByLibrary.simpleMessage("已部署版本"),
     "converterDesc": MessageLookupByLibrary.simpleMessage(
       "Convert subscriptions into ready-to-use configs right on this device — no account, no token, no server in between.",
@@ -669,6 +672,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterErrQuota": MessageLookupByLibrary.simpleMessage(
       "這個 Cloudflare 帳號的免費額度不夠用了，部署沒能完成。",
     ),
+    "converterErrSmokeTimeout": MessageLookupByLibrary.simpleMessage(
+      "自檢超時：轉換器地址一直沒有應答。",
+    ),
     "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
       "至少填寫一個來源訂閱連結。",
     ),
@@ -705,7 +711,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "converterGuideErrorsTitle": MessageLookupByLibrary.simpleMessage("出錯了怎麼辦"),
     "converterGuideHostedBody": MessageLookupByLibrary.simpleMessage(
-      "本地轉換不需要帳號。如果你想讓轉換在雲端進行（比如轉換連結要在多個裝置、多個用戶端之間共用），可以把轉換器部署到你自己的 Cloudflare 帳號裡，免費帳號就夠用。點「一鍵部署」，應用會打開一個 Cloudflare 頁面：令牌的名字和權限都已預先填好——只有部署真正需要的權限（讀取你的帳號列表；建立和更新轉換器的 Worker、KV 儲存，以及推薦檔的 D1 資料庫和 R2 儲存桶），不多要，這條連結也無法把權限改大。你在頁面上只需點「繼續」→「建立令牌」。令牌只顯示一次：點它旁邊的複製按鈕，回到應用貼上。應用會先驗明令牌、找到你的帳號，剩下的全自動：建儲存、傳程式、開地址、填規則、自檢，部署完成後地址會自動回到應用裡。整個過程裡轉換器只運行在你的帳號上，你的訂閱只經過你自己的轉換器——專案方不經手、不保存，也看不到。你貼上的令牌只保存在這台裝置的安全儲存裡，只發送給 Cloudflare。以後轉換器出新版，應用會提示「更新部署」：只換程式，你的資料和地址都不動。要中斷，在應用裡點「中斷並清除」；想徹底作廢這枚令牌，在同一個 Cloudflare 頁面（個人資料 → API 令牌）把它刪掉即可，立即失效。",
+      "本地轉換不需要帳號。如果你想讓轉換在雲端進行（比如轉換連結要在多個裝置、多個用戶端之間共用），可以把轉換器部署到你自己的 Cloudflare 帳號裡，免費帳號就夠用。點「一鍵部署」，應用會打開一個 Cloudflare 頁面：令牌的名字和權限都已預先填好——只有部署真正需要的權限（讀取你的帳號列表；建立和更新轉換器的 Worker、KV 儲存，以及推薦檔的 D1 資料庫和 R2 儲存桶），不多要，這條連結也無法把權限改大。你在頁面上只需點「繼續」→「建立令牌」。令牌只顯示一次：點它旁邊的複製按鈕，回到應用貼上。應用會先驗明令牌、找到你的帳號，剩下的全自動：建儲存、傳程式、開地址、填規則、自檢，部署完成後地址會自動回到應用裡。整個過程裡轉換器只運行在你的帳號上，你的訂閱只經過你自己的轉換器——專案方不經手、不保存，也看不到。你貼上的令牌只保存在這台裝置的安全儲存裡，只發送給 Cloudflare。以後轉換器出新版，應用會提示「更新部署」：只換程式，你的資料和地址都不動。要中斷，在應用裡點「中斷並清除」；想徹底作廢這枚令牌，在同一個 Cloudflare 頁面（個人資料 → API 令牌）把它刪掉即可，立即失效。\\n如果最後的自檢遲遲等不到新地址應答，部署也會先保存下來，卡片會標成待確認——新地址常常要幾分鐘才開始應答，有些網路一時也連不到它。等一會兒，點卡片上的「重新自檢」，地址一應答就轉成正式部署。要是一直不通，卡片上會寫明具體原因（比如地址回傳的 HTTP 狀態碼）——照著檢查網路，或者重新部署：已經建好的部分都會重用，不會重複建。",
     ),
     "converterGuideHostedTitle": MessageLookupByLibrary.simpleMessage(
       "雲端轉換器（一鍵部署）",
@@ -751,9 +757,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterModeChain": MessageLookupByLibrary.simpleMessage("鏈式轉換"),
     "converterModePlain": MessageLookupByLibrary.simpleMessage("普通轉換"),
     "converterNameLabel": MessageLookupByLibrary.simpleMessage("訂閱名稱（可選）"),
+    "converterPendingNote": MessageLookupByLibrary.simpleMessage(
+      "已部署，待確認。地址可能還在啟動，目前網路也可能暫時連不到它。部署已經保存，不會丟。",
+    ),
     "converterPickExisting": MessageLookupByLibrary.simpleMessage(
       "Use an existing subscription",
     ),
+    "converterRecheckButton": MessageLookupByLibrary.simpleMessage("重新自檢"),
     "converterRedeployButton": MessageLookupByLibrary.simpleMessage("重新部署"),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
       "Subscription links or node links, one per line or separated by | — several merge into one config",
