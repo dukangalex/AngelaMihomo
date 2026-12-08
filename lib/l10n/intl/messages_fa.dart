@@ -793,86 +793,25 @@ class MessageLookup extends MessageLookupByLibrary {
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "رمز عبور دسترسی به RESTful API",
     ),
-    "converterBundledVersion": MessageLookupByLibrary.simpleMessage(
-      "نسخهٔ همراه برنامه",
-    ),
     "converterConverting": MessageLookupByLibrary.simpleMessage("Converting…"),
-    "converterDeployButton": MessageLookupByLibrary.simpleMessage(
-      "استقرار با یک لمس",
-    ),
-    "converterDeployDone": MessageLookupByLibrary.simpleMessage(
-      "استقرار کامل شد",
-    ),
-    "converterDeployPending": MessageLookupByLibrary.simpleMessage(
-      "استقرار ذخیره شد — اما خودآزمایی هنوز پاسخ‌گویی نشانی را تأیید نکرده است. نشانی تازه ممکن است چند دقیقه طول بکشد تا شروع به پاسخ کند؛ کمی بعد روی کارت «اجرای دوبارهٔ خودآزمایی» را بزنید.",
-    ),
-    "converterDeployedVersion": MessageLookupByLibrary.simpleMessage(
-      "نسخهٔ مستقرشده",
-    ),
     "converterDesc": MessageLookupByLibrary.simpleMessage(
       "Convert subscriptions into ready-to-use configs right on this device — no account, no token, no server in between.",
     ),
     "converterDescShort": MessageLookupByLibrary.simpleMessage(
       "Convert subscriptions on this device",
     ),
-    "converterDisconnectButton": MessageLookupByLibrary.simpleMessage(
-      "قطع اتصال و پاک‌کردن",
-    ),
-    "converterEntryLabel": MessageLookupByLibrary.simpleMessage(
-      "ورودی (گره‌ها یا اشتراک‌ها، هر کدام در یک خط)",
-    ),
-    "converterErrAuthNeeded": MessageLookupByLibrary.simpleMessage(
-      "ابتدا یک توکن Cloudflare لازم است: «استقرار با یک لمس» را بزنید و یک توکن بچسبانید.",
-    ),
-    "converterErrBundle": MessageLookupByLibrary.simpleMessage(
-      "پروندهٔ مبدل داخل بستهٔ برنامه آسیب دیده است. لطفاً برنامه را دوباره نصب کنید.",
-    ),
-    "converterErrChainRequired": MessageLookupByLibrary.simpleMessage(
-      "تبدیل زنجیره‌ای هم ورودی می‌خواهد هم خروجی.",
-    ),
     "converterErrFetchFailed": MessageLookupByLibrary.simpleMessage(
       "The subscription address could not be opened. Check the network connection and the address, then try again.",
-    ),
-    "converterErrGeneric": MessageLookupByLibrary.simpleMessage(
-      "استقرار کامل نشد. لطفاً دوباره تلاش کنید.",
-    ),
-    "converterErrNetwork": MessageLookupByLibrary.simpleMessage(
-      "شبکه قطع شد و استقرار کامل نشد. هرچه ساخته شده در تلاش بعدی دوباره استفاده می‌شود — اتصال را برقرار کنید و یک بار دیگر بزنید.",
-    ),
-    "converterErrNoAccount": MessageLookupByLibrary.simpleMessage(
-      "آن توکن هیچ حساب Cloudflareای را نمی‌بیند، پس جایی برای استقرار نیست. در حالی که وارد حساب موردنظرتان هستید، توکن را از صفحهٔ ازپیش‌پرشده بسازید.",
     ),
     "converterErrNoNodes": MessageLookupByLibrary.simpleMessage(
       "No usable nodes were found. Check that the sources are valid subscriptions and that the links are complete.",
     ),
-    "converterErrPermission": MessageLookupByLibrary.simpleMessage(
-      "مجوزهای داده‌شده برای کامل‌کردن استقرار کافی نبود. هنگام مجوزدهی دوباره، همهٔ مجوزها را در صفحهٔ رضایت نگه دارید.",
-    ),
-    "converterErrQuota": MessageLookupByLibrary.simpleMessage(
-      "سهمیهٔ رایگان این حساب Cloudflare تمام شده و استقرار کامل نشد.",
-    ),
-    "converterErrSmokeTimeout": MessageLookupByLibrary.simpleMessage(
-      "خودآزمایی به پایان زمان رسید: نشانی مبدل هرگز پاسخ نداد.",
-    ),
     "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
       "حداقل یک پیوند اشتراک مبدأ وارد کنید.",
-    ),
-    "converterErrTokenEmpty": MessageLookupByLibrary.simpleMessage(
-      "هنوز توکنی نیست. در صفحهٔ Cloudflare دکمهٔ کپی کنار توکن تازه را بزنید، بعد به این‌جا برگردید و بچسبانید.",
-    ),
-    "converterErrTokenInvalid": MessageLookupByLibrary.simpleMessage(
-      "آن توکن پذیرفته نشد. بررسی کنید که کل توکن کپی شده باشد، یا از صفحهٔ ازپیش‌پرشده یک توکن تازه بسازید و دوباره بچسبانید.",
-    ),
-    "converterExitLabel": MessageLookupByLibrary.simpleMessage(
-      "خروجی (گره‌ها یا اشتراک‌ها، هر کدام در یک خط)",
     ),
     "converterExpireLabel": MessageLookupByLibrary.simpleMessage(
       "Expiry date (optional)",
     ),
-    "converterFieldAccount": MessageLookupByLibrary.simpleMessage("حساب"),
-    "converterFieldAddress": MessageLookupByLibrary.simpleMessage("نشانی"),
-    "converterFieldStorage": MessageLookupByLibrary.simpleMessage("ذخیره‌سازی"),
-    "converterFieldVersion": MessageLookupByLibrary.simpleMessage("نسخه"),
     "converterGuideChainBody": MessageLookupByLibrary.simpleMessage(
       "Earlier converter setups built chained configs (entry subscription → exit subscription) on a server. In this app, chaining is a native feature instead: import the subscriptions normally, then set up the chain in the app\'s chain settings — the landing group, entry and exit are chosen there and applied by the core directly. Converted subscriptions work with chains exactly like any other subscription.",
     ),
@@ -891,17 +830,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterGuideErrorsTitle": MessageLookupByLibrary.simpleMessage(
       "وقتی چیزی خراب می‌شود",
     ),
-    "converterGuideHostedBody": MessageLookupByLibrary.simpleMessage(
-      "تبدیل محلی به هیچ حسابی نیاز ندارد. اگر می‌خواهید تبدیل در ابر انجام شود — مثلاً تا پیوندهای تبدیل‌شده را میان دستگاه‌ها و کلاینت‌هایتان به اشتراک بگذارید — می‌توانید مبدل را در حساب Cloudflare خودتان مستقر کنید؛ یک حساب رایگان کافی است. روی «استقرار با یک لمس» بزنید تا صفحه‌ای از Cloudflare باز شود که نام توکن و مجوزها از پیش در آن پر شده‌اند. مجوزها دقیقاً همان‌هایی‌اند که استقرار نیاز دارد — خواندن فهرست حساب‌های شما، و ساخت و به‌روزرسانی Worker مبدل، ذخیره‌سازی KV آن و در ردهٔ پیشنهادی پایگاه دادهٔ D1 و سطل R2 — نه چیزی بیشتر، و این پیوند نمی‌تواند آن‌ها را گسترده‌تر کند. در آن صفحه فقط «ادامه» و سپس «ساخت توکن» را می‌زنید. توکن فقط یک بار نشان داده می‌شود: دکمهٔ کپی کنارش را بزنید، به این برنامه برگردید و آن را بچسبانید. برنامه توکن را بررسی می‌کند، حساب شما را پیدا می‌کند و بقیهٔ کارها را خودش انجام می‌دهد: ذخیره‌سازی، بارگذاری برنامه، آدرس، قوانین و خودآزمایی. آدرس آماده به‌صورت خودکار به همین‌جا برمی‌گردد. همه‌چیز در حساب خودتان اجرا می‌شود: اشتراک‌های شما فقط از مبدل خودتان می‌گذرند — پروژه هرگز آن‌ها را لمس، ذخیره یا مشاهده نمی‌کند. توکنی که می‌چسبانید فقط در ذخیره‌سازی امن همین دستگاه نگه داشته می‌شود و فقط برای Cloudflare ارسال می‌شود. وقتی نسخهٔ تازه‌ای از مبدل منتشر شود، برنامه «به‌روزرسانی استقرار» را پیشنهاد می‌کند: فقط برنامه جایگزین می‌شود و داده‌ها و آدرس شما دست‌نخورده می‌مانند. برای قطع اتصال، همین‌جا «قطع و پاک‌کردن» را بزنید؛ و برای لغو کامل توکن، آن را در همان صفحهٔ Cloudflare (نمایهٔ من ← توکن‌های API) حذف کنید — بی‌درنگ از کار می‌افتد.\\nاگر خودآزمایی پایانی در زمان مقرر به نشانی تازه نرسد، استقرار باز هم ذخیره می‌شود و کارت آن را در انتظار تأیید نشان می‌دهد — نشانی تازه اغلب چند دقیقه طول می‌کشد تا شروع به پاسخ کند و برخی شبکه‌ها هم ممکن است فوراً به آن نرسند. کمی صبر کنید و روی کارت «اجرای دوبارهٔ خودآزمایی» را بزنید؛ به محض پاسخ نشانی، استقرار تأیید می‌شود. اگر همچنان ناموفق بود، کارت دلیل مشخص را نشان می‌دهد (مثلاً وضعیت HTTP که نشانی برگردانده است) — شبکه را بررسی کنید یا دوباره مستقر کنید: هرچه ساخته شده دوباره استفاده می‌شود و چیزی دوبار ساخته نمی‌شود.",
-    ),
-    "converterGuideHostedTitle": MessageLookupByLibrary.simpleMessage(
-      "مبدل ابری (استقرار با یک لمس)",
-    ),
     "converterGuideImportBody": MessageLookupByLibrary.simpleMessage(
       "Fill in the sources — subscription links or individual node links, one per line (the | separator also works). Several sources merge into a single config. Or tap “Use an existing subscription” to start from a subscription already in the app. Give it a name if you like, then tap Convert & import. Supported inputs: subscription URLs (Clash YAML, sing-box JSON, base64 lists and proxy-provider documents are all detected automatically) and direct node links (Shadowsocks, VMess, VLESS, Trojan, Hysteria2, TUIC, AnyTLS and HTTP(S) proxy endpoints). The converted config carries the standard layout: region groups that pick automatically, service groups, the rule sets, and the default proxy leading with automatic selection.",
     ),
     "converterGuideImportTitle": MessageLookupByLibrary.simpleMessage(
       "Convert & import",
+    ),
+    "converterGuideRemovedBody": MessageLookupByLibrary.simpleMessage(
+      "در نسخه‌های قبلی می‌توانستید مبدل را با یک کلیک در حساب Cloudflare خودتان مستقر کنید. این قابلیت حذف شده است: تبدیل اکنون به‌طور کامل روی همین دستگاه انجام می‌شود — بدون حساب و بدون توکن، و هیچ داده‌ای جز واکشی اشتراک‌های خودتان به جایی ارسال نمی‌شود. اگر با نسخه‌ای قبلی مبدلی مستقر کرده‌اید، آن مبدل همچنان در حساب Cloudflare خودتان کار می‌کند اما این برنامه دیگر به آن متصل نمی‌شود. می‌توانید نشانی آن را در برنامه‌های دیگر استفاده کنید یا آن را از داشبورد Cloudflare حذف کنید: Workers & Pages ← subscription-chain-converter ← تنظیمات ← حذف. تبدیل محلی تغییری نکرده است.",
+    ),
+    "converterGuideRemovedTitle": MessageLookupByLibrary.simpleMessage(
+      "استقرار ابری (حذف شد)",
     ),
     "converterGuideTitle": MessageLookupByLibrary.simpleMessage("راهنمای مبدل"),
     "converterGuideUsageBody": MessageLookupByLibrary.simpleMessage(
@@ -916,16 +855,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterGuideWhatTitle": MessageLookupByLibrary.simpleMessage(
       "این چیست؟",
     ),
-    "converterHostedImportButton": MessageLookupByLibrary.simpleMessage(
-      "ساختن و واردکردن",
-    ),
-    "converterHostedImportTitle": MessageLookupByLibrary.simpleMessage(
-      "واردکردن با مبدل ابری",
-    ),
-    "converterHostedIntro": MessageLookupByLibrary.simpleMessage(
-      "مبدل را در حساب Cloudflare خودتان مستقر کنید و پیوندهای تبدیلی بگیرید که میان دستگاه‌ها قابل اشتراک‌اند. در حساب شما اجرا می‌شود و پروژه هرگز به داده‌های شما دست نمی‌زند.",
-    ),
-    "converterHostedSection": MessageLookupByLibrary.simpleMessage("مبدل ابری"),
     "converterImport": MessageLookupByLibrary.simpleMessage(
       "تبدیل و وارد کردن",
     ),
@@ -941,24 +870,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterLocalNote": MessageLookupByLibrary.simpleMessage(
       "Conversion runs entirely on this device. Your sources are never uploaded anywhere — the only network requests fetch your own subscription addresses.",
     ),
-    "converterModeChain": MessageLookupByLibrary.simpleMessage(
-      "تبدیل زنجیره‌ای",
-    ),
-    "converterModePlain": MessageLookupByLibrary.simpleMessage("تبدیل ساده"),
     "converterNameLabel": MessageLookupByLibrary.simpleMessage(
       "نام اشتراک (اختیاری)",
     ),
-    "converterPendingNote": MessageLookupByLibrary.simpleMessage(
-      "مستقر شد — در انتظار تأیید. نشانی ممکن است هنوز در حال راه‌اندازی باشد، یا شبکهٔ فعلی هنوز به آن نرسد. استقرار ذخیره شده و از دست نمی‌رود.",
-    ),
     "converterPickExisting": MessageLookupByLibrary.simpleMessage(
       "Use an existing subscription",
-    ),
-    "converterRecheckButton": MessageLookupByLibrary.simpleMessage(
-      "اجرای دوبارهٔ خودآزمایی",
-    ),
-    "converterRedeployButton": MessageLookupByLibrary.simpleMessage(
-      "استقرار دوباره",
     ),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
       "Subscription links or node links, one per line or separated by | — several merge into one config",
@@ -966,49 +882,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterSourcesLabel": MessageLookupByLibrary.simpleMessage(
       "پیوندهای اشتراک مبدأ",
     ),
-    "converterStepAccount": MessageLookupByLibrary.simpleMessage("خواندن حساب"),
-    "converterStepBundle": MessageLookupByLibrary.simpleMessage("بارگیری مبدل"),
-    "converterStepCron": MessageLookupByLibrary.simpleMessage(
-      "تنظیم نوسازی روزانه",
-    ),
-    "converterStepRoute": MessageLookupByLibrary.simpleMessage("بازکردن نشانی"),
-    "converterStepSmoke": MessageLookupByLibrary.simpleMessage("خودآزمایی"),
-    "converterStepStorage": MessageLookupByLibrary.simpleMessage(
-      "آماده‌سازی ذخیره‌سازی",
-    ),
-    "converterStepSubdomain": MessageLookupByLibrary.simpleMessage(
-      "آماده‌سازی نشانی",
-    ),
-    "converterStepUpload": MessageLookupByLibrary.simpleMessage(
-      "بارگذاری برنامه",
-    ),
-    "converterStepVerify": MessageLookupByLibrary.simpleMessage(
-      "راستی‌آزمایی توکن",
-    ),
-    "converterStorageBasic": MessageLookupByLibrary.simpleMessage(
-      "پایه (فقط KV)",
-    ),
-    "converterStorageFull": MessageLookupByLibrary.simpleMessage(
-      "کامل (KV + D1 + R2)",
-    ),
     "converterTitle": MessageLookupByLibrary.simpleMessage("مبدل اشتراک"),
-    "converterTokenAwaiting": MessageLookupByLibrary.simpleMessage(
-      "در صفحهٔ Cloudflare: «ادامه» ← «ساخت توکن» ← دکمهٔ کپی کنار توکن تازه را بزنید. به این‌جا برگردید و بچسبانید — پس از آن استقرار خودش انجام می‌شود.",
-    ),
-    "converterTokenFieldLabel": MessageLookupByLibrary.simpleMessage(
-      "توکن API Cloudflare",
-    ),
-    "converterTokenOpenHint": MessageLookupByLibrary.simpleMessage(
-      "صفحهٔ توکن Cloudflare در مرورگرتان باز است — نام و مجوزها از پیش پر شده‌اند. آنجا «ادامه» و سپس «ساخت توکن» را بزنید، توکن را کپی کنید و همین‌جا بچسبانید.",
-    ),
     "converterTrafficLabel": MessageLookupByLibrary.simpleMessage(
       "Total traffic (optional)",
-    ),
-    "converterUpdateButton": MessageLookupByLibrary.simpleMessage(
-      "به‌روزرسانی استقرار",
-    ),
-    "converterUpdateDone": MessageLookupByLibrary.simpleMessage(
-      "به‌روزرسانی کامل شد",
     ),
     "converterUsageHint": MessageLookupByLibrary.simpleMessage(
       "Only used when a source does not report usage itself — e.g. total 1.5TB, used 200GB, expiry 2027-01-01.",

@@ -626,74 +626,25 @@ class MessageLookup extends MessageLookupByLibrary {
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "RESTful API 的存取密碼",
     ),
-    "converterBundledVersion": MessageLookupByLibrary.simpleMessage("內建版本"),
     "converterConverting": MessageLookupByLibrary.simpleMessage("Converting…"),
-    "converterDeployButton": MessageLookupByLibrary.simpleMessage("一鍵部署"),
-    "converterDeployDone": MessageLookupByLibrary.simpleMessage("部署完成"),
-    "converterDeployPending": MessageLookupByLibrary.simpleMessage(
-      "已部署並保存——只是自檢還沒確認地址通。新地址可能要過幾分鐘才開始應答，過一會兒點卡片上的「重新自檢」即可。",
-    ),
-    "converterDeployedVersion": MessageLookupByLibrary.simpleMessage("已部署版本"),
     "converterDesc": MessageLookupByLibrary.simpleMessage(
       "Convert subscriptions into ready-to-use configs right on this device — no account, no token, no server in between.",
     ),
     "converterDescShort": MessageLookupByLibrary.simpleMessage(
       "Convert subscriptions on this device",
     ),
-    "converterDisconnectButton": MessageLookupByLibrary.simpleMessage("中斷並清除"),
-    "converterEntryLabel": MessageLookupByLibrary.simpleMessage(
-      "入口（節點或訂閱，每行一個）",
-    ),
-    "converterErrAuthNeeded": MessageLookupByLibrary.simpleMessage(
-      "需要先提供 Cloudflare 令牌：點一鍵部署並貼上一枚令牌。",
-    ),
-    "converterErrBundle": MessageLookupByLibrary.simpleMessage(
-      "安裝包裡的轉換器檔案損壞，請重新安裝應用。",
-    ),
-    "converterErrChainRequired": MessageLookupByLibrary.simpleMessage(
-      "鏈式轉換要把入口和出口都填上。",
-    ),
     "converterErrFetchFailed": MessageLookupByLibrary.simpleMessage(
       "The subscription address could not be opened. Check the network connection and the address, then try again.",
-    ),
-    "converterErrGeneric": MessageLookupByLibrary.simpleMessage("部署沒能完成，請重試。"),
-    "converterErrNetwork": MessageLookupByLibrary.simpleMessage(
-      "網路不通，部署沒能完成。已經建好的部分重試時不會重複建，連上網路後再點一次即可。",
-    ),
-    "converterErrNoAccount": MessageLookupByLibrary.simpleMessage(
-      "這枚令牌看不到任何 Cloudflare 帳號，沒有地方可以部署。請在登入了目標帳號的狀態下，從預填頁面建立令牌。",
     ),
     "converterErrNoNodes": MessageLookupByLibrary.simpleMessage(
       "No usable nodes were found. Check that the sources are valid subscriptions and that the links are complete.",
     ),
-    "converterErrPermission": MessageLookupByLibrary.simpleMessage(
-      "授權的權限不夠，部署沒能完成。重新授權時請在授權頁保留全部權限。",
-    ),
-    "converterErrQuota": MessageLookupByLibrary.simpleMessage(
-      "這個 Cloudflare 帳號的免費額度不夠用了，部署沒能完成。",
-    ),
-    "converterErrSmokeTimeout": MessageLookupByLibrary.simpleMessage(
-      "自檢超時：轉換器地址一直沒有應答。",
-    ),
     "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
       "至少填寫一個來源訂閱連結。",
-    ),
-    "converterErrTokenEmpty": MessageLookupByLibrary.simpleMessage(
-      "還沒有令牌。在 Cloudflare 頁面點新令牌旁邊的複製按鈕，再回到這裡貼上。",
-    ),
-    "converterErrTokenInvalid": MessageLookupByLibrary.simpleMessage(
-      "這枚令牌沒有被接受。檢查一下是否完整複製了整枚令牌，或者從預填頁面重新建立一枚再貼上。",
-    ),
-    "converterExitLabel": MessageLookupByLibrary.simpleMessage(
-      "出口（節點或訂閱，每行一個）",
     ),
     "converterExpireLabel": MessageLookupByLibrary.simpleMessage(
       "Expiry date (optional)",
     ),
-    "converterFieldAccount": MessageLookupByLibrary.simpleMessage("帳號"),
-    "converterFieldAddress": MessageLookupByLibrary.simpleMessage("地址"),
-    "converterFieldStorage": MessageLookupByLibrary.simpleMessage("儲存"),
-    "converterFieldVersion": MessageLookupByLibrary.simpleMessage("版本"),
     "converterGuideChainBody": MessageLookupByLibrary.simpleMessage(
       "Earlier converter setups built chained configs (entry subscription → exit subscription) on a server. In this app, chaining is a native feature instead: import the subscriptions normally, then set up the chain in the app\'s chain settings — the landing group, entry and exit are chosen there and applied by the core directly. Converted subscriptions work with chains exactly like any other subscription.",
     ),
@@ -710,17 +661,17 @@ class MessageLookup extends MessageLookupByLibrary {
       "No usable nodes: every source failed to produce a node — the links may be incomplete, the subscriptions empty or expired, or in a format the converter does not read. Try opening a source link in a browser to check it answers.\\nAddress could not be opened: the device could not fetch a subscription at all. Check the network (the app fetches through the same guarded path as subscription downloads) and the address itself.\\nA source that answers with an error page is skipped after several tries with different client identities; if at least one source yields nodes, the conversion still succeeds with those.\\nConverted config rejected by the app: report the source to its provider — the converter only emits configs in the standard layout, so a rejection usually means the source itself was malformed.",
     ),
     "converterGuideErrorsTitle": MessageLookupByLibrary.simpleMessage("出錯了怎麼辦"),
-    "converterGuideHostedBody": MessageLookupByLibrary.simpleMessage(
-      "本地轉換不需要帳號。如果你想讓轉換在雲端進行（比如轉換連結要在多個裝置、多個用戶端之間共用），可以把轉換器部署到你自己的 Cloudflare 帳號裡，免費帳號就夠用。點「一鍵部署」，應用會打開一個 Cloudflare 頁面：令牌的名字和權限都已預先填好——只有部署真正需要的權限（讀取你的帳號列表；建立和更新轉換器的 Worker、KV 儲存，以及推薦檔的 D1 資料庫和 R2 儲存桶），不多要，這條連結也無法把權限改大。你在頁面上只需點「繼續」→「建立令牌」。令牌只顯示一次：點它旁邊的複製按鈕，回到應用貼上。應用會先驗明令牌、找到你的帳號，剩下的全自動：建儲存、傳程式、開地址、填規則、自檢，部署完成後地址會自動回到應用裡。整個過程裡轉換器只運行在你的帳號上，你的訂閱只經過你自己的轉換器——專案方不經手、不保存，也看不到。你貼上的令牌只保存在這台裝置的安全儲存裡，只發送給 Cloudflare。以後轉換器出新版，應用會提示「更新部署」：只換程式，你的資料和地址都不動。要中斷，在應用裡點「中斷並清除」；想徹底作廢這枚令牌，在同一個 Cloudflare 頁面（個人資料 → API 令牌）把它刪掉即可，立即失效。\\n如果最後的自檢遲遲等不到新地址應答，部署也會先保存下來，卡片會標成待確認——新地址常常要幾分鐘才開始應答，有些網路一時也連不到它。等一會兒，點卡片上的「重新自檢」，地址一應答就轉成正式部署。要是一直不通，卡片上會寫明具體原因（比如地址回傳的 HTTP 狀態碼）——照著檢查網路，或者重新部署：已經建好的部分都會重用，不會重複建。",
-    ),
-    "converterGuideHostedTitle": MessageLookupByLibrary.simpleMessage(
-      "雲端轉換器（一鍵部署）",
-    ),
     "converterGuideImportBody": MessageLookupByLibrary.simpleMessage(
       "Fill in the sources — subscription links or individual node links, one per line (the | separator also works). Several sources merge into a single config. Or tap “Use an existing subscription” to start from a subscription already in the app. Give it a name if you like, then tap Convert & import. Supported inputs: subscription URLs (Clash YAML, sing-box JSON, base64 lists and proxy-provider documents are all detected automatically) and direct node links (Shadowsocks, VMess, VLESS, Trojan, Hysteria2, TUIC, AnyTLS and HTTP(S) proxy endpoints). The converted config carries the standard layout: region groups that pick automatically, service groups, the rule sets, and the default proxy leading with automatic selection.",
     ),
     "converterGuideImportTitle": MessageLookupByLibrary.simpleMessage(
       "Convert & import",
+    ),
+    "converterGuideRemovedBody": MessageLookupByLibrary.simpleMessage(
+      "早期版本可以把轉換器一鍵部署到你自己的 Cloudflare 帳號，該功能現已下線：轉換全部在本機完成——不需要帳號、不需要令牌，除了拉取你自己的訂閱之外不向任何地方傳送資料。如果你在早期版本部署過轉換器，它仍在你自己的 Cloudflare 帳號裡運行，本應用不再與它連接。你可以繼續在其他應用裡使用它的地址，也可以在 Cloudflare 控制台刪除它：Workers & Pages → subscription-chain-converter → 設定 → 刪除。本地轉換沒有任何變化。",
+    ),
+    "converterGuideRemovedTitle": MessageLookupByLibrary.simpleMessage(
+      "雲端部署（已下線）",
     ),
     "converterGuideTitle": MessageLookupByLibrary.simpleMessage("訂閱轉換指引"),
     "converterGuideUsageBody": MessageLookupByLibrary.simpleMessage(
@@ -733,16 +684,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "Some subscriptions need converting before this app can use them: formats differ, nodes need grouping, and traffic and expiry info has to be carried over. This converter runs entirely on this device — the same conversion the standalone converter service performs, done locally. There is no account to create, no token to paste and no server in between: you paste subscription links (or pick a subscription you already have), tap convert, and the result is imported as a normal subscription. Updating that subscription later re-runs the conversion on this device, so fresh nodes arrive with the same groups and rules.",
     ),
     "converterGuideWhatTitle": MessageLookupByLibrary.simpleMessage("這是什麼"),
-    "converterHostedImportButton": MessageLookupByLibrary.simpleMessage(
-      "產生並導入",
-    ),
-    "converterHostedImportTitle": MessageLookupByLibrary.simpleMessage(
-      "用雲端轉換器導入",
-    ),
-    "converterHostedIntro": MessageLookupByLibrary.simpleMessage(
-      "把轉換器部署到你自己的 Cloudflare 帳號，產生可跨裝置共用的轉換連結。部署在你的帳號上運行，專案方不經手你的資料。",
-    ),
-    "converterHostedSection": MessageLookupByLibrary.simpleMessage("雲端轉換器"),
     "converterImport": MessageLookupByLibrary.simpleMessage("轉換匯入"),
     "converterImportButton": MessageLookupByLibrary.simpleMessage("轉換並匯入"),
     "converterImportDesc": MessageLookupByLibrary.simpleMessage(
@@ -754,49 +695,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterLocalNote": MessageLookupByLibrary.simpleMessage(
       "Conversion runs entirely on this device. Your sources are never uploaded anywhere — the only network requests fetch your own subscription addresses.",
     ),
-    "converterModeChain": MessageLookupByLibrary.simpleMessage("鏈式轉換"),
-    "converterModePlain": MessageLookupByLibrary.simpleMessage("普通轉換"),
     "converterNameLabel": MessageLookupByLibrary.simpleMessage("訂閱名稱（可選）"),
-    "converterPendingNote": MessageLookupByLibrary.simpleMessage(
-      "已部署，待確認。地址可能還在啟動，目前網路也可能暫時連不到它。部署已經保存，不會丟。",
-    ),
     "converterPickExisting": MessageLookupByLibrary.simpleMessage(
       "Use an existing subscription",
     ),
-    "converterRecheckButton": MessageLookupByLibrary.simpleMessage("重新自檢"),
-    "converterRedeployButton": MessageLookupByLibrary.simpleMessage("重新部署"),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
       "Subscription links or node links, one per line or separated by | — several merge into one config",
     ),
     "converterSourcesLabel": MessageLookupByLibrary.simpleMessage("來源訂閱連結"),
-    "converterStepAccount": MessageLookupByLibrary.simpleMessage("讀取帳號"),
-    "converterStepBundle": MessageLookupByLibrary.simpleMessage("載入轉換器"),
-    "converterStepCron": MessageLookupByLibrary.simpleMessage("設定定時刷新"),
-    "converterStepRoute": MessageLookupByLibrary.simpleMessage("開通地址"),
-    "converterStepSmoke": MessageLookupByLibrary.simpleMessage("自檢"),
-    "converterStepStorage": MessageLookupByLibrary.simpleMessage("準備儲存"),
-    "converterStepSubdomain": MessageLookupByLibrary.simpleMessage("準備地址"),
-    "converterStepUpload": MessageLookupByLibrary.simpleMessage("上傳程式"),
-    "converterStepVerify": MessageLookupByLibrary.simpleMessage("驗證令牌"),
-    "converterStorageBasic": MessageLookupByLibrary.simpleMessage("基礎（僅 KV）"),
-    "converterStorageFull": MessageLookupByLibrary.simpleMessage(
-      "完整（KV + D1 + R2）",
-    ),
     "converterTitle": MessageLookupByLibrary.simpleMessage("訂閱轉換"),
-    "converterTokenAwaiting": MessageLookupByLibrary.simpleMessage(
-      "在 Cloudflare 頁面：點「繼續」→「建立令牌」→ 點新令牌旁邊的複製按鈕。回到這裡貼上，之後部署會自動完成。",
-    ),
-    "converterTokenFieldLabel": MessageLookupByLibrary.simpleMessage(
-      "Cloudflare API 令牌",
-    ),
-    "converterTokenOpenHint": MessageLookupByLibrary.simpleMessage(
-      "已在瀏覽器打開 Cloudflare 令牌頁，名字和權限都已預填。在頁面上點「繼續」→「建立令牌」，複製令牌後回到這裡貼上。",
-    ),
     "converterTrafficLabel": MessageLookupByLibrary.simpleMessage(
       "Total traffic (optional)",
     ),
-    "converterUpdateButton": MessageLookupByLibrary.simpleMessage("更新部署"),
-    "converterUpdateDone": MessageLookupByLibrary.simpleMessage("更新完成"),
     "converterUsageHint": MessageLookupByLibrary.simpleMessage(
       "Only used when a source does not report usage itself — e.g. total 1.5TB, used 200GB, expiry 2027-01-01.",
     ),

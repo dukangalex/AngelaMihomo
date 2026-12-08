@@ -624,70 +624,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "RESTful API 的访问密码",
     ),
-    "converterBundledVersion": MessageLookupByLibrary.simpleMessage("内置版本"),
     "converterConverting": MessageLookupByLibrary.simpleMessage("转换中…"),
-    "converterDeployButton": MessageLookupByLibrary.simpleMessage("一键部署"),
-    "converterDeployDone": MessageLookupByLibrary.simpleMessage("部署完成"),
-    "converterDeployPending": MessageLookupByLibrary.simpleMessage(
-      "已部署并保存——只是自检还没确认地址通。新地址可能要过几分钟才开始应答，过一会儿点卡片上的「重新自检」即可。",
-    ),
-    "converterDeployedVersion": MessageLookupByLibrary.simpleMessage("已部署版本"),
     "converterDesc": MessageLookupByLibrary.simpleMessage(
       "在本机把订阅直接转成可用的配置——不用账号、不用令牌、中间没有任何服务器。",
     ),
     "converterDescShort": MessageLookupByLibrary.simpleMessage("在本机转换订阅"),
-    "converterDisconnectButton": MessageLookupByLibrary.simpleMessage("断开并清除"),
-    "converterEntryLabel": MessageLookupByLibrary.simpleMessage(
-      "入口（节点或订阅，每行一个）",
-    ),
-    "converterErrAuthNeeded": MessageLookupByLibrary.simpleMessage(
-      "需要先提供 Cloudflare 令牌：点一键部署并粘贴一枚令牌。",
-    ),
-    "converterErrBundle": MessageLookupByLibrary.simpleMessage(
-      "安装包里的转换器文件损坏，请重新安装应用。",
-    ),
-    "converterErrChainRequired": MessageLookupByLibrary.simpleMessage(
-      "链式转换要把入口和出口都填上。",
-    ),
     "converterErrFetchFailed": MessageLookupByLibrary.simpleMessage(
       "订阅地址打不开。请检查网络连接和订阅地址后重试。",
-    ),
-    "converterErrGeneric": MessageLookupByLibrary.simpleMessage("部署没能完成，请重试。"),
-    "converterErrNetwork": MessageLookupByLibrary.simpleMessage(
-      "网络不通，部署没能完成。已经建好的部分重试时不会重复建，连上网络后再点一次即可。",
-    ),
-    "converterErrNoAccount": MessageLookupByLibrary.simpleMessage(
-      "这枚令牌看不到任何 Cloudflare 账号，没有地方可以部署。请在登录了目标账号的状态下，从预填页面创建令牌。",
     ),
     "converterErrNoNodes": MessageLookupByLibrary.simpleMessage(
       "没有找到可用节点。请确认来源是有效的订阅、链接完整无缺。",
     ),
-    "converterErrPermission": MessageLookupByLibrary.simpleMessage(
-      "授权的权限不够，部署没能完成。重新授权时请在授权页保留全部权限。",
-    ),
-    "converterErrQuota": MessageLookupByLibrary.simpleMessage(
-      "这个 Cloudflare 账号的免费额度不够用了，部署没能完成。",
-    ),
-    "converterErrSmokeTimeout": MessageLookupByLibrary.simpleMessage(
-      "自检超时：转换器地址一直没有应答。",
-    ),
     "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
       "先填至少一个订阅来源。",
     ),
-    "converterErrTokenEmpty": MessageLookupByLibrary.simpleMessage(
-      "还没有令牌。在 Cloudflare 页面点新令牌旁边的复制按钮，再回到这里粘贴。",
-    ),
-    "converterErrTokenInvalid": MessageLookupByLibrary.simpleMessage(
-      "这枚令牌没有被接受。检查一下是否完整复制了整枚令牌，或者从预填页面重新创建一枚再粘贴。",
-    ),
-    "converterExitLabel": MessageLookupByLibrary.simpleMessage(
-      "出口（节点或订阅，每行一个）",
-    ),
     "converterExpireLabel": MessageLookupByLibrary.simpleMessage("到期日期（可选）"),
-    "converterFieldAccount": MessageLookupByLibrary.simpleMessage("账号"),
-    "converterFieldAddress": MessageLookupByLibrary.simpleMessage("地址"),
-    "converterFieldStorage": MessageLookupByLibrary.simpleMessage("存储"),
-    "converterFieldVersion": MessageLookupByLibrary.simpleMessage("版本"),
     "converterGuideChainBody": MessageLookupByLibrary.simpleMessage(
       "早先的转换方案是在服务器上拼链式配置（入口订阅 → 出口订阅）。在这个应用里，链式是原生功能：把订阅正常导入，再到应用的链式设置里选落地组、入口和出口，由内核直接生效。转换出的订阅和任何普通订阅一样，都能参与链式。",
     ),
@@ -700,16 +651,16 @@ class MessageLookup extends MessageLookupByLibrary {
       "没有可用节点：所有来源都没能产出节点——链接可能不完整、订阅为空或已过期，或者格式不在支持范围内。可以先在浏览器里打开来源链接，确认它能正常应答。\\n订阅地址打不开：设备根本拉不到订阅。检查网络（应用走的是和订阅下载同一条受保护的通道）和地址本身。\\n某个来源返回错误页时，转换器会换几种客户端身份多试几次，最后跳过它；只要有一个来源产出节点，转换就用这些节点完成。\\n转换出的配置被应用拒绝：请向来源提供方反馈——转换器只产出标准布局的配置，被拒绝通常意味着来源本身格式有问题。",
     ),
     "converterGuideErrorsTitle": MessageLookupByLibrary.simpleMessage("出问题时"),
-    "converterGuideHostedBody": MessageLookupByLibrary.simpleMessage(
-      "本地转换不需要账号。如果你想让转换在云端进行（比如转换链接要在多个设备、多个客户端之间共用），可以把转换器部署到你自己的 Cloudflare 账号里，免费账号就够用。点「一键部署」，应用会打开一个 Cloudflare 页面：令牌的名字和权限都已预先填好——只有部署真正需要的权限（读取你的账号列表；创建和更新转换器的 Worker、KV 存储，以及推荐档的 D1 数据库和 R2 存储桶），不多要，这条链接也无法把权限改大。你在页面上只需点「继续」→「创建令牌」。令牌只显示一次：点它旁边的复制按钮，回到应用粘贴进来。应用会先验明令牌、找到你的账号，剩下的全自动：建存储、传程序、开地址、填规则、自检，部署完成后地址会自动回到应用里。整个过程里转换器只运行在你的账号上，你的订阅只经过你自己的转换器——项目方不经手、不保存，也看不到。你粘贴的令牌只保存在这台设备的安全存储里，只发送给 Cloudflare。以后转换器出新版，应用会提示「更新部署」：只换程序，你的数据和地址都不动。要断开，在应用里点「断开并清除」；想彻底作废这枚令牌，在同一个 Cloudflare 页面（个人资料 → API 令牌）把它删掉即可，立即失效。\\n如果最后的自检迟迟等不到新地址应答，部署也会先保存下来，卡片会标成待确认——新地址常常要几分钟才开始应答，有些网络一时也够不着它。等一会儿，点卡片上的「重新自检」，地址一应答就转成正式部署。要是一直不通，卡片上会写明具体原因（比如地址返回的 HTTP 状态码）——照着检查网络，或者重新部署：已经建好的部分都会复用，不会重复建。",
-    ),
-    "converterGuideHostedTitle": MessageLookupByLibrary.simpleMessage(
-      "云端转换器（一键部署）",
-    ),
     "converterGuideImportBody": MessageLookupByLibrary.simpleMessage(
       "填入来源——订阅链接或单个节点链接，一行一个（也可以用 | 分隔）。多个来源会合并成一份配置。也可以点“选已有订阅”，从应用里已有的订阅开始。愿意的话起个名字，然后点“转换并导入”。支持的输入：订阅地址（Clash YAML、sing-box JSON、base64 列表、proxy-providers 文档都会自动识别），以及直接的节点链接（Shadowsocks、VMess、VLESS、Trojan、Hysteria2、TUIC、AnyTLS 和 HTTP(S) 代理端点）。转换出的配置是标准布局：地区组自动选择、服务分组、规则集，默认代理以自动选择打头。",
     ),
     "converterGuideImportTitle": MessageLookupByLibrary.simpleMessage("转换与导入"),
+    "converterGuideRemovedBody": MessageLookupByLibrary.simpleMessage(
+      "早期版本可以把转换器一键部署到你自己的 Cloudflare 账号，该功能现已下线：转换全部在本机完成——不需要账号、不需要令牌，除了拉取你自己的订阅之外不向任何地方发送数据。如果你在早期版本部署过转换器，它仍在你自己的 Cloudflare 账号里运行，本应用不再与它连接。你可以继续在其他应用里使用它的地址，也可以在 Cloudflare 控制台删除它：Workers & Pages → subscription-chain-converter → 设置 → 删除。本地转换没有任何变化。",
+    ),
+    "converterGuideRemovedTitle": MessageLookupByLibrary.simpleMessage(
+      "云端部署（已下线）",
+    ),
     "converterGuideTitle": MessageLookupByLibrary.simpleMessage("转换说明"),
     "converterGuideUsageBody": MessageLookupByLibrary.simpleMessage(
       "来源订阅自带用量时，转换器会把所有来源的用量加总（到期取最早的一个），显示在导入的订阅上。三个可选项只是给没报用量的来源兜底：流量总量（纯数字按 GB 算，也可写 1.5TB、500GB 这类带单位的值）、已用流量、到期日期（YYYY-MM-DD，按北京时间当天结束算）。来源有用量就留空不用填。",
@@ -719,16 +670,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "有些订阅要先转换，这个应用才能用：格式各不相同、节点需要分组、流量和到期信息也要带过来。这个转换器完全在本机运行——和独立转换服务做的是同一套转换，只是搬到了本地。不用注册账号、不用粘贴令牌、中间没有任何服务器：粘贴订阅链接（或选一个已有的订阅），点转换，结果就作为一个普通订阅导入。之后更新这个订阅时，会在本机重新转换一遍，新节点带着同样的分组和规则回来。",
     ),
     "converterGuideWhatTitle": MessageLookupByLibrary.simpleMessage("这是做什么的？"),
-    "converterHostedImportButton": MessageLookupByLibrary.simpleMessage(
-      "生成并导入",
-    ),
-    "converterHostedImportTitle": MessageLookupByLibrary.simpleMessage(
-      "用云端转换器导入",
-    ),
-    "converterHostedIntro": MessageLookupByLibrary.simpleMessage(
-      "把转换器部署到你自己的 Cloudflare 账号，生成可跨设备共用的转换链接。部署在你的账号上运行，项目方不经手你的数据。",
-    ),
-    "converterHostedSection": MessageLookupByLibrary.simpleMessage("云端转换器"),
     "converterImport": MessageLookupByLibrary.simpleMessage("转换导入"),
     "converterImportButton": MessageLookupByLibrary.simpleMessage("转换并导入"),
     "converterImportDesc": MessageLookupByLibrary.simpleMessage("在本机转换订阅并导入"),
@@ -736,45 +677,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterLocalNote": MessageLookupByLibrary.simpleMessage(
       "转换全程在本机完成，来源不会上传到任何地方；唯一的网络请求是拉取你自己的订阅地址。",
     ),
-    "converterModeChain": MessageLookupByLibrary.simpleMessage("链式转换"),
-    "converterModePlain": MessageLookupByLibrary.simpleMessage("普通转换"),
     "converterNameLabel": MessageLookupByLibrary.simpleMessage("订阅名称（可选）"),
-    "converterPendingNote": MessageLookupByLibrary.simpleMessage(
-      "已部署，待确认。地址可能还在启动，当前网络也可能暂时够不着它。部署已经保存，不会丢。",
-    ),
     "converterPickExisting": MessageLookupByLibrary.simpleMessage("选已有订阅"),
-    "converterRecheckButton": MessageLookupByLibrary.simpleMessage("重新自检"),
-    "converterRedeployButton": MessageLookupByLibrary.simpleMessage("重新部署"),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
       "订阅链接或节点链接，一行一个，也可以用 | 分隔；多个来源会合并成一份配置",
     ),
     "converterSourcesLabel": MessageLookupByLibrary.simpleMessage("订阅来源"),
-    "converterStepAccount": MessageLookupByLibrary.simpleMessage("读取账号"),
-    "converterStepBundle": MessageLookupByLibrary.simpleMessage("载入转换器"),
-    "converterStepCron": MessageLookupByLibrary.simpleMessage("设置定时刷新"),
-    "converterStepRoute": MessageLookupByLibrary.simpleMessage("开通地址"),
-    "converterStepSmoke": MessageLookupByLibrary.simpleMessage("自检"),
-    "converterStepStorage": MessageLookupByLibrary.simpleMessage("准备存储"),
-    "converterStepSubdomain": MessageLookupByLibrary.simpleMessage("准备地址"),
-    "converterStepUpload": MessageLookupByLibrary.simpleMessage("上传程序"),
-    "converterStepVerify": MessageLookupByLibrary.simpleMessage("验证令牌"),
-    "converterStorageBasic": MessageLookupByLibrary.simpleMessage("基础（仅 KV）"),
-    "converterStorageFull": MessageLookupByLibrary.simpleMessage(
-      "完整（KV + D1 + R2）",
-    ),
     "converterTitle": MessageLookupByLibrary.simpleMessage("订阅转换"),
-    "converterTokenAwaiting": MessageLookupByLibrary.simpleMessage(
-      "在 Cloudflare 页面：点「继续」→「创建令牌」→ 点新令牌旁边的复制按钮。回到这里粘贴，之后部署会自动完成。",
-    ),
-    "converterTokenFieldLabel": MessageLookupByLibrary.simpleMessage(
-      "Cloudflare API 令牌",
-    ),
-    "converterTokenOpenHint": MessageLookupByLibrary.simpleMessage(
-      "已在浏览器打开 Cloudflare 令牌页，名字和权限都已预填。在页面上点「继续」→「创建令牌」，复制令牌后回到这里粘贴。",
-    ),
     "converterTrafficLabel": MessageLookupByLibrary.simpleMessage("流量总量（可选）"),
-    "converterUpdateButton": MessageLookupByLibrary.simpleMessage("更新部署"),
-    "converterUpdateDone": MessageLookupByLibrary.simpleMessage("更新完成"),
     "converterUsageHint": MessageLookupByLibrary.simpleMessage(
       "只在来源没有自带用量时生效——例如总量 1.5TB、已用 200GB、到期 2027-01-01。",
     ),
