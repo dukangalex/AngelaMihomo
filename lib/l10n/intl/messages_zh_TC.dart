@@ -624,25 +624,68 @@ class MessageLookup extends MessageLookupByLibrary {
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "RESTful API 的存取密碼",
     ),
+    "converterAuthorizeHint": MessageLookupByLibrary.simpleMessage(
+      "已在瀏覽器打開 Cloudflare 授權頁：登入你的帳號並點「Authorize」授權，完成後會自動回到這裡繼續部署。",
+    ),
+    "converterBundledVersion": MessageLookupByLibrary.simpleMessage("內建版本"),
     "converterConverting": MessageLookupByLibrary.simpleMessage("Converting…"),
+    "converterDeployButton": MessageLookupByLibrary.simpleMessage("一鍵部署"),
+    "converterDeployDone": MessageLookupByLibrary.simpleMessage("部署完成"),
+    "converterDeployedVersion": MessageLookupByLibrary.simpleMessage("已部署版本"),
     "converterDesc": MessageLookupByLibrary.simpleMessage(
       "Convert subscriptions into ready-to-use configs right on this device — no account, no token, no server in between.",
     ),
     "converterDescShort": MessageLookupByLibrary.simpleMessage(
       "Convert subscriptions on this device",
     ),
+    "converterDisconnectButton": MessageLookupByLibrary.simpleMessage("中斷並清除"),
+    "converterEntryLabel": MessageLookupByLibrary.simpleMessage(
+      "入口（節點或訂閱，每行一個）",
+    ),
+    "converterErrAuthNeeded": MessageLookupByLibrary.simpleMessage(
+      "需要先完成 Cloudflare 授權。",
+    ),
+    "converterErrBundle": MessageLookupByLibrary.simpleMessage(
+      "安裝包裡的轉換器檔案損壞，請重新安裝應用。",
+    ),
+    "converterErrChainRequired": MessageLookupByLibrary.simpleMessage(
+      "鏈式轉換要把入口和出口都填上。",
+    ),
+    "converterErrConsent": MessageLookupByLibrary.simpleMessage(
+      "授權沒有完成。如果是你在授權頁取消了，想部署時再點一次一鍵部署即可。",
+    ),
     "converterErrFetchFailed": MessageLookupByLibrary.simpleMessage(
       "The subscription address could not be opened. Check the network connection and the address, then try again.",
+    ),
+    "converterErrGeneric": MessageLookupByLibrary.simpleMessage("部署沒能完成，請重試。"),
+    "converterErrNetwork": MessageLookupByLibrary.simpleMessage(
+      "網路不通，部署沒能完成。已經建好的部分重試時不會重複建，連上網路後再點一次即可。",
     ),
     "converterErrNoNodes": MessageLookupByLibrary.simpleMessage(
       "No usable nodes were found. Check that the sources are valid subscriptions and that the links are complete.",
     ),
+    "converterErrPermission": MessageLookupByLibrary.simpleMessage(
+      "授權的權限不夠，部署沒能完成。重新授權時請在授權頁保留全部權限。",
+    ),
+    "converterErrQuota": MessageLookupByLibrary.simpleMessage(
+      "這個 Cloudflare 帳號的免費額度不夠用了，部署沒能完成。",
+    ),
     "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
       "至少填寫一個來源訂閱連結。",
+    ),
+    "converterErrTokenInvalid": MessageLookupByLibrary.simpleMessage(
+      "授權已失效，請重新部署（會重新打開授權頁）。",
+    ),
+    "converterExitLabel": MessageLookupByLibrary.simpleMessage(
+      "出口（節點或訂閱，每行一個）",
     ),
     "converterExpireLabel": MessageLookupByLibrary.simpleMessage(
       "Expiry date (optional)",
     ),
+    "converterFieldAccount": MessageLookupByLibrary.simpleMessage("帳號"),
+    "converterFieldAddress": MessageLookupByLibrary.simpleMessage("地址"),
+    "converterFieldStorage": MessageLookupByLibrary.simpleMessage("儲存"),
+    "converterFieldVersion": MessageLookupByLibrary.simpleMessage("版本"),
     "converterGuideChainBody": MessageLookupByLibrary.simpleMessage(
       "Earlier converter setups built chained configs (entry subscription → exit subscription) on a server. In this app, chaining is a native feature instead: import the subscriptions normally, then set up the chain in the app\'s chain settings — the landing group, entry and exit are chosen there and applied by the core directly. Converted subscriptions work with chains exactly like any other subscription.",
     ),
@@ -659,6 +702,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "No usable nodes: every source failed to produce a node — the links may be incomplete, the subscriptions empty or expired, or in a format the converter does not read. Try opening a source link in a browser to check it answers.\\nAddress could not be opened: the device could not fetch a subscription at all. Check the network (the app fetches through the same guarded path as subscription downloads) and the address itself.\\nA source that answers with an error page is skipped after several tries with different client identities; if at least one source yields nodes, the conversion still succeeds with those.\\nConverted config rejected by the app: report the source to its provider — the converter only emits configs in the standard layout, so a rejection usually means the source itself was malformed.",
     ),
     "converterGuideErrorsTitle": MessageLookupByLibrary.simpleMessage("出錯了怎麼辦"),
+    "converterGuideHostedBody": MessageLookupByLibrary.simpleMessage(
+      "本地轉換不需要帳號；如果你想讓轉換在雲端進行（比如轉換連結要在多個裝置、多個用戶端之間共用），可以用一鍵部署：它把轉換器裝到你自己的 Cloudflare 帳號裡。點一鍵部署後，瀏覽器會打開 Cloudflare 的授權頁，你用自己的帳號登入、點一次授權，剩下的全自動：建儲存、傳程式、開地址、填規則、自檢。部署完成後地址會自動回到應用裡，不用複製任何東西。整個過程裡，轉換器只運行在你的帳號上，你的訂閱內容只經過你自己的帳號——專案方不經手、不保存，也看不到。Cloudflare 免費帳號就夠跑一個轉換器。以後轉換器出新版，應用會提示你點一次「更新部署」：只換程式，你的資料和地址都不動。要收回授權，在應用裡點「中斷並清除」，或者在 Cloudflare 控制台的授權管理裡撤銷，都立即生效。",
+    ),
+    "converterGuideHostedTitle": MessageLookupByLibrary.simpleMessage(
+      "雲端轉換器（一鍵部署）",
+    ),
     "converterGuideImportBody": MessageLookupByLibrary.simpleMessage(
       "Fill in the sources — subscription links or individual node links, one per line (the | separator also works). Several sources merge into a single config. Or tap “Use an existing subscription” to start from a subscription already in the app. Give it a name if you like, then tap Convert & import. Supported inputs: subscription URLs (Clash YAML, sing-box JSON, base64 lists and proxy-provider documents are all detected automatically) and direct node links (Shadowsocks, VMess, VLESS, Trojan, Hysteria2, TUIC, AnyTLS and HTTP(S) proxy endpoints). The converted config carries the standard layout: region groups that pick automatically, service groups, the rule sets, and the default proxy leading with automatic selection.",
     ),
@@ -676,6 +725,19 @@ class MessageLookup extends MessageLookupByLibrary {
       "Some subscriptions need converting before this app can use them: formats differ, nodes need grouping, and traffic and expiry info has to be carried over. This converter runs entirely on this device — the same conversion the standalone converter service performs, done locally. There is no account to create, no token to paste and no server in between: you paste subscription links (or pick a subscription you already have), tap convert, and the result is imported as a normal subscription. Updating that subscription later re-runs the conversion on this device, so fresh nodes arrive with the same groups and rules.",
     ),
     "converterGuideWhatTitle": MessageLookupByLibrary.simpleMessage("這是什麼"),
+    "converterHostedImportButton": MessageLookupByLibrary.simpleMessage(
+      "產生並導入",
+    ),
+    "converterHostedImportTitle": MessageLookupByLibrary.simpleMessage(
+      "用雲端轉換器導入",
+    ),
+    "converterHostedIntro": MessageLookupByLibrary.simpleMessage(
+      "把轉換器一鍵部署到你自己的 Cloudflare 帳號，產生可跨裝置共用的轉換連結。部署在你的帳號上運行，專案方不經手你的資料。",
+    ),
+    "converterHostedNotOpen": MessageLookupByLibrary.simpleMessage(
+      "雲端部署即將開放，敬請期待。",
+    ),
+    "converterHostedSection": MessageLookupByLibrary.simpleMessage("雲端轉換器"),
     "converterImport": MessageLookupByLibrary.simpleMessage("轉換匯入"),
     "converterImportButton": MessageLookupByLibrary.simpleMessage("轉換並匯入"),
     "converterImportDesc": MessageLookupByLibrary.simpleMessage(
@@ -687,18 +749,36 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterLocalNote": MessageLookupByLibrary.simpleMessage(
       "Conversion runs entirely on this device. Your sources are never uploaded anywhere — the only network requests fetch your own subscription addresses.",
     ),
+    "converterModeChain": MessageLookupByLibrary.simpleMessage("鏈式轉換"),
+    "converterModePlain": MessageLookupByLibrary.simpleMessage("普通轉換"),
     "converterNameLabel": MessageLookupByLibrary.simpleMessage("訂閱名稱（可選）"),
     "converterPickExisting": MessageLookupByLibrary.simpleMessage(
       "Use an existing subscription",
     ),
+    "converterRedeployButton": MessageLookupByLibrary.simpleMessage("重新部署"),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
       "Subscription links or node links, one per line or separated by | — several merge into one config",
     ),
     "converterSourcesLabel": MessageLookupByLibrary.simpleMessage("來源訂閱連結"),
+    "converterStepAccount": MessageLookupByLibrary.simpleMessage("讀取帳號"),
+    "converterStepBundle": MessageLookupByLibrary.simpleMessage("載入轉換器"),
+    "converterStepCron": MessageLookupByLibrary.simpleMessage("設定定時刷新"),
+    "converterStepRoute": MessageLookupByLibrary.simpleMessage("開通地址"),
+    "converterStepSmoke": MessageLookupByLibrary.simpleMessage("自檢"),
+    "converterStepStorage": MessageLookupByLibrary.simpleMessage("準備儲存"),
+    "converterStepSubdomain": MessageLookupByLibrary.simpleMessage("準備地址"),
+    "converterStepUpload": MessageLookupByLibrary.simpleMessage("上傳程式"),
+    "converterStepVerify": MessageLookupByLibrary.simpleMessage("驗證授權"),
+    "converterStorageBasic": MessageLookupByLibrary.simpleMessage("基礎（僅 KV）"),
+    "converterStorageFull": MessageLookupByLibrary.simpleMessage(
+      "完整（KV + D1 + R2）",
+    ),
     "converterTitle": MessageLookupByLibrary.simpleMessage("訂閱轉換"),
     "converterTrafficLabel": MessageLookupByLibrary.simpleMessage(
       "Total traffic (optional)",
     ),
+    "converterUpdateButton": MessageLookupByLibrary.simpleMessage("更新部署"),
+    "converterUpdateDone": MessageLookupByLibrary.simpleMessage("更新完成"),
     "converterUsageHint": MessageLookupByLibrary.simpleMessage(
       "Only used when a source does not report usage itself — e.g. total 1.5TB, used 200GB, expiry 2027-01-01.",
     ),

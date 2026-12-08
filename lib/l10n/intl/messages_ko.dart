@@ -690,25 +690,72 @@ class MessageLookup extends MessageLookupByLibrary {
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "RESTful API 접근 비밀번호",
     ),
+    "converterAuthorizeHint": MessageLookupByLibrary.simpleMessage(
+      "브라우저에 Cloudflare 승인 페이지가 열렸습니다. 본인 계정으로 로그인하고 \"Authorize\"를 누르세요. 완료되면 자동으로 여기로 돌아와 배포가 계속됩니다.",
+    ),
+    "converterBundledVersion": MessageLookupByLibrary.simpleMessage("내장 버전"),
     "converterConverting": MessageLookupByLibrary.simpleMessage("Converting…"),
+    "converterDeployButton": MessageLookupByLibrary.simpleMessage("원클릭 배포"),
+    "converterDeployDone": MessageLookupByLibrary.simpleMessage("배포가 완료되었습니다"),
+    "converterDeployedVersion": MessageLookupByLibrary.simpleMessage("배포된 버전"),
     "converterDesc": MessageLookupByLibrary.simpleMessage(
       "Convert subscriptions into ready-to-use configs right on this device — no account, no token, no server in between.",
     ),
     "converterDescShort": MessageLookupByLibrary.simpleMessage(
       "Convert subscriptions on this device",
     ),
+    "converterDisconnectButton": MessageLookupByLibrary.simpleMessage(
+      "연결 해제 및 지우기",
+    ),
+    "converterEntryLabel": MessageLookupByLibrary.simpleMessage(
+      "입구(노드 또는 구독, 한 줄에 하나씩)",
+    ),
+    "converterErrAuthNeeded": MessageLookupByLibrary.simpleMessage(
+      "먼저 Cloudflare 승인이 필요합니다.",
+    ),
+    "converterErrBundle": MessageLookupByLibrary.simpleMessage(
+      "앱 패키지 안의 변환기가 손상되었습니다. 앱을 다시 설치해 주세요.",
+    ),
+    "converterErrChainRequired": MessageLookupByLibrary.simpleMessage(
+      "체인 변환에는 입구와 출구가 모두 필요합니다.",
+    ),
+    "converterErrConsent": MessageLookupByLibrary.simpleMessage(
+      "승인이 완료되지 않았습니다. 동의 페이지에서 취소했다면, 준비가 됐을 때 원클릭 배포를 다시 누르면 됩니다.",
+    ),
     "converterErrFetchFailed": MessageLookupByLibrary.simpleMessage(
       "The subscription address could not be opened. Check the network connection and the address, then try again.",
+    ),
+    "converterErrGeneric": MessageLookupByLibrary.simpleMessage(
+      "배포가 완료되지 않았습니다. 다시 시도해 주세요.",
+    ),
+    "converterErrNetwork": MessageLookupByLibrary.simpleMessage(
+      "네트워크 오류로 배포가 완료되지 않았습니다. 이미 만든 것은 재시도 때 재사용되니, 연결을 복구하고 한 번 더 눌러 주세요.",
     ),
     "converterErrNoNodes": MessageLookupByLibrary.simpleMessage(
       "No usable nodes were found. Check that the sources are valid subscriptions and that the links are complete.",
     ),
+    "converterErrPermission": MessageLookupByLibrary.simpleMessage(
+      "부여된 권한이 부족해 배포를 마치지 못했습니다. 다시 승인할 때는 동의 페이지에서 모든 권한을 유지해 주세요.",
+    ),
+    "converterErrQuota": MessageLookupByLibrary.simpleMessage(
+      "이 Cloudflare 계정의 무료 할당량이 부족해 배포를 마치지 못했습니다.",
+    ),
     "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
       "원본 구독 링크를 최소 하나 입력하세요.",
+    ),
+    "converterErrTokenInvalid": MessageLookupByLibrary.simpleMessage(
+      "승인이 만료되었습니다. 다시 배포해 주세요(승인 페이지가 다시 열립니다).",
+    ),
+    "converterExitLabel": MessageLookupByLibrary.simpleMessage(
+      "출구(노드 또는 구독, 한 줄에 하나씩)",
     ),
     "converterExpireLabel": MessageLookupByLibrary.simpleMessage(
       "Expiry date (optional)",
     ),
+    "converterFieldAccount": MessageLookupByLibrary.simpleMessage("계정"),
+    "converterFieldAddress": MessageLookupByLibrary.simpleMessage("주소"),
+    "converterFieldStorage": MessageLookupByLibrary.simpleMessage("스토리지"),
+    "converterFieldVersion": MessageLookupByLibrary.simpleMessage("버전"),
     "converterGuideChainBody": MessageLookupByLibrary.simpleMessage(
       "Earlier converter setups built chained configs (entry subscription → exit subscription) on a server. In this app, chaining is a native feature instead: import the subscriptions normally, then set up the chain in the app\'s chain settings — the landing group, entry and exit are chosen there and applied by the core directly. Converted subscriptions work with chains exactly like any other subscription.",
     ),
@@ -727,6 +774,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterGuideErrorsTitle": MessageLookupByLibrary.simpleMessage(
       "문제가 생겼을 때",
     ),
+    "converterGuideHostedBody": MessageLookupByLibrary.simpleMessage(
+      "로컬 변환에는 계정이 필요 없습니다. 변환을 클라우드에서 실행하고 싶다면(예를 들어 변환 링크를 여러 기기와 클라이언트에서 공유하려는 경우) 원클릭 배포로 변환기를 본인의 Cloudflare 계정에 설치할 수 있습니다. 배포를 누르면 브라우저에서 Cloudflare 승인 페이지가 열립니다. 본인 계정으로 로그인하고 Authorize를 한 번 누르면 나머지는 전부 자동입니다. 스토리지가 만들어지고, 프로그램이 업로드되고, 주소가 열리고, 규칙이 채워지고, 자체 점검이 실행됩니다. 완료되면 주소가 저절로 앱으로 돌아오며 복사할 것은 없습니다. 변환기는 항상 본인 계정 안에서만 실행되고, 구독 내용도 본인 계정만 거칩니다. 프로젝트 측은 이를 취급하거나 저장하거나 볼 수 없습니다. 무료 Cloudflare 계정으로 변환기 하나를 충분히 운영할 수 있습니다. 새 변환기가 앱 업데이트에 포함되면 앱이 \"배포 업데이트\"를 제안합니다. 프로그램만 교체되고 데이터와 주소는 그대로 유지됩니다. 승인을 회수하려면 앱에서 \"연결 해제 및 지우기\"를 누르거나 Cloudflare의 승인 관리에서 취소하세요. 어느 쪽이든 즉시 적용됩니다.",
+    ),
+    "converterGuideHostedTitle": MessageLookupByLibrary.simpleMessage(
+      "호스팅 변환기(원클릭 배포)",
+    ),
     "converterGuideImportBody": MessageLookupByLibrary.simpleMessage(
       "Fill in the sources — subscription links or individual node links, one per line (the | separator also works). Several sources merge into a single config. Or tap “Use an existing subscription” to start from a subscription already in the app. Give it a name if you like, then tap Convert & import. Supported inputs: subscription URLs (Clash YAML, sing-box JSON, base64 lists and proxy-provider documents are all detected automatically) and direct node links (Shadowsocks, VMess, VLESS, Trojan, Hysteria2, TUIC, AnyTLS and HTTP(S) proxy endpoints). The converted config carries the standard layout: region groups that pick automatically, service groups, the rule sets, and the default proxy leading with automatic selection.",
     ),
@@ -744,6 +797,19 @@ class MessageLookup extends MessageLookupByLibrary {
       "Some subscriptions need converting before this app can use them: formats differ, nodes need grouping, and traffic and expiry info has to be carried over. This converter runs entirely on this device — the same conversion the standalone converter service performs, done locally. There is no account to create, no token to paste and no server in between: you paste subscription links (or pick a subscription you already have), tap convert, and the result is imported as a normal subscription. Updating that subscription later re-runs the conversion on this device, so fresh nodes arrive with the same groups and rules.",
     ),
     "converterGuideWhatTitle": MessageLookupByLibrary.simpleMessage("이게 무엇인가요"),
+    "converterHostedImportButton": MessageLookupByLibrary.simpleMessage(
+      "생성하고 가져오기",
+    ),
+    "converterHostedImportTitle": MessageLookupByLibrary.simpleMessage(
+      "호스팅 변환기로 가져오기",
+    ),
+    "converterHostedIntro": MessageLookupByLibrary.simpleMessage(
+      "변환기를 본인의 Cloudflare 계정에 원클릭으로 배포하고, 기기 간에 공유할 수 있는 변환 링크를 받으세요. 본인 계정에서 실행되며 프로젝트 측은 데이터에 손대지 않습니다.",
+    ),
+    "converterHostedNotOpen": MessageLookupByLibrary.simpleMessage(
+      "호스팅 배포는 곧 제공됩니다.",
+    ),
+    "converterHostedSection": MessageLookupByLibrary.simpleMessage("호스팅 변환기"),
     "converterImport": MessageLookupByLibrary.simpleMessage("변환 가져오기"),
     "converterImportButton": MessageLookupByLibrary.simpleMessage("변환하고 가져오기"),
     "converterImportDesc": MessageLookupByLibrary.simpleMessage(
@@ -755,17 +821,37 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterLocalNote": MessageLookupByLibrary.simpleMessage(
       "Conversion runs entirely on this device. Your sources are never uploaded anywhere — the only network requests fetch your own subscription addresses.",
     ),
+    "converterModeChain": MessageLookupByLibrary.simpleMessage("체인 변환"),
+    "converterModePlain": MessageLookupByLibrary.simpleMessage("일반 변환"),
     "converterNameLabel": MessageLookupByLibrary.simpleMessage("구독 이름 (선택)"),
     "converterPickExisting": MessageLookupByLibrary.simpleMessage(
       "Use an existing subscription",
     ),
+    "converterRedeployButton": MessageLookupByLibrary.simpleMessage("다시 배포"),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
       "Subscription links or node links, one per line or separated by | — several merge into one config",
     ),
     "converterSourcesLabel": MessageLookupByLibrary.simpleMessage("원본 구독 링크"),
+    "converterStepAccount": MessageLookupByLibrary.simpleMessage("계정 읽기"),
+    "converterStepBundle": MessageLookupByLibrary.simpleMessage("변환기 불러오기"),
+    "converterStepCron": MessageLookupByLibrary.simpleMessage("매일 새로고침 설정"),
+    "converterStepRoute": MessageLookupByLibrary.simpleMessage("주소 열기"),
+    "converterStepSmoke": MessageLookupByLibrary.simpleMessage("자체 점검"),
+    "converterStepStorage": MessageLookupByLibrary.simpleMessage("스토리지 준비"),
+    "converterStepSubdomain": MessageLookupByLibrary.simpleMessage("주소 준비"),
+    "converterStepUpload": MessageLookupByLibrary.simpleMessage("프로그램 업로드"),
+    "converterStepVerify": MessageLookupByLibrary.simpleMessage("승인 확인"),
+    "converterStorageBasic": MessageLookupByLibrary.simpleMessage("기본(KV만)"),
+    "converterStorageFull": MessageLookupByLibrary.simpleMessage(
+      "전체(KV + D1 + R2)",
+    ),
     "converterTitle": MessageLookupByLibrary.simpleMessage("구독 변환"),
     "converterTrafficLabel": MessageLookupByLibrary.simpleMessage(
       "Total traffic (optional)",
+    ),
+    "converterUpdateButton": MessageLookupByLibrary.simpleMessage("배포 업데이트"),
+    "converterUpdateDone": MessageLookupByLibrary.simpleMessage(
+      "업데이트가 완료되었습니다",
     ),
     "converterUsageHint": MessageLookupByLibrary.simpleMessage(
       "Only used when a source does not report usage itself — e.g. total 1.5TB, used 200GB, expiry 2027-01-01.",

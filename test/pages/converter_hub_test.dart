@@ -9,9 +9,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-// T562 hub smoke: the hub is the local conversion form
-// itself — no deploy state, no token field, no account.
-// The T558 Cloudflare self-deploy flow is gone.
+// Hub smoke: the local conversion form is the base
+// (T562), and beside it sits the T567 hosted tier —
+// one-click deploy into the user's OWN Cloudflare
+// account. In a build whose OAuth client id is not
+// filled in yet (the publisher registration has not
+// happened), the hosted card shows its not-open note
+// and offers no deploy action and no token field:
+// credentials only ever arrive via OAuth, never by
+// pasting.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -60,13 +66,14 @@ void main() {
     expect(find.text('订阅来源'), findsOneWidget);
     expect(find.text('转换并导入'), findsOneWidget);
     expect(find.text('选已有订阅'), findsOneWidget);
-    // Nothing of the removed deploy flow remains (the
-    // intro's "no token needed" phrasing aside, there is
-    // no token field and no deploy button).
-    expect(find.textContaining('Cloudflare'), findsNothing);
+    // The hosted tier is present as its own card. The
+    // test build has no OAuth client id filled in, so
+    // the card is in its not-open state: no deploy
+    // button, no address, no token field anywhere.
+    expect(find.text('云端转换器'), findsWidgets);
+    expect(find.text('云端部署即将开放，敬请期待。'), findsOneWidget);
+    expect(find.text('一键部署'), findsNothing);
     expect(find.textContaining('workers.dev'), findsNothing);
-    expect(find.textContaining('一键部署'), findsNothing);
-    expect(find.textContaining('部署到'), findsNothing);
   });
 
   testWidgets('convert with no sources explains itself on the page', (

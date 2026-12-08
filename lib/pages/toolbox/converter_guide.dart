@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 /// info icon jumps to the guide page's MATCHING section —
 /// the hub's form lands on [import], its usage fields on
 /// [usage], and so on.
-enum ConverterGuideSection { what, import, usage, chain, errors, data }
+enum ConverterGuideSection { what, import, usage, chain, errors, data, hosted }
 
 /// The local subscription-converter guide: plain language,
 /// one section per question a first-time user hits — what
@@ -80,6 +80,10 @@ class _ConverterGuidePageState extends State<ConverterGuidePage> {
       ConverterGuideSection.data => (
         l10n.converterGuideDataTitle,
         l10n.converterGuideDataBody,
+      ),
+      ConverterGuideSection.hosted => (
+        l10n.converterGuideHostedTitle,
+        l10n.converterGuideHostedBody,
       ),
     };
   }

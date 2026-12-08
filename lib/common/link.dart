@@ -16,8 +16,9 @@ class LinkManager {
   }
 
   Future<void> initAppLinksListen(
-    Function(String url) installConfigCallBack,
-  ) async {
+    Function(String url) installConfigCallBack, {
+    void Function(Uri uri)? onOtherLink,
+  }) async {
     commonPrint.log('initAppLinksListen');
     destroy();
     subscription = _appLinks.uriLinkStream.listen((uri) {
@@ -28,6 +29,10 @@ class LinkManager {
         if (url != null) {
           installConfigCallBack(url);
         }
+      } else {
+        // T567: anything else (today: the OAuth
+        // callback) goes to the registered sink.
+        onOtherLink?.call(uri);
       }
     });
   }
