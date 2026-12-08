@@ -7,13 +7,14 @@ import 'package:material_ui/material_ui.dart';
 /// info icon jumps to the guide page's MATCHING section —
 /// the hub's form lands on [import], its usage fields on
 /// [usage], and so on.
-enum ConverterGuideSection { what, import, usage, chain, errors, data, hosted }
+enum ConverterGuideSection { what, import, usage, chain, errors, data, removed }
 
 /// The local subscription-converter guide: plain language,
 /// one section per question a first-time user hits — what
 /// this is, how to convert and import, the optional
 /// traffic/expiry fields, how chains work now, what each
-/// failure means, and where the user's data stays.
+/// failure means, where the user's data stays, and a
+/// closing note on the removed cloud deployment (T586).
 class ConverterGuidePage extends StatefulWidget {
   final ConverterGuideSection initialSection;
 
@@ -81,9 +82,9 @@ class _ConverterGuidePageState extends State<ConverterGuidePage> {
         l10n.converterGuideDataTitle,
         l10n.converterGuideDataBody,
       ),
-      ConverterGuideSection.hosted => (
-        l10n.converterGuideHostedTitle,
-        l10n.converterGuideHostedBody,
+      ConverterGuideSection.removed => (
+        l10n.converterGuideRemovedTitle,
+        l10n.converterGuideRemovedBody,
       ),
     };
   }
