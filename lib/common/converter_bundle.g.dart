@@ -21,8 +21,8 @@ class ConverterBundle {
   static const version = '1.1.16';
 
   /// SHA-256 of the exact bundled bytes.
-  static const sha256 = '70120cf4ed57a58096df85db30ee33e7b14508ab50454f8f04c73234df284384';
+  static const sha256 = '8bc66d63a8ac11ba75cb6a9108b485d1ab1a6a8c06339fa48f42670923d9674c';
 
   /// Length of the bundled artifact in bytes.
-  static const sizeBytes = 375850;
+  static const sizeBytes = 375851;
 }
