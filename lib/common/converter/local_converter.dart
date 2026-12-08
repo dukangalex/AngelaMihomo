@@ -61,9 +61,38 @@ class ConverterFetchResult {
 typedef ConverterFetcher =
     Future<ConverterFetchResult> Function(String url, String userAgent);
 
+/// Why a conversion failed, in machine-readable form
+/// (T587): the hub maps each kind to a plain-language,
+/// localized explanation instead of pattern-matching the
+/// (Chinese, log-oriented) message text.
+enum ConverterErrorKind {
+  /// Sources were read but produced no usable nodes.
+  noNodes,
+
+  /// Content was read but is not in any recognized
+  /// subscription format.
+  unrecognizedFormat,
+
+  /// Every subscription fetch failed at the network level.
+  fetchFailed,
+
+  /// A single source exceeded the size ceiling.
+  sourceTooBig,
+
+  /// All sources together exceeded the size ceiling.
+  itemsTooBig,
+
+  /// The node ceiling was exceeded.
+  tooManyNodes,
+}
+
 class ConverterException implements Exception {
   final String message;
-  const ConverterException(this.message);
+  final ConverterErrorKind kind;
+  const ConverterException(
+    this.message, {
+    this.kind = ConverterErrorKind.noNodes,
+  });
   @override
   String toString() => message;
 }
@@ -86,7 +115,18 @@ class ConverterUsage {
 class ConverterResult {
   final String yaml;
   final ConverterUsage? usage;
-  const ConverterResult(this.yaml, this.usage);
+
+  /// Converted node count and the emitted proxy-group
+  /// names, for the hub's result preview (T587). Purely
+  /// informational — the YAML remains the product.
+  final int nodeCount;
+  final List<String> groupNames;
+  const ConverterResult(
+    this.yaml,
+    this.usage, {
+    this.nodeCount = 0,
+    this.groupNames = const [],
+  });
 }
 
 class _UiSink {
@@ -238,7 +278,27 @@ final _invisibleChars = RegExp(
 String _foldTrad(String text) =>
     text.replaceAllMapped(_tradRe, (m) => kConverterTrad2Simp[m.group(0)!]!);
 
+/// Per-conversion memo for [_matchedRegions] (T587): a
+/// node's name is region-matched up to three times in one
+/// conversion (plain-node filtering, name normalization,
+/// region planning), and each match runs the full region/
+/// extras regex set over the name. The result is a pure
+/// function of the name, so it is cached for the duration
+/// of one conversion; [LocalConverter.convert] and the
+/// service's gather phase clear it before starting.
+final _matchedRegionsCache = <String, ({List<int> geo, List<int> extras})>{};
+
+void clearConverterCaches() => _matchedRegionsCache.clear();
+
 ({List<int> geo, List<int> extras}) _matchedRegions(String name) {
+  final cached = _matchedRegionsCache[name];
+  if (cached != null) return cached;
+  final result = _matchedRegionsUncached(name);
+  _matchedRegionsCache[name] = result;
+  return result;
+}
+
+({List<int> geo, List<int> extras}) _matchedRegionsUncached(String name) {
   final text = _foldTrad(name);
   var best = -1;
   final hits = <(int, int)>[];
@@ -385,21 +445,41 @@ class LocalConverter {
   int _fetchAttempts = 0;
   int _fetchFailures = 0;
 
+  // Set when any classified content parsed as a structured
+  // document (JSON or YAML, map or list) even if it yielded
+  // no nodes — the failure split (T587) uses it to tell
+  // "a subscription document with nothing usable in it"
+  // apart from "content in no recognized format".
+  bool _sawStructuredDoc = false;
+
+  List<ConvNode> _sbOutbounds(List<dynamic> outbounds) {
+    return [
+      for (final o in outbounds)
+        if (o is Map &&
+            !_groupTypes.contains(o['type']) &&
+            !_builtinTypes.contains(o['type']) &&
+            jsTruthy(o['server']))
+          sbToNode(o.cast<String, dynamic>()),
+    ];
+  }
+
   Future<List<ConvNode>> _classifyText(String text, int depth) async {
     text = text.trim();
     if (text.isEmpty) return [];
-    if (text.startsWith('{')) {
+    if (text.startsWith('{') || text.startsWith('[')) {
       try {
         final doc = jsonDecode(text);
-        if (doc is Map && doc['outbounds'] is List) {
-          return [
-            for (final o in doc['outbounds'] as List)
-              if (o is Map &&
-                  !_groupTypes.contains(o['type']) &&
-                  !_builtinTypes.contains(o['type']) &&
-                  jsTruthy(o['server']))
-                sbToNode(o.cast<String, dynamic>()),
-          ];
+        if (doc is Map) {
+          _sawStructuredDoc = true;
+          if (doc['outbounds'] is List) {
+            return _sbOutbounds(doc['outbounds'] as List);
+          }
+        } else if (doc is List) {
+          // A bare sing-box outbound array (T587): the
+          // reference's document form wraps these in an
+          // object; the array alone carries the same nodes.
+          _sawStructuredDoc = true;
+          return _sbOutbounds(doc);
         }
       } catch (_) {
         // Fall through to the YAML attempt.
@@ -407,7 +487,20 @@ class LocalConverter {
     }
     try {
       final doc = yamlLoadPlain(text);
+      if (doc is List) {
+        // A bare node list — the `proxies:` payload without
+        // its header (T587). Providers hand these out as
+        // fragments; the entries are the same node maps a
+        // full document carries.
+        _sawStructuredDoc = true;
+        final fragment = [
+          for (final p in doc)
+            if (p is Map<String, dynamic>) p,
+        ];
+        if (fragment.isNotEmpty) return fragment;
+      }
       if (doc is Map<String, dynamic>) {
+        _sawStructuredDoc = true;
         final proxies = doc['proxies'];
         if (proxies is List && proxies.isNotEmpty) {
           return [
@@ -434,7 +527,12 @@ class LocalConverter {
     }
     try {
       final decoded = b64ToText(text);
-      if (decoded.contains('://') || decoded.contains('proxies:')) {
+      final decodedHead = decoded.trimLeft();
+      if (decoded.contains('://') ||
+          decoded.contains('proxies:') ||
+          decodedHead.startsWith('-') ||
+          decodedHead.startsWith('[') ||
+          decodedHead.startsWith('{')) {
         final inner = await _classifyText(decoded, depth);
         if (inner.isNotEmpty) return inner;
       }
@@ -472,7 +570,10 @@ class LocalConverter {
           return found;
         }
       } on _TooBigException {
-        throw const ConverterException('订阅内容太大（单个订阅超过 32MB），无法在本机转换');
+        throw const ConverterException(
+          '订阅内容太大（单个订阅超过 32MB），无法在本机转换',
+          kind: ConverterErrorKind.sourceTooBig,
+        );
       } catch (_) {
         _fetchFailures++;
         continue;
@@ -488,7 +589,10 @@ class LocalConverter {
       item = item.trim();
       if (item.isEmpty) continue;
       if (item.length > kConverterMaxSourceChars) {
-        throw const ConverterException('订阅内容太大（单个订阅超过 32MB），无法在本机转换');
+        throw const ConverterException(
+          '订阅内容太大（单个订阅超过 32MB），无法在本机转换',
+          kind: ConverterErrorKind.sourceTooBig,
+        );
       }
       List<ConvNode> found;
       if (item.contains('\n')) {
@@ -530,32 +634,38 @@ class LocalConverter {
     return nodes;
   }
 
-  // ------------------------------------------------------------ build
-
-  Map<String, dynamic> _materializeSkeleton() {
-    var text = skeletonJson;
-    for (final e in kConverterRuleUrls.entries) {
-      text = text.replaceAll('__PUBLIC_ORIGIN__/rules/${e.key}', e.value);
+  /// The gather phase (T587 split): resolves every item —
+  /// fetching subscription URLs through the injected
+  /// fetcher — into the shared node list plus the usage/
+  /// failure bookkeeping the build phase needs. This is
+  /// the only phase that does I/O; [buildFromGathered] is
+  /// pure CPU work and can run on a background isolate so
+  /// a multi-thousand-node conversion never blocks the UI
+  /// thread (the app service does exactly that).
+  Future<ConverterGathered> gather(String items) async {
+    if (items.length > kConverterMaxItemsChars) {
+      throw const ConverterException(
+        '订阅内容太大，无法在本机转换（请减少来源数量）',
+        kind: ConverterErrorKind.itemsTooBig,
+      );
     }
-    return (jsonDecode(text) as Map).cast<String, dynamic>();
-  }
-
-  static Object? _fillMembers(
-    Object? mem,
-    List<String> entryNames,
-    List<String> exitNames,
-  ) {
-    if (mem is List && mem.length == 1 && mem.first is String) {
-      switch (mem.first) {
-        case '@ENTRIES@':
-          return [...entryNames];
-        case '@EXITS@':
-          return [...exitNames];
-        case '@ALL@':
-          return [...entryNames, ...exitNames];
-      }
-    }
-    return mem;
+    clearConverterCaches();
+    final sink = _UiSink();
+    _fetchAttempts = 0;
+    _fetchFailures = 0;
+    _sawStructuredDoc = false;
+    final nodes = await _gather(items, sink);
+    return ConverterGathered(
+      nodes: nodes,
+      usageUpload: sink.upload,
+      usageDownload: sink.download,
+      usageTotal: sink.total,
+      usageExpire: sink.expire,
+      usageSeen: sink.seen,
+      fetchAttempts: _fetchAttempts,
+      fetchFailures: _fetchFailures,
+      sawStructuredDoc: _sawStructuredDoc,
+    );
   }
 
   /// The reference's buildConfig(target: 'clash') plus the
@@ -567,153 +677,245 @@ class LocalConverter {
     String? used,
     String? expire,
   }) async {
-    if (items.length > kConverterMaxItemsChars) {
-      throw const ConverterException('订阅内容太大，无法在本机转换（请减少来源数量）');
+    final gathered = await gather(items);
+    return buildFromGathered(
+      gathered,
+      skeletonJson: skeletonJson,
+      traffic: traffic,
+      used: used,
+      expire: expire,
+    );
+  }
+}
+
+/// The sendable product of [LocalConverter.gather]: plain
+/// data only (node maps, counters, flags), so it can cross
+/// to a background isolate for [buildFromGathered].
+class ConverterGathered {
+  final List<ConvNode> nodes;
+  final int usageUpload;
+  final int usageDownload;
+  final int usageTotal;
+  final int usageExpire;
+  final bool usageSeen;
+  final int fetchAttempts;
+  final int fetchFailures;
+  final bool sawStructuredDoc;
+  const ConverterGathered({
+    required this.nodes,
+    required this.usageUpload,
+    required this.usageDownload,
+    required this.usageTotal,
+    required this.usageExpire,
+    required this.usageSeen,
+    required this.fetchAttempts,
+    required this.fetchFailures,
+    required this.sawStructuredDoc,
+  });
+}
+
+// ------------------------------------------------------------ build
+
+Map<String, dynamic> _materializeSkeleton(String skeletonJson) {
+  var text = skeletonJson;
+  for (final e in kConverterRuleUrls.entries) {
+    text = text.replaceAll('__PUBLIC_ORIGIN__/rules/${e.key}', e.value);
+  }
+  return (jsonDecode(text) as Map).cast<String, dynamic>();
+}
+
+Object? _fillMembers(
+  Object? mem,
+  List<String> entryNames,
+  List<String> exitNames,
+) {
+  if (mem is List && mem.length == 1 && mem.first is String) {
+    switch (mem.first) {
+      case '@ENTRIES@':
+        return [...entryNames];
+      case '@EXITS@':
+        return [...exitNames];
+      case '@ALL@':
+        return [...entryNames, ...exitNames];
     }
-    final sink = _UiSink();
-    _fetchAttempts = 0;
-    _fetchFailures = 0;
-    final nodes = await _gather(items, sink);
-    if (nodes.length > kConverterMaxNodes) {
-      throw const ConverterException('节点数量太多（超过 20000 个），无法在本机转换');
+  }
+  return mem;
+}
+
+/// The build phase: gathered nodes -> the finished Clash
+/// document. Pure and synchronous; safe to run on a
+/// background isolate (top-level, captures nothing).
+ConverterResult buildFromGathered(
+  ConverterGathered gathered, {
+  required String skeletonJson,
+  String? traffic,
+  String? used,
+  String? expire,
+}) {
+  final nodes = gathered.nodes;
+  if (nodes.length > kConverterMaxNodes) {
+    throw const ConverterException(
+      '节点数量太多（超过 20000 个），无法在本机转换',
+      kind: ConverterErrorKind.tooManyNodes,
+    );
+  }
+  if (nodes.isEmpty) {
+    if (gathered.fetchAttempts > 0 &&
+        gathered.fetchFailures == gathered.fetchAttempts) {
+      throw const ConverterException(
+        '订阅地址打不开，请检查网络连接或订阅地址是否正确',
+        kind: ConverterErrorKind.fetchFailed,
+      );
     }
-    if (nodes.isEmpty) {
-      if (_fetchAttempts > 0 && _fetchFailures == _fetchAttempts) {
-        throw const ConverterException('订阅地址打不开，请检查网络连接或订阅地址是否正确');
-      }
-      throw const ConverterException('没有可用节点');
+    if (!gathered.sawStructuredDoc) {
+      // The message keeps the reference's canonical text
+      // (the golden fixtures pin it); the kind carries the
+      // finer split the hub localizes for the user.
+      throw const ConverterException(
+        '没有可用节点',
+        kind: ConverterErrorKind.unrecognizedFormat,
+      );
     }
-    final plain = _preparePlainNodes(nodes);
-    applyXhttpPolicy(plain.nodes);
-    if (plain.nodes.isEmpty) throw const ConverterException('没有可用节点');
-    final proxies = [
-      for (final n in plain.nodes)
-        () {
-          final p = clashEmit(n);
-          final dp = p['dialer-proxy'];
-          if (jsTruthy(dp) && plain.renameMap.containsKey(dp)) {
-            p['dialer-proxy'] = plain.renameMap[dp];
-          }
-          return p;
-        }(),
-    ];
-    final names = [for (final p in proxies) jsStr(p['name'])];
-    final sk = _materializeSkeleton();
-    final skProxies = sk['proxies'];
-    final specials = [
-      if (skProxies is List)
-        for (final x in skProxies)
-          if (x != '@NODES@') x,
-    ];
-    sk['proxies'] = [...proxies, ...specials];
-    final groups = <Map<String, dynamic>>[];
-    final skGroups = sk['proxy-groups'];
-    if (skGroups is List) {
-      for (final g in skGroups) {
-        if (g is! Map) continue;
-        final group = g.cast<String, dynamic>();
-        if (group['name'] == '⛓ 入口优选' || group['name'] == '⛓ 出口优选') {
-          continue;
+    throw const ConverterException('没有可用节点');
+  }
+  final plain = _preparePlainNodes(nodes);
+  applyXhttpPolicy(plain.nodes);
+  if (plain.nodes.isEmpty) throw const ConverterException('没有可用节点');
+  final proxies = [
+    for (final n in plain.nodes)
+      () {
+        final p = clashEmit(n);
+        final dp = p['dialer-proxy'];
+        if (jsTruthy(dp) && plain.renameMap.containsKey(dp)) {
+          p['dialer-proxy'] = plain.renameMap[dp];
         }
-        group['proxies'] = _fillMembers(group['proxies'], const [], names);
-        final members = group['proxies'];
-        if (members is List) {
-          group['proxies'] = [
-            for (final m in members)
-              if (m != '⛓ 入口优选' && m != '⛓ 出口优选') m,
-          ];
-        }
-        groups.add(group);
+        return p;
+      }(),
+  ];
+  final names = [for (final p in proxies) jsStr(p['name'])];
+  final sk = _materializeSkeleton(skeletonJson);
+  final skProxies = sk['proxies'];
+  final specials = [
+    if (skProxies is List)
+      for (final x in skProxies)
+        if (x != '@NODES@') x,
+  ];
+  sk['proxies'] = [...proxies, ...specials];
+  final groups = <Map<String, dynamic>>[];
+  final skGroups = sk['proxy-groups'];
+  if (skGroups is List) {
+    for (final g in skGroups) {
+      if (g is! Map) continue;
+      final group = g.cast<String, dynamic>();
+      if (group['name'] == '⛓ 入口优选' || group['name'] == '⛓ 出口优选') {
+        continue;
       }
-    }
-    final plan = _regionPlan(names);
-    final regionGroups = <Map<String, dynamic>>[];
-    for (final p in plan.pairs) {
-      final autoName = '${p.name}-自动选择';
-      regionGroups.add({
-        'name': autoName,
-        'type': 'url-test',
-        'interval': 600,
-        'timeout': 3000,
-        'url': 'https://www.apple.com/library/test/success.html',
-        'lazy': true,
-        'max-failed-times': 3,
-        'empty-fallback': 'REJECT',
-        'tolerance': 50,
-        'exclude-type': 'DIRECT',
-        'icon': kConverterAutoIcon,
-        'hidden': true,
-        'proxies': p.members,
-      });
-      final sel = <String, dynamic>{
-        'name': p.name,
-        'type': 'select',
-        'interval': 600,
-        'timeout': 3000,
-        'url': 'https://www.apple.com/library/test/success.html',
-        'lazy': true,
-        'max-failed-times': 3,
-        'empty-fallback': 'REJECT',
-        'proxies': [autoName, ...p.members],
-      };
-      if (jsTruthy(p.icon)) sel['icon'] = p.icon;
-      regionGroups.add(sel);
-    }
-    if (regionGroups.isNotEmpty) {
-      groups.insertAll(0, regionGroups);
-      const noAppend = {
-        'GLOBAL',
-        '默认代理',
-        '手动选择',
-        '自动选择',
-        '负载均衡',
-        '故障转移',
-        '直连',
-        'AdBlock',
-        '远控工具',
-      };
-      for (final g in groups) {
-        final members = g['proxies'];
-        if (members is! List) continue;
-        if (g['name'] == '默认代理') {
-          g['proxies'] = [...plan.selectNames, ...members];
-        } else if (g['name'] == 'GLOBAL') {
-          g['proxies'] = [
-            ...members,
-            for (final n in plan.pairNames)
-              if (!members.contains(n)) n,
-          ];
-        } else if (!noAppend.contains(g['name']) &&
-            !plan.pairNames.contains(g['name'])) {
-          g['proxies'] = [
-            ...members,
-            for (final n in plan.selectNames)
-              if (!members.contains(n)) n,
-          ];
-        }
+      group['proxies'] = _fillMembers(group['proxies'], const [], names);
+      final members = group['proxies'];
+      if (members is List) {
+        group['proxies'] = [
+          for (final m in members)
+            if (m != '⛓ 入口优选' && m != '⛓ 出口优选') m,
+        ];
       }
+      groups.add(group);
     }
+  }
+  final plan = _regionPlan(names);
+  final regionGroups = <Map<String, dynamic>>[];
+  for (final p in plan.pairs) {
+    final autoName = '${p.name}-自动选择';
+    regionGroups.add({
+      'name': autoName,
+      'type': 'url-test',
+      'interval': 600,
+      'timeout': 3000,
+      'url': 'https://www.apple.com/library/test/success.html',
+      'lazy': true,
+      'max-failed-times': 3,
+      'empty-fallback': 'REJECT',
+      'tolerance': 50,
+      'exclude-type': 'DIRECT',
+      'icon': kConverterAutoIcon,
+      'hidden': true,
+      'proxies': p.members,
+    });
+    final sel = <String, dynamic>{
+      'name': p.name,
+      'type': 'select',
+      'interval': 600,
+      'timeout': 3000,
+      'url': 'https://www.apple.com/library/test/success.html',
+      'lazy': true,
+      'max-failed-times': 3,
+      'empty-fallback': 'REJECT',
+      'proxies': [autoName, ...p.members],
+    };
+    if (jsTruthy(p.icon)) sel['icon'] = p.icon;
+    regionGroups.add(sel);
+  }
+  if (regionGroups.isNotEmpty) {
+    groups.insertAll(0, regionGroups);
+    const noAppend = {
+      'GLOBAL',
+      '默认代理',
+      '手动选择',
+      '自动选择',
+      '负载均衡',
+      '故障转移',
+      '直连',
+      'AdBlock',
+      '远控工具',
+    };
     for (final g in groups) {
       final members = g['proxies'];
-      if (g['name'] == '默认代理' &&
-          members is List &&
-          members.contains('自动选择')) {
+      if (members is! List) continue;
+      if (g['name'] == '默认代理') {
+        g['proxies'] = [...plan.selectNames, ...members];
+      } else if (g['name'] == 'GLOBAL') {
         g['proxies'] = [
-          '自动选择',
-          for (final m in members)
-            if (m != '自动选择') m,
+          ...members,
+          for (final n in plan.pairNames)
+            if (!members.contains(n)) n,
+        ];
+      } else if (!noAppend.contains(g['name']) &&
+          !plan.pairNames.contains(g['name'])) {
+        g['proxies'] = [
+          ...members,
+          for (final n in plan.selectNames)
+            if (!members.contains(n)) n,
         ];
       }
     }
-    sk['proxy-groups'] = groups;
-    return ConverterResult(
-      dumpYaml(sk),
-      _usageFromSink(
-        sink,
-        manualTotal: cleanTraffic(traffic),
-        manualUsed: cleanTraffic(used),
-        manualExpire: cleanExpire(expire),
-      ),
-    );
   }
+  for (final g in groups) {
+    final members = g['proxies'];
+    if (g['name'] == '默认代理' &&
+        members is List &&
+        members.contains('自动选择')) {
+      g['proxies'] = [
+        '自动选择',
+        for (final m in members)
+          if (m != '自动选择') m,
+      ];
+    }
+  }
+  sk['proxy-groups'] = groups;
+  final sink = _UiSink()
+    ..upload = gathered.usageUpload
+    ..download = gathered.usageDownload
+    ..total = gathered.usageTotal
+    ..expire = gathered.usageExpire
+    ..seen = gathered.usageSeen;
+  return ConverterResult(
+    dumpYaml(sk),
+    _usageFromSink(
+      sink,
+      manualTotal: cleanTraffic(traffic),
+      manualUsed: cleanTraffic(used),
+      manualExpire: cleanExpire(expire),
+    ),
+    nodeCount: proxies.length,
+    groupNames: [for (final g in groups) jsStr(g['name'])],
+  );
 }

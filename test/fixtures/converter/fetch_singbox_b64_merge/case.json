@@ -1,0 +1,16 @@
+{
+ "items": "https://sb.example.com/sub|https://b64.example.com/feed|trojan://directpw@au1.example.com:443?sni=au1.example.com#澳大利亚 悉尼 01",
+ "params": {
+  "expire": "2027-06-30"
+ },
+ "fetch": {
+  "https://sb.example.com/sub": {
+   "body": "{\"outbounds\":[{\"type\":\"selector\",\"tag\":\"节点选择\",\"outbounds\":[\"x\"]},{\"type\":\"direct\",\"tag\":\"direct\"},{\"type\":\"vless\",\"tag\":\"韩国 首尔 01\",\"server\":\"kr1.example.com\",\"server_port\":443,\"uuid\":\"33333333-4444-5555-6666-777777777777\",\"tls\":{\"enabled\":true,\"server_name\":\"kr1.example.com\"}},{\"type\":\"shadowsocks\",\"tag\":\"新加坡 01\",\"server\":\"sg1.example.com\",\"server_port\":8388,\"method\":\"aes-256-gcm\",\"password\":\"sgpw\"},{\"type\":\"hysteria2\",\"tag\":\"德国 法兰克福 01\",\"server\":\"de1.example.com\",\"server_port\":443,\"password\":\"depw\",\"tls\":{\"enabled\":true,\"server_name\":\"de1.example.com\"}}]}",
+   "userinfo": "upload=1000; download=2000; total=100000000000"
+  },
+  "https://b64.example.com/feed": {
+   "body": "cHJveGllczoKICAtIHtuYW1lOiAi5rOV5Zu9IOW3tOm7jiAwMSIsIHR5cGU6IHZtZXNzLCBzZXJ2ZXI6IGZyMS5leGFtcGxlLmNvbSwgcG9ydDogNDQzLCB1dWlkOiAyMjIyMjIyMi0zMzMzLTQ0NDQtNTU1NS02NjY2NjY2NjY2NjYsIGFsdGVySWQ6IDAsIGNpcGhlcjogYXV0bywgdGxzOiB0cnVlLCBzZXJ2ZXJuYW1lOiBmcjEuZXhhbXBsZS5jb219CiAgLSB7bmFtZTogIuiLseWbvSDkvKbmlaYgMDEiLCB0eXBlOiBzcywgc2VydmVyOiB1azEuZXhhbXBsZS5jb20sIHBvcnQ6IDgzODgsIGNpcGhlcjogYWVzLTI1Ni1nY20sIHBhc3N3b3JkOiB1a3B3fQo=",
+   "userinfo": "upload=3000; download=4000; total=50000000000"
+  }
+ }
+}

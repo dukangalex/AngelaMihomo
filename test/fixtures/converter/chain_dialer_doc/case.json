@@ -1,0 +1,5 @@
+{
+ "items": "proxies:\n  - {name: \"入口 香港 01\", type: ss, server: entry-hk.example.com, port: 8388, cipher: aes-256-gcm, password: entrypw}\n  - {name: \"出口 美國 01\", type: trojan, server: exit-us.example.com, port: 443, password: exitpw, sni: exit-us.example.com, dialer-proxy: \"入口 香港 01\"}\n  - {name: \"出口 日本 01\", type: vless, server: exit-jp.example.com, port: 443, uuid: 11111111-2222-3333-4444-555555555555, tls: true, servername: exit-jp.example.com, dialer-proxy: \"入口 香港 01\"}\n  - {name: \"直连节点 台湾 01\", type: ss, server: tw.example.com, port: 8388, cipher: aes-128-gcm, password: twpw}\n",
+ "params": {},
+ "fetch": {}
+}
