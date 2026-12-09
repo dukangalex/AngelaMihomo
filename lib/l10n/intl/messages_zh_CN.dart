@@ -520,6 +520,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainNotInSelectedProfile": MessageLookupByLibrary.simpleMessage(
       "所选配置中已不存在",
     ),
+    "chainSettingsLoadFailed": MessageLookupByLibrary.simpleMessage(
+      "保存的链式设置无法读取（存储数据可能已损坏），链式落地当前未生效。怎么办：到链式设置重新选择入口和出口，或清空链式设置后重试。",
+    ),
     "chainStaleEntry": MessageLookupByLibrary.simpleMessage(
       "链式入口所选的分组或节点已不在当前配置中。请到链式设置重新选择入口。",
     ),

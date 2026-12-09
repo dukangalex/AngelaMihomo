@@ -644,6 +644,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainNotInSelectedProfile": MessageLookupByLibrary.simpleMessage(
       "not found in the selected profile",
     ),
+    "chainSettingsLoadFailed": MessageLookupByLibrary.simpleMessage(
+      "The saved chain settings could not be read (the stored data may be corrupted), so chain landing is NOT in effect. What to do: reselect the entry and exit in the chain settings, or clear the chain settings and try again.",
+    ),
     "chainStaleEntry": MessageLookupByLibrary.simpleMessage(
       "The group or node chosen as the chain entry is no longer in the current profile. Please reselect the entry in the chain settings.",
     ),

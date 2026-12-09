@@ -13319,6 +13319,16 @@ class AppLocalizations {
     );
   }
 
+  /// `The saved chain settings could not be read (the stored data may be corrupted), so chain landing is NOT in effect. What to do: reselect the entry and exit in the chain settings, or clear the chain settings and try again.`
+  String get chainSettingsLoadFailed {
+    return Intl.message(
+      'The saved chain settings could not be read (the stored data may be corrupted), so chain landing is NOT in effect. What to do: reselect the entry and exit in the chain settings, or clear the chain settings and try again.',
+      name: 'chainSettingsLoadFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Please do not enable a script on the exit profile.`
   String get chainExitScriptHint {
     return Intl.message(
