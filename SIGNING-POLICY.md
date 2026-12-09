@@ -2,7 +2,9 @@
 
 This document defines the code signing policy for the **AngelaMihomo** project, specifically utilizing the free open-source code signing service provided by the [SignPath Foundation](https://signpath.org/).
 
-> **Current status (2026-11-21):** This policy describes the intended signing
+> **Current status (2026-12-09; first recorded 2026-11-21 and re-verified
+> against the release workflow in audit T599 / batch T604 — unchanged):** This
+> policy describes the intended signing
 > arrangement. It is **not yet in effect** for this repository: the SignPath
 > steps in the release workflow are currently disabled (the upstream project's
 > SignPath account was suspended by the provider's risk controls, and this
