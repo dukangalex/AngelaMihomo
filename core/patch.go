@@ -2548,7 +2548,18 @@ func retargetDirectRules(rules []string, raw *config.RawConfig, disabled map[str
 	idx := newProxyChoiceIndex(raw, raw.ProxyGroup)
 	target := firstProxyChoiceTarget(idx, raw.ProxyGroup, disabled)
 	if target == "" {
-		return rules, 0
+		// T601 (F2-4) fail-closed: no group in the whole config can
+		// carry a proxy choice, so there is no lawful proxy landing.
+		// The old behaviour left direct targets untouched, letting a
+		// subscription's own direct rules survive — a silent direct
+		// connection. Retarget them to REJECT instead: the failure
+		// becomes explicit. This stays safe for the user's explicit
+		// modes: plain direct/global mode never reaches here (the
+		// raw.Mode check above), and Dart's synthesized rule mode
+		// (direct/global with interception on) places its synthesized
+		// MATCH ahead of every profile rule, so profile rules
+		// retargeted here are unreachable behind that MATCH.
+		target = "REJECT"
 	}
 	count := 0
 	for i, rule := range rules {
@@ -2731,14 +2742,31 @@ func tailGuardArmed(raw *config.RawConfig, additions []string) bool {
 // appended with the first proxy-carrying group in configuration
 // order — the same "first eligible group is the main selector"
 // convention the chain patch uses (T85). When no group carries a
-// proxy choice there is nothing lawful to point at and the list is
-// left untouched. Rules after the first MATCH are unreachable and
-// irrelevant to the guarantee.
+// proxy choice there is no lawful proxy landing at all; the tail
+// then fails closed (T601, F2-4): an existing MATCH is kept only if
+// its target itself carries a proxy choice (a leaf proxy qualifies),
+// otherwise the tail is pointed at REJECT instead of leaving a
+// DIRECT landing in place. This function only runs when the tail
+// guard is armed (rule mode, no synthesized mode tail), so a
+// user-chosen direct/global mode is never rewritten here. Rules
+// after the first MATCH are unreachable and irrelevant to the
+// guarantee.
 func enforceChinaRoutingTail(rules []string, raw *config.RawConfig, disabled map[string]bool) []string {
 	idx := newProxyChoiceIndex(raw, raw.ProxyGroup)
 	target := firstProxyChoiceTarget(idx, raw.ProxyGroup, disabled)
 	if target == "" {
-		return rules
+		for i, rule := range rules {
+			parsed := parseRule(rule)
+			if parsed.action != "MATCH" {
+				continue
+			}
+			if matchTargetCarriesProxy(parsed.target, idx, disabled) {
+				return rules
+			}
+			rules[i] = "MATCH,REJECT"
+			return rules
+		}
+		return append(rules, "MATCH,REJECT")
 	}
 	for i, rule := range rules {
 		parsed := parseRule(rule)
