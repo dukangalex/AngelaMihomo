@@ -1,4 +1,5 @@
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/common/page_chain.dart';
 import 'package:angelamihomo/controller.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/l10n/l10n.dart';
@@ -90,6 +91,40 @@ void main() {
 
   group('faces', () {
     const labels = [PageLabel.dashboard, PageLabel.proxies, PageLabel.profiles];
+
+    // T590: the shell's swipe layer walks the page chain, whose
+    // production inventory gives these sections station pages.
+    // These faces are generic stand-ins (a yielded SlidePages /
+    // TabBarView on plain faces), so the group pins a face-only
+    // chain — what is under test here is the gesture arena: an
+    // inner pager that yields its drag must not eat the
+    // face-level swipe, whichever station model sits above it.
+    setUp(() {
+      pageChain.debugChainOverride = const [
+        ChainStation(
+          id: 'dashboard',
+          section: PageLabel.dashboard,
+          kind: ChainStationKind.face,
+          name: 'dashboard',
+        ),
+        ChainStation(
+          id: 'proxies',
+          section: PageLabel.proxies,
+          kind: ChainStationKind.face,
+          name: 'proxies',
+        ),
+        ChainStation(
+          id: 'profiles',
+          section: PageLabel.profiles,
+          kind: ChainStationKind.face,
+          name: 'profiles',
+        ),
+      ];
+    });
+
+    tearDown(() {
+      pageChain.debugChainOverride = null;
+    });
 
     Future<ProviderContainer> pumpShell(WidgetTester tester) async {
       setUpGlobalState();
