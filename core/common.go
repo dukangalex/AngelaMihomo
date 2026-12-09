@@ -201,7 +201,7 @@ func patchSelectGroup(mapping map[string]string) {
 		log.Warnln("[APP] stored selection %q is no longer a member of group %q, discarding it", selected, name)
 		if _, isSelector := outbound.ProxyAdapter.(*outboundgroup.Selector); isSelector {
 			for _, member := range members {
-				if member.Type() == constant.Direct || member.Type() == constant.Compatible {
+				if !safeLandingMember(member, map[string]bool{}) {
 					continue
 				}
 				selector.ForceSet(member.Name())
@@ -209,6 +209,41 @@ func patchSelectGroup(mapping map[string]string) {
 			}
 		}
 	}
+}
+
+// safeLandingMember reports whether pinning a selector to member
+// can never produce a direct connection (T601, F8-1). A leaf member
+// qualifies unless its adapter is the direct family (Direct /
+// Compatible) — REJECT leaves qualify: refusing traffic is a safe
+// landing. A member that is itself a group qualifies only when it
+// can reach a qualifying member of its own: a nested pure-direct
+// group (e.g. a 「直连」 group) has a group adapter type, so the old
+// Type()-only filter let it pass and pinned the selector onto a
+// direct landing. This mirrors the carriesProxyChoice recursion in
+// patch.go, adapted to parsed adapters instead of raw group maps.
+func safeLandingMember(member constant.Proxy, visiting map[string]bool) bool {
+	if member.Type() == constant.Direct || member.Type() == constant.Compatible {
+		return false
+	}
+	ap, ok := member.(*adapter.Proxy)
+	if !ok {
+		return true
+	}
+	group, isGroup := ap.ProxyAdapter.(outboundgroup.ProxyGroup)
+	if !isGroup {
+		return true
+	}
+	if visiting[member.Name()] {
+		return false
+	}
+	visiting[member.Name()] = true
+	defer delete(visiting, member.Name())
+	for _, sub := range group.Proxies() {
+		if safeLandingMember(sub, visiting) {
+			return true
+		}
+	}
+	return false
 }
 
 func defaultSetupParams() *SetupParams {
