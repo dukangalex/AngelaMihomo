@@ -74,6 +74,16 @@ jobs:
           JSON
           fi
           echo "matrix=$(cat /tmp/matrix.json)" >> "$GITHUB_OUTPUT"
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" && "${GITHUB_REF}" != refs/tags/v* && "${{ inputs.full_matrix }}" != "true" ]]; then
+            echo "::warning title=Android-only build::This manually dispatched run builds Android packages only (full_matrix is not true). If this was intended as a full trial build, re-run with full_matrix=true to build all platforms."
+            {
+              echo "## ⚠️ Android-only build"
+              echo ""
+              echo "This manually dispatched run builds **Android packages only** because \`full_matrix\` is not \`true\`."
+              echo ""
+              echo "If this was intended as a full trial build, re-run the workflow with **full_matrix=true** to build all platforms."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   build:
     needs: [version-guard, prepare]
@@ -362,6 +372,21 @@ jobs:
           done
 
           echo "All Android APK signatures verified against the configured release certificate."
+      - name: Verify Android native libraries
+        if: matrix.platform == 'android'
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=(dist/*.apk)
+          if (( ${#apks[@]} == 0 )); then
+            echo "::error::No Android APKs found in dist/ to verify native libraries."
+            exit 1
+          fi
+          # T604/F7-4: a valid signature does not prove the APK carries a
+          # working core — verify libmeta.so/libcore.so presence, size
+          # bands and libcore.so's JNI exports inside every APK.
+          python3 tools/verify-android-native-libs.py "${apks[@]}"
       - name: Remove Android Keystore Material
         if: always() && matrix.platform == 'android'
         shell: bash
@@ -739,32 +764,7 @@ jobs:
           body_path: './release.md'
           prerelease: ${{ env.IS_PRERELEASE == 'true' }}
 
-      - name: Notify Telegram channel
-        if: ${{ env.SHOULD_RELEASE == 'true' && success() }}
-        env:
-          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
-          TG_CHANNEL_ID: ${{ secrets.TG_CHANNEL_ID }}
-          REF_NAME: ${{ github.ref_name }}
-          REPOSITORY: ${{ github.repository }}
-        run: |
-          if [ -z "$TG_BOT_TOKEN" ] || [ -z "$TG_CHANNEL_ID" ]; then
-            echo "::warning::Telegram secrets not configured, skipping channel announcement"
-            exit 0
-          fi
-          if [ -s ./.github/release_highlights.txt ]; then
-            HIGHLIGHTS="$(cat ./.github/release_highlights.txt)"
-          else
-            HIGHLIGHTS="Fixes and improvements · 建议更新到此版本"
-          fi
-          MSG="🎉 Angela Mihomo $REF_NAME 发布
-
-          ${HIGHLIGHTS}
-
-          下载：https://github.com/$REPOSITORY/releases/tag/$REF_NAME"
-          curl -sS -X POST "https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage" \
-            --data-urlencode "chat_id=${TG_CHANNEL_ID}" \
-            --data-urlencode "text=${MSG}" \
-            --data-urlencode "link_preview_options={\"url\":\"https://github.com/$REPOSITORY/releases/tag/$REF_NAME\"}" \
-            -o /tmp/tg_resp.json -w 'HTTP %{http_code}\n'
-          cat /tmp/tg_resp.json
-          grep -q '"ok":true' /tmp/tg_resp.json
+      # T604: Release notifications are handled solely by
+      # .github/workflows/notify-release.yml (triggered by release: published).
+      # Do not re-add a Telegram notification step here — it duplicates
+      # notify-release.yml and announces each tag release twice.
