@@ -80,7 +80,7 @@ Current release: v1.19.8-chain.32, one version across all four platforms, core M
 
 ### Override script declaration
 
-An external override script links to the built-in visual switches by declaring compatibility on its first line; this project's declaration, the generic Mihomo declaration and the Bettbox declaration are all supported:
+An external override script links to the built-in visual switches by declaring compatibility on its first line; this project's declaration and the generic Mihomo declaration are supported, and an existing declaration format of the same kind is also accepted for compatibility:
 
 ```js
 const Compatible_With_AngelaMihomo = { ruleOptionsEnable: true };
@@ -121,7 +121,6 @@ Substitute platform and architecture as needed (`--compatible` builds the compat
 - **[FlClash](https://github.com/chen08209/FlClash)** — the lineage origin.
 - **[Mihomo](https://github.com/MetaCubeX/mihomo)** — the core engine.
 - **[HiClash](https://github.com/dukangalex/HiClash)** — the origin of the built-in managed script; the script's canonical copy now lives in this repository at `assets/scripts/managed.js`, and devices receive updates through the data channel.
-- **[MyClash](https://github.com/AIsouler/MyClash)** — AIsouler's script and configuration sharing, the upstream lineage of HiClash.
 - **[Qure icon set](https://github.com/Koolson/Qure)** — the source of the managed mode's routing and service icons; the icons ship bundled in this repository under `assets/route_svg/`.
 - **[MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat)** — the official origin of the GEO rule data (GeoSite, MMDB and related files); the data is distributed, after signature verification, through this project's own data repository.
 - **[DB-IP](https://db-ip.com)** — the source of the city-level IP geolocation and ASN data (City Lite / ASN Lite — IP Geolocation by DB-IP, used under CC BY 4.0), distributed through this project's own data repository [angelamihomo-geo](https://github.com/dukangalex/angelamihomo-geo); the app downloads them automatically and answers all lookups locally afterwards.
