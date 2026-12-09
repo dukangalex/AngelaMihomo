@@ -3,83 +3,133 @@
 </p>
 
 <p align="center" dir="ltr">
-  <sub><a href="../README.md">简⁠体⁠中⁠文</a> · <strong>English</strong> · <a href="README_ru.md">Русский</a> · <a href="README_fa.md">فارسی</a> · <a href="README_ja.md">日⁠本⁠語</a> · <a href="README_ko.md">한⁠국⁠어</a></sub>
+  <sub><a href="../README.md">简体中文</a> · <strong>English</strong> · <a href="README_ru.md">Русский</a> · <a href="README_fa.md">فارسی</a> · <a href="README_ja.md">日本語</a> · <a href="README_ko.md">한국어</a></sub>
 </p>
 
 <h1 align="center">♐ Angela Mihomo</h1>
-<p align="center">
-  <strong>A Mihomo client dressed in the Starry Sea theme family</strong><br/>
-  Default theme: Sagittarius · Indigo Night Arrow
-</p>
-
-## About this project
-
-**Angela Mihomo** is a cross-platform proxy client built on the [Mihomo](https://github.com/MetaCubeX/mihomo) core, shipping one version with one feature set across Android, Windows, macOS and Linux. Its design language is the Starry Sea theme family — now a single series, the Twelve Constellations: twelve themes sharing one design language, each shipping light and dark variants that follow the system appearance or a manual choice.
-
-The project's first hard rule is its six foundation pillars, equal in rank with none subordinate to another; no trade-off may sacrifice one to serve another, and a genuine conflict means finding a solution that satisfies all six or stopping for the project owner's decision: privacy (user privacy protected to the maximum within our capability — every feature kept, none hollowed out, nothing leaked; see PRIVACY-GUIDELINES.md), data security (configuration, subscriptions, and credentials stored and transferred on a security baseline, credentials encrypted, backups and exports controlled and redacted first), efficiency (restrained resource use that respects memory and battery, never spent on decorative features), stability (reliable connections, dependable subscription updates, accurate speed tests, correct modes and routing, over any decoration), explicit capabilities (every kernel capability on screen, with an explanation and a source), and out-of-the-box usability (import a subscription and it just runs, no concepts to learn first). It is developed and released independently under the GPL-3.0 license.
 
 <p align="center">
-  <img src="../snapshots/shot-home-windows.png" alt="Angela Mihomo home screen on Windows (current version)" width="63%" />
-  <img src="../snapshots/shot-home-android.png" alt="Angela Mihomo home screen on Android (current version)" width="30%" />
+  A cross-platform proxy client built on the Mihomo core, for Android, Windows, macOS and Linux. Import a subscription and it runs.<br/>
+  Chinese alias 羲和 (Xihe). Design language: the Starry Sea theme family. Default theme: Sagittarius · Indigo Night Arrow.
 </p>
-<p align="center"><sub>Current version: home screen on Windows and Android (bench renders, sample data)</sub></p>
 
 <p align="center">
-  <img src="../snapshots/shot-proxies.png" alt="Proxies page (current version)" width="32%" />
-  <img src="../snapshots/shot-toolbox.png" alt="Toolbox (current version)" width="32%" />
+  <a href="https://github.com/dukangalex/AngelaMihomo/releases"><img src="https://img.shields.io/github/v/release/dukangalex/AngelaMihomo?style=flat-square" alt="Release" /></a>
+  <a href="https://github.com/dukangalex/AngelaMihomo/releases"><img src="https://img.shields.io/github/downloads/dukangalex/AngelaMihomo/total?style=flat-square" alt="Downloads" /></a>
+  <a href="../LICENSE"><img src="https://img.shields.io/github/license/dukangalex/AngelaMihomo?style=flat-square" alt="License" /></a>
+  <a href="https://t.me/AngelaNexus"><img src="https://img.shields.io/badge/Telegram-Channel-blue?style=flat-square&logo=telegram" alt="Telegram channel" /></a>
+  <a href="https://t.me/AngelaMihomoGroup"><img src="https://img.shields.io/badge/Telegram-Group-blue?style=flat-square&logo=telegram" alt="Telegram group" /></a>
 </p>
-<p align="center"><sub>Proxies and Toolbox pages on Android (current-version bench renders, sample data)</sub></p>
 
-Release announcements: https://t.me/AngelaNexus
+<p align="center">
+  <a href="https://angeleai.loc.cc">Website</a> · <a href="#download">Download</a> · <a href="https://github.com/dukangalex/AngelaMihomo/releases">Releases</a> · <a href="https://aiangela.kdns.fr">Angela Lab</a> · <a href="#build-from-source">Build from source</a> · <a href="../DEVELOPMENT.md">Development</a>
+</p>
 
-Discussion and feedback: https://t.me/AngelaMihomoGroup
+<p align="center">
+  <img src="../snapshots/shot-home-windows.png" alt="Angela Mihomo home screen on Windows" width="63%" />
+  <img src="../snapshots/shot-home-android.png" alt="Angela Mihomo home screen on Android" width="30%" />
+</p>
+<p align="center"><sub>Home screen on Windows and Android (bench renders, sample data)</sub></p>
 
-Highlights:
+<p align="center">
+  <img src="../snapshots/shot-proxies.png" alt="Proxies page" width="32%" />
+  <img src="../snapshots/shot-toolbox.png" alt="Toolbox" width="32%" />
+</p>
+<p align="center"><sub>Proxies and Toolbox pages on Android (bench renders, sample data)</sub></p>
 
-* **Self-hosted runtime data**: GEO rules, the city database, ASN data, icons, the rule bundle, the built-in script and the dashboard assets are all distributed from this project's own repositories. External sources serve only as official origins — data is taken from the official source, verified (SHA-256 manifest plus Ed25519 signature), and then served from our own repositories; the app makes no runtime calls to third-party services. Data and the script update themselves daily (on by default, with channel status and failure reasons shown in the app), independent of app releases.
-* **The Starry Sea theme family**: one series, twelve themes — the Twelve Constellations, each with its own palette, star chart and constellation artwork with a name plate showing the sign's name and date range; Sagittarius · Indigo Night Arrow is the default. The artwork follows the active mode — the bright starlight original on dark fields, a derived dark-toned edition on light fields. Switching a theme re-skins the whole app from one token set. (The Human Deep-Space Exploration and Solid Zodiac series were withdrawn on 2026-11-24; stored selections of a withdrawn series fall back to the default constellation theme.)
-* **True chained proxying**: the entry hop may be a proxy group; the exit keeps only the first configured landing (extra exits in a profile serve no purpose), and the generated chain-landing group lists every landing with both manual selection and an automatic best-pick entry, mirroring the region groups; if the entry dies the whole chain goes down with it — traffic never falls back to a direct connection around the entry.
-* **System-explicit rules (China adaptability)**: WebRTC blocking, China public-DNS direct routing, ad blocking and related explicit rules, unified with the chain policy and effective out of the box; the interception rules stay in force in rule, global and direct modes alike. In rule mode, China traffic goes direct and everything else goes through the proxy, guaranteed by app-injected rules that subscription rules cannot pierce.
-* **DNS arbitration**: with override on, the app's DNS settings win globally; with it off, the subscription profile's own DNS applies. Exactly one rule set is in charge at any moment — no conflicts, no duplication.
-* **Local-first privacy**: the exit IP's country, region, ASN and carrier are resolved from a local database with zero outbound queries; no ads, no telemetry; update checks point only at this repository.
-* **Managed mode with a built-in script**: turn managed mode on for a profile and the bundled script generates its proxy groups and rules. It is never enabled by default — not for new installs, not for existing profiles — and is strictly opt-in per profile. The script's content stays customizable; its canonical copy lives in this repository, and devices receive updates through the signed data channel without waiting for an app release.
-* **Square-block home and layout settings**: home modules interlock as square blocks; the layout settings adjust surface opacity, module spacing, font size, font colour and a custom background (the picked image is copied into the app's private storage), all applied instantly, persisted, and each individually resettable to its default.
-* **Current node opens IP details**: tapping the body of the home screen's Current Node row opens the full IP information view for the current exit IP (fraud score, datacenter or residential, blacklist status, proxy type, country/region, province/city, ASN and carrier) — the same source and presentation as the toolbox IP lookup; the round button on the right still runs the delay test, with a spinning indicator while testing.
-* **Toolbox**: fourteen everyday tools (speed test, traceroute, full IP lookup, MRS quick lookup, DNS query, NAT check, local ping, iPerf3, Age encryption, traffic statistics, INFO, FCM, online dashboard, subscription converter) in a two-column grid of small cards that fits one screen without scrolling, with drag-to-reorder.
-* **Swipe anywhere**: every page accepts a horizontal swipe starting anywhere to switch pages, and secondary pages support a full-width swipe back (pages guarded by an unsaved-changes confirmation keep their confirmation flow).
-* **Automatic delay test on start**: every time the service starts, one global linked delay test runs automatically — measure only, never changing your node selection — so delays and availability are real data from the first second.
-* **Delays kept fresh**: opening the Proxies page or returning to the app refreshes delays automatically, and a one-minute cadence keeps them fresh while the page stays open; a stopped core never triggers an automatic test or an error pop-up, and automatic runs never stack on manual ones.
-* **On-demand process lookup**: the Connections page resolves process names in three modes (always / strict / off, default strict) — strict trusts what the core already reports and fills the gaps with an on-device lookup scoped to this app's own VPN traffic, balancing completeness against cost.
-* **Remote tools can go direct**: the managed script's remote-desktop tool group carries a DIRECT option in both managed and chained forms, so remote tools do not have to hairpin through the proxy.
-* **Profile status at a glance**: profile cards carry managed and chain markers directly. Managed shows only when on; chain shows green when both the entry and exit references are intact, and red when either end has gone stale — no need to open a broken profile to find out.
-* **Failures explained**: when an operation fails, the notice states the concrete cause and the remedy — a stale chain reference, for example, names which end went stale and where to re-select it, instead of leaving you guessing at a bare "failed".
-* **Independent package identity**: the Android application id is `app.angelamihomo`, so it can be installed alongside other clients. Note: the id changed with chain.26 — users of older builds export their configuration in the old app and import it in the new one once; after that, upgrades install in place again.
-* **Core and data alignment**: the bundled Mihomo core tracks official Mihomo releases (currently v1.19.34). All runtime data is distributed from the project's own data repository [angelamihomo-geo](https://github.com/dukangalex/angelamihomo-geo) — official sources only, every file with a hash manifest and a signature, updated by the app daily.
-* **Run mode**: VPN mode by default; the Root run mode was retired in v1.19.8-chain.32, as its prerequisites are not yet in place.
+## Features
 
-## Downloads
+- **One version, four platforms**: the same version and feature set ships on Android, Windows, macOS and Linux; the bundled core tracks official Mihomo releases (currently v1.19.34).
+- **Chained proxying**: the entry hop may be a proxy group; the generated chain-landing group lists every landing with manual selection and an automatic best-pick entry; if the entry dies, the whole chain goes down with it — traffic never falls back to a direct connection around the entry.
+- **No direct connection once a proxy is chosen**: in rule mode, China traffic goes direct and everything else goes through the proxy, guaranteed by app-injected rules that subscription rules cannot pierce; WebRTC blocking, China public-DNS direct routing, ad blocking and the other explicit rules stay in force in rule, global and direct modes alike.
+- **DNS arbitration**: with override on, the app's DNS settings win globally; with it off, the subscription profile's own DNS applies. Exactly one rule set is in charge at any moment.
+- **Local subscription conversion**: the toolbox converter runs entirely on the device, and the subscription content never leaves it; input may be subscription content, a YAML fragment, a sing-box node array or base64-wrapped content; node and group counts are previewed before a profile is generated.
+- **Managed mode**: turn managed mode on for a profile and the bundled script generates its proxy groups and rules; it is never enabled by default and is strictly opt-in per profile, and the script content stays customizable.
+- **Twelve constellation themes**: the Starry Sea family now keeps one series, the Twelve Constellations — twelve themes sharing one design language, each with light and dark variants that follow the system appearance or a manual choice; Sagittarius · Indigo Night Arrow is the default; home-screen values and the VPN and system-proxy switch colours follow the active theme.
+- **Self-hosted runtime data**: GEO rules, the city database, ASN data, icons, the rule bundle, the built-in script and the dashboard assets are all distributed from this project's own repositories; sources are official releases only, every file carries a SHA-256 manifest and an Ed25519 signature verified before install, and the app checks for data updates daily, independent of app releases.
+- **Local-first privacy**: the exit IP's country, region, ASN and carrier are resolved from a local database with zero outbound queries; no ads, no telemetry; update checks point only at this project's repositories.
+- **Toolbox**: fourteen tools (speed test, traceroute, full IP lookup, MRS quick lookup, DNS query, NAT check, local ping, iPerf3, Age encryption, traffic statistics, INFO, FCM, online dashboard, subscription converter) in a two-column grid that fits one screen, with drag-to-reorder.
+- **Page navigation**: every page accepts a horizontal swipe starting anywhere to switch pages, and secondary pages support a full-width swipe back (pages guarded by an unsaved-changes confirmation keep their confirmation flow).
+- **Speed tests and fresh delays**: starting the service runs one global delay test automatically — measure only, never changing your node selection; opening the Proxies page or returning to the app refreshes delays, and a one-minute cadence keeps them fresh while the page stays open.
+- **Failures explained**: when an operation fails, the notice states the concrete cause and the remedy — a stale chain reference, for example, names which end went stale and where to re-select it.
+- **Independent package identity**: the Android application id is `app.angelamihomo`, so the app installs alongside other clients.
 
-**Current release**: v1.19.8-chain.32 (one version across Android, Windows, macOS and Linux).
+The project rests on six foundation pillars of equal rank, and no trade-off may sacrifice one to serve another: privacy, data security, efficiency, stability, explicit capabilities, and out-of-the-box usability. Privacy details: [PRIVACY-GUIDELINES.md](../PRIVACY-GUIDELINES.md).
 
-Get packages for your platform from this repository's **[Releases](https://github.com/dukangalex/AngelaMihomo/releases)** page (Windows, Linux, macOS, Android, Android TV). Distribution is GitHub-only: the Windows installer is not commercially code-signed and the macOS build is not notarized.
+## Download
 
-**Migrating from another build (Android)**: since v1.19.8-chain.26 this app uses its own package name and installs alongside other builds; export a backup in the other app first, then import it here.
+Current release: v1.19.8-chain.32, one version across all four platforms, core Mihomo v1.19.34. Packages are distributed only through this repository's [Releases](https://github.com/dukangalex/AngelaMihomo/releases) page; the app is not listed in any app store.
+
+| Platform | Packages | Notes |
+| --- | --- | --- |
+| Android | arm64-v8a / universal / armv7 / x86_64 APK | Android 8.0+; most phones use arm64-v8a, universal covers all architectures; armv7 suits Android TV |
+| Windows | amd64 / amd64-compatible / arm64, each as a setup installer and a portable build | Windows 8.1+; pick compatible for older CPUs; the installer is not commercially code-signed |
+| macOS | arm64 / amd64 dmg | macOS 12.0+; not notarized by Apple — on first launch, right-click the icon in Finder and choose Open |
+| Linux | AppImage, deb and rpm for amd64 / amd64-compatible; deb for arm64 | Linux kernel 5.4+ |
+
+**Migrating from another build (Android)**: since v1.19.8-chain.26 this app uses its own package id `app.angelamihomo` and installs alongside other builds; export a backup in the other app first, then import it here. Later releases upgrade in place.
+
+**Run mode**: VPN mode by default; the Root run mode was retired in v1.19.8-chain.32.
+
+## Usage
+
+- **Import a subscription**: paste a subscription link on the Profiles page, or use a deep link for one-tap import: `angelamihomo://install-config?url=<subscription link>`.
+- **Local subscription conversion**: the toolbox converter turns subscription content into a chain-structured profile entirely on the device; node and group counts are previewed before anything is generated.
+- **Independent nodes**: nodes that belong to no subscription are maintained separately under Independent Nodes on the Profiles page; each can carry its own entry proxy and purpose and can be added to proxy groups.
+- **Current node IP details**: tapping the body of the home screen's Current Node row opens the full IP information view for the current exit IP (fraud score, datacenter or residential, blacklist status, proxy type, country/region, province/city, ASN and carrier) — the same source as the toolbox IP lookup.
+
+### Override script declaration
+
+An external override script links to the built-in visual switches by declaring compatibility on its first line; this project's declaration, the generic Mihomo declaration and the Bettbox declaration are all supported:
+
+```js
+const Compatible_With_AngelaMihomo = { ruleOptionsEnable: true };
+```
+
+Policy-group switch names can be declared through `policyGroupOptions`; undeclared switches are grouped under the "Other settings" submenu:
+
+```js
+const Compatible_With_AngelaMihomo = {
+  ruleOptionsEnable: true,
+  // Names must match the keys in ruleOptionsEnable exactly
+  policyGroupOptions: ['🚀 节点选择', '🛑 广告拦截'],
+};
+```
+
+## Build from source
+
+The toolchain matches the repository workflows: Flutter 3.47.7 and Go 1.25.x, plus Rust for the Code Forge editor component.
+
+```bash
+flutter pub get
+dart setup.dart windows --arch amd64 --out app
+```
+
+Substitute platform and architecture as needed (`--compatible` builds the compatibility variant); output lands in `dist/`. Per-platform dependencies, regression tests and Linux build notes: [DEVELOPMENT.md](../DEVELOPMENT.md).
+
+## Support
+
+- **Website** [angeleai.loc.cc](https://angeleai.loc.cc): download guidance and FAQ.
+- **Angela Lab** [aiangela.kdns.fr](https://aiangela.kdns.fr): the project's components in one place; also linked from the in-app About page.
+- **Telegram channel** [AngelaNexus](https://t.me/AngelaNexus): release announcements.
+- **Telegram group** [AngelaMihomoGroup](https://t.me/AngelaMihomoGroup): discussion and feedback.
+- **GitHub Issues**: file bugs and feature requests as Issues, with a debug log attached.
 
 ## Acknowledgements
 
-* **[Bettbox](https://github.com/appshubcc/Bettbox)** — the original project this codebase descends from; thanks to appshubcc and all contributors.
-* **[FlClash](https://github.com/chen08209/FlClash)** — the lineage origin.
-* **[Mihomo](https://github.com/MetaCubeX/mihomo)** — the core engine.
-* **[HiClash](https://github.com/dukangalex/HiClash)** — the origin of the built-in managed script; the script's canonical copy now lives in this repository at `assets/scripts/managed.js`, and devices receive updates through the data channel.
-* **[MyClash](https://github.com/AIsouler/MyClash)** — AIsouler's script and configuration sharing, the upstream lineage of HiClash.
-* **[Qure icon set](https://github.com/Koolson/Qure)** — the source of the managed mode's routing and service icons; the icons ship bundled in this repository under `assets/route_svg/`.
-* **[MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat)** — the official origin of the GEO rule data (GeoSite, MMDB and related files); the data is distributed, after signature verification, through this project's own data repository.
-* **[DB-IP](https://db-ip.com)** — the source of the city-level IP geolocation and ASN data (City Lite / ASN Lite — IP Geolocation by DB-IP, used under CC BY 4.0), distributed through this project's own data repository [angelamihomo-geo](https://github.com/dukangalex/angelamihomo-geo); the app downloads them automatically and answers all lookups locally afterwards.
-* **[Scamalytics](https://scamalytics.com)** — the data reference for the IP risk check feature; the feature is off by default and queries only when the user enables it.
-* **Bundled fonts** — [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) (SIL Open Font License 1.1); [Noto Sans SC](https://github.com/googlefonts/noto-cjk) (Google/Adobe, SIL Open Font License 1.1; bundled as a subset); [Twemoji](https://github.com/twitter/twemoji) graphics (© Twitter, Inc and other contributors, CC BY 4.0; the bundled COLR font is built by Mozilla's [twemoji-colr](https://github.com/mozilla/twemoji-colr), whose code is Apache-2.0); and the Icons icon font (generated with [IcoMoon](https://icomoon.io), © Keyamoon, CC BY 4.0) — full license texts and attribution files ship in `assets/fonts/licenses/`.
+- **[Bettbox](https://github.com/appshubcc/Bettbox)** — the original project this codebase descends from; thanks to appshubcc and all contributors.
+- **[FlClash](https://github.com/chen08209/FlClash)** — the lineage origin.
+- **[Mihomo](https://github.com/MetaCubeX/mihomo)** — the core engine.
+- **[HiClash](https://github.com/dukangalex/HiClash)** — the origin of the built-in managed script; the script's canonical copy now lives in this repository at `assets/scripts/managed.js`, and devices receive updates through the data channel.
+- **[MyClash](https://github.com/AIsouler/MyClash)** — AIsouler's script and configuration sharing, the upstream lineage of HiClash.
+- **[Qure icon set](https://github.com/Koolson/Qure)** — the source of the managed mode's routing and service icons; the icons ship bundled in this repository under `assets/route_svg/`.
+- **[MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat)** — the official origin of the GEO rule data (GeoSite, MMDB and related files); the data is distributed, after signature verification, through this project's own data repository.
+- **[DB-IP](https://db-ip.com)** — the source of the city-level IP geolocation and ASN data (City Lite / ASN Lite — IP Geolocation by DB-IP, used under CC BY 4.0), distributed through this project's own data repository [angelamihomo-geo](https://github.com/dukangalex/angelamihomo-geo); the app downloads them automatically and answers all lookups locally afterwards.
+- **[Scamalytics](https://scamalytics.com)** — the data reference for the IP risk check feature; the feature is off by default and queries only when the user enables it.
+- **Bundled fonts** — [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) (SIL Open Font License 1.1); [Noto Sans SC](https://github.com/googlefonts/noto-cjk) (Google/Adobe, SIL Open Font License 1.1; bundled as a subset); [Twemoji](https://github.com/twitter/twemoji) graphics (© Twitter, Inc and other contributors, CC BY 4.0; the bundled COLR font is built by Mozilla's [twemoji-colr](https://github.com/mozilla/twemoji-colr), whose code is Apache-2.0); and the Icons icon font (generated with [IcoMoon](https://icomoon.io), © Keyamoon, CC BY 4.0). Full license texts and attribution files ship in `assets/fonts/licenses/`.
 
-Inspiration and references: [Zashboard](https://github.com/Zephyruso/zashboard), [CMFA](https://github.com/MetaCubeX/ClashMetaForAndroid), [Sparkle](https://github.com/xishang0128/sparkle), [SFA](https://github.com/SagerNet/sing-box-for-android), [HUSI](https://github.com/xchacha20-poly1305/husi), [V2rayN](https://github.com/2dust/v2rayN)
+Inspiration and references: [Zashboard](https://github.com/Zephyruso/zashboard), [CMFA](https://github.com/MetaCubeX/ClashMetaForAndroid), [Sparkle](https://github.com/xishang0128/sparkle), [SFA](https://github.com/SagerNet/sing-box-for-android), [HUSI](https://github.com/xchacha20-poly1305/husi), [V2rayN](https://github.com/2dust/v2rayN).
 
 ## License
 
-GPL-3.0 — see [LICENSE](../LICENSE). Full source lives in this repository.
+GPL-3.0 — see [LICENSE](../LICENSE). Full source lives in this repository; developed and released independently.
