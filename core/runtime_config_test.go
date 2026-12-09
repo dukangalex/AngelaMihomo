@@ -85,7 +85,9 @@ rules:
 	if !strings.HasPrefix(out, "proxies:\n  - name: A\n    type: ss\n") {
 		t.Fatalf("profile order changed:\n%s", out)
 	}
-	if !strings.Contains(out, "\nmode: rule\nrules:\n  - DOMAIN,a.com,DIRECT\n  - MATCH,DIRECT\n") {
+	// T601 (F2-4): the profile has a leaf proxy but no proxy-capable
+	// group, so the DIRECT targets fail closed to REJECT.
+	if !strings.Contains(out, "\nmode: rule\nrules:\n  - DOMAIN,a.com,REJECT\n  - MATCH,REJECT\n") {
 		t.Fatalf("patched fields not in place:\n%s", out)
 	}
 	for _, line := range []string{"\nmixed-port: 7891\n", "\nlog-level: info\n"} {
@@ -168,7 +170,10 @@ func TestRuntimeConfigScriptedExplicitPriorityAndSourceUnchanged(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"DOMAIN-SUFFIX,other.example,DIRECT", "GEOSITE,geolocation-cn,DIRECT", "GEOIP,CN,DIRECT,no-resolve", "DOMAIN-SUFFIX,service.example,Proxy", "IP-CIDR,8.8.8.8/32,Proxy,no-resolve", "MATCH,Proxy"}
+	// T601 (F2-4): no proxy-capable group exists in this fixture, so
+	// the prepended DIRECT rule fails closed to REJECT; the Proxy
+	// targets (unknown names count as proxy evidence) are untouched.
+	want := []string{"DOMAIN-SUFFIX,other.example,REJECT", "GEOSITE,geolocation-cn,DIRECT", "GEOIP,CN,DIRECT,no-resolve", "DOMAIN-SUFFIX,service.example,Proxy", "IP-CIDR,8.8.8.8/32,Proxy,no-resolve", "MATCH,Proxy"}
 	if !reflect.DeepEqual(cfg.Rule, want) {
 		t.Fatalf("rules = %#v; want %#v", cfg.Rule, want)
 	}

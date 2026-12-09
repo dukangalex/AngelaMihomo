@@ -1642,7 +1642,11 @@ func TestSystemExplicitKeepsBuiltinLoopbackProtection(t *testing.T) {
 	if _, err := applyPatch(raw, params); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{safety, "IP-CIDR,127.0.0.0/8,DIRECT,no-resolve", "MATCH,DIRECT"}
+	// T601 (F2-4): this fixture has no proxy-capable group at all,
+	// so the tail fails closed — MATCH,DIRECT becomes MATCH,REJECT.
+	// The loopback DIRECT rule itself is the private-range
+	// exception and is kept verbatim.
+	want := []string{safety, "IP-CIDR,127.0.0.0/8,DIRECT,no-resolve", "MATCH,REJECT"}
 	if !reflect.DeepEqual(raw.Rule, want) {
 		t.Fatalf("rules = %#v, want %#v", raw.Rule, want)
 	}
@@ -2202,19 +2206,22 @@ func TestApplyPatchHugeRuleSet(t *testing.T) {
 	if len(rules) != total+3 {
 		t.Fatalf("merged rule count = %d, want %d", len(rules), total+3)
 	}
-	if rules[0] != "DOMAIN,vip.com,PROXY" || rules[1] != "DOMAIN,cdn.com,DIRECT" {
+	// T601 (F2-4): the fixture defines no proxy-capable group, so
+	// every DIRECT target fails closed to REJECT; the merge order
+	// and count this test guards are unchanged.
+	if rules[0] != "DOMAIN,vip.com,PROXY" || rules[1] != "DOMAIN,cdn.com,REJECT" {
 		t.Errorf("prepend rules not first: %q, %q", rules[0], rules[1])
 	}
 	if rules[2] != "DOMAIN-KEYWORD,google,PROXY" {
 		t.Errorf("override rule not after prepend: %q", rules[2])
 	}
-	if rules[3] != "DOMAIN-SUFFIX,site-0.com,DIRECT" {
+	if rules[3] != "DOMAIN-SUFFIX,site-0.com,REJECT" {
 		t.Errorf("first profile rule displaced: %q", rules[3])
 	}
-	if rules[len(rules)-2] != fmt.Sprintf("DOMAIN-SUFFIX,site-%d.com,DIRECT", total-2) {
+	if rules[len(rules)-2] != fmt.Sprintf("DOMAIN-SUFFIX,site-%d.com,REJECT", total-2) {
 		t.Errorf("last profile rule displaced: %q", rules[len(rules)-2])
 	}
-	if rules[len(rules)-1] != "MATCH,DIRECT" {
+	if rules[len(rules)-1] != "MATCH,REJECT" {
 		t.Errorf("MATCH not last: %q", rules[len(rules)-1])
 	}
 }

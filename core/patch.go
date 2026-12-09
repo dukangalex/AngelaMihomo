@@ -302,7 +302,7 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 
 	global := ""
 	if params.SelectGlobal {
-		global = selectGlobalTarget(raw.ProxyGroup, rules)
+		global = selectGlobalTarget(raw, raw.ProxyGroup, rules)
 	}
 	raw.ProxyGroup = filterGroups(raw.ProxyGroup, func(name string) bool {
 		return name != "GLOBAL"
@@ -1403,6 +1403,28 @@ func patchProxyGroups(raw *config.RawConfig, params *PatchParams) {
 			continue
 		}
 		if value, _ := group["empty-fallback"].(string); strings.TrimSpace(value) != "" {
+			continue
+		}
+		group["empty-fallback"] = "REJECT"
+	}
+
+	// T601 (F2-5): a static group that is empty from birth — a
+	// subscription-supplied group with no members and no provider
+	// source — was covered by neither fail-closed above: the T86
+	// injection only fires for groups the exclusion filter emptied,
+	// and the T574 fallback only covers provider-sourced groups.
+	// The kernel resolves such a group as COMPATIBLE (direct) when
+	// it is hit, so give it the same fail-closed empty-fallback.
+	// The fallback is inert while a group has members, so a group
+	// that later gains members is unaffected.
+	for _, group := range raw.ProxyGroup {
+		if group == nil || hasGroupSource(group) {
+			continue
+		}
+		if value, _ := group["empty-fallback"].(string); strings.TrimSpace(value) != "" {
+			continue
+		}
+		if len(anyStrings(group["proxies"])) != 0 {
 			continue
 		}
 		group["empty-fallback"] = "REJECT"
@@ -2659,7 +2681,18 @@ func retargetDirectRules(rules []string, raw *config.RawConfig, disabled map[str
 	idx := newProxyChoiceIndex(raw, raw.ProxyGroup)
 	target := firstProxyChoiceTarget(idx, raw.ProxyGroup, disabled)
 	if target == "" {
-		return rules, 0
+		// T601 (F2-4) fail-closed: no group in the whole config can
+		// carry a proxy choice, so there is no lawful proxy landing.
+		// The old behaviour left direct targets untouched, letting a
+		// subscription's own direct rules survive — a silent direct
+		// connection. Retarget them to REJECT instead: the failure
+		// becomes explicit. This stays safe for the user's explicit
+		// modes: plain direct/global mode never reaches here (the
+		// raw.Mode check above), and Dart's synthesized rule mode
+		// (direct/global with interception on) places its synthesized
+		// MATCH ahead of every profile rule, so profile rules
+		// retargeted here are unreachable behind that MATCH.
+		target = "REJECT"
 	}
 	count := 0
 	for i, rule := range rules {
@@ -2842,14 +2875,31 @@ func tailGuardArmed(raw *config.RawConfig, additions []string) bool {
 // appended with the first proxy-carrying group in configuration
 // order — the same "first eligible group is the main selector"
 // convention the chain patch uses (T85). When no group carries a
-// proxy choice there is nothing lawful to point at and the list is
-// left untouched. Rules after the first MATCH are unreachable and
-// irrelevant to the guarantee.
+// proxy choice there is no lawful proxy landing at all; the tail
+// then fails closed (T601, F2-4): an existing MATCH is kept only if
+// its target itself carries a proxy choice (a leaf proxy qualifies),
+// otherwise the tail is pointed at REJECT instead of leaving a
+// DIRECT landing in place. This function only runs when the tail
+// guard is armed (rule mode, no synthesized mode tail), so a
+// user-chosen direct/global mode is never rewritten here. Rules
+// after the first MATCH are unreachable and irrelevant to the
+// guarantee.
 func enforceChinaRoutingTail(rules []string, raw *config.RawConfig, disabled map[string]bool) []string {
 	idx := newProxyChoiceIndex(raw, raw.ProxyGroup)
 	target := firstProxyChoiceTarget(idx, raw.ProxyGroup, disabled)
 	if target == "" {
-		return rules
+		for i, rule := range rules {
+			parsed := parseRule(rule)
+			if parsed.action != "MATCH" {
+				continue
+			}
+			if matchTargetCarriesProxy(parsed.target, idx, disabled) {
+				return rules
+			}
+			rules[i] = "MATCH,REJECT"
+			return rules
+		}
+		return append(rules, "MATCH,REJECT")
 	}
 	for i, rule := range rules {
 		parsed := parseRule(rule)
@@ -2904,10 +2954,20 @@ func matchTargetCarriesProxy(target string, idx *proxyChoiceIndex, disabled map[
 	return true
 }
 
-func selectGlobalTarget(groups []map[string]any, rules []string) string {
+// selectGlobalTarget picks the group the synthesized GLOBAL lands
+// on when the user has never chosen one. T601 (F2-1): the landing
+// must be a group that can actually carry proxy traffic — the same
+// carriesProxyChoice predicate the tail guard and the chain policy
+// use. A direct-only group (a select whose reachable members are all
+// direct adapters, e.g. a subscription's leading 「直连」 group) is
+// skipped: landing GLOBAL on it would send every global-mode flow
+// direct even though the user never chose that.
+func selectGlobalTarget(raw *config.RawConfig, groups []map[string]any, rules []string) string {
+	idx := newProxyChoiceIndex(raw, groups)
 	for _, group := range groups {
 		name, ok := groupName(group)
-		if ok && name != "GLOBAL" && name != "DIRECT" && name != "REJECT" {
+		if ok && name != "GLOBAL" && name != "DIRECT" && name != "REJECT" &&
+			idx.carriesProxyChoice(group) {
 			return name
 		}
 	}
@@ -2918,7 +2978,8 @@ func selectGlobalTarget(groups []map[string]any, rules []string) string {
 			continue
 		}
 		name := fmt.Sprint(value)
-		if name != "GLOBAL" && name != "DIRECT" && name != "REJECT" {
+		if name != "GLOBAL" && name != "DIRECT" && name != "REJECT" &&
+			idx.carriesProxyChoice(group) {
 			names[name] = true
 		}
 	}

@@ -318,7 +318,7 @@ func BenchmarkSelectGlobalTarget_Fallback_New(b *testing.B) {
 	b.ResetTimer()
 	b.ReportAllocs()
 	for i := 0; i < b.N; i++ {
-		_ = selectGlobalTarget(groups, rules)
+		_ = selectGlobalTarget(&config.RawConfig{}, groups, rules)
 	}
 }
 
