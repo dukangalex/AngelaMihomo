@@ -56,6 +56,7 @@ export 'path.dart';
 export 'picker.dart';
 export 'preferences.dart';
 export 'print.dart';
+export 'profile_file.dart';
 export 'process_icon.dart';
 export 'process_lookup.dart';
 export 'protocol.dart';

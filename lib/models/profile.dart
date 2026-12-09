@@ -345,11 +345,11 @@ extension ProfileExtension on Profile {
           throw message;
         }
       }
-      try {
-        await tempFile.rename(path);
-      } catch (_) {
-        await tempFile.copy(path);
-      }
+      // T602 F-13: the stored profile is encrypted at rest; the
+      // plaintext temp file above only ever served validation and
+      // is removed by the finally block instead of being renamed
+      // into place.
+      await profileFileStore.writeProfileFile(path, content);
     } finally {
       if (await tempFile.exists()) {
         try {
@@ -371,7 +371,10 @@ extension ProfileExtension on Profile {
     final file = File(path);
     if (!await file.exists()) return false;
     try {
-      return await file.readAsString() == content;
+      // Compare against the decrypted stored content (T602 F-13);
+      // an undecryptable stored file counts as different so a fresh
+      // save can replace it.
+      return await profileFileStore.readProfileFile(path) == content;
     } catch (_) {
       return false;
     }

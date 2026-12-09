@@ -209,26 +209,32 @@ class ClashLibHandler {
     String? ageSecretKey,
     String? providersPath,
   }) async {
-    final action = Action(
-      id: '${ActionMethod.exportConfig.name}#${utils.id}',
-      method: ActionMethod.exportConfig,
-      data: json.encode({
-        'path': await appPath.getProfilePath(id),
-        'age-secret-key': ageSecretKey ?? '',
-        'output': output,
-        'expand-providers': providersPath != null,
-        'providers-path': providersPath ?? '',
-      }),
-    );
-    final result = decodeActionResult(
-      await invokeAction(json.encode(action)),
-    )?.toResult;
-    if (result == null) {
-      throw 'Invalid core result';
-    }
-    if (result.isError) {
-      throw result.message;
-    }
+    // T602 F-13: the FFI core reads a real file path, so it gets a
+    // temporary plaintext materialization of the encrypted stored
+    // profile (see ProfileFileStore.withCoreProfileFile).
+    final profilePath = await appPath.getProfilePath(id);
+    await profileFileStore.withCoreProfileFile(profilePath, (corePath) async {
+      final action = Action(
+        id: '${ActionMethod.exportConfig.name}#${utils.id}',
+        method: ActionMethod.exportConfig,
+        data: json.encode({
+          'path': corePath,
+          'age-secret-key': ageSecretKey ?? '',
+          'output': output,
+          'expand-providers': providersPath != null,
+          'providers-path': providersPath ?? '',
+        }),
+      );
+      final result = decodeActionResult(
+        await invokeAction(json.encode(action)),
+      )?.toResult;
+      if (result == null) {
+        throw 'Invalid core result';
+      }
+      if (result.isError) {
+        throw result.message;
+      }
+    });
   }
 
   void attachMessagePort(int messagePort) {
@@ -313,33 +319,61 @@ class ClashLibHandler {
     List<String> disabledGroups = const [],
     bool snippet = false,
   }) async {
-    final path = await appPath.getProfilePath(id);
-    final params = {
-      'path': path,
-      'age-secret-key': ageSecretKey ?? '',
-      'disabled-groups': disabledGroups,
-      'snippet': snippet,
-    };
-    return using((arena) {
-      final pathChar = json
-          .encode(params)
-          .toNativeUtf8(allocator: arena)
-          .cast<Char>();
-      final configRaw = clashFFI.getConfig(pathChar);
-      if (configRaw == nullptr) return <String, dynamic>{};
-      try {
-        final configString = configRaw.cast<Utf8>().toDartString();
-        final decoded = json.decode(configString);
-        if (decoded is Map<String, dynamic>) return decoded;
-        if (decoded is Map) return Map<String, dynamic>.from(decoded);
-        return <String, dynamic>{};
-      } finally {
-        clashFFI.freeCString(configRaw);
-      }
+    final profilePath = await appPath.getProfilePath(id);
+    // T602 F-13: hand the FFI core a temporary plaintext
+    // materialization of the encrypted stored profile.
+    return profileFileStore.withCoreProfileFile(profilePath, (corePath) async {
+      final params = {
+        'path': corePath,
+        'age-secret-key': ageSecretKey ?? '',
+        'disabled-groups': disabledGroups,
+        'snippet': snippet,
+      };
+      return using((arena) {
+        final pathChar = json
+            .encode(params)
+            .toNativeUtf8(allocator: arena)
+            .cast<Char>();
+        final configRaw = clashFFI.getConfig(pathChar);
+        if (configRaw == nullptr) return <String, dynamic>{};
+        try {
+          final configString = configRaw.cast<Utf8>().toDartString();
+          final decoded = json.decode(configString);
+          if (decoded is Map<String, dynamic>) return decoded;
+          if (decoded is Map) return Map<String, dynamic>.from(decoded);
+          return <String, dynamic>{};
+        } finally {
+          clashFFI.freeCString(configRaw);
+        }
+      });
     });
   }
 
   Future<SetupResult> quickStart(
+    InitParams initParams,
+    SetupParams setupParams,
+    CoreState state,
+  ) {
+    // T602 F-13: the service-isolate quick start hands the core a
+    // profile path directly, bypassing ClashCore.setupConfig, so it
+    // needs the same plaintext materialization of the encrypted
+    // stored profile. The materialized file lives until the core
+    // reports its setup verdict (the returned future).
+    if (setupParams.scriptedConfig.isEmpty &&
+        setupParams.profilePath.isNotEmpty) {
+      return profileFileStore.withCoreProfileFile(
+        setupParams.profilePath,
+        (corePath) => _quickStartFfi(
+          initParams,
+          setupParams.copyWith(profilePath: corePath),
+          state,
+        ),
+      );
+    }
+    return _quickStartFfi(initParams, setupParams, state);
+  }
+
+  Future<SetupResult> _quickStartFfi(
     InitParams initParams,
     SetupParams setupParams,
     CoreState state,

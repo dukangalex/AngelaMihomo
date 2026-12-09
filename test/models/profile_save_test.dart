@@ -8,6 +8,7 @@ import 'package:angelamihomo/state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _ValidationHandler extends ClashHandlerInterface {
@@ -39,6 +40,10 @@ void main() {
 
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
+    // T602 F-13: profile saves are encrypted at rest with the
+    // per-install key; mock the platform secure storage for it.
+    FlutterSecureStorage.setMockInitialValues({});
+    utils.resetSecretKeyCache();
     ClashCore.setHandlerForTesting(_ValidationHandler());
     home = await Directory.systemTemp.createTemp('angelamihomo_profiles_');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -67,7 +72,7 @@ void main() {
           profile.saveFile(utf8.encode(empty), validate: false),
           throwsFormatException,
         );
-        expect(await file.readAsString(), original);
+        expect(await profileFileStore.readProfileFile(file.path), original);
         expect(await file.lastModified(), stamp);
         // An empty new import must not create a file either.
         const fresh = Profile(
@@ -94,7 +99,7 @@ void main() {
       profile.saveFile(Uint8List.fromList([0xff]), validate: false),
       throwsFormatException,
     );
-    expect(await file.readAsString(), 'proxies: []\n');
+    expect(await profileFileStore.readProfileFile(file.path), 'proxies: []\n');
   });
 
   for (final service in [true, false]) {
@@ -116,7 +121,10 @@ void main() {
           () => profile.saveFileWithString('   '),
         ]) {
           await expectLater(save(), throwsA(anything));
-          expect(await file.readAsString(), 'proxies: []\n');
+          expect(
+            await profileFileStore.readProfileFile(file.path),
+            'proxies: []\n',
+          );
           expect(await file.lastModified(), stamp);
           expect(
             await file.parent
@@ -131,7 +139,10 @@ void main() {
           utf8.encode('proxies: []\nrules: []\n'),
         );
         expect(saved.lastUpdateDate, isNotNull);
-        expect(await file.readAsString(), 'proxies: []\nrules: []\n');
+        expect(
+          await profileFileStore.readProfileFile(file.path),
+          'proxies: []\nrules: []\n',
+        );
       },
     );
   }
@@ -151,6 +162,9 @@ void main() {
 
     await profile.saveFile(second, validate: false);
     expect(await file.lastModified(), isNot(stamp));
-    expect(await file.readAsString(), 'proxies: []\nrules: []\n');
+    expect(
+      await profileFileStore.readProfileFile(file.path),
+      'proxies: []\nrules: []\n',
+    );
   });
 }

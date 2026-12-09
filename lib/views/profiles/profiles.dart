@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui';
 
@@ -1419,14 +1420,19 @@ class ProfileItem extends StatelessWidget {
   Future<void> _handleExportFile(BuildContext context) async {
     final res = await globalState.appController.safeRun<bool>(
       () async {
-        final file = await profile.getFile();
         final rawName = (profile.label ?? profile.id).trim();
         final fileName = (rawName.endsWith('.yaml') || rawName.endsWith('.yml'))
             ? rawName
             : '$rawName.yaml';
+        // T602 F-13: export the decrypted YAML, never the encrypted
+        // at-rest form.
         final value = await picker.saveFile(
           fileName,
-          await file.readAsBytes(),
+          utf8.encode(
+            await profileFileStore.readProfileFile(
+              await appPath.getProfilePath(profile.id),
+            ),
+          ),
           allowedExtensions: ['yaml', 'yml'],
         );
         if (value == null) return false;
