@@ -302,7 +302,7 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 
 	global := ""
 	if params.SelectGlobal {
-		global = selectGlobalTarget(raw.ProxyGroup, rules)
+		global = selectGlobalTarget(raw, raw.ProxyGroup, rules)
 	}
 	raw.ProxyGroup = filterGroups(raw.ProxyGroup, func(name string) bool {
 		return name != "GLOBAL"
@@ -2793,10 +2793,20 @@ func matchTargetCarriesProxy(target string, idx *proxyChoiceIndex, disabled map[
 	return true
 }
 
-func selectGlobalTarget(groups []map[string]any, rules []string) string {
+// selectGlobalTarget picks the group the synthesized GLOBAL lands
+// on when the user has never chosen one. T601 (F2-1): the landing
+// must be a group that can actually carry proxy traffic — the same
+// carriesProxyChoice predicate the tail guard and the chain policy
+// use. A direct-only group (a select whose reachable members are all
+// direct adapters, e.g. a subscription's leading 「直连」 group) is
+// skipped: landing GLOBAL on it would send every global-mode flow
+// direct even though the user never chose that.
+func selectGlobalTarget(raw *config.RawConfig, groups []map[string]any, rules []string) string {
+	idx := newProxyChoiceIndex(raw, groups)
 	for _, group := range groups {
 		name, ok := groupName(group)
-		if ok && name != "GLOBAL" && name != "DIRECT" && name != "REJECT" {
+		if ok && name != "GLOBAL" && name != "DIRECT" && name != "REJECT" &&
+			idx.carriesProxyChoice(group) {
 			return name
 		}
 	}
@@ -2807,7 +2817,8 @@ func selectGlobalTarget(groups []map[string]any, rules []string) string {
 			continue
 		}
 		name := fmt.Sprint(value)
-		if name != "GLOBAL" && name != "DIRECT" && name != "REJECT" {
+		if name != "GLOBAL" && name != "DIRECT" && name != "REJECT" &&
+			idx.carriesProxyChoice(group) {
 			names[name] = true
 		}
 	}
