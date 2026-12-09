@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
 import 'path.dart';
+import 'profile_file.dart';
 
 /// T465: stale provider-cache sweep.
 ///
@@ -171,9 +172,12 @@ Set<String> referencedProviderCachePathsIn({
 Future<Set<String>> referencedProviderCachePaths(String profileId) async {
   try {
     final profiles = await appPath.profilesPath;
-    final content = await File(
+    // Stored profiles are encrypted at rest (T602 F-13); the sweep
+    // parses the decrypted content. Undecryptable files land in the
+    // catch below and protect nothing, as before for unreadable ones.
+    final content = await profileFileStore.readProfileFile(
       await appPath.getProfilePath(profileId),
-    ).readAsString();
+    );
     return referencedProviderCachePathsIn(
       providersRoot: p.join(profiles, 'providers'),
       profileId: profileId,

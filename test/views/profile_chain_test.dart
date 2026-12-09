@@ -12,6 +12,7 @@ import 'package:angelamihomo/widgets/list.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -75,6 +76,11 @@ void main() {
   );
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
+    // T602 F-13: loading a stored profile now goes through the
+    // encrypted-at-rest store; mock the platform secure storage
+    // that holds the per-install key.
+    FlutterSecureStorage.setMockInitialValues({});
+    utils.resetSecretKeyCache();
     await AppLocalizations.load(const Locale('en'));
     ClashCore.setHandlerForTesting(handler);
     home = await Directory.systemTemp.createTemp('angelamihomo_chain_page_');
@@ -121,7 +127,11 @@ void main() {
           ),
         ),
       );
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      // T602 F-13: the page load now reads the stored profile
+      // through the encrypted-at-rest store (real file I/O and a
+      // secure-storage key fetch on first use), so the real-async
+      // settle window is wider than the old direct read's.
+      await Future<void>.delayed(const Duration(milliseconds: 500));
     });
     await tester.pump(const Duration(milliseconds: 100));
   }
@@ -159,9 +169,12 @@ void main() {
       ProfileChainStore.instance.byProfile[profile.id] = original;
       handler.message = 'circular dialer-proxy fixture';
       await open(tester);
+      // T602 F-13: validation now materializes the encrypted stored
+      // profile for the core first (real file I/O), so the real-async
+      // settle window is wider than the old in-memory path's.
       await tester.runAsync(() async {
         enable(tester, true);
-        await Future<void>.delayed(const Duration(milliseconds: 30));
+        await Future<void>.delayed(const Duration(milliseconds: 500));
       });
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('circular dialer-proxy fixture'), findsOneWidget);
@@ -175,7 +188,7 @@ void main() {
       handler.message = '';
       await tester.runAsync(() async {
         enable(tester, true);
-        await Future<void>.delayed(const Duration(milliseconds: 30));
+        await Future<void>.delayed(const Duration(milliseconds: 500));
       });
       await tester.pump(const Duration(milliseconds: 100));
       expect(ProfileChainStore.instance.of(profile.id).enabled, isTrue);

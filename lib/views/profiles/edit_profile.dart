@@ -226,7 +226,17 @@ class EditProfileViewState extends State<EditProfileView> {
       final profilePath = await appPath.getProfilePath(widget.profile.id);
       final file = File(profilePath);
       if (await file.exists()) {
-        rawText = await file.readAsString();
+        // T602 F-13: stored profiles are encrypted at rest; the
+        // editor works on the decrypted content. An undecryptable
+        // file surfaces through the failure-notice path instead of
+        // opening as an empty editor.
+        try {
+          rawText = await profileFileStore.readProfileFile(profilePath);
+        } catch (e) {
+          if (!mounted) return;
+          globalState.showNotifier(failureNoticeOf(e), kind: ToastKind.error);
+          return;
+        }
       }
     }
     if (!mounted) return;
@@ -284,7 +294,15 @@ class EditProfileViewState extends State<EditProfileView> {
   Future<void> _exportProfileFile() async {
     final res = await globalState.appController.safeRun<bool>(
       () async {
-        final bytes = fileData ?? await (await profile.getFile()).readAsBytes();
+        // T602 F-13: export the decrypted YAML, never the encrypted
+        // at-rest form.
+        final bytes =
+            fileData ??
+            utf8.encode(
+              await profileFileStore.readProfileFile(
+                await appPath.getProfilePath(profile.id),
+              ),
+            );
         final rawName = (profile.label ?? profile.id).trim();
         final fileName = (rawName.endsWith('.yaml') || rawName.endsWith('.yml'))
             ? rawName

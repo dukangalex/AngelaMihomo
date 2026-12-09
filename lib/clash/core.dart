@@ -168,15 +168,40 @@ class ClashCore {
 
   FutureOr<bool> get isInit => clashInterface.isInit;
 
+  /// T602 F-13: when a [SetupParams] points at a stored profile
+  /// file and no scripted config overrides it, the core must be
+  /// handed a plaintext materialization instead of the encrypted
+  /// at-rest file (see ProfileFileStore.withCoreProfileFile). A
+  /// scripted config makes the core ignore the profile path, so it
+  /// is passed through untouched.
+  Future<T> _withSetupProfile<T>(
+    SetupParams params,
+    Future<T> Function(SetupParams params) run,
+  ) {
+    if (params.scriptedConfig.isNotEmpty || params.profilePath.isEmpty) {
+      return run(params);
+    }
+    return profileFileStore.withCoreProfileFile(
+      params.profilePath,
+      (corePath) => run(params.copyWith(profilePath: corePath)),
+    );
+  }
+
   FutureOr<String> validateConfig(
     String data, {
     String? ageSecretKey,
     SetupParams? setup,
   }) {
-    return clashInterface.validateConfig(
-      data,
-      ageSecretKey: ageSecretKey,
-      setup: setup,
+    if (setup == null) {
+      return clashInterface.validateConfig(data, ageSecretKey: ageSecretKey);
+    }
+    return _withSetupProfile(
+      setup,
+      (effective) async => clashInterface.validateConfig(
+        data,
+        ageSecretKey: ageSecretKey,
+        setup: effective,
+      ),
     );
   }
 
@@ -187,8 +212,8 @@ class ClashCore {
     required String ageSecretKey,
     required bool validate,
     SetupParams? setup,
-  }) {
-    return clashInterface.importProfile(
+  }) async {
+    final message = await clashInterface.importProfile(
       json.encode({
         'source': source,
         'output': output,
@@ -199,10 +224,19 @@ class ClashCore {
         'setup': ?setup,
       }),
     );
+    if (message.isEmpty) {
+      // The core writes the imported profile in plaintext; encrypt
+      // it in place before it counts as stored (T602 F-13).
+      await profileFileStore.protectCoreOutputFile(output);
+    }
+    return message;
   }
 
   Future<String> getRuntimeConfig(SetupParams setupParams) async {
-    final res = await clashInterface.getRuntimeConfig(setupParams);
+    final res = await _withSetupProfile(
+      setupParams,
+      (effective) => clashInterface.getRuntimeConfig(effective),
+    );
     if (res.isError) {
       throw res.message;
     }
@@ -216,14 +250,19 @@ class ClashCore {
     bool expandProviders = false,
     bool refresh = false,
   }) async {
-    final res = await clashInterface.exportConfig(
-      await appPath.getProfilePath(id),
-      output,
-      ageSecretKey: ageSecretKey,
-      providersPath: expandProviders
-          ? await appPath.getProvidersDirPath(id)
-          : null,
-      refresh: refresh,
+    final profilePath = await appPath.getProfilePath(id);
+    final providersPath = expandProviders
+        ? await appPath.getProvidersDirPath(id)
+        : null;
+    final res = await profileFileStore.withCoreProfileFile(
+      profilePath,
+      (corePath) => clashInterface.exportConfig(
+        corePath,
+        output,
+        ageSecretKey: ageSecretKey,
+        providersPath: providersPath,
+        refresh: refresh,
+      ),
     );
     if (res.isError) {
       throw res.message;
@@ -248,6 +287,11 @@ class ClashCore {
     if (res.isError) {
       throw res.message;
     }
+    // The core writes the merged profile in plaintext; encrypt it
+    // in place before it counts as stored (T602 F-13). The setup
+    // params need no materialization here: the core validates the
+    // merged output through its own temp file, not the output path.
+    await profileFileStore.protectCoreOutputFile(output);
     return BundleReport.fromJson(json.decode(res.data as String));
   }
 
@@ -260,7 +304,10 @@ class ClashCore {
   }
 
   Future<SetupResult> setupConfig(SetupParams setupParams) async {
-    return await clashInterface.setupConfig(setupParams);
+    return _withSetupProfile(
+      setupParams,
+      (effective) => clashInterface.setupConfig(effective),
+    );
   }
 
   Future<List<Group>> getProxiesGroups() async {
@@ -474,11 +521,14 @@ class ClashCore {
     bool snippet = false,
   }) async {
     final profilePath = await appPath.getProfilePath(id);
-    final res = await clashInterface.getConfig(
+    final res = await profileFileStore.withCoreProfileFile(
       profilePath,
-      ageSecretKey: ageSecretKey,
-      disabledGroups: disabledGroups,
-      snippet: snippet,
+      (corePath) => clashInterface.getConfig(
+        corePath,
+        ageSecretKey: ageSecretKey,
+        disabledGroups: disabledGroups,
+        snippet: snippet,
+      ),
     );
     if (res.isSuccess) {
       final data = res.data;
