@@ -18,6 +18,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// T592 additions: the chain's gesture discipline — direction
+/// lock (a predominantly vertical drag never flips, even when it
+/// starts horizontal enough to win the arena), the deliberate-
+/// swipe floor (a sub-tenth-page flick does not complete on
+/// velocity alone), and inner-pager ownership (a station page's
+/// own scrollable tab pager keeps drags that start on it).
 /// T590: the continuous horizontal page chain.
 ///  * The production station inventory is pinned (order, kinds,
 ///    entry-point recognition).
@@ -358,6 +364,49 @@ void main() {
       expect(find.text('profiles home row 0'), findsOneWidget);
     });
 
+    testWidgets('diagonal scroll that turns vertical never flips the face', (
+      tester,
+    ) async {
+      final container = await pumpShell(tester);
+      expect(container.read(currentPageLabelProvider), PageLabel.dashboard);
+      // Starts horizontal enough to win the arena, then turns
+      // into a vertical scroll: overall travel is vertical-
+      // dominant, so the chain move must be vetoed even though
+      // the horizontal travel passes half the page.
+      final gesture = await tester.startGesture(
+        tester.getCenter(faceArea()),
+      );
+      await gesture.moveBy(const Offset(-30, 2));
+      await tester.pump(const Duration(milliseconds: 50));
+      await gesture.moveBy(const Offset(-110, 130));
+      await tester.pump(const Duration(milliseconds: 50));
+      await gesture.moveBy(const Offset(-110, 130));
+      await tester.pump(const Duration(milliseconds: 50));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(container.read(currentPageLabelProvider), PageLabel.dashboard);
+      expect(find.text('dashboard face row 0'), findsOneWidget);
+    });
+
+    testWidgets('a sub-tenth-page flick does not flip the face', (
+      tester,
+    ) async {
+      final container = await pumpShell(tester);
+      await tester.fling(faceArea(), const Offset(-30, 0), 2000);
+      await tester.pumpAndSettle();
+      expect(container.read(currentPageLabelProvider), PageLabel.dashboard);
+      expect(find.text('dashboard face row 0'), findsOneWidget);
+    });
+
+    testWidgets('a flick past the floor still flips the face', (
+      tester,
+    ) async {
+      final container = await pumpShell(tester);
+      await tester.fling(faceArea(), const Offset(-160, 0), 2000);
+      await tester.pumpAndSettle();
+      expect(container.read(currentPageLabelProvider), PageLabel.proxies);
+    });
+
     testWidgets('chain head bounces instead of wrapping', (tester) async {
       final container = await pumpShell(tester);
       expect(container.read(currentPageLabelProvider), PageLabel.dashboard);
@@ -500,7 +549,7 @@ void main() {
       expect(find.text('open B'), findsOneWidget);
     });
 
-    testWidgets('partial forward drag springs the guest back out', (
+    testWidgets('partial forward drag under the gate never pushes', (
       tester,
     ) async {
       await pumpRouteApp(tester);
@@ -510,8 +559,10 @@ void main() {
       await gesture.moveBy(const Offset(-30, 0));
       await gesture.moveBy(const Offset(-60, 0));
       await tester.pump();
-      // The next station has been pushed and is following.
-      expect(find.text('C page row 0'), findsOneWidget);
+      // T592: under the push gate (a third of the page) the next
+      // station is not pushed at all — a short drag is not a page
+      // turn, and there is no guest to spring back.
+      expect(find.text('C page row 0'), findsNothing);
       await gesture.up();
       await tester.pumpAndSettle();
       expect(find.text('C page row 0'), findsNothing);
@@ -672,6 +723,231 @@ void main() {
       expect(find.text('E page row 0'), findsOneWidget);
     });
   });
+  group('gesture discipline (T592)', () {
+    late ChainStation tabbedStation;
+    late ChainStation plainStation;
+
+    setUp(() {
+      tabbedStation = ChainStation(
+        id: 'dashboard.tabbed',
+        section: PageLabel.dashboard,
+        kind: ChainStationKind.route,
+        name: 'TABBED',
+        routeBuilder: (_) => const _FakeTabbedStationPage(),
+      );
+      plainStation = ChainStation(
+        id: 'dashboard.plain',
+        section: PageLabel.dashboard,
+        kind: ChainStationKind.route,
+        name: 'PLAIN',
+        routeBuilder: (_) => _FakeStationPage('plain page'),
+      );
+      pageChain.debugChainOverride = [
+        const ChainStation(
+          id: 'dashboard',
+          section: PageLabel.dashboard,
+          kind: ChainStationKind.face,
+          name: '首页',
+        ),
+        tabbedStation,
+        plainStation,
+        const ChainStation(
+          id: 'proxies',
+          section: PageLabel.proxies,
+          kind: ChainStationKind.face,
+          name: '代理',
+        ),
+      ];
+      pageChain.faceDriver = _FakeFaceDriver();
+    });
+
+    tearDown(() {
+      pageChain.debugChainOverride = null;
+      pageChain.faceDriver = null;
+    });
+
+    Future<void> pumpStation(
+      WidgetTester tester,
+      ChainStation station,
+    ) async {
+      setUpGlobalState();
+      tester.view.physicalSize = const Size(400, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(
+              body: Center(
+                child: Builder(
+                  builder: (context) => TextButton(
+                    onPressed: () {
+                      BaseNavigator.pushChainStation(
+                        Navigator.of(context),
+                        station,
+                      );
+                    },
+                    child: const Text('open station'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('open station'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('inner tab pager owns drags that start on it', (
+      tester,
+    ) async {
+      await pumpStation(tester, tabbedStation);
+      expect(find.text('tabA row 0'), findsOneWidget);
+      // A horizontal drag on the tab body flips the TAB (the
+      // page's own pager), never the chain station.
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('tabA row 3')),
+      );
+      await gesture.moveBy(const Offset(-60, 0));
+      await tester.pump(const Duration(milliseconds: 50));
+      await gesture.moveBy(const Offset(-120, 0));
+      await tester.pump(const Duration(milliseconds: 50));
+      await gesture.moveBy(const Offset(-120, 0));
+      await tester.pump(const Duration(milliseconds: 50));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TabBar>(find.byType(TabBar)).controller?.index,
+        1,
+      );
+      expect(find.text('tabB row 0'), findsOneWidget);
+      expect(find.text('tabbed title'), findsOneWidget);
+      expect(find.text('plain page row 0'), findsNothing);
+    });
+
+    testWidgets('a drag on the station app bar still walks the chain', (
+      tester,
+    ) async {
+      await pumpStation(tester, tabbedStation);
+      await tester.fling(
+        find.text('tabbed title'),
+        const Offset(-400, 0),
+        900,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('plain page row 0'), findsOneWidget);
+      expect(find.text('tabbed title'), findsNothing);
+    });
+
+    testWidgets('diagonal scroll that turns vertical never replaces', (
+      tester,
+    ) async {
+      await pumpStation(tester, plainStation);
+      expect(find.text('plain page row 0'), findsOneWidget);
+      // A list scroll with sideways drift: the drag starts
+      // horizontal enough to win the arena, then turns
+      // vertical-dominant and stays that way — the chain move
+      // must be vetoed (here, before the push gate is reached)
+      // even though the horizontal travel alone would pass it.
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('plain page row 3')),
+      );
+      await gesture.moveBy(const Offset(30, 10));
+      await tester.pump(const Duration(milliseconds: 50));
+      await gesture.moveBy(const Offset(60, 130));
+      await tester.pump(const Duration(milliseconds: 50));
+      await gesture.moveBy(const Offset(60, 130));
+      await tester.pump(const Duration(milliseconds: 50));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(find.text('plain page row 0'), findsOneWidget);
+      expect(find.text('tabbed title'), findsNothing);
+      expect(find.text('open station'), findsNothing);
+    });
+
+    testWidgets('a sub-tenth-page flick does not complete on velocity', (
+      tester,
+    ) async {
+      await pumpStation(tester, plainStation);
+      expect(find.text('plain page row 0'), findsOneWidget);
+      // 30px of travel at fling velocity: under the deliberate-
+      // swipe floor, velocity alone must not replace the station.
+      await tester.fling(
+        find.text('plain page row 3'),
+        const Offset(30, 0),
+        2000,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('plain page row 0'), findsOneWidget);
+      expect(find.text('tabbed title'), findsNothing);
+    });
+
+    testWidgets('a flick past the floor still replaces the station', (
+      tester,
+    ) async {
+      await pumpStation(tester, plainStation);
+      expect(find.text('plain page row 0'), findsOneWidget);
+      await tester.fling(
+        find.text('plain page row 3'),
+        const Offset(160, 0),
+        2000,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('tabbed title'), findsOneWidget);
+      expect(find.text('plain page row 0'), findsNothing);
+    });
+  });
+}
+
+class _FakeTabbedStationPage extends StatefulWidget {
+  const _FakeTabbedStationPage();
+
+  @override
+  State<_FakeTabbedStationPage> createState() =>
+      _FakeTabbedStationPageState();
+}
+
+class _FakeTabbedStationPageState extends State<_FakeTabbedStationPage>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController = TabController(
+    length: 2,
+    vsync: this,
+  );
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('tabbed title'),
+        bottom: TabBar(
+          controller: _tabController,
+          tabs: const [Tab(text: 'tabA tab'), Tab(text: 'tabB tab')],
+        ),
+      ),
+      // The body pager keeps its DEFAULT scroll physics — the
+      // production unlock page's category TabBarView arrangement.
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          for (final tag in ['tabA', 'tabB'])
+            ListView(
+              children: [
+                for (var i = 0; i < 30; i++)
+                  SizedBox(height: 60, child: Text('$tag row $i')),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 class _FakeStationPage extends StatelessWidget {

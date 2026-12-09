@@ -57,6 +57,37 @@ const kChainPagerSettleDuration = Duration(milliseconds: 300);
 /// second — the framework back gesture's own threshold.
 const kChainFlingVelocity = 1.0;
 
+/// T592: the deliberate-swipe floor, as a fraction of the page
+/// width. A release whose travel is under this floor never
+/// completes a chain move on velocity alone — a short flick is
+/// not a page turn; below the floor (and under half travel) the
+/// move settles back. Standard pagers behave the same way: the
+/// framework's own page physics will not cross to the next page
+/// for a sub-tolerance nudge either.
+const kChainFlingMinProgress = 0.1;
+
+/// T592: the travel, as a fraction of the page width, at which a
+/// chain move that must PUSH a route (the face layer entering a
+/// station page, a station page replacing itself with its
+/// neighbour) commits and pushes. The push cannot happen at the
+/// first sign of horizontal intent: Navigator.push cancels the
+/// active pointer (NavigatorState._cancelActivePointers — the
+/// framework's answer to flutter#4770), so the drag dies the
+/// instant the guest route lands and the settle decision is
+/// taken with whatever progress and velocity exist at that
+/// moment. Settling at a few pixels of travel meant the move
+/// was decided by whatever the velocity tracker happened to
+/// hold at that instant: a flick that had barely crossed the
+/// decide threshold completed the push on speed alone, while a
+/// deliberate slow drag — whose tracker reads near zero — died
+/// at the decide point and sprang back, at both the face layer
+/// (station entry) and the route layer (station replace).
+/// Gating the push on a third of the page — plus a floored
+/// fling at drag end — makes both moves deliberate: under the
+/// gate nothing is pushed and nothing moves; past it the move
+/// commits.
+const kChainPushCommitProgress = 1 / 3;
+
 /// The bottom-bar section order the chain walks.
 const chainSectionOrder = <PageLabel>[
   PageLabel.dashboard,

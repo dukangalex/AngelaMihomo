@@ -308,10 +308,17 @@ class _CleanCupertinoPageRoute<T> extends CupertinoPageRoute<T> {
 
 /// The gesture state machine a [_FullWidthBackGestureDetector]
 /// drives: the T537 back controller for ordinary pages, the T590
-/// chain controller for station pages.
+/// chain controller for station pages. [dragUpdate] receives the
+/// horizontal delta as a fraction of the page width and, since
+/// T592, the pointer's total travel from its down position in
+/// the same unit — the chain controller's direction lock
+/// consumes the totals (a horizontal recognizer zeroes the
+/// cross-axis component of its own update deltas, so per-event
+/// deltas cannot serve); the T537 controller ignores them and
+/// keeps its exact pre-chain behaviour.
 abstract class _RouteGestureController {
   NavigatorState get navigator;
-  void dragUpdate(double delta);
+  void dragUpdate(double delta, double totalDx, double totalDy);
   void dragEnd(double velocity);
 }
 
@@ -380,8 +387,19 @@ class _FullWidthBackGestureDetectorState
   void _handleDragUpdate(DragUpdateDetails details) {
     assert(mounted);
     assert(_backGestureController != null);
+    final width = context.size!.width;
+    var totalDx = 0.0;
+    var totalDy = 0.0;
+    final down = _downPosition;
+    final last = _lastPosition;
+    if (down != null && last != null) {
+      totalDx = _convertToLogical((last.dx - down.dx) / width);
+      totalDy = (last.dy - down.dy) / width;
+    }
     _backGestureController!.dragUpdate(
-      _convertToLogical(details.primaryDelta! / context.size!.width),
+      _convertToLogical(details.primaryDelta! / width),
+      totalDx,
+      totalDy,
     );
   }
 
@@ -404,9 +422,37 @@ class _FullWidthBackGestureDetectorState
     _backGestureController = null;
   }
 
+  // T592: the active pointer's total travel from its down
+  // position, tracked on this detector's own listener — the
+  // direction lock's evidence (see _RouteGestureController).
+  int? _trackedPointer;
+  Offset? _downPosition;
+  Offset? _lastPosition;
+
   void _handlePointerDown(PointerDownEvent event) {
+    _trackedPointer = event.pointer;
+    _downPosition = event.position;
+    _lastPosition = event.position;
     if (widget.enabledCallback()) {
       _recognizer.addPointer(event);
+    }
+  }
+
+  void _handlePointerMove(PointerMoveEvent event) {
+    if (event.pointer == _trackedPointer) {
+      _lastPosition = event.position;
+    }
+  }
+
+  void _handlePointerUp(PointerUpEvent event) {
+    if (event.pointer == _trackedPointer) {
+      _lastPosition = event.position;
+    }
+  }
+
+  void _handlePointerCancel(PointerCancelEvent event) {
+    if (event.pointer == _trackedPointer) {
+      _lastPosition = event.position;
     }
   }
 
@@ -429,6 +475,9 @@ class _FullWidthBackGestureDetectorState
     // this recognizer only ever claims drags nothing else took.
     return Listener(
       onPointerDown: _handlePointerDown,
+      onPointerMove: _handlePointerMove,
+      onPointerUp: _handlePointerUp,
+      onPointerCancel: _handlePointerCancel,
       behavior: HitTestBehavior.translucent,
       child: widget.child,
     );
@@ -458,9 +507,12 @@ class _FullWidthBackGestureController implements _RouteGestureController {
   final ValueGetter<bool> getIsCurrent;
 
   /// The drag gesture has changed by [delta]. The total range of
-  /// the drag should be 0.0 to 1.0.
+  /// the drag should be 0.0 to 1.0. The travel totals are unused
+  /// here: deep pages keep the plain T537 back gesture —
+  /// direction lock and all other chain discipline belong to the
+  /// chain controller only.
   @override
-  void dragUpdate(double delta) {
+  void dragUpdate(double delta, double totalDx, double totalDy) {
     controller.value -= delta;
   }
 
@@ -543,10 +595,19 @@ enum _ChainDragMode {
   /// through the chain shift instead, and is removed once out.
   backShift,
 
+  /// T592: the previous station is another station page, but the
+  /// guest is not pushed yet — Navigator.push cancels the active
+  /// pointer, so the push waits until the travel commits (see
+  /// kChainPushCommitProgress). Nothing is driven while pending.
+  pendingBackReplace,
+
   /// The previous station is another station page: it enters from
   /// the left driven by the finger; on completion this route is
   /// removed underneath it, keeping the stack one station deep.
   backReplace,
+
+  /// T592: the forward twin of [pendingBackReplace].
+  pendingForwardReplace,
 
   /// The next station is another station page: it enters from the
   /// right driven by the finger; on completion this route is
@@ -575,6 +636,16 @@ enum _ChainDragMode {
 /// travelled 2% of the page width; before that nothing moves, so
 /// a drag that turns out to be something else never flashes a
 /// half-started transition.
+///
+/// T592 discipline, layered on top: a drag whose accumulated
+/// vertical travel matches its horizontal travel is a scroll and
+/// is parked (inert) at decide time, and a move that turns
+/// vertical-dominant before it is half driven aborts back to its
+/// start. Moves that must push a route (the replace pair) stay
+/// pending until the travel passes kChainPushCommitProgress —
+/// pushing at the 2% decide killed the drag on the spot
+/// (Navigator.push cancels the active pointer) and settled it on
+/// a nudge's worth of progress and tracker velocity.
 class _ChainGestureController implements _RouteGestureController {
   _ChainGestureController({
     required this.route,
@@ -592,19 +663,98 @@ class _ChainGestureController implements _RouteGestureController {
   final AnimationController controller;
 
   double _cum = 0;
+  double _totalDx = 0;
+  double _totalDy = 0;
   _ChainDragMode? _mode;
   ChainRouteHandle? _guest;
   bool _stopped = false;
+  bool _vetoed = false;
+  bool _replaceCommitted = false;
+
+  /// T592 direction lock: the pointer's total travel is at
+  /// least as vertical as horizontal — the gesture is a scroll
+  /// (possibly with sideways drift), never a chain move. The
+  /// totals lag the recognizer by one event (the detector's
+  /// listener sees each move after the router does); the
+  /// drag-end read in [dragEnd] runs with every move in.
+  bool get _verticalDominant =>
+      _totalDy.abs() >= _totalDx.abs() && _totalDy.abs() > 0;
 
   @override
-  void dragUpdate(double delta) {
-    if (_stopped) return;
+  void dragUpdate(double delta, double totalDx, double totalDy) {
+    if (_stopped || _vetoed) return;
     _cum += delta;
+    _totalDx = totalDx;
+    _totalDy = totalDy;
     if (_mode == null) {
       if (_cum.abs() < 0.02) return;
+      // T592 direction lock, decide time: park the drag before
+      // anything is driven or pushed.
+      if (_verticalDominant) {
+        _mode = _ChainDragMode.inert;
+        return;
+      }
       _decide();
     }
+    if (_mode == _ChainDragMode.pendingBackReplace ||
+        _mode == _ChainDragMode.pendingForwardReplace) {
+      // T592 direction lock while the push is still gated.
+      if (_verticalDominant) {
+        _mode = _ChainDragMode.inert;
+        return;
+      }
+      if (_cum.abs() < kChainPushCommitProgress) return;
+      _materializePendingReplace();
+      if (_mode != _ChainDragMode.backReplace &&
+          _mode != _ChainDragMode.forwardReplace) {
+        return;
+      }
+    } else if (_mode != _ChainDragMode.inert && _verticalDominant) {
+      // T592 direction lock, mid-move: the drag's total travel
+      // turned vertical-dominant — settle it back and swallow
+      // the rest of the gesture.
+      _abortMove();
+      _vetoed = true;
+      return;
+    }
     _drive();
+  }
+
+  /// T592: settle an in-flight move back to its start after the
+  /// direction lock vetoed it mid-move. The end-of-drag handlers
+  /// with a neutral velocity do exactly this (and close the
+  /// user-gesture bookkeeping); a still-pending replace has
+  /// nothing to settle.
+  void _abortMove() {
+    switch (_mode) {
+      case _ChainDragMode.backPop:
+        // Settle back to fully in, whatever the driven value:
+        // a vetoed drag never pops. (The neutral-velocity
+        // _endBackPop could still pop past the half-way rule —
+        // a diagonal drag can drive it there.)
+        controller
+            .animateTo(
+              1.0,
+              duration: kChainRouteSettleDuration,
+              curve: AppCurves.pageRoute,
+            )
+            .whenComplete(_stop);
+      case _ChainDragMode.backShift:
+        _endShiftMove(0, exitTarget: 1.0);
+      case _ChainDragMode.forwardExit:
+        _endShiftMove(0, exitTarget: -1.0);
+      case _ChainDragMode.backReplace:
+        _endReplace(0, backward: true);
+      case _ChainDragMode.forwardReplace:
+        _endReplace(0, backward: false);
+      case _ChainDragMode.resist:
+        _animateShift(0, after: _stop);
+      case _ChainDragMode.pendingBackReplace ||
+          _ChainDragMode.pendingForwardReplace ||
+          _ChainDragMode.inert ||
+          null:
+        _mode = _ChainDragMode.inert;
+    }
   }
 
   void _decide() {
@@ -613,12 +763,8 @@ class _ChainGestureController implements _RouteGestureController {
       if (prev == null) {
         _mode = _ChainDragMode.inert;
       } else if (prev.kind == ChainStationKind.route) {
-        _mode = _ChainDragMode.backReplace;
-        _guest = BaseNavigator.pushChainStation(
-          navigator,
-          prev,
-          enterFromLeft: true,
-        );
+        // T592: pending, not pushed — see pendingBackReplace.
+        _mode = _ChainDragMode.pendingBackReplace;
       } else if (route.chainLeftAnchored.value) {
         _mode = _ChainDragMode.backShift;
       } else {
@@ -629,21 +775,45 @@ class _ChainGestureController implements _RouteGestureController {
       if (next == null) {
         _mode = _ChainDragMode.resist;
       } else if (next.kind == ChainStationKind.route) {
-        _mode = _ChainDragMode.forwardReplace;
-        _guest = BaseNavigator.pushChainStation(navigator, next);
+        // T592: pending, not pushed — see pendingForwardReplace.
+        _mode = _ChainDragMode.pendingForwardReplace;
       } else {
         _mode = _ChainDragMode.forwardExit;
         pageChain.faceDriver?.jumpToSection(next.section);
       }
     }
-    if ((_mode == _ChainDragMode.backReplace ||
-            _mode == _ChainDragMode.forwardReplace) &&
-        _guest?.controller == null) {
+  }
+
+  /// T592: the gated push, fired once the travel has committed
+  /// the replace (or by a floored fling at drag end). The push
+  /// cancels the active pointer, so the drag ends right after
+  /// this — _endReplace completes a committed replace
+  /// unconditionally.
+  void _materializePendingReplace() {
+    final backward = _mode == _ChainDragMode.pendingBackReplace;
+    final target = backward
+        ? pageChain.previousOf(station)
+        : pageChain.nextOf(station);
+    if (target == null) {
+      _mode = _ChainDragMode.inert;
+      return;
+    }
+    _guest = BaseNavigator.pushChainStation(
+      navigator,
+      target,
+      enterFromLeft: backward,
+    );
+    if (_guest?.controller == null) {
       // The guest route failed to materialise its controller;
       // fall back to resting rather than driving blind.
       _mode = _ChainDragMode.inert;
       _guest = null;
+      return;
     }
+    _replaceCommitted = true;
+    _mode = backward
+        ? _ChainDragMode.backReplace
+        : _ChainDragMode.forwardReplace;
   }
 
   void _drive() {
@@ -660,13 +830,32 @@ class _ChainGestureController implements _RouteGestureController {
         route.chainShift.value = _cum.clamp(-1.0, 0.0);
       case _ChainDragMode.resist:
         route.chainShift.value = (_cum * 0.35).clamp(-0.15, 0.0);
-      case _ChainDragMode.inert || null:
+      case _ChainDragMode.pendingBackReplace ||
+          _ChainDragMode.pendingForwardReplace ||
+          _ChainDragMode.inert ||
+          null:
         break;
     }
   }
 
   @override
   void dragEnd(double velocity) {
+    if (_stopped || _vetoed) return;
+    if (_verticalDominant &&
+        _mode != _ChainDragMode.backReplace &&
+        _mode != _ChainDragMode.forwardReplace) {
+      // T592 direction lock, final read: with every move in,
+      // the gesture's total travel is vertical-dominant — it
+      // was a scroll, so settle back instead of completing.
+      // (A materialised replace is exempt: its travel was
+      // already vetted horizontal-dominant at the push gate.)
+      _abortMove();
+      _vetoed = true;
+      if (_mode == _ChainDragMode.inert) {
+        _stop();
+      }
+      return;
+    }
     switch (_mode) {
       case _ChainDragMode.backPop:
         _endBackPop(velocity);
@@ -676,6 +865,10 @@ class _ChainGestureController implements _RouteGestureController {
         _endReplace(velocity, backward: true);
       case _ChainDragMode.forwardReplace:
         _endReplace(velocity, backward: false);
+      case _ChainDragMode.pendingBackReplace:
+        _endPendingReplace(velocity, backward: true);
+      case _ChainDragMode.pendingForwardReplace:
+        _endPendingReplace(velocity, backward: false);
       case _ChainDragMode.forwardExit:
         _endShiftMove(velocity, exitTarget: -1.0);
       case _ChainDragMode.resist:
@@ -685,8 +878,31 @@ class _ChainGestureController implements _RouteGestureController {
     }
   }
 
-  /// The T537 settle, verbatim: fling threshold, half-way rule,
-  /// pop through the navigator, then the user-gesture bookkeeping.
+  /// T592: the drag ended before the push gate. A floored fling
+  /// still earns the replace — push and land it; anything weaker
+  /// leaves the stack exactly as it was.
+  void _endPendingReplace(double velocity, {required bool backward}) {
+    final flung = backward
+        ? velocity >= kChainFlingVelocity
+        : velocity <= -kChainFlingVelocity;
+    if (_cum.abs() >= kChainFlingMinProgress && flung) {
+      _materializePendingReplace();
+      if (_mode == _ChainDragMode.backReplace ||
+          _mode == _ChainDragMode.forwardReplace) {
+        _drive();
+        _endReplace(velocity, backward: backward);
+        return;
+      }
+    }
+    _stop();
+  }
+
+  /// The T537 settle (fling threshold, half-way rule, pop
+  /// through the navigator, then the user-gesture bookkeeping),
+  /// with one T592 deviation: the velocity branch only fires
+  /// past the deliberate-swipe floor — a sub-tenth-page flick no
+  /// longer pops the station on speed alone. (The deep-page T537
+  /// controller keeps the original rule verbatim.)
   void _endBackPop(double velocity) {
     const animationCurve = AppCurves.pageRoute;
     const droppedSwipeDuration = kChainRouteSettleDuration;
@@ -694,7 +910,8 @@ class _ChainGestureController implements _RouteGestureController {
     final bool animateForward;
     if (!isCurrent) {
       animateForward = route.isActive;
-    } else if (velocity.abs() >= kChainFlingVelocity) {
+    } else if (velocity.abs() >= kChainFlingVelocity &&
+        (1 - controller.value) >= kChainFlingMinProgress) {
       animateForward = velocity <= 0;
     } else {
       animateForward = controller.value > 0.5;
@@ -739,11 +956,20 @@ class _ChainGestureController implements _RouteGestureController {
     }
     final guestController = guest.controller!;
     final progress = guestController.value;
-    final complete = backward
-        ? velocity >= kChainFlingVelocity ||
-              (progress > 0.5 && velocity > -kChainFlingVelocity)
-        : velocity <= -kChainFlingVelocity ||
-              (progress > 0.5 && velocity < kChainFlingVelocity);
+    // T592: a committed replace (travel past the push gate, or
+    // the floored fling that earned the push at drag end)
+    // completes unconditionally — the pointer is already gone,
+    // cancelled by the push itself. An uncommitted guest settles
+    // by the floored rules.
+    final complete =
+        _replaceCommitted ||
+        (backward
+            ? (velocity >= kChainFlingVelocity &&
+                      progress >= kChainFlingMinProgress) ||
+                  (progress > 0.5 && velocity > -kChainFlingVelocity)
+            : (velocity <= -kChainFlingVelocity &&
+                      progress >= kChainFlingMinProgress) ||
+                  (progress > 0.5 && velocity < kChainFlingVelocity));
     if (complete) {
       _animateSettle(guestController, forward: true, after: () {
         // The guest now covers this page as the current station;
@@ -772,9 +998,11 @@ class _ChainGestureController implements _RouteGestureController {
   void _endShiftMove(double velocity, {required double exitTarget}) {
     final progress = route.chainShift.value.abs();
     final towardExit = exitTarget < 0
-        ? velocity <= -kChainFlingVelocity ||
+        ? (velocity <= -kChainFlingVelocity &&
+                  progress >= kChainFlingMinProgress) ||
               (progress > 0.5 && velocity < kChainFlingVelocity)
-        : velocity >= kChainFlingVelocity ||
+        : (velocity >= kChainFlingVelocity &&
+                  progress >= kChainFlingMinProgress) ||
               (progress > 0.5 && velocity > -kChainFlingVelocity);
     if (towardExit) {
       _animateShift(exitTarget, after: () {

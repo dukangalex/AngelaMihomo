@@ -480,6 +480,26 @@ class _HomePageViewState extends ConsumerState<_HomePageView>
   ChainRouteHandle? _chainGuest;
   bool _chainGuestBackward = false;
 
+  // T592: gesture discipline state. The shell listener records
+  // the pointer's total travel from its down position — the
+  // direction lock's evidence. (The recognizer's own update
+  // deltas cannot serve: a horizontal drag recognizer zeroes
+  // the cross-axis component of every delta it reports.)
+  bool _chainVetoed = false;
+  int? _chainPointer;
+  Offset? _chainDownPos;
+  Offset? _chainLastPos;
+
+  // T592: a chain move whose target is a station page does not
+  // push at decide time (Navigator.push cancels the active
+  // pointer — see kChainPushCommitProgress). The intent waits in
+  // _chainRoutePending until the travel commits, and
+  // _chainPushCommitted records that a push, once made, was
+  // earned by travel rather than by the decide nudge.
+  bool _chainRoutePending = false;
+  bool _chainPendingForward = false;
+  bool _chainPushCommitted = false;
+
   @override
   initState() {
     super.initState();
@@ -694,13 +714,54 @@ class _HomePageViewState extends ConsumerState<_HomePageView>
 
   void _handleChainPointerDown(PointerDownEvent event) {
     if (_chainSwipeActive && _pageController.hasClients) {
+      _chainPointer = event.pointer;
+      _chainDownPos = event.position;
+      _chainLastPos = event.position;
       _chainRecognizer.addPointer(event);
     }
+  }
+
+  void _handleChainPointerMove(PointerMoveEvent event) {
+    if (event.pointer == _chainPointer) {
+      _chainLastPos = event.position;
+    }
+  }
+
+  void _handleChainPointerUp(PointerUpEvent event) {
+    if (event.pointer == _chainPointer) {
+      _chainLastPos = event.position;
+    }
+  }
+
+  void _handleChainPointerCancel(PointerCancelEvent event) {
+    if (event.pointer == _chainPointer) {
+      _chainLastPos = event.position;
+    }
+  }
+
+  /// T592 direction lock, decision-time evidence: has the
+  /// pointer travelled at least as far vertically as
+  /// horizontally since it went down? Such a drag is a scroll
+  /// (possibly with sideways drift), never a page turn.
+  bool _chainVerticalDominant() {
+    final down = _chainDownPos;
+    final last = _chainLastPos;
+    if (down == null || last == null) return false;
+    final dx = (last.dx - down.dx).abs();
+    final dy = (last.dy - down.dy).abs();
+    return dy >= dx && dy > 0;
+  }
+
+  double _chainDrivenProgress() {
+    if (!_pageController.hasClients) return 0;
+    return _chainCum.abs() /
+        _pageController.position.viewportDimension;
   }
 
   void _handleChainDragStart(DragStartDetails details) {
     _chainCum = 0;
     _chainDecided = false;
+    _chainVetoed = false;
     _chainDragMode = null;
     _chainStartStation = _currentChainStation();
     _chainTargetStation = null;
@@ -708,15 +769,55 @@ class _HomePageViewState extends ConsumerState<_HomePageView>
     _chainStagedSection = null;
     _chainStagedFrom = null;
     _chainGuest = null;
+    _chainRoutePending = false;
+    _chainPushCommitted = false;
   }
 
   void _handleChainDragUpdate(DragUpdateDetails details) {
+    if (_chainVetoed) return;
     _chainCum += _chainLogical(details.primaryDelta!);
     if (!_chainDecided) {
       if (_chainCum.abs() < 6) return;
+      // T592 direction lock: veto before anything moves when
+      // the pointer's total travel is vertical-dominant.
+      if (_chainVerticalDominant()) {
+        _chainVetoed = true;
+        return;
+      }
       _decideChainDrag();
       _chainDecided = true;
-      if (_chainDragMode == null) return;
+      if (_chainDragMode == null && !_chainRoutePending) return;
+    }
+    if (_chainRoutePending) {
+      final reversed = _chainPendingForward
+          ? _chainCum > 0
+          : _chainCum < 0;
+      if (reversed) {
+        // The drag changed its mind before any push: re-target
+        // from the current travel, exactly as a fresh decide.
+        _chainRoutePending = false;
+        _decideChainDrag();
+        if (_chainDragMode == null) return;
+      } else if (_chainVerticalDominant()) {
+        // Turned vertical while waiting for the push gate.
+        _chainVetoed = true;
+        _chainRoutePending = false;
+        return;
+      } else if (_chainDrivenProgress() >= kChainPushCommitProgress) {
+        _pushPendingRouteStation();
+      } else {
+        return;
+      }
+    } else if (_chainDragMode != null && _chainVerticalDominant()) {
+      // T592 direction lock, mid-move: the drag's total travel
+      // turned vertical-dominant — settle back to the start
+      // station and swallow the rest of the gesture. (The
+      // listener totals lag the recognizer by one event; the
+      // drag-end check in _endChainDrag re-reads them with every
+      // move in, so a late turn is still caught.)
+      _abortChainDragToStart();
+      _chainVetoed = true;
+      return;
     }
     _driveChainDrag();
   }
@@ -774,14 +875,75 @@ class _HomePageViewState extends ConsumerState<_HomePageView>
           pageChain.stagePagerJump(target.section, target.pagerIndex);
         }
       case ChainStationKind.route:
-        _chainDragMode = _ChainFaceDragMode.routePush;
+        // T592: do not push yet. Navigator.push cancels the
+        // active pointer, so pushing at the 6px decide would end
+        // the drag here and settle it on a nudge (see
+        // kChainPushCommitProgress). The intent waits in
+        // _chainRoutePending until the travel commits, or for a
+        // floored fling at drag end.
+        _chainDragMode = null;
+        _chainRoutePending = true;
+        _chainPendingForward = forward;
         _chainGuestBackward = !forward;
-        _chainGuest = BaseNavigator.pushChainStation(
-          Navigator.of(context),
-          target,
-          enterFromLeft: !forward,
-        );
     }
+  }
+
+  /// T592: the pending station-page push, fired once the drag's
+  /// travel has committed it. The push cancels the pointer, so
+  /// the drag ends right after this — _endChainDrag completes a
+  /// committed push unconditionally.
+  void _pushPendingRouteStation() {
+    final target = _chainTargetStation;
+    _chainRoutePending = false;
+    if (target == null) return;
+    _chainPushCommitted = true;
+    _chainDragMode = _ChainFaceDragMode.routePush;
+    _chainGuest = BaseNavigator.pushChainStation(
+      Navigator.of(context),
+      target,
+      enterFromLeft: _chainGuestBackward,
+    );
+    _driveChainDrag();
+  }
+
+  /// T592: the direction lock caught a drag turning vertical
+  /// mid-move — settle whatever was being driven back to the
+  /// station the drag started from.
+  void _abortChainDragToStart() {
+    final target = _chainTargetStation;
+    switch (_chainDragMode) {
+      case _ChainFaceDragMode.pager:
+        final adapter = _chainPager;
+        if (adapter != null) {
+          adapter.settleTo(_chainStartPagerPage.round());
+        }
+      case _ChainFaceDragMode.face || _ChainFaceDragMode.bounce:
+        final settle = _pageController.animateToPage(
+          _chainStartFaceSlot,
+          duration: kTabScrollDuration,
+          curve: AppCurves.easeOut,
+        );
+        if (_chainStagedSection != null) {
+          final stagedSection = _chainStagedSection!;
+          final stagedFrom = _chainStagedFrom;
+          settle.whenComplete(() {
+            if (stagedFrom != null) {
+              pageChain.stagePagerJump(stagedSection, stagedFrom);
+            } else if (target != null) {
+              pageChain.clearStagedPagerJump(
+                stagedSection,
+                target.pagerIndex,
+              );
+            }
+          });
+          _chainStagedSection = null;
+          _chainStagedFrom = null;
+        }
+      case _ChainFaceDragMode.routePush || null:
+        break;
+    }
+    _chainDragMode = null;
+    _chainRoutePending = false;
   }
 
   void _driveChainDrag() {
@@ -820,6 +982,44 @@ class _HomePageViewState extends ConsumerState<_HomePageView>
     final width = _pageController.position.viewportDimension;
     final velocity = velocityPx / width;
     final target = _chainTargetStation;
+    if (_chainRoutePending) {
+      // T592: the drag ended before the push gate. A floored
+      // fling toward the station page still earns the push (the
+      // drag is over — the guest simply lands); anything weaker
+      // leaves the chain untouched, exactly as if the drag had
+      // never started.
+      _chainRoutePending = false;
+      final progress = _chainCum.abs() / width;
+      final flung = _chainPendingForward
+          ? velocity <= -kChainFlingVelocity
+          : velocity >= kChainFlingVelocity;
+      if (target != null &&
+          progress >= kChainFlingMinProgress &&
+          flung) {
+        _chainPushCommitted = true;
+        _chainDragMode = _ChainFaceDragMode.routePush;
+        _chainGuest = BaseNavigator.pushChainStation(
+          Navigator.of(context),
+          target,
+          enterFromLeft: _chainGuestBackward,
+        );
+        _driveChainDrag();
+      }
+    }
+    if (_chainDragMode != _ChainFaceDragMode.routePush &&
+        _chainVerticalDominant()) {
+      // T592 direction lock, final read: with every move in,
+      // the gesture's total travel is vertical-dominant — it
+      // was a scroll, so settle back instead of completing.
+      // (A pushed guest is exempt: its travel was already
+      // vetted horizontal-dominant at the push gate.)
+      _abortChainDragToStart();
+      _chainDragMode = null;
+      _chainGuest = null;
+      _chainRoutePending = false;
+      _chainPushCommitted = false;
+      return;
+    }
     switch (_chainDragMode) {
       case _ChainFaceDragMode.pager:
         final adapter = _chainPager;
@@ -828,9 +1028,11 @@ class _HomePageViewState extends ConsumerState<_HomePageView>
         final progress = (adapter.page - startPage).abs();
         final complete =
             (target.pagerIndex > startPage
-                ? velocity <= -kChainFlingVelocity ||
+                ? (velocity <= -kChainFlingVelocity &&
+                          progress >= kChainFlingMinProgress) ||
                       (progress > 0.5 && velocity < kChainFlingVelocity)
-                : velocity >= kChainFlingVelocity ||
+                : (velocity >= kChainFlingVelocity &&
+                          progress >= kChainFlingMinProgress) ||
                       (progress > 0.5 && velocity > -kChainFlingVelocity));
         adapter.settleTo(complete ? target.pagerIndex : startPage);
       case _ChainFaceDragMode.face:
@@ -841,9 +1043,11 @@ class _HomePageViewState extends ConsumerState<_HomePageView>
         final progress = (current - startSlot).abs();
         final complete =
             (targetSlot > startSlot
-                ? velocity <= -kChainFlingVelocity ||
+                ? (velocity <= -kChainFlingVelocity &&
+                          progress >= kChainFlingMinProgress) ||
                       (progress > 0.5 && velocity < kChainFlingVelocity)
-                : velocity >= kChainFlingVelocity ||
+                : (velocity >= kChainFlingVelocity &&
+                          progress >= kChainFlingMinProgress) ||
                       (progress > 0.5 && velocity > -kChainFlingVelocity));
         final settle = _pageController.animateToPage(
           complete ? targetSlot : startSlot,
@@ -877,11 +1081,20 @@ class _HomePageViewState extends ConsumerState<_HomePageView>
         }
         final guestController = guest.controller!;
         final progress = guestController.value;
-        final complete = _chainGuestBackward
-            ? velocity >= kChainFlingVelocity ||
-                  (progress > 0.5 && velocity > -kChainFlingVelocity)
-            : velocity <= -kChainFlingVelocity ||
-                  (progress > 0.5 && velocity < kChainFlingVelocity);
+        // T592: a committed push (travel past the gate, or the
+        // floored fling that earned the push at drag end)
+        // completes unconditionally — the pointer is already
+        // gone, cancelled by the push itself. An uncommitted
+        // guest can only be settled by the floored rules.
+        final complete =
+            _chainPushCommitted ||
+            (_chainGuestBackward
+                ? (velocity >= kChainFlingVelocity &&
+                          progress >= kChainFlingMinProgress) ||
+                      (progress > 0.5 && velocity > -kChainFlingVelocity)
+                : (velocity <= -kChainFlingVelocity &&
+                          progress >= kChainFlingMinProgress) ||
+                      (progress > 0.5 && velocity < kChainFlingVelocity));
         if (complete) {
           final settled = guestController.animateTo(
             1.0,
@@ -913,6 +1126,9 @@ class _HomePageViewState extends ConsumerState<_HomePageView>
     }
     _chainDragMode = null;
     _chainGuest = null;
+    _chainRoutePending = false;
+    _chainPushCommitted = false;
+    _chainVetoed = false;
   }
 
   /// T393 (user: 「能否设计成左右滑动进入/返回下一页/上一页」):
@@ -987,6 +1203,9 @@ class _HomePageViewState extends ConsumerState<_HomePageView>
       child: swipeable
           ? Listener(
               onPointerDown: _handleChainPointerDown,
+              onPointerMove: _handleChainPointerMove,
+              onPointerUp: _handleChainPointerUp,
+              onPointerCancel: _handleChainPointerCancel,
               behavior: HitTestBehavior.translucent,
               child: pageView,
             )
