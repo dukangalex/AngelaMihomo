@@ -692,13 +692,98 @@ func dnsServerWithTag(server, tag string) string {
 	return base + "#" + tag
 }
 
+// dnsTagKeepsPosture reports whether an existing #tag on a DNS
+// server entry already routes resolution through a proxy path, so
+// the entry may keep its tag (T601 F2-2). A tag defeats the posture
+// when it names the DIRECT/COMPATIBLE/PASS builtins, a leaf proxy of
+// a direct-capable type, a disabled group, or a group that carries
+// no proxy choice (a direct-only selector). REJECT-family tags keep
+// the posture: they block resolution instead of leaking it. Unknown
+// names follow the proxyChoiceIndex convention — they resolve
+// against proxy providers at runtime and count as proxy evidence.
+func dnsTagKeepsPosture(tag string, idx *proxyChoiceIndex, disabled map[string]bool) bool {
+	switch strings.ToUpper(strings.TrimSpace(tag)) {
+	case "DIRECT", "COMPATIBLE", "PASS":
+		return false
+	case "REJECT", "REJECT-DROP":
+		return true
+	}
+	if group, isGroup := idx.groups[tag]; isGroup {
+		return !disabled[tag] && idx.carriesProxyChoice(group)
+	}
+	if typ, isProxy := idx.proxyTypes[tag]; isProxy {
+		return typ != "direct" && typ != "pass" && typ != "compatible"
+	}
+	return true
+}
+
+// dnsPolicyKeyChinaFacing reports whether a nameserver-policy key
+// is intentionally China/private-facing, so its servers keep their
+// domestic/direct form (the standing China/LAN exception, T601
+// F2-3). It mirrors the classifiers already used in this file: the
+// token test in ensureCnNameserverPolicy (geosite:cn,
+// geosite:geolocation-cn, rule-set:cn) and isChinaOrPrivateRule for
+// rule-set / geosite names and plain domain keys.
+func dnsPolicyKeyChinaFacing(key string) bool {
+	for _, token := range strings.Split(key, ",") {
+		token = strings.ToLower(strings.TrimSpace(token))
+		switch {
+		case token == "geosite:cn" || token == "geosite:geolocation-cn" || token == "rule-set:cn":
+			return true
+		case strings.HasPrefix(token, "geosite:"):
+			if isChinaOrPrivateRule(parsedRule{action: "GEOSITE", content: strings.TrimPrefix(token, "geosite:")}) {
+				return true
+			}
+		case strings.HasPrefix(token, "rule-set:"):
+			if isChinaOrPrivateRule(parsedRule{action: "RULE-SET", content: strings.TrimPrefix(token, "rule-set:")}) {
+				return true
+			}
+		default:
+			domain := strings.TrimPrefix(token, "+.")
+			if isChinaOrPrivateRule(parsedRule{action: "DOMAIN-SUFFIX", content: domain}) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// retagDnsPolicyValue applies retag to every server string inside
+// a nameserver-policy value, preserving the value's shape (a single
+// string stays a string, lists stay lists).
+func retagDnsPolicyValue(value any, retag func(string) string) any {
+	switch v := value.(type) {
+	case string:
+		return retag(v)
+	case []string:
+		out := make([]string, len(v))
+		for i, server := range v {
+			out[i] = retag(server)
+		}
+		return out
+	case []any:
+		out := make([]any, len(v))
+		for i, item := range v {
+			out[i] = retagDnsPolicyValue(item, retag)
+		}
+		return out
+	default:
+		return value
+	}
+}
+
 // T579 (F6): bring a profile's own DNS to the converter skeleton's
 // posture without replacing the resolvers the profile chose.
 //   - Untagged nameserver / fallback entries are reached through
 //     the profile's default proxy group (the #tag mechanism), so
-//     target resolution never egresses direct; entries that are
-//     already tagged, system/dhcp resolvers and loopback resolvers
-//     keep their form.
+//     target resolution never egresses direct; entries tagged with
+//     a proxy-capable target keep their tag, while a tag that
+//     defeats the posture (#DIRECT or a direct-only target) is
+//     retagged to the proxy group (T601 F2-2). system/dhcp
+//     resolvers and loopback resolvers keep their form.
+//   - nameserver-policy values receive the same correction,
+//     except China/private-facing policy entries, whose servers
+//     keep the domestic/direct form (T601 F2-3).
 //   - respect-rules is enabled, so rule-evaluation resolution
 //     follows the routing rules instead of dialing out directly.
 //   - A geosite:cn nameserver-policy keeps domestic resolution on
@@ -747,7 +832,7 @@ func enforceDnsProxyPosture(raw *config.RawConfig, params *PatchParams) {
 
 	tagServer := func(server string) string {
 		trimmed := strings.TrimSpace(server)
-		if trimmed == "" || strings.Contains(trimmed, "#") {
+		if trimmed == "" {
 			return server
 		}
 		lower := strings.ToLower(trimmed)
@@ -757,6 +842,18 @@ func enforceDnsProxyPosture(raw *config.RawConfig, params *PatchParams) {
 		if host := dnsServerHost(trimmed); host == "localhost" || host == "127.0.0.1" || host == "::1" {
 			return server
 		}
+		// T601 F2-2: an existing tag is only kept when it already
+		// routes through a proxy path. A #DIRECT tag (or a tag
+		// naming a direct-only target) on a subscription-supplied
+		// nameserver would otherwise send non-China resolution
+		// straight out of the local network, leaking the queried
+		// domains to the ISP — retag it to the posture tag.
+		if existing := dnsServerTag(trimmed); existing != "" {
+			if dnsTagKeepsPosture(existing, idx, disabled) {
+				return server
+			}
+			return dnsServerWithTag(trimmed, tag)
+		}
 		return trimmed + "#" + tag
 	}
 	for i, server := range dns.NameServer {
@@ -764,6 +861,20 @@ func enforceDnsProxyPosture(raw *config.RawConfig, params *PatchParams) {
 	}
 	for i, server := range dns.Fallback {
 		dns.Fallback[i] = tagServer(server)
+	}
+	// T601 F2-3: nameserver-policy values get the same posture
+	// correction. China/private-facing policy entries (geosite:cn,
+	// rule-set:cn and kin) are exempt — their servers keep the
+	// domestic/direct form of the standing exception. The
+	// proxy-server-nameserver policy is not touched here: it belongs
+	// to the bootstrap slot, which stays direct by design.
+	if dns.NameServerPolicy != nil {
+		for pair := dns.NameServerPolicy.Oldest(); pair != nil; pair = pair.Next() {
+			if dnsPolicyKeyChinaFacing(pair.Key) {
+				continue
+			}
+			dns.NameServerPolicy.Set(pair.Key, retagDnsPolicyValue(pair.Value, tagServer))
+		}
 	}
 
 	if len(dns.ProxyServerNameserver) == 0 {
