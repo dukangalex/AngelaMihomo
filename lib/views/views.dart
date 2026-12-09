@@ -6,6 +6,7 @@ export 'profiles/scripts.dart';
 export 'toolbox.dart';
 export 'logs.dart';
 export 'access.dart';
+export 'access_guide.dart';
 export 'config/config.dart';
 export 'application_setting.dart';
 export 'about.dart';

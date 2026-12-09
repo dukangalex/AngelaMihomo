@@ -333,6 +333,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "appAccessControlDesc": MessageLookupByLibrary.simpleMessage(
       "给每个应用单独指定走代理还是直连",
     ),
+    "accessGuideTitle": MessageLookupByLibrary.simpleMessage("按应用分流说明"),
+    "accessGuideWhatTitle": MessageLookupByLibrary.simpleMessage("什么是按应用分流？"),
+    "accessGuideWhatBody": MessageLookupByLibrary.simpleMessage(
+      "按应用分流让你逐个应用决定：这个应用的流量走代理，还是直连。打开「应用访问控制」，选一个模式——白名单（只有勾选的应用走 VPN 隧道）或黑名单（除勾选的应用外都走）——再勾选应用即可。没有勾选的应用按模式的默认规则走。",
+    ),
+    "accessGuideAppListTitle": MessageLookupByLibrary.simpleMessage(
+      "为什么本应用能看到你装了哪些应用",
+    ),
+    "accessGuideAppListBody": MessageLookupByLibrary.simpleMessage(
+      "为了列出上一个页面的应用列表，本应用声明了 Android 的 QUERY_ALL_PACKAGES 权限，可以枚举这台设备上已安装的应用——只有名称和包名，没有其他内容。没有这项能力，按应用分流就无从做起：应用得先知道设备上有哪些应用，你才能勾选；核心也需要把每条连接对应到发起它的应用。这份已装应用列表只在本机读取和使用，只服务于这个功能，绝不上传、不分享，也不写进备份或日志。",
+    ),
     "appDesc": MessageLookupByLibrary.simpleMessage("处理应用相关设置"),
     "application": MessageLookupByLibrary.simpleMessage("应用程序"),
     "applicationDesc": MessageLookupByLibrary.simpleMessage("修改应用程序设置"),

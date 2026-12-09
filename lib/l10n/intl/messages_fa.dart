@@ -386,6 +386,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "appAccessControlDesc": MessageLookupByLibrary.simpleMessage(
       "برای هر برنامه جداگانه مشخص کنید از پروکسی رد شود یا مستقیم وصل شود",
     ),
+    "accessGuideTitle": MessageLookupByLibrary.simpleMessage(
+      "راهنمای مسیریابی بر اساس برنامه",
+    ),
+    "accessGuideWhatTitle": MessageLookupByLibrary.simpleMessage(
+      "مسیریابی بر اساس برنامه چیست؟",
+    ),
+    "accessGuideWhatBody": MessageLookupByLibrary.simpleMessage(
+      "مسیریابی بر اساس برنامه به شما اجازه می‌دهد برای هر برنامه جداگانه مشخص کنید ترافیک آن از پروکسی رد شود یا مستقیم وصل شود. «کنترل دسترسی برنامه‌ها» را روشن کنید، یک حالت را برگزینید — فهرست مجاز (فقط برنامه‌های انتخاب‌شده از تونل VPN استفاده می‌کنند) یا فهرست مسدود (همهٔ برنامه‌ها به‌جز انتخاب‌شده‌ها) — و سپس برنامه‌ها را تیک بزنید. برنامه‌هایی که انتخاب نشده‌اند از قاعدهٔ پیش‌فرض همان حالت پیروی می‌کنند.",
+    ),
+    "accessGuideAppListTitle": MessageLookupByLibrary.simpleMessage(
+      "چرا این برنامه می‌تواند برنامه‌های نصب‌شده‌تان را ببیند",
+    ),
+    "accessGuideAppListBody": MessageLookupByLibrary.simpleMessage(
+      "برای ساختن فهرست برنامه‌ها در صفحهٔ قبل، این برنامه مجوز QUERY_ALL_PACKAGES اندروید را اعلام می‌کند که به آن اجازه می‌دهد برنامه‌های نصب‌شده روی این دستگاه را فهرست کند — فقط نام و نام بستهٔ آن‌ها، نه چیزی بیشتر. بدون این قابلیت، مسیریابی بر اساس برنامه ممکن نیست: برنامه باید بداند چه برنامه‌هایی روی دستگاه هست تا بتوانید انتخابشان کنید و هسته هم باید هر اتصال را به برنامه‌ای که آن را ساخته نسبت دهد. فهرست برنامه‌های نصب‌شده فقط روی همین دستگاه خوانده و استفاده می‌شود و فقط برای همین قابلیت است. هرگز بارگذاری یا به اشتراک گذاشته نمی‌شود و در پشتیبان‌گیری‌ها یا گزارش‌ها نوشته نمی‌شود.",
+    ),
     "appDesc": MessageLookupByLibrary.simpleMessage("تنظیمات مربوط به برنامه"),
     "application": MessageLookupByLibrary.simpleMessage("برنامه"),
     "applicationDesc": MessageLookupByLibrary.simpleMessage(

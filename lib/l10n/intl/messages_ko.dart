@@ -355,6 +355,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "appAccessControlDesc": MessageLookupByLibrary.simpleMessage(
       "앱마다 프록시를 거칠지 직접 연결할지 지정합니다",
     ),
+    "accessGuideTitle": MessageLookupByLibrary.simpleMessage("앱별 라우팅 안내"),
+    "accessGuideWhatTitle": MessageLookupByLibrary.simpleMessage("앱별 라우팅이란?"),
+    "accessGuideWhatBody": MessageLookupByLibrary.simpleMessage(
+      "앱별 라우팅을 사용하면 앱마다 트래픽을 프록시로 보낼지 직접 연결할지 정할 수 있습니다. \'앱 액세스 제어\'를 켜고 모드(허용 목록: 선택한 앱만 VPN 터널 사용 / 차단 목록: 선택한 앱을 제외한 모든 앱)를 고른 뒤 앱을 선택하세요. 선택하지 않은 앱은 모드의 기본 규칙을 따릅니다.",
+    ),
+    "accessGuideAppListTitle": MessageLookupByLibrary.simpleMessage(
+      "이 앱이 설치된 앱을 볼 수 있는 이유",
+    ),
+    "accessGuideAppListBody": MessageLookupByLibrary.simpleMessage(
+      "이전 화면의 앱 목록을 만들려면 이 앱은 Android의 QUERY_ALL_PACKAGES 권한을 선언해야 하며, 이 권한으로 이 기기에 설치된 앱을 열거할 수 있습니다. 가져오는 것은 이름과 패키지 이름뿐, 그 이상은 없습니다. 이 능력이 없으면 앱별 라우팅이 불가능합니다. 어떤 앱이 있는지 알아야 선택할 수 있고, 코어도 각 연결을 시작한 앱과 대응시켜야 하기 때문입니다. 설치된 앱 목록은 이 기기에서만 읽고 사용하며 이 기능만을 위해 쓰입니다. 업로드하거나 공유하거나 백업이나 로그에 기록하지 않습니다.",
+    ),
     "appDesc": MessageLookupByLibrary.simpleMessage("앱 관련 설정 관리"),
     "application": MessageLookupByLibrary.simpleMessage("애플리케이션"),
     "applicationDesc": MessageLookupByLibrary.simpleMessage("앱 설정 변경"),

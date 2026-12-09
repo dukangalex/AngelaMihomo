@@ -348,6 +348,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "appAccessControlDesc": MessageLookupByLibrary.simpleMessage(
       "アプリごとにプロキシ経由か直接接続かを指定します",
     ),
+    "accessGuideTitle": MessageLookupByLibrary.simpleMessage("アプリ別ルーティングの説明"),
+    "accessGuideWhatTitle": MessageLookupByLibrary.simpleMessage(
+      "アプリ別ルーティングとは？",
+    ),
+    "accessGuideWhatBody": MessageLookupByLibrary.simpleMessage(
+      "アプリ別ルーティングでは、アプリごとに、そのトラフィックをプロキシ経由にするか直接接続にするか選べます。「アプリのアクセス制御」をオンにし、モード（許可リスト：選択したアプリだけが VPN トンネルを使う／ブロックリスト：選択したアプリ以外すべて）を選んで、アプリにチェックを入れてください。選択しなかったアプリはモードの既定どおりに動作します。",
+    ),
+    "accessGuideAppListTitle": MessageLookupByLibrary.simpleMessage(
+      "このアプリがインストール済みアプリを見られる理由",
+    ),
+    "accessGuideAppListBody": MessageLookupByLibrary.simpleMessage(
+      "前の画面のアプリ一覧を作るため、このアプリは Android の QUERY_ALL_PACKAGES 権限を宣言し、このデバイスにインストールされたアプリを列挙できます——取得するのは名前とパッケージ名だけで、それ以外はありません。この能力がなければアプリ別ルーティングは成り立ちません：まずどのアプリがあるか分からなければ選択できず、コアも各接続を発信元のアプリに対応づける必要があります。インストール済みアプリの一覧はこのデバイス上でのみ読み取って使用し、この機能のためだけに使います。アップロード、共有、バックアップやログへの書き込みは一切しません。",
+    ),
     "appDesc": MessageLookupByLibrary.simpleMessage("アプリ設定を管理"),
     "application": MessageLookupByLibrary.simpleMessage("アプリケーション"),
     "applicationDesc": MessageLookupByLibrary.simpleMessage("アプリ設定の変更"),

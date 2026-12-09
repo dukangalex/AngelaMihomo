@@ -391,6 +391,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "appAccessControlDesc": MessageLookupByLibrary.simpleMessage(
       "Choose per app whether it goes through the proxy or direct",
     ),
+    "accessGuideTitle": MessageLookupByLibrary.simpleMessage(
+      "Per-App Routing Guide",
+    ),
+    "accessGuideWhatTitle": MessageLookupByLibrary.simpleMessage(
+      "What is per-app routing?",
+    ),
+    "accessGuideWhatBody": MessageLookupByLibrary.simpleMessage(
+      "Per-app routing lets you choose, app by app, whether an app\'s traffic goes through the proxy or connects directly. Turn on App Access Control, pick a mode — Allow list (only the apps you select use the VPN tunnel) or Block list (every app except the ones you select) — then tick the apps. Apps you do not select follow the mode\'s default.",
+    ),
+    "accessGuideAppListTitle": MessageLookupByLibrary.simpleMessage(
+      "Why this app can see your installed apps",
+    ),
+    "accessGuideAppListBody": MessageLookupByLibrary.simpleMessage(
+      "To build the app list on the previous screen, this app declares Android\'s QUERY_ALL_PACKAGES permission, which lets it enumerate the apps installed on this device — their names and package names, nothing more. Per-app routing cannot work without it: the app has to know which apps exist before you can pick them, and the core has to match each connection to the app that made it. The installed-app list is read and used only on this device, for this feature alone. It is never uploaded, shared, or written into backups or logs.",
+    ),
     "appDesc": MessageLookupByLibrary.simpleMessage("App-related settings"),
     "application": MessageLookupByLibrary.simpleMessage("Application"),
     "applicationDesc": MessageLookupByLibrary.simpleMessage(
