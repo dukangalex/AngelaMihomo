@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 enum ProfileChainIssue {
@@ -26,6 +27,22 @@ class ChainSelectionStaleException extends FormatException {
 
   const ChainSelectionStaleException(this.reference, String detail)
     : super(detail);
+}
+
+/// Thrown when chain policy params are built for an applied profile but
+/// the persisted chain settings could not be loaded at all (F6-1): the
+/// stored blob was unreadable, corrupt, or no longer matches the schema,
+/// so the store cannot know which chain — if any — the user configured.
+/// Continuing would silently run without the user's chain landing, so
+/// the consult path fails closed instead. The presentation layer maps
+/// this to a dedicated notice (see common/failure_notice.dart).
+/// [reason] is the recorded load failure's description; it reaches the
+/// screen only through the redacting generic path, never raw.
+class ChainSettingsLoadException extends FormatException {
+  final String reason;
+
+  const ChainSettingsLoadException(this.reason)
+    : super('Chain settings could not be loaded: $reason');
 }
 
 enum ChainTargetKind { proxy, group }
@@ -239,12 +256,51 @@ class ProfileChainStore {
   final Map<String, ProfileChain> byProfile = {};
   Future<void>? _loading;
 
+  /// The failure recorded by the last load attempt, or null when the
+  /// load succeeded (or there was nothing stored to load). Set when the
+  /// prefs read itself failed, the stored blob was not valid JSON / not
+  /// a JSON object, or any stored entry failed to parse — one bad entry
+  /// fails the whole load rather than silently dropping the rest (F6-1).
+  Object? loadError;
+
+  /// [loadError]'s description, kept alongside it for diagnostics.
+  String? loadErrorReason;
+
+  bool get hasLoadError => loadError != null;
+
   Future<void> ensureLoaded() {
     return _loading ??= _load();
   }
 
+  /// Test-only reset: the store is a process-wide singleton, so tests
+  /// that seed different persisted blobs must drop the cached load.
+  @visibleForTesting
+  void resetForTesting() {
+    byProfile.clear();
+    _loading = null;
+    loadError = null;
+    loadErrorReason = null;
+  }
+
   ProfileChain of(String profileId) {
     return byProfile.putIfAbsent(profileId, ProfileChain.new);
+  }
+
+  /// The chain to apply for [profileId], consulted when chain policy
+  /// params are built for an applied profile. Throws
+  /// [ChainSettingsLoadException] when the persisted settings failed to
+  /// load: stored data existed (or the read itself failed) but could not
+  /// be decoded, so applying "no chain" would silently drop the user's
+  /// chain landing. Callers building params for a not-yet-saved
+  /// candidate (the chain settings page validating a reselection — the
+  /// very remedy the failure notice prescribes) pass the candidate
+  /// explicitly and never consult this.
+  ProfileChain chainForAppliedProfile(String profileId) {
+    final error = loadError;
+    if (error != null) {
+      throw ChainSettingsLoadException(loadErrorReason ?? error.toString());
+    }
+    return byProfile[profileId] ?? ProfileChain();
   }
 
   Future<void> _load() async {
@@ -253,15 +309,41 @@ class ProfileChainStore {
       final raw = prefs.getString(_key);
       if (raw == null || raw.isEmpty) return;
       final decoded = jsonDecode(raw);
-      if (decoded is! Map) return;
+      if (decoded is! Map) {
+        throw const FormatException(
+          'Stored chain settings are not a JSON object',
+        );
+      }
+      // Parse into a scratch map first: a single malformed entry must
+      // fail the whole load explicitly instead of leaving a silently
+      // partial (or empty) chain map behind.
+      final parsed = <String, ProfileChain>{};
       decoded.forEach((key, value) {
-        if (value is Map) {
-          byProfile[key.toString()] = ProfileChain.fromJson(
-            value.cast<String, dynamic>(),
+        if (value is! Map) {
+          throw FormatException(
+            'Stored chain settings entry "$key" is not a JSON object',
           );
         }
+        parsed[key.toString()] = ProfileChain.fromJson(
+          value.cast<String, dynamic>(),
+        );
       });
-    } catch (_) {}
+      byProfile.addAll(parsed);
+    } catch (e) {
+      // Recorded, logged, and surfaced at consult time (see
+      // chainForAppliedProfile) — never swallowed. ensureLoaded itself
+      // must not throw: it is called from multiple setup paths that
+      // cannot each present the failure.
+      loadError = e;
+      loadErrorReason = e.toString();
+      // Logged with the same '[APP]' prefix commonPrint uses. This
+      // store deliberately does not import commonPrint: print.dart
+      // imports state.dart, which imports this file — the cycle would
+      // drag the whole app graph into this low-level store (and its
+      // tests). The recorded error above is what carries the failure
+      // to the user; this line is the log-side trace.
+      debugPrint('[APP] Failed to load chain settings: $e');
+    }
   }
 
   Future<void> save() async {
@@ -273,6 +355,10 @@ class ProfileChainStore {
       }),
     );
     if (!saved) throw StateError('Could not save chain settings');
+    // A successful save rewrites the stored blob from the in-memory
+    // map, so a previously recorded load failure no longer applies.
+    loadError = null;
+    loadErrorReason = null;
   }
 
   /// Note: the config mutation that used to live here is now applied

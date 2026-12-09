@@ -1455,9 +1455,15 @@ class GlobalState {
       'region-names': regionNames,
       'chain-policy': await buildChainPolicyParams(
         profile,
+        // F6-1: without an explicit override this consults the store,
+        // which throws ChainSettingsLoadException when the persisted
+        // chain settings failed to load — applying the profile must
+        // fail explicitly instead of silently running without the
+        // user's chain landing. An override (the chain settings page
+        // validating a reselection) bypasses the check, so the remedy
+        // the failure notice prescribes stays reachable.
         chainOverride ??
-            ProfileChainStore.instance.byProfile[profile.id] ??
-            ProfileChain(),
+            ProfileChainStore.instance.chainForAppliedProfile(profile.id),
       ),
       'disabled-groups': scriptActive
           ? const []

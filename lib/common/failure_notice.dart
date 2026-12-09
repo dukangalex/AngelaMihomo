@@ -61,6 +61,16 @@ String? chainStaleNoticeOf(Object error) {
   return reference == null ? null : chainStaleNotice(reference);
 }
 
+/// The dedicated notice when the persisted chain settings could not be
+/// loaded at all (F6-1): the cause (stored data may be corrupted), the
+/// consequence (chain landing is NOT in effect), and the remedy
+/// (reselect the entry/exit in the chain settings, or clear the chain
+/// settings and retry). Otherwise null.
+String? chainLoadFailureNoticeOf(Object error) =>
+    error is ChainSettingsLoadException
+    ? appLocalizations.chainSettingsLoadFailed
+    : null;
+
 /// The rule-set name a core "not found rule-set: `name`" error blames,
 /// or null when [error] is not about a missing rule-set. The core raises
 /// this when any part of the assembled config (the profile's rules, or
@@ -115,6 +125,7 @@ String redactedReasonOf(Object error) =>
 /// one (stale chain selection, missing rule-set).
 String failureNoticeOf(Object error) =>
     chainStaleNoticeOf(error) ??
+    chainLoadFailureNoticeOf(error) ??
     missingRuleSetNoticeOf(error) ??
     ruleSetFileMismatchNoticeOf(error) ??
     redactedReasonOf(error);
@@ -125,6 +136,8 @@ String failureNoticeOf(Object error) =>
 String profileSwitchFailureNotice(Object error, {required bool rolledBack}) {
   final stale = chainStaleNoticeOf(error);
   if (stale != null) return stale;
+  final chainLoad = chainLoadFailureNoticeOf(error);
+  if (chainLoad != null) return chainLoad;
   final missingRuleSet = missingRuleSetNoticeOf(error);
   if (missingRuleSet != null) return missingRuleSet;
   final reason = redactedReasonOf(error);
@@ -137,6 +150,8 @@ String profileSwitchFailureNotice(Object error, {required bool rolledBack}) {
 String coreRestartFailureNotice(Object error) {
   final stale = chainStaleNoticeOf(error);
   if (stale != null) return stale;
+  final chainLoad = chainLoadFailureNoticeOf(error);
+  if (chainLoad != null) return chainLoad;
   final missingRuleSet = missingRuleSetNoticeOf(error);
   if (missingRuleSet != null) return missingRuleSet;
   return '${appLocalizations.restartCoreTitle}: ${redactedReasonOf(error)} '
@@ -147,6 +162,8 @@ String coreRestartFailureNotice(Object error) {
 String serviceToggleFailureNotice(Object error) {
   final stale = chainStaleNoticeOf(error);
   if (stale != null) return stale;
+  final chainLoad = chainLoadFailureNoticeOf(error);
+  if (chainLoad != null) return chainLoad;
   final missingRuleSet = missingRuleSetNoticeOf(error);
   if (missingRuleSet != null) return missingRuleSet;
   return appLocalizations.serviceStartStopFailed(redactedReasonOf(error));
@@ -160,6 +177,8 @@ String profileUpdateFailureNotice(
 }) {
   final stale = chainStaleNoticeOf(error);
   if (stale != null) return stale;
+  final chainLoad = chainLoadFailureNoticeOf(error);
+  if (chainLoad != null) return chainLoad;
   final missingRuleSet = missingRuleSetNoticeOf(error);
   if (missingRuleSet != null) return missingRuleSet;
   final reason = redactedReasonOf(error);

@@ -1,4 +1,9 @@
+import 'dart:convert';
+
+import 'package:angelamihomo/common/failure_notice.dart';
 import 'package:angelamihomo/common/profile_chain.dart';
+import 'package:angelamihomo/l10n/l10n.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -170,7 +175,118 @@ void main() {
     );
   });
 
+  chainLoadFailureMain();
+
   multiExitMain();
+}
+
+/// F6-1: a persisted chain blob that cannot be read or decoded must
+/// fail explicitly — the load records the error, consulting the store
+/// for an applied profile throws, and the failure maps to the dedicated
+/// localized notice — instead of silently applying no chain.
+void chainLoadFailureMain() {
+  group('chain settings load failure (F6-1)', () {
+    final store = ProfileChainStore.instance;
+
+    setUpAll(() => AppLocalizations.load(const Locale('zh', 'CN')));
+
+    setUp(() => store.resetForTesting());
+
+    test(
+      'corrupt JSON blob records loadError and the consult throws',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          'profile_chain_v1': '{not json',
+        });
+        await store.ensureLoaded();
+        expect(store.hasLoadError, isTrue);
+        expect(store.loadError, isNotNull);
+        expect(store.loadErrorReason, isNotNull);
+        expect(store.byProfile, isEmpty);
+        expect(
+          () => store.chainForAppliedProfile('p'),
+          throwsA(isA<ChainSettingsLoadException>()),
+        );
+      },
+    );
+
+    test(
+      'non-object top level and malformed entries record loadError',
+      () async {
+        SharedPreferences.setMockInitialValues({'profile_chain_v1': '["p"]'});
+        await store.ensureLoaded();
+        expect(store.hasLoadError, isTrue);
+        expect(
+          () => store.chainForAppliedProfile('p'),
+          throwsA(isA<ChainSettingsLoadException>()),
+        );
+
+        store.resetForTesting();
+        SharedPreferences.setMockInitialValues({
+          'profile_chain_v1': '{"p": 42}',
+        });
+        await store.ensureLoaded();
+        expect(store.hasLoadError, isTrue);
+        expect(store.byProfile, isEmpty);
+      },
+    );
+
+    test('failureNoticeOf maps the exception to the Chinese notice', () {
+      final notice = failureNoticeOf(
+        const ChainSettingsLoadException('FormatException: bad blob'),
+      );
+      expect(notice, contains('保存的链式设置无法读取'));
+      expect(notice, contains('链式落地当前未生效'));
+      expect(notice, contains('重新选择入口和出口'));
+      expect(notice, contains('清空链式设置后重试'));
+      expect(chainLoadFailureNoticeOf(StateError('boom')), isNull);
+    });
+
+    test('valid blob loads clean with no error', () async {
+      final chain = ProfileChain(
+        enabled: true,
+        entry: 'Entry',
+        landing: 'Exit',
+        landingProfileId: 'other',
+      );
+      SharedPreferences.setMockInitialValues({
+        'profile_chain_v1': jsonEncode({'p': chain.toJson()}),
+      });
+      await store.ensureLoaded();
+      expect(store.hasLoadError, isFalse);
+      expect(store.loadError, isNull);
+      final loaded = store.chainForAppliedProfile('p');
+      expect(loaded.enabled, isTrue);
+      expect(loaded.entry, 'Entry');
+      expect(loaded.landing, 'Exit');
+      // A profile with nothing stored consults cleanly too.
+      expect(store.chainForAppliedProfile('absent').enabled, isFalse);
+    });
+
+    test('no stored blob is not a load failure', () async {
+      SharedPreferences.setMockInitialValues({});
+      await store.ensureLoaded();
+      expect(store.hasLoadError, isFalse);
+      expect(store.chainForAppliedProfile('p').enabled, isFalse);
+    });
+
+    test('save after a failed load clears loadError', () async {
+      SharedPreferences.setMockInitialValues({'profile_chain_v1': '{not json'});
+      await store.ensureLoaded();
+      expect(store.hasLoadError, isTrue);
+      store.byProfile['p'] = ProfileChain(
+        enabled: true,
+        entry: 'Entry',
+        landing: 'Exit',
+        landingProfileId: 'other',
+      );
+      await store.save();
+      expect(store.hasLoadError, isFalse);
+      expect(store.loadError, isNull);
+      expect(store.loadErrorReason, isNull);
+      expect(store.chainForAppliedProfile('p').landing, 'Exit');
+    });
+  });
 }
 
 /// T303 storage shape, T310 semantics: the landings list still parses
