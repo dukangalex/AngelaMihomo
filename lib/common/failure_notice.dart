@@ -112,13 +112,19 @@ bool isRuleSetFileMismatch(Object error) {
 /// reason plus the remedy, instead of the core's bare wording
 /// (user directive 2026-11-17, on top of the T150 wording rule).
 String? ruleSetFileMismatchNoticeOf(Object error) =>
-    isRuleSetFileMismatch(error)
-    ? appLocalizations.ruleSetFileMismatch
-    : null;
+    isRuleSetFileMismatch(error) ? appLocalizations.ruleSetFileMismatch : null;
+
+/// The dedicated notice for a config-protection failure (T602,
+/// F-14): a stored secret could not be encrypted, so the save was
+/// aborted rather than persisted in plaintext. The wording names
+/// the consequence (nothing was saved, the previous saved
+/// configuration is unchanged) and the remedy (make the system
+/// secure storage available, then retry).
+String configProtectionFailureNotice() =>
+    appLocalizations.configProtectionFailed;
 
 /// The error's own message with credentials masked out.
-String redactedReasonOf(Object error) =>
-    redactSensitiveText(error.formatError);
+String redactedReasonOf(Object error) => redactSensitiveText(error.formatError);
 
 /// Display text for failures that have no dedicated wording: the
 /// redacted reason, or a dedicated notice when the failure class has

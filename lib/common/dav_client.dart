@@ -6,6 +6,50 @@ import 'package:angelamihomo/models/models.dart';
 import 'package:dio/dio.dart';
 import 'package:webdav_client/webdav_client.dart';
 
+/// T602 (F-14): whether saving this WebDAV address needs an explicit
+/// insecure-HTTP warning before it is used with credentials. An
+/// `http://` address sends the Basic credentials (and the backup
+/// payload) in cleartext, so a public or otherwise remote host must
+/// be confirmed by the user first. Plain HTTP stays warning-free for
+/// the legitimate local cases — loopback, private/link-local IP
+/// literals, `.local` names and single-label intranet host names —
+/// where a home/self-hosted DAV server commonly has no certificate.
+bool davAddressNeedsInsecureHttpWarning(String uri) {
+  final parsed = Uri.tryParse(uri.trim());
+  if (parsed == null || parsed.scheme.toLowerCase() != 'http') {
+    return false;
+  }
+  final host = parsed.host.toLowerCase();
+  if (host.isEmpty) return true;
+  if (host == 'localhost' || host.endsWith('.local')) return false;
+  if (!host.contains('.') && !host.contains(':')) return false;
+  final ipv4 = host.split('.').map(int.tryParse).toList();
+  if (ipv4.length == 4 && ipv4.every((part) => part != null)) {
+    final a = ipv4[0]!;
+    final b = ipv4[1]!;
+    final isPrivateOrLocal =
+        a == 10 ||
+        a == 127 ||
+        a == 0 ||
+        (a == 172 && b >= 16 && b <= 31) ||
+        (a == 192 && b == 168) ||
+        (a == 169 && b == 254);
+    return !isPrivateOrLocal;
+  }
+  if (host.contains(':')) {
+    final isLocalIpv6 =
+        host == '::1' ||
+        host.startsWith('fe8') ||
+        host.startsWith('fe9') ||
+        host.startsWith('fea') ||
+        host.startsWith('feb') ||
+        host.startsWith('fc') ||
+        host.startsWith('fd');
+    return !isLocalIpv6;
+  }
+  return true;
+}
+
 class DAVClient {
   late Client client;
   Completer<bool> pingCompleter = Completer();

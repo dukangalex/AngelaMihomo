@@ -2,9 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+// ignore: depend_on_referenced_packages
+import 'package:flutter_secure_storage_platform_interface/flutter_secure_storage_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -12,6 +16,45 @@ Config _config(String label) => Config(
   themeProps: defaultThemeProps,
   profiles: [Profile.normal(label: label)],
 );
+
+/// Simulates a broken platform secure storage (keychain
+/// unavailable): every read/write throws, so utils.encryptSecret
+/// cannot obtain its key and fails.
+class _ThrowingSecureStoragePlatform extends FlutterSecureStoragePlatform {
+  @override
+  Future<String?> read({
+    required String key,
+    required Map<String, String> options,
+  }) async => throw StateError('secure storage unavailable');
+
+  @override
+  Future<void> write({
+    required String key,
+    required String value,
+    required Map<String, String> options,
+  }) async => throw StateError('secure storage unavailable');
+
+  @override
+  Future<bool> containsKey({
+    required String key,
+    required Map<String, String> options,
+  }) async => throw StateError('secure storage unavailable');
+
+  @override
+  Future<void> delete({
+    required String key,
+    required Map<String, String> options,
+  }) async => throw StateError('secure storage unavailable');
+
+  @override
+  Future<void> deleteAll({required Map<String, String> options}) async =>
+      throw StateError('secure storage unavailable');
+
+  @override
+  Future<Map<String, String>> readAll({
+    required Map<String, String> options,
+  }) async => throw StateError('secure storage unavailable');
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -109,9 +152,7 @@ void main() {
   group('敏感字段落盘加密（T249）', () {
     Config secretConfig() => Config(
       themeProps: defaultThemeProps,
-      appSetting: defaultAppSettingProps.copyWith(
-        backupPassword: 'backup-pw',
-      ),
+      appSetting: defaultAppSettingProps.copyWith(backupPassword: 'backup-pw'),
       dav: const DAV(
         uri: 'https://dav.example.com',
         user: 'dav-user',
@@ -174,6 +215,74 @@ void main() {
     });
   });
 
+  group('加密失败时不静默明文落盘（T602 F-14）', () {
+    Config secretConfig() => Config(
+      themeProps: defaultThemeProps,
+      dav: const DAV(
+        uri: 'https://dav.example.com',
+        user: 'dav-user',
+        password: 'dav-pw',
+      ),
+      profiles: [
+        Profile(
+          id: 'p1',
+          label: 'protect-failure-profile',
+          url: 'https://sub.example.com/feed?token=sekrit',
+          autoUpdateDuration: const Duration(hours: 24),
+        ),
+      ],
+    );
+
+    final notices = <String>[];
+    late void Function(String) originalReporter;
+
+    setUpAll(() async {
+      // The protection notice is localized text; load the English
+      // catalogue the way failure_notice_test loads zh_CN.
+      await AppLocalizations.load(const Locale('en'));
+    });
+
+    setUp(() {
+      notices.clear();
+      originalReporter = Preferences.protectionFailureReporter;
+      Preferences.protectionFailureReporter = notices.add;
+    });
+
+    tearDown(() {
+      Preferences.protectionFailureReporter = originalReporter;
+      FlutterSecureStorage.setMockInitialValues({});
+      utils.resetSecretKeyCache();
+    });
+
+    test('加密失败：保存中止、不写明文、通知用户', () async {
+      FlutterSecureStoragePlatform.instance = _ThrowingSecureStoragePlatform();
+      utils.resetSecretKeyCache();
+
+      final saved = await preferences.saveConfig(secretConfig());
+
+      expect(saved, isFalse);
+      // Nothing was persisted at all, so no plaintext secret can be
+      // sitting in the config file.
+      expect(await File(path).exists(), isFalse);
+      expect(notices, hasLength(1));
+      expect(notices.single, contains('could not be encrypted'));
+    });
+
+    test('加密恢复后同一配置可正常加密保存', () async {
+      FlutterSecureStoragePlatform.instance = _ThrowingSecureStoragePlatform();
+      utils.resetSecretKeyCache();
+      expect(await preferences.saveConfig(secretConfig()), isFalse);
+
+      FlutterSecureStorage.setMockInitialValues({});
+      utils.resetSecretKeyCache();
+      expect(await preferences.saveConfig(secretConfig()), isTrue);
+      final raw = await File(path).readAsString();
+      expect(raw, contains('ENC2~'));
+      expect(raw, isNot(contains('dav-pw')));
+      expect(raw, isNot(contains('sekrit')));
+    });
+  });
+
   group('背景水印存量默认值迁移（T400）', () {
     Config watermarkConfig(bool value) => _config('wm').copyWith(
       appSetting: defaultAppSettingProps.copyWith(dashboardWatermark: value),
@@ -225,9 +334,9 @@ void main() {
     const apple = 'https://www.apple.com/library/test/success.html';
     const gstatic = 'https://www.gstatic.com/generate_204';
 
-    Config testUrlConfig(String url) => _config('tu').copyWith(
-      appSetting: defaultAppSettingProps.copyWith(testUrl: url),
-    );
+    Config testUrlConfig(String url) => _config(
+      'tu',
+    ).copyWith(appSetting: defaultAppSettingProps.copyWith(testUrl: url));
 
     Future<String?> savedTestUrl() async {
       final file = File(path);

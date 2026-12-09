@@ -487,6 +487,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "backupUploadAnyway": MessageLookupByLibrary.simpleMessage(
       "همین‌طور بارگذاری کن",
     ),
+    "configProtectionFailed": MessageLookupByLibrary.simpleMessage("رمزگذاری اطلاعات ورود برای ذخیره‌سازی ممکن نشد، بنابراین پیکربندی ذخیره نشد. پیکربندی ذخیره‌شده قبلی بدون تغییر باقی مانده است. بررسی کنید که ذخیره‌سازی امن سیستم (کی‌چین) در دسترس باشد و دوباره تلاش کنید."),
+    "legacyBackupCredentialsWarning": MessageLookupByLibrary.simpleMessage("این نسخه پشتیبان از نسخه‌ای قدیمی است: اطلاعات ورود WebDAV در آن فقط به‌صورت سطحی مبهم شده و واقعاً رمزگذاری نشده است، بنابراین هر کسی که بتواند فایل پشتیبان را بخواند می‌تواند آن‌ها را بازیابی کند. با فایل‌های پشتیبان قدیمی مانند گذرواژه‌های متنی ساده رفتار کنید — آن‌ها را خصوصی نگه دارید یا حذف کنید و اگر نسخه پشتیبان قدیمی ممکن است به اشتراک گذاشته شده باشد، گذرواژه WebDAV را تغییر دهید."),
+    "davHttpWarning": MessageLookupByLibrary.simpleMessage("این نشانی WebDAV از HTTP رمزگذاری‌نشده استفاده می‌کند: نام کاربری، گذرواژه و داده‌های پشتیبان شما به‌صورت متن ساده منتقل می‌شوند و دیگران در مسیر شبکه می‌توانند آن‌ها را بخوانند. به‌جای آن از نشانی HTTPS استفاده کنید یا فقط در شبکه‌ای که کاملاً به آن اعتماد دارید ادامه دهید."),
+    "davUseHttpAnyway": MessageLookupByLibrary.simpleMessage("استفاده از HTTP"),
     "basicConfig": MessageLookupByLibrary.simpleMessage("تنظیمات هسته"),
     "basicConfigDesc": MessageLookupByLibrary.simpleMessage(
       "تغییر کلی تنظیمات هسته",
