@@ -203,6 +203,20 @@
                 android:value="true" />
         </service>
 
+        <!-- T598: the app's own FileProvider, used only to hand the
+             downloaded update APK to the system installer. This is a
+             real androidx FileProvider; the .FilesProvider below is a
+             DocumentsProvider and must not be reused for that. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_file_paths" />
+        </provider>
+
         <provider
             android:name=".FilesProvider"
             android:authorities="${applicationId}.files"

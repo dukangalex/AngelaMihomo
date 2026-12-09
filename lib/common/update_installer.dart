@@ -6,9 +6,10 @@ import 'package:angelamihomo/common/data_signature.dart';
 import 'package:angelamihomo/common/http.dart';
 import 'package:angelamihomo/common/path.dart';
 import 'package:angelamihomo/common/release_updates.dart';
+import 'package:angelamihomo/plugins/app.dart';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
-import 'package:open_filex/open_filex.dart';
+import 'package:flutter/foundation.dart';
 
 /// Pause / resume handle for [UpdateInstaller.downloadPausable].
 /// Pausing pauses the response stream's subscription, which stops
@@ -207,9 +208,30 @@ class UpdateInstaller {
 
   /// Hands the verified package to the platform's own installer.
   /// Returns an error description when the hand-off itself failed.
-  Future<String?> launchInstaller(File file) async {
+  Future<String?> launchInstaller(File file) {
+    return launchInstallerOn(
+      file,
+      isWindows: Platform.isWindows,
+      isMacOS: Platform.isMacOS,
+      isLinux: Platform.isLinux,
+      isAndroid: Platform.isAndroid,
+    );
+  }
+
+  /// The platform branching behind [launchInstaller], split out so
+  /// tests can exercise branches the host OS cannot reach (above all
+  /// the Android branch — see the T598 aged-process regression tests
+  /// in test/common/update_installer_test.dart).
+  @visibleForTesting
+  Future<String?> launchInstallerOn(
+    File file, {
+    required bool isWindows,
+    required bool isMacOS,
+    required bool isLinux,
+    required bool isAndroid,
+  }) async {
     try {
-      if (Platform.isWindows && file.path.toLowerCase().endsWith('.exe')) {
+      if (isWindows && file.path.toLowerCase().endsWith('.exe')) {
         // Inno Setup installer: run it directly; it elevates itself.
         await Process.start(
           file.path,
@@ -218,18 +240,40 @@ class UpdateInstaller {
         );
         return null;
       }
-      if (Platform.isMacOS) {
+      if (isWindows) {
+        // Portable .zip: open it with the system default handler.
+        // This used to fall through to open_filex; it now goes
+        // through rundll32's FileProtocolHandler instead. No shell
+        // is involved — the path (this app's own sanitized temp
+        // file name, see localAssetFileName) is passed as a single
+        // verbatim argument, so it can never be reinterpreted as
+        // shell syntax the way a `cmd /c start` line could.
+        final res = await Process.run('rundll32.exe', [
+          'url.dll,FileProtocolHandler',
+          file.path,
+        ]);
+        return res.exitCode == 0 ? null : 'rundll32 exited ${res.exitCode}';
+      }
+      if (isMacOS) {
         final res = await Process.run('open', [file.path]);
         return res.exitCode == 0 ? null : 'open exited ${res.exitCode}';
       }
-      if (Platform.isLinux) {
+      if (isLinux) {
         final res = await Process.run('xdg-open', [file.path]);
         return res.exitCode == 0 ? null : 'xdg-open exited ${res.exitCode}';
       }
-      // Android (APK → system installer) and any other platform: the
-      // system file opener resolves the right handler.
-      final result = await OpenFilex.open(file.path);
-      return result.type == ResultType.done ? null : result.message;
+      if (isAndroid) {
+        // T598: the APK hand-off goes through the app's own
+        // engine-scoped plugin channel, never an Activity-scoped
+        // third-party channel — open_filex cleared its handler on
+        // Activity detach and never restored it, so in an aged
+        // process the update died at this last step with a
+        // MissingPluginException. AppPlugin is re-registered on
+        // every Activity attach and its channel lives as long as
+        // the (cached) engine does.
+        return await app.launchInstaller(file.path);
+      }
+      return 'no installer launcher for this platform';
     } catch (e) {
       return e.toString();
     }

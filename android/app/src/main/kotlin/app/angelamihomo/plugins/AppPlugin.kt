@@ -16,6 +16,7 @@ import android.util.Base64
 import android.widget.Toast
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.content.getSystemService
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
@@ -314,7 +315,69 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
             "openFcmDiagnostics" -> {
                 result.success(openFcmDiagnostics())
             }
+            "launchInstaller" -> {
+                val path = call.argument<String>("path")
+                if (path == null) {
+                    result.error("INVALID_ARGUMENT", "launchInstaller: path is null", null)
+                } else {
+                    launchInstaller(path, result)
+                }
+            }
             else -> result.notImplemented()
+        }
+    }
+
+    /**
+     * T598: launches the system package installer for a downloaded
+     * update APK. This lives on the app's own plugin on purpose: the
+     * "app" MethodChannel is engine-scoped and MainActivity re-adds
+     * this plugin (guarded) in configureFlutterEngine on every
+     * Activity attach, so the handler survives Activity rebuilds for
+     * the whole process lifetime. The third-party open_filex channel
+     * did not — it cleared its handler on Activity detach and never
+     * restored it, which is exactly the MissingPluginException the
+     * in-app update flow hit in aged processes.
+     *
+     * ACTION_VIEW with the APK MIME type is used rather than
+     * ACTION_INSTALL_PACKAGE: ACTION_VIEW is the documented,
+     * OEM-supported route to the package installer (and the
+     * unknown-sources consent flow on Android 8+), while
+     * ACTION_INSTALL_PACKAGE is deprecated and ignored by several
+     * OEM installers. The APK is exposed through the app's own
+     * FileProvider (authority `${applicationId}.fileprovider`, see
+     * AndroidManifest + res/xml/update_file_paths.xml) — NOT through
+     * the `${applicationId}.files` DocumentsProvider, which serves
+     * the documents UI and must not be reused for this.
+     */
+    private fun launchInstaller(path: String, result: Result) {
+        try {
+            val context = AngelaMihomoApplication.getAppContext()
+            val file = File(path)
+            if (!file.isFile) {
+                result.error("FILE_NOT_FOUND", "Update package not found: $path", null)
+                return
+            }
+            val uri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                file,
+            )
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                // Required when starting from the application context
+                // (aged process, no live Activity); harmless otherwise.
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            val activity = activityRef?.get()
+            if (activity != null) {
+                activity.startActivity(intent)
+            } else {
+                context.startActivity(intent)
+            }
+            result.success(null)
+        } catch (e: Exception) {
+            result.error("INSTALLER_LAUNCH_FAILED", e.message ?: e.toString(), null)
         }
     }
 
@@ -578,20 +641,32 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
         } == true
     }.getOrDefault(false)
 
+    private fun registerActivityListeners(binding: ActivityPluginBinding) {
+        if (isActivityAttached) return
+        isActivityAttached = true
+        binding.addActivityResultListener(::onActivityResult)
+        binding.addRequestPermissionsResultListener(::onRequestPermissionsResultListener)
+    }
+
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
         activityRef = WeakReference(binding.activity)
-        if (!isActivityAttached) {
-            isActivityAttached = true
-            binding.addActivityResultListener(::onActivityResult)
-            binding.addRequestPermissionsResultListener(::onRequestPermissionsResultListener)
-        }
+        registerActivityListeners(binding)
     }
 
     override fun onDetachedFromActivityForConfigChanges() {
         activityRef = null
+        // F5-4: the listeners were registered on the binding that is now
+        // going away, and that binding takes them with it. The attached
+        // flag must therefore reset here — mirroring the full detach —
+        // otherwise onReattachedToActivityForConfigChanges would see the
+        // flag still set, skip re-registering on the NEW binding, and the
+        // VPN permission result would keep arriving on a dead binding
+        // (silently dropped) for the rest of the process lifetime.
+        isActivityAttached = false
     }
     override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) {
         activityRef = WeakReference(binding.activity)
+        registerActivityListeners(binding)
     }
     override fun onDetachedFromActivity() {
         channel.invokeMethod("exit", null)
