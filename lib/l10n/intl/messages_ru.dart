@@ -407,6 +407,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "appAccessControlDesc": MessageLookupByLibrary.simpleMessage(
       "Для каждого приложения отдельно: через прокси или напрямую",
     ),
+    "accessGuideTitle": MessageLookupByLibrary.simpleMessage(
+      "Справка по маршрутизации приложений",
+    ),
+    "accessGuideWhatTitle": MessageLookupByLibrary.simpleMessage(
+      "Что такое маршрутизация по приложениям?",
+    ),
+    "accessGuideWhatBody": MessageLookupByLibrary.simpleMessage(
+      "Маршрутизация по приложениям позволяет для каждого приложения выбрать, идёт ли его трафик через прокси или напрямую. Включите «Маршрутизацию приложений», выберите режим — «Белый список» (только выбранные приложения используют VPN-туннель) или «Чёрный список» (все приложения, кроме выбранных), — и отметьте приложения. Неотмеченные приложения следуют правилу режима по умолчанию.",
+    ),
+    "accessGuideAppListTitle": MessageLookupByLibrary.simpleMessage(
+      "Почему приложение видит установленные приложения",
+    ),
+    "accessGuideAppListBody": MessageLookupByLibrary.simpleMessage(
+      "Чтобы построить список приложений на предыдущем экране, это приложение заявляет разрешение Android QUERY_ALL_PACKAGES, которое позволяет перечислять установленные на устройстве приложения — только их названия и имена пакетов, ничего больше. Без этой возможности маршрутизация по приложениям не работает: приложению нужно знать, какие приложения есть на устройстве, чтобы вы могли их выбрать, а ядру — сопоставлять каждое соединение с приложением, которое его создало. Список установленных приложений читается и используется только на этом устройстве и только для этой функции. Он никогда не отправляется, не передаётся третьим лицам и не записывается в резервные копии или журналы.",
+    ),
     "appDesc": MessageLookupByLibrary.simpleMessage("Настройки приложения"),
     "application": MessageLookupByLibrary.simpleMessage("Приложение"),
     "applicationDesc": MessageLookupByLibrary.simpleMessage(

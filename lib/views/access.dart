@@ -7,6 +7,7 @@ import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/plugins/app.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
+import 'package:angelamihomo/views/access_guide.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -109,6 +110,23 @@ class _AccessViewState extends ConsumerState<AccessView>
       return;
     }
     _checkPermissionAndLoadPackages(interactive: false);
+  }
+
+  // T602 (F-11): the guide entry rule (apple-fusion-spec §5,
+  // same pattern as converter_hub.dart): the info icon beside
+  // the App Access Control item jumps to the per-app routing
+  // guide's matching section — here the section explaining
+  // the QUERY_ALL_PACKAGES capability behind the app list.
+  void _openGuide(AccessGuideSection section) {
+    BaseNavigator.push(context, AccessGuidePage(initialSection: section));
+  }
+
+  Widget _infoButton(AccessGuideSection section) {
+    return IconButton(
+      icon: const Icon(Icons.info_outline, size: 20),
+      tooltip: appLocalizations.accessGuideTitle,
+      onPressed: () => _openGuide(section),
+    );
   }
 
   void _completeLoadingIfNeeded() {
@@ -513,21 +531,31 @@ class _AccessViewState extends ConsumerState<AccessView>
             padding: const EdgeInsets.only(left: 16, right: 16, top: 12),
             child: CommonCard(
               type: CommonCardType.filled,
-              child: ListItem.switchItem(
-                title: Text(appLocalizations.appAccessControl),
-                subtitle: Text(appLocalizations.appAccessControlDesc),
-                trailing: accessControl.enable ? _buildRefreshButton() : null,
-                delegate: SwitchDelegate(
-                  value: accessControl.enable,
-                  onChanged: (enable) {
-                    ref
-                        .read(vpnSettingProvider.notifier)
-                        .updateState(
-                          (state) =>
-                              state.copyWith.accessControl(enable: enable),
-                        );
-                  },
-                ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: ListItem.switchItem(
+                      title: Text(appLocalizations.appAccessControl),
+                      subtitle: Text(appLocalizations.appAccessControlDesc),
+                      trailing: accessControl.enable
+                          ? _buildRefreshButton()
+                          : null,
+                      delegate: SwitchDelegate(
+                        value: accessControl.enable,
+                        onChanged: (enable) {
+                          ref
+                              .read(vpnSettingProvider.notifier)
+                              .updateState(
+                                (state) => state.copyWith.accessControl(
+                                  enable: enable,
+                                ),
+                              );
+                        },
+                      ),
+                    ),
+                  ),
+                  _infoButton(AccessGuideSection.appList),
+                ],
               ),
             ),
           ),

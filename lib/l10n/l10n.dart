@@ -2620,6 +2620,51 @@ class AppLocalizations {
     );
   }
 
+  String get accessGuideTitle {
+    return Intl.message(
+      'Per-App Routing Guide',
+      name: 'accessGuideTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get accessGuideWhatTitle {
+    return Intl.message(
+      'What is per-app routing?',
+      name: 'accessGuideWhatTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get accessGuideWhatBody {
+    return Intl.message(
+      'Per-app routing lets you choose, app by app, whether an app\'s traffic goes through the proxy or connects directly. Turn on App Access Control, pick a mode — Allow list (only the apps you select use the VPN tunnel) or Block list (every app except the ones you select) — then tick the apps. Apps you do not select follow the mode\'s default.',
+      name: 'accessGuideWhatBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get accessGuideAppListTitle {
+    return Intl.message(
+      'Why this app can see your installed apps',
+      name: 'accessGuideAppListTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get accessGuideAppListBody {
+    return Intl.message(
+      'To build the app list on the previous screen, this app declares Android\'s QUERY_ALL_PACKAGES permission, which lets it enumerate the apps installed on this device — their names and package names, nothing more. Per-app routing cannot work without it: the app has to know which apps exist before you can pick them, and the core has to match each connection to the app that made it. The installed-app list is read and used only on this device, for this feature alone. It is never uploaded, shared, or written into backups or logs.',
+      name: 'accessGuideAppListBody',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Only route selected apps through VPN`
   String get accessControlAllowDesc {
     return Intl.message(
