@@ -441,6 +441,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "builtInScript": MessageLookupByLibrary.simpleMessage("內建腳本"),
     "bundleAddUrl": MessageLookupByLibrary.simpleMessage("訂閱連結"),
     "bundleAddUrlDesc": MessageLookupByLibrary.simpleMessage("匯入為新訂閱並加入成員"),
+    "bundleCheckFailed": MessageLookupByLibrary.simpleMessage("內置數據校驗失敗"),
     "bundleCollapse": MessageLookupByLibrary.simpleMessage("收起成員訂閱"),
     "bundleCollapseDesc": MessageLookupByLibrary.simpleMessage(
       "開啟後配置列表中只顯示合併後的訂閱資訊，點按卡片右下角可展開或收起",
@@ -1251,6 +1252,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "ipLookupResolveFailed": MessageLookupByLibrary.simpleMessage("無法解析該網域"),
     "ipLookupResult": MessageLookupByLibrary.simpleMessage("查詢結果"),
     "ipPrivacyProtection": MessageLookupByLibrary.simpleMessage("隱藏 IP 顯示"),
+    "ipQueryFailed": MessageLookupByLibrary.simpleMessage("查詢失敗。請檢查網絡後重試。"),
     "ipRiskAlert": MessageLookupByLibrary.simpleMessage("IP 風險提示"),
     "ipRiskAmountHigh": MessageLookupByLibrary.simpleMessage("較多"),
     "ipRiskAmountLow": MessageLookupByLibrary.simpleMessage("較少"),
@@ -1293,6 +1295,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "ipRiskNoteWarningVeryHigh": MessageLookupByLibrary.simpleMessage(
       "如果看到來自該 IP 的網頁流量，極有可能是欺詐分子在活動。",
+    ),
+    "ipRiskParseFailed": MessageLookupByLibrary.simpleMessage(
+      "風險結果讀取失敗。請稍後重試。",
     ),
     "ipRiskProxyType": MessageLookupByLibrary.simpleMessage("代理類型"),
     "ipRiskPublicProxy": MessageLookupByLibrary.simpleMessage("公共代理"),
@@ -2079,42 +2084,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "rootEbpfHelp": MessageLookupByLibrary.simpleMessage(
       "目前內核沒有開放 eBPF，BPF2SOCKS 無法運行。請選擇其它 Root 模式，或換用開啟 eBPF 的內核。",
     ),
-    "rootErrBpfMissing": MessageLookupByLibrary.simpleMessage(
-      "bpf2socks 元件檔案缺失（安裝可能已損壞），BPF2SOCKS 無法啟動。請重新安裝本應用，或改用 TPROXY / TUN(Root) 模式。",
-    ),
-    "rootErrBpfStartFailed": MessageLookupByLibrary.simpleMessage(
-      "啟動 bpf2socks 失敗。請重試，或改用其它模式；詳細原因見應用日誌。",
-    ),
-    "rootErrCoreExecMissing": MessageLookupByLibrary.simpleMessage(
-      "本安裝包缺少核心可執行檔，Root 模式無法啟動。請重新安裝完整的安裝包，或繼續使用 VPN 模式。",
-    ),
-    "rootErrCoreExecUnpackFailed": MessageLookupByLibrary.simpleMessage(
-      "為 Root 模式解壓核心可執行檔失敗（安裝包內的副本可能已損壞）。請清理一些儲存空間後重試；若仍失敗，請重新安裝本應用，或繼續使用 VPN 模式。",
-    ),
-    "rootErrCoreLaunchFailed": MessageLookupByLibrary.simpleMessage(
-      "以 Root 身分啟動核心失敗。請確認 Root 授權仍然有效，然後重試；詳細原因見應用日誌。",
-    ),
-    "rootErrHevMissing": MessageLookupByLibrary.simpleMessage(
-      "hev-socks5-tunnel 元件檔案缺失（安裝可能已損壞），TUN2SOCKS 無法啟動。請重新安裝本應用，或改用 TPROXY / TUN(Root) 模式。",
-    ),
-    "rootErrHevStartFailed": MessageLookupByLibrary.simpleMessage(
-      "啟動 hev-socks5-tunnel 失敗。請重試，或改用其它模式；詳細原因見應用日誌。",
-    ),
-    "rootErrNoSu": MessageLookupByLibrary.simpleMessage(
-      "未找到 su：這台裝置似乎沒有 Root。請先用 Magisk、KernelSU 或 APatch 為裝置取得 Root，或繼續使用 VPN 模式。",
-    ),
-    "rootErrRulesApplyFailed": MessageLookupByLibrary.simpleMessage(
-      "套用網路規則失敗，已復原全部規則。請查看操作說明中的常見問題，或改用其它模式；詳細原因見應用日誌。",
-    ),
-    "rootErrStartFailed": MessageLookupByLibrary.simpleMessage(
-      "Root 模式啟動失敗。請確認已授予 Root 權限後重試，或切回 VPN 模式；詳細原因見應用日誌。",
-    ),
-    "rootErrSuDenied": MessageLookupByLibrary.simpleMessage(
-      "Root 授權未通過：su 拒絕了本應用。請在 Root 管理器的超級使用者清單中允許本應用，然後重試。",
-    ),
-    "rootErrSuNotUid0": MessageLookupByLibrary.simpleMessage(
-      "su 已回應，但沒有給本應用 Root 身分。請在 Root 管理器中授予本應用超級使用者權限，然後重試。",
-    ),
     "rootGuide": MessageLookupByLibrary.simpleMessage("操作說明"),
     "rootGuideNotes": MessageLookupByLibrary.simpleMessage("注意事項"),
     "rootGuidePrereq": MessageLookupByLibrary.simpleMessage("前置條件"),
@@ -2191,6 +2160,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleSort": MessageLookupByLibrary.simpleMessage("規則排序"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("規則目標"),
     "rulesCount": MessageLookupByLibrary.simpleMessage("路由規則"),
+    "rulesetCheckFailed": MessageLookupByLibrary.simpleMessage("規則集校驗失敗"),
     "runMode": MessageLookupByLibrary.simpleMessage("運行模式"),
     "runModeBpf2socks": MessageLookupByLibrary.simpleMessage("BPF2SOCKS（Root）"),
     "runModeBpf2socksDesc": MessageLookupByLibrary.simpleMessage(

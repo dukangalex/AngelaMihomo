@@ -151,7 +151,7 @@ void main() {
           id: 'profiles',
           section: PageLabel.profiles,
           kind: ChainStationKind.face,
-          name: '订阅',
+          name: '配置',
         ),
         const ChainStation(
           id: 'profiles.nodes',

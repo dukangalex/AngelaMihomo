@@ -345,12 +345,10 @@ class ApplicationState extends ConsumerState<Application>
     if (!shouldRun) {
       _autoUpdateGroupTaskTimer?.cancel();
       _autoUpdateGroupTaskTimer = null;
-      if (!system.isDesktop) {
-        _autoUpdateProfilesTaskTimer?.cancel();
-        _autoUpdateProfilesTaskTimer = null;
-        _autoUpdateDataTaskTimer?.cancel();
-        _autoUpdateDataTaskTimer = null;
-      }
+      _autoUpdateProfilesTaskTimer?.cancel();
+      _autoUpdateProfilesTaskTimer = null;
+      _autoUpdateDataTaskTimer?.cancel();
+      _autoUpdateDataTaskTimer = null;
       return;
     }
     if (_autoUpdateGroupTaskTimer == null) {

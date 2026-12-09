@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:angelamihomo/common/app_localizations.dart';
 import 'package:angelamihomo/common/constant.dart';
 import 'package:angelamihomo/common/data_signature.dart';
 import 'package:angelamihomo/common/path.dart';
@@ -260,7 +261,7 @@ class DataIntegrityService {
       bundleError = e.message;
     } catch (_) {
       bundleOk = false;
-      bundleError = 'bundle check failed';
+      bundleError = appLocalizations.bundleCheckFailed;
     }
 
     var rulesetChecked = 0;
@@ -287,7 +288,7 @@ class DataIntegrityService {
     } on StateError catch (e) {
       rulesetError = e.message;
     } catch (_) {
-      rulesetError = 'ruleset check failed';
+      rulesetError = appLocalizations.rulesetCheckFailed;
     }
 
     final status = DataIntegrityStatus(

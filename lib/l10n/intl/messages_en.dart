@@ -537,6 +537,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "bundleAddUrlDesc": MessageLookupByLibrary.simpleMessage(
       "Import as a new subscription and add it",
     ),
+    "bundleCheckFailed": MessageLookupByLibrary.simpleMessage(
+      "Bundle check failed",
+    ),
     "bundleCollapse": MessageLookupByLibrary.simpleMessage("Collapse members"),
     "bundleCollapseDesc": MessageLookupByLibrary.simpleMessage(
       "When enabled, only merged subscription info is shown in the list; tap the bottom-right corner of the card to expand or collapse",
@@ -1583,6 +1586,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "ipPrivacyProtection": MessageLookupByLibrary.simpleMessage(
       "Hide IP Display",
     ),
+    "ipQueryFailed": MessageLookupByLibrary.simpleMessage(
+      "Query failed. Check your network and try again.",
+    ),
     "ipRiskAlert": MessageLookupByLibrary.simpleMessage("IP Risk Alert"),
     "ipRiskAmountHigh": MessageLookupByLibrary.simpleMessage("High"),
     "ipRiskAmountLow": MessageLookupByLibrary.simpleMessage("Low"),
@@ -1641,6 +1647,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "ipRiskNoteWarningVeryHigh": MessageLookupByLibrary.simpleMessage(
       "Web traffic from this IP is very likely to come from fraudsters.",
+    ),
+    "ipRiskParseFailed": MessageLookupByLibrary.simpleMessage(
+      "The risk result could not be read. Please try again later.",
     ),
     "ipRiskProxyType": MessageLookupByLibrary.simpleMessage("Proxy type"),
     "ipRiskPublicProxy": MessageLookupByLibrary.simpleMessage("Public proxy"),
@@ -2673,42 +2682,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "rootEbpfHelp": MessageLookupByLibrary.simpleMessage(
       "This kernel does not expose eBPF, so BPF2SOCKS cannot run. Pick another root mode, or use a kernel with eBPF enabled.",
     ),
-    "rootErrBpfMissing": MessageLookupByLibrary.simpleMessage(
-      "The bpf2socks component file is missing (the installation may be damaged), so BPF2SOCKS cannot start. Reinstall the app, or use TPROXY or TUN (Root) instead.",
-    ),
-    "rootErrBpfStartFailed": MessageLookupByLibrary.simpleMessage(
-      "Starting bpf2socks failed. Try again, or pick another mode. Details are in the app log.",
-    ),
-    "rootErrCoreExecMissing": MessageLookupByLibrary.simpleMessage(
-      "The core executable is missing from this build, so root modes cannot start. Reinstall a complete build, or keep using VPN mode.",
-    ),
-    "rootErrCoreExecUnpackFailed": MessageLookupByLibrary.simpleMessage(
-      "Unpacking the core executable for root modes failed (the bundled copy may be damaged). Free up storage space, then try again; if it keeps failing, reinstall the app or keep using VPN mode.",
-    ),
-    "rootErrCoreLaunchFailed": MessageLookupByLibrary.simpleMessage(
-      "Launching the core as root failed. Make sure root access is still granted, then try again. Details are in the app log.",
-    ),
-    "rootErrHevMissing": MessageLookupByLibrary.simpleMessage(
-      "The hev-socks5-tunnel component file is missing (the installation may be damaged), so TUN2SOCKS cannot start. Reinstall the app, or use TPROXY or TUN (Root) instead.",
-    ),
-    "rootErrHevStartFailed": MessageLookupByLibrary.simpleMessage(
-      "Starting hev-socks5-tunnel failed. Try again, or pick another mode. Details are in the app log.",
-    ),
-    "rootErrNoSu": MessageLookupByLibrary.simpleMessage(
-      "No su binary found: this device does not appear to be rooted. Root the device with Magisk, KernelSU or APatch first, or keep using VPN mode.",
-    ),
-    "rootErrRulesApplyFailed": MessageLookupByLibrary.simpleMessage(
-      "Applying the network rules failed, and all rules were rolled back. See the operation guide\'s troubleshooting section, or pick another mode. Details are in the app log.",
-    ),
-    "rootErrStartFailed": MessageLookupByLibrary.simpleMessage(
-      "Root mode failed to start. Make sure root access is granted, then try again, or switch back to VPN mode. Details are in the app log.",
-    ),
-    "rootErrSuDenied": MessageLookupByLibrary.simpleMessage(
-      "Root was not granted: su refused this app. Allow this app in your root manager\'s superuser list, then try again.",
-    ),
-    "rootErrSuNotUid0": MessageLookupByLibrary.simpleMessage(
-      "su answered, but did not give this app a root identity. Grant this app superuser rights in your root manager, then try again.",
-    ),
     "rootGuide": MessageLookupByLibrary.simpleMessage("Operation Guide"),
     "rootGuideNotes": MessageLookupByLibrary.simpleMessage("Notes"),
     "rootGuidePrereq": MessageLookupByLibrary.simpleMessage("Prerequisites"),
@@ -2821,6 +2794,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleSort": MessageLookupByLibrary.simpleMessage("Rule Order"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("Rule Target"),
     "rulesCount": MessageLookupByLibrary.simpleMessage("Rules"),
+    "rulesetCheckFailed": MessageLookupByLibrary.simpleMessage(
+      "Ruleset check failed",
+    ),
     "runMode": MessageLookupByLibrary.simpleMessage("Run Mode"),
     "runModeBpf2socks": MessageLookupByLibrary.simpleMessage(
       "BPF2SOCKS (Root)",

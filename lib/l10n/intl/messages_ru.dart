@@ -565,6 +565,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "bundleAddUrlDesc": MessageLookupByLibrary.simpleMessage(
       "Импортировать как новую подписку и добавить",
     ),
+    "bundleCheckFailed": MessageLookupByLibrary.simpleMessage(
+      "Проверка встроенных данных не удалась",
+    ),
     "bundleCollapse": MessageLookupByLibrary.simpleMessage(
       "Свернуть участников",
     ),
@@ -1653,6 +1656,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "ipLookupResult": MessageLookupByLibrary.simpleMessage("Результаты"),
     "ipPrivacyProtection": MessageLookupByLibrary.simpleMessage("Скрыть IP"),
+    "ipQueryFailed": MessageLookupByLibrary.simpleMessage(
+      "Запрос не удался. Проверьте сеть и повторите попытку.",
+    ),
     "ipRiskAlert": MessageLookupByLibrary.simpleMessage(
       "Предупреждение о риске IP",
     ),
@@ -1719,6 +1725,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "ipRiskNoteWarningVeryHigh": MessageLookupByLibrary.simpleMessage(
       "Веб-трафик с этого IP с очень высокой вероятностью связан с мошенниками.",
+    ),
+    "ipRiskParseFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось прочитать результат проверки риска. Повторите попытку позже.",
     ),
     "ipRiskProxyType": MessageLookupByLibrary.simpleMessage("Тип прокси"),
     "ipRiskPublicProxy": MessageLookupByLibrary.simpleMessage(
@@ -2803,42 +2812,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "rootEbpfHelp": MessageLookupByLibrary.simpleMessage(
       "Это ядро не предоставляет eBPF, поэтому BPF2SOCKS работать не может. Выберите другой root-режим или используйте ядро с включённым eBPF.",
     ),
-    "rootErrBpfMissing": MessageLookupByLibrary.simpleMessage(
-      "Файл компонента bpf2socks отсутствует (установка может быть повреждена), поэтому BPF2SOCKS не может запуститься. Переустановите приложение или используйте вместо него TPROXY или TUN (Root).",
-    ),
-    "rootErrBpfStartFailed": MessageLookupByLibrary.simpleMessage(
-      "Не удалось запустить bpf2socks. Попробуйте ещё раз или выберите другой режим. Подробности — в журнале приложения.",
-    ),
-    "rootErrCoreExecMissing": MessageLookupByLibrary.simpleMessage(
-      "В этой сборке отсутствует исполняемый файл ядра, поэтому root-режимы не могут запуститься. Переустановите полную сборку или продолжайте пользоваться режимом VPN.",
-    ),
-    "rootErrCoreExecUnpackFailed": MessageLookupByLibrary.simpleMessage(
-      "Не удалось распаковать исполняемый файл ядра для root-режимов (встроенная копия может быть повреждена). Освободите место в хранилище и попробуйте ещё раз; если сбой повторяется, переустановите приложение или продолжайте пользоваться режимом VPN.",
-    ),
-    "rootErrCoreLaunchFailed": MessageLookupByLibrary.simpleMessage(
-      "Не удалось запустить ядро от root. Убедитесь, что root-доступ по-прежнему выдан, и попробуйте ещё раз. Подробности — в журнале приложения.",
-    ),
-    "rootErrHevMissing": MessageLookupByLibrary.simpleMessage(
-      "Файл компонента hev-socks5-tunnel отсутствует (установка может быть повреждена), поэтому TUN2SOCKS не может запуститься. Переустановите приложение или используйте вместо него TPROXY или TUN (Root).",
-    ),
-    "rootErrHevStartFailed": MessageLookupByLibrary.simpleMessage(
-      "Не удалось запустить hev-socks5-tunnel. Попробуйте ещё раз или выберите другой режим. Подробности — в журнале приложения.",
-    ),
-    "rootErrNoSu": MessageLookupByLibrary.simpleMessage(
-      "Бинарный файл su не найден: это устройство, по-видимому, не имеет root-доступа. Сначала получите root на устройстве с помощью Magisk, KernelSU или APatch либо продолжайте пользоваться режимом VPN.",
-    ),
-    "rootErrRulesApplyFailed": MessageLookupByLibrary.simpleMessage(
-      "Не удалось применить сетевые правила, и все правила были откатаны. См. раздел устранения неполадок в руководстве по работе или выберите другой режим. Подробности — в журнале приложения.",
-    ),
-    "rootErrStartFailed": MessageLookupByLibrary.simpleMessage(
-      "Root-режим не запустился. Убедитесь, что root-доступ выдан, и попробуйте ещё раз либо вернитесь в режим VPN. Подробности — в журнале приложения.",
-    ),
-    "rootErrSuDenied": MessageLookupByLibrary.simpleMessage(
-      "Root не выдан: su отказал этому приложению. Разрешите это приложение в списке суперпользователей вашего root-менеджера и попробуйте ещё раз.",
-    ),
-    "rootErrSuNotUid0": MessageLookupByLibrary.simpleMessage(
-      "su ответил, но не дал этому приложению root-идентичность. Выдайте этому приложению права суперпользователя в вашем root-менеджере и попробуйте ещё раз.",
-    ),
     "rootGuide": MessageLookupByLibrary.simpleMessage("Руководство по работе"),
     "rootGuideNotes": MessageLookupByLibrary.simpleMessage("Примечания"),
     "rootGuidePrereq": MessageLookupByLibrary.simpleMessage(
@@ -2963,6 +2936,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleSort": MessageLookupByLibrary.simpleMessage("Порядок правил"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("Цель правила"),
     "rulesCount": MessageLookupByLibrary.simpleMessage("Правила"),
+    "rulesetCheckFailed": MessageLookupByLibrary.simpleMessage(
+      "Проверка наборов правил не удалась",
+    ),
     "runMode": MessageLookupByLibrary.simpleMessage("Режим работы"),
     "runModeBpf2socks": MessageLookupByLibrary.simpleMessage(
       "BPF2SOCKS (Root)",
