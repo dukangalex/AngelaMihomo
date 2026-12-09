@@ -80,7 +80,7 @@
 
 ### 覆写脚本声明
 
-外置覆写脚本在首行添加声明即可联动内置可视化开关，本项目声明、Mihomo 系通用声明与 Bettbox 声明均受支持：
+外置覆写脚本在首行添加声明即可联动内置可视化开关，本项目声明与 Mihomo 系通用声明均受支持，另兼容既有同类声明格式：
 
 ```js
 const Compatible_With_AngelaMihomo = { ruleOptionsEnable: true };
@@ -121,7 +121,6 @@ dart setup.dart windows --arch amd64 --out app
 - **[FlClash](https://github.com/chen08209/FlClash)**：谱系起源。
 - **[Mihomo](https://github.com/MetaCubeX/mihomo)**：核心引擎。
 - **[HiClash](https://github.com/dukangalex/HiClash)**：内置托管脚本的来源；脚本正本现随本仓库 `assets/scripts/managed.js` 维护，设备端经数据通道更新。
-- **[MyClash](https://github.com/AIsouler/MyClash)**：AIsouler 的脚本与配置分享，HiClash 的上游谱系来源。
 - **[Qure 图标集](https://github.com/Koolson/Qure)**：托管模式的路由与服务图标来源，图标已全量收进本仓库 `assets/route_svg/` 随包分发。
 - **[MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat)**：GEO 规则数据（GeoSite、MMDB 等）的官方源头，数据经本项目自有数据仓校验签名后分发。
 - **[DB-IP](https://db-ip.com)**：城市级 IP 地理与 ASN 数据来源（City Lite / ASN Lite，IP Geolocation by DB-IP，按 CC BY 4.0 使用），经本项目自有数据仓 [angelamihomo-geo](https://github.com/dukangalex/angelamihomo-geo) 分发，App 拉取后全本地查询。
