@@ -1297,6 +1297,28 @@ func patchProxyGroups(raw *config.RawConfig, params *PatchParams) {
 		group["empty-fallback"] = "REJECT"
 	}
 
+	// T601 (F2-5): a static group that is empty from birth — a
+	// subscription-supplied group with no members and no provider
+	// source — was covered by neither fail-closed above: the T86
+	// injection only fires for groups the exclusion filter emptied,
+	// and the T574 fallback only covers provider-sourced groups.
+	// The kernel resolves such a group as COMPATIBLE (direct) when
+	// it is hit, so give it the same fail-closed empty-fallback.
+	// The fallback is inert while a group has members, so a group
+	// that later gains members is unaffected.
+	for _, group := range raw.ProxyGroup {
+		if group == nil || hasGroupSource(group) {
+			continue
+		}
+		if value, _ := group["empty-fallback"].(string); strings.TrimSpace(value) != "" {
+			continue
+		}
+		if len(anyStrings(group["proxies"])) != 0 {
+			continue
+		}
+		group["empty-fallback"] = "REJECT"
+	}
+
 	// T578 (F4): automatic groups (url-test / fallback /
 	// load-balance) pick their landing by latency, not by the
 	// user's hand, so a DIRECT member inside one is not the
