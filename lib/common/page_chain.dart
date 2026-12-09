@@ -1,12 +1,12 @@
-// T590 (user, 2026-12-08): the whole app is one continuous
-// horizontal page chain. Every section contributes its face plus
-// its first-level pages, in the order they appear in the UI, and
-// the sections follow the bottom-bar order:
+// The app's continuous horizontal page chain. T590 (user,
+// 2026-12-08) first built it with every section's face plus its
+// first-level pages as stations; the user tried that build,
+// ruled the full chain overdone, and cut it back the same day
+// (T592, final ruling) to the named backbone only — the five
+// section faces plus the two sub-pages he named, following the
+// bottom-bar order:
 //
-//   首页 → 测速 → 流量统计 → 解锁检测 → 工具箱 → 代理 → 提供者 →
-//   高级设置 → 订阅 → 独立节点 → 连接 → 日志 → 设置 → 主题 →
-//   基本配置 → 其他设置 → 访问控制 → 资源 → 脚本 → 备份与恢复 →
-//   应用设置 → 关于
+//   首页 → 代理 → 订阅 → 独立节点 → 连接 → 日志 → 设置
 //
 // One swipe moves one station; swiping again keeps walking the
 // chain, in either direction. Taps still jump straight to any
@@ -17,6 +17,13 @@
 // the registry that lets a station page pushed through the normal
 // entry points recognise itself as a chain station.
 //
+// Every other first-level page （测速、流量统计、解锁检测、工具箱、
+// 提供者、高级设置、主题、基本配置、其他设置、访问控制、资源、脚本、
+// 备份与恢复、应用设置、关于） is NOT a station: it is reached by
+// tap and keeps the T537 swipe-back-to-opener, exactly like
+// deeper pages. Their T590 registrations are deleted, not
+// parked — a page joins the chain again only by a new ruling.
+//
 // A page is a station only when it can be entered with no item
 // argument, no result contract and no unsaved-changes guard — a
 // swipe has no item context. Editors, forms, scanners, previews
@@ -24,21 +31,6 @@
 // swipe-back-to-opener and are listed in the T590 report.
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
-import 'package:angelamihomo/pages/media_unlock_page.dart';
-import 'package:angelamihomo/pages/speed_test.dart';
-import 'package:angelamihomo/pages/toolbox/traffic_stats.dart';
-import 'package:angelamihomo/views/about.dart';
-import 'package:angelamihomo/views/access.dart';
-import 'package:angelamihomo/views/application_setting.dart';
-import 'package:angelamihomo/views/backup_and_recovery.dart';
-import 'package:angelamihomo/views/config/config.dart';
-import 'package:angelamihomo/views/other_setting.dart';
-import 'package:angelamihomo/views/profiles/scripts.dart';
-import 'package:angelamihomo/views/proxies/advanced_settings.dart';
-import 'package:angelamihomo/views/proxies/providers.dart';
-import 'package:angelamihomo/views/resources.dart';
-import 'package:angelamihomo/views/theme.dart';
-import 'package:angelamihomo/views/toolbox.dart';
 import 'package:angelamihomo/widgets/sheet.dart';
 import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart' show TabController;
@@ -374,7 +366,14 @@ class PageChainController {
       PageLabel.profiles => _profilesStations,
       PageLabel.connections => _connectionsStations,
       PageLabel.tools => _toolsStations,
-      _ => [ChainStation(id: section.name, section: section, kind: ChainStationKind.face, name: section.name)],
+      _ => [
+        ChainStation(
+          id: section.name,
+          section: section,
+          kind: ChainStationKind.face,
+          name: section.name,
+        ),
+      ],
     };
   }
 }
@@ -388,48 +387,9 @@ ChainStation _face(PageLabel section, String name) => ChainStation(
   name: name,
 );
 
-ChainStation _route(
-  PageLabel section,
-  String suffix,
-  String name,
-  Type type,
-  WidgetBuilder builder,
-) => ChainStation(
-  id: '${section.name}.$suffix',
-  section: section,
-  kind: ChainStationKind.route,
-  name: name,
-  routeType: type,
-  routeBuilder: builder,
-);
+final _dashboardStations = <ChainStation>[_face(PageLabel.dashboard, '首页')];
 
-Widget _sheetPage(String title, Widget body) {
-  return AdaptiveSheetScaffold(
-    type: SheetType.page,
-    title: title,
-    body: body,
-  );
-}
-
-final _dashboardStations = <ChainStation>[
-  _face(PageLabel.dashboard, '首页'),
-  _route(PageLabel.dashboard, 'speedTest', '测速', SpeedTestPage, (_) => const SpeedTestPage()),
-  _route(PageLabel.dashboard, 'trafficStats', '流量统计', TrafficStatsPage, (_) => const TrafficStatsPage()),
-  _route(PageLabel.dashboard, 'mediaUnlock', '解锁检测', MediaUnlockPage, (_) => const MediaUnlockPage()),
-  _route(PageLabel.dashboard, 'toolbox', '工具箱', ToolboxPage, (_) => const ToolboxPage()),
-];
-
-final _proxiesStations = <ChainStation>[
-  _face(PageLabel.proxies, '代理'),
-  _route(PageLabel.proxies, 'providers', '提供者', ProvidersView, (_) => const ProvidersView(type: SheetType.page)),
-  _route(
-    PageLabel.proxies,
-    'advancedSettings',
-    '高级设置',
-    ProxiesAdvancedSettings,
-    (_) => _sheetPage(appLocalizations.advancedSettings, const ProxiesAdvancedSettings()),
-  ),
-];
+final _proxiesStations = <ChainStation>[_face(PageLabel.proxies, '代理')];
 
 final _profilesStations = <ChainStation>[
   _face(PageLabel.profiles, '订阅'),
@@ -453,16 +413,4 @@ final _connectionsStations = <ChainStation>[
   ),
 ];
 
-final _toolsStations = <ChainStation>[
-  _face(PageLabel.tools, '设置'),
-  _route(PageLabel.tools, 'palace', '主题', PalaceView, (_) => const PalaceView()),
-  _route(PageLabel.tools, 'config', '基本配置', ConfigView, (_) => _sheetPage(appLocalizations.basicConfig, const ConfigView())),
-  _route(PageLabel.tools, 'otherSetting', '其他设置', OtherSettingView, (_) => _sheetPage(appLocalizations.otherSettings, const OtherSettingView())),
-  if (system.isAndroid)
-    _route(PageLabel.tools, 'access', '访问控制', AccessView, (_) => _sheetPage(appLocalizations.appAccessControl, const AccessView())),
-  _route(PageLabel.tools, 'resources', '资源', ResourcesView, (_) => const ResourcesView()),
-  _route(PageLabel.tools, 'scripts', '脚本', ScriptsView, (_) => const ScriptsView()),
-  _route(PageLabel.tools, 'backup', '备份与恢复', BackupAndRecovery, (_) => _sheetPage(appLocalizations.backupAndRecovery, const BackupAndRecovery())),
-  _route(PageLabel.tools, 'application', '应用设置', ApplicationSettingView, (_) => _sheetPage(appLocalizations.application, const ApplicationSettingView())),
-  _route(PageLabel.tools, 'about', '关于', AboutView, (_) => _sheetPage(appLocalizations.about, const AboutView())),
-];
+final _toolsStations = <ChainStation>[_face(PageLabel.tools, '设置')];
