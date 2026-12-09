@@ -312,26 +312,35 @@ void main() {
       await _capture(tester, key, 'bench-$tag');
       expect(tester.takeException(), isNull);
 
-      // The twelve glyph painters, by sign.
-      final painterWidgets = tester.widgetList<CustomPaint>(
-        find.byWidgetPredicate(
-          (w) =>
-              w is CustomPaint &&
-              w.painter != null &&
-              w.painter.runtimeType.toString() == '_ZodiacGlyphPainter',
-        ),
-      );
-      expect(painterWidgets, hasLength(12), reason: 'twelve glyph painters');
-      final inkBySign = <String, Color>{};
-      for (final w in painterWidgets) {
-        final painter = w.painter! as dynamic;
-        inkBySign[painter.signId as String] = painter.color as Color;
-      }
-      expect(inkBySign.keys.toSet(), {
-        for (final (id, _) in kZodiacSigns) id,
-      });
-
+      // T605 batch 5 (assertions updated to the
+      // sealed arc face; the colour intent is
+      // unchanged): the twelve signs ride the theme
+      // card's arc as BARE vector glyphs — no filled
+      // discs under the unselected signs any more —
+      // and the selected sign is the small filled
+      // disc in its own sign colour with the halo
+      // ring, its glyph knocked out white on the
+      // fill (the v6 sample's selected orb). The
+      // eleven unselected glyph inks still carry
+      // zodiacGlyphColor exactly as T582 ruled.
       for (final (id, _) in kZodiacSigns) {
+        expect(
+          find.byKey(ValueKey('t605-zodiac-disc-$id')),
+          findsOneWidget,
+          reason: '$id orb seated on the arc',
+        );
+      }
+      final inkBySign = <String, Color>{};
+      for (final (id, _) in kZodiacSigns) {
+        if (id == 'sagittarius') continue;
+        final orb = tester.widget<CustomPaint>(
+          find.byKey(ValueKey('t605-zodiac-disc-$id')),
+        );
+        final painter = orb.painter! as dynamic;
+        inkBySign[id] = painter.color as Color;
+      }
+      for (final (id, _) in kZodiacSigns) {
+        if (id == 'sagittarius') continue;
         final ink = inkBySign[id]!;
         final expected = zodiacGlyphColor(id, brightness);
         expect(ink, expected, reason: '$id glyph ink is zodiacGlyphColor');
@@ -353,46 +362,66 @@ void main() {
           reason: '$id glyph hue follows its primary (drift $hueDrift)',
         );
         // Legible on the ground the bench renders:
-        // the discs read pale in light mode and
-        // near-black in dark mode (dome + strip
-        // glass), so the ink is judged against the
-        // mode's extreme — deep ink vs white in
-        // light, bright ink vs black in dark.
+        // the card reads pale in light mode and
+        // near-black in dark mode, so the ink is
+        // judged against the mode's extreme — deep
+        // ink vs white in light, bright ink vs black
+        // in dark.
         final ground = brightness == Brightness.dark
             ? const Color(0xFF000000)
             : const Color(0xFFFFFFFF);
         expect(
           _contrast(ink, ground),
           greaterThanOrEqualTo(3.0),
-          reason: '$id glyph separates from its rendered disc',
+          reason: '$id glyph separates from the card ground',
         );
       }
 
-      // The discs themselves are the pre-T582 rendering:
-      // pressed sign tone everywhere, the white ring
-      // only on the selected disc (sagittarius).
-      Finder discOf(String id, {required bool selected}) {
-        return find.byWidgetPredicate((w) {
-          if (w is! Container) return false;
-          final d = w.decoration;
-          if (d is! BoxDecoration || d.shape != BoxShape.circle) return false;
-          if (d.color != zodiacSignColor(id, brightness)) return false;
-          final border = d.border;
-          if (!selected) return border == null;
-          return border is Border && border.top.color == Colors.white;
-        });
-      }
-
+      // The selected disc: filled with the sign's own
+      // colour, halo ring as a soft shadow, no border;
+      // the unselected signs carry no filled disc.
+      final selectedDisc = find.byWidgetPredicate((w) {
+        if (w is! Container) return false;
+        final d = w.decoration;
+        if (d is! BoxDecoration || d.shape != BoxShape.circle) return false;
+        return d.color == zodiacSignColor('sagittarius', brightness) &&
+            d.border == null &&
+            d.boxShadow != null &&
+            d.boxShadow!.any((sh) => sh.spreadRadius > 0);
+      });
       expect(
-        discOf('sagittarius', selected: true),
+        selectedDisc,
         findsOneWidget,
-        reason: 'selected disc: pressed tone + white ring, unchanged',
+        reason: 'selected disc: sign colour fill + halo ring',
+      );
+      final selectedOrb = tester.widget<CustomPaint>(
+        find.descendant(
+          of: selectedDisc,
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is CustomPaint &&
+                w.painter != null &&
+                w.painter.runtimeType.toString() == '_ZodiacGlyphPainter',
+          ),
+        ),
+      );
+      expect(
+        (selectedOrb.painter! as dynamic).color as Color,
+        Colors.white,
+        reason: 'selected glyph knocks out white on the filled disc',
       );
       for (final id in ['aries', 'virgo', 'pisces']) {
+        final filled = find.byWidgetPredicate((w) {
+          if (w is! Container) return false;
+          final d = w.decoration;
+          return d is BoxDecoration &&
+              d.shape == BoxShape.circle &&
+              d.color == zodiacSignColor(id, brightness);
+        });
         expect(
-          discOf(id, selected: false),
-          findsOneWidget,
-          reason: '$id disc unchanged (pressed tone, no ring)',
+          filled,
+          findsNothing,
+          reason: '$id carries no filled disc on the arc',
         );
       }
     });

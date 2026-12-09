@@ -1537,13 +1537,14 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "homeResetItem": MessageLookupByLibrary.simpleMessage("Сбросить"),
     "homeStatusLabel": MessageLookupByLibrary.simpleMessage("Состояние"),
+    "homeSubscriptionLabel": MessageLookupByLibrary.simpleMessage("Текущая подписка"),
     "homeSwitchOff": MessageLookupByLibrary.simpleMessage("Выкл"),
     "homeSwitchOn": MessageLookupByLibrary.simpleMessage("Вкл"),
     "homeTrackWidth": MessageLookupByLibrary.simpleMessage("Ширина дорожки"),
     "homeUploadLabel": MessageLookupByLibrary.simpleMessage(
       "Исходящая скорость",
     ),
-    "homeZodiacLabel": MessageLookupByLibrary.simpleMessage("Тема"),
+    "homeZodiacLabel": MessageLookupByLibrary.simpleMessage("Тема · Двенадцать созвездий"),
     "host": MessageLookupByLibrary.simpleMessage("Хост"),
     "hostsDesc": MessageLookupByLibrary.simpleMessage(
       "Добавить hosts к текущей конфигурации",

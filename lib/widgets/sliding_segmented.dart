@@ -100,7 +100,7 @@ class _SlidingSegmentedControlState extends State<SlidingSegmentedControl>
       height: widget.height,
       decoration: BoxDecoration(
         color: track.withValues(alpha: dark ? 0.55 : 0.7),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(HomeRadius.segmented),
       ),
       padding: const EdgeInsets.all(4),
       child: LayoutBuilder(
@@ -120,7 +120,7 @@ class _SlidingSegmentedControlState extends State<SlidingSegmentedControl>
                     child: Container(
                       decoration: BoxDecoration(
                         color: pill,
-                        borderRadius: BorderRadius.circular(999),
+                        borderRadius: BorderRadius.circular(HomeRadius.segmented),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withValues(
@@ -139,7 +139,7 @@ class _SlidingSegmentedControlState extends State<SlidingSegmentedControl>
                         Expanded(
                           child: InkWell(
                             onTap: () => widget.onChanged(i),
-                            borderRadius: BorderRadius.circular(999),
+                            borderRadius: BorderRadius.circular(HomeRadius.segmented),
                             child: Center(
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,

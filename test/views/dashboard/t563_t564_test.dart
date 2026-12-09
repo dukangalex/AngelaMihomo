@@ -195,35 +195,52 @@ Future<void> _capture(WidgetTester tester, GlobalKey key, String name) async {
 /// One layout kind at its design size: the surface
 /// the bench seats, and the column split lines (in
 /// design x) that define its reading order.
-/// [pairFirst] marks the kinds carrying the T565
-/// pair row (4 and 6 read before 5).
 class _KindBench {
   final HomeLayoutKind kind;
   final Size design;
   final List<double> columnSplits;
+
+  /// T605: the band split lines (design y) of the
+  /// multi-band kinds — the sealed composition reads
+  /// band by band (hub band before chain band is a
+  /// column fact on trio, a band fact on duo/wide).
+  final List<double> bandSplits;
   final String tunLabel;
-  final bool pairFirst;
 
   const _KindBench(
     this.kind,
     this.design,
     this.columnSplits,
     this.tunLabel, {
-    this.pairFirst = false,
+    this.bandSplits = const [],
   });
 }
 
+// T605 batch 5 (pinned geometry updated to the
+// sealed v6 composition; the numbered reading
+// order itself is unchanged): the stack stands
+// 858, the duo 620 (bands at 292/412), the trio
+// 331, the wide panel 1057 (band at 716). The T565
+// pair exception is gone — the group row now sits
+// inside the subscription chain card, after the
+// subscription, on every kind.
 const _benches = <_KindBench>[
-  _KindBench(HomeLayoutKind.stack, Size(411, 730), [], 'VPN', pairFirst: true),
-  _KindBench(HomeLayoutKind.duo, Size(764, 556), [382], 'VPN', pairFirst: true),
+  _KindBench(HomeLayoutKind.stack, Size(411, 858), [], 'VPN'),
   _KindBench(
-    HomeLayoutKind.trio,
-    Size(1156, 346),
-    [389, 767],
+    HomeLayoutKind.duo,
+    Size(764, 620),
+    [382],
     'VPN',
-    pairFirst: true,
+    bandSplits: [298, 418],
   ),
-  _KindBench(HomeLayoutKind.wide, Size(2242, 1277), [741, 1482], '虚拟网卡'),
+  _KindBench(HomeLayoutKind.trio, Size(1156, 331), [389, 767], 'VPN'),
+  _KindBench(
+    HomeLayoutKind.wide,
+    Size(2242, 1057),
+    [741, 1482],
+    '虚拟网卡',
+    bandSplits: [736],
+  ),
 ];
 
 void main() {
@@ -295,18 +312,17 @@ void main() {
           expect(panel.height, closeTo(bench.design.height, 1.5));
 
           // The user's numbered sequence, located by
-          // each piece's own label. T565: on the pair
-          // kinds the selection (6) reads before the
-          // subscription (5) — the user's deliberate
-          // exception, not a regression.
+          // each piece's own label. T605: the chain
+          // order (subscription, then selection) holds
+          // on every kind — the T565 pair exception is
+          // abolished with the pair row itself.
           final labels = <String>[
             '连接状态',
             '规则',
             bench.tunLabel,
             '系统代理',
-            if (bench.pairFirst) '节点选择',
             'Kitty Network(1)',
-            if (!bench.pairFirst) '节点选择',
+            '节点选择',
             '当前节点',
             '今日流量',
             '活跃连接',
@@ -322,23 +338,6 @@ void main() {
             expect(f, findsOneWidget, reason: 'label present: $label');
             rects[label] = tester.getRect(f);
           }
-          if (bench.pairFirst) {
-            // T565: on the pair kinds the selection
-            // piece is a three-line stack sharing the
-            // system proxy's row; its band for the
-            // row test is the whole stack's extent
-            // (caption over name over location), not
-            // the caption line alone — a single line
-            // of a centred stack rides above the row's
-            // centre by construction, which is not a
-            // reading-order fact.
-            var band = rects['节点选择']!;
-            for (final line in ['默认代理', 'Boulder (Downtown)']) {
-              band = band.expandToInclude(tester.getRect(find.text(line)));
-            }
-            rects['节点选择'] = band;
-          }
-
           int columnOf(Rect r, String label) {
             // The zodiac closes the page on every
             // reflow: the duo/wide strip spans columns,
@@ -355,9 +354,23 @@ void main() {
             return col;
           }
 
+          int bandOf(Rect r) {
+            var band = 0;
+            for (final split in bench.bandSplits) {
+              if (r.center.dy - panel.top > split) band++;
+            }
+            return band;
+          }
+
           bool before(String aLabel, String bLabel) {
             final a = rects[aLabel]!;
             final b = rects[bLabel]!;
+            // T605: bands read before columns on the
+            // multi-band kinds (the duo's meter band
+            // sits under BOTH first-band columns).
+            final ba = bandOf(a);
+            final bb = bandOf(b);
+            if (ba != bb) return ba < bb;
             final ca = columnOf(a, aLabel);
             final cb = columnOf(b, bLabel);
             if (ca != cb) return ca < cb;

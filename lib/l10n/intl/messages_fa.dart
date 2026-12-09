@@ -1482,11 +1482,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "homeResetItem": MessageLookupByLibrary.simpleMessage("بازنشانی"),
     "homeStatusLabel": MessageLookupByLibrary.simpleMessage("وضعیت اتصال"),
+    "homeSubscriptionLabel": MessageLookupByLibrary.simpleMessage("اشتراک فعلی"),
     "homeSwitchOff": MessageLookupByLibrary.simpleMessage("خاموش"),
     "homeSwitchOn": MessageLookupByLibrary.simpleMessage("روشن"),
     "homeTrackWidth": MessageLookupByLibrary.simpleMessage("عرض مسیر"),
     "homeUploadLabel": MessageLookupByLibrary.simpleMessage("سرعت آپلود"),
-    "homeZodiacLabel": MessageLookupByLibrary.simpleMessage("تم"),
+    "homeZodiacLabel": MessageLookupByLibrary.simpleMessage("تم · دوازده صورت فلکی"),
     "host": MessageLookupByLibrary.simpleMessage("هاست"),
     "hostsDesc": MessageLookupByLibrary.simpleMessage(
       "افزودن Hosts به پروفایل فعلی",

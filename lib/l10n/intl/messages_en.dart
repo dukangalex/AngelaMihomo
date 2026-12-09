@@ -1475,11 +1475,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "homeResetItem": MessageLookupByLibrary.simpleMessage("Reset"),
     "homeStatusLabel": MessageLookupByLibrary.simpleMessage("Connection"),
+    "homeSubscriptionLabel": MessageLookupByLibrary.simpleMessage("Current subscription"),
     "homeSwitchOff": MessageLookupByLibrary.simpleMessage("Off"),
     "homeSwitchOn": MessageLookupByLibrary.simpleMessage("On"),
     "homeTrackWidth": MessageLookupByLibrary.simpleMessage("Track Width"),
     "homeUploadLabel": MessageLookupByLibrary.simpleMessage("Uplink"),
-    "homeZodiacLabel": MessageLookupByLibrary.simpleMessage("Theme"),
+    "homeZodiacLabel": MessageLookupByLibrary.simpleMessage("Theme · Twelve Constellations"),
     "host": MessageLookupByLibrary.simpleMessage("Host"),
     "hostsDesc": MessageLookupByLibrary.simpleMessage(
       "Append hosts to current config",
