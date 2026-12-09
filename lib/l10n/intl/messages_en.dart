@@ -486,6 +486,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "No backup password is set, so this backup will be sent without encryption. The backup contains your subscription URLs and account credentials — anyone able to read the file on the server can read them. If the storage is not fully trusted, cancel and set a backup password first.",
     ),
     "backupUploadAnyway": MessageLookupByLibrary.simpleMessage("Upload Anyway"),
+    "configProtectionFailed": MessageLookupByLibrary.simpleMessage("Your credentials could not be encrypted for storage, so the configuration was not saved. The previously saved configuration is unchanged. Check that the system secure storage (keychain) is available, then try again."),
+    "legacyBackupCredentialsWarning": MessageLookupByLibrary.simpleMessage("This backup comes from an older version: the WebDAV credentials in it were only lightly obscured, not really encrypted, so anyone who can read the backup file can recover them. Treat old backup files like plaintext passwords — keep them private or delete them, and change the WebDAV password if an old backup may have been shared."),
+    "davHttpWarning": MessageLookupByLibrary.simpleMessage("This WebDAV address uses unencrypted HTTP: your user name, password and backup data would travel in plain text and could be read by others on the network path. Use an HTTPS address instead, or continue only on a network you fully trust."),
+    "davUseHttpAnyway": MessageLookupByLibrary.simpleMessage("Use HTTP Anyway"),
     "basicConfig": MessageLookupByLibrary.simpleMessage("Core Configuration"),
     "basicConfigDesc": MessageLookupByLibrary.simpleMessage(
       "Global core settings",

@@ -510,6 +510,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "backupUploadAnyway": MessageLookupByLibrary.simpleMessage(
       "Всё равно загрузить",
     ),
+    "configProtectionFailed": MessageLookupByLibrary.simpleMessage("Не удалось зашифровать учётные данные для хранения, поэтому конфигурация не была сохранена. Ранее сохранённая конфигурация не изменена. Убедитесь, что системное защищённое хранилище (связка ключей) доступно, и повторите попытку."),
+    "legacyBackupCredentialsWarning": MessageLookupByLibrary.simpleMessage("Эта резервная копия создана в старой версии: учётные данные WebDAV в ней лишь слегка замаскированы, а не зашифрованы, поэтому любой, кто может прочитать файл копии, может их восстановить. Обращайтесь со старыми файлами резервных копий как с паролями в открытом виде — храните их в тайне или удалите, а если старой копией могли поделиться, смените пароль WebDAV."),
+    "davHttpWarning": MessageLookupByLibrary.simpleMessage("Этот адрес WebDAV использует незашифрованный HTTP: имя пользователя, пароль и данные резервных копий будут передаваться в открытом виде, и их смогут прочитать другие участники сетевого пути. Используйте адрес HTTPS или продолжайте только в сети, которой полностью доверяете."),
+    "davUseHttpAnyway": MessageLookupByLibrary.simpleMessage("Всё равно использовать HTTP"),
     "basicConfig": MessageLookupByLibrary.simpleMessage("Конфигурация ядра"),
     "basicConfigDesc": MessageLookupByLibrary.simpleMessage(
       "Глобальное изменение конфигурации ядра",

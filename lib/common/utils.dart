@@ -1372,7 +1372,9 @@ class Utils {
     try {
       // Legacy format (base64 layers with a static salt). Kept only so
       // backups written by older builds still restore; new writes use
-      // ENC2~ above.
+      // ENC2~ above. This is obfuscation, not encryption: restores of
+      // backups carrying ENC~ credentials warn the user that the file
+      // is effectively plaintext (T602, F-14; see DATA-FLOW.md §1).
       const salts = ['AngelaMihomo', 'Bettbox'];
       final cipher = text.substring(4);
       final salted = utf8.decode(base64.decode(cipher));

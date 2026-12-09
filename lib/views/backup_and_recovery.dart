@@ -602,9 +602,21 @@ class _WebDAVFormDialogState extends ConsumerState<WebDAVFormDialog> {
     passwordController = TextEditingController(text: widget.dav?.password);
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     final uri = uriController.text;
+    // T602 (F-14): an http:// address would send the WebDAV
+    // credentials in cleartext. Warn explicitly and let the user
+    // decide before the address is saved; local-network addresses
+    // (see davAddressNeedsInsecureHttpWarning) are exempt because
+    // home DAV servers legitimately run plain HTTP.
+    if (davAddressNeedsInsecureHttpWarning(uri)) {
+      final res = await globalState.showMessage(
+        message: TextSpan(text: appLocalizations.davHttpWarning),
+        confirmText: appLocalizations.davUseHttpAnyway,
+      );
+      if (res != true || !mounted) return;
+    }
     final user = userController.text;
     final password = passwordController.text;
     ref.read(appDAVSettingProvider.notifier).value =

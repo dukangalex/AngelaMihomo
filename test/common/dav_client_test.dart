@@ -6,6 +6,55 @@ import 'package:angelamihomo/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  group('davAddressNeedsInsecureHttpWarning (T602 F-14)', () {
+    test('https never warns', () {
+      expect(
+        davAddressNeedsInsecureHttpWarning('https://dav.example.com'),
+        isFalse,
+      );
+    });
+
+    test('remote http hosts warn', () {
+      expect(
+        davAddressNeedsInsecureHttpWarning('http://dav.example.com'),
+        isTrue,
+      );
+      expect(davAddressNeedsInsecureHttpWarning('http://8.8.8.8:5005'), isTrue);
+      expect(
+        davAddressNeedsInsecureHttpWarning('http://172.32.0.1/dav'),
+        isTrue,
+      );
+      expect(
+        davAddressNeedsInsecureHttpWarning('http://[2001:db8::1]/dav'),
+        isTrue,
+      );
+    });
+
+    test('local-network http addresses stay warning-free', () {
+      for (final uri in [
+        'http://localhost:5005',
+        'http://127.0.0.1:5005',
+        'http://192.168.1.10:5005',
+        'http://10.0.0.5/dav',
+        'http://172.16.0.9/dav',
+        'http://172.31.255.1/dav',
+        'http://169.254.1.1/dav',
+        'http://nas.local:5005',
+        'http://myserver/dav',
+        'http://[::1]:5005',
+        'http://[fe80::1]/dav',
+        'http://[fd00::1]/dav',
+      ]) {
+        expect(davAddressNeedsInsecureHttpWarning(uri), isFalse, reason: uri);
+      }
+    });
+
+    test('non-http input does not warn', () {
+      expect(davAddressNeedsInsecureHttpWarning(''), isFalse);
+      expect(davAddressNeedsInsecureHttpWarning('not a url'), isFalse);
+    });
+  });
+
   test('supports servers with multiple WWW-Authenticate headers', () async {
     final backupBytes = utf8.encode('backup-data');
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);

@@ -6,18 +6,26 @@ import 'dart:isolate';
 import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
+import 'package:angelamihomo/state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:shared_preferences_platform_interface/types.dart';
 
 import 'constant.dart';
 import 'backup_recovery.dart';
+import 'failure_notice.dart';
 import 'path.dart';
 import 'print.dart';
 import 'utils.dart';
 
 class Preferences {
   static Preferences? _instance;
+
+  /// T602 (F-14): how a config-protection failure reaches the user.
+  /// Defaults to the app-wide toast; tests substitute a recorder so
+  /// they can assert the failure was surfaced, not just logged.
+  static void Function(String message) protectionFailureReporter = (message) =>
+      globalState.showNotifier(message);
   Completer<SharedPreferences?> sharedPreferencesCompleter = Completer();
 
   Future<bool> get isInit async =>
@@ -118,11 +126,21 @@ class Preferences {
   /// config files written by older builds (all plaintext) load
   /// unchanged and are rewritten protected on the next save. A value
   /// that cannot be decrypted on this install (foreign key) is
-  /// dropped to empty with a warning rather than crashing the load;
-  /// a failure to encrypt on save falls back to plaintext for that
-  /// field with a warning — protecting the secret never costs the
-  /// user their whole configuration.
-  Future<void> _protectConfigSecrets(Map<String, dynamic> json) async {
+  /// dropped to empty with a warning rather than crashing the load.
+  ///
+  /// T602 (F-14): a failure to encrypt on save no longer falls back
+  /// to plaintext. The old fallback persisted the secret unprotected
+  /// with only a log line, so the user never learned the protection
+  /// had failed. Now the whole save is aborted instead (the caller
+  /// returns false and surfaces [configProtectionFailureNotice]):
+  /// the previously saved configuration stays on disk untouched and
+  /// the in-memory configuration is unchanged, so no user change is
+  /// lost — it is simply not persisted until encryption works again
+  /// and a later save succeeds.
+  ///
+  /// Returns false when any field could not be encrypted.
+  Future<bool> _protectConfigSecrets(Map<String, dynamic> json) async {
+    var allProtected = true;
     Future<String> protect(Object? value) async {
       if (value is! String || value.isEmpty) {
         return value is String ? value : '';
@@ -131,6 +149,7 @@ class Preferences {
         return await utils.encryptSecret(value);
       } catch (e) {
         commonPrint.warn('Failed to encrypt a config secret: $e');
+        allProtected = false;
         return value;
       }
     }
@@ -157,6 +176,7 @@ class Preferences {
         }
       }
     }
+    return allProtected;
   }
 
   Future<void> _unprotectConfigSecrets(Map<String, dynamic> json) async {
@@ -469,7 +489,24 @@ class Preferences {
     // cannot run in an isolate, so it happens here; the final
     // encode still runs in one.
     final configMap = json.decode(json.encode(config)) as Map<String, dynamic>;
-    await _protectConfigSecrets(configMap);
+    // T602 (F-14): if a secret cannot be encrypted, abort the save
+    // and tell the user — never persist the secret in plaintext.
+    // The on-disk configuration keeps its last protected state and
+    // _lastConfig is left unset, so a later save retries the write.
+    if (!await _protectConfigSecrets(configMap)) {
+      commonPrint.error(
+        'Config save aborted: a secret could not be encrypted; '
+        'nothing was written.',
+      );
+      try {
+        protectionFailureReporter(configProtectionFailureNotice());
+      } catch (e) {
+        // The notice must never break the save path itself; the
+        // abort above is the protection, this is only its surfacing.
+        commonPrint.warn('Failed to surface config protection notice: $e');
+      }
+      return false;
+    }
     final jsonStr = await Isolate.run(() => json.encode(configMap));
     final path = await appPath.appConfigPath;
     if (jsonStr == _lastSaved && await File(path).exists()) {

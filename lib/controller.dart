@@ -3676,7 +3676,15 @@ class AppController {
       json.decode(utf8.decode(configContent)),
     );
     var davCredentialsLost = false;
+    var davLegacyObscured = false;
     if (tempConfig.dav != null) {
+      // T602 (F-14): the legacy ENC~ form is only base64 plus a
+      // static public salt — anyone holding the backup file can
+      // recover these credentials. Remember that this restore used
+      // it so the user can be told once the restore completes.
+      davLegacyObscured =
+          tempConfig.dav!.user.startsWith('ENC~') ||
+          tempConfig.dav!.password.startsWith('ENC~');
       final davUser = await utils.decryptSecret(tempConfig.dav!.user);
       final davPassword = await utils.decryptSecret(tempConfig.dav!.password);
       davCredentialsLost = davUser == null || davPassword == null;
@@ -3709,6 +3717,12 @@ class AppController {
       // key (T168): say so plainly instead of storing ciphertext or
       // failing the whole restore.
       globalState.showNotifier(appLocalizations.davCredentialsNotRestored);
+    }
+    if (davLegacyObscured) {
+      // T602 (F-14): warn that the credentials in this old backup
+      // file were effectively plaintext, so the user treats any
+      // surviving copies of the file accordingly.
+      globalState.showNotifier(appLocalizations.legacyBackupCredentialsWarning);
     }
     if (globalState.isStart) {
       await applyProfile(silence: true);

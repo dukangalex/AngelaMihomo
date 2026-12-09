@@ -3200,6 +3200,46 @@ class AppLocalizations {
     );
   }
 
+  /// `Your credentials could not be encrypted for storage, so the configuration was not saved. The previously saved configuration is unchanged. Check that the system secure storage (keychain) is available, then try again.`
+  String get configProtectionFailed {
+    return Intl.message(
+      'Your credentials could not be encrypted for storage, so the configuration was not saved. The previously saved configuration is unchanged. Check that the system secure storage (keychain) is available, then try again.',
+      name: 'configProtectionFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This backup comes from an older version: the WebDAV credentials in it were only lightly obscured, not really encrypted, so anyone who can read the backup file can recover them. Treat old backup files like plaintext passwords — keep them private or delete them, and change the WebDAV password if an old backup may have been shared.`
+  String get legacyBackupCredentialsWarning {
+    return Intl.message(
+      'This backup comes from an older version: the WebDAV credentials in it were only lightly obscured, not really encrypted, so anyone who can read the backup file can recover them. Treat old backup files like plaintext passwords — keep them private or delete them, and change the WebDAV password if an old backup may have been shared.',
+      name: 'legacyBackupCredentialsWarning',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This WebDAV address uses unencrypted HTTP: your user name, password and backup data would travel in plain text and could be read by others on the network path. Use an HTTPS address instead, or continue only on a network you fully trust.`
+  String get davHttpWarning {
+    return Intl.message(
+      'This WebDAV address uses unencrypted HTTP: your user name, password and backup data would travel in plain text and could be read by others on the network path. Use an HTTPS address instead, or continue only on a network you fully trust.',
+      name: 'davHttpWarning',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Use HTTP Anyway`
+  String get davUseHttpAnyway {
+    return Intl.message(
+      'Use HTTP Anyway',
+      name: 'davUseHttpAnyway',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Enable Anyway`
   String get backupEnableAnyway {
     return Intl.message(
