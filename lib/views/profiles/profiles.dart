@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:angelamihomo/common/chain_health.dart';
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/common/page_chain.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/pages/editor.dart';
@@ -52,6 +53,26 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
   );
   String? _expandingId;
 
+  // T590: the subscriptions/nodes slide is a page-chain pager —
+  // the view owns its controller so the chain's pager adapter can
+  // drive it (the slide itself stays non-scrollable on the mobile
+  // shell, exactly as T537 arranged).
+  late final PageController _slideController;
+  late final PageControllerChainPagerAdapter _slideChainAdapter;
+
+  @override
+  void initState() {
+    super.initState();
+    _slideController = PageController(
+      initialPage: ref.read(profilesSlideProvider).showNodes ? 1 : 0,
+    );
+    _slideChainAdapter = PageControllerChainPagerAdapter(
+      _slideController,
+      pageCount: 2,
+    );
+    pageChain.registerPager(PageLabel.profiles, _slideChainAdapter);
+  }
+
   void _toggleExpanded(String id) {
     if (system.isAndroid &&
         ref.read(
@@ -84,6 +105,8 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
 
   @override
   void dispose() {
+    pageChain.unregisterPager(PageLabel.profiles, _slideChainAdapter);
+    _slideController.dispose();
     _expandController.dispose();
     super.dispose();
   }
@@ -369,6 +392,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
           : appLocalizations.profiles,
       actions: _buildActions(),
       body: SlidePages(
+        controller: _slideController,
         index: showNodes ? 1 : 0,
         animate: animate,
         scrollable:

@@ -638,6 +638,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
       "先填至少一个订阅来源。",
     ),
+    "converterErrTooBig": MessageLookupByLibrary.simpleMessage(
+      "订阅内容太大，无法在本机转换（上限：单个来源 32MB、合计 64MB）。请减少来源后重试。",
+    ),
+    "converterErrTooManyNodes": MessageLookupByLibrary.simpleMessage(
+      "节点数量太多（超过 20000 个）。请拆分来源后分开转换。",
+    ),
+    "converterErrUnrecognized": MessageLookupByLibrary.simpleMessage(
+      "无法识别这份内容的格式。请粘贴订阅链接、Clash 或 sing-box 订阅文档，或节点链接。",
+    ),
     "converterExpireLabel": MessageLookupByLibrary.simpleMessage("到期日期（可选）"),
     "converterGuideChainBody": MessageLookupByLibrary.simpleMessage(
       "早先的转换方案是在服务器上拼链式配置（入口订阅 → 出口订阅）。在这个应用里，链式是原生功能：把订阅正常导入，再到应用的链式设置里选落地组、入口和出口，由内核直接生效。转换出的订阅和任何普通订阅一样，都能参与链式。",
@@ -679,6 +688,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "converterNameLabel": MessageLookupByLibrary.simpleMessage("订阅名称（可选）"),
     "converterPickExisting": MessageLookupByLibrary.simpleMessage("选已有订阅"),
+    "converterPreviewGroupsLabel": MessageLookupByLibrary.simpleMessage("代理组"),
+    "converterPreviewNodesLabel": MessageLookupByLibrary.simpleMessage("节点数"),
+    "converterPreviewTitle": MessageLookupByLibrary.simpleMessage("转换结果"),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
       "订阅链接或节点链接，一行一个，也可以用 | 分隔；多个来源会合并成一份配置",
     ),

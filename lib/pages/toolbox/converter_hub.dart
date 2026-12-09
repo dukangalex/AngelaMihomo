@@ -71,11 +71,66 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
     BaseNavigator.push(context, ConverterGuidePage(initialSection: section));
   }
 
-  String _localizedError(String message) {
+  /// T587: local-conversion failures localize by the
+  /// engine's error kind, so every failure mode — no
+  /// nodes, unrecognized format, oversize, fetch failure —
+  /// surfaces its own plain-language reason.
+  String _localizedConverterError(ConverterException error) {
     final l10n = appLocalizations;
-    if (message.contains('打不开')) return l10n.converterErrFetchFailed;
-    if (message.contains('没有可用节点')) return l10n.converterErrNoNodes;
-    return message;
+    return switch (error.kind) {
+      ConverterErrorKind.noNodes => l10n.converterErrNoNodes,
+      ConverterErrorKind.unrecognizedFormat => l10n.converterErrUnrecognized,
+      ConverterErrorKind.fetchFailed => l10n.converterErrFetchFailed,
+      ConverterErrorKind.sourceTooBig ||
+      ConverterErrorKind.itemsTooBig => l10n.converterErrTooBig,
+      ConverterErrorKind.tooManyNodes => l10n.converterErrTooManyNodes,
+    };
+  }
+
+  /// T587 result preview: what the conversion produced —
+  /// node count and the proxy-group summary — before the
+  /// result becomes a subscription.
+  Future<bool?> _showConvertPreview(ConverterResult result) {
+    final l10n = appLocalizations;
+    return showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text(l10n.converterPreviewTitle),
+          content: SizedBox(
+            width: 420,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${l10n.converterPreviewNodesLabel}: ${result.nodeCount}',
+                    style: context.textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${l10n.converterPreviewGroupsLabel}: '
+                    '${result.groupNames.join(', ')}',
+                    style: context.textTheme.bodyMedium,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l10n.converterImportButton),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Future<void> _pickExisting() async {
@@ -141,6 +196,21 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
         return value.isEmpty ? null : value;
       }
 
+      // T587: convert first and show the result preview;
+      // the profile is only created once the user confirms
+      // what the conversion produced.
+      final result = await LocalConverterService.convert(
+        items,
+        traffic: optional(_trafficController),
+        used: optional(_usedController),
+        expire: optional(_expireController),
+      );
+      if (!mounted) return;
+      final confirmed = await _showConvertPreview(result);
+      if (confirmed != true || !mounted) {
+        setState(() => _converting = false);
+        return;
+      }
       final name = _nameController.text.trim();
       final profile = Profile.normal(label: name.isEmpty ? null : name)
           .copyWith(
@@ -149,7 +219,18 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
             converterUsed: optional(_usedController),
             converterExpire: optional(_expireController),
           );
-      final updated = await profile.update();
+      final usage = result.usage;
+      final withInfo = profile.copyWith(
+        subscriptionInfo: usage == null
+            ? const SubscriptionInfo()
+            : SubscriptionInfo(
+                upload: usage.upload,
+                download: usage.download,
+                total: usage.total,
+                expire: usage.expire,
+              ),
+      );
+      final updated = await withInfo.saveFileWithString(result.yaml);
       await globalState.appController.addProfile(updated);
       if (!mounted) return;
       context.showSnackBar(appLocalizations.converterImportDone);
@@ -160,7 +241,7 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
       if (!mounted) return;
       setState(() {
         _converting = false;
-        _error = _localizedError(e.message);
+        _error = _localizedConverterError(e);
       });
     } catch (e) {
       if (!mounted) return;

@@ -14799,6 +14799,36 @@ class AppLocalizations {
     );
   }
 
+  /// `This content could not be recognized as a subscription. Paste a subscription link, a Clash or sing-box document, or node links.`
+  String get converterErrUnrecognized {
+    return Intl.message(
+      'This content could not be recognized as a subscription. Paste a subscription link, a Clash or sing-box document, or node links.',
+      name: 'converterErrUnrecognized',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The subscription content is too large to convert on this device (limits: 32 MB per source, 64 MB in total). Remove some sources and try again.`
+  String get converterErrTooBig {
+    return Intl.message(
+      'The subscription content is too large to convert on this device (limits: 32 MB per source, 64 MB in total). Remove some sources and try again.',
+      name: 'converterErrTooBig',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Too many nodes (over 20,000). Split the sources and convert them separately.`
+  String get converterErrTooManyNodes {
+    return Intl.message(
+      'Too many nodes (over 20,000). Split the sources and convert them separately.',
+      name: 'converterErrTooManyNodes',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Use an existing subscription`
   String get converterPickExisting {
     return Intl.message(
@@ -14914,6 +14944,36 @@ class AppLocalizations {
     return Intl.message(
       'Converted and imported as a subscription.',
       name: 'converterImportDone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Conversion result`
+  String get converterPreviewTitle {
+    return Intl.message(
+      'Conversion result',
+      name: 'converterPreviewTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Nodes`
+  String get converterPreviewNodesLabel {
+    return Intl.message(
+      'Nodes',
+      name: 'converterPreviewNodesLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Proxy groups`
+  String get converterPreviewGroupsLabel {
+    return Intl.message(
+      'Proxy groups',
+      name: 'converterPreviewGroupsLabel',
       desc: '',
       args: [],
     );

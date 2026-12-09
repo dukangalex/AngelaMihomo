@@ -1715,6 +1715,9 @@
   "converterGuideDataBody": "Everything happens on this device. The sources you paste, the nodes they contain and the converted config never leave the device, except for one thing: fetching your own subscription addresses, which is the same request any subscription update makes. No account, no token and no third-party service is involved, and nothing about your subscriptions is sent to the developer. The imported subscription stores its sources on the device so updates can re-convert locally; delete the subscription and its sources go with it.",
   "converterErrNoNodes": "No usable nodes were found. Check that the sources are valid subscriptions and that the links are complete.",
   "converterErrFetchFailed": "The subscription address could not be opened. Check the network connection and the address, then try again.",
+  "converterErrUnrecognized": "This content could not be recognized as a subscription. Paste a subscription link, a Clash or sing-box document, or node links.",
+  "converterErrTooBig": "The subscription content is too large to convert on this device (limits: 32 MB per source, 64 MB in total). Remove some sources and try again.",
+  "converterErrTooManyNodes": "Too many nodes (over 20,000). Split the sources and convert them separately.",
   "converterPickExisting": "Use an existing subscription",
   "converterTrafficLabel": "Total traffic (optional)",
   "converterUsedLabel": "Used traffic (optional)",
@@ -1726,5 +1729,8 @@
   "converterGuideUsageBody": "When a source subscription reports its own usage, the converter adds the reports of all sources together (the earliest expiry wins) and shows them on the imported subscription. The three optional fields are only fallbacks for sources that report nothing: total traffic (a plain number means GB; units like 1.5TB or 500GB work too), used traffic, and an expiry date (YYYY-MM-DD, taken as the end of that day, Beijing time). Leave them empty unless a source shows no usage and you want it displayed.",
   "converterGuideChainTitle": "About chains",
   "converterGuideChainBody": "Earlier converter setups built chained configs (entry subscription → exit subscription) on a server. In this app, chaining is a native feature instead: import the subscriptions normally, then set up the chain in the app's chain settings — the landing group, entry and exit are chosen there and applied by the core directly. Converted subscriptions work with chains exactly like any other subscription.",
-  "converterImportDone": "Converted and imported as a subscription."
+  "converterImportDone": "Converted and imported as a subscription.",
+  "converterPreviewTitle": "Conversion result",
+  "converterPreviewNodesLabel": "Nodes",
+  "converterPreviewGroupsLabel": "Proxy groups"
 }

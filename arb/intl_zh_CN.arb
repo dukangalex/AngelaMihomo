@@ -1715,6 +1715,9 @@
   "converterGuideDataBody": "一切都在本机发生。你粘贴的来源、其中的节点、转换出的配置都不会离开设备，只有一件事例外：拉取你自己的订阅地址——这和任何一次订阅更新发出的请求没有区别。不涉及账号、令牌或任何第三方服务，你的订阅信息不会发给开发者。导入的订阅会把来源保存在本机，以便更新时本地重新转换；删掉订阅，来源也随之删除。",
   "converterErrNoNodes": "没有找到可用节点。请确认来源是有效的订阅、链接完整无缺。",
   "converterErrFetchFailed": "订阅地址打不开。请检查网络连接和订阅地址后重试。",
+  "converterErrUnrecognized": "无法识别这份内容的格式。请粘贴订阅链接、Clash 或 sing-box 订阅文档，或节点链接。",
+  "converterErrTooBig": "订阅内容太大，无法在本机转换（上限：单个来源 32MB、合计 64MB）。请减少来源后重试。",
+  "converterErrTooManyNodes": "节点数量太多（超过 20000 个）。请拆分来源后分开转换。",
   "converterPickExisting": "选已有订阅",
   "converterTrafficLabel": "流量总量（可选）",
   "converterUsedLabel": "已用流量（可选）",
@@ -1726,5 +1729,8 @@
   "converterGuideUsageBody": "来源订阅自带用量时，转换器会把所有来源的用量加总（到期取最早的一个），显示在导入的订阅上。三个可选项只是给没报用量的来源兜底：流量总量（纯数字按 GB 算，也可写 1.5TB、500GB 这类带单位的值）、已用流量、到期日期（YYYY-MM-DD，按北京时间当天结束算）。来源有用量就留空不用填。",
   "converterGuideChainTitle": "关于链式",
   "converterGuideChainBody": "早先的转换方案是在服务器上拼链式配置（入口订阅 → 出口订阅）。在这个应用里，链式是原生功能：把订阅正常导入，再到应用的链式设置里选落地组、入口和出口，由内核直接生效。转换出的订阅和任何普通订阅一样，都能参与链式。",
-  "converterImportDone": "已转换并导入为订阅。"
+  "converterImportDone": "已转换并导入为订阅。",
+  "converterPreviewTitle": "转换结果",
+  "converterPreviewNodesLabel": "节点数",
+  "converterPreviewGroupsLabel": "代理组"
 }

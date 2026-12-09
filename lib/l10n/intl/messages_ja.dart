@@ -697,6 +697,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
       "変換元 URL を少なくとも1つ入力してください。",
     ),
+    "converterErrTooBig": MessageLookupByLibrary.simpleMessage(
+      "The subscription content is too large to convert on this device (limits: 32 MB per source, 64 MB in total). Remove some sources and try again.",
+    ),
+    "converterErrTooManyNodes": MessageLookupByLibrary.simpleMessage(
+      "Too many nodes (over 20,000). Split the sources and convert them separately.",
+    ),
+    "converterErrUnrecognized": MessageLookupByLibrary.simpleMessage(
+      "This content could not be recognized as a subscription. Paste a subscription link, a Clash or sing-box document, or node links.",
+    ),
     "converterExpireLabel": MessageLookupByLibrary.simpleMessage(
       "Expiry date (optional)",
     ),
@@ -757,6 +766,13 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "converterPickExisting": MessageLookupByLibrary.simpleMessage(
       "Use an existing subscription",
+    ),
+    "converterPreviewGroupsLabel": MessageLookupByLibrary.simpleMessage(
+      "Proxy groups",
+    ),
+    "converterPreviewNodesLabel": MessageLookupByLibrary.simpleMessage("Nodes"),
+    "converterPreviewTitle": MessageLookupByLibrary.simpleMessage(
+      "Conversion result",
     ),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
       "Subscription links or node links, one per line or separated by | — several merge into one config",
