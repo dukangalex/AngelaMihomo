@@ -913,7 +913,7 @@ _PanelLayout _phoneLayout(double gapScale) {
   gapScale = gapScale.clamp(0.2, 1.75);
   const marginX = 18.0;
   const innerW = 411 - 2 * marginX;
-  const r = 20.0;
+  const r = HomeRadius.panelPhone; // T605 v6 phone panel radius
   // T568 (finalized sample): the control cluster's
   // cards take the sample's plump radius (30) and
   // the data tiles theirs (27); the hero, the
@@ -921,8 +921,10 @@ _PanelLayout _phoneLayout(double gapScale) {
   // band keep the standing 20. With the cluster's
   // seams retired (below) nothing constrains the
   // larger corner arcs.
-  const rCluster = 30.0;
-  const rTile = 27.0;
+  const rCluster = HomeRadius.blockPhone; // T605 v6 phone block radius
+  const rTile = HomeRadius.innerPhone; // T605 v6: tiles are the data
+  // block's inner cells — the inner radius (25) applies; the block
+  // radius (33) exceeds half the tile height and would capsule them.
   const knobH = 10.5;
   const kwCap = 23.0;
   // T568: the switch row grows to the pair row's
@@ -2357,7 +2359,9 @@ class _BlockSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final knob = height - 5;
+    // T605 v6: plumper switch — knob = height - 6 (desktop
+    // 58x34 -> knob 28; phone 54x32 -> knob 26, sample spec).
+    final knob = height - 6;
     return Container(
       width: width,
       height: height,
@@ -2370,7 +2374,7 @@ class _BlockSwitch extends StatelessWidget {
         duration: context.motionDuration(const Duration(milliseconds: 180)),
         curve: AppCurves.standard,
         child: Padding(
-          padding: const EdgeInsets.all(2.5),
+          padding: const EdgeInsets.all(3),
           child: Container(
             width: knob,
             height: knob,
@@ -2659,47 +2663,90 @@ class _SpeedButtonPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // T605 v6: the node speed-test button is a compass dial,
+    // replacing the concentric target. The button's own circle
+    // is the dial rim; inside it, eight-direction ticks (cardinal
+    // long, intercardinal short, weak colour) and a two-tone
+    // needle tilted 35 degrees — north half in the full theme
+    // colour, south half at 32% — around a centre axle. While a
+    // probe runs the needle sweeps (one revolution per controller
+    // cycle, ease held by the controller's linear phase through a
+    // smoothstep on the needle angle) instead of the old radar
+    // pulses; the held testing signal and its timing are unchanged.
     final center = Offset(size.width / 2, size.height / 2);
     final r = size.width / 2;
     final value = palette.valueColor;
-    final ringStroke = (size.width * 0.05).clamp(1.4, 3.0);
-    Paint ring(double alpha, [double? width]) => Paint()
+    final weak = palette.valueColor.withValues(alpha: 0.38);
+    final rimStroke = (size.width * 0.05).clamp(1.4, 3.0);
+    canvas.drawCircle(
+      center,
+      r - rimStroke / 2,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = rimStroke
+        ..color = value.withValues(alpha: testing ? 0.85 : 0.55),
+    );
+    // Eight-direction ticks.
+    final tickPaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = width ?? ringStroke
-      ..color = value.withValues(alpha: alpha);
-    if (testing) {
-      // The rim the pulses die against, and one
-      // quiet mid ring to hold the target together.
-      canvas.drawCircle(center, r - ringStroke / 2, ring(0.30));
-      canvas.drawCircle(center, r * 0.55, ring(0.35));
-      // Two pulse rings, half a cycle apart,
-      // breathing outward and fading as they grow.
-      // The radius runs on an ease-out curve (the
-      // fusion spec's motion discipline: functional
-      // motion decelerates, never bounces), so each
-      // pulse leaves the dot quickly and settles as
-      // it reaches the rim.
-      final pulseStroke = (size.width * 0.065).clamp(1.8, 4.0);
-      for (var i = 0; i < 2; i++) {
-        final p = (phase + i * 0.5) % 1.0;
-        final eased = 1 - (1 - p) * (1 - p);
-        canvas.drawCircle(
-          center,
-          r * (0.16 + 0.72 * eased),
-          ring(0.9 * (1 - p), pulseStroke),
-        );
-      }
-      canvas.drawCircle(center, r * 0.13, Paint()..color = value);
-    } else {
-      canvas.drawCircle(center, r - ringStroke / 2, ring(0.45));
-      canvas.drawCircle(center, r * 0.62, ring(0.60));
-      canvas.drawCircle(center, r * 0.36, ring(0.75));
-      canvas.drawCircle(
-        center,
-        r * 0.13,
-        Paint()..color = value.withValues(alpha: 0.85),
+      ..strokeCap = StrokeCap.round
+      ..color = weak;
+    for (var i = 0; i < 8; i++) {
+      final a = i * math.pi / 4;
+      final cardinal = i.isEven;
+      final len = r * (cardinal ? 0.20 : 0.12);
+      tickPaint.strokeWidth = (size.width * (cardinal ? 0.045 : 0.035)).clamp(
+        1.2,
+        2.6,
+      );
+      final dir = Offset(math.cos(a), math.sin(a));
+      canvas.drawLine(
+        center + dir * (r * 0.86 - len),
+        center + dir * (r * 0.86),
+        tickPaint,
       );
     }
+    // Needle: base tilt 35 degrees; while testing, add a smooth
+    // sweep driven by [phase].
+    var tilt = -35 * math.pi / 180;
+    if (testing) {
+      final p = phase % 1.0;
+      final eased = p * p * (3 - 2 * p);
+      tilt += eased * math.pi * 2;
+    }
+    final nDir = Offset(math.cos(tilt - math.pi / 2), math.sin(tilt - math.pi / 2));
+    final perp = Offset(-nDir.dy, nDir.dx);
+    final halfW = r * 0.10;
+    Path needle(Offset tip, Offset tail) {
+      final a = center + perp * halfW;
+      final b = center - perp * halfW;
+      return Path()
+        ..moveTo(a.dx, a.dy)
+        ..lineTo(tip.dx, tip.dy)
+        ..lineTo(b.dx, b.dy)
+        ..lineTo(tail.dx, tail.dy)
+        ..close();
+    }
+    final northTip = center + nDir * (r * 0.68);
+    final southTip = center - nDir * (r * 0.52);
+    canvas.drawPath(
+      needle(northTip, center),
+      Paint()..color = value,
+    );
+    canvas.drawPath(
+      needle(center, southTip),
+      Paint()..color = value.withValues(alpha: 0.32),
+    );
+    // Centre axle.
+    canvas.drawCircle(center, r * 0.11, Paint()..color = value);
+    canvas.drawCircle(
+      center,
+      r * 0.11,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = rimStroke * 0.6
+        ..color = weak,
+    );
   }
 
   @override
@@ -3201,13 +3248,9 @@ class _HelmWheelPainter extends CustomPainter {
       canvas.drawLine(polar(s * 0.30, angle), polar(s * 0.455, angle), pegPaint);
       canvas.drawCircle(polar(s * 0.455, angle), s * 0.040, fillPaint);
     }
-    // Hub: a ring around a solid centre.
-    canvas.drawCircle(
-      center,
-      s * 0.125,
-      rimPaint..strokeWidth = s * 0.038,
-    );
-    canvas.drawCircle(center, s * 0.055, fillPaint);
+    // Hub: T605 v6 — a FULL solid hub disc (the sample spec's
+    // full hub), not a ring around a dot.
+    canvas.drawCircle(center, s * 0.125, fillPaint);
   }
 
   @override
@@ -3978,8 +4021,8 @@ class _PieceContent extends StatelessWidget {
                 SizedBox(width: u(7)),
                 _BlockSwitch(
                   on: data.tunOn,
-                  width: u(46),
-                  height: u(25),
+                  width: u(54),
+                  height: u(32),
                   palette: palette,
                 ),
               ],
@@ -4073,8 +4116,8 @@ class _PieceContent extends StatelessWidget {
             SizedBox(width: u(pair ? 6 : 8)),
             _BlockSwitch(
               on: data.sysProxyOn,
-              width: u(pair ? 46 : 51),
-              height: u(pair ? 25 : 28),
+              width: u(54),
+              height: u(32),
               palette: palette,
             ),
           ],
@@ -4514,7 +4557,7 @@ class _PieceContent extends StatelessWidget {
             ),
           ),
           SizedBox(width: u(8)),
-          _SpeedButton(diameter: u(30), palette: palette, testing: testing),
+          _SpeedButton(diameter: u(34), palette: palette, testing: testing),
         ],
       ),
     );
@@ -4726,7 +4769,7 @@ extension _PieceContentBlocks on _PieceContent {
 
   Widget _updateButton() {
     final (c1, _) = palette.gradients['sub']!;
-    final d = desktop ? 92.0 : 41.0;
+    final d = desktop ? 92.0 : 36.0; // T605 v6 phone round button
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: data.onWheelTap,
@@ -4752,7 +4795,7 @@ extension _PieceContentBlocks on _PieceContent {
             testing: data.wheelUpdating,
             builder: (held) => _HelmWheel(
               spinning: held,
-              size: u(desktop ? 74 : 33),
+              size: u(desktop ? 74 : 22), // T605 v6: helm glyph 22 desktop-tier / 19 phone inside its round button
               color: data.wheelEnabled
                   ? ink.icon
                   : ink.off.withValues(alpha: 0.5),

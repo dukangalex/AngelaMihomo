@@ -285,6 +285,95 @@ abstract final class StarRailRadius {
   static const miniControl = 6.0;
 }
 
+/// T605 (batch 5, absorbing T596): the v6 sample spec's unified
+/// continuous-corner radius family for the homepage, tiered by
+/// surface size. Every homepage card resolves its radius from
+/// this one scale — no ad-hoc per-card radii. Values are the
+/// sealed sample numbers (t600-samples-v6 README): large tier
+/// (desktop/tablet) panel 40 / inner 27 / block 38 / seam 17;
+/// phone tier panel 36 / inner 25 / block 33 / seam 15.
+abstract final class HomeRadius {
+  static const panelLarge = 40.0;
+  static const innerLarge = 27.0;
+  static const blockLarge = 38.0;
+  static const seamLarge = 17.0;
+  static const panelPhone = 36.0;
+  static const innerPhone = 25.0;
+  static const blockPhone = 33.0;
+  static const seamPhone = 15.0;
+
+  /// The full-capsule segmented control (rule/global/direct):
+  /// fully rounded at every tier.
+  static const segmented = 999.0;
+}
+
+/// T605: the v6 body-layer metrics for homepage controls —
+/// plumper switches, the power well, round buttons, tool icon
+/// buttons, the metering bar and panel padding, per tier.
+/// Sealed sample numbers; layout code reads these instead of
+/// restating literals.
+abstract final class HomeBodyMetrics {
+  // Switches: desktop/tablet 58x34 knob 28; phone 54x32 knob 26.
+  static const switchWidthLarge = 58.0;
+  static const switchHeightLarge = 34.0;
+  static const switchKnobLarge = 28.0;
+  static const switchWidthPhone = 54.0;
+  static const switchHeightPhone = 32.0;
+  static const switchKnobPhone = 26.0;
+
+  /// Power well diameter: 62 large tier, 40 phone.
+  static const powerWellLarge = 62.0;
+  static const powerWellPhone = 40.0;
+
+  /// Round buttons (subscription refresh / node test): 36 large
+  /// tier; phone refresh 32, phone node 34.
+  static const roundButtonLarge = 36.0;
+  static const roundButtonPhoneRefresh = 32.0;
+  static const roundButtonPhoneNode = 34.0;
+
+  /// Tool-dock icon buttons: 52 large tier, 36 phone, in a row
+  /// at least 44 high.
+  static const toolButtonLarge = 52.0;
+  static const toolButtonPhone = 36.0;
+  static const toolRowMinHeight = 44.0;
+
+  /// Metering (usage) bar height: 9 large tier, 8 phone.
+  static const meterBarLarge = 9.0;
+  static const meterBarPhone = 8.0;
+
+  /// Panel inner padding, large tier.
+  static const panelPaddingLarge = 28.0;
+}
+
+/// T605: the v6 panel shadow — one deep soft stack plus a 1px
+/// top highlight. BoxShadow cannot paint an inset highlight, so
+/// the highlight ships as the [panelTopHighlight] colour token
+/// for the painter's top edge line; the stacks below are the
+/// drop part (dark: 0 18px 38px at .42; light: 0 18px 36px
+/// at .15).
+abstract final class HomePanelShadow {
+  static const dark = [
+    BoxShadow(
+      color: Color(0x6B000000),
+      offset: Offset(0, 18),
+      blurRadius: 38,
+    ),
+  ];
+  static const light = [
+    BoxShadow(
+      color: Color(0x26000000),
+      offset: Offset(0, 18),
+      blurRadius: 36,
+    ),
+  ];
+
+  /// The 1px top highlight's colour per brightness.
+  static Color topHighlight(Brightness brightness) =>
+      brightness == Brightness.dark
+      ? const Color(0x2EFFFFFF)
+      : const Color(0x59FFFFFF);
+}
+
 /// Spacing scale (DESIGN-LANGUAGE.md token table).
 ///
 /// T523 (Apple-design batch 1, research items 16/17): the scale

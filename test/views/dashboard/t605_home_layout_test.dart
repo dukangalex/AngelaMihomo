@@ -1,0 +1,217 @@
+// T605 (batch 5) bench for the v6 homepage body layer:
+// (1) the sealed sample numbers live in exactly one token
+// family (HomeRadius / HomeBodyMetrics / HomePanelShadow);
+// (2) bench screenshots of the panel at phone and desktop
+// sizes, dark + light, with worst-case data values — PNGs
+// land in <systemTemp>/t605_home_layout/ for comparison
+// against the t600-samples-v6 frames;
+// (3) the panel renders without overflow at both sizes.
+
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/views/dashboard/widgets/block_home.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+final _outDir = '${Directory.systemTemp.path}/t605_home_layout';
+
+bool _fontsLoaded = false;
+
+Future<void> _loadFonts(WidgetTester tester) async {
+  if (_fontsLoaded) return;
+  _fontsLoaded = true;
+  await tester.runAsync(() async {
+    final sc = await File('assets/fonts/NotoSansSC-Regular.ttf').readAsBytes();
+    await (FontLoader(
+      'NotoSansSC',
+    )..addFont(Future.value(ByteData.view(sc.buffer)))).load();
+    final sym = await File(
+      'test/fixtures/fonts/NotoSansSymbols-Regular.ttf',
+    ).readAsBytes();
+    await (FontLoader(
+      'NotoSansSymbols',
+    )..addFont(Future.value(ByteData.view(sym.buffer)))).load();
+    final icons = await File(
+      'test/fixtures/fonts/MaterialIcons-Regular.otf',
+    ).readAsBytes();
+    await (FontLoader(
+      'MaterialIcons',
+    )..addFont(Future.value(ByteData.view(icons.buffer)))).load();
+  });
+}
+
+ThemeData _theme(Brightness brightness) => ThemeData(
+  fontFamily: 'NotoSansSC',
+  fontFamilyFallback: const ['NotoSansSymbols'],
+  brightness: brightness,
+  extensions: [
+    ZodiacThemeExtension.of(resolveZodiacTheme('scorpio'), brightness),
+    StarRailTokens.forBrightness(brightness),
+  ],
+);
+
+BlockHomeData _worstCase() {
+  void noop() {}
+  return BlockHomeData(
+    statusLabel: '连接状态',
+    statusValue: '已连接',
+    statusLit: true,
+    durationLabel: '连接时长',
+    durationText: '02:17:23',
+    powerHint: '长按重启核心',
+    modeLabel: '规则',
+    tunLabel: '虚拟网卡',
+    tunCompactLabel: 'VPN',
+    tunOn: true,
+    sysProxyLabel: '系统代理',
+    sysProxyOn: true,
+    unlockLabel: '解锁检测',
+    toolboxLabel: '工具箱',
+    groupLabel: '节点选择',
+    groupName: 'PROXY',
+    groupLocation: 'Boulder (Downtown)',
+    intranetLabel: '内网 IP',
+    intranetValue: '192.16…',
+    connectionsLabel: '活跃连接',
+    connectionsValue: '999',
+    todayTrafficLabel: '今日流量',
+    todayTrafficValue: '1024.00 GB',
+    memoryLabel: '内存信息',
+    memoryValue: '512.07 MB',
+    nodeName: 'US anytls',
+    nodeDelay: '177 ms',
+    speedTestLabel: '测速',
+    zodiacLabel: '主题',
+    activeZodiac: 'scorpio',
+    onZodiacTap: (_) {},
+    subscriptionName: '星辰云SuperPremium至尊专线机场（HK·SG·JP·US全节点解锁旗舰）',
+    updatedLabel: '更新时间',
+    updatedAgo: '5 分钟前',
+    remainingLabel: '剩余',
+    remainingValue: '63.76 GB',
+    totalLabel: '容量',
+    totalValue: '1024.00 GB',
+    expiryLabel: '到期',
+    expiryValue: '2027-11-22 (353 天)',
+    usedLabel: '已用',
+    usedValue: '960.24 GB (93.8%)',
+    remainingText: '剩余 63.76 GB (6.2%)',
+    remainingPctText: '剩余 6.2%',
+    usedRatio: 0.938,
+    downLabel: '下行速率',
+    upLabel: '上行速率',
+    downRate: '999.99 KB/s',
+    upRate: '999.99 KB/s',
+    wheelEnabled: true,
+    onWheelTap: noop,
+    onPower: noop,
+    onSelectNode: noop,
+    onTestNode: noop,
+    onNodeInfo: noop,
+    onMode: noop,
+    onToggleTun: noop,
+    onToggleSysProxy: noop,
+    onUnlock: noop,
+    onToolbox: noop,
+    onLowerCentre: noop,
+    onLowerSelect: noop,
+    onMemory: noop,
+    onIntranetIp: noop,
+    onTodayTraffic: noop,
+    onConnections: noop,
+    onSpeedTest: noop,
+  );
+}
+
+Future<void> _capture(WidgetTester tester, GlobalKey key, String name) async {
+  await tester.pump();
+  await tester.runAsync(() async {
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    final boundary =
+        key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final image = await boundary.toImage(pixelRatio: 2.0);
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    File('$_outDir/$name.png').writeAsBytesSync(data!.buffer.asUint8List());
+  });
+}
+
+void main() {
+  setUpAll(() {
+    Directory(_outDir).createSync(recursive: true);
+  });
+
+  test('T605 tokens carry the sealed v6 sample numbers', () {
+    expect(HomeRadius.panelLarge, 40);
+    expect(HomeRadius.innerLarge, 27);
+    expect(HomeRadius.blockLarge, 38);
+    expect(HomeRadius.seamLarge, 17);
+    expect(HomeRadius.panelPhone, 36);
+    expect(HomeRadius.innerPhone, 25);
+    expect(HomeRadius.blockPhone, 33);
+    expect(HomeRadius.seamPhone, 15);
+    expect(HomeRadius.segmented, 999);
+    expect(HomeBodyMetrics.switchWidthLarge, 58);
+    expect(HomeBodyMetrics.switchHeightLarge, 34);
+    expect(HomeBodyMetrics.switchKnobLarge, 28);
+    expect(HomeBodyMetrics.switchWidthPhone, 54);
+    expect(HomeBodyMetrics.switchHeightPhone, 32);
+    expect(HomeBodyMetrics.switchKnobPhone, 26);
+    // The switch knob is height - 6 of padding at both tiers.
+    expect(
+      HomeBodyMetrics.switchHeightPhone - HomeBodyMetrics.switchKnobPhone,
+      6,
+    );
+    expect(
+      HomeBodyMetrics.switchHeightLarge - HomeBodyMetrics.switchKnobLarge,
+      6,
+    );
+    expect(HomeBodyMetrics.powerWellLarge, 62);
+    expect(HomeBodyMetrics.powerWellPhone, 40);
+    expect(HomeBodyMetrics.roundButtonPhoneNode, 34);
+    expect(HomeBodyMetrics.toolButtonPhone, 36);
+    expect(HomeBodyMetrics.toolRowMinHeight, 44);
+    expect(HomeBodyMetrics.meterBarLarge, 9);
+    expect(HomeBodyMetrics.meterBarPhone, 8);
+    expect(HomeBodyMetrics.panelPaddingLarge, 28);
+    expect(HomePanelShadow.dark.single.offset, const Offset(0, 18));
+    expect(HomePanelShadow.dark.single.blurRadius, 38);
+    expect(HomePanelShadow.light.single.blurRadius, 36);
+  });
+
+  for (final brightness in Brightness.values) {
+    final tag = brightness.name;
+    for (final (kind, size) in <(String, Size)>[
+      ('phone', const Size(411, 914)),
+      ('desktop', const Size(1280, 900)),
+    ]) {
+      testWidgets('T605 bench: $kind composition ($tag), worst-case data', (
+        tester,
+      ) async {
+        await _loadFonts(tester);
+        tester.view.devicePixelRatio = 2.0;
+        tester.view.physicalSize = Size(size.width * 2, size.height * 2);
+        addTearDown(tester.view.reset);
+        final key = GlobalKey();
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: _theme(brightness),
+            home: Scaffold(
+              body: RepaintBoundary(
+                key: key,
+                child: BlockHomePanel(data: _worstCase()),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        await _capture(tester, key, 't605-$kind-$tag');
+        expect(File('$_outDir/t605-$kind-$tag.png').existsSync(), isTrue);
+      });
+    }
+  }
+}
