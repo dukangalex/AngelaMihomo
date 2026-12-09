@@ -232,6 +232,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "accessControlNotAllowDesc": MessageLookupByLibrary.simpleMessage(
       "選取的應用將被排除在 VPN 之外",
     ),
+    "accessGuideAppListBody": MessageLookupByLibrary.simpleMessage(
+      "為了列出上一個頁面的應用程式清單，本應用程式宣告了 Android 的 QUERY_ALL_PACKAGES 權限，可以列舉這台裝置上已安裝的應用程式——只有名稱和套件名稱，沒有其他內容。沒有這項能力，依應用程式分流就無從做起：應用程式得先知道裝置上有哪些應用程式，你才能勾選；核心也需要把每條連線對應到發起它的應用程式。這份已安裝應用程式清單只在本機讀取和使用，只服務於這個功能，絕不上傳、不分享，也不寫進備份或日誌。",
+    ),
+    "accessGuideAppListTitle": MessageLookupByLibrary.simpleMessage(
+      "為什麼本應用程式能看到你安裝了哪些應用程式",
+    ),
+    "accessGuideTitle": MessageLookupByLibrary.simpleMessage("依應用程式分流說明"),
+    "accessGuideWhatBody": MessageLookupByLibrary.simpleMessage(
+      "依應用程式分流讓你逐個應用程式決定：這個應用程式的流量走代理，還是直連。開啟「應用程式存取控制」，選一個模式——白名單（只有勾選的應用程式走 VPN 隧道）或黑名單（除勾選的應用程式外都走）——再勾選應用程式即可。沒有勾選的應用程式按模式的預設規則走。",
+    ),
+    "accessGuideWhatTitle": MessageLookupByLibrary.simpleMessage("什麼是依應用程式分流？"),
     "account": MessageLookupByLibrary.simpleMessage("帳號"),
     "action": MessageLookupByLibrary.simpleMessage("操作"),
     "action_mode": MessageLookupByLibrary.simpleMessage("切換模式"),
@@ -335,17 +346,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "appAccessControlDesc": MessageLookupByLibrary.simpleMessage(
       "給每個應用單獨指定走代理還是直連",
     ),
-    "accessGuideTitle": MessageLookupByLibrary.simpleMessage("依應用程式分流說明"),
-    "accessGuideWhatTitle": MessageLookupByLibrary.simpleMessage("什麼是依應用程式分流？"),
-    "accessGuideWhatBody": MessageLookupByLibrary.simpleMessage(
-      "依應用程式分流讓你逐個應用程式決定：這個應用程式的流量走代理，還是直連。開啟「應用程式存取控制」，選一個模式——白名單（只有勾選的應用程式走 VPN 隧道）或黑名單（除勾選的應用程式外都走）——再勾選應用程式即可。沒有勾選的應用程式按模式的預設規則走。",
-    ),
-    "accessGuideAppListTitle": MessageLookupByLibrary.simpleMessage(
-      "為什麼本應用程式能看到你安裝了哪些應用程式",
-    ),
-    "accessGuideAppListBody": MessageLookupByLibrary.simpleMessage(
-      "為了列出上一個頁面的應用程式清單，本應用程式宣告了 Android 的 QUERY_ALL_PACKAGES 權限，可以列舉這台裝置上已安裝的應用程式——只有名稱和套件名稱，沒有其他內容。沒有這項能力，依應用程式分流就無從做起：應用程式得先知道裝置上有哪些應用程式，你才能勾選；核心也需要把每條連線對應到發起它的應用程式。這份已安裝應用程式清單只在本機讀取和使用，只服務於這個功能，絕不上傳、不分享，也不寫進備份或日誌。",
-    ),
     "appDesc": MessageLookupByLibrary.simpleMessage("處理應用相關設定"),
     "application": MessageLookupByLibrary.simpleMessage("應用程式"),
     "applicationDesc": MessageLookupByLibrary.simpleMessage("修改應用程式設定"),
@@ -411,10 +411,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "未設定備份口令，本次備份將不加密傳送。備份中包含你的訂閱位址與帳號憑據，任何能讀到伺服器上該檔案的人都能讀到它們。若該儲存不完全可信，請取消並先設定備份口令。",
     ),
     "backupUploadAnyway": MessageLookupByLibrary.simpleMessage("仍要上傳"),
-    "configProtectionFailed": MessageLookupByLibrary.simpleMessage("憑據加密失敗，本次設定未儲存。此前已儲存的設定保持不變。請確認系統安全儲存（鑰匙圈）可用後重試。"),
-    "legacyBackupCredentialsWarning": MessageLookupByLibrary.simpleMessage("這份備份來自舊版本：其中的 WebDAV 憑據只是簡單混淆、並未真正加密，任何能讀到該備份檔案的人都能還原它們。請把舊備份檔案當作明文口令保管或刪除；若舊備份可能曾被分享，請更換 WebDAV 口令。"),
-    "davHttpWarning": MessageLookupByLibrary.simpleMessage("該 WebDAV 位址使用未加密的 HTTP：你的帳號、口令與備份資料將以明文傳輸，路徑上的他人可能讀取。請改用 HTTPS 位址，或僅在完全可信的網路上繼續。"),
-    "davUseHttpAnyway": MessageLookupByLibrary.simpleMessage("仍要使用 HTTP"),
     "basicConfig": MessageLookupByLibrary.simpleMessage("內核配置"),
     "basicConfigDesc": MessageLookupByLibrary.simpleMessage("全域修改內核配置"),
     "batteryOptimization": MessageLookupByLibrary.simpleMessage("電池優化"),
@@ -598,6 +594,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "concurrencyLimit": MessageLookupByLibrary.simpleMessage("並發限制"),
     "concurrencyLimitDesc": MessageLookupByLibrary.simpleMessage("延遲測試的最大並發數量"),
+    "configProtectionFailed": MessageLookupByLibrary.simpleMessage(
+      "憑據加密失敗，本次設定未儲存。此前已儲存的設定保持不變。請確認系統安全儲存（鑰匙圈）可用後重試。",
+    ),
     "confirm": MessageLookupByLibrary.simpleMessage("確定"),
     "congestionController": MessageLookupByLibrary.simpleMessage("擁塞控制"),
     "connection": MessageLookupByLibrary.simpleMessage("活躍連線"),
@@ -807,6 +806,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "davCredentialsNotRestored": MessageLookupByLibrary.simpleMessage(
       "備份中的 WebDAV 帳號密碼無法解密（該備份可能來自另一台裝置或另一次安裝），已留空，請在備份設定中重新填寫。",
     ),
+    "davHttpWarning": MessageLookupByLibrary.simpleMessage(
+      "該 WebDAV 位址使用未加密的 HTTP：你的帳號、口令與備份資料將以明文傳輸，路徑上的他人可能讀取。請改用 HTTPS 位址，或僅在完全可信的網路上繼續。",
+    ),
+    "davUseHttpAnyway": MessageLookupByLibrary.simpleMessage("仍要使用 HTTP"),
     "days": m10,
     "defaultGateway": MessageLookupByLibrary.simpleMessage("閘道"),
     "defaultNameserver": MessageLookupByLibrary.simpleMessage("預設網域名稱伺服器"),
@@ -1411,6 +1414,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "lastGenerated": MessageLookupByLibrary.simpleMessage("上次生成"),
     "layout": MessageLookupByLibrary.simpleMessage("版面配置"),
     "leftClickBehavior": MessageLookupByLibrary.simpleMessage("左鍵點擊"),
+    "legacyBackupCredentialsWarning": MessageLookupByLibrary.simpleMessage(
+      "這份備份來自舊版本：其中的 WebDAV 憑據只是簡單混淆、並未真正加密，任何能讀到該備份檔案的人都能還原它們。請把舊備份檔案當作明文口令保管或刪除；若舊備份可能曾被分享，請更換 WebDAV 口令。",
+    ),
     "light": MessageLookupByLibrary.simpleMessage("淺色"),
     "limitedUnlock": MessageLookupByLibrary.simpleMessage("僅自製"),
     "lineWrap": MessageLookupByLibrary.simpleMessage("自動換行"),
@@ -2706,6 +2712,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateDownloading": MessageLookupByLibrary.simpleMessage("正在下載更新"),
     "updateInstallLaunchFailed": m90,
     "updateTime": MessageLookupByLibrary.simpleMessage("更新時間"),
+    "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
+      "仍用瀏覽器下載",
+    ),
+    "updateUnverifiedDownloadTitle": MessageLookupByLibrary.simpleMessage(
+      "無法校驗的下載",
+    ),
+    "updateUnverifiedDownloadUnavailable": MessageLookupByLibrary.simpleMessage(
+      "無法顯示未驗證下載警告，因此沒有開啟下載頁，以免在無提示的情況下下載未驗證檔案。請稍後重新檢查更新；若一直失敗，請自行前往 GitHub 發布頁取得安裝包，安裝前核對來源。",
+    ),
+    "updateUnverifiedDownloadWarning": MessageLookupByLibrary.simpleMessage(
+      "應用無法驗證此版本：應用內校驗所需的簽名校驗清單或安裝包摘要缺失，因此不能像應用內更新那樣核對檔案完整性。改用瀏覽器下載時，檔案是否可信只能依賴 GitHub 網站與網路連線（TLS）本身，應用無法保證下載到的檔案未被竄改。若你不完全信任目前的網路或來源，請取消，稍後重新檢查更新；確認繼續後將開啟瀏覽器下載頁，安裝前請自行核對來源。",
+    ),
     "updateVerifyFailed": MessageLookupByLibrary.simpleMessage(
       "下載檔案校驗未通過，已刪除。請重新下載；若一直失敗，改從 GitHub 發布頁取得安裝包。",
     ),

@@ -352,6 +352,10 @@
   "updateDownloading": "Downloading the update",
   "updateVerifying": "Verifying the downloaded file",
   "updateVerifyFailed": "The downloaded file failed verification and was deleted. Download it again; if it keeps failing, get the package from the GitHub release page.",
+  "updateUnverifiedDownloadTitle": "Unverified Download",
+  "updateUnverifiedDownloadWarning": "The app could not verify this release: the signed checksum manifest or the package digest needed for in-app verification is missing, so the file's integrity cannot be checked the way an in-app update is. Downloading in the browser means trust rests only on the GitHub website and the TLS connection — the app cannot guarantee the downloaded file has not been tampered with. If you do not fully trust the current network or source, cancel and check for updates again later. If you continue, the browser download page will open; check the source yourself before installing.",
+  "updateUnverifiedDownloadAnyway": "Download in Browser Anyway",
+  "updateUnverifiedDownloadUnavailable": "The unverified-download warning could not be shown, so the download page was not opened — this avoids downloading an unverified file without any warning. Check for updates again later; if it keeps failing, get the package from the GitHub release page yourself and check the source before installing.",
   "updateDownloadFailedReason": "The update download failed. Reason: {reason}. What to do: check the network, then try again from Check for updates; if it keeps failing, download the package from the GitHub release page instead.",
   "@updateDownloadFailedReason": {
     "placeholders": {

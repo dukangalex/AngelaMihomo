@@ -22,6 +22,7 @@ export 'function.dart';
 export 'future.dart';
 export 'http.dart';
 export 'download_guard.dart';
+export 'update_fallback.dart';
 export 'ip_risk.dart';
 export 'icon_set.dart';
 export 'icons.dart';

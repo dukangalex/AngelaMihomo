@@ -237,6 +237,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "accessControlNotAllowDesc": MessageLookupByLibrary.simpleMessage(
       "選択したアプリをVPN対象外に設定",
     ),
+    "accessGuideAppListBody": MessageLookupByLibrary.simpleMessage(
+      "前の画面のアプリ一覧を作るため、このアプリは Android の QUERY_ALL_PACKAGES 権限を宣言し、このデバイスにインストールされたアプリを列挙できます——取得するのは名前とパッケージ名だけで、それ以外はありません。この能力がなければアプリ別ルーティングは成り立ちません：まずどのアプリがあるか分からなければ選択できず、コアも各接続を発信元のアプリに対応づける必要があります。インストール済みアプリの一覧はこのデバイス上でのみ読み取って使用し、この機能のためだけに使います。アップロード、共有、バックアップやログへの書き込みは一切しません。",
+    ),
+    "accessGuideAppListTitle": MessageLookupByLibrary.simpleMessage(
+      "このアプリがインストール済みアプリを見られる理由",
+    ),
+    "accessGuideTitle": MessageLookupByLibrary.simpleMessage("アプリ別ルーティングの説明"),
+    "accessGuideWhatBody": MessageLookupByLibrary.simpleMessage(
+      "アプリ別ルーティングでは、アプリごとに、そのトラフィックをプロキシ経由にするか直接接続にするか選べます。「アプリのアクセス制御」をオンにし、モード（許可リスト：選択したアプリだけが VPN トンネルを使う／ブロックリスト：選択したアプリ以外すべて）を選んで、アプリにチェックを入れてください。選択しなかったアプリはモードの既定どおりに動作します。",
+    ),
+    "accessGuideWhatTitle": MessageLookupByLibrary.simpleMessage(
+      "アプリ別ルーティングとは？",
+    ),
     "account": MessageLookupByLibrary.simpleMessage("アカウント"),
     "action": MessageLookupByLibrary.simpleMessage("操作"),
     "action_mode": MessageLookupByLibrary.simpleMessage("モード切替"),
@@ -348,19 +361,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "appAccessControlDesc": MessageLookupByLibrary.simpleMessage(
       "アプリごとにプロキシ経由か直接接続かを指定します",
     ),
-    "accessGuideTitle": MessageLookupByLibrary.simpleMessage("アプリ別ルーティングの説明"),
-    "accessGuideWhatTitle": MessageLookupByLibrary.simpleMessage(
-      "アプリ別ルーティングとは？",
-    ),
-    "accessGuideWhatBody": MessageLookupByLibrary.simpleMessage(
-      "アプリ別ルーティングでは、アプリごとに、そのトラフィックをプロキシ経由にするか直接接続にするか選べます。「アプリのアクセス制御」をオンにし、モード（許可リスト：選択したアプリだけが VPN トンネルを使う／ブロックリスト：選択したアプリ以外すべて）を選んで、アプリにチェックを入れてください。選択しなかったアプリはモードの既定どおりに動作します。",
-    ),
-    "accessGuideAppListTitle": MessageLookupByLibrary.simpleMessage(
-      "このアプリがインストール済みアプリを見られる理由",
-    ),
-    "accessGuideAppListBody": MessageLookupByLibrary.simpleMessage(
-      "前の画面のアプリ一覧を作るため、このアプリは Android の QUERY_ALL_PACKAGES 権限を宣言し、このデバイスにインストールされたアプリを列挙できます——取得するのは名前とパッケージ名だけで、それ以外はありません。この能力がなければアプリ別ルーティングは成り立ちません：まずどのアプリがあるか分からなければ選択できず、コアも各接続を発信元のアプリに対応づける必要があります。インストール済みアプリの一覧はこのデバイス上でのみ読み取って使用し、この機能のためだけに使います。アップロード、共有、バックアップやログへの書き込みは一切しません。",
-    ),
     "appDesc": MessageLookupByLibrary.simpleMessage("アプリ設定を管理"),
     "application": MessageLookupByLibrary.simpleMessage("アプリケーション"),
     "applicationDesc": MessageLookupByLibrary.simpleMessage("アプリ設定の変更"),
@@ -436,10 +436,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "バックアップパスワードが設定されていないため、このバックアップは暗号化されずに送信されます。バックアップには購読URLとアカウント資格情報が含まれており、サーバー上のファイルを読める人は誰でもそれらを読めます。ストレージを完全に信頼できない場合は、キャンセルして先にバックアップパスワードを設定してください。",
     ),
     "backupUploadAnyway": MessageLookupByLibrary.simpleMessage("そのままアップロード"),
-    "configProtectionFailed": MessageLookupByLibrary.simpleMessage("資格情報を暗号化して保存できなかったため、設定は保存されませんでした。以前に保存された設定は変更されていません。システムの安全なストレージ（キーチェーン）が利用可能か確認してから、もう一度お試しください。"),
-    "legacyBackupCredentialsWarning": MessageLookupByLibrary.simpleMessage("このバックアップは旧バージョンのものです。含まれる WebDAV 資格情報は軽く難読化されているだけで実際には暗号化されていないため、バックアップファイルを読める人は誰でも復元できます。古いバックアップファイルは平文のパスワードと同様に扱い、非公開にするか削除してください。古いバックアップを共有した可能性がある場合は WebDAV パスワードを変更してください。"),
-    "davHttpWarning": MessageLookupByLibrary.simpleMessage("この WebDAV アドレスは暗号化されていない HTTP を使用しています。ユーザー名、パスワード、バックアップデータが平文で送信され、経路上の第三者に読まれる可能性があります。HTTPS アドレスを使用するか、完全に信頼できるネットワークでのみ続行してください。"),
-    "davUseHttpAnyway": MessageLookupByLibrary.simpleMessage("HTTP のまま使用"),
     "basicConfig": MessageLookupByLibrary.simpleMessage("カーネル設定"),
     "basicConfigDesc": MessageLookupByLibrary.simpleMessage("カーネル設定をグローバル変更"),
     "batteryOptimization": MessageLookupByLibrary.simpleMessage("バッテリー最適化"),
@@ -648,6 +644,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "concurrencyLimit": MessageLookupByLibrary.simpleMessage("並行テスト制限"),
     "concurrencyLimitDesc": MessageLookupByLibrary.simpleMessage(
       "レイテンシテストの最大並行数",
+    ),
+    "configProtectionFailed": MessageLookupByLibrary.simpleMessage(
+      "資格情報を暗号化して保存できなかったため、設定は保存されませんでした。以前に保存された設定は変更されていません。システムの安全なストレージ（キーチェーン）が利用可能か確認してから、もう一度お試しください。",
     ),
     "confirm": MessageLookupByLibrary.simpleMessage("確定"),
     "congestionController": MessageLookupByLibrary.simpleMessage("輻輳制御"),
@@ -878,6 +877,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "davCredentialsNotRestored": MessageLookupByLibrary.simpleMessage(
       "このバックアップの WebDAV ユーザー名とパスワードは復号できませんでした（別の端末または別のインストールで作成された可能性があります）。空欄にしました。バックアップ設定で再入力してください。",
     ),
+    "davHttpWarning": MessageLookupByLibrary.simpleMessage(
+      "この WebDAV アドレスは暗号化されていない HTTP を使用しています。ユーザー名、パスワード、バックアップデータが平文で送信され、経路上の第三者に読まれる可能性があります。HTTPS アドレスを使用するか、完全に信頼できるネットワークでのみ続行してください。",
+    ),
+    "davUseHttpAnyway": MessageLookupByLibrary.simpleMessage("HTTP のまま使用"),
     "days": m10,
     "defaultGateway": MessageLookupByLibrary.simpleMessage("ゲートウェイ"),
     "defaultNameserver": MessageLookupByLibrary.simpleMessage("デフォルトDNSサーバー"),
@@ -1546,6 +1549,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "lastGenerated": MessageLookupByLibrary.simpleMessage("前回の生成"),
     "layout": MessageLookupByLibrary.simpleMessage("レイアウト"),
     "leftClickBehavior": MessageLookupByLibrary.simpleMessage("左クリック"),
+    "legacyBackupCredentialsWarning": MessageLookupByLibrary.simpleMessage(
+      "このバックアップは旧バージョンのものです。含まれる WebDAV 資格情報は軽く難読化されているだけで実際には暗号化されていないため、バックアップファイルを読める人は誰でも復元できます。古いバックアップファイルは平文のパスワードと同様に扱い、非公開にするか削除してください。古いバックアップを共有した可能性がある場合は WebDAV パスワードを変更してください。",
+    ),
     "light": MessageLookupByLibrary.simpleMessage("ライト"),
     "limitedUnlock": MessageLookupByLibrary.simpleMessage("自作のみ"),
     "lineWrap": MessageLookupByLibrary.simpleMessage("折り返し"),
@@ -2989,6 +2995,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateDownloading": MessageLookupByLibrary.simpleMessage("アップデートをダウンロード中"),
     "updateInstallLaunchFailed": m90,
     "updateTime": MessageLookupByLibrary.simpleMessage("更新日時"),
+    "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
+      "ブラウザでダウンロードする",
+    ),
+    "updateUnverifiedDownloadTitle": MessageLookupByLibrary.simpleMessage(
+      "検証できないダウンロード",
+    ),
+    "updateUnverifiedDownloadUnavailable": MessageLookupByLibrary.simpleMessage(
+      "未検証ダウンロードの警告を表示できなかったため、警告なしに未検証ファイルをダウンロードしないよう、ダウンロードページは開きませんでした。後でもう一度アップデートを確認してください。繰り返し失敗する場合は、ご自身で GitHub のリリースページからパッケージを取得し、インストール前に入手元を確認してください。",
+    ),
+    "updateUnverifiedDownloadWarning": MessageLookupByLibrary.simpleMessage(
+      "このリリースをアプリで検証できませんでした。アプリ内検証に必要な署名付きチェックサムマニフェスト、またはパッケージのダイジェストが不足しているため、アプリ内アップデートのようにファイルの完全性を確認できません。ブラウザでダウンロードする場合、ファイルの信頼性は GitHub のウェブサイトと TLS 接続だけに依存し、ダウンロードしたファイルが改ざんされていないことをアプリは保証できません。現在のネットワークや入手元を完全には信頼できない場合はキャンセルし、後でもう一度アップデートを確認してください。続行するとブラウザのダウンロードページが開きます。インストール前にご自身で入手元を確認してください。",
+    ),
     "updateVerifyFailed": MessageLookupByLibrary.simpleMessage(
       "ダウンロードしたファイルが検証に失敗したため削除しました。もう一度ダウンロードしてください。繰り返し失敗する場合は、GitHub のリリースページからパッケージを取得してください。",
     ),

@@ -260,6 +260,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "accessControlNotAllowDesc": MessageLookupByLibrary.simpleMessage(
       "Выбранные приложения исключены из VPN",
     ),
+    "accessGuideAppListBody": MessageLookupByLibrary.simpleMessage(
+      "Чтобы построить список приложений на предыдущем экране, это приложение заявляет разрешение Android QUERY_ALL_PACKAGES, которое позволяет перечислять установленные на устройстве приложения — только их названия и имена пакетов, ничего больше. Без этой возможности маршрутизация по приложениям не работает: приложению нужно знать, какие приложения есть на устройстве, чтобы вы могли их выбрать, а ядру — сопоставлять каждое соединение с приложением, которое его создало. Список установленных приложений читается и используется только на этом устройстве и только для этой функции. Он никогда не отправляется, не передаётся третьим лицам и не записывается в резервные копии или журналы.",
+    ),
+    "accessGuideAppListTitle": MessageLookupByLibrary.simpleMessage(
+      "Почему приложение видит установленные приложения",
+    ),
+    "accessGuideTitle": MessageLookupByLibrary.simpleMessage(
+      "Справка по маршрутизации приложений",
+    ),
+    "accessGuideWhatBody": MessageLookupByLibrary.simpleMessage(
+      "Маршрутизация по приложениям позволяет для каждого приложения выбрать, идёт ли его трафик через прокси или напрямую. Включите «Маршрутизацию приложений», выберите режим — «Белый список» (только выбранные приложения используют VPN-туннель) или «Чёрный список» (все приложения, кроме выбранных), — и отметьте приложения. Неотмеченные приложения следуют правилу режима по умолчанию.",
+    ),
+    "accessGuideWhatTitle": MessageLookupByLibrary.simpleMessage(
+      "Что такое маршрутизация по приложениям?",
+    ),
     "account": MessageLookupByLibrary.simpleMessage("Аккаунт"),
     "action": MessageLookupByLibrary.simpleMessage("Действие"),
     "action_mode": MessageLookupByLibrary.simpleMessage("Переключить режим"),
@@ -407,21 +422,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "appAccessControlDesc": MessageLookupByLibrary.simpleMessage(
       "Для каждого приложения отдельно: через прокси или напрямую",
     ),
-    "accessGuideTitle": MessageLookupByLibrary.simpleMessage(
-      "Справка по маршрутизации приложений",
-    ),
-    "accessGuideWhatTitle": MessageLookupByLibrary.simpleMessage(
-      "Что такое маршрутизация по приложениям?",
-    ),
-    "accessGuideWhatBody": MessageLookupByLibrary.simpleMessage(
-      "Маршрутизация по приложениям позволяет для каждого приложения выбрать, идёт ли его трафик через прокси или напрямую. Включите «Маршрутизацию приложений», выберите режим — «Белый список» (только выбранные приложения используют VPN-туннель) или «Чёрный список» (все приложения, кроме выбранных), — и отметьте приложения. Неотмеченные приложения следуют правилу режима по умолчанию.",
-    ),
-    "accessGuideAppListTitle": MessageLookupByLibrary.simpleMessage(
-      "Почему приложение видит установленные приложения",
-    ),
-    "accessGuideAppListBody": MessageLookupByLibrary.simpleMessage(
-      "Чтобы построить список приложений на предыдущем экране, это приложение заявляет разрешение Android QUERY_ALL_PACKAGES, которое позволяет перечислять установленные на устройстве приложения — только их названия и имена пакетов, ничего больше. Без этой возможности маршрутизация по приложениям не работает: приложению нужно знать, какие приложения есть на устройстве, чтобы вы могли их выбрать, а ядру — сопоставлять каждое соединение с приложением, которое его создало. Список установленных приложений читается и используется только на этом устройстве и только для этой функции. Он никогда не отправляется, не передаётся третьим лицам и не записывается в резервные копии или журналы.",
-    ),
     "appDesc": MessageLookupByLibrary.simpleMessage("Настройки приложения"),
     "application": MessageLookupByLibrary.simpleMessage("Приложение"),
     "applicationDesc": MessageLookupByLibrary.simpleMessage(
@@ -525,10 +525,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "backupUploadAnyway": MessageLookupByLibrary.simpleMessage(
       "Всё равно загрузить",
     ),
-    "configProtectionFailed": MessageLookupByLibrary.simpleMessage("Не удалось зашифровать учётные данные для хранения, поэтому конфигурация не была сохранена. Ранее сохранённая конфигурация не изменена. Убедитесь, что системное защищённое хранилище (связка ключей) доступно, и повторите попытку."),
-    "legacyBackupCredentialsWarning": MessageLookupByLibrary.simpleMessage("Эта резервная копия создана в старой версии: учётные данные WebDAV в ней лишь слегка замаскированы, а не зашифрованы, поэтому любой, кто может прочитать файл копии, может их восстановить. Обращайтесь со старыми файлами резервных копий как с паролями в открытом виде — храните их в тайне или удалите, а если старой копией могли поделиться, смените пароль WebDAV."),
-    "davHttpWarning": MessageLookupByLibrary.simpleMessage("Этот адрес WebDAV использует незашифрованный HTTP: имя пользователя, пароль и данные резервных копий будут передаваться в открытом виде, и их смогут прочитать другие участники сетевого пути. Используйте адрес HTTPS или продолжайте только в сети, которой полностью доверяете."),
-    "davUseHttpAnyway": MessageLookupByLibrary.simpleMessage("Всё равно использовать HTTP"),
     "basicConfig": MessageLookupByLibrary.simpleMessage("Конфигурация ядра"),
     "basicConfigDesc": MessageLookupByLibrary.simpleMessage(
       "Глобальное изменение конфигурации ядра",
@@ -775,6 +771,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "concurrencyLimitDesc": MessageLookupByLibrary.simpleMessage(
       "Максимальное количество параллельных тестов задержки",
+    ),
+    "configProtectionFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось зашифровать учётные данные для хранения, поэтому конфигурация не была сохранена. Ранее сохранённая конфигурация не изменена. Убедитесь, что системное защищённое хранилище (связка ключей) доступно, и повторите попытку.",
     ),
     "confirm": MessageLookupByLibrary.simpleMessage("Подтвердить"),
     "congestionController": MessageLookupByLibrary.simpleMessage(
@@ -1042,6 +1041,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "davCredentialsNotRestored": MessageLookupByLibrary.simpleMessage(
       "Не удалось расшифровать имя пользователя и пароль WebDAV из этой резервной копии (возможно, она создана на другом устройстве или в другой установке). Поля оставлены пустыми; введите их снова в настройках резервного копирования.",
+    ),
+    "davHttpWarning": MessageLookupByLibrary.simpleMessage(
+      "Этот адрес WebDAV использует незашифрованный HTTP: имя пользователя, пароль и данные резервных копий будут передаваться в открытом виде, и их смогут прочитать другие участники сетевого пути. Используйте адрес HTTPS или продолжайте только в сети, которой полностью доверяете.",
+    ),
+    "davUseHttpAnyway": MessageLookupByLibrary.simpleMessage(
+      "Всё равно использовать HTTP",
     ),
     "days": m10,
     "defaultGateway": MessageLookupByLibrary.simpleMessage("Шлюз"),
@@ -1879,6 +1884,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "layout": MessageLookupByLibrary.simpleMessage("Ширина"),
     "leftClickBehavior": MessageLookupByLibrary.simpleMessage("Действие ЛКМ"),
+    "legacyBackupCredentialsWarning": MessageLookupByLibrary.simpleMessage(
+      "Эта резервная копия создана в старой версии: учётные данные WebDAV в ней лишь слегка замаскированы, а не зашифрованы, поэтому любой, кто может прочитать файл копии, может их восстановить. Обращайтесь со старыми файлами резервных копий как с паролями в открытом виде — храните их в тайне или удалите, а если старой копией могли поделиться, смените пароль WebDAV.",
+    ),
     "light": MessageLookupByLibrary.simpleMessage("Светлая"),
     "limitedUnlock": MessageLookupByLibrary.simpleMessage("Только оригиналы"),
     "lineWrap": MessageLookupByLibrary.simpleMessage("Перенос строк"),
@@ -3658,6 +3666,18 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "updateInstallLaunchFailed": m90,
     "updateTime": MessageLookupByLibrary.simpleMessage("Время обновления"),
+    "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
+      "Всё равно скачать в браузере",
+    ),
+    "updateUnverifiedDownloadTitle": MessageLookupByLibrary.simpleMessage(
+      "Непроверенная загрузка",
+    ),
+    "updateUnverifiedDownloadUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Не удалось показать предупреждение о непроверенной загрузке, поэтому страница загрузки не была открыта — чтобы не скачивать непроверенный файл без предупреждения. Позже проверьте обновления снова; если ошибка повторяется, возьмите пакет со страницы релизов GitHub самостоятельно и проверьте источник перед установкой.",
+    ),
+    "updateUnverifiedDownloadWarning": MessageLookupByLibrary.simpleMessage(
+      "Приложение не смогло проверить этот релиз: отсутствует подписанный манифест контрольных сумм или дайджест пакета, необходимый для проверки внутри приложения, поэтому целостность файла нельзя проверить так, как при обновлении внутри приложения. При загрузке через браузер доверие к файлу опирается только на сайт GitHub и TLS-соединение — приложение не может гарантировать, что загруженный файл не был изменён. Если вы не полностью доверяете текущей сети или источнику, отмените загрузку и позже проверьте обновления снова. Если продолжить, откроется страница загрузки в браузере; перед установкой проверьте источник самостоятельно.",
+    ),
     "updateVerifyFailed": MessageLookupByLibrary.simpleMessage(
       "Загруженный файл не прошёл проверку и был удалён. Скачайте его снова; если ошибка повторяется, возьмите пакет со страницы релизов GitHub.",
     ),

@@ -352,6 +352,10 @@
   "updateDownloading": "正在下載更新",
   "updateVerifying": "正在校驗下載檔案",
   "updateVerifyFailed": "下載檔案校驗未通過，已刪除。請重新下載；若一直失敗，改從 GitHub 發布頁取得安裝包。",
+  "updateUnverifiedDownloadTitle": "無法校驗的下載",
+  "updateUnverifiedDownloadWarning": "應用無法驗證此版本：應用內校驗所需的簽名校驗清單或安裝包摘要缺失，因此不能像應用內更新那樣核對檔案完整性。改用瀏覽器下載時，檔案是否可信只能依賴 GitHub 網站與網路連線（TLS）本身，應用無法保證下載到的檔案未被竄改。若你不完全信任目前的網路或來源，請取消，稍後重新檢查更新；確認繼續後將開啟瀏覽器下載頁，安裝前請自行核對來源。",
+  "updateUnverifiedDownloadAnyway": "仍用瀏覽器下載",
+  "updateUnverifiedDownloadUnavailable": "無法顯示未驗證下載警告，因此沒有開啟下載頁，以免在無提示的情況下下載未驗證檔案。請稍後重新檢查更新；若一直失敗，請自行前往 GitHub 發布頁取得安裝包，安裝前核對來源。",
   "updateDownloadFailedReason": "更新下載失敗。原因：{reason}。怎麼辦：檢查網路後，在檢查更新裡重試；若一直失敗，改從 GitHub 發布頁下載安裝包。",
   "@updateDownloadFailedReason": {
     "placeholders": {

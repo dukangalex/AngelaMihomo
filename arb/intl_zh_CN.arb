@@ -352,6 +352,10 @@
   "updateDownloading": "正在下载更新",
   "updateVerifying": "正在校验下载文件",
   "updateVerifyFailed": "下载文件校验未通过，已删除。请重新下载；若一直失败，改从 GitHub 发布页获取安装包。",
+  "updateUnverifiedDownloadTitle": "无法验签的下载",
+  "updateUnverifiedDownloadWarning": "应用无法验证此版本：应用内验签所需的签名校验清单或安装包摘要缺失，因此不能像应用内更新那样核对文件完整性。改用浏览器下载时，文件是否可信只能依赖 GitHub 网站与网络连接（TLS）本身，应用无法保证下载到的文件未被篡改。若你不完全信任当前网络或来源，请取消，稍后重新检查更新；确认继续后将打开浏览器下载页，安装前请自行核对来源。",
+  "updateUnverifiedDownloadAnyway": "仍用浏览器下载",
+  "updateUnverifiedDownloadUnavailable": "无法显示未验签下载警告，因此没有打开下载页，以免在无提示的情况下下载未验签文件。请稍后重新检查更新；若一直失败，请自行前往 GitHub 发布页获取安装包，安装前核对来源。",
   "updateDownloadFailedReason": "更新下载失败。原因：{reason}。怎么办：检查网络后，在检查更新里重试；若一直失败，改从 GitHub 发布页下载安装包。",
   "@updateDownloadFailedReason": {
     "placeholders": {

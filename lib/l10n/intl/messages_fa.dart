@@ -249,6 +249,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "accessControlNotAllowDesc": MessageLookupByLibrary.simpleMessage(
       "برنامه‌های انتخاب شده از VPN استثنا شوند",
     ),
+    "accessGuideAppListBody": MessageLookupByLibrary.simpleMessage(
+      "برای ساختن فهرست برنامه‌ها در صفحهٔ قبل، این برنامه مجوز QUERY_ALL_PACKAGES اندروید را اعلام می‌کند که به آن اجازه می‌دهد برنامه‌های نصب‌شده روی این دستگاه را فهرست کند — فقط نام و نام بستهٔ آن‌ها، نه چیزی بیشتر. بدون این قابلیت، مسیریابی بر اساس برنامه ممکن نیست: برنامه باید بداند چه برنامه‌هایی روی دستگاه هست تا بتوانید انتخابشان کنید و هسته هم باید هر اتصال را به برنامه‌ای که آن را ساخته نسبت دهد. فهرست برنامه‌های نصب‌شده فقط روی همین دستگاه خوانده و استفاده می‌شود و فقط برای همین قابلیت است. هرگز بارگذاری یا به اشتراک گذاشته نمی‌شود و در پشتیبان‌گیری‌ها یا گزارش‌ها نوشته نمی‌شود.",
+    ),
+    "accessGuideAppListTitle": MessageLookupByLibrary.simpleMessage(
+      "چرا این برنامه می‌تواند برنامه‌های نصب‌شده‌تان را ببیند",
+    ),
+    "accessGuideTitle": MessageLookupByLibrary.simpleMessage(
+      "راهنمای مسیریابی بر اساس برنامه",
+    ),
+    "accessGuideWhatBody": MessageLookupByLibrary.simpleMessage(
+      "مسیریابی بر اساس برنامه به شما اجازه می‌دهد برای هر برنامه جداگانه مشخص کنید ترافیک آن از پروکسی رد شود یا مستقیم وصل شود. «کنترل دسترسی برنامه‌ها» را روشن کنید، یک حالت را برگزینید — فهرست مجاز (فقط برنامه‌های انتخاب‌شده از تونل VPN استفاده می‌کنند) یا فهرست مسدود (همهٔ برنامه‌ها به‌جز انتخاب‌شده‌ها) — و سپس برنامه‌ها را تیک بزنید. برنامه‌هایی که انتخاب نشده‌اند از قاعدهٔ پیش‌فرض همان حالت پیروی می‌کنند.",
+    ),
+    "accessGuideWhatTitle": MessageLookupByLibrary.simpleMessage(
+      "مسیریابی بر اساس برنامه چیست؟",
+    ),
     "account": MessageLookupByLibrary.simpleMessage("حساب کاربری"),
     "action": MessageLookupByLibrary.simpleMessage("عملیات"),
     "action_mode": MessageLookupByLibrary.simpleMessage("تغییر حالت"),
@@ -386,21 +401,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "appAccessControlDesc": MessageLookupByLibrary.simpleMessage(
       "برای هر برنامه جداگانه مشخص کنید از پروکسی رد شود یا مستقیم وصل شود",
     ),
-    "accessGuideTitle": MessageLookupByLibrary.simpleMessage(
-      "راهنمای مسیریابی بر اساس برنامه",
-    ),
-    "accessGuideWhatTitle": MessageLookupByLibrary.simpleMessage(
-      "مسیریابی بر اساس برنامه چیست؟",
-    ),
-    "accessGuideWhatBody": MessageLookupByLibrary.simpleMessage(
-      "مسیریابی بر اساس برنامه به شما اجازه می‌دهد برای هر برنامه جداگانه مشخص کنید ترافیک آن از پروکسی رد شود یا مستقیم وصل شود. «کنترل دسترسی برنامه‌ها» را روشن کنید، یک حالت را برگزینید — فهرست مجاز (فقط برنامه‌های انتخاب‌شده از تونل VPN استفاده می‌کنند) یا فهرست مسدود (همهٔ برنامه‌ها به‌جز انتخاب‌شده‌ها) — و سپس برنامه‌ها را تیک بزنید. برنامه‌هایی که انتخاب نشده‌اند از قاعدهٔ پیش‌فرض همان حالت پیروی می‌کنند.",
-    ),
-    "accessGuideAppListTitle": MessageLookupByLibrary.simpleMessage(
-      "چرا این برنامه می‌تواند برنامه‌های نصب‌شده‌تان را ببیند",
-    ),
-    "accessGuideAppListBody": MessageLookupByLibrary.simpleMessage(
-      "برای ساختن فهرست برنامه‌ها در صفحهٔ قبل، این برنامه مجوز QUERY_ALL_PACKAGES اندروید را اعلام می‌کند که به آن اجازه می‌دهد برنامه‌های نصب‌شده روی این دستگاه را فهرست کند — فقط نام و نام بستهٔ آن‌ها، نه چیزی بیشتر. بدون این قابلیت، مسیریابی بر اساس برنامه ممکن نیست: برنامه باید بداند چه برنامه‌هایی روی دستگاه هست تا بتوانید انتخابشان کنید و هسته هم باید هر اتصال را به برنامه‌ای که آن را ساخته نسبت دهد. فهرست برنامه‌های نصب‌شده فقط روی همین دستگاه خوانده و استفاده می‌شود و فقط برای همین قابلیت است. هرگز بارگذاری یا به اشتراک گذاشته نمی‌شود و در پشتیبان‌گیری‌ها یا گزارش‌ها نوشته نمی‌شود.",
-    ),
     "appDesc": MessageLookupByLibrary.simpleMessage("تنظیمات مربوط به برنامه"),
     "application": MessageLookupByLibrary.simpleMessage("برنامه"),
     "applicationDesc": MessageLookupByLibrary.simpleMessage(
@@ -502,10 +502,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "backupUploadAnyway": MessageLookupByLibrary.simpleMessage(
       "همین‌طور بارگذاری کن",
     ),
-    "configProtectionFailed": MessageLookupByLibrary.simpleMessage("رمزگذاری اطلاعات ورود برای ذخیره‌سازی ممکن نشد، بنابراین پیکربندی ذخیره نشد. پیکربندی ذخیره‌شده قبلی بدون تغییر باقی مانده است. بررسی کنید که ذخیره‌سازی امن سیستم (کی‌چین) در دسترس باشد و دوباره تلاش کنید."),
-    "legacyBackupCredentialsWarning": MessageLookupByLibrary.simpleMessage("این نسخه پشتیبان از نسخه‌ای قدیمی است: اطلاعات ورود WebDAV در آن فقط به‌صورت سطحی مبهم شده و واقعاً رمزگذاری نشده است، بنابراین هر کسی که بتواند فایل پشتیبان را بخواند می‌تواند آن‌ها را بازیابی کند. با فایل‌های پشتیبان قدیمی مانند گذرواژه‌های متنی ساده رفتار کنید — آن‌ها را خصوصی نگه دارید یا حذف کنید و اگر نسخه پشتیبان قدیمی ممکن است به اشتراک گذاشته شده باشد، گذرواژه WebDAV را تغییر دهید."),
-    "davHttpWarning": MessageLookupByLibrary.simpleMessage("این نشانی WebDAV از HTTP رمزگذاری‌نشده استفاده می‌کند: نام کاربری، گذرواژه و داده‌های پشتیبان شما به‌صورت متن ساده منتقل می‌شوند و دیگران در مسیر شبکه می‌توانند آن‌ها را بخوانند. به‌جای آن از نشانی HTTPS استفاده کنید یا فقط در شبکه‌ای که کاملاً به آن اعتماد دارید ادامه دهید."),
-    "davUseHttpAnyway": MessageLookupByLibrary.simpleMessage("استفاده از HTTP"),
     "basicConfig": MessageLookupByLibrary.simpleMessage("تنظیمات هسته"),
     "basicConfigDesc": MessageLookupByLibrary.simpleMessage(
       "تغییر کلی تنظیمات هسته",
@@ -748,6 +744,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "concurrencyLimit": MessageLookupByLibrary.simpleMessage("محدودیت همزمانی"),
     "concurrencyLimitDesc": MessageLookupByLibrary.simpleMessage(
       "حداکثر تعداد تست همزمان تاخیر",
+    ),
+    "configProtectionFailed": MessageLookupByLibrary.simpleMessage(
+      "رمزگذاری اطلاعات ورود برای ذخیره‌سازی ممکن نشد، بنابراین پیکربندی ذخیره نشد. پیکربندی ذخیره‌شده قبلی بدون تغییر باقی مانده است. بررسی کنید که ذخیره‌سازی امن سیستم (کی‌چین) در دسترس باشد و دوباره تلاش کنید.",
     ),
     "confirm": MessageLookupByLibrary.simpleMessage("تایید"),
     "congestionController": MessageLookupByLibrary.simpleMessage(
@@ -1014,6 +1013,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "davCredentialsNotRestored": MessageLookupByLibrary.simpleMessage(
       "نام کاربری و رمز عبور WebDAV در این نسخه پشتیبان قابل رمزگشایی نبود (ممکن است نسخه پشتیبان از دستگاه یا نصب دیگری باشد). خالی گذاشته شد؛ آن‌ها را در تنظیمات پشتیبان‌گیری دوباره وارد کنید.",
     ),
+    "davHttpWarning": MessageLookupByLibrary.simpleMessage(
+      "این نشانی WebDAV از HTTP رمزگذاری‌نشده استفاده می‌کند: نام کاربری، گذرواژه و داده‌های پشتیبان شما به‌صورت متن ساده منتقل می‌شوند و دیگران در مسیر شبکه می‌توانند آن‌ها را بخوانند. به‌جای آن از نشانی HTTPS استفاده کنید یا فقط در شبکه‌ای که کاملاً به آن اعتماد دارید ادامه دهید.",
+    ),
+    "davUseHttpAnyway": MessageLookupByLibrary.simpleMessage("استفاده از HTTP"),
     "days": m10,
     "defaultGateway": MessageLookupByLibrary.simpleMessage("گیت‌وی"),
     "defaultNameserver": MessageLookupByLibrary.simpleMessage(
@@ -1802,6 +1805,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "lastGenerated": MessageLookupByLibrary.simpleMessage("آخرین ساخت"),
     "layout": MessageLookupByLibrary.simpleMessage("چیدمان"),
     "leftClickBehavior": MessageLookupByLibrary.simpleMessage("کلیک چپ"),
+    "legacyBackupCredentialsWarning": MessageLookupByLibrary.simpleMessage(
+      "این نسخه پشتیبان از نسخه‌ای قدیمی است: اطلاعات ورود WebDAV در آن فقط به‌صورت سطحی مبهم شده و واقعاً رمزگذاری نشده است، بنابراین هر کسی که بتواند فایل پشتیبان را بخواند می‌تواند آن‌ها را بازیابی کند. با فایل‌های پشتیبان قدیمی مانند گذرواژه‌های متنی ساده رفتار کنید — آن‌ها را خصوصی نگه دارید یا حذف کنید و اگر نسخه پشتیبان قدیمی ممکن است به اشتراک گذاشته شده باشد، گذرواژه WebDAV را تغییر دهید.",
+    ),
     "light": MessageLookupByLibrary.simpleMessage("روشن"),
     "limitedUnlock": MessageLookupByLibrary.simpleMessage("فقط اختصاصی"),
     "lineWrap": MessageLookupByLibrary.simpleMessage("شکستن خطوط"),
@@ -3519,6 +3525,18 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "updateInstallLaunchFailed": m90,
     "updateTime": MessageLookupByLibrary.simpleMessage("زمان به‌روزرسانی"),
+    "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
+      "با این حال با مرورگر دانلود شود",
+    ),
+    "updateUnverifiedDownloadTitle": MessageLookupByLibrary.simpleMessage(
+      "دانلود تأییدنشده",
+    ),
+    "updateUnverifiedDownloadUnavailable": MessageLookupByLibrary.simpleMessage(
+      "هشدار دانلود تأییدنشده نمایش داده نشد، بنابراین صفحه دانلود باز نشد تا فایلی تأییدنشده بدون هیچ هشداری دانلود نشود. بعداً دوباره به‌روزرسانی را بررسی کنید؛ اگر باز هم نشد، بسته را خودتان از صفحه انتشار GitHub بگیرید و پیش از نصب منبع را بررسی کنید.",
+    ),
+    "updateUnverifiedDownloadWarning": MessageLookupByLibrary.simpleMessage(
+      "برنامه نتوانست این نسخه را تأیید کند: مانیفست چک‌سام امضاشده یا خلاصه بسته که برای تأیید درون‌برنامه‌ای لازم است وجود ندارد، بنابراین یکپارچگی فایل را نمی‌توان مانند به‌روزرسانی درون‌برنامه‌ای بررسی کرد. دانلود با مرورگر یعنی اعتماد به فایل فقط بر وب‌سایت GitHub و اتصال TLS تکیه دارد و برنامه نمی‌تواند تضمین کند فایل دانلودشده دست‌کاری نشده است. اگر به شبکه فعلی یا منبع کاملاً اعتماد ندارید، لغو کنید و بعداً دوباره به‌روزرسانی را بررسی کنید. اگر ادامه دهید، صفحه دانلود در مرورگر باز می‌شود؛ پیش از نصب، منبع را خودتان بررسی کنید.",
+    ),
     "updateVerifyFailed": MessageLookupByLibrary.simpleMessage(
       "فایل دانلودشده در بررسی رد شد و حذف شد. دوباره دانلود کنید؛ اگر باز هم نشد، بسته را از صفحه انتشار GitHub بگیرید.",
     ),
