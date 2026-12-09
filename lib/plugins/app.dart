@@ -192,6 +192,29 @@ class App {
     final result = await methodChannel.invokeMethod<bool>('isAndroidTV');
     return result ?? false;
   }
+
+  /// T598: asks the native side to launch the system package
+  /// installer for the downloaded update APK at [path]. Returns null
+  /// on success, or an error description when the hand-off failed.
+  ///
+  /// This goes through the app's own engine-scoped "app" channel on
+  /// purpose: AppPlugin is re-registered by MainActivity on every
+  /// Activity attach, so the handler is alive for the whole process
+  /// lifetime — unlike the Activity-scoped open_filex channel, whose
+  /// handler was permanently lost after the first Activity detach
+  /// (the aged-process MissingPluginException in T598).
+  Future<String?> launchInstaller(String path) async {
+    try {
+      await methodChannel.invokeMethod<void>('launchInstaller', {
+        'path': path,
+      });
+      return null;
+    } on PlatformException catch (e) {
+      return e.message ?? e.code;
+    } catch (e) {
+      return e.toString();
+    }
+  }
 }
 
 final app = App();

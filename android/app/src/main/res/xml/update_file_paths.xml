@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- T598: roots the update-installer FileProvider may expose.
+     Update packages are downloaded into appPath.tempDir, which is
+     path_provider's temporary directory — the app cache dir on
+     Android — so cache-path alone covers the download location.
+     Nothing broader is exposed. -->
+<paths>
+    <cache-path name="updates" path="." />
+</paths>
