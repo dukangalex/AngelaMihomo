@@ -26,11 +26,11 @@
 * **체인 프록시 강화: 진입 홉에는 프록시 그룹을 지정할 수 있고, 출구는 설정 시 첫 번째 랜딩만 유지합니다. 생성되는 체인 랜딩 그룹에는 모든 랜딩이 표시되며 수동 선택과 자동 최적 선택이 가능합니다. 진입점이 무효가 되면 체인 전체가 끊기고, 진입점을 우회하는 직접 연결은 절대 이루어지지 않습니다.**
 * **시스템 명시적 유출 방지: WebRTC 차단, 중국 공용 DNS 직접 연결, 광고 차단 등 명시적 규칙을 체인 정책과 통합하여 기본으로 적용합니다.**
 * **독립 패키지 ID: Android application id는 `app.angelamihomo`로 다른 클라이언트와 함께 설치할 수 있습니다. chain.26에서 ID가 변경되어, 기존 사용자는 구 앱에서 설정을 내보낸 뒤 새 앱으로 가져와야 합니다(최초 1회).**
-* **코어 및 데이터 정합: 내장 Mihomo 코어는 공식 릴리스를 따르고(현재 v1.19.34), 모든 런타임 데이터는 프로젝트 자체 데이터 저장소 [angelamihomo-geo](https://github.com/dukangalex/angelamihomo-geo)에서 배포됩니다 — 공식 출처만 사용하고, 각 파일마다 해시 목록과 서명을 갖추며, 앱이 매일 자동 업데이트합니다.**
+* **코어 및 데이터 정합: 내장 Mihomo 코어는 공식 릴리스를 따르고, 모든 런타임 데이터는 프로젝트 자체 데이터 저장소 [angelamihomo-geo](https://github.com/dukangalex/angelamihomo-geo)에서 배포됩니다 — 공식 출처만 사용하고, 각 파일마다 해시 목록과 서명을 갖추며, 앱이 매일 자동 업데이트합니다.**
 
 ## 다운로드
 
-현재 릴리스: v1.19.8-chain.32(코어 Mihomo v1.19.34).
+버전 번호는 여기에 고정하지 않습니다(오래된 정보 방지). 최신 릴리스는 이 저장소의 Releases 페이지 맨 위에 있습니다.
 
 플랫폼별 패키지는 이 저장소의 **[Releases](https://github.com/dukangalex/AngelaMihomo/releases)** 페이지에서 받을 수 있습니다(Windows, Linux, macOS, Android, Android TV).
 

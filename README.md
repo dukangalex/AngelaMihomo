@@ -39,7 +39,7 @@
 
 ## 特性
 
-- **四平台同版**：Android、Windows、macOS、Linux 同一版本、一套功能、同步发布；内核基线与 Mihomo 官方版本对齐（当前 v1.19.34）。
+- **四平台同版**：Android、Windows、macOS、Linux 同一版本、一套功能、同步发布；内核基线与 Mihomo 官方版本对齐。
 - **链式代理**：入口跳点可选用策略组；生成的链式落地组列出全部落点，可手动选择并带自动优选；入口失效时整条链断开，不绕开入口直连。
 - **选中即无直连**：规则模式下中国流量直连、非中国流量走代理，由应用注入的规则保证，不被订阅规则穿透；WebRTC 拦截、中国公共 DNS 直连、广告拦截等显式规则在规则、全局、直连三种模式下都生效。
 - **DNS 仲裁**：覆写开启时应用的 DNS 设置全局生效，关闭时订阅配置自带的 DNS 生效，任一时刻只有一套规则生效。
@@ -58,12 +58,12 @@
 
 ## 下载
 
-当前版本 v1.19.8-chain.32，四平台同版，内核 Mihomo v1.19.34。全部安装包只通过本仓库的 [Releases](https://github.com/dukangalex/AngelaMihomo/releases) 页面分发，未上架应用商店。
+四平台同版；最新版本以本仓库 [Releases](https://github.com/dukangalex/AngelaMihomo/releases) 页面置顶的正式版为准（本页不写死版本号，以免过期）。全部安装包只通过该页面分发，未上架应用商店。
 
 | 平台 | 安装包 | 说明 |
 | --- | --- | --- |
 | Android | arm64-v8a / universal / armv7 / x86_64 APK | Android 8.0 及以上；多数手机选 arm64-v8a，universal 为全架构包；Android TV 可选 armv7 |
-| Windows | amd64 / amd64-compatible / arm64，各有 setup 安装版与 portable 免安装版 | Windows 8.1 及以上；旧 CPU 选 compatible；安装包未做商业代码签名 |
+| Windows | amd64 / amd64-compatible / arm64 均有 setup 安装版；portable 免安装版仅 amd64-compatible 提供 | Windows 8.1 及以上；旧 CPU 选 compatible；安装包未做商业代码签名 |
 | macOS | arm64 / amd64 dmg | macOS 12.0 及以上；未经 Apple 公证，首次打开请在访达中右键点击图标选择「打开」 |
 | Linux | amd64 / amd64-compatible 的 AppImage、deb、rpm；arm64 deb | Linux 内核 5.4 及以上 |
 

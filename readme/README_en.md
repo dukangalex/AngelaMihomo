@@ -39,7 +39,7 @@
 
 ## Features
 
-- **One version, four platforms**: the same version and feature set ships on Android, Windows, macOS and Linux; the bundled core tracks official Mihomo releases (currently v1.19.34).
+- **One version, four platforms**: the same version and feature set ships on Android, Windows, macOS and Linux; the bundled core tracks official Mihomo releases.
 - **Chained proxying**: the entry hop may be a proxy group; the generated chain-landing group lists every landing with manual selection and an automatic best-pick entry; if the entry dies, the whole chain goes down with it — traffic never falls back to a direct connection around the entry.
 - **No direct connection once a proxy is chosen**: in rule mode, China traffic goes direct and everything else goes through the proxy, guaranteed by app-injected rules that subscription rules cannot pierce; WebRTC blocking, China public-DNS direct routing, ad blocking and the other explicit rules stay in force in rule, global and direct modes alike.
 - **DNS arbitration**: with override on, the app's DNS settings win globally; with it off, the subscription profile's own DNS applies. Exactly one rule set is in charge at any moment.
@@ -58,12 +58,12 @@ The project rests on six foundation pillars of equal rank, and no trade-off may 
 
 ## Download
 
-Current release: v1.19.8-chain.32, one version across all four platforms, core Mihomo v1.19.34. Packages are distributed only through this repository's [Releases](https://github.com/dukangalex/AngelaMihomo/releases) page; the app is not listed in any app store.
+One version ships across all four platforms; the latest version is the topmost release on this repository's [Releases](https://github.com/dukangalex/AngelaMihomo/releases) page (no version number is pinned here, so this page cannot go stale). Packages are distributed only through that page; the app is not listed in any app store.
 
 | Platform | Packages | Notes |
 | --- | --- | --- |
 | Android | arm64-v8a / universal / armv7 / x86_64 APK | Android 8.0+; most phones use arm64-v8a, universal covers all architectures; armv7 suits Android TV |
-| Windows | amd64 / amd64-compatible / arm64, each as a setup installer and a portable build | Windows 8.1+; pick compatible for older CPUs; the installer is not commercially code-signed |
+| Windows | setup installers for amd64 / amd64-compatible / arm64; a portable build is offered for amd64-compatible only | Windows 8.1+; pick compatible for older CPUs; the installer is not commercially code-signed |
 | macOS | arm64 / amd64 dmg | macOS 12.0+; not notarized by Apple — on first launch, right-click the icon in Finder and choose Open |
 | Linux | AppImage, deb and rpm for amd64 / amd64-compatible; deb for arm64 | Linux kernel 5.4+ |
 
