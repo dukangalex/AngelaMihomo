@@ -298,7 +298,7 @@ void main() {
 
   for (final brightness in Brightness.values) {
     final tag = brightness.name;
-    testWidgets('T565 pair row geometry ($tag)', (tester) async {
+    testWidgets('T605 chain row geometry ($tag)', (tester) async {
       await _seatStack(tester, brightness, _fixture());
       expect(tester.takeException(), isNull);
 
@@ -307,37 +307,49 @@ void main() {
       for (final line in ['默认代理', 'Boulder (Downtown)']) {
         band = band.expandToInclude(tester.getRect(find.text(line)));
       }
-      // One shared row: the bands overlap vertically
-      // and the system proxy reads left of the
-      // selection.
+      // T605: the T565 pair row is retired — the
+      // system proxy rides in the status hub's
+      // control cabin (above the subscription), and
+      // the selection row sits inside the
+      // subscription chain card, UNDER the
+      // subscription zone. The bands no longer share
+      // a row; they are strictly ordered.
       expect(
         sys.top < band.bottom && band.top < sys.bottom,
-        isTrue,
-        reason: 'pair shares one row band ($sys vs $band)',
+        isFalse,
+        reason: 'cabin and chain no longer share a row band',
       );
-      expect(sys.left, lessThan(band.left), reason: 'system proxy on the left');
-      // The subscription seats below the pair, and
-      // the current-node strip hangs directly under
-      // it: the gap between the subscription's last
-      // line and the strip's label is smaller than
-      // the standard row gap after the strip (the
-      // 6-unit story gap against the 12-unit row
-      // gap, in label terms).
       final subName = tester.getRect(find.text('Kitty Network(1)'));
-      expect(subName.top, greaterThan(band.bottom));
+      expect(
+        sys.bottom,
+        lessThanOrEqualTo(subName.top),
+        reason: 'the cabin seats above the subscription',
+      );
+      expect(
+        subName.top,
+        lessThan(band.top),
+        reason: 'the subscription reads before its chain row',
+      );
+      // The current-node strip hangs directly under
+      // the selection row (hairline neighbours inside
+      // the one card), and the rates stay inside the
+      // subscription zone above it.
       final rates = tester.getRect(
         find.byWidgetPredicate(
           (w) => w is Text && (w.data?.contains('2.46 KB/s') ?? false),
         ),
       );
       final node = tester.getRect(find.text('当前节点'));
-      expect(node.top, greaterThan(rates.bottom));
+      expect(node.top, greaterThan(band.bottom));
       expect(
-        node.top - rates.bottom,
+        node.top - band.bottom,
         lessThan(40),
-        reason:
-            'the node strip hangs directly under the subscription '
-            '(the 6-unit story gap, not the 12-unit row gap)',
+        reason: 'the node strip hangs directly under the selection row',
+      );
+      expect(
+        rates.bottom,
+        lessThanOrEqualTo(node.top),
+        reason: 'the rates stay inside the subscription zone',
       );
       expect(tester.takeException(), isNull);
     });
@@ -353,14 +365,14 @@ void main() {
       final f = find.text(longName);
       expect(f, findsOneWidget, reason: 'the long name is present whole');
       final rect = tester.getRect(f);
-      // The name lives inside the pair's right half
-      // (design x 209..393 since T568's equal split)
-      // — shrink-fitted, never clipped by the piece
-      // or the panel.
-      expect(rect.left, greaterThanOrEqualTo(209));
+      // T605: the name is the chain card's group-row
+      // location (design 18..393 x, 425..477 y) —
+      // shrink-fitted inside its bounded seat, never
+      // clipped by the piece or the panel.
+      expect(rect.left, greaterThanOrEqualTo(18));
       expect(rect.right, lessThanOrEqualTo(393 + 0.5));
-      expect(rect.top, greaterThanOrEqualTo(184));
-      expect(rect.bottom, lessThanOrEqualTo(252 + 0.5));
+      expect(rect.top, greaterThanOrEqualTo(425));
+      expect(rect.bottom, lessThanOrEqualTo(477 + 0.5));
       expect(tester.takeException(), isNull);
     });
 

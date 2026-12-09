@@ -1281,6 +1281,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homePowerHint": MessageLookupByLibrary.simpleMessage("길게 눌러 코어 재시작"),
     "homeResetItem": MessageLookupByLibrary.simpleMessage("초기화"),
     "homeStatusLabel": MessageLookupByLibrary.simpleMessage("연결 상태"),
+    "homeSubscriptionLabel": MessageLookupByLibrary.simpleMessage("현재 구독"),
     "homeSwitchOff": MessageLookupByLibrary.simpleMessage("끔"),
     "homeSwitchOn": MessageLookupByLibrary.simpleMessage("켬"),
     "homeTrackWidth": MessageLookupByLibrary.simpleMessage("트랙 너비"),

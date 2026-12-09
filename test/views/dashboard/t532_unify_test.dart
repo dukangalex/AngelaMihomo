@@ -384,10 +384,16 @@ void main() {
     // designY 687. T565: the strip seats at 644..730
     // with 43-unit rows — the between-rows band lands
     // on designY 687 again, unchanged.
+    // T605: the theme card is the arc band now,
+    // seating at design 745..858; the scan moves to
+    // the card's clear surface band under the arc's
+    // right half (below the end orbs, right of the
+    // footer watermark) — the card's own fill,
+    // unchanged.
     final zod = await _showThrough(
       tester,
-      designY: 687,
-      fromX: 120,
+      designY: 845,
+      fromX: 230,
       toX: 380,
       brightness: Brightness.dark,
     );

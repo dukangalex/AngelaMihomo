@@ -1475,6 +1475,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "homeResetItem": MessageLookupByLibrary.simpleMessage("Reset"),
     "homeStatusLabel": MessageLookupByLibrary.simpleMessage("Connection"),
+    "homeSubscriptionLabel": MessageLookupByLibrary.simpleMessage("Current subscription"),
     "homeSwitchOff": MessageLookupByLibrary.simpleMessage("Off"),
     "homeSwitchOn": MessageLookupByLibrary.simpleMessage("On"),
     "homeTrackWidth": MessageLookupByLibrary.simpleMessage("Track Width"),

@@ -1147,6 +1147,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homePowerHint": MessageLookupByLibrary.simpleMessage("长按重启核心"),
     "homeResetItem": MessageLookupByLibrary.simpleMessage("恢复默认"),
     "homeStatusLabel": MessageLookupByLibrary.simpleMessage("连接状态"),
+    "homeSubscriptionLabel": MessageLookupByLibrary.simpleMessage("当前订阅"),
     "homeSwitchOff": MessageLookupByLibrary.simpleMessage("关"),
     "homeSwitchOn": MessageLookupByLibrary.simpleMessage("开"),
     "homeTrackWidth": MessageLookupByLibrary.simpleMessage("轨道宽度"),

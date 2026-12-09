@@ -1692,6 +1692,7 @@
   "homeTrackWidth": "軌道寬度",
   "homeModuleSpacing": "模塊間距",
   "homeStatusLabel": "連接狀態",
+  "homeSubscriptionLabel": "當前訂閱",
   "homeDurationLabel": "連接時長",
   "homeGroupLabel": "節點選擇",
   "homeZodiacLabel": "主題",

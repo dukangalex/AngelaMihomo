@@ -1692,6 +1692,7 @@
   "homeTrackWidth": "트랙 너비",
   "homeModuleSpacing": "모듈 간격",
   "homeStatusLabel": "연결 상태",
+  "homeSubscriptionLabel": "현재 구독",
   "homeDurationLabel": "연결 시간",
   "homeGroupLabel": "노드 선택",
   "homeZodiacLabel": "테마",

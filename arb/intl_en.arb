@@ -1692,6 +1692,7 @@
   "homeTrackWidth": "Track Width",
   "homeModuleSpacing": "Module Spacing",
   "homeStatusLabel": "Connection",
+  "homeSubscriptionLabel": "Current subscription",
   "homeDurationLabel": "Duration",
   "homeGroupLabel": "Node",
   "homeZodiacLabel": "Theme",

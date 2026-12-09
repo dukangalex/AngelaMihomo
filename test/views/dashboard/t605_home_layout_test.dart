@@ -1,11 +1,17 @@
-// T605 (batch 5) bench for the v6 homepage body layer:
+// T605 (batch 5) bench for the v6 homepage:
 // (1) the sealed sample numbers live in exactly one token
 // family (HomeRadius / HomeBodyMetrics / HomePanelShadow);
 // (2) bench screenshots of the panel at phone and desktop
 // sizes, dark + light, with worst-case data values — PNGs
 // land in <systemTemp>/t605_home_layout/ for comparison
 // against the t600-samples-v6 frames;
-// (3) the panel renders without overflow at both sizes.
+// (3) the panel renders without overflow at both sizes;
+// (4) T605 batch 5 (Worker B2): the five-cluster
+// composition — the theme card's selected disc stays
+// inside the card in all twelve positions (phone arc +
+// desktop wheel, containment by construction), and the
+// subscription name ladder shows the full string at
+// every stress tier (no ellipsis, no clip).
 
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -54,7 +60,14 @@ ThemeData _theme(Brightness brightness) => ThemeData(
   ],
 );
 
-BlockHomeData _worstCase() {
+const _pathologicalName = '星辰云SuperPremium至尊专线机场（HK·SG·JP·US全节点解锁旗舰）';
+const _chineseName = '星辰云·至尊专线机场（全节点解锁）';
+const _latinName = 'SuperPremium-Cloud-HK-SG-JP-US-Line';
+
+BlockHomeData _worstCase({
+  String subscriptionName = 'zgo',
+  String activeZodiac = 'scorpio',
+}) {
   void noop() {}
   return BlockHomeData(
     statusLabel: '连接状态',
@@ -64,6 +77,8 @@ BlockHomeData _worstCase() {
     durationText: '02:17:23',
     powerHint: '长按重启核心',
     modeLabel: '规则',
+    modeSegments: const ['规则', '全局', '直连'],
+    modeIndex: 0,
     tunLabel: '虚拟网卡',
     tunCompactLabel: 'VPN',
     tunOn: true,
@@ -76,19 +91,25 @@ BlockHomeData _worstCase() {
     groupLocation: 'Boulder (Downtown)',
     intranetLabel: '内网 IP',
     intranetValue: '192.16…',
+    intranetFootnote: 'HUAWEI-AX3Pro-5G',
     connectionsLabel: '活跃连接',
     connectionsValue: '999',
+    connectionsFootnote: 'TCP 999 · UDP 999',
     todayTrafficLabel: '今日流量',
     todayTrafficValue: '1024.00 GB',
+    trafficFootnote: '↓999.99 ↑999.99',
     memoryLabel: '内存信息',
-    memoryValue: '512.07 MB',
+    memoryValue: '1024.00 MB',
+    memoryFootnote: '核心进程占用',
     nodeName: 'US anytls',
     nodeDelay: '177 ms',
     speedTestLabel: '测速',
     zodiacLabel: '主题',
-    activeZodiac: 'scorpio',
+    activeZodiac: activeZodiac,
     onZodiacTap: (_) {},
-    subscriptionName: '星辰云SuperPremium至尊专线机场（HK·SG·JP·US全节点解锁旗舰）',
+    subscriptionLabel: '当前订阅',
+    subscriptionBadge: '使用中',
+    subscriptionName: subscriptionName,
     updatedLabel: '更新时间',
     updatedAgo: '5 分钟前',
     remainingLabel: '剩余',
@@ -137,6 +158,31 @@ Future<void> _capture(WidgetTester tester, GlobalKey key, String name) async {
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
     File('$_outDir/$name.png').writeAsBytesSync(data!.buffer.asUint8List());
   });
+}
+
+Future<void> _pumpPanel(
+  WidgetTester tester, {
+  required Size size,
+  required Brightness brightness,
+  required BlockHomeData data,
+  GlobalKey? key,
+}) async {
+  await _loadFonts(tester);
+  tester.view.devicePixelRatio = 2.0;
+  tester.view.physicalSize = Size(size.width * 2, size.height * 2);
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: _theme(brightness),
+      home: Scaffold(
+        body: RepaintBoundary(
+          key: key ?? GlobalKey(),
+          child: BlockHomePanel(data: data),
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
 }
 
 void main() {
@@ -191,27 +237,156 @@ void main() {
       testWidgets('T605 bench: $kind composition ($tag), worst-case data', (
         tester,
       ) async {
-        await _loadFonts(tester);
-        tester.view.devicePixelRatio = 2.0;
-        tester.view.physicalSize = Size(size.width * 2, size.height * 2);
-        addTearDown(tester.view.reset);
         final key = GlobalKey();
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: _theme(brightness),
-            home: Scaffold(
-              body: RepaintBoundary(
-                key: key,
-                child: BlockHomePanel(data: _worstCase()),
-              ),
-            ),
-          ),
+        await _pumpPanel(
+          tester,
+          size: size,
+          brightness: brightness,
+          data: _worstCase(),
+          key: key,
         );
-        await tester.pump();
         expect(tester.takeException(), isNull);
         await _capture(tester, key, 't605-$kind-$tag');
         expect(File('$_outDir/t605-$kind-$tag.png').existsSync(), isTrue);
       });
     }
   }
+
+  // The stress frames: the pathological 41-char name on
+  // phone + desktop (dark), same worst-case data.
+  for (final (kind, size) in <(String, Size)>[
+    ('phone', const Size(411, 914)),
+    ('desktop', const Size(1280, 900)),
+  ]) {
+    testWidgets('T605 stress: $kind, pathological subscription name', (
+      tester,
+    ) async {
+      final key = GlobalKey();
+      await _pumpPanel(
+        tester,
+        size: size,
+        brightness: Brightness.dark,
+        data: _worstCase(subscriptionName: _pathologicalName),
+        key: key,
+      );
+      expect(tester.takeException(), isNull);
+      await _capture(tester, key, 't605-$kind-stress');
+      expect(File('$_outDir/t605-$kind-stress.png').existsSync(), isTrue);
+    });
+  }
+
+  // Item 4: the name ladder — all three stress names
+  // render in full on phone and desktop: the name's
+  // Text carries the whole string, never ellipsises,
+  // and the wrap the ladder picked is allowed.
+  for (final name in [_chineseName, _latinName, _pathologicalName]) {
+    for (final (kind, size) in <(String, Size)>[
+      ('phone', const Size(411, 914)),
+      ('desktop', const Size(1280, 900)),
+    ]) {
+      testWidgets('T605 name ladder: $kind, "$name"', (tester) async {
+        await _pumpPanel(
+          tester,
+          size: size,
+          brightness: Brightness.dark,
+          data: _worstCase(subscriptionName: name),
+        );
+        expect(tester.takeException(), isNull);
+        final finder = find.byWidgetPredicate(
+          (w) => w is Text && w.data == name,
+        );
+        expect(finder, findsOneWidget);
+        final widget = tester.widget<Text>(finder);
+        expect(widget.overflow, isNot(TextOverflow.ellipsis));
+        expect(widget.maxLines, isNotNull);
+        expect(widget.maxLines!, greaterThanOrEqualTo(1));
+        if (name == _pathologicalName) {
+          expect(
+            widget.maxLines,
+            greaterThanOrEqualTo(2),
+            reason: 'the pathological name must be allowed to wrap',
+          );
+        }
+        // Exactly one 'in use' badge on the card (item 6).
+        expect(find.text('使用中'), findsOneWidget);
+      });
+    }
+  }
+
+  // Item 2: containment by construction — for every
+  // one of the twelve selected positions, the selected
+  // disc's rect lies within the theme card's rect, on
+  // the phone arc and the desktop wheel.
+  const signIds = [
+    'aries',
+    'taurus',
+    'gemini',
+    'cancer',
+    'leo',
+    'virgo',
+    'libra',
+    'scorpio',
+    'sagittarius',
+    'capricorn',
+    'aquarius',
+    'pisces',
+  ];
+  for (final (kind, size) in <(String, Size)>[
+    ('phone', const Size(411, 914)),
+    ('desktop', const Size(1280, 900)),
+  ]) {
+    testWidgets('T605 zodiac containment: $kind, all 12 positions', (
+      tester,
+    ) async {
+      for (final sign in signIds) {
+        await _pumpPanel(
+          tester,
+          size: size,
+          brightness: Brightness.dark,
+          data: _worstCase(activeZodiac: sign),
+        );
+        expect(tester.takeException(), isNull, reason: 'pump for $sign');
+        final card = tester.getRect(find.byKey(const Key('t605-zodiac-card')));
+        final disc = tester.getRect(
+          find.byKey(ValueKey('t605-zodiac-disc-$sign')),
+        );
+        expect(
+          disc.left >= card.left - 0.5 &&
+              disc.right <= card.right + 0.5 &&
+              disc.top >= card.top - 0.5 &&
+              disc.bottom <= card.bottom + 0.5,
+          isTrue,
+          reason: '$sign disc $disc escapes the theme card $card ($kind)',
+        );
+      }
+    });
+  }
+
+  // Item 3: the worst-case footnotes render inside
+  // their tiles without overflow.
+  testWidgets('T605 tile footnotes: worst case stays in its tile', (
+    tester,
+  ) async {
+    await _pumpPanel(
+      tester,
+      size: const Size(411, 914),
+      brightness: Brightness.dark,
+      data: _worstCase(),
+    );
+    expect(tester.takeException(), isNull);
+    for (final text in [
+      '↓999.99 ↑999.99',
+      'TCP 999 · UDP 999',
+      '核心进程占用',
+      'HUAWEI-AX3Pro-5G',
+      '999',
+      '1024.00 MB',
+      '192.16…',
+    ]) {
+      expect(find.text(text), findsOneWidget, reason: 'tile text: $text');
+    }
+    // '1024.00 GB' is both today's traffic and the
+    // subscription total — two legitimate seats.
+    expect(find.text('1024.00 GB'), findsNWidgets(2));
+  });
 }

@@ -263,27 +263,29 @@ void main() {
   // (see _phoneLayout): origin at the panel's top-left,
   // multiplied by the bench scale.
   const designPieces = <String, Rect>{
-    // T563: the phone stack carries the user's numbered
-    // reading order (subscription fifth, zodiac last).
-    // T565: the pair row (system proxy + node selection
-    // side by side at 176), the full-width hero, the
-    // fuller seats — the stack stands 730 tall.
-    // T568: the cluster is a strict 2×2 (equal halves
-    // at 184, both rows 68, one shared split at x=209)
-    // and the data rows are equal thirds (120.3); the
-    // taller switch row is paid out of the vertical
-    // gaps, so the stack still stands 730 tall.
-    'hero': Rect.fromLTWH(18, 0, 375, 96),
-    'tun': Rect.fromLTWH(209, 106, 184, 68),
-    'sysProxy': Rect.fromLTWH(18, 184, 184, 68),
-    'group': Rect.fromLTWH(209, 184, 184, 68),
-    'intranet': Rect.fromLTWH(18, 578, 120.3, 56),
-    'connections': Rect.fromLTWH(145.3, 516, 120.3, 56),
-    'todayTraffic': Rect.fromLTWH(18, 516, 120.3, 56),
-    'memory': Rect.fromLTWH(272.7, 516, 120.3, 56),
-    'nodeLine': Rect.fromLTWH(18, 458, 375, 48),
-    'zodiac': Rect.fromLTWH(18, 644, 375, 86),
-    'subscription': Rect.fromLTWH(18, 262, 375, 190),
+    // T605 batch 5 (pinned geometry updated to the
+    // sealed v6 composition; the behavioural
+    // assertions below are unchanged): the phone
+    // stack is five cluster cards — the status hub
+    // (hero + the inset control cabin's three rows),
+    // the subscription chain (subscription + group
+    // row + node row in one card), the strict 2x2
+    // meter block (equal halves at 185.5, rows 52,
+    // one 4-unit seam), the tool dock's two rows and
+    // the 113-tall theme card. The stack stands 858
+    // tall at gapScale 1; the fit solver buys the
+    // one-screen fit with scale alone.
+    'hero': Rect.fromLTWH(18, 6, 375, 92),
+    'tun': Rect.fromLTWH(32, 146, 347, 38),
+    'sysProxy': Rect.fromLTWH(32, 184, 347, 38),
+    'group': Rect.fromLTWH(18, 425, 375, 52),
+    'intranet': Rect.fromLTWH(207.5, 590, 185.5, 52),
+    'connections': Rect.fromLTWH(207.5, 534, 185.5, 52),
+    'todayTraffic': Rect.fromLTWH(18, 534, 185.5, 52),
+    'memory': Rect.fromLTWH(18, 590, 185.5, 52),
+    'nodeLine': Rect.fromLTWH(18, 478, 375, 48),
+    'zodiac': Rect.fromLTWH(18, 745, 375, 113),
+    'subscription': Rect.fromLTWH(18, 246, 375, 178),
   };
 
   for (final brightness in Brightness.values) {
@@ -421,7 +423,12 @@ void main() {
       final gName = tester.getRect(find.text('默认代理'));
       final gLoc = tester.getRect(find.text('Boulder (Downtown)'));
       expect(gLabel.bottom, lessThanOrEqualTo(gName.top + 1));
-      expect(gName.bottom, lessThanOrEqualTo(gLoc.top + 1));
+      // T605: in the chain card the group row is the
+      // sample's row form — label over name at the
+      // left, the location at the right end — so the
+      // second stacking assertion becomes a
+      // side-by-side non-overlap assertion.
+      expect(gName.right, lessThanOrEqualTo(gLoc.left + 1));
       _expectFullyShown(tester, '默认代理');
       _expectInside(tester, '默认代理', piece('group'), 'group name seated');
 
@@ -478,23 +485,40 @@ void main() {
         sysWord.center.dy,
         inInclusiveRange(sysPiece.top, sysPiece.bottom),
       );
-      expect(sysWord.left - sysLabel.right, greaterThanOrEqualTo(3));
+      // T605: the cabin label rides an Expanded slot
+      // (the switch must hug the row's right edge at
+      // any label length), so the label's box abuts
+      // the state word by construction; the visible
+      // token gap is the word-to-switch one, asserted
+      // next, and the label's glyphs are covered by
+      // the fully-shown checks below.
+      expect(sysWord.left, greaterThanOrEqualTo(sysLabel.left));
       expect(sysSwitch.left - sysWord.right, greaterThanOrEqualTo(3));
       _expectFullyShown(tester, '系统代理');
       _expectFullyShown(tester, 'VPN');
 
-      // 6 — zodiac chips (T549 B1): the glyphs are the
-      // app's own vector line work on each sign's own
-      // colour disc — never a text glyph (the T530 text
-      // approach fell through to each platform's emoji /
-      // symbol font on real devices: purple squares on
+      // 6 — zodiac (T549 B1 invariant, T605 face):
+      // the glyphs are the app's own vector line work
+      // — never a text glyph (the T530 text approach
+      // fell through to each platform's emoji / symbol
+      // font on real devices: purple squares on
       // Windows, OEM colour discs on the phone). The
-      // selected sign carries the white outer ring.
+      // T605 sealed composition changes the FACE: the
+      // twelve signs ride the arc band as bare vector
+      // glyphs (no filled discs), and the SELECTED
+      // sign is the small filled disc in its own sign
+      // colour with the halo ring (a soft shadow, not
+      // the retired white border ring).
       for (final (id, glyph) in kZodiacSigns) {
         expect(
           find.textContaining(glyph),
           findsNothing,
           reason: '$id glyph is vector work, never text',
+        );
+        expect(
+          find.byKey(ValueKey('t605-zodiac-disc-$id')),
+          findsOneWidget,
+          reason: '$id orb seated on the arc',
         );
       }
       final glyphPainters = find.byWidgetPredicate(
@@ -503,10 +527,12 @@ void main() {
             w.painter != null &&
             w.painter.runtimeType.toString() == '_ZodiacGlyphPainter',
       );
+      // Twelve orbs + the centre label's glyph + the
+      // footer watermark's glyph.
       expect(
         glyphPainters,
-        findsNWidgets(12),
-        reason: 'twelve vector glyph painters',
+        findsNWidgets(14),
+        reason: 'fourteen vector glyph painters',
       );
       final ariesDisc = find.byWidgetPredicate((w) {
         if (w is! Container) return false;
@@ -518,22 +544,21 @@ void main() {
       });
       expect(
         ariesDisc,
-        findsOneWidget,
-        reason: 'unselected disc in its own sign colour',
+        findsNothing,
+        reason: 'unselected signs carry no filled disc on the arc',
       );
       final selectedDisc = find.byWidgetPredicate((w) {
         if (w is! Container) return false;
         final d = w.decoration;
         if (d is! BoxDecoration || d.shape != BoxShape.circle) return false;
-        final border = d.border;
         return d.color == zodiacSignColor('scorpio', brightness) &&
-            border is Border &&
-            border.top.color == Colors.white;
+            d.boxShadow != null &&
+            d.boxShadow!.any((sh) => sh.spreadRadius > 0);
       });
       expect(
         selectedDisc,
         findsOneWidget,
-        reason: 'selected disc: sign colour with the white ring',
+        reason: 'selected disc: sign colour with the halo ring',
       );
       final discRect = tester.getRect(selectedDisc);
       expect(

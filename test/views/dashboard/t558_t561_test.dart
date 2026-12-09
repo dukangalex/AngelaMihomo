@@ -439,8 +439,16 @@ void main() {
         }
       }
     }
-    // The user's phone keeps the T554 scale (no
-    // regression from the reflow work).
+    // The user's phone scale floor. T605: the
+    // sealed composition's stack stands 858 design
+    // units (the v6 sample's own rhythm, rebalanced
+    // for the app's fuller inventory — the hero's
+    // hint line, the subscription's three usage
+    // stats and rates), so on the same height budget
+    // the solver lands at ~0.78 instead of the
+    // T554-era 0.92 that belonged to the 730-tall
+    // loose-piece stack. The one-screen fit itself
+    // (asserted in the matrix above) is unchanged.
     final phone = _surfaces[1];
     final fit = solveBlockHomeFit(
       desktop: false,
@@ -449,7 +457,7 @@ void main() {
       userGapScale: 1.0,
       subHasUsage: true,
     );
-    expect(fit.scale, greaterThanOrEqualTo(0.92));
+    expect(fit.scale, greaterThanOrEqualTo(0.78));
   });
 
   // Seats the panel exactly as production does — the

@@ -304,33 +304,38 @@ void main() {
 
       final panel = tester.getRect(find.byType(BlockHomePanel));
       final s = panel.width / 2242;
-      // The panel keeps its no-usage design height
-      // (the zodiac strip under the left/middle
-      // columns sets it); only the subscription
-      // block shrinks.
-      expect(panel.height, closeTo(1137 * s, 2));
+      // T605 batch 5 (pinned geometry updated to the
+      // sealed composition; the behavioural point —
+      // a no-usage subscription never leaves a hollow
+      // block — is unchanged): the subscription zone
+      // is the middle column's seat in the ONE chain
+      // card (700x384 of the 2242x1057 panel) in both
+      // forms; the no-usage form simply omits the
+      // metering rows, and the rates ride in the flow
+      // directly under the name instead of being
+      // pinned to the card's foot.
+      expect(panel.height, closeTo(1057 * s, 2));
       final sub = _subPieceRect(tester, panel);
       expect(
         sub.height,
-        closeTo(470 * s, 2),
-        reason: 'no-usage subscription block compacts to its content',
+        closeTo(384 * s, 2),
+        reason: 'subscription zone keeps the chain card seat',
       );
-      // The speed rows ride up under the divider
-      // (design 264) instead of sitting at 940.
-      final down = tester.getRect(find.text('↓ 0.00 B/s'));
+      // Down and up both read 0.00 B/s without usage;
+      // the down row is the first of the pair.
+      final down = tester.getRect(find.text('0.00 B/s').first);
       expect(
         down.top,
-        lessThan(panel.top + 500 * s),
-        reason: 'down rate moved up under the divider',
+        lessThan(panel.top + 384 * s),
+        reason: 'down rate rides the flow inside the zone',
       );
       expect(
         down.top,
-        greaterThan(panel.top + 200 * s),
+        greaterThan(panel.top + 120 * s),
         reason: 'down rate still below the name/update rows',
       );
       _expectFullyShown(tester, 'zgo');
       _expectFullyShown(tester, '10 小时前');
-      _expectFullyShown(tester, '0.00 B/s ↑');
       expect(tester.takeException(), isNull);
     });
 
@@ -346,20 +351,20 @@ void main() {
       final sub = _subPieceRect(tester, panel);
       expect(
         sub.height,
-        closeTo(1000 * s, 2),
-        reason: 'usage subscription block stands at its full-form height',
+        closeTo(384 * s, 2),
+        reason: 'subscription zone keeps the chain card seat',
       );
-      expect(panel.height, closeTo(1277 * s, 2));
-      final down = tester.getRect(find.text('↓ 82.78 KB/s'));
+      expect(panel.height, closeTo(1057 * s, 2));
+      final down = tester.getRect(find.text('82.78 KB/s'));
       expect(
         down.top,
-        greaterThan(panel.top + 700 * s),
-        reason: 'speed rows keep their full-form seat',
+        greaterThan(panel.top + 120 * s),
+        reason: 'speed rows sit below the name in the flow',
       );
       expect(
         down.top,
-        lessThan(panel.top + 900 * s),
-        reason: 'speed rows ride the compressed full-form seats (T563)',
+        lessThan(panel.top + 384 * s),
+        reason: 'speed rows stay inside the subscription zone',
       );
       _expectFullyShown(tester, 'Kitty Network(1)');
       _expectFullyShown(tester, '956.28 GB');

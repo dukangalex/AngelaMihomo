@@ -1272,6 +1272,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homePowerHint": MessageLookupByLibrary.simpleMessage("長押しでコア再起動"),
     "homeResetItem": MessageLookupByLibrary.simpleMessage("リセット"),
     "homeStatusLabel": MessageLookupByLibrary.simpleMessage("接続状態"),
+    "homeSubscriptionLabel": MessageLookupByLibrary.simpleMessage("現在のサブスクリプション"),
     "homeSwitchOff": MessageLookupByLibrary.simpleMessage("オフ"),
     "homeSwitchOn": MessageLookupByLibrary.simpleMessage("オン"),
     "homeTrackWidth": MessageLookupByLibrary.simpleMessage("トラック幅"),

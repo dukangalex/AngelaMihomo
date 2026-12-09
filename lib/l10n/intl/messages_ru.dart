@@ -1537,6 +1537,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "homeResetItem": MessageLookupByLibrary.simpleMessage("Сбросить"),
     "homeStatusLabel": MessageLookupByLibrary.simpleMessage("Состояние"),
+    "homeSubscriptionLabel": MessageLookupByLibrary.simpleMessage("Текущая подписка"),
     "homeSwitchOff": MessageLookupByLibrary.simpleMessage("Выкл"),
     "homeSwitchOn": MessageLookupByLibrary.simpleMessage("Вкл"),
     "homeTrackWidth": MessageLookupByLibrary.simpleMessage("Ширина дорожки"),

@@ -1692,6 +1692,7 @@
   "homeTrackWidth": "トラック幅",
   "homeModuleSpacing": "モジュール間隔",
   "homeStatusLabel": "接続状態",
+  "homeSubscriptionLabel": "現在のサブスクリプション",
   "homeDurationLabel": "接続時間",
   "homeGroupLabel": "ノード選択",
   "homeZodiacLabel": "テーマ",

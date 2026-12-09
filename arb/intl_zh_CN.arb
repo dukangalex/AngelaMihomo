@@ -1692,6 +1692,7 @@
   "homeTrackWidth": "轨道宽度",
   "homeModuleSpacing": "模块间距",
   "homeStatusLabel": "连接状态",
+  "homeSubscriptionLabel": "当前订阅",
   "homeDurationLabel": "连接时长",
   "homeGroupLabel": "节点选择",
   "homeZodiacLabel": "主题",

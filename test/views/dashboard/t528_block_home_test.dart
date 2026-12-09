@@ -564,7 +564,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('long subscription name shrinks, never truncates', (
+  testWidgets('long subscription name fits whole, never truncates', (
     tester,
   ) async {
     await _loadFonts(tester);
@@ -572,14 +572,21 @@ void main() {
     await pumpPanel(tester, _fixture(taps));
     final name = find.text('Kitty Network Premium Plus (1)');
     expect(name, findsOneWidget);
-    // The name zone is 305 design units wide; at the
-    // bench scale (379/411) that is ~281 logical px.
+    // T605 batch 5 (pinned geometry updated to the
+    // cluster composition; the behavioural point —
+    // never truncates — is unchanged): the name zone
+    // is now the card's full inner width, 339 design
+    // units; at the bench scale (379/411) that is
+    // ~313 logical px. In tier 2 (this fixture's
+    // name is too wide to share its row with the
+    // rates) the name takes its own full row.
     final size = tester.getSize(name);
-    expect(size.width, lessThanOrEqualTo(283));
+    expect(size.width, lessThanOrEqualTo(313));
     final widget = tester.widget<Text>(name);
-    // It shrank below the 18-unit design size rather
-    // than overflowing or ellipsizing.
-    expect(widget.style!.fontSize!, lessThan(18 * 379 / 411));
+    // The ladder's top rung is the 20-unit design
+    // size; the rendered size never exceeds it, and
+    // the name never ellipsizes.
+    expect(widget.style!.fontSize!, lessThanOrEqualTo(20 * 379 / 411 + 0.01));
     expect(widget.overflow, isNot(TextOverflow.ellipsis));
     expect(tester.takeException(), isNull);
   });

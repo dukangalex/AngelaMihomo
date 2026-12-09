@@ -14614,6 +14614,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Current subscription`
+  String get homeSubscriptionLabel {
+    return Intl.message(
+      'Current subscription',
+      name: 'homeSubscriptionLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Duration`
   String get homeDurationLabel {
     return Intl.message(

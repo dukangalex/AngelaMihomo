@@ -1482,6 +1482,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "homeResetItem": MessageLookupByLibrary.simpleMessage("بازنشانی"),
     "homeStatusLabel": MessageLookupByLibrary.simpleMessage("وضعیت اتصال"),
+    "homeSubscriptionLabel": MessageLookupByLibrary.simpleMessage("اشتراک فعلی"),
     "homeSwitchOff": MessageLookupByLibrary.simpleMessage("خاموش"),
     "homeSwitchOn": MessageLookupByLibrary.simpleMessage("روشن"),
     "homeTrackWidth": MessageLookupByLibrary.simpleMessage("عرض مسیر"),
