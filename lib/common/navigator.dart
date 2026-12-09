@@ -42,13 +42,14 @@ class BaseNavigator {
         ),
       );
     }
+    final currentRoute = ModalRoute.of(context);
     await _dismissKeyboard(context);
     if (!navigator.mounted) return null;
     final route = _CleanCupertinoPageRoute<T>(
       builder: (context) => child,
       maintainState: maintainState,
     );
-    _tagChainStation(route, context, child);
+    _tagChainStation(route, currentRoute, child);
     return await navigator.push<T>(route);
   }
 
@@ -60,10 +61,9 @@ class BaseNavigator {
   /// it keeps the plain T537 swipe-back.
   static void _tagChainStation(
     _CleanCupertinoPageRoute<dynamic> route,
-    BuildContext context,
+    ModalRoute<dynamic>? current,
     Widget child,
   ) {
-    final current = ModalRoute.of(context);
     if (current is _CleanCupertinoPageRoute ||
         current is CommonDesktopRoute) {
       return;
