@@ -238,6 +238,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "accessControlNotAllowDesc": MessageLookupByLibrary.simpleMessage(
       "선택한 앱은 VPN 연결에서 제외",
     ),
+    "accessGuideAppListBody": MessageLookupByLibrary.simpleMessage(
+      "이전 화면의 앱 목록을 만들려면 이 앱은 Android의 QUERY_ALL_PACKAGES 권한을 선언해야 하며, 이 권한으로 이 기기에 설치된 앱을 열거할 수 있습니다. 가져오는 것은 이름과 패키지 이름뿐, 그 이상은 없습니다. 이 능력이 없으면 앱별 라우팅이 불가능합니다. 어떤 앱이 있는지 알아야 선택할 수 있고, 코어도 각 연결을 시작한 앱과 대응시켜야 하기 때문입니다. 설치된 앱 목록은 이 기기에서만 읽고 사용하며 이 기능만을 위해 쓰입니다. 업로드하거나 공유하거나 백업이나 로그에 기록하지 않습니다.",
+    ),
+    "accessGuideAppListTitle": MessageLookupByLibrary.simpleMessage(
+      "이 앱이 설치된 앱을 볼 수 있는 이유",
+    ),
+    "accessGuideTitle": MessageLookupByLibrary.simpleMessage("앱별 라우팅 안내"),
+    "accessGuideWhatBody": MessageLookupByLibrary.simpleMessage(
+      "앱별 라우팅을 사용하면 앱마다 트래픽을 프록시로 보낼지 직접 연결할지 정할 수 있습니다. \'앱 액세스 제어\'를 켜고 모드(허용 목록: 선택한 앱만 VPN 터널 사용 / 차단 목록: 선택한 앱을 제외한 모든 앱)를 고른 뒤 앱을 선택하세요. 선택하지 않은 앱은 모드의 기본 규칙을 따릅니다.",
+    ),
+    "accessGuideWhatTitle": MessageLookupByLibrary.simpleMessage("앱별 라우팅이란?"),
     "account": MessageLookupByLibrary.simpleMessage("계정"),
     "action": MessageLookupByLibrary.simpleMessage("작업"),
     "action_mode": MessageLookupByLibrary.simpleMessage("모드 전환"),
@@ -355,17 +366,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "appAccessControlDesc": MessageLookupByLibrary.simpleMessage(
       "앱마다 프록시를 거칠지 직접 연결할지 지정합니다",
     ),
-    "accessGuideTitle": MessageLookupByLibrary.simpleMessage("앱별 라우팅 안내"),
-    "accessGuideWhatTitle": MessageLookupByLibrary.simpleMessage("앱별 라우팅이란?"),
-    "accessGuideWhatBody": MessageLookupByLibrary.simpleMessage(
-      "앱별 라우팅을 사용하면 앱마다 트래픽을 프록시로 보낼지 직접 연결할지 정할 수 있습니다. \'앱 액세스 제어\'를 켜고 모드(허용 목록: 선택한 앱만 VPN 터널 사용 / 차단 목록: 선택한 앱을 제외한 모든 앱)를 고른 뒤 앱을 선택하세요. 선택하지 않은 앱은 모드의 기본 규칙을 따릅니다.",
-    ),
-    "accessGuideAppListTitle": MessageLookupByLibrary.simpleMessage(
-      "이 앱이 설치된 앱을 볼 수 있는 이유",
-    ),
-    "accessGuideAppListBody": MessageLookupByLibrary.simpleMessage(
-      "이전 화면의 앱 목록을 만들려면 이 앱은 Android의 QUERY_ALL_PACKAGES 권한을 선언해야 하며, 이 권한으로 이 기기에 설치된 앱을 열거할 수 있습니다. 가져오는 것은 이름과 패키지 이름뿐, 그 이상은 없습니다. 이 능력이 없으면 앱별 라우팅이 불가능합니다. 어떤 앱이 있는지 알아야 선택할 수 있고, 코어도 각 연결을 시작한 앱과 대응시켜야 하기 때문입니다. 설치된 앱 목록은 이 기기에서만 읽고 사용하며 이 기능만을 위해 쓰입니다. 업로드하거나 공유하거나 백업이나 로그에 기록하지 않습니다.",
-    ),
     "appDesc": MessageLookupByLibrary.simpleMessage("앱 관련 설정 관리"),
     "application": MessageLookupByLibrary.simpleMessage("애플리케이션"),
     "applicationDesc": MessageLookupByLibrary.simpleMessage("앱 설정 변경"),
@@ -441,10 +441,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "백업 비밀번호가 설정되어 있지 않아 이 백업은 암호화 없이 전송됩니다. 백업에는 구독 URL과 계정 자격 정보가 포함되어 있어, 서버의 파일을 읽을 수 있는 사람은 누구나 이를 읽을 수 있습니다. 저장소를 완전히 신뢰할 수 없다면 취소하고 먼저 백업 비밀번호를 설정하세요.",
     ),
     "backupUploadAnyway": MessageLookupByLibrary.simpleMessage("그래도 업로드"),
-    "configProtectionFailed": MessageLookupByLibrary.simpleMessage("자격 증명을 암호화하여 저장할 수 없어 구성이 저장되지 않았습니다. 이전에 저장된 구성은 변경되지 않았습니다. 시스템 보안 저장소(키체인)를 사용할 수 있는지 확인한 후 다시 시도하세요."),
-    "legacyBackupCredentialsWarning": MessageLookupByLibrary.simpleMessage("이 백업은 이전 버전에서 만든 것입니다. 포함된 WebDAV 자격 증명은 가볍게 난독화만 되었을 뿐 실제로 암호화되지 않았으므로 백업 파일을 읽을 수 있는 사람은 누구나 복원할 수 있습니다. 이전 백업 파일은 평문 비밀번호처럼 취급하여 비공개로 보관하거나 삭제하고, 이전 백업을 공유한 적이 있다면 WebDAV 비밀번호를 변경하세요."),
-    "davHttpWarning": MessageLookupByLibrary.simpleMessage("이 WebDAV 주소는 암호화되지 않은 HTTP를 사용합니다. 사용자 이름, 비밀번호, 백업 데이터가 평문으로 전송되어 네트워크 경로상의 다른 사람이 읽을 수 있습니다. HTTPS 주소를 사용하거나 완전히 신뢰하는 네트워크에서만 계속하세요."),
-    "davUseHttpAnyway": MessageLookupByLibrary.simpleMessage("HTTP 그대로 사용"),
     "basicConfig": MessageLookupByLibrary.simpleMessage("코어 설정"),
     "basicConfigDesc": MessageLookupByLibrary.simpleMessage("글로벌 코어 설정 변경"),
     "batteryOptimization": MessageLookupByLibrary.simpleMessage("배터리 최적화"),
@@ -657,6 +653,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "concurrencyLimit": MessageLookupByLibrary.simpleMessage("동시 테스트 제한"),
     "concurrencyLimitDesc": MessageLookupByLibrary.simpleMessage(
       "지연 시간 테스트 최대 동시 실행 수",
+    ),
+    "configProtectionFailed": MessageLookupByLibrary.simpleMessage(
+      "자격 증명을 암호화하여 저장할 수 없어 구성이 저장되지 않았습니다. 이전에 저장된 구성은 변경되지 않았습니다. 시스템 보안 저장소(키체인)를 사용할 수 있는지 확인한 후 다시 시도하세요.",
     ),
     "confirm": MessageLookupByLibrary.simpleMessage("확인"),
     "congestionController": MessageLookupByLibrary.simpleMessage("혼잡 제어"),
@@ -883,6 +882,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "davCredentialsNotRestored": MessageLookupByLibrary.simpleMessage(
       "이 백업의 WebDAV 사용자 이름과 비밀번호를 해독할 수 없습니다(다른 기기나 설치에서 만든 백업일 수 있음). 비워 두었으니 백업 설정에서 다시 입력하세요.",
     ),
+    "davHttpWarning": MessageLookupByLibrary.simpleMessage(
+      "이 WebDAV 주소는 암호화되지 않은 HTTP를 사용합니다. 사용자 이름, 비밀번호, 백업 데이터가 평문으로 전송되어 네트워크 경로상의 다른 사람이 읽을 수 있습니다. HTTPS 주소를 사용하거나 완전히 신뢰하는 네트워크에서만 계속하세요.",
+    ),
+    "davUseHttpAnyway": MessageLookupByLibrary.simpleMessage("HTTP 그대로 사용"),
     "days": m10,
     "defaultGateway": MessageLookupByLibrary.simpleMessage("게이트웨이"),
     "defaultNameserver": MessageLookupByLibrary.simpleMessage("기본 네임서버"),
@@ -1549,6 +1552,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "lastGenerated": MessageLookupByLibrary.simpleMessage("마지막 생성"),
     "layout": MessageLookupByLibrary.simpleMessage("레이아웃"),
     "leftClickBehavior": MessageLookupByLibrary.simpleMessage("좌클릭"),
+    "legacyBackupCredentialsWarning": MessageLookupByLibrary.simpleMessage(
+      "이 백업은 이전 버전에서 만든 것입니다. 포함된 WebDAV 자격 증명은 가볍게 난독화만 되었을 뿐 실제로 암호화되지 않았으므로 백업 파일을 읽을 수 있는 사람은 누구나 복원할 수 있습니다. 이전 백업 파일은 평문 비밀번호처럼 취급하여 비공개로 보관하거나 삭제하고, 이전 백업을 공유한 적이 있다면 WebDAV 비밀번호를 변경하세요.",
+    ),
     "light": MessageLookupByLibrary.simpleMessage("라이트"),
     "limitedUnlock": MessageLookupByLibrary.simpleMessage("오리지널만"),
     "lineWrap": MessageLookupByLibrary.simpleMessage("자동 줄바꿈"),
@@ -2980,6 +2986,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateDownloading": MessageLookupByLibrary.simpleMessage("업데이트 다운로드 중"),
     "updateInstallLaunchFailed": m90,
     "updateTime": MessageLookupByLibrary.simpleMessage("업데이트 시간"),
+    "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
+      "브라우저로 다운로드",
+    ),
+    "updateUnverifiedDownloadTitle": MessageLookupByLibrary.simpleMessage(
+      "검증할 수 없는 다운로드",
+    ),
+    "updateUnverifiedDownloadUnavailable": MessageLookupByLibrary.simpleMessage(
+      "검증되지 않은 다운로드 경고를 표시할 수 없어, 경고 없이 검증되지 않은 파일을 다운로드하지 않도록 다운로드 페이지를 열지 않았습니다. 나중에 업데이트를 다시 확인하세요. 계속 실패하면 GitHub 릴리스 페이지에서 직접 패키지를 받아 설치 전에 출처를 확인하세요.",
+    ),
+    "updateUnverifiedDownloadWarning": MessageLookupByLibrary.simpleMessage(
+      "앱이 이 릴리스를 검증할 수 없습니다. 앱 내 검증에 필요한 서명된 체크섬 매니페스트나 패키지 다이제스트가 없어 앱 내 업데이트처럼 파일 무결성을 확인할 수 없습니다. 브라우저로 다운로드하면 파일의 신뢰성은 GitHub 웹사이트와 TLS 연결에만 의존하며, 다운로드한 파일이 변조되지 않았음을 앱이 보장할 수 없습니다. 현재 네트워크나 출처를 완전히 신뢰할 수 없으면 취소하고 나중에 업데이트를 다시 확인하세요. 계속하면 브라우저 다운로드 페이지가 열립니다. 설치 전에 직접 출처를 확인하세요.",
+    ),
     "updateVerifyFailed": MessageLookupByLibrary.simpleMessage(
       "다운로드한 파일이 검증에 실패하여 삭제했습니다. 다시 다운로드하세요. 계속 실패하면 GitHub 릴리스 페이지에서 패키지를 받으세요.",
     ),

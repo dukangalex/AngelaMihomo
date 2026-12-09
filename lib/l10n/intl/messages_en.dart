@@ -254,6 +254,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "accessControlNotAllowDesc": MessageLookupByLibrary.simpleMessage(
       "Exclude selected apps from VPN",
     ),
+    "accessGuideAppListBody": MessageLookupByLibrary.simpleMessage(
+      "To build the app list on the previous screen, this app declares Android\'s QUERY_ALL_PACKAGES permission, which lets it enumerate the apps installed on this device — their names and package names, nothing more. Per-app routing cannot work without it: the app has to know which apps exist before you can pick them, and the core has to match each connection to the app that made it. The installed-app list is read and used only on this device, for this feature alone. It is never uploaded, shared, or written into backups or logs.",
+    ),
+    "accessGuideAppListTitle": MessageLookupByLibrary.simpleMessage(
+      "Why this app can see your installed apps",
+    ),
+    "accessGuideTitle": MessageLookupByLibrary.simpleMessage(
+      "Per-App Routing Guide",
+    ),
+    "accessGuideWhatBody": MessageLookupByLibrary.simpleMessage(
+      "Per-app routing lets you choose, app by app, whether an app\'s traffic goes through the proxy or connects directly. Turn on App Access Control, pick a mode — Allow list (only the apps you select use the VPN tunnel) or Block list (every app except the ones you select) — then tick the apps. Apps you do not select follow the mode\'s default.",
+    ),
+    "accessGuideWhatTitle": MessageLookupByLibrary.simpleMessage(
+      "What is per-app routing?",
+    ),
     "account": MessageLookupByLibrary.simpleMessage("Account"),
     "action": MessageLookupByLibrary.simpleMessage("Action"),
     "action_mode": MessageLookupByLibrary.simpleMessage("Switch Mode"),
@@ -391,21 +406,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "appAccessControlDesc": MessageLookupByLibrary.simpleMessage(
       "Choose per app whether it goes through the proxy or direct",
     ),
-    "accessGuideTitle": MessageLookupByLibrary.simpleMessage(
-      "Per-App Routing Guide",
-    ),
-    "accessGuideWhatTitle": MessageLookupByLibrary.simpleMessage(
-      "What is per-app routing?",
-    ),
-    "accessGuideWhatBody": MessageLookupByLibrary.simpleMessage(
-      "Per-app routing lets you choose, app by app, whether an app\'s traffic goes through the proxy or connects directly. Turn on App Access Control, pick a mode — Allow list (only the apps you select use the VPN tunnel) or Block list (every app except the ones you select) — then tick the apps. Apps you do not select follow the mode\'s default.",
-    ),
-    "accessGuideAppListTitle": MessageLookupByLibrary.simpleMessage(
-      "Why this app can see your installed apps",
-    ),
-    "accessGuideAppListBody": MessageLookupByLibrary.simpleMessage(
-      "To build the app list on the previous screen, this app declares Android\'s QUERY_ALL_PACKAGES permission, which lets it enumerate the apps installed on this device — their names and package names, nothing more. Per-app routing cannot work without it: the app has to know which apps exist before you can pick them, and the core has to match each connection to the app that made it. The installed-app list is read and used only on this device, for this feature alone. It is never uploaded, shared, or written into backups or logs.",
-    ),
     "appDesc": MessageLookupByLibrary.simpleMessage("App-related settings"),
     "application": MessageLookupByLibrary.simpleMessage("Application"),
     "applicationDesc": MessageLookupByLibrary.simpleMessage(
@@ -501,10 +501,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "No backup password is set, so this backup will be sent without encryption. The backup contains your subscription URLs and account credentials — anyone able to read the file on the server can read them. If the storage is not fully trusted, cancel and set a backup password first.",
     ),
     "backupUploadAnyway": MessageLookupByLibrary.simpleMessage("Upload Anyway"),
-    "configProtectionFailed": MessageLookupByLibrary.simpleMessage("Your credentials could not be encrypted for storage, so the configuration was not saved. The previously saved configuration is unchanged. Check that the system secure storage (keychain) is available, then try again."),
-    "legacyBackupCredentialsWarning": MessageLookupByLibrary.simpleMessage("This backup comes from an older version: the WebDAV credentials in it were only lightly obscured, not really encrypted, so anyone who can read the backup file can recover them. Treat old backup files like plaintext passwords — keep them private or delete them, and change the WebDAV password if an old backup may have been shared."),
-    "davHttpWarning": MessageLookupByLibrary.simpleMessage("This WebDAV address uses unencrypted HTTP: your user name, password and backup data would travel in plain text and could be read by others on the network path. Use an HTTPS address instead, or continue only on a network you fully trust."),
-    "davUseHttpAnyway": MessageLookupByLibrary.simpleMessage("Use HTTP Anyway"),
     "basicConfig": MessageLookupByLibrary.simpleMessage("Core Configuration"),
     "basicConfigDesc": MessageLookupByLibrary.simpleMessage(
       "Global core settings",
@@ -745,6 +741,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "concurrencyLimitDesc": MessageLookupByLibrary.simpleMessage(
       "Maximum concurrent delay tests",
+    ),
+    "configProtectionFailed": MessageLookupByLibrary.simpleMessage(
+      "Your credentials could not be encrypted for storage, so the configuration was not saved. The previously saved configuration is unchanged. Check that the system secure storage (keychain) is available, then try again.",
     ),
     "confirm": MessageLookupByLibrary.simpleMessage("Confirm"),
     "congestionController": MessageLookupByLibrary.simpleMessage(
@@ -1011,6 +1010,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "davCredentialsNotRestored": MessageLookupByLibrary.simpleMessage(
       "The WebDAV user name and password in this backup could not be decrypted (the backup may come from another device or install). They were left empty; enter them again in the backup settings.",
     ),
+    "davHttpWarning": MessageLookupByLibrary.simpleMessage(
+      "This WebDAV address uses unencrypted HTTP: your user name, password and backup data would travel in plain text and could be read by others on the network path. Use an HTTPS address instead, or continue only on a network you fully trust.",
+    ),
+    "davUseHttpAnyway": MessageLookupByLibrary.simpleMessage("Use HTTP Anyway"),
     "days": m10,
     "defaultGateway": MessageLookupByLibrary.simpleMessage("Gateway"),
     "defaultNameserver": MessageLookupByLibrary.simpleMessage(
@@ -1791,6 +1794,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "lastGenerated": MessageLookupByLibrary.simpleMessage("Last generated"),
     "layout": MessageLookupByLibrary.simpleMessage("Layout"),
     "leftClickBehavior": MessageLookupByLibrary.simpleMessage("Left Click"),
+    "legacyBackupCredentialsWarning": MessageLookupByLibrary.simpleMessage(
+      "This backup comes from an older version: the WebDAV credentials in it were only lightly obscured, not really encrypted, so anyone who can read the backup file can recover them. Treat old backup files like plaintext passwords — keep them private or delete them, and change the WebDAV password if an old backup may have been shared.",
+    ),
     "light": MessageLookupByLibrary.simpleMessage("Light"),
     "limitedUnlock": MessageLookupByLibrary.simpleMessage("Originals Only"),
     "lineWrap": MessageLookupByLibrary.simpleMessage("Wrap Lines"),
@@ -3480,6 +3486,18 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "updateInstallLaunchFailed": m90,
     "updateTime": MessageLookupByLibrary.simpleMessage("Update Time"),
+    "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
+      "Download in Browser Anyway",
+    ),
+    "updateUnverifiedDownloadTitle": MessageLookupByLibrary.simpleMessage(
+      "Unverified Download",
+    ),
+    "updateUnverifiedDownloadUnavailable": MessageLookupByLibrary.simpleMessage(
+      "The unverified-download warning could not be shown, so the download page was not opened — this avoids downloading an unverified file without any warning. Check for updates again later; if it keeps failing, get the package from the GitHub release page yourself and check the source before installing.",
+    ),
+    "updateUnverifiedDownloadWarning": MessageLookupByLibrary.simpleMessage(
+      "The app could not verify this release: the signed checksum manifest or the package digest needed for in-app verification is missing, so the file\'s integrity cannot be checked the way an in-app update is. Downloading in the browser means trust rests only on the GitHub website and the TLS connection — the app cannot guarantee the downloaded file has not been tampered with. If you do not fully trust the current network or source, cancel and check for updates again later. If you continue, the browser download page will open; check the source yourself before installing.",
+    ),
     "updateVerifyFailed": MessageLookupByLibrary.simpleMessage(
       "The downloaded file failed verification and was deleted. Download it again; if it keeps failing, get the package from the GitHub release page.",
     ),

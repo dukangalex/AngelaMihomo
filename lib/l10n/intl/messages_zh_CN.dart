@@ -232,6 +232,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "accessControlNotAllowDesc": MessageLookupByLibrary.simpleMessage(
       "选中的应用将被排除在 VPN 之外",
     ),
+    "accessGuideAppListBody": MessageLookupByLibrary.simpleMessage(
+      "为了列出上一个页面的应用列表，本应用声明了 Android 的 QUERY_ALL_PACKAGES 权限，可以枚举这台设备上已安装的应用——只有名称和包名，没有其他内容。没有这项能力，按应用分流就无从做起：应用得先知道设备上有哪些应用，你才能勾选；核心也需要把每条连接对应到发起它的应用。这份已装应用列表只在本机读取和使用，只服务于这个功能，绝不上传、不分享，也不写进备份或日志。",
+    ),
+    "accessGuideAppListTitle": MessageLookupByLibrary.simpleMessage(
+      "为什么本应用能看到你装了哪些应用",
+    ),
+    "accessGuideTitle": MessageLookupByLibrary.simpleMessage("按应用分流说明"),
+    "accessGuideWhatBody": MessageLookupByLibrary.simpleMessage(
+      "按应用分流让你逐个应用决定：这个应用的流量走代理，还是直连。打开「应用访问控制」，选一个模式——白名单（只有勾选的应用走 VPN 隧道）或黑名单（除勾选的应用外都走）——再勾选应用即可。没有勾选的应用按模式的默认规则走。",
+    ),
+    "accessGuideWhatTitle": MessageLookupByLibrary.simpleMessage("什么是按应用分流？"),
     "account": MessageLookupByLibrary.simpleMessage("账号"),
     "action": MessageLookupByLibrary.simpleMessage("操作"),
     "action_mode": MessageLookupByLibrary.simpleMessage("切换模式"),
@@ -333,17 +344,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "appAccessControlDesc": MessageLookupByLibrary.simpleMessage(
       "给每个应用单独指定走代理还是直连",
     ),
-    "accessGuideTitle": MessageLookupByLibrary.simpleMessage("按应用分流说明"),
-    "accessGuideWhatTitle": MessageLookupByLibrary.simpleMessage("什么是按应用分流？"),
-    "accessGuideWhatBody": MessageLookupByLibrary.simpleMessage(
-      "按应用分流让你逐个应用决定：这个应用的流量走代理，还是直连。打开「应用访问控制」，选一个模式——白名单（只有勾选的应用走 VPN 隧道）或黑名单（除勾选的应用外都走）——再勾选应用即可。没有勾选的应用按模式的默认规则走。",
-    ),
-    "accessGuideAppListTitle": MessageLookupByLibrary.simpleMessage(
-      "为什么本应用能看到你装了哪些应用",
-    ),
-    "accessGuideAppListBody": MessageLookupByLibrary.simpleMessage(
-      "为了列出上一个页面的应用列表，本应用声明了 Android 的 QUERY_ALL_PACKAGES 权限，可以枚举这台设备上已安装的应用——只有名称和包名，没有其他内容。没有这项能力，按应用分流就无从做起：应用得先知道设备上有哪些应用，你才能勾选；核心也需要把每条连接对应到发起它的应用。这份已装应用列表只在本机读取和使用，只服务于这个功能，绝不上传、不分享，也不写进备份或日志。",
-    ),
     "appDesc": MessageLookupByLibrary.simpleMessage("处理应用相关设置"),
     "application": MessageLookupByLibrary.simpleMessage("应用程序"),
     "applicationDesc": MessageLookupByLibrary.simpleMessage("修改应用程序设置"),
@@ -409,10 +409,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "未设置备份口令，本次备份将不加密发送。备份中包含你的订阅地址与账号凭据，任何能读到服务器上该文件的人都能读到它们。若该存储不完全可信，请取消并先设置备份口令。",
     ),
     "backupUploadAnyway": MessageLookupByLibrary.simpleMessage("仍要上传"),
-    "configProtectionFailed": MessageLookupByLibrary.simpleMessage("凭据加密失败，本次配置未保存。此前已保存的配置保持不变。请确认系统安全存储（钥匙串）可用后重试。"),
-    "legacyBackupCredentialsWarning": MessageLookupByLibrary.simpleMessage("这份备份来自旧版本：其中的 WebDAV 凭据只是简单混淆、并未真正加密，任何能读到该备份文件的人都能还原它们。请把旧备份文件当作明文口令保管或删除；若旧备份可能曾被分享，请更换 WebDAV 口令。"),
-    "davHttpWarning": MessageLookupByLibrary.simpleMessage("该 WebDAV 地址使用未加密的 HTTP：你的账号、口令与备份数据将以明文传输，路径上的他人可能读取。请改用 HTTPS 地址，或仅在完全可信的网络上继续。"),
-    "davUseHttpAnyway": MessageLookupByLibrary.simpleMessage("仍要使用 HTTP"),
     "basicConfig": MessageLookupByLibrary.simpleMessage("内核配置"),
     "basicConfigDesc": MessageLookupByLibrary.simpleMessage("全局修改内核配置"),
     "batteryOptimization": MessageLookupByLibrary.simpleMessage("电池优化"),
@@ -596,6 +592,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "concurrencyLimit": MessageLookupByLibrary.simpleMessage("并发限制"),
     "concurrencyLimitDesc": MessageLookupByLibrary.simpleMessage("延迟测试的最大并发数量"),
+    "configProtectionFailed": MessageLookupByLibrary.simpleMessage(
+      "凭据加密失败，本次配置未保存。此前已保存的配置保持不变。请确认系统安全存储（钥匙串）可用后重试。",
+    ),
     "confirm": MessageLookupByLibrary.simpleMessage("确定"),
     "congestionController": MessageLookupByLibrary.simpleMessage("拥塞控制"),
     "connection": MessageLookupByLibrary.simpleMessage("活跃连接"),
@@ -783,6 +782,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "davCredentialsNotRestored": MessageLookupByLibrary.simpleMessage(
       "备份中的 WebDAV 账号密码无法解密（该备份可能来自另一台设备或另一次安装），已留空，请在备份设置中重新填写。",
     ),
+    "davHttpWarning": MessageLookupByLibrary.simpleMessage(
+      "该 WebDAV 地址使用未加密的 HTTP：你的账号、口令与备份数据将以明文传输，路径上的他人可能读取。请改用 HTTPS 地址，或仅在完全可信的网络上继续。",
+    ),
+    "davUseHttpAnyway": MessageLookupByLibrary.simpleMessage("仍要使用 HTTP"),
     "days": m10,
     "defaultGateway": MessageLookupByLibrary.simpleMessage("网关"),
     "defaultNameserver": MessageLookupByLibrary.simpleMessage("默认域名服务器"),
@@ -1381,6 +1384,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "lastGenerated": MessageLookupByLibrary.simpleMessage("上次生成"),
     "layout": MessageLookupByLibrary.simpleMessage("布局"),
     "leftClickBehavior": MessageLookupByLibrary.simpleMessage("左键点击"),
+    "legacyBackupCredentialsWarning": MessageLookupByLibrary.simpleMessage(
+      "这份备份来自旧版本：其中的 WebDAV 凭据只是简单混淆、并未真正加密，任何能读到该备份文件的人都能还原它们。请把旧备份文件当作明文口令保管或删除；若旧备份可能曾被分享，请更换 WebDAV 口令。",
+    ),
     "light": MessageLookupByLibrary.simpleMessage("浅色"),
     "limitedUnlock": MessageLookupByLibrary.simpleMessage("仅自制"),
     "lineWrap": MessageLookupByLibrary.simpleMessage("自动换行"),
@@ -2670,6 +2676,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateDownloading": MessageLookupByLibrary.simpleMessage("正在下载更新"),
     "updateInstallLaunchFailed": m90,
     "updateTime": MessageLookupByLibrary.simpleMessage("更新时间"),
+    "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
+      "仍用浏览器下载",
+    ),
+    "updateUnverifiedDownloadTitle": MessageLookupByLibrary.simpleMessage(
+      "无法验签的下载",
+    ),
+    "updateUnverifiedDownloadUnavailable": MessageLookupByLibrary.simpleMessage(
+      "无法显示未验签下载警告，因此没有打开下载页，以免在无提示的情况下下载未验签文件。请稍后重新检查更新；若一直失败，请自行前往 GitHub 发布页获取安装包，安装前核对来源。",
+    ),
+    "updateUnverifiedDownloadWarning": MessageLookupByLibrary.simpleMessage(
+      "应用无法验证此版本：应用内验签所需的签名校验清单或安装包摘要缺失，因此不能像应用内更新那样核对文件完整性。改用浏览器下载时，文件是否可信只能依赖 GitHub 网站与网络连接（TLS）本身，应用无法保证下载到的文件未被篡改。若你不完全信任当前网络或来源，请取消，稍后重新检查更新；确认继续后将打开浏览器下载页，安装前请自行核对来源。",
+    ),
     "updateVerifyFailed": MessageLookupByLibrary.simpleMessage(
       "下载文件校验未通过，已删除。请重新下载；若一直失败，改从 GitHub 发布页获取安装包。",
     ),

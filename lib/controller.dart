@@ -2256,7 +2256,12 @@ class AppController {
       }
       final downloadUrl = updates.downloadUrl(data, assetSuffix: finalSuffix);
 
-      globalState.openUrl(downloadUrl);
+      // T603 (audit F4-1): this browser fallback carries NO
+      // signature/checksum verification — unlike the in-app path
+      // above, the downloaded file's integrity would rest on the
+      // GitHub website and TLS alone. Never open it silently: it
+      // goes through the shared unverified-download warning gate.
+      await _openUnverifiedDownloadWithWarning(downloadUrl);
     } else if (handleError) {
       // T545: this branch is only reached by a manual check that
       // genuinely found no newer version — check failures are
@@ -2269,6 +2274,68 @@ class AppController {
         cancelable: false,
       );
     }
+  }
+
+  /// T603 (audit F4-1): the shared gate for every update path
+  /// that would hand the user an unverified browser download.
+  /// [url] carries NO signature/checksum verification from the
+  /// app — the downloaded file's integrity rests on the website
+  /// and the TLS connection alone — so it is never opened
+  /// silently: the localized warning dialog is shown first and
+  /// the URL opens only on explicit confirmation. The dialog
+  /// context comes from the navigator key, resolved at call
+  /// time (same route as changeMode's confirmation dialog; the
+  /// controller's captured context sits above MaterialApp and
+  /// has no Navigator ancestor). If no dialog can be shown,
+  /// fail closed: do not open the URL, surface an error notice
+  /// instead (showNotifier itself goes through the navigator
+  /// context, so in the truly context-less case the notice is
+  /// best-effort — but the URL is never opened, which is the
+  /// part that matters).
+  Future<void> _openUnverifiedDownloadWithWarning(String url) async {
+    final dialogContext = globalState.navigatorKey.currentState?.context;
+    final gate = unverifiedDownloadGateAction(
+      hasDialogContext: dialogContext != null && dialogContext.mounted,
+    );
+    if (gate == UnverifiedDownloadGateAction.refuseWithNotice) {
+      globalState.showNotifier(
+        appLocalizations.updateUnverifiedDownloadUnavailable,
+        kind: ToastKind.error,
+      );
+      return;
+    }
+    // Re-check right before use: the context was resolved after
+    // an earlier await in the caller, and the gate above does
+    // not promote it to non-null for the compiler.
+    final warnContext = dialogContext;
+    if (warnContext == null || !warnContext.mounted) {
+      globalState.showNotifier(
+        appLocalizations.updateUnverifiedDownloadUnavailable,
+        kind: ToastKind.error,
+      );
+      return;
+    }
+    final accepted = await showDialog<bool>(
+      context: warnContext,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(appLocalizations.updateUnverifiedDownloadTitle),
+        content: Text(appLocalizations.updateUnverifiedDownloadWarning),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(appLocalizations.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(appLocalizations.updateUnverifiedDownloadAnyway),
+          ),
+        ],
+      ),
+    );
+    if (!shouldOpenUnverifiedDownload(warningShown: true, accepted: accepted)) {
+      return;
+    }
+    globalState.openUrl(url);
   }
 
   /// T179: in-app update — download the validated asset with a
@@ -2287,7 +2354,17 @@ class AppController {
   }) async {
     final dialogContext = globalState.navigatorKey.currentState?.context;
     if (dialogContext == null || !dialogContext.mounted) {
-      globalState.openUrl(asset.url);
+      // T603 (audit F4-1, second site): this escape hatch used to
+      // bounce the user straight to the raw package in the
+      // browser — an unverified download reached from inside the
+      // nominally verified path, triggered by a missing UI
+      // context rather than a missing manifest. It goes through
+      // the same warning gate as the checkUpdateResultHandle
+      // fallback: the gate re-resolves the dialog context, and
+      // while none is available it fails closed with the
+      // updateUnverifiedDownloadUnavailable notice instead of
+      // opening the URL.
+      await _openUnverifiedDownloadWithWarning(asset.url);
       return;
     }
     final installer = UpdateInstaller();

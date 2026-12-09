@@ -352,6 +352,10 @@
   "updateDownloading": "업데이트 다운로드 중",
   "updateVerifying": "다운로드한 파일 검증 중",
   "updateVerifyFailed": "다운로드한 파일이 검증에 실패하여 삭제했습니다. 다시 다운로드하세요. 계속 실패하면 GitHub 릴리스 페이지에서 패키지를 받으세요.",
+  "updateUnverifiedDownloadTitle": "검증할 수 없는 다운로드",
+  "updateUnverifiedDownloadWarning": "앱이 이 릴리스를 검증할 수 없습니다. 앱 내 검증에 필요한 서명된 체크섬 매니페스트나 패키지 다이제스트가 없어 앱 내 업데이트처럼 파일 무결성을 확인할 수 없습니다. 브라우저로 다운로드하면 파일의 신뢰성은 GitHub 웹사이트와 TLS 연결에만 의존하며, 다운로드한 파일이 변조되지 않았음을 앱이 보장할 수 없습니다. 현재 네트워크나 출처를 완전히 신뢰할 수 없으면 취소하고 나중에 업데이트를 다시 확인하세요. 계속하면 브라우저 다운로드 페이지가 열립니다. 설치 전에 직접 출처를 확인하세요.",
+  "updateUnverifiedDownloadAnyway": "브라우저로 다운로드",
+  "updateUnverifiedDownloadUnavailable": "검증되지 않은 다운로드 경고를 표시할 수 없어, 경고 없이 검증되지 않은 파일을 다운로드하지 않도록 다운로드 페이지를 열지 않았습니다. 나중에 업데이트를 다시 확인하세요. 계속 실패하면 GitHub 릴리스 페이지에서 직접 패키지를 받아 설치 전에 출처를 확인하세요.",
   "updateDownloadFailedReason": "업데이트 다운로드에 실패했습니다. 이유: {reason}. 해결 방법: 네트워크를 확인한 뒤 업데이트 확인에서 다시 시도하세요. 계속 실패하면 GitHub 릴리스 페이지에서 패키지를 다운로드하세요.",
   "@updateDownloadFailedReason": {
     "placeholders": {

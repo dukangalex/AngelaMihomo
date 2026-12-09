@@ -2620,6 +2620,7 @@ class AppLocalizations {
     );
   }
 
+  /// `Per-App Routing Guide`
   String get accessGuideTitle {
     return Intl.message(
       'Per-App Routing Guide',
@@ -2629,6 +2630,7 @@ class AppLocalizations {
     );
   }
 
+  /// `What is per-app routing?`
   String get accessGuideWhatTitle {
     return Intl.message(
       'What is per-app routing?',
@@ -2638,6 +2640,7 @@ class AppLocalizations {
     );
   }
 
+  /// `Per-app routing lets you choose, app by app, whether an app's traffic goes through the proxy or connects directly. Turn on App Access Control, pick a mode — Allow list (only the apps you select use the VPN tunnel) or Block list (every app except the ones you select) — then tick the apps. Apps you do not select follow the mode's default.`
   String get accessGuideWhatBody {
     return Intl.message(
       'Per-app routing lets you choose, app by app, whether an app\'s traffic goes through the proxy or connects directly. Turn on App Access Control, pick a mode — Allow list (only the apps you select use the VPN tunnel) or Block list (every app except the ones you select) — then tick the apps. Apps you do not select follow the mode\'s default.',
@@ -2647,6 +2650,7 @@ class AppLocalizations {
     );
   }
 
+  /// `Why this app can see your installed apps`
   String get accessGuideAppListTitle {
     return Intl.message(
       'Why this app can see your installed apps',
@@ -2656,6 +2660,7 @@ class AppLocalizations {
     );
   }
 
+  /// `To build the app list on the previous screen, this app declares Android's QUERY_ALL_PACKAGES permission, which lets it enumerate the apps installed on this device — their names and package names, nothing more. Per-app routing cannot work without it: the app has to know which apps exist before you can pick them, and the core has to match each connection to the app that made it. The installed-app list is read and used only on this device, for this feature alone. It is never uploaded, shared, or written into backups or logs.`
   String get accessGuideAppListBody {
     return Intl.message(
       'To build the app list on the previous screen, this app declares Android\'s QUERY_ALL_PACKAGES permission, which lets it enumerate the apps installed on this device — their names and package names, nothing more. Per-app routing cannot work without it: the app has to know which apps exist before you can pick them, and the core has to match each connection to the app that made it. The installed-app list is read and used only on this device, for this feature alone. It is never uploaded, shared, or written into backups or logs.',
@@ -3160,6 +3165,46 @@ class AppLocalizations {
     return Intl.message(
       'The downloaded file failed verification and was deleted. Download it again; if it keeps failing, get the package from the GitHub release page.',
       name: 'updateVerifyFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unverified Download`
+  String get updateUnverifiedDownloadTitle {
+    return Intl.message(
+      'Unverified Download',
+      name: 'updateUnverifiedDownloadTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The app could not verify this release: the signed checksum manifest or the package digest needed for in-app verification is missing, so the file's integrity cannot be checked the way an in-app update is. Downloading in the browser means trust rests only on the GitHub website and the TLS connection — the app cannot guarantee the downloaded file has not been tampered with. If you do not fully trust the current network or source, cancel and check for updates again later. If you continue, the browser download page will open; check the source yourself before installing.`
+  String get updateUnverifiedDownloadWarning {
+    return Intl.message(
+      'The app could not verify this release: the signed checksum manifest or the package digest needed for in-app verification is missing, so the file\'s integrity cannot be checked the way an in-app update is. Downloading in the browser means trust rests only on the GitHub website and the TLS connection — the app cannot guarantee the downloaded file has not been tampered with. If you do not fully trust the current network or source, cancel and check for updates again later. If you continue, the browser download page will open; check the source yourself before installing.',
+      name: 'updateUnverifiedDownloadWarning',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Download in Browser Anyway`
+  String get updateUnverifiedDownloadAnyway {
+    return Intl.message(
+      'Download in Browser Anyway',
+      name: 'updateUnverifiedDownloadAnyway',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The unverified-download warning could not be shown, so the download page was not opened — this avoids downloading an unverified file without any warning. Check for updates again later; if it keeps failing, get the package from the GitHub release page yourself and check the source before installing.`
+  String get updateUnverifiedDownloadUnavailable {
+    return Intl.message(
+      'The unverified-download warning could not be shown, so the download page was not opened — this avoids downloading an unverified file without any warning. Check for updates again later; if it keeps failing, get the package from the GitHub release page yourself and check the source before installing.',
+      name: 'updateUnverifiedDownloadUnavailable',
       desc: '',
       args: [],
     );
