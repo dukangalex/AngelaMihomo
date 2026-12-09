@@ -1506,6 +1506,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "inUse": MessageLookupByLibrary.simpleMessage("در حال استفاده"),
     "inbound": MessageLookupByLibrary.simpleMessage("ورودی"),
     "inboundWithUser": m28,
+    "independentNodes": MessageLookupByLibrary.simpleMessage("گره‌های مستقل"),
     "infiniteTime": MessageLookupByLibrary.simpleMessage("نامحدود"),
     "init": MessageLookupByLibrary.simpleMessage("راه‌اندازی اولیه"),
     "injectNode": MessageLookupByLibrary.simpleMessage("تزریق به این پیکربندی"),

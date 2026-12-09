@@ -1275,6 +1275,7 @@
   "hitCount": "{count, plural, other{{count} بار}}",
   "process": "فرایند",
   "node": "گره",
+  "independentNodes": "گره‌های مستقل",
   "trafficStatsEnable": "فعال‌سازی آمار ترافیک",
   "trafficStatsEnableDesc": "وقتی روشن است ثبت می‌کند ترافیک به کدام سایت‌ها، برنامه‌ها و گره‌ها رفته؛ خاموش باشد فقط مجموع می‌ماند",
   "trafficStatsDetail": "ثبت جزئیات",

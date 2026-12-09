@@ -1165,6 +1165,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "inUse": MessageLookupByLibrary.simpleMessage("当前使用"),
     "inbound": MessageLookupByLibrary.simpleMessage("入站"),
     "inboundWithUser": m28,
+    "independentNodes": MessageLookupByLibrary.simpleMessage("独立节点"),
     "infiniteTime": MessageLookupByLibrary.simpleMessage("长期有效"),
     "init": MessageLookupByLibrary.simpleMessage("初始化"),
     "injectNode": MessageLookupByLibrary.simpleMessage("注入到此配置"),

@@ -1303,6 +1303,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "inUse": MessageLookupByLibrary.simpleMessage("현재 사용"),
     "inbound": MessageLookupByLibrary.simpleMessage("인바운드"),
     "inboundWithUser": m28,
+    "independentNodes": MessageLookupByLibrary.simpleMessage("독립 노드"),
     "infiniteTime": MessageLookupByLibrary.simpleMessage("무제한"),
     "init": MessageLookupByLibrary.simpleMessage("초기화"),
     "injectNode": MessageLookupByLibrary.simpleMessage("이 구성에 주입"),

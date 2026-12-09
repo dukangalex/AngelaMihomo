@@ -1275,6 +1275,7 @@
   "hitCount": "{count, plural, one{{count} hit} other{{count} hits}}",
   "process": "Process",
   "node": "Node",
+  "independentNodes": "Independent Nodes",
   "trafficStatsEnable": "Traffic statistics",
   "trafficStatsEnableDesc": "Record which sites, apps and nodes your traffic goes to; when off, only totals are kept",
   "trafficStatsDetail": "Record details",

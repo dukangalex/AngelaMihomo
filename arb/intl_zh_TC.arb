@@ -1275,6 +1275,7 @@
   "hitCount": "{count, plural, other{{count} 次}}",
   "process": "進程",
   "node": "節點",
+  "independentNodes": "獨立節點",
   "trafficStatsEnable": "啟用流量統計",
   "trafficStatsEnableDesc": "開啟後記錄流量用在了哪些網站、應用和節點；關閉後只記總量",
   "trafficStatsDetail": "記錄明細",

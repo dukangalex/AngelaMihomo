@@ -10822,6 +10822,16 @@ class AppLocalizations {
     return Intl.message('Node', name: 'node', desc: '', args: []);
   }
 
+  /// `Independent Nodes`
+  String get independentNodes {
+    return Intl.message(
+      'Independent Nodes',
+      name: 'independentNodes',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Traffic statistics`
   String get trafficStatsEnable {
     return Intl.message(

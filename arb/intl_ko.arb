@@ -1275,6 +1275,7 @@
   "hitCount": "{count, plural, other{{count}회}}",
   "process": "프로세스",
   "node": "노드",
+  "independentNodes": "독립 노드",
   "trafficStatsEnable": "트래픽 통계 사용",
   "trafficStatsEnableDesc": "켜면 트래픽이 어떤 사이트, 앱, 노드로 갔는지 기록합니다. 끄면 합계만 남습니다",
   "trafficStatsDetail": "상세 기록",

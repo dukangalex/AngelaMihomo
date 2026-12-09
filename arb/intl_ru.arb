@@ -1275,6 +1275,7 @@
   "hitCount": "{count, plural, one{{count} раз} few{{count} раза} many{{count} раз} other{{count} раза}}",
   "process": "Процесс",
   "node": "Узел",
+  "independentNodes": "Независимые узлы",
   "trafficStatsEnable": "Статистика трафика",
   "trafficStatsEnableDesc": "Записывать, на какие сайты, приложения и узлы уходит трафик; когда выключено — только итоги",
   "trafficStatsDetail": "Записывать детали",

@@ -1275,6 +1275,7 @@
   "hitCount": "{count, plural, other{{count} 回}}",
   "process": "プロセス",
   "node": "ノード",
+  "independentNodes": "独立ノード",
   "trafficStatsEnable": "通信量統計を有効化",
   "trafficStatsEnableDesc": "オンにすると、どのサイト・アプリ・ノードに通信したか記録します。オフでは合計のみ",
   "trafficStatsDetail": "詳細を記録",
