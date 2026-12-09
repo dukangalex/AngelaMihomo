@@ -1182,7 +1182,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeSwitchOn": MessageLookupByLibrary.simpleMessage("開"),
     "homeTrackWidth": MessageLookupByLibrary.simpleMessage("軌道寬度"),
     "homeUploadLabel": MessageLookupByLibrary.simpleMessage("上行速率"),
-    "homeZodiacLabel": MessageLookupByLibrary.simpleMessage("主題"),
+    "homeZodiacLabel": MessageLookupByLibrary.simpleMessage("主題 · 十二星座"),
     "host": MessageLookupByLibrary.simpleMessage("主機"),
     "hostsDesc": MessageLookupByLibrary.simpleMessage("追加目前設定 Hosts"),
     "hotReload": MessageLookupByLibrary.simpleMessage("熱重載"),

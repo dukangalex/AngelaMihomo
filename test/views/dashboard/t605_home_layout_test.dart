@@ -4,7 +4,10 @@
 // (2) bench screenshots of the panel at phone and desktop
 // sizes, dark + light, with worst-case data values — PNGs
 // land in <systemTemp>/t605_home_layout/ for comparison
-// against the t600-samples-v6 frames;
+// against the t600-samples-v6 frames; captures wear the
+// t600-glaze pairing (dark = aquarius 青花, light =
+// gemini 雨过天青) and the sealed theme-card title
+// 「主题 · 十二星座」;
 // (3) the panel renders without overflow at both sizes;
 // (4) T605 batch 5 (Worker B2): the five-cluster
 // composition — the theme card's selected disc stays
@@ -50,15 +53,22 @@ Future<void> _loadFonts(WidgetTester tester) async {
   });
 }
 
-ThemeData _theme(Brightness brightness) => ThemeData(
-  fontFamily: 'NotoSansSC',
-  fontFamilyFallback: const ['NotoSansSymbols'],
-  brightness: brightness,
-  extensions: [
-    ZodiacThemeExtension.of(resolveZodiacTheme('scorpio'), brightness),
-    StarRailTokens.forBrightness(brightness),
-  ],
-);
+ThemeData _theme(Brightness brightness, [String themeId = 'scorpio']) =>
+    ThemeData(
+      fontFamily: 'NotoSansSC',
+      fontFamilyFallback: const ['NotoSansSymbols'],
+      brightness: brightness,
+      extensions: [
+        ZodiacThemeExtension.of(resolveZodiacTheme(themeId), brightness),
+        StarRailTokens.forBrightness(brightness),
+      ],
+    );
+
+// Bench-capture glaze pairing (t600-glaze sealed frames):
+// dark frames wear aquarius · 青花苏麻离青 (the identity
+// glaze), light frames wear gemini · 雨过天青.
+String _benchGlaze(Brightness brightness) =>
+    brightness == Brightness.dark ? 'aquarius' : 'gemini';
 
 const _pathologicalName = '星辰云SuperPremium至尊专线机场（HK·SG·JP·US全节点解锁旗舰）';
 const _chineseName = '星辰云·至尊专线机场（全节点解锁）';
@@ -67,6 +77,7 @@ const _latinName = 'SuperPremium-Cloud-HK-SG-JP-US-Line';
 BlockHomeData _worstCase({
   String subscriptionName = 'zgo',
   String activeZodiac = 'scorpio',
+  String zodiacLabel = '主题',
 }) {
   void noop() {}
   return BlockHomeData(
@@ -104,7 +115,7 @@ BlockHomeData _worstCase({
     nodeName: 'US anytls',
     nodeDelay: '177 ms',
     speedTestLabel: '测速',
-    zodiacLabel: '主题',
+    zodiacLabel: zodiacLabel,
     activeZodiac: activeZodiac,
     onZodiacTap: (_) {},
     subscriptionLabel: '当前订阅',
@@ -166,6 +177,7 @@ Future<void> _pumpPanel(
   required Brightness brightness,
   required BlockHomeData data,
   GlobalKey? key,
+  String themeId = 'scorpio',
 }) async {
   await _loadFonts(tester);
   tester.view.devicePixelRatio = 2.0;
@@ -173,7 +185,7 @@ Future<void> _pumpPanel(
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MaterialApp(
-      theme: _theme(brightness),
+      theme: _theme(brightness, themeId),
       home: Scaffold(
         body: RepaintBoundary(
           key: key ?? GlobalKey(),
@@ -238,12 +250,17 @@ void main() {
         tester,
       ) async {
         final key = GlobalKey();
+        final glaze = _benchGlaze(brightness);
         await _pumpPanel(
           tester,
           size: size,
           brightness: brightness,
-          data: _worstCase(),
+          data: _worstCase(
+            activeZodiac: glaze,
+            zodiacLabel: '主题 · 十二星座',
+          ),
           key: key,
+          themeId: glaze,
         );
         expect(tester.takeException(), isNull);
         await _capture(tester, key, 't605-$kind-$tag');
@@ -262,12 +279,18 @@ void main() {
       tester,
     ) async {
       final key = GlobalKey();
+      final glaze = _benchGlaze(Brightness.dark);
       await _pumpPanel(
         tester,
         size: size,
         brightness: Brightness.dark,
-        data: _worstCase(subscriptionName: _pathologicalName),
+        data: _worstCase(
+          subscriptionName: _pathologicalName,
+          activeZodiac: glaze,
+          zodiacLabel: '主题 · 十二星座',
+        ),
         key: key,
+        themeId: glaze,
       );
       expect(tester.takeException(), isNull);
       await _capture(tester, key, 't605-$kind-stress');

@@ -1277,7 +1277,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeSwitchOn": MessageLookupByLibrary.simpleMessage("オン"),
     "homeTrackWidth": MessageLookupByLibrary.simpleMessage("トラック幅"),
     "homeUploadLabel": MessageLookupByLibrary.simpleMessage("上り速度"),
-    "homeZodiacLabel": MessageLookupByLibrary.simpleMessage("テーマ"),
+    "homeZodiacLabel": MessageLookupByLibrary.simpleMessage("テーマ · 十二星座"),
     "host": MessageLookupByLibrary.simpleMessage("ホスト"),
     "hostsDesc": MessageLookupByLibrary.simpleMessage("プロファイルのHostsを追記"),
     "hotReload": MessageLookupByLibrary.simpleMessage("ホットリロード"),

@@ -1480,7 +1480,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeSwitchOn": MessageLookupByLibrary.simpleMessage("On"),
     "homeTrackWidth": MessageLookupByLibrary.simpleMessage("Track Width"),
     "homeUploadLabel": MessageLookupByLibrary.simpleMessage("Uplink"),
-    "homeZodiacLabel": MessageLookupByLibrary.simpleMessage("Theme"),
+    "homeZodiacLabel": MessageLookupByLibrary.simpleMessage("Theme · Twelve Constellations"),
     "host": MessageLookupByLibrary.simpleMessage("Host"),
     "hostsDesc": MessageLookupByLibrary.simpleMessage(
       "Append hosts to current config",

@@ -1286,7 +1286,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeSwitchOn": MessageLookupByLibrary.simpleMessage("켬"),
     "homeTrackWidth": MessageLookupByLibrary.simpleMessage("트랙 너비"),
     "homeUploadLabel": MessageLookupByLibrary.simpleMessage("상향 속도"),
-    "homeZodiacLabel": MessageLookupByLibrary.simpleMessage("테마"),
+    "homeZodiacLabel": MessageLookupByLibrary.simpleMessage("테마 · 열두 별자리"),
     "host": MessageLookupByLibrary.simpleMessage("호스트"),
     "hostsDesc": MessageLookupByLibrary.simpleMessage("현재 프로필 Hosts 추가"),
     "hotReload": MessageLookupByLibrary.simpleMessage("핫 리로드"),
