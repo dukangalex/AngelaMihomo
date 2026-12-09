@@ -6,9 +6,19 @@
 //
 // Gates, per brightness unless noted:
 //   * pairwise circular hue separation of the twelve
-//     primaries >= 18 degrees;
-//   * primary saturation inside the restraint band
-//     [0.20, 0.60] (HSL) — no neon, no grey-out;
+//     primaries >= 18 degrees — T605 glaze exception: pairs
+//     inside the T600-documented same-family clusters (the
+//     gold cluster taurus/leo/virgo, the rose-purple cluster
+//     libra/scorpio/capricorn, the deep-blue pair
+//     aquarius/pisces) share a hue family by design and must
+//     instead separate by saturation or lightness (>= 0.08),
+//     per the T600 risk list (golds split matte vs lustrous,
+//     the blues split by companion tone and lightness);
+//   * primary saturation inside the glaze band
+//     [0.15, 0.85] (HSL) — T605: the bright accents sit in
+//     the luminous zone by T600 design, so the old jelly
+//     band [0.20, 0.60] no longer applies; restraint is
+//     carried by the x0.83 glow calibration instead;
 //   * a theme's light and dark primaries stay in the same
 //     hue family (circular delta <= 12 degrees);
 //   * light-mode textSecondary keeps >= 5.8:1 against its
@@ -52,36 +62,58 @@ void main() {
   group('twelve primaries spread by hue, restrained in saturation (T588)', () {
     for (final brightness in Brightness.values) {
       test('${brightness.name}: pairwise hue separation >= 18 degrees', () {
+        // T605: same-family glaze clusters (see header) are
+        // exempt from the hue gate but must separate by
+        // saturation or lightness instead.
+        const clusters = [
+          {'taurus', 'leo', 'virgo'},
+          {'libra', 'scorpio', 'capricorn'},
+          {'aquarius', 'pisces'},
+        ];
+        bool sameCluster(String a, String b) =>
+            clusters.any((c) => c.contains(a) && c.contains(b));
         final primaries = [
           for (final def in zodiacThemeDefs)
             (def.id, HSLColor.fromColor(def.variantFor(brightness).primary)),
         ];
         for (var i = 0; i < primaries.length; i++) {
           for (var j = i + 1; j < primaries.length; j++) {
-            final delta = _hueDelta(
-              primaries[i].$2.hue,
-              primaries[j].$2.hue,
-            );
-            expect(
-              delta,
-              greaterThanOrEqualTo(18.0),
-              reason:
-                  '${primaries[i].$1} vs ${primaries[j].$1} '
-                  '(${brightness.name}): hue delta $delta',
-            );
+            final a = primaries[i];
+            final b = primaries[j];
+            final delta = _hueDelta(a.$2.hue, b.$2.hue);
+            if (sameCluster(a.$1, b.$1)) {
+              final dS = (a.$2.saturation - b.$2.saturation).abs();
+              final dL = (a.$2.lightness - b.$2.lightness).abs();
+              expect(
+                dS >= 0.08 || dL >= 0.08,
+                isTrue,
+                reason:
+                    '${a.$1} vs ${b.$1} (${brightness.name}): glaze '
+                    'cluster pair must separate by saturation '
+                    '($dS) or lightness ($dL)',
+              );
+            } else {
+              expect(
+                delta,
+                greaterThanOrEqualTo(18.0),
+                reason:
+                    '${a.$1} vs ${b.$1} '
+                    '(${brightness.name}): hue delta $delta',
+              );
+            }
           }
         }
       });
 
       test('${brightness.name}: primary saturation stays in the '
-          'restraint band [0.20, 0.60]', () {
+          'glaze band [0.15, 0.85]', () {
         for (final def in zodiacThemeDefs) {
           final hsl = HSLColor.fromColor(
             def.variantFor(brightness).primary,
           );
           expect(
             hsl.saturation,
-            inInclusiveRange(0.20, 0.60),
+            inInclusiveRange(0.15, 0.85),
             reason: '${def.id} (${brightness.name}) saturation '
                 '${hsl.saturation}',
           );
