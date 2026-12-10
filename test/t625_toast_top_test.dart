@@ -18,7 +18,7 @@ import 'package:material_ui/material_ui.dart';
 const _bench = bool.fromEnvironment('BENCH', defaultValue: false);
 
 const _screenshotPayload =
-    '(Cloudflare WARP) connect to server: us1.oh-node.com:443 '
+    '(Cloudflare WARP) connect to server: node.example.com:443 '
     'connect error: dns resolve failed: all DNS requests failed, '
     'first error: requesting https://doh.pub:443/***: '
     'Get "https://doh.pub:443/***": dial tcp 1.12.12.12:443: '

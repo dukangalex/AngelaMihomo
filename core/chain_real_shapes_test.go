@@ -38,7 +38,7 @@ func rsParams(entry string, groups []map[string]any, proxies []map[string]any) *
 	}}
 }
 
-// RS1: Lucas's main shape — provider-backed url-test entry group with a
+// RS1: The primary real-world shape — provider-backed url-test entry group with a
 // filter, manual selector present, external url-test exit group.
 func TestChainRealShapeProviderAutoEntryExternalGroupExit(t *testing.T) {
 	raw := parsePatchProfile(t, `

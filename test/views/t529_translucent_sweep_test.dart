@@ -552,7 +552,7 @@ class _ProfileBench extends StatelessWidget {
     return ProfileItem(
       profile: const Profile(
         id: 'p',
-        label: 'Kitty Network',
+        label: 'Mango Network',
         autoUpdateDuration: Duration(days: 1),
       ),
       groupValue: null,

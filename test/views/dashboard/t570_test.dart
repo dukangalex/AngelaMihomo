@@ -60,7 +60,7 @@ BlockHomeData _fixture(_Counts counts) {
     zodiacLabel: '星座主题',
     activeZodiac: 'sagittarius',
     onZodiacTap: (_) {},
-    subscriptionName: 'Kitty Network Premium Plus (1)',
+    subscriptionName: 'Mango Network Premium Plus (1)',
     updatedLabel: '更新时间',
     updatedAgo: '5 分钟前',
     remainingLabel: '剩余',

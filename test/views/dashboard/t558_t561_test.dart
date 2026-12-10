@@ -153,7 +153,7 @@ BlockHomeData _fixture({
     zodiacLabel: '星座主题',
     activeZodiac: activeZodiac,
     onZodiacTap: (_) {},
-    subscriptionName: 'Kitty Network ZGO',
+    subscriptionName: 'Mango Network SUB',
     updatedLabel: '更新时间',
     updatedAgo: '4 分钟前',
     remainingLabel: '剩余',
@@ -568,7 +568,7 @@ void main() {
           // phone proportions: the key readings show
           // whole, unclipped.
           _expectFullyShown(tester, '947.13 GB');
-          _expectFullyShown(tester, 'Kitty Network ZGO');
+          _expectFullyShown(tester, 'Mango Network SUB');
           _expectFullyShown(tester, '239 ms');
         }
       });

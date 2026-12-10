@@ -136,7 +136,7 @@ BlockHomeData _fixture({
     zodiacLabel: '星座主题',
     activeZodiac: 'scorpio',
     onZodiacTap: (_) {},
-    subscriptionName: 'Kitty Network(1)',
+    subscriptionName: 'Mango Network(1)',
     updatedLabel: '更新时间',
     updatedAgo: '7 小时前',
     remainingLabel: '剩余',
@@ -314,7 +314,7 @@ void main() {
         isFalse,
         reason: 'cabin and chain no longer share a row band',
       );
-      final subName = tester.getRect(find.text('Kitty Network(1)'));
+      final subName = tester.getRect(find.text('Mango Network(1)'));
       expect(
         subName.top,
         lessThan(band.top),

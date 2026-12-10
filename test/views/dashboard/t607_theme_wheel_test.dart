@@ -124,7 +124,7 @@ BlockHomeData _data({
     onZodiacTap: (_) {},
     subscriptionLabel: '当前订阅',
     subscriptionBadge: '使用中',
-    subscriptionName: 'zgo',
+    subscriptionName: 'sub',
     updatedLabel: '更新时间',
     updatedAgo: '5 分钟前',
     remainingLabel: '剩余',

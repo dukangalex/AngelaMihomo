@@ -116,7 +116,7 @@ class _Taps {
 
 BlockHomeData _fixture(
   _Taps taps, {
-  String subscriptionName = 'Kitty Network Premium Plus (1)',
+  String subscriptionName = 'Mango Network Premium Plus (1)',
   double gapScale = 1.0,
   bool tunOn = true,
   bool sysProxyOn = false,
@@ -533,7 +533,7 @@ void main() {
     expect(taps.select, 1, reason: 'usage row goes to profiles');
     await tester.tap(find.text('下行速率'));
     expect(taps.speed, 1, reason: 'rates go to the speed test page');
-    await tester.tap(find.text('Kitty Network Premium Plus (1)'));
+    await tester.tap(find.text('Mango Network Premium Plus (1)'));
     expect(taps.centre, 1, reason: 'name zone goes to profiles');
     expect(tester.takeException(), isNull);
   });
@@ -559,7 +559,7 @@ void main() {
     await _loadFonts(tester);
     final taps = _Taps();
     await pumpPanel(tester, _fixture(taps));
-    final name = find.text('Kitty Network Premium Plus (1)');
+    final name = find.text('Mango Network Premium Plus (1)');
     expect(name, findsOneWidget);
     // T605 batch 5 (pinned geometry updated to the
     // cluster composition; the behavioural point —

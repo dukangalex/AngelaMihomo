@@ -107,11 +107,11 @@ void _seedGlobalState(Brightness brightness, {Size size = const Size(400, 900)})
   );
   globalState.config = Config(
     themeProps: defaultThemeProps,
-    currentProfileId: 'zgo',
+    currentProfileId: 'sub',
     profiles: const [
       Profile(
-        id: 'zgo',
-        label: 'zgo',
+        id: 'sub',
+        label: 'sub',
         autoUpdateDuration: Duration(days: 1),
         unfoldSet: {'默认代理'},
       ),
@@ -153,9 +153,9 @@ String _hex(Color c) =>
     '#${c.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}';
 
 Profile _noUsageProfile() => Profile(
-  id: 'zgo',
-  label: 'zgo',
-  url: 'https://example.com/zgo',
+  id: 'sub',
+  label: 'sub',
+  url: 'https://example.com/sub',
   autoUpdateDuration: const Duration(days: 1),
   lastUpdateDate: DateTime.now().subtract(const Duration(hours: 10)),
 );
@@ -180,7 +180,7 @@ Profile _usageProfile(String id, String label) => Profile(
 Widget _profilesScene(Brightness brightness, {required bool desktop}) {
   final current = _noUsageProfile();
   final items = <Widget>[
-    ProfileItem(profile: current, groupValue: 'zgo', onChanged: (_) {}),
+    ProfileItem(profile: current, groupValue: 'sub', onChanged: (_) {}),
     const SizedBox(height: 14),
     if (desktop)
       Row(
@@ -188,8 +188,8 @@ Widget _profilesScene(Brightness brightness, {required bool desktop}) {
         children: [
           Expanded(
             child: ProfileItem(
-              profile: _usageProfile('k1', 'Kitty Network ZGO(1)'),
-              groupValue: 'zgo',
+              profile: _usageProfile('k1', 'Mango Network SUB(1)'),
+              groupValue: 'sub',
               onChanged: (_) {},
             ),
           ),
@@ -197,15 +197,15 @@ Widget _profilesScene(Brightness brightness, {required bool desktop}) {
           Expanded(
             child: ProfileItem(
               profile: _usageProfile('k2', 'Hneko云'),
-              groupValue: 'zgo',
+              groupValue: 'sub',
               onChanged: (_) {},
             ),
           ),
           const SizedBox(width: 14),
           Expanded(
             child: ProfileItem(
-              profile: _noUsageProfile().copyWith(id: 'o1', label: 'outzgo'),
-              groupValue: 'zgo',
+              profile: _noUsageProfile().copyWith(id: 'o1', label: 'outsub'),
+              groupValue: 'sub',
               onChanged: (_) {},
             ),
           ),
@@ -213,14 +213,14 @@ Widget _profilesScene(Brightness brightness, {required bool desktop}) {
       )
     else ...[
       ProfileItem(
-        profile: _usageProfile('k1', 'Kitty Network ZGO(1)'),
-        groupValue: 'zgo',
+        profile: _usageProfile('k1', 'Mango Network SUB(1)'),
+        groupValue: 'sub',
         onChanged: (_) {},
       ),
       const SizedBox(height: 14),
       ProfileItem(
-        profile: _noUsageProfile().copyWith(id: 'o1', label: 'outzgo'),
-        groupValue: 'zgo',
+        profile: _noUsageProfile().copyWith(id: 'o1', label: 'outsub'),
+        groupValue: 'sub',
         onChanged: (_) {},
       ),
     ],

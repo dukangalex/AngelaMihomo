@@ -75,7 +75,7 @@ const _chineseName = '星辰云·至尊专线机场（全节点解锁）';
 const _latinName = 'SuperPremium-Cloud-HK-SG-JP-US-Line';
 
 BlockHomeData _worstCase({
-  String subscriptionName = 'zgo',
+  String subscriptionName = 'sub',
   String activeZodiac = 'scorpio',
   String zodiacLabel = '主题',
 }) {
