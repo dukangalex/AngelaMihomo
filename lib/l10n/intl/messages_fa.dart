@@ -538,6 +538,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "bundleAddUrlDesc": MessageLookupByLibrary.simpleMessage(
       "به‌عنوان اشتراک جدید وارد و اضافه شود",
     ),
+    "bundleCheckFailed": MessageLookupByLibrary.simpleMessage(
+      "بررسی داده‌های همراه ناموفق بود",
+    ),
     "bundleCollapse": MessageLookupByLibrary.simpleMessage("جمع کردن اعضا"),
     "bundleCollapseDesc": MessageLookupByLibrary.simpleMessage(
       "در صورت فعال بودن، فقط اطلاعات اشتراک ادغام‌شده در فهرست نمایش داده می‌شود؛ برای باز یا بسته کردن، گوشه پایین سمت راست کارت را لمس کنید",
@@ -1588,6 +1591,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "ipPrivacyProtection": MessageLookupByLibrary.simpleMessage(
       "پنهان‌سازی IP",
     ),
+    "ipQueryFailed": MessageLookupByLibrary.simpleMessage(
+      "پرس‌وجو ناموفق بود. شبکه را بررسی کنید و دوباره تلاش کنید.",
+    ),
     "ipRiskAlert": MessageLookupByLibrary.simpleMessage("هشدار ریسک IP"),
     "ipRiskAmountHigh": MessageLookupByLibrary.simpleMessage("زیاد"),
     "ipRiskAmountLow": MessageLookupByLibrary.simpleMessage("کم"),
@@ -1648,6 +1654,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "ipRiskNoteWarningVeryHigh": MessageLookupByLibrary.simpleMessage(
       "ترافیک وب این IP به احتمال بسیار زیاد مربوط به کلاهبرداران است.",
+    ),
+    "ipRiskParseFailed": MessageLookupByLibrary.simpleMessage(
+      "نتیجهٔ ریسک خوانده نشد. لطفاً بعداً دوباره تلاش کنید.",
     ),
     "ipRiskProxyType": MessageLookupByLibrary.simpleMessage("نوع پروکسی"),
     "ipRiskPublicProxy": MessageLookupByLibrary.simpleMessage("پروکسی عمومی"),
@@ -2706,42 +2715,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "rootEbpfHelp": MessageLookupByLibrary.simpleMessage(
       "این هسته eBPF را ارائه نمی‌کند، پس BPF2SOCKS نمی‌تواند اجرا شود. حالت روت دیگری برگزینید، یا از هسته‌ای با eBPF فعال استفاده کنید.",
     ),
-    "rootErrBpfMissing": MessageLookupByLibrary.simpleMessage(
-      "پرونده جزء bpf2socks نیست (شاید نصب آسیب دیده باشد)، پس BPF2SOCKS نمی‌تواند شروع شود. برنامه را دوباره نصب کنید، یا به‌جای آن از TPROXY یا TUN (Root) استفاده کنید.",
-    ),
-    "rootErrBpfStartFailed": MessageLookupByLibrary.simpleMessage(
-      "شروع bpf2socks شکست خورد. دوباره تلاش کنید، یا حالت دیگری برگزینید. جزئیات در گزارش برنامه است.",
-    ),
-    "rootErrCoreExecMissing": MessageLookupByLibrary.simpleMessage(
-      "پرونده اجرایی هسته در این ساخت نیست، پس حالت‌های روت نمی‌توانند شروع شوند. یک ساخت کامل را دوباره نصب کنید، یا به استفاده از حالت VPN ادامه دهید.",
-    ),
-    "rootErrCoreExecUnpackFailed": MessageLookupByLibrary.simpleMessage(
-      "بازکردن پرونده اجرایی هسته برای حالت‌های روت شکست خورد (شاید نسخه همراه آسیب دیده باشد). فضای ذخیره‌سازی آزاد کنید و دوباره تلاش کنید؛ اگر باز هم شکست خورد، برنامه را دوباره نصب کنید یا به استفاده از حالت VPN ادامه دهید.",
-    ),
-    "rootErrCoreLaunchFailed": MessageLookupByLibrary.simpleMessage(
-      "اجرای هسته به‌صورت روت شکست خورد. مطمئن شوید دسترسی روت هنوز داده شده است، سپس دوباره تلاش کنید. جزئیات در گزارش برنامه است.",
-    ),
-    "rootErrHevMissing": MessageLookupByLibrary.simpleMessage(
-      "پرونده جزء hev-socks5-tunnel نیست (شاید نصب آسیب دیده باشد)، پس TUN2SOCKS نمی‌تواند شروع شود. برنامه را دوباره نصب کنید، یا به‌جای آن از TPROXY یا TUN (Root) استفاده کنید.",
-    ),
-    "rootErrHevStartFailed": MessageLookupByLibrary.simpleMessage(
-      "شروع hev-socks5-tunnel شکست خورد. دوباره تلاش کنید، یا حالت دیگری برگزینید. جزئیات در گزارش برنامه است.",
-    ),
-    "rootErrNoSu": MessageLookupByLibrary.simpleMessage(
-      "هیچ باینری su یافت نشد: به نظر می‌رسد این دستگاه روت نشده است. نخست دستگاه را با Magisk، KernelSU یا APatch روت کنید، یا به استفاده از حالت VPN ادامه دهید.",
-    ),
-    "rootErrRulesApplyFailed": MessageLookupByLibrary.simpleMessage(
-      "اعمال قوانین شبکه شکست خورد و همه قوانین بازگردانده شدند. بخش عیب‌یابی راهنمای کار را ببینید، یا حالت دیگری برگزینید. جزئیات در گزارش برنامه است.",
-    ),
-    "rootErrStartFailed": MessageLookupByLibrary.simpleMessage(
-      "حالت روت نتوانست شروع شود. مطمئن شوید دسترسی روت داده شده است، سپس دوباره تلاش کنید، یا به حالت VPN برگردید. جزئیات در گزارش برنامه است.",
-    ),
-    "rootErrSuDenied": MessageLookupByLibrary.simpleMessage(
-      "روت داده نشد: su این برنامه را رد کرد. این برنامه را در فهرست سوپریوزر مدیر روت خود مجاز کنید، سپس دوباره تلاش کنید.",
-    ),
-    "rootErrSuNotUid0": MessageLookupByLibrary.simpleMessage(
-      "su پاسخ داد، اما به این برنامه هویت روت نداد. در مدیر روت خود به این برنامه حقوق سوپریوزر بدهید، سپس دوباره تلاش کنید.",
-    ),
     "rootGuide": MessageLookupByLibrary.simpleMessage("راهنمای کار"),
     "rootGuideNotes": MessageLookupByLibrary.simpleMessage("یادداشت‌ها"),
     "rootGuidePrereq": MessageLookupByLibrary.simpleMessage("پیش‌نیازها"),
@@ -2860,6 +2833,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleSort": MessageLookupByLibrary.simpleMessage("ترتیب قوانین"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("مقصد قانون"),
     "rulesCount": MessageLookupByLibrary.simpleMessage("قوانین مسیریابی"),
+    "rulesetCheckFailed": MessageLookupByLibrary.simpleMessage(
+      "بررسی مجموعه‌قوانین ناموفق بود",
+    ),
     "runMode": MessageLookupByLibrary.simpleMessage("حالت اجرا"),
     "runModeBpf2socks": MessageLookupByLibrary.simpleMessage(
       "BPF2SOCKS (Root)",

@@ -468,6 +468,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "bundleAddUrlDesc": MessageLookupByLibrary.simpleMessage(
       "新しいサブスクリプションとしてインポートして追加",
     ),
+    "bundleCheckFailed": MessageLookupByLibrary.simpleMessage(
+      "同梱データのチェックに失敗しました",
+    ),
     "bundleCollapse": MessageLookupByLibrary.simpleMessage("メンバーを折りたたむ"),
     "bundleCollapseDesc": MessageLookupByLibrary.simpleMessage(
       "有効にすると、一覧には統合後のサブスクリプション情報のみ表示され、カード右下をタップして展開・折りたたみができます",
@@ -1362,6 +1365,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "ipLookupResult": MessageLookupByLibrary.simpleMessage("検索結果"),
     "ipPrivacyProtection": MessageLookupByLibrary.simpleMessage("IP表示を隠す"),
+    "ipQueryFailed": MessageLookupByLibrary.simpleMessage(
+      "クエリに失敗しました。ネットワークを確認して、もう一度お試しください。",
+    ),
     "ipRiskAlert": MessageLookupByLibrary.simpleMessage("IP リスク警告"),
     "ipRiskAmountHigh": MessageLookupByLibrary.simpleMessage("多い"),
     "ipRiskAmountLow": MessageLookupByLibrary.simpleMessage("少ない"),
@@ -1408,6 +1414,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "ipRiskNoteWarningVeryHigh": MessageLookupByLibrary.simpleMessage(
       "この IP からの Web トラフィックは、不正行為者によるものである可能性が非常に高いです。",
+    ),
+    "ipRiskParseFailed": MessageLookupByLibrary.simpleMessage(
+      "リスク結果を読み取れませんでした。しばらくしてからもう一度お試しください。",
     ),
     "ipRiskProxyType": MessageLookupByLibrary.simpleMessage("プロキシの種類"),
     "ipRiskPublicProxy": MessageLookupByLibrary.simpleMessage("公開プロキシ"),
@@ -2282,42 +2291,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "rootEbpfHelp": MessageLookupByLibrary.simpleMessage(
       "このカーネルは eBPF を公開していないため、BPF2SOCKS は実行できません。別のルートモードを選ぶか、eBPF が有効なカーネルを使ってください。",
     ),
-    "rootErrBpfMissing": MessageLookupByLibrary.simpleMessage(
-      "bpf2socks コンポーネントのファイルがありません（インストールが壊れている可能性があります）。そのため BPF2SOCKS を開始できません。アプリを再インストールするか、TPROXY か TUN (Root) を代わりに使ってください。",
-    ),
-    "rootErrBpfStartFailed": MessageLookupByLibrary.simpleMessage(
-      "bpf2socks の開始に失敗しました。再試行するか、別のモードを選んでください。詳細はアプリのログにあります。",
-    ),
-    "rootErrCoreExecMissing": MessageLookupByLibrary.simpleMessage(
-      "このビルドにはコアの実行ファイルがないため、ルートモードを開始できません。完全なビルドを再インストールするか、VPN モードを使い続けてください。",
-    ),
-    "rootErrCoreExecUnpackFailed": MessageLookupByLibrary.simpleMessage(
-      "ルートモード用のコア実行ファイルの展開に失敗しました（同梱コピーが壊れている可能性があります）。ストレージの空きを作ってから再試行してください。それでも失敗する場合は、アプリを再インストールするか、VPN モードを使い続けてください。",
-    ),
-    "rootErrCoreLaunchFailed": MessageLookupByLibrary.simpleMessage(
-      "コアをルートとして起動できませんでした。ルート権限がまだ付与されていることを確認して、再試行してください。詳細はアプリのログにあります。",
-    ),
-    "rootErrHevMissing": MessageLookupByLibrary.simpleMessage(
-      "hev-socks5-tunnel コンポーネントのファイルがありません（インストールが壊れている可能性があります）。そのため TUN2SOCKS を開始できません。アプリを再インストールするか、TPROXY か TUN (Root) を代わりに使ってください。",
-    ),
-    "rootErrHevStartFailed": MessageLookupByLibrary.simpleMessage(
-      "hev-socks5-tunnel の開始に失敗しました。再試行するか、別のモードを選んでください。詳細はアプリのログにあります。",
-    ),
-    "rootErrNoSu": MessageLookupByLibrary.simpleMessage(
-      "su バイナリが見つかりません。このデバイスはルート化されていないようです。先に Magisk、KernelSU、APatch でデバイスをルート化するか、VPN モードを使い続けてください。",
-    ),
-    "rootErrRulesApplyFailed": MessageLookupByLibrary.simpleMessage(
-      "ネットワークルールの適用に失敗し、すべてのルールがロールバックされました。操作ガイドのトラブルシューティングの節を見るか、別のモードを選んでください。詳細はアプリのログにあります。",
-    ),
-    "rootErrStartFailed": MessageLookupByLibrary.simpleMessage(
-      "ルートモードの開始に失敗しました。ルート権限が付与されていることを確認して再試行するか、VPN モードに戻してください。詳細はアプリのログにあります。",
-    ),
-    "rootErrSuDenied": MessageLookupByLibrary.simpleMessage(
-      "ルートが許可されませんでした：su がこのアプリを拒否しました。ルートマネージャーのスーパーユーザー一覧でこのアプリを許可してから、再試行してください。",
-    ),
-    "rootErrSuNotUid0": MessageLookupByLibrary.simpleMessage(
-      "su は応答しましたが、このアプリにルート ID を与えませんでした。ルートマネージャーでこのアプリにスーパーユーザー権限を付与してから、再試行してください。",
-    ),
     "rootGuide": MessageLookupByLibrary.simpleMessage("操作ガイド"),
     "rootGuideNotes": MessageLookupByLibrary.simpleMessage("注意事項"),
     "rootGuidePrereq": MessageLookupByLibrary.simpleMessage("前提条件"),
@@ -2410,6 +2383,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleSort": MessageLookupByLibrary.simpleMessage("ルールの順序"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("ルールターゲット"),
     "rulesCount": MessageLookupByLibrary.simpleMessage("ルーティング規則"),
+    "rulesetCheckFailed": MessageLookupByLibrary.simpleMessage(
+      "ルールセットのチェックに失敗しました",
+    ),
     "runMode": MessageLookupByLibrary.simpleMessage("実行モード"),
     "runModeBpf2socks": MessageLookupByLibrary.simpleMessage("BPF2SOCKS（Root）"),
     "runModeBpf2socksDesc": MessageLookupByLibrary.simpleMessage(

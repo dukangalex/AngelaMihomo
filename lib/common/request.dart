@@ -811,7 +811,7 @@ class Request {
             timeout ?? const Duration(seconds: 5),
             onTimeout: () => null,
           );
-      if (geo == null) return Result.error('query failed');
+      if (geo == null) return Result.error(appLocalizations.ipQueryFailed);
       await writeIpCache(_ipDetailCacheKey(ip), geo.toJson());
       return Result.success(geo);
     } catch (e) {
@@ -875,10 +875,10 @@ class Request {
       );
       final data = res.data;
       if (res.statusCode != HttpStatus.ok || data == null) {
-        return Result.error('query failed');
+        return Result.error(appLocalizations.ipQueryFailed);
       }
       final risk = await Isolate.run(() => parseScamalyticsBytes(ip, data));
-      if (risk == null) return Result.error('parse failed');
+      if (risk == null) return Result.error(appLocalizations.ipRiskParseFailed);
       await writeIpCache(cacheKey, {
         't': DateTime.now().millisecondsSinceEpoch,
         'risk': risk.toJson(),

@@ -473,6 +473,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "bundleAddUrlDesc": MessageLookupByLibrary.simpleMessage(
       "새 구독으로 가져와 구성원에 추가",
     ),
+    "bundleCheckFailed": MessageLookupByLibrary.simpleMessage("번들 검사에 실패했습니다"),
     "bundleCollapse": MessageLookupByLibrary.simpleMessage("구성원 접기"),
     "bundleCollapseDesc": MessageLookupByLibrary.simpleMessage(
       "활성화하면 목록에 병합된 구독 정보만 표시되며, 카드 오른쪽 아래를 탭하여 펼치거나 접을 수 있습니다",
@@ -1371,6 +1372,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "ipLookupResult": MessageLookupByLibrary.simpleMessage("조회 결과"),
     "ipPrivacyProtection": MessageLookupByLibrary.simpleMessage("IP 표시 숨기기"),
+    "ipQueryFailed": MessageLookupByLibrary.simpleMessage(
+      "조회에 실패했습니다. 네트워크를 확인한 뒤 다시 시도하세요.",
+    ),
     "ipRiskAlert": MessageLookupByLibrary.simpleMessage("IP 위험 알림"),
     "ipRiskAmountHigh": MessageLookupByLibrary.simpleMessage("많음"),
     "ipRiskAmountLow": MessageLookupByLibrary.simpleMessage("적음"),
@@ -1413,6 +1417,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "ipRiskNoteWarningVeryHigh": MessageLookupByLibrary.simpleMessage(
       "이 IP의 웹 트래픽은 사기범의 활동일 가능성이 매우 높습니다.",
+    ),
+    "ipRiskParseFailed": MessageLookupByLibrary.simpleMessage(
+      "위험 결과를 읽지 못했습니다. 잠시 후 다시 시도하세요.",
     ),
     "ipRiskProxyType": MessageLookupByLibrary.simpleMessage("프록시 유형"),
     "ipRiskPublicProxy": MessageLookupByLibrary.simpleMessage("공개 프록시"),
@@ -2283,42 +2290,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "rootEbpfHelp": MessageLookupByLibrary.simpleMessage(
       "이 커널은 eBPF를 제공하지 않아 BPF2SOCKS를 실행할 수 없습니다. 다른 루트 모드를 선택하거나 eBPF가 활성화된 커널을 사용하세요.",
     ),
-    "rootErrBpfMissing": MessageLookupByLibrary.simpleMessage(
-      "bpf2socks 구성 요소 파일이 없습니다(설치가 손상되었을 수 있습니다). 그래서 BPF2SOCKS를 시작할 수 없습니다. 앱을 다시 설치하거나 대신 TPROXY나 TUN (Root)을 사용하세요.",
-    ),
-    "rootErrBpfStartFailed": MessageLookupByLibrary.simpleMessage(
-      "bpf2socks 시작에 실패했습니다. 다시 시도하거나 다른 모드를 선택하세요. 자세한 내용은 앱 로그에 있습니다.",
-    ),
-    "rootErrCoreExecMissing": MessageLookupByLibrary.simpleMessage(
-      "이 빌드에는 코어 실행 파일이 없어 루트 모드를 시작할 수 없습니다. 완전한 빌드를 다시 설치하거나 VPN 모드를 계속 사용하세요.",
-    ),
-    "rootErrCoreExecUnpackFailed": MessageLookupByLibrary.simpleMessage(
-      "루트 모드용 코어 실행 파일의 압축 풀기에 실패했습니다(포함된 사본이 손상되었을 수 있습니다). 저장 공간을 확보한 뒤 다시 시도하세요. 계속 실패하면 앱을 다시 설치하거나 VPN 모드를 계속 사용하세요.",
-    ),
-    "rootErrCoreLaunchFailed": MessageLookupByLibrary.simpleMessage(
-      "코어를 루트로 실행하지 못했습니다. 루트 권한이 여전히 부여되어 있는지 확인한 뒤 다시 시도하세요. 자세한 내용은 앱 로그에 있습니다.",
-    ),
-    "rootErrHevMissing": MessageLookupByLibrary.simpleMessage(
-      "hev-socks5-tunnel 구성 요소 파일이 없습니다(설치가 손상되었을 수 있습니다). 그래서 TUN2SOCKS를 시작할 수 없습니다. 앱을 다시 설치하거나 대신 TPROXY나 TUN (Root)을 사용하세요.",
-    ),
-    "rootErrHevStartFailed": MessageLookupByLibrary.simpleMessage(
-      "hev-socks5-tunnel 시작에 실패했습니다. 다시 시도하거나 다른 모드를 선택하세요. 자세한 내용은 앱 로그에 있습니다.",
-    ),
-    "rootErrNoSu": MessageLookupByLibrary.simpleMessage(
-      "su 바이너리를 찾을 수 없습니다. 이 기기는 루팅되지 않은 것으로 보입니다. 먼저 Magisk, KernelSU 또는 APatch로 기기를 루팅하거나 VPN 모드를 계속 사용하세요.",
-    ),
-    "rootErrRulesApplyFailed": MessageLookupByLibrary.simpleMessage(
-      "네트워크 규칙 적용에 실패하여 모든 규칙이 롤백되었습니다. 사용 가이드의 문제 해결 절을 보거나 다른 모드를 선택하세요. 자세한 내용은 앱 로그에 있습니다.",
-    ),
-    "rootErrStartFailed": MessageLookupByLibrary.simpleMessage(
-      "루트 모드 시작에 실패했습니다. 루트 권한이 부여되었는지 확인한 뒤 다시 시도하거나 VPN 모드로 돌아가세요. 자세한 내용은 앱 로그에 있습니다.",
-    ),
-    "rootErrSuDenied": MessageLookupByLibrary.simpleMessage(
-      "루트가 허용되지 않았습니다: su가 이 앱을 거부했습니다. 루트 관리자의 슈퍼유저 목록에서 이 앱을 허용한 뒤 다시 시도하세요.",
-    ),
-    "rootErrSuNotUid0": MessageLookupByLibrary.simpleMessage(
-      "su가 응답했지만 이 앱에 루트 신원을 주지 않았습니다. 루트 관리자에서 이 앱에 슈퍼유저 권한을 부여한 뒤 다시 시도하세요.",
-    ),
     "rootGuide": MessageLookupByLibrary.simpleMessage("사용 가이드"),
     "rootGuideNotes": MessageLookupByLibrary.simpleMessage("참고 사항"),
     "rootGuidePrereq": MessageLookupByLibrary.simpleMessage("전제 조건"),
@@ -2405,6 +2376,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleSort": MessageLookupByLibrary.simpleMessage("규칙 순서"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("규칙 목적지"),
     "rulesCount": MessageLookupByLibrary.simpleMessage("라우팅 규칙"),
+    "rulesetCheckFailed": MessageLookupByLibrary.simpleMessage(
+      "규칙 세트 검사에 실패했습니다",
+    ),
     "runMode": MessageLookupByLibrary.simpleMessage("실행 모드"),
     "runModeBpf2socks": MessageLookupByLibrary.simpleMessage(
       "BPF2SOCKS (Root)",

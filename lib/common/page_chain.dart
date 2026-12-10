@@ -6,7 +6,7 @@
 // section faces plus the two sub-pages he named, following the
 // bottom-bar order:
 //
-//   首页 → 代理 → 订阅 → 独立节点 → 连接 → 日志 → 设置
+//   首页 → 代理 → 配置 → 独立节点 → 连接 → 日志 → 设置
 //
 // One swipe moves one station; swiping again keeps walking the
 // chain, in either direction. Taps still jump straight to any
@@ -392,7 +392,7 @@ final _dashboardStations = <ChainStation>[_face(PageLabel.dashboard, '首页')];
 final _proxiesStations = <ChainStation>[_face(PageLabel.proxies, '代理')];
 
 final _profilesStations = <ChainStation>[
-  _face(PageLabel.profiles, '订阅'),
+  _face(PageLabel.profiles, '配置'),
   const ChainStation(
     id: 'profiles.nodes',
     section: PageLabel.profiles,
