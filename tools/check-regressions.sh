@@ -9,6 +9,10 @@ case "$suite" in
   *) echo "Usage: $0 [all|flutter|core]" >&2; exit 2 ;;
 esac
 
+# Private-identifier leak gate: generic pattern classes only, runs in both
+# required checks. Image OCR for changed screenshots runs in CI with --base.
+python3 tools/check-private-identifiers.py
+
 if [[ "$suite" == all || "$suite" == flutter ]]; then
   flutter pub get --enforce-lockfile
   cargo test --locked --manifest-path plugins/code_forge/rust/Cargo.toml
