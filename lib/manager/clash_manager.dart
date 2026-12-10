@@ -8,7 +8,8 @@ import 'package:angelamihomo/providers/app.dart';
 import 'package:angelamihomo/providers/config.dart';
 import 'package:angelamihomo/providers/state.dart';
 import 'package:angelamihomo/state.dart';
-import 'package:angelamihomo/views/proxies/common.dart' show delayTestCoordinator;
+import 'package:angelamihomo/views/proxies/common.dart'
+    show delayTestCoordinator;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -148,7 +149,14 @@ class _ClashContainerState extends ConsumerState<ClashManager>
     globalState.appController.addLog(log);
     if (log.logLevel == LogLevel.error &&
         _errorToastDeduper.shouldShow(log.payload)) {
-      globalState.showNotifier(log.payload);
+      // T625: never dump the raw core error as the toast body —
+      // plain-language summary first, original expandable.
+      final parts = coreErrorNoticeParts(log.payload);
+      globalState.showNotifier(
+        parts.summary,
+        kind: ToastKind.error,
+        detail: parts.detail,
+      );
     }
     super.onLog(log);
   }

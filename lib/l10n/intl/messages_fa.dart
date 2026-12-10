@@ -747,6 +747,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "clipboardImport": MessageLookupByLibrary.simpleMessage(
       "وارد کردن از حافظه موقت",
     ),
+    "clipboardReadFailed": MessageLookupByLibrary.simpleMessage(
+      "خواندن کلیپ‌بورد ناموفق بود. پیام اصلی زیر را باز کنید تا آن را ببینید یا کپی کنید.",
+    ),
     "close": MessageLookupByLibrary.simpleMessage("بستن"),
     "closeAll": MessageLookupByLibrary.simpleMessage("بستن همه"),
     "cloudflareTerms": MessageLookupByLibrary.simpleMessage(
@@ -959,13 +962,40 @@ class MessageLookup extends MessageLookupByLibrary {
     "copyLink": MessageLookupByLibrary.simpleMessage("کپی لینک"),
     "copySuccess": MessageLookupByLibrary.simpleMessage("با موفقیت کپی شد"),
     "core": MessageLookupByLibrary.simpleMessage("هسته"),
+    "coreAuthorizeFailed": MessageLookupByLibrary.simpleMessage(
+      "مجوز هسته کامل نشد. پیام اصلی زیر را باز کنید تا دستور دستی را ببینید.",
+    ),
     "coreCapabilityNotEffective": MessageLookupByLibrary.simpleMessage(
       "مجوز هسته اعمال نشد: هسته در حال اجرا CAP_NET_ADMIN ندارد و TUN ممکن است کار نکند",
     ),
     "coreConnected": MessageLookupByLibrary.simpleMessage("متصل شد"),
+    "coreErrorUnknown": MessageLookupByLibrary.simpleMessage(
+      "هسته خطایی را گزارش کرد که علت آن مشخص نشد. پیام اصلی زیر را باز کنید تا آن را ببینید یا کپی کنید.",
+    ),
     "coreInfo": MessageLookupByLibrary.simpleMessage("اطلاعات هسته"),
     "coreMountNosuid": MessageLookupByLibrary.simpleMessage(
       "هسته روی سیستم فایلی با گزینه nosuid قرار دارد، بنابراین قابلیت‌های فایل و setuid اعمال نمی‌شوند",
+    ),
+    "coreNodeConnectFailed": MessageLookupByLibrary.simpleMessage(
+      "اتصال ناموفق بود: دسترسی به سرور ممکن نشد. شبکه را بررسی کنید یا گره دیگری را امتحان کنید.",
+    ),
+    "coreNodeConnectRefused": MessageLookupByLibrary.simpleMessage(
+      "اتصال ناموفق بود: سرور اتصال را رد کرد. ممکن است گره دیگر کار نکند؛ گره دیگری را امتحان کنید.",
+    ),
+    "coreNodeConnectTimeout": MessageLookupByLibrary.simpleMessage(
+      "اتصال ناموفق بود: اتصال به سرور به پایان مهلت رسید. ممکن است گره در دسترس نباشد؛ گره دیگری را امتحان کنید یا بعداً دوباره تلاش کنید.",
+    ),
+    "coreNodeDnsFailed": MessageLookupByLibrary.simpleMessage(
+      "اتصال ناموفق بود: حل DNS ناموفق بود. شبکه و تنظیمات DNS را بررسی کنید یا گره دیگری را امتحان کنید.",
+    ),
+    "coreNodeDnsTunTransition": MessageLookupByLibrary.simpleMessage(
+      "اتصال ناموفق بود: تونل در حال جابه‌جایی است و حل DNS کامل نشد. پس از پایان جابه‌جایی دوباره تلاش کنید؛ اگر تکرار شد گره و شبکه را بررسی کنید.",
+    ),
+    "coreNodeTlsFailed": MessageLookupByLibrary.simpleMessage(
+      "اتصال ناموفق بود: اتصال امن (TLS) به سرور برقرار نشد. ممکن است پیکربندی گره نادرست باشد؛ آن را بررسی کنید یا گره دیگری را امتحان کنید.",
+    ),
+    "coreSocketError": MessageLookupByLibrary.simpleMessage(
+      "اتصال محلی به هسته با مشکل روبه‌رو شد. پیام اصلی زیر را باز کنید تا آن را ببینید یا کپی کنید؛ اگر تکرار شد برنامه را دوباره راه‌اندازی کنید.",
     ),
     "coreStatus": MessageLookupByLibrary.simpleMessage("وضعیت هسته"),
     "coreSuspended": MessageLookupByLibrary.simpleMessage("معلق شد"),
@@ -2246,6 +2276,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "networkFixDesc": MessageLookupByLibrary.simpleMessage(
       "رفع مشکل آیکون کره زمین شبکه سیستم",
     ),
+    "networkFixFailed": MessageLookupByLibrary.simpleMessage(
+      "تنظیم تعمیر شبکه اعمال نشد. پیام اصلی زیر را باز کنید تا آن را ببینید یا کپی کنید.",
+    ),
     "networkInterface": MessageLookupByLibrary.simpleMessage("رابط شبکه"),
     "networkMatch": MessageLookupByLibrary.simpleMessage("تطبیق شبکه"),
     "networkMatchHint": MessageLookupByLibrary.simpleMessage(
@@ -2412,6 +2445,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "openDashboard": MessageLookupByLibrary.simpleMessage("باز کردن Zashboard"),
     "openRouterAdmin": MessageLookupByLibrary.simpleMessage("باز کردن گیت‌وی"),
     "openSettings": MessageLookupByLibrary.simpleMessage("باز کردن تنظیمات"),
+    "operationFailedDetail": MessageLookupByLibrary.simpleMessage(
+      "عملیات ناموفق بود و علت آن مشخص نشد. پیام اصلی زیر را باز کنید تا آن را ببینید یا کپی کنید.",
+    ),
     "operatorOrAsn": MessageLookupByLibrary.simpleMessage("سازمان / ASN"),
     "options": MessageLookupByLibrary.simpleMessage("گزینه‌ها"),
     "organizationDomain": MessageLookupByLibrary.simpleMessage(
@@ -2521,6 +2557,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "process": MessageLookupByLibrary.simpleMessage("فرایند"),
     "processPath": MessageLookupByLibrary.simpleMessage("مسیر فرآیند"),
+    "processPriorityFailed": MessageLookupByLibrary.simpleMessage(
+      "تنظیم اولویت فرایند ناموفق بود. پیام اصلی زیر را باز کنید تا آن را ببینید یا کپی کنید.",
+    ),
     "profile": MessageLookupByLibrary.simpleMessage("پروفایل"),
     "profileAndRules": MessageLookupByLibrary.simpleMessage("پروفایل و قوانین"),
     "profileAutoUpdateFailed": m65,
@@ -3327,6 +3366,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "عنوان بیش از حد طولانی است (حداکثر ۲۰ کاراکتر)",
     ),
     "tlsPortSniffer": MessageLookupByLibrary.simpleMessage("اسنیف پورت TLS"),
+    "toastHideDetail": MessageLookupByLibrary.simpleMessage(
+      "پنهان کردن پیام اصلی",
+    ),
+    "toastViewDetail": MessageLookupByLibrary.simpleMessage("مشاهده پیام اصلی"),
     "today": MessageLookupByLibrary.simpleMessage("امروز"),
     "todayTraffic": MessageLookupByLibrary.simpleMessage("ترافیک امروز"),
     "toggle": MessageLookupByLibrary.simpleMessage("تغییر"),
@@ -3622,6 +3665,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "vpnDesc": MessageLookupByLibrary.simpleMessage("تنظیمات مربوط به VPN"),
     "vpnEnableDesc": MessageLookupByLibrary.simpleMessage(
       "مسیریابی ترافیک با VpnService",
+    ),
+    "vpnStartFailed": MessageLookupByLibrary.simpleMessage(
+      "راه‌اندازی VPN ناموفق بود. کمی بعد دوباره تلاش کنید؛ اگر تکرار شد برنامه را دوباره راه‌اندازی کنید.",
     ),
     "vpnSystemProxyDesc": MessageLookupByLibrary.simpleMessage(
       "افزودن پروکسی HTTP به VpnService",

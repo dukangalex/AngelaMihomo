@@ -275,7 +275,11 @@ class NetworkFixItem extends ConsumerWidget {
                 .updateState((state) => state.copyWith(networkFix: value));
           } catch (e) {
             if (context.mounted) {
-              context.showSnackBar('Network fix failed: $e');
+              context.showSnackBar(
+                appLocalizations.networkFixFailed,
+                kind: ToastKind.error,
+                detail: redactSensitiveText('$e'),
+              );
             }
           }
         },
@@ -311,7 +315,11 @@ class HighPriorityItem extends ConsumerWidget {
             } catch (e) {
               commonPrint.warn('Set process priority error: $e');
               if (context.mounted) {
-                context.showSnackBar('Failed to set process priority: $e');
+                context.showSnackBar(
+                  appLocalizations.processPriorityFailed,
+                  kind: ToastKind.error,
+                  detail: redactSensitiveText('$e'),
+                );
               }
             }
           }
@@ -377,9 +385,7 @@ class DisableQuicSection extends ConsumerWidget {
       managedSettingProvider.select((state) => state.options),
     );
     final managedQuic =
-        managedOptions['禁用内核QUIC流量'] ??
-        managedOptions['屏蔽内核QUIC流量'] ??
-        true;
+        managedOptions['禁用内核QUIC流量'] ?? managedOptions['屏蔽内核QUIC流量'] ?? true;
     final enabled = isManaged ? managedQuic : disableQuic;
 
     return ListItem.switchItem(
@@ -394,10 +400,8 @@ class DisableQuicSection extends ConsumerWidget {
           if (isManaged) {
             globalState.appController.updateManagedSetting(
               (state) => state.copyWith(
-                options: {
-                  ...state.options,
-                  '禁用内核QUIC流量': value,
-                }..remove('屏蔽内核QUIC流量'),
+                options: {...state.options, '禁用内核QUIC流量': value}
+                  ..remove('屏蔽内核QUIC流量'),
               ),
             );
           }

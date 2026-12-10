@@ -772,6 +772,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "clipboardExport": MessageLookupByLibrary.simpleMessage("Экспорт в буфер"),
     "clipboardImport": MessageLookupByLibrary.simpleMessage("Импорт из буфера"),
+    "clipboardReadFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось прочитать буфер обмена. Разверните исходное сообщение ниже, чтобы просмотреть или скопировать его.",
+    ),
     "close": MessageLookupByLibrary.simpleMessage("Закрыть"),
     "closeAll": MessageLookupByLibrary.simpleMessage("Закрыть все"),
     "cloudflareTerms": MessageLookupByLibrary.simpleMessage(
@@ -990,13 +993,40 @@ class MessageLookup extends MessageLookupByLibrary {
     "copyLink": MessageLookupByLibrary.simpleMessage("Копировать ссылку"),
     "copySuccess": MessageLookupByLibrary.simpleMessage("Скопировано"),
     "core": MessageLookupByLibrary.simpleMessage("Ядро"),
+    "coreAuthorizeFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось завершить авторизацию ядра. Разверните исходное сообщение ниже, чтобы увидеть ручную команду.",
+    ),
     "coreCapabilityNotEffective": MessageLookupByLibrary.simpleMessage(
       "Авторизация ядра не применилась: у запущенного ядра нет CAP_NET_ADMIN, TUN может не работать",
     ),
     "coreConnected": MessageLookupByLibrary.simpleMessage("Подключено"),
+    "coreErrorUnknown": MessageLookupByLibrary.simpleMessage(
+      "Ядро сообщило об ошибке, причину которой не удалось определить. Разверните исходное сообщение ниже, чтобы просмотреть или скопировать его.",
+    ),
     "coreInfo": MessageLookupByLibrary.simpleMessage("Информация о ядре"),
     "coreMountNosuid": MessageLookupByLibrary.simpleMessage(
       "Ядро находится на файловой системе, смонтированной с nosuid, поэтому file capabilities и setuid не действуют",
+    ),
+    "coreNodeConnectFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось подключиться: не удалось достичь сервера. Проверьте сеть или попробуйте другой узел.",
+    ),
+    "coreNodeConnectRefused": MessageLookupByLibrary.simpleMessage(
+      "Не удалось подключиться: сервер отклонил соединение. Узел может больше не работать; попробуйте другой узел.",
+    ),
+    "coreNodeConnectTimeout": MessageLookupByLibrary.simpleMessage(
+      "Не удалось подключиться: время подключения к серверу истекло. Узел может быть недоступен; попробуйте другой узел или повторите позже.",
+    ),
+    "coreNodeDnsFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось подключиться: разрешение DNS не удалось. Проверьте сеть и настройки DNS или попробуйте другой узел.",
+    ),
+    "coreNodeDnsTunTransition": MessageLookupByLibrary.simpleMessage(
+      "Не удалось подключиться: туннель переключается, и разрешение DNS не завершилось. Повторите после завершения переключения; если повторяется, проверьте узел и сеть.",
+    ),
+    "coreNodeTlsFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось подключиться: не удалось установить защищённое соединение (TLS) с сервером. Конфигурация узла может быть неверной; проверьте её или попробуйте другой узел.",
+    ),
+    "coreSocketError": MessageLookupByLibrary.simpleMessage(
+      "Возникла проблема с локальным подключением к ядру. Разверните исходное сообщение ниже, чтобы просмотреть или скопировать его; если повторяется, перезапустите приложение.",
     ),
     "coreStatus": MessageLookupByLibrary.simpleMessage("Статус ядра"),
     "coreSuspended": MessageLookupByLibrary.simpleMessage("Приостановлено"),
@@ -2335,6 +2365,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "networkFixDesc": MessageLookupByLibrary.simpleMessage(
       "Исправляет значок сети в системе",
     ),
+    "networkFixFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось применить настройку исправления сети. Разверните исходное сообщение ниже, чтобы просмотреть или скопировать его.",
+    ),
     "networkInterface": MessageLookupByLibrary.simpleMessage(
       "Сетевой интерфейс",
     ),
@@ -2511,6 +2544,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "openDashboard": MessageLookupByLibrary.simpleMessage("Открыть Zashboard"),
     "openRouterAdmin": MessageLookupByLibrary.simpleMessage("Открыть шлюз"),
     "openSettings": MessageLookupByLibrary.simpleMessage("Открыть настройки"),
+    "operationFailedDetail": MessageLookupByLibrary.simpleMessage(
+      "Операция не удалась, и причину не удалось определить. Разверните исходное сообщение ниже, чтобы просмотреть или скопировать его.",
+    ),
     "operatorOrAsn": MessageLookupByLibrary.simpleMessage("Организация / ASN"),
     "options": MessageLookupByLibrary.simpleMessage("Опции"),
     "organizationDomain": MessageLookupByLibrary.simpleMessage(
@@ -2620,6 +2656,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "process": MessageLookupByLibrary.simpleMessage("Процесс"),
     "processPath": MessageLookupByLibrary.simpleMessage("Путь процесса"),
+    "processPriorityFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось задать приоритет процесса. Разверните исходное сообщение ниже, чтобы просмотреть или скопировать его.",
+    ),
     "profile": MessageLookupByLibrary.simpleMessage("Профиль"),
     "profileAndRules": MessageLookupByLibrary.simpleMessage(
       "Профиль и правила",
@@ -3458,6 +3497,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "tlsPortSniffer": MessageLookupByLibrary.simpleMessage(
       "TLS порты сниффера",
     ),
+    "toastHideDetail": MessageLookupByLibrary.simpleMessage(
+      "Скрыть исходное сообщение",
+    ),
+    "toastViewDetail": MessageLookupByLibrary.simpleMessage(
+      "Показать исходное сообщение",
+    ),
     "today": MessageLookupByLibrary.simpleMessage("Сегодня"),
     "todayTraffic": MessageLookupByLibrary.simpleMessage("Трафик за сегодня"),
     "toggle": MessageLookupByLibrary.simpleMessage("Переключить"),
@@ -3763,6 +3808,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "vpnDesc": MessageLookupByLibrary.simpleMessage("Настройки VPN"),
     "vpnEnableDesc": MessageLookupByLibrary.simpleMessage(
       "Маршрутизация через VpnService",
+    ),
+    "vpnStartFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось запустить VPN. Повторите через некоторое время; если повторяется, перезапустите приложение.",
     ),
     "vpnSystemProxyDesc": MessageLookupByLibrary.simpleMessage(
       "Добавить HTTP-прокси к VPN",

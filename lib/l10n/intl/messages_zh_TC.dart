@@ -597,6 +597,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "clipboardDesc": MessageLookupByLibrary.simpleMessage("自動獲取剪貼簿訂閱連結"),
     "clipboardExport": MessageLookupByLibrary.simpleMessage("匯出剪貼簿"),
     "clipboardImport": MessageLookupByLibrary.simpleMessage("剪貼簿匯入"),
+    "clipboardReadFailed": MessageLookupByLibrary.simpleMessage(
+      "讀取剪貼簿失敗。展開下方原始資訊可查看或複製。",
+    ),
     "close": MessageLookupByLibrary.simpleMessage("關閉"),
     "closeAll": MessageLookupByLibrary.simpleMessage("關閉全部"),
     "cloudflareTerms": MessageLookupByLibrary.simpleMessage("Cloudflare 的服務條款"),
@@ -765,13 +768,40 @@ class MessageLookup extends MessageLookupByLibrary {
     "copyLink": MessageLookupByLibrary.simpleMessage("複製連結"),
     "copySuccess": MessageLookupByLibrary.simpleMessage("複製成功"),
     "core": MessageLookupByLibrary.simpleMessage("內核"),
+    "coreAuthorizeFailed": MessageLookupByLibrary.simpleMessage(
+      "未能完成核心授權。展開下方原始資訊可查看手動處理命令。",
+    ),
     "coreCapabilityNotEffective": MessageLookupByLibrary.simpleMessage(
       "核心授權未生效：執行中的核心缺少 CAP_NET_ADMIN，TUN 可能無法運作",
     ),
     "coreConnected": MessageLookupByLibrary.simpleMessage("已連線"),
+    "coreErrorUnknown": MessageLookupByLibrary.simpleMessage(
+      "核心報告了一個錯誤，原因未能識別。展開下方原始資訊可查看或複製。",
+    ),
     "coreInfo": MessageLookupByLibrary.simpleMessage("內核資訊"),
     "coreMountNosuid": MessageLookupByLibrary.simpleMessage(
       "核心所在檔案系統以 nosuid 掛載，檔案能力與 setuid 均無法生效",
+    ),
+    "coreNodeConnectFailed": MessageLookupByLibrary.simpleMessage(
+      "連線失敗：無法連上伺服器。請檢查網路，或換一個節點再試。",
+    ),
+    "coreNodeConnectRefused": MessageLookupByLibrary.simpleMessage(
+      "連線失敗：伺服器拒絕了連線。節點可能已失效，請換一個節點再試。",
+    ),
+    "coreNodeConnectTimeout": MessageLookupByLibrary.simpleMessage(
+      "連線失敗：連接伺服器逾時。節點可能不可用，請換一個節點或稍後再試。",
+    ),
+    "coreNodeDnsFailed": MessageLookupByLibrary.simpleMessage(
+      "連線失敗：DNS 解析失敗。請檢查網路與 DNS 設定，或換一個節點再試。",
+    ),
+    "coreNodeDnsTunTransition": MessageLookupByLibrary.simpleMessage(
+      "連線失敗：隧道切換中，DNS 解析未完成。等切換完成後再試；若反覆出現，請檢查節點與網路。",
+    ),
+    "coreNodeTlsFailed": MessageLookupByLibrary.simpleMessage(
+      "連線失敗：與伺服器的安全連線（TLS）未能建立。節點設定可能有誤，請檢查或換一個節點。",
+    ),
+    "coreSocketError": MessageLookupByLibrary.simpleMessage(
+      "與核心的本地連線出現問題。展開下方原始資訊可查看或複製；若反覆出現，請重新啟動應用程式。",
     ),
     "coreStatus": MessageLookupByLibrary.simpleMessage("核心負載詳情"),
     "coreSuspended": MessageLookupByLibrary.simpleMessage("已掛起"),
@@ -1744,6 +1774,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "networkFix": MessageLookupByLibrary.simpleMessage("網路修復"),
     "networkFixDesc": MessageLookupByLibrary.simpleMessage("修復系統網路檢測地球圖示問題"),
+    "networkFixFailed": MessageLookupByLibrary.simpleMessage(
+      "網路修復設定失敗。展開下方原始資訊可查看或複製。",
+    ),
     "networkInterface": MessageLookupByLibrary.simpleMessage("網卡選擇"),
     "networkMatch": MessageLookupByLibrary.simpleMessage("網路匹配"),
     "networkMatchHint": MessageLookupByLibrary.simpleMessage(
@@ -1866,6 +1899,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "openDashboard": MessageLookupByLibrary.simpleMessage("打開 Zashboard"),
     "openRouterAdmin": MessageLookupByLibrary.simpleMessage("開啟後台閘道"),
     "openSettings": MessageLookupByLibrary.simpleMessage("打開設定"),
+    "operationFailedDetail": MessageLookupByLibrary.simpleMessage(
+      "操作失敗，原因未能識別。展開下方原始資訊可查看或複製。",
+    ),
     "operatorOrAsn": MessageLookupByLibrary.simpleMessage("歸屬 / ASN"),
     "options": MessageLookupByLibrary.simpleMessage("選項"),
     "organizationDomain": MessageLookupByLibrary.simpleMessage("組織 / 域名"),
@@ -1943,6 +1979,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "privateIp": MessageLookupByLibrary.simpleMessage("私有 / 區域網路 IP 位址"),
     "process": MessageLookupByLibrary.simpleMessage("進程"),
     "processPath": MessageLookupByLibrary.simpleMessage("處理程序路徑"),
+    "processPriorityFailed": MessageLookupByLibrary.simpleMessage(
+      "設定程序優先順序失敗。展開下方原始資訊可查看或複製。",
+    ),
     "profile": MessageLookupByLibrary.simpleMessage("配置"),
     "profileAndRules": MessageLookupByLibrary.simpleMessage("設定檔規則"),
     "profileAutoUpdateFailed": m65,
@@ -2551,6 +2590,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "tip": MessageLookupByLibrary.simpleMessage("提示"),
     "titleTooLong": MessageLookupByLibrary.simpleMessage("太長了，最多支援 20 個字元"),
     "tlsPortSniffer": MessageLookupByLibrary.simpleMessage("TLS 連接埠嗅探"),
+    "toastHideDetail": MessageLookupByLibrary.simpleMessage("收起原始資訊"),
+    "toastViewDetail": MessageLookupByLibrary.simpleMessage("查看原始資訊"),
     "today": MessageLookupByLibrary.simpleMessage("今日"),
     "todayTraffic": MessageLookupByLibrary.simpleMessage("今日流量"),
     "toggle": MessageLookupByLibrary.simpleMessage("切換"),
@@ -2774,6 +2815,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "vpnDesc": MessageLookupByLibrary.simpleMessage("修改VPN相關設定"),
     "vpnEnableDesc": MessageLookupByLibrary.simpleMessage(
       "透過 VpnService 自動路由系統流量",
+    ),
+    "vpnStartFailed": MessageLookupByLibrary.simpleMessage(
+      "VPN 啟動失敗。請稍後再試；若反覆出現，請重新啟動應用程式。",
     ),
     "vpnSystemProxyDesc": MessageLookupByLibrary.simpleMessage(
       "為 VpnService 附加 HTTP 代理",

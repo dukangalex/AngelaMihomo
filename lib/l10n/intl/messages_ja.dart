@@ -648,6 +648,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "clipboardDesc": MessageLookupByLibrary.simpleMessage("クリップボードからURLを自動取得"),
     "clipboardExport": MessageLookupByLibrary.simpleMessage("クリップボードへ書き出し"),
     "clipboardImport": MessageLookupByLibrary.simpleMessage("クリップボードから取り込み"),
+    "clipboardReadFailed": MessageLookupByLibrary.simpleMessage(
+      "クリップボードの読み取りに失敗しました。下の元のメッセージを展開して表示またはコピーできます。",
+    ),
     "close": MessageLookupByLibrary.simpleMessage("閉じる"),
     "closeAll": MessageLookupByLibrary.simpleMessage("すべて閉じる"),
     "cloudflareTerms": MessageLookupByLibrary.simpleMessage("Cloudflare の利用規約"),
@@ -836,13 +839,40 @@ class MessageLookup extends MessageLookupByLibrary {
     "copyLink": MessageLookupByLibrary.simpleMessage("リンクをコピー"),
     "copySuccess": MessageLookupByLibrary.simpleMessage("コピー成功"),
     "core": MessageLookupByLibrary.simpleMessage("カーネル"),
+    "coreAuthorizeFailed": MessageLookupByLibrary.simpleMessage(
+      "コアの認可を完了できませんでした。下の元のメッセージを展開すると手動コマンドが表示されます。",
+    ),
     "coreCapabilityNotEffective": MessageLookupByLibrary.simpleMessage(
       "コアの権限付与が有効になっていません：実行中のコアに CAP_NET_ADMIN がなく、TUN が動作しない可能性があります",
     ),
     "coreConnected": MessageLookupByLibrary.simpleMessage("接続済み"),
+    "coreErrorUnknown": MessageLookupByLibrary.simpleMessage(
+      "コアが原因を特定できないエラーを報告しました。下の元のメッセージを展開して表示またはコピーできます。",
+    ),
     "coreInfo": MessageLookupByLibrary.simpleMessage("カーネル情報"),
     "coreMountNosuid": MessageLookupByLibrary.simpleMessage(
       "コアが nosuid でマウントされたファイルシステム上にあるため、ファイルケーパビリティと setuid は有効になりません",
+    ),
+    "coreNodeConnectFailed": MessageLookupByLibrary.simpleMessage(
+      "接続に失敗しました：サーバーに到達できませんでした。ネットワークを確認するか、別のノードを試してください。",
+    ),
+    "coreNodeConnectRefused": MessageLookupByLibrary.simpleMessage(
+      "接続に失敗しました：サーバーが接続を拒否しました。ノードが使えなくなっている可能性があります。別のノードを試してください。",
+    ),
+    "coreNodeConnectTimeout": MessageLookupByLibrary.simpleMessage(
+      "接続に失敗しました：サーバーへの接続がタイムアウトしました。ノードが利用できない可能性があります。別のノードを試すか、後で再試行してください。",
+    ),
+    "coreNodeDnsFailed": MessageLookupByLibrary.simpleMessage(
+      "接続に失敗しました：DNS 解決に失敗しました。ネットワークと DNS 設定を確認するか、別のノードを試してください。",
+    ),
+    "coreNodeDnsTunTransition": MessageLookupByLibrary.simpleMessage(
+      "接続に失敗しました：トンネル切替中で DNS 解決が完了しませんでした。切替完了後に再試行してください。繰り返す場合はノードとネットワークを確認してください。",
+    ),
+    "coreNodeTlsFailed": MessageLookupByLibrary.simpleMessage(
+      "接続に失敗しました：サーバーとの安全な接続（TLS）を確立できませんでした。ノード設定が誤っている可能性があります。確認するか別のノードを試してください。",
+    ),
+    "coreSocketError": MessageLookupByLibrary.simpleMessage(
+      "コアとのローカル接続で問題が発生しました。下の元のメッセージを展開して表示またはコピーできます。繰り返す場合はアプリを再起動してください。",
     ),
     "coreStatus": MessageLookupByLibrary.simpleMessage("コア負荷詳細"),
     "coreSuspended": MessageLookupByLibrary.simpleMessage("一時停止中"),
@@ -1923,6 +1953,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "networkFixDesc": MessageLookupByLibrary.simpleMessage(
       "システムネットワーク検出アイコンの問題を修復",
     ),
+    "networkFixFailed": MessageLookupByLibrary.simpleMessage(
+      "ネットワーク修復の設定を適用できませんでした。下の元のメッセージを展開して表示またはコピーできます。",
+    ),
     "networkInterface": MessageLookupByLibrary.simpleMessage("ネットワークインターフェース"),
     "networkMatch": MessageLookupByLibrary.simpleMessage("ネットワークマッチ"),
     "networkMatchHint": MessageLookupByLibrary.simpleMessage(
@@ -2057,6 +2090,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "openDashboard": MessageLookupByLibrary.simpleMessage("Zashboardを開く"),
     "openRouterAdmin": MessageLookupByLibrary.simpleMessage("ゲートウェイを開く"),
     "openSettings": MessageLookupByLibrary.simpleMessage("設定を開く"),
+    "operationFailedDetail": MessageLookupByLibrary.simpleMessage(
+      "操作に失敗し、原因を特定できませんでした。下の元のメッセージを展開して表示またはコピーできます。",
+    ),
     "operatorOrAsn": MessageLookupByLibrary.simpleMessage("組織 / ASN"),
     "options": MessageLookupByLibrary.simpleMessage("オプション"),
     "organizationDomain": MessageLookupByLibrary.simpleMessage("組織 / ドメイン"),
@@ -2144,6 +2180,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "privateIp": MessageLookupByLibrary.simpleMessage("プライベート / LAN IP アドレス"),
     "process": MessageLookupByLibrary.simpleMessage("プロセス"),
     "processPath": MessageLookupByLibrary.simpleMessage("プロセスパス"),
+    "processPriorityFailed": MessageLookupByLibrary.simpleMessage(
+      "プロセス優先度の設定に失敗しました。下の元のメッセージを展開して表示またはコピーできます。",
+    ),
     "profile": MessageLookupByLibrary.simpleMessage("プロファイル"),
     "profileAndRules": MessageLookupByLibrary.simpleMessage("プロファイルとルール"),
     "profileAutoUpdateFailed": m65,
@@ -2820,6 +2859,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "tip": MessageLookupByLibrary.simpleMessage("ヒント"),
     "titleTooLong": MessageLookupByLibrary.simpleMessage("長すぎます（最大20文字）"),
     "tlsPortSniffer": MessageLookupByLibrary.simpleMessage("TLSポート解析"),
+    "toastHideDetail": MessageLookupByLibrary.simpleMessage("元のメッセージを隠す"),
+    "toastViewDetail": MessageLookupByLibrary.simpleMessage("元のメッセージを表示"),
     "today": MessageLookupByLibrary.simpleMessage("今日"),
     "todayTraffic": MessageLookupByLibrary.simpleMessage("今日のトラフィック"),
     "toggle": MessageLookupByLibrary.simpleMessage("切替"),
@@ -3077,6 +3118,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "vpnDesc": MessageLookupByLibrary.simpleMessage("VPN関連の設定を変更"),
     "vpnEnableDesc": MessageLookupByLibrary.simpleMessage(
       "VpnServiceで通信をルーティング",
+    ),
+    "vpnStartFailed": MessageLookupByLibrary.simpleMessage(
+      "VPN の起動に失敗しました。少し待って再試行してください。繰り返す場合はアプリを再起動してください。",
     ),
     "vpnSystemProxyDesc": MessageLookupByLibrary.simpleMessage(
       "VpnServiceにHTTPプロキシを添付",

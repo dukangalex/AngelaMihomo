@@ -1753,5 +1753,21 @@
   "converterImportDone": "已转换并导入为订阅。",
   "converterPreviewTitle": "转换结果",
   "converterPreviewNodesLabel": "节点数",
-  "converterPreviewGroupsLabel": "代理组"
+  "converterPreviewGroupsLabel": "代理组",
+  "toastViewDetail": "查看原始信息",
+  "toastHideDetail": "收起原始信息",
+  "coreNodeDnsTunTransition": "连接失败：隧道切换中，DNS 解析未完成。等切换完成后再试；若反复出现，请检查节点与网络。",
+  "coreNodeDnsFailed": "连接失败：DNS 解析失败。请检查网络与 DNS 设置，或换一个节点再试。",
+  "coreNodeConnectTimeout": "连接失败：连接服务器超时。节点可能不可用，请换一个节点或稍后再试。",
+  "coreNodeConnectRefused": "连接失败：服务器拒绝了连接。节点可能已失效，请换一个节点再试。",
+  "coreNodeTlsFailed": "连接失败：与服务器的安全连接（TLS）未能建立。节点配置可能有误，请检查或换一个节点。",
+  "coreNodeConnectFailed": "连接失败：无法连上服务器。请检查网络，或换一个节点再试。",
+  "coreErrorUnknown": "核心报告了一个错误，原因未能识别。展开下方原始信息可查看或复制。",
+  "coreSocketError": "与核心的本地连接出现问题。展开下方原始信息可查看或复制；若反复出现，请重启应用。",
+  "vpnStartFailed": "VPN 启动失败。请稍后再试；若反复出现，请重启应用。",
+  "coreAuthorizeFailed": "未能完成核心授权。展开下方原始信息可查看手动处理命令。",
+  "networkFixFailed": "网络修复设置失败。展开下方原始信息可查看或复制。",
+  "processPriorityFailed": "设置进程优先级失败。展开下方原始信息可查看或复制。",
+  "clipboardReadFailed": "读取剪贴板失败。展开下方原始信息可查看或复制。",
+  "operationFailedDetail": "操作失败，原因未能识别。展开下方原始信息可查看或复制。"
 }
