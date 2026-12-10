@@ -91,6 +91,27 @@ too many open files`.
   `[core/TCP]` listener entries tagged with the app process, i.e.
   re-triggers from the Dart side.
 
+### T619 — provider UpdatedAt stability (2026-12-10)
+
+Device recording: every file-vehicle rule provider's age label on the
+providers page alternated between its true age and "just now" across
+refresh cycles.
+
+- `component/resource/fetcher.go` — a same-content file-vehicle load
+  (watcher callback, repeated `Initial` on config reload) no longer
+  moves `UpdatedAt` to "now"; `Initial` stamps the load with the
+  file's modTime inside the load lock instead of stamping "now" and
+  resetting afterwards (the reset left a window where a concurrent
+  read reported "just now"). HTTP loads keep the check-time bump the
+  pull loop's scheduling reads. `UpdatedAt()` now reads under the
+  load lock.
+- `adapter/provider/provider.go` — `inlineProvider.UpdatedAt()` exposes
+  the payload build time; the app bridge (`core/common.go`) used to
+  stamp `time.Now()` on every read, so an inline provider's age never
+  aged and every refresh looked like a change.
+- Tests: `component/resource/fetcher_test.go`
+  (`TestFetcherFileUpdatedAtStableAcrossUnchangedUpdate`).
+
 ### Pre-existing — self-hosted geo data URLs
 
 - `config/config.go` — the default `geox-url` values point at this

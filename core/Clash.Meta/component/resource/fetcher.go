@@ -50,6 +50,8 @@ func (f *Fetcher[V]) VehicleType() P.VehicleType {
 }
 
 func (f *Fetcher[V]) UpdatedAt() time.Time {
+	f.loadBufMutex.Lock()
+	defer f.loadBufMutex.Unlock()
 	return f.updatedAt
 }
 
@@ -58,8 +60,12 @@ func (f *Fetcher[V]) Initial() (V, error) {
 		// local file exists, use it first
 		buf, err := os.ReadFile(f.vehicle.Path())
 		modTime := stat.ModTime()
-		contents, _, err := f.loadBuf(buf, utils.MakeHash(buf), false)
-		f.updatedAt = modTime // reset updatedAt to file's modTime
+		// T619: stamp the load with the file's modTime inside
+		// loadBuf's lock. Stamping "now" first and resetting to
+		// modTime afterwards left a window where a concurrent
+		// UpdatedAt() read reported "just now" for a file that
+		// had not changed in hours.
+		contents, _, err := f.loadBufAt(buf, utils.MakeHash(buf), false, modTime)
 
 		if err == nil {
 			err = f.startPullLoop(time.Since(modTime) > f.interval)
@@ -80,8 +86,7 @@ func (f *Fetcher[V]) Initial() (V, error) {
 			if stat, sErr := file.Stat(); sErr == nil {
 				modTime = stat.ModTime()
 			}
-			contents, _, err := f.loadBuf(buf, utils.MakeHash(buf), true)
-			f.updatedAt = modTime // reset updatedAt to file's modTime
+			contents, _, err := f.loadBufAt(buf, utils.MakeHash(buf), true, modTime)
 
 			if err == nil {
 				log.Infoln("[Provider] %s extract successful from bundle file", f.Name())
@@ -127,15 +132,31 @@ func (f *Fetcher[V]) SideUpdate(buf []byte) (V, bool, error) {
 }
 
 func (f *Fetcher[V]) loadBuf(buf []byte, hash utils.HashType, updateFile bool) (V, bool, error) {
+	return f.loadBufAt(buf, hash, updateFile, time.Now())
+}
+
+// loadBufAt is loadBuf with the timestamp a content change is
+// stamped with. Initial passes the source file's modTime so a
+// reload never reports a fresher update than the file on disk.
+func (f *Fetcher[V]) loadBufAt(buf []byte, hash utils.HashType, updateFile bool, stamp time.Time) (V, bool, error) {
 	f.loadBufMutex.Lock()
 	defer f.loadBufMutex.Unlock()
 
-	now := time.Now()
+	now := stamp
 	if f.hash.Equal(hash) {
 		if updateFile {
 			_ = os.Chtimes(f.vehicle.Path(), now, now)
+			f.updatedAt = now
 		}
-		f.updatedAt = now
+		// T619: a file-vehicle load whose content is unchanged
+		// (the watcher callback after a same-content write, a
+		// repeated Initial on config reload) must not move
+		// UpdatedAt to "now" — the content did not update, and
+		// bumping it made the providers page alternate between
+		// the file's true age and "just now" across refresh
+		// cycles. HTTP loads keep the bump: their stamp is the
+		// last successful check, which the pull loop's
+		// scheduling also reads.
 		f.backoff.Reset() // no error, reset backoff
 		return lo.Empty[V](), true, nil
 	}
@@ -175,7 +196,7 @@ func (f *Fetcher[V]) Close() error {
 }
 
 func (f *Fetcher[V]) pullLoop(forceUpdate bool) {
-	initialInterval := f.interval - time.Since(f.updatedAt)
+	initialInterval := f.interval - time.Since(f.UpdatedAt())
 	if initialInterval > f.interval {
 		initialInterval = f.interval
 	}

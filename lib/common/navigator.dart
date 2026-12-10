@@ -138,9 +138,19 @@ class _KeyboardObserver with WidgetsBindingObserver {
 /// one pixel-for-pixel with the settled look, because both backdrops
 /// are the same screen-fixed light field.
 class _PageWithBackdrop extends StatelessWidget {
-  const _PageWithBackdrop({required this.child});
+  const _PageWithBackdrop({required this.child, required this.showWatermark});
 
   final Widget child;
+
+  /// T619: only chain-station pages carry the watermark trio.
+  /// Deep pages (providers/resources and every other pushed
+  /// page) must not show readable guardian glyph + sign/date
+  /// text over their content — on the providers list it read
+  /// as the homepage bleeding through the page. The station
+  /// faces keep the trio at its unified anchor (T524/T614);
+  /// a deep page's own opaque backdrop occludes the face
+  /// beneath, trio included.
+  final bool showWatermark;
 
   @override
   Widget build(BuildContext context) {
@@ -149,7 +159,11 @@ class _PageWithBackdrop extends StatelessWidget {
       // T524: the watermark trio rides above the page content at
       // its unified anchor (ZodiacWatermarkOverlay), no longer
       // inside the backdrop where card lists buried it.
-      children: [const ZodiacBackdrop(), child, const ZodiacWatermarkOverlay()],
+      children: [
+        const ZodiacBackdrop(),
+        child,
+        if (showWatermark) const ZodiacWatermarkOverlay(),
+      ],
     );
   }
 }
@@ -220,7 +234,10 @@ class _CleanCupertinoPageRoute<T> extends CupertinoPageRoute<T> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    final page = _PageWithBackdrop(child: child);
+    final page = _PageWithBackdrop(
+      showWatermark: chainStation != null,
+      child: child,
+    );
     if (fullscreenDialog) {
       return CupertinoFullscreenDialogTransition(
         primaryRouteAnimation: animation,
@@ -1149,9 +1166,9 @@ class CommonDesktopRoute<T> extends PageRoute<T> {
               child: result,
             ),
           ),
-          // T524: watermark trio overlay, same seat as every
-          // other page (see _PageWithBackdrop).
-          const ZodiacWatermarkOverlay(),
+          // T619: no watermark trio on pushed (deep) pages —
+          // see _PageWithBackdrop.showWatermark. The desktop
+          // shell faces keep theirs via the shell overlay.
         ],
       ),
     );

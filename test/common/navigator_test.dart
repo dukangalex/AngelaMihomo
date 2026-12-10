@@ -66,4 +66,43 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(tester.getTopLeft(find.text('open')).dx, homeLeft);
   });
+
+  // T619: a deep page pushed over the shell must not carry the
+  // watermark trio — readable guardian glyph + sign/date text
+  // over the providers list read as the homepage bleeding
+  // through. Chain-station pages keep the trio; deep pages get
+  // the opaque backdrop only.
+  testWidgets('深页不带水印三件套，只有不透明背景', (tester) async {
+    globalState.appState = AppState(
+      brightness: Brightness.light,
+      version: 0,
+      viewSize: const Size(400, 800),
+      requests: FixedList(maxLength),
+      logs: FixedList(maxLogLength),
+      traffics: FixedList(30),
+      totalTraffic: Traffic(),
+      systemUiOverlayStyle: const SystemUiOverlayStyle(),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => BaseNavigator.push(
+                context,
+                const Scaffold(body: Text('deep')),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('deep'), findsOneWidget);
+    expect(find.byType(ZodiacBackdrop), findsOneWidget);
+    expect(find.byType(ZodiacWatermarkOverlay), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }
