@@ -374,6 +374,120 @@ abstract final class HomePanelShadow {
       : const Color(0x59FFFFFF);
 }
 
+/// One tier of the home blocks' drop shadow (T610 item 2):
+/// the shadow colour, its alpha, the vertical drop and the
+/// blur, in the phone design space (the 411-wide design the
+/// block painter lays out in; the desktop painter doubles
+/// every value, the standing 2:1 relation the old literals
+/// kept). [blur] is the CSS-semantic blur of the design —
+/// NOT a MaskFilter sigma; painters convert through
+/// [HomeBlockShadow.blurSigma], the one conversion site.
+class HomeBlockShadowTier {
+  final Color color;
+  final double alpha;
+  final double offsetY;
+  final double blur;
+
+  const HomeBlockShadowTier({
+    required this.color,
+    required this.alpha,
+    required this.offsetY,
+    required this.blur,
+  });
+}
+
+/// One brightness's full block-shadow set: [e2] the far,
+/// soft tier, [e2Plump] its plumper variant for the sub
+/// tier's rounded solids (T568), [e1] the near, tight tier.
+class HomeBlockShadowSet {
+  final HomeBlockShadowTier e2;
+  final HomeBlockShadowTier e2Plump;
+  final HomeBlockShadowTier e1;
+
+  const HomeBlockShadowSet({
+    required this.e2,
+    required this.e2Plump,
+    required this.e1,
+  });
+}
+
+/// T610 item 2: the home blocks' two-layer drop shadow as a
+/// token set. Until T610 the offsets and blurs were literals
+/// inside the block painter and the colour/alphas lived in
+/// BlockPalette; the values below are those shipped values
+/// moved unchanged (far 11/19, plump 14/32, near 1/0.75 in
+/// phone design units — the painter's desktop literals were
+/// exactly double), so the tokenisation restyles nothing.
+///
+/// The blur conversion is FlClash's (lib/views/dashboard/
+/// style.dart, DashboardShadows): "A CSS blur is twice its
+/// sigma while Flutter turns a blur radius r into a sigma
+/// of 0.577 r + 0.5, so each one goes through [_blur] or it
+/// renders a third heavier." The token stores the CSS blur;
+/// [blurRadius] is FlClash's _blur verbatim and [blurSigma]
+/// composes it with Flutter's radius-to-sigma identity —
+/// the composed result is cssBlur / 2 above the floor, and
+/// the two-step form is kept so the provenance stays
+/// auditable at the call site.
+abstract final class HomeBlockShadow {
+  static const dark = HomeBlockShadowSet(
+    e2: HomeBlockShadowTier(
+      color: Color(0xFF02060C),
+      alpha: 0.47,
+      offsetY: 11,
+      blur: 19,
+    ),
+    e2Plump: HomeBlockShadowTier(
+      color: Color(0xFF02060C),
+      alpha: 0.47,
+      offsetY: 14,
+      blur: 32,
+    ),
+    e1: HomeBlockShadowTier(
+      color: Color(0xFF02060C),
+      alpha: 0.54,
+      offsetY: 1,
+      blur: 1.5,
+    ),
+  );
+
+  static const light = HomeBlockShadowSet(
+    e2: HomeBlockShadowTier(
+      color: Color(0xFF172B42),
+      alpha: 0.21,
+      offsetY: 11,
+      blur: 19,
+    ),
+    e2Plump: HomeBlockShadowTier(
+      color: Color(0xFF172B42),
+      alpha: 0.21,
+      offsetY: 14,
+      blur: 32,
+    ),
+    e1: HomeBlockShadowTier(
+      color: Color(0xFF172B42),
+      alpha: 0.22,
+      offsetY: 1,
+      blur: 1.5,
+    ),
+  );
+
+  static HomeBlockShadowSet of(Brightness brightness) =>
+      brightness == Brightness.dark ? dark : light;
+
+  /// FlClash's _blur, verbatim: the Flutter blur radius a
+  /// CSS blur maps to (a CSS blur of 1 or less maps to no
+  /// radius at all).
+  static double blurRadius(double cssBlur) =>
+      cssBlur <= 1 ? 0 : (cssBlur / 2 - 0.5) / 0.57735;
+
+  /// The MaskFilter sigma for a token [cssBlur]: FlClash's
+  /// radius composed with Flutter's own conversion
+  /// (sigma = radius * 0.57735 + 0.5).
+  static double blurSigma(double cssBlur) =>
+      blurRadius(cssBlur) * 0.57735 + 0.5;
+}
+
 /// Spacing scale (DESIGN-LANGUAGE.md token table).
 ///
 /// T523 (Apple-design batch 1, research items 16/17): the scale
@@ -547,6 +661,25 @@ abstract final class StarRailType {
   static const readout = TextStyle(
     fontWeight: FontWeight.w700,
     fontFeatures: [FontFeature.tabularFigures()],
+  );
+
+  /// The big-figure assembly (T610 item 4, after FlClash's
+  /// DashboardText.figure, which pairs its tabular figures
+  /// with `letterSpacing: -0.02 * style.size`): a readout
+  /// takes a slight negative tracking so digit runs read
+  /// tight. [readout] itself is size-less — it merges at
+  /// each slot's own font size — so the tracking can never
+  /// be an absolute letterSpacing baked into the style; it
+  /// is assembled from the size it lands at, here and at
+  /// the block home's ink (which builds the same assembly
+  /// through this one factor).
+  static double figureLetterSpacing(double fontSize) => -0.02 * fontSize;
+
+  /// [readout] assembled at [fontSize]: tabular figures
+  /// plus the -0.02em tracking converted for that size.
+  static TextStyle readoutFigure(double fontSize) => readout.copyWith(
+    fontSize: fontSize,
+    letterSpacing: figureLetterSpacing(fontSize),
   );
 
   // The nine rungs T523 fills in. Each carries only the fields
