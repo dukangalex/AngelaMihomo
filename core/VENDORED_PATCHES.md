@@ -131,6 +131,11 @@ nothing to fix.
 - Disposition: the failure itself is correct fail-closed
   behavior for a contradictory node definition; no dial
   semantics changed. The fix is diagnosability only.
+- `log/log.go` — the global log level is now `atomic.Int32`.
+  ApplyConfig writes it on every apply while arbitrary
+  goroutines log concurrently (finalizer-driven adapter
+  Close, health checks); repeat applies raced the plain
+  variable under `-race` (found by the T628 skip test).
 
 ### Pre-existing — self-hosted geo data URLs
 

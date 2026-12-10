@@ -2,7 +2,9 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -62,7 +64,35 @@ func TestTunLifecycleWaitRunning(t *testing.T) {
 // Force, a selection change, or a profile change re-runs it; a
 // prepare-stage failure reports applied=false so the app can
 // keep the running VPN on the previous configuration.
+//
+// Child-process isolation, same as the T127 timing test:
+// setupConfig drives full applies, and other tests leave proxy
+// adapters whose finalizer Close logs concurrently, racing the
+// log-level write inside ApplyConfig under -race.
+const t628HelperEnv = "T628_SETUP_SKIP_HELPER"
+
 func TestSetupConfigUnchangedSkip(t *testing.T) {
+	if os.Getenv(t628HelperEnv) != "1" {
+		cmd := exec.Command(
+			os.Args[0],
+			"-test.run", "^TestSetupConfigUnchangedSkip$",
+			"-test.count=1", "-test.v",
+		)
+		cmd.Env = append(os.Environ(), t628HelperEnv+"=1")
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			text := string(out)
+			if len(text) > 4000 {
+				text = text[len(text)-4000:]
+			}
+			t.Fatalf("setup skip helper failed: %v\n%s", err, text)
+		}
+		if !strings.Contains(string(out), "--- PASS: TestSetupConfigUnchangedSkip") {
+			t.Fatalf("helper did not report PASS:\n%s", out)
+		}
+		return
+	}
+
 	previousHome := constant.Path.HomeDir()
 	home := t.TempDir()
 	constant.SetHomeDir(home)
