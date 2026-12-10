@@ -352,7 +352,8 @@ void main() {
     expect(dns['respect-rules'], isFalse);
     // T421（T420 D2）：nameserver-policy 已收缩为国内侧九条——
     // 境外钉条目与主解析默认 foreignDNS 冗余，全数删除（回退
-    // 扩表即红）。
+    // 扩表即红）。T633 增内网一条：+.ts.net 钉系统解析器
+    // （MagicDNS 只在本地 Tailscale 解析器应答）。
     final policy = dns['nameserver-policy'] as Map;
     expect(policy.keys, {
       'rule-set:cn',
@@ -364,7 +365,9 @@ void main() {
       '+.org.cn',
       '+.edu.cn',
       '+.gov.cn',
+      '+.ts.net',
     });
+    expect(policy['+.ts.net'], ['system']);
     // T423（T420 D5）：geodata 更新间隔与源仓对齐为 168 小时。
     expect(result['geo-update-interval'], 168);
     // T422（T420 D3）：防泄漏六条（53/853×4、SSDP/mDNS×2）的
