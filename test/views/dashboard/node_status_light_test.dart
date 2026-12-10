@@ -104,6 +104,11 @@ List<Group> _fixtureGroups() {
 
 final _sagittarius = resolveZodiacTheme('sagittarius').dark;
 
+/// T607: the unmeasured/stopped grey is the variant's disabled tone
+/// (textSecondary at 45%) — surface ink, so under the surface
+/// anchor it is the pisces （祭蓝深沉） dark disabled tone.
+final _anchoredDisabled = surfaceAnchorFor(Brightness.dark).disabled;
+
 Future<ProviderContainer> _pumpLight(
   WidgetTester tester, {
   required int? runTime,
@@ -209,7 +214,7 @@ void main() {
   testWidgets('grey when nothing has been measured yet', (tester) async {
     ClashCore.setHandlerForTesting(_FakeHandler(const {}));
     await _pumpLight(tester, runTime: 3600, delayMap: const {});
-    expect(_dotColor(tester), _sagittarius.disabled);
+    expect(_dotColor(tester), _anchoredDisabled);
   });
 
   testWidgets('grey when the core is stopped even with a stale delay', (
@@ -223,7 +228,7 @@ void main() {
         _entryTestUrl: {'HK-02': 42},
       },
     );
-    expect(_dotColor(tester), _sagittarius.disabled);
+    expect(_dotColor(tester), _anchoredDisabled);
   });
 
   testWidgets('tapping the light runs the global test and writes nothing', (
