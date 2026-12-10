@@ -315,7 +315,6 @@ Future<Rect> _pumpBench(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           child: Stack(
                             children: [
-                              const Positioned.fill(child: HeroCleanField()),
                               BlockHomePanel(data: data),
                             ],
                           ),

@@ -246,7 +246,6 @@ Future<GlobalKey> _pumpDesktop(
                     width: 1088,
                     child: Stack(
                       children: [
-                        const Positioned.fill(child: HeroCleanField()),
                         BlockHomePanel(data: data),
                       ],
                     ),

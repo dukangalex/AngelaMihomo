@@ -538,15 +538,19 @@ void main() {
   }
 
   testWidgets('bundle duo subscription-first', (tester) async {
+    final key = GlobalKey();
     await pumpTier(
       tester,
       brightness: Brightness.dark,
-      key: GlobalKey(),
+      key: key,
       surface: const Size(768, 1024),
       availWidth: 736,
       heightBudget: 1024 - 24 - 56 - 96 - 16,
       kind: HomeLayoutKind.duo,
     );
+    // T621: modules on the continuous background, no
+    // repaint layer / hard clip edge at the panel rim.
+    await _capture(tester, key, '$_prefix-duo-dark');
   });
 
   testWidgets('bundle trio subscription-first', (tester) async {

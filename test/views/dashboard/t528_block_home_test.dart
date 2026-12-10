@@ -291,7 +291,6 @@ void main() {
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             child: Stack(
                               children: [
-                                const Positioned.fill(child: HeroCleanField()),
                                 BlockHomePanel(data: _fixture(taps)),
                               ],
                             ),
@@ -369,7 +368,6 @@ void main() {
                         width: 1088,
                         child: Stack(
                           children: [
-                            const Positioned.fill(child: HeroCleanField()),
                             BlockHomePanel(data: _fixture(taps)),
                           ],
                         ),
