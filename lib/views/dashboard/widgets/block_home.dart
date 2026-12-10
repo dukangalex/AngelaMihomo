@@ -528,9 +528,6 @@ class BlockPalette {
   final double rimTopOp;
   final Color rimBotColor;
   final double rimBotOp;
-  final Color shadowColor;
-  final double shadowNearAlpha;
-  final double shadowFarAlpha;
   final Color divider;
   final Color chipFill;
   final Color track;
@@ -558,9 +555,6 @@ class BlockPalette {
     required this.rimTopOp,
     required this.rimBotColor,
     required this.rimBotOp,
-    required this.shadowColor,
-    required this.shadowNearAlpha,
-    required this.shadowFarAlpha,
     required this.divider,
     required this.chipFill,
     required this.track,
@@ -571,6 +565,15 @@ class BlockPalette {
     _BlockTier.sub => subAlpha,
     _BlockTier.zodiac => zodiacAlpha,
   };
+
+  /// T610 item 2: the two-layer drop shadow is a token
+  /// set now ([HomeBlockShadow] in design_tokens.dart) —
+  /// colour, alphas, offsets and CSS blurs all live
+  /// there, per brightness; the painter reads the set
+  /// through here. (Until T610 the colour/alphas were
+  /// fields of this palette and the offsets/blurs were
+  /// literals in the painter; the values are unchanged.)
+  HomeBlockShadowSet get shadow => HomeBlockShadow.of(brightness);
 
   /// T557: the top sheen's strength per tier. The main
   /// tier takes the full [glowOp]; the sub and zodiac
@@ -627,9 +630,6 @@ class BlockPalette {
     rimTopOp: 0.40,
     rimBotColor: Color(0xFF000000),
     rimBotOp: 0.30,
-    shadowColor: Color(0xFF02060C),
-    shadowNearAlpha: 0.54,
-    shadowFarAlpha: 0.47,
     divider: Color(0x21C8D7EB),
     chipFill: Color(0x0DFFFFFF),
     track: Color(0x24FFFFFF),
@@ -669,9 +669,6 @@ class BlockPalette {
     rimTopOp: 0.72,
     rimBotColor: Color(0xFF17375C),
     rimBotOp: 0.14,
-    shadowColor: Color(0xFF172B42),
-    shadowNearAlpha: 0.22,
-    shadowFarAlpha: 0.21,
     divider: Color(0x21172B42),
     chipFill: Color(0x0D172B42),
     track: Color(0x1F172B42),
@@ -712,9 +709,6 @@ class BlockPalette {
       rimTopOp: rimTopOp,
       rimBotColor: rimBotColor,
       rimBotOp: rimBotOp,
-      shadowColor: shadowColor,
-      shadowNearAlpha: shadowNearAlpha,
-      shadowFarAlpha: shadowFarAlpha,
       divider: divider,
       chipFill: chipFill,
       track: track,
@@ -2374,31 +2368,36 @@ class _BlockPainter extends CustomPainter {
       // 14-unit drop with its wide blur — so the
       // rounded solid lifts off the page; the other
       // tiers keep the standing shadow.
+      // T610 item 2: both layers read the HomeBlockShadow
+      // token set (phone design units; the desktop design
+      // doubles them, the relation the old literals kept),
+      // and the MaskFilter sigma comes from the one
+      // conversion helper — the token stores CSS blur,
+      // never a sigma.
       final plump = piece.tier == _BlockTier.sub;
-      canvas.translate(0, plump ? (desktop ? 28 : 14) : (desktop ? 22 : 11));
+      final shadow = palette.shadow;
+      final far = plump ? shadow.e2Plump : shadow.e2;
+      final unit = desktop ? 2.0 : 1.0;
+      canvas.translate(0, far.offsetY * unit);
       canvas.drawPath(
         path,
         Paint()
-          ..color = palette.shadowColor.withValues(
-            alpha: palette.shadowFarAlpha,
-          )
+          ..color = far.color.withValues(alpha: far.alpha)
           ..maskFilter = MaskFilter.blur(
             BlurStyle.normal,
-            plump ? (desktop ? 32 : 16) : (desktop ? 19 : 9.5),
+            HomeBlockShadow.blurSigma(far.blur * unit),
           ),
       );
       canvas.restore();
       canvas.save();
-      canvas.translate(0, desktop ? 2 : 1);
+      canvas.translate(0, shadow.e1.offsetY * unit);
       canvas.drawPath(
         path,
         Paint()
-          ..color = palette.shadowColor.withValues(
-            alpha: palette.shadowNearAlpha,
-          )
+          ..color = shadow.e1.color.withValues(alpha: shadow.e1.alpha)
           ..maskFilter = MaskFilter.blur(
             BlurStyle.normal,
-            desktop ? 1.5 : 0.75,
+            HomeBlockShadow.blurSigma(shadow.e1.blur * unit),
           ),
       );
       canvas.restore();
@@ -2580,13 +2579,24 @@ class _BlockInk {
     Color color, {
     FontWeight weight = FontWeight.w400,
     double? letterSpacing,
+    bool figure = false,
   }) {
+    final size = fs(design);
     return TextStyle(
-      fontSize: fs(design),
+      fontSize: size,
       fontWeight: weight,
       color: color,
       height: 1.2,
-      letterSpacing: letterSpacing,
+      // T610 item 4: the big-figure assembly — a big
+      // readout takes FlClash's -0.02em tracking,
+      // converted from the size it lands at (never an
+      // absolute letterSpacing: the readout style is
+      // size-less until this merge). An explicit
+      // [letterSpacing] still wins; labels and units
+      // never take the figure path.
+      letterSpacing:
+          letterSpacing ??
+          (figure ? StarRailType.figureLetterSpacing(size) : null),
       fontFeatures: const [FontFeature.tabularFigures()],
       shadows: halo
           ? const [Shadow(color: Color(0x8A000000), blurRadius: 3)]
@@ -2601,6 +2611,7 @@ class _BlockInk {
     FontWeight weight = FontWeight.w400,
     TextAlign? align,
     double? letterSpacing,
+    bool figure = false,
   }) {
     return Text(
       value,
@@ -2608,7 +2619,13 @@ class _BlockInk {
       maxLines: 1,
       softWrap: false,
       overflow: TextOverflow.clip,
-      style: style(design, color, weight: weight, letterSpacing: letterSpacing),
+      style: style(
+        design,
+        color,
+        weight: weight,
+        letterSpacing: letterSpacing,
+        figure: figure,
+      ),
     );
   }
 
@@ -2750,7 +2767,18 @@ class _FitText extends StatelessWidget {
             );
           }
         }
-        final fitted = style.copyWith(fontSize: size);
+        // T610 item 4: a fitted shrink scales the
+        // tracking with the size, so a figure readout's
+        // -0.02em stays -0.02em at the painted size
+        // (before T610 no fitted style carried a
+        // letterSpacing at all, so this touches only
+        // the figure path).
+        final fitted = style.copyWith(
+          fontSize: size,
+          letterSpacing: style.letterSpacing == null
+              ? null
+              : style.letterSpacing! * size / style.fontSize!,
+        );
         if (emojiAware && EmojiText.hasEmoji(value)) {
           return Text.rich(
             TextSpan(children: EmojiText.buildSpans(value, fitted)),
@@ -3877,10 +3905,11 @@ class _PieceContent extends StatelessWidget {
     FontWeight weight = FontWeight.w400,
     TextAlign align = TextAlign.start,
     bool emoji = false,
+    bool figure = false,
   }) {
     return _FitText(
       value: value,
-      style: ink.style(design, color, weight: weight),
+      style: ink.style(design, color, weight: weight, figure: figure),
       minFontSize: ink.fs(design) * 0.35,
       textAlign: align,
       emojiAware: emoji,
@@ -4026,6 +4055,7 @@ class _PieceContent extends StatelessWidget {
                                 : ink.aux,
                             weight: FontWeight.w800,
                             align: TextAlign.end,
+                            figure: true,
                           ),
                         ),
                       ],
@@ -4126,6 +4156,7 @@ class _PieceContent extends StatelessWidget {
                     data.durationText != null ? palette.valueColor : ink.aux,
                     weight: FontWeight.w800,
                     align: TextAlign.end,
+                    figure: true,
                   ),
                 ),
               ],
@@ -4687,6 +4718,7 @@ class _PieceContent extends StatelessWidget {
                     palette.valueColor,
                     weight: FontWeight.w800,
                     align: TextAlign.center,
+                    figure: true,
                   ),
                 ),
               ),
@@ -4732,6 +4764,7 @@ class _PieceContent extends StatelessWidget {
                 palette.valueColor,
                 weight: FontWeight.w800,
                 align: TextAlign.end,
+                figure: true,
               ),
             ),
           ],
@@ -4746,6 +4779,7 @@ class _PieceContent extends StatelessWidget {
         19,
         palette.valueColor,
         weight: FontWeight.w800,
+        figure: true,
       ),
     );
   }
@@ -4796,6 +4830,7 @@ class _PieceContent extends StatelessWidget {
                   palette.valueColor,
                   weight: FontWeight.w800,
                   align: TextAlign.center,
+                  figure: true,
                 ),
               ),
             ),
@@ -4827,7 +4862,13 @@ class _PieceContent extends StatelessWidget {
     return _tileContent(
       label: label,
       footnote: footnote,
-      value: _fit(value, valueSize, palette.valueColor, weight: FontWeight.w800),
+      value: _fit(
+        value,
+        valueSize,
+        palette.valueColor,
+        weight: FontWeight.w800,
+        figure: true,
+      ),
     );
   }
 
@@ -4882,6 +4923,7 @@ class _PieceContent extends StatelessWidget {
                         54,
                         palette.valueColor,
                         weight: FontWeight.w800,
+                        figure: true,
                       ),
               ),
             ),
@@ -4952,6 +4994,7 @@ class _PieceContent extends StatelessWidget {
                         21,
                         palette.valueColor,
                         weight: FontWeight.w800,
+                        figure: true,
                       ),
               ),
             ),
@@ -5645,7 +5688,13 @@ extension _PieceContentBlocks on _PieceContent {
               children: [
                 _fit(label, 13, ink.aux, weight: FontWeight.w500),
                 for (final (text, size, weight) in values)
-                  _fit(text, size, palette.valueColor, weight: weight),
+                  _fit(
+                    text,
+                    size,
+                    palette.valueColor,
+                    weight: weight,
+                    figure: true,
+                  ),
               ],
             ),
           ),
@@ -5772,6 +5821,7 @@ extension _PieceContentBlocks on _PieceContent {
                           12.5,
                           ink.title,
                           weight: FontWeight.w700,
+                          figure: true,
                         ),
                       ),
                     ],
@@ -5792,6 +5842,7 @@ extension _PieceContentBlocks on _PieceContent {
                           12.5,
                           ink.title,
                           weight: FontWeight.w700,
+                          figure: true,
                         ),
                       ),
                     ],
@@ -5816,14 +5867,24 @@ extension _PieceContentBlocks on _PieceContent {
                   SizedBox(width: u(4)),
                   Text(
                     data.downRate!,
-                    style: ink.style(12.5, ink.title, weight: FontWeight.w700),
+                    style: ink.style(
+                      12.5,
+                      ink.title,
+                      weight: FontWeight.w700,
+                      figure: true,
+                    ),
                   ),
                   SizedBox(width: u(14)),
                   _fit(data.upLabel, 10.5, ink.aux),
                   SizedBox(width: u(4)),
                   Text(
                     data.upRate!,
-                    style: ink.style(12.5, ink.title, weight: FontWeight.w700),
+                    style: ink.style(
+                      12.5,
+                      ink.title,
+                      weight: FontWeight.w700,
+                      figure: true,
+                    ),
                   ),
                 ],
               ),
@@ -5903,6 +5964,7 @@ extension _PieceContentBlocks on _PieceContent {
                           12,
                           ink.aux,
                           weight: FontWeight.w500,
+                          figure: true,
                         ),
                       ),
                       if (data.remainingText != null) ...[
@@ -5914,6 +5976,7 @@ extension _PieceContentBlocks on _PieceContent {
                             ink.aux,
                             weight: FontWeight.w500,
                             align: TextAlign.end,
+                            figure: true,
                           ),
                         ),
                       ],
@@ -5949,7 +6012,7 @@ extension _PieceContentBlocks on _PieceContent {
           ],
         ),
         SizedBox(height: u(3)),
-        _fit(value, valueSize, ink.title, weight: FontWeight.w800),
+        _fit(value, valueSize, ink.title, weight: FontWeight.w800, figure: true),
       ],
     );
   }
@@ -6058,6 +6121,7 @@ extension _PieceContentBlocks on _PieceContent {
                               compact ? 38 : 42,
                               ink.title,
                               weight: FontWeight.w700,
+                              figure: true,
                             ),
                           ),
                       ],
@@ -6082,6 +6146,7 @@ extension _PieceContentBlocks on _PieceContent {
                               compact ? 38 : 42,
                               ink.title,
                               weight: FontWeight.w700,
+                              figure: true,
                             ),
                           ),
                       ],
@@ -6149,6 +6214,7 @@ extension _PieceContentBlocks on _PieceContent {
                         34,
                         ink.aux,
                         weight: FontWeight.w500,
+                        figure: true,
                       ),
                     ),
                     if (data.totalValue != null) ...[
@@ -6158,6 +6224,7 @@ extension _PieceContentBlocks on _PieceContent {
                         34,
                         ink.aux,
                         weight: FontWeight.w500,
+                        figure: true,
                       ),
                     ],
                     if (data.remainingText != null) ...[
@@ -6169,6 +6236,7 @@ extension _PieceContentBlocks on _PieceContent {
                           ink.aux,
                           weight: FontWeight.w500,
                           align: TextAlign.end,
+                          figure: true,
                         ),
                       ),
                     ],
