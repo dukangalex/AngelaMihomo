@@ -18,6 +18,7 @@ import (
 	"github.com/metacubex/mihomo/common/orderedmap"
 	"github.com/metacubex/mihomo/common/yaml"
 	"github.com/metacubex/mihomo/config"
+	C "github.com/metacubex/mihomo/constant"
 	LC "github.com/metacubex/mihomo/listener/config"
 	"github.com/metacubex/mihomo/log"
 	"github.com/metacubex/mihomo/tunnel"
@@ -112,6 +113,98 @@ const defaultHealthCheckTimeout = 5000
 
 const tunRouteExcludeSet = "bettbox-route-exclude"
 
+// T633: the user's own intranet — a tailnet (Tailscale) and kin — is
+// a standing direct exception of the same class as LAN/private
+// space, named explicitly in the exception taxonomy alongside China
+// traffic and private/LAN traffic. Tailnet destinations are only
+// reachable through the user's own overlay interface: a proxy egress
+// cannot resolve MagicDNS names (*.ts.net) nor dial tailnet
+// addresses (100.64.0.0/10, fd7a:115c:a1e0::/48), so sending them
+// into the proxy is not "more private", it is simply broken — and
+// the direct path never leaves the user's own encrypted overlay, so
+// it is not a leak and does not violate the rule that a selected
+// proxy admits no direct connection outside the stated exceptions.
+//
+// 100.64.0.0/10 is RFC 6598 shared address space: besides tailnets
+// it is also carrier-grade NAT space. Direct-routing the whole /10
+// is still correct here. A CGNAT address is never a routable public
+// destination a proxy could reach on the user's behalf — from any
+// egress it names either the user's own overlay/LAN side or an
+// address inside some carrier's NAT that is meaningless off that
+// carrier's network. The only flows affected are ones the user (or
+// their LAN) addresses into that space, which can only be answered
+// locally. No extra guard is warranted; the containment test in
+// cidrIsIntranet keeps broader prefixes (e.g. 100.0.0.0/8, which
+// covers public space) outside the exception.
+var intranetDirectRules = []string{
+	"DOMAIN-SUFFIX,ts.net,DIRECT",
+	"IP-CIDR,100.64.0.0/10,DIRECT,no-resolve",
+	"IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve",
+}
+
+var intranetPrefixes = []netip.Prefix{
+	netip.MustParsePrefix("100.64.0.0/10"),
+	netip.MustParsePrefix("fd7a:115c:a1e0::/48"),
+}
+
+// ensureIntranetDirectRules inserts the built-in intranet direct
+// rules ahead of every assembled routing rule, deduplicated. They
+// sit ahead of profile routing for the same reason loopback direct
+// does in the managed script: a subscription must not be able to
+// route the user's own intranet into a proxy that cannot reach it.
+// Leading REJECT safety blocks keep their precedence, exactly as
+// they do over the generated China/LAN direct rules — a deny is a
+// visible failure, not a leak, and stays the profile author's call.
+// In the synthesized global/direct modes the rules land ahead of
+// the synthesized MATCH, so intranet stays direct there too; in
+// plain global mode the kernel ignores rules and the TUN
+// route-exclude below is the mechanism that keeps tailnet traffic
+// out of the tunnel.
+func ensureIntranetDirectRules(rules []string) []string {
+	present := make(map[string]bool, len(rules))
+	for _, rule := range rules {
+		present[strings.TrimSpace(rule)] = true
+	}
+	missing := make([]string, 0, len(intranetDirectRules))
+	for _, rule := range intranetDirectRules {
+		if !present[rule] {
+			missing = append(missing, rule)
+		}
+	}
+	if len(missing) == 0 {
+		return rules
+	}
+	insert := 0
+	for insert < len(rules) && explicitSafetyBlockRule(rules[insert]) {
+		insert++
+	}
+	result := make([]string, 0, len(rules)+len(missing))
+	result = append(result, rules[:insert]...)
+	result = append(result, missing...)
+	return append(result, rules[insert:]...)
+}
+
+// ensureIntranetTunExclude unions the intranet prefixes into the TUN
+// route-exclude list so tailnet traffic never enters the tunnel on
+// auto-route platforms (and, on Linux auto-redirect, lands in the
+// route-exclude rule set via patchTunRouteExclude). Android routes
+// are built Dart-side (VpnService route list), which excludes the
+// same space there.
+func ensureIntranetTunExclude(raw *config.RawConfig) {
+	if !raw.Tun.Enable {
+		return
+	}
+	present := make(map[netip.Prefix]bool, len(raw.Tun.RouteExcludeAddress))
+	for _, prefix := range raw.Tun.RouteExcludeAddress {
+		present[prefix.Masked()] = true
+	}
+	for _, prefix := range intranetPrefixes {
+		if !present[prefix] {
+			raw.Tun.RouteExcludeAddress = append(raw.Tun.RouteExcludeAddress, prefix)
+		}
+	}
+}
+
 var patchForAndroid = runtime.GOOS == "android"
 
 var patchForLinux = runtime.GOOS == "linux"
@@ -179,6 +272,7 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 		}
 	}
 	restrictProfileServices(raw, defaults)
+	ensureIntranetTunExclude(raw)
 	patchTunRouteExclude(raw)
 	if hasPatchValue(params.GeoXUrl) {
 		raw.GeoXUrl = defaults.GeoXUrl
@@ -255,6 +349,9 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 		prepend := removeGeneratedExplicitRuleCategories(params.PrependRules, params.SystemExplicitRules)
 		rules = append(prepend, rules...)
 	}
+	// T633: built-in intranet (tailnet) direct, ahead of every
+	// assembled rule — see intranetDirectRules.
+	rules = ensureIntranetDirectRules(rules)
 
 	patchProxies(raw)
 
@@ -279,7 +376,7 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 	// reachable members can only land on a direct adapter — sit
 	// outside every stated exception, so they are retargeted to the
 	// profile's default proxy path (the first proxy-carrying group,
-	// the tail guard's convention). China/private rules keep their
+	// the tail guard's convention). China/private/intranet rules keep their
 	// direct target: that traffic is the standing exception. The
 	// retarget count is reported for the profile page.
 	report := &patchReport{}
@@ -417,6 +514,9 @@ func explicitRuleCategory(rule string) string {
 		if explicitChinaDnsCIDR(cidr) {
 			return "china-public-dns-ip"
 		}
+		if explicitIntranetCIDR(cidr) {
+			return "intranet-ip"
+		}
 		if explicitLanCIDR(cidr) {
 			return "lan-ip"
 		}
@@ -429,6 +529,10 @@ func explicitRuleCategory(rule string) string {
 		case "local", "lan", "home.arpa":
 			if typ == "DOMAIN-SUFFIX" {
 				return "lan-domain"
+			}
+		case "ts.net":
+			if typ == "DOMAIN-SUFFIX" {
+				return "intranet-domain"
 			}
 		}
 	case "DOMAIN-KEYWORD":
@@ -477,6 +581,15 @@ func explicitChinaDnsCIDR(value string) bool {
 		"2402:4e00:1::/128", "2400:da00::6666/128",
 		"2400:7fc0:849e:200::4/128", "2404:c2c0:85d8:901::4/128",
 		"2400:7fc0:849e:200::8/128", "2404:c2c0:85d8:901::8/128":
+		return true
+	default:
+		return false
+	}
+}
+
+func explicitIntranetCIDR(value string) bool {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "100.64.0.0/10", "fd7a:115c:a1e0::/48":
 		return true
 	default:
 		return false
@@ -622,6 +735,7 @@ func patchDns(raw *config.RawConfig, params *PatchParams, defaults *config.RawCo
 	}
 	raw.DNS.FallbackFilter.GeoSite = []string{}
 	sanitizeDnsRuleSetRefs(raw)
+	ensureIntranetDns(raw)
 	enforceDnsProxyPosture(raw, params)
 
 	if !patchForAndroid {
@@ -733,11 +847,11 @@ func dnsTagKeepsPosture(tag string, idx *proxyChoiceIndex, disabled map[string]b
 }
 
 // dnsPolicyKeyChinaFacing reports whether a nameserver-policy key
-// is intentionally China/private-facing, so its servers keep their
-// domestic/direct form (the standing China/LAN exception, T601
+// is intentionally China/private/intranet-facing, so its servers keep their
+// domestic/direct form (the standing China/LAN/intranet exception, T601
 // F2-3). It mirrors the classifiers already used in this file: the
 // token test in ensureCnNameserverPolicy (geosite:cn,
-// geosite:geolocation-cn, rule-set:cn) and isChinaOrPrivateRule for
+// geosite:geolocation-cn, rule-set:cn) and isDirectExceptionRule for
 // rule-set / geosite names and plain domain keys.
 func dnsPolicyKeyChinaFacing(key string) bool {
 	for _, token := range strings.Split(key, ",") {
@@ -746,16 +860,16 @@ func dnsPolicyKeyChinaFacing(key string) bool {
 		case token == "geosite:cn" || token == "geosite:geolocation-cn" || token == "rule-set:cn":
 			return true
 		case strings.HasPrefix(token, "geosite:"):
-			if isChinaOrPrivateRule(parsedRule{action: "GEOSITE", content: strings.TrimPrefix(token, "geosite:")}) {
+			if isDirectExceptionRule(parsedRule{action: "GEOSITE", content: strings.TrimPrefix(token, "geosite:")}) {
 				return true
 			}
 		case strings.HasPrefix(token, "rule-set:"):
-			if isChinaOrPrivateRule(parsedRule{action: "RULE-SET", content: strings.TrimPrefix(token, "rule-set:")}) {
+			if isDirectExceptionRule(parsedRule{action: "RULE-SET", content: strings.TrimPrefix(token, "rule-set:")}) {
 				return true
 			}
 		default:
 			domain := strings.TrimPrefix(token, "+.")
-			if isChinaOrPrivateRule(parsedRule{action: "DOMAIN-SUFFIX", content: domain}) {
+			if isDirectExceptionRule(parsedRule{action: "DOMAIN-SUFFIX", content: domain}) {
 				return true
 			}
 		}
@@ -797,7 +911,7 @@ func retagDnsPolicyValue(value any, retag func(string) string) any {
 //     retagged to the proxy group (T601 F2-2). system/dhcp
 //     resolvers and loopback resolvers keep their form.
 //   - nameserver-policy values receive the same correction,
-//     except China/private-facing policy entries, whose servers
+//     except China/private/intranet-facing policy entries, whose servers
 //     keep the domestic/direct form (T601 F2-3).
 //   - respect-rules is enabled, so rule-evaluation resolution
 //     follows the routing rules instead of dialing out directly.
@@ -878,7 +992,7 @@ func enforceDnsProxyPosture(raw *config.RawConfig, params *PatchParams) {
 		dns.Fallback[i] = tagServer(server)
 	}
 	// T601 F2-3: nameserver-policy values get the same posture
-	// correction. China/private-facing policy entries (geosite:cn,
+	// correction. China/private/intranet-facing policy entries (geosite:cn,
 	// rule-set:cn and kin) are exempt — their servers keep the
 	// domestic/direct form of the standing exception. The
 	// proxy-server-nameserver policy is not touched here: it belongs
@@ -900,6 +1014,39 @@ func enforceDnsProxyPosture(raw *config.RawConfig, params *PatchParams) {
 	}
 	ensureCnNameserverPolicy(dns, domestic)
 	dns.RespectRules = true
+}
+
+// ensureIntranetDns pins MagicDNS names to the system resolver
+// (T633). *.ts.net only exists inside the user's tailnet: public or
+// proxied DoH resolvers cannot answer for it, and fake-ip would hand
+// back a synthetic address the overlay cannot dial. The system
+// resolver is where Tailscale registers MagicDNS (split-DNS / NRPT
+// on desktop, the VPN's DNS on Android), so ts.net always resolves
+// locally, never via fake-ip and never via proxied DoH. An existing
+// profile policy for ts.net is overridden — pointing it anywhere
+// else is exactly the defect. The fake-ip-filter entry is only
+// added in blacklist mode, where listed domains get real IPs; in
+// whitelist mode listing would do the opposite, and in rule mode
+// the filter holds rules, not domain patterns.
+func ensureIntranetDns(raw *config.RawConfig) {
+	dns := &raw.DNS
+	if !dns.Enable {
+		return
+	}
+	if dns.NameServerPolicy == nil {
+		dns.NameServerPolicy = orderedmap.New[string, any]()
+	}
+	dns.NameServerPolicy.Set("+.ts.net", []string{"system"})
+	if dns.FakeIPFilterMode != C.FilterBlackList {
+		return
+	}
+	for _, entry := range dns.FakeIPFilter {
+		switch strings.ToLower(strings.TrimSpace(entry)) {
+		case "domain-suffix,ts.net", "+.ts.net", "ts.net":
+			return
+		}
+	}
+	dns.FakeIPFilter = append(dns.FakeIPFilter, "DOMAIN-SUFFIX,ts.net")
 }
 
 // ensureCnNameserverPolicy adds a geosite:cn entry pointing at
@@ -2683,7 +2830,7 @@ func firstProxyChoiceTarget(idx *proxyChoiceIndex, groups []map[string]any, disa
 // DIRECT/COMPATIBLE builtins, a leaf proxy of type direct, or a
 // group that carries a direct adapter but no proxy choice — is
 // retargeted to the default proxy path, unless the rule itself is
-// a China/private rule (the standing direct exception). MATCH is
+// a China/private/intranet rule (a standing direct exception). MATCH is
 // left to the tail guard; rules pointing at disabled groups were
 // already retargeted to PASS above; unknown target names follow
 // the index convention (provider-resolved names count as proxy
@@ -2715,7 +2862,7 @@ func retargetDirectRules(rules []string, raw *config.RawConfig, disabled map[str
 		if !parsed.hasTarget || parsed.action == "MATCH" {
 			continue
 		}
-		if isChinaOrPrivateRule(parsed) {
+		if isDirectExceptionRule(parsed) {
 			continue
 		}
 		if !directRuleTarget(parsed.target, idx, disabled) {
@@ -2798,16 +2945,18 @@ func (idx *proxyChoiceIndex) carriesDirect(group map[string]any, visiting map[st
 	return false
 }
 
-// Rule-set names that are China/private sets by the project's own
+// Rule-set names that are China/private/intranet sets by the project's own
 // catalogue (the converter skeleton's direct-bound sets), matched
 // as whole names in addition to the token test below.
 var chinaRuleSetNames = map[string]bool{"bilibili": true}
 
-// isChinaOrPrivateRule classifies a rule as belonging to the
-// standing direct exception: China traffic and private/LAN traffic
-// may go direct. The classifier is deliberately conservative — a
-// rule it cannot recognise as China/private is not exempt.
-func isChinaOrPrivateRule(parsed parsedRule) bool {
+// isDirectExceptionRule classifies a rule as belonging to a
+// standing direct exception. The exception taxonomy has exactly
+// three classes: China traffic, private/LAN traffic, and the user's
+// own intranet (tailnet) traffic (T633). The classifier is
+// deliberately conservative — a rule it cannot recognise as one of
+// the three is not exempt.
+func isDirectExceptionRule(parsed parsedRule) bool {
 	content := strings.TrimSpace(parsed.content)
 	lower := strings.ToLower(content)
 	switch strings.ToUpper(parsed.action) {
@@ -2832,12 +2981,13 @@ func isChinaOrPrivateRule(parsed parsedRule) bool {
 		if explicitChinaDnsCIDR(content) || explicitLanCIDR(content) {
 			return true
 		}
-		return cidrIsPrivate(content)
+		return cidrIsPrivate(content) || cidrIsIntranet(content)
 	case "DOMAIN", "DOMAIN-SUFFIX":
 		if lower == "cn" || strings.HasSuffix(lower, ".cn") ||
 			lower == "local" || lower == "lan" || lower == "home.arpa" ||
 			strings.HasSuffix(lower, ".lan") || strings.HasSuffix(lower, ".local") ||
-			strings.HasSuffix(lower, ".home.arpa") {
+			strings.HasSuffix(lower, ".home.arpa") ||
+			lower == "ts.net" || strings.HasSuffix(lower, ".ts.net") {
 			return true
 		}
 		for _, domain := range []string{"alidns.com", "doh.pub", "dot.pub", "onedns.net"} {
@@ -2851,6 +3001,33 @@ func isChinaOrPrivateRule(parsed parsedRule) bool {
 		return strings.Contains(compact, "GEOIP,CN") || strings.Contains(compact, "GEOIP,PRIVATE") ||
 			strings.Contains(compact, "GEOSITE,CN") || strings.Contains(compact, "GEOSITE,GEOLOCATION-CN") ||
 			strings.Contains(compact, "GEOSITE,PRIVATE")
+	}
+	return false
+}
+
+// cidrIsIntranet reports whether a CIDR rule's range lies entirely
+// inside the intranet (tailnet) prefixes. Containment, not mere
+// overlap: a broader prefix that also covers public space (e.g.
+// 100.0.0.0/8) is not an intranet rule and stays retargetable.
+func cidrIsIntranet(value string) bool {
+	contained := func(prefix netip.Prefix) bool {
+		prefix = prefix.Masked()
+		for _, intranet := range intranetPrefixes {
+			if prefix.Bits() >= intranet.Bits() && intranet.Contains(prefix.Addr()) {
+				return true
+			}
+		}
+		return false
+	}
+	if prefix, err := netip.ParsePrefix(strings.TrimSpace(value)); err == nil {
+		return contained(prefix)
+	}
+	if addr, err := netip.ParseAddr(strings.TrimSpace(value)); err == nil {
+		for _, intranet := range intranetPrefixes {
+			if intranet.Contains(addr) {
+				return true
+			}
+		}
 	}
 	return false
 }

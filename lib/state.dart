@@ -1458,8 +1458,11 @@ class GlobalState {
                 chinaDirect: SystemExplicitStore.instance.value.chinaDirect,
                 isRussian: isRussian,
               )
-              ? 'AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((GEOSITE,geolocation-cn),(GEOIP,CN,no-resolve)))))),REJECT'
-              : 'AND,((NETWORK,UDP),(DST-PORT,443)),REJECT',
+              // T633: intranet (tailnet) QUIC is always exempt —
+              // it rides the user's own overlay direct, like China
+              // direct traffic, and must not be rejected here.
+              ? 'AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((GEOSITE,geolocation-cn),(GEOIP,CN,no-resolve),(DOMAIN-SUFFIX,ts.net),(IP-CIDR,100.64.0.0/10,no-resolve)))))),REJECT'
+              : 'AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((DOMAIN-SUFFIX,ts.net),(IP-CIDR,100.64.0.0/10,no-resolve)))))),REJECT',
       ],
       // AngelaMihomo fork: the remaining SystemExplicitStore.apply /
       // ProfileChainStore.apply mutations are applied Go-side in

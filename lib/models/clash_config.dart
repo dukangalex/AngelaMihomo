@@ -23,6 +23,13 @@ const defaultMixedPort = 7890;
 const defaultKeepAliveInterval = 30;
 const defaultSkipAuthPrefixes = ['127.0.0.1/8', '::1/128'];
 
+/// T633: the user's own intranet (tailnet) address space. Like
+/// LAN/private space it is a standing direct exception — tailnet
+/// destinations are only reachable through the user's own overlay,
+/// never through a proxy egress — so it is always excluded from the
+/// TUN route set, independent of the bypass-private toggle.
+const intranetRouteExcludeAddress = ['100.64.0.0/10', 'fd7a:115c:a1e0::/48'];
+
 const defaultBypassPrivateRouteAddress = [
   '198.51.100.0/30',
   '1.0.0.0/8',
@@ -34,7 +41,15 @@ const defaultBypassPrivateRouteAddress = [
   '16.0.0.0/4',
   '32.0.0.0/3',
   '64.0.0.0/3',
-  '96.0.0.0/4',
+  // 96.0.0.0/4 with the intranet 100.64.0.0/10 carved out (T633):
+  // Android routes are the complement list, so the tailnet range
+  // must not appear here or it is pulled into the VPN.
+  '96.0.0.0/6',
+  '100.0.0.0/10',
+  '100.128.0.0/9',
+  '101.0.0.0/8',
+  '102.0.0.0/7',
+  '104.0.0.0/5',
   '112.0.0.0/5',
   '120.0.0.0/6',
   '124.0.0.0/7',
@@ -83,6 +98,10 @@ const defaultDesktopBypassPrivateRouteAddress = [
   '169.254.0.0/16',
   'fd00::/8',
   'fe80::/10',
+  // Intranet (tailnet) space, T633. fd00::/8 already covers the
+  // tailnet ULA; it is named explicitly so the exception is visible.
+  '100.64.0.0/10',
+  'fd7a:115c:a1e0::/48',
 ];
 
 int? _parseInt(dynamic value) {
@@ -320,6 +339,158 @@ abstract class Tun with _$Tun {
   }
 }
 
+/// Subtracts [exclude] (a CIDR prefix) from a list of CIDR route
+/// prefixes, splitting prefixes that straddle the excluded range.
+/// Unparseable entries pass through untouched.
+List<String> subtractRoutePrefix(List<String> routes, String exclude) {
+  final excluded = _parseCidr(exclude);
+  if (excluded == null) return List<String>.from(routes);
+  final result = <String>[];
+  for (final route in routes) {
+    final parsed = _parseCidr(route);
+    if (parsed == null || parsed.bits != excluded.bits) {
+      result.add(route);
+      continue;
+    }
+    result.addAll(_subtractCidr(parsed, excluded).map((p) => p.toString()));
+  }
+  return result;
+}
+
+class _Cidr {
+  _Cidr(this.network, this.prefixLength, this.bits);
+
+  final BigInt network;
+  final int prefixLength;
+  final int bits;
+
+  BigInt get _size => BigInt.one << (bits - prefixLength);
+  BigInt get end => network + _size;
+
+  bool contains(BigInt address) => address >= network && address < end;
+
+  @override
+  String toString() {
+    if (bits == 32) {
+      final octets = [
+        for (var shift = 24; shift >= 0; shift -= 8)
+          ((network >> shift) & BigInt.from(0xff)).toInt(),
+      ];
+      return '${octets.join('.')}/$prefixLength';
+    }
+    final groups = [
+      for (var shift = 112; shift >= 0; shift -= 16)
+        ((network >> shift) & BigInt.from(0xffff)).toInt(),
+    ];
+    // Compress the longest run of zero groups (RFC 5952-lite; the
+    // kernel accepts the uncompressed form too, this only keeps the
+    // generated config readable).
+    var bestStart = -1;
+    var bestLength = 0;
+    var runStart = -1;
+    var runLength = 0;
+    for (var i = 0; i <= groups.length; i++) {
+      if (i < groups.length && groups[i] == 0) {
+        if (runStart < 0) runStart = i;
+        runLength++;
+      } else {
+        if (runLength > bestLength) {
+          bestStart = runStart;
+          bestLength = runLength;
+        }
+        runStart = -1;
+        runLength = 0;
+      }
+    }
+    final hex = groups.map((g) => g.toRadixString(16)).toList();
+    final String address;
+    if (bestLength >= 2) {
+      final head = hex.sublist(0, bestStart).join(':');
+      final tail = hex.sublist(bestStart + bestLength).join(':');
+      address = '$head::$tail';
+    } else {
+      address = hex.join(':');
+    }
+    return '$address/$prefixLength';
+  }
+}
+
+_Cidr? _parseCidr(String value) {
+  final parts = value.trim().split('/');
+  if (parts.length != 2) return null;
+  final prefixLength = int.tryParse(parts[1]);
+  if (prefixLength == null) return null;
+  final address = parts[0];
+  if (address.contains(':')) {
+    if (prefixLength < 0 || prefixLength > 128) return null;
+    final expanded = _expandIpv6(address);
+    if (expanded == null) return null;
+    var network = BigInt.zero;
+    for (final group in expanded) {
+      network = (network << 16) | BigInt.from(group);
+    }
+    final hostBits = 128 - prefixLength;
+    if (hostBits > 0) {
+      network = (network >> hostBits) << hostBits;
+    }
+    return _Cidr(network, prefixLength, 128);
+  }
+  if (prefixLength < 0 || prefixLength > 32) return null;
+  final octets = address.split('.');
+  if (octets.length != 4) return null;
+  var network = BigInt.zero;
+  for (final octet in octets) {
+    final parsed = int.tryParse(octet);
+    if (parsed == null || parsed < 0 || parsed > 255) return null;
+    network = (network << 8) | BigInt.from(parsed);
+  }
+  final hostBits = 32 - prefixLength;
+  if (hostBits > 0) {
+    network = (network >> hostBits) << hostBits;
+  }
+  return _Cidr(network, prefixLength, 32);
+}
+
+List<int>? _expandIpv6(String address) {
+  final halves = address.split('::');
+  if (halves.length > 2) return null;
+  List<int>? parseSide(String side) {
+    if (side.isEmpty) return const [];
+    final groups = <int>[];
+    for (final part in side.split(':')) {
+      final parsed = int.tryParse(part, radix: 16);
+      if (parsed == null || parsed < 0 || parsed > 0xffff) return null;
+      groups.add(parsed);
+    }
+    return groups;
+  }
+
+  if (halves.length == 1) {
+    final groups = parseSide(halves[0]);
+    return groups != null && groups.length == 8 ? groups : null;
+  }
+  final head = parseSide(halves[0]);
+  final tail = parseSide(halves[1]);
+  if (head == null || tail == null) return null;
+  final missing = 8 - head.length - tail.length;
+  if (missing < 1) return null;
+  return [...head, ...List.filled(missing, 0), ...tail];
+}
+
+List<_Cidr> _subtractCidr(_Cidr route, _Cidr exclude) {
+  if (!route.contains(exclude.network) && !exclude.contains(route.network)) {
+    return [route];
+  }
+  if (exclude.contains(route.network) && exclude.end >= route.end) {
+    return const [];
+  }
+  // Split the route in half and recurse; the half outside the
+  // excluded range survives whole.
+  final half = _Cidr(route.network, route.prefixLength + 1, route.bits);
+  final other = _Cidr(half.end, route.prefixLength + 1, route.bits);
+  return [..._subtractCidr(half, exclude), ..._subtractCidr(other, exclude)];
+}
+
 extension TunExt on Tun {
   Tun getRealTun(
     bool bypassPrivateRoute, {
@@ -331,36 +502,37 @@ extension TunExt on Tun {
       final dnsMode = dnsHijack.isNotEmpty
           ? TunDnsMode.hijack
           : TunDnsMode.disabled;
-      if (bypassPrivateRoute) {
-        return copyWith(
-          autoRoute: true,
-          autoRedirect: system.isLinux,
-          dnsMode: dnsMode,
-          routeAddress: [],
-          routeExcludeAddress:
-              bypassPrivateRouteAddress ??
-              defaultDesktopBypassPrivateRouteAddress,
-        );
-      }
+      // T633: intranet (tailnet) space is always route-excluded,
+      // whatever the bypass-private toggle or a custom list says —
+      // it is only reachable through the user's own overlay.
+      final exclude = <String>{
+        if (bypassPrivateRoute)
+          ...(bypassPrivateRouteAddress ??
+              defaultDesktopBypassPrivateRouteAddress),
+        ...intranetRouteExcludeAddress,
+      }.toList();
       return copyWith(
         autoRoute: true,
         autoRedirect: system.isLinux,
         dnsMode: dnsMode,
         routeAddress: [],
-        routeExcludeAddress: [],
+        routeExcludeAddress: exclude,
       );
     }
 
-    if (bypassPrivateRoute) {
-      return copyWith(
-        autoRoute: true,
-        routeAddress: List<String>.from(
-          bypassPrivateRouteAddress ?? defaultBypassPrivateRouteAddress,
-        ),
-      );
+    // Android routes are the list pulled INTO the VPN. Intranet
+    // (tailnet) space is carved out of whatever list applies —
+    // default, custom, or the everything list when bypass is off —
+    // so tailnet traffic stays on the overlay interface (T633).
+    var routes = bypassPrivateRoute
+        ? List<String>.from(
+            bypassPrivateRouteAddress ?? defaultBypassPrivateRouteAddress,
+          )
+        : <String>['0.0.0.0/0', '::/0'];
+    for (final intranet in intranetRouteExcludeAddress) {
+      routes = subtractRoutePrefix(routes, intranet);
     }
-
-    return copyWith(autoRoute: true, routeAddress: []);
+    return copyWith(autoRoute: true, routeAddress: routes);
   }
 }
 
@@ -419,6 +591,9 @@ abstract class Dns with _$Dns {
       'geosite:category-ntp',
       'geosite:geolocation-cn',
       'geosite:connectivity-check',
+      // T633: MagicDNS names must get real tailnet addresses,
+      // never fake-ip.
+      'DOMAIN-SUFFIX,ts.net',
     ])
     @JsonKey(name: 'fake-ip-filter')
     List<String> fakeIpFilter,
@@ -426,6 +601,9 @@ abstract class Dns with _$Dns {
     @Default({
       'geosite:cn': 'system',
       'geosite:private': 'system',
+      // T633: *.ts.net only exists inside the user's tailnet; the
+      // system resolver is where MagicDNS registers.
+      '+.ts.net': 'system',
       '*': 'system',
     })
     @JsonKey(name: 'nameserver-policy')

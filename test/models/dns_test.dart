@@ -21,10 +21,14 @@ void main() {
       'geosite:category-ntp',
       'geosite:geolocation-cn',
       'geosite:connectivity-check',
+      // T633: MagicDNS 名拿真实 tailnet 地址，不走 fake-ip。
+      'DOMAIN-SUFFIX,ts.net',
     ]);
     expect(dns.nameserverPolicy, {
       'geosite:cn': 'system',
       'geosite:private': 'system',
+      // T633: ts.net 只在自有 tailnet 内存在，恒走系统解析器。
+      '+.ts.net': 'system',
       '*': 'system',
     });
   });
