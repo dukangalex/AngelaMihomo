@@ -1454,6 +1454,7 @@
   "flushDnsOnNetworkChange": "DNS 캐시 지우기",
   "flushDnsOnNetworkChangeDesc": "네트워크 변경 시 DNS 캐시 지우기",
   "pureBlackMode": "트루 블랙 모드",
+  "pureBlackModeDesc": "다크 모드에서 배경을 순수 검정으로 표시합니다",
   "dnsDesc": "DNS 관련 설정 업데이트",
   "overrideDns": "DNS 오버라이드",
   "overrideDnsDesc": "프로필의 DNS 설정을 덮어씁니다",

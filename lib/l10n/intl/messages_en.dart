@@ -1481,7 +1481,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "homeResetItem": MessageLookupByLibrary.simpleMessage("Reset"),
     "homeStatusLabel": MessageLookupByLibrary.simpleMessage("Connection"),
-    "homeSubscriptionLabel": MessageLookupByLibrary.simpleMessage("Current subscription"),
+    "homeSubscriptionLabel": MessageLookupByLibrary.simpleMessage(
+      "Current subscription",
+    ),
     "homeSwitchOff": MessageLookupByLibrary.simpleMessage("Off"),
     "homeSwitchOn": MessageLookupByLibrary.simpleMessage("On"),
     "homeTrackWidth": MessageLookupByLibrary.simpleMessage("Track Width"),
@@ -2535,6 +2537,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "pulsingGrid": MessageLookupByLibrary.simpleMessage("Pulsing Grid"),
     "pumpingHeart": MessageLookupByLibrary.simpleMessage("Pumping Heart"),
     "pureBlackMode": MessageLookupByLibrary.simpleMessage("Pure Black Mode"),
+    "pureBlackModeDesc": MessageLookupByLibrary.simpleMessage(
+      "Pure black page background in dark mode",
+    ),
     "qrcode": MessageLookupByLibrary.simpleMessage("QR Code"),
     "qrcodeDesc": MessageLookupByLibrary.simpleMessage(
       "Scan QR code to import profile",

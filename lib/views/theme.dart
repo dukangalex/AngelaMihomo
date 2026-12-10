@@ -36,6 +36,7 @@ class ThemeView extends ConsumerWidget {
       if (shouldShowBuiltinFont) const _BuiltinFontItem(),
       if (system.isAndroid) const _DarkIconItem(),
       if (system.isWindows) const _TrayIconInvertItem(),
+      const _PureBlackItem(),
       const _TextScaleFactorItem(),
     ];
 
@@ -711,6 +712,45 @@ class _BuiltinFontItem extends ConsumerWidget {
   }
 }
 
+/// T610: the pure-black background switch. Dark mode only in
+/// effect — the funnel applies the transform to the dark variant
+/// alone — but the row itself is platform-independent, so unlike
+/// the dark-icon row it carries no platform gate.
+class _PureBlackItem extends ConsumerWidget {
+  const _PureBlackItem();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pureBlack = ref.watch(
+      themeSettingProvider.select((state) => state.pureBlack),
+    );
+    final textTheme = Theme.of(context).textTheme;
+    final onSurfaceVariant = context.colorScheme.onSurfaceVariant;
+    return ListItem.switchItem(
+      leading: const Icon(Icons.circle),
+      horizontalTitleGap: 12,
+      title: Text(
+        appLocalizations.pureBlackMode,
+        style: textTheme.titleSmall?.copyWith(color: onSurfaceVariant),
+      ),
+      subtitle: Text(
+        appLocalizations.pureBlackModeDesc,
+        style: textTheme.bodySmall?.copyWith(
+          color: onSurfaceVariant.withValues(alpha: 0.7),
+        ),
+      ),
+      delegate: SwitchDelegate(
+        value: pureBlack,
+        onChanged: (value) {
+          ref
+              .read(themeSettingProvider.notifier)
+              .updateState((state) => state.copyWith(pureBlack: value));
+        },
+      ),
+    );
+  }
+}
+
 class _DarkIconItem extends ConsumerWidget {
   const _DarkIconItem();
 
@@ -1009,6 +1049,7 @@ class PalaceView extends ConsumerWidget {
       if (shouldShowBuiltinFont) const _BuiltinFontItem(),
       if (system.isAndroid) const _DarkIconItem(),
       if (system.isWindows) const _TrayIconInvertItem(),
+      const _PureBlackItem(),
       const _TextScaleFactorItem(),
     ];
     return CommonScaffold(

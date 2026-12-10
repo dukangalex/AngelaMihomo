@@ -143,6 +143,42 @@ class ZodiacVariant {
     );
   }
 
+  /// T610: the pure-black background transform. Only the background
+  /// layer changes: the background becomes a pure-black solid and
+  /// the glow layer is cleared (glow spots are background-layer
+  /// artwork — coloured patches floating on black would defeat the
+  /// "pure black" the switch promises). Every other token — the
+  /// anchored surface set (surface / surfaceVariant / navBar /
+  /// textPrimary / textSecondary / outline) and every accent
+  /// (primary / secondary / accent / selected / hero / semantic
+  /// colours) — stays byte-identical. Callers gate this on dark
+  /// brightness plus the user's pureBlack switch; the transform
+  /// itself is unconditional so the composition order stays in one
+  /// place ([resolveAnchoredVariant]: surface anchor first, this
+  /// transform second).
+  ZodiacVariant withPureBlackBackground() {
+    return ZodiacVariant(
+      background: const ZodiacPaint.solid(Color(0xFF000000)),
+      surface: surface,
+      surfaceVariant: surfaceVariant,
+      primary: primary,
+      secondary: secondary,
+      accent: accent,
+      onPrimary: onPrimary,
+      textPrimary: textPrimary,
+      textSecondary: textSecondary,
+      outline: outline,
+      success: success,
+      warning: warning,
+      error: error,
+      navBar: navBar,
+      selected: selected,
+      hero: hero,
+      glow: null,
+      glows: const [],
+    );
+  }
+
   /// Delay tiers share their source colors with the status colors (doc
   /// section 2, same-source rule).
   Color get delayGood => success;
@@ -320,6 +356,34 @@ ZodiacVariant surfaceAnchorFor(Brightness brightness) =>
     ? resolveZodiacTheme('gemini').light
     : resolveZodiacTheme('pisces').dark;
 
+/// The one shared variant-resolution helper (T607+T610): every
+/// funnel that turns a theme definition into the variant the app
+/// actually paints — the production [resolveAppTheme] path and the
+/// bench/test [ZodiacThemeExtension.of] path — composes its
+/// transforms here, in a fixed order, so the two paths can never
+/// drift apart again:
+///
+/// 1. the surface anchor (T607: light surfaces from gemini
+///    雨过天青， dark surfaces from pisces 祭蓝深沉 — the theme
+///    governs the screen background, module surfaces are anchored);
+/// 2. the pure-black background (T610), dark brightness only and
+///    only when the user's pureBlack switch is on.
+///
+/// Callers that need a theme's OWN surfaces (the theme picker's
+/// per-theme preview cards) read def.variantFor directly and stay
+/// un-anchored.
+ZodiacVariant resolveAnchoredVariant(
+  ZodiacVariant variant,
+  Brightness brightness, {
+  bool pureBlack = false,
+}) {
+  final anchored = variant.withSurfaceAnchor(surfaceAnchorFor(brightness));
+  if (pureBlack && brightness == Brightness.dark) {
+    return anchored.withPureBlackBackground();
+  }
+  return anchored;
+}
+
 /// Resolves a stored selection; unknown or missing ids fall back to the
 /// default theme silently (doc section 5.2).
 ZodiacThemeDef resolveZodiacTheme(String? id) {
@@ -355,18 +419,23 @@ class ZodiacThemeExtension extends ThemeExtension<ZodiacThemeExtension> {
     this.sign = '',
   });
 
-  factory ZodiacThemeExtension.of(ZodiacThemeDef def, Brightness brightness) {
+  factory ZodiacThemeExtension.of(
+    ZodiacThemeDef def,
+    Brightness brightness, {
+    bool pureBlack = false,
+  }) {
     return ZodiacThemeExtension(
       themeId: def.id,
       skeleton: def.skeleton,
-      // T607: the same surface anchor the production funnel
-      // (resolveAppTheme) applies, so test/bench paths and the app
-      // agree on surfaces. Callers that need a theme's OWN surfaces
-      // (the theme picker's per-theme preview cards) read
-      // def.variantFor directly and stay un-anchored.
-      variant: def
-          .variantFor(brightness)
-          .withSurfaceAnchor(surfaceAnchorFor(brightness)),
+      // T610: the same shared composition the production funnel
+      // (resolveAppTheme) runs — surface anchor first (T607),
+      // pureBlack second — via [resolveAnchoredVariant], so bench
+      // and test paths paint exactly what the app paints.
+      variant: resolveAnchoredVariant(
+        def.variantFor(brightness),
+        brightness,
+        pureBlack: pureBlack,
+      ),
       constellation: def.constellation,
       sign: def.sign,
     );

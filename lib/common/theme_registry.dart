@@ -54,25 +54,47 @@ class AppThemeSelection {
   }
 }
 
-AppThemeSelection resolveAppTheme(String? id) {
+/// T610 theme-resolution cache. The key is the SCALAR record
+/// (resolvedId, pureBlack): the id is resolved through
+/// [resolveZodiacTheme] BEFORE keying, so unknown ids share the
+/// Sagittarius fallback entry instead of growing the map without
+/// bound — the whole domain is 12 themes × 2 pureBlack states = 24
+/// entries, no eviction needed. Variants and extensions are never
+/// keys (they carry no ==/hashCode). Returning the identical cached
+/// instance for the same input is the point: downstream ThemeData
+/// identity stays stable across rebuilds (the FlClash rationale).
+/// fontFamily / locale / textScale / themeMode deliberately do NOT
+/// enter this key — they are applied later (ThemeData assembly,
+/// l10n, MediaQuery, slot selection) and never change which variant
+/// a selection resolves to.
+final Map<(String, bool), AppThemeSelection> _appThemeCache = {};
+
+AppThemeSelection resolveAppTheme(String? id, {bool pureBlack = false}) {
   final zodiac = resolveZodiacTheme(id);
-  return AppThemeSelection(
-    id: zodiac.id,
-    series: ThemeSeries.zodiac,
-    skeleton: zodiac.skeleton,
-    // T607 (user ruling 2026-12-09): module surfaces are anchored
-    // (light ← gemini 雨过天青， dark ← pisces 祭蓝深沉） at this
-    // single production funnel; the screen background and the
-    // accents keep following the selected constellation.
-    lightVariant: zodiac.light.withSurfaceAnchor(
-      surfaceAnchorFor(Brightness.light),
+  final key = (zodiac.id, pureBlack);
+  return _appThemeCache.putIfAbsent(
+    key,
+    () => AppThemeSelection(
+      id: zodiac.id,
+      series: ThemeSeries.zodiac,
+      skeleton: zodiac.skeleton,
+      // The shared funnel composition (see resolveAnchoredVariant):
+      // surface anchor first (T607), pureBlack second — the helper
+      // applies pureBlack to the dark slot only.
+      lightVariant: resolveAnchoredVariant(
+        zodiac.light,
+        Brightness.light,
+        pureBlack: pureBlack,
+      ),
+      darkVariant: resolveAnchoredVariant(
+        zodiac.dark,
+        Brightness.dark,
+        pureBlack: pureBlack,
+      ),
+      constellation: zodiac.constellation,
+      showGuardian: true,
+      sign: zodiac.sign,
     ),
-    darkVariant: zodiac.dark.withSurfaceAnchor(
-      surfaceAnchorFor(Brightness.dark),
-    ),
-    constellation: zodiac.constellation,
-    showGuardian: true,
-    sign: zodiac.sign,
   );
 }
 

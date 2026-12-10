@@ -1278,7 +1278,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "homePowerHint": MessageLookupByLibrary.simpleMessage("長押しでコア再起動"),
     "homeResetItem": MessageLookupByLibrary.simpleMessage("リセット"),
     "homeStatusLabel": MessageLookupByLibrary.simpleMessage("接続状態"),
-    "homeSubscriptionLabel": MessageLookupByLibrary.simpleMessage("現在のサブスクリプション"),
+    "homeSubscriptionLabel": MessageLookupByLibrary.simpleMessage(
+      "現在のサブスクリプション",
+    ),
     "homeSwitchOff": MessageLookupByLibrary.simpleMessage("オフ"),
     "homeSwitchOn": MessageLookupByLibrary.simpleMessage("オン"),
     "homeTrackWidth": MessageLookupByLibrary.simpleMessage("トラック幅"),
@@ -2178,6 +2180,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "pulsingGrid": MessageLookupByLibrary.simpleMessage("パルスグリッド"),
     "pumpingHeart": MessageLookupByLibrary.simpleMessage("ハートビート"),
     "pureBlackMode": MessageLookupByLibrary.simpleMessage("ピュアブラックモード"),
+    "pureBlackModeDesc": MessageLookupByLibrary.simpleMessage(
+      "ダークモードで背景を純黒にします",
+    ),
     "qrcode": MessageLookupByLibrary.simpleMessage("QRコード"),
     "qrcodeDesc": MessageLookupByLibrary.simpleMessage("QRコードをスキャンして設定をインポート"),
     "quicGoDisableEcn": MessageLookupByLibrary.simpleMessage("QUIC ECN無効化"),

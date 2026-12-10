@@ -1454,6 +1454,7 @@
   "flushDnsOnNetworkChange": "Clear DNS Cache",
   "flushDnsOnNetworkChangeDesc": "Clear the DNS cache when the network changes",
   "pureBlackMode": "Pure Black Mode",
+  "pureBlackModeDesc": "Pure black page background in dark mode",
   "dnsDesc": "DNS-related settings",
   "overrideDns": "Override DNS",
   "overrideDnsDesc": "Override profile's DNS settings",

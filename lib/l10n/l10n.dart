@@ -115,16 +115,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Bundle check failed`
-  String get bundleCheckFailed {
-    return Intl.message(
-      'Bundle check failed',
-      name: 'bundleCheckFailed',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Adaptive cache that balances recent and frequently used entries.`
   String get cacheAlgorithmArcDesc {
     return Intl.message(
@@ -340,26 +330,6 @@ class AppLocalizations {
     return Intl.message(
       'Look up the process only when a rule needs a process name. This is the default.',
       name: 'findProcessStrictDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Query failed. Check your network and try again.`
-  String get ipQueryFailed {
-    return Intl.message(
-      'Query failed. Check your network and try again.',
-      name: 'ipQueryFailed',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `The risk result could not be read. Please try again later.`
-  String get ipRiskParseFailed {
-    return Intl.message(
-      'The risk result could not be read. Please try again later.',
-      name: 'ipRiskParseFailed',
       desc: '',
       args: [],
     );
@@ -705,16 +675,6 @@ class AppLocalizations {
     return Intl.message(
       'Custom Title',
       name: 'customDashboardTitle',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Ruleset check failed`
-  String get rulesetCheckFailed {
-    return Intl.message(
-      'Ruleset check failed',
-      name: 'rulesetCheckFailed',
       desc: '',
       args: [],
     );
@@ -3560,6 +3520,26 @@ class AppLocalizations {
     return Intl.message(
       'Geo data update failed. Check your network and try again.',
       name: 'geoDataUpdateFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Bundle check failed`
+  String get bundleCheckFailed {
+    return Intl.message(
+      'Bundle check failed',
+      name: 'bundleCheckFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ruleset check failed`
+  String get rulesetCheckFailed {
+    return Intl.message(
+      'Ruleset check failed',
+      name: 'rulesetCheckFailed',
       desc: '',
       args: [],
     );
@@ -9395,6 +9375,26 @@ class AppLocalizations {
     );
   }
 
+  /// `Query failed. Check your network and try again.`
+  String get ipQueryFailed {
+    return Intl.message(
+      'Query failed. Check your network and try again.',
+      name: 'ipQueryFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The risk result could not be read. Please try again later.`
+  String get ipRiskParseFailed {
+    return Intl.message(
+      'The risk result could not be read. Please try again later.',
+      name: 'ipRiskParseFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `My IP`
   String get ipLookupMine {
     return Intl.message('My IP', name: 'ipLookupMine', desc: '', args: []);
@@ -12369,6 +12369,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Pure black page background in dark mode`
+  String get pureBlackModeDesc {
+    return Intl.message(
+      'Pure black page background in dark mode',
+      name: 'pureBlackModeDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `DNS-related settings`
   String get dnsDesc {
     return Intl.message(
@@ -14569,7 +14579,7 @@ class AppLocalizations {
     return Intl.message('Node', name: 'homeGroupLabel', desc: '', args: []);
   }
 
-  /// `Theme · Twelve Constellations`
+  /// `Theme`
   String get homeZodiacLabel {
     return Intl.message('Theme', name: 'homeZodiacLabel', desc: '', args: []);
   }

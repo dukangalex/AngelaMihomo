@@ -1454,6 +1454,7 @@
   "flushDnsOnNetworkChange": "DNS キャッシュをクリア",
   "flushDnsOnNetworkChangeDesc": "ネットワーク変更時に DNS キャッシュをクリア",
   "pureBlackMode": "ピュアブラックモード",
+  "pureBlackModeDesc": "ダークモードで背景を純黒にします",
   "dnsDesc": "DNS関連の設定を更新",
   "overrideDns": "DNSオーバーライド",
   "overrideDnsDesc": "プロファイル内のDNS設定を上書き",

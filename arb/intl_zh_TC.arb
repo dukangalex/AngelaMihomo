@@ -1454,6 +1454,7 @@
   "flushDnsOnNetworkChange": "清理 DNS 快取",
   "flushDnsOnNetworkChangeDesc": "網路發生變化時主動清理 DNS 快取",
   "pureBlackMode": "純黑模式",
+  "pureBlackModeDesc": "深色模式下頁面背景使用純黑",
   "dnsDesc": "更新 DNS 相關設定",
   "overrideDns": "覆寫 DNS",
   "overrideDnsDesc": "開啟後將覆蓋設定中的 DNS 選項",
