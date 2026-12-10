@@ -1687,7 +1687,7 @@
   "homeSubscriptionLabel": "현재 구독",
   "homeDurationLabel": "연결 시간",
   "homeGroupLabel": "노드 선택",
-  "homeZodiacLabel": "테마 · 열두 별자리",
+  "homeZodiacLabel": "테마",
   "homePowerHint": "길게 눌러 코어 재시작",
   "homeSwitchOn": "켬",
   "homeSwitchOff": "끔",

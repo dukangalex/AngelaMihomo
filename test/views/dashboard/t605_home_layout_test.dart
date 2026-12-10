@@ -6,8 +6,8 @@
 // land in <systemTemp>/t605_home_layout/ for comparison
 // against the t600-samples-v6 frames; captures wear the
 // t600-glaze pairing (dark = aquarius 青花, light =
-// gemini 雨过天青) and the sealed theme-card title
-// 「主题 · 十二星座」;
+// gemini 雨过天青) and the theme-card title 「主题」
+// (shortened by the T607 ruling, 2026-12-09);
 // (3) the panel renders without overflow at both sizes;
 // (4) T605 batch 5 (Worker B2): the five-cluster
 // composition — the theme card's selected disc stays
@@ -257,7 +257,7 @@ void main() {
           brightness: brightness,
           data: _worstCase(
             activeZodiac: glaze,
-            zodiacLabel: '主题 · 十二星座',
+            zodiacLabel: '主题',
           ),
           key: key,
           themeId: glaze,
@@ -287,7 +287,7 @@ void main() {
         data: _worstCase(
           subscriptionName: _pathologicalName,
           activeZodiac: glaze,
-          zodiacLabel: '主题 · 十二星座',
+          zodiacLabel: '主题',
         ),
         key: key,
         themeId: glaze,

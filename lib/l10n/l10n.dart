@@ -14561,7 +14561,7 @@ class AppLocalizations {
 
   /// `Theme · Twelve Constellations`
   String get homeZodiacLabel {
-    return Intl.message('Theme · Twelve Constellations', name: 'homeZodiacLabel', desc: '', args: []);
+    return Intl.message('Theme', name: 'homeZodiacLabel', desc: '', args: []);
   }
 
   /// `Long-press to restart core`

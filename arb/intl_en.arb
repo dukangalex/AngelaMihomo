@@ -1687,7 +1687,7 @@
   "homeSubscriptionLabel": "Current subscription",
   "homeDurationLabel": "Duration",
   "homeGroupLabel": "Node",
-  "homeZodiacLabel": "Theme · Twelve Constellations",
+  "homeZodiacLabel": "Theme",
   "homePowerHint": "Long-press to restart core",
   "homeSwitchOn": "On",
   "homeSwitchOff": "Off",
