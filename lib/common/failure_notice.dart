@@ -1,7 +1,8 @@
 import 'package:angelamihomo/common/app_localizations.dart';
 import 'package:angelamihomo/common/profile_chain.dart';
 import 'package:angelamihomo/common/string.dart';
-import 'package:angelamihomo/models/common.dart' show redactSensitiveText;
+import 'package:angelamihomo/models/common.dart'
+    show redactDialTargets, redactSensitiveText;
 
 /// User-facing failure wording (T150, user directive 2026-11-15: every
 /// failure must state its concrete reason plus a workable next step —
@@ -139,23 +140,52 @@ String ruleSetsRestoredNotice() => appLocalizations.bundledRuleSetsRestored;
 String configProtectionFailureNotice() =>
     appLocalizations.configProtectionFailed;
 
+/// Whether [error] is a TUN creation failure (T630 C7). The core
+/// bridge returns "tun start failed: ..." from setup/update/start
+/// and the core log line reads "Start TUN listening error: ...";
+/// both must surface as the dedicated notice, never as raw English
+/// and never as success.
+bool isTunStartFailure(Object error) {
+  final text = error.toString().toLowerCase();
+  return text.contains('tun start failed') ||
+      text.contains('start tun listening error');
+}
+
+/// The dedicated notice for a TUN creation failure: the consequence
+/// (traffic is NOT protected by the TUN proxy) plus the remedy,
+/// otherwise null.
+String? tunStartFailureNoticeOf(Object error) =>
+    isTunStartFailure(error) ? appLocalizations.tunStartFailed : null;
+
 /// The error's own message with credentials masked out.
 String redactedReasonOf(Object error) => redactSensitiveText(error.formatError);
 
 /// Display text for failures that have no dedicated wording: the
 /// redacted reason, or a dedicated notice when the failure class has
 /// one (stale chain selection, missing rule-set).
-String failureNoticeOf(Object error) =>
-    chainStaleNoticeOf(error) ??
-    chainLoadFailureNoticeOf(error) ??
-    missingRuleSetNoticeOf(error) ??
-    ruleSetFileMismatchNoticeOf(error) ??
-    redactedReasonOf(error);
+String failureNoticeOf(Object error) {
+  final dedicated =
+      tunStartFailureNoticeOf(error) ??
+      chainStaleNoticeOf(error) ??
+      chainLoadFailureNoticeOf(error) ??
+      missingRuleSetNoticeOf(error) ??
+      ruleSetFileMismatchNoticeOf(error);
+  if (dedicated != null) return dedicated;
+  // T630 M4: the unclassified fallback used to be the raw (redacted)
+  // English reason alone. Lead with the localised summary; the
+  // original follows as detail with dial targets masked, since
+  // these strings land in toasts and inline error text that users
+  // screenshot and share.
+  return '${appLocalizations.operationFailedDetail}\n'
+      '${redactDialTargets(redactedReasonOf(error))}';
+}
 
 /// Full text for a failed profile switch. A stale chain selection gets
 /// its dedicated notice; anything else keeps the rollback wording and
 /// gains the concrete reason plus the next step.
 String profileSwitchFailureNotice(Object error, {required bool rolledBack}) {
+  final tun = tunStartFailureNoticeOf(error);
+  if (tun != null) return tun;
   final stale = chainStaleNoticeOf(error);
   if (stale != null) return stale;
   final chainLoad = chainLoadFailureNoticeOf(error);
@@ -170,6 +200,8 @@ String profileSwitchFailureNotice(Object error, {required bool rolledBack}) {
 
 /// Full text for a failed core restart.
 String coreRestartFailureNotice(Object error) {
+  final tun = tunStartFailureNoticeOf(error);
+  if (tun != null) return tun;
   final stale = chainStaleNoticeOf(error);
   if (stale != null) return stale;
   final chainLoad = chainLoadFailureNoticeOf(error);
@@ -182,6 +214,8 @@ String coreRestartFailureNotice(Object error) {
 
 /// Full text for a failed service start/stop from the home toggle.
 String serviceToggleFailureNotice(Object error) {
+  final tun = tunStartFailureNoticeOf(error);
+  if (tun != null) return tun;
   final stale = chainStaleNoticeOf(error);
   if (stale != null) return stale;
   final chainLoad = chainLoadFailureNoticeOf(error);
@@ -197,6 +231,8 @@ String profileUpdateFailureNotice(
   Object error, {
   required bool automatic,
 }) {
+  final tun = tunStartFailureNoticeOf(error);
+  if (tun != null) return tun;
   final stale = chainStaleNoticeOf(error);
   if (stale != null) return stale;
   final chainLoad = chainLoadFailureNoticeOf(error);
@@ -228,13 +264,19 @@ class FailureNoticeParts {
 /// Only causes the payload actually names are claimed; anything
 /// unrecognised says so plainly instead of inventing a cause.
 FailureNoticeParts coreErrorNoticeParts(String payload) {
-  final detail = redactSensitiveText(payload.trim());
+  // T630 M4: the expandable detail is still a screenshot surface —
+  // mask dial targets (node server host/IP:port) on top of the
+  // credential redaction. The log page keeps the diagnosable text.
+  final detail = redactDialTargets(redactSensitiveText(payload.trim()));
   final name = RegExp(r'^\(([^)]+)\)').firstMatch(payload)?.group(1)?.trim();
   final lower = payload.toLowerCase();
   String withName(String summary) =>
       (name == null || name.isEmpty) ? summary : '$name：$summary';
   final String summary;
-  if (lower.contains('dns resolve failed') ||
+  if (isTunStartFailure(payload)) {
+    // T630 C7: TUN creation failure from the core log stream.
+    return FailureNoticeParts(appLocalizations.tunStartFailed, detail);
+  } else if (lower.contains('dns resolve failed') ||
       lower.contains('dns resolution') ||
       lower.contains('no such host') ||
       lower.contains('server misbehaving')) {
@@ -269,6 +311,7 @@ FailureNoticeParts coreErrorNoticeParts(String payload) {
 /// redacted original attached as detail — never the raw text alone.
 FailureNoticeParts failureNoticePartsOf(Object error) {
   final dedicated =
+      tunStartFailureNoticeOf(error) ??
       chainStaleNoticeOf(error) ??
       chainLoadFailureNoticeOf(error) ??
       missingRuleSetNoticeOf(error) ??
@@ -276,6 +319,6 @@ FailureNoticeParts failureNoticePartsOf(Object error) {
   if (dedicated != null) return FailureNoticeParts(dedicated);
   return FailureNoticeParts(
     appLocalizations.operationFailedDetail,
-    redactedReasonOf(error),
+    redactDialTargets(redactedReasonOf(error)),
   );
 }

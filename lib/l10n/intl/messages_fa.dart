@@ -973,6 +973,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "هسته خطایی را گزارش کرد که علت آن مشخص نشد. پیام اصلی زیر را باز کنید تا آن را ببینید یا کپی کنید.",
     ),
     "coreInfo": MessageLookupByLibrary.simpleMessage("اطلاعات هسته"),
+    "coreLostRestarting": MessageLookupByLibrary.simpleMessage(
+      "هسته پروکسی به‌طور غیرمنتظره متوقف شد و در حال راه‌اندازی مجدد خودکار است. تا پایان راه‌اندازی مجدد، ترافیک با پروکسی محافظت نمی‌شود.",
+    ),
+    "coreLostStopped": MessageLookupByLibrary.simpleMessage(
+      "هسته پروکسی متوقف شده و راه‌اندازی مجدد خودکار اجرا نشد، بنابراین ترافیک با پروکسی محافظت نمی‌شود. هسته یا برنامه را به‌صورت دستی راه‌اندازی مجدد کنید.",
+    ),
     "coreMountNosuid": MessageLookupByLibrary.simpleMessage(
       "هسته روی سیستم فایلی با گزینه nosuid قرار دارد، بنابراین قابلیت‌های فایل و setuid اعمال نمی‌شوند",
     ),
@@ -3517,6 +3523,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tunStackSystemDesc": MessageLookupByLibrary.simpleMessage(
       "از پشته شبکه توکار سیستم‌عامل استفاده کنید.",
+    ),
+    "tunStartFailed": MessageLookupByLibrary.simpleMessage(
+      "راه‌اندازی TUN ناموفق بود: آداپتور مجازی ساخته نشد، بنابراین ترافیک با پروکسی TUN محافظت نمی‌شود. مجوز مدیر و تنظیمات TUN را بررسی و دوباره تلاش کنید؛ پیام اصلی زیر را باز کنید تا آن را ببینید یا کپی کنید.",
     ),
     "tunVirtualAddress": MessageLookupByLibrary.simpleMessage(
       "آدرس کارت شبکه مجازی TUN",

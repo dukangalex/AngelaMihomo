@@ -177,7 +177,12 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 500));
       });
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text('circular dialer-proxy fixture'), findsOneWidget);
+      // T630 M4: the unclassified fallback leads with the localised
+      // summary; the original reason follows as detail in the same text.
+      expect(
+        find.textContaining('circular dialer-proxy fixture'),
+        findsOneWidget,
+      );
       expect(ProfileChainStore.instance.of(profile.id), same(original));
       final chainPolicy = handler.received?.patch?['chain-policy'] as Map?;
       expect(chainPolicy?['enabled'], isTrue);
@@ -192,7 +197,7 @@ void main() {
       });
       await tester.pump(const Duration(milliseconds: 100));
       expect(ProfileChainStore.instance.of(profile.id).enabled, isTrue);
-      expect(find.text('circular dialer-proxy fixture'), findsNothing);
+      expect(find.textContaining('circular dialer-proxy fixture'), findsNothing);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('profile_chain_v1'), contains('"enabled":true'));
     },

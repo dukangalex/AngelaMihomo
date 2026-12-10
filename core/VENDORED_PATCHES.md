@@ -143,3 +143,29 @@ nothing to fix.
   project's own geo data repository
   (`dukangalex/angelamihomo-geo`) instead of the upstream defaults.
   (Documented in the T611 verification report, 2026-12-10.)
+
+### T630 — TUN failure visibility + StopListener config reset (2026-12-10)
+
+Platform audit T629 findings C7/M7: desktop TUN creation failure was
+only logged, apply/start still succeeded and `is_tun_running=true`
+persisted — UI reported TUN on with no TUN or routes (indefinite
+silent direct). `StopListener` also kept `LastTunConf`, so a later
+same-config `ReCreateTun` matched Equal with no listener and never
+recreated the TUN.
+
+- `listener/listener.go` — `ReCreateTun` returns the creation error
+  (`tun start failed: ...`), records it in `lastTunErr`
+  (`LastTunError()`), exposes real state via `TunRunning()`, and
+  records the disabled config on failure so a same-config retry
+  attempts creation again. An enabled-but-listenerless Equal match
+  now falls through to creation instead of reporting success.
+  `Cleanup` clears `LastTunConf`/`lastTunErr` like `StopListener`.
+- `listener/patch.go` — `StopListener` clears `LastTunConf` and
+  `lastTunErr` under `tunMux` (M7).
+- App bridge (`core/common.go`, `core/hub.go`, `core/tun_ipv6.go`,
+  not vendored) propagates the error through `updateListeners` into
+  setup/update/start, so the Dart side throws and rolls TUN state
+  back instead of persisting a false on.
+- Tests: `listener/tun_failure_visibility_test.go`
+  (`TestStopListenerClearsLastTunConf`,
+  `TestReCreateTunFailureIsVisible`).

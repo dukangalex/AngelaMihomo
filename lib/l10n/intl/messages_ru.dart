@@ -1004,6 +1004,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Ядро сообщило об ошибке, причину которой не удалось определить. Разверните исходное сообщение ниже, чтобы просмотреть или скопировать его.",
     ),
     "coreInfo": MessageLookupByLibrary.simpleMessage("Информация о ядре"),
+    "coreLostRestarting": MessageLookupByLibrary.simpleMessage(
+      "Прокси-ядро неожиданно остановилось и автоматически перезапускается. До завершения перезапуска трафик не защищён прокси.",
+    ),
+    "coreLostStopped": MessageLookupByLibrary.simpleMessage(
+      "Прокси-ядро остановлено, автоматический перезапуск выполнить не удалось, поэтому трафик не защищён прокси. Перезапустите ядро или приложение вручную.",
+    ),
     "coreMountNosuid": MessageLookupByLibrary.simpleMessage(
       "Ядро находится на файловой системе, смонтированной с nosuid, поэтому file capabilities и setuid не действуют",
     ),
@@ -3652,6 +3658,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tunStackSystemDesc": MessageLookupByLibrary.simpleMessage(
       "Использовать сетевой стек, встроенный в операционную систему.",
+    ),
+    "tunStartFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось запустить TUN: виртуальный адаптер не создан, поэтому трафик не защищён TUN-прокси. Проверьте права администратора и настройки TUN и повторите; разверните исходное сообщение ниже, чтобы просмотреть или скопировать его.",
     ),
     "tunVirtualAddress": MessageLookupByLibrary.simpleMessage(
       "Адрес виртуального сетевого адаптера TUN",

@@ -234,17 +234,23 @@ class AppController {
     await clashCore.flushDnsCache();
   }
 
-  Future<void> restartCore() {
-    return _coreLifecycleLock.synchronized(_restartCoreWithFeedback);
+  /// [resumeRunning] overrides the was-running detection for the
+  /// core-loss auto-restart (T630 C6): onCoreLost has already
+  /// cleared the running mirrors to keep the UI truthful, so the
+  /// caller passes the state captured at the moment of death.
+  Future<void> restartCore({bool? resumeRunning}) {
+    return _coreLifecycleLock.synchronized(
+      () => _restartCoreWithFeedback(resumeRunning: resumeRunning),
+    );
   }
 
   /// Lock-held body of [restartCore]; callers that already hold
   /// _coreLifecycleLock (e.g. _fastStart under updateStatus) use this
   /// directly instead of re-entering the lock.
-  Future<void> _restartCoreWithFeedback() async {
+  Future<void> _restartCoreWithFeedback({bool? resumeRunning}) async {
     _ref.read(isRestartingCoreProvider.notifier).state = true;
     try {
-      await _restartCore();
+      await _restartCore(resumeRunning: resumeRunning);
     } catch (err) {
       _reportCoreRestartFailure(err);
       rethrow;
@@ -256,12 +262,13 @@ class AppController {
   Future<void> _restartCore({
     bool setupConfig = true,
     bool refreshData = true,
+    bool? resumeRunning,
   }) async {
     commonPrint.log('restart core');
     _invalidateCoreReads();
     _cancelDelayTests();
 
-    final wasRunning = await _isServiceRunning();
+    final wasRunning = resumeRunning ?? await _isServiceRunning();
     // T628: prepare and apply the configuration while the VPN
     // still runs, so the stop window below contains only the
     // switch itself — not the ~1.5-1.9 s parse/preload that
@@ -627,7 +634,7 @@ class AppController {
       globalState.showNotifier(
         appLocalizations.profileParseErrorDesc,
         kind: ToastKind.error,
-        detail: redactSensitiveText(message),
+        detail: redactDialTargets(redactSensitiveText(message)),
       );
       final fallbackScripted =
           currentProfile.runsManagedScript &&
@@ -647,6 +654,7 @@ class AppController {
         'setup config failed for profile '
             '${currentProfile.label ?? currentProfile.id}: $message',
       );
+      await _rollbackTunOnFailure(message);
       throw SetupConfigFailure(message, applied: result.applied);
     }
     _applyGlobalSelection(result.global);
@@ -1427,7 +1435,10 @@ class AppController {
     final message = await clashCore.updateConfig(
       updateParams.copyWith.tun(enable: realTunEnable),
     );
-    if (message.isNotEmpty) throw message;
+    if (message.isNotEmpty) {
+      await _rollbackTunOnFailure(message);
+      throw message;
+    }
 
     if (system.isDesktop) {
       final prefs = await preferences.sharedPreferencesCompleter.future;
@@ -1435,6 +1446,51 @@ class AppController {
     }
     scheduleIdleGc();
     return true;
+  }
+
+  /// T630 C7: a TUN creation failure must roll the reported TUN
+  /// state back to off — the provider the switch reads and the
+  /// persisted is_tun_running alike. Before the core propagated the
+  /// failure, both kept reporting on with no TUN or routes:
+  /// indefinite silent direct on every desktop.
+  Future<void> _rollbackTunOnFailure(Object error) async {
+    if (!isTunStartFailure(error)) return;
+    _ref.read(realTunEnableProvider.notifier).value = false;
+    if (system.isDesktop) {
+      final prefs = await preferences.sharedPreferencesCompleter.future;
+      await prefs?.setBool('is_tun_running', false);
+    }
+    appEventLog.record(
+      'core',
+      'tun start failed; reported TUN state rolled back to off',
+    );
+  }
+
+  /// T630 C6: the desktop core died unexpectedly. Reflect it in the
+  /// UI immediately — running state cleared, plain-language prompt
+  /// stating traffic is unprotected — instead of leaving the UI
+  /// reporting "running" over silent direct. Called by ClashService
+  /// on unexpected socket close; [autoRestarting] says whether a
+  /// restart is actually scheduled.
+  void onCoreLost({required bool autoRestarting, required bool wasRunning}) {
+    globalState.startTime = null;
+    _ref.read(runTimeProvider.notifier).value = null;
+    appEventLog.record(
+      'core',
+      autoRestarting
+          ? 'core lost; UI marked stopped, auto-restart scheduled'
+          : 'core lost; UI marked stopped, no auto-restart',
+    );
+    // Only a death that took live protection away prompts: when the
+    // proxy was off by the user's own choice the UI already reads
+    // stopped truthfully, and "traffic unprotected" would mislead.
+    if (!wasRunning) return;
+    globalState.showNotifier(
+      autoRestarting
+          ? appLocalizations.coreLostRestarting
+          : appLocalizations.coreLostStopped,
+      kind: ToastKind.error,
+    );
   }
 
   Future<Result<bool>> _requestAdmin(bool enableTun) async {
@@ -1507,7 +1563,13 @@ class AppController {
       try {
         return await _applyProfile(reason: 'checked-apply');
       } catch (err) {
-        globalState.showNotifier(failureNoticeOf(err));
+        // T630 M4: summary + expandable detail, never raw core text.
+        final parts = failureNoticePartsOf(err);
+        globalState.showNotifier(
+          parts.summary,
+          kind: ToastKind.error,
+          detail: parts.detail,
+        );
         rethrow;
       }
     });
@@ -1573,7 +1635,12 @@ class AppController {
           try {
             return await _applyProfile(reason: reason);
           } catch (err) {
-            globalState.showNotifier(failureNoticeOf(err));
+            final parts = failureNoticePartsOf(err);
+            globalState.showNotifier(
+              parts.summary,
+              kind: ToastKind.error,
+              detail: parts.detail,
+            );
             rethrow;
           }
         }
