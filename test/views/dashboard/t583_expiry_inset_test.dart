@@ -364,7 +364,9 @@ void main() {
 
   // The subscription piece in panel design space
   // (T563/T565 seat, unchanged by this fix).
-  const subPieceDesign = Rect.fromLTWH(18, 262, 375, 190);
+  // T608: the phone card widened (margin 18 -> 12,
+  // card 375 -> 387); the seat's left/width follow.
+  const subPieceDesign = Rect.fromLTWH(12, 262, 387, 190);
 
   final panelHeights = <String, double>{};
 

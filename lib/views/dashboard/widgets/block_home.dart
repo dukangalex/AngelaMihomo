@@ -926,7 +926,121 @@ class _PanelLayout {
 /// 27. The taller switch row is paid for out of
 /// the vertical gaps, so the stack still stands
 /// 730.
-_PanelLayout _phoneLayout(double gapScale) {
+/// T608 density steps (FlClash responsive study,
+/// user-sanctioned 2026-12-09): when the phone
+/// viewport's height budget is short, the stack
+/// steps its TYPE SCALE and ROW HEIGHTS down in
+/// discrete steps BEFORE the solver presses the
+/// global scale — the fit is bought with density
+/// first, scale second. Three steps, concrete
+/// values (design units at gapScale 1; the stack
+/// heights are 858 / 810 / 771):
+///   step 0 (natural): hero 92, cabin rows 38,
+///     subscription 178, group row 52, node row 48,
+///     tiles 54, theme card 146, type factor 1.00.
+///   step 1 (compact): hero 84, cabin rows 35,
+///     subscription 168, group 49, node 45,
+///     tiles 51, theme 140, type factor 0.96.
+///   step 2 (dense): hero 78, cabin rows 33,
+///     subscription 160, group 47, node 43,
+///     tiles 48, theme 134, type factor 0.92.
+/// At an enlarged system text scale (> 1.0) the
+/// subscription chain's heights hold at the
+/// natural values in every step (its content seats
+/// collide otherwise — §6.1, bench-proven at 1.4),
+/// so the stepped stack heights then read
+/// 858 / 824 / 799 instead.
+/// HARD GUARD (the study's other half is forbidden):
+/// no step ever drops content — every label,
+/// footnote slot, reading and entry renders at
+/// every step; only sizes step. The user's gap
+/// setting is never a step variable (T551 doctrine
+/// stands: it passes through untouched).
+/// The solver (solveBlockHomeFit) advances steps
+/// only while the fit is height-bound below the
+/// 0.92 target scale, and stops at the first step
+/// that reaches it.
+double homeDensityTypeFactor(int density) => switch (density) {
+  1 => 0.96,
+  2 => 0.92,
+  _ => 1.0,
+};
+
+/// Bench hook (T608): the phone stack's design
+/// height at a density step, for the fit
+/// comparison table.
+double homePhoneStackHeight(
+  int density,
+  double gapScale, {
+  double textScaler = 1.0,
+}) =>
+    _phoneLayout(
+      gapScale,
+      density: density,
+      textScaler: textScaler,
+    ).size.height;
+
+_PanelLayout _phoneLayout(
+  double gapScale, {
+  int density = 0,
+  double textScaler = 1.0,
+}) {
+  // The step table: (hero, cabin row, subscription,
+  // group row, node row, tile, theme card) heights.
+  var step = switch (density) {
+    1 => (
+      heroH: 84.0,
+      cabinRowH: 35.0,
+      subH: 168.0,
+      groupH: 49.0,
+      nodeH: 45.0,
+      tileH: 51.0,
+      themeH: 140.0,
+    ),
+    2 => (
+      heroH: 78.0,
+      cabinRowH: 33.0,
+      subH: 160.0,
+      groupH: 47.0,
+      nodeH: 43.0,
+      tileH: 48.0,
+      themeH: 134.0,
+    ),
+    _ => (
+      heroH: 92.0,
+      cabinRowH: 38.0,
+      subH: 178.0,
+      groupH: 52.0,
+      nodeH: 48.0,
+      tileH: 54.0,
+      themeH: 146.0,
+    ),
+  };
+  // §6.1 font-scale isolation (T608 bench-proven):
+  // at an enlarged system text scale the
+  // subscription chain's content seats no longer
+  // fit a stepped-down chain — at textScaler 1.4
+  // with worst-case data the stats row strikes the
+  // rates zone at step 1 and step 2, while step 0
+  // stays clean. The chain's three heights
+  // therefore HOLD at their natural values
+  // whenever the text scale is above the design
+  // reference; the other rows (flow + shrink-net
+  // content, font-independent arc geometry) still
+  // step. The solver prices the held heights in
+  // automatically — it builds its candidate
+  // layouts through this same function.
+  if (textScaler > 1.0) {
+    step = (
+      heroH: step.heroH,
+      cabinRowH: step.cabinRowH,
+      subH: 178.0,
+      groupH: 52.0,
+      nodeH: 48.0,
+      tileH: step.tileH,
+      themeH: step.themeH,
+    );
+  }
   // T605 batch 5 (v6 sealed composition): the phone
   // stack is FIVE cluster cards, not loose pieces —
   // the status hub (hero + inset control cabin), the
@@ -942,8 +1056,18 @@ _PanelLayout _phoneLayout(double gapScale) {
   // keeps its hint line): the stack stands 852 tall
   // at the standard gap and the fit solver buys the
   // one-screen fit with scale alone, as always.
+  // T608 (user ruling 2026-12-09): the phone modules
+  // widen (side margin 18 -> 12, every card gains 12
+  // units of width); the meter block and the tool
+  // dock merge into ONE uniform 2x3 tile grid (the
+  // four data tiles and the two tool entries at one
+  // size, see section 3 below); the height the dock
+  // card spent goes entirely to the theme card
+  // (113 -> 146, section 4). The stack still stands
+  // 858 tall — the freed height is spent on the
+  // theme card, not on the solver's scale.
   gapScale = gapScale.clamp(0.2, 1.75);
-  const marginX = 18.0;
+  const marginX = 12.0;
   const innerW = 411 - 2 * marginX;
   const r = HomeRadius.panelPhone;
   const rInner = HomeRadius.innerPhone;
@@ -976,17 +1100,17 @@ _PanelLayout _phoneLayout(double gapScale) {
   // 1 — Status hub: hero zone over the inset
   // control cabin (mode / VPN / system proxy rows).
   final hubTop = y;
-  final heroRect = Rect.fromLTWH(marginX, hubTop + 6, innerW, 92);
+  final heroRect = Rect.fromLTWH(marginX, hubTop + 6, innerW, step.heroH);
   pieces.add(
     bare(BlockPiece.hero, heroRect, gradient: 'hero', tier: _BlockTier.main),
   );
-  final cabinTop = hubTop + 6 + 92 + 4;
+  final cabinTop = hubTop + 6 + step.heroH + 4;
   const cabinPadX = 14.0;
   final cabinRect = Rect.fromLTWH(
     marginX + cabinPadX,
     cabinTop,
     innerW - 2 * cabinPadX,
-    126,
+    12 + 3 * step.cabinRowH,
   );
   shells.add(
     _ShellLayout(
@@ -999,8 +1123,13 @@ _PanelLayout _phoneLayout(double gapScale) {
   );
   var rowY = cabinTop + 6;
   Rect cabinRow() {
-    final rect = Rect.fromLTWH(cabinRect.left, rowY, cabinRect.width, 38);
-    rowY += 38;
+    final rect = Rect.fromLTWH(
+      cabinRect.left,
+      rowY,
+      cabinRect.width,
+      step.cabinRowH,
+    );
+    rowY += step.cabinRowH;
     return rect;
   }
 
@@ -1039,7 +1168,7 @@ _PanelLayout _phoneLayout(double gapScale) {
   // the default-proxy (group) row and the
   // current-node row in ONE card, hairline-divided.
   final subTop = y;
-  final subRect = Rect.fromLTWH(marginX, subTop, innerW, 178);
+  final subRect = Rect.fromLTWH(marginX, subTop, innerW, step.subH);
   pieces.add(
     bare(
       BlockPiece.subscription,
@@ -1048,13 +1177,31 @@ _PanelLayout _phoneLayout(double gapScale) {
       tier: _BlockTier.main,
     ),
   );
-  dividers.add(_DividerLayout(marginX + 18, marginX + innerW - 18, subTop + 178));
-  final groupRect = Rect.fromLTWH(marginX, subTop + 179, innerW, 52);
+  dividers.add(
+    _DividerLayout(marginX + 18, marginX + innerW - 18, subTop + step.subH),
+  );
+  final groupRect = Rect.fromLTWH(
+    marginX,
+    subTop + step.subH + 1,
+    innerW,
+    step.groupH,
+  );
   pieces.add(
     bare(BlockPiece.group, groupRect, gradient: 'blue', tier: _BlockTier.sub),
   );
-  dividers.add(_DividerLayout(marginX + 18, marginX + innerW - 18, subTop + 231));
-  final nodeRect = Rect.fromLTWH(marginX, subTop + 232, innerW, 48);
+  dividers.add(
+    _DividerLayout(
+      marginX + 18,
+      marginX + innerW - 18,
+      subTop + step.subH + 1 + step.groupH,
+    ),
+  );
+  final nodeRect = Rect.fromLTWH(
+    marginX,
+    subTop + step.subH + step.groupH + 2,
+    innerW,
+    step.nodeH,
+  );
   pieces.add(
     bare(
       BlockPiece.nodeLine,
@@ -1063,7 +1210,7 @@ _PanelLayout _phoneLayout(double gapScale) {
       tier: _BlockTier.main,
     ),
   );
-  const subChainH = 280.0;
+  final subChainH = step.subH + step.groupH + step.nodeH + 2;
   shells.add(
     _ShellLayout(
       Rect.fromLTWH(marginX, subTop, innerW, subChainH),
@@ -1074,13 +1221,26 @@ _PanelLayout _phoneLayout(double gapScale) {
   );
   y += subChainH + rowGap;
 
-  // 3 — Meter block: a strict 2x2 of tiles (today's
-  // traffic, connections, memory, intranet IP), the
-  // block radius on the outer corners, the seam
-  // radius on the inner corners, one 4-unit seam.
+  // 3 — T608: ONE uniform 2x3 tile grid — the four
+  // data tiles (today's traffic, connections,
+  // memory, intranet IP) and the two tool entries
+  // (unlock, toolbox) at ONE size, in reading order.
+  // Same width, same height: the uniform height 54
+  // is the worst content across the six — the data
+  // tile's label row (15) + its largest value line
+  // (24 x 1.2 = 28.8) + the tile's own padding
+  // (4 + 2 + 3) = 52.8, the first whole height at
+  // which no tile needs its shrink net; the tool
+  // tiles' disc row (36) rides well inside it. The
+  // block radius sits on the grid's four outer
+  // corners, the seam radius on every inner corner,
+  // one 4-unit seam throughout. The tool dock card
+  // is gone: the old pair (2x2 block 108 + row gap +
+  // dock card 87 = 203) over the grid's 170 frees
+  // 33 units, spent on the theme card below.
   const tileGap = 4.0;
   final tileW = (innerW - tileGap) / 2;
-  const tileH = 52.0;
+  final tileH = step.tileH;
   _PieceLayout tile(
     BlockPiece piece,
     double tx,
@@ -1120,7 +1280,7 @@ _PanelLayout _phoneLayout(double gapScale) {
       BlockPiece.memory,
       marginX,
       y + tileH + tileGap,
-      (rSeam, rSeam, rSeam, rBlock),
+      (rSeam, rSeam, rSeam, rSeam),
       'blue3',
     ),
   );
@@ -1129,46 +1289,35 @@ _PanelLayout _phoneLayout(double gapScale) {
       BlockPiece.intranet,
       marginX + tileW + tileGap,
       y + tileH + tileGap,
-      (rSeam, rSeam, rBlock, rSeam),
+      (rSeam, rSeam, rSeam, rSeam),
       'blue3',
     ),
   );
-  y += 2 * tileH + tileGap + rowGap;
-
-  // 4 — Tool dock: unlock and toolbox as two list
-  // rows in one card.
-  final dockTop = y;
   pieces.add(
-    bare(
+    tile(
       BlockPiece.unlock,
-      Rect.fromLTWH(marginX, dockTop, innerW, 43),
-      gradient: 'magenta',
-      tier: _BlockTier.sub,
+      marginX,
+      y + 2 * (tileH + tileGap),
+      (rSeam, rSeam, rSeam, rBlock),
+      'magenta',
     ),
   );
-  dividers.add(_DividerLayout(marginX + 18, marginX + innerW - 18, dockTop + 43));
   pieces.add(
-    bare(
+    tile(
       BlockPiece.toolbox,
-      Rect.fromLTWH(marginX, dockTop + 44, innerW, 43),
-      gradient: 'orange',
-      tier: _BlockTier.sub,
+      marginX + tileW + tileGap,
+      y + 2 * (tileH + tileGap),
+      (rSeam, rSeam, rBlock, rSeam),
+      'orange',
     ),
   );
-  const dockH = 87.0;
-  shells.add(
-    _ShellLayout(
-      Rect.fromLTWH(marginX, dockTop, innerW, dockH),
-      radius: r,
-      gradient: 'blue',
-      tier: _BlockTier.main,
-    ),
-  );
-  y += dockH + rowGap;
+  y += 3 * tileH + 2 * tileGap + rowGap;
 
-  // 5 — Theme card: the arc band (height 113, the
-  // v6 sample's own card height at sample scale).
-  final zodiacRect = Rect.fromLTWH(marginX, y, innerW, 113);
+  // 4 — Theme card: the arc band, enlarged by the
+  // grid's freed height (113 + 33 = 146 at step 0).
+  // The arc radius and the orb glyph sizes scale
+  // with the card height inside _zodiacArc.
+  final zodiacRect = Rect.fromLTWH(marginX, y, innerW, step.themeH);
   pieces.add(
     bare(
       BlockPiece.zodiac,
@@ -1185,7 +1334,7 @@ _PanelLayout _phoneLayout(double gapScale) {
       tier: _BlockTier.zodiac,
     ),
   );
-  y += 113;
+  y += step.themeH;
 
   return _PanelLayout(
     Size(411, y),
@@ -2001,8 +2150,11 @@ _PanelLayout _layoutForKind(
   HomeLayoutKind kind,
   double gapScale, {
   required bool subHasUsage,
+  int density = 0,
+  double textScaler = 1.0,
 }) => switch (kind) {
-  HomeLayoutKind.stack => _phoneLayout(gapScale),
+  HomeLayoutKind.stack =>
+    _phoneLayout(gapScale, density: density, textScaler: textScaler),
   HomeLayoutKind.duo => _duoLayout(gapScale),
   HomeLayoutKind.trio => _trioLayout(gapScale),
   HomeLayoutKind.wide => _desktopLayout(gapScale, subHasUsage: subHasUsage),
@@ -2037,13 +2189,21 @@ HomeLayoutKind chooseHomeLayoutKind({
       : HomeLayoutKind.duo;
 }
 
-({double gapScale, double scale, Size size, HomeLayoutKind kind})
+/// The density steps' target (T608): steps advance
+/// while the height-bound fit sits below the scale
+/// the user's own phone reaches width-bound
+/// (379/411 ≈ 0.92, the T565 account) — density
+/// buys back what pure scaling used to pay.
+const double _kDensityTargetScale = 0.92;
+
+({double gapScale, double scale, Size size, HomeLayoutKind kind, int density})
 solveBlockHomeFit({
   required bool desktop,
   required double availWidth,
   required double heightBudget,
   required double userGapScale,
   required bool subHasUsage,
+  double textScaler = 1.0,
 }) {
   final gs = userGapScale.clamp(0.5, 1.75);
   final kind = chooseHomeLayoutKind(
@@ -2053,12 +2213,49 @@ solveBlockHomeFit({
     gapScale: gs,
     subHasUsage: subHasUsage,
   );
-  final layout = _layoutForKind(kind, gs, subHasUsage: subHasUsage);
-  final scale = math.min(
+  var density = 0;
+  var layout = _layoutForKind(
+    kind,
+    gs,
+    subHasUsage: subHasUsage,
+    textScaler: textScaler,
+  );
+  var scale = math.min(
     availWidth / layout.size.width,
     heightBudget / layout.size.height,
   );
-  return (gapScale: gs, scale: scale, size: layout.size, kind: kind);
+  // T608 density steps (phone stack only): while
+  // the fit is height-bound below the target, step
+  // the density up and re-measure; stop at the
+  // first step that reaches the target, or at the
+  // last step. A width-bound fit never steps —
+  // shorter rows would buy nothing there.
+  if (kind == HomeLayoutKind.stack) {
+    while (density < 2 &&
+        scale < _kDensityTargetScale &&
+        heightBudget / layout.size.height <
+            availWidth / layout.size.width) {
+      density++;
+      layout = _layoutForKind(
+        kind,
+        gs,
+        subHasUsage: subHasUsage,
+        density: density,
+        textScaler: textScaler,
+      );
+      scale = math.min(
+        availWidth / layout.size.width,
+        heightBudget / layout.size.height,
+      );
+    }
+  }
+  return (
+    gapScale: gs,
+    scale: scale,
+    size: layout.size,
+    kind: kind,
+    density: density,
+  );
 }
 
 /// Paints every piece's surface: two-layer drop
@@ -3422,11 +3619,19 @@ class BlockHomePanel extends StatelessWidget {
   /// same rule.
   final HomeLayoutKind? layoutKindOverride;
 
+  /// The density step the fit solver chose (T608).
+  /// The hero hands its solved step down so the
+  /// panel paints exactly the layout the solver
+  /// fitted; direct constructions omit it and keep
+  /// the natural step 0.
+  final int? densityOverride;
+
   const BlockHomePanel({
     super.key,
     required this.data,
     this.gapScaleOverride,
     this.layoutKindOverride,
+    this.densityOverride,
   });
 
   @override
@@ -3485,17 +3690,25 @@ class BlockHomePanel extends StatelessWidget {
         // content; the reflows ride the phone content
         // at phone proportions (T559).
         final desktop = kind == HomeLayoutKind.wide;
+        final density = densityOverride ?? 0;
         final layout = _layoutForKind(
           kind,
           gapScale,
           subHasUsage: data.remainingValue != null,
+          density: density,
+          textScaler: MediaQuery.textScalerOf(context).scale(1),
         );
         final scale = constraints.maxWidth / layout.size.width;
         final ink = _BlockInk(
           scale: scale,
           palette: palette,
           labelColor: data.labelColor,
-          fontScale: data.fontScale.clamp(0.90, 1.25),
+          // T608: the density step's type factor rides
+          // on the user's own font scale (which keeps
+          // its own clamp); step 0 leaves it untouched.
+          fontScale:
+              data.fontScale.clamp(0.90, 1.25) *
+              homeDensityTypeFactor(density),
           halo: data.customBackgroundActive,
         );
         return SizedBox(
@@ -4072,9 +4285,20 @@ class _PieceContent extends StatelessWidget {
   /// (the v6 samples' tool dock).
   Widget _toolRow(IconData iconData, String label) {
     final disc = desktop ? 99.0 : HomeBodyMetrics.toolButtonPhone;
+    // T608: on the phone the two tool entries are
+    // tiles of the uniform grid (a narrow seat, under
+    // 250 design units — the duo/trio dock rows ride
+    // at column width, 350+), and a tile takes the
+    // data tiles' own padding language (16 horizontal,
+    // a 10-unit disc gap). The wide list-row form
+    // (the reflows' dock rows, the desktop rows)
+    // keeps its roomier inset untouched.
+    final tileForm = !desktop && size.width < 250;
     return _net(
       Padding(
-        padding: EdgeInsets.symmetric(horizontal: u(desktop ? 44 : 18)),
+        padding: EdgeInsets.symmetric(
+          horizontal: u(desktop ? 44 : (tileForm ? 16 : 18)),
+        ),
         child: Row(
           children: [
             Container(
@@ -4092,7 +4316,7 @@ class _PieceContent extends StatelessWidget {
                 ),
               ),
             ),
-            SizedBox(width: u(desktop ? 26 : 12)),
+            SizedBox(width: u(desktop ? 26 : (tileForm ? 10 : 12))),
             Expanded(
               child: _fit(
                 label,
@@ -4842,20 +5066,36 @@ extension _PieceContentBlocks on _PieceContent {
   /// construction at any card size:
   ///   side:  R * sin(40deg) + selExtent <= W/2 - 17.5
   ///   top:   pivotY - R - selExtent = 17.5
-  ///   foot:  pivotY - R * cos(40deg) + orbR <= H - 14.5
+  ///   foot:  pivotY - R * cos(40deg) + orbR <= H - 27
   ///          (the footer watermark's reserved line)
   /// with selExtent = 13 (disc 20/2 + halo 3) and
-  /// orbR = 18 (unselected symbol 36/2). Angles are
-  /// the sample's: -40deg..+40deg in 80/11 steps,
-  /// scorpio at +10.9deg.
+  /// orbR = 18 (unselected symbol 36/2) at the sealed
+  /// sample height. Angles are the sample's:
+  /// -40deg..+40deg in 80/11 steps, scorpio at
+  /// +10.9deg.
+  /// T608: above the sample height (113) the orb
+  /// metrics scale with the card height (s = H/113,
+  /// never below 1 — a shorter card keeps the sample
+  /// metrics), so the enlarged phone card's arc and
+  /// glyphs grow with it; every extent in the
+  /// derivation scales by the same s, so containment
+  /// by construction is untouched. The footer
+  /// watermark row no longer rides the card's bottom
+  /// rim: it seats 12 units inside the card (clear of
+  /// the rounded corner and, in the seated panel,
+  /// fully above the floating bar's clearance), and
+  /// the foot reserve line rises with it (H - 27 in
+  /// place of H - 14.5).
   Widget _zodiacArc(BuildContext context) {
-    const selExtent = 13.0;
     final w = size.width;
     final h = size.height;
+    final s = math.max(1.0, h / 113);
+    final selExtent = 13.0 * s;
+    final orbR = 18.0 * s;
     final sin40 = math.sin(40 * math.pi / 180);
     final cos40 = math.cos(40 * math.pi / 180);
     final rSide = (w / 2 - 17.5 - selExtent) / sin40;
-    final rFoot = (h - 63) / (1 - cos40);
+    final rFoot = (h - 27 - 17.5 - selExtent - orbR) / (1 - cos40);
     final r = math.min(rSide, rFoot);
     final pivotY = r + 17.5 + selExtent;
     final cx = w / 2;
@@ -4892,24 +5132,30 @@ extension _PieceContentBlocks on _PieceContent {
               left: u(
                 cx +
                     r * math.sin((-40 + i * 80 / 11) * math.pi / 180) -
-                    18,
+                    orbR,
               ),
               top: u(
                 pivotY -
                     r * math.cos((-40 + i * 80 / 11) * math.pi / 180) -
-                    18,
+                    orbR,
               ),
-              child: _orb(i, cellD: 36, selD: 20, halo: 3, glyphD: 19),
+              child: _orb(
+                i,
+                cellD: 36 * s,
+                selD: 20 * s,
+                halo: 3 * s,
+                glyphD: 19 * s,
+              ),
             ),
           Positioned(
             left: 0,
             right: 0,
-            top: u(pivotY - r + 40),
-            child: Center(child: _zodiacCentreLabel(context, 19, 13)),
+            top: u(pivotY - r + 40 * s),
+            child: Center(child: _zodiacCentreLabel(context, 19 * s, 13 * s)),
           ),
           Positioned(
             left: u(18),
-            bottom: u(1),
+            bottom: u(12),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -6846,11 +7092,14 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
           heightBudget: room - bandReserve,
           userGapScale: homeGapScale,
           subHasUsage: data.remainingValue != null,
+          textScaler: media.textScaler.scale(1),
         );
         final layout = _layoutForKind(
           fit.kind,
           fit.gapScale,
           subHasUsage: data.remainingValue != null,
+          density: fit.density,
+          textScaler: media.textScaler.scale(1),
         );
         final scale = fit.scale;
         final panelWidth = layout.size.width * scale;
@@ -6880,6 +7129,7 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
                   data: data,
                   gapScaleOverride: fit.gapScale,
                   layoutKindOverride: fit.kind,
+                  densityOverride: fit.density,
                 ),
                 if (busy)
                   Positioned(
