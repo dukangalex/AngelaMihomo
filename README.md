@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="snapshots/banner.png" alt="Angela Mihomo" width="100%" />
+  <img src="snapshots/hero.png" alt="Angela Mihomo · 手机与桌面首页（示例数据）" width="100%" />
 </p>
 
 <p align="center" dir="ltr">
