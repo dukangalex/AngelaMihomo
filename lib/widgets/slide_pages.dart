@@ -103,7 +103,18 @@ class _SlidePagesState extends ConsumerState<SlidePages> {
   }
 }
 
-class SlideSnapshot extends StatefulWidget {
+/// T614 C: this wrapper used to rasterise each page into
+/// a permissive-mode SnapshotWidget for the whole
+/// mid-swipe window (both pages snapshotted whenever the
+/// offset was in (0.001, 0.999)) — a classic stale-raster
+/// doubling source: the snapshot and the live repaint of
+/// the same text drift apart during station transitions
+/// and the eye reads every line twice. The pages now
+/// render live at every offset; the class stays as a
+/// pass-through so the pager's structure (and any future
+/// per-page wrapper) has its seat, but no snapshot is
+/// ever taken.
+class SlideSnapshot extends StatelessWidget {
   final PageController controller;
   final int position;
   final Widget child;
@@ -116,56 +127,5 @@ class SlideSnapshot extends StatefulWidget {
   });
 
   @override
-  State<SlideSnapshot> createState() => _SlideSnapshotState();
-}
-
-class _SlideSnapshotState extends State<SlideSnapshot> {
-  final _snapshot = SnapshotController();
-
-  @override
-  void initState() {
-    super.initState();
-    widget.controller.addListener(_update);
-    _update();
-  }
-
-  @override
-  void didUpdateWidget(SlideSnapshot oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller != widget.controller) {
-      oldWidget.controller.removeListener(_update);
-      widget.controller.addListener(_update);
-    }
-    _update();
-  }
-
-  void _update() {
-    final controller = widget.controller;
-    final metrics = controller.hasClients ? controller.position : null;
-    final offset =
-        metrics != null &&
-            metrics.hasPixels &&
-            metrics.hasViewportDimension &&
-            metrics.viewportDimension > 0
-        ? (metrics.pixels / metrics.viewportDimension - widget.position).abs()
-        : 0.0;
-    _snapshot.allowSnapshotting = offset > 0.001 && offset < 0.999;
-  }
-
-  @override
-  void dispose() {
-    widget.controller.removeListener(_update);
-    _snapshot.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SnapshotWidget(
-      controller: _snapshot,
-      mode: SnapshotMode.permissive,
-      autoresize: true,
-      child: widget.child,
-    );
-  }
+  Widget build(BuildContext context) => child;
 }

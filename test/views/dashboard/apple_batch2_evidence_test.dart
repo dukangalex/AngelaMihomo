@@ -117,7 +117,6 @@ BlockHomeData get _blockData => BlockHomeData(
   usedValue: '927.72 GB (90.6%)',
   remainingText: '剩余 96.28 GB (9.4%)',
   remainingPctText: '剩余 9.4%',
-  usedRatio: 0.906,
   downLabel: '实时下载',
   upLabel: '实时上传',
   downRate: '18.75 KB/s',

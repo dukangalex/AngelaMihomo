@@ -388,9 +388,6 @@ class ProviderItem extends StatelessWidget {
         children: [
           const SizedBox(height: 4),
           Text(_buildProviderDesc()),
-          const SizedBox(height: 4),
-          if (provider.subscriptionInfo != null)
-            SubscriptionInfoView(subscriptionInfo: provider.subscriptionInfo),
           const SizedBox(height: 8),
           Wrap(
             runSpacing: 6,

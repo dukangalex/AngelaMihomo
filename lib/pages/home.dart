@@ -163,10 +163,15 @@ class _HomePageState extends State<HomePage> {
               child: Stack(
                 children: [
                   Positioned.fill(child: RepaintBoundary(child: pageContent)),
-                  // T524: the watermark trio overlay — above the page
-                  // content, below the bottom bar, at its unified
-                  // anchor (see ZodiacWatermarkOverlay).
-                  const Positioned.fill(child: ZodiacWatermarkOverlay()),
+                  // T614 C: the watermark trio no longer rides
+                  // this fixed shell overlay on mobile — a
+                  // screen-fixed overlay stayed behind while
+                  // the pages slid under it during station
+                  // swipes, so the trio ghosted outside the
+                  // moving theme card. Each page of the face
+                  // pager now carries its own overlay (see
+                  // _HomePageView's itemBuilder), glued to
+                  // the page exactly like its content.
                   Positioned(
                     left: 0,
                     right: 0,
@@ -1195,7 +1200,19 @@ class _HomePageViewState extends ConsumerState<_HomePageView>
           return _order?.indexOf(index) ?? index;
         },
         itemBuilder: (context, index) {
-          return widget.pageBuilder(context, _order?[index] ?? index);
+          final page = widget.pageBuilder(context, _order?[index] ?? index);
+          if (!swipeable) return page;
+          // T614 C: one watermark overlay per page, inside
+          // the page's own stack — it translates with the
+          // page during station swipes instead of hanging
+          // screen-fixed over the moving cards (the old
+          // shell overlay's ghost). At rest exactly one
+          // page is on screen, so exactly one trio paints,
+          // at the same unified anchor as before.
+          return Stack(
+            fit: StackFit.expand,
+            children: [page, const ZodiacWatermarkOverlay()],
+          );
         },
       );
     return _ActivePageLabelsScope(
