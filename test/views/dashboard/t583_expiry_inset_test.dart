@@ -2,7 +2,7 @@
 // REAL device data at textScaler 1.4.
 //
 // The user's 2026-12-08 screenshot: on the subscription
-// card the 到期 value '2027-11-22 (348 天)' runs right up
+// card the 到期 value '2028-06-30 (348 天)' runs right up
 // to the card's right edge — the usage row spans the
 // block edge to edge and every cell carries its own
 // inset (the first cell's leftPad on the left) except
@@ -120,7 +120,7 @@ BlockHomeData _fixture({
     toolboxLabel: '工具箱',
     groupLabel: '节点选择',
     groupName: '默认代理',
-    groupLocation: 'Boulder (Downtown)',
+    groupLocation: 'Example City',
     intranetLabel: '内网 IP',
     intranetValue: '192.16…',
     connectionsLabel: '活跃连接',
@@ -180,7 +180,7 @@ BlockHomeData _longFixture() => _fixture(
   updatedAgo: '21 分钟前',
   remainingValue: '938.54 GB',
   totalValue: '1024.00 GB',
-  expiryValue: '2027-11-22 (348 天)',
+  expiryValue: '2028-06-30 (348 天)',
   usedValue: '85.46 GB (8.3%)',
   remainingText: '剩余 938.54 GB (91.7%)',
   remainingPctText: '剩余 91.7%',
@@ -384,7 +384,7 @@ void main() {
       // painted, as are the other two columns' values.
       // T614 F: the expiry now seats on two lines at
       // full metering size — date, then the day count.
-      _expectFullyShown(tester, '2027-11-22');
+      _expectFullyShown(tester, '2028-06-30');
       _expectFullyShown(tester, '(348 天)');
       _expectFullyShown(tester, '938.54 GB');
       _expectFullyShown(tester, '1024.00 GB');
@@ -393,7 +393,7 @@ void main() {
       // expiry's right edge and the card's right edge —
       // the cell now carries the card's u(14) right
       // inset, so demand at least 10 design units of it.
-      final dateRect = tester.getRect(find.text('2027-11-22'));
+      final dateRect = tester.getRect(find.text('2028-06-30'));
       final daysRect = tester.getRect(find.text('(348 天)'));
       final expiryRect = dateRect.expandToInclude(daysRect);
       expect(

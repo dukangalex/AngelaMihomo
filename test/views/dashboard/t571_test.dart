@@ -101,7 +101,7 @@ BlockHomeData _fixture(_Taps taps, {bool nodeTesting = false}) {
     toolboxLabel: '工具箱',
     groupLabel: '节点选择',
     groupName: 'PROXY',
-    groupLocation: 'Boulder',
+    groupLocation: 'Example City',
     intranetLabel: '内网 IP',
     intranetValue: '192.16…',
     connectionsLabel: '活跃连接',
@@ -110,7 +110,7 @@ BlockHomeData _fixture(_Taps taps, {bool nodeTesting = false}) {
     todayTrafficValue: '7.13 GB',
     memoryLabel: '内存信息',
     memoryValue: '38.18 MB',
-    nodeName: 'US xtls-reality',
+    nodeName: 'US example-01',
     nodeDelay: nodeTesting ? null : '299 ms',
     nodeTesting: nodeTesting,
     speedTestLabel: '当前节点',
@@ -126,7 +126,7 @@ BlockHomeData _fixture(_Taps taps, {bool nodeTesting = false}) {
     totalLabel: '容量',
     totalValue: '1024.00 GB',
     expiryLabel: '到期',
-    expiryValue: '2027-11-22 (351 天)',
+    expiryValue: '2028-06-30 (568 天)',
     usedLabel: '已用',
     usedValue: '70.65 GB (6.9%)',
     remainingText: '剩余 953.35 GB (93.1%)',
@@ -214,7 +214,7 @@ void main() {
     expect(taps.nodeInfo, 0, reason: 'the button never opens the IP detail');
 
     // The row body still belongs to the detail.
-    await tester.tap(find.text('US xtls-reality'));
+    await tester.tap(find.text('US example-01'));
     expect(taps.nodeInfo, 1);
     expect(taps.testNode, 1);
     expect(tester.takeException(), isNull);

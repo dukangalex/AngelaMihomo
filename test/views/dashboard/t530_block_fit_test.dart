@@ -107,7 +107,7 @@ BlockHomeData _realFixture() {
     toolboxLabel: '工具箱',
     groupLabel: '节点选择',
     groupName: '默认代理',
-    groupLocation: 'Boulder (Downtown)',
+    groupLocation: 'Example City',
     intranetLabel: '内网 IP',
     intranetValue: '192.16…',
     connectionsLabel: '活跃连接',
@@ -116,7 +116,7 @@ BlockHomeData _realFixture() {
     todayTrafficValue: '2.56 GB',
     memoryLabel: '内存信息',
     memoryValue: '40.30 MB',
-    nodeName: 'US xtls-reality',
+    nodeName: 'US example-01',
     nodeDelay: '239 ms',
     speedTestLabel: '当前节点',
     zodiacLabel: '星座主题',
@@ -126,15 +126,15 @@ BlockHomeData _realFixture() {
     updatedLabel: '更新时间',
     updatedAgo: '7 小时前',
     remainingLabel: '剩余',
-    remainingValue: '956.28 GB',
+    remainingValue: '812.50 GB',
     totalLabel: '总量',
     totalValue: '1024.00 GB',
     expiryLabel: '到期',
-    expiryValue: '2027-11-22 (351 天)',
+    expiryValue: '2028-06-30 (568 天)',
     usedLabel: '已用',
-    usedValue: '67.72 GB (6.6%)',
-    remainingText: '剩余 956.28 GB (93.4%)',
-    remainingPctText: '剩余 93.4%',
+    usedValue: '211.50 GB (20.7%)',
+    remainingText: '剩余 812.50 GB (79.3%)',
+    remainingPctText: '剩余 79.3%',
     downLabel: '下行速率',
     upLabel: '上行速率',
     downRate: '82.78 KB/s',
@@ -428,7 +428,7 @@ void main() {
       // 2 — group: three rows, each in its own place.
       final gLabel = tester.getRect(find.text('节点选择'));
       final gName = tester.getRect(find.text('默认代理'));
-      final gLoc = tester.getRect(find.text('Boulder (Downtown)'));
+      final gLoc = tester.getRect(find.text('Example City'));
       expect(gLabel.bottom, lessThanOrEqualTo(gName.top + 1));
       // T605: in the chain card the group row is the
       // sample's row form — label over name at the
@@ -445,22 +445,22 @@ void main() {
       _expectInside(tester, '2.56 GB', piece('todayTraffic'), 'traffic value');
       _expectFullyShown(tester, '40.30 MB');
       _expectInside(tester, '40.30 MB', piece('memory'), 'memory value');
-      _expectFullyShown(tester, '956.28 GB');
-      _expectInside(tester, '956.28 GB', piece('subscription'), 'remaining');
+      _expectFullyShown(tester, '812.50 GB');
+      _expectInside(tester, '812.50 GB', piece('subscription'), 'remaining');
       _expectFullyShown(tester, '1024.00 GB');
       // T614 F: the expiry seats on two lines (date,
       // day count), both fully shown inside the piece.
-      _expectFullyShown(tester, '2027-11-22');
-      _expectFullyShown(tester, '(351 天)');
+      _expectFullyShown(tester, '2028-06-30');
+      _expectFullyShown(tester, '(568 天)');
       _expectInside(
         tester,
-        '2027-11-22',
+        '2028-06-30',
         piece('subscription'),
         'expiry date line',
       );
       _expectInside(
         tester,
-        '(351 天)',
+        '(568 天)',
         piece('subscription'),
         'expiry days line',
       );
@@ -468,7 +468,7 @@ void main() {
 
       // 4 — node line: the delay is back in the row, the
       // test word and the round button never collide.
-      _expectFullyShown(tester, 'US xtls-reality');
+      _expectFullyShown(tester, 'US example-01');
       _expectFullyShown(tester, '239 ms');
       _expectInside(tester, '239 ms', piece('nodeLine'), 'delay in row');
       _expectFullyShown(tester, '当前节点');
@@ -479,7 +479,7 @@ void main() {
         lessThanOrEqualTo(nodeRect.right - 48 * s + 1),
         reason: 'speed-test word runs under the round button',
       );
-      final nameRect = tester.getRect(find.text('US xtls-reality'));
+      final nameRect = tester.getRect(find.text('US example-01'));
       final delayRect = tester.getRect(find.text('239 ms'));
       expect(nameRect.right, lessThanOrEqualTo(delayRect.left + 0.5));
       expect(delayRect.right, lessThanOrEqualTo(speedRect.left + 0.5));
@@ -659,9 +659,9 @@ void main() {
       expect(tester.takeException(), isNull);
       _expectFullyShown(tester, '00:00:24');
       _expectFullyShown(tester, '默认代理');
-      _expectFullyShown(tester, '2027-11-22');
-      _expectFullyShown(tester, '(351 天)');
-      _expectFullyShown(tester, '956.28 GB');
+      _expectFullyShown(tester, '2028-06-30');
+      _expectFullyShown(tester, '(568 天)');
+      _expectFullyShown(tester, '812.50 GB');
       _expectFullyShown(tester, '当前节点');
       expect(tester.takeException(), isNull);
     });

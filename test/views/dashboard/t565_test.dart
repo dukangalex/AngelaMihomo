@@ -101,7 +101,7 @@ BlockHomeData _fixture({
   _Taps? taps,
   bool wheelUpdating = false,
   bool nodeTesting = false,
-  String groupLocation = 'Boulder (Downtown)',
+  String groupLocation = 'Example City',
 }) {
   return BlockHomeData(
     statusLabel: '连接状态',
@@ -129,7 +129,7 @@ BlockHomeData _fixture({
     todayTrafficValue: '2.56 GB',
     memoryLabel: '内存信息',
     memoryValue: '40.30 MB',
-    nodeName: 'US xtls-reality',
+    nodeName: 'US example-01',
     nodeDelay: '239 ms',
     nodeTesting: nodeTesting,
     speedTestLabel: '当前节点',
@@ -140,15 +140,15 @@ BlockHomeData _fixture({
     updatedLabel: '更新时间',
     updatedAgo: '7 小时前',
     remainingLabel: '剩余',
-    remainingValue: '956.28 GB',
+    remainingValue: '812.50 GB',
     totalLabel: '总量',
     totalValue: '1024.00 GB',
     expiryLabel: '到期',
-    expiryValue: '2027-11-22 (351 天)',
+    expiryValue: '2028-06-30 (568 天)',
     usedLabel: '已用',
-    usedValue: '67.72 GB (6.6%)',
-    remainingText: '剩余 956.28 GB (93.4%)',
-    remainingPctText: '剩余 93.4%',
+    usedValue: '211.50 GB (20.7%)',
+    remainingText: '剩余 812.50 GB (79.3%)',
+    remainingPctText: '剩余 79.3%',
     downLabel: '下行速率',
     upLabel: '上行速率',
     downRate: '82.78 KB/s',
@@ -303,7 +303,7 @@ void main() {
 
       final sys = tester.getRect(find.text('系统代理'));
       var band = tester.getRect(find.text('节点选择'));
-      for (final line in ['默认代理', 'Boulder (Downtown)']) {
+      for (final line in ['默认代理', 'Example City']) {
         band = band.expandToInclude(tester.getRect(find.text(line)));
       }
       // T618: subscription chain first, status hub
@@ -350,7 +350,7 @@ void main() {
     });
 
     testWidgets('T565 long node name stays whole ($tag)', (tester) async {
-      const longName = 'Boulder (Downtown) · 第三十六号超长节点名称示例';
+      const longName = 'Example City · 第三十六号超长节点名称示例';
       await _seatStack(
         tester,
         brightness,

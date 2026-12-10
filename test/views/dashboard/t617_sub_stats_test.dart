@@ -78,10 +78,10 @@ BlockHomeData _userData({required String activeZodiac}) {
     toolboxLabel: '工具箱',
     groupLabel: '节点选择',
     groupName: '默认代理',
-    groupLocation: 'Boulder (Downtown)',
+    groupLocation: 'Example City',
     intranetLabel: '内网 IP',
     intranetValue: '192.16…',
-    intranetFootnote: 'HUAWEI-AX3Pro-5G',
+    intranetFootnote: 'HomeWiFi-5G',
     connectionsLabel: '活跃连接',
     connectionsValue: '18',
     connectionsFootnote: 'TCP 18 · UDP 1',
@@ -91,7 +91,7 @@ BlockHomeData _userData({required String activeZodiac}) {
     memoryLabel: '内存信息',
     memoryValue: '52.21 MB',
     memoryFootnote: '核心进程占用',
-    nodeName: 'US xtls-reality',
+    nodeName: 'US example-01',
     nodeDelay: '238 ms',
     speedTestLabel: '测速',
     zodiacLabel: '主题',
@@ -103,15 +103,15 @@ BlockHomeData _userData({required String activeZodiac}) {
     updatedLabel: '更新时间',
     updatedAgo: '2 小时前',
     remainingLabel: '剩余',
-    remainingValue: '929.66 GB',
+    remainingValue: '812.50 GB',
     totalLabel: '总量',
     totalValue: '1024.00 GB',
     expiryLabel: '到期',
-    expiryValue: '2027-11-22 (346 天)',
+    expiryValue: '2028-06-30 (568 天)',
     usedLabel: '已用',
-    usedValue: '94.34 GB (9.2%)',
-    remainingText: '剩余 929.66 GB (90.8%)',
-    remainingPctText: '剩余 90.8%',
+    usedValue: '211.50 GB (20.7%)',
+    remainingText: '剩余 812.50 GB (79.3%)',
+    remainingPctText: '剩余 79.3%',
     downLabel: '下行速率',
     upLabel: '上行速率',
     downRate: '0.00 B/s',
@@ -243,7 +243,7 @@ Text _textOf(WidgetTester tester, String value) =>
     tester.widget<Text>(find.text(value).first);
 
 void _probe(WidgetTester tester, String tag) {
-  for (final v in ['929.66 GB', '1024.00 GB', '2027-11-22', '(346 天)']) {
+  for (final v in ['812.50 GB', '1024.00 GB', '2028-06-30', '(568 天)']) {
     final t = _textOf(tester, v);
     final r = tester.getRect(find.text(v).first);
     // ignore: avoid_print
@@ -260,7 +260,7 @@ void _probe(WidgetTester tester, String tag) {
   print(
     'T617 $tag rates down=${tester.getRect(find.text('0.00 B/s').first)} '
     'up=${tester.getRect(find.text('0.00 B/s').last)} '
-    'usedLinePresent=${find.text('已用 94.34 GB (9.2%)').evaluate().isNotEmpty}',
+    'usedLinePresent=${find.text('已用 211.50 GB (20.7%)').evaluate().isNotEmpty}',
   );
 }
 
@@ -268,7 +268,7 @@ void _expectNoOverlap(WidgetTester tester) {
   final name = tester.getRect(find.text('Mango Network  SUB'));
   final upRate = tester.getRect(find.text('0.00 B/s').last);
   // T623: duplicate used/remaining line removed.
-  expect(find.text('已用 94.34 GB (9.2%)'), findsNothing);
+  expect(find.text('已用 211.50 GB (20.7%)'), findsNothing);
   final used = tester.getRect(find.text('节点选择').first);
   for (final label in ['剩余', '总量', '到期']) {
     final r = tester.getRect(find.text(label).first);
@@ -280,7 +280,7 @@ void _expectNoOverlap(WidgetTester tester) {
       reason: '$label strikes the group row',
     );
   }
-  for (final v in ['929.66 GB', '1024.00 GB', '2027-11-22', '(346 天)']) {
+  for (final v in ['812.50 GB', '1024.00 GB', '2028-06-30', '(568 天)']) {
     final r = tester.getRect(find.text(v).first);
     expect(
       r.bottom,
@@ -311,8 +311,8 @@ void main() {
       expect(tester.takeException(), isNull);
       _probe(tester, tag);
       await _capture(tester, key, '$_prefix-phone-$tag-sagittarius');
-      final date = _textOf(tester, '2027-11-22');
-      for (final v in ['929.66 GB', '1024.00 GB']) {
+      final date = _textOf(tester, '2028-06-30');
+      for (final v in ['812.50 GB', '1024.00 GB']) {
         final t = _textOf(tester, v);
         expect(
           (t.style!.fontSize! - date.style!.fontSize!).abs(),
@@ -336,8 +336,8 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     _probe(tester, 'font14');
-    final date = _textOf(tester, '2027-11-22');
-    for (final v in ['929.66 GB', '1024.00 GB']) {
+    final date = _textOf(tester, '2028-06-30');
+    for (final v in ['812.50 GB', '1024.00 GB']) {
       expect(
         (_textOf(tester, v).style!.fontSize! - date.style!.fontSize!).abs(),
         lessThanOrEqualTo(0.5),
@@ -396,8 +396,8 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     _probe(tester, 'desktop');
-    final date = _textOf(tester, '2027-11-22');
-    for (final v in ['929.66 GB', '1024.00 GB']) {
+    final date = _textOf(tester, '2028-06-30');
+    for (final v in ['812.50 GB', '1024.00 GB']) {
       final t = _textOf(tester, v);
       expect(
         (t.style!.fontSize! - date.style!.fontSize!).abs(),
