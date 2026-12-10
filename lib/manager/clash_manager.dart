@@ -55,11 +55,18 @@ class _ClashContainerState extends ConsumerState<ClashManager>
         unawaited(
           globalState.appController
               .handleChangeProfile(
-                // chain.13 semantics: desktop profile change always hard
-                // restarts; fullRestart is upstream's mode-gated subset of
-                // the same condition.
-                hardRestart:
-                    fullRestart || (system.isDesktop && profileChanged),
+                // T628/C5: desktop profile switch hot-applies by
+                // default. The old unconditional hard restart tore
+                // down TUN and every listener, cleared runTime
+                // (which made ProxyManager remove the system
+                // proxy), and killed the core process — a fully
+                // direct window on every switch. Hot apply keeps
+                // TUN (equal config retains the listener, changed
+                // config recreates it after prepare), keeps the
+                // system proxy (mixed port is patch-level, stable
+                // across profiles), and only the user's explicit
+                // fullRestart switch mode still restarts the core.
+                hardRestart: fullRestart,
                 profileChanged: profileChanged,
                 previousProfileId: prev?.a,
                 requestedProfileId: next.a,
@@ -147,6 +154,7 @@ class _ClashContainerState extends ConsumerState<ClashManager>
   void onLog(Log log) {
     globalState.appController.addLog(log);
     if (log.logLevel == LogLevel.error &&
+        !isSelfRecoveringTransitionError(log.payload) &&
         _errorToastDeduper.shouldShow(log.payload)) {
       globalState.showNotifier(log.payload);
     }

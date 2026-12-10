@@ -310,6 +310,21 @@ class ClashCore {
     );
   }
 
+  /// Raw Android VPN options fingerprint (T628); empty when the
+  /// transport cannot provide it (desktop, unconfigured core).
+  Future<String> getAndroidVpnOptionsRaw() async {
+    final handler = clashInterface;
+    if (handler is AndroidClashInterface) {
+      try {
+        return await (handler as AndroidClashInterface)
+            .getAndroidVpnOptionsRaw();
+      } catch (_) {
+        return '';
+      }
+    }
+    return '';
+  }
+
   Future<List<Group>> getProxiesGroups() async {
     final proxiesRaw = await clashInterface.getProxies();
     if (proxiesRaw.isEmpty) return [];

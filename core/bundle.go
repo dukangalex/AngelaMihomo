@@ -9,6 +9,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"sync"
 	"time"
 
 	"github.com/metacubex/mihomo/config"
@@ -202,6 +203,14 @@ type bundledRuleSetLedgerEntry struct {
 	// Bundle is the hex SHA-256 of the BundleMRS.7z file the
 	// target's state was last legitimized against.
 	Bundle string `json:"bundle"`
+	// Content is the hex SHA-256 of the bundle entry bytes the
+	// target was legitimized to hold (T628). With it, a preload
+	// whose targets all still match can verify from the ledger
+	// alone and never open the archive — opening BundleMRS.7z
+	// (tens of thousands of entries) plus decompressing every
+	// seeded set was the bulk of the ~1.2-1.8 s prepare that
+	// used to run with the VPN already stopped.
+	Content string `json:"content,omitempty"`
 }
 
 type bundledRuleSetLedger struct {
@@ -265,12 +274,103 @@ func (l *bundledRuleSetLedger) save(currentTargets map[string]bool) {
 // bundle refreshes — are adopted silently and not counted. A
 // provider whose bundle entry is missing keeps whatever file it
 // already has.
+// The bundle archive digest is cached against the archive's
+// size+mtime (T628): hashing the whole BundleMRS.7z on every
+// setup was part of the prepare cost, and the archive only
+// changes when the app ships a new one.
+var (
+	bundleDigestMu    sync.Mutex
+	bundleDigestPath  string
+	bundleDigestSize  int64
+	bundleDigestMtime time.Time
+	bundleDigestValue string
+)
+
+func cachedBundleDigest() string {
+	bundlePath := constant.Path.BundleMRS()
+	info, err := os.Stat(bundlePath)
+	if err != nil {
+		return ""
+	}
+	bundleDigestMu.Lock()
+	defer bundleDigestMu.Unlock()
+	if bundleDigestPath == bundlePath &&
+		bundleDigestSize == info.Size() &&
+		bundleDigestMtime.Equal(info.ModTime()) &&
+		bundleDigestValue != "" {
+		return bundleDigestValue
+	}
+	bundleBytes, err := os.ReadFile(bundlePath)
+	if err != nil {
+		return ""
+	}
+	sum := sha256.Sum256(bundleBytes)
+	bundleDigestPath = bundlePath
+	bundleDigestSize = info.Size()
+	bundleDigestMtime = info.ModTime()
+	bundleDigestValue = hex.EncodeToString(sum[:])
+	return bundleDigestValue
+}
+
 func preloadBundledRuleSets(rawCfg *config.RawConfig) int {
 	targets := collectBundledRuleSetTargets(rawCfg, false)
 	if len(targets) == 0 {
 		return 0
 	}
 	start := time.Now()
+	// The bundle archive's own digest identifies its generation
+	// for the provenance ledger. Without it (the file vanished)
+	// every divergence stays unexplained, which is the
+	// pre-T615 behavior.
+	bundleDigest := cachedBundleDigest()
+	ledger := loadBundledRuleSetLedger()
+	ledgerDirty := false
+	recordState := func(target, contentHash string) {
+		if bundleDigest == "" {
+			return
+		}
+		entry, ok := ledger.Entries[target]
+		if !ok || entry.Bundle != bundleDigest || entry.Content != contentHash {
+			ledger.Entries[target] = bundledRuleSetLedgerEntry{
+				Bundle:  bundleDigest,
+				Content: contentHash,
+			}
+			ledgerDirty = true
+		}
+	}
+
+	// Fast path (T628): a target the ledger already legitimized
+	// against this bundle generation, whose on-disk bytes still
+	// hash to the recorded bundle content, is verified without
+	// opening the archive. Only targets that fail this check —
+	// first sighting, bundle refresh, divergence, missing file —
+	// go through extraction below, with the same classification
+	// as before. The ledger remains bookkeeping, not a trust
+	// anchor: the check is still byte-hash against the recorded
+	// bundle content, and any mismatch falls back to the bundle.
+	wanted := map[string][]string{}
+	verified := 0
+	for entry, paths := range targets {
+		for _, target := range paths {
+			record, known := ledger.Entries[target]
+			if bundleDigest != "" && known &&
+				record.Bundle == bundleDigest && record.Content != "" {
+				if current, err := os.ReadFile(target); err == nil {
+					sum := sha256.Sum256(current)
+					if hex.EncodeToString(sum[:]) == record.Content {
+						verified++
+						continue
+					}
+				}
+			}
+			wanted[entry] = append(wanted[entry], target)
+		}
+	}
+	if len(wanted) == 0 {
+		log.Infoln("[APP] preload bundled rule sets: %d verified from ledger in %s", verified, time.Since(start).Round(time.Millisecond))
+		return 0
+	}
+
 	reader, err := sevenzip.OpenReader(constant.Path.BundleMRS())
 	if err != nil {
 		log.Warnln("[APP] open bundle file error: %v", err)
@@ -278,33 +378,12 @@ func preloadBundledRuleSets(rawCfg *config.RawConfig) int {
 	}
 	defer reader.Close()
 
-	// The bundle archive's own digest identifies its generation
-	// for the provenance ledger. Without it (the file vanished
-	// between the checks above) every divergence stays
-	// unexplained, which is the pre-T615 behavior.
-	bundleDigest := ""
-	if bundleBytes, err := os.ReadFile(constant.Path.BundleMRS()); err == nil {
-		sum := sha256.Sum256(bundleBytes)
-		bundleDigest = hex.EncodeToString(sum[:])
-	}
-	ledger := loadBundledRuleSetLedger()
-	ledgerDirty := false
-	recordState := func(target string) {
-		if bundleDigest == "" {
-			return
-		}
-		if entry, ok := ledger.Entries[target]; !ok || entry.Bundle != bundleDigest {
-			ledger.Entries[target] = bundledRuleSetLedgerEntry{Bundle: bundleDigest}
-			ledgerDirty = true
-		}
-	}
-
 	extracted := 0
 	restored := 0
 	adopted := 0
 	for _, file := range reader.File {
-		paths, wanted := targets[path.Clean(filepath.ToSlash(file.Name))]
-		if !wanted {
+		paths, isWanted := wanted[path.Clean(filepath.ToSlash(file.Name))]
+		if !isWanted {
 			continue
 		}
 		content, err := file.Open()
@@ -322,7 +401,7 @@ func preloadBundledRuleSets(rawCfg *config.RawConfig) int {
 		for _, target := range paths {
 			if current, err := os.ReadFile(target); err == nil {
 				if sha256.Sum256(current) == bundleSum {
-					recordState(target)
+					recordState(target, hex.EncodeToString(bundleSum[:]))
 					continue
 				}
 				// Classify the divergence before replacing the
@@ -336,7 +415,7 @@ func preloadBundledRuleSets(rawCfg *config.RawConfig) int {
 					log.Warnln("[APP] write bundled rule set %s error: %v", target, err)
 					continue
 				}
-				recordState(target)
+				recordState(target, hex.EncodeToString(bundleSum[:]))
 				if explained {
 					adopted++
 					log.Infoln("[APP] bundled rule set %s adopted from bundle (legacy copy or bundle refresh)", target)
@@ -350,7 +429,7 @@ func preloadBundledRuleSets(rawCfg *config.RawConfig) int {
 				log.Warnln("[APP] write bundled rule set %s error: %v", target, err)
 				continue
 			}
-			recordState(target)
+			recordState(target, hex.EncodeToString(bundleSum[:]))
 			extracted++
 		}
 	}

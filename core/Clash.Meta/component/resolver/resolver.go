@@ -71,7 +71,10 @@ func LookupIPv4WithResolver(ctx context.Context, host string, r Resolver) ([]net
 		if ip.Is4() {
 			return []netip.Addr{ip}, nil
 		}
-		return []netip.Addr{}, ErrIPVersion
+		// T628: name the mismatch — a bare "ip version error"
+		// gave no hint that the node's literal server address
+		// contradicts its ip-version setting.
+		return []netip.Addr{}, fmt.Errorf("%w: %s is an IPv6 address, IPv4 was requested", ErrIPVersion, host)
 	}
 
 	if r != nil && r.Invalid() {
@@ -121,7 +124,7 @@ func LookupIPv6WithResolver(ctx context.Context, host string, r Resolver) ([]net
 		if ip.Is6() {
 			return []netip.Addr{ip}, nil
 		}
-		return nil, ErrIPVersion
+		return nil, fmt.Errorf("%w: %s is an IPv4 address, IPv6 was requested", ErrIPVersion, host)
 	}
 
 	if r != nil && r.Invalid() {

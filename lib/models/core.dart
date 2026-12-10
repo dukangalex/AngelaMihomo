@@ -40,6 +40,13 @@ abstract class SetupParams with _$SetupParams {
     @JsonKey(name: 'age-secret-key') @Default('') String ageSecretKey,
     @JsonKey(name: 'scripted-config') @Default('') String scriptedConfig,
     Map<String, dynamic>? patch,
+    // T628: bypass the core's unchanged-config skip (explicit
+    // setups whose purpose is to re-read state outside the
+    // setup key: geo refresh, TUN override, core restart).
+    @Default(false) bool force,
+    // T628: why this setup was requested; logged by the core
+    // with the setup line for rebuild attribution.
+    @Default('') String reason,
   }) = _SetupParams;
 
   factory SetupParams.fromJson(Map<String, dynamic> json) =>
@@ -51,6 +58,13 @@ abstract class SetupResult with _$SetupResult {
   const factory SetupResult({
     @Default('') String message,
     @Default('') String global,
+    // T628: whether the new configuration reached ApplyConfig.
+    // A prepare-stage failure (applied=false) leaves the
+    // previously applied configuration intact.
+    @Default(false) bool applied,
+    // T628: the core skipped an unchanged setup; the running
+    // configuration already is this configuration.
+    @Default(false) bool skipped,
     // T578: subscription rules the patch layer retargeted off
     // DIRECT (or a direct-only group) onto the proxy path
     // because they were not China/private rules.

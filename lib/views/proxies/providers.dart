@@ -53,10 +53,12 @@ Future<void> updateExternalProviders(
   final titleMedium = context.textTheme.titleMedium;
   await Future.wait(updateProviders);
   globalState.appController.updateGroupsDebounce();
-  final hasRuleProvider = providers.any((p) => p.type == 'Rule');
-  if (hasRuleProvider) {
-    globalState.appController.applyProfileDebounce(silence: true);
-  }
+  // T628: no profile re-apply after a provider update. The
+  // core's provider Update swaps the rule strategy in place
+  // (and re-verifies bundle-seeded files first), so the old
+  // unconditional apply only rebuilt the whole VPN — on
+  // Android a ~2 s stop/start with a transitioning error
+  // burst — to change nothing.
   if (messages.isNotEmpty) {
     globalState.showMessage(
       title: appLocalizations.tip,
@@ -242,9 +244,8 @@ class ProviderItem extends StatelessWidget {
       await clashCore.getExternalProvider(provider.name),
     );
     globalState.appController.updateGroupsDebounce();
-    if (provider.type == 'Rule') {
-      globalState.appController.applyProfileDebounce(silence: true);
-    }
+    // T628: rule updates take effect in the core directly;
+    // see updateExternalProviders.
   }
 
   Future<void> _handleSideLoadProvider() async {
@@ -267,9 +268,9 @@ class ProviderItem extends StatelessWidget {
       if (message.isNotEmpty) throw message;
     });
     globalState.appController.updateGroupsDebounce();
-    if (provider.type == 'Rule') {
-      globalState.appController.applyProfileDebounce(silence: true);
-    }
+    // T628: side-loads take effect in the core directly (seeded
+    // rule sets are restored from the bundle core-side); see
+    // updateExternalProviders.
   }
 
   Future<void> _handleViewProviderContent(BuildContext context) async {

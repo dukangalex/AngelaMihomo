@@ -232,7 +232,7 @@ func TestSetupConfigClosesReplacedWireGuard(t *testing.T) {
 		return path
 	}
 
-	if _, _, err := setupConfig(&SetupParams{ProfilePath: write("a.yaml", t461ProfileA), TestURL: "http://127.0.0.1/"}); err != nil {
+	if _, _, _, _, err := setupConfig(&SetupParams{ProfilePath: write("a.yaml", t461ProfileA), TestURL: "http://127.0.0.1/"}); err != nil {
 		t.Fatalf("setup A failed: %v", err)
 	}
 	wg := tunnel.Proxies()["Cloudflare WARP"]
@@ -244,7 +244,7 @@ func TestSetupConfigClosesReplacedWireGuard(t *testing.T) {
 		t.Fatalf("WG runCtx already canceled right after setup A: %v", err)
 	}
 
-	if _, _, err := setupConfig(&SetupParams{ProfilePath: write("b.yaml", t461ProfileB), TestURL: "http://127.0.0.1/"}); err != nil {
+	if _, _, _, _, err := setupConfig(&SetupParams{ProfilePath: write("b.yaml", t461ProfileB), TestURL: "http://127.0.0.1/"}); err != nil {
 		t.Fatalf("setup B failed: %v", err)
 	}
 	if _, ok := tunnel.Proxies()["Cloudflare WARP"]; ok {
