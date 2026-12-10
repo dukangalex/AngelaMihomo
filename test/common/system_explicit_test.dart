@@ -245,6 +245,10 @@ void main() {
     expect(rules, contains('IP-CIDR,192.168.0.0/16,DIRECT,no-resolve'));
     expect(rules, contains('IP-CIDR6,fc00::/7,DIRECT,no-resolve'));
     expect(rules, contains('DOMAIN-SUFFIX,home.arpa,DIRECT'));
+    // T633: 内网（tailnet）与局域网同属直连例外。
+    expect(rules, contains('DOMAIN-SUFFIX,ts.net,DIRECT'));
+    expect(rules, contains('IP-CIDR,100.64.0.0/10,DIRECT,no-resolve'));
+    expect(rules, contains('IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve'));
   });
 
   test('WebRTC blocker covers STUN/TURN domains and UDP port ranges', () {

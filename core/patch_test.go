@@ -147,7 +147,8 @@ rules:
 	if got := rawCfg.ProxyGroup[0]["tolerance"]; got != 50 {
 		t.Errorf("tolerance = %v (%T)", got, got)
 	}
-	wantRules := []string{"DOMAIN,q.com,REJECT", "DOMAIN,a.com,PASS", "MATCH,Main"}
+	// T633: built-in intranet direct follows the leading safety block.
+	wantRules := []string{"DOMAIN,q.com,REJECT", "DOMAIN-SUFFIX,ts.net,DIRECT", "IP-CIDR,100.64.0.0/10,DIRECT,no-resolve", "IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve", "DOMAIN,a.com,PASS", "MATCH,Main"}
 	if !reflect.DeepEqual(rawCfg.Rule, wantRules) {
 		t.Errorf("rules = %v", rawCfg.Rule)
 	}
@@ -290,7 +291,9 @@ func TestApplyPatchLinuxRouteExclude(t *testing.T) {
 		{true, "mode: rule\n", general, true},
 		{false, "mode: rule\n", general, false},
 		{true, "routing-mark: 6666\n", general, false},
-		{true, "mode: rule\n", `{"general":{"tun":{"enable":true,"auto-redirect":true,"route-exclude-address":[]}}}`, false},
+		// T633: even an empty user list gains the intranet prefixes,
+		// so the route-exclude set is still created on Linux.
+		{true, "mode: rule\n", `{"general":{"tun":{"enable":true,"auto-redirect":true,"route-exclude-address":[]}}}`, true},
 		{true, "mode: rule\n", `{"general":{"tun":{"enable":true,"auto-redirect":false,"route-exclude-address":["192.168.0.0/16"]}}}`, false},
 	}
 	for index, item := range cases {
@@ -686,7 +689,8 @@ rules:
 	if _, ok := groups["Stream"]; !ok || len(groups["Auto"]) != 0 {
 		t.Fatalf("source groups should stay: %v", groups)
 	}
-	want := []string{"DOMAIN,hk.com,PASS", "DOMAIN,media.com,PASS", "DOMAIN,stream.com,Stream", "MATCH,Main"}
+	// T633: built-in intranet direct heads the assembled list.
+	want := []string{"DOMAIN-SUFFIX,ts.net,DIRECT", "IP-CIDR,100.64.0.0/10,DIRECT,no-resolve", "IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve", "DOMAIN,hk.com,PASS", "DOMAIN,media.com,PASS", "DOMAIN,stream.com,Stream", "MATCH,Main"}
 	if !reflect.DeepEqual(rawCfg.Rule, want) {
 		t.Fatalf("rules: %v", rawCfg.Rule)
 	}
@@ -1402,6 +1406,10 @@ func TestSystemExplicitPatchKeepsSourceSafetyBlocks(t *testing.T) {
 		"DOMAIN-SUFFIX,corp.example,REJECT",
 		"DOMAIN,blocked.corp.example,REJECT",
 		"RULE-SET,blocked-corp,REJECT",
+		// T633: built-in intranet direct follows the safety blocks.
+		"DOMAIN-SUFFIX,ts.net,DIRECT",
+		"IP-CIDR,100.64.0.0/10,DIRECT,no-resolve",
+		"IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve",
 		"GEOSITE,geolocation-cn,DIRECT",
 		"GEOIP,CN,DIRECT,no-resolve",
 		"IP-CIDR,192.168.0.0/16,DIRECT,no-resolve",
@@ -1481,7 +1489,9 @@ rules:
 	if got := findProxy(t, raw.Proxy, "Other")["dialer-proxy"]; got != "Native Entry" {
 		t.Fatalf("unrelated native chain changed: %v", got)
 	}
-	if !reflect.DeepEqual(raw.Rule, beforeRules) {
+	// T633: the only rule change is the built-in intranet direct head.
+	wantRules := append(append([]string{}, intranetDirectRules...), beforeRules...)
+	if !reflect.DeepEqual(raw.Rule, wantRules) {
 		t.Fatalf("unrelated routing rules changed: %#v", raw.Rule)
 	}
 	parsed, err := config.ParseRawConfig(raw)
@@ -1646,7 +1656,16 @@ func TestSystemExplicitKeepsBuiltinLoopbackProtection(t *testing.T) {
 	// so the tail fails closed — MATCH,DIRECT becomes MATCH,REJECT.
 	// The loopback DIRECT rule itself is the private-range
 	// exception and is kept verbatim.
-	want := []string{safety, "IP-CIDR,127.0.0.0/8,DIRECT,no-resolve", "MATCH,REJECT"}
+	// T633: built-in intranet direct sits after the leading safety
+	// block, ahead of the loopback direct rule.
+	want := []string{
+		safety,
+		"DOMAIN-SUFFIX,ts.net,DIRECT",
+		"IP-CIDR,100.64.0.0/10,DIRECT,no-resolve",
+		"IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve",
+		"IP-CIDR,127.0.0.0/8,DIRECT,no-resolve",
+		"MATCH,REJECT",
+	}
 	if !reflect.DeepEqual(raw.Rule, want) {
 		t.Fatalf("rules = %#v, want %#v", raw.Rule, want)
 	}
@@ -2203,20 +2222,21 @@ func TestApplyPatchHugeRuleSet(t *testing.T) {
 		t.Fatal(err)
 	}
 	rules := rawCfg.Rule
-	if len(rules) != total+3 {
-		t.Fatalf("merged rule count = %d, want %d", len(rules), total+3)
+	// T633: +3 built-in intranet direct rules at the head.
+	if len(rules) != total+6 {
+		t.Fatalf("merged rule count = %d, want %d", len(rules), total+6)
 	}
 	// T601 (F2-4): the fixture defines no proxy-capable group, so
 	// every DIRECT target fails closed to REJECT; the merge order
 	// and count this test guards are unchanged.
-	if rules[0] != "DOMAIN,vip.com,PROXY" || rules[1] != "DOMAIN,cdn.com,REJECT" {
-		t.Errorf("prepend rules not first: %q, %q", rules[0], rules[1])
+	if rules[0] != "DOMAIN-SUFFIX,ts.net,DIRECT" || rules[3] != "DOMAIN,vip.com,PROXY" || rules[4] != "DOMAIN,cdn.com,REJECT" {
+		t.Errorf("intranet/prepend rules not first: %q, %q, %q", rules[0], rules[3], rules[4])
 	}
-	if rules[2] != "DOMAIN-KEYWORD,google,PROXY" {
-		t.Errorf("override rule not after prepend: %q", rules[2])
+	if rules[5] != "DOMAIN-KEYWORD,google,PROXY" {
+		t.Errorf("override rule not after prepend: %q", rules[5])
 	}
-	if rules[3] != "DOMAIN-SUFFIX,site-0.com,REJECT" {
-		t.Errorf("first profile rule displaced: %q", rules[3])
+	if rules[6] != "DOMAIN-SUFFIX,site-0.com,REJECT" {
+		t.Errorf("first profile rule displaced: %q", rules[6])
 	}
 	if rules[len(rules)-2] != fmt.Sprintf("DOMAIN-SUFFIX,site-%d.com,REJECT", total-2) {
 		t.Errorf("last profile rule displaced: %q", rules[len(rules)-2])

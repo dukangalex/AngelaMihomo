@@ -390,7 +390,21 @@ void main() {
     expect(plain.content, isNot(contains('SRC-IP-CIDR,100.64.0.0/10,默认代理')));
     expect(plain.content, contains('DOMAIN-SUFFIX,tailscale.com,远控工具'));
     expect(plain.content, contains('DOMAIN-SUFFIX,tailscale.io,远控工具'));
-    expect(plain.content, contains('DOMAIN-SUFFIX,ts.net,远控工具'));
+    // T633: ts.net 属自有内网，前置规则恒直连，不再进远控工具组。
+    expect(
+      plain.content,
+      isNot(contains('DOMAIN-SUFFIX,ts.net,远控工具')),
+    );
+    expect(plain.content, contains('DOMAIN-SUFFIX,ts.net,直连'));
+    expect(
+      plain.content,
+      contains('IP-CIDR,100.64.0.0/10,DIRECT,no-resolve'),
+    );
+    expect(plain.content, contains("'+.ts.net': ['system']"));
+    expect(
+      plain.content,
+      contains("'100.64.0.0/10', 'fd7a:115c:a1e0::/48'"),
+    );
     expect(
       plain.content,
       contains(

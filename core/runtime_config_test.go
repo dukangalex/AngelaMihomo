@@ -87,7 +87,8 @@ rules:
 	}
 	// T601 (F2-4): the profile has a leaf proxy but no proxy-capable
 	// group, so the DIRECT targets fail closed to REJECT.
-	if !strings.Contains(out, "\nmode: rule\nrules:\n  - DOMAIN,a.com,REJECT\n  - MATCH,REJECT\n") {
+	// T633: built-in intranet direct heads the rule list.
+	if !strings.Contains(out, "\nmode: rule\nrules:\n  - DOMAIN-SUFFIX,ts.net,DIRECT\n  - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve\n  - IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve\n  - DOMAIN,a.com,REJECT\n  - MATCH,REJECT\n") {
 		t.Fatalf("patched fields not in place:\n%s", out)
 	}
 	for _, line := range []string{"\nmixed-port: 7891\n", "\nlog-level: info\n"} {
@@ -173,7 +174,8 @@ func TestRuntimeConfigScriptedExplicitPriorityAndSourceUnchanged(t *testing.T) {
 	// T601 (F2-4): no proxy-capable group exists in this fixture, so
 	// the prepended DIRECT rule fails closed to REJECT; the Proxy
 	// targets (unknown names count as proxy evidence) are untouched.
-	want := []string{"DOMAIN-SUFFIX,other.example,REJECT", "GEOSITE,geolocation-cn,DIRECT", "GEOIP,CN,DIRECT,no-resolve", "DOMAIN-SUFFIX,service.example,Proxy", "IP-CIDR,8.8.8.8/32,Proxy,no-resolve", "MATCH,Proxy"}
+	// T633: built-in intranet direct heads the assembled list.
+	want := []string{"DOMAIN-SUFFIX,ts.net,DIRECT", "IP-CIDR,100.64.0.0/10,DIRECT,no-resolve", "IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve", "DOMAIN-SUFFIX,other.example,REJECT", "GEOSITE,geolocation-cn,DIRECT", "GEOIP,CN,DIRECT,no-resolve", "DOMAIN-SUFFIX,service.example,Proxy", "IP-CIDR,8.8.8.8/32,Proxy,no-resolve", "MATCH,Proxy"}
 	if !reflect.DeepEqual(cfg.Rule, want) {
 		t.Fatalf("rules = %#v; want %#v", cfg.Rule, want)
 	}
