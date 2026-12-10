@@ -3490,7 +3490,22 @@ class BlockHomePanel extends StatelessWidget {
           gapScale,
           subHasUsage: data.remainingValue != null,
         );
-        final scale = constraints.maxWidth / layout.size.width;
+        // T607 (FlClash column-cap absorption, study
+        // §6.3): the wide kind's scale is capped at
+        // the design size. The wide grid is a fixed
+        // design space, so proportions never distort —
+        // but past the design width the whole panel
+        // would magnify without bound (a 4K window at
+        // 1.5x, an ultrawide beyond that). Capped, the
+        // surplus becomes centred margins instead of
+        // ever-larger cards; at or below the design
+        // width nothing changes for any kind.
+        final rawScale = constraints.maxWidth / layout.size.width;
+        final scale = desktop ? math.min(rawScale, 1.0) : rawScale;
+        final panelWidth = layout.size.width * scale;
+        final surplusLeft = (constraints.maxWidth - panelWidth) / 2;
+        Rect seat(Rect rect) =>
+            _scaleRect(rect, scale).translate(surplusLeft, 0);
         final ink = _BlockInk(
           scale: scale,
           palette: palette,
@@ -3503,7 +3518,11 @@ class BlockHomePanel extends StatelessWidget {
           height: layout.size.height * scale,
           child: Stack(
             children: [
-              Positioned.fill(
+              Positioned(
+                left: surplusLeft,
+                width: panelWidth,
+                top: 0,
+                bottom: 0,
                 child: CustomPaint(
                   painter: _BlockPainter(
                     pieces: layout.pieces,
@@ -3518,7 +3537,7 @@ class BlockHomePanel extends StatelessWidget {
               ),
               for (final piece in layout.pieces)
                 Positioned.fromRect(
-                  rect: _scaleRect(piece.rect, scale),
+                  rect: seat(piece.rect),
                   child: _PieceContent(
                     piece: piece.piece,
                     desktop: desktop,
@@ -3532,7 +3551,7 @@ class BlockHomePanel extends StatelessWidget {
               for (final piece in layout.pieces)
                 if (_wholePieceTap(piece.piece) != null)
                   Positioned.fromRect(
-                    rect: _scaleRect(piece.rect, scale),
+                    rect: seat(piece.rect),
                     child: GestureDetector(
                       behavior: HitTestBehavior.translucent,
                       onTap: _wholePieceTap(piece.piece),
@@ -3551,7 +3570,7 @@ class BlockHomePanel extends StatelessWidget {
               for (final piece in layout.pieces)
                 if (piece.piece == BlockPiece.nodeLine)
                   Positioned.fromRect(
-                    rect: _scaleRect(_nodeTestZone(piece.rect, desktop), scale),
+                    rect: seat(_nodeTestZone(piece.rect, desktop)),
                     child: GestureDetector(
                       behavior: HitTestBehavior.translucent,
                       onTap: data.onTestNode,
@@ -3570,9 +3589,8 @@ class BlockHomePanel extends StatelessWidget {
                 if (piece.piece == BlockPiece.tun ||
                     piece.piece == BlockPiece.sysProxy)
                   Positioned.fromRect(
-                    rect: _scaleRect(
+                    rect: seat(
                       _switchZone(piece.rect, piece.piece, desktop),
-                      scale,
                     ),
                     child: GestureDetector(
                       behavior: HitTestBehavior.translucent,
@@ -4609,74 +4627,97 @@ class _PieceContent extends StatelessWidget {
 
   Widget _nodeLine(bool testing) {
     if (desktop) {
-      // Sample geometry: bolt glyph centre
-      // (75, 90); name baseline 82 and latency
-      // baseline 158 stacked at x=165; the test
-      // word on baseline 154 at x=405; the target
-      // button centred at (620, 90), diameter 92.
-      return Stack(
-        children: [
-          Positioned(
-            left: u(39),
-            top: u(43),
-            child: Icon(
-              Icons.bolt_outlined,
-              size: u(72),
-              color: palette.accent,
-            ),
-          ),
-          Positioned(
-            left: u(165),
-            top: u(12.1),
-            right: u(120),
-            child: _fit(
-              data.nodeName,
-              58,
-              ink.title,
-              weight: FontWeight.w700,
-              emoji: true,
-            ),
-          ),
-          if (data.nodeDelay != null || testing)
-            Positioned(
-              left: u(165),
-              top: u(92.3),
-              width: u(230),
-              child: _DelayReadout(
-                testing: testing,
-                value: data.nodeDelay,
-                testingChild: _fit(
-                  data.testingLabel,
-                  54,
-                  palette.valueColor,
-                  weight: FontWeight.w800,
-                ),
-                valueChild: data.nodeDelay == null
-                    ? null
-                    : _fit(
-                        data.nodeDelay!,
-                        54,
-                        palette.valueColor,
-                        weight: FontWeight.w800,
-                      ),
+      // T607 (user's desktop fullscreen screenshot,
+      // 2026-12-09): flow layout, the phone branch's
+      // pattern at desktop sizes. The old absolute
+      // seats were drawn for the retired sample's row
+      // width; in the five-cluster composition the
+      // subscription column is narrower, so the fixed
+      // seats (test word ending at 595, button from
+      // width − 126) let the compass button ride onto
+      // the latency and the test word. Now the button
+      // keeps its exact seat (right 34, diameter 92,
+      // vertically centred in the 158-high row — the
+      // _nodeTestZone contract) and every text element
+      // flexes in the space left of it with real gaps:
+      // bolt / name over latency + test word / button,
+      // nothing truncated, nothing overlapped, at any
+      // row width. The whole row rides the T530 safety
+      // net (_net, right-anchored so the button's seat
+      // survives the scale-down): at the font-scale
+      // clamp the stacked name + latency outgrow the
+      // row's height, and the net shrinks the row as
+      // one unit instead of letting the lines crowd —
+      // at the design scale it is a no-op.
+      return _net(
+        Padding(
+        padding: EdgeInsets.only(left: u(39), right: u(34)),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Icon(Icons.bolt_outlined, size: u(72), color: palette.accent),
+            SizedBox(width: u(54)),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _fit(
+                    data.nodeName,
+                    58,
+                    ink.title,
+                    weight: FontWeight.w700,
+                    emoji: true,
+                  ),
+                  SizedBox(height: u(10)),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      if (data.nodeDelay != null || testing) ...[
+                        Flexible(
+                          child: _DelayReadout(
+                            testing: testing,
+                            value: data.nodeDelay,
+                            testingChild: _fit(
+                              data.testingLabel,
+                              54,
+                              palette.valueColor,
+                              weight: FontWeight.w800,
+                            ),
+                            valueChild: data.nodeDelay == null
+                                ? null
+                                : _fit(
+                                    data.nodeDelay!,
+                                    54,
+                                    palette.valueColor,
+                                    weight: FontWeight.w800,
+                                  ),
+                          ),
+                        ),
+                        SizedBox(width: u(24)),
+                      ],
+                      Flexible(child: _fit(data.speedTestLabel, 36, ink.aux)),
+                    ],
+                  ),
+                ],
               ),
             ),
-          Positioned(
-            left: u(405),
-            top: u(107.2),
-            width: u(190),
-            child: _fit(data.speedTestLabel, 36, ink.aux),
-          ),
-          Positioned(
-            right: u(34),
-            top: u(33),
-            child: _SpeedButton(
-              diameter: u(92),
-              palette: palette,
-              testing: testing,
+            SizedBox(width: u(24)),
+            SizedBox(
+              key: const Key('t607-speed-button'),
+              width: u(92),
+              height: u(92),
+              child: _SpeedButton(
+                diameter: u(92),
+                palette: palette,
+                testing: testing,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
+        ),
+        alignment: Alignment.centerRight,
       );
     }
     // T530: one flow row in the sample's order — bolt
@@ -4944,6 +4985,26 @@ extension _PieceContentBlocks on _PieceContent {
   /// orb or selected disc + halo, whichever is
   /// bigger), so every selected position stays
   /// inside the card by construction.
+  ///
+  /// T607 (user's desktop acceptance, 2026-12-09):
+  /// two construction fixes. (1) The wheel fills the
+  /// card: the old box was capped at height − 48 and
+  /// sat centred, a small circle floating in a wide
+  /// card (33% of the card width on desktop, 19% on
+  /// the duo band); the margins are now thin and the
+  /// disc grows to the card's full height. (2) The
+  /// header label gets a measured exclusion zone:
+  /// the title is measured at its real paint style
+  /// (font scale included — the old geometry ignored
+  /// it, so at fullscreen sizes the selected disc
+  /// rode over the title). The wheel stays centred
+  /// when the centred disc clears the zone; when it
+  /// would enter, the wheel moves into the larger of
+  /// the two free segments (right of the zone, below
+  /// the zone) and is re-sized to that segment, so
+  /// disc and title are disjoint at any card size,
+  /// any title, any font scale — by construction,
+  /// not by the title happening to be short.
   Widget _zodiacWheel(
     BuildContext context, {
     required double orbD,
@@ -4953,16 +5014,59 @@ extension _PieceContentBlocks on _PieceContent {
     required double pad,
   }) {
     final extent = math.max(orbD / 2, selD / 2 + halo);
-    // The wheel box is bounded by the card's inner
-    // height with a small vertical margin — the
-    // header label rides the top-left corner, clear
-    // of the centred wheel — not by a reserved
-    // header band (that starved the desktop wheel
-    // to a miniature).
-    final box = math.min(size.width - 2 * pad, size.height - 48);
-    final orbit = box / 2 - extent;
-    final cx = size.width / 2;
-    final cy = size.height / 2;
+    // The title's exclusion zone, in design units:
+    // measured at the style the title is painted in,
+    // plus a gap on every side.
+    const gap = 10.0;
+    final titlePainter = _measure(
+      context,
+      data.zodiacLabel,
+      headerSize,
+      ink.aux,
+      weight: FontWeight.w600,
+    );
+    final zone = Rect.fromLTWH(
+      pad - gap,
+      pad - gap,
+      titlePainter.width / ink.scale + 2 * gap,
+      titlePainter.height / ink.scale + 2 * gap,
+    );
+    bool discHitsZone(double ccx, double ccy, double rr) {
+      final nx = math.max(zone.left, math.min(ccx, zone.right));
+      final ny = math.max(zone.top, math.min(ccy, zone.bottom));
+      final dx = ccx - nx;
+      final dy = ccy - ny;
+      return dx * dx + dy * dy < rr * rr;
+    }
+
+    final marginX = math.max(8.0, pad * 0.3);
+    final marginY = math.max(8.0, pad * 0.3);
+    var r =
+        math.min(size.width - 2 * marginX, size.height - 2 * marginY) / 2;
+    var cx = size.width / 2;
+    var cy = size.height / 2;
+    if (discHitsZone(cx, cy, r)) {
+      // Right segment: [zone.right, width − marginX]
+      // across the full height.
+      final rightFreeW = size.width - marginX - zone.right;
+      final rRight =
+          math.min(rightFreeW, size.height - 2 * marginY) / 2;
+      // Below segment: the full width under the zone.
+      final belowFreeH = size.height - marginY - zone.bottom;
+      final rBelow =
+          math.min(size.width - 2 * marginX, belowFreeH) / 2;
+      if (rRight >= rBelow) {
+        r = rRight;
+        cx = zone.right + rightFreeW / 2;
+        cy = size.height / 2;
+      } else {
+        r = rBelow;
+        cx = size.width / 2;
+        cy = zone.bottom + belowFreeH / 2;
+      }
+    }
+    final box = 2 * r;
+    final orbit = r - extent;
     return Stack(
       key: const Key('t605-zodiac-card'),
       children: [
@@ -4981,6 +5085,7 @@ extension _PieceContentBlocks on _PieceContent {
           left: u(cx - orbit),
           top: u(cy - orbit),
           child: Container(
+            key: const Key('t607-zodiac-track'),
             width: u(2 * orbit),
             height: u(2 * orbit),
             decoration: BoxDecoration(
@@ -5002,9 +5107,11 @@ extension _PieceContentBlocks on _PieceContent {
             ),
             child: _orb(i, cellD: orbD, selD: selD, halo: halo, glyphD: orbD * 0.55),
           ),
+        // The centre label rides the wheel's centre,
+        // wherever the placement put it.
         Positioned(
-          left: 0,
-          right: 0,
+          left: u(cx - box / 2),
+          width: u(box),
           top: u(cy - box * 0.16),
           child: Center(
             child: Column(

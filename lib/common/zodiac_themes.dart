@@ -111,6 +111,38 @@ class ZodiacVariant {
     required this.glows,
   });
 
+  /// T607 (user ruling 2026-12-09): the surface anchor. Module and
+  /// card SURFACES no longer follow the selected constellation —
+  /// light surfaces come from one fixed family, dark surfaces from
+  /// another (see [surfaceAnchorFor]) — while the page background
+  /// and every accent keep following the selection. This variant
+  /// takes its surface set (surface, surfaceVariant, navBar and the
+  /// surface ink set textPrimary / textSecondary / outline, which
+  /// must stay same-source with the surfaces or contrast is
+  /// unprovable) from [anchor]; every other token stays its own.
+  ZodiacVariant withSurfaceAnchor(ZodiacVariant anchor) {
+    return ZodiacVariant(
+      background: background,
+      surface: anchor.surface,
+      surfaceVariant: anchor.surfaceVariant,
+      primary: primary,
+      secondary: secondary,
+      accent: accent,
+      onPrimary: onPrimary,
+      textPrimary: anchor.textPrimary,
+      textSecondary: anchor.textSecondary,
+      outline: anchor.outline,
+      success: success,
+      warning: warning,
+      error: error,
+      navBar: anchor.navBar,
+      selected: selected,
+      hero: hero,
+      glow: glow,
+      glows: glows,
+    );
+  }
+
   /// Delay tiers share their source colors with the status colors (doc
   /// section 2, same-source rule).
   Color get delayGood => success;
@@ -273,6 +305,16 @@ const zodiacSeriesNameEn = 'Starry Sea · The Twelve Constellations';
 ZodiacThemeDef get zodiacDefaultTheme =>
     zodiacThemeDefs.firstWhere((theme) => theme.id == zodiacDefaultThemeId);
 
+/// The surface-anchor source for a brightness (T607, user ruling
+/// 2026-12-09): light module surfaces are anchored to gemini
+/// （雨过天青）, dark module surfaces to pisces （祭蓝深沉）. The page
+/// background is NOT anchored — it keeps following the selected
+/// constellation.
+ZodiacVariant surfaceAnchorFor(Brightness brightness) =>
+    brightness == Brightness.light
+    ? resolveZodiacTheme('gemini').light
+    : resolveZodiacTheme('pisces').dark;
+
 /// Resolves a stored selection; unknown or missing ids fall back to the
 /// default theme silently (doc section 5.2).
 ZodiacThemeDef resolveZodiacTheme(String? id) {
@@ -312,7 +354,14 @@ class ZodiacThemeExtension extends ThemeExtension<ZodiacThemeExtension> {
     return ZodiacThemeExtension(
       themeId: def.id,
       skeleton: def.skeleton,
-      variant: def.variantFor(brightness),
+      // T607: the same surface anchor the production funnel
+      // (resolveAppTheme) applies, so test/bench paths and the app
+      // agree on surfaces. Callers that need a theme's OWN surfaces
+      // (the theme picker's per-theme preview cards) read
+      // def.variantFor directly and stay un-anchored.
+      variant: def
+          .variantFor(brightness)
+          .withSurfaceAnchor(surfaceAnchorFor(brightness)),
       constellation: def.constellation,
       sign: def.sign,
     );
