@@ -494,6 +494,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "bundleProxies": m6,
     "bundleReportDesc": m7,
     "bundleSummary": m8,
+    "bundledRuleSetsRestored": MessageLookupByLibrary.simpleMessage(
+      "バンドル済みルールファイルの一部が署名済みバンドルと一致しませんでした（ファイルの内容がバンドル内の検証済みコピーと異なっていました。ファイルの破損または改ざんの可能性があります）。そのためバンドルから復元され、未検証のコピーは使用されませんでした。対応は不要です。この保護は自動で働きます。繰り返し発生する場合は、公式リリースからアプリを再インストールしてください。",
+    ),
     "bypassDomain": MessageLookupByLibrary.simpleMessage("バイパスドメイン"),
     "bypassDomainDesc": MessageLookupByLibrary.simpleMessage("システムプロキシ有効時のみ適用"),
     "bypassPrivateRoute": MessageLookupByLibrary.simpleMessage(

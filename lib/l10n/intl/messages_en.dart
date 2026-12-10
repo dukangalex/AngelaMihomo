@@ -565,6 +565,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "bundleProxies": m6,
     "bundleReportDesc": m7,
     "bundleSummary": m8,
+    "bundledRuleSetsRestored": MessageLookupByLibrary.simpleMessage(
+      "Some bundled rule files did not match the signed bundle — their contents differed from the verified copy inside the bundle, possibly due to file corruption or tampering — so they were restored from the bundle, and the unverified copies were NOT used. Nothing needs to be done: this protection is automatic. If it keeps happening, reinstall the app from the official release.",
+    ),
     "bypassDomain": MessageLookupByLibrary.simpleMessage("Bypass Domain"),
     "bypassDomainDesc": MessageLookupByLibrary.simpleMessage(
       "Active only when System Proxy is on",

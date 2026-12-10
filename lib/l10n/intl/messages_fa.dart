@@ -566,6 +566,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "bundleProxies": m6,
     "bundleReportDesc": m7,
     "bundleSummary": m8,
+    "bundledRuleSetsRestored": MessageLookupByLibrary.simpleMessage(
+      "برخی فایل‌های قوانین همراه برنامه با بستهٔ امضاشده مطابقت نداشتند — محتوای آن‌ها با نسخهٔ تأییدشدهٔ داخل بسته متفاوت بود، احتمالاً به‌دلیل خرابی فایل یا دست‌کاری — بنابراین از بسته بازیابی شدند و نسخه‌های تأییدنشده استفاده نشدند. نیازی به هیچ اقدامی نیست: این محافظت به‌صورت خودکار انجام می‌شود. اگر این اتفاق تکرار شد، برنامه را از نسخهٔ رسمی دوباره نصب کنید.",
+    ),
     "bypassDomain": MessageLookupByLibrary.simpleMessage("دامنه‌های استثنا"),
     "bypassDomainDesc": MessageLookupByLibrary.simpleMessage(
       "اعمال تنها در صورت فعال بودن پروکسی سیستم",

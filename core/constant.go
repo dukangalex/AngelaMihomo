@@ -60,6 +60,10 @@ type SetupResult struct {
 	// the profile's own rules the patch retargeted from a direct
 	// target to the default proxy path during this setup.
 	DirectRulesRetargeted int `json:"direct-rules-retargeted"`
+	// RuleSetsRestored is the T609 count: how many bundle-seeded
+	// rule set files failed their integrity check against the
+	// bundle during this setup and were restored from it.
+	RuleSetsRestored int `json:"rule-sets-restored"`
 }
 
 type UpdateParams struct {
