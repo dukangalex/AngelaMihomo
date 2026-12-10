@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"sync"
 	"time"
 
@@ -77,14 +78,37 @@ func downloadToPath(url string, path string) (err error) {
 	}
 	defer resp.Body.Close()
 
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY, 0o644)
+	// T612 vendored patch (registered in core/VENDORED_PATCHES.md): copy
+	// into a temp file in the same directory and rename it into place only
+	// after the body is complete. The previous direct write left a
+	// truncated file at the target path whenever a download was
+	// interrupted; the Init* functions treat any existing file as
+	// complete, so the truncation survived restarts
+	// (upstream MetaCubeX/mihomo#3543).
+	tmpFile, err := os.CreateTemp(filepath.Dir(path), ".download-*")
 	if err != nil {
 		return err
 	}
-	defer f.Close()
-	_, err = io.Copy(f, resp.Body)
+	tmpPath := tmpFile.Name()
+	defer os.Remove(tmpPath) // no-op after a successful rename
 
-	return err
+	written, err := io.Copy(tmpFile, resp.Body)
+	if err != nil {
+		tmpFile.Close()
+		return err
+	}
+	if resp.ContentLength >= 0 && written < resp.ContentLength {
+		tmpFile.Close()
+		return fmt.Errorf("download %s incomplete: got %d of %d bytes", url, written, resp.ContentLength)
+	}
+	if err = tmpFile.Chmod(0o644); err != nil {
+		tmpFile.Close()
+		return err
+	}
+	if err = tmpFile.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmpPath, path)
 }
 
 func InitGeoSite() error {
@@ -107,6 +131,15 @@ func InitGeoSite() error {
 			}
 			if err := downloadToPath(GeoSiteUrl(), C.Path.GeoSite()); err != nil {
 				return fmt.Errorf("can't download GeoSite.dat: %s", err.Error())
+			}
+			// T612: re-verify the fresh copy before trusting it. A
+			// download cut short without a Content-Length to check
+			// against (e.g. a cleanly closed chunked stream) is only
+			// detectable here; without the second check it would be
+			// used as-is until the next process start.
+			if err := Verify(C.GeositeName); err != nil {
+				_ = os.Remove(C.Path.GeoSite())
+				return fmt.Errorf("downloaded GeoSite.dat still invalid: %s", err.Error())
 			}
 		}
 		initGeoSite = true
@@ -137,6 +170,11 @@ func InitGeoIP() error {
 				if err := downloadToPath(GeoIpUrl(), C.Path.GeoIP()); err != nil {
 					return fmt.Errorf("can't download GeoIP.dat: %s", err.Error())
 				}
+				// T612: re-verify the fresh copy, same as InitGeoSite.
+				if err := Verify(C.GeoipName); err != nil {
+					_ = os.Remove(C.Path.GeoIP())
+					return fmt.Errorf("downloaded GeoIP.dat still invalid: %s", err.Error())
+				}
 			}
 			initGeoIP = 1
 		}
@@ -158,6 +196,11 @@ func InitGeoIP() error {
 			}
 			if err := downloadToPath(MmdbUrl(), C.Path.MMDB()); err != nil {
 				return fmt.Errorf("can't download MMDB: %s", err.Error())
+			}
+			// T612: re-verify the fresh copy, same as InitGeoSite.
+			if !mmdb.Verify(C.Path.MMDB()) {
+				_ = os.Remove(C.Path.MMDB())
+				return fmt.Errorf("downloaded MMDB still invalid")
 			}
 		}
 		initGeoIP = 2
@@ -185,6 +228,11 @@ func InitASN() error {
 			}
 			if err := downloadToPath(ASNUrl(), C.Path.ASN()); err != nil {
 				return fmt.Errorf("can't download ASN: %s", err.Error())
+			}
+			// T612: re-verify the fresh copy, same as InitGeoSite.
+			if !mmdb.Verify(C.Path.ASN()) {
+				_ = os.Remove(C.Path.ASN())
+				return fmt.Errorf("downloaded ASN still invalid")
 			}
 		}
 		initASN = true
