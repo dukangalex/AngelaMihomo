@@ -183,7 +183,6 @@ class BlockHomeData {
   final String? usedValue; // '927.72 GB (90.6%)'
   final String? remainingText; // '剩余 96.28 GB (9.4%)'
   final String? remainingPctText; // '剩余 9.4%' (desktop form)
-  final double? usedRatio; // 0..1 for the progress bar
   final String downLabel; // 下行速率
   final String upLabel; // 上行速率
   final String? downRate;
@@ -305,7 +304,6 @@ class BlockHomeData {
     required this.usedValue,
     required this.remainingText,
     required this.remainingPctText,
-    required this.usedRatio,
     required this.downLabel,
     required this.upLabel,
     required this.downRate,
@@ -613,6 +611,10 @@ class BlockPalette {
       'teal': (Color(0xFF215759), Color(0xFF133133)),
       'magenta': (Color(0xFF593249), Color(0xFF361E2E)),
       'blue3': (Color(0xFF294E6C), Color(0xFF193043)),
+      // T614 I: the one module surface for the six meter/tool
+      // tiles — deep-blue family (dark surfaces anchor to
+      // pisces 祭蓝深沉), same two-stop step as 'blue3'.
+      'module': (Color(0xFF294E6C), Color(0xFF193043)),
       'zodiac': (Color(0xFF293353), Color(0xFF171D2F)),
     },
     title: Color(0xFFF5F7FA),
@@ -652,7 +654,13 @@ class BlockPalette {
       'teal': (Color(0xFFD1EAE7), Color(0xFFADD9D4)),
       'magenta': (Color(0xFFF0DCE8), Color(0xFFDDB5CE)),
       'blue3': (Color(0xFFD0E4F4), Color(0xFFA9C9EA)),
-      'zodiac': (Color(0xFFE7EBF3), Color(0xFFC7D0E3)),
+      // T614 I: light module surface — 雨过天青 family (light
+      // surfaces anchor to gemini), same stops as 'blue3'; the
+      // theme card's light surface joins the same family (its
+      // old pale grey-blue sat outside it). Dark 'zodiac'
+      // (deep navy) is already in-family and stays.
+      'module': (Color(0xFFD0E4F4), Color(0xFFA9C9EA)),
+      'zodiac': (Color(0xFFD0E4F4), Color(0xFFA9C9EA)),
     },
     title: Color(0xFF1D2937),
     aux: Color(0xFF5C6C80),
@@ -1257,7 +1265,7 @@ _PanelLayout _phoneLayout(
       marginX,
       y,
       (rBlock, rSeam, rSeam, rSeam),
-      'purple',
+      'module',
     ),
   );
   pieces.add(
@@ -1266,7 +1274,7 @@ _PanelLayout _phoneLayout(
       marginX + tileW + tileGap,
       y,
       (rSeam, rBlock, rSeam, rSeam),
-      'blue',
+      'module',
     ),
   );
   pieces.add(
@@ -1275,7 +1283,7 @@ _PanelLayout _phoneLayout(
       marginX,
       y + tileH + tileGap,
       (rSeam, rSeam, rSeam, rSeam),
-      'blue3',
+      'module',
     ),
   );
   pieces.add(
@@ -1284,7 +1292,7 @@ _PanelLayout _phoneLayout(
       marginX + tileW + tileGap,
       y + tileH + tileGap,
       (rSeam, rSeam, rSeam, rSeam),
-      'blue3',
+      'module',
     ),
   );
   pieces.add(
@@ -1293,7 +1301,7 @@ _PanelLayout _phoneLayout(
       marginX,
       y + 2 * (tileH + tileGap),
       (rSeam, rSeam, rSeam, rBlock),
-      'magenta',
+      'module',
     ),
   );
   pieces.add(
@@ -1302,7 +1310,7 @@ _PanelLayout _phoneLayout(
       marginX + tileW + tileGap,
       y + 2 * (tileH + tileGap),
       (rSeam, rSeam, rBlock, rSeam),
-      'orange',
+      'module',
     ),
   );
   y += 3 * tileH + 2 * tileGap + rowGap;
@@ -1522,13 +1530,13 @@ _PanelLayout _duoLayout(double gapScale) {
   const rb = HomeRadius.blockLarge;
   const rs = HomeRadius.seamLarge;
   pieces.add(
-    tile(BlockPiece.todayTraffic, lx, b2, (rb, rs, rs, rs), 'purple'),
+    tile(BlockPiece.todayTraffic, lx, b2, (rb, rs, rs, rs), 'module'),
   );
   pieces.add(
-    tile(BlockPiece.connections, lx + tileW + tileGap, b2, (rs, rb, rs, rs), 'blue'),
+    tile(BlockPiece.connections, lx + tileW + tileGap, b2, (rs, rb, rs, rs), 'module'),
   );
   pieces.add(
-    tile(BlockPiece.memory, lx, b2 + tileH + tileGap, (rs, rs, rs, rb), 'blue3'),
+    tile(BlockPiece.memory, lx, b2 + tileH + tileGap, (rs, rs, rs, rb), 'module'),
   );
   pieces.add(
     tile(
@@ -1536,7 +1544,7 @@ _PanelLayout _duoLayout(double gapScale) {
       lx + tileW + tileGap,
       b2 + tileH + tileGap,
       (rs, rs, rb, rs),
-      'blue3',
+      'module',
     ),
   );
   final dockH = 2 * tileH + tileGap;
@@ -1768,12 +1776,12 @@ _PanelLayout _trioLayout(double gapScale) {
     tier: _BlockTier.sub,
     corners: corners,
   );
-  pieces.add(tile(BlockPiece.todayTraffic, cx, 0, (rb, rs, rs, rs), 'purple'));
+  pieces.add(tile(BlockPiece.todayTraffic, cx, 0, (rb, rs, rs, rs), 'module'));
   pieces.add(
-    tile(BlockPiece.connections, cx + tileW + tileGap, 0, (rs, rb, rs, rs), 'blue'),
+    tile(BlockPiece.connections, cx + tileW + tileGap, 0, (rs, rb, rs, rs), 'module'),
   );
   pieces.add(
-    tile(BlockPiece.memory, cx, tileH + tileGap, (rs, rs, rs, rb), 'blue3'),
+    tile(BlockPiece.memory, cx, tileH + tileGap, (rs, rs, rs, rb), 'module'),
   );
   pieces.add(
     tile(
@@ -1781,7 +1789,7 @@ _PanelLayout _trioLayout(double gapScale) {
       cx + tileW + tileGap,
       tileH + tileGap,
       (rs, rs, rb, rs),
-      'blue3',
+      'module',
     ),
   );
   final dockTop = 2 * tileH + tileGap + rowGap;
@@ -2026,7 +2034,7 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
     corners: corners,
   );
   pieces.add(
-    tile(BlockPiece.todayTraffic, rx, 0, (rBlock, rSeam, rSeam, rSeam), 'purple'),
+    tile(BlockPiece.todayTraffic, rx, 0, (rBlock, rSeam, rSeam, rSeam), 'module'),
   );
   pieces.add(
     tile(
@@ -2034,11 +2042,11 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
       rx + tileW + tileGap,
       0,
       (rSeam, rBlock, rSeam, rSeam),
-      'blue',
+      'module',
     ),
   );
   pieces.add(
-    tile(BlockPiece.memory, rx, tileH + tileGap, (rSeam, rSeam, rSeam, rBlock), 'blue3'),
+    tile(BlockPiece.memory, rx, tileH + tileGap, (rSeam, rSeam, rSeam, rBlock), 'module'),
   );
   pieces.add(
     tile(
@@ -2046,7 +2054,7 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
       rx + tileW + tileGap,
       tileH + tileGap,
       (rSeam, rSeam, rBlock, rSeam),
-      'blue3',
+      'module',
     ),
   );
 
@@ -3924,10 +3932,12 @@ class _PieceContent extends StatelessWidget {
     TextAlign align = TextAlign.start,
     bool emoji = false,
     bool figure = false,
+    double? height,
   }) {
+    final style = ink.style(design, color, weight: weight, figure: figure);
     return _FitText(
       value: value,
-      style: ink.style(design, color, weight: weight, figure: figure),
+      style: height == null ? style : style.copyWith(height: height),
       minFontSize: ink.fs(design) * 0.35,
       textAlign: align,
       emojiAware: emoji,
@@ -5690,7 +5700,7 @@ extension _PieceContentBlocks on _PieceContent {
           Positioned(
             left: tier2 ? u(18) : null,
             right: u(18),
-            top: u(tier2 ? 47 + nameH : 42),
+            top: u(tier2 ? 47 + nameH : 44),
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: data.onSpeedTest,
@@ -5700,9 +5710,17 @@ extension _PieceContentBlocks on _PieceContent {
               ),
             ),
           ),
+        // T614 H: the refresh wheel seats at the card's
+        // standard 18-unit right inset (was 14); with
+        // the tier-1 rates at top 44 its tap box (right
+        // 18..50, top 4..36) keeps an 8-unit clear gap
+        // above both the rates text and the rates tap
+        // layer. The header row's right: u(58)
+        // reservation still covers the seat
+        // (18 + 32 + 8 = 58).
         Positioned(
-          right: u(desktop ? 40 : 14),
-          top: u(desktop ? 30 : 9),
+          right: u(desktop ? 40 : 18),
+          top: u(desktop ? 30 : 4),
           child: _updateButton(),
         ),
       ],
@@ -5752,26 +5770,6 @@ extension _PieceContentBlocks on _PieceContent {
     );
   }
 
-  Widget _progress(double height, double radius) {
-    return Container(
-      height: u(height),
-      decoration: BoxDecoration(
-        color: palette.track,
-        borderRadius: BorderRadius.circular(u(radius)),
-      ),
-      child: FractionallySizedBox(
-        alignment: Alignment.centerLeft,
-        widthFactor: (data.usedRatio ?? 0).clamp(0.0, 1.0),
-        child: Container(
-          decoration: BoxDecoration(
-            color: palette.valueColor,
-            borderRadius: BorderRadius.circular(u(radius)),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _subStatPhone({
     required IconData icon,
     required double iconSize,
@@ -5793,7 +5791,13 @@ extension _PieceContentBlocks on _PieceContent {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                _fit(label, 13, ink.aux, weight: FontWeight.w500),
+                // T614 F: tight 1.0 leading on the phone
+                // stats — the expiry's second value line
+                // is paid for here (and in the used row's
+                // leading), so the taller stats row never
+                // strikes the rates zone at big text
+                // scales (the t608 1.4 probe).
+                _fit(label, 13, ink.aux, weight: FontWeight.w500, height: 1.0),
                 for (final (text, size, weight) in values)
                   _fit(
                     text,
@@ -5801,6 +5805,7 @@ extension _PieceContentBlocks on _PieceContent {
                     palette.valueColor,
                     weight: weight,
                     figure: true,
+                    height: 1.0,
                   ),
               ],
             ),
@@ -5833,6 +5838,9 @@ extension _PieceContentBlocks on _PieceContent {
   }) {
     final hasUsage = data.remainingValue != null;
     final expiry = data.expiryValue;
+    // T614 F: the expiry's date / day-count split, once.
+    final expiryDate = expiry == null ? null : _splitExpiryText(expiry).$1;
+    final expiryDays = expiry == null ? null : _splitExpiryText(expiry).$2;
     return Stack(
       children: [
         // Header row (items 5/6): the header label +
@@ -5908,7 +5916,7 @@ extension _PieceContentBlocks on _PieceContent {
         if (data.downRate != null && data.upRate != null && !tier2)
           Positioned(
             right: u(18),
-            top: u(42),
+            top: u(44),
             width: u(ratesW),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -6001,7 +6009,7 @@ extension _PieceContentBlocks on _PieceContent {
           Positioned(
             left: 0,
             right: 0,
-            bottom: u(8),
+            bottom: u(6),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -6009,7 +6017,7 @@ extension _PieceContentBlocks on _PieceContent {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      flex: 128,
+                      flex: 118,
                       child: _subStatPhone(
                         icon: Icons.storage,
                         iconSize: 22,
@@ -6026,7 +6034,7 @@ extension _PieceContentBlocks on _PieceContent {
                       color: palette.divider,
                     ),
                     Expanded(
-                      flex: 123,
+                      flex: 107,
                       child: _subStatPhone(
                         icon: Icons.storage,
                         iconSize: 22,
@@ -6042,25 +6050,33 @@ extension _PieceContentBlocks on _PieceContent {
                       height: u(tier2 ? 30 : 38),
                       color: palette.divider,
                     ),
+                    // T614 F: the expiry takes the same
+                    // nominal tier as 剩余 (19/17, w800) —
+                    // date on one line, the day count on
+                    // its own line below, both full-size;
+                    // the column's flex widens to pay for
+                    // it. Nothing truncates or ellipsises.
                     Expanded(
-                      flex: 124,
+                      flex: 150,
                       child: _subStatPhone(
                         icon: Icons.event,
                         iconSize: 14,
                         leftPad: 6,
                         rightPad: 14,
                         label: data.expiryLabel,
-                        values: [(expiry!, tier2 ? 13.5 : 15, FontWeight.w800)],
+                        values: [
+                          (expiryDate!, tier2 ? 17 : 19, FontWeight.w800),
+                          if (expiryDays != null)
+                            (expiryDays, tier2 ? 17 : 19, FontWeight.w800),
+                        ],
                       ),
                     ),
                   ],
                 ),
-                SizedBox(height: u(tier2 ? 2 : 4)),
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: u(14)),
-                  child: _progress(HomeBodyMetrics.meterBarPhone, 4),
-                ),
-                SizedBox(height: u(tier2 ? 2 : 3)),
+                // T614 E: the usage progress bar is gone
+                // (user ruling — the printed figures say it
+                // all); one tidy gap closes the column up.
+                SizedBox(height: u(2)),
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: u(14)),
                   child: Row(
@@ -6072,6 +6088,7 @@ extension _PieceContentBlocks on _PieceContent {
                           ink.aux,
                           weight: FontWeight.w500,
                           figure: true,
+                          height: 1.0,
                         ),
                       ),
                       if (data.remainingText != null) ...[
@@ -6084,6 +6101,7 @@ extension _PieceContentBlocks on _PieceContent {
                             weight: FontWeight.w500,
                             align: TextAlign.end,
                             figure: true,
+                            height: 1.0,
                           ),
                         ),
                       ],
@@ -6102,6 +6120,7 @@ extension _PieceContentBlocks on _PieceContent {
     required double iconSize,
     required String? label,
     required String? value,
+    String? valueLine2,
     double labelSize = 26,
     double valueSize = 38,
   }) {
@@ -6120,6 +6139,18 @@ extension _PieceContentBlocks on _PieceContent {
         ),
         SizedBox(height: u(3)),
         _fit(value, valueSize, ink.title, weight: FontWeight.w800, figure: true),
+        // T614 F: an optional second value line at the
+        // same size (the expiry's day count) — the single
+        // long string shrink-fitted far below its
+        // neighbours; split, both lines read at full tier.
+        if (valueLine2 != null)
+          _fit(
+            valueLine2,
+            valueSize,
+            ink.title,
+            weight: FontWeight.w800,
+            figure: true,
+          ),
       ],
     );
   }
@@ -6262,7 +6293,13 @@ extension _PieceContentBlocks on _PieceContent {
                 ],
               ),
               if (hasUsage) ...[
-                SizedBox(height: u(compact ? 6 : 8)),
+                // T614 F: all three stats share valueSize
+                // 34 — the expiry's second line (its day
+                // count, at the same size) is paid for by
+                // the 38->34 step plus the tightened gaps
+                // around the row, so the used line below
+                // keeps its full height inside the piece.
+                SizedBox(height: u(compact ? 4 : 4)),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -6273,7 +6310,7 @@ extension _PieceContentBlocks on _PieceContent {
                         label: data.remainingLabel,
                         value: data.remainingValue,
                         labelSize: compact ? 24 : 26,
-                        valueSize: compact ? 34 : 38,
+                        valueSize: 34,
                       ),
                     ),
                     Container(
@@ -6289,7 +6326,7 @@ extension _PieceContentBlocks on _PieceContent {
                         label: data.totalLabel,
                         value: data.totalValue,
                         labelSize: compact ? 24 : 26,
-                        valueSize: compact ? 34 : 38,
+                        valueSize: 34,
                       ),
                     ),
                     Container(
@@ -6303,16 +6340,21 @@ extension _PieceContentBlocks on _PieceContent {
                         icon: Icons.event,
                         iconSize: compact ? 26 : 30,
                         label: data.expiryLabel,
-                        value: expiry,
+                        value: expiry == null
+                            ? null
+                            : _splitExpiryText(expiry).$1,
+                        valueLine2: expiry == null
+                            ? null
+                            : _splitExpiryText(expiry).$2,
                         labelSize: compact ? 24 : 26,
-                        valueSize: compact ? 34 : 38,
+                        valueSize: 34,
                       ),
                     ),
                   ],
                 ),
-                SizedBox(height: u(compact ? 6 : 8)),
-                _progress(HomeBodyMetrics.meterBarLarge * 1.8, 8),
-                SizedBox(height: u(compact ? 4 : 5)),
+                // T614 E: progress bar removed (see the
+                // phone form); one tidy gap remains.
+                SizedBox(height: u(compact ? 4 : 4)),
                 Row(
                   children: [
                     Flexible(
@@ -6574,6 +6616,18 @@ String _maskIntranetIp(String ip) =>
 
 /// The subscription expiry line, exactly as the
 /// satellite composed it.
+/// T614 F: split an expiry line ('2027-11-22 (353 天)') into
+/// its date and its parenthetical, so the stats rows can
+/// seat the two on separate lines at full metering size
+/// instead of shrink-fitting the whole string into the
+/// smallest text on the card. Returns (value, null) when
+/// there is no parenthetical tail.
+(String, String?) _splitExpiryText(String value) {
+  final i = value.lastIndexOf(' (');
+  if (i <= 0 || !value.endsWith(')')) return (value, null);
+  return (value.substring(0, i), value.substring(i + 1));
+}
+
 String _blockExpiryText(ProfileUsage usage) {
   final at = usage.expireAt;
   if (at == null) return appLocalizations.infiniteTime;
@@ -7087,7 +7141,6 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
       remainingPctText: remainingBytes != null && remainingPct != null
           ? '${l10n.usageRemainingLabel} $remainingPct%'
           : null,
-      usedRatio: usageRatio,
       downLabel: l10n.homeDownloadLabel,
       upLabel: l10n.homeUploadLabel,
       downRate: '${traffic.down.show}/s',

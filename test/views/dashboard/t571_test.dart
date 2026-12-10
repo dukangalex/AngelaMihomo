@@ -131,7 +131,6 @@ BlockHomeData _fixture(_Taps taps, {bool nodeTesting = false}) {
     usedValue: '70.65 GB (6.9%)',
     remainingText: '剩余 953.35 GB (93.1%)',
     remainingPctText: '剩余 93.1%',
-    usedRatio: 0.069,
     downLabel: '下行速率',
     upLabel: '上行速率',
     downRate: '1.49 KB/s',

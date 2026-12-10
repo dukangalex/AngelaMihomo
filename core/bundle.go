@@ -2,6 +2,8 @@ package main
 
 import (
 	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"io"
 	"os"
 	"path"
@@ -171,13 +173,98 @@ func writeBundledRuleSet(path string, data []byte) error {
 	return nil
 }
 
+// The bundle provenance ledger (T615) records, per seeded rule
+// set target, the SHA-256 of the BundleMRS.7z archive its on-disk
+// state was last legitimized against. T609's verify-and-restore
+// treated every byte divergence from the bundle as a possible
+// tampering, but two divergences are explained by the app's own
+// history and must not raise that alarm:
+//
+//   - Legacy copies: before bundle authority existed, the core
+//     itself downloaded these files from their provider URLs, so
+//     an upgraded install starts out holding authentic downloaded
+//     bytes that routinely differ from the bundle's snapshot. The
+//     first verified pass over such a file adopts it onto bundle
+//     bytes silently (the file is still replaced — the core never
+//     runs unverified bytes — it is just not reported).
+//   - Bundle refreshes: when the home BundleMRS.7z itself is
+//     replaced (a new app build ships a new bundle), seeded files
+//     move to the new bundle bytes as an explained update.
+//
+// A divergence matching neither — the recorded bundle is still
+// the current one, yet the file changed — is a genuine integrity
+// event and is the only outcome counted (and reported) as a
+// restore. The ledger is bookkeeping, not a trust anchor: the
+// restore itself enforces integrity either way.
+const bundledRuleSetLedgerName = "bundled-rule-sets-ledger.json"
+
+type bundledRuleSetLedgerEntry struct {
+	// Bundle is the hex SHA-256 of the BundleMRS.7z file the
+	// target's state was last legitimized against.
+	Bundle string `json:"bundle"`
+}
+
+type bundledRuleSetLedger struct {
+	Version int                                  `json:"version"`
+	Entries map[string]bundledRuleSetLedgerEntry `json:"entries"`
+}
+
+func bundledRuleSetLedgerPath() string {
+	return filepath.Join(constant.Path.HomeDir(), bundledRuleSetLedgerName)
+}
+
+func loadBundledRuleSetLedger() *bundledRuleSetLedger {
+	ledger := &bundledRuleSetLedger{Version: 1, Entries: map[string]bundledRuleSetLedgerEntry{}}
+	data, err := os.ReadFile(bundledRuleSetLedgerPath())
+	if err != nil {
+		return ledger
+	}
+	var stored bundledRuleSetLedger
+	if err := json.Unmarshal(data, &stored); err != nil || stored.Entries == nil {
+		log.Warnln("[APP] bundled rule set ledger unreadable, starting fresh: %v", err)
+		return ledger
+	}
+	ledger.Entries = stored.Entries
+	return ledger
+}
+
+// save writes the ledger back, dropping entries whose target is
+// neither referenced by the current config nor present on disk,
+// so the file stays bounded by the live seeded set.
+func (l *bundledRuleSetLedger) save(currentTargets map[string]bool) {
+	for target := range l.Entries {
+		if currentTargets[target] {
+			continue
+		}
+		if _, err := os.Stat(target); err != nil {
+			delete(l.Entries, target)
+		}
+	}
+	data, err := json.Marshal(l)
+	if err != nil {
+		log.Warnln("[APP] encode bundled rule set ledger error: %v", err)
+		return
+	}
+	target := bundledRuleSetLedgerPath()
+	temp := target + ".tmp"
+	if err := os.WriteFile(temp, data, 0o644); err != nil {
+		log.Warnln("[APP] write bundled rule set ledger error: %v", err)
+		return
+	}
+	if err := os.Rename(temp, target); err != nil {
+		_ = os.Remove(temp)
+		log.Warnln("[APP] write bundled rule set ledger error: %v", err)
+	}
+}
+
 // preloadBundledRuleSets seeds every bundle-backed rule set onto
-// disk and, since T609, also verifies the ones already there: a
-// seeded file whose bytes no longer match its bundle entry (e.g.
-// overwritten by a runtime download before the provider was made
-// bundle-authoritative) is restored from the bundle. It returns
-// how many existing files were restored. A provider whose bundle
-// entry is missing keeps whatever file it already has.
+// disk and, since T609, also verifies the ones already there
+// against the bundle. It returns how many existing files were
+// restored over an unexplained divergence (see the ledger note
+// above); explained replacements — first-pass legacy copies and
+// bundle refreshes — are adopted silently and not counted. A
+// provider whose bundle entry is missing keeps whatever file it
+// already has.
 func preloadBundledRuleSets(rawCfg *config.RawConfig) int {
 	targets := collectBundledRuleSetTargets(rawCfg, false)
 	if len(targets) == 0 {
@@ -191,8 +278,30 @@ func preloadBundledRuleSets(rawCfg *config.RawConfig) int {
 	}
 	defer reader.Close()
 
+	// The bundle archive's own digest identifies its generation
+	// for the provenance ledger. Without it (the file vanished
+	// between the checks above) every divergence stays
+	// unexplained, which is the pre-T615 behavior.
+	bundleDigest := ""
+	if bundleBytes, err := os.ReadFile(constant.Path.BundleMRS()); err == nil {
+		sum := sha256.Sum256(bundleBytes)
+		bundleDigest = hex.EncodeToString(sum[:])
+	}
+	ledger := loadBundledRuleSetLedger()
+	ledgerDirty := false
+	recordState := func(target string) {
+		if bundleDigest == "" {
+			return
+		}
+		if entry, ok := ledger.Entries[target]; !ok || entry.Bundle != bundleDigest {
+			ledger.Entries[target] = bundledRuleSetLedgerEntry{Bundle: bundleDigest}
+			ledgerDirty = true
+		}
+	}
+
 	extracted := 0
 	restored := 0
+	adopted := 0
 	for _, file := range reader.File {
 		paths, wanted := targets[path.Clean(filepath.ToSlash(file.Name))]
 		if !wanted {
@@ -213,22 +322,49 @@ func preloadBundledRuleSets(rawCfg *config.RawConfig) int {
 		for _, target := range paths {
 			if current, err := os.ReadFile(target); err == nil {
 				if sha256.Sum256(current) == bundleSum {
+					recordState(target)
 					continue
 				}
+				// Classify the divergence before replacing the
+				// file: unexplained changes are integrity
+				// restores; a first sighting (no ledger entry)
+				// or a changed bundle generation is explained.
+				_, known := ledger.Entries[target]
+				explained := bundleDigest != "" &&
+					(!known || ledger.Entries[target].Bundle != bundleDigest)
 				if err := writeBundledRuleSet(target, data); err != nil {
 					log.Warnln("[APP] write bundled rule set %s error: %v", target, err)
 					continue
 				}
-				restored++
-				log.Warnln("[APP] bundled rule set %s failed integrity check, restored from bundle", target)
+				recordState(target)
+				if explained {
+					adopted++
+					log.Infoln("[APP] bundled rule set %s adopted from bundle (legacy copy or bundle refresh)", target)
+				} else {
+					restored++
+					log.Warnln("[APP] bundled rule set %s failed integrity check, restored from bundle", target)
+				}
 				continue
 			}
 			if err := writeBundledRuleSet(target, data); err != nil {
 				log.Warnln("[APP] write bundled rule set %s error: %v", target, err)
 				continue
 			}
+			recordState(target)
 			extracted++
 		}
+	}
+	if ledgerDirty {
+		currentTargets := map[string]bool{}
+		for _, paths := range targets {
+			for _, target := range paths {
+				currentTargets[target] = true
+			}
+		}
+		ledger.save(currentTargets)
+	}
+	if adopted > 0 {
+		log.Infoln("[APP] preload bundled rule sets: %d adopted without integrity alarm (legacy copy or bundle refresh)", adopted)
 	}
 	log.Infoln("[APP] preload bundled rule sets: %d files (%d restored) in %s", extracted, restored, time.Since(start).Round(time.Millisecond))
 	return restored

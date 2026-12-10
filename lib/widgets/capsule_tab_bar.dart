@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show lerpDouble;
 
 import 'package:angelamihomo/common/common.dart';
@@ -18,13 +19,13 @@ import 'google_bottom_nav_bar.dart';
 /// name is never dropped to icon-only guessing), and
 /// the selected face rides its own highlight pill.
 ///
-/// Scrolling down through a page minimises the capsule
-/// to a small pill carrying only the current face
-/// (icon + name + a restore chevron); scrolling back
-/// up, or tapping the pill, restores it. The minimised
-/// state is driven by [CapsuleBarMinimizer], which
-/// wraps the shell body and listens for vertical scroll
-/// notifications from the pages.
+/// After five seconds with no user interaction the
+/// capsule minimises to a small pill carrying only the
+/// current face (icon + name + a restore chevron); any
+/// genuine interaction, or tapping the pill, restores
+/// it. The minimised state is driven by
+/// [CapsuleBarMinimizer], which wraps the shell body
+/// and runs the interaction dwell (T614 D).
 ///
 /// Motion follows the house rules: the morph runs on
 /// [AppSprings.springMove] resolved through the shared
@@ -378,16 +379,34 @@ class _CapsuleFace extends StatelessWidget {
 }
 
 /// Drives the capsule bar's minimised state for the
-/// shell subtree: wraps the shell body, listens for
-/// vertical scroll notifications bubbling up from the
-/// pages, minimises on scroll-down travel and restores
-/// on scroll-up travel. Horizontal page swipes and
-/// short scrolls (under the travel threshold) never
-/// toggle it, so the bar does not flicker while a page
-/// settles.
+/// shell subtree (T614 D, user-ruled policy 2026-12-10):
+/// the bar stays full-size normally and collapses only
+/// after [dwellDuration] with NO user interaction. Any
+/// genuine interaction — a pointer down/move anywhere
+/// in the shell (the bar itself included), or a
+/// user-driven scroll gesture (a [ScrollStartNotification]
+/// whose dragDetails is non-null) — restores the bar and
+/// restarts the dwell. During an active gesture the bar
+/// never collapses.
+///
+/// Signal purity is the whole point: the dwell is fed
+/// ONLY by those genuine-interaction signals. Rebuilds,
+/// per-second state ticks, speed-test arrivals,
+/// programmatic scrolls (jumpTo/animateTo produce
+/// dragDetails == null), content reflow and scroll-delta
+/// accumulation must never feed, reset or trigger it —
+/// the old delta-accumulation mechanism (42px of
+/// vertical travel, fed by rebound/programmatic scroll
+/// and per-second reflow) made the bar spasm-collapse
+/// while the user was simply watching the page, and it
+/// is removed entirely.
 class CapsuleBarMinimizer extends StatefulWidget {
   final Widget child;
   const CapsuleBarMinimizer({super.key, required this.child});
+
+  /// Idle time with no genuine user interaction after
+  /// which the bar collapses.
+  static const Duration dwellDuration = Duration(seconds: 5);
 
   @override
   State<CapsuleBarMinimizer> createState() => _CapsuleBarMinimizerState();
@@ -395,32 +414,78 @@ class CapsuleBarMinimizer extends StatefulWidget {
 
 class _CapsuleBarMinimizerState extends State<CapsuleBarMinimizer> {
   bool _minimized = false;
+  Timer? _dwellTimer;
 
-  /// Accumulated one-directional travel (logical px)
-  /// required before the bar toggles.
-  static const double _travelThreshold = 42;
+  /// User-driven scroll gestures currently in flight
+  /// (started with dragDetails != null). While any is
+  /// active the dwell cannot fire.
+  int _activeUserScrolls = 0;
 
-  double _travel = 0;
+  /// A pointer is currently down anywhere in the shell.
+  bool _pointerDown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _armDwell();
+  }
+
+  @override
+  void dispose() {
+    _dwellTimer?.cancel();
+    super.dispose();
+  }
+
+  void _armDwell() {
+    _dwellTimer?.cancel();
+    if (_minimized) {
+      _dwellTimer = null;
+      return;
+    }
+    _dwellTimer = Timer(CapsuleBarMinimizer.dwellDuration, _onDwellElapsed);
+  }
+
+  void _onDwellElapsed() {
+    if (!mounted) return;
+    if (_activeUserScrolls > 0 || _pointerDown) {
+      // A gesture is still in flight: never collapse
+      // mid-gesture. The gesture's own end re-arms a
+      // fresh dwell; re-arm here as a belt-and-braces
+      // so a lost end notification cannot wedge the bar
+      // full forever.
+      _armDwell();
+      return;
+    }
+    setState(() => _minimized = true);
+  }
+
+  /// A genuine user interaction: restore the bar if it
+  /// was minimised and restart the dwell from zero.
+  void _onInteraction() {
+    if (_minimized) {
+      setState(() => _minimized = false);
+    }
+    _armDwell();
+  }
 
   bool _onScroll(ScrollNotification notification) {
-    if (notification.metrics.axis != Axis.vertical) return false;
-    if (notification is ScrollUpdateNotification) {
-      final delta = notification.scrollDelta ?? 0;
-      if (delta == 0) return false;
-      if ((delta > 0) != (_travel > 0)) _travel = 0;
-      _travel += delta;
-      if (!_minimized && _travel > _travelThreshold) {
-        _travel = 0;
-        setState(() => _minimized = true);
-      } else if (_minimized && _travel < -_travelThreshold) {
-        _travel = 0;
-        setState(() => _minimized = false);
+    if (notification is ScrollStartNotification) {
+      // Only touch-driven starts count: programmatic
+      // scrolls (jumpTo/animateTo) carry no dragDetails
+      // and must never feed the dwell.
+      if (notification.dragDetails != null) {
+        _activeUserScrolls++;
+        _onInteraction();
       }
-    } else if (notification is OverscrollNotification) {
-      // A hard pull past the top always brings the bar
-      // back: the user is looking for the chrome.
-      if (_minimized && notification.overscroll < 0) {
-        setState(() => _minimized = false);
+    } else if (notification is ScrollEndNotification) {
+      // Only the end of a counted user-driven scroll is
+      // interaction (it restarts the dwell from the
+      // gesture's end). A programmatic scroll's end
+      // (jumpTo/animateTo carry no drag start) must not
+      // reset the dwell either.
+      if (_activeUserScrolls > 0) {
+        _activeUserScrolls--;
+        _onInteraction();
       }
     }
     return false;
@@ -428,12 +493,28 @@ class _CapsuleBarMinimizerState extends State<CapsuleBarMinimizer> {
 
   @override
   Widget build(BuildContext context) {
-    return NotificationListener<ScrollNotification>(
-      onNotification: _onScroll,
-      child: CapsuleBarScope(
-        minimized: _minimized,
-        restore: () => setState(() => _minimized = false),
-        child: widget.child,
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (_) {
+        _pointerDown = true;
+        _onInteraction();
+      },
+      onPointerMove: (_) => _onInteraction(),
+      onPointerUp: (_) {
+        _pointerDown = false;
+        _onInteraction();
+      },
+      onPointerCancel: (_) {
+        _pointerDown = false;
+        _onInteraction();
+      },
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: CapsuleBarScope(
+          minimized: _minimized,
+          restore: _onInteraction,
+          child: widget.child,
+        ),
       ),
     );
   }

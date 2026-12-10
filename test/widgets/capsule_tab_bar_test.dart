@@ -9,9 +9,10 @@ import 'package:material_ui/material_ui.dart';
 /// T526 locking tests for the floating capsule tab bar
 /// (successor of the T371 orbit-rail tests): every
 /// face's name is always on screen in the full capsule,
-/// a tap reports the tapped face's index, and scroll
-/// travel minimises the bar to the current face's pill
-/// until travel reverses or the pill is tapped.
+/// a tap reports the tapped face's index, and the
+/// minimizer scope follows the T614 D dwell policy
+/// (5s without genuine interaction minimises the bar
+/// to the current face's pill; interaction restores).
 void main() {
   final labels = [
     PageLabel.dashboard,
@@ -121,7 +122,7 @@ void main() {
     expect(opacityOf(itemLabel(PageLabel.dashboard.localizedName)), 0);
   });
 
-  testWidgets('scroll travel minimises and restores through the scope', (
+  testWidgets('dwell minimises and interaction restores through the scope', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -149,12 +150,16 @@ void main() {
     CapsuleBarScope scope() =>
         tester.widget<CapsuleBarScope>(find.byType(CapsuleBarScope));
     expect(scope().minimized, isFalse);
-    // Scroll down through the list: the bar minimises.
+    // Scroll travel alone no longer minimises (the old
+    // delta-accumulation mechanism is gone, T614 D):
+    // a drag is interaction and keeps the bar full.
     await tester.drag(find.text('r10'), const Offset(0, -600));
     await tester.pump();
+    expect(scope().minimized, isFalse);
+    // Five idle seconds minimise it.
+    await tester.pump(const Duration(seconds: 5, milliseconds: 100));
     expect(scope().minimized, isTrue);
-    // Scroll back up: it restores. (r10 has scrolled
-    // off by now; r20 is in the visible window.)
+    // A fresh interaction (a drag on the list) restores.
     await tester.drag(find.text('r20'), const Offset(0, 600));
     await tester.pump();
     expect(scope().minimized, isFalse);
