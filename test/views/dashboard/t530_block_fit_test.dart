@@ -275,17 +275,25 @@ void main() {
     // the 113-tall theme card. The stack stands 858
     // tall at gapScale 1; the fit solver buys the
     // one-screen fit with scale alone.
-    'hero': Rect.fromLTWH(18, 6, 375, 92),
-    'tun': Rect.fromLTWH(32, 146, 347, 38),
-    'sysProxy': Rect.fromLTWH(32, 184, 347, 38),
-    'group': Rect.fromLTWH(18, 425, 375, 52),
-    'intranet': Rect.fromLTWH(207.5, 590, 185.5, 52),
-    'connections': Rect.fromLTWH(207.5, 534, 185.5, 52),
-    'todayTraffic': Rect.fromLTWH(18, 534, 185.5, 52),
-    'memory': Rect.fromLTWH(18, 590, 185.5, 52),
-    'nodeLine': Rect.fromLTWH(18, 478, 375, 48),
-    'zodiac': Rect.fromLTWH(18, 745, 375, 113),
-    'subscription': Rect.fromLTWH(18, 246, 375, 178),
+    // T608 (pinned geometry updated again): the side
+    // margin narrows 18 -> 12 (cards 387 wide, the
+    // cabin at 26/359), the meter block and the tool
+    // dock merge into ONE uniform 2x3 tile grid
+    // (tiles 191.5 x 54, rows at 534/592/650), and
+    // the freed height enlarges the theme card
+    // (712..858, 146 tall). The stack still stands
+    // 858 tall at gapScale 1.
+    'hero': Rect.fromLTWH(12, 6, 387, 92),
+    'tun': Rect.fromLTWH(26, 146, 359, 38),
+    'sysProxy': Rect.fromLTWH(26, 184, 359, 38),
+    'group': Rect.fromLTWH(12, 425, 387, 52),
+    'intranet': Rect.fromLTWH(207.5, 592, 191.5, 54),
+    'connections': Rect.fromLTWH(207.5, 534, 191.5, 54),
+    'todayTraffic': Rect.fromLTWH(12, 534, 191.5, 54),
+    'memory': Rect.fromLTWH(12, 592, 191.5, 54),
+    'nodeLine': Rect.fromLTWH(12, 478, 387, 48),
+    'zodiac': Rect.fromLTWH(12, 712, 387, 146),
+    'subscription': Rect.fromLTWH(12, 246, 387, 178),
   };
 
   for (final brightness in Brightness.values) {
