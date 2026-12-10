@@ -61,9 +61,9 @@ AppThemeSelection resolveAppTheme(String? id) {
     series: ThemeSeries.zodiac,
     skeleton: zodiac.skeleton,
     // T607 (user ruling 2026-12-09): module surfaces are anchored
-    // to sagittarius 茶叶末青绿 (its light/dark derivations) at this
-    // single production funnel; backgrounds and accents keep
-    // following the selected constellation.
+    // (light ← gemini 雨过天青， dark ← pisces 祭蓝深沉） at this
+    // single production funnel; the screen background and the
+    // accents keep following the selected constellation.
     lightVariant: zodiac.light.withSurfaceAnchor(
       surfaceAnchorFor(Brightness.light),
     ),

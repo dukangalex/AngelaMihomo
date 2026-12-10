@@ -306,15 +306,19 @@ ZodiacThemeDef get zodiacDefaultTheme =>
     zodiacThemeDefs.firstWhere((theme) => theme.id == zodiacDefaultThemeId);
 
 /// The surface-anchor source for a brightness (T607, user ruling
-/// 2026-12-09, updated the same day): module surfaces are anchored
-/// to sagittarius （茶叶末青绿） in BOTH modes — its light derivation
-/// in light mode, its dark derivation in dark mode. (The earlier
-/// same-day split — light to gemini 雨过天青， dark to pisces
-/// 祭蓝深沉 — was superseded by the user's explicit choice.) The
-/// page background is NOT anchored — it keeps following the
-/// selected constellation.
+/// 2026-12-09, in the user's own words: 「主题的意思是屏幕底色，
+/// 模块是：浅态时，模块色调用雨过天青。深态时，模块色调用祭蓝
+/// 深沉」): light module surfaces are anchored to gemini
+/// （雨过天青）, dark module surfaces to pisces （祭蓝深沉）. The
+/// theme selection governs the screen background only — the page
+/// background is NOT anchored, it keeps following the selected
+/// constellation. (A same-day detour that anchored both modes to
+/// sagittarius 茶叶末 was a misreading and was reverted before
+/// merge; the default theme stays sagittarius, permanently.)
 ZodiacVariant surfaceAnchorFor(Brightness brightness) =>
-    resolveZodiacTheme('sagittarius').variantFor(brightness);
+    brightness == Brightness.light
+    ? resolveZodiacTheme('gemini').light
+    : resolveZodiacTheme('pisces').dark;
 
 /// Resolves a stored selection; unknown or missing ids fall back to the
 /// default theme silently (doc section 5.2).
