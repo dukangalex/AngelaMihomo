@@ -2,7 +2,10 @@ import 'package:angelamihomo/common/app_localizations.dart';
 import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/models/core.dart';
 import 'package:angelamihomo/views/proxies/providers.dart';
-import 'package:flutter/widgets.dart';
+import 'package:angelamihomo/manager/message_manager.dart';
+import 'package:angelamihomo/providers/app.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // T626: tapping the rule-providers refresh icon looked dead — an
@@ -103,4 +106,46 @@ void main() {
       expect(calls, 3);
     });
   });
+
+  // Desktop tier: the desktop providers page reaches the same
+  // updateExternalProviders path (shared ProvidersView/ResourcesView
+  // widgets, no desktop fork), and the toast surface exists in the
+  // desktop shell. Pump at a desktop window size and tap.
+  testWidgets('desktop-size tap on rule update shows the toast', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(2560, 1600);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [providersProvider.overrideWith(_EmptyProviders.new)],
+        child: MaterialApp(
+          home: MessageManager(
+            child: Scaffold(
+              body: Consumer(
+                builder: (context, ref, _) => IconButton(
+                  icon: const Icon(Icons.sync),
+                  onPressed: () =>
+                      updateExternalProviders(ref, context, type: 'Rule'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byIcon(Icons.sync));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('没有可更新的规则集'), findsOneWidget);
+  });
+}
+
+class _EmptyProviders extends Providers {
+  @override
+  List<ExternalProvider> build() => const [];
+
+  @override
+  void onUpdate(List<ExternalProvider> value) {}
 }
