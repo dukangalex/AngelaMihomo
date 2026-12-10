@@ -119,12 +119,28 @@ func (f *Fetcher[V]) Initial() (V, error) {
 }
 
 func (f *Fetcher[V]) Update() (V, bool, error) {
+	return f.update(false)
+}
+
+// ManualUpdate is Update for an explicit user action (the
+// providers page sync buttons). T639: a manual update that
+// succeeds must stamp the check time even when the content is
+// unchanged — seeded rule providers are local files, so the
+// T619 no-stamp rule left every age label at the file's old
+// modTime after a successful tap and the success toast read
+// as fake. Background loads (watcher, pull loop, Initial)
+// keep using Update and never stamp unchanged content.
+func (f *Fetcher[V]) ManualUpdate() (V, bool, error) {
+	return f.update(true)
+}
+
+func (f *Fetcher[V]) update(manual bool) (V, bool, error) {
 	buf, hash, err := f.vehicle.Read(f.ctx, f.hash)
 	if err != nil {
 		f.backoff.AddAttempt() // add a failed attempt to backoff
 		return lo.Empty[V](), false, err
 	}
-	return f.loadBuf(buf, hash, f.vehicle.Type() != P.File)
+	return f.loadBufStamp(buf, hash, f.vehicle.Type() != P.File, manual)
 }
 
 func (f *Fetcher[V]) SideUpdate(buf []byte) (V, bool, error) {
@@ -135,16 +151,29 @@ func (f *Fetcher[V]) loadBuf(buf []byte, hash utils.HashType, updateFile bool) (
 	return f.loadBufAt(buf, hash, updateFile, time.Now())
 }
 
+// loadBufStamp is loadBuf for a manual update: stampUnchanged
+// records the successful check time even when the content hash
+// is unchanged (T639). The file's mtime moves with the stamp
+// so a later Initial (config reload, app restart) reports the
+// same age instead of falling back to the pre-tap modTime.
+func (f *Fetcher[V]) loadBufStamp(buf []byte, hash utils.HashType, updateFile bool, stampUnchanged bool) (V, bool, error) {
+	return f.loadBufAtStamp(buf, hash, updateFile, time.Now(), stampUnchanged)
+}
+
 // loadBufAt is loadBuf with the timestamp a content change is
 // stamped with. Initial passes the source file's modTime so a
 // reload never reports a fresher update than the file on disk.
 func (f *Fetcher[V]) loadBufAt(buf []byte, hash utils.HashType, updateFile bool, stamp time.Time) (V, bool, error) {
+	return f.loadBufAtStamp(buf, hash, updateFile, stamp, false)
+}
+
+func (f *Fetcher[V]) loadBufAtStamp(buf []byte, hash utils.HashType, updateFile bool, stamp time.Time, stampUnchanged bool) (V, bool, error) {
 	f.loadBufMutex.Lock()
 	defer f.loadBufMutex.Unlock()
 
 	now := stamp
 	if f.hash.Equal(hash) {
-		if updateFile {
+		if updateFile || stampUnchanged {
 			_ = os.Chtimes(f.vehicle.Path(), now, now)
 			f.updatedAt = now
 		}
@@ -156,7 +185,10 @@ func (f *Fetcher[V]) loadBufAt(buf []byte, hash utils.HashType, updateFile bool,
 		// the file's true age and "just now" across refresh
 		// cycles. HTTP loads keep the bump: their stamp is the
 		// last successful check, which the pull loop's
-		// scheduling also reads.
+		// scheduling also reads. A manual update (stampUnchanged,
+		// T639) is the one file-vehicle exception: the user
+		// explicitly checked, so the check time is the truth
+		// the age label should show.
 		f.backoff.Reset() // no error, reset backoff
 		return lo.Empty[V](), true, nil
 	}

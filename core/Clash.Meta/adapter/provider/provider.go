@@ -149,6 +149,13 @@ func (pp *proxySetProvider) Update() error {
 	return err
 }
 
+// ManualUpdate is Update for an explicit user action: success
+// stamps the check time even when content is unchanged (T639).
+func (pp *proxySetProvider) ManualUpdate() error {
+	_, _, err := pp.Fetcher.ManualUpdate()
+	return err
+}
+
 func (pp *proxySetProvider) Initial() error {
 	if err := pp.baseProvider.Initial(); err != nil {
 		return err

@@ -51,7 +51,7 @@ func getProvider(w http.ResponseWriter, r *http.Request) {
 
 func updateProvider(w http.ResponseWriter, r *http.Request) {
 	provider := r.Context().Value(CtxKeyProvider).(P.ProxyProvider)
-	if err := provider.Update(); err != nil {
+	if err := manualUpdateProvider(provider); err != nil {
 		render.Status(r, http.StatusServiceUnavailable)
 		render.JSON(w, r, newError(err.Error()))
 		return
@@ -129,7 +129,7 @@ func getRuleProviders(w http.ResponseWriter, r *http.Request) {
 
 func updateRuleProvider(w http.ResponseWriter, r *http.Request) {
 	provider := r.Context().Value(CtxKeyProvider).(P.RuleProvider)
-	if err := provider.Update(); err != nil {
+	if err := manualUpdateProvider(provider); err != nil {
 		render.Status(r, http.StatusServiceUnavailable)
 		render.JSON(w, r, newError(err.Error()))
 		return
@@ -159,4 +159,14 @@ func findRuleProviderByName(next http.Handler) http.Handler {
 		ctx := context.WithValue(r.Context(), CtxKeyProvider, provider)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+// manualUpdateProvider runs an API-triggered (explicit) provider
+// update. T639: success stamps the check time even when content
+// is unchanged, matching the app's manual sync buttons.
+func manualUpdateProvider(p P.Provider) error {
+	if m, ok := p.(interface{ ManualUpdate() error }); ok {
+		return m.ManualUpdate()
+	}
+	return p.Update()
 }

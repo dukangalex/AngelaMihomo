@@ -106,3 +106,69 @@ func TestFetcherFileUpdatedAtStableAcrossUnchangedUpdate(t *testing.T) {
 		t.Fatalf("after content change UpdatedAt=%v, want ~now", got)
 	}
 }
+
+// T639: a manual update that succeeds stamps the check time
+// even when the content is unchanged — seeded rule providers
+// are local files, and after the T619 fix a successful tap
+// left every age label at the file's old modTime ("23 hours
+// ago" under a success toast). Background loads must still
+// not stamp (T619 anti-oscillation), and a failed manual
+// update must not stamp either.
+func TestFetcherManualUpdateStampsUnchanged(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "provider.txt")
+	if err := os.WriteFile(path, []byte("payload"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	modTime := time.Now().Add(-23 * time.Hour).Truncate(time.Second)
+	if err := os.Chtimes(path, modTime, modTime); err != nil {
+		t.Fatal(err)
+	}
+	f := NewFetcher("test-provider", time.Hour, NewFileVehicle(path), nil,
+		func(buf []byte) (string, error) { return string(buf), nil }, nil)
+	defer f.Close()
+	if _, err := f.Initial(); err != nil {
+		t.Fatalf("Initial: %v", err)
+	}
+	// Background unchanged load: no stamp (T619).
+	if _, same, err := f.Update(); err != nil || !same {
+		t.Fatalf("Update: same=%v err=%v", same, err)
+	}
+	if got := f.UpdatedAt(); !got.Equal(modTime) {
+		t.Fatalf("after background Update UpdatedAt=%v, want %v", got, modTime)
+	}
+	// Manual unchanged update: stamps the check time.
+	before := time.Now()
+	if _, same, err := f.ManualUpdate(); err != nil || !same {
+		t.Fatalf("ManualUpdate: same=%v err=%v", same, err)
+	}
+	stamped := f.UpdatedAt()
+	if stamped.Before(before) || time.Since(stamped) > time.Minute {
+		t.Fatalf("after ManualUpdate UpdatedAt=%v, want ~now", stamped)
+	}
+	// The stamp persists across a reload: Initial reads the
+	// touched file mtime, not the pre-tap modTime.
+	if _, err := f.Initial(); err != nil {
+		t.Fatalf("second Initial: %v", err)
+	}
+	if got := f.UpdatedAt(); got.Before(before) {
+		t.Fatalf("after reload UpdatedAt=%v, want >= manual stamp %v", got, stamped)
+	}
+	// Background load after the manual stamp does not oscillate
+	// back to the old age.
+	if _, same, err := f.Update(); err != nil || !same {
+		t.Fatalf("Update after manual: same=%v err=%v", same, err)
+	}
+	if got := f.UpdatedAt(); got.Before(before) {
+		t.Fatalf("after background Update UpdatedAt=%v, want >= %v", got, before)
+	}
+	// Failed manual update stamps nothing.
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := f.ManualUpdate(); err == nil {
+		t.Fatal("ManualUpdate on missing file: want error, got nil")
+	}
+	if got := f.UpdatedAt(); got.Before(before) || time.Since(got) > time.Minute {
+		t.Fatalf("after failed ManualUpdate UpdatedAt=%v, want unchanged stamp %v", got, stamped)
+	}
+}

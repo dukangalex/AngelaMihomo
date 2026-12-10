@@ -95,6 +95,26 @@ func toExternalProvider(p cp.Provider) (*ExternalProvider, error) {
 	}
 }
 
+// manualUpdateExternalProvider runs a user-triggered provider
+// update (batch, single sync, sync-all all funnel here through
+// handleUpdateExternalProvider). T639: on success the check
+// time is stamped even when content is unchanged, so the age
+// label reads "just now" after the tap instead of keeping the
+// seeded file's old modTime. Failure stamps nothing. Inline
+// providers already stamp in Update.
+func manualUpdateExternalProvider(p cp.Provider) error {
+	switch p := p.(type) {
+	case *provider.ProxySetProvider:
+		return p.ManualUpdate()
+	case *provider.InlineProvider:
+		return p.Update()
+	case *rp.RuleSetProvider:
+		return p.ManualUpdate()
+	default:
+		return errors.New("not external provider")
+	}
+}
+
 func sideUpdateExternalProvider(p cp.Provider, bytes []byte) error {
 	switch p := p.(type) {
 	case *provider.ProxySetProvider:
