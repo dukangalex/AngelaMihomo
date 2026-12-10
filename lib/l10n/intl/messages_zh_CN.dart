@@ -1092,6 +1092,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "geoDataVerifyFailed": MessageLookupByLibrary.simpleMessage(
       "下载的地理数据校验不通过，已丢弃，请重试",
     ),
+    "geoSyncFailed": MessageLookupByLibrary.simpleMessage("地理数据同步失败"),
+    "geoSyncFailedRemedy": MessageLookupByLibrary.simpleMessage(
+      "以上项目未能下载完成。请确认代理连接正常后重试。",
+    ),
     "geodataLoader": MessageLookupByLibrary.simpleMessage("GEO 节能"),
     "geodataLoaderDesc": MessageLookupByLibrary.simpleMessage("使用 GEO 低内存加载器"),
     "geodataUse": MessageLookupByLibrary.simpleMessage("GEO加载"),

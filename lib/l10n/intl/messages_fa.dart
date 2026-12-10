@@ -1401,6 +1401,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "geoDataVerifyFailed": MessageLookupByLibrary.simpleMessage(
       "داده‌های جغرافیایی دانلودشده در راستی‌آزمایی رد و حذف شد. دوباره تلاش کنید",
     ),
+    "geoSyncFailed": MessageLookupByLibrary.simpleMessage(
+      "همگام‌سازی داده‌های جغرافیایی ناموفق بود",
+    ),
+    "geoSyncFailedRemedy": MessageLookupByLibrary.simpleMessage(
+      "موارد بالا دانلود نشدند. بررسی کنید اتصال پروکسی برقرار است و دوباره تلاش کنید.",
+    ),
     "geodataLoader": MessageLookupByLibrary.simpleMessage(
       "کاهش مصرف حافظه GEO",
     ),

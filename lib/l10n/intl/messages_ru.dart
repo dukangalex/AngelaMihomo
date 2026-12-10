@@ -1446,6 +1446,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "geoDataVerifyFailed": MessageLookupByLibrary.simpleMessage(
       "Загруженные геоданные не прошли проверку и были удалены. Повторите попытку",
     ),
+    "geoSyncFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось синхронизировать геоданные",
+    ),
+    "geoSyncFailedRemedy": MessageLookupByLibrary.simpleMessage(
+      "Не удалось загрузить перечисленные выше элементы. Проверьте, что прокси-подключение работает, и повторите попытку.",
+    ),
     "geodataLoader": MessageLookupByLibrary.simpleMessage(
       "Экономия памяти GEO",
     ),

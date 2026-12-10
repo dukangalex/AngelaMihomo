@@ -100,9 +100,18 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
         }
       }
       if (errors.isNotEmpty) {
+        // T614: this dialog reports geo-data / external-resource
+        // sync failures — never the WebDAV syncFailed copy, which
+        // sent users checking their WebDAV credentials for what was
+        // actually a geo-data download failure. The title names the
+        // failed operation, the per-item lines name each cause, and
+        // the remedy line says what to do next.
         globalState.showMessage(
-          title: appLocalizations.syncFailed,
-          message: TextSpan(text: errors.join('\n')),
+          title: appLocalizations.geoSyncFailed,
+          message: TextSpan(
+            text:
+                '${errors.join('\n')}\n${appLocalizations.geoSyncFailedRemedy}',
+          ),
           cancelable: false,
         );
       }

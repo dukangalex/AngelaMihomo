@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:angelamihomo/common/constant.dart';
 import 'package:angelamihomo/common/data_signature.dart';
+import 'package:angelamihomo/common/http.dart';
 import 'package:angelamihomo/common/path.dart';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
@@ -176,8 +177,11 @@ class ManagedScriptUpdateService {
   /// other failure, so "absent" stays distinguishable from "could
   /// not be checked".
   static Future<List<int>?> _defaultFetchBytes(String url) async {
-    final dio = _dio ??= Dio(
-      BaseOptions(
+    // T614: same no-silent-direct discipline as the other
+    // geo/resource channels — ride the core's proxy, fail
+    // explicitly when it is not running.
+    final dio = _dio ??= AngelaHttpOverrides.updateDio(
+      options: BaseOptions(
         connectTimeout: const Duration(seconds: 10),
         sendTimeout: const Duration(seconds: 10),
         receiveTimeout: const Duration(seconds: 30),

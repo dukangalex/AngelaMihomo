@@ -1396,6 +1396,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "geoDataVerifyFailed": MessageLookupByLibrary.simpleMessage(
       "The downloaded geo data failed verification and was discarded. Please try again.",
     ),
+    "geoSyncFailed": MessageLookupByLibrary.simpleMessage(
+      "Geo data sync failed",
+    ),
+    "geoSyncFailedRemedy": MessageLookupByLibrary.simpleMessage(
+      "The items above could not be downloaded. Check that the proxy connection is working, then try again.",
+    ),
     "geodataLoader": MessageLookupByLibrary.simpleMessage("GEO Low Memory"),
     "geodataLoaderDesc": MessageLookupByLibrary.simpleMessage(
       "Use GEO low memory loader",

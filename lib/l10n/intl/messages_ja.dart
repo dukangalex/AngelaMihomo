@@ -1209,6 +1209,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "geoDataVerifyFailed": MessageLookupByLibrary.simpleMessage(
       "ダウンロードした地理データの検証に失敗したため破棄しました。再試行してください",
     ),
+    "geoSyncFailed": MessageLookupByLibrary.simpleMessage("地理データの同期に失敗しました"),
+    "geoSyncFailedRemedy": MessageLookupByLibrary.simpleMessage(
+      "上記の項目をダウンロードできませんでした。プロキシ接続が正常か確認してから再試行してください。",
+    ),
     "geodataLoader": MessageLookupByLibrary.simpleMessage("GEO省メモリ"),
     "geodataLoaderDesc": MessageLookupByLibrary.simpleMessage(
       "メモリ消費を抑えたGEOローダーを使用",

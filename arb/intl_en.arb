@@ -116,6 +116,8 @@
   "resources": "External Resources",
   "syncAll": "Sync All",
   "syncFailed": "Sync failed. Check the network and the WebDAV address, user name and password, then try again.",
+  "geoSyncFailed": "Geo data sync failed",
+  "geoSyncFailedRemedy": "The items above could not be downloaded. Check that the proxy connection is working, then try again.",
   "resourcesDesc": "View external resources and rule sets",
   "scriptDesc": "Configure JavaScript override scripts",
   "trafficUsage": "Traffic Usage",

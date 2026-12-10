@@ -1216,6 +1216,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "geoDataVerifyFailed": MessageLookupByLibrary.simpleMessage(
       "다운로드한 지리 데이터의 검증에 실패하여 삭제했습니다. 다시 시도하세요",
     ),
+    "geoSyncFailed": MessageLookupByLibrary.simpleMessage("지리 데이터 동기화에 실패했습니다"),
+    "geoSyncFailedRemedy": MessageLookupByLibrary.simpleMessage(
+      "위 항목을 다운로드하지 못했습니다. 프록시 연결이 정상인지 확인한 뒤 다시 시도하세요.",
+    ),
     "geodataLoader": MessageLookupByLibrary.simpleMessage("GEO 절전 메모리"),
     "geodataLoaderDesc": MessageLookupByLibrary.simpleMessage(
       "메모리 사용량이 적은 GEO 로더 사용",

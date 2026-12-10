@@ -116,6 +116,8 @@
   "resources": "외부 리소스",
   "syncAll": "모두 동기화",
   "syncFailed": "동기화에 실패했습니다. 네트워크와 WebDAV 주소, 사용자 이름, 비밀번호를 확인한 뒤 다시 시도하세요.",
+  "geoSyncFailed": "지리 데이터 동기화에 실패했습니다",
+  "geoSyncFailedRemedy": "위 항목을 다운로드하지 못했습니다. 프록시 연결이 정상인지 확인한 뒤 다시 시도하세요.",
   "resourcesDesc": "외부 리소스 및 규칙 세트 보기",
   "scriptDesc": "JavaScript 오버라이드 스크립트 설정",
   "trafficUsage": "트래픽 사용량",

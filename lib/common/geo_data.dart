@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:angelamihomo/common/constant.dart';
 import 'package:angelamihomo/common/data_signature.dart';
+import 'package:angelamihomo/common/http.dart';
 import 'package:angelamihomo/common/path.dart';
 import 'package:angelamihomo/common/release_updates.dart';
 import 'package:angelamihomo/common/update_installer.dart';
@@ -118,8 +119,23 @@ class GeoDataService {
     Future<void> Function(String? url)? sourceUrlSaver,
     Future<List<int>?> Function(String url)? manifestBytesFetcher,
     List<int>? manifestPublicKeyBytes,
-  }) : _updates = updates ?? ReleaseUpdates(repository: geoDataRepository),
-       _installer = installer ?? UpdateInstaller(),
+  }) : _updates =
+           updates ??
+           ReleaseUpdates(
+             repository: geoDataRepository,
+             // T614: geo/resource fetches ride the core's proxy and
+             // fail explicitly when it is not running — no silent
+             // direct fallback (see AngelaHttpOverrides.updateDio).
+             client: AngelaHttpOverrides.updateDio(
+               options: BaseOptions(
+                 connectTimeout: const Duration(seconds: 10),
+                 sendTimeout: const Duration(seconds: 10),
+                 receiveTimeout: const Duration(seconds: 10),
+               ),
+             ),
+           ),
+       _installer =
+           installer ?? UpdateInstaller(dio: AngelaHttpOverrides.updateDio()),
        _retryDelays =
            retryDelays ?? const [Duration(seconds: 20), Duration(seconds: 60)],
        _loadSourceUrl = sourceUrlLoader ?? _prefsSourceUrl,
