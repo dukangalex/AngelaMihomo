@@ -15,8 +15,8 @@
 // card (containment kept from T605).
 // (4) The three-layer colour ruling: page background
 // follows the selected constellation, module
-// surfaces are anchored (light ← gemini 雨过天青,
-// dark ← pisces 祭蓝深沉), accents follow the
+// surfaces are anchored to sagittarius 茶叶末青绿
+// (its light/dark derivations), accents follow the
 // selection — asserted on the production funnel
 // (resolveAppTheme) and on ZodiacThemeExtension.of.
 // Bench frames land in <systemTemp>/t607_theme_wheel/.
@@ -263,21 +263,23 @@ void main() {
   // production funnel and the extension factory.
   test('T607 anchor: surfaces anchored, background and accents follow', () {
     final aries = resolveAppTheme('aries');
-    final gemini = resolveZodiacTheme('gemini');
-    final pisces = resolveZodiacTheme('pisces');
+    final sag = resolveZodiacTheme('sagittarius');
     final ariesDef = resolveZodiacTheme('aries');
-    // Dark: surfaces + surface ink + navBar from pisces.
-    expect(aries.darkVariant.surface, pisces.dark.surface);
-    expect(aries.darkVariant.surfaceVariant, pisces.dark.surfaceVariant);
-    expect(aries.darkVariant.navBar, pisces.dark.navBar);
-    expect(aries.darkVariant.textPrimary, pisces.dark.textPrimary);
-    expect(aries.darkVariant.textSecondary, pisces.dark.textSecondary);
-    expect(aries.darkVariant.outline, pisces.dark.outline);
-    // Light: surfaces from gemini.
-    expect(aries.lightVariant.surface, gemini.light.surface);
-    expect(aries.lightVariant.surfaceVariant, gemini.light.surfaceVariant);
-    expect(aries.lightVariant.navBar, gemini.light.navBar);
-    expect(aries.lightVariant.textPrimary, gemini.light.textPrimary);
+    // Both modes: surfaces + surface ink + navBar from
+    // sagittarius (茶叶末青绿), each in its own
+    // brightness derivation (user ruling 2026-12-09,
+    // updated: one anchor glaze, not a light/dark
+    // split between two glazes).
+    expect(aries.darkVariant.surface, sag.dark.surface);
+    expect(aries.darkVariant.surfaceVariant, sag.dark.surfaceVariant);
+    expect(aries.darkVariant.navBar, sag.dark.navBar);
+    expect(aries.darkVariant.textPrimary, sag.dark.textPrimary);
+    expect(aries.darkVariant.textSecondary, sag.dark.textSecondary);
+    expect(aries.darkVariant.outline, sag.dark.outline);
+    expect(aries.lightVariant.surface, sag.light.surface);
+    expect(aries.lightVariant.surfaceVariant, sag.light.surfaceVariant);
+    expect(aries.lightVariant.navBar, sag.light.navBar);
+    expect(aries.lightVariant.textPrimary, sag.light.textPrimary);
     // Background and accents still aries' own.
     expect(aries.darkVariant.background.firstColor, ariesDef.dark.background.firstColor);
     expect(aries.darkVariant.primary, ariesDef.dark.primary);
@@ -286,12 +288,12 @@ void main() {
     expect(aries.lightVariant.background.firstColor, ariesDef.light.background.firstColor);
     // The extension factory applies the same anchor.
     final ext = ZodiacThemeExtension.of(ariesDef, Brightness.dark);
-    expect(ext.variant.surface, pisces.dark.surface);
+    expect(ext.variant.surface, sag.dark.surface);
     expect(ext.variant.primary, ariesDef.dark.primary);
     // The anchor source itself is unchanged by anchoring.
-    final piscesSel = resolveAppTheme('pisces');
-    expect(piscesSel.darkVariant.surface, pisces.dark.surface);
-    expect(piscesSel.darkVariant.textPrimary, pisces.dark.textPrimary);
+    final sagSel = resolveAppTheme('sagittarius');
+    expect(sagSel.darkVariant.surface, sag.dark.surface);
+    expect(sagSel.darkVariant.textPrimary, sag.dark.textPrimary);
   });
 
   // Bench frames: two desktop sizes x dark/light.
@@ -321,7 +323,7 @@ void main() {
 
   // Non-anchor theme frame: aries selected in dark —
   // the frame the user asked to see (red-tinted page
-  // background, anchored deep-blue surfaces, red
+  // background, anchored 茶叶末 surfaces, red
   // accents).
   testWidgets('T607 bench: aries dark, three layers visible', (tester) async {
     final key = GlobalKey();
