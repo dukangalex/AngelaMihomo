@@ -4835,6 +4835,106 @@ class AppLocalizations {
     );
   }
 
+  /// `No rule sets to update`
+  String get providersNoneToUpdateRule {
+    return Intl.message(
+      'No rule sets to update',
+      name: 'providersNoneToUpdateRule',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No proxy sets to update`
+  String get providersNoneToUpdateProxy {
+    return Intl.message(
+      'No proxy sets to update',
+      name: 'providersNoneToUpdateProxy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No providers to update`
+  String get providersNoneToUpdate {
+    return Intl.message(
+      'No providers to update',
+      name: 'providersNoneToUpdate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rule sets updated ({count})`
+  String providersUpdatedRule(Object count) {
+    return Intl.message(
+      'Rule sets updated ($count)',
+      name: 'providersUpdatedRule',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Proxy sets updated ({count})`
+  String providersUpdatedProxy(Object count) {
+    return Intl.message(
+      'Proxy sets updated ($count)',
+      name: 'providersUpdatedProxy',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Providers updated ({count})`
+  String providersUpdated(Object count) {
+    return Intl.message(
+      'Providers updated ($count)',
+      name: 'providersUpdated',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Update finished: {success} succeeded, {failed} failed`
+  String updatePartialSummary(Object success, Object failed) {
+    return Intl.message(
+      'Update finished: $success succeeded, $failed failed',
+      name: 'updatePartialSummary',
+      desc: '',
+      args: [success, failed],
+    );
+  }
+
+  /// `{name} updated`
+  String providerUpdated(Object name) {
+    return Intl.message(
+      '$name updated',
+      name: 'providerUpdated',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `{label} updated`
+  String geoItemUpdated(Object label) {
+    return Intl.message(
+      '$label updated',
+      name: 'geoItemUpdated',
+      desc: '',
+      args: [label],
+    );
+  }
+
+  /// `All geo data synced`
+  String get geoSyncAllDone {
+    return Intl.message(
+      'All geo data synced',
+      name: 'geoSyncAllDone',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Advanced Settings`
   String get advancedSettings {
     return Intl.message(
