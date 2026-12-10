@@ -47,22 +47,24 @@ if os.environ.get('FAIL_COMMAND') == command:
         result, calls = self.run_suite('flutter')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual([call[0] for call in calls],
-                         ['flutter', 'cargo', 'cargo', 'flutter', 'flutter', 'python3'])
-        self.assertEqual(calls[0][1], ['pub', 'get', '--enforce-lockfile'])
-        self.assertIn('--locked', calls[1][1])
-        self.assertIn('--release', calls[2][1])
-        self.assertEqual(calls[4][1], ['test', '--no-pub', '--concurrency=1', '--reporter', 'expanded'])
+                         ['python3', 'flutter', 'cargo', 'cargo', 'flutter', 'flutter', 'python3'])
+        self.assertEqual(calls[0][1], ['tools/check-private-identifiers.py'])
+        self.assertEqual(calls[1][1], ['pub', 'get', '--enforce-lockfile'])
+        self.assertIn('--locked', calls[2][1])
+        self.assertIn('--release', calls[3][1])
+        self.assertEqual(calls[5][1], ['test', '--no-pub', '--concurrency=1', '--reporter', 'expanded'])
         self.assertTrue(all(call[2] == str(self.root) for call in calls))
 
     def test_core_includes_race_vet_and_tagged_tests(self):
         result, calls = self.run_suite('core')
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(len(calls), 4)
-        self.assertTrue(all(call[0] == 'go' and call[2] == str(self.root / 'core') for call in calls))
-        self.assertIn('-race', calls[1][1])
-        self.assertEqual(calls[2][1], ['vet', './...'])
-        self.assertIn('-tags=with_gvisor', calls[3][1])
-        self.assertTrue(all(call[3] == '-mod=readonly' and call[4] == '1' for call in calls))
+        self.assertEqual(len(calls), 5)
+        self.assertEqual(calls[0][0], 'python3')
+        self.assertTrue(all(call[0] == 'go' and call[2] == str(self.root / 'core') for call in calls[1:]))
+        self.assertIn('-race', calls[2][1])
+        self.assertEqual(calls[3][1], ['vet', './...'])
+        self.assertIn('-tags=with_gvisor', calls[4][1])
+        self.assertTrue(all(call[3] == '-mod=readonly' and call[4] == '1' for call in calls[1:]))
 
     def test_failure_stops_remaining_checks(self):
         for suite, tool in [('flutter', 'cargo'), ('core', 'go')]:
@@ -71,12 +73,12 @@ if os.environ.get('FAIL_COMMAND') == command:
                 result, calls = self.run_suite(suite, fail=tool)
                 self.assertEqual(result.returncode, 17)
                 self.assertEqual(calls[-1][0], tool)
-                self.assertEqual(len(calls), 2 if suite == 'flutter' else 1)
+                self.assertEqual(len(calls), 3 if suite == 'flutter' else 2)
 
     def test_all_runs_both_suites(self):
         result, calls = self.run_suite('all')
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(len(calls), 10)
+        self.assertEqual(len(calls), 11)
         self.assertEqual(calls[-1][0], 'go')
 
     def test_unknown_suite_fails_before_any_tool(self):

@@ -3,15 +3,15 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-# Private-identifier leak gate: generic pattern classes only, runs in both
-# required checks. Image OCR for changed screenshots runs in CI with --base.
-python3 tools/check-private-identifiers.py
-
 suite="${1:-all}"
 case "$suite" in
   all|flutter|core) ;;
   *) echo "Usage: $0 [all|flutter|core]" >&2; exit 2 ;;
 esac
+
+# Private-identifier leak gate: generic pattern classes only, runs in both
+# required checks. Image OCR for changed screenshots runs in CI with --base.
+python3 tools/check-private-identifiers.py
 
 if [[ "$suite" == all || "$suite" == flutter ]]; then
   flutter pub get --enforce-lockfile
