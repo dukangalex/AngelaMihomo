@@ -495,6 +495,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "bundleProxies": m6,
     "bundleReportDesc": m7,
     "bundleSummary": m8,
+    "bundledRuleSetsRestored": MessageLookupByLibrary.simpleMessage(
+      "일부 번들 규칙 파일이 서명된 번들과 일치하지 않았습니다(파일 내용이 번들 안의 검증된 사본과 달랐으며, 파일 손상이나 변조 때문일 수 있습니다). 그래서 번들에서 복원되었고, 검증되지 않은 사본은 사용되지 않았습니다. 아무 조치도 필요 없습니다. 이 보호는 자동으로 작동합니다. 반복해서 발생하면 공식 릴리스에서 앱을 다시 설치하세요.",
+    ),
     "bypassDomain": MessageLookupByLibrary.simpleMessage("우회 도메인"),
     "bypassDomainDesc": MessageLookupByLibrary.simpleMessage(
       "시스템 프록시 활성화 시에만 적용",

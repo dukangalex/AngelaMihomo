@@ -634,7 +634,11 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, err e
 	if err != nil {
 		return "", nil, err
 	}
-	preloadBundledRuleSets(prepared.rawCfg)
+	if restored := preloadBundledRuleSets(prepared.rawCfg); prepared.report != nil {
+		prepared.report.ruleSetsRestored = restored
+	} else if restored > 0 {
+		prepared.report = &patchReport{ruleSetsRestored: restored}
+	}
 	reclaimUnreferencedBundledRuleSets(prepared.rawCfg)
 	applyStart := time.Now()
 	oldProxies, oldProviders := tunnel.Proxies(), tunnel.Providers()

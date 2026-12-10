@@ -559,6 +559,7 @@ class AppController {
     }
     _applyGlobalSelection(result.global);
     _recordDirectRulesRetargeted(result.directRulesRetargeted);
+    _recordRuleSetsRestored(result.ruleSetsRestored, currentProfile);
     _loadedProfileId = currentProfile.id;
     if (system.isDesktop) {
       final prefs = await preferences.sharedPreferencesCompleter.future;
@@ -586,6 +587,23 @@ class AppController {
   // T578: persist the patch layer's retargeted-direct-rule
   // count from the latest setup so the profile card can
   // surface it (see Profile.directRulesRetargeted).
+  // T609: bundle-seeded rule-set files the core restored from
+  // BundleMRS at setup (their local copies did not match the
+  // signed bundle). Never blocks setup: log the restore and tell
+  // the user the unverified copies were not used.
+  void _recordRuleSetsRestored(int count, Profile profile) {
+    if (!ruleSetsRestoredNoticeDue(count)) {
+      return;
+    }
+    appEventLog.record(
+      'core',
+      'restored $count bundled rule-set file(s) from the signed '
+          'bundle for profile ${profile.label ?? profile.id}: local '
+          'copies did not match BundleMRS and were not used',
+    );
+    globalState.showNotifier(ruleSetsRestoredNotice());
+  }
+
   void _recordDirectRulesRetargeted(int count) {
     final profile = _ref.read(currentProfileProvider);
     if (profile == null || profile.directRulesRetargeted == count) {

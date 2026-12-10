@@ -13479,6 +13479,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Some bundled rule files did not match the signed bundle — their contents differed from the verified copy inside the bundle, possibly due to file corruption or tampering — so they were restored from the bundle, and the unverified copies were NOT used. Nothing needs to be done: this protection is automatic. If it keeps happening, reinstall the app from the official release.`
+  String get bundledRuleSetsRestored {
+    return Intl.message(
+      'Some bundled rule files did not match the signed bundle — their contents differed from the verified copy inside the bundle, possibly due to file corruption or tampering — so they were restored from the bundle, and the unverified copies were NOT used. Nothing needs to be done: this protection is automatic. If it keeps happening, reinstall the app from the official release.',
+      name: 'bundledRuleSetsRestored',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `The chain exit must be chosen from another profile. Please reselect the exit in the chain settings.`
   String get chainStaleExitSameProfile {
     return Intl.message(

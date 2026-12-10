@@ -461,6 +461,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "bundleProxies": m6,
     "bundleReportDesc": m7,
     "bundleSummary": m8,
+    "bundledRuleSetsRestored": MessageLookupByLibrary.simpleMessage(
+      "部分随包规则文件与签名包内的已验证副本不一致（文件内容与包内副本不同，可能是文件损坏或被篡改），已从随包副本恢复，未经验证的副本未被使用。无需任何操作：此保护自动生效。若反复出现，请从官方发布重新安装应用。",
+    ),
     "bypassDomain": MessageLookupByLibrary.simpleMessage("排除域名"),
     "bypassDomainDesc": MessageLookupByLibrary.simpleMessage("仅在系统代理启用时生效"),
     "bypassPrivateRoute": MessageLookupByLibrary.simpleMessage("绕过私有网络"),

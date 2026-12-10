@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/sha256"
 	"io"
 	"os"
 	"path"
@@ -15,6 +16,16 @@ import (
 )
 
 func bundledRuleSetTargets(rawCfg *config.RawConfig) map[string][]string {
+	return collectBundledRuleSetTargets(rawCfg, true)
+}
+
+// collectBundledRuleSetTargets maps each bundle entry named by a
+// rule provider's path-in-bundle to the on-disk targets that entry
+// seeds. With skipExisting set, targets already on disk are left
+// out (the historical extraction-only view); without it, existing
+// targets are included so the preload can verify them against the
+// bundle (T609).
+func collectBundledRuleSetTargets(rawCfg *config.RawConfig, skipExisting bool) map[string][]string {
 	targets := map[string][]string{}
 	for _, provider := range rawCfg.RuleProvider {
 		pathInBundle, _ := provider["path-in-bundle"].(string)
@@ -39,8 +50,10 @@ func bundledRuleSetTargets(rawCfg *config.RawConfig) map[string][]string {
 		if !constant.Path.IsSafePath(target) {
 			continue
 		}
-		if _, err := os.Stat(target); err == nil {
-			continue
+		if skipExisting {
+			if _, err := os.Stat(target); err == nil {
+				continue
+			}
 		}
 		pathInBundle = path.Clean(filepath.ToSlash(pathInBundle))
 		targets[pathInBundle] = append(targets[pathInBundle], target)
@@ -158,20 +171,28 @@ func writeBundledRuleSet(path string, data []byte) error {
 	return nil
 }
 
-func preloadBundledRuleSets(rawCfg *config.RawConfig) {
-	targets := bundledRuleSetTargets(rawCfg)
+// preloadBundledRuleSets seeds every bundle-backed rule set onto
+// disk and, since T609, also verifies the ones already there: a
+// seeded file whose bytes no longer match its bundle entry (e.g.
+// overwritten by a runtime download before the provider was made
+// bundle-authoritative) is restored from the bundle. It returns
+// how many existing files were restored. A provider whose bundle
+// entry is missing keeps whatever file it already has.
+func preloadBundledRuleSets(rawCfg *config.RawConfig) int {
+	targets := collectBundledRuleSetTargets(rawCfg, false)
 	if len(targets) == 0 {
-		return
+		return 0
 	}
 	start := time.Now()
 	reader, err := sevenzip.OpenReader(constant.Path.BundleMRS())
 	if err != nil {
 		log.Warnln("[APP] open bundle file error: %v", err)
-		return
+		return 0
 	}
 	defer reader.Close()
 
 	extracted := 0
+	restored := 0
 	for _, file := range reader.File {
 		paths, wanted := targets[path.Clean(filepath.ToSlash(file.Name))]
 		if !wanted {
@@ -188,7 +209,20 @@ func preloadBundledRuleSets(rawCfg *config.RawConfig) {
 			log.Warnln("[APP] read %s in bundle file error: %v", file.Name, err)
 			continue
 		}
+		bundleSum := sha256.Sum256(data)
 		for _, target := range paths {
+			if current, err := os.ReadFile(target); err == nil {
+				if sha256.Sum256(current) == bundleSum {
+					continue
+				}
+				if err := writeBundledRuleSet(target, data); err != nil {
+					log.Warnln("[APP] write bundled rule set %s error: %v", target, err)
+					continue
+				}
+				restored++
+				log.Warnln("[APP] bundled rule set %s failed integrity check, restored from bundle", target)
+				continue
+			}
 			if err := writeBundledRuleSet(target, data); err != nil {
 				log.Warnln("[APP] write bundled rule set %s error: %v", target, err)
 				continue
@@ -196,5 +230,6 @@ func preloadBundledRuleSets(rawCfg *config.RawConfig) {
 			extracted++
 		}
 	}
-	log.Infoln("[APP] preload bundled rule sets: %d files in %s", extracted, time.Since(start).Round(time.Millisecond))
+	log.Infoln("[APP] preload bundled rule sets: %d files (%d restored) in %s", extracted, restored, time.Since(start).Round(time.Millisecond))
+	return restored
 }

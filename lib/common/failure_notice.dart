@@ -114,6 +114,22 @@ bool isRuleSetFileMismatch(Object error) {
 String? ruleSetFileMismatchNoticeOf(Object error) =>
     isRuleSetFileMismatch(error) ? appLocalizations.ruleSetFileMismatch : null;
 
+/// Whether the bundled rule-set restore notice is due (T609): the
+/// core verifies every bundle-seeded rule-set file against the
+/// signed BundleMRS at each setup and restores mismatches from the
+/// bundle; a positive restored count means local copies differed
+/// from the verified bundle copy and were NOT used.
+bool ruleSetsRestoredNoticeDue(int restoredCount) => restoredCount > 0;
+
+/// The dedicated notice for bundled rule sets restored at setup
+/// (T609): the cause (file contents differed from the bundled
+/// verified copy — possibly corruption or tampering), the
+/// consequence (the unverified copies were not used; the bundle
+/// copies took their place), and the remedy (nothing needed,
+/// protection is automatic; reinstall from the official release if
+/// it recurs).
+String ruleSetsRestoredNotice() => appLocalizations.bundledRuleSetsRestored;
+
 /// The dedicated notice for a config-protection failure (T602,
 /// F-14): a stored secret could not be encrypted, so the save was
 /// aborted rather than persisted in plaintext. The wording names

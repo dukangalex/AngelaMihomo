@@ -1363,6 +1363,7 @@ func handleSetupConfig(bytes []byte) *SetupResult {
 	result := &SetupResult{Global: global}
 	if report != nil {
 		result.DirectRulesRetargeted = report.directRulesRetargeted
+		result.RuleSetsRestored = report.ruleSetsRestored
 	}
 	return result
 }

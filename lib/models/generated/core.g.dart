@@ -30,6 +30,7 @@ _SetupResult _$SetupResultFromJson(Map<String, dynamic> json) => _SetupResult(
   global: json['global'] as String? ?? '',
   directRulesRetargeted:
       (json['direct-rules-retargeted'] as num?)?.toInt() ?? 0,
+  ruleSetsRestored: (json['rule-sets-restored'] as num?)?.toInt() ?? 0,
 );
 
 Map<String, dynamic> _$SetupResultToJson(_SetupResult instance) =>
@@ -37,6 +38,7 @@ Map<String, dynamic> _$SetupResultToJson(_SetupResult instance) =>
       'message': instance.message,
       'global': instance.global,
       'direct-rules-retargeted': instance.directRulesRetargeted,
+      'rule-sets-restored': instance.ruleSetsRestored,
     };
 
 _UpdateParams _$UpdateParamsFromJson(Map<String, dynamic> json) =>

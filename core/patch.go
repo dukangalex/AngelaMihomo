@@ -157,6 +157,7 @@ func hasPatchValue(data json.RawMessage) bool {
 // own direct rules the patch retargeted to the proxy path).
 type patchReport struct {
 	directRulesRetargeted int
+	ruleSetsRestored      int
 }
 
 func applyPatch(raw *config.RawConfig, params *PatchParams) (string, error) {
@@ -531,6 +532,20 @@ func patchProviderPaths(providers map[string]map[string]any, base string, kind s
 		}
 		sum := md5.Sum([]byte(url))
 		provider["path"] = filepath.Join(base, kind, hex.EncodeToString(sum[:]))
+		if kind == "rules" {
+			if seeded, _ := provider["path-in-bundle"].(string); seeded != "" {
+				// T609: a bundle-seeded rule set is
+				// bundle-authoritative — its bytes ship in
+				// BundleMRS.7z and are verified/restored from
+				// the bundle at setup, so it must never be
+				// re-downloaded at runtime. Rewrite it as a
+				// plain file provider over the md5 landing
+				// path assigned above.
+				provider["type"] = "file"
+				delete(provider, "url")
+				delete(provider, "interval")
+			}
+		}
 	}
 }
 
