@@ -401,7 +401,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "back": MessageLookupByLibrary.simpleMessage("戻る"),
     "backgroundWatermark": MessageLookupByLibrary.simpleMessage("背景ウォーターマーク"),
     "backgroundWatermarkDesc": MessageLookupByLibrary.simpleMessage(
-      "各ページの隅に小さな透かし（守護者のラインアート、星座名、日付）を表示します。",
+      "各ステーションページの右下に守護者のラインアートの透かしを表示します。",
     ),
     "backup": MessageLookupByLibrary.simpleMessage("バックアップ"),
     "backupAndRecovery": MessageLookupByLibrary.simpleMessage("バックアップと復元"),

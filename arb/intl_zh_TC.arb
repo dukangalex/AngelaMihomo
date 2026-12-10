@@ -1,5 +1,5 @@
 {
-  "backgroundWatermarkDesc": "在每個頁面角落顯示小浮水印（守護者線稿、星座名與日期）。",
+  "backgroundWatermarkDesc": "在每個站面頁右下角顯示守護者線稿浮水印。",
   "bpf2socksGuideNotes": "停止代理時 BPF 程序會被卸載；異常退出後由規則守護清掃。與其它 Root 模式一樣，核心自身流量按標記跳過。本模式與 VPN 模式不會同時運行。",
   "bpf2socksGuidePrereq": "已 Root 的設備並已給本應用超級用戶授權，且內核開啟 eBPF（不支援時該模式在選擇器裡會置灰並寫明原因）。",
   "bpf2socksGuideScenes": "最精簡的接管路徑：掛在網卡上的 eBPF 程序把流量直接送進核心 SOCKS5 端口，沒有 TUN 設備、沒有 iptables 鏈。內核支援時，想開銷最低就選它。",

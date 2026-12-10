@@ -195,7 +195,7 @@ class CommonCard extends StatelessWidget {
     // fill is the single-source PorcelainSurface token — the same
     // porcelain fill and alpha as the home band — so cards on every
     // page read as one material with the homepage. The T514
-    // opaqueSurface pre-composite is gone: the watermark trio no
+    // opaqueSurface pre-composite is gone: the guardian watermark no
     // longer sits behind cards (it rides the ZodiacWatermarkOverlay
     // above content), so nothing needs an opaque shield any more.
     // T529: the token is unconditional. The old fallback painted an

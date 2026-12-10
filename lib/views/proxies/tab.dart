@@ -495,10 +495,10 @@ class _ProxyGroupViewState extends ConsumerState<ProxyGroupView> {
         ? getFloatingBottomBarReserveHeight(context)
         : 0.0;
     // T545: same watermark trap as the list view — the shell
-    // trio floats over the grid's lower-left, and 88 + reserve
+    // watermark floats over the grid's lower-right, and 88 + reserve
     // never reaches past its top edge, so the last row's left
     // cards stayed under the watermark in every card mode. The
-    // grid makes room; the trio does not move. Zero when the
+    // grid makes room; the watermark does not move. Zero when the
     // watermark is off.
     final watermarkClearance = watermarkTopClearanceFor(
       context,

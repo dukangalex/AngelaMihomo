@@ -146,11 +146,11 @@ void main() {
 
     testWidgets('on seats the trio on the overlay', (tester) async {
       await pumpPage(tester, true);
-      expect(find.byType(ZodiacWatermarkTrio), findsOneWidget);
+      expect(find.byType(ZodiacGuardianWatermark), findsOneWidget);
       expect(
         find.descendant(
           of: find.byType(ZodiacWatermarkOverlay),
-          matching: find.byType(ZodiacWatermarkTrio),
+          matching: find.byType(ZodiacGuardianWatermark),
         ),
         findsOneWidget,
       );
@@ -163,11 +163,11 @@ void main() {
       // overlay like every other page's — the hero
       // reserves the band in its fit budget instead of
       // seating a strip in the page flow.
-      expect(find.byType(ZodiacWatermarkTrio), findsOneWidget);
+      expect(find.byType(ZodiacGuardianWatermark), findsOneWidget);
       expect(
         find.descendant(
           of: find.byType(ZodiacWatermarkOverlay),
-          matching: find.byType(ZodiacWatermarkTrio),
+          matching: find.byType(ZodiacGuardianWatermark),
         ),
         findsOneWidget,
       );
@@ -183,7 +183,7 @@ void main() {
 
     testWidgets('off hides the trio, keeps the base field', (tester) async {
       await pumpPage(tester, false);
-      expect(find.byType(ZodiacWatermarkTrio), findsNothing);
+      expect(find.byType(ZodiacGuardianWatermark), findsNothing);
       // The base field — the gradient base and glow
       // spots — is the page background: always
       // painted, whatever the setting says.
@@ -199,7 +199,7 @@ void main() {
 
     testWidgets('off keeps the base field in light too', (tester) async {
       await pumpPage(tester, false, brightness: Brightness.light);
-      expect(find.byType(ZodiacWatermarkTrio), findsNothing);
+      expect(find.byType(ZodiacGuardianWatermark), findsNothing);
       expect(
         find.descendant(
           of: find.byType(ZodiacBackdrop),

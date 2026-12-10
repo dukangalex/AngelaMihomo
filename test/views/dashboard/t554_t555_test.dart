@@ -569,12 +569,12 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull, reason: '$name: no exceptions');
     expect(
-      find.byType(ZodiacWatermarkTrio),
+      find.byType(ZodiacGuardianWatermark),
       findsOneWidget,
       reason: '$name: watermark trio seated',
     );
     final panelRect = tester.getRect(find.byType(BlockHomePanel));
-    final trioRect = tester.getRect(find.byType(ZodiacWatermarkTrio));
+    final trioRect = tester.getRect(find.byType(ZodiacGuardianWatermark));
     // The line the panel's bottom must not cross: the
     // band's top under the old model, the text zone's
     // top (the figure's foot) under the new.

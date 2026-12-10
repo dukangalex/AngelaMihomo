@@ -385,13 +385,13 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                     verticalPadding: verticalPadding,
                   );
 
-                  // T549 A5: the watermark trio is
+                  // T549 A5: the guardian watermark is
                   // viewport-anchored over this page's
-                  // lower-left now (the overlay's unified
+                  // lower-right now (the overlay's unified
                   // seat); the scroll tail takes the same
                   // clearance the proxies list takes, so
                   // the last grid tiles can scroll fully
-                  // clear of the trio's band. Zero when
+                  // clear of the watermark's band. Zero when
                   // the watermark is off.
                   final watermarkClearance = watermarkTopClearanceFor(
                     context,

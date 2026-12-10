@@ -378,7 +378,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "back": MessageLookupByLibrary.simpleMessage("返回"),
     "backgroundWatermark": MessageLookupByLibrary.simpleMessage("背景水印"),
     "backgroundWatermarkDesc": MessageLookupByLibrary.simpleMessage(
-      "在每个页面角落显示小水印（守护者线稿、星座名与日期）。",
+      "在每个站面页右下角显示守护者线稿水印。",
     ),
     "backup": MessageLookupByLibrary.simpleMessage("备份"),
     "backupAndRecovery": MessageLookupByLibrary.simpleMessage("备份与恢复"),

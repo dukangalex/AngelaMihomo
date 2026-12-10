@@ -10,14 +10,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// T159: every zodiac theme carries exactly one guardian, the artwork
-/// file is really on disk, and the guardian figure + name plate are
-/// composed as the watermark trio. T524: the trio no longer rides
-/// inside [ZodiacBackdrop] as background — it rides the
+/// T159: every zodiac theme carries exactly one guardian and the
+/// artwork file is really on disk. T524: the watermark rides the
 /// [ZodiacWatermarkOverlay] above page content at one unified
 /// anchor, so card lists can no longer bury it; the backdrop paints
-/// the field only. Surfaces without a zodiac theme, or with the
-/// watermark switched off, render no trio.
+/// the field only. T624: guardian line art only — no sign name or
+/// date — ink one third of the screen width, lower-right.
 class _FixedPageLabel extends CurrentPageLabel {
   _FixedPageLabel(this.label);
 
@@ -233,22 +231,24 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('overlay composes the trio above the page content', (
+  testWidgets('overlay composes line art above the page content', (
     tester,
   ) async {
-    // T524: the trio is one shared composition on the overlay —
-    // the same ZodiacWatermarkTrio the dashboard seats in-page.
+    // T524: one shared composition on the overlay — the same
+    // ZodiacGuardianWatermark the dashboard seats in-page.
     await pumpPage(tester, label: PageLabel.proxies);
-    expect(find.byType(ZodiacWatermarkTrio), findsOneWidget);
+    expect(find.byType(ZodiacGuardianWatermark), findsOneWidget);
     // The figure is the fixed line-art SVG, not a raster image.
     expect(find.byType(SvgPicture), findsOneWidget);
-    expect(find.text('射手座'), findsOneWidget);
-    expect(find.text('11月23日 - 12月21日'), findsOneWidget);
-    // The trio lives in the overlay, NOT inside the backdrop:
+    // T624: no sign name or date in the watermark; the theme
+    // card already carries both.
+    expect(find.text('射手座'), findsNothing);
+    expect(find.text('11月23日 - 12月21日'), findsNothing);
+    // The watermark lives in the overlay, NOT inside the backdrop:
     // page content can no longer cover it.
     expect(
       find.ancestor(
-        of: find.byType(ZodiacWatermarkTrio),
+        of: find.byType(ZodiacGuardianWatermark),
         matching: find.byType(ZodiacWatermarkOverlay),
       ),
       findsOneWidget,
@@ -256,103 +256,76 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(ZodiacBackdrop),
-        matching: find.byType(ZodiacWatermarkTrio),
+        matching: find.byType(ZodiacGuardianWatermark),
       ),
       findsNothing,
     );
     // On the dashboard the overlay paints too (T549 A5,
     // superseding the T521 stand-down): the home page's
-    // trio takes this same viewport anchor as every other
+    // watermark takes this same viewport anchor as every other
     // page, and the hero reserves its band in the
     // one-screen fit instead of seating a strip in flow.
     await pumpPage(tester, label: PageLabel.dashboard);
-    expect(find.byType(ZodiacWatermarkTrio), findsOneWidget);
+    expect(find.byType(ZodiacGuardianWatermark), findsOneWidget);
     expect(find.byType(SvgPicture), findsOneWidget);
   });
 
-  testWidgets('overlay seats the trio at the unified anchor', (tester) async {
-    // T524 anchor (the dashboard strip's own seat): bottom edge
-    // on the floating bottom bar's reserve line; figure at
-    // opacity 0.50 on dark fields, 0.60 on light fields (T359
-    // presence values, kept). T530 (user ruling 2026-12-05):
-    // the anchor moves to the LEFT margin 16 and the trio
-    // grows 1.5×. T532 (user ruling 2026-12-05): the
-    // composition inverts — figure ON TOP at a quarter of the
-    // screen width, sign name + dates BELOW at 1.15× — and the
-    // trio seats at its natural height. T536 (user ruling
-    // 2026-12-05): the quarter binds the figure's INK (the
-    // slot is the ink's box, the asset scaled up behind its
-    // clip), and the item-9 scrim behind the trio is gone.
+  testWidgets('overlay seats line art at the unified anchor', (tester) async {
+    // T624 anchor: ink one third of the page width, lower-right
+    // with the shared side margin, bottom edge on the floating
+    // bottom bar's reserve line. No name/date text zone.
     await pumpPage(tester, themeBrightness: Brightness.dark);
     expect(find.byType(SvgPicture), findsOneWidget);
     final pageSize = tester.getSize(find.byType(Scaffold));
-    final trioRect = tester.getRect(find.byType(ZodiacWatermarkTrio));
-    expect(trioRect.left, closeTo(16, 0.001));
+    final watermarkRect = tester.getRect(
+      find.byType(ZodiacGuardianWatermark),
+    );
+    expect(
+      watermarkRect.right,
+      closeTo(pageSize.width - kWatermarkSideMargin, 0.001),
+    );
+    expect(watermarkRect.width, closeTo(pageSize.width / 3, 0.001));
     final reserve = getFloatingBottomBarReserveHeight(
       tester.element(find.byType(ZodiacWatermarkOverlay)),
     );
-    // The seat: the trio's bottom edge sits on the reserve
-    // line at its natural height (figure over text now).
     final positioned = tester.widget<Positioned>(
       find
           .ancestor(
-            of: find.byType(ZodiacWatermarkTrio),
+            of: find.byType(ZodiacGuardianWatermark),
             matching: find.byType(Positioned),
           )
           .first,
     );
-    expect(positioned.left, 0);
+    expect(positioned.right, 0);
     expect(positioned.bottom, reserve);
-    expect(trioRect.bottom, closeTo(pageSize.height - reserve, 0.001));
-    // T536: the figure slot is the ink's box — ink a quarter
-    // of the page width, the ink's own aspect tall — and the
-    // trio is that plus the gap and the two text lines.
+    expect(watermarkRect.bottom, closeTo(pageSize.height - reserve, 0.001));
     final sagittarius = zodiacGuardianForTheme('sagittarius')!;
     final figureHeight = watermarkFigureHeight(sagittarius, pageSize.width);
-    expect(
-      trioRect.height,
-      greaterThan(figureHeight + kWatermarkFigureTextGap),
-      reason: 'stacked: figure plus the two text lines below it',
-    );
-    expect(
-      trioRect.height,
-      lessThan(figureHeight + kWatermarkFigureTextGap + 64),
-      reason: 'and nothing more than the gap + two lines',
-    );
+    expect(watermarkRect.height, closeTo(figureHeight, 0.001));
     final figureSize = tester.getSize(find.byType(ZodiacGuardianFigure));
-    expect(figureSize.width, closeTo(pageSize.width / 4, 0.001));
+    expect(figureSize.width, closeTo(pageSize.width / 3, 0.001));
     expect(figureSize.height, closeTo(figureHeight, 0.001));
-    // The square asset itself is scaled UP behind the clip:
-    // its edge is the ink width divided by the ink fraction.
     final svgSize = tester.getSize(find.byType(SvgPicture));
     expect(
       svgSize.width,
-      closeTo(pageSize.width / 4 / sagittarius.ink.width, 0.001),
+      closeTo(pageSize.width / 3 / sagittarius.ink.width, 0.001),
     );
     expect(svgSize.height, closeTo(svgSize.width, 0.001));
-    // Figure over text: the figure slot's bottom edge is
-    // above the sign name's top edge.
-    final figureRect = tester.getRect(find.byType(ZodiacGuardianFigure));
-    final signRect = tester.getRect(find.text('射手座'));
-    expect(figureRect.bottom, lessThanOrEqualTo(signRect.top + 0.5));
-    // T536: the item-9 scrim no longer rides behind the trio.
+    expect(find.text('射手座'), findsNothing);
     expect(find.byKey(const ValueKey('watermarkOverlayScrim')), findsNothing);
     final opacity = tester.widget<Opacity>(
       find
           .ancestor(of: find.byType(SvgPicture), matching: find.byType(Opacity))
           .first,
     );
-    // T560 softened the presence (was 0.5 / 0.60): the
-    // figure reads as a whisper under the content now.
-    expect(opacity.opacity, 0.34);
-    // Light fields take the light presence.
+    expect(opacity.opacity, 0.26);
     await pumpPage(tester, themeBrightness: Brightness.light);
     final lightOpacity = tester.widget<Opacity>(
       find
           .ancestor(of: find.byType(SvgPicture), matching: find.byType(Opacity))
           .first,
     );
-    expect(lightOpacity.opacity, 0.42);
+    expect(lightOpacity.opacity, 0.32);
   });
 
   testWidgets('backdrop renders no guardian when switched off', (tester) async {

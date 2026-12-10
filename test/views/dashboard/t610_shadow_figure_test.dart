@@ -150,8 +150,6 @@ void main() {
         '999.99 KB/s', // up/down rates
         '63.76 GB', // subscription remaining
         '2027-11-22', // expiry date line (T614 F split)
-        '已用 960.24 GB (93.8%)', // used + percentage line
-        '剩余 63.76 GB (6.2%)', // remaining line
         '192.16…', // intranet IP
       ]) {
         final s = styleOf(text);

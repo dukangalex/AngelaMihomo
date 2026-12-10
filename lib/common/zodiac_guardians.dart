@@ -354,38 +354,23 @@ typedef GuardianInkBox = ({
   double height,
 });
 
-/// The watermark trio's shared seat geometry. T530 (user
-/// ruling 2026-12-05): the trio moves to the LOWER LEFT and
-/// grows 1.5× — at the T524 size (58×58 figure, labelSmall
-/// text) it was nearly invisible on a real phone.
+/// The guardian watermark's shared seat geometry.
 ///
-/// T532 (user ruling 2026-12-05, supersedes the T530
-/// sizing): the composition inverts — the guardian figure
-/// rides ON TOP at a quarter of the screen width, and the
-/// sign name + date range sit BELOW it at a reduced size
-/// (the 1.5× text read too large next to the figure, and
-/// the figure itself still read too small). One set of
-/// numbers seats it everywhere: the dashboard strip and
-/// the app-wide overlay read the same functions, so the
-/// anchor can never drift between pages.
-///
-/// T536 (user ruling 2026-12-05, supersedes the T532
-/// measure): the quarter binds the figure's INK, not the
-/// asset box. T532 sized the SVG's square box at a quarter
-/// of the screen width, but the drawing fills only
-/// 33–68% of that box, so on the user's phone the
-/// sagittarius ink landed at ~13% of the screen width.
-/// Now the ink itself is a quarter wide, the asset scaled
-/// up behind a clip so the ink's own left edge sits on
-/// the seat margin and the slot is exactly the ink's
-/// height — no viewBox whitespace is seated anywhere.
+/// Current spec (T624, user ruling 2026-12-10): guardian
+/// line art ONLY — no sign name and no date text, because
+/// the theme card already carries both — with the ink one
+/// third of the screen width, anchored lower-right on
+/// chain-station pages (T619 scoping). The T536 measure
+/// stands: the third binds the drawing's INK, not its
+/// square asset box, so no viewBox whitespace is seated.
 const double kWatermarkSideMargin = 16.0;
 
-/// The guardian figure's INK width: a quarter of the
-/// screen width (T532 ruling — 「水印放大到屏的1/4」 —
-/// with the T536 measure: the drawing itself, not its
-/// asset box).
-double watermarkInkWidth(double screenWidth) => screenWidth / 4;
+/// The guardian figure's INK width: a third of the
+/// screen width (T623 round 2, user ruling
+/// 2026-12-10: 「水印再放大点，占屏1/3，放右侧」 —
+/// supersedes the T532 quarter; the T536 measure
+/// stands: the drawing itself, not its asset box).
+double watermarkInkWidth(double screenWidth) => screenWidth / 3;
 
 /// The figure slot height for [guardian] at [screenWidth]:
 /// the ink width is pinned at [watermarkInkWidth] and the
@@ -398,64 +383,43 @@ double watermarkFigureHeight(ZodiacGuardian guardian, double screenWidth) =>
 double watermarkAssetSize(ZodiacGuardian guardian, double screenWidth) =>
     watermarkInkWidth(screenWidth) / guardian.ink.width;
 
-/// The figure-to-text gap in the stacked trio.
-const double kWatermarkFigureTextGap = 6.0;
+/// The watermark presence: one opacity per brightness
+/// and one blur for the guardian line art.
+const double kWatermarkBlurSigma = 1.1;
 
-/// The watermark presence shared by the figure and its
-/// name/date text (T564, user ruling 2026-12-06): one
-/// opacity per brightness and one blur for the whole
-/// trio. The text used to keep a stronger 0.62 alpha
-/// with no blur, so on pages where the trio overlays
-/// content — the proxies page's group cards are the
-/// acceptance sample — the words struck through the
-/// cards while the line art whispered. Now the words
-/// are painted at full-strength onSurface and pass
-/// through the same Opacity + blur as the figure, so
-/// figure and text sit at exactly one presence.
-const double kWatermarkBlurSigma = 0.9;
-
+/// T623 round 2: at a third of the screen width the
+/// figure's area grows ~1.8x over the quarter seat,
+/// so presence steps down (0.34/0.42 -> 0.26/0.32)
+/// and the blur widens a touch (0.9 -> 1.1) — it
+/// still reads as a watermark and never competes
+/// with content in either mode.
 double watermarkPresenceOpacity(Brightness brightness) =>
-    brightness == Brightness.dark ? 0.34 : 0.42;
-
-/// The trio's text scale against labelSmall: the T530
-/// 1.5× step was rolled back to 1.15× (T532 ruling —
-/// the constellation words read too large), and T560
-/// (user's circled screenshot, 2026-12-06) takes it
-/// down once more to 0.95×: the name and date lines
-/// sit quieter under the softened figure.
-const double kWatermarkTextScale = 0.95;
+    brightness == Brightness.dark ? 0.26 : 0.32;
 
 /// The strip height the dashboard's layout math reserves
-/// for the trio: the figure, the gap, and the two text
-/// lines at the trio's own scale under the ambient text
-/// scaler. An estimate for seat arithmetic only — the
-/// strip and the overlay seat the trio at its natural
-/// height, so a few units of slack here never clip.
-/// T536: the figure term is the seated guardian's ink
-/// height; a theme without a guardian keeps the old
-/// square-quarter estimate (nothing is painted then, the
-/// reserve is only the seat's placeholder).
+/// for the watermark: exactly the figure's ink height.
+/// A theme without a guardian keeps the ink-width
+/// estimate (nothing paints then; the reserve is only
+/// the seat's placeholder).
 double watermarkStripHeightFor(
   double screenWidth, {
   double textScaler = 1,
   String? themeId,
 }) {
-  const baseLabel = 12.0; // StarRailType.labelSm
-  final line =
-      baseLabel * kWatermarkTextScale * 1.35 * textScaler.clamp(1.0, 1.4);
+  // T624: line art only, so the homepage fit's band
+  // reserve (strip minus figure) falls to zero.
   final guardian = zodiacGuardianForTheme(themeId);
-  final figureHeight = guardian == null
+  return guardian == null
       ? watermarkInkWidth(screenWidth)
       : watermarkFigureHeight(guardian, screenWidth);
-  return figureHeight + kWatermarkFigureTextGap + 2 + line * 2;
 }
 
 /// T545: the distance from the screen's bottom edge up to the
-/// TOP edge of the watermark trio as [ZodiacWatermarkOverlay]
-/// seats it — the floating-bar reserve under the trio's bottom
-/// edge, plus the trio's own strip height. Scrollable content
+/// TOP edge of the guardian watermark as [ZodiacWatermarkOverlay]
+/// seats it — the floating-bar reserve under the watermark's bottom
+/// edge, plus the watermark's strip height. Scrollable content
 /// whose bottom padding stays below this value can never scroll
-/// its tail fully clear of the trio's band: the proxies list
+/// its tail fully clear of the watermark's band: the proxies list
 /// kept only ~100dp, so its last group sat permanently under
 /// the watermark. Returns 0 when the overlay paints nothing,
 /// under the overlay's own conditions minus its
@@ -479,20 +443,12 @@ double watermarkTopClearanceFor(
       );
 }
 
-/// The guardian line art seated at the T536 measure: the
-/// slot is exactly the ink's box — [watermarkInkWidth]
-/// wide and the ink's own aspect tall — and the square
-/// asset is scaled up behind a hard clip, offset so the
-/// ink's top-left corner is the slot's own. What the eye
-/// lands on (and what the quarter rule measures) is the
-/// drawing itself, never the viewBox whitespace around
-/// it. The presence opacity rides the asset (T359: 0.50
-/// on dark fields, 0.60 on light; T560 softened it to
-/// 0.34 / 0.42 with a light blur — the user's circled
-/// screenshot asked for the line art fainter and more
-/// diffuse, a watermark that whispers. The seat, the
-/// quarter-screen width and the ink box are unchanged:
-/// only the presence is dialled down.)
+/// The guardian line art at the T536 measure: the slot
+/// is exactly the ink's box — [watermarkInkWidth] wide
+/// and the ink's own aspect tall — and the square asset
+/// is scaled up behind a hard clip, offset so the ink's
+/// top-left corner is the slot's own. What the eye lands
+/// on is the drawing itself, never viewBox whitespace.
 class ZodiacGuardianFigure extends StatelessWidget {
   final String themeId;
 
@@ -539,104 +495,31 @@ class ZodiacGuardianFigure extends StatelessWidget {
   }
 }
 
-/// The small watermark trio as one shared composition
-/// (T524): the guardian line art over the sign name and
-/// its date range, in one left-aligned column — exactly
-/// the composition the dashboard's in-page
-/// [HomeWatermarkStrip] seats under its hero. Every page
-/// renders this one widget, so the three pieces can never
-/// drift apart in size, spacing or seat again. T532:
-/// figure on top, text below at [kWatermarkTextScale].
-/// T536: the figure is [ZodiacGuardianFigure] — its ink
-/// is the quarter the rule speaks of.
-class ZodiacWatermarkTrio extends StatelessWidget {
+/// The guardian line-art watermark as one shared widget.
+/// Every station page renders this one composition, so
+/// size, presence and seat can never drift apart. No
+/// sign name or date text rides here (T624).
+class ZodiacGuardianWatermark extends StatelessWidget {
   final String themeId;
 
-  const ZodiacWatermarkTrio({super.key, required this.themeId});
+  const ZodiacGuardianWatermark({super.key, required this.themeId});
 
   @override
   Widget build(BuildContext context) {
-    final guardian = zodiacGuardianForTheme(themeId);
-    if (guardian == null) return const SizedBox.shrink();
-    final locale = Localizations.localeOf(context);
-    final sign = zodiacGuardianSignName(themeId, locale);
-    final dateRange = zodiacDateRangeLabel(themeId, locale);
-    final labelSmall = Theme.of(context).textTheme.labelSmall;
-    // T564: full-strength ink — the presence comes from
-    // the shared Opacity + blur wrapped around the text
-    // below, never from a per-element alpha again.
-    final textStyle = labelSmall?.copyWith(
-      color: Theme.of(context).colorScheme.onSurface,
-      fontSize: (labelSmall.fontSize ?? 11) * kWatermarkTextScale,
-    );
-    final brightness = Theme.of(context).brightness;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ZodiacGuardianFigure(themeId: themeId),
-        const SizedBox(height: kWatermarkFigureTextGap),
-        ImageFiltered(
-          imageFilter: ui.ImageFilter.blur(
-            sigmaX: kWatermarkBlurSigma,
-            sigmaY: kWatermarkBlurSigma,
-          ),
-          child: Opacity(
-            opacity: watermarkPresenceOpacity(brightness),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(sign, style: textStyle),
-                const SizedBox(height: 2),
-                Text(dateRange, style: textStyle),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
+    if (zodiacGuardianForTheme(themeId) == null) {
+      return const SizedBox.shrink();
+    }
+    return ZodiacGuardianFigure(themeId: themeId);
   }
 }
 
-/// The watermark trio as a shell overlay (T524, user ruling
-/// 2026-12-04: the trio's seat is one anchor on every page, never
-/// covered by page content). Until T524 the trio rode inside
-/// [ZodiacBackdrop] as background layers, so full-bleed card lists
-/// (proxies) buried it and only fragments showed between cards.
-/// Now the trio is painted by this overlay above page content and
-/// below the bottom bar, at the dashboard strip's own seat: its
-/// bottom edge on the floating bottom bar's reserve line — the
-/// same seat the dashboard strip occupies in its page flow, so
-/// cross-page bounding boxes agree.
-///
-/// T530 (user ruling 2026-12-05): the anchor moves to the LEFT
-/// edge (margin [kWatermarkSideMargin]). T532: the trio is
-/// seated at its natural height (figure over text, see
-/// [ZodiacWatermarkTrio]) — its bottom edge is the reserve
-/// line by construction.
-///
-/// The background watermark switch (dashboardWatermark)
-/// governs this overlay — it is the switch's only object
-/// now. Pointer-transparent.
-///
-/// T549 A5: the dashboard is no longer skipped. Its trio
-/// used to ride in the page flow under the hero, where a
-/// short viewport pushed it below the fold (the user had
-/// to scroll to see it); it now takes this same viewport
-/// anchor as every other page, and the hero reserves the
-/// trio's band in its one-screen fit budget instead.
-///
-/// D13 (fusion audit): against the batch-2 capsule bar's sample
-/// geometry (capsule height 62, bottom offset 10 → top edge 72
-/// above the screen bottom; minimized capsule 118×44), the seat
-/// here — bottom edge at the reserve height (84 + safe-area
-/// adjustment) — keeps ≥12dp clear of the full capsule and
-/// ≥28dp clear of the minimized one. The capsule is centred, so
-/// the left seat clears it by the same geometry the right seat
-/// did. The anchor stands under the capsule geometry; it is
-/// re-verified with home + proxies screenshots once both lines
-/// merge (tracked in the T524 report).
+/// The guardian watermark as a shell overlay: painted
+/// above station-page content and below the bottom bar,
+/// bottom edge on the floating bottom bar's reserve
+/// line, anchored lower-right with
+/// [kWatermarkSideMargin]. The dashboardWatermark switch
+/// governs it. Pointer-transparent. Deep pages carry no
+/// watermark (T619).
 class ZodiacWatermarkOverlay extends ConsumerWidget {
   const ZodiacWatermarkOverlay({super.key});
 
@@ -664,25 +547,20 @@ class ZodiacWatermarkOverlay extends ConsumerWidget {
     }
     final active = _activeGuardian(context);
     if (active == null) return const SizedBox.shrink();
-    // T532 item 9 seated a feathered scrim behind the trio
-    // on content pages, so card titles passing under the
-    // seat would mute instead of striking through. T536
-    // (user ruling 2026-12-05): the scrim goes — on the
-    // real phone it read as a dark smudge halo behind the
-    // watermark (user's proxies screenshot), worse than
-    // the overlap it treated. The trio paints bare again,
-    // exactly as the dashboard strip seats it; the anchor
-    // does not move.
+    // No scrim behind the watermark (T536): it read as a
+    // dark smudge halo on the real phone.
     return IgnorePointer(
       child: Stack(
         fit: StackFit.expand,
         children: [
+          // T624: lower-right anchor, side margin and
+          // reserve-line bottom edge.
           Positioned(
-            left: 0,
+            right: 0,
             bottom: getFloatingBottomBarReserveHeight(context),
             child: Padding(
-              padding: const EdgeInsets.only(left: kWatermarkSideMargin),
-              child: ZodiacWatermarkTrio(themeId: active.guardian.themeId),
+              padding: const EdgeInsets.only(right: kWatermarkSideMargin),
+              child: ZodiacGuardianWatermark(themeId: active.guardian.themeId),
             ),
           ),
         ],

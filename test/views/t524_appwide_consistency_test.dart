@@ -197,7 +197,7 @@ void main() {
         ),
       );
       await tester.pump();
-      final stripTrio = tester.getRect(find.byType(ZodiacWatermarkTrio));
+      final stripTrio = tester.getRect(find.byType(ZodiacGuardianWatermark));
 
       // The overlay seat on another page.
       await tester.pumpWidget(
@@ -220,11 +220,11 @@ void main() {
         ),
       );
       await tester.pump();
-      final overlayTrio = tester.getRect(find.byType(ZodiacWatermarkTrio));
+      final overlayTrio = tester.getRect(find.byType(ZodiacGuardianWatermark));
       expect(overlayTrio, stripTrio);
     });
 
-    testWidgets('overlay paints the trio whole above opaque content', (
+    testWidgets('overlay paints line art whole above opaque content', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -250,11 +250,12 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(find.byType(ZodiacWatermarkTrio), findsOneWidget);
+      expect(find.byType(ZodiacGuardianWatermark), findsOneWidget);
       final size = tester.getSize(find.byType(Scaffold));
-      final rect = tester.getRect(find.byType(ZodiacWatermarkTrio));
-      // T530: the unified anchor is the LEFT margin now.
-      expect(rect.left, closeTo(16, 0.001));
+      final rect = tester.getRect(find.byType(ZodiacGuardianWatermark));
+      // T624: the unified anchor is the RIGHT margin.
+      expect(rect.right, closeTo(size.width - kWatermarkSideMargin, 0.001));
+      expect(rect.width, closeTo(size.width / 3, 0.001));
       final reserve = getFloatingBottomBarReserveHeight(
         tester.element(find.byType(ZodiacWatermarkOverlay)),
       );

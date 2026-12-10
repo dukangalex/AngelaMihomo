@@ -61,7 +61,7 @@ Widget _trioSeat() {
     bottom: 84,
     child: Padding(
       padding: EdgeInsets.only(left: 16),
-      child: ZodiacWatermarkTrio(themeId: 'sagittarius'),
+      child: ZodiacGuardianWatermark(themeId: 'sagittarius'),
     ),
   );
 }

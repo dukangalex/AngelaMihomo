@@ -531,12 +531,12 @@ void main() {
     expect(tester.takeException(), isNull, reason: '$name: no exceptions');
     // A5: the trio paints on the dashboard now.
     expect(
-      find.byType(ZodiacWatermarkTrio),
+      find.byType(ZodiacGuardianWatermark),
       findsOneWidget,
       reason: '$name: watermark trio seated on the dashboard',
     );
     final panelRect = tester.getRect(find.byType(BlockHomePanel));
-    final trioRect = tester.getRect(find.byType(ZodiacWatermarkTrio));
+    final trioRect = tester.getRect(find.byType(ZodiacGuardianWatermark));
     // The clearance line: the top of the band's TEXT
     // zone (the figure's foot) on every platform since
     // T554 — the panel may pass under the faint figure,

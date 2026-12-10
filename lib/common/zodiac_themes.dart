@@ -664,7 +664,7 @@ Color? zodiacDelayColor(ZodiacVariant? variant, int? delay) {
 /// background and glow layers.
 ///
 /// T524: the backdrop is the page background itself and nothing
-/// else — gradient base and glow spots. The small watermark trio
+/// else — gradient base and glow spots. The guardian line-art watermark
 /// (guardian figure + name plate) used to ride here as background
 /// layers (T159–T523); full-bleed card lists buried them, so the
 /// trio now rides [ZodiacWatermarkOverlay] above page content at
@@ -737,7 +737,7 @@ class _ZodiacBackdropField extends StatelessWidget {
         // is deleted app-wide — no page paints it
         // any more.
         // T524: the guardian figure and name plate no
-        // longer ride here either — the trio is the
+        // longer ride here either — the watermark is the
         // ZodiacWatermarkOverlay's, above page content
         // at the unified anchor (see ZodiacBackdrop).
       ],

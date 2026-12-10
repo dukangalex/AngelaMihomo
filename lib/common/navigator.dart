@@ -142,12 +142,12 @@ class _PageWithBackdrop extends StatelessWidget {
 
   final Widget child;
 
-  /// T619: only chain-station pages carry the watermark trio.
+  /// T619: only chain-station pages carry the guardian watermark.
   /// Deep pages (providers/resources and every other pushed
   /// page) must not show readable guardian glyph + sign/date
   /// text over their content — on the providers list it read
   /// as the homepage bleeding through the page. The station
-  /// faces keep the trio at its unified anchor (T524/T614);
+  /// faces keep the watermark at its unified anchor (T524/T614);
   /// a deep page's own opaque backdrop occludes the face
   /// beneath, trio included.
   final bool showWatermark;
@@ -156,7 +156,7 @@ class _PageWithBackdrop extends StatelessWidget {
   Widget build(BuildContext context) {
     return Stack(
       fit: StackFit.expand,
-      // T524: the watermark trio rides above the page content at
+      // T524: the guardian watermark rides above the page content at
       // its unified anchor (ZodiacWatermarkOverlay), no longer
       // inside the backdrop where card lists buried it.
       children: [
@@ -1166,7 +1166,7 @@ class CommonDesktopRoute<T> extends PageRoute<T> {
               child: result,
             ),
           ),
-          // T619: no watermark trio on pushed (deep) pages —
+          // T619: no guardian watermark on pushed (deep) pages —
           // see _PageWithBackdrop.showWatermark. The desktop
           // shell faces keep theirs via the shell overlay.
         ],

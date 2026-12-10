@@ -340,7 +340,7 @@ void main() {
     // bottom band and would double the composite there).
     final hero = await _showThrough(
       tester,
-      designY: 62,
+      designY: 158,
       fromX: 60,
       toX: 170,
       brightness: Brightness.dark,
@@ -363,15 +363,15 @@ void main() {
     // block's bottom edge (560 → 552).
     final conn = await _showThrough(
       tester,
-      designY: 552,
-      fromX: 155,
-      toX: 245,
+      designY: 545,
+      fromX: 230,
+      toX: 360,
       brightness: Brightness.dark,
     );
     expect(
       conn,
-      inInclusiveRange(0.32, 0.48),
-      reason: 'connections sub tier show-through $conn (design ≈0.40)',
+      inInclusiveRange(0.26, 0.42),
+      reason: 'connections sub tier show-through $conn (T623 glaze)',
     );
     // Zodiac tier (zodiac block surface). T549 B1: the
     // old scan band (designY 445) now crosses the
@@ -391,7 +391,7 @@ void main() {
     // unchanged.
     final zod = await _showThrough(
       tester,
-      designY: 845,
+      designY: 858,
       fromX: 230,
       toX: 380,
       brightness: Brightness.dark,
@@ -404,7 +404,7 @@ void main() {
     // Maximum user setting: clamped, never solid.
     final maxed = await _showThrough(
       tester,
-      designY: 62,
+      designY: 158,
       fromX: 60,
       toX: 170,
       brightness: Brightness.dark,
@@ -423,15 +423,15 @@ void main() {
     await _loadFonts(tester);
     final hero = await _showThrough(
       tester,
-      designY: 62,
+      designY: 158,
       fromX: 60,
       toX: 170,
       brightness: Brightness.light,
     );
     expect(
       hero,
-      inInclusiveRange(0.22, 0.38),
-      reason: 'light hero show-through $hero (design ≈0.30)',
+      inInclusiveRange(0.16, 0.32),
+      reason: 'light main show-through $hero (T623 glaze)',
     );
     expect(tester.takeException(), isNull);
   });
@@ -480,49 +480,41 @@ void main() {
     );
     await tester.pump();
     await _saveShot(tester, key, 'watermark-strip-dark');
-    final trio = find.byType(ZodiacWatermarkTrio);
-    expect(trio, findsOneWidget);
-    final trioRect = tester.getRect(trio);
-    expect(trioRect.left, lessThanOrEqualTo(40), reason: 'left anchor kept');
-    // Figure: on top. T536 measure (supersedes the T532 box
-    // reading): the figure SLOT is the ink's own box — ink a
-    // quarter of the screen width, ink aspect tall — and the
-    // square asset is scaled UP behind the slot's clip.
+    final watermark = find.byType(ZodiacGuardianWatermark);
+    expect(watermark, findsOneWidget);
+    final watermarkRect = tester.getRect(watermark);
+    expect(
+      watermarkRect.right,
+      closeTo(411 - kWatermarkSideMargin, 1.0),
+      reason: 'T624 lower-right anchor',
+    );
+    // T624: ink one third of the screen width; the slot is
+    // the ink's own box and the square asset scales up
+    // behind its clip. No sign/date text.
     final figure = find.descendant(
-      of: trio,
+      of: watermark,
       matching: find.byType(ZodiacGuardianFigure),
     );
     expect(figure, findsOneWidget);
     final scorpio = zodiacGuardianForTheme('scorpio')!;
     final figureSize = tester.getSize(figure);
-    expect(figureSize.width, closeTo(411 / 4, 1.0));
+    expect(figureSize.width, closeTo(411 / 3, 1.0));
     expect(
       figureSize.height,
-      closeTo(411 / 4 * scorpio.ink.height / scorpio.ink.width, 1.0),
+      closeTo(411 / 3 * scorpio.ink.height / scorpio.ink.width, 1.0),
     );
-    final svg = find.descendant(of: trio, matching: find.byType(SvgPicture));
+    final svg = find.descendant(
+      of: watermark,
+      matching: find.byType(SvgPicture),
+    );
     expect(svg, findsOneWidget);
     final svgSize = tester.getSize(svg);
-    expect(svgSize.width, closeTo(411 / 4 / scorpio.ink.width, 1.0));
-    expect(svgSize.height, closeTo(411 / 4 / scorpio.ink.width, 1.0));
-    final figureRect = tester.getRect(figure);
-    final signFinder = find.descendant(of: trio, matching: find.byType(Text));
-    final signRect = tester.getRect(signFinder.first);
+    expect(svgSize.width, closeTo(411 / 3 / scorpio.ink.width, 1.0));
+    expect(svgSize.height, closeTo(411 / 3 / scorpio.ink.width, 1.0));
     expect(
-      figureRect.bottom,
-      lessThanOrEqualTo(signRect.top + 0.5),
-      reason: 'figure rides above the sign name',
+      find.descendant(of: watermark, matching: find.byType(Text)),
+      findsNothing,
     );
-    // Text: scaled by kWatermarkTextScale off the ambient
-    // labelSmall (T530's 1.5× was rolled back to 1.15 by
-    // T532; T560 shrank the words again to 0.95).
-    final signWidget = tester.widget<Text>(signFinder.first);
-    final labelSmall = Theme.of(tester.element(trio)).textTheme.labelSmall!;
-    expect(
-      signWidget.style!.fontSize,
-      closeTo((labelSmall.fontSize ?? 11) * kWatermarkTextScale, 0.01),
-    );
-    expect(kWatermarkTextScale, 0.95);
     expect(tester.takeException(), isNull);
   });
 
@@ -813,7 +805,7 @@ void main() {
     );
     await tester.pump();
     await _saveShot(tester, key, 'overlay-star-map-light');
-    expect(find.byType(ZodiacWatermarkTrio), findsOneWidget);
+    expect(find.byType(ZodiacGuardianWatermark), findsOneWidget);
     // T536: no scrim — the key is gone from the tree and no
     // DecoratedBox rides behind the trio in the overlay.
     expect(
@@ -829,7 +821,7 @@ void main() {
       findsNothing,
       reason: 'nothing is painted behind the trio',
     );
-    final trioRect = tester.getRect(find.byType(ZodiacWatermarkTrio));
+    final trioRect = tester.getRect(find.byType(ZodiacGuardianWatermark));
     // Anchor unchanged: bottom edge on the reserve line.
     final reserve = getFloatingBottomBarReserveHeight(
       tester.element(find.byType(ZodiacWatermarkOverlay)),

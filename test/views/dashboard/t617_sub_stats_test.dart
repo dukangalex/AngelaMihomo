@@ -260,14 +260,16 @@ void _probe(WidgetTester tester, String tag) {
   print(
     'T617 $tag rates down=${tester.getRect(find.text('0.00 B/s').first)} '
     'up=${tester.getRect(find.text('0.00 B/s').last)} '
-    'used=${tester.getRect(find.text('已用 94.34 GB (9.2%)'))}',
+    'usedLinePresent=${find.text('已用 94.34 GB (9.2%)').evaluate().isNotEmpty}',
   );
 }
 
 void _expectNoOverlap(WidgetTester tester) {
   final name = tester.getRect(find.text('Kitty Network  ZGO'));
   final upRate = tester.getRect(find.text('0.00 B/s').last);
-  final used = tester.getRect(find.text('已用 94.34 GB (9.2%)'));
+  // T623: duplicate used/remaining line removed.
+  expect(find.text('已用 94.34 GB (9.2%)'), findsNothing);
+  final used = tester.getRect(find.text('节点选择').first);
   for (final label in ['剩余', '总量', '到期']) {
     final r = tester.getRect(find.text(label).first);
     expect(r.overlaps(name), isFalse, reason: '$label strikes the name row');
@@ -275,7 +277,7 @@ void _expectNoOverlap(WidgetTester tester) {
     expect(
       r.bottom,
       lessThanOrEqualTo(used.top + 0.5),
-      reason: '$label strikes the used line',
+      reason: '$label strikes the group row',
     );
   }
   for (final v in ['929.66 GB', '1024.00 GB', '2027-11-22', '(346 天)']) {
@@ -283,7 +285,7 @@ void _expectNoOverlap(WidgetTester tester) {
     expect(
       r.bottom,
       lessThanOrEqualTo(used.top + 0.5),
-      reason: '$v strikes the used line',
+      reason: '$v strikes the group row',
     );
     expect(r.overlaps(name), isFalse, reason: '$v strikes the name row');
   }

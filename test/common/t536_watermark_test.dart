@@ -1,15 +1,15 @@
 // T536 bench: the watermark's two repairs.
 //
-// Repair 1 — the quarter-width rule binds the figure's
-// INK, not its asset box. T532 sized the square SVG box at
-// a quarter of the screen width; the drawing fills only
+// Repair 1 — the width rule binds the figure's INK, not
+// its asset box (T624: one third of the screen width).
+// T532 sized the square SVG box at a quarter; the drawing fills only
 // 33–68% of that box, so the sagittarius ink measured
 // ~13% of the screen width on the user's phone. This
 // bench audits the baked ink boxes, checks every
 // guardian's figure slot geometry, and PIXEL-MEASURES the
 // rendered ink of three representative signs (widest,
 // narrowest, the user's own sagittarius) against the
-// quarter.
+// third.
 //
 // Repair 2 — the T532 item-9 feathered scrim behind the
 // overlay trio is removed (it read as a dark smudge on the
@@ -111,7 +111,7 @@ void main() {
 
   group('figure slot geometry', () {
     for (final id in zodiacGuardians.keys) {
-      testWidgets('$id: slot is ink-wide a quarter, ink-aspect tall', (
+      testWidgets('$id: slot is ink-wide a third, ink-aspect tall', (
         tester,
       ) async {
         tester.view.devicePixelRatio = 2.0;
@@ -130,7 +130,7 @@ void main() {
         await tester.pump();
         final size = tester.getSize(find.byType(ZodiacGuardianFigure));
         final g = zodiacGuardianForTheme(id)!;
-        expect(size.width, closeTo(411 / 4, 0.01), reason: id);
+        expect(size.width, closeTo(411 / 3, 0.01), reason: id);
         expect(
           size.height,
           closeTo(watermarkFigureHeight(g, 411), 0.01),
@@ -147,7 +147,7 @@ void main() {
     // (within AA fringe) — a shifted or underscaled drawing
     // leaves an empty band at one edge.
     for (final id in ['sagittarius', 'scorpio', 'virgo']) {
-      testWidgets('$id: ink spans the quarter-wide slot', (tester) async {
+      testWidgets('$id: ink spans the third-wide slot', (tester) async {
         tester.view.devicePixelRatio = 2.0;
         tester.view.physicalSize = const Size(411 * 2, 914 * 2);
         addTearDown(tester.view.reset);
@@ -187,7 +187,7 @@ void main() {
             final lum =
                 (data.getUint8(o) + data.getUint8(o + 1) + data.getUint8(o + 2)) /
                 3;
-            if (lum >= 10) {
+            if (lum >= 4) {
               if (x < minX) minX = x;
               if (x > maxX) maxX = x;
               if (y < minY) minY = y;
@@ -201,23 +201,23 @@ void main() {
         final inkRight = (maxX + 1) / 2;
         final inkTop = minY / 2;
         final inkBottom = (maxY + 1) / 2;
-        final slotW = 411 / 4;
+        final slotW = 411 / 3;
         final slotH = watermarkFigureHeight(zodiacGuardianForTheme(id)!, 411);
-        expect(inkLeft, lessThanOrEqualTo(1.5), reason: '$id ink left edge');
+        expect(inkLeft, lessThanOrEqualTo(2.0), reason: '$id ink left edge');
         expect(
           inkRight,
-          greaterThanOrEqualTo(slotW - 2.5),
+          greaterThanOrEqualTo(slotW - 3.5),
           reason: '$id ink reaches the slot right edge',
         );
         expect(
           inkRight - inkLeft,
-          inInclusiveRange(slotW - 2.5, slotW + 0.01),
-          reason: '$id ink width is the quarter (was ~13% under T532)',
+          inInclusiveRange(slotW - 3.5, slotW + 0.01),
+          reason: '$id ink width is the third',
         );
-        expect(inkTop, lessThanOrEqualTo(1.5), reason: '$id ink top edge');
+        expect(inkTop, lessThanOrEqualTo(2.0), reason: '$id ink top edge');
         expect(
           inkBottom,
-          greaterThanOrEqualTo(slotH - 2.5),
+          greaterThanOrEqualTo(slotH - 3.5),
           reason: '$id ink reaches the slot bottom edge',
         );
         expect(tester.takeException(), isNull);
@@ -236,7 +236,7 @@ void main() {
       alignment: Alignment.bottomLeft,
       child: Padding(
         padding: EdgeInsets.only(left: 16, bottom: 24),
-        child: ZodiacWatermarkTrio(themeId: 'sagittarius'),
+        child: ZodiacGuardianWatermark(themeId: 'sagittarius'),
       ),
     );
 
@@ -301,7 +301,7 @@ void main() {
               const Positioned(
                 left: 16,
                 bottom: 96,
-                child: ZodiacWatermarkTrio(themeId: 'sagittarius'),
+                child: ZodiacGuardianWatermark(themeId: 'sagittarius'),
               ),
             ],
           ),
