@@ -60,6 +60,7 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
     updatingKeysNotifier.state = {...syncItems.map((e) => e.key), 'city'};
 
     final errors = <String>[];
+    var successCount = 0;
     try {
       await Future.wait(
         syncItems.map((geoItem) async {
@@ -72,6 +73,8 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
             );
             if (message.isNotEmpty) {
               errors.add('${geoItem.label}: $message');
+            } else {
+              successCount++;
             }
           } catch (e) {
             errors.add('${geoItem.label}: $e');
@@ -91,6 +94,8 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
           errors.add(
             '${appLocalizations.geoData}: ${appLocalizations.geoDataUpdateFailed}',
           );
+        } else if (outcome != GeoUpdateOutcome.cancelled) {
+          successCount++;
         }
       } catch (e) {
         errors.add('${appLocalizations.geoData}: $e');
@@ -99,7 +104,16 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
           updatingKeysNotifier.update((s) => Set.of(s)..remove('city'));
         }
       }
-      if (errors.isNotEmpty) {
+      if (errors.isEmpty) {
+        // T626: a manual sync-all that fully succeeds says so —
+        // silence read as "no reaction".
+        if (mounted) {
+          context.showNotifier(
+            appLocalizations.geoSyncAllDone,
+            kind: ToastKind.success,
+          );
+        }
+      } else {
         // T614: this dialog reports geo-data / external-resource
         // sync failures — never the WebDAV syncFailed copy, which
         // sent users checking their WebDAV credentials for what was
@@ -110,6 +124,7 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
           title: appLocalizations.geoSyncFailed,
           message: TextSpan(
             text:
+                '${appLocalizations.updatePartialSummary(successCount, errors.length)}\n'
                 '${errors.join('\n')}\n${appLocalizations.geoSyncFailedRemedy}',
           ),
           cancelable: false,
@@ -372,7 +387,7 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
     final updatingKeysNotifier = ref.read(geoUpdatingKeysProvider.notifier);
     if (ref.read(geoUpdatingKeysProvider).contains(geoItem.key)) return;
 
-    await globalState.appController.safeRun<void>(
+    final ok = await globalState.appController.safeRun<bool>(
       () async {
         updatingKeysNotifier.update((s) => Set.of(s)..add(geoItem.key));
         try {
@@ -383,6 +398,7 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
             ),
           );
           if (message.isNotEmpty) throw message;
+          return true;
         } finally {
           if (mounted) {
             updatingKeysNotifier.update((s) => Set.of(s)..remove(geoItem.key));
@@ -392,6 +408,13 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
       silence: false,
       needLoading: false,
     );
+    // T626: single-item GEO sync success is visible too.
+    if (ok == true && mounted) {
+      context.showNotifier(
+        appLocalizations.geoItemUpdated(geoItem.label),
+        kind: ToastKind.success,
+      );
+    }
   }
 
   @override

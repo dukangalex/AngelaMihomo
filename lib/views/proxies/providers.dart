@@ -16,6 +16,67 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 typedef UpdatingMap = Map<String, bool>;
 
+/// T626: outcome of a batch provider update. Every manual tap must
+/// end in a visible result — before this, an empty list returned
+/// silently and a full success said nothing, and since T609 seeded
+/// rule providers reload from local files near-instantly, so the
+/// rule-section refresh icon looked dead ("点更新规则无反应").
+class ProvidersUpdateOutcome {
+  final int successCount;
+  final List<String> failureLines;
+
+  const ProvidersUpdateOutcome(this.successCount, this.failureLines);
+
+  int get failureCount => failureLines.length;
+}
+
+/// Runs [providers] through [update] in parallel, isolating each
+/// failure (T348: a throw — bridge error with the core down, decode
+/// error — must not leave isUpdating stuck or take down the batch;
+/// it joins the failure summary instead). Manual updates are never
+/// gated here: no backoff, no silent skip.
+Future<ProvidersUpdateOutcome> runProvidersUpdate(
+  List<ExternalProvider> providers, {
+  required Future<String> Function(String name) update,
+  required Future<ExternalProvider?> Function(String name) fetch,
+  required void Function(ExternalProvider? provider) setProvider,
+}) async {
+  var successCount = 0;
+  final failureLines = <String>[];
+  await Future.wait(
+    providers.map<Future>((provider) async {
+      setProvider(provider.copyWith(isUpdating: true));
+      try {
+        final message = await update(provider.name);
+        if (message.isNotEmpty) {
+          failureLines.add('${provider.name}: ${failureNoticeOf(message)} \n');
+        } else {
+          successCount++;
+        }
+        setProvider(await fetch(provider.name));
+      } on Object catch (e) {
+        failureLines.add('${provider.name}: ${failureNoticeOf(e)} \n');
+        setProvider(provider.copyWith(isUpdating: false));
+      }
+    }),
+  );
+  return ProvidersUpdateOutcome(successCount, failureLines);
+}
+
+/// Toast copy for the empty-list tap, worded per section type.
+String providersNoneToUpdateText(String? type) => switch (type) {
+  'Rule' => appLocalizations.providersNoneToUpdateRule,
+  'Proxy' => appLocalizations.providersNoneToUpdateProxy,
+  _ => appLocalizations.providersNoneToUpdate,
+};
+
+/// Toast copy for a full-success batch, naming what updated.
+String providersUpdatedText(String? type, int count) => switch (type) {
+  'Rule' => appLocalizations.providersUpdatedRule(count),
+  'Proxy' => appLocalizations.providersUpdatedProxy(count),
+  _ => appLocalizations.providersUpdated(count),
+};
+
 Future<void> updateExternalProviders(
   WidgetRef ref,
   BuildContext context, {
@@ -26,45 +87,44 @@ Future<void> updateExternalProviders(
       ? allProviders
       : allProviders.where((p) => p.type == type).toList();
 
-  if (providers.isEmpty) return;
+  if (providers.isEmpty) {
+    context.showNotifier(providersNoneToUpdateText(type));
+    return;
+  }
 
   final appController = globalState.appController;
-  final messages = [];
-  final updateProviders = providers.map<Future>((provider) async {
-    appController.setProvider(provider.copyWith(isUpdating: true));
-    // T348: isolate each provider's failure like the batch profile
-    // update does — a throw here (bridge or decode error) must not
-    // leave isUpdating stuck or take down the whole batch; the
-    // failure joins the summary instead.
-    try {
-      final message = await clashCore.updateExternalProvider(
-        providerName: provider.name,
-      );
-      if (message.isNotEmpty) {
-        messages.add('${provider.name}: ${failureNoticeOf(message)} \n');
-      }
-      final updated = await clashCore.getExternalProvider(provider.name);
-      appController.setProvider(updated);
-    } on Object catch (e) {
-      messages.add('${provider.name}: ${failureNoticeOf(e)} \n');
-      appController.setProvider(provider.copyWith(isUpdating: false));
-    }
-  });
   final titleMedium = context.textTheme.titleMedium;
-  await Future.wait(updateProviders);
+  final outcome = await runProvidersUpdate(
+    providers,
+    update: (name) => clashCore.updateExternalProvider(providerName: name),
+    fetch: clashCore.getExternalProvider,
+    setProvider: appController.setProvider,
+  );
   globalState.appController.updateGroupsDebounce();
   // T628: no profile re-apply after a provider update. The
   // core's provider Update swaps the rule strategy in place
   // (and re-verifies bundle-seeded files first), so the old
   // unconditional apply only rebuilt the whole VPN — on
   // Android a ~2 s stop/start with a transitioning error
-  // burst — to change nothing.
-  if (messages.isNotEmpty) {
+  // burst — to change nothing. T626 feedback below stays.
+  if (outcome.failureLines.isEmpty) {
+    if (context.mounted) {
+      context.showNotifier(
+        providersUpdatedText(type, outcome.successCount),
+        kind: ToastKind.success,
+      );
+    }
+  } else {
     globalState.showMessage(
       title: appLocalizations.tip,
       message: TextSpan(
         children: [
-          for (final message in messages)
+          TextSpan(
+            text:
+                '${appLocalizations.updatePartialSummary(outcome.successCount, outcome.failureCount)}\n',
+            style: titleMedium,
+          ),
+          for (final message in outcome.failureLines)
             TextSpan(text: message, style: titleMedium),
         ],
       ),
@@ -230,22 +290,37 @@ class ProviderItem extends StatelessWidget {
 
   const ProviderItem({super.key, required this.provider});
 
-  Future<void> _handleUpdateProvider() async {
+  Future<void> _handleUpdateProvider(BuildContext context) async {
     final appController = globalState.appController;
     if (provider.vehicleType != 'HTTP') return;
-    await globalState.appController.safeRun(() async {
+    // T626: success gets a toast like every other manual update;
+    // failure keeps the safeRun dialog (localised summary, detail
+    // attached — T625 direction). The refresh fetch is guarded: with
+    // the core down it used to throw uncaught after the dialog.
+    final ok = await globalState.appController.safeRun<bool>(() async {
       appController.setProvider(provider.copyWith(isUpdating: true));
       final message = await clashCore.updateExternalProvider(
         providerName: provider.name,
       );
       if (message.isNotEmpty) throw message;
+      return true;
     }, silence: false);
-    appController.setProvider(
-      await clashCore.getExternalProvider(provider.name),
-    );
+    try {
+      appController.setProvider(
+        await clashCore.getExternalProvider(provider.name),
+      );
+    } on Object {
+      appController.setProvider(provider.copyWith(isUpdating: false));
+    }
     globalState.appController.updateGroupsDebounce();
     // T628: rule updates take effect in the core directly;
-    // see updateExternalProviders.
+    // see updateExternalProviders. No re-apply.
+    if (ok == true && context.mounted) {
+      context.showNotifier(
+        appLocalizations.providerUpdated(provider.name),
+        kind: ToastKind.success,
+      );
+    }
   }
 
   Future<void> _handleSideLoadProvider() async {
@@ -421,7 +496,7 @@ class ProviderItem extends StatelessWidget {
                     : CommonChip(
                         avatar: const Icon(Icons.sync),
                         label: appLocalizations.sync,
-                        onPressed: _handleUpdateProvider,
+                        onPressed: () => _handleUpdateProvider(context),
                       ),
             ],
           ),
