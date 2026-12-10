@@ -758,6 +758,7 @@ class GlobalState {
     VoidCallback? onAction,
     String? actionLabel,
     bool showCountdown = false,
+    String? detail,
   }) {
     if (text.isEmpty) return;
     navigatorKey.currentContext?.showNotifier(
@@ -766,6 +767,7 @@ class GlobalState {
       onAction: onAction,
       actionLabel: actionLabel,
       showCountdown: showCountdown,
+      detail: detail,
     );
   }
 
@@ -922,7 +924,9 @@ class GlobalState {
     } catch (e) {
       commonPrint.error('Script execution failed: $e');
       showNotifier(
-        '${appLocalizations.profileParseErrorDesc}: ${redactSensitiveText('$e')}',
+        appLocalizations.profileParseErrorDesc,
+        kind: ToastKind.error,
+        detail: redactSensitiveText('$e'),
       );
       if (managed && ManagedScript.syncedVersion(config.managedProps) != null) {
         return await writeBundledManagedConfig(profile);

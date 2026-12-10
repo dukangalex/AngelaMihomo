@@ -208,3 +208,74 @@ String profileUpdateFailureNotice(
       ? appLocalizations.profileAutoUpdateFailed(name, reason)
       : appLocalizations.profileUpdateFailed(name, reason);
 }
+
+/// A user-facing failure split into a plain-language summary (shown
+/// first) and the original detail (expandable / copyable in the
+/// toast). Raw core or exception text must never be dumped whole as
+/// the toast body (T625): the summary says what happened in the
+/// user's language, the detail keeps the evidence one tap away.
+class FailureNoticeParts {
+  final String summary;
+  final String? detail;
+
+  const FailureNoticeParts(this.summary, [this.detail]);
+}
+
+/// Classifies a core error-log payload (the lines the core streams
+/// to the log, e.g. "(Node) connect to server: host:443 connect
+/// error: dns resolve failed: ... tun lifecycle is transitioning")
+/// into a localised summary plus the redacted original as detail.
+/// Only causes the payload actually names are claimed; anything
+/// unrecognised says so plainly instead of inventing a cause.
+FailureNoticeParts coreErrorNoticeParts(String payload) {
+  final detail = redactSensitiveText(payload.trim());
+  final name = RegExp(r'^\(([^)]+)\)').firstMatch(payload)?.group(1)?.trim();
+  final lower = payload.toLowerCase();
+  String withName(String summary) =>
+      (name == null || name.isEmpty) ? summary : '$name：$summary';
+  final String summary;
+  if (lower.contains('dns resolve failed') ||
+      lower.contains('dns resolution') ||
+      lower.contains('no such host') ||
+      lower.contains('server misbehaving')) {
+    summary = lower.contains('tun lifecycle is transitioning')
+        ? appLocalizations.coreNodeDnsTunTransition
+        : appLocalizations.coreNodeDnsFailed;
+  } else if (lower.contains('i/o timeout') ||
+      lower.contains('deadline exceeded') ||
+      lower.contains('timed out') ||
+      lower.contains('timeout')) {
+    summary = appLocalizations.coreNodeConnectTimeout;
+  } else if (lower.contains('connection refused')) {
+    summary = appLocalizations.coreNodeConnectRefused;
+  } else if (lower.contains('tls') ||
+      lower.contains('certificate') ||
+      lower.contains('handshake')) {
+    summary = appLocalizations.coreNodeTlsFailed;
+  } else if (lower.contains('connect to server') ||
+      lower.contains('connect error') ||
+      lower.contains('dial tcp') ||
+      lower.contains('dial udp')) {
+    summary = appLocalizations.coreNodeConnectFailed;
+  } else {
+    return FailureNoticeParts(appLocalizations.coreErrorUnknown, detail);
+  }
+  return FailureNoticeParts(withName(summary), detail);
+}
+
+/// Summary + detail for a generic failure: a dedicated notice when
+/// the class has one (shown alone, it already carries cause and
+/// remedy), otherwise a plain "cause unidentified" summary with the
+/// redacted original attached as detail — never the raw text alone.
+FailureNoticeParts failureNoticePartsOf(Object error) {
+  final dedicated =
+      chainStaleNoticeOf(error) ??
+      chainLoadFailureNoticeOf(error) ??
+      missingRuleSetNoticeOf(error) ??
+      ruleSetFileMismatchNoticeOf(error);
+  if (dedicated != null) return FailureNoticeParts(dedicated);
+  return FailureNoticeParts(
+    appLocalizations.operationFailedDetail,
+    redactedReasonOf(error),
+  );
+}

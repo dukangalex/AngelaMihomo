@@ -175,11 +175,17 @@ class System {
       ]);
 
       if (result.exitCode != 0) {
-        globalState.showNotifier(
-          !quarantineCleared
-              ? 'Failed to authorize AngelaMihomoCore. Try: xattr -dr com.apple.quarantine /Applications/AngelaMihomo.app'
-              : appLocalizations.tunEnableRequireAdmin,
-        );
+        if (!quarantineCleared) {
+          globalState.showNotifier(
+            appLocalizations.coreAuthorizeFailed,
+            kind: ToastKind.error,
+            detail:
+                'xattr -dr com.apple.quarantine '
+                '/Applications/AngelaMihomo.app',
+          );
+        } else {
+          globalState.showNotifier(appLocalizations.tunEnableRequireAdmin);
+        }
         return AuthorizeCode.error;
       }
       return AuthorizeCode.success;
@@ -918,11 +924,7 @@ class Windows {
   /// `AutoLaunch.isEnable` reads it.
   Future<bool> isTaskRegistered(String appName) async {
     try {
-      final result = await Process.run('schtasks', [
-        '/Query',
-        '/TN',
-        appName,
-      ]);
+      final result = await Process.run('schtasks', ['/Query', '/TN', appName]);
       return result.exitCode == 0;
     } catch (_) {
       return false;
@@ -996,10 +998,7 @@ class Windows {
     }
     // ShellExecuteW only reports that schtasks was started, not whether
     // the task was actually created; verify against the scheduler.
-    final created = await _waitForTaskRegistration(
-      appName,
-      shouldExist: true,
-    );
+    final created = await _waitForTaskRegistration(appName, shouldExist: true);
     if (!created) {
       commonPrint.warn(
         'registerTask: task "$appName" not present after creation attempt',
@@ -1021,10 +1020,7 @@ class Windows {
     }
     // Same verification as registerTask: success means the scheduler no
     // longer holds the task (already absent also counts as success).
-    final removed = await _waitForTaskRegistration(
-      appName,
-      shouldExist: false,
-    );
+    final removed = await _waitForTaskRegistration(appName, shouldExist: false);
     if (!removed) {
       commonPrint.warn(
         'unregisterTask: task "$appName" still present after delete attempt',

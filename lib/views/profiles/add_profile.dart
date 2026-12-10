@@ -78,7 +78,11 @@ Future<void> addProfileFromClipboard(BuildContext context) async {
     showAddProfileUrlForm(context, text);
   } catch (e) {
     if (context.mounted) {
-      context.showSnackBar(e.toString());
+      context.showSnackBar(
+        appLocalizations.clipboardReadFailed,
+        kind: ToastKind.error,
+        detail: redactSensitiveText(e.toString()),
+      );
     }
   }
 }

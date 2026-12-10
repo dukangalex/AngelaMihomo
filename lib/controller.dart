@@ -625,8 +625,9 @@ class AppController {
             '${currentProfile.label ?? currentProfile.id}: $message',
       );
       globalState.showNotifier(
-        '${appLocalizations.profileParseErrorDesc}: ${redactSensitiveText(message)}',
+        appLocalizations.profileParseErrorDesc,
         kind: ToastKind.error,
+        detail: redactSensitiveText(message),
       );
       final fallbackScripted =
           currentProfile.runsManagedScript &&
@@ -2831,7 +2832,10 @@ class AppController {
 
     vpn_service.service?.addNativeEventCallback((method, arguments) async {
       if (method == 'vpnStartFailed') {
-        globalState.showNotifier('Failed, Please try again later');
+        globalState.showNotifier(
+          appLocalizations.vpnStartFailed,
+          kind: ToastKind.error,
+        );
         await updateStatus(false);
       } else if (method == 'runStateChanged') {
         final state = arguments as String?;
@@ -4352,11 +4356,16 @@ class AppController {
     } on Object catch (e) {
       commonPrint.error(e.formatErrorLog);
       final errorMessage = failureNoticeOf(e);
+      final errorParts = failureNoticePartsOf(e);
       if (needLoading) {
         _ref.read(loadingProvider.notifier).value = false;
       }
       if (silence) {
-        globalState.showNotifier(errorMessage);
+        globalState.showNotifier(
+          errorParts.summary,
+          kind: ToastKind.error,
+          detail: errorParts.detail,
+        );
       } else {
         try {
           await globalState.showMessage(
@@ -4365,7 +4374,11 @@ class AppController {
             cancelable: false,
           );
         } catch (_) {
-          globalState.showNotifier(errorMessage);
+          globalState.showNotifier(
+            errorParts.summary,
+            kind: ToastKind.error,
+            detail: errorParts.detail,
+          );
         }
       }
       return null;
