@@ -93,6 +93,15 @@ type HTTPVehicle struct {
 	sizeLimit int64
 	inRead    func(response *http.Response)
 	provider  P.ProxyProvider
+	// tunnelRequired (T614 vendored patch): when set, Read refuses the
+	// HTTP layer's silent direct fallback and surfaces the tunnel error.
+	// Set only for geo database downloads, which always run against a
+	// running core; generic provider vehicles leave it off.
+	tunnelRequired bool
+}
+
+func (h *HTTPVehicle) SetTunnelRequired(required bool) {
+	h.tunnelRequired = required
 }
 
 func (h *HTTPVehicle) Url() string {
@@ -136,7 +145,11 @@ func (h *HTTPVehicle) Read(ctx context.Context, oldHash utils.HashType) (buf []b
 			setIfNoneMatch = true
 		}
 	}
-	resp, err := mihomoHttp.HttpRequest(ctx, h.url, http.MethodGet, header, nil, mihomoHttp.WithSpecialProxy(h.proxy))
+	options := []mihomoHttp.Option{mihomoHttp.WithSpecialProxy(h.proxy)}
+	if h.tunnelRequired {
+		options = append(options, mihomoHttp.WithTunnelRequired())
+	}
+	resp, err := mihomoHttp.HttpRequest(ctx, h.url, http.MethodGet, header, nil, options...)
 	if err != nil {
 		return
 	}

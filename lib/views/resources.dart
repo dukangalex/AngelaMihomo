@@ -525,6 +525,15 @@ class _CityDataListItemState extends ConsumerState<CityDataListItem> {
   CancelToken? _syncCancelToken;
   Timer? _doneFoldTimer;
 
+  /// T614: the load future is memoized instead of being created in
+  /// build(). _load() resolves the latest release over the network
+  /// (latestDataAssetUrl → api.github.com) whenever no local copy
+  /// exists yet, so recreating it on every rebuild re-issued that
+  /// request on each rebuild while the page was open — one of the
+  /// re-issue paths behind the release-download retry cadence.
+  /// Invalidated when a sync finishes, so the row still refreshes.
+  Future<(GeoDataMeta?, FileInfo?, String?, String?)>? _loadFuture;
+
   @override
   void dispose() {
     _doneFoldTimer?.cancel();
@@ -662,6 +671,7 @@ class _CityDataListItemState extends ConsumerState<CityDataListItem> {
       }
     } finally {
       _syncCancelToken = null;
+      _loadFuture = null;
       if (mounted) {
         updatingKeysNotifier.update((s) => Set.of(s)..remove('city'));
       }
@@ -689,7 +699,7 @@ class _CityDataListItemState extends ConsumerState<CityDataListItem> {
         children: [
           const SizedBox(height: 6),
           FutureBuilder<(GeoDataMeta?, FileInfo?, String?, String?)>(
-            future: _load(),
+            future: _loadFuture ??= _load(),
             builder: (_, snapshot) {
               final height = globalState.measure.bodyMediumHeight;
               final data = snapshot.data;

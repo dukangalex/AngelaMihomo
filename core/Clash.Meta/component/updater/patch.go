@@ -9,7 +9,7 @@ import (
 
 func UpdateMMDBWithPath(path string) (err error) {
 	defer mmdb.ReloadIP()
-	data, err := downloadForBytes(geodata.MmdbUrl())
+	data, err := downloadGeoForBytes(geodata.MmdbUrl())
 	if err != nil {
 		return fmt.Errorf("can't download MMDB database file: %w", err)
 	}
@@ -28,7 +28,7 @@ func UpdateMMDBWithPath(path string) (err error) {
 
 func UpdateASNWithPath(path string) (err error) {
 	defer mmdb.ReloadASN()
-	data, err := downloadForBytes(geodata.ASNUrl())
+	data, err := downloadGeoForBytes(geodata.ASNUrl())
 	if err != nil {
 		return fmt.Errorf("can't download ASN database file: %w", err)
 	}
@@ -48,7 +48,7 @@ func UpdateASNWithPath(path string) (err error) {
 
 func UpdateGeoIpWithPath(path string) (err error) {
 	geoLoader, err := geodata.GetGeoDataLoader("standard")
-	data, err := downloadForBytes(geodata.GeoIpUrl())
+	data, err := downloadGeoForBytes(geodata.GeoIpUrl())
 	if err != nil {
 		return fmt.Errorf("can't download GeoIP database file: %w", err)
 	}
@@ -63,7 +63,7 @@ func UpdateGeoIpWithPath(path string) (err error) {
 
 func UpdateGeoSiteWithPath(path string) (err error) {
 	geoLoader, err := geodata.GetGeoDataLoader("standard")
-	data, err := downloadForBytes(geodata.GeoSiteUrl())
+	data, err := downloadGeoForBytes(geodata.GeoSiteUrl())
 	if err != nil {
 		return fmt.Errorf("can't download GeoSite database file: %w", err)
 	}

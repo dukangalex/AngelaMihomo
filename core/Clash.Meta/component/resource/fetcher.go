@@ -216,15 +216,24 @@ func (f *Fetcher[V]) pullLoop(forceUpdate bool) {
 func (f *Fetcher[V]) startPullLoop(forceUpdate bool) (err error) {
 	// pull contents automatically
 	if f.vehicle.Type() == P.File {
+		// T614: never stack watchers on a re-Initial, and never leak the
+		// watcher when Start fails — each one holds an fsnotify fd.
+		if f.watcher != nil {
+			_ = f.watcher.Close()
+			f.watcher = nil
+		}
 		f.watcher, err = fswatch.NewWatcher(fswatch.Options{
 			Path:     []string{f.vehicle.Path()},
 			Callback: f.updateCallback,
 		})
 		if err != nil {
+			f.watcher = nil
 			return err
 		}
 		err = f.watcher.Start()
 		if err != nil {
+			_ = f.watcher.Close()
+			f.watcher = nil
 			return err
 		}
 	} else if f.interval > 0 {
