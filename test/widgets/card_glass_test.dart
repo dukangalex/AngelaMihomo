@@ -100,7 +100,13 @@ void main() {
           PorcelainSurface.fillFor(Brightness.dark),
           reason: def.id,
         );
-        expect(card.side?.color, def.dark.outline, reason: def.id);
+        // T607: the card border is surface ink — anchored with the
+        // surfaces (dark ← pisces 祭蓝深沉） for every theme.
+        expect(
+          card.side?.color,
+          surfaceAnchorFor(Brightness.dark).outline,
+          reason: def.id,
+        );
         expect(card.side?.width, 1.0, reason: def.id);
         expect(
           card.shadows,
