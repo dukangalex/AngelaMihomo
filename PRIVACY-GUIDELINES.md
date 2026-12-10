@@ -15,7 +15,7 @@
 ## 第一条 功能完整性：不删减现有功能
 
 - 现有功能不因隐私顾虑或实现难度被删减。遇到隐私冲突，从架构、数据流与仲裁层解决，不许以删除功能掩盖问题。
-- 历史上已经项目所有者拍板砍除的项目（AI 解读层、流媒体解锁探测）属存档例外，不翻案；此后任何功能下线，须经项目所有者逐项拍板。
+- 历史上已经项目所有者拍板砍除的项目（AI 解读层）属存档例外，不翻案；此后任何功能下线，须经项目所有者逐项拍板。流媒体解锁探测曾在砍除之列，已由项目所有者于 2026-11-29 拍板恢复（T409），现为现行功能，不再属存档例外；其数据流口径见 DATA-FLOW.md 第 7 条（2026-12-09 T606 对账修正本条）。
 - 新增功能与保留功能适用同一标准：账面写下的能力必须真实落实，做不到的不上账。
 
 ## 第二条 开启态隐私：用户开启任何功能，隐私都不泄露
@@ -66,7 +66,7 @@ Privacy is achieved through architecture and data-flow governance, never by remo
 ## Article 1 — Feature integrity: no existing feature is removed
 
 - No existing feature is removed over privacy concerns or implementation difficulty. Privacy conflicts are resolved at the architecture, data-flow, and arbitration layers; deleting a feature to mask a conflict is prohibited.
-- Removals previously decided by the project owner (the AI interpretation layer and the streaming-unlock probe) are archived exceptions and are not revisited. Any future feature removal requires the project owner's item-by-item approval.
+- Removals previously decided by the project owner (the AI interpretation layer) are archived exceptions and are not revisited. Any future feature removal requires the project owner's item-by-item approval. The streaming-unlock probe, once among the removals, was restored by the project owner's decision of 2026-11-29 (T409) and is a current feature, no longer an archived exception; its data flow is recorded in DATA-FLOW.md §7 (reconciled 2026-12-09, T606).
 - New and retained features are held to the same standard: every capability written on the books must actually work; a capability that cannot be delivered is not put on the books.
 
 ## Article 2 — Privacy in the enabled state: turning a feature on never leaks privacy
