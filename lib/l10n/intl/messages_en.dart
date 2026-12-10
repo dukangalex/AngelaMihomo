@@ -972,6 +972,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "The core reported an error whose cause could not be identified. Expand the original message below to view or copy it.",
     ),
     "coreInfo": MessageLookupByLibrary.simpleMessage("Core Info"),
+    "coreLostRestarting": MessageLookupByLibrary.simpleMessage(
+      "The proxy core stopped unexpectedly and is restarting automatically. Traffic is not protected by the proxy until the restart completes.",
+    ),
+    "coreLostStopped": MessageLookupByLibrary.simpleMessage(
+      "The proxy core has stopped and automatic restart could not run, so traffic is not protected by the proxy. Restart the core or the app manually.",
+    ),
     "coreMountNosuid": MessageLookupByLibrary.simpleMessage(
       "The core is on a filesystem mounted with nosuid, so file capabilities and setuid cannot take effect",
     ),
@@ -3482,6 +3488,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tunStackSystemDesc": MessageLookupByLibrary.simpleMessage(
       "Use the network stack built into the operating system.",
+    ),
+    "tunStartFailed": MessageLookupByLibrary.simpleMessage(
+      "TUN failed to start: the virtual adapter could not be created, so traffic is not protected by the TUN proxy. Check administrator permission and TUN settings, then retry; expand the original message below to view or copy it.",
     ),
     "tunVirtualAddress": MessageLookupByLibrary.simpleMessage(
       "TUN Virtual Network Adapter",

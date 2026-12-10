@@ -755,6 +755,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "核心报告了一个错误，原因未能识别。展开下方原始信息可查看或复制。",
     ),
     "coreInfo": MessageLookupByLibrary.simpleMessage("内核信息"),
+    "coreLostRestarting": MessageLookupByLibrary.simpleMessage(
+      "代理核心意外停止，正在自动重启。重启完成前流量不受代理保护。",
+    ),
+    "coreLostStopped": MessageLookupByLibrary.simpleMessage(
+      "代理核心已停止，自动重启未能执行，当前流量不受代理保护。请手动重启核心或应用。",
+    ),
     "coreMountNosuid": MessageLookupByLibrary.simpleMessage(
       "内核所在文件系统以 nosuid 挂载，文件能力与 setuid 均无法生效",
     ),
@@ -2674,6 +2680,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "TCP 走系统栈、UDP 走 gVisor 的混合栈。",
     ),
     "tunStackSystemDesc": MessageLookupByLibrary.simpleMessage("使用操作系统内置的网络栈。"),
+    "tunStartFailed": MessageLookupByLibrary.simpleMessage(
+      "TUN 启动失败：虚拟网卡未能创建，当前流量不受 TUN 代理保护。请检查管理员权限与 TUN 设置后重试；展开下方原始信息可查看或复制。",
+    ),
     "tunVirtualAddress": MessageLookupByLibrary.simpleMessage("TUN 虚拟网卡地址"),
     "tunnel": MessageLookupByLibrary.simpleMessage("Tunnel"),
     "tunnelAddress": MessageLookupByLibrary.simpleMessage("监听地址"),

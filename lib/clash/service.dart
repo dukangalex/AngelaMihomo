@@ -26,6 +26,7 @@ class ClashService extends ClashHandlerInterface {
   bool _coreLost = false;
   Socket? _socket;
   DateTime? _lastAutoRestartAt;
+  Timer? _pendingAutoRestart;
 
   Process? process;
 
@@ -103,6 +104,8 @@ class ClashService extends ClashHandlerInterface {
           await _destroySocket();
           _socket = socket;
           _coreLost = false;
+          _pendingAutoRestart?.cancel();
+          _pendingAutoRestart = null;
           socketCompleter.complete(socket);
 
           socket
@@ -333,6 +336,8 @@ class ClashService extends ClashHandlerInterface {
   @override
   destroy() async {
     _isDestroying = true;
+    _pendingAutoRestart?.cancel();
+    _pendingAutoRestart = null;
     final server = await serverCompleter.future;
     await server.close();
     await _deleteSocketFile();
@@ -413,35 +418,79 @@ class ClashService extends ClashHandlerInterface {
       'core',
       'core disconnected unexpectedly (socket closed)',
     );
+    // T630 C6: core death must land in the UI state immediately
+    // with a plain-language prompt. Before this, the UI kept
+    // reporting "running" over silent direct, and the restart gate
+    // abandoned exactly the recoverable cases (helper unhealthy,
+    // second death inside a minute) without a word.
+    if (!globalState.isInit) {
+      // No UI yet; the startup path will surface a dead core when
+      // it first tries to use it.
+      return;
+    }
+    // Captured before onCoreLost clears the mirrors: whether live
+    // protection was lost, and whether the restart must resume it.
+    final wasRunning = globalState.isStart;
     final now = DateTime.now();
     final last = _lastAutoRestartAt;
-    if (!globalState.isInit ||
-        (last != null && now.difference(last) < const Duration(minutes: 1))) {
+    final sinceLast = last == null ? null : now.difference(last);
+    if (sinceLast != null && sinceLast < const Duration(minutes: 1)) {
+      // Anti-loop rate limit: do not abandon the recovery — defer
+      // it to the end of the window. The UI already reads stopped
+      // and the prompt says a restart is coming.
+      globalState.appController.onCoreLost(
+        autoRestarting: true,
+        wasRunning: wasRunning,
+      );
+      _pendingAutoRestart?.cancel();
+      _pendingAutoRestart = Timer(const Duration(minutes: 1) - sinceLast, () {
+        _pendingAutoRestart = null;
+        if (!_canAutoRestart) return;
+        _lastAutoRestartAt = DateTime.now();
+        unawaited(_autoRestart(wasRunning: wasRunning));
+      });
       return;
     }
     _lastAutoRestartAt = now;
-    unawaited(_autoRestart());
+    globalState.appController.onCoreLost(
+      autoRestarting: true,
+      wasRunning: wasRunning,
+    );
+    unawaited(_autoRestart(wasRunning: wasRunning));
   }
 
   bool get _canAutoRestart =>
       _coreLost && !_isDestroying && !isStarting && !globalState.isExiting;
 
-  Future<void> _autoRestart() async {
+  Future<void> _autoRestart({required bool wasRunning}) async {
     await Future.delayed(const Duration(seconds: 2));
     if (!_canAutoRestart) return;
-    if (system.isWindows &&
-        !kDebugMode &&
-        !(await windows?.isHelperHealthy() ?? false)) {
-      return;
-    }
-    if (!_canAutoRestart) return;
+    // No helper-health abandonment (T630 C6): a dead helper is the
+    // case that most needs recovery, and the restart path already
+    // re-registers the service and falls back to a direct core
+    // start when the helper cannot start one. Gating on health
+    // here guaranteed the failure stayed silent and unrecovered.
     commonPrint.warn('Restarting core after unexpected disconnect');
-    await globalState.appController.restartCore().catchError((_) {});
+    try {
+      await globalState.appController.restartCore(resumeRunning: wasRunning);
+    } catch (_) {
+      // restartCore already reported the failure with a localised
+      // notice; the UI state stays stopped (onCoreLost cleared it),
+      // so the failure is explicit, never silent direct.
+      if (globalState.isInit) {
+        globalState.appController.onCoreLost(
+          autoRestarting: false,
+          wasRunning: wasRunning,
+        );
+      }
+    }
   }
 
   @override
   shutdown() async {
     _isDestroying = true;
+    _pendingAutoRestart?.cancel();
+    _pendingAutoRestart = null;
     if (_usesHelper) {
       await helperClient.stopCore();
     }

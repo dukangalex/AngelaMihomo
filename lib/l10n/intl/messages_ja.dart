@@ -850,6 +850,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "コアが原因を特定できないエラーを報告しました。下の元のメッセージを展開して表示またはコピーできます。",
     ),
     "coreInfo": MessageLookupByLibrary.simpleMessage("カーネル情報"),
+    "coreLostRestarting": MessageLookupByLibrary.simpleMessage(
+      "プロキシコアが予期せず停止し、自動再起動しています。再起動が完了するまでトラフィックはプロキシで保護されません。",
+    ),
+    "coreLostStopped": MessageLookupByLibrary.simpleMessage(
+      "プロキシコアが停止し、自動再起動を実行できませんでした。現在トラフィックはプロキシで保護されていません。コアまたはアプリを手動で再起動してください。",
+    ),
     "coreMountNosuid": MessageLookupByLibrary.simpleMessage(
       "コアが nosuid でマウントされたファイルシステム上にあるため、ファイルケーパビリティと setuid は有効になりません",
     ),
@@ -2990,6 +2996,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tunStackSystemDesc": MessageLookupByLibrary.simpleMessage(
       "オペレーティングシステム内蔵のネットワークスタックを使います。",
+    ),
+    "tunStartFailed": MessageLookupByLibrary.simpleMessage(
+      "TUN の起動に失敗しました：仮想アダプターを作成できず、現在トラフィックは TUN プロキシで保護されていません。管理者権限と TUN 設定を確認して再試行してください。下の元のメッセージを展開して表示またはコピーできます。",
     ),
     "tunVirtualAddress": MessageLookupByLibrary.simpleMessage(
       "TUN 仮想ネットワークアダプター",

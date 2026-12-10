@@ -286,7 +286,11 @@ void main() {
     });
 
     test('unrelated provider errors keep their redacted reason', () {
-      expect(failureNoticeOf('connection refused'), 'connection refused');
+      // T630 M4: the unclassified fallback leads with the localised
+      // summary; the redacted reason follows as detail.
+      final notice = failureNoticeOf('connection refused');
+      expect(notice, startsWith('操作失败，原因未能识别'));
+      expect(notice, contains('connection refused'));
     });
   });
 }

@@ -15348,6 +15348,36 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `TUN failed to start: the virtual adapter could not be created, so traffic is not protected by the TUN proxy. Check administrator permission and TUN settings, then retry; expand the original message below to view or copy it.`
+  String get tunStartFailed {
+    return Intl.message(
+      'TUN failed to start: the virtual adapter could not be created, so traffic is not protected by the TUN proxy. Check administrator permission and TUN settings, then retry; expand the original message below to view or copy it.',
+      name: 'tunStartFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The proxy core stopped unexpectedly and is restarting automatically. Traffic is not protected by the proxy until the restart completes.`
+  String get coreLostRestarting {
+    return Intl.message(
+      'The proxy core stopped unexpectedly and is restarting automatically. Traffic is not protected by the proxy until the restart completes.',
+      name: 'coreLostRestarting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The proxy core has stopped and automatic restart could not run, so traffic is not protected by the proxy. Restart the core or the app manually.`
+  String get coreLostStopped {
+    return Intl.message(
+      'The proxy core has stopped and automatic restart could not run, so traffic is not protected by the proxy. Restart the core or the app manually.',
+      name: 'coreLostStopped',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

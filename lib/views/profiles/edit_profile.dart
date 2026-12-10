@@ -234,7 +234,12 @@ class EditProfileViewState extends State<EditProfileView> {
           rawText = await profileFileStore.readProfileFile(profilePath);
         } catch (e) {
           if (!mounted) return;
-          globalState.showNotifier(failureNoticeOf(e), kind: ToastKind.error);
+          final parts = failureNoticePartsOf(e);
+          globalState.showNotifier(
+            parts.summary,
+            kind: ToastKind.error,
+            detail: parts.detail,
+          );
           return;
         }
       }

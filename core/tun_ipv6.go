@@ -82,5 +82,10 @@ func ensureRunningTunInet6() {
 		return
 	}
 	log.Infoln("[APP] Global IPv6 became available, recreating TUN")
-	listener.ReCreateTun(general.Tun, tunnel.Tunnel)
+	if err := listener.ReCreateTun(general.Tun, tunnel.Tunnel); err != nil {
+		// No caller to propagate to on this monitor path; the
+		// failure is recorded in listener.LastTunError and the
+		// next apply/start surfaces it (T630 C7).
+		log.Errorln("[APP] TUN recreate after IPv6 became available failed: %v", err)
+	}
 }

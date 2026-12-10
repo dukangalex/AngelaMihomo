@@ -854,6 +854,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "코어가 원인을 확인할 수 없는 오류를 보고했습니다. 아래 원본 메시지를 펼쳐 보거나 복사할 수 있습니다.",
     ),
     "coreInfo": MessageLookupByLibrary.simpleMessage("코어 정보"),
+    "coreLostRestarting": MessageLookupByLibrary.simpleMessage(
+      "프록시 코어가 예기치 않게 중지되어 자동으로 다시 시작 중입니다. 재시작이 완료될 때까지 트래픽이 프록시로 보호되지 않습니다.",
+    ),
+    "coreLostStopped": MessageLookupByLibrary.simpleMessage(
+      "프록시 코어가 중지되었고 자동 재시작을 실행할 수 없어 현재 트래픽이 프록시로 보호되지 않습니다. 코어 또는 앱을 수동으로 다시 시작하세요.",
+    ),
     "coreMountNosuid": MessageLookupByLibrary.simpleMessage(
       "코어가 nosuid로 마운트된 파일 시스템에 있어 파일 capability와 setuid가 적용되지 않습니다",
     ),
@@ -2978,6 +2984,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tunStackSystemDesc": MessageLookupByLibrary.simpleMessage(
       "운영체제에 내장된 네트워크 스택을 사용합니다.",
+    ),
+    "tunStartFailed": MessageLookupByLibrary.simpleMessage(
+      "TUN 시작에 실패했습니다: 가상 어댑터를 만들 수 없어 현재 트래픽이 TUN 프록시로 보호되지 않습니다. 관리자 권한과 TUN 설정을 확인한 뒤 다시 시도하세요. 아래 원본 메시지를 펼쳐 보거나 복사할 수 있습니다.",
     ),
     "tunVirtualAddress": MessageLookupByLibrary.simpleMessage(
       "TUN 가상 네트워크 어댑터",

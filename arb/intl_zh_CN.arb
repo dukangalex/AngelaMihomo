@@ -1769,5 +1769,8 @@
   "networkFixFailed": "网络修复设置失败。展开下方原始信息可查看或复制。",
   "processPriorityFailed": "设置进程优先级失败。展开下方原始信息可查看或复制。",
   "clipboardReadFailed": "读取剪贴板失败。展开下方原始信息可查看或复制。",
-  "operationFailedDetail": "操作失败，原因未能识别。展开下方原始信息可查看或复制。"
+  "operationFailedDetail": "操作失败，原因未能识别。展开下方原始信息可查看或复制。",
+  "tunStartFailed": "TUN 启动失败：虚拟网卡未能创建，当前流量不受 TUN 代理保护。请检查管理员权限与 TUN 设置后重试；展开下方原始信息可查看或复制。",
+  "coreLostRestarting": "代理核心意外停止，正在自动重启。重启完成前流量不受代理保护。",
+  "coreLostStopped": "代理核心已停止，自动重启未能执行，当前流量不受代理保护。请手动重启核心或应用。"
 }

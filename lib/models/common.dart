@@ -140,10 +140,7 @@ final _logModuleRegExp = RegExp(
 String redactSensitiveText(String input) {
   if (input.isEmpty) return input;
   var text = input;
-  text = text.replaceAllMapped(
-    _proxyShareLinkRegExp,
-    (m) => '${m[1]}://***',
-  );
+  text = text.replaceAllMapped(_proxyShareLinkRegExp, (m) => '${m[1]}://***');
   text = text.replaceAllMapped(_httpUrlRegExp, _redactHttpUrlMatch);
   text = text.replaceAllMapped(_secretKeyValueRegExp, (m) {
     final value = m[3]!;
@@ -153,11 +150,37 @@ String redactSensitiveText(String input) {
     }
     return '${m[1]}${m[2]}***';
   });
-  text = text.replaceAllMapped(
-    _bearerCredentialRegExp,
-    (m) => '${m[1]} ***',
-  );
+  text = text.replaceAllMapped(_bearerCredentialRegExp, (m) => '${m[1]} ***');
   text = text.replaceAll(_uuidRegExp, '***');
+  return text;
+}
+
+/// Dial-target redaction for toast detail text (T630 M4).
+///
+/// [redactSensitiveText] deliberately preserves target hosts so logs
+/// stay diagnosable, but a toast is a screenshot-sharing surface:
+/// core error payloads name the dial target (node server host/IP and
+/// port), which must not ride along when a user shares the prompt.
+/// Masks host:port / IP:port / [IPv6]:port targets and URL
+/// authorities, keeping the error's shape ("connect to server: ***")
+/// so the detail still reads as evidence. Log lines are untouched.
+String redactDialTargets(String input) {
+  if (input.isEmpty) return input;
+  var text = input;
+  // URL authority: scheme://host[:port]/... -> scheme://***/...
+  text = text.replaceAllMapped(
+    RegExp(r'(https?://)[^/\s"<>\]\)}]+', caseSensitive: false),
+    (m) => '${m[1]}***',
+  );
+  // [IPv6]:port
+  text = text.replaceAll(RegExp(r'\[[0-9A-Fa-f:]+\]:\d{1,5}'), '***');
+  // IPv4:port
+  text = text.replaceAll(RegExp(r'\b(?:\d{1,3}\.){3}\d{1,3}:\d{1,5}\b'), '***');
+  // hostname:port (at least one dot, so plain words and times survive)
+  text = text.replaceAll(
+    RegExp(r'\b(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}:\d{1,5}\b'),
+    '***',
+  );
   return text;
 }
 
@@ -166,7 +189,10 @@ final _proxyShareLinkRegExp = RegExp(
   caseSensitive: false,
 );
 
-final _httpUrlRegExp = RegExp(r'https?://[^\s"<>\]\)\}]+', caseSensitive: false);
+final _httpUrlRegExp = RegExp(
+  r'https?://[^\s"<>\]\)\}]+',
+  caseSensitive: false,
+);
 
 final _secretKeyValueRegExp = RegExp(
   r'''\b(token|api[-_]?key|password|passwd|pwd|secret|auth|uuid|psk|private[-_]?key|pre[-_]?shared[-_]?key|url)(\s*["']?\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s&"',;}\]]+)''',
