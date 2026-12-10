@@ -247,8 +247,8 @@ void _expectFullyShown(WidgetTester tester, String text) {
 
 /// One matrix surface, priced the way the hero prices
 /// it: room = height − status pad − toolbar − floating
-/// reserve − scroll pad; the band the panel must clear
-/// is the watermark's TEXT zone (T554 doctrine).
+/// reserve − scroll pad; T624 removed the watermark text
+/// zone, so the band the panel must clear is zero.
 class _Surface {
   final String name;
   final bool desktop;
@@ -544,7 +544,7 @@ void main() {
     expect(
       panel.bottom,
       lessThanOrEqualTo(surface.height - surface.band + 0.6),
-      reason: '${surface.name} panel clears the watermark text zone',
+      reason: '${surface.name} panel clears the watermark band',
     );
     await _capture(tester, key, name);
   }
@@ -575,21 +575,18 @@ void main() {
     }
   }
 
-  testWidgets('T560 watermark: softer figure, smaller words', (tester) async {
+  testWidgets('T624 watermark: line art only, softer presence', (tester) async {
     await _loadFonts(tester);
     await AppLocalizations.load(
       const Locale.fromSubtags(languageCode: 'zh', countryCode: 'CN'),
     );
-    expect(kWatermarkTextScale, 0.95);
-    // The strip reserve follows the smaller words.
+    // The strip reserve is exactly the figure height.
     final strip = watermarkStripHeightFor(411, themeId: 'sagittarius');
     final figure = watermarkFigureHeight(
       zodiacGuardianForTheme('sagittarius')!,
       411,
     );
-    final oldStrip =
-        figure + kWatermarkFigureTextGap + 2 + 2 * (12.0 * 1.15 * 1.35 * 1.0);
-    expect(strip, lessThan(oldStrip));
+    expect(strip, closeTo(figure, 0.001));
 
     for (final brightness in Brightness.values) {
       _seedState(brightness);
@@ -611,10 +608,10 @@ void main() {
               key: key,
               child: Scaffold(
                 body: Align(
-                  alignment: Alignment.bottomLeft,
+                  alignment: Alignment.bottomRight,
                   child: Padding(
                     padding: const EdgeInsets.all(16),
-                    child: ZodiacWatermarkTrio(themeId: 'sagittarius'),
+                    child: ZodiacGuardianWatermark(themeId: 'sagittarius'),
                   ),
                 ),
               ),
@@ -630,9 +627,8 @@ void main() {
       expect(tester.takeException(), isNull);
       final figureWidget = find.byType(ZodiacGuardianFigure);
       expect(figureWidget, findsOneWidget);
-      // The softening: an ImageFiltered blur wraps the
-      // figure, and the presence opacity is the T560
-      // value for the brightness.
+      // An ImageFiltered blur wraps the figure, and the
+      // presence opacity is the T624 value.
       expect(
         find.descendant(of: figureWidget, matching: find.byType(ImageFiltered)),
         findsOneWidget,
@@ -642,12 +638,11 @@ void main() {
       );
       expect(
         opacity.opacity,
-        closeTo(brightness == Brightness.dark ? 0.34 : 0.42, 1e-9),
+        closeTo(brightness == Brightness.dark ? 0.26 : 0.32, 1e-9),
       );
-      // The figure still measures a quarter of the
-      // screen wide (the T536 seat is unchanged).
-      expect(tester.getSize(figureWidget).width, closeTo(411 / 4, 1.5));
-      await _capture(tester, key, 't560-trio-${brightness.name}');
+      expect(tester.getSize(figureWidget).width, closeTo(411 / 3, 1.5));
+      expect(find.byType(Text), findsNothing);
+      await _capture(tester, key, 't624-watermark-${brightness.name}');
     }
   });
 

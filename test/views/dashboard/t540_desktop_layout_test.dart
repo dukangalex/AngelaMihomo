@@ -246,7 +246,6 @@ Future<GlobalKey> _pumpDesktop(
                     width: 1088,
                     child: Stack(
                       children: [
-                        const Positioned.fill(child: HeroCleanField()),
                         BlockHomePanel(data: data),
                       ],
                     ),
@@ -264,9 +263,8 @@ Future<GlobalKey> _pumpDesktop(
 
 /// The subscription piece's content rect, found among
 /// the panel's piece contents by its design seat
-/// (middle column: left 741, width 700 in the 2242
-/// design space at gapScale 1 — T563 moved the
-/// subscription from the right column to the middle).
+/// (first column: left 0, width 700 in the 2242
+/// design space at gapScale 1 — T618 subscription-first).
 Rect _subPieceRect(WidgetTester tester, Rect panel) {
   final s = panel.width / 2242;
   final pieces = find.byWidgetPredicate(
@@ -274,7 +272,7 @@ Rect _subPieceRect(WidgetTester tester, Rect panel) {
   );
   for (final e in pieces.evaluate()) {
     final r = tester.getRect(find.byWidget(e.widget));
-    if ((r.left - (panel.left + 741 * s)).abs() < 2 &&
+    if ((r.left - panel.left).abs() < 2 &&
         (r.width - 700 * s).abs() < 2) {
       return r;
     }
@@ -307,7 +305,7 @@ void main() {
       // sealed composition; the behavioural point —
       // a no-usage subscription never leaves a hollow
       // block — is unchanged): the subscription zone
-      // is the middle column's seat in the ONE chain
+      // is the first column's seat in the ONE chain
       // card (700x384 of the 2242x1057 panel) in both
       // forms; the no-usage form simply omits the
       // metering rows, and the rates ride in the flow
@@ -388,7 +386,7 @@ void main() {
 
         final panel = tester.getRect(find.byType(BlockHomePanel));
         final s = panel.width / 2242;
-        final hero = Rect.fromLTWH(panel.left, panel.top, 700 * s, 360 * s);
+        final hero = Rect.fromLTWH(panel.left + 741 * s, panel.top, 700 * s, 360 * s);
         final label = tester.getRect(find.text('连接状态'));
         final value = tester.getRect(find.text('已连接'));
         final duration = tester.getRect(find.text('00:05:22'));

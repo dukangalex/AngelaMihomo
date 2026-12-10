@@ -397,7 +397,7 @@ void main() {
         final position = tester.state<ScrollableState>(scrollable).position;
         position.jumpTo(position.maxScrollExtent);
         await tester.pumpAndSettle();
-        final trioRect = tester.getRect(find.byType(ZodiacWatermarkTrio));
+        final trioRect = tester.getRect(find.byType(ZodiacGuardianWatermark));
         final lastHeaderRect = tester.getRect(
           find.byKey(const ValueKey('header_Netflix & Disney+ Streaming Unlock')),
         );
@@ -430,7 +430,7 @@ void main() {
       final position = tester.state<ScrollableState>(scrollable).position;
       position.jumpTo(position.maxScrollExtent);
       await tester.pumpAndSettle();
-      final trioRect = tester.getRect(find.byType(ZodiacWatermarkTrio));
+      final trioRect = tester.getRect(find.byType(ZodiacGuardianWatermark));
       final lastHeaderRect = tester.getRect(
         find.byKey(const ValueKey('header_Netflix & Disney+ Streaming Unlock')),
       );
@@ -461,7 +461,7 @@ void main() {
                 tester.state<ScrollableState>(gridScrollable).position;
             position.jumpTo(position.maxScrollExtent);
             await tester.pumpAndSettle();
-            final trioRect = tester.getRect(find.byType(ZodiacWatermarkTrio));
+            final trioRect = tester.getRect(find.byType(ZodiacGuardianWatermark));
             var maxCardBottom = 0.0;
             for (final card in find.byType(ProxyCard).evaluate()) {
               final rect = tester.getRect(find.byWidget(card.widget));

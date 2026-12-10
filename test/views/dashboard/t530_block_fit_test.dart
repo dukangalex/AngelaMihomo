@@ -282,17 +282,20 @@ void main() {
     // the freed height enlarges the theme card
     // (712..858, 146 tall). The stack still stands
     // 858 tall at gapScale 1.
-    'hero': Rect.fromLTWH(12, 6, 387, 92),
-    'tun': Rect.fromLTWH(26, 146, 359, 38),
-    'sysProxy': Rect.fromLTWH(26, 184, 359, 38),
-    'group': Rect.fromLTWH(12, 425, 387, 52),
-    'intranet': Rect.fromLTWH(207.5, 592, 191.5, 54),
-    'connections': Rect.fromLTWH(207.5, 534, 191.5, 54),
-    'todayTraffic': Rect.fromLTWH(12, 534, 191.5, 54),
-    'memory': Rect.fromLTWH(12, 592, 191.5, 54),
-    'nodeLine': Rect.fromLTWH(12, 478, 387, 48),
-    'zodiac': Rect.fromLTWH(12, 712, 387, 146),
-    'subscription': Rect.fromLTWH(12, 246, 387, 178),
+    // T618/T623: subscription chain first (170+54+50),
+    // hub below (hero 293..385, cabin rows 395/433/471),
+    // tiles 536/596/656, theme 721..873.
+    'subscription': Rect.fromLTWH(12, 0, 387, 170),
+    'group': Rect.fromLTWH(12, 171, 387, 54),
+    'nodeLine': Rect.fromLTWH(12, 226, 387, 50),
+    'hero': Rect.fromLTWH(12, 293, 387, 92),
+    'tun': Rect.fromLTWH(30, 433, 351, 38),
+    'sysProxy': Rect.fromLTWH(30, 471, 351, 38),
+    'todayTraffic': Rect.fromLTWH(12, 536, 190.5, 54),
+    'connections': Rect.fromLTWH(208.5, 536, 190.5, 54),
+    'memory': Rect.fromLTWH(12, 596, 190.5, 54),
+    'intranet': Rect.fromLTWH(208.5, 596, 190.5, 54),
+    'zodiac': Rect.fromLTWH(12, 721, 387, 152),
   };
 
   for (final brightness in Brightness.values) {
@@ -356,9 +359,6 @@ void main() {
                               ),
                               child: Stack(
                                 children: [
-                                  const Positioned.fill(
-                                    child: HeroCleanField(),
-                                  ),
                                   BlockHomePanel(data: _realFixture()),
                                 ],
                               ),
@@ -582,19 +582,19 @@ void main() {
         inInclusiveRange(piece('zodiac').left, piece('zodiac').right),
       );
 
-      // 7 — watermark: bottom-left now (user ruling
-      // 2026-12-05), enlarged, whole above the capsule.
-      // T536: with the ink at the quarter the composition
-      // scrolls; seat it (scroll to the end, as the phone
-      // does) before reading the trio's anchor.
+      // 7 — T624 watermark: line art only, ink one
+      // third of the screen, lower-right, whole above
+      // the capsule.
       scroll.jumpTo(scroll.position.maxScrollExtent);
       await tester.pump();
-      final trio = tester.getRect(find.byType(ZodiacWatermarkTrio));
+      final watermark = tester.getRect(
+        find.byType(ZodiacGuardianWatermark),
+      );
       final capsule = tester.getRect(find.byType(CapsuleTabBar));
-      expect(trio.left, lessThanOrEqualTo(40));
-      expect(trio.center.dx, lessThan(411 * 0.4));
-      expect(trio.bottom, lessThanOrEqualTo(capsule.top - 8));
-      expect(trio.height, greaterThanOrEqualTo(80));
+      expect(watermark.right, closeTo(411 - kWatermarkSideMargin, 1));
+      expect(watermark.width, closeTo(411 / 3, 1));
+      expect(watermark.bottom, lessThanOrEqualTo(capsule.top - 8));
+      expect(watermark.height, greaterThanOrEqualTo(80));
       expect(tester.takeException(), isNull);
     });
 
@@ -637,7 +637,6 @@ void main() {
                         width: 1088,
                         child: Stack(
                           children: [
-                            const Positioned.fill(child: HeroCleanField()),
                             BlockHomePanel(data: _realFixture()),
                           ],
                         ),
@@ -718,7 +717,6 @@ void main() {
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             child: Stack(
                               children: [
-                                const Positioned.fill(child: HeroCleanField()),
                                 BlockHomePanel(data: _realFixture()),
                               ],
                             ),

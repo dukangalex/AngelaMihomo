@@ -429,8 +429,8 @@ Color zodiacGlyphColor(String id, Brightness brightness) {
       .toColor();
 }
 
-/// The samples7 token table: per-block two-stop
-/// gradients, the single translucency ladder
+/// The homepage token table: the one module-surface
+/// gradient pair, the single translucency ladder
 /// (backing / main / secondary / zodiac alphas),
 /// the structural inks and the rim/shadow values.
 /// Dark and light carry the same structure; only
@@ -472,7 +472,27 @@ class BlockPalette {
   final double mainAlpha;
   final double subAlpha;
   final double zodiacAlpha;
-  final Map<String, (Color, Color)> gradients;
+  /// T620: the ONE homepage module-surface token set.
+  /// Every outer module (subscription chain, status
+  /// hub, meter/tool tiles and dock, theme card)
+  /// reads [moduleGradient]; nested surfaces (the
+  /// status hub's control cabin and the refresh
+  /// wheel's disc) step to [moduleInsetGradient],
+  /// the same hue family one shade deeper. No
+  /// module carries a private surface hue; only
+  /// accents follow the selected constellation.
+  final (Color, Color) moduleGradient;
+  final (Color, Color) moduleInsetGradient;
+  final double moduleInsetAlpha;
+
+  /// T620 (user direction 2026-12-10: 「所有模块加点
+  /// 光泽，像瓷器表面那种光泽」): the static
+  /// porcelain-glaze sheen's peak alpha, worn by
+  /// EVERY homepage module over the unified surface
+  /// tokens. A broad, soft specular band — glaze,
+  /// not mirror or plastic — painted under the
+  /// content so text contrast never pays for it.
+  final double glazeOp;
   final Color title;
   final Color aux;
   final Color off;
@@ -537,7 +557,10 @@ class BlockPalette {
     required this.mainAlpha,
     required this.subAlpha,
     required this.zodiacAlpha,
-    required this.gradients,
+    required this.moduleGradient,
+    required this.moduleInsetGradient,
+    required this.moduleInsetAlpha,
+    required this.glazeOp,
     required this.title,
     required this.aux,
     required this.off,
@@ -573,20 +596,6 @@ class BlockPalette {
   /// literals in the painter; the values are unchanged.)
   HomeBlockShadowSet get shadow => HomeBlockShadow.of(brightness);
 
-  /// T557: the top sheen's strength per tier. The main
-  /// tier takes the full [glowOp]; the sub and zodiac
-  /// tiers take a little over half — enough to model
-  /// their surfaces as lit from above without competing
-  /// with the main tier. (Before T557 only the main
-  /// tier carried a sheen at all, one of the reasons
-  /// the band read as flat贴纸.) T565's fullness pass
-  /// raises the sub/zodiac share to 0.65.
-  double _sheenAlpha(_BlockTier tier) => switch (tier) {
-    _BlockTier.main => glowOp,
-    _BlockTier.sub => glowOp * 0.65,
-    _BlockTier.zodiac => glowOp * 0.65,
-  };
-
   // T565 (user amendment 2026-12-07, 模块再加点饱满）:
   // both palettes carry a touch more body than the
   // approved sample — tier fills a step denser, the
@@ -598,25 +607,19 @@ class BlockPalette {
     brightness: Brightness.dark,
     backFill: Color(0xFF03050A),
     backAlpha: 0.20,
-    mainAlpha: 0.62,
-    subAlpha: 0.52,
-    zodiacAlpha: 0.48,
-    gradients: {
-      'hero': (Color(0xFF185346), Color(0xFF0C2C24)),
-      'node': (Color(0xFF22426D), Color(0xFF132741)),
-      'sub': (Color(0xFF1A4E5A), Color(0xFF0E2930)),
-      'blue': (Color(0xFF27476B), Color(0xFF172B43)),
-      'purple': (Color(0xFF3A3562), Color(0xFF24223D)),
-      'orange': (Color(0xFF6B5427), Color(0xFF413318)),
-      'teal': (Color(0xFF215759), Color(0xFF133133)),
-      'magenta': (Color(0xFF593249), Color(0xFF361E2E)),
-      'blue3': (Color(0xFF294E6C), Color(0xFF193043)),
-      // T614 I: the one module surface for the six meter/tool
-      // tiles — deep-blue family (dark surfaces anchor to
-      // pisces 祭蓝深沉), same two-stop step as 'blue3'.
-      'module': (Color(0xFF294E6C), Color(0xFF193043)),
-      'zodiac': (Color(0xFF293353), Color(0xFF171D2F)),
-    },
+    mainAlpha: 0.66,
+    subAlpha: 0.57,
+    zodiacAlpha: 0.53,
+    // T623 refinement round 2: 祭蓝 pushed one step
+    // further — hue 207->210, saturation .80->.92 —
+    // so it reads BLUE, not blue-grey; darkened in
+    // step so primary-text contrast does not drop
+    // (11.43/13.99 -> 11.53/14.09, bench-measured).
+    // The inset is the same blue one shade deeper.
+    moduleGradient: (Color(0xFF0A437C), Color(0xFF042A52)),
+    moduleInsetGradient: (Color(0xFF083A6E), Color(0xFF04264A)),
+    moduleInsetAlpha: 0.50,
+    glazeOp: 0.16,
     title: Color(0xFFF5F7FA),
     aux: Color(0xFF96A3BC),
     off: Color(0xFF8494B0),
@@ -641,30 +644,21 @@ class BlockPalette {
     brightness: Brightness.light,
     backFill: Color(0xFFFFFFFF),
     backAlpha: 0.18,
-    mainAlpha: 0.65,
-    subAlpha: 0.57,
-    zodiacAlpha: 0.53,
-    gradients: {
-      'hero': (Color(0xFFCBEAD7), Color(0xFFA6D9BA)),
-      'node': (Color(0xFFD8E4F7), Color(0xFFAEC9ED)),
-      'sub': (Color(0xFFCEEBE5), Color(0xFFA8D7CE)),
-      'blue': (Color(0xFFDAE7F4), Color(0xFFB2CBE9)),
-      'purple': (Color(0xFFE4E0F3), Color(0xFFC1B8E4)),
-      'orange': (Color(0xFFF4E7CC), Color(0xFFE7CF9D)),
-      'teal': (Color(0xFFD1EAE7), Color(0xFFADD9D4)),
-      'magenta': (Color(0xFFF0DCE8), Color(0xFFDDB5CE)),
-      'blue3': (Color(0xFFD0E4F4), Color(0xFFA9C9EA)),
-      // T614 I: light module surface — 雨过天青 family (light
-      // surfaces anchor to gemini), same stops as 'blue3'; the
-      // theme card's light surface joins the same family (its
-      // old pale grey-blue sat outside it). Dark 'zodiac'
-      // (deep navy) is already in-family and stays.
-      'module': (Color(0xFFD0E4F4), Color(0xFFA9C9EA)),
-      'zodiac': (Color(0xFFD0E4F4), Color(0xFFA9C9EA)),
-    },
-    title: Color(0xFF1D2937),
-    aux: Color(0xFF5C6C80),
-    off: Color(0xFF8494A7),
+    mainAlpha: 0.68,
+    subAlpha: 0.61,
+    zodiacAlpha: 0.57,
+    // T623 refinement round 2: 雨过天青 leans
+    // cyan-green (hue 199/203 -> 181/179; round 1
+    // read sky-blue — 天青 is cyan-tinged), title/
+    // aux contrast held or risen (13.01/11.12 ->
+    // 13.16/11.22 primary, bench-measured).
+    moduleGradient: (Color(0xFFB4E5E6), Color(0xFF93CCCB)),
+    moduleInsetGradient: (Color(0xFF86C6C9), Color(0xFF5EA9B0)),
+    moduleInsetAlpha: 0.46,
+    glazeOp: 0.34,
+    title: Color(0xFF14202E),
+    aux: Color(0xFF4E6074),
+    off: Color(0xFF71849A),
     icon: Color(0xFF33536F),
     accent: Color(0xFF2F6DB3),
     plumpSheenOp: 0.80,
@@ -701,7 +695,10 @@ class BlockPalette {
       mainAlpha: mainAlpha,
       subAlpha: subAlpha,
       zodiacAlpha: zodiacAlpha,
-      gradients: gradients,
+      moduleGradient: moduleGradient,
+      moduleInsetGradient: moduleInsetGradient,
+      moduleInsetAlpha: moduleInsetAlpha,
+      glazeOp: glazeOp,
       title: title,
       aux: aux,
       off: off,
@@ -725,6 +722,12 @@ class BlockPalette {
 }
 
 enum _BlockTier { main, sub, zodiac }
+
+/// T620: the only surface choices a homepage layout
+/// may make — the shared module surface, or its
+/// nested inset step. There is deliberately no
+/// per-module surface identity to select.
+enum _ModuleSurface { module, inset }
 
 enum BlockPiece {
   hero,
@@ -755,7 +758,7 @@ class _PieceLayout {
   final double radius;
   final double knobH;
   final double kwCap;
-  final String gradient;
+  final _ModuleSurface surface;
   final _BlockTier tier;
 
   /// T605 batch 5 (v6 cluster composition): a bare
@@ -779,7 +782,7 @@ class _PieceLayout {
     required this.radius,
     required this.knobH,
     required this.kwCap,
-    required this.gradient,
+    this.surface = _ModuleSurface.module,
     required this.tier,
     this.bare = false,
     this.corners,
@@ -792,19 +795,19 @@ class _PieceLayout {
 /// theme card) or the inset control cabin inside the
 /// status hub. Shells carry the same body treatment
 /// as pieces (backing, tier gradient, sheen, stroke,
-/// rim, exterior shadow); a cabin shell is a flat
-/// inset fill with its own inner radius and no
+/// rim, exterior shadow); a cabin shell is the
+/// inset-gradient fill with its own inner radius and no
 /// shadow of its own.
 class _ShellLayout {
   final Rect rect;
   final double radius;
-  final String gradient;
+  final _ModuleSurface surface;
   final _BlockTier tier;
   final bool cabin;
   const _ShellLayout(
     this.rect, {
     required this.radius,
-    required this.gradient,
+    this.surface = _ModuleSurface.module,
     required this.tier,
     this.cabin = false,
   });
@@ -815,7 +818,7 @@ class _ShellLayout {
     radius: radius,
     knobH: 0,
     kwCap: 0,
-    gradient: gradient,
+    surface: surface,
     tier: tier,
   );
 }
@@ -990,32 +993,36 @@ _PanelLayout _phoneLayout(
   // The step table: (hero, cabin row, subscription,
   // group row, node row, tile, theme card) heights.
   var step = switch (density) {
+    // T623 refinement: the subscription zone gives
+    // back 8 units (the duplicate used/remaining
+    // line is gone) and the theme card gains 6;
+    // the wider gaps below spend the rest.
     1 => (
       heroH: 84.0,
       cabinRowH: 35.0,
-      subH: 168.0,
-      groupH: 49.0,
-      nodeH: 45.0,
+      subH: 160.0,
+      groupH: 51.0,
+      nodeH: 47.0,
       tileH: 51.0,
-      themeH: 140.0,
+      themeH: 146.0,
     ),
     2 => (
       heroH: 78.0,
       cabinRowH: 33.0,
-      subH: 160.0,
-      groupH: 47.0,
-      nodeH: 43.0,
+      subH: 152.0,
+      groupH: 49.0,
+      nodeH: 45.0,
       tileH: 48.0,
-      themeH: 134.0,
+      themeH: 140.0,
     ),
     _ => (
       heroH: 92.0,
       cabinRowH: 38.0,
-      subH: 178.0,
-      groupH: 52.0,
-      nodeH: 48.0,
+      subH: 170.0,
+      groupH: 54.0,
+      nodeH: 50.0,
       tileH: 54.0,
-      themeH: 146.0,
+      themeH: 152.0,
     ),
   };
   // §6.1 font-scale isolation (T608 bench-proven):
@@ -1036,9 +1043,9 @@ _PanelLayout _phoneLayout(
     step = (
       heroH: step.heroH,
       cabinRowH: step.cabinRowH,
-      subH: 178.0,
-      groupH: 52.0,
-      nodeH: 48.0,
+      subH: 170.0,
+      groupH: 54.0,
+      nodeH: 50.0,
       tileH: step.tileH,
       themeH: step.themeH,
     );
@@ -1077,7 +1084,9 @@ _PanelLayout _phoneLayout(
   const rSeam = HomeRadius.seamPhone;
   const knobH = 10.5;
   const kwCap = 23.0;
-  final rowGap = 8 * gapScale;
+  // T623: inter-module air 8 -> 11 (funded by the
+  // subscription zone's give-back above).
+  final rowGap = 11 * gapScale;
   final pieces = <_PieceLayout>[];
   final shells = <_ShellLayout>[];
   final dividers = <_DividerLayout>[];
@@ -1086,7 +1095,6 @@ _PanelLayout _phoneLayout(
   _PieceLayout bare(
     BlockPiece piece,
     Rect rect, {
-    required String gradient,
     required _BlockTier tier,
   }) => _PieceLayout(
     piece,
@@ -1094,79 +1102,16 @@ _PanelLayout _phoneLayout(
     radius: rInner,
     knobH: knobH,
     kwCap: kwCap,
-    gradient: gradient,
     tier: tier,
     bare: true,
   );
 
-  // 1 — Status hub: hero zone over the inset
-  // control cabin (mode / VPN / system proxy rows).
-  final hubTop = y;
-  final heroRect = Rect.fromLTWH(marginX, hubTop + 6, innerW, step.heroH);
-  pieces.add(
-    bare(BlockPiece.hero, heroRect, gradient: 'hero', tier: _BlockTier.main),
-  );
-  final cabinTop = hubTop + 6 + step.heroH + 4;
-  const cabinPadX = 14.0;
-  final cabinRect = Rect.fromLTWH(
-    marginX + cabinPadX,
-    cabinTop,
-    innerW - 2 * cabinPadX,
-    12 + 3 * step.cabinRowH,
-  );
-  shells.add(
-    _ShellLayout(
-      cabinRect,
-      radius: rInner,
-      gradient: 'blue',
-      tier: _BlockTier.sub,
-      cabin: true,
-    ),
-  );
-  var rowY = cabinTop + 6;
-  Rect cabinRow() {
-    final rect = Rect.fromLTWH(
-      cabinRect.left,
-      rowY,
-      cabinRect.width,
-      step.cabinRowH,
-    );
-    rowY += step.cabinRowH;
-    return rect;
-  }
-
-  pieces.add(
-    bare(BlockPiece.mode, cabinRow(), gradient: 'blue', tier: _BlockTier.sub),
-  );
-  dividers.add(
-    _DividerLayout(cabinRect.left + 18, cabinRect.right - 18, rowY),
-  );
-  pieces.add(
-    bare(BlockPiece.tun, cabinRow(), gradient: 'purple', tier: _BlockTier.sub),
-  );
-  dividers.add(
-    _DividerLayout(cabinRect.left + 18, cabinRect.right - 18, rowY),
-  );
-  pieces.add(
-    bare(
-      BlockPiece.sysProxy,
-      cabinRow(),
-      gradient: 'teal',
-      tier: _BlockTier.sub,
-    ),
-  );
-  final hubH = (cabinRect.bottom + 10) - hubTop;
-  shells.add(
-    _ShellLayout(
-      Rect.fromLTWH(marginX, hubTop, innerW, hubH),
-      radius: r,
-      gradient: 'hero',
-      tier: _BlockTier.main,
-    ),
-  );
-  y += hubH + rowGap;
-
-  // 2 — Subscription chain: the subscription zone,
+  // T618 (user ruling 2026-12-10, sample-first): the
+  // two top modules swap seats — the subscription
+  // chain first, the status hub below it. Seat
+  // heights, the row gap and the total stack height
+  // are unchanged; tiles and theme card keep theirs.
+  // 1 — Subscription chain: the subscription zone,
   // the default-proxy (group) row and the
   // current-node row in ONE card, hairline-divided.
   final subTop = y;
@@ -1175,7 +1120,6 @@ _PanelLayout _phoneLayout(
     bare(
       BlockPiece.subscription,
       subRect,
-      gradient: 'sub',
       tier: _BlockTier.main,
     ),
   );
@@ -1189,7 +1133,7 @@ _PanelLayout _phoneLayout(
     step.groupH,
   );
   pieces.add(
-    bare(BlockPiece.group, groupRect, gradient: 'blue', tier: _BlockTier.sub),
+    bare(BlockPiece.group, groupRect, tier: _BlockTier.sub),
   );
   dividers.add(
     _DividerLayout(
@@ -1208,7 +1152,6 @@ _PanelLayout _phoneLayout(
     bare(
       BlockPiece.nodeLine,
       nodeRect,
-      gradient: 'node',
       tier: _BlockTier.main,
     ),
   );
@@ -1217,11 +1160,77 @@ _PanelLayout _phoneLayout(
     _ShellLayout(
       Rect.fromLTWH(marginX, subTop, innerW, subChainH),
       radius: r,
-      gradient: 'sub',
       tier: _BlockTier.main,
     ),
   );
   y += subChainH + rowGap;
+
+  // 2 — Status hub: hero zone over the inset
+  // control cabin (mode / VPN / system proxy rows).
+  final hubTop = y;
+  final heroRect = Rect.fromLTWH(marginX, hubTop + 6, innerW, step.heroH);
+  pieces.add(
+    bare(BlockPiece.hero, heroRect, tier: _BlockTier.main),
+  );
+  final cabinTop = hubTop + 6 + step.heroH + 4;
+  // T623: the cabin edge joins the one 18-unit
+  // inner-padding rhythm every phone module uses.
+  const cabinPadX = 18.0;
+  final cabinRect = Rect.fromLTWH(
+    marginX + cabinPadX,
+    cabinTop,
+    innerW - 2 * cabinPadX,
+    12 + 3 * step.cabinRowH,
+  );
+  shells.add(
+    _ShellLayout(
+      cabinRect,
+      radius: rInner,
+      tier: _BlockTier.sub,
+      surface: _ModuleSurface.inset,
+      cabin: true,
+    ),
+  );
+  var rowY = cabinTop + 6;
+  Rect cabinRow() {
+    final rect = Rect.fromLTWH(
+      cabinRect.left,
+      rowY,
+      cabinRect.width,
+      step.cabinRowH,
+    );
+    rowY += step.cabinRowH;
+    return rect;
+  }
+
+  pieces.add(
+    bare(BlockPiece.mode, cabinRow(), tier: _BlockTier.sub),
+  );
+  dividers.add(
+    _DividerLayout(cabinRect.left + 18, cabinRect.right - 18, rowY),
+  );
+  pieces.add(
+    bare(BlockPiece.tun, cabinRow(), tier: _BlockTier.sub),
+  );
+  dividers.add(
+    _DividerLayout(cabinRect.left + 18, cabinRect.right - 18, rowY),
+  );
+  pieces.add(
+    bare(
+      BlockPiece.sysProxy,
+      cabinRow(),
+      tier: _BlockTier.sub,
+    ),
+  );
+  final hubH = (cabinRect.bottom + 10) - hubTop;
+  shells.add(
+    _ShellLayout(
+      Rect.fromLTWH(marginX, hubTop, innerW, hubH),
+      radius: r,
+      tier: _BlockTier.main,
+    ),
+  );
+  y += hubH + rowGap;
 
   // 3 — T608: ONE uniform 2x3 tile grid — the four
   // data tiles (today's traffic, connections,
@@ -1240,7 +1249,8 @@ _PanelLayout _phoneLayout(
   // is gone: the old pair (2x2 block 108 + row gap +
   // dock card 87 = 203) over the grid's 170 frees
   // 33 units, spent on the theme card below.
-  const tileGap = 4.0;
+  // T623: tile seams 4 -> 6, the grid breathes.
+  const tileGap = 6.0;
   final tileW = (innerW - tileGap) / 2;
   final tileH = step.tileH;
   _PieceLayout tile(
@@ -1248,14 +1258,12 @@ _PanelLayout _phoneLayout(
     double tx,
     double ty,
     (double, double, double, double) corners,
-    String gradient,
   ) => _PieceLayout(
     piece,
     Rect.fromLTWH(tx, ty, tileW, tileH),
     radius: rBlock,
     knobH: knobH,
     kwCap: kwCap,
-    gradient: gradient,
     tier: _BlockTier.sub,
     corners: corners,
   );
@@ -1265,7 +1273,6 @@ _PanelLayout _phoneLayout(
       marginX,
       y,
       (rBlock, rSeam, rSeam, rSeam),
-      'module',
     ),
   );
   pieces.add(
@@ -1274,7 +1281,6 @@ _PanelLayout _phoneLayout(
       marginX + tileW + tileGap,
       y,
       (rSeam, rBlock, rSeam, rSeam),
-      'module',
     ),
   );
   pieces.add(
@@ -1283,7 +1289,6 @@ _PanelLayout _phoneLayout(
       marginX,
       y + tileH + tileGap,
       (rSeam, rSeam, rSeam, rSeam),
-      'module',
     ),
   );
   pieces.add(
@@ -1292,7 +1297,6 @@ _PanelLayout _phoneLayout(
       marginX + tileW + tileGap,
       y + tileH + tileGap,
       (rSeam, rSeam, rSeam, rSeam),
-      'module',
     ),
   );
   pieces.add(
@@ -1301,7 +1305,6 @@ _PanelLayout _phoneLayout(
       marginX,
       y + 2 * (tileH + tileGap),
       (rSeam, rSeam, rSeam, rBlock),
-      'module',
     ),
   );
   pieces.add(
@@ -1310,7 +1313,6 @@ _PanelLayout _phoneLayout(
       marginX + tileW + tileGap,
       y + 2 * (tileH + tileGap),
       (rSeam, rSeam, rBlock, rSeam),
-      'module',
     ),
   );
   y += 3 * tileH + 2 * tileGap + rowGap;
@@ -1324,7 +1326,6 @@ _PanelLayout _phoneLayout(
     bare(
       BlockPiece.zodiac,
       zodiacRect,
-      gradient: 'zodiac',
       tier: _BlockTier.zodiac,
     ),
   );
@@ -1332,7 +1333,6 @@ _PanelLayout _phoneLayout(
     _ShellLayout(
       zodiacRect,
       radius: r,
-      gradient: 'zodiac',
       tier: _BlockTier.zodiac,
     ),
   );
@@ -1400,7 +1400,6 @@ _PanelLayout _duoLayout(double gapScale) {
   _PieceLayout bare(
     BlockPiece piece,
     Rect rect, {
-    required String gradient,
     required _BlockTier tier,
   }) => _PieceLayout(
     piece,
@@ -1408,27 +1407,32 @@ _PanelLayout _duoLayout(double gapScale) {
     radius: rInner,
     knobH: knobH,
     kwCap: kwCap,
-    gradient: gradient,
     tier: tier,
     bare: true,
   );
 
-  // Band 1, left — status hub.
+  // T618: subscription-first reading order in every
+  // tier — band 1 seats the subscription chain on the
+  // left and the status hub on the right (the phone
+  // stack's approved swap, in column form).
+  final subX = lx;
+  final hubX = rx;
+
+  // Band 1, right — status hub.
   pieces.add(
     bare(
       BlockPiece.hero,
-      Rect.fromLTWH(lx, 6, colW, 92),
-      gradient: 'hero',
+      Rect.fromLTWH(hubX, 6, colW, 92),
       tier: _BlockTier.main,
     ),
   );
-  final cabinRect = Rect.fromLTWH(lx + 12, 102, colW - 24, 126);
+  final cabinRect = Rect.fromLTWH(hubX + 18, 102, colW - 36, 126);
   shells.add(
     _ShellLayout(
       cabinRect,
       radius: rInner,
-      gradient: 'blue',
       tier: _BlockTier.sub,
+      surface: _ModuleSurface.inset,
       cabin: true,
     ),
   );
@@ -1440,13 +1444,13 @@ _PanelLayout _duoLayout(double gapScale) {
   }
 
   pieces.add(
-    bare(BlockPiece.mode, cabinRow(), gradient: 'blue', tier: _BlockTier.sub),
+    bare(BlockPiece.mode, cabinRow(), tier: _BlockTier.sub),
   );
   dividers.add(
     _DividerLayout(cabinRect.left + 18, cabinRect.right - 18, rowY),
   );
   pieces.add(
-    bare(BlockPiece.tun, cabinRow(), gradient: 'purple', tier: _BlockTier.sub),
+    bare(BlockPiece.tun, cabinRow(), tier: _BlockTier.sub),
   );
   dividers.add(
     _DividerLayout(cabinRect.left + 18, cabinRect.right - 18, rowY),
@@ -1455,51 +1459,45 @@ _PanelLayout _duoLayout(double gapScale) {
     bare(
       BlockPiece.sysProxy,
       cabinRow(),
-      gradient: 'teal',
       tier: _BlockTier.sub,
     ),
   );
   shells.add(
     _ShellLayout(
-      Rect.fromLTWH(lx, 0, colW, 238),
+      Rect.fromLTWH(hubX, 0, colW, 238),
       radius: r,
-      gradient: 'hero',
       tier: _BlockTier.main,
     ),
   );
 
-  // Band 1, right — subscription chain.
+  // Band 1, left — subscription chain.
   pieces.add(
     bare(
       BlockPiece.subscription,
-      Rect.fromLTWH(rx, 0, colW, 190),
-      gradient: 'sub',
+      Rect.fromLTWH(subX, 0, colW, 190),
       tier: _BlockTier.main,
     ),
   );
-  dividers.add(_DividerLayout(rx + 18, rx + colW - 18, 190));
+  dividers.add(_DividerLayout(subX + 18, subX + colW - 18, 190));
   pieces.add(
     bare(
       BlockPiece.group,
-      Rect.fromLTWH(rx, 191, colW, 52),
-      gradient: 'blue',
+      Rect.fromLTWH(subX, 191, colW, 52),
       tier: _BlockTier.sub,
     ),
   );
-  dividers.add(_DividerLayout(rx + 18, rx + colW - 18, 243));
+  dividers.add(_DividerLayout(subX + 18, subX + colW - 18, 243));
   pieces.add(
     bare(
       BlockPiece.nodeLine,
-      Rect.fromLTWH(rx, 244, colW, 48),
-      gradient: 'node',
+      Rect.fromLTWH(subX, 244, colW, 48),
       tier: _BlockTier.main,
     ),
   );
   shells.add(
     _ShellLayout(
-      Rect.fromLTWH(rx, 0, colW, 292),
+      Rect.fromLTWH(subX, 0, colW, 292),
       radius: r,
-      gradient: 'sub',
       tier: _BlockTier.main,
     ),
   );
@@ -1508,7 +1506,8 @@ _PanelLayout _duoLayout(double gapScale) {
   // Band 2 — meter block (left) and tool dock
   // (right), equal height.
   final b2 = band1H + rowGap;
-  const tileGap = 4.0;
+  // T623: the tile seam joins the phone's 6-unit rhythm.
+  const tileGap = 6.0;
   final tileW = (colW - tileGap) / 2;
   const tileH = 52.0;
   _PieceLayout tile(
@@ -1516,27 +1515,25 @@ _PanelLayout _duoLayout(double gapScale) {
     double tx,
     double ty,
     (double, double, double, double) corners,
-    String gradient,
   ) => _PieceLayout(
     piece,
     Rect.fromLTWH(tx, ty, tileW, tileH),
     radius: HomeRadius.blockLarge,
     knobH: knobH,
     kwCap: kwCap,
-    gradient: gradient,
     tier: _BlockTier.sub,
     corners: corners,
   );
   const rb = HomeRadius.blockLarge;
   const rs = HomeRadius.seamLarge;
   pieces.add(
-    tile(BlockPiece.todayTraffic, lx, b2, (rb, rs, rs, rs), 'module'),
+    tile(BlockPiece.todayTraffic, lx, b2, (rb, rs, rs, rs)),
   );
   pieces.add(
-    tile(BlockPiece.connections, lx + tileW + tileGap, b2, (rs, rb, rs, rs), 'module'),
+    tile(BlockPiece.connections, lx + tileW + tileGap, b2, (rs, rb, rs, rs)),
   );
   pieces.add(
-    tile(BlockPiece.memory, lx, b2 + tileH + tileGap, (rs, rs, rs, rb), 'module'),
+    tile(BlockPiece.memory, lx, b2 + tileH + tileGap, (rs, rs, rs, rb)),
   );
   pieces.add(
     tile(
@@ -1544,7 +1541,6 @@ _PanelLayout _duoLayout(double gapScale) {
       lx + tileW + tileGap,
       b2 + tileH + tileGap,
       (rs, rs, rb, rs),
-      'module',
     ),
   );
   final dockH = 2 * tileH + tileGap;
@@ -1552,7 +1548,6 @@ _PanelLayout _duoLayout(double gapScale) {
     bare(
       BlockPiece.unlock,
       Rect.fromLTWH(rx, b2, colW, dockH / 2 - 0.5),
-      gradient: 'magenta',
       tier: _BlockTier.sub,
     ),
   );
@@ -1561,7 +1556,6 @@ _PanelLayout _duoLayout(double gapScale) {
     bare(
       BlockPiece.toolbox,
       Rect.fromLTWH(rx, b2 + dockH / 2 + 0.5, colW, dockH / 2 - 0.5),
-      gradient: 'orange',
       tier: _BlockTier.sub,
     ),
   );
@@ -1569,7 +1563,6 @@ _PanelLayout _duoLayout(double gapScale) {
     _ShellLayout(
       Rect.fromLTWH(rx, b2, colW, dockH),
       radius: r,
-      gradient: 'blue',
       tier: _BlockTier.main,
     ),
   );
@@ -1581,7 +1574,6 @@ _PanelLayout _duoLayout(double gapScale) {
     bare(
       BlockPiece.zodiac,
       zodiacRect,
-      gradient: 'zodiac',
       tier: _BlockTier.zodiac,
     ),
   );
@@ -1589,7 +1581,6 @@ _PanelLayout _duoLayout(double gapScale) {
     _ShellLayout(
       zodiacRect,
       radius: r,
-      gradient: 'zodiac',
       tier: _BlockTier.zodiac,
     ),
   );
@@ -1650,7 +1641,6 @@ _PanelLayout _trioLayout(double gapScale) {
   _PieceLayout bare(
     BlockPiece piece,
     Rect rect, {
-    required String gradient,
     required _BlockTier tier,
   }) => _PieceLayout(
     piece,
@@ -1658,27 +1648,31 @@ _PanelLayout _trioLayout(double gapScale) {
     radius: rInner,
     knobH: knobH,
     kwCap: kwCap,
-    gradient: gradient,
     tier: tier,
     bare: true,
   );
 
-  // Column A — status hub.
+  // T618: subscription-first reading order — column A
+  // the subscription chain, column B the status hub,
+  // column C unchanged.
+  final subX = ax;
+  final hubX = bx;
+
+  // Column B — status hub.
   pieces.add(
     bare(
       BlockPiece.hero,
-      Rect.fromLTWH(ax, 6, colW, 110),
-      gradient: 'hero',
+      Rect.fromLTWH(hubX, 6, colW, 110),
       tier: _BlockTier.main,
     ),
   );
-  final cabinRect = Rect.fromLTWH(ax + 12, 120, colW - 24, 132);
+  final cabinRect = Rect.fromLTWH(hubX + 18, 120, colW - 36, 132);
   shells.add(
     _ShellLayout(
       cabinRect,
       radius: rInner,
-      gradient: 'blue',
       tier: _BlockTier.sub,
+      surface: _ModuleSurface.inset,
       cabin: true,
     ),
   );
@@ -1690,13 +1684,13 @@ _PanelLayout _trioLayout(double gapScale) {
   }
 
   pieces.add(
-    bare(BlockPiece.mode, cabinRow(), gradient: 'blue', tier: _BlockTier.sub),
+    bare(BlockPiece.mode, cabinRow(), tier: _BlockTier.sub),
   );
   dividers.add(
     _DividerLayout(cabinRect.left + 18, cabinRect.right - 18, rowY),
   );
   pieces.add(
-    bare(BlockPiece.tun, cabinRow(), gradient: 'purple', tier: _BlockTier.sub),
+    bare(BlockPiece.tun, cabinRow(), tier: _BlockTier.sub),
   );
   dividers.add(
     _DividerLayout(cabinRect.left + 18, cabinRect.right - 18, rowY),
@@ -1705,57 +1699,52 @@ _PanelLayout _trioLayout(double gapScale) {
     bare(
       BlockPiece.sysProxy,
       cabinRow(),
-      gradient: 'teal',
       tier: _BlockTier.sub,
     ),
   );
   shells.add(
     _ShellLayout(
-      Rect.fromLTWH(ax, 0, colW, 262),
+      Rect.fromLTWH(hubX, 0, colW, 262),
       radius: r,
-      gradient: 'hero',
       tier: _BlockTier.main,
     ),
   );
 
-  // Column B — subscription chain.
+  // Column A — subscription chain.
   pieces.add(
     bare(
       BlockPiece.subscription,
-      Rect.fromLTWH(bx, 0, colW, 190),
-      gradient: 'sub',
+      Rect.fromLTWH(subX, 0, colW, 190),
       tier: _BlockTier.main,
     ),
   );
-  dividers.add(_DividerLayout(bx + 18, bx + colW - 18, 190));
+  dividers.add(_DividerLayout(subX + 18, subX + colW - 18, 190));
   pieces.add(
     bare(
       BlockPiece.group,
-      Rect.fromLTWH(bx, 191, colW, 52),
-      gradient: 'blue',
+      Rect.fromLTWH(subX, 191, colW, 52),
       tier: _BlockTier.sub,
     ),
   );
-  dividers.add(_DividerLayout(bx + 18, bx + colW - 18, 243));
+  dividers.add(_DividerLayout(subX + 18, subX + colW - 18, 243));
   pieces.add(
     bare(
       BlockPiece.nodeLine,
-      Rect.fromLTWH(bx, 244, colW, 48),
-      gradient: 'node',
+      Rect.fromLTWH(subX, 244, colW, 48),
       tier: _BlockTier.main,
     ),
   );
   shells.add(
     _ShellLayout(
-      Rect.fromLTWH(bx, 0, colW, 292),
+      Rect.fromLTWH(subX, 0, colW, 292),
       radius: r,
-      gradient: 'sub',
       tier: _BlockTier.main,
     ),
   );
 
   // Column C — meter block, tool dock, theme card.
-  const tileGap = 4.0;
+  // T623: the tile seam joins the phone's 6-unit rhythm.
+  const tileGap = 6.0;
   final tileW = (colW - tileGap) / 2;
   const tileH = 52.0;
   const rb = HomeRadius.blockLarge;
@@ -1765,23 +1754,21 @@ _PanelLayout _trioLayout(double gapScale) {
     double tx,
     double ty,
     (double, double, double, double) corners,
-    String gradient,
   ) => _PieceLayout(
     piece,
     Rect.fromLTWH(tx, ty, tileW, tileH),
     radius: rb,
     knobH: knobH,
     kwCap: kwCap,
-    gradient: gradient,
     tier: _BlockTier.sub,
     corners: corners,
   );
-  pieces.add(tile(BlockPiece.todayTraffic, cx, 0, (rb, rs, rs, rs), 'module'));
+  pieces.add(tile(BlockPiece.todayTraffic, cx, 0, (rb, rs, rs, rs)));
   pieces.add(
-    tile(BlockPiece.connections, cx + tileW + tileGap, 0, (rs, rb, rs, rs), 'module'),
+    tile(BlockPiece.connections, cx + tileW + tileGap, 0, (rs, rb, rs, rs)),
   );
   pieces.add(
-    tile(BlockPiece.memory, cx, tileH + tileGap, (rs, rs, rs, rb), 'module'),
+    tile(BlockPiece.memory, cx, tileH + tileGap, (rs, rs, rs, rb)),
   );
   pieces.add(
     tile(
@@ -1789,7 +1776,6 @@ _PanelLayout _trioLayout(double gapScale) {
       cx + tileW + tileGap,
       tileH + tileGap,
       (rs, rs, rb, rs),
-      'module',
     ),
   );
   final dockTop = 2 * tileH + tileGap + rowGap;
@@ -1797,7 +1783,6 @@ _PanelLayout _trioLayout(double gapScale) {
     bare(
       BlockPiece.unlock,
       Rect.fromLTWH(cx, dockTop, colW, 44),
-      gradient: 'magenta',
       tier: _BlockTier.sub,
     ),
   );
@@ -1806,7 +1791,6 @@ _PanelLayout _trioLayout(double gapScale) {
     bare(
       BlockPiece.toolbox,
       Rect.fromLTWH(cx, dockTop + 45, colW, 44),
-      gradient: 'orange',
       tier: _BlockTier.sub,
     ),
   );
@@ -1814,7 +1798,6 @@ _PanelLayout _trioLayout(double gapScale) {
     _ShellLayout(
       Rect.fromLTWH(cx, dockTop, colW, 89),
       radius: r,
-      gradient: 'blue',
       tier: _BlockTier.main,
     ),
   );
@@ -1824,7 +1807,6 @@ _PanelLayout _trioLayout(double gapScale) {
     bare(
       BlockPiece.zodiac,
       zodiacRect,
-      gradient: 'zodiac',
       tier: _BlockTier.zodiac,
     ),
   );
@@ -1832,7 +1814,6 @@ _PanelLayout _trioLayout(double gapScale) {
     _ShellLayout(
       zodiacRect,
       radius: r,
-      gradient: 'zodiac',
       tier: _BlockTier.zodiac,
     ),
   );
@@ -1909,7 +1890,6 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   _PieceLayout bare(
     BlockPiece piece,
     Rect rect, {
-    required String gradient,
     required _BlockTier tier,
   }) => _PieceLayout(
     piece,
@@ -1917,27 +1897,31 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
     radius: rInner,
     knobH: knobH,
     kwCap: kwCap,
-    gradient: gradient,
     tier: tier,
     bare: true,
   );
 
-  // Band 1, column 1 — status hub.
+  // T618: subscription-first reading order — column 1
+  // the subscription chain, column 2 the status hub,
+  // column 3 unchanged. Band 2 still spans columns 1-2.
+  const subX = 0.0;
+  final hubX = mx;
+
+  // Band 1, column 2 — status hub.
   pieces.add(
     bare(
       BlockPiece.hero,
-      const Rect.fromLTWH(0, 10, colW, 290),
-      gradient: 'hero',
+      Rect.fromLTWH(hubX, 10, colW, 290),
       tier: _BlockTier.main,
     ),
   );
-  final cabinRect = Rect.fromLTWH(24, 312, colW - 48, 380);
+  final cabinRect = Rect.fromLTWH(hubX + 36, 312, colW - 72, 380);
   shells.add(
     _ShellLayout(
       cabinRect,
       radius: rInner,
-      gradient: 'blue',
       tier: _BlockTier.sub,
+      surface: _ModuleSurface.inset,
       cabin: true,
     ),
   );
@@ -1949,13 +1933,13 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   }
 
   pieces.add(
-    bare(BlockPiece.mode, cabinRow(), gradient: 'blue', tier: _BlockTier.sub),
+    bare(BlockPiece.mode, cabinRow(), tier: _BlockTier.sub),
   );
   dividers.add(
     _DividerLayout(cabinRect.left + 40, cabinRect.right - 40, rowY),
   );
   pieces.add(
-    bare(BlockPiece.tun, cabinRow(), gradient: 'purple', tier: _BlockTier.sub),
+    bare(BlockPiece.tun, cabinRow(), tier: _BlockTier.sub),
   );
   dividers.add(
     _DividerLayout(cabinRect.left + 40, cabinRect.right - 40, rowY),
@@ -1964,51 +1948,45 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
     bare(
       BlockPiece.sysProxy,
       cabinRow(),
-      gradient: 'teal',
       tier: _BlockTier.sub,
-    ),
-  );
-  shells.add(
-    const _ShellLayout(
-      Rect.fromLTWH(0, 0, colW, band1H),
-      radius: rPanel,
-      gradient: 'hero',
-      tier: _BlockTier.main,
-    ),
-  );
-
-  // Band 1, column 2 — subscription chain.
-  pieces.add(
-    bare(
-      BlockPiece.subscription,
-      Rect.fromLTWH(mx, 0, colW, 384),
-      gradient: 'sub',
-      tier: _BlockTier.main,
-    ),
-  );
-  dividers.add(_DividerLayout(mx + 40, mx + colW - 40, 384));
-  pieces.add(
-    bare(
-      BlockPiece.group,
-      Rect.fromLTWH(mx, 385, colW, 172),
-      gradient: 'blue',
-      tier: _BlockTier.sub,
-    ),
-  );
-  dividers.add(_DividerLayout(mx + 40, mx + colW - 40, 557));
-  pieces.add(
-    bare(
-      BlockPiece.nodeLine,
-      Rect.fromLTWH(mx, 558, colW, 158),
-      gradient: 'node',
-      tier: _BlockTier.main,
     ),
   );
   shells.add(
     _ShellLayout(
-      Rect.fromLTWH(mx, 0, colW, band1H),
+      Rect.fromLTWH(hubX, 0, colW, band1H),
       radius: rPanel,
-      gradient: 'sub',
+      tier: _BlockTier.main,
+    ),
+  );
+
+  // Band 1, column 1 — subscription chain.
+  pieces.add(
+    bare(
+      BlockPiece.subscription,
+      const Rect.fromLTWH(subX, 0, colW, 384),
+      tier: _BlockTier.main,
+    ),
+  );
+  dividers.add(_DividerLayout(subX + 40, subX + colW - 40, 384));
+  pieces.add(
+    bare(
+      BlockPiece.group,
+      const Rect.fromLTWH(subX, 385, colW, 172),
+      tier: _BlockTier.sub,
+    ),
+  );
+  dividers.add(_DividerLayout(subX + 40, subX + colW - 40, 557));
+  pieces.add(
+    bare(
+      BlockPiece.nodeLine,
+      const Rect.fromLTWH(subX, 558, colW, 158),
+      tier: _BlockTier.main,
+    ),
+  );
+  shells.add(
+    const _ShellLayout(
+      Rect.fromLTWH(subX, 0, colW, band1H),
+      radius: rPanel,
       tier: _BlockTier.main,
     ),
   );
@@ -2022,19 +2000,17 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
     double tx,
     double ty,
     (double, double, double, double) corners,
-    String gradient,
   ) => _PieceLayout(
     piece,
     Rect.fromLTWH(tx, ty, tileW, tileH),
     radius: rBlock,
     knobH: knobH,
     kwCap: kwCap,
-    gradient: gradient,
     tier: _BlockTier.sub,
     corners: corners,
   );
   pieces.add(
-    tile(BlockPiece.todayTraffic, rx, 0, (rBlock, rSeam, rSeam, rSeam), 'module'),
+    tile(BlockPiece.todayTraffic, rx, 0, (rBlock, rSeam, rSeam, rSeam)),
   );
   pieces.add(
     tile(
@@ -2042,11 +2018,10 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
       rx + tileW + tileGap,
       0,
       (rSeam, rBlock, rSeam, rSeam),
-      'module',
     ),
   );
   pieces.add(
-    tile(BlockPiece.memory, rx, tileH + tileGap, (rSeam, rSeam, rSeam, rBlock), 'module'),
+    tile(BlockPiece.memory, rx, tileH + tileGap, (rSeam, rSeam, rSeam, rBlock)),
   );
   pieces.add(
     tile(
@@ -2054,7 +2029,6 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
       rx + tileW + tileGap,
       tileH + tileGap,
       (rSeam, rSeam, rBlock, rSeam),
-      'module',
     ),
   );
 
@@ -2066,7 +2040,6 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
     bare(
       BlockPiece.unlock,
       Rect.fromLTWH(0, b2, mx + colW, band2H / 2 - 0.5),
-      gradient: 'magenta',
       tier: _BlockTier.sub,
     ),
   );
@@ -2075,7 +2048,6 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
     bare(
       BlockPiece.toolbox,
       Rect.fromLTWH(0, b2 + band2H / 2 + 0.5, mx + colW, band2H / 2 - 0.5),
-      gradient: 'orange',
       tier: _BlockTier.sub,
     ),
   );
@@ -2083,7 +2055,6 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
     _ShellLayout(
       Rect.fromLTWH(0, b2, mx + colW, band2H),
       radius: rPanel,
-      gradient: 'blue',
       tier: _BlockTier.main,
     ),
   );
@@ -2092,7 +2063,6 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
     bare(
       BlockPiece.zodiac,
       zodiacRect,
-      gradient: 'zodiac',
       tier: _BlockTier.zodiac,
     ),
   );
@@ -2100,7 +2070,6 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
     _ShellLayout(
       zodiacRect,
       radius: rPanel,
-      gradient: 'zodiac',
       tier: _BlockTier.zodiac,
     ),
   );
@@ -2117,7 +2086,7 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
 /// replaced by T551 (user's real-device finding,
 /// 2026-12-06): the home's one-screen fit is
 /// constructive, not best-effort — the fixed layout,
-/// with the watermark trio's anchored band reserved
+/// with the guardian watermark's anchored band reserved
 /// by the caller, must show whole on every platform
 /// and at every module-gap setting in the setting's
 /// range. But the gap scale is the USER'S SETTING,
@@ -2293,6 +2262,24 @@ class _BlockPainter extends CustomPainter {
     canvas.scale(s, s);
     final strokeW = desktop ? 2.0 : 0.625;
     final rimW = desktop ? 2.5 : 1.0;
+    // T620 (user sample review): every drop shadow
+    // paints BEFORE every surface. The old order —
+    // shells, then pieces, each body carrying its own
+    // shadow — let the six tiles' far shadow fall
+    // ACROSS the theme card's top (the one shell
+    // seated under non-bare pieces), and the shadow
+    // clip's hard edge cut it off 16 units into the
+    // card: the uncoordinated horizontal band under
+    // the 主题 label. Shadows belong under all
+    // surfaces; they read only in the gaps and on
+    // the page background, never on a module face.
+    for (final shell in shells.where((sh) => !sh.cabin)) {
+      _paintShadow(canvas, shell.asPiece());
+    }
+    for (final piece in pieces) {
+      if (piece.bare) continue;
+      _paintShadow(canvas, piece);
+    }
     // T605 batch 5: cluster shells paint first (the
     // merged cards under their bare pieces), cabins
     // as flat insets; then the pieces themselves —
@@ -2307,12 +2294,26 @@ class _BlockPainter extends CustomPainter {
           shell.rect,
           Radius.circular(shell.radius),
         );
+        final (insetTop, insetBottom) = palette.moduleInsetGradient;
         canvas.drawRRect(
           rrect,
           Paint()
-            ..color = const Color(
-              0xFF0A0828,
-            ).withValues(alpha: palette.brightness == Brightness.dark ? 0.30 : 0.06),
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                insetTop.withValues(alpha: palette.moduleInsetAlpha),
+                insetBottom.withValues(alpha: palette.moduleInsetAlpha),
+              ],
+            ).createShader(shell.rect),
+        );
+        // T620/T623: the cabin wears the porcelain
+        // glaze too, subordinate to the hub shell.
+        _paintGlaze(
+          canvas,
+          Path()..addRRect(rrect),
+          shell.rect,
+          strength: 0.65,
         );
         canvas.drawRRect(
           rrect,
@@ -2324,12 +2325,12 @@ class _BlockPainter extends CustomPainter {
             ).withValues(alpha: palette.strokeOp * 0.6),
         );
       } else {
-        _paintBody(canvas, shell.asPiece(), strokeW, rimW);
+        _paintSurface(canvas, shell.asPiece(), strokeW, rimW);
       }
     }
     for (final piece in pieces) {
       if (piece.bare) continue;
-      _paintBody(canvas, piece, strokeW, rimW);
+      _paintSurface(canvas, piece, strokeW, rimW);
     }
     for (final d in dividers) {
       canvas.drawLine(
@@ -2342,12 +2343,63 @@ class _BlockPainter extends CustomPainter {
     }
   }
 
-  void _paintBody(
+  /// T620: the porcelain-glaze sheen — one static
+  /// light layer over the unified module surface,
+  /// worn by every homepage module (outer shells,
+  /// tiles, theme card, and the control cabin at a
+  /// quieter [strength]). Two soft gradients, no
+  /// blur, no animation: a broad diagonal specular
+  /// band rolling from the top-left shoulder, as
+  /// light rolls over glazed ceramic, over a gentle
+  /// crown falloff from the top edge. The band is
+  /// wide and low-contrast — glaze, never a mirror
+  /// stripe or plastic shine — and it paints under
+  /// the content, clipped by the module's own
+  /// continuous-corner outline, so text contrast
+  /// and containment are untouched.
+  /// T623 round 2: the roll broadens and softens —
+  /// peak alpha down (1.0 -> 0.72 of glazeOp), the
+  /// falloff stretched across the whole face — so
+  /// it reads as one wide roll of light over glaze,
+  /// never a diagonal stripe with an edge.
+  void _paintGlaze(
     Canvas canvas,
-    _PieceLayout piece,
-    double strokeW,
-    double rimW,
-  ) {
+    Path path,
+    Rect rect, {
+    double strength = 1,
+  }) {
+    final peak = palette.glazeOp * strength;
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: const [0, 0.65],
+          colors: [
+            const Color(0xFFFFFFFF).withValues(alpha: peak * 0.42),
+            const Color(0xFFFFFFFF).withValues(alpha: 0),
+          ],
+        ).createShader(rect),
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = LinearGradient(
+          begin: const Alignment(-1, -1),
+          end: const Alignment(1, 1),
+          stops: const [0, 0.38, 0.62, 1],
+          colors: [
+            const Color(0xFFFFFFFF).withValues(alpha: peak * 0.30),
+            const Color(0xFFFFFFFF).withValues(alpha: peak * 0.72),
+            const Color(0xFFFFFFFF).withValues(alpha: peak * 0.30),
+            const Color(0xFFFFFFFF).withValues(alpha: 0),
+          ],
+        ).createShader(rect),
+    );
+  }
+
+  void _paintShadow(Canvas canvas, _PieceLayout piece) {
       final path = _piecePath(piece);
       final rect = piece.rect;
       // Far then near shadow (the generator's two
@@ -2363,9 +2415,18 @@ class _BlockPainter extends CustomPainter {
       // shadow belongs outside the silhouette; the clip
       // keeps the exterior depth cue pixel-identical and
       // lets the interior composite be the fill's own.
+      // T620: the clip rect must out-reach the blur.
+      // At the old inflate (24 phone / 48 desktop)
+      // the plump far shadow (offset 14, sigma 16)
+      // still carried ~0.13 alpha at the clip's
+      // bottom edge, so the clip sliced it with a
+      // hard horizontal boundary wherever it fell
+      // across the card below. 72 / 144 puts the
+      // edge ~3.6 sigma past the silhouette, where
+      // the shadow has faded to nothing.
       final shadowClip = Path.combine(
         PathOperation.difference,
-        Path()..addRect(rect.inflate(desktop ? 48 : 24)),
+        Path()..addRect(rect.inflate(desktop ? 144 : 72)),
         path,
       );
       canvas.save();
@@ -2410,6 +2471,16 @@ class _BlockPainter extends CustomPainter {
       );
       canvas.restore();
       canvas.restore();
+  }
+
+  void _paintSurface(
+    Canvas canvas,
+    _PieceLayout piece,
+    double strokeW,
+    double rimW,
+  ) {
+      final path = _piecePath(piece);
+      final rect = piece.rect;
       // Backing, then the tier gradient. T532: the
       // controlled quantity is the COMPOSITE alpha of
       // the two layers, clamped to [0.30, 0.88] — the
@@ -2430,7 +2501,9 @@ class _BlockPainter extends CustomPainter {
       );
       final composite = (1 - (1 - back) * (1 - rawGradient)).clamp(0.30, 0.88);
       final alpha = 1 - (1 - composite) / (1 - back);
-      final (c1, c2) = palette.gradients[piece.gradient]!;
+      final (c1, c2) = piece.surface == _ModuleSurface.inset
+          ? palette.moduleInsetGradient
+          : palette.moduleGradient;
       canvas.drawPath(
         path,
         Paint()
@@ -2443,18 +2516,18 @@ class _BlockPainter extends CustomPainter {
             ],
           ).createShader(rect),
       );
-      // Top sheen (T557: every tier, strength per
-      // [_sheenAlpha]) — a soft light falloff from the
-      // top edge that models the surface as a body, not
-      // a decal. One extra gradient fill per piece, no
-      // blur, no new pass structure.
-      // T568: the sub tier's sheen becomes the
-      // sample's dome — the crown stays bright a
-      // little longer, the face clears through the
-      // middle, and a soft shade settles at the
-      // bottom edge, so the plump cards read as
-      // rounded solids rather than lit decals. The
-      // main and zodiac tiers keep the T557 sheen.
+      // T620 porcelain glaze, T623 hierarchy: the
+      // two big modules and the theme card (main /
+      // zodiac tiers) carry the full static sheen;
+      // the six tiles (sub tier) go quiet with only
+      // a whisper, so the eye reads a hierarchy
+      // instead of six equal glows. See [_paintGlaze].
+      _paintGlaze(
+        canvas,
+        path,
+        rect,
+        strength: piece.tier == _BlockTier.sub ? 0.15 : 1,
+      );
       if (piece.tier == _BlockTier.sub) {
         canvas.drawPath(
           path,
@@ -2462,34 +2535,12 @@ class _BlockPainter extends CustomPainter {
             ..shader = LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              stops: const [0, 0.44, 0.62, 1],
+              stops: const [0.62, 1],
               colors: [
-                const Color(
-                  0xFFFFFFFF,
-                ).withValues(alpha: palette.plumpSheenOp),
-                const Color(
-                  0xFFFFFFFF,
-                ).withValues(alpha: palette.plumpSheenOp * 0.3),
-                const Color(0xFFFFFFFF).withValues(alpha: 0),
+                const Color(0xFF000000).withValues(alpha: 0),
                 const Color(
                   0xFF000000,
                 ).withValues(alpha: palette.plumpShadeOp),
-              ],
-            ).createShader(rect),
-        );
-      } else {
-        canvas.drawPath(
-          path,
-          Paint()
-            ..shader = LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              stops: const [0, 0.55],
-              colors: [
-                const Color(
-                  0xFFFFFFFF,
-                ).withValues(alpha: palette._sheenAlpha(piece.tier)),
-                const Color(0xFFFFFFFF).withValues(alpha: 0),
               ],
             ).createShader(rect),
         );
@@ -4116,7 +4167,8 @@ class _PieceContent extends StatelessWidget {
     // last.
     return _net(
       Padding(
-        padding: EdgeInsets.fromLTRB(u(16), u(6), u(14), u(5)),
+        // T623: one 18-unit inner-padding rhythm.
+        padding: EdgeInsets.fromLTRB(u(18), u(6), u(18), u(5)),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -4356,7 +4408,8 @@ class _PieceContent extends StatelessWidget {
     return _net(
       Padding(
         padding: EdgeInsets.symmetric(
-          horizontal: u(desktop ? 44 : (tileForm ? 16 : 18)),
+          // T623: phone tiles join the 18-unit rhythm.
+          horizontal: u(desktop ? 44 : 18),
         ),
         child: Row(
           children: [
@@ -4595,7 +4648,7 @@ class _PieceContent extends StatelessWidget {
                       ),
                     ],
                   ),
-                  SizedBox(height: u(3)),
+                  SizedBox(height: u(5)),
                   Padding(
                     padding: EdgeInsets.only(left: u(11)),
                     child: _fit(
@@ -4668,7 +4721,8 @@ class _PieceContent extends StatelessWidget {
   }) {
     return _net(
       Padding(
-        padding: EdgeInsets.fromLTRB(u(16), u(4), u(16), u(3)),
+        // T623: one 18-unit inner-padding rhythm.
+        padding: EdgeInsets.fromLTRB(u(18), u(5), u(18), u(4)),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -5183,15 +5237,24 @@ extension _PieceContentBlocks on _PieceContent {
   Widget _zodiacArc(BuildContext context) {
     final w = size.width;
     final h = size.height;
-    final s = math.max(1.0, h / 113);
-    final selExtent = 13.0 * s;
-    final orbR = 18.0 * s;
+    // T623: the card's extra 6 units are all air —
+    // glyph scale prices the pre-refinement height,
+    // and every sealed margin widens by 4.
+    // Round 2: the glyphs grow ~10% into that
+    // clearance (ink 19 -> 20.9, disc 20 -> 22,
+    // cell 36 -> 39.6); selExtent/orbR grow with
+    // them, so the radius derivation keeps every
+    // selected position contained by construction
+    // and the 21.5 margins hold.
+    final s = math.max(1.0, (h - 6) / 113);
+    final selExtent = 14.0 * s;
+    final orbR = 19.8 * s;
     final sin40 = math.sin(40 * math.pi / 180);
     final cos40 = math.cos(40 * math.pi / 180);
-    final rSide = (w / 2 - 17.5 - selExtent) / sin40;
-    final rFoot = (h - 27 - 17.5 - selExtent - orbR) / (1 - cos40);
+    final rSide = (w / 2 - 21.5 - selExtent) / sin40;
+    final rFoot = (h - 31 - 21.5 - selExtent - orbR) / (1 - cos40);
     final r = math.min(rSide, rFoot);
-    final pivotY = r + 17.5 + selExtent;
+    final pivotY = r + 21.5 + selExtent;
     final cx = w / 2;
     final locale = Localizations.localeOf(context);
     return ClipRRect(
@@ -5218,7 +5281,7 @@ extension _PieceContentBlocks on _PieceContent {
           ),
           Positioned(
             left: u(18),
-            top: u(10),
+            top: u(14),
             child: _fit(data.zodiacLabel, 12.5, ink.aux, weight: FontWeight.w600),
           ),
           for (var i = 0; i < 12; i++)
@@ -5235,21 +5298,21 @@ extension _PieceContentBlocks on _PieceContent {
               ),
               child: _orb(
                 i,
-                cellD: 36 * s,
-                selD: 20 * s,
+                cellD: 39.6 * s,
+                selD: 22 * s,
                 halo: 3 * s,
-                glyphD: 19 * s,
+                glyphD: 20.9 * s,
               ),
             ),
           Positioned(
             left: 0,
             right: 0,
-            top: u(pivotY - r + 40 * s),
+            top: u(pivotY - r + 43 * s),
             child: Center(child: _zodiacCentreLabel(context, 19 * s, 13 * s)),
           ),
           Positioned(
             left: u(18),
-            bottom: u(12),
+            bottom: u(14),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -5450,21 +5513,27 @@ extension _PieceContentBlocks on _PieceContent {
     // tablet wheel (orb 34, selected 34 + halo 4),
     // and the phone arc band.
     if (desktop) {
+      // T623 round 2 parity: wheel glyphs grow ~10%
+      // into the card's clearance; the orbit derivation
+      // shrinks the orbit by the larger extent, so every
+      // selected position stays contained.
       return _zodiacWheel(
         context,
-        orbD: 53,
-        selD: 36,
-        halo: 4,
+        orbD: 58.3,
+        selD: 39.6,
+        halo: 4.4,
         headerSize: 36,
         pad: 52,
       );
     }
-    if (size.height >= 150) {
+    // T623: phone natural theme height is 152 and
+    // stays the arc; the duo band (196) takes the wheel.
+    if (size.height >= 170) {
       return _zodiacWheel(
         context,
-        orbD: 34,
-        selD: 34,
-        halo: 4,
+        orbD: 37.4,
+        selD: 37.4,
+        halo: 4.4,
         headerSize: 13,
         pad: 18,
       );
@@ -5728,7 +5797,7 @@ extension _PieceContentBlocks on _PieceContent {
   }
 
   Widget _updateButton() {
-    final (c1, _) = palette.gradients['sub']!;
+    final (c1, _) = palette.moduleInsetGradient;
     // T605 batch 5: the helm button seats at the
     // header row's right end now (it opened the
     // block at its left end before the merge); phone
@@ -5846,7 +5915,7 @@ extension _PieceContentBlocks on _PieceContent {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: u(size * 0.55), vertical: u(size * 0.28)),
       decoration: BoxDecoration(
-        color: palette.valueColor.withValues(alpha: 0.14),
+        color: palette.valueColor.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(u(999)),
       ),
       child: _fit(text, size, palette.valueColor, weight: FontWeight.w700),
@@ -5884,31 +5953,35 @@ extension _PieceContentBlocks on _PieceContent {
                 children: [
                   if (data.subscriptionLabel.isNotEmpty) ...[
                     Flexible(
+                      // T623 round 2: the header meta row
+                      // drops a tier — label, badge and
+                      // update readout quiet down so the
+                      // name and the figures carry the card.
                       child: _fit(
                         data.subscriptionLabel,
-                        12,
-                        ink.aux,
-                        weight: FontWeight.w600,
+                        11,
+                        ink.off,
+                        weight: FontWeight.w500,
                       ),
                     ),
                     SizedBox(width: u(8)),
                   ],
                   if (data.subscriptionBadge != null)
-                    _subBadge(data.subscriptionBadge!, 10.5),
+                    _subBadge(data.subscriptionBadge!, 9.5),
                   const Spacer(),
                   _fit(
                     data.updatedLabel,
-                    11,
-                    ink.aux,
+                    10.5,
+                    ink.off,
                     weight: FontWeight.w500,
                   ),
                   SizedBox(width: u(6)),
                   Flexible(
                     child: _fit(
                       data.updatedAgo,
-                      13,
-                      ink.title,
-                      weight: FontWeight.w600,
+                      12,
+                      ink.aux,
+                      weight: FontWeight.w500,
                       align: TextAlign.end,
                     ),
                   ),
@@ -6033,9 +6106,13 @@ extension _PieceContentBlocks on _PieceContent {
           Positioned(
             left: 0,
             right: 0,
-            // T617: u(6) -> u(2) pays for the stats
-            // label row (see _subStatPhone).
-            bottom: u(2),
+            // T617+T623 merged: the stats label row
+            // (T617) is paid from the deleted
+            // duplicate line's air (T623) — bottom
+            // u(10) keeps the stats top where both
+            // lines had it, with breathing room
+            // above the divider to the group row.
+            bottom: u(10),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -6043,7 +6120,7 @@ extension _PieceContentBlocks on _PieceContent {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      flex: 118,
+                      flex: 110,
                       child: _subStatPhone(
                         icon: Icons.storage,
                         iconSize: 16,
@@ -6090,12 +6167,12 @@ extension _PieceContentBlocks on _PieceContent {
                     // the column's flex widens to pay for
                     // it. Nothing truncates or ellipsises.
                     Expanded(
-                      flex: 128,
+                      flex: 136,
                       child: _subStatPhone(
                         icon: Icons.event,
                         iconSize: 14,
                         leftPad: 6,
-                        rightPad: 14,
+                        rightPad: 18,
                         label: data.expiryLabel,
                         values: [
                           (expiryDate!, tier2 ? 17 : 19, FontWeight.w800),
@@ -6106,41 +6183,11 @@ extension _PieceContentBlocks on _PieceContent {
                     ),
                   ],
                 ),
-                // T614 E: the usage progress bar is gone
-                // (user ruling — the printed figures say it
-                // all); one tidy gap closes the column up.
-                SizedBox(height: u(2)),
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: u(14)),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _fit(
-                          '${data.usedLabel ?? ''} ${data.usedValue ?? ''}',
-                          12,
-                          ink.aux,
-                          weight: FontWeight.w500,
-                          figure: true,
-                          height: 1.0,
-                        ),
-                      ),
-                      if (data.remainingText != null) ...[
-                        SizedBox(width: u(8)),
-                        Flexible(
-                          child: _fit(
-                            data.remainingText!,
-                            12,
-                            ink.aux,
-                            weight: FontWeight.w500,
-                            align: TextAlign.end,
-                            figure: true,
-                            height: 1.0,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
+                // T623: the used/remaining duplicate
+                // line is removed — the three stats
+                // above already carry it (the deleted
+                // pill's rationale). Three voices max:
+                // hero figures, labels, footnotes.
               ],
             ),
           ),
@@ -6223,23 +6270,26 @@ extension _PieceContentBlocks on _PieceContent {
                   children: [
                     if (data.subscriptionLabel.isNotEmpty) ...[
                       Flexible(
+                        // T623 parity: the header meta row
+                        // drops a tier; name and figures
+                        // carry the card.
                         child: _fit(
                           data.subscriptionLabel,
-                          32,
-                          ink.aux,
-                          weight: FontWeight.w600,
+                          29,
+                          ink.off,
+                          weight: FontWeight.w500,
                         ),
                       ),
                       SizedBox(width: u(16)),
                     ],
                     if (data.subscriptionBadge != null)
-                      _subBadge(data.subscriptionBadge!, 26),
+                      _subBadge(data.subscriptionBadge!, 24),
                   ],
                 ),
               ),
-              _fit(data.updatedLabel, 28, ink.aux, weight: FontWeight.w500),
+              _fit(data.updatedLabel, 28, ink.off, weight: FontWeight.w500),
               SizedBox(width: u(12)),
-              _fit(data.updatedAgo, 32, ink.title, weight: FontWeight.w600),
+              _fit(data.updatedAgo, 32, ink.aux, weight: FontWeight.w500),
             ],
           ),
         ),
@@ -6253,7 +6303,7 @@ extension _PieceContentBlocks on _PieceContent {
         Positioned(
           left: u(52),
           right: u(52),
-          top: u(compact ? 70 : 74),
+          top: u(compact ? 76 : 84),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -6269,7 +6319,7 @@ extension _PieceContentBlocks on _PieceContent {
                   weight: FontWeight.w800,
                 ),
               ),
-              SizedBox(height: u(compact ? 2 : 4)),
+              SizedBox(height: u(compact ? 6 : 10)),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -6332,7 +6382,7 @@ extension _PieceContentBlocks on _PieceContent {
                 // the 38->34 step plus the tightened gaps
                 // around the row, so the used line below
                 // keeps its full height inside the piece.
-                SizedBox(height: u(compact ? 4 : 4)),
+                SizedBox(height: u(compact ? 10 : 16)),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -6385,45 +6435,12 @@ extension _PieceContentBlocks on _PieceContent {
                     ),
                   ],
                 ),
-                // T614 E: progress bar removed (see the
-                // phone form); one tidy gap remains.
-                SizedBox(height: u(compact ? 4 : 4)),
-                Row(
-                  children: [
-                    Flexible(
-                      child: _fit(
-                        '${data.usedLabel ?? ''} ${data.usedValue ?? ''}',
-                        34,
-                        ink.aux,
-                        weight: FontWeight.w500,
-                        figure: true,
-                      ),
-                    ),
-                    if (data.totalValue != null) ...[
-                      SizedBox(width: u(10)),
-                      _fit(
-                        '/ ${data.totalValue}',
-                        34,
-                        ink.aux,
-                        weight: FontWeight.w500,
-                        figure: true,
-                      ),
-                    ],
-                    if (data.remainingText != null) ...[
-                      const Spacer(),
-                      Flexible(
-                        child: _fit(
-                          data.remainingText!,
-                          34,
-                          ink.aux,
-                          weight: FontWeight.w500,
-                          align: TextAlign.end,
-                          figure: true,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+                // T623 parity: the used/remaining
+                // duplicate line is removed on desktop
+                // too — the three stats above already
+                // carry it. The freed height is spent
+                // as air around the name/rates/stats
+                // rows above, never as a hole.
               ],
             ],
           ),
@@ -6433,164 +6450,12 @@ extension _PieceContentBlocks on _PieceContent {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Carried over verbatim from the ribbon hero: the clean field and the
-// in-page watermark strip are shared dashboard furniture, not ribbon
-// geometry — the block panel seats them exactly as before (T524 anchor).
-// ---------------------------------------------------------------------------
-
-/// T357: the hero's clean field. The shared ZodiacBackdrop
-/// paints its asterism field across the top of every page, and
-/// the hero sits right in it — on a real phone the Sagittarius
-/// lines crossed the three rings and the constellation's stars
-/// dotted the whole hero area. The user ordered the
-/// constellation graphics out of the hero: stars, asterism
-/// lines and any guardian-figure element.
-///
-/// The hero therefore paints the backdrop's own base layers
-/// over itself — the variant's background and glow spots, the
-/// first two layers of the backdrop field and nothing else —
-/// so the asterism, the guardian figure and the plate never
-/// show through the hero, while the page outside it keeps them
-/// untouched (the bottom-right watermark and name plate are
-/// not in this widget's reach at all). The shared backdrop's
-/// art and parameters are not modified.
-///
-/// Alignment: the field is laid out at full page size,
-/// translated by the hero's measured page offset and clipped
-/// to the hero's bounds, so the background gradient and the
-/// glows land exactly where the page itself paints them — no
-/// seam at the hero's edge. The offset is re-measured every
-/// frame while the hero is mounted (it moves with the
-/// dashboard's scroll); the field is opaque at any offset, so
-/// even a one-frame-old alignment can never let the
-/// constellation leak through — at worst the near-flat
-/// gradient is a frame behind during a fast scroll.
-class HeroCleanField extends StatefulWidget {
-  const HeroCleanField({super.key});
-
-  @override
-  State<HeroCleanField> createState() => _HeroCleanFieldState();
-}
-
-class _HeroCleanFieldState extends State<HeroCleanField> {
-  final _anchorKey = GlobalKey();
-  Offset _pageOffset = Offset.zero;
-  bool _tracking = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _track();
-  }
-
-  void _track() {
-    if (_tracking) return;
-    _tracking = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _tracking = false;
-      if (!mounted) return;
-      final box = _anchorKey.currentContext?.findRenderObject() as RenderBox?;
-      if (box != null && box.hasSize) {
-        final offset = box.localToGlobal(Offset.zero);
-        if (offset != _pageOffset) {
-          setState(() => _pageOffset = offset);
-        }
-      }
-      _track();
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final zodiac = context.zodiac;
-    if (zodiac == null) return const SizedBox.expand();
-    final variant = zodiac.variant;
-    final background = variant.background;
-    final pageSize = MediaQuery.sizeOf(context);
-    final isLight = Theme.of(context).brightness == Brightness.light;
-    return SizedBox.expand(
-      key: _anchorKey,
-      child: ClipRect(
-        child: OverflowBox(
-          alignment: Alignment.topLeft,
-          minWidth: pageSize.width,
-          maxWidth: pageSize.width,
-          minHeight: pageSize.height,
-          maxHeight: pageSize.height,
-          child: Transform.translate(
-            offset: -_pageOffset,
-            child: SizedBox(
-              width: pageSize.width,
-              height: pageSize.height,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: background.isGradient
-                          ? null
-                          : variant.backgroundBase,
-                      gradient: background.isGradient
-                          ? background.gradient
-                          : null,
-                    ),
-                  ),
-                  // The backdrop's glow spots, same rule as the
-                  // backdrop itself (T339): light fields skip
-                  // the top-right spot.
-                  for (final spot in variant.glows)
-                    if (!(isLight && spot.pos == ZodiacGlowPos.topRight))
-                      Positioned.fill(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: RadialGradient(
-                              center: spot.pos == ZodiacGlowPos.topRight
-                                  ? const Alignment(0.85, -0.85)
-                                  : const Alignment(-0.9, 0.1),
-                              radius: 0.9,
-                              colors: [
-                                spot.color,
-                                spot.color.withValues(alpha: 0),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                  // T511 (user ruling 2026-12-02): the T394
-                  // surface-glass layer is gone with the hero's
-                  // card form — the field is now the T357 mask
-                  // and nothing else: the backdrop's own base
-                  // layers repainted at page alignment, no glass
-                  // tint, no panel. What the page shows over
-                  // the header zone is the page background
-                  // itself, so the frameless dial reads as
-                  // standing on the page while the constellation
-                  // graphics stay masked out of the zone.
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The dashboard's in-page small watermark trio,
-/// seated at the lower LEFT under the hero. T524: the
-/// composition itself is the shared
-/// [ZodiacWatermarkTrio] — this strip is only its
-/// dashboard seat; every other page seats the same
-/// trio through [ZodiacWatermarkOverlay] at the
-/// identical anchor, above its content. T530 (user
-/// ruling 2026-12-05): the seat moves from the right
-/// edge to the left. T532: the trio (figure over text)
-/// takes its natural height — the strip reserves
-/// [watermarkStripHeightFor] for the hero's seat math
-/// and seats the trio bottom-aligned inside it, so the
-/// trio's bottom edge stays the seat's bottom edge at
-/// any text scale.
+/// The dashboard's in-page guardian watermark seat,
+/// lower-right. The composition itself is the shared
+/// [ZodiacGuardianWatermark]; this strip is only its
+/// dashboard seat, bottom-aligned inside the reserved
+/// figure height so its bottom edge stays the seat's
+/// bottom edge at any text scale.
 class HomeWatermarkStrip extends StatelessWidget {
   final String themeId;
 
@@ -6611,10 +6476,11 @@ class HomeWatermarkStrip extends StatelessWidget {
       key: const Key('home-watermark-strip'),
       height: seatHeight,
       child: Align(
-        alignment: Alignment.bottomLeft,
+        // T624: lower-right, mirroring the overlay anchor.
+        alignment: Alignment.bottomRight,
         child: Padding(
-          padding: const EdgeInsets.only(left: kWatermarkSideMargin),
-          child: ZodiacWatermarkTrio(themeId: themeId),
+          padding: const EdgeInsets.only(right: kWatermarkSideMargin),
+          child: ZodiacGuardianWatermark(themeId: themeId),
         ),
       ),
     );
@@ -6642,9 +6508,12 @@ String _formatRunTime(int? timeStamp) {
 }
 
 /// The intranet address's face (the user's twice-stated
-/// privacy rule): the first six characters and an
-/// ellipsis — '192.16…' — never the full address.
-String _maskIntranetIp(String ip) =>
+/// privacy rule, reconfirmed 2026-12-10): the first six
+/// characters and an ellipsis — '192.16…' — never the
+/// full address. This half-display is the design law's
+/// sole intentional truncation exception.
+@visibleForTesting
+String maskIntranetIp(String ip) =>
     ip.length > 6 ? '${ip.substring(0, 6)}…' : ip;
 
 /// The subscription expiry line, exactly as the
@@ -7081,7 +6950,7 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
         ? '…'
         : network.ip.isEmpty
         ? l10n.noNetwork
-        : _maskIntranetIp(network.ip);
+        : maskIntranetIp(network.ip);
 
     // --- Subscription group ---
     final profile = ref.watch(currentProfileProvider);
@@ -7275,13 +7144,13 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
       builder: (context, constraints) {
         final media = MediaQuery.of(context);
         // The band's seat reserve counts on every
-        // platform (T549 A4/A5): the trio anchors at
+        // platform (T549 A4/A5): the watermark anchors at
         // this reserve height on desktop too, so the
         // panel's budget ends above the band there as
         // well, not only on the phone.
         final bottomReserve = getFloatingBottomBarReserveHeight(context);
         final desktop = constraints.maxWidth > maxMobileWidth;
-        // T549 A4/A5: the watermark trio no longer rides
+        // T549 A4/A5: the guardian watermark no longer rides
         // in this page's flow. It seats on the shell's
         // ZodiacWatermarkOverlay at the floating bar's
         // reserve line — the same viewport anchor as
@@ -7310,39 +7179,13 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
               )
             : 0.0;
         // How much of the band the panel must clear.
-        // The trio seats at the content region's
-        // lower-left and its figure is the same faint
-        // line art every other page lets content pass
-        // under (the zodiac page's own treatment) — what
-        // must never strike through a block is the band's
-        // text zone: the name and date lines under the
-        // figure. The text zone is the part that carries
-        // information, so it is the part that counts.
-        //
-        // T554 (user's real-device finding, 2026-12-06):
-        // the phone used to count the FULL band, figure
-        // included. The T554 audit priced that clause:
-        // the strip reserve itself is honest (the
-        // figure's ink boxes re-measured from the SVG
-        // geometry match the painted heights, and the
-        // text estimate carries only ~2–8 units of
-        // slack), but pricing the faint figure as opaque
-        // content cost the user's phone ~0.23 of overall
-        // scale (0.70 → 0.93 at the standard gap) — the
-        // modules shrank by a quarter so a hairline
-        // drawing would never touch a block, while the
-        // overlay paints that drawing ABOVE the panel
-        // anyway (it stays fully visible, exactly as on
-        // desktop and every other page). The text-zone
-        // doctrine now holds on the phone too; the
-        // desktop clause that preceded it (counting the
-        // figure there would leave a 720p window a
-        // ~40-unit budget and crush the panel to a
-        // stamp, T549 bench) applies there unchanged.
-        // A theme without a guardian keeps the phone's
-        // old full-strip placeholder (nothing paints
-        // then; the reserve is only the seat's estimate)
-        // and the desktop's zero.
+        // T624: the watermark is line art only — no
+        // name/date text zone — so strip reserve minus
+        // figure height is zero and the faint figure may
+        // pass behind the panel exactly as on desktop
+        // and every other station page. A theme without
+        // a guardian keeps the phone's placeholder
+        // reserve and the desktop's zero.
         final guardian = zodiacGuardianForTheme(data.activeZodiac);
         final bandReserve = watermarkOn && guardian != null
             ? stripReserve - watermarkFigureHeight(guardian, media.size.width)
@@ -7374,18 +7217,16 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
             height: panelHeight,
             child: Stack(
               children: [
-                // The hero zone carries no constellation
-                // line layer: the clean field repaints the
-                // backdrop's base + glow layers at page
-                // alignment over the zone (T357 mechanism;
-                // the big watermark layer is deleted
-                // app-wide, T521). With a custom
-                // background the clean field stands down
-                // entirely — the user's photo is the
-                // field, and the translucent blocks show
-                // it through.
-                if (homeBackgroundName == null)
-                  const Positioned.fill(child: HeroCleanField()),
+                // T621: no repaint layer under the panel.
+                // The T357 HeroCleanField masked the old
+                // constellation layer by repainting the
+                // backdrop clipped to the panel rect; with
+                // that layer deleted (T521) it only left a
+                // hard clip edge on desktop. Modules sit
+                // directly on the continuous page
+                // background; a custom background photo
+                // shows through the translucent modules
+                // exactly as before.
                 BlockHomePanel(
                   data: data,
                   gapScaleOverride: fit.gapScale,

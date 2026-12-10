@@ -224,15 +224,15 @@ class _KindBench {
 // inside the subscription chain card, after the
 // subscription, on every kind.
 const _benches = <_KindBench>[
-  _KindBench(HomeLayoutKind.stack, Size(411, 858), [], 'VPN'),
+  _KindBench(HomeLayoutKind.stack, Size(411, 873), [], 'VPN'),
   _KindBench(
     HomeLayoutKind.duo,
-    Size(764, 620),
+    Size(764, 622),
     [382],
     'VPN',
-    bandSplits: [298, 418],
+    bandSplits: [300, 420],
   ),
-  _KindBench(HomeLayoutKind.trio, Size(1156, 331), [389, 767], 'VPN'),
+  _KindBench(HomeLayoutKind.trio, Size(1156, 333), [389, 767], 'VPN'),
   _KindBench(
     HomeLayoutKind.wide,
     Size(2242, 1057),
@@ -315,14 +315,15 @@ void main() {
           // order (subscription, then selection) holds
           // on every kind — the T565 pair exception is
           // abolished with the pair row itself.
+          // T618 subscription-first on every tier.
           final labels = <String>[
+            'Kitty Network(1)',
+            '节点选择',
+            '当前节点',
             '连接状态',
             '规则',
             bench.tunLabel,
             '系统代理',
-            'Kitty Network(1)',
-            '节点选择',
-            '当前节点',
             '今日流量',
             '活跃连接',
             '内存信息',
@@ -431,7 +432,7 @@ void main() {
                   fit: StackFit.expand,
                   children: [
                     // The proxies-page acceptance scene:
-                    // group cards under the trio's seat.
+                    // group cards under the watermark seat.
                     Column(
                       children: [
                         for (final name in [
@@ -467,9 +468,9 @@ void main() {
                       ],
                     ),
                     const Positioned(
-                      left: kWatermarkSideMargin,
+                      right: kWatermarkSideMargin,
                       bottom: 96,
-                      child: ZodiacWatermarkTrio(themeId: 'sagittarius'),
+                      child: ZodiacGuardianWatermark(themeId: 'sagittarius'),
                     ),
                   ],
                 ),
@@ -483,34 +484,18 @@ void main() {
       expect(tester.takeException(), isNull);
       await _capture(tester, key, 't564-proxies-${brightness.name}');
 
-      final trio = find.byType(ZodiacWatermarkTrio);
-      expect(trio, findsOneWidget);
-      // Two blurs in the trio: the figure's and the
-      // text's, both at the shared sigma.
+      final watermark = find.byType(ZodiacGuardianWatermark);
+      expect(watermark, findsOneWidget);
+      // T624: one blur, one presence, line art only.
       final filters = find.descendant(
-        of: trio,
+        of: watermark,
         matching: find.byType(ImageFiltered),
       );
-      expect(filters, findsNWidgets(2));
-      final figureFilter = tester.widget<ImageFiltered>(
-        find.descendant(
-          of: find.byType(ZodiacGuardianFigure),
-          matching: find.byType(ImageFiltered),
-        ),
-      );
-      final signText = find.descendant(of: trio, matching: find.text('射手座'));
-      expect(signText, findsOneWidget);
-      final textFilter = tester.widget<ImageFiltered>(
-        find.ancestor(of: signText, matching: find.byType(ImageFiltered)),
-      );
+      expect(filters, findsOneWidget);
       expect(
-        textFilter.imageFilter,
-        figureFilter.imageFilter,
-        reason: 'text and figure pass through the same blur',
+        find.descendant(of: watermark, matching: find.byType(Text)),
+        findsNothing,
       );
-      // Two presences in the trio, one value: the
-      // figure's opacity and the text's are the shared
-      // per-brightness constant.
       final expected = watermarkPresenceOpacity(brightness);
       final figureOpacity = tester.widget<Opacity>(
         find.descendant(
@@ -519,29 +504,11 @@ void main() {
         ),
       );
       expect(figureOpacity.opacity, closeTo(expected, 1e-9));
-      final textOpacity = tester.widget<Opacity>(
-        find.ancestor(of: signText, matching: find.byType(Opacity)),
-      );
-      expect(
-        textOpacity.opacity,
-        closeTo(expected, 1e-9),
-        reason: 'the words sit at the figure\u2019s presence, not above it',
-      );
-      // The words are painted at full-strength ink:
-      // the softening comes from the shared presence,
-      // never from a per-element alpha again.
-      final signWidget = tester.widget<Text>(signText);
-      final scheme = Theme.of(tester.element(signText)).colorScheme;
-      expect(signWidget.style?.color, scheme.onSurface);
-      // The spec stands: figure ink a quarter of the
-      // screen wide, figure over text, lower left.
       final figureRect = tester.getRect(find.byType(ZodiacGuardianFigure));
-      expect(figureRect.width, closeTo(411 / 4, 1.5));
-      expect(figureRect.left, closeTo(kWatermarkSideMargin, 1.5));
+      expect(figureRect.width, closeTo(411 / 3, 1.5));
       expect(
-        tester.getRect(signText).top,
-        greaterThan(figureRect.bottom),
-        reason: 'figure over text',
+        figureRect.right,
+        closeTo(411 - kWatermarkSideMargin, 1.5),
       );
       expect(tester.takeException(), isNull);
     });

@@ -55,10 +55,10 @@ class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations);
   }
 
-  /// `Show the small watermark (guardian line art, sign name and date) at the corner of each page.`
+  /// `Show the guardian line-art watermark at the lower-right of each station page.`
   String get backgroundWatermarkDesc {
     return Intl.message(
-      'Show the small watermark (guardian line art, sign name and date) at the corner of each page.',
+      'Show the guardian line-art watermark at the lower-right of each station page.',
       name: 'backgroundWatermarkDesc',
       desc: '',
       args: [],

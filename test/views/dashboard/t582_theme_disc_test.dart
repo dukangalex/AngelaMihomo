@@ -273,9 +273,6 @@ void main() {
                               ),
                               child: Stack(
                                 children: [
-                                  const Positioned.fill(
-                                    child: HeroCleanField(),
-                                  ),
                                   BlockHomePanel(data: _fixture()),
                                 ],
                               ),

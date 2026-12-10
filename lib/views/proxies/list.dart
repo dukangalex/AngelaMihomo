@@ -200,9 +200,9 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
     final base =
         16.0 +
         (isMobileView ? getFloatingBottomBarReserveHeight(context) : 0);
-    // T545: the shell watermark trio floats over this list's
-    // lower-left; unless the bottom padding reaches past the
-    // trio's top edge, the last group can never scroll clear of
+    // T545: the shell guardian watermark floats over this list's
+    // lower-right; unless the bottom padding reaches past the
+    // watermark's top edge, the last group can never scroll clear of
     // it and sits permanently under the watermark. The trio
     // itself does not move — the list makes room. Zero when the
     // watermark is off, so no phantom space is left behind.

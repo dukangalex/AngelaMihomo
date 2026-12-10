@@ -480,7 +480,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Фоновый водяной знак",
     ),
     "backgroundWatermarkDesc": MessageLookupByLibrary.simpleMessage(
-      "Показывать небольшой водяной знак (линейный рисунок хранителя, название знака и даты) в углу каждой страницы.",
+      "Показывать водяной знак с линейным рисунком хранителя в правом нижнем углу каждой страницы станции.",
     ),
     "backup": MessageLookupByLibrary.simpleMessage("Создать копию"),
     "backupAndRecovery": MessageLookupByLibrary.simpleMessage(

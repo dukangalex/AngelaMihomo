@@ -1,5 +1,5 @@
 {
-  "backgroundWatermarkDesc": "Show the small watermark (guardian line art, sign name and date) at the corner of each page.",
+  "backgroundWatermarkDesc": "Show the guardian line-art watermark at the lower-right of each station page.",
   "bpf2socksGuideNotes": "BPF programs are detached when the proxy stops; the watchdog sweeps leftovers after a crash. The core own traffic is skipped by mark, exactly like the other root modes. This mode and VPN mode never run together.",
   "bpf2socksGuidePrereq": "A rooted device with superuser rights granted to this app, and a kernel with eBPF enabled (the mode picker greys this mode out and says why when eBPF is missing).",
   "bpf2socksGuideScenes": "The leanest capture path: eBPF programs on the interfaces hand traffic straight to the core SOCKS5 port, with no TUN device and no iptables chains. Pick it for the lowest overhead on kernels that support it.",

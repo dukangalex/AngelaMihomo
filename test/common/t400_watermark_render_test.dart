@@ -31,10 +31,9 @@ import 'package:flutter_test/flutter_test.dart';
 // margin and the trio grows 1.5× (87×87 figure, 100-high
 // strip) — the contract below pins the new seat.
 //
-// T532 (user ruling 2026-12-05): the composition inverts —
-// figure ON TOP at a quarter of the screen width, sign name
-// + dates BELOW at 1.15× — seated at natural height; the
-// contract below pins the new geometry.
+// T624 (user ruling 2026-12-10): guardian line art only,
+// ink one third of the screen width, lower-right; the
+// contract below pins the current geometry.
 class _FakeAppSetting extends AppSetting {
   _FakeAppSetting(this.watermark);
 
@@ -95,48 +94,43 @@ void main() {
 
   for (final brightness in Brightness.values) {
     for (final width in [390.0, 320.0]) {
-      testWidgets('migrated-on state seats the trio left-side '
+      testWidgets('migrated-on state seats line art right-side '
           '($brightness, ${width}dp)', (tester) async {
         await pumpPage(tester, true, brightness: brightness, width: width);
-        expect(find.byType(ZodiacWatermarkTrio), findsOneWidget);
+        expect(find.byType(ZodiacGuardianWatermark), findsOneWidget);
         expect(find.byType(SvgPicture), findsOneWidget);
-        final trioRect = tester.getRect(find.byType(ZodiacWatermarkTrio));
-        expect(trioRect.left, closeTo(16, 0.001));
+        final watermarkRect = tester.getRect(
+          find.byType(ZodiacGuardianWatermark),
+        );
+        expect(
+          watermarkRect.right,
+          closeTo(width - kWatermarkSideMargin, 0.001),
+        );
         final reserve = getFloatingBottomBarReserveHeight(
           tester.element(find.byType(ZodiacWatermarkOverlay)),
         );
-        // The trio seats at its natural stacked height, its
-        // bottom edge exactly on the reserve line. T536: the
-        // figure term is the ink's height (the slot is the
-        // ink's box), not the old square quarter.
-        expect(trioRect.bottom, closeTo(844 - reserve, 0.001));
+        expect(watermarkRect.bottom, closeTo(844 - reserve, 0.001));
         final guardian = zodiacGuardianForTheme(def.id)!;
         final figureHeight = watermarkFigureHeight(guardian, width);
-        expect(trioRect.height, greaterThan(figureHeight));
-        expect(trioRect.height, lessThan(figureHeight + 64));
+        expect(watermarkRect.height, closeTo(figureHeight, 0.001));
         final figureSize = tester.getSize(find.byType(ZodiacGuardianFigure));
-        expect(figureSize.width, closeTo(width / 4, 0.001));
+        expect(figureSize.width, closeTo(width / 3, 0.001));
         expect(figureSize.height, closeTo(figureHeight, 0.001));
-        // Figure over text (T532 composition): the figure
-        // SLOT's bottom edge is above the sign name.
-        final figureRect = tester.getRect(find.byType(ZodiacGuardianFigure));
-        final signRect = tester.getRect(
-          find
-              .descendant(
-                of: find.byType(ZodiacWatermarkTrio),
-                matching: find.byType(Text),
-              )
-              .first,
+        expect(
+          find.descendant(
+            of: find.byType(ZodiacGuardianWatermark),
+            matching: find.byType(Text),
+          ),
+          findsNothing,
         );
-        expect(figureRect.bottom, lessThanOrEqualTo(signRect.top + 0.5));
         expect(tester.takeException(), isNull);
       });
     }
   }
 
-  testWidgets('off state seats no trio', (tester) async {
+  testWidgets('off state seats no watermark', (tester) async {
     await pumpPage(tester, false, brightness: Brightness.dark, width: 390);
-    expect(find.byType(ZodiacWatermarkTrio), findsNothing);
+    expect(find.byType(ZodiacGuardianWatermark), findsNothing);
     expect(find.byType(SvgPicture), findsNothing);
     expect(tester.takeException(), isNull);
   });

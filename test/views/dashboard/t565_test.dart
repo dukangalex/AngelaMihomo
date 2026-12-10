@@ -306,13 +306,9 @@ void main() {
       for (final line in ['默认代理', 'Boulder (Downtown)']) {
         band = band.expandToInclude(tester.getRect(find.text(line)));
       }
-      // T605: the T565 pair row is retired — the
-      // system proxy rides in the status hub's
-      // control cabin (above the subscription), and
-      // the selection row sits inside the
-      // subscription chain card, UNDER the
-      // subscription zone. The bands no longer share
-      // a row; they are strictly ordered.
+      // T618: subscription chain first, status hub
+      // below it; the cabin no longer seats above the
+      // subscription.
       expect(
         sys.top < band.bottom && band.top < sys.bottom,
         isFalse,
@@ -320,14 +316,14 @@ void main() {
       );
       final subName = tester.getRect(find.text('Kitty Network(1)'));
       expect(
-        sys.bottom,
-        lessThanOrEqualTo(subName.top),
-        reason: 'the cabin seats above the subscription',
-      );
-      expect(
         subName.top,
         lessThan(band.top),
         reason: 'the subscription reads before its chain row',
+      );
+      expect(
+        band.bottom,
+        lessThanOrEqualTo(sys.top),
+        reason: 'the hub seats below the subscription chain',
       );
       // The current-node strip hangs directly under
       // the selection row (hairline neighbours inside
@@ -364,14 +360,12 @@ void main() {
       final f = find.text(longName);
       expect(f, findsOneWidget, reason: 'the long name is present whole');
       final rect = tester.getRect(f);
-      // T605: the name is the chain card's group-row
-      // location (design 18..393 x, 425..477 y) —
-      // shrink-fitted inside its bounded seat, never
-      // clipped by the piece or the panel.
+      // T618: the group row seats near the top of the
+      // stack now; the name stays whole inside it.
       expect(rect.left, greaterThanOrEqualTo(18));
       expect(rect.right, lessThanOrEqualTo(393 + 0.5));
-      expect(rect.top, greaterThanOrEqualTo(425));
-      expect(rect.bottom, lessThanOrEqualTo(477 + 0.5));
+      expect(rect.top, greaterThanOrEqualTo(170));
+      expect(rect.bottom, lessThanOrEqualTo(230 + 0.5));
       expect(tester.takeException(), isNull);
     });
 

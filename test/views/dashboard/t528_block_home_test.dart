@@ -291,7 +291,6 @@ void main() {
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             child: Stack(
                               children: [
-                                const Positioned.fill(child: HeroCleanField()),
                                 BlockHomePanel(data: _fixture(taps)),
                               ],
                             ),
@@ -331,16 +330,16 @@ void main() {
       await _capture(tester, key, 'phone-$tag');
       expect(tester.takeException(), isNull);
 
-      // Steer 1 (as amended by T530): the watermark trio
-      // sits at the lower LEFT on the app-wide anchor —
-      // left edge on the page's inner margin, bottom edge
-      // clear of the capsule bar's top edge, never drifted
-      // to the middle.
-      final trio = tester.getRect(find.byType(ZodiacWatermarkTrio));
+      // T624: line-art watermark at the lower RIGHT,
+      // ink one third of the screen width, bottom edge
+      // clear of the capsule bar's top edge.
+      final watermark = tester.getRect(
+        find.byType(ZodiacGuardianWatermark),
+      );
       final capsule = tester.getRect(find.byType(CapsuleTabBar));
-      expect(trio.left, lessThanOrEqualTo(40));
-      expect(trio.center.dx, lessThan(411 * 0.4));
-      expect(trio.bottom, lessThanOrEqualTo(capsule.top - 8));
+      expect(watermark.right, closeTo(411 - kWatermarkSideMargin, 1));
+      expect(watermark.width, closeTo(411 / 3, 1));
+      expect(watermark.bottom, lessThanOrEqualTo(capsule.top - 8));
     });
 
     testWidgets('bench: desktop composition ($tag)', (tester) async {
@@ -369,7 +368,6 @@ void main() {
                         width: 1088,
                         child: Stack(
                           children: [
-                            const Positioned.fill(child: HeroCleanField()),
                             BlockHomePanel(data: _fixture(taps)),
                           ],
                         ),
@@ -391,7 +389,7 @@ void main() {
       await _capture(tester, key, 'desktop-$tag');
       expect(tester.takeException(), isNull);
       // The desktop form is the three-column layout:
-      // the subscription block owns the right column,
+      // the subscription block owns the first column,
       // so the panel is much wider than tall.
       final panel = tester.getRect(find.byType(BlockHomePanel));
       expect(panel.width, greaterThan(panel.height));
@@ -527,17 +525,9 @@ void main() {
       ),
     );
     expect(taps.wheel, 1, reason: 'round refresh button updates');
-    // T549 B1: the glyph is vector line work — tap the
-    // leo disc by its painter, not by glyph text.
-    await tester.tap(
-      find.byWidgetPredicate(
-        (w) =>
-            w is CustomPaint &&
-            w.painter != null &&
-            w.painter.runtimeType.toString() == '_ZodiacGlyphPainter' &&
-            (w.painter as dynamic).signId == 'leo',
-      ),
-    );
+    // Tap the leo disc by its containment key (the
+    // centre label carries the same glyph painter).
+    await tester.tap(find.byKey(const ValueKey('t605-zodiac-disc-leo')));
     expect(taps.zodiac, 'leo', reason: 'zodiac chip switches the theme');
     await tester.tap(find.text('96.28 GB'));
     expect(taps.select, 1, reason: 'usage row goes to profiles');

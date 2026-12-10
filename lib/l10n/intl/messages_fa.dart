@@ -459,7 +459,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "نشان پس‌زمینه",
     ),
     "backgroundWatermarkDesc": MessageLookupByLibrary.simpleMessage(
-      "نمایش واترمارک کوچک (نگاره خطی نگهبان، نام صورت فلکی و تاریخ) در گوشه هر صفحه.",
+      "نمایش واترمارک نگاره خطی نگهبان در پایین سمت راست هر صفحه ایستگاه.",
     ),
     "backup": MessageLookupByLibrary.simpleMessage("پشتیبان‌گیری"),
     "backupAndRecovery": MessageLookupByLibrary.simpleMessage(

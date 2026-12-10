@@ -406,7 +406,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "back": MessageLookupByLibrary.simpleMessage("뒤로"),
     "backgroundWatermark": MessageLookupByLibrary.simpleMessage("배경 워터마크"),
     "backgroundWatermarkDesc": MessageLookupByLibrary.simpleMessage(
-      "각 페이지 모서리에 작은 워터마크(수호자 라인 아트, 별자리 이름과 날짜)를 표시합니다.",
+      "각 스테이션 페이지 오른쪽 아래에 수호자 라인 아트 워터마크를 표시합니다.",
     ),
     "backup": MessageLookupByLibrary.simpleMessage("백업"),
     "backupAndRecovery": MessageLookupByLibrary.simpleMessage("백업 및 복구"),

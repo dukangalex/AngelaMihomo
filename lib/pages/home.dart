@@ -163,11 +163,11 @@ class _HomePageState extends State<HomePage> {
               child: Stack(
                 children: [
                   Positioned.fill(child: RepaintBoundary(child: pageContent)),
-                  // T614 C: the watermark trio no longer rides
+                  // T614 C: the guardian watermark no longer rides
                   // this fixed shell overlay on mobile — a
                   // screen-fixed overlay stayed behind while
                   // the pages slid under it during station
-                  // swipes, so the trio ghosted outside the
+                  // swipes, so the watermark ghosted outside the
                   // moving theme card. Each page of the face
                   // pager now carries its own overlay (see
                   // _HomePageView's itemBuilder), glued to

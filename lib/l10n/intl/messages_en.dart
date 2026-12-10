@@ -464,7 +464,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Background Watermark",
     ),
     "backgroundWatermarkDesc": MessageLookupByLibrary.simpleMessage(
-      "Show the small watermark (guardian line art, sign name and date) at the corner of each page.",
+      "Show the guardian line-art watermark at the lower-right of each station page.",
     ),
     "backup": MessageLookupByLibrary.simpleMessage("Backup"),
     "backupAndRecovery": MessageLookupByLibrary.simpleMessage(
