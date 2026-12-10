@@ -116,6 +116,8 @@
   "resources": "外部资源",
   "syncAll": "全部同步",
   "syncFailed": "同步失败。请检查网络，以及 WebDAV 地址、账号和密码是否正确，然后重试。",
+  "geoSyncFailed": "地理数据同步失败",
+  "geoSyncFailedRemedy": "以上项目未能下载完成。请确认代理连接正常后重试。",
   "resourcesDesc": "查看外部资源或规则集合",
   "scriptDesc": "配置 JavaScript 覆写脚本",
   "trafficUsage": "流量统计",

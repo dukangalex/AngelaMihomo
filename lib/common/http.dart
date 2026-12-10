@@ -44,4 +44,54 @@ class AngelaHttpOverrides extends HttpOverrides {
     );
     return dio;
   }
+
+  /// The proxy directive for geo/resource update fetches (T614):
+  /// loopback stays direct; a remote host goes through the core's
+  /// mixed port while the core runs; and when the core is not
+  /// running there is NO silent direct fallback — the directive
+  /// throws, so the fetch fails explicitly instead of leaving the
+  /// device on a direct route the user's proxy posture never chose.
+  /// Pure and injectable so the no-direct rule is unit-testable.
+  static String updateProxyDirective({
+    required Uri url,
+    required bool coreRunning,
+    required int mixedPort,
+  }) {
+    if (_isLoopback(url.host)) {
+      return 'DIRECT';
+    }
+    if (!coreRunning) {
+      throw StateError(
+        'Geo/resource update needs the core proxy, but the core is '
+        'not running; refusing a direct connection.',
+      );
+    }
+    return 'PROXY localhost:$mixedPort';
+  }
+
+  static String handleFindProxyForUpdates(Uri url) {
+    return updateProxyDirective(
+      url: url,
+      coreRunning: globalState.appState.runTime != null,
+      mixedPort: globalState.config.patchClashConfig.mixedPort,
+    );
+  }
+
+  /// A [Dio] for geo/resource update fetches (T614): every remote
+  /// connection rides the core's proxy, and fails explicitly when
+  /// the core is not running (see [updateProxyDirective]). Used by
+  /// the geo-data, data-integrity and managed-script channels, whose
+  /// bare default clients previously inherited the general
+  /// direct-when-core-is-down behaviour.
+  static Dio updateDio({BaseOptions? options}) {
+    final dio = Dio(options);
+    dio.httpClientAdapter = IOHttpClientAdapter(
+      createHttpClient: () {
+        final client = HttpClient();
+        client.findProxy = handleFindProxyForUpdates;
+        return client;
+      },
+    );
+    return dio;
+  }
 }

@@ -116,6 +116,8 @@
   "resources": "外部リソース",
   "syncAll": "すべて同期",
   "syncFailed": "同期に失敗しました。ネットワークと WebDAV のアドレス、ユーザー名、パスワードを確認してから再試行してください。",
+  "geoSyncFailed": "地理データの同期に失敗しました",
+  "geoSyncFailedRemedy": "上記の項目をダウンロードできませんでした。プロキシ接続が正常か確認してから再試行してください。",
   "resourcesDesc": "外部リソースやルールセットを表示",
   "scriptDesc": "JavaScript オーバーライドスクリプトを設定",
   "trafficUsage": "通信量統計",

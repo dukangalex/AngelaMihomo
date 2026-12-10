@@ -1155,6 +1155,26 @@ class AppLocalizations {
     );
   }
 
+  /// `Geo data sync failed`
+  String get geoSyncFailed {
+    return Intl.message(
+      'Geo data sync failed',
+      name: 'geoSyncFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The items above could not be downloaded. Check that the proxy connection is working, then try again.`
+  String get geoSyncFailedRemedy {
+    return Intl.message(
+      'The items above could not be downloaded. Check that the proxy connection is working, then try again.',
+      name: 'geoSyncFailedRemedy',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `View external resources and rule sets`
   String get resourcesDesc {
     return Intl.message(

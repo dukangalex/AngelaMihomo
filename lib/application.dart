@@ -4,7 +4,9 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/common/data_update_backoff.dart';
 import 'package:angelamihomo/common/external_control.dart';
+import 'package:angelamihomo/common/geo_data.dart';
 import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/manager/hotkey_manager.dart';
 import 'package:angelamihomo/manager/manager.dart';
@@ -30,6 +32,11 @@ class ApplicationState extends ConsumerState<Application>
   Timer? _autoUpdateGroupTaskTimer;
   Timer? _autoUpdateProfilesTaskTimer;
   Timer? _autoUpdateDataTaskTimer;
+
+  /// T614: failure memory for the data-channel auto update — see
+  /// [DataUpdateBackoff]. Lifecycle re-arms must not re-issue a
+  /// failing set of geo/resource downloads at full rate.
+  final _dataUpdateBackoff = DataUpdateBackoff();
 
   final _pageTransitionsTheme = const PageTransitionsTheme(
     builders: <TargetPlatform, PageTransitionsBuilder>{
@@ -403,20 +410,48 @@ class ApplicationState extends ConsumerState<Application>
   Future<void> _runDataAutoUpdate() async {
     if (!globalState.isInit) return;
     if (!globalState.config.appSetting.dataAutoUpdate) return;
+    // T614: this pass is re-armed on every background→foreground
+    // lifecycle cycle (see _autoUpdateDataTask / _syncAutoUpdateTasks),
+    // not just on its 24-hour timer. Without a failure memory, a
+    // failing download set (e.g. the proxy cannot reach GitHub's
+    // release CDN) was re-issued in full on every re-arm — the
+    // Dart-side driver of the ~2–3s release-assets cadence in the
+    // 2026-12-10 device log. Failed passes now back off
+    // exponentially; the core's explicit tunnel-required geo errors
+    // (T614 Go line) are terminal for the attempt, never a cue to
+    // retry immediately.
+    if (!_dataUpdateBackoff.shouldRun(DateTime.now())) return;
+    var failed = false;
     try {
-      await globalState.appController.updateGeoData();
+      final outcome = await globalState.appController.updateGeoData();
+      if (outcome == GeoUpdateOutcome.failed ||
+          outcome == GeoUpdateOutcome.verifyFailed) {
+        failed = true;
+      }
     } catch (_) {
+      failed = true;
       // GeoDataService records/reports its own outcomes.
     }
     try {
-      await ManagedScriptUpdateService().checkAndUpdate();
+      final outcome = await ManagedScriptUpdateService().checkAndUpdate();
+      if (outcome == ManagedScriptUpdateOutcome.failed) failed = true;
     } catch (_) {
+      failed = true;
       // ManagedScriptUpdateService records its own outcomes.
     }
     try {
-      await DataIntegrityService().runChecks();
+      final status = await DataIntegrityService().runChecks();
+      if (status.bundleOk == false || status.rulesetError != null) {
+        failed = true;
+      }
     } catch (_) {
+      failed = true;
       // DataIntegrityService records its own outcomes.
+    }
+    if (failed) {
+      _dataUpdateBackoff.recordFailure(DateTime.now());
+    } else {
+      _dataUpdateBackoff.recordSuccess();
     }
   }
 
