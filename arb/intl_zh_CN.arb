@@ -1454,6 +1454,7 @@
   "flushDnsOnNetworkChange": "清理 DNS 缓存",
   "flushDnsOnNetworkChangeDesc": "网络发生变化时主动清理 DNS 缓存",
   "pureBlackMode": "纯黑模式",
+  "pureBlackModeDesc": "深色模式下页面背景使用纯黑",
   "dnsDesc": "更新DNS相关设置",
   "overrideDns": "覆写 DNS",
   "overrideDnsDesc": "开启后将覆盖配置中的 DNS 选项",

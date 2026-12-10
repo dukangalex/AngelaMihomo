@@ -1201,12 +1201,19 @@ ColorScheme genColorScheme(
   final zodiacId = ref.watch(
     themeSettingProvider.select((state) => state.zodiacTheme),
   );
+  // T610: pureBlack must be watched here — without the watch the
+  // scheme would not recompute when the switch flips, and the app
+  // would keep painting the previous background layer.
+  final pureBlack = ref.watch(
+    themeSettingProvider.select((state) => state.pureBlack),
+  );
   // Dual-set family (T298): the scheme is composed from the
   // variant matching the requested slot's [brightness], so a light
   // slot renders the light presentation and a dark slot the dark
   // one.
   return resolveAppTheme(
     zodiacId,
+    pureBlack: pureBlack,
   ).variantFor(brightness).toColorScheme(brightness);
 }
 

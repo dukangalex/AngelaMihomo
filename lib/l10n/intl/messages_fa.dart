@@ -1488,7 +1488,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "homeResetItem": MessageLookupByLibrary.simpleMessage("بازنشانی"),
     "homeStatusLabel": MessageLookupByLibrary.simpleMessage("وضعیت اتصال"),
-    "homeSubscriptionLabel": MessageLookupByLibrary.simpleMessage("اشتراک فعلی"),
+    "homeSubscriptionLabel": MessageLookupByLibrary.simpleMessage(
+      "اشتراک فعلی",
+    ),
     "homeSwitchOff": MessageLookupByLibrary.simpleMessage("خاموش"),
     "homeSwitchOn": MessageLookupByLibrary.simpleMessage("روشن"),
     "homeTrackWidth": MessageLookupByLibrary.simpleMessage("عرض مسیر"),
@@ -2564,6 +2566,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "pulsingGrid": MessageLookupByLibrary.simpleMessage("شبکه تپنده"),
     "pumpingHeart": MessageLookupByLibrary.simpleMessage("قلب تپنده"),
     "pureBlackMode": MessageLookupByLibrary.simpleMessage("حالت مشکی خالص"),
+    "pureBlackModeDesc": MessageLookupByLibrary.simpleMessage(
+      "پس‌زمینه مشکی خالص در حالت تیره",
+    ),
     "qrcode": MessageLookupByLibrary.simpleMessage("کد QR"),
     "qrcodeDesc": MessageLookupByLibrary.simpleMessage(
       "اسکن کد QR برای وارد کردن پروفایل",

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:angelamihomo/common/accessibility.dart';
+import 'package:angelamihomo/common/theme_registry.dart';
 import 'package:angelamihomo/common/zodiac_themes.dart';
 import 'package:angelamihomo/models/config.dart';
 import 'package:flutter/material.dart';
@@ -192,6 +193,122 @@ void main() {
         }
       }
     });
+  });
+
+  // T610: the pureBlack funnel. Through the PRODUCTION funnel
+  // (resolveAppTheme) and the extension path, for all twelve
+  // glazes in dark with the switch on: the background layer is
+  // pure black with the glow layer cleared; the anchored surface
+  // set and every accent stay byte-identical to the same funnel
+  // with the switch off (post-T607 that surface set IS the pisces
+  // 祭蓝深沉 anchor set — the anchor rides the funnel, not the
+  // transform); and the T523/T177 contrast gates still pass
+  // against the black field.
+  group('pureBlack funnel (T610)', () {
+    for (final def in zodiacThemeDefs) {
+      test('${def.id}: dark pureBlack changes only the background '
+          'layer and keeps the contrast gates', () {
+        final plain = resolveAppTheme(def.id);
+        final pure = resolveAppTheme(def.id, pureBlack: true);
+        final v = pure.darkVariant;
+        final base = plain.darkVariant;
+
+        // Background layer: pure-black solid, glow cleared.
+        expect(v.backgroundBase, const Color(0xFF000000));
+        expect(v.background.isGradient, isFalse);
+        expect(v.background.isAtmosphere, isFalse);
+        expect(v.glow, isNull);
+        expect(v.glows, isEmpty);
+
+        // Anchored surfaces: byte-identical to the funnel's own
+        // non-pureBlack dark variant (the T607 anchor set).
+        expect(v.surface, base.surface);
+        expect(v.surfaceVariant, base.surfaceVariant);
+        expect(v.navBar, base.navBar);
+        expect(v.textPrimary, base.textPrimary);
+        expect(v.textSecondary, base.textSecondary);
+        expect(v.outline, base.outline);
+
+        // Accents: the glaze's own values, straight from the data
+        // table — the transform never touches them.
+        expect(v.primary, def.dark.primary);
+        expect(v.secondary, def.dark.secondary);
+        expect(v.accent, def.dark.accent);
+        expect(v.onPrimary, def.dark.onPrimary);
+        expect(v.success, def.dark.success);
+        expect(v.warning, def.dark.warning);
+        expect(v.error, def.dark.error);
+        expect(v.selected.firstColor, def.dark.selected.firstColor);
+        expect(v.hero.firstColor, def.dark.hero.firstColor);
+
+        // The light slot is never touched.
+        expect(
+          pure.lightVariant.backgroundBase,
+          plain.lightVariant.backgroundBase,
+        );
+        expect(pure.lightVariant.glows, plain.lightVariant.glows);
+
+        // T523 gates on the black field: body tiers vs the
+        // composited card surface and vs the (single) background.
+        final surface = v.compositeOverBase(v.surface);
+        expect(
+          _contrast(v.textPrimary, surface),
+          greaterThanOrEqualTo(4.5),
+          reason: 'textPrimary on composited surface over black',
+        );
+        expect(
+          _contrast(v.textSecondary, surface),
+          greaterThanOrEqualTo(4.5),
+          reason: 'textSecondary on composited surface over black',
+        );
+        expect(
+          _contrast(v.textPrimary, v.backgroundBase),
+          greaterThanOrEqualTo(4.5),
+          reason: 'textPrimary on pure black',
+        );
+        expect(
+          _contrast(v.textSecondary, v.backgroundBase),
+          greaterThanOrEqualTo(4.5),
+          reason: 'textSecondary on pure black',
+        );
+        // T177 floor: textSecondary vs the worst-case card
+        // (surfaceVariant composited over the lightest background
+        // stop — now the black solid itself).
+        final worstCard = Color.alphaBlend(
+          v.surfaceVariant,
+          v.backgroundBase,
+        );
+        expect(
+          _contrast(v.textSecondary, worstCard),
+          greaterThanOrEqualTo(5.5),
+          reason: 'textSecondary vs worst card over black',
+        );
+      });
+
+      test('${def.id}: extension path agrees with the funnel', () {
+        final ext = ZodiacThemeExtension.of(
+          def,
+          Brightness.dark,
+          pureBlack: true,
+        );
+        final funnel = resolveAppTheme(def.id, pureBlack: true);
+        expect(ext.variant.backgroundBase, const Color(0xFF000000));
+        expect(ext.variant.surface, funnel.darkVariant.surface);
+        expect(ext.variant.primary, funnel.darkVariant.primary);
+        // Light through the extension path stays untransformed
+        // even with the switch on.
+        final lightExt = ZodiacThemeExtension.of(
+          def,
+          Brightness.light,
+          pureBlack: true,
+        );
+        expect(
+          lightExt.variant.backgroundBase,
+          def.light.backgroundBase,
+        );
+        expect(lightExt.variant.glows, def.light.glows);
+      });
+    }
   });
 
   group('transparency seed (T523, home-design spec ruling)', () {

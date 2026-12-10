@@ -66,15 +66,20 @@ class ApplicationState extends ConsumerState<Application>
     ),
   );
 
-  final Map<Brightness, ((ColorScheme, String?, String), ThemeData)>
+  final Map<Brightness, ((ColorScheme, String?, String, bool), ThemeData)>
   _themeCache = {};
 
   ThemeData _themeOf(
     ColorScheme colorScheme,
     String? fontFamily,
-    ZodiacThemeExtension zodiac,
-  ) {
-    final key = (colorScheme, fontFamily, zodiac.themeId);
+    ZodiacThemeExtension zodiac, {
+    bool pureBlack = false,
+  }) {
+    // T610: pureBlack is part of the key — without it, toggling the
+    // switch could hit a ThemeData built for the other state (the
+    // colorScheme record alone does not separate them reliably,
+    // since the scheme's surface composition rides the variant).
+    final key = (colorScheme, fontFamily, zodiac.themeId, pureBlack);
     final cached = _themeCache[colorScheme.brightness];
     if (cached != null && cached.$1 == key) {
       return cached.$2;
@@ -482,7 +487,10 @@ class ApplicationState extends ConsumerState<Application>
             );
             final themeProps = ref.watch(themeSettingProvider);
             final fontFamily = themeProps.useHarmonyFont ? 'NotoSansSC' : null;
-            final zodiac = resolveAppTheme(themeProps.zodiacTheme);
+            final zodiac = resolveAppTheme(
+              themeProps.zodiacTheme,
+              pureBlack: themeProps.pureBlack,
+            );
             final lightColorScheme = ref.read(
               genColorSchemeProvider(Brightness.light),
             );
@@ -549,11 +557,13 @@ class ApplicationState extends ConsumerState<Application>
                 lightColorScheme,
                 fontFamily,
                 zodiac.toExtension(Brightness.light),
+                pureBlack: themeProps.pureBlack,
               ),
               darkTheme: _themeOf(
                 darkColorScheme,
                 fontFamily,
                 zodiac.toExtension(Brightness.dark),
+                pureBlack: themeProps.pureBlack,
               ),
               home: child!,
             );

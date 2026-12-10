@@ -1979,6 +1979,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pulsingGrid": MessageLookupByLibrary.simpleMessage("矩陣脈動"),
     "pumpingHeart": MessageLookupByLibrary.simpleMessage("怦然心動"),
     "pureBlackMode": MessageLookupByLibrary.simpleMessage("純黑模式"),
+    "pureBlackModeDesc": MessageLookupByLibrary.simpleMessage("深色模式下頁面背景使用純黑"),
     "qrcode": MessageLookupByLibrary.simpleMessage("二維碼"),
     "qrcodeDesc": MessageLookupByLibrary.simpleMessage("掃描二維碼導入設定檔"),
     "quicGoDisableEcn": MessageLookupByLibrary.simpleMessage("停用 QUIC 顯式壅塞通知"),

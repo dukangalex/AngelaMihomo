@@ -1454,6 +1454,7 @@
   "flushDnsOnNetworkChange": "پاک‌سازی کش DNS",
   "flushDnsOnNetworkChangeDesc": "پاک‌سازی کش DNS هنگام تغییر شبکه",
   "pureBlackMode": "حالت مشکی خالص",
+  "pureBlackModeDesc": "پس‌زمینه مشکی خالص در حالت تیره",
   "dnsDesc": "تنظیمات مربوط به DNS",
   "overrideDns": "اورراید DNS",
   "overrideDnsDesc": "جایگزینی تنظیمات DNS پروفایل",

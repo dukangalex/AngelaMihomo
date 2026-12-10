@@ -1543,7 +1543,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "homeResetItem": MessageLookupByLibrary.simpleMessage("Сбросить"),
     "homeStatusLabel": MessageLookupByLibrary.simpleMessage("Состояние"),
-    "homeSubscriptionLabel": MessageLookupByLibrary.simpleMessage("Текущая подписка"),
+    "homeSubscriptionLabel": MessageLookupByLibrary.simpleMessage(
+      "Текущая подписка",
+    ),
     "homeSwitchOff": MessageLookupByLibrary.simpleMessage("Выкл"),
     "homeSwitchOn": MessageLookupByLibrary.simpleMessage("Вкл"),
     "homeTrackWidth": MessageLookupByLibrary.simpleMessage("Ширина дорожки"),
@@ -2663,6 +2665,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "pulsingGrid": MessageLookupByLibrary.simpleMessage("Пульсирующая сетка"),
     "pumpingHeart": MessageLookupByLibrary.simpleMessage("Бьющееся сердце"),
     "pureBlackMode": MessageLookupByLibrary.simpleMessage("Чистый чёрный"),
+    "pureBlackModeDesc": MessageLookupByLibrary.simpleMessage(
+      "Чисто чёрный фон страницы в тёмном режиме",
+    ),
     "qrcode": MessageLookupByLibrary.simpleMessage("QR-код"),
     "qrcodeDesc": MessageLookupByLibrary.simpleMessage(
       "Сканировать QR для импорта профиля",

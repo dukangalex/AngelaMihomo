@@ -1947,6 +1947,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "pulsingGrid": MessageLookupByLibrary.simpleMessage("矩阵脉动"),
     "pumpingHeart": MessageLookupByLibrary.simpleMessage("怦然心动"),
     "pureBlackMode": MessageLookupByLibrary.simpleMessage("纯黑模式"),
+    "pureBlackModeDesc": MessageLookupByLibrary.simpleMessage("深色模式下页面背景使用纯黑"),
     "qrcode": MessageLookupByLibrary.simpleMessage("二维码"),
     "qrcodeDesc": MessageLookupByLibrary.simpleMessage("扫描二维码导入配置文件"),
     "quicGoDisableEcn": MessageLookupByLibrary.simpleMessage("禁用 QUIC 显式拥塞通知"),

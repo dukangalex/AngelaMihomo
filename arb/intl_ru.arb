@@ -1454,6 +1454,7 @@
   "flushDnsOnNetworkChange": "Очистка кэша DNS",
   "flushDnsOnNetworkChangeDesc": "Очищать кэш DNS при смене сети",
   "pureBlackMode": "Чистый чёрный",
+  "pureBlackModeDesc": "Чисто чёрный фон страницы в тёмном режиме",
   "dnsDesc": "Настройки DNS",
   "overrideDns": "Переопределить DNS",
   "overrideDnsDesc": "Включить переопределение настроек DNS в конфигурации",

@@ -2179,6 +2179,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "pulsingGrid": MessageLookupByLibrary.simpleMessage("펄싱 그리드"),
     "pumpingHeart": MessageLookupByLibrary.simpleMessage("펌핑 하트"),
     "pureBlackMode": MessageLookupByLibrary.simpleMessage("트루 블랙 모드"),
+    "pureBlackModeDesc": MessageLookupByLibrary.simpleMessage(
+      "다크 모드에서 배경을 순수 검정으로 표시합니다",
+    ),
     "qrcode": MessageLookupByLibrary.simpleMessage("QR 코드"),
     "qrcodeDesc": MessageLookupByLibrary.simpleMessage("QR 코드를 스캔하여 프로필 가져오기"),
     "quicGoDisableEcn": MessageLookupByLibrary.simpleMessage("QUIC ECN 비활성화"),

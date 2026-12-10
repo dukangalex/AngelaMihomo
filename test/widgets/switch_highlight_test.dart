@@ -109,6 +109,39 @@ void main() {
     }
   });
 
+  test('pureBlack leaves the lit switch colors identical (T610)', () {
+    // The pureBlack transform touches only the background layer;
+    // the selected paint and secondary that feed the lit track /
+    // thumb are accent-layer tokens, so a lit switch must resolve
+    // to exactly the same colors with the switch on or off.
+    for (final def in zodiacThemes) {
+      final plainScheme = def.dark.toColorScheme(Brightness.dark);
+      final pureVariant = ZodiacThemeExtension.of(
+        def,
+        Brightness.dark,
+        pureBlack: true,
+      ).variant;
+      final pureScheme = pureVariant.toColorScheme(Brightness.dark);
+      final plainTheme = zodiacSwitchTheme(plainScheme, def.dark);
+      final pureTheme = zodiacSwitchTheme(pureScheme, pureVariant);
+      expect(
+        resolve(pureTheme, false, {WidgetState.selected}),
+        resolve(plainTheme, false, {WidgetState.selected}),
+        reason: '${def.id} track',
+      );
+      expect(
+        resolve(pureTheme, true, {WidgetState.selected}),
+        resolve(plainTheme, true, {WidgetState.selected}),
+        reason: '${def.id} thumb',
+      );
+      expect(
+        zodiacSwitchLitColor(pureScheme, pureVariant),
+        zodiacSwitchLitColor(plainScheme, def.dark),
+        reason: '${def.id} lit text color',
+      );
+    }
+  });
+
   test('no-zodiac fallback keeps the previous scheme colors', () {
     final scheme = resolveZodiacTheme(
       'sagittarius',
