@@ -700,7 +700,9 @@ func handleUpdateExternalProvider(providerName string, fn func(value string)) {
 		runLock.Lock()
 		verifySeededRuleSetsLocked(externalProvider)
 		runLock.Unlock()
-		err := externalProvider.Update()
+		// T639: manual path — stamp the successful check time
+		// so age labels refresh after the tap.
+		err := manualUpdateExternalProvider(externalProvider)
 		if err != nil {
 			fn(err.Error())
 			return
@@ -729,7 +731,7 @@ func handleSideLoadExternalProvider(providerName string, data []byte, fn func(va
 		// the old apply-after-upload outcome without the apply.
 		if externalProvider.Type() == cp.Rule {
 			verifySeededRuleSetsLocked(externalProvider)
-			_ = externalProvider.Update()
+			_ = manualUpdateExternalProvider(externalProvider)
 		}
 		fn("")
 	}()

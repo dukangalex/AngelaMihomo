@@ -104,6 +104,13 @@ func (rp *ruleSetProvider) Update() error {
 	return err
 }
 
+// ManualUpdate is Update for an explicit user action: success
+// stamps the check time even when content is unchanged (T639).
+func (rp *ruleSetProvider) ManualUpdate() error {
+	_, _, err := rp.Fetcher.ManualUpdate()
+	return err
+}
+
 func (rp *ruleSetProvider) MarshalJSON() ([]byte, error) {
 	return json.Marshal(
 		providerForApi{

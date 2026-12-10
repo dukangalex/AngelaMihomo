@@ -112,6 +112,29 @@ refresh cycles.
 - Tests: `component/resource/fetcher_test.go`
   (`TestFetcherFileUpdatedAtStableAcrossUnchangedUpdate`).
 
+### T639 — manual provider update stamps check time (2026-12-10)
+
+Device recording: after a manual rule-set update succeeded
+(success toast, 40 items), every item still showed its old age
+("23 hours ago") — seeded rule providers are local files, so
+the T619 no-stamp rule made the feedback look fake.
+
+- `component/resource/fetcher.go` — new `Fetcher.ManualUpdate`:
+  an explicit user-triggered update stamps the successful check
+  time (and touches the file mtime, so reloads report the same
+  age) even when content is unchanged. Background loads
+  (watcher, pull loop, `Initial`) keep T619 semantics and never
+  stamp unchanged content; a failed manual update stamps
+  nothing.
+- `adapter/provider/provider.go`, `rules/provider/provider.go` —
+  provider-level `ManualUpdate()` wrappers.
+- `hub/route/provider.go` — API-triggered provider updates use
+  the manual path too. The app bridge (`core/common.go`,
+  `core/hub.go`) routes batch / single / sync-all / side-load
+  reload through it.
+- Tests: `component/resource/fetcher_test.go`
+  (`TestFetcherManualUpdateStampsUnchanged`).
+
 ### T628 — ip version error names the family mismatch (2026-12-10)
 
 Device log: 465 `dns resolve failed: ip version error` lines with
