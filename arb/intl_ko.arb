@@ -574,16 +574,6 @@
   "providers": "프로바이더",
   "proxyProviders": "프록시 프로바이더",
   "ruleProviders": "규칙 프로바이더",
-  "providersNoneToUpdateRule": "업데이트할 규칙 세트가 없습니다",
-  "providersNoneToUpdateProxy": "업데이트할 프록시 세트가 없습니다",
-  "providersNoneToUpdate": "업데이트할 프로바이더가 없습니다",
-  "providersUpdatedRule": "규칙 세트를 업데이트했습니다({count}개)",
-  "providersUpdatedProxy": "프록시 세트를 업데이트했습니다({count}개)",
-  "providersUpdated": "프로바이더를 업데이트했습니다({count}개)",
-  "updatePartialSummary": "업데이트 완료: 성공 {success}개, 실패 {failed}개",
-  "providerUpdated": "{name} 업데이트 완료",
-  "geoItemUpdated": "{label} 업데이트 완료",
-  "geoSyncAllDone": "지리 데이터를 모두 동기화했습니다",
   "advancedSettings": "고급 설정",
   "nodeExclusion": "노드 제외",
   "nodeExclusionDesc": "지정한 키워드와 일치하는 노드 제외",
@@ -1769,5 +1759,8 @@
   "networkFixFailed": "네트워크 복구 설정을 적용하지 못했습니다. 아래 원본 메시지를 펼쳐 보거나 복사할 수 있습니다.",
   "processPriorityFailed": "프로세스 우선순위 설정에 실패했습니다. 아래 원본 메시지를 펼쳐 보거나 복사할 수 있습니다.",
   "clipboardReadFailed": "클립보드 읽기에 실패했습니다. 아래 원본 메시지를 펼쳐 보거나 복사할 수 있습니다.",
-  "operationFailedDetail": "작업에 실패했고 원인을 확인할 수 없습니다. 아래 원본 메시지를 펼쳐 보거나 복사할 수 있습니다."
+  "operationFailedDetail": "작업에 실패했고 원인을 확인할 수 없습니다. 아래 원본 메시지를 펼쳐 보거나 복사할 수 있습니다.",
+  "tunStartFailed": "TUN 시작에 실패했습니다: 가상 어댑터를 만들 수 없어 현재 트래픽이 TUN 프록시로 보호되지 않습니다. 관리자 권한과 TUN 설정을 확인한 뒤 다시 시도하세요. 아래 원본 메시지를 펼쳐 보거나 복사할 수 있습니다.",
+  "coreLostRestarting": "프록시 코어가 예기치 않게 중지되어 자동으로 다시 시작 중입니다. 재시작이 완료될 때까지 트래픽이 프록시로 보호되지 않습니다.",
+  "coreLostStopped": "프록시 코어가 중지되었고 자동 재시작을 실행할 수 없어 현재 트래픽이 프록시로 보호되지 않습니다. 코어 또는 앱을 수동으로 다시 시작하세요."
 }

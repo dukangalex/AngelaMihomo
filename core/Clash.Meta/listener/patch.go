@@ -1,5 +1,7 @@
 package listener
 
+import LC "github.com/metacubex/mihomo/listener/config"
+
 func StopListener() {
 
 	if socksListener != nil {
@@ -47,10 +49,18 @@ func StopListener() {
 		mixedUDPLister = nil
 	}
 
+	// T630 M7: stopping must forget the last TUN config. Keeping it
+	// made the next ReCreateTun with the same config match Equal
+	// with tunLister == nil and return without recreating — TUN
+	// silently never came back after a stop.
+	tunMux.Lock()
 	if tunLister != nil {
 		_ = tunLister.Close()
 		tunLister = nil
 	}
+	LastTunConf = LC.Tun{}
+	lastTunErr = nil
+	tunMux.Unlock()
 
 	if shadowSocksListener != nil {
 		_ = shadowSocksListener.Close()

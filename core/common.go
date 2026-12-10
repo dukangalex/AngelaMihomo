@@ -133,10 +133,25 @@ func updateListeners() error {
 	listener.ReCreateShadowSocks(general.ShadowSocksConfig, tunnel.Tunnel)
 	listener.ReCreateVmess(general.VmessConfig, tunnel.Tunnel)
 	listener.ReCreateTuic(general.TuicServer, tunnel.Tunnel)
+	var tunErr error
 	if !features.Android {
-		listener.ReCreateTun(general.Tun, tunnel.Tunnel)
+		// T630 C7: a TUN creation failure must fail the apply/start
+		// visibly. Swallowing it left the UI and the persisted
+		// is_tun_running reporting TUN on with no TUN or routes —
+		// indefinite silent direct on every desktop.
+		tunErr = listener.ReCreateTun(general.Tun, tunnel.Tunnel)
+		if tunErr == nil && general.Tun.Enable && !listener.TunRunning() {
+			// The vendored executor already attempted creation
+			// inside ApplyConfig and failed there; never report
+			// success while the requested TUN does not exist.
+			if lastErr := listener.LastTunError(); lastErr != nil {
+				tunErr = fmt.Errorf("tun start failed: %w", lastErr)
+			} else {
+				tunErr = errors.New("tun start failed: TUN listener is not running")
+			}
+		}
 	}
-	return mixedErr
+	return errors.Join(mixedErr, tunErr)
 }
 
 func stopListeners() {
@@ -262,12 +277,12 @@ func readFile(path string) ([]byte, error) {
 	return io.ReadAll(file)
 }
 
-func updateConfig(params *UpdateParams) {
+func updateConfig(params *UpdateParams) error {
 	runLock.Lock()
 	defer runLock.Unlock()
 	if currentConfig == nil {
 		log.Infoln("[APP] updateConfig called before setupConfig")
-		return
+		return nil
 	}
 	general := currentConfig.General
 	wasDebug := general.LogLevel == log.DEBUG
@@ -358,7 +373,10 @@ func updateConfig(params *UpdateParams) {
 		general.Tun.DisableICMPForwarding = *params.Tun.DisableICMPForwarding
 	}
 
-	updateListeners()
+	// T630 C7: propagate listener failures (TUN above all) so the
+	// Dart side throws and rolls the TUN state back instead of
+	// persisting is_tun_running=true for a TUN that never started.
+	return updateListeners()
 }
 
 func syncTunRouteExcludeSet(tun *LC.Tun) {
@@ -656,7 +674,12 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, err e
 		selectedMap["GLOBAL"] = prepared.global
 	}
 	patchSelectGroup(selectedMap)
-	updateListeners()
+	// T630 C7: same propagation on the setup path — a failed TUN
+	// creation fails the setup visibly instead of applying
+	// "successfully" into silent direct.
+	if err := updateListeners(); err != nil {
+		return "", nil, err
+	}
 	tryUnloadGeoData()
 	debug.FreeOSMemory()
 	schedulePermissionSync()

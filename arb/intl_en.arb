@@ -574,16 +574,6 @@
   "providers": "Providers",
   "proxyProviders": "Proxy Providers",
   "ruleProviders": "Rule Providers",
-  "providersNoneToUpdateRule": "No rule sets to update",
-  "providersNoneToUpdateProxy": "No proxy sets to update",
-  "providersNoneToUpdate": "No providers to update",
-  "providersUpdatedRule": "Rule sets updated ({count})",
-  "providersUpdatedProxy": "Proxy sets updated ({count})",
-  "providersUpdated": "Providers updated ({count})",
-  "updatePartialSummary": "Update finished: {success} succeeded, {failed} failed",
-  "providerUpdated": "{name} updated",
-  "geoItemUpdated": "{label} updated",
-  "geoSyncAllDone": "All geo data synced",
   "advancedSettings": "Advanced Settings",
   "nodeExclusion": "Node Exclusion",
   "nodeExclusionDesc": "Exclude all matched nodes",
@@ -1769,5 +1759,8 @@
   "networkFixFailed": "The network fix setting could not be applied. Expand the original message below to view or copy it.",
   "processPriorityFailed": "Setting the process priority failed. Expand the original message below to view or copy it.",
   "clipboardReadFailed": "Reading the clipboard failed. Expand the original message below to view or copy it.",
-  "operationFailedDetail": "The operation failed and the cause could not be identified. Expand the original message below to view or copy it."
+  "operationFailedDetail": "The operation failed and the cause could not be identified. Expand the original message below to view or copy it.",
+  "tunStartFailed": "TUN failed to start: the virtual adapter could not be created, so traffic is not protected by the TUN proxy. Check administrator permission and TUN settings, then retry; expand the original message below to view or copy it.",
+  "coreLostRestarting": "The proxy core stopped unexpectedly and is restarting automatically. Traffic is not protected by the proxy until the restart completes.",
+  "coreLostStopped": "The proxy core has stopped and automatic restart could not run, so traffic is not protected by the proxy. Restart the core or the app manually."
 }

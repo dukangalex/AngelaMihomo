@@ -62,6 +62,14 @@ var (
 
 	LastTunConf  LC.Tun
 	LastTuicConf LC.TuicServer
+
+	// lastTunErr records the most recent TUN creation failure (T630
+	// C7). Callers that cannot propagate ReCreateTun's error (the
+	// vendored executor inside ApplyConfig, the external-controller
+	// PATCH handler) still leave the failure readable here, and
+	// TunRunning reports the real listener state, so no surface has
+	// to guess whether the TUN is actually up.
+	lastTunErr error
 )
 
 type Ports struct {
@@ -482,43 +490,73 @@ func ReCreateMixed(port int, tunnel C.Tunnel) (err error) {
 	return nil
 }
 
-func ReCreateTun(tunConf LC.Tun, tunnel C.Tunnel) {
+// TunRunning reports whether a TUN listener actually exists. It is
+// the ground truth behind every "TUN on" surface (T630 C7): a
+// requested enable whose creation failed must never read as on.
+func TunRunning() bool {
+	tunMux.Lock()
+	defer tunMux.Unlock()
+	return tunLister != nil
+}
+
+// LastTunError returns the most recent TUN creation failure, or nil
+// when the last ReCreateTun succeeded (or TUN was disabled/stopped).
+func LastTunError() error {
+	tunMux.Lock()
+	defer tunMux.Unlock()
+	return lastTunErr
+}
+
+// ReCreateTun rebuilds the TUN listener for tunConf and returns the
+// creation failure instead of only logging it (T630 C7): a swallowed
+// failure left the UI and the persisted is_tun_running reporting TUN
+// on while no TUN or routes existed — indefinite silent direct.
+// On failure LastTunConf records the disabled state, so a later
+// apply with the same enabled config retries creation instead of
+// matching Equal and doing nothing.
+func ReCreateTun(tunConf LC.Tun, tunnel C.Tunnel) error {
 	tunConf.Sort()
 
 	tunMux.Lock()
-	defer func() {
-		LastTunConf = tunConf
-		tunMux.Unlock()
-	}()
-
-	var err error
-	defer func() {
-		if err != nil {
-			log.Errorln("Start TUN listening error: %s", err.Error())
-			tunConf.Enable = false
-		}
-	}()
+	defer tunMux.Unlock()
 
 	if tunConf.Equal(LastTunConf) {
 		if tunLister != nil { // some default value in dialer maybe changed when config reload, reset at here
 			tunLister.OnReload()
+			lastTunErr = nil
+			return nil
 		}
-		return
+		if !tunConf.Enable {
+			lastTunErr = nil
+			return nil
+		}
+		// Enabled and unchanged, but no listener exists (creation
+		// failed earlier or StopListener ran): fall through and
+		// actually create it instead of reporting success.
 	}
 
 	closeTunListener()
 
 	if !tunConf.Enable {
-		return
+		LastTunConf = tunConf
+		lastTunErr = nil
+		return nil
 	}
 
 	lister, err := sing_tun.New(tunConf, tunnel)
 	if err != nil {
-		return
+		log.Errorln("Start TUN listening error: %s", err.Error())
+		tunConf.Enable = false
+		LastTunConf = tunConf
+		lastTunErr = err
+		return fmt.Errorf("tun start failed: %w", err)
 	}
 	tunLister = lister
+	LastTunConf = tunConf
+	lastTunErr = nil
 
 	log.Infoln("[TUN] Tun adapter listening at: %s", tunLister.Address())
+	return nil
 }
 
 func PatchTunnel(tunnels []LC.Tunnel, tunnel C.Tunnel) {
@@ -712,5 +750,9 @@ func closeTunListener() {
 }
 
 func Cleanup() {
+	tunMux.Lock()
+	defer tunMux.Unlock()
 	closeTunListener()
+	LastTunConf = LC.Tun{}
+	lastTunErr = nil
 }

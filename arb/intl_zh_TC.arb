@@ -574,16 +574,6 @@
   "providers": "提供者",
   "proxyProviders": "代理提供者",
   "ruleProviders": "規則提供者",
-  "providersNoneToUpdateRule": "沒有可更新的規則集",
-  "providersNoneToUpdateProxy": "沒有可更新的代理集",
-  "providersNoneToUpdate": "沒有可更新的提供者",
-  "providersUpdatedRule": "規則集已更新（{count} 個）",
-  "providersUpdatedProxy": "代理集已更新（{count} 個）",
-  "providersUpdated": "提供者已更新（{count} 個）",
-  "updatePartialSummary": "更新完成：成功 {success} 個，失敗 {failed} 個",
-  "providerUpdated": "{name} 已更新",
-  "geoItemUpdated": "{label} 已更新",
-  "geoSyncAllDone": "地理數據已全部同步",
   "advancedSettings": "進階設定",
   "nodeExclusion": "節點排除",
   "nodeExclusionDesc": "排除所有匹配到的節點",
@@ -1769,5 +1759,8 @@
   "networkFixFailed": "網路修復設定失敗。展開下方原始資訊可查看或複製。",
   "processPriorityFailed": "設定程序優先順序失敗。展開下方原始資訊可查看或複製。",
   "clipboardReadFailed": "讀取剪貼簿失敗。展開下方原始資訊可查看或複製。",
-  "operationFailedDetail": "操作失敗，原因未能識別。展開下方原始資訊可查看或複製。"
+  "operationFailedDetail": "操作失敗，原因未能識別。展開下方原始資訊可查看或複製。",
+  "tunStartFailed": "TUN 啟動失敗：虛擬網卡未能建立，目前流量不受 TUN 代理保護。請檢查管理員權限與 TUN 設定後重試；展開下方原始資訊可查看或複製。",
+  "coreLostRestarting": "代理核心意外停止，正在自動重新啟動。重新啟動完成前流量不受代理保護。",
+  "coreLostStopped": "代理核心已停止，自動重新啟動未能執行，目前流量不受代理保護。請手動重新啟動核心或應用程式。"
 }

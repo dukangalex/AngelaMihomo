@@ -574,16 +574,6 @@
   "providers": "プロバイダー",
   "proxyProviders": "プロキシプロバイダー",
   "ruleProviders": "ルールプロバイダー",
-  "providersNoneToUpdateRule": "更新できるルールセットはありません",
-  "providersNoneToUpdateProxy": "更新できるプロキシセットはありません",
-  "providersNoneToUpdate": "更新できるプロバイダーはありません",
-  "providersUpdatedRule": "ルールセットを更新しました（{count} 件）",
-  "providersUpdatedProxy": "プロキシセットを更新しました（{count} 件）",
-  "providersUpdated": "プロバイダーを更新しました（{count} 件）",
-  "updatePartialSummary": "更新完了：成功 {success} 件、失敗 {failed} 件",
-  "providerUpdated": "{name} を更新しました",
-  "geoItemUpdated": "{label} を更新しました",
-  "geoSyncAllDone": "地理データをすべて同期しました",
   "advancedSettings": "高度な設定",
   "nodeExclusion": "ノード除外",
   "nodeExclusionDesc": "指定キーワードに一致するノードを除外",
@@ -1769,5 +1759,8 @@
   "networkFixFailed": "ネットワーク修復の設定を適用できませんでした。下の元のメッセージを展開して表示またはコピーできます。",
   "processPriorityFailed": "プロセス優先度の設定に失敗しました。下の元のメッセージを展開して表示またはコピーできます。",
   "clipboardReadFailed": "クリップボードの読み取りに失敗しました。下の元のメッセージを展開して表示またはコピーできます。",
-  "operationFailedDetail": "操作に失敗し、原因を特定できませんでした。下の元のメッセージを展開して表示またはコピーできます。"
+  "operationFailedDetail": "操作に失敗し、原因を特定できませんでした。下の元のメッセージを展開して表示またはコピーできます。",
+  "tunStartFailed": "TUN の起動に失敗しました：仮想アダプターを作成できず、現在トラフィックは TUN プロキシで保護されていません。管理者権限と TUN 設定を確認して再試行してください。下の元のメッセージを展開して表示またはコピーできます。",
+  "coreLostRestarting": "プロキシコアが予期せず停止し、自動再起動しています。再起動が完了するまでトラフィックはプロキシで保護されません。",
+  "coreLostStopped": "プロキシコアが停止し、自動再起動を実行できませんでした。現在トラフィックはプロキシで保護されていません。コアまたはアプリを手動で再起動してください。"
 }
