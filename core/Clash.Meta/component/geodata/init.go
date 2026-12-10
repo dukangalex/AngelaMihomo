@@ -69,10 +69,22 @@ func SetASNUrl(url string) {
 	asnUrl = url
 }
 
+// downloadTunnelRequired is the T614 policy switch for downloadToPath:
+// geo downloads run against a running core and must never fall back to a
+// direct connection (see core/VENDORED_PATCHES.md). It is a variable
+// only so this package's tests — which download from a local test server
+// with no tunnel in the process — can opt out; production never changes
+// it. The transport behavior itself is covered in component/http tests.
+var downloadTunnelRequired = true
+
 func downloadToPath(url string, path string) (err error) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second*90)
 	defer cancel()
-	resp, err := mihomoHttp.HttpRequest(ctx, url, http.MethodGet, nil, nil)
+	var options []mihomoHttp.Option
+	if downloadTunnelRequired {
+		options = append(options, mihomoHttp.WithTunnelRequired())
+	}
+	resp, err := mihomoHttp.HttpRequest(ctx, url, http.MethodGet, nil, nil, options...)
 	if err != nil {
 		return
 	}
