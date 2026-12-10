@@ -2,12 +2,15 @@ package geodata
 
 import (
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/metacubex/mihomo/common/singleflight"
 	"github.com/metacubex/mihomo/component/geodata/router"
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/log"
+
+	"google.golang.org/protobuf/proto"
 )
 
 var (
@@ -53,14 +56,53 @@ func SetSiteMatcher(newMatcher string) {
 func Verify(name string) error {
 	switch name {
 	case C.GeositeName:
+		if err := verifyGeoDataStream(C.Path.GeoSite(), true); err != nil {
+			return err
+		}
 		_, err := LoadGeoSiteMatcher("CN")
 		return err
 	case C.GeoipName:
+		if err := verifyGeoDataStream(C.Path.GeoIP(), false); err != nil {
+			return err
+		}
 		_, err := LoadGeoIPMatcher("CN")
 		return err
 	default:
 		return fmt.Errorf("not support name")
 	}
+}
+
+// verifyGeoDataStream fully decodes the protobuf stream of a geodata file
+// (T612 vendored patch, registered in core/VENDORED_PATCHES.md). The
+// CN-only matcher load in Verify cannot notice a file truncated after the
+// CN section — the CN list sits at the head of the file — while a complete
+// decode fails whenever a truncation cuts an entry short or the stream is
+// otherwise corrupt (upstream MetaCubeX/mihomo#3543). Verify runs once per process start, guarded by
+// the initGeo* flags, so the full parse costs one decode per launch and
+// no per-rule overhead.
+func verifyGeoDataStream(path string, site bool) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	if site {
+		var list router.GeoSiteList
+		if err := proto.Unmarshal(data, &list); err != nil {
+			return fmt.Errorf("geosite stream invalid: %w", err)
+		}
+		if len(list.GetEntry()) == 0 {
+			return fmt.Errorf("geosite stream invalid: no entries")
+		}
+		return nil
+	}
+	var list router.GeoIPList
+	if err := proto.Unmarshal(data, &list); err != nil {
+		return fmt.Errorf("geoip stream invalid: %w", err)
+	}
+	if len(list.GetEntry()) == 0 {
+		return fmt.Errorf("geoip stream invalid: no entries")
+	}
+	return nil
 }
 
 var loadGeoSiteMatcherListSF = singleflight.Group[[]*router.Domain]{StoreResult: true}
