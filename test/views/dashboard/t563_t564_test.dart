@@ -140,7 +140,7 @@ BlockHomeData _fixture() {
     zodiacLabel: '星座主题',
     activeZodiac: 'scorpio',
     onZodiacTap: (_) {},
-    subscriptionName: 'Kitty Network(1)',
+    subscriptionName: 'Mango Network(1)',
     updatedLabel: '更新时间',
     updatedAgo: '7 小时前',
     remainingLabel: '剩余',
@@ -317,7 +317,7 @@ void main() {
           // abolished with the pair row itself.
           // T618 subscription-first on every tier.
           final labels = <String>[
-            'Kitty Network(1)',
+            'Mango Network(1)',
             '节点选择',
             '当前节点',
             '连接状态',

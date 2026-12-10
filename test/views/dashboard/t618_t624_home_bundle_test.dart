@@ -100,7 +100,7 @@ BlockHomeData _data() {
     onZodiacTap: (_) {},
     subscriptionLabel: '当前订阅',
     subscriptionBadge: '当前使用',
-    subscriptionName: 'Kitty Network  ZGO',
+    subscriptionName: 'Mango Network  SUB',
     updatedLabel: '更新时间',
     updatedAgo: '2 小时前',
     remainingLabel: '剩余',

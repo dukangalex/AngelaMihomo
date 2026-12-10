@@ -59,7 +59,7 @@ Future<void> _loadRealFont(WidgetTester tester) async {
 Profile _profile() {
   return Profile(
     id: 'p1',
-    label: 'Kitty Network(1)',
+    label: 'Mango Network(1)',
     url: 'https://example.com/sub',
     // T493: relative — the hero's satellite renders the
     // update time, so a fixed date would drift the header's

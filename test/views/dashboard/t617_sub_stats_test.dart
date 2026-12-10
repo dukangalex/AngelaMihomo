@@ -99,7 +99,7 @@ BlockHomeData _userData({required String activeZodiac}) {
     onZodiacTap: (_) {},
     subscriptionLabel: '当前订阅',
     subscriptionBadge: '当前使用',
-    subscriptionName: 'Kitty Network  ZGO',
+    subscriptionName: 'Mango Network  SUB',
     updatedLabel: '更新时间',
     updatedAgo: '2 小时前',
     remainingLabel: '剩余',
@@ -252,7 +252,7 @@ void _probe(WidgetTester tester, String tag) {
       'weight=${t.style?.fontWeight} rect=$r',
     );
   }
-  for (final v in ['剩余', '总量', '到期', 'Kitty Network  ZGO']) {
+  for (final v in ['剩余', '总量', '到期', 'Mango Network  SUB']) {
     // ignore: avoid_print
     print('T617 $tag label $v rect=${tester.getRect(find.text(v).first)}');
   }
@@ -265,7 +265,7 @@ void _probe(WidgetTester tester, String tag) {
 }
 
 void _expectNoOverlap(WidgetTester tester) {
-  final name = tester.getRect(find.text('Kitty Network  ZGO'));
+  final name = tester.getRect(find.text('Mango Network  SUB'));
   final upRate = tester.getRect(find.text('0.00 B/s').last);
   // T623: duplicate used/remaining line removed.
   expect(find.text('已用 94.34 GB (9.2%)'), findsNothing);

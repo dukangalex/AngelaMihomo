@@ -131,7 +131,7 @@ BlockHomeData _fixture() {
     zodiacLabel: '主题',
     activeZodiac: 'sagittarius',
     onZodiacTap: (_) {},
-    subscriptionName: 'Kitty Network  ZGO',
+    subscriptionName: 'Mango Network  SUB',
     updatedLabel: '更新时间',
     updatedAgo: '2 分钟前',
     remainingLabel: '剩余',

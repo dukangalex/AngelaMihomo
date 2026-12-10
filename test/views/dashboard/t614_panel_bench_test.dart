@@ -106,7 +106,7 @@ BlockHomeData _data({
     onZodiacTap: (_) {},
     subscriptionLabel: '当前订阅',
     subscriptionBadge: '使用中',
-    subscriptionName: worst ? 'A Very Long Subscription Name 某某某某' : 'zgo',
+    subscriptionName: worst ? 'A Very Long Subscription Name 某某某某' : 'sub',
     updatedLabel: '更新时间',
     updatedAgo: '5 分钟前',
     remainingLabel: '剩余',

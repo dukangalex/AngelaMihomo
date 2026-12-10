@@ -104,7 +104,7 @@ BlockHomeData get _blockData => BlockHomeData(
   zodiacLabel: '星座主题',
   activeZodiac: 'sagittarius',
   onZodiacTap: (_) {},
-  subscriptionName: 'Kitty Network(1)',
+  subscriptionName: 'Mango Network(1)',
   updatedLabel: '更新时间',
   updatedAgo: '5 分钟前',
   remainingLabel: '剩余',

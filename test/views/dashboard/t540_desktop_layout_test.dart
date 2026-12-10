@@ -2,7 +2,7 @@
 //
 // The user's 2026-12-05 desktop photos showed three
 // defects the phone-first benches never exercised:
-//  1. a subscription WITHOUT usage data (zgo) left its
+//  1. a subscription WITHOUT usage data (sub) left its
 //     full-height right-column block hollow — the name
 //     at the top, the speed rows pinned at design 940,
 //     ~700 design units of void between divider and
@@ -133,7 +133,7 @@ BlockHomeData _fixture({required bool usage, double fontScale = 1.0}) {
     zodiacLabel: '星座主题',
     activeZodiac: 'sagittarius',
     onZodiacTap: (_) {},
-    subscriptionName: usage ? 'Kitty Network(1)' : 'zgo',
+    subscriptionName: usage ? 'Mango Network(1)' : 'sub',
     updatedLabel: '更新时间',
     updatedAgo: '10 小时前',
     remainingLabel: usage ? '剩余' : null,
@@ -331,7 +331,7 @@ void main() {
         greaterThan(panel.top + 120 * s),
         reason: 'down rate still below the name/update rows',
       );
-      _expectFullyShown(tester, 'zgo');
+      _expectFullyShown(tester, 'sub');
       _expectFullyShown(tester, '10 小时前');
       expect(tester.takeException(), isNull);
     });
@@ -363,7 +363,7 @@ void main() {
         lessThan(panel.top + 384 * s),
         reason: 'speed rows stay inside the subscription zone',
       );
-      _expectFullyShown(tester, 'Kitty Network(1)');
+      _expectFullyShown(tester, 'Mango Network(1)');
       _expectFullyShown(tester, '956.28 GB');
       _expectFullyShown(tester, '1024.00 GB');
       _expectFullyShown(tester, '2027-11-22');
