@@ -5779,37 +5779,61 @@ extension _PieceContentBlocks on _PieceContent {
     double rightPad = 0,
   }) {
     if (label == null || values.isEmpty) return const SizedBox.shrink();
+    // T617: the desktop stat's structure on the phone —
+    // icon + label on their own row, the value(s) below
+    // at the column's FULL width. The old side-by-side
+    // seat (icon left of label+value) starved the value
+    // of width, so _fit shrink-rendered 剩余/总量 below
+    // the expiry date's tier (15.71/11.97 vs 16.31
+    // effective on the user's data) even at equal
+    // nominal size. Full-width values sit lower, in the
+    // free space under the labels, and render at the
+    // date's size. The label row is a fixed u(16) so
+    // all three columns' labels and values share one
+    // baseline grid; the taller stats row is paid for
+    // by the stats block's bottom pad (u(6) -> u(2) at
+    // the call site), keeping the 1.4 probe clear.
     return Padding(
       padding: EdgeInsets.only(left: u(leftPad), right: u(rightPad)),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: u(iconSize), color: palette.accent),
-          SizedBox(width: u(8)),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+          SizedBox(
+            height: u(16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // T614 F: tight 1.0 leading on the phone
-                // stats — the expiry's second value line
-                // is paid for here (and in the used row's
-                // leading), so the taller stats row never
-                // strikes the rates zone at big text
-                // scales (the t608 1.4 probe).
-                _fit(label, 13, ink.aux, weight: FontWeight.w500, height: 1.0),
-                for (final (text, size, weight) in values)
-                  _fit(
-                    text,
-                    size,
-                    palette.valueColor,
-                    weight: weight,
-                    figure: true,
+                Icon(icon, size: u(iconSize), color: palette.accent),
+                SizedBox(width: u(8)),
+                Expanded(
+                  child: _fit(
+                    label,
+                    13,
+                    ink.aux,
+                    weight: FontWeight.w500,
                     height: 1.0,
                   ),
+                ),
               ],
             ),
           ),
+          SizedBox(height: u(2)),
+          // T614 F: tight 1.0 leading on the phone
+          // stats values — the expiry's second value
+          // line is paid for here (and in the used
+          // row's leading), so the taller stats row
+          // never strikes the rates zone at big text
+          // scales (the t608 1.4 probe).
+          for (final (text, size, weight) in values)
+            _fit(
+              text,
+              size,
+              palette.valueColor,
+              weight: weight,
+              figure: true,
+              height: 1.0,
+            ),
         ],
       ),
     );
@@ -6009,7 +6033,9 @@ extension _PieceContentBlocks on _PieceContent {
           Positioned(
             left: 0,
             right: 0,
-            bottom: u(6),
+            // T617: u(6) -> u(2) pays for the stats
+            // label row (see _subStatPhone).
+            bottom: u(2),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -6020,7 +6046,7 @@ extension _PieceContentBlocks on _PieceContent {
                       flex: 118,
                       child: _subStatPhone(
                         icon: Icons.storage,
-                        iconSize: 22,
+                        iconSize: 16,
                         leftPad: 14,
                         label: data.remainingLabel,
                         values: [
@@ -6034,14 +6060,21 @@ extension _PieceContentBlocks on _PieceContent {
                       color: palette.divider,
                     ),
                     Expanded(
-                      flex: 107,
+                      // T617: flex 107 -> 129 (from the
+                      // expiry column's surplus) so the
+                      // longest value (1024.00 GB) holds
+                      // the date's tier even at the 1.4
+                      // text-scale probe.
+                      flex: 129,
                       child: _subStatPhone(
                         icon: Icons.storage,
-                        iconSize: 22,
+                        iconSize: 16,
                         leftPad: 14,
                         label: data.totalLabel,
                         values: [
-                          (data.totalValue!, tier2 ? 15.5 : 17, FontWeight.w800),
+                          // T617: 总量 at the date's nominal
+                          // tier (was 17/15.5, a step below).
+                          (data.totalValue!, tier2 ? 17 : 19, FontWeight.w800),
                         ],
                       ),
                     ),
@@ -6057,7 +6090,7 @@ extension _PieceContentBlocks on _PieceContent {
                     // the column's flex widens to pay for
                     // it. Nothing truncates or ellipsises.
                     Expanded(
-                      flex: 150,
+                      flex: 128,
                       child: _subStatPhone(
                         icon: Icons.event,
                         iconSize: 14,
