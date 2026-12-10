@@ -96,8 +96,14 @@ func TestPreloadBundledRuleSetsVerifyAndRestore(t *testing.T) {
 		return full
 	}
 
-	// A seeded file whose bytes were replaced after extraction
-	// (e.g. by a runtime download) must be restored.
+	// A seeded file whose bytes differ from the bundle on the
+	// first verified pass over it (T615): before bundle authority
+	// existed, the core itself downloaded these files from their
+	// provider URLs, so a divergent copy is the expected legacy
+	// state, not evidence of tampering. It is still replaced with
+	// the bundle bytes — the core never runs unverified bytes —
+	// but the pass reports no integrity restore, so no alarm is
+	// raised for it.
 	tampered := write("tampered", "tampered-bytes")
 	// A seeded file already matching its bundle entry must be
 	// left completely alone, mtime included.
@@ -115,8 +121,8 @@ func TestPreloadBundledRuleSetsVerifyAndRestore(t *testing.T) {
 		"missing":  {"type": "file", "path": missing, "path-in-bundle": "geo/geoip/cn.mrs"},
 	}
 
-	if restored := preloadBundledRuleSets(rawCfg); restored != 1 {
-		t.Errorf("restored = %d, want 1", restored)
+	if restored := preloadBundledRuleSets(rawCfg); restored != 0 {
+		t.Errorf("first pass restored = %d, want 0 (legacy copy adopted silently)", restored)
 	}
 	if got, _ := os.ReadFile(tampered); string(got) != "private-rules" {
 		t.Errorf("tampered = %q, want the bundle bytes %q", got, "private-rules")
@@ -133,6 +139,128 @@ func TestPreloadBundledRuleSetsVerifyAndRestore(t *testing.T) {
 	// A second pass over the now-healthy tree restores nothing.
 	if restored := preloadBundledRuleSets(rawCfg); restored != 0 {
 		t.Errorf("second pass restored = %d, want 0", restored)
+	}
+
+	// Once a file's state has been verified and recorded, a later
+	// unexplained modification is a genuine integrity event: it
+	// must be detected, restored and reported.
+	if err := os.WriteFile(tampered, []byte("tampered-again"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if restored := preloadBundledRuleSets(rawCfg); restored != 1 {
+		t.Errorf("post-verification tamper restored = %d, want 1", restored)
+	}
+	if got, _ := os.ReadFile(tampered); string(got) != "private-rules" {
+		t.Errorf("tampered = %q, want the bundle bytes %q", got, "private-rules")
+	}
+	if restored := preloadBundledRuleSets(rawCfg); restored != 0 {
+		t.Errorf("final pass restored = %d, want 0", restored)
+	}
+}
+
+// T615 loop scenario, first half: a seeded file carrying bytes
+// the pre-T609 core downloaded from the provider URL (the state
+// every upgraded install starts in) must be adopted onto bundle
+// bytes without an integrity restore being reported — and must
+// stay quiet on later passes. Before the fix this is exactly the
+// false restore that fired the tamper-framed notice on device.
+func TestPreloadBundledRuleSetsLegacyCopyAdoptedSilently(t *testing.T) {
+	previousHome := constant.Path.HomeDir()
+	home := t.TempDir()
+	constant.SetHomeDir(home)
+	defer constant.SetHomeDir(previousHome)
+
+	bundleFile, err := os.ReadFile(filepath.Join("testdata", "BundleMRS.7z"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(home, "BundleMRS.7z"), bundleFile, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	legacy := filepath.Join(home, "rules", "legacy")
+	if err := os.MkdirAll(filepath.Dir(legacy), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(legacy, []byte("downloaded-from-provider-url"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	rawCfg := parsePatchProfile(t, "mixed-port: 7890\n")
+	rawCfg.RuleProvider = map[string]map[string]any{
+		"legacy": {"type": "file", "path": legacy, "path-in-bundle": "geo/geosite/private.mrs"},
+	}
+
+	for pass := 1; pass <= 3; pass++ {
+		if restored := preloadBundledRuleSets(rawCfg); restored != 0 {
+			t.Errorf("pass %d restored = %d, want 0 (no integrity alarm for legacy state)", pass, restored)
+		}
+		if got, _ := os.ReadFile(legacy); string(got) != "private-rules" {
+			t.Errorf("pass %d legacy = %q, want the bundle bytes %q", pass, got, "private-rules")
+		}
+	}
+}
+
+// T615 loop scenario, second half: when the bundle itself is
+// refreshed (a new app build ships a new BundleMRS.7z and the
+// home copy is replaced), seeded files must move to the new
+// bundle bytes as an explained update — the preload must not
+// fight the refresh by reporting an integrity restore — while a
+// modification that matches neither the refreshed bundle nor
+// the recorded state must still be caught afterwards.
+func TestPreloadBundledRuleSetsBundleRefreshAdoptedSilently(t *testing.T) {
+	previousHome := constant.Path.HomeDir()
+	home := t.TempDir()
+	constant.SetHomeDir(home)
+	defer constant.SetHomeDir(previousHome)
+
+	installBundle := func(name string) {
+		bundleFile, err := os.ReadFile(filepath.Join("testdata", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(home, "BundleMRS.7z"), bundleFile, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	installBundle("BundleMRS.7z")
+
+	target := filepath.Join(home, "rules", "seeded")
+	rawCfg := parsePatchProfile(t, "mixed-port: 7890\n")
+	rawCfg.RuleProvider = map[string]map[string]any{
+		"seeded": {"type": "file", "path": target, "path-in-bundle": "geo/geosite/private.mrs"},
+	}
+
+	// Establish the verified state under the first bundle.
+	if restored := preloadBundledRuleSets(rawCfg); restored != 0 {
+		t.Fatalf("establish pass restored = %d, want 0", restored)
+	}
+	if got, _ := os.ReadFile(target); string(got) != "private-rules" {
+		t.Fatalf("seeded = %q, want %q", got, "private-rules")
+	}
+
+	// Refresh the bundle: same entry, new bytes.
+	installBundle("BundleMRS_v2.7z")
+	if restored := preloadBundledRuleSets(rawCfg); restored != 0 {
+		t.Errorf("refresh pass restored = %d, want 0 (bundle refresh is an explained update)", restored)
+	}
+	if got, _ := os.ReadFile(target); string(got) != "private-rules-v2" {
+		t.Errorf("seeded = %q, want the refreshed bundle bytes %q", got, "private-rules-v2")
+	}
+	if restored := preloadBundledRuleSets(rawCfg); restored != 0 {
+		t.Errorf("post-refresh pass restored = %d, want 0", restored)
+	}
+
+	// An unexplained modification after the refresh is still a
+	// genuine integrity event.
+	if err := os.WriteFile(target, []byte("neither-bundle-nor-recorded"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if restored := preloadBundledRuleSets(rawCfg); restored != 1 {
+		t.Errorf("post-refresh tamper restored = %d, want 1", restored)
+	}
+	if got, _ := os.ReadFile(target); string(got) != "private-rules-v2" {
+		t.Errorf("seeded = %q, want the refreshed bundle bytes %q", got, "private-rules-v2")
 	}
 }
 
