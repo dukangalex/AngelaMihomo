@@ -288,7 +288,12 @@ void main() {
     expect(rules, isNot(contains('SRC-IP-CIDR,100.64.0.0/10,默认代理')));
     expect(rules, contains('DOMAIN-SUFFIX,tailscale.com,远控工具'));
     expect(rules, contains('DOMAIN-SUFFIX,tailscale.io,远控工具'));
-    expect(rules, contains('DOMAIN-SUFFIX,ts.net,远控工具'));
+    // T633: ts.net 属自有内网，前置规则恒直连，不再进远控工具组
+    // （该组默认选默认代理，送代理必失败）。
+    expect(rules, isNot(contains('DOMAIN-SUFFIX,ts.net,远控工具')));
+    expect(rules, contains('DOMAIN-SUFFIX,ts.net,直连'));
+    expect(rules, contains('IP-CIDR,100.64.0.0/10,DIRECT,no-resolve'));
+    expect(rules, contains('IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve'));
     expect(
       rules,
       contains(
@@ -347,7 +352,8 @@ void main() {
     expect(dns['respect-rules'], isFalse);
     // T421（T420 D2）：nameserver-policy 已收缩为国内侧九条——
     // 境外钉条目与主解析默认 foreignDNS 冗余，全数删除（回退
-    // 扩表即红）。
+    // 扩表即红）。T633 增内网一条：+.ts.net 钉系统解析器
+    // （MagicDNS 只在本地 Tailscale 解析器应答）。
     final policy = dns['nameserver-policy'] as Map;
     expect(policy.keys, {
       'rule-set:cn',
@@ -359,7 +365,9 @@ void main() {
       '+.org.cn',
       '+.edu.cn',
       '+.gov.cn',
+      '+.ts.net',
     });
+    expect(policy['+.ts.net'], ['system']);
     // T423（T420 D5）：geodata 更新间隔与源仓对齐为 168 小时。
     expect(result['geo-update-interval'], 168);
     // T422（T420 D3）：防泄漏六条（53/853×4、SSDP/mDNS×2）的

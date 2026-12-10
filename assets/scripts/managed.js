@@ -1,4 +1,4 @@
-// @version 2026120803
+// @version 2026121001
 /**
  * AngelaMihomo 内置托管脚本（managed.js）——改写范围自述（T234）
  *
@@ -20,7 +20,9 @@
  * 因 853 端口在国内网络下反复拨号被取消已于 T579 换出）；节点
  * 域名解析走 223.5.5.5 的 DoH 与 doh.pub（标 DIRECT）。分域名策略
  * （nameserver-policy）按国内集/TLD 走直连解析、核心境外与 AI
- * 域名走境外解析。这是托管脚本的既定行为（HiClash 沿袭），与
+ * 域名走境外解析；内网（tailnet）域名 +.ts.net 恒走系统解析器
+ * （MagicDNS 注册处），fake-ip-filter 同步放行 ts.net 拿真实地址。
+ * 这是托管脚本的既定行为（HiClash 沿袭），与
  * App 未启用脚本时的出厂默认（跟随系统）是两条独立口径，
  * 不要混淆。
  *
@@ -38,6 +40,9 @@
  * 【嗅探与 TUN】sniffer 固定为脚本版本；「强制TUN」开启时 TUN
  * 整组由脚本接管（栈 mips、auto-route、strict-route、
  * dns-hijack 等），关闭时原样保留订阅/客户端自带 TUN 设置。
+ * 内网（tailnet）地址段 100.64.0.0/10 与 fd7a:115c:a1e0::/48
+ * 恒在 route-exclude-address 内，前置规则亦恒直连 ts.net 与该
+ * 地址段——自有内网与局域网同属直连例外，不经代理（T633）。
  *
  * 【节点处理】普通订阅：含订阅信息/过期/官网等字样的节点被过滤，
  * 其余节点按地区识别改名并分组；provider 模式不下载、不展开、
@@ -161,6 +166,13 @@ const prefixRules = [
 
   // 私有网络直连
   'RULE-SET,private,直连',
+
+  // 内网（tailnet）直连（T633）：MagicDNS 名与 tailnet 地址段只
+  // 能经自有 overlay 到达，代理出口解析不了也拨不通；与局域网同
+  // 属直连例外。须排在 geolocation-!cn 等境外集之前先命中。
+  'DOMAIN-SUFFIX,ts.net,直连',
+  'IP-CIDR,100.64.0.0/10,DIRECT,no-resolve',
+  'IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve',
 
   // 腾讯云监控 SDK 上报端点单独钉死，不随国内直连集放行（T325）
   'DOMAIN-SUFFIX,teg.tencent-cloud.net,REJECT-DROP',
@@ -1731,7 +1743,9 @@ const serviceConfigs = [
       // 流量（即手机转发流量）回落正常规则链，不再被远控组一并带走。
       'DOMAIN-SUFFIX,tailscale.com,远控工具',
       'DOMAIN-SUFFIX,tailscale.io,远控工具',
-      'DOMAIN-SUFFIX,ts.net,远控工具',
+      // ts.net 不在此组（T633）：MagicDNS 名属自有内网，前置规则恒
+      // 直连；本组默认选「默认代理」时送代理必失败（出口解析不了
+      // 也拨不通 tailnet）。Tailscale 基础设施域名仍留本组。
       'AND,((PROCESS-NAME-WILDCARD,*tailscale*),(DST-PORT,41641)),远控工具',
       'PROCESS-NAME-WILDCARD,*AnyDesk*,远控工具',
       'PROCESS-NAME-WILDCARD,*ToDesk*,远控工具',
@@ -2885,6 +2899,9 @@ function buildDnsAndHostsConfig(config, filteredProxies) {
       '+.org.cn': chinaDNS,
       '+.edu.cn': chinaDNS,
       '+.gov.cn': chinaDNS,
+      // 内网（tailnet）域名恒走系统解析器（MagicDNS，T633）：
+      // 公共/境外 DoH 回答不了 ts.net，送过去必失败。
+      '+.ts.net': ['system'],
     },
     'direct-nameserver': chinaDNS,
     // 直连解析恒走 direct-nameserver（国内口径），不跟随主策略表：
@@ -3313,7 +3330,8 @@ function main(config, context) {
     'dns-hijack': ['0.0.0.0:53'],
     'udp-timeout': 300,
     // 排除本机，避免 127.0.0.1:25500 这类订阅转换器被 TUN 收走后规则集更新 EOF。
-    'route-exclude-address': ['127.0.0.0/8', '::1/128'],
+    // 内网（tailnet）地址段同排除，流量留在 overlay 接口上（T633）。
+    'route-exclude-address': ['127.0.0.0/8', '::1/128', '100.64.0.0/10', 'fd7a:115c:a1e0::/48'],
   };
   if (activeRuleOptions.强制TUN) {
     newConfig['tun'] = tunConfig;

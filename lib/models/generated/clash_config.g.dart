@@ -277,6 +277,7 @@ _Dns _$DnsFromJson(Map<String, dynamic> json) => _Dns(
         'geosite:category-ntp',
         'geosite:geolocation-cn',
         'geosite:connectivity-check',
+        'DOMAIN-SUFFIX,ts.net',
       ],
   fakeIpTtl: (json['fake-ip-ttl'] as num?)?.toInt() ?? 1,
   nameserverPolicy:
@@ -286,6 +287,7 @@ _Dns _$DnsFromJson(Map<String, dynamic> json) => _Dns(
       const {
         'geosite:cn': 'system',
         'geosite:private': 'system',
+        '+.ts.net': 'system',
         '*': 'system',
       },
   nameserver:

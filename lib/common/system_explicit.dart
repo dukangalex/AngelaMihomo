@@ -205,6 +205,13 @@ class SystemExplicitOptions {
       'DOMAIN-SUFFIX,local,DIRECT',
       'DOMAIN-SUFFIX,lan,DIRECT',
       'DOMAIN-SUFFIX,home.arpa,DIRECT',
+      // Intranet (tailnet) space, T633. The core also injects these
+      // unconditionally (built-in exception, not an opt-in); they
+      // are listed here so the LAN-direct option names the full
+      // private/intranet surface it covers.
+      'DOMAIN-SUFFIX,ts.net,DIRECT',
+      'IP-CIDR,100.64.0.0/10,DIRECT,no-resolve',
+      'IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve',
     ],
   ];
 }
