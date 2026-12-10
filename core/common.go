@@ -727,7 +727,12 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, appli
 	// creation fails the setup visibly instead of applying
 	// "successfully" into silent direct.
 	if err := updateListeners(); err != nil {
-		return "", nil, err
+		// The configuration is installed (applied) but the TUN
+		// is down: never let a later identical setup skip past
+		// the retry.
+		lastAppliedSetupKey = ""
+		lastAppliedSetupGlobal = ""
+		return "", prepared.report, true, false, err
 	}
 	tryUnloadGeoData()
 	debug.FreeOSMemory()
