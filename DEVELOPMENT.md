@@ -71,7 +71,7 @@ flutter test test/common/version_test.dart test/common/release_updates_test.dart
 
 - 更新来源固定为本 fork `dukangalex/AngelaMihomo`，不向上游安装包跳转。
 - 先读取 GitHub 最新正式 Release 的元信息与实际资产；API 受限时回退到同仓库的正式版本跳转地址。请求有连接、发送和接收超时，不把预发布当成正式版。
-- 下载按钮只选择对应版本、对应平台后缀的唯一实际资产（现行 `AngelaMihomo-` 名称（兼容旧版 `Bettbox-`、`AngelaBettbox-` 名称））。没有匹配、匹配不唯一、API 回退或只有 debug-preview 时打开该版本页面，不猜测下载地址或换架构。
+- 下载按钮只选择对应版本、对应平台后缀的唯一实际资产（现行 `AngelaMihomo-` 名称（兼容旧版资产名前缀，见代码常量））。没有匹配、匹配不唯一、API 回退或只有 debug-preview 时打开该版本页面，不猜测下载地址或换架构。
 - 同一 fork 修订号的正式版本高于其预览版本：`chain.2 > chain.2-pre.1`；修订号和预览序号继续按数字比较。
 - 测试使用注入的 HTTP adapter，不访问真实订阅、不启动 TUN，也不创建 Release。公开正式 Release 不存在时，不应误报上游有更新。
 
@@ -118,3 +118,14 @@ bash tools/check-regressions.sh core     # Go 普通/race/vet/with_gvisor
 - Go 组覆盖链式配置与回环双 CONNECT 测试、竞态检测、静态检查及 `with_gvisor` 构建标签。Python 组包含签名工具的假 `gh` 夹具（不会上传 secret）与回归入口的失败传播/分组测试。
 - 任一步失败会使该组失败；PR 更新取消同一 PR 的旧检查。无路径过滤，因此只改工作流或文档也不会留下未触发的检查。
 - 本检查不是打包或跨平台验收，不启用系统代理/TUN，不使用真实订阅。保留原有平台限定跳过；Linux 强杀回归不等于真实断电可靠性。分支保护未启用强制检查时，绿灯仍需合并者核对，不把工作流存在等同于合并门禁。
+
+## 发布检查清单（发布说明门槛，T606 接线）
+
+发布说明的唯一正本模板是 `.github/release_template.md`（预览版用 `.github/release_template_pre.md`），写作标准为 T593 定版（分组：变更 / 新功能 / 改进 / 修复 / 性能；一条一个事实；禁用营销词；数字与产物逐项核对）。每版发布必须逐项走完：
+
+1. 发布说明必须从模板起草：复制模板结构逐组填写，空组整组删掉；迁移警告块与双语签名说明保留；内核版本行填写随包内核的实际版本。
+2. 占位符清零：`.github/release_template.md`（或预览版模板）与 `.github/release_highlights.txt` 中的 `TODO_FILL_` 必须全部换成本版文案——构建流水线会检查成稿，残留占位符直接失败，不许绕过。
+3. 频道公告稿同步起草：`release_highlights.txt` 按模板口径（看点 ≤5 条＋行为变更一行）从 Release 正文裁剪，不另写一套说法。
+4. 数据流门槛：本版行为变更已同步进 DATA-FLOW.md 并逐项核对与代码实情一致（T245）；README 中的版本与下载口径与本版实际资产一致（Windows portable 仅 amd64-compatible，见 README 下载表）。
+5. 版本一致：pubspec 版本、tag、发布说明标题三者一致（版本门禁见 build.yaml 的 version-guard）。
+6. 发布后回读：Release 发布后重新打开本页正文回读一遍，核对分组、下载链接与资产列表（链接指向本版实际资产、文件名逐字一致），发现错漏当场修正正文并留痕。

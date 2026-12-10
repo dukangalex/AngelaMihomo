@@ -1,58 +1,73 @@
 <!--
-  发布说明模板：每版必填，不许留空。
-  模板里的占位符必须在打 tag 之前逐项换成本版文案；
-  构建流水线会检查成稿与频道公告稿，残留任何占位符都会直接失败，
-  防止旧版文案再次随新版发出（chain.28 发布说明带旧文的教训）。
-  下载链接中的版本号记号由流水线自动替换，不要改动。
-  本注释块由流水线在成稿时剥除，不会出现在发布正文里。
+  发布说明模板：每版必填，不许留空。本文件是发布说明的唯一正本
+  模板（T593 定版标准，T606 并入本仓）：GitHub Release 正文按此
+  起草，频道公告稿 release_highlights.txt 是其投递版。
+
+  占位与强制：正文中的 TODO_FILL_ 占位符必须在打 tag 之前逐项
+  换成本版文案；构建流水线会检查成稿与频道公告稿，残留任何
+  TODO_FILL_ 直接失败（chain.28 发布说明带旧文的教训）。下载
+  链接中的 VERSION 记号由流水线自动替换，不要改动。本注释块
+  由流水线在成稿时剥除，不会出现在发布正文里。
+
+  写作规矩（T593 定版）：标题就是版本号，不喊口号；正文固定
+  分组、顺序不变——变更、新功能、改进、修复、性能，空组整组
+  删掉；条目从用户视角写，一条一个事实、一句话说完，模块名
+  加粗放句首（模块＝用户能认出的功能区），不写实现细节、内部
+  代号、任务号与内部数字；会打断用户的变更（取消功能、改默
+  认值、升最低系统版本、数据迁移）写进「变更」组并在摘要下
+  另置 ⚠️ 段置前，不许埋进条目里；禁用营销词（重磅、震撼、
+  全新升级、极致、丝滑、焕新登场、敬请期待）与感叹号堆叠；
+  数字（版本号、内核版本、性能数字、文件大小）写前与产物逐
+  项核对；性能组只写有实测数字的条目并注明测试条件，没有实
+  测就不设此组；不写任何私人信息（个人实例地址、私人域名、
+  邮箱、令牌）。迁移警告块与双语签名说明为常驻段，每版保留。
+  频道公告稿 release_highlights.txt：看点最多 5 条＋行为变更
+  一行，全文以本页为准，频道不贴长文。
+
   图片资产规矩：截图等图片入库前一律剥除 EXIF（设备型号、拍摄
   时间、定位等一概不随仓公开），发布前复核 snapshots/ 全量为零
   EXIF（T244）。
   数据流门槛：DATA-FLOW.md 必须已按本版的行为变更同步更新并逐项
   核对与代码实情一致，未更新不得发布（T245）；隐私声明文案与实现
   不符按缺陷处理（见 PRIVACY-GUIDELINES.md 发版门槛）。
-
-  写作规矩（T548 定版，学同行成例 Mihomo / FlClash / Clash Verge
-  Rev）：标题就是版本号，不喊口号；正文固定分组——⚠️ 行为变更、
-  ✨ 新变化、🐞 修复、📦 其他，模板不变、空组整组删掉；条目从
-  用户视角写，一句一个变化（在哪、变了什么、对你有什么不同），
-  不写实现细节、内部代号、任务号与内部数字；每组精选不超过
-  7 条，次要变化合并进「其他」一句带过；会打断用户的变更
-  （取消功能、改默认值、升最低系统版本、数据迁移）必须单独写
-  ⚠️ 段放在最前，不许埋进条目里；emoji 只许出现在分组标题，
-  条目内不撒。频道公告稿 release_highlights.txt 是投递版：
-  看点最多 5 条＋行为变更一行，全文以本页为准，频道不贴长文。
+  发布流程与发布后回读核对见 DEVELOPMENT.md「发布检查清单」。
 -->
 
 # AngelaMihomo vVERSION
 
-⚠️ **一处行为变更**：订阅转换移除了托管版云端转换（一键部署、令牌接入与内置云端转换程序），转换只在设备本地完成，订阅原文不离开设备。此前已部署到自己 Cloudflare 账号的实例不受影响，仍归本人管理，App 不再连接它。
+TODO_FILL_一句话版本摘要：本版最主要的变化，只写事实，不写口号（没有就整行删掉）
+
+⚠️ **行为变更**：TODO_FILL_会打断用户的变更一句话（没有就整段删掉）
 
 > 仍在 chain.25 或更早版本的用户请注意 chain.26 的一次性迁移：应用标识已改为 app.angelamihomo，升级前请先在旧版导出配置、装新版后导入。详见 chain.26 发布说明。
 
-### ✨ 新变化
+### 变更
 
-- 首页、代理、配置、轨迹、设置五个主页，与配置的「独立节点」、轨迹的「日志」连成一条横向页面链，左右滑动逐站到达，点按导航仍可直达任意页；链外页面点按进入、横划返回上一页
-- 订阅转换在生成配置前先预览节点数与代理组名单，确认后才生成；转换失败会按原因给出具体提示（链接失效、内容无法识别等），不再只显示「转换失败」
-- 订阅转换可直接粘贴 YAML 片段、sing-box 节点数组与 base64 包裹的内容进行转换
-- 十二套星座主题的配色区分加大、饱和度收敛为沉稳色调；首页数值与 VPN、系统代理开关的颜色随当前主题变化
-- 配置页的「节点」更名为「独立节点」，与配置主页的节点区区分开
-- 横划切页加了方向与行程判定，竖向滚动时带侧漂、短距离拖动不再误翻页
+- **TODO_FILL_模块** TODO_FILL_下架、移除或行为模式变化，及对存量用户的影响（数据去向、替代路径）
 
-### 🐞 修复
+### 新功能
 
-- 双鱼座深色主题下主色与文字对比度不足，看不清，已修正
+- **TODO_FILL_模块** TODO_FILL_一句话：用户现在能做什么
 
-### 📦 其他
+### 改进
 
-- 订阅转换提速：3000 节点整篇转换耗时由约 1796 ms 降至约 1123 ms（同机实测中位数）
-- 内核 Mihomo 1.19.34，Android、Windows、macOS、Linux 四平台同版
+- **TODO_FILL_模块** TODO_FILL_一句话：已有能力的变化及对用户的影响
+
+### 修复
+
+- **TODO_FILL_模块** TODO_FILL_修了什么问题、什么条件下触发
+
+### 性能
+
+- **TODO_FILL_模块** TODO_FILL_变化＋实测数字与测试条件（无实测数据整组删掉）
 
 ### 签名说明 / Signing
 
 - Windows 安装包暂未签名，安装时 Windows SmartScreen 会提示，请点击"更多信息" → "仍要运行"。
   (Windows installer is currently unsigned. Click "More info" → "Run anyway" on SmartScreen.)
 - 每个安装包都在本页附有 SHA-256 校验值，请核对后安装。
+
+内核：Mihomo vTODO_FILL_内核版本。完整资产见本页 Assets 列表。
 
 ---
 ### ⬇️ Download / 下载链接
@@ -70,8 +85,8 @@
 |:---:|:---|:---|
 | <img src="https://cdn.jsdelivr.net/gh/dukangalex/AngelaMihomo@main/assets/route_svg/Apple.svg" alt="macOS" width="28"/> | macOS 12.0+ | <a href="https://github.com/dukangalex/AngelaMihomo/releases/download/vVERSION/AngelaMihomo-VERSION-macos-arm64.dmg"><img src="https://img.shields.io/badge/DMG-Apple%20Silicon-000000?logo=apple&logoColor=white&style=flat-square&labelColor=222222"></a> <a href="https://github.com/dukangalex/AngelaMihomo/releases/download/vVERSION/AngelaMihomo-VERSION-macos-amd64.dmg"><img src="https://img.shields.io/badge/DMG-Intel%20x64-00A9E0?logo=apple&logoColor=white&style=flat-square&labelColor=222222"></a> |
 | <img src="https://cdn.jsdelivr.net/gh/dukangalex/AngelaMihomo@main/assets/route_svg/Android.svg" alt="Android" width="28"/> | Android 8.0+<br>*(Compatible with Android TV)* |<a href="https://github.com/dukangalex/AngelaMihomo/releases/download/vVERSION/AngelaMihomo-VERSION-android-arm64-v8a.apk"><img src="https://img.shields.io/badge/APK-ARMv8-32AF6A?logo=android&logoColor=white&style=flat-square&labelColor=222222"></a> <a href="https://github.com/dukangalex/AngelaMihomo/releases/download/vVERSION/AngelaMihomo-VERSION-android-x86_64.apk"><img src="https://img.shields.io/badge/APK-x64-32AF6A?logo=android&logoColor=white&style=flat-square&labelColor=222222"></a><br><a href="https://github.com/dukangalex/AngelaMihomo/releases/download/vVERSION/AngelaMihomo-VERSION-android-armeabi-v7a.apk"><img src="https://img.shields.io/badge/APK-ARMv7-32AF6A?logo=android&logoColor=white&style=flat-square&labelColor=222222"></a> <a href="https://github.com/dukangalex/AngelaMihomo/releases/download/vVERSION/AngelaMihomo-VERSION-android-universal.apk"><img src="https://img.shields.io/badge/APK-Universal-32AF6A?logo=android&logoColor=white&style=flat-square&labelColor=222222"></a> |
-| <img src="https://cdn.jsdelivr.net/gh/dukangalex/AngelaMihomo@main/assets/route_svg/Windows.svg" alt="Windows" width="28"/> | Windows 8.1+<br>*(Compatible for Older CPU)* | <a href="https://github.com/dukangalex/AngelaMihomo/releases/download/vVERSION/AngelaMihomo-VERSION-windows-amd64-setup.exe"><img src="https://img.shields.io/badge/Setup-x64-0078D7?logo=windows&logoColor=white&style=flat-square&labelColor=222222"></a> <a href="https://github.com/dukangalex/AngelaMihomo/releases/download/vVERSION/AngelaMihomo-VERSION-windows-arm64-setup.exe"><img src="https://img.shields.io/badge/Setup-ARM64-0078D7?logo=windows&logoColor=white&style=flat-square&labelColor=222222"></a><br><a href="https://github.com/dukangalex/AngelaMihomo/releases/download/vVERSION/AngelaMihomo-VERSION-windows-amd64-compatible-setup.exe"><img src="https://img.shields.io/badge/Setup-Compatible%20x64-555555?logo=windows&logoColor=white&style=flat-square&labelColor=222222"></a> |
-| <img src="https://cdn.jsdelivr.net/gh/dukangalex/AngelaMihomo@main/assets/route_svg/Linux.svg" alt="Linux" width="28"/> | Linux Kernel 5.4+<br>*(Compatible for Older CPU)* | <a href="https://github.com/dukangalex/AngelaMihomo/releases/download/vVERSION/AngelaMihomo-VERSION-linux-amd64.AppImage"><img src="https://img.shields.io/badge/AppImage-x64-f84e29?logo=linux&logoColor=white&style=flat-square&labelColor=222222"></a> <a href="https://github.com/dukangalex/AngelaMihomo/releases/download/vVERSION/AngelaMihomo-VERSION-linux-amd64.deb"><img src="https://img.shields.io/badge/DEB-x64-A81D33?logo=debian&logoColor=white&style=flat-square&labelColor=222222"></a><br><a href="https://github.com/dukangalex/AngelaMihomo/releases/download/vVERSION/AngelaMihomo-VERSION-linux-arm64.deb"><img src="https://img.shields.io/badge/DEB-ARM64-A81D33?logo=debian&logoColor=white&style=flat-square&labelColor=222222"> <a href="https://github.com/dukangalex/AngelaMihomo/releases/download/vVERSION/AngelaMihomo-VERSION-linux-amd64-compatible.deb"><img src="https://img.shields.io/badge/DEB-Compatible%20x64-555555?logo=debian&logoColor=white&style=flat-square&labelColor=222222"></a> |
+| <img src="https://cdn.jsdelivr.net/gh/dukangalex/AngelaMihomo@main/assets/route_svg/Windows.svg" alt="Windows" width="28"/> | Windows 8.1+<br>*(Compatible for Older CPU)* | <a href="https://github.com/dukangalex/AngelaMihomo/releases/download/vVERSION/AngelaMihomo-VERSION-windows-amd64-setup.exe"><img src="https://img.shields.io/badge/Setup-x64-0078D7?logo=windows&logoColor=white&style=flat-square&labelColor=222222"></a> <a href="https://github.com/dukangalex/AngelaMihomo/releases/download/vVERSION/AngelaMihomo-VERSION-windows-arm64-setup.exe"><img src="https://img.shields.io/badge/Setup-ARM64-0078D7?logo=windows&logoColor=white&style=flat-square&labelColor=222222"></a><br><a href="https://github.com/dukangalex/AngelaMihomo/releases/download/vVERSION/AngelaMihomo-VERSION-windows-amd64-compatible-setup.exe"><img src="https://img.shields.io/badge/Setup-Compatible%20x64-555555?logo=windows&logoColor=white&style=flat-square&labelColor=222222"></a> <a href="https://github.com/dukangalex/AngelaMihomo/releases/download/vVERSION/AngelaMihomo-VERSION-windows-amd64-compatible-portable.zip"><img src="https://img.shields.io/badge/Portable-Compatible%20x64-555555?logo=windows&logoColor=white&style=flat-square&labelColor=222222"></a> |
+| <img src="https://cdn.jsdelivr.net/gh/dukangalex/AngelaMihomo@main/assets/route_svg/Linux.svg" alt="Linux" width="28"/> | Linux Kernel 5.4+<br>*(Compatible for Older CPU)* | <a href="https://github.com/dukangalex/AngelaMihomo/releases/download/vVERSION/AngelaMihomo-VERSION-linux-amd64.AppImage"><img src="https://img.shields.io/badge/AppImage-x64-f84e29?logo=linux&logoColor=white&style=flat-square&labelColor=222222"></a> <a href="https://github.com/dukangalex/AngelaMihomo/releases/download/vVERSION/AngelaMihomo-VERSION-linux-amd64.deb"><img src="https://img.shields.io/badge/DEB-x64-A81D33?logo=debian&logoColor=white&style=flat-square&labelColor=222222"></a> <a href="https://github.com/dukangalex/AngelaMihomo/releases/download/vVERSION/AngelaMihomo-VERSION-linux-amd64.rpm"><img src="https://img.shields.io/badge/RPM-x64-A81D33?logo=redhat&logoColor=white&style=flat-square&labelColor=222222"></a><br><a href="https://github.com/dukangalex/AngelaMihomo/releases/download/vVERSION/AngelaMihomo-VERSION-linux-arm64.deb"><img src="https://img.shields.io/badge/DEB-ARM64-A81D33?logo=debian&logoColor=white&style=flat-square&labelColor=222222"> <a href="https://github.com/dukangalex/AngelaMihomo/releases/download/vVERSION/AngelaMihomo-VERSION-linux-amd64-compatible.deb"><img src="https://img.shields.io/badge/DEB-Compatible%20x64-555555?logo=debian&logoColor=white&style=flat-square&labelColor=222222"></a> <a href="https://github.com/dukangalex/AngelaMihomo/releases/download/vVERSION/AngelaMihomo-VERSION-linux-amd64-compatible.rpm"><img src="https://img.shields.io/badge/RPM-Compatible%20x64-555555?logo=redhat&logoColor=white&style=flat-square&labelColor=222222"></a> |
 ---
 </div>
 
