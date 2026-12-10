@@ -55,3 +55,4 @@ export 'morph_action_button.dart';
 export 'icon_sweep_progress.dart';
 export 'first_run_empty_state.dart';
 export 'detent_sheet.dart';
+export 'mini_screen_thumb.dart';

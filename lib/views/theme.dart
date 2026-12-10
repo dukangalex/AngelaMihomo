@@ -900,7 +900,77 @@ class _TextScaleFactorItem extends ConsumerWidget {
             ],
           ),
         ),
+        // T610 item 5 (P2): the sample card under the
+        // slider — a title line, a body line and a
+        // tabular number line rendered at the
+        // effective scale, so the slider's effect is
+        // visible in the sheet instead of only after
+        // leaving it.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: _TextScaleSampleCard(enable: enable, scale: scale),
+        ),
       ],
+    );
+  }
+}
+
+/// T610 item 5 (P2): the text-scale sample card. The
+/// effective factor mirrors ThemeManager's own
+/// computation (the setting's scale clamped to the
+/// guarded band while enabled, the platform default
+/// while not), and the card pins its own MediaQuery
+/// scaler to that factor — the ambient scaler is
+/// replaced, never multiplied — so the three sample
+/// lines always show exactly what the app will
+/// render at the slider's current position. The
+/// sample strings are the setting's own localized
+/// title and description; the number line is digits,
+/// which need no localization.
+class _TextScaleSampleCard extends StatelessWidget {
+  final bool enable;
+  final double scale;
+
+  const _TextScaleSampleCard({required this.enable, required this.scale});
+
+  @override
+  Widget build(BuildContext context) {
+    final effective = enable
+        ? scale.clamp(minTextScale, maxTextScale)
+        : defaultTextScaleFactor;
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return DisabledMask(
+      status: !enable,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerLow,
+          border: Border.all(color: scheme.outlineVariant),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(effective)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(appLocalizations.textScale, style: textTheme.titleMedium),
+              const SizedBox(height: 4),
+              Text(appLocalizations.textScaleDesc, style: textTheme.bodyMedium),
+              const SizedBox(height: 8),
+              Text(
+                '0123456789',
+                style: textTheme.bodyMedium?.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
