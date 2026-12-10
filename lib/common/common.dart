@@ -11,6 +11,7 @@ export 'converter/local_converter.dart';
 export 'converter/local_converter_service.dart';
 export 'datetime.dart';
 export 'error_toast_deduper.dart';
+export 'vpn_rebuild.dart';
 export 'provider_cache_sweep.dart';
 export 'log_file_codec.dart';
 export 'event_log.dart';

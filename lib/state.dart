@@ -70,6 +70,12 @@ class GlobalState {
   DateTime? startTime;
   // Retained across failed/unknown channel results, even when UI time is cleared.
   bool vpnTransitionUnconfirmed = false;
+  // T628: raw Android VPN options fingerprint captured when the
+  // VPN last (re)started — the parameter set the running TUN
+  // was actually built with. A config apply compares the
+  // post-apply fingerprint against this and only rebuilds the
+  // VPN when it moved. Null means unknown, which rebuilds.
+  String? lastVpnOptionsRaw;
   UpdateTasks tasks = [];
   final navigatorKey = GlobalKey<NavigatorState>();
   final backgroundMode = ValueNotifier<bool>(false);
@@ -510,6 +516,13 @@ class GlobalState {
       }
     }
     if (includeVpnService && service != null) vpnTransitionUnconfirmed = false;
+    if (system.isAndroid && includeVpnService) {
+      // Capture the fingerprint the TUN was just built with
+      // (T628). Best-effort: an empty read leaves the baseline
+      // unknown and the next apply rebuilds once, as before.
+      final optionsRaw = await clashCore.getAndroidVpnOptionsRaw();
+      lastVpnOptionsRaw = optionsRaw.isEmpty ? null : optionsRaw;
+    }
     startTime ??= DateTime.now();
     final prefs = await preferences.sharedPreferencesCompleter.future;
     await prefs?.setBool('is_vpn_running', true);

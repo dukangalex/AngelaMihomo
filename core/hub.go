@@ -160,6 +160,12 @@ func handleShutdown() bool {
 		logSubscriber = nil
 	}
 	debug.FreeOSMemory()
+	// The applied configuration is gone with the shutdown; the
+	// next setup must not skip against its key (T628).
+	runLock.Lock()
+	lastAppliedSetupKey = ""
+	lastAppliedSetupGlobal = ""
+	runLock.Unlock()
 	isInit = false
 	return true
 }
@@ -666,6 +672,21 @@ func handleUpdateGeoData(geoType string, geoName string, fn func(value string)) 
 	}()
 }
 
+// verifySeededRuleSets re-runs the bundle preload before a rule
+// provider reloads from disk (T628). The app no longer re-applies
+// the whole profile after a rule update — the provider's own
+// Update swaps the strategy in place — so this is what preserves
+// the T609/T615 guarantee on the manual path: a seeded file that
+// diverged from the signed bundle is restored before its bytes
+// can be loaded, exactly as setup would have done. Caller holds
+// runLock, the same lock setupConfig preloads under.
+func verifySeededRuleSetsLocked(p cp.Provider) {
+	if p.Type() != cp.Rule || currentRawConfig == nil {
+		return
+	}
+	preloadBundledRuleSets(currentRawConfig)
+}
+
 func handleUpdateExternalProvider(providerName string, fn func(value string)) {
 	go func() {
 		externalProvider, exist := externalProviders[providerName]
@@ -673,6 +694,12 @@ func handleUpdateExternalProvider(providerName string, fn func(value string)) {
 			fn("external provider is not exist")
 			return
 		}
+		// Verify seeded files under runLock, then release it for
+		// the update itself: an unseeded HTTP rule provider may
+		// fetch over the network and must not block setup.
+		runLock.Lock()
+		verifySeededRuleSetsLocked(externalProvider)
+		runLock.Unlock()
 		err := externalProvider.Update()
 		if err != nil {
 			fn(err.Error())
@@ -695,6 +722,14 @@ func handleSideLoadExternalProvider(providerName string, data []byte, fn func(va
 		if err != nil {
 			fn(err.Error())
 			return
+		}
+		// A side-loaded seeded rule set is unverified bytes by
+		// definition; bundle authority (T609) restores it and
+		// the provider reloads the verified copy, preserving
+		// the old apply-after-upload outcome without the apply.
+		if externalProvider.Type() == cp.Rule {
+			verifySeededRuleSetsLocked(externalProvider)
+			_ = externalProvider.Update()
 		}
 		fn("")
 	}()
@@ -1356,11 +1391,11 @@ func handleSetupConfig(bytes []byte) *SetupResult {
 	currentSuspendMode = 0
 	toolbox.SuspendTrafficStats(false)
 	suspendModeLock.Unlock()
-	global, report, err := setupConfig(params)
+	global, report, applied, skipped, err := setupConfig(params)
 	if err != nil {
-		return &SetupResult{Message: err.Error()}
+		return &SetupResult{Message: err.Error(), Applied: applied}
 	}
-	result := &SetupResult{Global: global}
+	result := &SetupResult{Global: global, Applied: applied, Skipped: skipped}
 	if report != nil {
 		result.DirectRulesRetargeted = report.directRulesRetargeted
 		result.RuleSetsRestored = report.ruleSetsRestored

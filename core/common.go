@@ -616,7 +616,36 @@ func prepareSetup(params *SetupParams) (*preparedSetup, error) {
 	return &preparedSetup{key: key, rawCfg: rawCfg, cfg: cfg, global: global, report: report}, nil
 }
 
-func setupConfig(params *SetupParams) (global string, report *patchReport, err error) {
+// T628: identity of the last setup that reached ApplyConfig. A
+// repeat setup with the same key (profile bytes, patch, age key,
+// test URL, selection) is a no-op rebuild — on Android it used to
+// stop and restart the whole VPN for nothing. Guarded by runLock;
+// cleared whenever the core shuts down or re-initializes.
+var (
+	lastAppliedSetupKey    string
+	lastAppliedSetupGlobal string
+)
+
+// appliedSetupKey extends setupKey with the selection map, which
+// setupConfig also applies (patchSelectGroup): a selection-only
+// change must not be skipped.
+func appliedSetupKey(params *SetupParams, profile []byte) string {
+	key := setupKey(params, profile)
+	if key == "" {
+		return ""
+	}
+	selected, err := json.Marshal(params.SelectedMap)
+	if err != nil {
+		return ""
+	}
+	hash := sha256.New()
+	hash.Write([]byte(key))
+	hash.Write([]byte{0})
+	hash.Write(selected)
+	return hex.EncodeToString(hash.Sum(nil))
+}
+
+func setupConfig(params *SetupParams) (global string, report *patchReport, applied, skipped bool, err error) {
 	runLock.Lock()
 	defer runLock.Unlock()
 	defer func() {
@@ -625,6 +654,22 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, err e
 			err = fmt.Errorf("panic: %v", r)
 		}
 	}()
+	reason := params.Reason
+	if reason == "" {
+		reason = "unspecified"
+	}
+	// Unchanged-config skip (T628): identical setup inputs mean
+	// the running configuration already is this configuration.
+	// Scripted configs carry no stable key and never skip;
+	// explicit Force setups (geo refresh, restart) never skip.
+	if !params.Force && params.ScriptedConfig == "" && params.ProfilePath != "" &&
+		lastAppliedSetupKey != "" && currentConfig != nil {
+		if buf, readErr := readFile(params.ProfilePath); readErr == nil &&
+			appliedSetupKey(params, buf) == lastAppliedSetupKey {
+			log.Infoln("[APP] setup config skipped (unchanged, reason: %s)", reason)
+			return lastAppliedSetupGlobal, nil, true, true, nil
+		}
+	}
 	cancelDelayBatches()
 
 	constant.DefaultTestURL = params.TestURL
@@ -632,7 +677,7 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, err e
 	prepareStart := time.Now()
 	prepared, err := prepareSetup(params)
 	if err != nil {
-		return "", nil, err
+		return "", nil, false, false, err
 	}
 	if restored := preloadBundledRuleSets(prepared.rawCfg); prepared.report != nil {
 		prepared.report.ruleSetsRestored = restored
@@ -644,6 +689,10 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, err e
 	oldProxies, oldProviders := tunnel.Proxies(), tunnel.Providers()
 	currentConfig = prepared.cfg
 	currentRawConfig = residentRawConfig(prepared.rawCfg)
+	// From here the new configuration is being installed; a
+	// failure past this point may leave partial state, which
+	// the app must treat as fail-closed (T628).
+	applied = true
 	hub.ApplyConfig(currentConfig)
 	closeIdleOutbounds(oldProxies, oldProviders)
 	closeStaleWireGuardOutbounds(oldProxies, oldProviders, tunnel.Proxies(), tunnel.Providers())
@@ -660,13 +709,34 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, err e
 	tryUnloadGeoData()
 	debug.FreeOSMemory()
 	schedulePermissionSync()
+	if prepared.key != "" && params.ScriptedConfig == "" {
+		// Record what is now applied so an identical repeat
+		// setup can skip. prepared.key is setupKey over the
+		// same inputs; extend it with the selection exactly as
+		// appliedSetupKey does.
+		selected, marshalErr := json.Marshal(params.SelectedMap)
+		if marshalErr == nil {
+			hash := sha256.New()
+			hash.Write([]byte(prepared.key))
+			hash.Write([]byte{0})
+			hash.Write(selected)
+			lastAppliedSetupKey = hex.EncodeToString(hash.Sum(nil))
+			lastAppliedSetupGlobal = prepared.global
+		} else {
+			lastAppliedSetupKey = ""
+		}
+	} else {
+		lastAppliedSetupKey = ""
+		lastAppliedSetupGlobal = ""
+	}
 	log.Infoln(
-		"[APP] setup config: prepare %s (reused: %t), apply %s",
+		"[APP] setup config: prepare %s (reused: %t), apply %s (reason: %s)",
 		applyStart.Sub(prepareStart).Round(time.Millisecond),
 		prepared.reused,
 		time.Since(applyStart).Round(time.Millisecond),
+		reason,
 	)
-	return prepared.global, prepared.report, nil
+	return prepared.global, prepared.report, true, false, nil
 }
 
 func UnmarshalJson(data []byte, v any) error {

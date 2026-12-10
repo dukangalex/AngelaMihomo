@@ -92,7 +92,18 @@ var (
 	errTunProtect    = errors.New("vpn socket protection failed")
 	tunHandler       atomic.Pointer[TunHandler]
 	tunLifecycle     tunLifecycleState
+	// tunTransitionRejections counts dials the gate turned away
+	// during a transition (T628). Reported as one summary line
+	// when the gate reopens instead of relying on per-dial raw
+	// errors to tell the story.
+	tunTransitionRejections atomic.Int64
 )
+
+// tunTransitionWait bounds how long a dial parks for the TUN gate
+// to reopen during a transition. A healthy switch settles in well
+// under a second; three seconds absorbs a slow VpnService
+// re-establish without holding health-check goroutines hostage.
+const tunTransitionWait = 3 * time.Second
 
 func init() {
 	dialer.DefaultSocketHook = func(network, address string, conn syscall.RawConn) error {
@@ -101,20 +112,35 @@ func init() {
 		}
 		var gateOpen bool
 		protected := false
-		if err := conn.Control(func(fd uintptr) {
-			gateOpen = tunLifecycle.withRunning(func() bool {
-				handler := tunHandler.Load()
-				if handler == nil {
-					protected = true // non-VPN core run (fd == 0)
+		protect := func() error {
+			return conn.Control(func(fd uintptr) {
+				gateOpen = tunLifecycle.withRunning(func() bool {
+					handler := tunHandler.Load()
+					if handler == nil {
+						protected = true // non-VPN core run (fd == 0)
+						return true
+					}
+					protected = handler.handleProtect(int(fd))
 					return true
-				}
-				protected = handler.handleProtect(int(fd))
-				return true
+				})
 			})
-		}); err != nil {
+		}
+		if err := protect(); err != nil {
 			return err
 		}
 		if !gateOpen {
+			// T628: a transition in flight is not a failure —
+			// park until the gate reopens (or settles stopped)
+			// instead of mass-rejecting every health check and
+			// reconnect that fired during the switch window.
+			if tunLifecycle.waitRunning(tunTransitionWait) {
+				if err := protect(); err != nil {
+					return err
+				}
+			}
+		}
+		if !gateOpen {
+			tunTransitionRejections.Add(1)
 			return errTunTransition
 		}
 		if !protected {
@@ -260,22 +286,31 @@ func handleGetAndroidVpnOptions() string {
 		ipv6Address = state.DefaultIpv6Address
 	}
 	options := state.AndroidVpnOptions{
-		Enable:                state.CurrentState.VpnProps.Enable,
-		Port:                  currentConfig.General.MixedPort,
-		Ipv4Address:           state.DefaultIpv4Address,
-		Ipv6Address:           ipv6Address,
-		AccessControl:         state.CurrentState.VpnProps.AccessControl,
-		SystemProxy:           state.CurrentState.VpnProps.SystemProxy,
-		AllowBypass:           state.CurrentState.VpnProps.AllowBypass,
-		RouteAddress:          currentConfig.General.Tun.RouteAddress,
-		IncludePackage:        currentConfig.General.Tun.IncludePackage,
-		ExcludePackage:        currentConfig.General.Tun.ExcludePackage,
-		RouteMode:             state.CurrentState.VpnProps.RouteMode,
-		BypassDomain:          state.CurrentState.BypassDomain,
-		DnsServerAddress:      state.GetDnsServerAddress(),
-		DozeSuspend:           state.CurrentState.VpnProps.DozeSuspend,
-		DisableIcmpForwarding: currentConfig.General.Tun.DisableICMPForwarding,
-		Mtu:                   uint32(currentConfig.General.Tun.MTU),
+		Enable:                 state.CurrentState.VpnProps.Enable,
+		Port:                   currentConfig.General.MixedPort,
+		Ipv4Address:            state.DefaultIpv4Address,
+		Ipv6Address:            ipv6Address,
+		AccessControl:          state.CurrentState.VpnProps.AccessControl,
+		SystemProxy:            state.CurrentState.VpnProps.SystemProxy,
+		AllowBypass:            state.CurrentState.VpnProps.AllowBypass,
+		RouteAddress:           currentConfig.General.Tun.RouteAddress,
+		IncludePackage:         currentConfig.General.Tun.IncludePackage,
+		ExcludePackage:         currentConfig.General.Tun.ExcludePackage,
+		RouteMode:              state.CurrentState.VpnProps.RouteMode,
+		BypassDomain:           state.CurrentState.BypassDomain,
+		DnsServerAddress:       state.GetDnsServerAddress(),
+		DozeSuspend:            state.CurrentState.VpnProps.DozeSuspend,
+		DisableIcmpForwarding:  currentConfig.General.Tun.DisableICMPForwarding,
+		Mtu:                    uint32(currentConfig.General.Tun.MTU),
+		TunDevice:              currentConfig.General.Tun.Device,
+		TunStack:               currentConfig.General.Tun.Stack.String(),
+		TunDnsMode:             currentConfig.General.Tun.DNSMode,
+		CongestionController:   currentConfig.General.Tun.CongestionController,
+		EndpointIndependentNat: currentConfig.General.Tun.EndpointIndependentNat,
+		IncludeAndroidUser:     currentConfig.General.Tun.IncludeAndroidUser,
+	}
+	for _, prefix := range currentConfig.General.Tun.RouteExcludeAddress {
+		options.RouteExcludeAddress = append(options.RouteExcludeAddress, prefix.String())
 	}
 	data, err := json.Marshal(options)
 	if err != nil {
@@ -356,6 +391,9 @@ func startTUN(fd C.int, callback unsafe.Pointer, epoch C.longlong) bool {
 	if !tunLifecycle.activate(uint64(epoch)) {
 		closeTunHandlerLocked()
 		return false
+	}
+	if rejected := tunTransitionRejections.Swap(0); rejected > 0 {
+		log.Infoln("[APP] tun transition settled: %d dial(s) were rejected while transitioning", rejected)
 	}
 	return true
 }

@@ -3,6 +3,7 @@ package dns
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/netip"
 	"time"
 
@@ -352,7 +353,7 @@ func (r *Resolver) lookupIP(ctx context.Context, host string, dnsType uint16) (i
 		} else if dnsType == D.TypeA && isIPv4 {
 			return []netip.Addr{ip}, nil
 		} else {
-			return []netip.Addr{}, resolver.ErrIPVersion
+			return []netip.Addr{}, fmt.Errorf("%w: %s does not match the requested address family", resolver.ErrIPVersion, host)
 		}
 	}
 

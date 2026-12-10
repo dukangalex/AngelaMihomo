@@ -51,11 +51,30 @@ type SetupParams struct {
 	AgeSecretKey   string            `json:"age-secret-key"`
 	ScriptedConfig string            `json:"scripted-config"`
 	Patch          *PatchParams      `json:"patch"`
+	// Force bypasses the T628 unchanged-config skip. Explicit
+	// setup requests (geo data refresh, TUN enable override,
+	// core restart) set it: their purpose is precisely to make
+	// the core re-read state the setup key does not cover.
+	Force bool `json:"force"`
+	// Reason names why this setup was requested (apply trigger),
+	// logged with the setup line so rebuild frequency can be
+	// attributed instead of guessed from timestamps (T627).
+	Reason string `json:"reason"`
 }
 
 type SetupResult struct {
 	Message string `json:"message"`
 	Global  string `json:"global"`
+	// Applied reports whether the new configuration reached
+	// ApplyConfig (T628). A prepare-stage failure leaves the
+	// previously applied configuration fully intact, so the app
+	// can keep the running VPN on it; a failure at or after
+	// ApplyConfig may leave partial state and must fail closed.
+	Applied bool `json:"applied"`
+	// Skipped reports the T628 unchanged-config skip: the setup
+	// key matched the last applied setup, so nothing was
+	// re-prepared, re-preloaded or re-applied.
+	Skipped bool `json:"skipped"`
 	// DirectRulesRetargeted is the T578 (F5) count: how many of
 	// the profile's own rules the patch retargeted from a direct
 	// target to the default proxy path during this setup.

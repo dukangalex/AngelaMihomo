@@ -112,6 +112,31 @@ refresh cycles.
 - Tests: `component/resource/fetcher_test.go`
   (`TestFetcherFileUpdatedAtStableAcrossUnchangedUpdate`).
 
+### T628 — ip version error names the family mismatch (2026-12-10)
+
+Device log: 465 `dns resolve failed: ip version error` lines with
+no indication of cause. The error fires when a node's literal
+server address contradicts its `ip-version` setting (e.g.
+`ipv6-only` with an IPv4 literal): the dial fails closed, health
+checks keep retrying it, and the bare wording gave the user
+nothing to fix.
+
+- `component/resolver/resolver.go` — `LookupIPv4WithResolver` /
+  `LookupIPv6WithResolver` wrap `ErrIPVersion` with the literal
+  and the requested family (`ip version error: 1.2.3.4 is an
+  IPv4 address, IPv6 was requested`). `errors.Is` behavior is
+  unchanged, so retry suppression still applies.
+- `dns/resolver.go` — `lookupIP` wraps the same way for the
+  A/AAAA literal mismatch.
+- Disposition: the failure itself is correct fail-closed
+  behavior for a contradictory node definition; no dial
+  semantics changed. The fix is diagnosability only.
+- `log/log.go` — the global log level is now `atomic.Int32`.
+  ApplyConfig writes it on every apply while arbitrary
+  goroutines log concurrently (finalizer-driven adapter
+  Close, health checks); repeat applies raced the plain
+  variable under `-race` (found by the T628 skip test).
+
 ### Pre-existing — self-hosted geo data URLs
 
 - `config/config.go` — the default `geox-url` values point at this

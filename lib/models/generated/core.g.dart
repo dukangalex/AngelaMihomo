@@ -13,6 +13,8 @@ _SetupParams _$SetupParamsFromJson(Map<String, dynamic> json) => _SetupParams(
   ageSecretKey: json['age-secret-key'] as String? ?? '',
   scriptedConfig: json['scripted-config'] as String? ?? '',
   patch: json['patch'] as Map<String, dynamic>?,
+  force: json['force'] as bool? ?? false,
+  reason: json['reason'] as String? ?? '',
 );
 
 Map<String, dynamic> _$SetupParamsToJson(_SetupParams instance) =>
@@ -23,11 +25,15 @@ Map<String, dynamic> _$SetupParamsToJson(_SetupParams instance) =>
       'age-secret-key': instance.ageSecretKey,
       'scripted-config': instance.scriptedConfig,
       'patch': instance.patch,
+      'force': instance.force,
+      'reason': instance.reason,
     };
 
 _SetupResult _$SetupResultFromJson(Map<String, dynamic> json) => _SetupResult(
   message: json['message'] as String? ?? '',
   global: json['global'] as String? ?? '',
+  applied: json['applied'] as bool? ?? false,
+  skipped: json['skipped'] as bool? ?? false,
   directRulesRetargeted:
       (json['direct-rules-retargeted'] as num?)?.toInt() ?? 0,
   ruleSetsRestored: (json['rule-sets-restored'] as num?)?.toInt() ?? 0,
@@ -37,6 +43,8 @@ Map<String, dynamic> _$SetupResultToJson(_SetupResult instance) =>
     <String, dynamic>{
       'message': instance.message,
       'global': instance.global,
+      'applied': instance.applied,
+      'skipped': instance.skipped,
       'direct-rules-retargeted': instance.directRulesRetargeted,
       'rule-sets-restored': instance.ruleSetsRestored,
     };
