@@ -79,10 +79,10 @@ BlockHomeData _data() {
     toolboxLabel: '工具箱',
     groupLabel: '节点选择',
     groupName: '默认代理',
-    groupLocation: 'Boulder (Downtown)',
+    groupLocation: 'Example City',
     intranetLabel: '内网 IP',
     intranetValue: maskIntranetIp('192.168.3.8'),
-    intranetFootnote: 'HUAWEI-AX3Pro-5G',
+    intranetFootnote: 'HomeWiFi-5G',
     connectionsLabel: '活跃连接',
     connectionsValue: '31',
     connectionsFootnote: 'TCP 31 · UDP 0',
@@ -92,7 +92,7 @@ BlockHomeData _data() {
     memoryLabel: '内存信息',
     memoryValue: '55.60 MB',
     memoryFootnote: '核心进程占用',
-    nodeName: 'US xtls-reality',
+    nodeName: 'US example-01',
     nodeDelay: '240 ms',
     speedTestLabel: '测速',
     zodiacLabel: '主题',
@@ -104,15 +104,15 @@ BlockHomeData _data() {
     updatedLabel: '更新时间',
     updatedAgo: '2 小时前',
     remainingLabel: '剩余',
-    remainingValue: '929.66 GB',
+    remainingValue: '812.50 GB',
     totalLabel: '总量',
     totalValue: '1024.00 GB',
     expiryLabel: '到期',
-    expiryValue: '2027-11-22 (346 天)',
+    expiryValue: '2028-06-30 (568 天)',
     usedLabel: '已用',
-    usedValue: '94.34 GB (9.2%)',
-    remainingText: '剩余 929.66 GB (90.8%)',
-    remainingPctText: '剩余 90.8%',
+    usedValue: '211.50 GB (20.7%)',
+    remainingText: '剩余 812.50 GB (79.3%)',
+    remainingPctText: '剩余 79.3%',
     downLabel: '下行速率',
     upLabel: '上行速率',
     downRate: '1.24 MB/s',
@@ -381,8 +381,8 @@ void main() {
       expect(subDy, lessThan(tilesDy));
       expect(tilesDy, lessThan(themeDy));
       // T623 declutter: no duplicate used/remaining line.
-      expect(find.textContaining('已用 94.34'), findsNothing);
-      expect(find.textContaining('剩余 929.66 GB (90.8%)'), findsNothing);
+      expect(find.textContaining('已用 211.50'), findsNothing);
+      expect(find.textContaining('剩余 812.50 GB (79.3%)'), findsNothing);
       // T617 (merged, must be reflected): the three
       // stat values render at EQUAL effective size
       // (painted fontSize after the fit shrink), and
@@ -390,10 +390,10 @@ void main() {
       // values.
       double effSize(String text) =>
           tester.widget<Text>(find.text(text).first).style!.fontSize!;
-      final remSize = effSize('929.66 GB');
+      final remSize = effSize('812.50 GB');
       final totSize = effSize('1024.00 GB');
-      final dateSize = effSize('2027-11-22');
-      final daysSize = effSize('(346 天)');
+      final dateSize = effSize('2028-06-30');
+      final daysSize = effSize('(568 天)');
       // ignore: avoid_print
       print(
         'bundle stat sizes $tag: remaining=$remSize '
@@ -403,9 +403,9 @@ void main() {
       expect(dateSize, closeTo(remSize, 0.01), reason: '到期 == 剩余');
       expect(daysSize, closeTo(remSize, 0.01), reason: '天数 == 剩余');
       for (final (label, value) in [
-        ('剩余', '929.66 GB'),
+        ('剩余', '812.50 GB'),
         ('总量', '1024.00 GB'),
-        ('到期', '2027-11-22'),
+        ('到期', '2028-06-30'),
       ]) {
         final labelRect = tester.getRect(find.text(label).first);
         final valueRect = tester.getRect(find.text(value).first);
@@ -513,8 +513,8 @@ void main() {
     // ignore: avoid_print
     print('bundle $kind order: sub=$sub hub=$hub scale=${fit.scale}');
     expect(sub.dx, lessThan(hub.dx), reason: '$kind subscription first');
-    expect(find.textContaining('已用 94.34'), findsNothing);
-    expect(find.textContaining('剩余 929.66 GB (90.8%)'), findsNothing);
+    expect(find.textContaining('已用 211.50'), findsNothing);
+    expect(find.textContaining('剩余 812.50 GB (79.3%)'), findsNothing);
     expect(find.textContaining('192.168.3.8'), findsNothing);
   }
 

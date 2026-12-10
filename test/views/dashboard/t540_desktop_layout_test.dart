@@ -118,7 +118,7 @@ BlockHomeData _fixture({required bool usage, double fontScale = 1.0}) {
     toolboxLabel: '工具箱',
     groupLabel: '节点选择',
     groupName: '默认代理',
-    groupLocation: 'Boulder (Downtown)',
+    groupLocation: 'Example City',
     intranetLabel: '内网 IP',
     intranetValue: '192.16…',
     connectionsLabel: '活跃连接',
@@ -127,7 +127,7 @@ BlockHomeData _fixture({required bool usage, double fontScale = 1.0}) {
     todayTrafficValue: '0.00 B',
     memoryLabel: '内存信息',
     memoryValue: '63.91 MB',
-    nodeName: 'US anytls',
+    nodeName: 'US example-02',
     nodeDelay: '166 ms',
     speedTestLabel: '当前节点',
     zodiacLabel: '星座主题',
@@ -137,15 +137,15 @@ BlockHomeData _fixture({required bool usage, double fontScale = 1.0}) {
     updatedLabel: '更新时间',
     updatedAgo: '10 小时前',
     remainingLabel: usage ? '剩余' : null,
-    remainingValue: usage ? '956.28 GB' : null,
+    remainingValue: usage ? '812.50 GB' : null,
     totalLabel: usage ? '总量' : null,
     totalValue: usage ? '1024.00 GB' : null,
     expiryLabel: usage ? '到期' : null,
-    expiryValue: usage ? '2027-11-22 (351 天)' : null,
+    expiryValue: usage ? '2028-06-30 (568 天)' : null,
     usedLabel: usage ? '已用' : null,
-    usedValue: usage ? '67.72 GB (6.6%)' : null,
-    remainingText: usage ? '剩余 956.28 GB (93.4%)' : null,
-    remainingPctText: usage ? '剩余 93.4%' : null,
+    usedValue: usage ? '211.50 GB (20.7%)' : null,
+    remainingText: usage ? '剩余 812.50 GB (79.3%)' : null,
+    remainingPctText: usage ? '剩余 79.3%' : null,
     downLabel: '下行速率',
     upLabel: '上行速率',
     downRate: usage ? '82.78 KB/s' : '0.00 B/s',
@@ -364,10 +364,10 @@ void main() {
         reason: 'speed rows stay inside the subscription zone',
       );
       _expectFullyShown(tester, 'Mango Network(1)');
-      _expectFullyShown(tester, '956.28 GB');
+      _expectFullyShown(tester, '812.50 GB');
       _expectFullyShown(tester, '1024.00 GB');
-      _expectFullyShown(tester, '2027-11-22');
-      _expectFullyShown(tester, '(351 天)');
+      _expectFullyShown(tester, '2028-06-30');
+      _expectFullyShown(tester, '(568 天)');
       expect(tester.takeException(), isNull);
     });
 
