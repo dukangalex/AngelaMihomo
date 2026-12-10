@@ -77,7 +77,7 @@ func toExternalProvider(p cp.Provider) (*ExternalProvider, error) {
 			Type:             p.Type().String(),
 			VehicleType:      p.VehicleType().String(),
 			Count:            p.Count(),
-			UpdateAt:         time.Now(),
+			UpdateAt:         p.UpdatedAt(),
 			Path:             "",
 			SubscriptionInfo: nil,
 		}, nil

@@ -252,6 +252,15 @@ func (ip *inlineProvider) VehicleType() P.VehicleType {
 	return P.Inline
 }
 
+// UpdatedAt is when this inline provider's payload was built (or
+// last explicitly updated). T619: the app bridge used to stamp
+// time.Now() on every read, so an inline provider's age label
+// never aged past "just now" and every refresh looked like a
+// change.
+func (ip *inlineProvider) UpdatedAt() time.Time {
+	return ip.updateAt
+}
+
 func (ip *inlineProvider) Update() error {
 	// make api update happy
 	ip.updateAt = time.Now()
