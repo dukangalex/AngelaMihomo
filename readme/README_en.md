@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../snapshots/banner.png" alt="Angela Mihomo" width="100%" />
+  <img src="../snapshots/hero.png" alt="Angela Mihomo home screens on phone and desktop (sample data)" width="100%" />
 </p>
 
 <p align="center" dir="ltr">
