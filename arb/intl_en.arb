@@ -1743,5 +1743,21 @@
   "converterImportDone": "Converted and imported as a subscription.",
   "converterPreviewTitle": "Conversion result",
   "converterPreviewNodesLabel": "Nodes",
-  "converterPreviewGroupsLabel": "Proxy groups"
+  "converterPreviewGroupsLabel": "Proxy groups",
+  "toastViewDetail": "View original message",
+  "toastHideDetail": "Hide original message",
+  "coreNodeDnsTunTransition": "Connection failed: the tunnel is switching and DNS resolution did not finish. Try again once the switch completes; if it keeps happening, check the node and your network.",
+  "coreNodeDnsFailed": "Connection failed: DNS resolution failed. Check your network and DNS settings, or try another node.",
+  "coreNodeConnectTimeout": "Connection failed: connecting to the server timed out. The node may be unavailable; try another node or retry later.",
+  "coreNodeConnectRefused": "Connection failed: the server refused the connection. The node may no longer work; try another node.",
+  "coreNodeTlsFailed": "Connection failed: the secure connection (TLS) to the server could not be established. The node configuration may be wrong; check it or try another node.",
+  "coreNodeConnectFailed": "Connection failed: could not reach the server. Check your network, or try another node.",
+  "coreErrorUnknown": "The core reported an error whose cause could not be identified. Expand the original message below to view or copy it.",
+  "coreSocketError": "The local connection to the core ran into a problem. Expand the original message below to view or copy it; if it keeps happening, restart the app.",
+  "vpnStartFailed": "VPN failed to start. Try again in a moment; if it keeps happening, restart the app.",
+  "coreAuthorizeFailed": "Core authorization could not be completed. Expand the original message below for the manual command.",
+  "networkFixFailed": "The network fix setting could not be applied. Expand the original message below to view or copy it.",
+  "processPriorityFailed": "Setting the process priority failed. Expand the original message below to view or copy it.",
+  "clipboardReadFailed": "Reading the clipboard failed. Expand the original message below to view or copy it.",
+  "operationFailedDetail": "The operation failed and the cause could not be identified. Expand the original message below to view or copy it."
 }

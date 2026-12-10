@@ -583,6 +583,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "clipboardDesc": MessageLookupByLibrary.simpleMessage("自动获取剪切板订阅链接"),
     "clipboardExport": MessageLookupByLibrary.simpleMessage("导出剪贴板"),
     "clipboardImport": MessageLookupByLibrary.simpleMessage("剪贴板导入"),
+    "clipboardReadFailed": MessageLookupByLibrary.simpleMessage(
+      "读取剪贴板失败。展开下方原始信息可查看或复制。",
+    ),
     "close": MessageLookupByLibrary.simpleMessage("关闭"),
     "closeAll": MessageLookupByLibrary.simpleMessage("关闭全部"),
     "cloudflareTerms": MessageLookupByLibrary.simpleMessage("Cloudflare 的服务条款"),
@@ -729,13 +732,40 @@ class MessageLookup extends MessageLookupByLibrary {
     "copyLink": MessageLookupByLibrary.simpleMessage("复制链接"),
     "copySuccess": MessageLookupByLibrary.simpleMessage("复制成功"),
     "core": MessageLookupByLibrary.simpleMessage("内核"),
+    "coreAuthorizeFailed": MessageLookupByLibrary.simpleMessage(
+      "未能完成核心授权。展开下方原始信息可查看手动处理命令。",
+    ),
     "coreCapabilityNotEffective": MessageLookupByLibrary.simpleMessage(
       "内核授权未生效：运行中的内核缺少 CAP_NET_ADMIN，TUN 可能无法工作",
     ),
     "coreConnected": MessageLookupByLibrary.simpleMessage("已连接"),
+    "coreErrorUnknown": MessageLookupByLibrary.simpleMessage(
+      "核心报告了一个错误，原因未能识别。展开下方原始信息可查看或复制。",
+    ),
     "coreInfo": MessageLookupByLibrary.simpleMessage("内核信息"),
     "coreMountNosuid": MessageLookupByLibrary.simpleMessage(
       "内核所在文件系统以 nosuid 挂载，文件能力与 setuid 均无法生效",
+    ),
+    "coreNodeConnectFailed": MessageLookupByLibrary.simpleMessage(
+      "连接失败：无法连上服务器。请检查网络，或换一个节点再试。",
+    ),
+    "coreNodeConnectRefused": MessageLookupByLibrary.simpleMessage(
+      "连接失败：服务器拒绝了连接。节点可能已失效，请换一个节点再试。",
+    ),
+    "coreNodeConnectTimeout": MessageLookupByLibrary.simpleMessage(
+      "连接失败：连接服务器超时。节点可能不可用，请换一个节点或稍后再试。",
+    ),
+    "coreNodeDnsFailed": MessageLookupByLibrary.simpleMessage(
+      "连接失败：DNS 解析失败。请检查网络与 DNS 设置，或换一个节点再试。",
+    ),
+    "coreNodeDnsTunTransition": MessageLookupByLibrary.simpleMessage(
+      "连接失败：隧道切换中，DNS 解析未完成。等切换完成后再试；若反复出现，请检查节点与网络。",
+    ),
+    "coreNodeTlsFailed": MessageLookupByLibrary.simpleMessage(
+      "连接失败：与服务器的安全连接（TLS）未能建立。节点配置可能有误，请检查或换一个节点。",
+    ),
+    "coreSocketError": MessageLookupByLibrary.simpleMessage(
+      "与核心的本地连接出现问题。展开下方原始信息可查看或复制；若反复出现，请重启应用。",
     ),
     "coreStatus": MessageLookupByLibrary.simpleMessage("内核负载详情"),
     "coreSuspended": MessageLookupByLibrary.simpleMessage("已挂起"),
@@ -1698,6 +1728,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "networkFix": MessageLookupByLibrary.simpleMessage("网络修复"),
     "networkFixDesc": MessageLookupByLibrary.simpleMessage("修复系统网络检测地球图标问题"),
+    "networkFixFailed": MessageLookupByLibrary.simpleMessage(
+      "网络修复设置失败。展开下方原始信息可查看或复制。",
+    ),
     "networkInterface": MessageLookupByLibrary.simpleMessage("网卡选择"),
     "networkMatch": MessageLookupByLibrary.simpleMessage("网络匹配"),
     "networkMatchHint": MessageLookupByLibrary.simpleMessage(
@@ -1820,6 +1853,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "openDashboard": MessageLookupByLibrary.simpleMessage("打开 Zashboard"),
     "openRouterAdmin": MessageLookupByLibrary.simpleMessage("打开后台网关"),
     "openSettings": MessageLookupByLibrary.simpleMessage("打开设置"),
+    "operationFailedDetail": MessageLookupByLibrary.simpleMessage(
+      "操作失败，原因未能识别。展开下方原始信息可查看或复制。",
+    ),
     "operatorOrAsn": MessageLookupByLibrary.simpleMessage("归属 / ASN"),
     "options": MessageLookupByLibrary.simpleMessage("选项"),
     "organizationDomain": MessageLookupByLibrary.simpleMessage("组织 / 域名"),
@@ -1897,6 +1933,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "privateIp": MessageLookupByLibrary.simpleMessage("私有 / 局域网 IP 地址"),
     "process": MessageLookupByLibrary.simpleMessage("进程"),
     "processPath": MessageLookupByLibrary.simpleMessage("进程路径"),
+    "processPriorityFailed": MessageLookupByLibrary.simpleMessage(
+      "设置进程优先级失败。展开下方原始信息可查看或复制。",
+    ),
     "profile": MessageLookupByLibrary.simpleMessage("配置"),
     "profileAndRules": MessageLookupByLibrary.simpleMessage("配置文件规则"),
     "profileAutoUpdateFailed": m64,
@@ -2492,6 +2531,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "tip": MessageLookupByLibrary.simpleMessage("提示"),
     "titleTooLong": MessageLookupByLibrary.simpleMessage("太长了，最多支持 20 个字符"),
     "tlsPortSniffer": MessageLookupByLibrary.simpleMessage("TLS 端口嗅探"),
+    "toastHideDetail": MessageLookupByLibrary.simpleMessage("收起原始信息"),
+    "toastViewDetail": MessageLookupByLibrary.simpleMessage("查看原始信息"),
     "today": MessageLookupByLibrary.simpleMessage("今日"),
     "todayTraffic": MessageLookupByLibrary.simpleMessage("今日流量"),
     "toggle": MessageLookupByLibrary.simpleMessage("切换"),
@@ -2712,6 +2753,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "vpnDesc": MessageLookupByLibrary.simpleMessage("修改VPN相关设置"),
     "vpnEnableDesc": MessageLookupByLibrary.simpleMessage(
       "通过 VpnService 自动路由系统流量",
+    ),
+    "vpnStartFailed": MessageLookupByLibrary.simpleMessage(
+      "VPN 启动失败。请稍后再试；若反复出现，请重启应用。",
     ),
     "vpnSystemProxyDesc": MessageLookupByLibrary.simpleMessage(
       "为 VpnService 附加 HTTP 代理",
