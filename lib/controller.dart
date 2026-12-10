@@ -156,10 +156,13 @@ class AppController {
     _ref.read(checkIpNumProvider.notifier).add();
   }
 
-  void applyProfileDebounce({bool silence = false}) {
-    debouncer.call(FunctionTag.applyProfile, (silence) {
-      applyProfile(silence: silence);
-    }, args: [silence]);
+  void applyProfileDebounce({
+    bool silence = false,
+    String reason = 'debounced-apply',
+  }) {
+    debouncer.call(FunctionTag.applyProfile, (silence, reason) {
+      applyProfile(silence: silence, reason: reason);
+    }, args: [silence, reason]);
   }
 
   void savePreferencesDebounce() {
@@ -266,6 +269,22 @@ class AppController {
     _cancelDelayTests();
 
     final wasRunning = resumeRunning ?? await _isServiceRunning();
+    // T628: prepare and apply the configuration while the VPN
+    // still runs, so the stop window below contains only the
+    // switch itself — not the ~1.5-1.9 s parse/preload that
+    // used to run with the tunnel down (the profile-switch
+    // full rebuild included). The rebuild decision is deferred
+    // because this restart stops and starts regardless; the
+    // post-stop setup then skips as unchanged. A prepare-stage
+    // failure aborts the restart with the old configuration
+    // and VPN untouched.
+    var preparedWhileRunning = false;
+    if (wasRunning && setupConfig && system.isAndroid) {
+      preparedWhileRunning = await _setupCoreConfig(
+        reason: 'restart-prepare',
+        deferVpnRebuild: true,
+      );
+    }
     // UI run time may already be cleared after a failed transition. Resolve
     // that native cleanup obligation before init/restart can mutate the core.
     if (wasRunning ||
@@ -289,7 +308,16 @@ class AppController {
     }
     await _initCore();
 
-    final configured = setupConfig ? await _setupCoreConfig() : false;
+    final configured = setupConfig
+        ? await _setupCoreConfig(
+            // Already applied above while running: let the
+            // unchanged-config skip make this a no-op. Without
+            // that preparation (desktop process restart, VPN
+            // was stopped) the setup must really run.
+            force: !preparedWhileRunning,
+            reason: 'core-restart',
+          )
+        : false;
     if (setupConfig && !configured) {
       throw StateError('Core configuration was not applied during restart');
     }
@@ -469,19 +497,66 @@ class AppController {
 
   // Must be called with _coreLifecycleLock held (every caller chain —
   // silent/setup/fast-start — enters through a lock-taking entry point).
-  // A failed config/start stays stopped; never resume the failed configuration.
+  //
+  // T628 orchestration: the configuration is prepared and applied
+  // while the VPN keeps running — the TUN listener and its fd
+  // survive ApplyConfig, and the socket gate stays open, so
+  // provider health checks and reconnects dial protected instead
+  // of mass-failing against a closed gate. The VPN is rebuilt
+  // afterwards only when the parameter fingerprint the TUN was
+  // built with actually moved (routes, MTU, packages, stack...);
+  // that switch is the only remaining stop window and contains
+  // no prepare work. A prepare-stage failure leaves the old
+  // configuration fully intact and the VPN stays up on it; a
+  // failure at or after ApplyConfig may leave partial state and
+  // fails closed (stopped), never resuming a failed config.
   Future<T> _withAndroidVpnRebuild<T>(
     Future<T> Function() configure, {
     bool Function(T)? accepted,
+    bool deferVpnRebuild = false,
   }) async {
-    final rebuild = system.isAndroid && await _isServiceRunning();
-    if (system.isAndroid && (rebuild || globalState.vpnTransitionUnconfirmed)) {
-      await globalState.handleStop();
+    final running = system.isAndroid && await _isServiceRunning();
+    if (!running) {
+      if (system.isAndroid && globalState.vpnTransitionUnconfirmed) {
+        await globalState.handleStop();
+      }
+      return configure();
     }
-    final value = await configure();
-    if (rebuild && (accepted == null || accepted(value))) {
-      await globalState.handleStart([updateRunTime, updateTraffic]);
+    final T value;
+    try {
+      value = await configure();
+    } catch (err) {
+      if (applyFailureMustStopVpn(err) &&
+          (await _isServiceRunning() ||
+              globalState.vpnTransitionUnconfirmed)) {
+        await globalState.handleStop();
+      }
+      rethrow;
     }
+    if (deferVpnRebuild || (accepted != null && !accepted(value))) {
+      // Either the caller rebuilds explicitly right after
+      // (core restart), or the configuration was not accepted
+      // and the old one is still in force: no rebuild.
+      return value;
+    }
+    final currentOptions = await clashCore.getAndroidVpnOptionsRaw();
+    if (!vpnRebuildNeededAfterApply(
+      baselineOptions: globalState.lastVpnOptionsRaw,
+      currentOptions: currentOptions,
+    )) {
+      appEventLog.record(
+        'service',
+        'config applied with VPN running; TUN parameters unchanged, '
+            'no rebuild',
+      );
+      return value;
+    }
+    appEventLog.record(
+      'service',
+      'TUN parameters changed; rebuilding VPN after apply',
+    );
+    await globalState.handleStop();
+    await globalState.handleStart([updateRunTime, updateTraffic]);
     return value;
   }
 
@@ -505,12 +580,28 @@ class AppController {
     return globalState.isStart || _ref.read(runTimeProvider.notifier).isStart;
   }
 
-  Future<bool> _setupCoreConfig({bool? enableTun}) => _withAndroidVpnRebuild(
-    () => _setupCoreConfigStopped(enableTun: enableTun),
+  Future<bool> _setupCoreConfig({
+    bool? enableTun,
+    bool force = false,
+    String reason = 'setup',
+    bool deferVpnRebuild = false,
+  }) => _withAndroidVpnRebuild(
+    () => _setupCoreConfigStopped(
+      enableTun: enableTun,
+      // A TUN enable override is itself a parameter change the
+      // setup key may not cover; never skip it.
+      force: force || enableTun != null,
+      reason: reason,
+    ),
     accepted: (value) => value,
+    deferVpnRebuild: deferVpnRebuild,
   );
 
-  Future<bool> _setupCoreConfigStopped({bool? enableTun}) async {
+  Future<bool> _setupCoreConfigStopped({
+    bool? enableTun,
+    bool force = false,
+    String reason = 'setup',
+  }) async {
     final currentProfile = _ref.read(currentProfileProvider);
     if (currentProfile == null) {
       return false;
@@ -527,9 +618,9 @@ class AppController {
     if (realTunEnable == null) return false;
 
     final realPatchConfig = patchConfig.copyWith.tun(enable: realTunEnable);
-    final params = await globalState.getSetupParams(
+    final params = (await globalState.getSetupParams(
       pathConfig: realPatchConfig,
-    );
+    )).copyWith(force: force, reason: reason);
     _cancelDelayTests();
     var result = await clashCore.setupConfig(params);
     var message = result.message;
@@ -564,7 +655,7 @@ class AppController {
             '${currentProfile.label ?? currentProfile.id}: $message',
       );
       await _rollbackTunOnFailure(message);
-      throw message;
+      throw SetupConfigFailure(message, applied: result.applied);
     }
     _applyGlobalSelection(result.global);
     _recordDirectRulesRetargeted(result.directRulesRetargeted);
@@ -805,7 +896,7 @@ class AppController {
       // its linked test read as one continuous measurement
       // instead of the button sitting idle while the apply lands.
       _ref.read(linkedDelayTestArmProvider.notifier).state = profile.id;
-      applyProfileDebounce(silence: true);
+      applyProfileDebounce(silence: true, reason: 'profile-update');
     } finally {
       _updatingProfileIds.remove(profile.id);
     }
@@ -818,7 +909,7 @@ class AppController {
   void setProfileAndAutoApply(Profile profile) {
     _ref.read(profilesProvider.notifier).setProfile(profile);
     if (profile.id == _ref.read(currentProfileIdProvider)) {
-      applyProfileDebounce(silence: true);
+      applyProfileDebounce(silence: true, reason: 'profile-edit');
     }
   }
 
@@ -876,7 +967,7 @@ class AppController {
         if (modified != null && modified == (await file.stat()).modified) {
           return;
         }
-        applyProfileDebounce(silence: true);
+        applyProfileDebounce(silence: true, reason: 'bundle-regenerate');
       } finally {
         _refreshingBundleIds.remove(id);
         final latest = _ref.read(profilesProvider).getProfile(id);
@@ -1026,7 +1117,7 @@ class AppController {
     }
     final current = _ref.read(currentProfileProvider);
     if (current != null && current.runsManagedScript) {
-      applyProfileDebounce(silence: true);
+      applyProfileDebounce(silence: true, reason: 'managed-script-upgrade');
     }
   }
 
@@ -1430,7 +1521,13 @@ class AppController {
   Future<void> setupClashConfig() {
     return _coreLifecycleLock.synchronized(() async {
       await safeRun(() async {
-        final configured = await _setupCoreConfig();
+        // Explicit setup (geo refresh, settings): its purpose
+        // is to make the core re-read state outside the setup
+        // key, so it bypasses the unchanged-config skip.
+        final configured = await _setupCoreConfig(
+          force: true,
+          reason: 'explicit-setup',
+        );
         if (configured) {
           scheduleIdleGc();
         }
@@ -1438,7 +1535,7 @@ class AppController {
     });
   }
 
-  Future<bool> _applyProfile() async {
+  Future<bool> _applyProfile({String reason = 'apply'}) async {
     if (_ref.read(currentProfileProvider) == null) return false;
     // A new apply cycle starts clean: only a measurement THIS
     // reload kills may ask the post-apply step for a re-test.
@@ -1450,7 +1547,8 @@ class AppController {
         onError: (Object e) => commonPrint.debug('requestGc ignored: $e'),
       ),
     );
-    final configured = await _setupCoreConfig();
+    appEventLog.record('apply', 'apply profile (reason: $reason)');
+    final configured = await _setupCoreConfig(reason: reason);
     if (!configured) return false;
     _ref.read(delayDataSourceProvider.notifier).clear();
     _setProviders(await clashCore.getExternalProviders());
@@ -1463,7 +1561,7 @@ class AppController {
   Future<bool> applyProfileChecked() {
     return _coreLifecycleLock.synchronized(() async {
       try {
-        return await _applyProfile();
+        return await _applyProfile(reason: 'checked-apply');
       } catch (err) {
         // T630 M4: summary + expandable detail, never raw core text.
         final parts = failureNoticePartsOf(err);
@@ -1477,13 +1575,65 @@ class AppController {
     });
   }
 
-  Future<void> applyProfile({bool silence = false}) async {
+  // T628 apply coalescing: rapid successive applies (settings
+  // toggles, profile update + bundle regenerate landing
+  // together) used to queue on the lifecycle lock and each run
+  // a full setup. Now a call that arrives while an apply is in
+  // flight only marks the cycle dirty; exactly one trailing
+  // apply runs with the latest state, and every caller awaits
+  // the cycle's completion. The core's unchanged-config skip
+  // makes even that trailing apply cheap when nothing moved.
+  Future<void>? _applyCycle;
+  bool _applyDirty = false;
+  bool _applyDirtySilence = true;
+  String _applyDirtyReason = 'coalesced-apply';
+
+  Future<void> applyProfile({
+    bool silence = false,
+    String reason = 'apply',
+  }) async {
+    final inFlight = _applyCycle;
+    if (inFlight != null) {
+      _applyDirty = true;
+      _applyDirtySilence = _applyDirtySilence && silence;
+      _applyDirtyReason = reason;
+      return inFlight;
+    }
+    final cycle = _runApplyCycle(silence: silence, reason: reason);
+    _applyCycle = cycle;
+    try {
+      await cycle;
+    } finally {
+      if (identical(_applyCycle, cycle)) _applyCycle = null;
+    }
+  }
+
+  Future<void> _runApplyCycle({
+    required bool silence,
+    required String reason,
+  }) async {
+    var currentSilence = silence;
+    var currentReason = reason;
+    while (true) {
+      _applyDirty = false;
+      _applyDirtySilence = true;
+      await _applyProfileOnce(silence: currentSilence, reason: currentReason);
+      if (!_applyDirty) return;
+      currentSilence = _applyDirtySilence;
+      currentReason = _applyDirtyReason;
+    }
+  }
+
+  Future<void> _applyProfileOnce({
+    required bool silence,
+    required String reason,
+  }) async {
     final bool applied;
     try {
       applied = await _coreLifecycleLock.synchronized(() async {
         if (silence) {
           try {
-            return await _applyProfile();
+            return await _applyProfile(reason: reason);
           } catch (err) {
             final parts = failureNoticePartsOf(err);
             globalState.showNotifier(
@@ -1496,7 +1646,7 @@ class AppController {
         }
         var ok = false;
         await safeRun(() async {
-          ok = await _applyProfile();
+          ok = await _applyProfile(reason: reason);
         }, needLoading: true);
         return ok;
       });
@@ -1670,7 +1820,7 @@ class AppController {
             await clashCore.flushDnsCache();
           }
           final appliedId = _ref.read(currentProfileIdProvider);
-          if (!await _applyProfile()) {
+          if (!await _applyProfile(reason: 'profile-switch')) {
             throw StateError('Profile configuration was not applied');
           }
           if (_ref.read(currentProfileIdProvider) == appliedId) {

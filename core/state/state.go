@@ -26,6 +26,18 @@ type AndroidVpnOptions struct {
 	DozeSuspend           bool           `json:"dozeSuspend"`
 	DisableIcmpForwarding bool           `json:"disableIcmpForwarding"`
 	Mtu                   uint32         `json:"mtu"`
+	// T628: TUN listener construction parameters. The Android
+	// VpnService builder ignores these; they ride along so the
+	// app can fingerprint the full set of parameters the running
+	// TUN was built with and skip the VPN rebuild when a config
+	// apply changes none of them.
+	TunDevice              string   `json:"tunDevice"`
+	TunStack               string   `json:"tunStack"`
+	TunDnsMode             string   `json:"tunDnsMode"`
+	CongestionController   string   `json:"congestionController"`
+	EndpointIndependentNat bool     `json:"endpointIndependentNat"`
+	RouteExcludeAddress    []string `json:"routeExcludeAddress"`
+	IncludeAndroidUser     []int    `json:"includeAndroidUser"`
 }
 
 type AccessControl struct {

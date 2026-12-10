@@ -1,3 +1,17 @@
+/// Whether a core error line is a self-recovering TUN transition
+/// rejection (T628). During a VPN switch the socket gate is
+/// closed for well under a second; dials that lose the race log
+/// "tun lifecycle is transitioning" and the next retry succeeds.
+/// Surfacing that raw English line as a toast (the WARP toast in
+/// the 2026-12-10 report) alarms the user about a state that has
+/// already recovered. The log page still receives every line;
+/// only the toast is suppressed. A genuinely stuck transition
+/// surfaces through the VPN state itself and through the
+/// follow-on failures that do not carry this marker.
+bool isSelfRecoveringTransitionError(String payload) {
+  return payload.contains('tun lifecycle is transitioning');
+}
+
 /// Short-window deduper for error toasts fed by the core log stream (T462).
 ///
 /// The core reports a persistent failure once per retry (the T461 zombie

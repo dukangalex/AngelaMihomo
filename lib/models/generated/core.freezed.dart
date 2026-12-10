@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$SetupParams {
 
-@JsonKey(name: 'selected-map') Map<String, String> get selectedMap;@JsonKey(name: 'test-url') String get testUrl;@JsonKey(name: 'profile-path') String get profilePath;@JsonKey(name: 'age-secret-key') String get ageSecretKey;@JsonKey(name: 'scripted-config') String get scriptedConfig; Map<String, dynamic>? get patch;
+@JsonKey(name: 'selected-map') Map<String, String> get selectedMap;@JsonKey(name: 'test-url') String get testUrl;@JsonKey(name: 'profile-path') String get profilePath;@JsonKey(name: 'age-secret-key') String get ageSecretKey;@JsonKey(name: 'scripted-config') String get scriptedConfig; Map<String, dynamic>? get patch; bool get force; String get reason;
 /// Create a copy of SetupParams
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $SetupParamsCopyWith<SetupParams> get copyWith => _$SetupParamsCopyWithImpl<Setu
 @override
 bool operator ==(Object other) {
   final _this = this as SetupParams;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SetupParams&&const DeepCollectionEquality().equals(other.selectedMap, _this.selectedMap)&&(identical(other.testUrl, _this.testUrl) || other.testUrl == _this.testUrl)&&(identical(other.profilePath, _this.profilePath) || other.profilePath == _this.profilePath)&&(identical(other.ageSecretKey, _this.ageSecretKey) || other.ageSecretKey == _this.ageSecretKey)&&(identical(other.scriptedConfig, _this.scriptedConfig) || other.scriptedConfig == _this.scriptedConfig)&&const DeepCollectionEquality().equals(other.patch, _this.patch));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SetupParams&&const DeepCollectionEquality().equals(other.selectedMap, _this.selectedMap)&&(identical(other.testUrl, _this.testUrl) || other.testUrl == _this.testUrl)&&(identical(other.profilePath, _this.profilePath) || other.profilePath == _this.profilePath)&&(identical(other.ageSecretKey, _this.ageSecretKey) || other.ageSecretKey == _this.ageSecretKey)&&(identical(other.scriptedConfig, _this.scriptedConfig) || other.scriptedConfig == _this.scriptedConfig)&&const DeepCollectionEquality().equals(other.patch, _this.patch)&&(identical(other.force, _this.force) || other.force == _this.force)&&(identical(other.reason, _this.reason) || other.reason == _this.reason));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as SetupParams;
-  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.selectedMap),_this.testUrl,_this.profilePath,_this.ageSecretKey,_this.scriptedConfig,const DeepCollectionEquality().hash(_this.patch));
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.selectedMap),_this.testUrl,_this.profilePath,_this.ageSecretKey,_this.scriptedConfig,const DeepCollectionEquality().hash(_this.patch),_this.force,_this.reason);
 }
 
 @override
 String toString() {
   final _this = this as SetupParams;
-  return 'SetupParams(selectedMap: ${_this.selectedMap}, testUrl: ${_this.testUrl}, profilePath: ${_this.profilePath}, ageSecretKey: ${_this.ageSecretKey}, scriptedConfig: ${_this.scriptedConfig}, patch: ${_this.patch})';
+  return 'SetupParams(selectedMap: ${_this.selectedMap}, testUrl: ${_this.testUrl}, profilePath: ${_this.profilePath}, ageSecretKey: ${_this.ageSecretKey}, scriptedConfig: ${_this.scriptedConfig}, patch: ${_this.patch}, force: ${_this.force}, reason: ${_this.reason})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $SetupParamsCopyWith<$Res>  {
   factory $SetupParamsCopyWith(SetupParams value, $Res Function(SetupParams) _then) = _$SetupParamsCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'selected-map') Map<String, String> selectedMap,@JsonKey(name: 'test-url') String testUrl,@JsonKey(name: 'profile-path') String profilePath,@JsonKey(name: 'age-secret-key') String ageSecretKey,@JsonKey(name: 'scripted-config') String scriptedConfig, Map<String, dynamic>? patch
+@JsonKey(name: 'selected-map') Map<String, String> selectedMap,@JsonKey(name: 'test-url') String testUrl,@JsonKey(name: 'profile-path') String profilePath,@JsonKey(name: 'age-secret-key') String ageSecretKey,@JsonKey(name: 'scripted-config') String scriptedConfig, Map<String, dynamic>? patch, bool force, String reason
 });
 
 
@@ -71,7 +71,7 @@ class _$SetupParamsCopyWithImpl<$Res>
 
 /// Create a copy of SetupParams
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? selectedMap = null,Object? testUrl = null,Object? profilePath = null,Object? ageSecretKey = null,Object? scriptedConfig = null,Object? patch = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? selectedMap = null,Object? testUrl = null,Object? profilePath = null,Object? ageSecretKey = null,Object? scriptedConfig = null,Object? patch = freezed,Object? force = null,Object? reason = null,}) {
   return _then(SetupParams(
 selectedMap: null == selectedMap ? _self.selectedMap : selectedMap // ignore: cast_nullable_to_non_nullable
 as Map<String, String>,testUrl: null == testUrl ? _self.testUrl : testUrl // ignore: cast_nullable_to_non_nullable
@@ -79,7 +79,9 @@ as String,profilePath: null == profilePath ? _self.profilePath : profilePath // 
 as String,ageSecretKey: null == ageSecretKey ? _self.ageSecretKey : ageSecretKey // ignore: cast_nullable_to_non_nullable
 as String,scriptedConfig: null == scriptedConfig ? _self.scriptedConfig : scriptedConfig // ignore: cast_nullable_to_non_nullable
 as String,patch: freezed == patch ? _self.patch : patch // ignore: cast_nullable_to_non_nullable
-as Map<String, dynamic>?,
+as Map<String, dynamic>?,force: null == force ? _self.force : force // ignore: cast_nullable_to_non_nullable
+as bool,reason: null == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 
@@ -164,10 +166,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'selected-map')  Map<String, String> selectedMap, @JsonKey(name: 'test-url')  String testUrl, @JsonKey(name: 'profile-path')  String profilePath, @JsonKey(name: 'age-secret-key')  String ageSecretKey, @JsonKey(name: 'scripted-config')  String scriptedConfig,  Map<String, dynamic>? patch)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'selected-map')  Map<String, String> selectedMap, @JsonKey(name: 'test-url')  String testUrl, @JsonKey(name: 'profile-path')  String profilePath, @JsonKey(name: 'age-secret-key')  String ageSecretKey, @JsonKey(name: 'scripted-config')  String scriptedConfig,  Map<String, dynamic>? patch,  bool force,  String reason)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SetupParams() when $default != null:
-return $default(_that.selectedMap,_that.testUrl,_that.profilePath,_that.ageSecretKey,_that.scriptedConfig,_that.patch);case _:
+return $default(_that.selectedMap,_that.testUrl,_that.profilePath,_that.ageSecretKey,_that.scriptedConfig,_that.patch,_that.force,_that.reason);case _:
   return orElse();
 
 }
@@ -185,10 +187,10 @@ return $default(_that.selectedMap,_that.testUrl,_that.profilePath,_that.ageSecre
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'selected-map')  Map<String, String> selectedMap, @JsonKey(name: 'test-url')  String testUrl, @JsonKey(name: 'profile-path')  String profilePath, @JsonKey(name: 'age-secret-key')  String ageSecretKey, @JsonKey(name: 'scripted-config')  String scriptedConfig,  Map<String, dynamic>? patch)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'selected-map')  Map<String, String> selectedMap, @JsonKey(name: 'test-url')  String testUrl, @JsonKey(name: 'profile-path')  String profilePath, @JsonKey(name: 'age-secret-key')  String ageSecretKey, @JsonKey(name: 'scripted-config')  String scriptedConfig,  Map<String, dynamic>? patch,  bool force,  String reason)  $default,) {final _that = this;
 switch (_that) {
 case _SetupParams():
-return $default(_that.selectedMap,_that.testUrl,_that.profilePath,_that.ageSecretKey,_that.scriptedConfig,_that.patch);case _:
+return $default(_that.selectedMap,_that.testUrl,_that.profilePath,_that.ageSecretKey,_that.scriptedConfig,_that.patch,_that.force,_that.reason);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -205,10 +207,10 @@ return $default(_that.selectedMap,_that.testUrl,_that.profilePath,_that.ageSecre
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'selected-map')  Map<String, String> selectedMap, @JsonKey(name: 'test-url')  String testUrl, @JsonKey(name: 'profile-path')  String profilePath, @JsonKey(name: 'age-secret-key')  String ageSecretKey, @JsonKey(name: 'scripted-config')  String scriptedConfig,  Map<String, dynamic>? patch)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'selected-map')  Map<String, String> selectedMap, @JsonKey(name: 'test-url')  String testUrl, @JsonKey(name: 'profile-path')  String profilePath, @JsonKey(name: 'age-secret-key')  String ageSecretKey, @JsonKey(name: 'scripted-config')  String scriptedConfig,  Map<String, dynamic>? patch,  bool force,  String reason)?  $default,) {final _that = this;
 switch (_that) {
 case _SetupParams() when $default != null:
-return $default(_that.selectedMap,_that.testUrl,_that.profilePath,_that.ageSecretKey,_that.scriptedConfig,_that.patch);case _:
+return $default(_that.selectedMap,_that.testUrl,_that.profilePath,_that.ageSecretKey,_that.scriptedConfig,_that.patch,_that.force,_that.reason);case _:
   return null;
 
 }
@@ -220,7 +222,7 @@ return $default(_that.selectedMap,_that.testUrl,_that.profilePath,_that.ageSecre
 @JsonSerializable()
 
 class _SetupParams implements SetupParams {
-  const _SetupParams({@JsonKey(name: 'selected-map') required  Map<String, String> selectedMap, @JsonKey(name: 'test-url') required this.testUrl, @JsonKey(name: 'profile-path') this.profilePath = '', @JsonKey(name: 'age-secret-key') this.ageSecretKey = '', @JsonKey(name: 'scripted-config') this.scriptedConfig = '',  Map<String, dynamic>? patch}): _selectedMap = selectedMap,_patch = patch;
+  const _SetupParams({@JsonKey(name: 'selected-map') required  Map<String, String> selectedMap, @JsonKey(name: 'test-url') required this.testUrl, @JsonKey(name: 'profile-path') this.profilePath = '', @JsonKey(name: 'age-secret-key') this.ageSecretKey = '', @JsonKey(name: 'scripted-config') this.scriptedConfig = '',  Map<String, dynamic>? patch, this.force = false, this.reason = ''}): _selectedMap = selectedMap,_patch = patch;
   factory _SetupParams.fromJson(Map<String, dynamic> json) => _$SetupParamsFromJson(json);
 
  final  Map<String, String> _selectedMap;
@@ -243,6 +245,8 @@ class _SetupParams implements SetupParams {
   return EqualUnmodifiableMapView(value);
 }
 
+@override@JsonKey() final  bool force;
+@override@JsonKey() final  String reason;
 
 /// Create a copy of SetupParams
 /// with the given fields replaced by the non-null parameter values.
@@ -257,18 +261,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SetupParams&&const DeepCollectionEquality().equals(other.selectedMap, _selectedMap)&&(identical(other.testUrl, testUrl) || other.testUrl == testUrl)&&(identical(other.profilePath, profilePath) || other.profilePath == profilePath)&&(identical(other.ageSecretKey, ageSecretKey) || other.ageSecretKey == ageSecretKey)&&(identical(other.scriptedConfig, scriptedConfig) || other.scriptedConfig == scriptedConfig)&&const DeepCollectionEquality().equals(other.patch, _patch));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SetupParams&&const DeepCollectionEquality().equals(other.selectedMap, _selectedMap)&&(identical(other.testUrl, testUrl) || other.testUrl == testUrl)&&(identical(other.profilePath, profilePath) || other.profilePath == profilePath)&&(identical(other.ageSecretKey, ageSecretKey) || other.ageSecretKey == ageSecretKey)&&(identical(other.scriptedConfig, scriptedConfig) || other.scriptedConfig == scriptedConfig)&&const DeepCollectionEquality().equals(other.patch, _patch)&&(identical(other.force, force) || other.force == force)&&(identical(other.reason, reason) || other.reason == reason));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_selectedMap),testUrl,profilePath,ageSecretKey,scriptedConfig,const DeepCollectionEquality().hash(_patch));
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_selectedMap),testUrl,profilePath,ageSecretKey,scriptedConfig,const DeepCollectionEquality().hash(_patch),force,reason);
 }
 
 @override
 String toString() {
-    return 'SetupParams(selectedMap: $selectedMap, testUrl: $testUrl, profilePath: $profilePath, ageSecretKey: $ageSecretKey, scriptedConfig: $scriptedConfig, patch: $patch)';
+    return 'SetupParams(selectedMap: $selectedMap, testUrl: $testUrl, profilePath: $profilePath, ageSecretKey: $ageSecretKey, scriptedConfig: $scriptedConfig, patch: $patch, force: $force, reason: $reason)';
 }
 
 
@@ -279,7 +283,7 @@ abstract mixin class _$SetupParamsCopyWith<$Res> implements $SetupParamsCopyWith
   factory _$SetupParamsCopyWith(_SetupParams value, $Res Function(_SetupParams) _then) = __$SetupParamsCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'selected-map') Map<String, String> selectedMap,@JsonKey(name: 'test-url') String testUrl,@JsonKey(name: 'profile-path') String profilePath,@JsonKey(name: 'age-secret-key') String ageSecretKey,@JsonKey(name: 'scripted-config') String scriptedConfig, Map<String, dynamic>? patch
+@JsonKey(name: 'selected-map') Map<String, String> selectedMap,@JsonKey(name: 'test-url') String testUrl,@JsonKey(name: 'profile-path') String profilePath,@JsonKey(name: 'age-secret-key') String ageSecretKey,@JsonKey(name: 'scripted-config') String scriptedConfig, Map<String, dynamic>? patch, bool force, String reason
 });
 
 
@@ -296,7 +300,7 @@ class __$SetupParamsCopyWithImpl<$Res>
 
 /// Create a copy of SetupParams
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? selectedMap = null,Object? testUrl = null,Object? profilePath = null,Object? ageSecretKey = null,Object? scriptedConfig = null,Object? patch = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? selectedMap = null,Object? testUrl = null,Object? profilePath = null,Object? ageSecretKey = null,Object? scriptedConfig = null,Object? patch = freezed,Object? force = null,Object? reason = null,}) {
   return _then(_SetupParams(
 selectedMap: null == selectedMap ? _self._selectedMap : selectedMap // ignore: cast_nullable_to_non_nullable
 as Map<String, String>,testUrl: null == testUrl ? _self.testUrl : testUrl // ignore: cast_nullable_to_non_nullable
@@ -304,7 +308,9 @@ as String,profilePath: null == profilePath ? _self.profilePath : profilePath // 
 as String,ageSecretKey: null == ageSecretKey ? _self.ageSecretKey : ageSecretKey // ignore: cast_nullable_to_non_nullable
 as String,scriptedConfig: null == scriptedConfig ? _self.scriptedConfig : scriptedConfig // ignore: cast_nullable_to_non_nullable
 as String,patch: freezed == patch ? _self._patch : patch // ignore: cast_nullable_to_non_nullable
-as Map<String, dynamic>?,
+as Map<String, dynamic>?,force: null == force ? _self.force : force // ignore: cast_nullable_to_non_nullable
+as bool,reason: null == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 
@@ -315,7 +321,7 @@ as Map<String, dynamic>?,
 /// @nodoc
 mixin _$SetupResult {
 
- String get message; String get global;@JsonKey(name: 'direct-rules-retargeted') int get directRulesRetargeted;@JsonKey(name: 'rule-sets-restored') int get ruleSetsRestored;
+ String get message; String get global; bool get applied; bool get skipped;@JsonKey(name: 'direct-rules-retargeted') int get directRulesRetargeted;@JsonKey(name: 'rule-sets-restored') int get ruleSetsRestored;
 /// Create a copy of SetupResult
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -329,20 +335,20 @@ $SetupResultCopyWith<SetupResult> get copyWith => _$SetupResultCopyWithImpl<Setu
 @override
 bool operator ==(Object other) {
   final _this = this as SetupResult;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SetupResult&&(identical(other.message, _this.message) || other.message == _this.message)&&(identical(other.global, _this.global) || other.global == _this.global)&&(identical(other.directRulesRetargeted, _this.directRulesRetargeted) || other.directRulesRetargeted == _this.directRulesRetargeted)&&(identical(other.ruleSetsRestored, _this.ruleSetsRestored) || other.ruleSetsRestored == _this.ruleSetsRestored));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SetupResult&&(identical(other.message, _this.message) || other.message == _this.message)&&(identical(other.global, _this.global) || other.global == _this.global)&&(identical(other.applied, _this.applied) || other.applied == _this.applied)&&(identical(other.skipped, _this.skipped) || other.skipped == _this.skipped)&&(identical(other.directRulesRetargeted, _this.directRulesRetargeted) || other.directRulesRetargeted == _this.directRulesRetargeted)&&(identical(other.ruleSetsRestored, _this.ruleSetsRestored) || other.ruleSetsRestored == _this.ruleSetsRestored));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as SetupResult;
-  return Object.hash(runtimeType,_this.message,_this.global,_this.directRulesRetargeted,_this.ruleSetsRestored);
+  return Object.hash(runtimeType,_this.message,_this.global,_this.applied,_this.skipped,_this.directRulesRetargeted,_this.ruleSetsRestored);
 }
 
 @override
 String toString() {
   final _this = this as SetupResult;
-  return 'SetupResult(message: ${_this.message}, global: ${_this.global}, directRulesRetargeted: ${_this.directRulesRetargeted}, ruleSetsRestored: ${_this.ruleSetsRestored})';
+  return 'SetupResult(message: ${_this.message}, global: ${_this.global}, applied: ${_this.applied}, skipped: ${_this.skipped}, directRulesRetargeted: ${_this.directRulesRetargeted}, ruleSetsRestored: ${_this.ruleSetsRestored})';
 }
 
 
@@ -353,7 +359,7 @@ abstract mixin class $SetupResultCopyWith<$Res>  {
   factory $SetupResultCopyWith(SetupResult value, $Res Function(SetupResult) _then) = _$SetupResultCopyWithImpl;
 @useResult
 $Res call({
- String message, String global,@JsonKey(name: 'direct-rules-retargeted') int directRulesRetargeted,@JsonKey(name: 'rule-sets-restored') int ruleSetsRestored
+ String message, String global, bool applied, bool skipped,@JsonKey(name: 'direct-rules-retargeted') int directRulesRetargeted,@JsonKey(name: 'rule-sets-restored') int ruleSetsRestored
 });
 
 
@@ -370,11 +376,13 @@ class _$SetupResultCopyWithImpl<$Res>
 
 /// Create a copy of SetupResult
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? message = null,Object? global = null,Object? directRulesRetargeted = null,Object? ruleSetsRestored = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? message = null,Object? global = null,Object? applied = null,Object? skipped = null,Object? directRulesRetargeted = null,Object? ruleSetsRestored = null,}) {
   return _then(SetupResult(
 message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
 as String,global: null == global ? _self.global : global // ignore: cast_nullable_to_non_nullable
-as String,directRulesRetargeted: null == directRulesRetargeted ? _self.directRulesRetargeted : directRulesRetargeted // ignore: cast_nullable_to_non_nullable
+as String,applied: null == applied ? _self.applied : applied // ignore: cast_nullable_to_non_nullable
+as bool,skipped: null == skipped ? _self.skipped : skipped // ignore: cast_nullable_to_non_nullable
+as bool,directRulesRetargeted: null == directRulesRetargeted ? _self.directRulesRetargeted : directRulesRetargeted // ignore: cast_nullable_to_non_nullable
 as int,ruleSetsRestored: null == ruleSetsRestored ? _self.ruleSetsRestored : ruleSetsRestored // ignore: cast_nullable_to_non_nullable
 as int,
   ));
@@ -461,10 +469,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String message,  String global, @JsonKey(name: 'direct-rules-retargeted')  int directRulesRetargeted, @JsonKey(name: 'rule-sets-restored')  int ruleSetsRestored)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String message,  String global,  bool applied,  bool skipped, @JsonKey(name: 'direct-rules-retargeted')  int directRulesRetargeted, @JsonKey(name: 'rule-sets-restored')  int ruleSetsRestored)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SetupResult() when $default != null:
-return $default(_that.message,_that.global,_that.directRulesRetargeted,_that.ruleSetsRestored);case _:
+return $default(_that.message,_that.global,_that.applied,_that.skipped,_that.directRulesRetargeted,_that.ruleSetsRestored);case _:
   return orElse();
 
 }
@@ -482,10 +490,10 @@ return $default(_that.message,_that.global,_that.directRulesRetargeted,_that.rul
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String message,  String global, @JsonKey(name: 'direct-rules-retargeted')  int directRulesRetargeted, @JsonKey(name: 'rule-sets-restored')  int ruleSetsRestored)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String message,  String global,  bool applied,  bool skipped, @JsonKey(name: 'direct-rules-retargeted')  int directRulesRetargeted, @JsonKey(name: 'rule-sets-restored')  int ruleSetsRestored)  $default,) {final _that = this;
 switch (_that) {
 case _SetupResult():
-return $default(_that.message,_that.global,_that.directRulesRetargeted,_that.ruleSetsRestored);case _:
+return $default(_that.message,_that.global,_that.applied,_that.skipped,_that.directRulesRetargeted,_that.ruleSetsRestored);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -502,10 +510,10 @@ return $default(_that.message,_that.global,_that.directRulesRetargeted,_that.rul
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String message,  String global, @JsonKey(name: 'direct-rules-retargeted')  int directRulesRetargeted, @JsonKey(name: 'rule-sets-restored')  int ruleSetsRestored)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String message,  String global,  bool applied,  bool skipped, @JsonKey(name: 'direct-rules-retargeted')  int directRulesRetargeted, @JsonKey(name: 'rule-sets-restored')  int ruleSetsRestored)?  $default,) {final _that = this;
 switch (_that) {
 case _SetupResult() when $default != null:
-return $default(_that.message,_that.global,_that.directRulesRetargeted,_that.ruleSetsRestored);case _:
+return $default(_that.message,_that.global,_that.applied,_that.skipped,_that.directRulesRetargeted,_that.ruleSetsRestored);case _:
   return null;
 
 }
@@ -517,11 +525,13 @@ return $default(_that.message,_that.global,_that.directRulesRetargeted,_that.rul
 @JsonSerializable()
 
 class _SetupResult implements SetupResult {
-  const _SetupResult({this.message = '', this.global = '', @JsonKey(name: 'direct-rules-retargeted') this.directRulesRetargeted = 0, @JsonKey(name: 'rule-sets-restored') this.ruleSetsRestored = 0});
+  const _SetupResult({this.message = '', this.global = '', this.applied = false, this.skipped = false, @JsonKey(name: 'direct-rules-retargeted') this.directRulesRetargeted = 0, @JsonKey(name: 'rule-sets-restored') this.ruleSetsRestored = 0});
   factory _SetupResult.fromJson(Map<String, dynamic> json) => _$SetupResultFromJson(json);
 
 @override@JsonKey() final  String message;
 @override@JsonKey() final  String global;
+@override@JsonKey() final  bool applied;
+@override@JsonKey() final  bool skipped;
 @override@JsonKey(name: 'direct-rules-retargeted') final  int directRulesRetargeted;
 @override@JsonKey(name: 'rule-sets-restored') final  int ruleSetsRestored;
 
@@ -538,18 +548,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SetupResult&&(identical(other.message, message) || other.message == message)&&(identical(other.global, global) || other.global == global)&&(identical(other.directRulesRetargeted, directRulesRetargeted) || other.directRulesRetargeted == directRulesRetargeted)&&(identical(other.ruleSetsRestored, ruleSetsRestored) || other.ruleSetsRestored == ruleSetsRestored));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SetupResult&&(identical(other.message, message) || other.message == message)&&(identical(other.global, global) || other.global == global)&&(identical(other.applied, applied) || other.applied == applied)&&(identical(other.skipped, skipped) || other.skipped == skipped)&&(identical(other.directRulesRetargeted, directRulesRetargeted) || other.directRulesRetargeted == directRulesRetargeted)&&(identical(other.ruleSetsRestored, ruleSetsRestored) || other.ruleSetsRestored == ruleSetsRestored));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,message,global,directRulesRetargeted,ruleSetsRestored);
+    return Object.hash(runtimeType,message,global,applied,skipped,directRulesRetargeted,ruleSetsRestored);
 }
 
 @override
 String toString() {
-    return 'SetupResult(message: $message, global: $global, directRulesRetargeted: $directRulesRetargeted, ruleSetsRestored: $ruleSetsRestored)';
+    return 'SetupResult(message: $message, global: $global, applied: $applied, skipped: $skipped, directRulesRetargeted: $directRulesRetargeted, ruleSetsRestored: $ruleSetsRestored)';
 }
 
 
@@ -560,7 +570,7 @@ abstract mixin class _$SetupResultCopyWith<$Res> implements $SetupResultCopyWith
   factory _$SetupResultCopyWith(_SetupResult value, $Res Function(_SetupResult) _then) = __$SetupResultCopyWithImpl;
 @override @useResult
 $Res call({
- String message, String global,@JsonKey(name: 'direct-rules-retargeted') int directRulesRetargeted,@JsonKey(name: 'rule-sets-restored') int ruleSetsRestored
+ String message, String global, bool applied, bool skipped,@JsonKey(name: 'direct-rules-retargeted') int directRulesRetargeted,@JsonKey(name: 'rule-sets-restored') int ruleSetsRestored
 });
 
 
@@ -577,11 +587,13 @@ class __$SetupResultCopyWithImpl<$Res>
 
 /// Create a copy of SetupResult
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? message = null,Object? global = null,Object? directRulesRetargeted = null,Object? ruleSetsRestored = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? message = null,Object? global = null,Object? applied = null,Object? skipped = null,Object? directRulesRetargeted = null,Object? ruleSetsRestored = null,}) {
   return _then(_SetupResult(
 message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
 as String,global: null == global ? _self.global : global // ignore: cast_nullable_to_non_nullable
-as String,directRulesRetargeted: null == directRulesRetargeted ? _self.directRulesRetargeted : directRulesRetargeted // ignore: cast_nullable_to_non_nullable
+as String,applied: null == applied ? _self.applied : applied // ignore: cast_nullable_to_non_nullable
+as bool,skipped: null == skipped ? _self.skipped : skipped // ignore: cast_nullable_to_non_nullable
+as bool,directRulesRetargeted: null == directRulesRetargeted ? _self.directRulesRetargeted : directRulesRetargeted // ignore: cast_nullable_to_non_nullable
 as int,ruleSetsRestored: null == ruleSetsRestored ? _self.ruleSetsRestored : ruleSetsRestored // ignore: cast_nullable_to_non_nullable
 as int,
   ));

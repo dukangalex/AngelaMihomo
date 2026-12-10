@@ -140,6 +140,11 @@ class ClashLib extends ClashHandlerInterface with AndroidClashInterface {
   }
 
   @override
+  Future<String> getAndroidVpnOptionsRaw() {
+    return invoke<String>(method: ActionMethod.getAndroidVpnOptions);
+  }
+
+  @override
   Future<bool> updateDns(String value) {
     return invoke<bool>(method: ActionMethod.updateDns, data: value);
   }

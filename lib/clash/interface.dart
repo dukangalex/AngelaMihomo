@@ -174,6 +174,14 @@ mixin AndroidClashInterface {
 
   Future<AndroidVpnOptions?> getAndroidVpnOptions();
 
+  /// The core's Android VPN options as the raw JSON string it
+  /// produced (T628). Compared verbatim before/after a config
+  /// apply to decide whether the running TUN must be rebuilt;
+  /// raw comparison covers fields the Dart model does not
+  /// declare (TUN listener parameters ride along for exactly
+  /// this fingerprint).
+  Future<String> getAndroidVpnOptionsRaw();
+
   Future<String> getCurrentProfileName();
 
   Future<DateTime?> getRunTime();
