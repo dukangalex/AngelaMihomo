@@ -39,6 +39,7 @@ extension BuildContextExtension on BuildContext {
     VoidCallback? onAction,
     String? actionLabel,
     bool showCountdown = false,
+    String? detail,
   }) {
     return findAncestorStateOfType<MessageManagerState>()?.message(
       text,
@@ -46,26 +47,38 @@ extension BuildContextExtension on BuildContext {
       onAction: onAction,
       actionLabel: actionLabel,
       showCountdown: showCountdown,
+      detail: detail,
     );
   }
 
-  void showSnackBar(String message, {SnackBarAction? action}) {
-    final width = viewWidth;
-    EdgeInsets margin;
-    if (width < 600) {
-      margin = const EdgeInsets.only(bottom: 16, right: 16, left: 16);
-    } else {
-      margin = EdgeInsets.only(bottom: 16, left: 16, right: width - 316);
-    }
-    ScaffoldMessenger.of(this).showSnackBar(
-      SnackBar(
-        action: action,
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(milliseconds: 1500),
-        margin: margin,
-      ),
+  /// T625: one prompt surface only — the former bottom SnackBar
+  /// now routes through the top-anchored toast like every other
+  /// notice, so no prompt covers page content at the bottom.
+  void showSnackBar(
+    String message, {
+    SnackBarAction? action,
+    ToastKind kind = ToastKind.info,
+    String? detail,
+  }) {
+    final shown = showNotifier(
+      message,
+      kind: kind,
+      detail: detail,
+      onAction: action?.onPressed,
+      actionLabel: action?.label,
     );
+    if (shown == null) {
+      // No MessageManager ancestor (isolated harnesses only; the
+      // app root always installs one) — fall back to a SnackBar
+      // so the notice is never silently dropped.
+      ScaffoldMessenger.of(this).showSnackBar(
+        SnackBar(
+          action: action,
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   Size get appSize {

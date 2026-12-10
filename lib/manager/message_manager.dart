@@ -6,6 +6,7 @@ import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/widgets/text.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _lightShadows = [
@@ -43,7 +44,13 @@ class _ToastEntry {
   Duration remaining;
   bool exiting = false;
 
-  _ToastEntry(this.message, this.kind) : remaining = message.duration;
+  /// Original (redacted) failure text behind the plain-language
+  /// summary, expandable and copyable in the card (T625). Null for
+  /// ordinary notices, which show their text alone as before.
+  String? detail;
+
+  _ToastEntry(this.message, this.kind, {this.detail})
+    : remaining = message.duration;
 
   String get id => message.id;
   bool get isLoading => kind == ToastKind.loading;
@@ -52,15 +59,20 @@ class _ToastEntry {
 /// Lucian UX/UI Prompt #070 · MIT License
 ///
 /// The app's notifier surface, rebuilt as the #070 stacking toast:
-/// a new toast rises from the bottom to the front while earlier
-/// ones tuck behind it (14px steps, 6% scale per step, hidden past
-/// the second). Only the front toast's countdown runs — its length
+/// a new toast drops in at the front while earlier ones tuck
+/// behind it (14px steps, 6% scale per step, hidden past the
+/// second). Only the front toast's countdown runs — its length
 /// is the message's own duration — shown as a shrinking bar in its
 /// kind colour; tapping the stack (or long-pressing) fans it out
 /// into a list and pauses the countdown. A toast can be swiped
 /// sideways past 90px to dismiss just that one, or closed with its
 /// × button. The previous single-toast behaviour is replaced, not
 /// layered: every message still arrives, in order, none is dropped.
+///
+/// T625 (user directive 2026-12-10): the stack anchors at the TOP,
+/// below the status bar and the header band, instead of the
+/// bottom where it covered page content and fought the bottom
+/// bar. Timing, queueing and dismissal are unchanged.
 class MessageManager extends StatefulWidget {
   final Widget child;
 
@@ -74,6 +86,10 @@ class MessageManagerState extends State<MessageManager> {
   final List<_ToastEntry> _entries = [];
   final Map<String, double> _heights = {};
   bool _expanded = false;
+
+  /// Entry whose original-message detail is open; its countdown
+  /// pauses while the user reads or copies it.
+  String? _detailOpenId;
   Timer? _ticker;
 
   @override
@@ -88,6 +104,7 @@ class MessageManagerState extends State<MessageManager> {
     VoidCallback? onAction,
     String? actionLabel,
     bool showCountdown = false,
+    String? detail,
   }) async {
     if (_entries.any((e) => e.message.text == text)) {
       return;
@@ -103,6 +120,7 @@ class MessageManagerState extends State<MessageManager> {
         showCountdown: showCountdown,
       ),
       kind,
+      detail: detail,
     );
     setState(() {
       _entries.add(entry);
@@ -134,7 +152,12 @@ class MessageManagerState extends State<MessageManager> {
 
   /// Turns a loading toast into its final kind (and optionally a
   /// final text) in place; its auto-dismiss countdown starts now.
-  void resolveMessage(String id, {required ToastKind kind, String? text}) {
+  void resolveMessage(
+    String id, {
+    required ToastKind kind,
+    String? text,
+    String? detail,
+  }) {
     final index = _entries.indexWhere((e) => e.id == id);
     if (index < 0) return;
     setState(() {
@@ -143,6 +166,7 @@ class MessageManagerState extends State<MessageManager> {
       if (text != null) {
         entry.message = entry.message.copyWith(text: text);
       }
+      if (detail != null) entry.detail = detail;
       entry.remaining = entry.message.duration;
     });
   }
@@ -155,6 +179,7 @@ class MessageManagerState extends State<MessageManager> {
         return;
       }
       if (_expanded) return;
+      if (_detailOpenId != null) return;
       final front = _entries.last;
       if (front.isLoading || front.exiting) return;
       front.remaining -= const Duration(milliseconds: 50);
@@ -170,6 +195,7 @@ class MessageManagerState extends State<MessageManager> {
     setState(() {
       _entries.remove(entry);
       _heights.remove(entry.id);
+      if (_detailOpenId == entry.id) _detailOpenId = null;
       if (_entries.length <= 1) _expanded = false;
     });
   }
@@ -201,7 +227,15 @@ class MessageManagerState extends State<MessageManager> {
   Widget build(BuildContext context) {
     final isMobile =
         utils.getViewMode(MediaQuery.sizeOf(context).width) == ViewMode.mobile;
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    // T625 top anchor: clear of the status bar, below the header
+    // band — the desktop window header (kHeaderHeight) plus, in
+    // mobile view, the page title bar (kToolbarHeight) — so the
+    // toast never sits on the title row's tap targets.
+    final topInset =
+        MediaQuery.paddingOf(context).top +
+        kHeaderHeight +
+        (isMobile ? kToolbarHeight : 0) +
+        8;
     return Stack(
       children: [
         widget.child,
@@ -209,9 +243,9 @@ class MessageManagerState extends State<MessageManager> {
           Positioned(
             left: 16,
             right: 16,
-            bottom: bottomInset + 16,
+            top: topInset,
             child: Align(
-              alignment: Alignment.bottomCenter,
+              alignment: Alignment.topCenter,
               child: ConstrainedBox(
                 constraints: BoxConstraints(
                   maxWidth: isMobile ? double.infinity : 500,
@@ -256,36 +290,36 @@ class MessageManagerState extends State<MessageManager> {
   Widget _buildCard(BuildContext context, int index) {
     final count = _entries.length;
     final entry = _entries[index];
-    // Stack index: 0 is the front (newest, at the bottom), growing
-    // upwards as toasts tuck behind it.
+    // Stack index: 0 is the front (newest, at the top), growing
+    // downwards as toasts tuck behind it.
     final stackIndex = count - 1 - index;
     final isFront = stackIndex == 0;
-    double offsetFromBottom;
+    double offsetFromTop;
     if (_expanded) {
       var acc = 0.0;
       for (var i = 0; i < stackIndex; i++) {
         acc += (_heights[_entries[count - 1 - i].id] ?? 68) + 8;
       }
-      offsetFromBottom = acc;
+      offsetFromTop = acc;
     } else {
-      offsetFromBottom = stackIndex * 14.0;
+      offsetFromTop = stackIndex * 14.0;
     }
     final scale = _expanded ? 1.0 : 1 - stackIndex * 0.06;
     final hidden = !_expanded && stackIndex > 2;
     return Positioned(
       left: 0,
       right: 0,
-      bottom: 0,
+      top: 0,
       child: TweenAnimationBuilder<double>(
-        tween: Tween<double>(end: offsetFromBottom),
+        tween: Tween<double>(end: offsetFromTop),
         duration: const Duration(milliseconds: 500),
         curve: AppCurves.springBack,
         builder: (context, offset, child) {
           return Transform.translate(
-            offset: Offset(0, -offset),
+            offset: Offset(0, offset),
             child: Transform.scale(
               scale: scale,
-              alignment: Alignment.bottomCenter,
+              alignment: Alignment.topCenter,
               child: AnimatedOpacity(
                 duration: const Duration(milliseconds: 350),
                 opacity: hidden ? 0 : 1,
@@ -317,6 +351,9 @@ class MessageManagerState extends State<MessageManager> {
               setState(() => _expanded = true);
             }
           },
+          onDetailToggled: (open) {
+            setState(() => _detailOpenId = open ? entry.id : null);
+          },
         ),
       ),
     );
@@ -333,6 +370,7 @@ class _ToastCard extends StatefulWidget {
   final VoidCallback onClose;
   final VoidCallback onTapStack;
   final VoidCallback onLongPress;
+  final ValueChanged<bool> onDetailToggled;
 
   const _ToastCard({
     super.key,
@@ -345,6 +383,7 @@ class _ToastCard extends StatefulWidget {
     required this.onClose,
     required this.onTapStack,
     required this.onLongPress,
+    required this.onDetailToggled,
   });
 
   @override
@@ -357,6 +396,7 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
   double _dx = 0;
   bool _dragging = false;
   double _exitDirection = 0;
+  bool _detailOpen = false;
 
   _ToastEntry get entry => widget.entry;
 
@@ -417,12 +457,13 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
           opacity: (_enter.value.clamp(0.0, 1.0) * swipeOpacity * exitOpacity)
               .clamp(0.0, 1.0),
           child: Transform.translate(
-            offset: Offset(_dx, 90 * (1 - t)),
+            // T625: enters dropping from above the top anchor.
+            offset: Offset(_dx, -90 * (1 - t)),
             child: Transform.rotate(
               angle: _exitDirection * 0.14 * _swipe.value,
               child: Transform.scale(
                 scale: 0.9 + 0.1 * t,
-                alignment: Alignment.bottomCenter,
+                alignment: Alignment.topCenter,
                 child: child,
               ),
             ),
@@ -480,13 +521,22 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
                                 duration: entry.message.duration,
                               ),
                             Expanded(
-                              child: EmojiText(
-                                entry.message.text,
-                                style: context.textTheme.bodyMedium?.copyWith(
-                                  color: colorScheme.onSurface,
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 14,
-                                ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  EmojiText(
+                                    entry.message.text,
+                                    style: context.textTheme.bodyMedium
+                                        ?.copyWith(
+                                          color: colorScheme.onSurface,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 14,
+                                        ),
+                                  ),
+                                  if (entry.detail != null)
+                                    _buildDetail(context),
+                                ],
                               ),
                             ),
                             if (entry.message.actionLabel != null &&
@@ -563,6 +613,96 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
           ),
         ),
       ),
+    );
+  }
+
+  /// T625: the original failure text behind the summary —
+  /// collapsed by default, expandable to read in full and
+  /// copyable; opening it pauses the countdown (reported up).
+  Widget _buildDetail(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final detail = entry.detail!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextButton(
+              onPressed: () {
+                setState(() => _detailOpen = !_detailOpen);
+                widget.onDetailToggled(_detailOpen);
+              },
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, 28),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                padding: EdgeInsets.zero,
+                foregroundColor: colorScheme.onSurfaceVariant,
+                textStyle: context.textTheme.labelMedium?.copyWith(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _detailOpen
+                        ? appLocalizations.toastHideDetail
+                        : appLocalizations.toastViewDetail,
+                  ),
+                  Icon(
+                    _detailOpen ? Icons.expand_less : Icons.expand_more,
+                    size: 16,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 4),
+            IconButton(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: detail));
+              },
+              iconSize: 14,
+              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+              padding: EdgeInsets.zero,
+              color: colorScheme.onSurfaceVariant,
+              tooltip: appLocalizations.copy,
+              icon: const Icon(Icons.copy_outlined),
+            ),
+          ],
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 250),
+          alignment: Alignment.topCenter,
+          child: !_detailOpen
+              ? const SizedBox(width: double.infinity)
+              : Container(
+                  width: double.infinity,
+                  constraints: const BoxConstraints(maxHeight: 180),
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerHighest.withValues(
+                      alpha: 0.55,
+                    ),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: SingleChildScrollView(
+                    child: SelectionArea(
+                      child: Text(
+                        detail,
+                        style: context.textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                          fontSize: 12,
+                          height: 1.45,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+        ),
+      ],
     );
   }
 

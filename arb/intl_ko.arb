@@ -1743,5 +1743,21 @@
   "converterImportDone": "Converted and imported as a subscription.",
   "converterPreviewTitle": "Conversion result",
   "converterPreviewNodesLabel": "Nodes",
-  "converterPreviewGroupsLabel": "Proxy groups"
+  "converterPreviewGroupsLabel": "Proxy groups",
+  "toastViewDetail": "원본 메시지 보기",
+  "toastHideDetail": "원본 메시지 숨기기",
+  "coreNodeDnsTunTransition": "연결 실패: 터널 전환 중이라 DNS 해석이 완료되지 않았습니다. 전환이 끝난 뒤 다시 시도하세요. 반복되면 노드와 네트워크를 확인하세요.",
+  "coreNodeDnsFailed": "연결 실패: DNS 해석에 실패했습니다. 네트워크와 DNS 설정을 확인하거나 다른 노드를 시도하세요.",
+  "coreNodeConnectTimeout": "연결 실패: 서버 연결 시간이 초과되었습니다. 노드를 사용할 수 없을 수 있습니다. 다른 노드를 시도하거나 나중에 다시 시도하세요.",
+  "coreNodeConnectRefused": "연결 실패: 서버가 연결을 거부했습니다. 노드가 더 이상 작동하지 않을 수 있습니다. 다른 노드를 시도하세요.",
+  "coreNodeTlsFailed": "연결 실패: 서버와의 보안 연결(TLS)을 맺지 못했습니다. 노드 구성이 잘못되었을 수 있습니다. 확인하거나 다른 노드를 시도하세요.",
+  "coreNodeConnectFailed": "연결 실패: 서버에 닿지 못했습니다. 네트워크를 확인하거나 다른 노드를 시도하세요.",
+  "coreErrorUnknown": "코어가 원인을 확인할 수 없는 오류를 보고했습니다. 아래 원본 메시지를 펼쳐 보거나 복사할 수 있습니다.",
+  "coreSocketError": "코어와의 로컬 연결에 문제가 생겼습니다. 아래 원본 메시지를 펼쳐 보거나 복사할 수 있습니다. 반복되면 앱을 다시 시작하세요.",
+  "vpnStartFailed": "VPN 시작에 실패했습니다. 잠시 후 다시 시도하세요. 반복되면 앱을 다시 시작하세요.",
+  "coreAuthorizeFailed": "코어 권한 부여를 완료하지 못했습니다. 아래 원본 메시지를 펼치면 수동 명령을 볼 수 있습니다.",
+  "networkFixFailed": "네트워크 복구 설정을 적용하지 못했습니다. 아래 원본 메시지를 펼쳐 보거나 복사할 수 있습니다.",
+  "processPriorityFailed": "프로세스 우선순위 설정에 실패했습니다. 아래 원본 메시지를 펼쳐 보거나 복사할 수 있습니다.",
+  "clipboardReadFailed": "클립보드 읽기에 실패했습니다. 아래 원본 메시지를 펼쳐 보거나 복사할 수 있습니다.",
+  "operationFailedDetail": "작업에 실패했고 원인을 확인할 수 없습니다. 아래 원본 메시지를 펼쳐 보거나 복사할 수 있습니다."
 }

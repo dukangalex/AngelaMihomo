@@ -15088,6 +15088,166 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `View original message`
+  String get toastViewDetail {
+    return Intl.message(
+      'View original message',
+      name: 'toastViewDetail',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hide original message`
+  String get toastHideDetail {
+    return Intl.message(
+      'Hide original message',
+      name: 'toastHideDetail',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection failed: the tunnel is switching and DNS resolution did not finish. Try again once the switch completes; if it keeps happening, check the node and your network.`
+  String get coreNodeDnsTunTransition {
+    return Intl.message(
+      'Connection failed: the tunnel is switching and DNS resolution did not finish. Try again once the switch completes; if it keeps happening, check the node and your network.',
+      name: 'coreNodeDnsTunTransition',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection failed: DNS resolution failed. Check your network and DNS settings, or try another node.`
+  String get coreNodeDnsFailed {
+    return Intl.message(
+      'Connection failed: DNS resolution failed. Check your network and DNS settings, or try another node.',
+      name: 'coreNodeDnsFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection failed: connecting to the server timed out. The node may be unavailable; try another node or retry later.`
+  String get coreNodeConnectTimeout {
+    return Intl.message(
+      'Connection failed: connecting to the server timed out. The node may be unavailable; try another node or retry later.',
+      name: 'coreNodeConnectTimeout',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection failed: the server refused the connection. The node may no longer work; try another node.`
+  String get coreNodeConnectRefused {
+    return Intl.message(
+      'Connection failed: the server refused the connection. The node may no longer work; try another node.',
+      name: 'coreNodeConnectRefused',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection failed: the secure connection (TLS) to the server could not be established. The node configuration may be wrong; check it or try another node.`
+  String get coreNodeTlsFailed {
+    return Intl.message(
+      'Connection failed: the secure connection (TLS) to the server could not be established. The node configuration may be wrong; check it or try another node.',
+      name: 'coreNodeTlsFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection failed: could not reach the server. Check your network, or try another node.`
+  String get coreNodeConnectFailed {
+    return Intl.message(
+      'Connection failed: could not reach the server. Check your network, or try another node.',
+      name: 'coreNodeConnectFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The core reported an error whose cause could not be identified. Expand the original message below to view or copy it.`
+  String get coreErrorUnknown {
+    return Intl.message(
+      'The core reported an error whose cause could not be identified. Expand the original message below to view or copy it.',
+      name: 'coreErrorUnknown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The local connection to the core ran into a problem. Expand the original message below to view or copy it; if it keeps happening, restart the app.`
+  String get coreSocketError {
+    return Intl.message(
+      'The local connection to the core ran into a problem. Expand the original message below to view or copy it; if it keeps happening, restart the app.',
+      name: 'coreSocketError',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `VPN failed to start. Try again in a moment; if it keeps happening, restart the app.`
+  String get vpnStartFailed {
+    return Intl.message(
+      'VPN failed to start. Try again in a moment; if it keeps happening, restart the app.',
+      name: 'vpnStartFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Core authorization could not be completed. Expand the original message below for the manual command.`
+  String get coreAuthorizeFailed {
+    return Intl.message(
+      'Core authorization could not be completed. Expand the original message below for the manual command.',
+      name: 'coreAuthorizeFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The network fix setting could not be applied. Expand the original message below to view or copy it.`
+  String get networkFixFailed {
+    return Intl.message(
+      'The network fix setting could not be applied. Expand the original message below to view or copy it.',
+      name: 'networkFixFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Setting the process priority failed. Expand the original message below to view or copy it.`
+  String get processPriorityFailed {
+    return Intl.message(
+      'Setting the process priority failed. Expand the original message below to view or copy it.',
+      name: 'processPriorityFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reading the clipboard failed. Expand the original message below to view or copy it.`
+  String get clipboardReadFailed {
+    return Intl.message(
+      'Reading the clipboard failed. Expand the original message below to view or copy it.',
+      name: 'clipboardReadFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The operation failed and the cause could not be identified. Expand the original message below to view or copy it.`
+  String get operationFailedDetail {
+    return Intl.message(
+      'The operation failed and the cause could not be identified. Expand the original message below to view or copy it.',
+      name: 'operationFailedDetail',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

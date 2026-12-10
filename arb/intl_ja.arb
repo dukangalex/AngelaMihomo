@@ -1743,5 +1743,21 @@
   "converterImportDone": "Converted and imported as a subscription.",
   "converterPreviewTitle": "Conversion result",
   "converterPreviewNodesLabel": "Nodes",
-  "converterPreviewGroupsLabel": "Proxy groups"
+  "converterPreviewGroupsLabel": "Proxy groups",
+  "toastViewDetail": "元のメッセージを表示",
+  "toastHideDetail": "元のメッセージを隠す",
+  "coreNodeDnsTunTransition": "接続に失敗しました：トンネル切替中で DNS 解決が完了しませんでした。切替完了後に再試行してください。繰り返す場合はノードとネットワークを確認してください。",
+  "coreNodeDnsFailed": "接続に失敗しました：DNS 解決に失敗しました。ネットワークと DNS 設定を確認するか、別のノードを試してください。",
+  "coreNodeConnectTimeout": "接続に失敗しました：サーバーへの接続がタイムアウトしました。ノードが利用できない可能性があります。別のノードを試すか、後で再試行してください。",
+  "coreNodeConnectRefused": "接続に失敗しました：サーバーが接続を拒否しました。ノードが使えなくなっている可能性があります。別のノードを試してください。",
+  "coreNodeTlsFailed": "接続に失敗しました：サーバーとの安全な接続（TLS）を確立できませんでした。ノード設定が誤っている可能性があります。確認するか別のノードを試してください。",
+  "coreNodeConnectFailed": "接続に失敗しました：サーバーに到達できませんでした。ネットワークを確認するか、別のノードを試してください。",
+  "coreErrorUnknown": "コアが原因を特定できないエラーを報告しました。下の元のメッセージを展開して表示またはコピーできます。",
+  "coreSocketError": "コアとのローカル接続で問題が発生しました。下の元のメッセージを展開して表示またはコピーできます。繰り返す場合はアプリを再起動してください。",
+  "vpnStartFailed": "VPN の起動に失敗しました。少し待って再試行してください。繰り返す場合はアプリを再起動してください。",
+  "coreAuthorizeFailed": "コアの認可を完了できませんでした。下の元のメッセージを展開すると手動コマンドが表示されます。",
+  "networkFixFailed": "ネットワーク修復の設定を適用できませんでした。下の元のメッセージを展開して表示またはコピーできます。",
+  "processPriorityFailed": "プロセス優先度の設定に失敗しました。下の元のメッセージを展開して表示またはコピーできます。",
+  "clipboardReadFailed": "クリップボードの読み取りに失敗しました。下の元のメッセージを展開して表示またはコピーできます。",
+  "operationFailedDetail": "操作に失敗し、原因を特定できませんでした。下の元のメッセージを展開して表示またはコピーできます。"
 }

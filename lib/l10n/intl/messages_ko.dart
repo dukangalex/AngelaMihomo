@@ -641,6 +641,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "clipboardExport": MessageLookupByLibrary.simpleMessage("클립보드로 내보내기"),
     "clipboardImport": MessageLookupByLibrary.simpleMessage("클립보드에서 가져오기"),
+    "clipboardReadFailed": MessageLookupByLibrary.simpleMessage(
+      "클립보드 읽기에 실패했습니다. 아래 원본 메시지를 펼쳐 보거나 복사할 수 있습니다.",
+    ),
     "close": MessageLookupByLibrary.simpleMessage("닫기"),
     "closeAll": MessageLookupByLibrary.simpleMessage("모두 닫기"),
     "cloudflareTerms": MessageLookupByLibrary.simpleMessage(
@@ -827,13 +830,40 @@ class MessageLookup extends MessageLookupByLibrary {
     "copyLink": MessageLookupByLibrary.simpleMessage("링크 복사"),
     "copySuccess": MessageLookupByLibrary.simpleMessage("복사 성공"),
     "core": MessageLookupByLibrary.simpleMessage("코어"),
+    "coreAuthorizeFailed": MessageLookupByLibrary.simpleMessage(
+      "코어 권한 부여를 완료하지 못했습니다. 아래 원본 메시지를 펼치면 수동 명령을 볼 수 있습니다.",
+    ),
     "coreCapabilityNotEffective": MessageLookupByLibrary.simpleMessage(
       "코어 권한 부여가 적용되지 않았습니다: 실행 중인 코어에 CAP_NET_ADMIN이 없어 TUN이 작동하지 않을 수 있습니다",
     ),
     "coreConnected": MessageLookupByLibrary.simpleMessage("연결됨"),
+    "coreErrorUnknown": MessageLookupByLibrary.simpleMessage(
+      "코어가 원인을 확인할 수 없는 오류를 보고했습니다. 아래 원본 메시지를 펼쳐 보거나 복사할 수 있습니다.",
+    ),
     "coreInfo": MessageLookupByLibrary.simpleMessage("코어 정보"),
     "coreMountNosuid": MessageLookupByLibrary.simpleMessage(
       "코어가 nosuid로 마운트된 파일 시스템에 있어 파일 capability와 setuid가 적용되지 않습니다",
+    ),
+    "coreNodeConnectFailed": MessageLookupByLibrary.simpleMessage(
+      "연결 실패: 서버에 닿지 못했습니다. 네트워크를 확인하거나 다른 노드를 시도하세요.",
+    ),
+    "coreNodeConnectRefused": MessageLookupByLibrary.simpleMessage(
+      "연결 실패: 서버가 연결을 거부했습니다. 노드가 더 이상 작동하지 않을 수 있습니다. 다른 노드를 시도하세요.",
+    ),
+    "coreNodeConnectTimeout": MessageLookupByLibrary.simpleMessage(
+      "연결 실패: 서버 연결 시간이 초과되었습니다. 노드를 사용할 수 없을 수 있습니다. 다른 노드를 시도하거나 나중에 다시 시도하세요.",
+    ),
+    "coreNodeDnsFailed": MessageLookupByLibrary.simpleMessage(
+      "연결 실패: DNS 해석에 실패했습니다. 네트워크와 DNS 설정을 확인하거나 다른 노드를 시도하세요.",
+    ),
+    "coreNodeDnsTunTransition": MessageLookupByLibrary.simpleMessage(
+      "연결 실패: 터널 전환 중이라 DNS 해석이 완료되지 않았습니다. 전환이 끝난 뒤 다시 시도하세요. 반복되면 노드와 네트워크를 확인하세요.",
+    ),
+    "coreNodeTlsFailed": MessageLookupByLibrary.simpleMessage(
+      "연결 실패: 서버와의 보안 연결(TLS)을 맺지 못했습니다. 노드 구성이 잘못되었을 수 있습니다. 확인하거나 다른 노드를 시도하세요.",
+    ),
+    "coreSocketError": MessageLookupByLibrary.simpleMessage(
+      "코어와의 로컬 연결에 문제가 생겼습니다. 아래 원본 메시지를 펼쳐 보거나 복사할 수 있습니다. 반복되면 앱을 다시 시작하세요.",
     ),
     "coreStatus": MessageLookupByLibrary.simpleMessage("코어 부하 상세"),
     "coreSuspended": MessageLookupByLibrary.simpleMessage("일시 중지됨"),
@@ -1906,6 +1936,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "networkFixDesc": MessageLookupByLibrary.simpleMessage(
       "시스템 네트워크 상태 아이콘 문제 복구",
     ),
+    "networkFixFailed": MessageLookupByLibrary.simpleMessage(
+      "네트워크 복구 설정을 적용하지 못했습니다. 아래 원본 메시지를 펼쳐 보거나 복사할 수 있습니다.",
+    ),
     "networkInterface": MessageLookupByLibrary.simpleMessage("네트워크 인터페이스"),
     "networkMatch": MessageLookupByLibrary.simpleMessage("네트워크 일치"),
     "networkMatchHint": MessageLookupByLibrary.simpleMessage(
@@ -2044,6 +2077,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "openDashboard": MessageLookupByLibrary.simpleMessage("Zashboard 열기"),
     "openRouterAdmin": MessageLookupByLibrary.simpleMessage("게이트웨이 열기"),
     "openSettings": MessageLookupByLibrary.simpleMessage("설정 열기"),
+    "operationFailedDetail": MessageLookupByLibrary.simpleMessage(
+      "작업에 실패했고 원인을 확인할 수 없습니다. 아래 원본 메시지를 펼쳐 보거나 복사할 수 있습니다.",
+    ),
     "operatorOrAsn": MessageLookupByLibrary.simpleMessage("소속 / ASN"),
     "options": MessageLookupByLibrary.simpleMessage("옵션"),
     "organizationDomain": MessageLookupByLibrary.simpleMessage("조직 / 도메인"),
@@ -2127,6 +2163,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "privateIp": MessageLookupByLibrary.simpleMessage("사설 / LAN IP 주소"),
     "process": MessageLookupByLibrary.simpleMessage("프로세스"),
     "processPath": MessageLookupByLibrary.simpleMessage("프로세스 경로"),
+    "processPriorityFailed": MessageLookupByLibrary.simpleMessage(
+      "프로세스 우선순위 설정에 실패했습니다. 아래 원본 메시지를 펼쳐 보거나 복사할 수 있습니다.",
+    ),
     "profile": MessageLookupByLibrary.simpleMessage("프로필"),
     "profileAndRules": MessageLookupByLibrary.simpleMessage("프로필 및 규칙"),
     "profileAutoUpdateFailed": m64,
@@ -2780,6 +2819,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "tip": MessageLookupByLibrary.simpleMessage("알림"),
     "titleTooLong": MessageLookupByLibrary.simpleMessage("제목이 너무 깁니다 (최대 20자)"),
     "tlsPortSniffer": MessageLookupByLibrary.simpleMessage("TLS 포트 스니핑"),
+    "toastHideDetail": MessageLookupByLibrary.simpleMessage("원본 메시지 숨기기"),
+    "toastViewDetail": MessageLookupByLibrary.simpleMessage("원본 메시지 보기"),
     "today": MessageLookupByLibrary.simpleMessage("오늘"),
     "todayTraffic": MessageLookupByLibrary.simpleMessage("오늘의 트래픽"),
     "toggle": MessageLookupByLibrary.simpleMessage("전환"),
@@ -3036,6 +3077,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "vpnDesc": MessageLookupByLibrary.simpleMessage("VPN 관련 설정 변경"),
     "vpnEnableDesc": MessageLookupByLibrary.simpleMessage(
       "VpnService로 시스템 트래픽 라우팅",
+    ),
+    "vpnStartFailed": MessageLookupByLibrary.simpleMessage(
+      "VPN 시작에 실패했습니다. 잠시 후 다시 시도하세요. 반복되면 앱을 다시 시작하세요.",
     ),
     "vpnSystemProxyDesc": MessageLookupByLibrary.simpleMessage(
       "VpnService에 HTTP 프록시 연결",

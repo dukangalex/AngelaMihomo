@@ -729,6 +729,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "clipboardImport": MessageLookupByLibrary.simpleMessage(
       "Import from Clipboard",
     ),
+    "clipboardReadFailed": MessageLookupByLibrary.simpleMessage(
+      "Reading the clipboard failed. Expand the original message below to view or copy it.",
+    ),
     "close": MessageLookupByLibrary.simpleMessage("Close"),
     "closeAll": MessageLookupByLibrary.simpleMessage("Close All"),
     "cloudflareTerms": MessageLookupByLibrary.simpleMessage(
@@ -945,13 +948,40 @@ class MessageLookup extends MessageLookupByLibrary {
     "copyLink": MessageLookupByLibrary.simpleMessage("Copy Link"),
     "copySuccess": MessageLookupByLibrary.simpleMessage("Copy Successful"),
     "core": MessageLookupByLibrary.simpleMessage("Core"),
+    "coreAuthorizeFailed": MessageLookupByLibrary.simpleMessage(
+      "Core authorization could not be completed. Expand the original message below for the manual command.",
+    ),
     "coreCapabilityNotEffective": MessageLookupByLibrary.simpleMessage(
       "Core authorization did not take effect: the running core lacks CAP_NET_ADMIN, TUN may fail",
     ),
     "coreConnected": MessageLookupByLibrary.simpleMessage("Connected"),
+    "coreErrorUnknown": MessageLookupByLibrary.simpleMessage(
+      "The core reported an error whose cause could not be identified. Expand the original message below to view or copy it.",
+    ),
     "coreInfo": MessageLookupByLibrary.simpleMessage("Core Info"),
     "coreMountNosuid": MessageLookupByLibrary.simpleMessage(
       "The core is on a filesystem mounted with nosuid, so file capabilities and setuid cannot take effect",
+    ),
+    "coreNodeConnectFailed": MessageLookupByLibrary.simpleMessage(
+      "Connection failed: could not reach the server. Check your network, or try another node.",
+    ),
+    "coreNodeConnectRefused": MessageLookupByLibrary.simpleMessage(
+      "Connection failed: the server refused the connection. The node may no longer work; try another node.",
+    ),
+    "coreNodeConnectTimeout": MessageLookupByLibrary.simpleMessage(
+      "Connection failed: connecting to the server timed out. The node may be unavailable; try another node or retry later.",
+    ),
+    "coreNodeDnsFailed": MessageLookupByLibrary.simpleMessage(
+      "Connection failed: DNS resolution failed. Check your network and DNS settings, or try another node.",
+    ),
+    "coreNodeDnsTunTransition": MessageLookupByLibrary.simpleMessage(
+      "Connection failed: the tunnel is switching and DNS resolution did not finish. Try again once the switch completes; if it keeps happening, check the node and your network.",
+    ),
+    "coreNodeTlsFailed": MessageLookupByLibrary.simpleMessage(
+      "Connection failed: the secure connection (TLS) to the server could not be established. The node configuration may be wrong; check it or try another node.",
+    ),
+    "coreSocketError": MessageLookupByLibrary.simpleMessage(
+      "The local connection to the core ran into a problem. Expand the original message below to view or copy it; if it keeps happening, restart the app.",
     ),
     "coreStatus": MessageLookupByLibrary.simpleMessage("Core Status"),
     "coreSuspended": MessageLookupByLibrary.simpleMessage("Suspended"),
@@ -2214,6 +2244,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "networkFixDesc": MessageLookupByLibrary.simpleMessage(
       "Fix system network globe icon issue",
     ),
+    "networkFixFailed": MessageLookupByLibrary.simpleMessage(
+      "The network fix setting could not be applied. Expand the original message below to view or copy it.",
+    ),
     "networkInterface": MessageLookupByLibrary.simpleMessage(
       "Network Interface",
     ),
@@ -2376,6 +2409,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "openDashboard": MessageLookupByLibrary.simpleMessage("Open Zashboard"),
     "openRouterAdmin": MessageLookupByLibrary.simpleMessage("Open Gateway"),
     "openSettings": MessageLookupByLibrary.simpleMessage("Open Settings"),
+    "operationFailedDetail": MessageLookupByLibrary.simpleMessage(
+      "The operation failed and the cause could not be identified. Expand the original message below to view or copy it.",
+    ),
     "operatorOrAsn": MessageLookupByLibrary.simpleMessage("Organization / ASN"),
     "options": MessageLookupByLibrary.simpleMessage("Options"),
     "organizationDomain": MessageLookupByLibrary.simpleMessage(
@@ -2481,6 +2517,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "process": MessageLookupByLibrary.simpleMessage("Process"),
     "processPath": MessageLookupByLibrary.simpleMessage("Process Path"),
+    "processPriorityFailed": MessageLookupByLibrary.simpleMessage(
+      "Setting the process priority failed. Expand the original message below to view or copy it.",
+    ),
     "profile": MessageLookupByLibrary.simpleMessage("Profile"),
     "profileAndRules": MessageLookupByLibrary.simpleMessage("Profile & Rules"),
     "profileAutoUpdateFailed": m64,
@@ -3262,6 +3301,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Title is too long, maximum 20 characters supported",
     ),
     "tlsPortSniffer": MessageLookupByLibrary.simpleMessage("TLS Port Sniffing"),
+    "toastHideDetail": MessageLookupByLibrary.simpleMessage(
+      "Hide original message",
+    ),
+    "toastViewDetail": MessageLookupByLibrary.simpleMessage(
+      "View original message",
+    ),
     "today": MessageLookupByLibrary.simpleMessage("Today"),
     "todayTraffic": MessageLookupByLibrary.simpleMessage("Today\'s traffic"),
     "toggle": MessageLookupByLibrary.simpleMessage("Toggle"),
@@ -3548,6 +3593,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "vpnDesc": MessageLookupByLibrary.simpleMessage("VPN-related settings"),
     "vpnEnableDesc": MessageLookupByLibrary.simpleMessage(
       "Route traffic via VpnService",
+    ),
+    "vpnStartFailed": MessageLookupByLibrary.simpleMessage(
+      "VPN failed to start. Try again in a moment; if it keeps happening, restart the app.",
     ),
     "vpnSystemProxyDesc": MessageLookupByLibrary.simpleMessage(
       "Attach HTTP proxy to VpnService",
