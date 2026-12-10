@@ -580,8 +580,11 @@ void main() {
     // ~313 logical px. In tier 2 (this fixture's
     // name is too wide to share its row with the
     // rates) the name takes its own full row.
+    // T608: the phone card widened (375 -> 387), so
+    // the name zone is 351 design units (~324 px at
+    // the bench scale); the bound moves with it.
     final size = tester.getSize(name);
-    expect(size.width, lessThanOrEqualTo(313));
+    expect(size.width, lessThanOrEqualTo(351 * 379 / 411 + 0.5));
     final widget = tester.widget<Text>(name);
     // The ladder's top rung is the 20-unit design
     // size; the rendered size never exceeds it, and
