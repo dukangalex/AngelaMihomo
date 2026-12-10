@@ -2,6 +2,7 @@ package http
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"net"
 	URL "net/url"
@@ -80,6 +81,12 @@ func HttpRequest(ctx context.Context, url, method string, header map[string][]st
 			}
 			if conn, err := inner.HandleTcp(inner.GetTunnel(), address, opt.specialProxy); err == nil {
 				return conn, nil
+			} else if opt.tunnelRequired {
+				// T614 vendored patch (registered in core/VENDORED_PATCHES.md):
+				// callers that must never leak a direct connection (geo data
+				// downloads against a running core) get the tunnel error
+				// instead of the upstream silent direct fallback.
+				return nil, fmt.Errorf("tunnel-required: direct fallback refused for %s: %w", address, err)
 			}
 			return dialer.DialContext(ctx, network, address)
 		},
@@ -93,9 +100,10 @@ func HttpRequest(ctx context.Context, url, method string, header map[string][]st
 type Option func(opt *option)
 
 type option struct {
-	specialProxy string
-	dialer       C.Dialer
-	caOption     ca.Option
+	specialProxy   string
+	dialer         C.Dialer
+	caOption       ca.Option
+	tunnelRequired bool
 }
 
 func WithSpecialProxy(name string) Option {
@@ -107,6 +115,16 @@ func WithSpecialProxy(name string) Option {
 func WithDialer(dialer C.Dialer) Option {
 	return func(opt *option) {
 		opt.dialer = dialer
+	}
+}
+
+// WithTunnelRequired makes DialContext return the tunnel error instead of
+// silently falling back to a direct connection when the tunnel cannot dial.
+// Only apply it where a running core is the expected transport (e.g. geo
+// data updates); before the tunnel exists HandleTcp can never succeed.
+func WithTunnelRequired() Option {
+	return func(opt *option) {
+		opt.tunnelRequired = true
 	}
 }
 

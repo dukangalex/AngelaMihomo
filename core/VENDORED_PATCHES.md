@@ -41,6 +41,56 @@ truncation point then failed with a misleading "list not found".
   for that case when the server provides a length.
 - Tests: `component/geodata/init_test.go`.
 
+### T614 — geo downloads never fall back to direct; provider watcher lifecycle (2026-12-10)
+
+Finding A of the 2026-12-10 device log: geo/MMDB downloads went through
+the proxy but the paths kept failing, downloads retried at a ~2–3 s
+cadence, and rule provider init hit `fswatch: create fsnotify watcher
+too many open files`.
+
+- `component/http/http.go` — new `WithTunnelRequired()` option. The
+  upstream `Transport.DialContext` silently fell back to a direct dial
+  whenever the tunnel (`inner.HandleTcp`) failed; with this option the
+  tunnel error is returned instead
+  (`tunnel-required: direct fallback refused for <addr>: <err>`).
+  Callers without the option, and callers passing their own
+  `WithDialer`, are unchanged. The option is only applied where a
+  running core is the expected transport — before the tunnel exists,
+  `HandleTcp` can never succeed.
+- Applied at every geo-data download call site:
+  `component/geodata/init.go` (`downloadToPath`, covering GeoSite.dat,
+  GeoIP.dat, MMDB and ASN `Init*` downloads);
+  `component/resource/vehicle.go` (`HTTPVehicle.SetTunnelRequired`,
+  set by the four geo vehicles in
+  `component/updater/update_geo.go`, which is where
+  `updateGeoDatabases` bottoms out — generic rule/proxy provider
+  vehicles do not set it);
+  `component/updater/utils.go` + `component/updater/patch.go`
+  (`downloadGeoForBytes` for the `Update*WithPath` geo entry points;
+  the external-UI download keeps the default behavior).
+  Deliberately unchanged: core self-update downloads
+  (`component/updater/update_core.go`, carries its own CA option and is
+  not geo traffic) and all rule/proxy provider fetches (they may run
+  during initial config load, before the tunnel is usable).
+- `hub/executor/executor.go` — `updateProxies`/`updateRules` now close
+  providers replaced by a config reload. Previously
+  `tunnel.UpdateProxies`/`UpdateRules` only swapped the maps and the
+  old providers were never closed; a file-type provider's fsnotify
+  watcher goroutine roots its fetcher, so the finalizer never ran and
+  every reload leaked one inotify fd per file provider until provider
+  init failed with EMFILE.
+- `component/resource/fetcher.go` — `startPullLoop` closes a previous
+  watcher before creating a new one and closes the watcher when
+  `Start()` fails, so a re-`Initial` cannot stack or leak watchers.
+- Tests: `component/http/http_test.go`,
+  `component/resource/fetcher_test.go`.
+- Not fixed in the core (evidence in the T614 Go report): the ~2–3 s
+  download retry cadence is not produced by any core loop — core geo
+  paths are single-shot per call, the geo updater ticks hourly, and the
+  provider pull loop's fastest backoff is 10 s; the logged attempts are
+  `[core/TCP]` listener entries tagged with the app process, i.e.
+  re-triggers from the Dart side.
+
 ### Pre-existing — self-hosted geo data URLs
 
 - `config/config.go` — the default `geox-url` values point at this

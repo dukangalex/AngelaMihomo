@@ -320,11 +320,33 @@ func updateHosts(tree *trie.DomainTrie[resolver.HostValue]) {
 }
 
 func updateProxies(proxies map[string]C.Proxy, providers map[string]P.ProxyProvider) {
+	// T614 vendored patch (registered in core/VENDORED_PATCHES.md):
+	// tunnel.UpdateProxies/UpdateRules only swap the maps; the replaced
+	// providers were never closed, so every config reload leaked each
+	// file-type provider's fsnotify watcher (the watcher goroutine roots
+	// the fetcher, so the finalizer never runs). Close whatever the new
+	// maps replace.
+	old := tunnel.Providers()
 	tunnel.UpdateProxies(proxies, providers)
+	for name, pv := range old {
+		if nv, ok := providers[name]; !ok || nv != pv {
+			if closer, ok := pv.(interface{ Close() error }); ok {
+				_ = closer.Close()
+			}
+		}
+	}
 }
 
 func updateRules(rules []C.Rule, subRules map[string][]C.Rule, ruleProviders map[string]P.RuleProvider) {
+	old := tunnel.RuleProviders()
 	tunnel.UpdateRules(rules, subRules, ruleProviders)
+	for name, pv := range old {
+		if nv, ok := ruleProviders[name]; !ok || nv != pv {
+			if closer, ok := pv.(interface{ Close() error }); ok {
+				_ = closer.Close()
+			}
+		}
+	}
 }
 
 func loadProvider[T P.Provider](providers map[string]T) {
