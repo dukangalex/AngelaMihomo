@@ -313,13 +313,17 @@ abstract final class HomeRadius {
 /// Sealed sample numbers; layout code reads these instead of
 /// restating literals.
 abstract final class HomeBodyMetrics {
-  // Switches: desktop/tablet 58x34 knob 28; phone 54x32 knob 26.
+  // Switches: desktop/tablet 58x34 knob 28; phone 44x26 knob 20
+  // (T614 G: the 54x32 phone switch nearly filled its 38-unit
+  // cabin row and dominated the row label — shrunk to an
+  // accessory scale; the 78x40 hit zone in _switchZone is
+  // unchanged, so the tap target stays larger than the visual).
   static const switchWidthLarge = 58.0;
   static const switchHeightLarge = 34.0;
   static const switchKnobLarge = 28.0;
-  static const switchWidthPhone = 54.0;
-  static const switchHeightPhone = 32.0;
-  static const switchKnobPhone = 26.0;
+  static const switchWidthPhone = 44.0;
+  static const switchHeightPhone = 26.0;
+  static const switchKnobPhone = 20.0;
 
   /// Power well diameter: 62 large tier, 40 phone.
   static const powerWellLarge = 62.0;

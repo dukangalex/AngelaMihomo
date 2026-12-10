@@ -137,7 +137,6 @@ BlockHomeData _data({
     usedValue: '960.24 GB (93.8%)',
     remainingText: '剩余 63.76 GB (6.2%)',
     remainingPctText: '剩余 6.2%',
-    usedRatio: 0.938,
     downLabel: '下行速率',
     upLabel: '上行速率',
     downRate: '999.99 KB/s',

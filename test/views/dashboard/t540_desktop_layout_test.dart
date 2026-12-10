@@ -146,7 +146,6 @@ BlockHomeData _fixture({required bool usage, double fontScale = 1.0}) {
     usedValue: usage ? '67.72 GB (6.6%)' : null,
     remainingText: usage ? '剩余 956.28 GB (93.4%)' : null,
     remainingPctText: usage ? '剩余 93.4%' : null,
-    usedRatio: usage ? 0.066 : null,
     downLabel: '下行速率',
     upLabel: '上行速率',
     downRate: usage ? '82.78 KB/s' : '0.00 B/s',
@@ -369,7 +368,8 @@ void main() {
       _expectFullyShown(tester, 'Kitty Network(1)');
       _expectFullyShown(tester, '956.28 GB');
       _expectFullyShown(tester, '1024.00 GB');
-      _expectFullyShown(tester, '2027-11-22 (351 天)');
+      _expectFullyShown(tester, '2027-11-22');
+      _expectFullyShown(tester, '(351 天)');
       expect(tester.takeException(), isNull);
     });
 

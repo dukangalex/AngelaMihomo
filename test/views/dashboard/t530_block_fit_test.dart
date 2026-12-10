@@ -135,7 +135,6 @@ BlockHomeData _realFixture() {
     usedValue: '67.72 GB (6.6%)',
     remainingText: '剩余 956.28 GB (93.4%)',
     remainingPctText: '剩余 93.4%',
-    usedRatio: 0.066,
     downLabel: '下行速率',
     upLabel: '上行速率',
     downRate: '82.78 KB/s',
@@ -449,12 +448,21 @@ void main() {
       _expectFullyShown(tester, '956.28 GB');
       _expectInside(tester, '956.28 GB', piece('subscription'), 'remaining');
       _expectFullyShown(tester, '1024.00 GB');
-      _expectFullyShown(tester, '2027-11-22 (351 天)');
+      // T614 F: the expiry seats on two lines (date,
+      // day count), both fully shown inside the piece.
+      _expectFullyShown(tester, '2027-11-22');
+      _expectFullyShown(tester, '(351 天)');
       _expectInside(
         tester,
-        '2027-11-22 (351 天)',
+        '2027-11-22',
         piece('subscription'),
-        'expiry one line',
+        'expiry date line',
+      );
+      _expectInside(
+        tester,
+        '(351 天)',
+        piece('subscription'),
+        'expiry days line',
       );
       _expectFullyShown(tester, '192.16…');
 
@@ -652,7 +660,8 @@ void main() {
       expect(tester.takeException(), isNull);
       _expectFullyShown(tester, '00:00:24');
       _expectFullyShown(tester, '默认代理');
-      _expectFullyShown(tester, '2027-11-22 (351 天)');
+      _expectFullyShown(tester, '2027-11-22');
+      _expectFullyShown(tester, '(351 天)');
       _expectFullyShown(tester, '956.28 GB');
       _expectFullyShown(tester, '当前节点');
       expect(tester.takeException(), isNull);

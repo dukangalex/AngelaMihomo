@@ -133,7 +133,6 @@ BlockHomeData _worstCase({
     usedValue: '960.24 GB (93.8%)',
     remainingText: '剩余 63.76 GB (6.2%)',
     remainingPctText: '剩余 6.2%',
-    usedRatio: 0.938,
     downLabel: '下行速率',
     upLabel: '上行速率',
     downRate: '999.99 KB/s',
@@ -215,9 +214,9 @@ void main() {
     expect(HomeBodyMetrics.switchWidthLarge, 58);
     expect(HomeBodyMetrics.switchHeightLarge, 34);
     expect(HomeBodyMetrics.switchKnobLarge, 28);
-    expect(HomeBodyMetrics.switchWidthPhone, 54);
-    expect(HomeBodyMetrics.switchHeightPhone, 32);
-    expect(HomeBodyMetrics.switchKnobPhone, 26);
+    expect(HomeBodyMetrics.switchWidthPhone, 44);
+    expect(HomeBodyMetrics.switchHeightPhone, 26);
+    expect(HomeBodyMetrics.switchKnobPhone, 20);
     // The switch knob is height - 6 of padding at both tiers.
     expect(
       HomeBodyMetrics.switchHeightPhone - HomeBodyMetrics.switchKnobPhone,
