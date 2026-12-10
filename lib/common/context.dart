@@ -60,13 +60,25 @@ extension BuildContextExtension on BuildContext {
     ToastKind kind = ToastKind.info,
     String? detail,
   }) {
-    showNotifier(
+    final shown = showNotifier(
       message,
       kind: kind,
       detail: detail,
       onAction: action?.onPressed,
       actionLabel: action?.label,
     );
+    if (shown == null) {
+      // No MessageManager ancestor (isolated harnesses only; the
+      // app root always installs one) — fall back to a SnackBar
+      // so the notice is never silently dropped.
+      ScaffoldMessenger.of(this).showSnackBar(
+        SnackBar(
+          action: action,
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   Size get appSize {
