@@ -1,11 +1,17 @@
 import 'dart:io';
 
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+// TextDirection is hidden from intl for the same
+// reason as in block_home.dart: the layout uses
+// dart:ui's, intl's same-named bidi class would
+// shadow it.
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -97,89 +103,122 @@ class HomeLayoutSettingsView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(appSettingProvider);
     final brightness = Theme.of(context).brightness;
-    return SingleChildScrollView(
-      child: Column(
+    // T610 item 5 (P0): the live miniature is pinned
+    // at the sheet's top; the controls scroll under
+    // it. The settings write through the moment they
+    // move, so the miniature — driven by the same
+    // store — is the covered home surface's stand-in,
+    // never a draft with an apply step. The miniature
+    // is height-capped at half the sheet body: the
+    // panel's aspect is a full screen's, and an
+    // uncapped miniature would crowd the controls
+    // out of a short sheet (or overflow it); the
+    // shell's FittedBox absorbs the cap by scaling
+    // the whole miniature down further.
+    return LayoutBuilder(
+      builder: (context, constraints) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _sliderRow(
-            title: appLocalizations.homeBandOpacity,
-            value: settings.homeLayoutOpacity,
-            min: 0,
-            max: 1,
-            divisions: 20,
-            defaultValue: opacityDefault,
-            onChanged: (v) =>
-                _update(ref, (s) => s.copyWith(homeLayoutOpacity: v)),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: constraints.maxHeight * 0.5),
+            child: const HomePreviewThumb(),
           ),
-          _sliderRow(
-            title: appLocalizations.homeModuleSpacing,
-            value: settings.homeModuleGap,
-            min: moduleGapMin,
-            max: moduleGapMax,
-            divisions: 5,
-            defaultValue: moduleGapDefault,
-            onChanged: (v) =>
-                _update(ref, (s) => s.copyWith(homeModuleGap: v)),
-          ),
-          _sliderRow(
-            title: appLocalizations.homeFontScale,
-            value: settings.homeFontScale,
-            min: fontScaleMin,
-            max: fontScaleMax,
-            divisions: 35,
-            defaultValue: fontScaleDefault,
-            onChanged: (v) => _update(ref, (s) => s.copyWith(homeFontScale: v)),
-          ),
-          ListItem(title: Text(appLocalizations.homeLabelColor)),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: Wrap(
-              spacing: 12,
-              runSpacing: 8,
-              children: [
-                _LabelColorChip(
-                  label: appLocalizations.homeFollowDefault,
-                  color: null,
-                  selected: settings.homeLabelColorId == null,
-                  onTap: () =>
-                      _update(ref, (s) => s.copyWith(homeLabelColorId: null)),
-                ),
-                for (final (id, darkColor, lightColor) in kHomeLabelPresets)
-                  _LabelColorChip(
-                    label: id,
-                    color: brightness == Brightness.dark
-                        ? darkColor
-                        : lightColor,
-                    selected: settings.homeLabelColorId == id,
-                    onTap: () =>
-                        _update(ref, (s) => s.copyWith(homeLabelColorId: id)),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _sliderRow(
+                    title: appLocalizations.homeBandOpacity,
+                    value: settings.homeLayoutOpacity,
+                    min: 0,
+                    max: 1,
+                    divisions: 20,
+                    defaultValue: opacityDefault,
+                    onChanged: (v) =>
+                        _update(ref, (s) => s.copyWith(homeLayoutOpacity: v)),
                   ),
-              ],
-            ),
-          ),
-          ListItem(
-            title: Text(appLocalizations.homeCustomBackground),
-            trailing: settings.homeBackgroundName != null
-                ? TextButton(
-                    onPressed: () => _clearBackground(context, ref),
-                    child: Text(appLocalizations.homeClear),
-                  )
-                : null,
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-            child: Row(
-              children: [
-                if (settings.homeBackgroundName != null) ...[
-                  _BackgroundThumbnail(name: settings.homeBackgroundName!),
-                  const SizedBox(width: 12),
+                  _sliderRow(
+                    title: appLocalizations.homeModuleSpacing,
+                    value: settings.homeModuleGap,
+                    min: moduleGapMin,
+                    max: moduleGapMax,
+                    divisions: 5,
+                    defaultValue: moduleGapDefault,
+                    onChanged: (v) =>
+                        _update(ref, (s) => s.copyWith(homeModuleGap: v)),
+                  ),
+                  _sliderRow(
+                    title: appLocalizations.homeFontScale,
+                    value: settings.homeFontScale,
+                    min: fontScaleMin,
+                    max: fontScaleMax,
+                    divisions: 35,
+                    defaultValue: fontScaleDefault,
+                    onChanged: (v) =>
+                        _update(ref, (s) => s.copyWith(homeFontScale: v)),
+                  ),
+                  ListItem(title: Text(appLocalizations.homeLabelColor)),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                    child: Wrap(
+                      spacing: 12,
+                      runSpacing: 8,
+                      children: [
+                        _LabelColorChip(
+                          label: appLocalizations.homeFollowDefault,
+                          color: null,
+                          selected: settings.homeLabelColorId == null,
+                          onTap: () => _update(
+                            ref,
+                            (s) => s.copyWith(homeLabelColorId: null),
+                          ),
+                        ),
+                        for (final (id, darkColor, lightColor)
+                            in kHomeLabelPresets)
+                          _LabelColorChip(
+                            label: id,
+                            color: brightness == Brightness.dark
+                                ? darkColor
+                                : lightColor,
+                            selected: settings.homeLabelColorId == id,
+                            onTap: () => _update(
+                              ref,
+                              (s) => s.copyWith(homeLabelColorId: id),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  ListItem(
+                    title: Text(appLocalizations.homeCustomBackground),
+                    trailing: settings.homeBackgroundName != null
+                        ? TextButton(
+                            onPressed: () => _clearBackground(context, ref),
+                            child: Text(appLocalizations.homeClear),
+                          )
+                        : null,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                    child: Row(
+                      children: [
+                        if (settings.homeBackgroundName != null) ...[
+                          _BackgroundThumbnail(
+                            name: settings.homeBackgroundName!,
+                          ),
+                          const SizedBox(width: 12),
+                        ],
+                        OutlinedButton.icon(
+                          onPressed: () => _pickBackground(context, ref),
+                          icon: const Icon(Icons.image_outlined),
+                          label: Text(appLocalizations.homePickImage),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
-                OutlinedButton.icon(
-                  onPressed: () => _pickBackground(context, ref),
-                  icon: const Icon(Icons.image_outlined),
-                  label: Text(appLocalizations.homePickImage),
-                ),
-              ],
+              ),
             ),
           ),
         ],
@@ -206,8 +245,7 @@ class HomeLayoutSettingsView extends ConsumerWidget {
     // by path — kept serving the first image from
     // the cache even though the file's bytes had
     // been replaced (v7 field recording).
-    final name =
-        'home_background_${DateTime.now().microsecondsSinceEpoch}$ext';
+    final name = 'home_background_${DateTime.now().microsecondsSinceEpoch}$ext';
     final previous = ref.read(appSettingProvider).homeBackgroundName;
     await File(picked.path).copy(p.join(dir.path, name));
     if (previous != null && previous != name) {
@@ -229,6 +267,182 @@ class HomeLayoutSettingsView extends ConsumerWidget {
       if (await file.exists()) await file.delete();
     }
   }
+}
+
+/// T610 item 5 (P0): the home layout settings' live
+/// miniature — the real [BlockHomePanel] fed with a
+/// localized fixture, driven by the same five
+/// settings the sheet below it edits (panel opacity,
+/// module gap, text size, label colour, custom
+/// background). The panel composes at the design
+/// width of the tier the user actually runs — the
+/// phone stack's 411 on a phone-class window, the
+/// wide tier's grid width on a desktop-class one —
+/// and [MiniScreenThumb] scales that miniature down
+/// whole into the sheet.
+class HomePreviewThumb extends ConsumerWidget {
+  const HomePreviewThumb({super.key});
+
+  /// The phone stack's design width (block_home.dart's
+  /// phone design space).
+  static const double phoneDesignWidth = 411;
+
+  /// The wide tier's design width: two 700-unit
+  /// columns, a 760-unit right column and two module
+  /// gaps of 41 units scaled by the gap setting (the
+  /// desktop layout's own arithmetic).
+  static double wideDesignWidth(double gapScale) =>
+      2160 + 82 * gapScale.clamp(0.5, 1.75);
+
+  /// The height budgets the miniature fits the
+  /// panel into, per tier: a phone screen's room
+  /// (the bench harness's 914-high account) and a
+  /// representative desktop window room. The fit is
+  /// the production solver's, so the miniature seats
+  /// the panel exactly as the home page seats it —
+  /// the user's gap setting passes through untouched
+  /// and the overall scale alone absorbs the fit.
+  static const double phoneHeightBudget = 914 - 56 - 84 - 16;
+  static const double desktopHeightBudget = 1000;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(appSettingProvider);
+    final brightness = Theme.of(context).brightness;
+    final zodiacId = ref.watch(
+      themeSettingProvider.select((s) => s.zodiacTheme),
+    );
+    final desktopTier = MediaQuery.sizeOf(context).width > maxMobileWidth;
+    final variant = resolveZodiacTheme(zodiacId).variantFor(brightness);
+    final fit = solveBlockHomeFit(
+      desktop: desktopTier,
+      availWidth: desktopTier
+          ? wideDesignWidth(settings.homeModuleGap)
+          : phoneDesignWidth,
+      heightBudget: desktopTier ? desktopHeightBudget : phoneHeightBudget,
+      userGapScale: settings.homeModuleGap,
+      subHasUsage: true,
+      textScaler: MediaQuery.textScalerOf(context).scale(1),
+    );
+    final seatWidth = fit.size.width * fit.scale;
+    final seatHeight = fit.size.height * fit.scale;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: MiniScreenThumb(
+        designWidth: seatWidth,
+        backgroundColor: variant.background.firstColor,
+        child: SizedBox(
+          width: seatWidth,
+          height: seatHeight,
+          child: BlockHomePanel(
+            data: _homePreviewFixture(
+              settings: settings,
+              brightness: brightness,
+              activeZodiac: zodiacId,
+            ),
+            gapScaleOverride: fit.gapScale,
+            layoutKindOverride: fit.kind,
+            densityOverride: fit.density,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The fixture the preview miniature renders: every
+/// label resolves through the ambient localization
+/// (the same keys [BlockHomeHero] feeds the live
+/// panel), the values are plausible sample readings,
+/// and the five layout fields ride in from the live
+/// settings store — that ride is the whole point:
+/// move a slider below and the miniature moves with
+/// it. All callbacks are inert; the shell swallows
+/// pointer input anyway.
+BlockHomeData _homePreviewFixture({
+  required AppSettingProps settings,
+  required Brightness brightness,
+  required String activeZodiac,
+}) {
+  void noop() {}
+  final l10n = appLocalizations;
+  return BlockHomeData(
+    statusLabel: l10n.homeStatusLabel,
+    statusValue: l10n.coreConnected,
+    statusLit: true,
+    durationLabel: l10n.homeDurationLabel,
+    durationText: '02:17:23',
+    powerHint: l10n.homePowerHint,
+    modeLabel: Intl.message(Mode.rule.name),
+    modeSegments: [for (final m in Mode.values) Intl.message(m.name)],
+    modeIndex: 0,
+    tunLabel: l10n.tun,
+    tunCompactLabel: 'VPN',
+    tunOn: true,
+    sysProxyLabel: l10n.systemProxy,
+    sysProxyOn: true,
+    unlockLabel: l10n.mediaUnlock,
+    toolboxLabel: l10n.toolbox,
+    groupLabel: l10n.homeGroupLabel,
+    groupName: 'PROXY',
+    groupLocation: '',
+    intranetLabel: l10n.intranetIP,
+    intranetValue: '192.16…',
+    connectionsLabel: l10n.connection,
+    connectionsValue: '128',
+    todayTrafficLabel: l10n.todayTraffic,
+    todayTrafficValue: '1.02 GB',
+    memoryLabel: l10n.memoryInfo,
+    memoryValue: '96.00 MB',
+    nodeName: 'US anytls',
+    nodeDelay: '177 ms',
+    speedTestLabel: l10n.currentNode,
+    zodiacLabel: l10n.homeZodiacLabel,
+    activeZodiac: activeZodiac,
+    onZodiacTap: (_) {},
+    subscriptionLabel: l10n.homeSubscriptionLabel,
+    subscriptionBadge: l10n.inUse,
+    subscriptionName: l10n.profile,
+    updatedLabel: l10n.updateTime,
+    updatedAgo: '',
+    remainingLabel: l10n.usageRemainingLabel,
+    remainingValue: '63.76 GB',
+    totalLabel: l10n.usageTotalLabel,
+    totalValue: '100.00 GB',
+    expiryLabel: l10n.usageExpiryLabel,
+    expiryValue: '2027-11-22',
+    usedLabel: l10n.usageUsedLabel,
+    usedValue: '36.24 GB (36.2%)',
+    remainingText: '${l10n.usageRemainingLabel} 63.76 GB (63.8%)',
+    remainingPctText: '${l10n.usageRemainingLabel} 63.8%',
+    usedRatio: 0.362,
+    downLabel: l10n.homeDownloadLabel,
+    upLabel: l10n.homeUploadLabel,
+    downRate: '128.00 KB/s',
+    upRate: '64.00 KB/s',
+    wheelEnabled: false,
+    opacitySetting: settings.homeLayoutOpacity,
+    gapScale: settings.homeModuleGap,
+    fontScale: settings.homeFontScale,
+    labelColor: resolveHomeLabelColor(settings.homeLabelColorId, brightness),
+    customBackgroundActive: settings.homeBackgroundName != null,
+    onPower: noop,
+    onSelectNode: noop,
+    onTestNode: noop,
+    onNodeInfo: noop,
+    onMode: noop,
+    onToggleTun: noop,
+    onToggleSysProxy: noop,
+    onUnlock: noop,
+    onToolbox: noop,
+    onLowerCentre: noop,
+    onLowerSelect: noop,
+    onMemory: noop,
+    onIntranetIp: noop,
+    onTodayTraffic: noop,
+    onConnections: noop,
+    onSpeedTest: noop,
+  );
 }
 
 class _LabelColorChip extends StatelessWidget {
