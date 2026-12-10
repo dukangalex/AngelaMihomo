@@ -149,7 +149,7 @@ void main() {
         '177 ms', // latency
         '999.99 KB/s', // up/down rates
         '63.76 GB', // subscription remaining
-        '2027-11-22', // expiry date line (T614 F split)
+        '2028-06-30', // expiry date line (T614 F split)
         '192.16…', // intranet IP
       ]) {
         final s = styleOf(text);
@@ -221,10 +221,10 @@ BlockHomeData _worstCase({required String activeZodiac}) {
     toolboxLabel: '工具箱',
     groupLabel: '节点选择',
     groupName: 'PROXY',
-    groupLocation: 'Boulder (Downtown)',
+    groupLocation: 'Example City',
     intranetLabel: '内网 IP',
     intranetValue: '192.16…',
-    intranetFootnote: 'HUAWEI-AX3Pro-5G',
+    intranetFootnote: 'HomeWiFi-5G',
     connectionsLabel: '活跃连接',
     connectionsValue: '999',
     connectionsFootnote: 'TCP 999 · UDP 999',
@@ -234,7 +234,7 @@ BlockHomeData _worstCase({required String activeZodiac}) {
     memoryLabel: '内存信息',
     memoryValue: '1024.00 MB',
     memoryFootnote: '核心进程占用',
-    nodeName: 'US anytls',
+    nodeName: 'US example-02',
     nodeDelay: '177 ms',
     speedTestLabel: '测速',
     zodiacLabel: '主题 · 十二星座',
@@ -250,7 +250,7 @@ BlockHomeData _worstCase({required String activeZodiac}) {
     totalLabel: '容量',
     totalValue: '1024.00 GB',
     expiryLabel: '到期',
-    expiryValue: '2027-11-22 (353 天)',
+    expiryValue: '2028-06-30 (568 天)',
     usedLabel: '已用',
     usedValue: '960.24 GB (93.8%)',
     remainingText: '剩余 63.76 GB (6.2%)',

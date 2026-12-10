@@ -116,7 +116,7 @@ BlockHomeData _fixture(_Taps taps) {
     toolboxLabel: '工具箱',
     groupLabel: '节点选择',
     groupName: 'PROXY',
-    groupLocation: 'Boulder',
+    groupLocation: 'Example City',
     intranetLabel: '内网 IP',
     intranetValue: '192.16…',
     connectionsLabel: '活跃连接',
@@ -125,7 +125,7 @@ BlockHomeData _fixture(_Taps taps) {
     todayTrafficValue: '7.13 GB',
     memoryLabel: '内存信息',
     memoryValue: '38.18 MB',
-    nodeName: 'US xtls-reality',
+    nodeName: 'US example-01',
     nodeDelay: '299 ms',
     speedTestLabel: '当前节点',
     zodiacLabel: '星座主题',
@@ -139,7 +139,7 @@ BlockHomeData _fixture(_Taps taps) {
     totalLabel: '容量',
     totalValue: '1024.00 GB',
     expiryLabel: '到期',
-    expiryValue: '2027-11-22 (351 天)',
+    expiryValue: '2028-06-30 (568 天)',
     usedLabel: '已用',
     usedValue: '70.65 GB (6.9%)',
     remainingText: '剩余 953.35 GB (93.1%)',
@@ -234,7 +234,7 @@ void main() {
     await pumpPanel(tester, _fixture(taps), desktop: false, boundaryKey: key);
 
     // The node name is row body.
-    await tester.tap(find.text('US xtls-reality'));
+    await tester.tap(find.text('US example-01'));
     expect(taps.nodeInfo, 1, reason: 'node name opens the IP detail');
     expect(taps.testNode, 0, reason: 'node name never tests');
 
@@ -265,7 +265,7 @@ void main() {
     final key = GlobalKey();
     await pumpPanel(tester, _fixture(taps), desktop: true, boundaryKey: key);
 
-    await tester.tap(find.text('US xtls-reality'));
+    await tester.tap(find.text('US example-01'));
     expect(taps.nodeInfo, 1, reason: 'node name opens the IP detail');
     expect(taps.testNode, 0, reason: 'node name never tests');
 
@@ -389,7 +389,7 @@ void main() {
         countryCode: 'US',
         country: 'United States',
         province: 'Colorado',
-        city: 'Boulder',
+        city: 'Example City',
         isp: 'Google Fiber Webpass',
         asn: 'AS396982',
         asName: 'GOOGLE-FIBER-WEBPASS',
@@ -401,7 +401,7 @@ void main() {
 
     expect(find.text('更多 IP 信息'), findsOneWidget, reason: 'the dialog title');
     expect(find.text('104.28.157.20'), findsWidgets, reason: 'the exit IP');
-    expect(find.textContaining('Boulder'), findsWidgets, reason: 'the city');
+    expect(find.textContaining('Example City'), findsWidgets, reason: 'the city');
     expect(
       find.textContaining('AS396982'),
       findsWidgets,
