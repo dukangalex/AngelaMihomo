@@ -149,7 +149,7 @@ void main() {
         '177 ms', // latency
         '999.99 KB/s', // up/down rates
         '63.76 GB', // subscription remaining
-        '2027-11-22 (353 天)', // expiry
+        '2027-11-22', // expiry date line (T614 F split)
         '已用 960.24 GB (93.8%)', // used + percentage line
         '剩余 63.76 GB (6.2%)', // remaining line
         '192.16…', // intranet IP
@@ -257,7 +257,6 @@ BlockHomeData _worstCase({required String activeZodiac}) {
     usedValue: '960.24 GB (93.8%)',
     remainingText: '剩余 63.76 GB (6.2%)',
     remainingPctText: '剩余 6.2%',
-    usedRatio: 0.938,
     downLabel: '下行速率',
     upLabel: '上行速率',
     downRate: '999.99 KB/s',

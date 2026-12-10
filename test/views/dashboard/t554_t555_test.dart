@@ -189,7 +189,6 @@ BlockHomeData _fixture({
     usedValue: '76.87 GB (7.5%)',
     remainingText: '剩余 947.13 GB (92.5%)',
     remainingPctText: '剩余 92.5%',
-    usedRatio: 0.075,
     downLabel: '下行速率',
     upLabel: '上行速率',
     downRate: '91.90 KB/s',

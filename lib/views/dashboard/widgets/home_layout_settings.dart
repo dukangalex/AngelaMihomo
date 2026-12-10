@@ -415,7 +415,6 @@ BlockHomeData _homePreviewFixture({
     usedValue: '36.24 GB (36.2%)',
     remainingText: '${l10n.usageRemainingLabel} 63.76 GB (63.8%)',
     remainingPctText: '${l10n.usageRemainingLabel} 63.8%',
-    usedRatio: 0.362,
     downLabel: l10n.homeDownloadLabel,
     upLabel: l10n.homeUploadLabel,
     downRate: '128.00 KB/s',
