@@ -144,7 +144,7 @@ class HelperClient {
           'path': corePath,
           'arg': arg,
           'home_dir': homeDir,
-          if (socketToken != null) 'auth_token': socketToken,
+          'auth_token': ?socketToken,
         },
         timeout: const Duration(seconds: 5),
       );
