@@ -28,7 +28,12 @@ class SigningAndDependencyGateTest(unittest.TestCase):
     def test_no_pr_touches_release_signing_material(self):
         build = (ROOT / ".github/workflows/build.yaml").read_text()
         # Every PR (fork or same-repo) uses the ephemeral keystore.
-        self.assertIn("IS_PR: ${{ github.event_name == 'pull_request' }}", build)
+        # Split steps: secrets are not even injected on PRs.
+        self.assertIn("Setup Ephemeral Keystore (Android PR)", build)
+        self.assertIn(
+            "matrix.platform == 'android' && github.event_name != 'pull_request'",
+            build,
+        )
         self.assertNotIn("IS_FORK_PR", build)
         self.assertNotIn("head.repo.full_name", build)
 

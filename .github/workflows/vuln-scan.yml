@@ -14,6 +14,12 @@ on:
       - 'core/go.sum'
       - 'core/Clash.Meta/go.mod'
       - 'core/Clash.Meta/go.sum'
+      # Code-only changes can make a previously unreachable
+      # vulnerability reachable; scan those PRs too instead of
+      # waiting for the weekly run (second-pass audit).
+      - 'core/**/*.go'
+      - 'tools/run-govulncheck.py'
+      - 'tools/govulncheck_baseline.txt'
       - '.github/workflows/vuln-scan.yml'
   schedule:
     - cron: '43 3 * * 1'
