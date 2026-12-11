@@ -274,3 +274,13 @@ app-side geo channel. Now:
   gate before any bytes land on disk; manifest fetches ride the
   same tunnel-required transport.
 - Tests: `component/geodata/verify_patch_test.go`.
+
+### Second-pass audit — geo download status/truncation (2026-12-11)
+
+`downloadToPath` and the updater byte download accepted HTTP
+error pages as payloads (a 404 body was renamed into place and
+treated as a complete geo file), and the new buffered read
+silently truncated chunked payloads past 128 MiB. Both paths
+now reject non-2xx and oversize payloads; the manifest fetch
+checks status too. Tests: `TestDownloadToPathHTTPErrorLeavesNoFile`,
+`TestDownloadToPathOversizeRejected`.
