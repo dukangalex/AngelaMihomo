@@ -156,4 +156,53 @@ void main() {
       );
     });
   });
+
+  group('helperServiceBinaryPathIsCurrent', () {
+    const expected = r'C:\Program Files\Angela Mihomo\AngelaMihomoHelper.exe';
+
+    String scQc(String binaryPath) =>
+        '[SC] QueryServiceConfig SUCCESS\n'
+        '\n'
+        'SERVICE_NAME: AngelaMihomoHelper\n'
+        '        TYPE               : 10  WIN32_OWN_PROCESS \n'
+        '        BINARY_PATH_NAME   : $binaryPath\n'
+        '        DISPLAY_NAME       : AngelaMihomoHelper\n';
+
+    test('accepts the current install path, quoted or not', () {
+      expect(
+        helperServiceBinaryPathIsCurrent(
+          scQc('"$expected"'),
+          expectedHelperPath: expected,
+        ),
+        isTrue,
+      );
+      expect(
+        helperServiceBinaryPathIsCurrent(
+          scQc(expected.toLowerCase()),
+          expectedHelperPath: expected,
+        ),
+        isTrue,
+      );
+    });
+
+    test('rejects a service still pointing at the removed install', () {
+      expect(
+        helperServiceBinaryPathIsCurrent(
+          scQc(r'"D:\Old\AngelaMihomoHelper.exe"'),
+          expectedHelperPath: expected,
+        ),
+        isFalse,
+      );
+    });
+
+    test('unparseable output does not force re-registration', () {
+      expect(
+        helperServiceBinaryPathIsCurrent(
+          '[SC] OpenService FAILED 1060:',
+          expectedHelperPath: expected,
+        ),
+        isTrue,
+      );
+    });
+  });
 }

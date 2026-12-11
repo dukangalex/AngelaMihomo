@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:angelamihomo/clash/core_supervisor.dart';
 import 'package:angelamihomo/clash/interface.dart';
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
@@ -25,8 +26,10 @@ class ClashService extends ClashHandlerInterface {
   bool _isDestroying = false;
   bool _coreLost = false;
   Socket? _socket;
-  DateTime? _lastAutoRestartAt;
-  Timer? _pendingAutoRestart;
+  final _restartIncident = CoreRestartIncident(const CoreRestartSupervisor());
+  bool _autoRestartInFlight = false;
+  bool _supervisorAttemptInFlight = false;
+  int _autoRestartGeneration = 0;
 
   Process? process;
 
@@ -162,8 +165,7 @@ class ClashService extends ClashHandlerInterface {
                     await _destroySocket();
                     _socket = socket;
                     _coreLost = false;
-                    _pendingAutoRestart?.cancel();
-                    _pendingAutoRestart = null;
+                    _restartIncident.onCoreRestored(DateTime.now());
                     if (!socketCompleter.isCompleted) {
                       socketCompleter.complete(socket);
                     }
@@ -207,6 +209,12 @@ class ClashService extends ClashHandlerInterface {
 
   @override
   Future<void> reStart() async {
+    if (!_supervisorAttemptInFlight) {
+      // A manual (or otherwise externally driven) restart
+      // supersedes any pending auto-restart incident.
+      _autoRestartGeneration++;
+      _restartIncident.reset();
+    }
     final completer = Completer<void>();
     final previous = _restartCompleter;
     _restartCompleter = completer;
@@ -431,8 +439,8 @@ class ClashService extends ClashHandlerInterface {
   /// shutdown leaked the server and socket file.
   Future<void> _teardownCore() async {
     _isDestroying = true;
-    _pendingAutoRestart?.cancel();
-    _pendingAutoRestart = null;
+    _autoRestartGeneration++;
+    _restartIncident.reset();
     if (_usesHelper) {
       await helperClient.stopCore().catchError((_) => false);
     }
@@ -534,58 +542,115 @@ class ClashService extends ClashHandlerInterface {
     // Captured before onCoreLost clears the mirrors: whether live
     // protection was lost, and whether the restart must resume it.
     final wasRunning = globalState.isStart;
-    final now = DateTime.now();
-    final last = _lastAutoRestartAt;
-    final sinceLast = last == null ? null : now.difference(last);
-    if (sinceLast != null && sinceLast < const Duration(minutes: 1)) {
-      // Anti-loop rate limit: do not abandon the recovery — defer
-      // it to the end of the window. The UI already reads stopped
-      // and the prompt says a restart is coming.
-      globalState.appController.onCoreLost(
-        autoRestarting: true,
-        wasRunning: wasRunning,
-      );
-      _pendingAutoRestart?.cancel();
-      _pendingAutoRestart = Timer(const Duration(minutes: 1) - sinceLast, () {
-        _pendingAutoRestart = null;
-        if (!_canAutoRestart) return;
-        _lastAutoRestartAt = DateTime.now();
-        unawaited(_autoRestart(wasRunning: wasRunning));
-      });
+    if (_autoRestartInFlight) {
+      // The supervisor loop already owns this incident; a second
+      // socket-close notification must not start a parallel one.
       return;
     }
-    _lastAutoRestartAt = now;
+    final firstDelay = _restartIncident.onCoreLost(DateTime.now());
     globalState.appController.onCoreLost(
-      autoRestarting: true,
+      autoRestarting: firstDelay != null,
       wasRunning: wasRunning,
     );
-    unawaited(_autoRestart(wasRunning: wasRunning));
+    if (firstDelay == null) {
+      appEventLog.record(
+        'core',
+        'core auto-restart budget exhausted; UI marked stopped',
+      );
+      return;
+    }
+    unawaited(_autoRestartLoop(wasRunning: wasRunning, firstDelay: firstDelay));
   }
 
-  bool get _canAutoRestart =>
-      _coreLost && !_isDestroying && !isStarting && !globalState.isExiting;
+  bool get _canAutoRestart => !_isDestroying && !globalState.isExiting;
 
-  Future<void> _autoRestart({required bool wasRunning}) async {
-    await Future.delayed(const Duration(seconds: 2));
-    if (!_canAutoRestart) return;
-    // No helper-health abandonment (T630 C6): a dead helper is the
-    // case that most needs recovery, and the restart path already
-    // re-registers the service and falls back to a direct core
-    // start when the helper cannot start one. Gating on health
-    // here guaranteed the failure stayed silent and unrecovered.
-    commonPrint.warn('Restarting core after unexpected disconnect');
+  /// Bounded auto-restart with backoff (fix5 item 9). The old
+  /// single attempt meant one transient failure — stale helper
+  /// service after an install move, UAC denied on a locked
+  /// screen, TUN refused for the unelevated fallback core — left
+  /// the ports dead until a manual app restart. Now the incident
+  /// retries within the supervisor budget; exhaustion surfaces a
+  /// truthful stopped state, never a fake "running".
+  Future<void> _autoRestartLoop({
+    required bool wasRunning,
+    required Duration firstDelay,
+  }) async {
+    _autoRestartInFlight = true;
+    final generation = _autoRestartGeneration;
+    var delay = firstDelay;
     try {
-      await globalState.appController.restartCore(resumeRunning: wasRunning);
-    } catch (_) {
-      // restartCore already reported the failure with a localised
-      // notice; the UI state stays stopped (onCoreLost cleared it),
-      // so the failure is explicit, never silent direct.
-      if (globalState.isInit) {
-        globalState.appController.onCoreLost(
-          autoRestarting: false,
-          wasRunning: wasRunning,
+      while (true) {
+        await Future.delayed(delay);
+        if (generation != _autoRestartGeneration || !_canAutoRestart) {
+          return;
+        }
+        _restartIncident.recordAttempt();
+        final attempt = _restartIncident.attemptsUsed;
+        commonPrint.warn(
+          'Restarting core after unexpected disconnect '
+          '(attempt $attempt)',
         );
+        appEventLog.record(
+          'core',
+          'core auto-restart attempt $attempt started',
+        );
+        _supervisorAttemptInFlight = true;
+        try {
+          await globalState.appController.restartCore(
+            resumeRunning: wasRunning,
+          );
+        } catch (_) {
+          // restartCore already reported the failure with a
+          // localised notice; the UI stays stopped while the
+          // supervisor decides whether another attempt is due.
+          _supervisorAttemptInFlight = false;
+          if (generation != _autoRestartGeneration || !_canAutoRestart) {
+            return;
+          }
+          final nextDelay = _restartIncident.onAttemptFailed();
+          if (nextDelay == null) {
+            appEventLog.record(
+              'core',
+              'core auto-restart budget exhausted after '
+                  '$attempt attempts; UI marked stopped',
+            );
+            if (globalState.isInit) {
+              globalState.appController.onCoreLost(
+                autoRestarting: false,
+                wasRunning: wasRunning,
+              );
+            }
+            return;
+          }
+          delay = nextDelay;
+          continue;
+        }
+        _supervisorAttemptInFlight = false;
+        if (_socket != null && !_coreLost) {
+          _restartIncident.onCoreRestored(DateTime.now());
+          appEventLog.record(
+            'core',
+            'core auto-restart succeeded on attempt $attempt',
+          );
+          return;
+        }
+        // restartCore returned but no core is connected: that is
+        // a failed attempt, not a recovery.
+        final nextDelay = _restartIncident.onAttemptFailed();
+        if (nextDelay == null) {
+          if (globalState.isInit) {
+            globalState.appController.onCoreLost(
+              autoRestarting: false,
+              wasRunning: wasRunning,
+            );
+          }
+          return;
+        }
+        delay = nextDelay;
       }
+    } finally {
+      _supervisorAttemptInFlight = false;
+      _autoRestartInFlight = false;
     }
   }
 

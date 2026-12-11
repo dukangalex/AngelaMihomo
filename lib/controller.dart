@@ -3255,7 +3255,10 @@ class AppController {
     await updateGroups();
     unawaited(checkManagedScriptVersionUpgrade());
 
-    autoLaunch?.updateStatus(_ref.read(appSettingProvider).autoLaunch);
+    autoLaunch?.updateStatus(
+      _ref.read(appSettingProvider).autoLaunch,
+      reconcile: true,
+    );
     Future.delayed(const Duration(seconds: 5), () {
       autoUpdateProfiles();
     });

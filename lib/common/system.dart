@@ -778,6 +778,22 @@ class Windows {
 
     if (!result.stdout.toString().contains('RUNNING')) return false;
 
+    // A service registered against a previous install location
+    // can still answer pings from the old in-memory process while
+    // its binary path points at a deleted directory; that is not
+    // healthy, it must be re-registered (fix5 item 1/9).
+    try {
+      final config = await Process.run('sc', ['qc', appHelperService]);
+      if (config.exitCode == 0 &&
+          !helperServiceBinaryPathIsCurrent(
+            config.stdout.toString(),
+            expectedHelperPath: appPath.helperPath,
+          )) {
+        commonPrint.warn('Helper service binary path is stale; re-registering');
+        return false;
+      }
+    } catch (_) {}
+
     return _pingHelper();
   }
 
@@ -972,6 +988,22 @@ class Windows {
     return false;
   }
 
+  /// Polls [taskDefinitionIsCurrent] until the registered task
+  /// matches the current definition. Existence alone is not
+  /// success when re-registering: the stale task already exists,
+  /// so an existence poll passes even when the overwrite was
+  /// denied and auto-launch still points at a removed install
+  /// (fix5 item 1).
+  Future<bool> _waitForTaskDefinitionCurrent(String appName) async {
+    for (var attempt = 0; attempt < 10; attempt++) {
+      if (attempt > 0) {
+        await Future.delayed(const Duration(milliseconds: 300));
+      }
+      if (await taskDefinitionIsCurrent(appName)) return true;
+    }
+    return false;
+  }
+
   Future<bool> registerTask(String appName) async {
     final executablePath = Platform.resolvedExecutable;
     final workingDirectory = dirname(executablePath);
@@ -983,9 +1015,28 @@ class Windows {
     );
     final taskPath = join(await appPath.tempPath, 'task.xml');
     await File(taskPath).create(recursive: true);
-    await File(
-      taskPath,
-    ).writeAsBytes(taskXml.encodeUtf16LeWithBom, flush: true);
+    await File(taskPath)
+        .writeAsBytes(taskXml.encodeUtf16LeWithBom, flush: true);
+
+    // The task belongs to the interactive user, so an unelevated
+    // schtasks often succeeds. Try that first: a background
+    // reconcile (install moved, definition stale) must not depend
+    // on a UAC prompt that a locked screen silently denies.
+    try {
+      final direct = await Process.run('schtasks', [
+        '/Create',
+        '/TN',
+        appName,
+        '/XML',
+        taskPath,
+        '/F',
+      ]);
+      if (direct.exitCode == 0 &&
+          await _waitForTaskDefinitionCurrent(appName)) {
+        return true;
+      }
+    } catch (_) {}
+
     final launched = runas(
       'schtasks',
       buildRegisterTaskCommandLine(taskName: appName, taskXmlPath: taskPath),
@@ -996,18 +1047,33 @@ class Windows {
       );
       return false;
     }
-    // ShellExecuteW only reports that schtasks was started, not whether
-    // the task was actually created; verify against the scheduler.
-    final created = await _waitForTaskRegistration(appName, shouldExist: true);
-    if (!created) {
+    // ShellExecuteW only reports that schtasks was started, not
+    // whether the task was actually created or overwritten;
+    // verify the definition against the scheduler.
+    final current = await _waitForTaskDefinitionCurrent(appName);
+    if (!current) {
       commonPrint.warn(
-        'registerTask: task "$appName" not present after creation attempt',
+        'registerTask: task "$appName" definition not current '
+        'after creation attempt',
       );
     }
-    return created;
+    return current;
   }
 
   Future<bool> unregisterTask(String appName) async {
+    try {
+      final direct = await Process.run('schtasks', [
+        '/Delete',
+        '/TN',
+        appName,
+        '/F',
+      ]);
+      if (direct.exitCode == 0 &&
+          await _waitForTaskRegistration(appName, shouldExist: false)) {
+        return true;
+      }
+    } catch (_) {}
+
     final launched = runas(
       'schtasks',
       buildDeleteTaskCommandLine(taskName: appName),
