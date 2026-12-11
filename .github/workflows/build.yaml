@@ -308,6 +308,31 @@ jobs:
           cd android
           flutter clean
 
+      # T597 (second-pass audit: still missing, main run 944 arm
+      # leg died on it): Maven Central rate-limits GitHub runner
+      # egress IPs (HTTP 429 on the Kotlin Gradle plugin), killing
+      # a random Android leg before compilation starts. Warm the
+      # Gradle dependency cache with retries/backoff first; the
+      # real build then reuses it instead of fetching cold.
+      - name: Warm Gradle dependencies (Android)
+        if: matrix.platform == 'android'
+        shell: bash
+        run: |
+          set -uo pipefail
+          flutter pub get
+          cd android
+          for attempt in 1 2 3; do
+            if ./gradlew help >/dev/null 2>&1 && \
+               ./gradlew :app:dependencies --configuration releaseRuntimeClasspath >/dev/null 2>&1; then
+              echo "Gradle dependencies warm (attempt $attempt)."
+              exit 0
+            fi
+            echo "Gradle warm attempt $attempt failed; backing off."
+            sleep $((attempt * 60))
+          done
+          echo "::warning::Gradle warm-up did not succeed; the build step will fetch cold."
+          exit 0
+
       - name: Disable Swift Package Manager (macOS)
         if: matrix.platform == 'macos'
         run: flutter config --no-enable-swift-package-manager
