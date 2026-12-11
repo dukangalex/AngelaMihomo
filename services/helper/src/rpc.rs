@@ -298,3 +298,69 @@ impl HelperError {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // T647: the helper had no tests and no CI leg; these pin the
+    // pure RPC contract (the privileged core/process operations
+    // themselves stay Windows-side and are not exercised here).
+
+    #[test]
+    fn empty_result_is_empty_success() {
+        let response = result_to_response("1", String::new(), "CORE_STOP_FAILED");
+        assert!(response.ok);
+        assert_eq!(response.id, "1");
+        assert_eq!(response.data, Some(serde_json::Value::Null));
+        assert!(response.error.is_none());
+    }
+
+    #[test]
+    fn nonempty_result_is_typed_error() {
+        let response = result_to_response("2", "boom".to_string(), "CORE_STOP_FAILED");
+        assert!(!response.ok);
+        let error = response.error.expect("error present");
+        assert_eq!(error.code, "CORE_STOP_FAILED");
+        assert_eq!(error.message, "boom");
+    }
+
+    #[test]
+    fn request_decode_requires_auth_block() {
+        let ok = HelperRequest::decode(
+            r#"{"version":1,"id":"a","method":"helper.ping","body":"","auth":{"timestamp":1,"signature":"00"}}"#,
+        )
+        .expect("well-formed request decodes");
+        assert_eq!(ok.method, "helper.ping");
+        assert!(HelperRequest::decode(
+            r#"{"version":1,"id":"a","method":"helper.ping"}"#
+        )
+        .is_err());
+        assert!(HelperRequest::decode("not json").is_err());
+    }
+
+    #[test]
+    fn verify_without_auth_key_always_fails() {
+        // No test in this crate sets AUTH_KEY; without a key every
+        // request must be rejected, never waved through.
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+        assert!(!verify_request(now, "00", "1:helper.ping:"));
+        assert!(!verify_request(0, "not-hex", "1:helper.ping:"));
+    }
+
+    #[test]
+    fn error_response_encodes_version_and_code() {
+        let encoded = HelperResponse::error(
+            "x",
+            HelperError::new("UNAUTHORIZED", "Unauthorized helper request"),
+        )
+        .encode();
+        let value: serde_json::Value = serde_json::from_str(&encoded).expect("valid json");
+        assert_eq!(value["version"], PROTOCOL_VERSION);
+        assert_eq!(value["ok"], false);
+        assert_eq!(value["error"]["code"], "UNAUTHORIZED");
+    }
+}

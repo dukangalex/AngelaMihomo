@@ -34,6 +34,21 @@ if os.environ.get('FAIL_COMMAND') == command:
             path = self.bin / tool
             path.write_text(stub)
             path.chmod(0o755)
+        # T647 legs: helper Windows type-check probes rustup, and
+        # the Kotlin leg is a sibling script. Stub both (logging
+        # like the tools above) so the runner structure is what is
+        # under test, not the host toolchain.
+        rustup = self.bin / 'rustup'
+        rustup.write_text(stub + "print('x86_64-pc-windows-msvc')\n")
+        rustup.chmod(0o755)
+        kotlin = self.root / 'tools/check-kotlin.sh'
+        # Invoked via `bash tools/check-kotlin.sh`, so the stub is
+        # bash, not a shebang script.
+        kotlin.write_text(
+            '#!/usr/bin/env bash\n'
+            'printf \'["check-kotlin", [], "%s", null, null]\\n\''
+            ' "$PWD" >> "$COMMAND_LOG"\n')
+        kotlin.chmod(0o755)
 
     def run_suite(self, suite, fail=''):
         env = dict(os.environ, PATH=f'{self.bin}:{os.environ["PATH"]}',
@@ -47,24 +62,32 @@ if os.environ.get('FAIL_COMMAND') == command:
         result, calls = self.run_suite('flutter')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual([call[0] for call in calls],
-                         ['python3', 'flutter', 'cargo', 'cargo', 'flutter', 'flutter', 'python3'])
+                         ['python3', 'rustup', 'cargo', 'cargo', 'flutter',
+                          'cargo', 'cargo', 'flutter', 'flutter', 'python3',
+                          'check-kotlin'])
         self.assertEqual(calls[0][1], ['tools/check-private-identifiers.py'])
-        self.assertEqual(calls[1][1], ['pub', 'get', '--enforce-lockfile'])
-        self.assertIn('--locked', calls[2][1])
-        self.assertIn('--release', calls[3][1])
-        self.assertEqual(calls[5][1], ['test', '--no-pub', '--concurrency=1', '--reporter', 'expanded'])
+        self.assertEqual(calls[1][1], ['target', 'list', '--installed'])
+        self.assertIn('x86_64-pc-windows-msvc', calls[2][1])
+        self.assertIn('aarch64-pc-windows-msvc', calls[3][1])
+        self.assertEqual(calls[4][1], ['pub', 'get', '--enforce-lockfile'])
+        self.assertIn('--locked', calls[5][1])
+        self.assertIn('--release', calls[6][1])
+        self.assertEqual(calls[8][1], ['test', '--no-pub', '--concurrency=1', '--reporter', 'expanded'])
         self.assertTrue(all(call[2] == str(self.root) for call in calls))
 
     def test_core_includes_race_vet_and_tagged_tests(self):
         result, calls = self.run_suite('core')
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(len(calls), 5)
+        self.assertEqual(len(calls), 6)
         self.assertEqual(calls[0][0], 'python3')
-        self.assertTrue(all(call[0] == 'go' and call[2] == str(self.root / 'core') for call in calls[1:]))
+        self.assertTrue(all(call[0] == 'go' and call[2] == str(self.root / 'core') for call in calls[1:5]))
         self.assertIn('-race', calls[2][1])
         self.assertEqual(calls[3][1], ['vet', './...'])
         self.assertIn('-tags=with_gvisor', calls[4][1])
-        self.assertTrue(all(call[3] == '-mod=readonly' and call[4] == '1' for call in calls[1:]))
+        self.assertTrue(all(call[3] == '-mod=readonly' and call[4] == '1' for call in calls[1:5]))
+        # T647 vendored suite rides inside the core check.
+        self.assertEqual(calls[5][0], 'python3')
+        self.assertEqual(calls[5][1], ['tools/run-vendored-tests.py'])
 
     def test_failure_stops_remaining_checks(self):
         for suite, tool in [('flutter', 'cargo'), ('core', 'go')]:
@@ -78,8 +101,8 @@ if os.environ.get('FAIL_COMMAND') == command:
     def test_all_runs_both_suites(self):
         result, calls = self.run_suite('all')
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(len(calls), 11)
-        self.assertEqual(calls[-1][0], 'go')
+        self.assertEqual(len(calls), 16)
+        self.assertEqual(calls[-1][1], ['tools/run-vendored-tests.py'])
 
     def test_unknown_suite_fails_before_any_tool(self):
         result, calls = self.run_suite('release')

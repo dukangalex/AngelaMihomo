@@ -141,3 +141,16 @@ func TestHandleGetIpGeoInvalidIP(t *testing.T) {
 		t.Fatal("handleGetIpGeo did not answer")
 	}
 }
+
+// T647: the manual-update markers are a cross-language contract
+// (Dart ProviderUpdateResult.parse); pin the exact strings so a
+// rename here fails loudly instead of turning every successful
+// update into a reported failure in the app.
+func TestProviderUpdateMarker(t *testing.T) {
+	if got := providerUpdateMarker(true); got != "changed" {
+		t.Fatalf("changed marker = %q, want %q", got, "changed")
+	}
+	if got := providerUpdateMarker(false); got != "unchanged" {
+		t.Fatalf("unchanged marker = %q, want %q", got, "unchanged")
+	}
+}
