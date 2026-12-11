@@ -812,9 +812,9 @@
   "messageTest": "訊息測試",
   "messageTestTip": "這是一條訊息。",
   "crashTest": "崩潰測試",
-  "clearData": "清除資料",
+  "clearData": "清除應用設定",
   "clearDataTipTitle": "危險操作",
-  "clearDataTipDesc": "此操作將會重置應用程式, 請注意備份, 確定要繼續嗎？",
+  "clearDataTipDesc": "此操作將把所有應用設定重置為預設值，訂閱、腳本和節點會保留。確定要繼續嗎？",
   "textScale": "文字縮放",
   "trayIconInvert": "托盤反轉",
   "trayIconInvertDesc": "針對目前托盤圖示顏色取反設定",
@@ -1813,5 +1813,7 @@
   "rulesRemovedCount": "已移除 {count} 條",
   "invalidUrl": "地址無效，請輸入完整的 http:// 或 https:// 地址。",
   "timeoutLabel": "逾時",
-  "homeSloganHint": "和 Angela Mihomo 一起玩得開心"
+  "homeSloganHint": "和 Angela Mihomo 一起玩得開心",
+  "scriptFileEmpty": "所選腳本檔案為空，未匯入任何內容。",
+  "checkedAgo": "檢查於：{age}"
 }

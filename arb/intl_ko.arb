@@ -812,9 +812,9 @@
   "messageTest": "메시지 테스트",
   "messageTestTip": "테스트 메시지입니다.",
   "crashTest": "크래시 테스트",
-  "clearData": "데이터 삭제",
+  "clearData": "앱 설정 지우기",
   "clearDataTipTitle": "위험한 작업",
-  "clearDataTipDesc": "앱의 모든 설정이 초기화됩니다. 백업을 확인하세요. 계속하시겠습니까?",
+  "clearDataTipDesc": "모든 앱 설정이 기본값으로 재설정됩니다. 구독, 스크립트, 노드는 유지됩니다. 계속하시겠습니까?",
   "textScale": "텍스트 배율",
   "trayIconInvert": "트레이 아이콘 반전",
   "trayIconInvertDesc": "현재 트레이 아이콘 색상 반전 설정",
@@ -1813,5 +1813,7 @@
   "rulesRemovedCount": "{count}개 제거됨",
   "invalidUrl": "잘못된 URL입니다. 완전한 http:// 또는 https:// 주소를 입력하세요.",
   "timeoutLabel": "시간 초과",
-  "homeSloganHint": "Angela Mihomo와 즐거운 시간 보내세요"
+  "homeSloganHint": "Angela Mihomo와 즐거운 시간 보내세요",
+  "scriptFileEmpty": "선택한 스크립트 파일이 비어 있어 아무것도 가져오지 않았습니다.",
+  "checkedAgo": "확인: {age}"
 }

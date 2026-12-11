@@ -812,9 +812,9 @@
   "messageTest": "تست پیام",
   "messageTestTip": "این یک پیام تستی است.",
   "crashTest": "تست خرابی",
-  "clearData": "پاکسازی داده‌ها",
+  "clearData": "پاکسازی تنظیمات برنامه",
   "clearDataTipTitle": "عملیات حساس",
-  "clearDataTipDesc": "این عملیات تمامی تنظیمات برنامه را بازنشانی می‌کند. آیا مطمئن هستید؟",
+  "clearDataTipDesc": "همه تنظیمات برنامه به حالت پیش‌فرض بازمی‌گردند. اشتراک‌ها، اسکریپت‌ها و گره‌ها نگه داشته می‌شوند. ادامه می‌دهید؟",
   "textScale": "مقیاس متن",
   "trayIconInvert": "معکوس‌سازی آیکون تسک‌بار",
   "trayIconInvertDesc": "معکوس کردن رنگ آیکون تسک‌بار",
@@ -1813,5 +1813,7 @@
   "rulesRemovedCount": "{count} مورد حذف شد",
   "invalidUrl": "نشانی نامعتبر است. یک نشانی کامل http:// یا https:// وارد کنید.",
   "timeoutLabel": "پایان مهلت",
-  "homeSloganHint": "با Angela Mihomo خوش بگذرانید"
+  "homeSloganHint": "با Angela Mihomo خوش بگذرانید",
+  "scriptFileEmpty": "فایل اسکریپت انتخاب‌شده خالی است؛ چیزی وارد نشد.",
+  "checkedAgo": "بررسی‌شده: {age}"
 }

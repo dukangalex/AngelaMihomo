@@ -812,9 +812,9 @@
   "messageTest": "Message Test",
   "messageTestTip": "This is a message.",
   "crashTest": "Crash Test",
-  "clearData": "Clear Data",
+  "clearData": "Clear app settings",
   "clearDataTipTitle": "Dangerous Operation",
-  "clearDataTipDesc": "This operation will reset the application. Please make backups. Are you sure you want to continue?",
+  "clearDataTipDesc": "This resets all app settings to their defaults. Subscriptions, scripts and nodes are kept. Continue?",
   "textScale": "Text Scaling",
   "trayIconInvert": "Invert Tray Icon",
   "trayIconInvertDesc": "Invert the current tray icon color",
@@ -1813,5 +1813,7 @@
   "rulesRemovedCount": "{count} removed",
   "invalidUrl": "Invalid URL. Enter a complete http:// or https:// address.",
   "timeoutLabel": "Timeout",
-  "homeSloganHint": "Have fun with Angela Mihomo"
+  "homeSloganHint": "Have fun with Angela Mihomo",
+  "scriptFileEmpty": "The selected script file is empty; nothing was imported.",
+  "checkedAgo": "Checked: {age}"
 }

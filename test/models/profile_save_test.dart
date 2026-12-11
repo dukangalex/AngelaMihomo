@@ -147,6 +147,52 @@ void main() {
     );
   }
 
+  test(
+    'm7: unchanged save keeps updated age, check moves checked age',
+    () async {
+      final old = DateTime(2020, 1, 1);
+      final profile = Profile(
+        id: 'ages',
+        autoUpdateDuration: const Duration(hours: 1),
+        lastUpdateDate: old,
+        lastCheckedDate: old,
+      );
+      final content = utf8.encode('proxies: []\n');
+      // First save: content is new, updated age moves, no check claimed.
+      final first = await profile.saveFile(content, validate: false);
+      expect(first.lastUpdateDate, isNot(old));
+      expect(first.lastCheckedDate, old);
+      // Unchanged local save: neither age moves.
+      final again = await first.saveFile(content, validate: false);
+      expect(again.lastUpdateDate, first.lastUpdateDate);
+      expect(again.lastCheckedDate, old);
+      // Unchanged check: checked age moves, updated age stands.
+      final checked = await first
+          .copyWith(lastUpdateDate: old)
+          .saveFile(content, validate: false, isCheck: true);
+      expect(checked.lastUpdateDate, old);
+      expect(checked.lastCheckedDate, isNot(old));
+      expect(checked.hasDistinctCheckedDate, isTrue);
+      // Changed check: both ages move.
+      final changed = await checked.saveFile(
+        utf8.encode('proxies: []\nrules: []\n'),
+        validate: false,
+        isCheck: true,
+      );
+      expect(changed.lastUpdateDate, isNot(old));
+      expect(changed.lastCheckedDate, isNot(old));
+      // JSON round-trip keeps both ages; old JSON without the
+      // checked field still parses.
+      final encoded =
+          jsonDecode(jsonEncode(changed.toJson())) as Map<String, Object?>;
+      final roundTrip = Profile.fromJson(encoded);
+      expect(roundTrip.lastCheckedDate, changed.lastCheckedDate);
+      final legacy = Map<String, Object?>.from(encoded)
+        ..remove('lastCheckedDate');
+      expect(Profile.fromJson(legacy).lastCheckedDate, isNull);
+    },
+  );
+
   test('an unchanged update leaves the profile file untouched', () async {
     const profile = Profile(id: 'p', autoUpdateDuration: Duration(hours: 1));
     final file = File(await appPath.getProfilePath(profile.id));
