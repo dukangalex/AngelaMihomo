@@ -63,41 +63,43 @@ if os.environ.get('FAIL_COMMAND') == command:
         result, calls = self.run_suite('flutter')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual([call[0] for call in calls],
-                         ['python3', 'rustup', 'cargo', 'cargo', 'flutter',
-                          'cargo', 'cargo', 'flutter', 'flutter', 'python3',
-                          'check-kotlin'])
+                         ['python3', 'python3', 'rustup', 'cargo', 'cargo',
+                          'flutter', 'cargo', 'cargo', 'flutter', 'flutter',
+                          'python3', 'check-kotlin'])
         self.assertEqual(calls[0][1], ['tools/check-private-identifiers.py'])
-        self.assertEqual(calls[1][1], ['target', 'list', '--installed'])
-        self.assertIn('x86_64-pc-windows-msvc', calls[2][1])
-        self.assertIn('aarch64-pc-windows-msvc', calls[3][1])
-        self.assertEqual(calls[4][1], ['pub', 'get', '--enforce-lockfile'])
-        self.assertIn('--locked', calls[5][1])
-        self.assertIn('--release', calls[6][1])
-        self.assertEqual(calls[8][1], ['test', '--no-pub', '--concurrency=1', '--reporter', 'expanded', '--exclude-tags', 'bench'])
+        # T647 slice6-m6/m7 hygiene gate rides with the leak gate.
+        self.assertEqual(calls[1][1], ['tools/check-test-hygiene.py'])
+        self.assertEqual(calls[2][1], ['target', 'list', '--installed'])
+        self.assertIn('x86_64-pc-windows-msvc', calls[3][1])
+        self.assertIn('aarch64-pc-windows-msvc', calls[4][1])
+        self.assertEqual(calls[5][1], ['pub', 'get', '--enforce-lockfile'])
+        self.assertIn('--locked', calls[6][1])
+        self.assertIn('--release', calls[7][1])
+        self.assertEqual(calls[9][1], ['test', '--no-pub', '--concurrency=1', '--reporter', 'expanded', '--exclude-tags', 'bench'])
         self.assertTrue(all(call[2] == str(self.root) for call in calls))
 
     def test_core_includes_race_vet_and_tagged_tests(self):
         result, calls = self.run_suite('core')
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(len(calls), 8)
+        self.assertEqual(len(calls), 9)
         self.assertEqual(calls[0][0], 'python3')
-        self.assertTrue(all(call[0] == 'go' and call[2] == str(self.root / 'core') for call in calls[1:5]))
-        self.assertIn('-race', calls[2][1])
-        self.assertEqual(calls[3][1], ['vet', './...'])
-        self.assertIn('-tags=with_gvisor', calls[4][1])
-        self.assertTrue(all(call[3] == '-mod=readonly' and call[4] == '1' for call in calls[1:5]))
+        self.assertTrue(all(call[0] == 'go' and call[2] == str(self.root / 'core') for call in calls[2:6]))
+        self.assertIn('-race', calls[3][1])
+        self.assertEqual(calls[4][1], ['vet', './...'])
+        self.assertIn('-tags=with_gvisor', calls[5][1])
+        self.assertTrue(all(call[3] == '-mod=readonly' and call[4] == '1' for call in calls[2:6]))
         # T647 vendored suite rides inside the core check.
-        self.assertEqual(calls[5][0], 'python3')
-        self.assertEqual(calls[5][1], ['tools/run-vendored-tests.py'])
+        self.assertEqual(calls[6][0], 'python3')
+        self.assertEqual(calls[6][1], ['tools/run-vendored-tests.py'])
         # Docker integration module compile gate: vet + test -c
         # inside core/Clash.Meta/test, never executed.
         test_dir = str(self.root / 'core/Clash.Meta/test')
-        self.assertEqual(calls[6][0], 'go')
-        self.assertEqual(calls[6][1], ['vet', './...'])
-        self.assertEqual(calls[6][2], test_dir)
         self.assertEqual(calls[7][0], 'go')
-        self.assertEqual(calls[7][1][:2], ['test', '-c'])
+        self.assertEqual(calls[7][1], ['vet', './...'])
         self.assertEqual(calls[7][2], test_dir)
+        self.assertEqual(calls[8][0], 'go')
+        self.assertEqual(calls[8][1][:2], ['test', '-c'])
+        self.assertEqual(calls[8][2], test_dir)
 
     def test_failure_stops_remaining_checks(self):
         for suite, tool in [('flutter', 'cargo'), ('core', 'go')]:
@@ -106,12 +108,12 @@ if os.environ.get('FAIL_COMMAND') == command:
                 result, calls = self.run_suite(suite, fail=tool)
                 self.assertEqual(result.returncode, 17)
                 self.assertEqual(calls[-1][0], tool)
-                self.assertEqual(len(calls), 3 if suite == 'flutter' else 2)
+                self.assertEqual(len(calls), 4 if suite == 'flutter' else 3)
 
     def test_all_runs_both_suites(self):
         result, calls = self.run_suite('all')
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(len(calls), 18)
+        self.assertEqual(len(calls), 19)
         self.assertEqual(calls[-1][1][:2], ['test', '-c'])
 
     def test_unknown_suite_fails_before_any_tool(self):

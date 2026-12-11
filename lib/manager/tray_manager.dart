@@ -38,7 +38,6 @@ class _TrayContainerState extends ConsumerState<TrayManager> with TrayListener {
   Future<void> _handleTrayIconClick({required bool isRightClick}) async {
     if (system.isWindows) {
       if (isRightClick) {
-        // ignore: deprecated_member_use
         await trayManager.popUpContextMenu(bringAppToFront: true);
       } else {
         window?.show();
@@ -67,7 +66,6 @@ class _TrayContainerState extends ConsumerState<TrayManager> with TrayListener {
         ? vpnProps.trayRightClickBehavior
         : vpnProps.trayLeftClickBehavior;
     if (behavior == TrayClickBehavior.showMenu) {
-      // ignore: deprecated_member_use
       await trayManager.popUpContextMenu(bringAppToFront: true);
       return;
     }

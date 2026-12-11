@@ -1,28 +1,36 @@
-import 'dart:io';
-
 import 'package:angelamihomo/common/process_icon.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+// T647 slice6-m7: these rules are pure string logic; they used to
+// be skipped on every non-macOS CI leg. macBundleOf takes the
+// Safari-existence probe as a parameter so the whole rule runs
+// everywhere.
 void main() {
   test('macOS keys collapse helpers into their app bundle', () {
     const chrome = '/Applications/Google Chrome.app';
     expect(
-      processIcon.keyOf(
+      ProcessIcon.macBundleOf(
         '$chrome/Contents/Frameworks/Google Chrome Framework.framework/'
         'Helpers/Google Chrome Helper.app/Contents/MacOS/Google Chrome Helper',
       ),
       chrome,
     );
-    expect(processIcon.keyOf(chrome), chrome);
-    expect(processIcon.keyOf(''), '');
-    expect(processIcon.keyOf('/usr/sbin/mDNSResponder'), '');
-  }, skip: !Platform.isMacOS);
+    expect(ProcessIcon.macBundleOf(chrome), chrome);
+    expect(ProcessIcon.macBundleOf(''), '');
+    expect(
+      ProcessIcon.macBundleOf('/usr/sbin/mDNSResponder'),
+      '/usr/sbin/mDNSResponder',
+    );
+  });
 
   test('macOS maps WebKit services to Safari when it is installed', () {
-    final key = processIcon.keyOf(
-      '/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/'
-      'com.apple.WebKit.Networking.xpc/Contents/MacOS/com.apple.WebKit.Networking',
+    const webkit =
+        '/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/'
+        'com.apple.WebKit.Networking.xpc/Contents/MacOS/com.apple.WebKit.Networking';
+    expect(
+      ProcessIcon.macBundleOf(webkit, safariExists: (_) => true),
+      '/Applications/Safari.app',
     );
-    expect(key.endsWith('Safari.app'), isTrue);
-  }, skip: !Platform.isMacOS);
+    expect(ProcessIcon.macBundleOf(webkit, safariExists: (_) => false), webkit);
+  });
 }

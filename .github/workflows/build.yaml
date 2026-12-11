@@ -141,14 +141,20 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          # T251: pull requests from forks never touch release signing
-          # material; they build with a throwaway keystore instead.
-          IS_FORK_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+          # T251 + T647 slice5-m3: NO pull request touches release
+          # signing material — fork or same-repo branch alike. PR
+          # code executes on the runner (build_runner, setup.dart,
+          # Gradle scripts), so anyone who can push a branch could
+          # otherwise exfiltrate the keystore and its passwords.
+          # PR builds use a throwaway keystore; the release key is
+          # loaded only for push/tag/dispatch builds of reviewed
+          # code already on a protected ref.
+          IS_PR: ${{ github.event_name == 'pull_request' }}
         run: |
           set -euo pipefail
 
-          if [[ "$IS_FORK_PR" == "true" ]]; then
-            # Ephemeral keystore for fork PRs: Gradle release signing is
+          if [[ "$IS_PR" == "true" ]]; then
+            # Ephemeral keystore for PRs: Gradle release signing is
             # fail-closed, so a keystore must exist — but it must never
             # be the release one. These credentials are non-secret
             # constants for a certificate that signs nothing shipped.
@@ -162,7 +168,7 @@ jobs:
               printf 'keyPassword=%s\n' "pr-ephemeral"
             } > android/local.properties
             echo "ANDROID_KEYSTORE_PATH=$GITHUB_WORKSPACE/android/app/keystore.jks" >> "$GITHUB_ENV"
-            echo "Fork PR: building with an ephemeral keystore; release signing material was not loaded."
+            echo "PR build: ephemeral keystore; release signing material was not loaded."
             exit 0
           fi
 
@@ -328,11 +334,16 @@ jobs:
       - name: Verify production APK signatures
         if: matrix.platform == 'android' && env.ANGELAMIHOMO_ALLOW_DEBUG_PREVIEW != 'true'
         shell: bash
-        env:
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
         run: |
           set -euo pipefail
+          # T647 slice5-m3: alias/password come from the
+          # local.properties the keystore step wrote (release key
+          # on protected refs, ephemeral key on PRs) — never from
+          # secrets directly, or PR builds verify the ephemeral
+          # keystore with the release password and fail.
+          KEY_ALIAS="$(grep '^keyAlias=' android/local.properties | cut -d= -f2-)"
+          STORE_PASSWORD="$(grep '^storePassword=' android/local.properties | cut -d= -f2-)"
+          export KEY_ALIAS STORE_PASSWORD
           apksigner="$(find "$ANDROID_SDK_ROOT/build-tools" -type f -name apksigner | sort -V | tail -1)"
           test -n "$apksigner"
           python3 tools/verify-android-release.py --apksigner "$apksigner" --keystore "$ANDROID_KEYSTORE_PATH" dist/*.apk
@@ -346,7 +357,7 @@ jobs:
 
           # T251: alias/password come from the local.properties the
           # keystore step wrote, so the same step verifies both the
-          # release keystore and a fork PR's ephemeral one.
+          # release keystore and a PR's ephemeral one.
           KEY_ALIAS="$(grep '^keyAlias=' android/local.properties | cut -d= -f2-)"
           STORE_PASSWORD="$(grep '^storePassword=' android/local.properties | cut -d= -f2-)"
 

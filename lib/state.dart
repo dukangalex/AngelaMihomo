@@ -21,7 +21,6 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' as flutter_riverpod;
-import 'package:material_color_utilities/palettes/core_palette.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:synchronized/synchronized.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -65,8 +64,8 @@ class GlobalState {
   late Measure measure;
   late CommonTheme theme;
   late Color accentColor;
-  // ignore: deprecated_member_use
-  CorePalette? corePalette;
+  // T647 slice6-m4: the deprecated CorePalette field was written
+  // at init and never read anywhere; removed rather than migrated.
   DateTime? startTime;
   // Retained across failed/unknown channel results, even when UI time is cleared.
   bool vpnTransitionUnconfirmed = false;
@@ -226,7 +225,6 @@ class GlobalState {
 
   Future<void> _initDynamicColor() async {
     try {
-      corePalette = await DynamicColorPlugin.getCorePalette();
       accentColor =
           await DynamicColorPlugin.getAccentColor() ??
           Color(defaultPrimaryColor);

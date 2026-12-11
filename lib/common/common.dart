@@ -20,6 +20,7 @@ export 'event_log.dart';
 export 'runtime_log_store.dart';
 export 'failure_notice.dart';
 export 'fixed.dart';
+export 'reorder.dart';
 export 'identity.dart';
 export 'function.dart';
 export 'future.dart';

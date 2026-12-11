@@ -8,6 +8,7 @@ import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/access.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -136,8 +137,7 @@ class _OverrideProfileViewState extends State<OverrideProfileView> {
               controller: _controller,
               child: CustomScrollView(
                 controller: _controller,
-                // ignore: deprecated_member_use
-                cacheExtent: 500,
+                scrollCacheExtent: const ScrollCacheExtent.pixels(500),
                 slivers: [
                   SliverToBoxAdapter(child: SizedBox(height: 8 + rise)),
                   SliverToBoxAdapter(child: SizedBox(height: 8)),
@@ -723,13 +723,8 @@ class RuleContent extends ConsumerWidget {
       },
       proxyDecorator: proxyDecorator,
       itemCount: rules.length,
-      onReorder: (oldIndex, newIndex) {
-        if (oldIndex < newIndex) {
-          newIndex -= 1;
-        }
-        final newRules = List<Rule>.from(rules);
-        final item = newRules.removeAt(oldIndex);
-        newRules.insert(newIndex, item);
+      onReorderItem: (oldIndex, newIndex) {
+        final newRules = reorderListItem(rules, oldIndex, newIndex);
         ref.read(profileOverrideStateProvider.notifier).updateState((state) {
           final data = state.overrideData;
           if (data == null) return state;

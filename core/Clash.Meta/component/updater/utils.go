@@ -6,7 +6,9 @@ import (
 	"os"
 	"time"
 
+	"github.com/metacubex/mihomo/component/geodata"
 	mihomoHttp "github.com/metacubex/mihomo/component/http"
+	"github.com/metacubex/mihomo/log"
 
 	"github.com/metacubex/http"
 )
@@ -24,7 +26,23 @@ func downloadForBytes(url string) ([]byte, error) {
 // geo database downloads run against a running core and must never fall
 // back to a direct connection.
 func downloadGeoForBytes(url string) ([]byte, error) {
-	return downloadForBytesWithOptions(url, mihomoHttp.WithTunnelRequired())
+	data, err := downloadForBytesWithOptions(url, mihomoHttp.WithTunnelRequired())
+	if err != nil {
+		return nil, err
+	}
+	// T647 slice5-m5: project geo payloads verify against the
+	// signed sibling manifest, fail-closed; a custom source is
+	// explicitly logged as unsigned (the UI labels it too).
+	signed, err := geodata.VerifyGeoDownload(url, data, func(manifestURL string) ([]byte, error) {
+		return downloadForBytesWithOptions(manifestURL, mihomoHttp.WithTunnelRequired())
+	})
+	if err != nil {
+		return nil, err
+	}
+	if !signed {
+		log.Warnln("[GEO] custom geo source is unsigned (no project signature): %s", url)
+	}
+	return data, nil
 }
 
 func downloadForBytesWithOptions(url string, options ...mihomoHttp.Option) ([]byte, error) {

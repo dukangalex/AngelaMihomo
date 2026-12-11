@@ -340,13 +340,12 @@ class TrayManager {
   /// Pops up the context menu of the tray icon.
   ///
   /// [bringAppToFront] If true, the app will be brought to the front when the
-  /// context menu is shown. Only works on Windows.
-  Future<void> popUpContextMenu({
-    @Deprecated(
-      'This parameter is only supported on Windows and will be removed in the future.',
-    )
-    bool bringAppToFront = false,
-  }) async {
+  /// context menu is shown. Only works on Windows; other platforms
+  /// ignore it. (T647 slice6-m4: this vendored plugin's Windows
+  /// implementation actively uses the flag, so the upstream
+  /// deprecation — which had no equivalent replacement — is lifted
+  /// here instead of forcing callers to drop the behavior.)
+  Future<void> popUpContextMenu({bool bringAppToFront = false}) async {
     final Map<String, dynamic> arguments = {
       'bringAppToFront': bringAppToFront,
     };
