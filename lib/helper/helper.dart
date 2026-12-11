@@ -135,11 +135,17 @@ class HelperClient {
     required String corePath,
     required String arg,
     required String homeDir,
+    String? socketToken,
   }) async {
     try {
       await _request(
         'core.start',
-        body: {'path': corePath, 'arg': arg, 'home_dir': homeDir},
+        body: {
+          'path': corePath,
+          'arg': arg,
+          'home_dir': homeDir,
+          'auth_token': ?socketToken,
+        },
         timeout: const Duration(seconds: 5),
       );
       return true;
@@ -211,10 +217,14 @@ class HelperClient {
     }
 
     final bodyPayload = body == null ? '' : json.encode(body);
-    final authPayload = '$helperProtocolVersion:$method:$bodyPayload';
+    final id = _nextId();
+    // The signature covers the request id (T647 slice3 M12):
+    // a captured request cannot be replayed inside the time
+    // window, and the helper remembers spent ids.
+    final authPayload = '$helperProtocolVersion:$id:$method:$bodyPayload';
 
     final responsePayload = await _transport.send(
-      _nextId(),
+      id,
       method,
       bodyPayload,
       authPayload,

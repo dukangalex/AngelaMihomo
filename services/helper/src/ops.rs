@@ -19,6 +19,9 @@ pub mod core {
         pub path: String,
         pub arg: String,
         pub home_dir: Option<String>,
+        /// Per-start core socket token (T647 slice3 M11),
+        /// forwarded to the core via its environment only.
+        pub auth_token: Option<String>,
     }
 
     #[cfg(windows)]
@@ -140,8 +143,13 @@ pub mod core {
             return msg;
         }
 
-        stop_core();
+        // Hold PROCESS across stop+spawn (T647 slice3 M12):
+        // the old stop-then-lock sequence let two concurrent
+        // starts both spawn, the second overwriting the first
+        // in PROCESS without killing it — an orphaned elevated
+        // core whenever job binding had failed.
         let mut process = PROCESS.lock().unwrap_or_else(|e| e.into_inner());
+        stop_core_locked(&mut process);
 
         let mut command = Command::new(&start_params.path);
         command.stderr(Stdio::piped()).arg(&start_params.arg);
@@ -149,11 +157,27 @@ pub mod core {
         if let Some(home_dir) = &start_params.home_dir {
             command.env("SAFE_PATHS", home_dir);
         }
+        if let Some(token) = &start_params.auth_token {
+            command.env("CORE_SOCKET_TOKEN", token);
+        }
 
         let result = match command.spawn() {
-            Ok(child) => {
+            Ok(mut child) => {
+                // Job binding is part of start success: without
+                // KILL_ON_JOB_CLOSE the elevated core outlives
+                // the helper as an orphan nobody can stop.
                 #[cfg(windows)]
-                let job = CoreJob::bind(&child).ok();
+                let job = match CoreJob::bind(&child) {
+                    Ok(job) => Some(job),
+                    Err(e) => {
+                        let _ = child.kill();
+                        let _ = child.wait();
+                        let msg = format!("Failed to bind core to job object: {}", e);
+                        log_message(msg.clone());
+                        let _ = file.unlock();
+                        return msg;
+                    }
+                };
                 *process = Some(ManagedProcess {
                     child,
                     #[cfg(windows)]
@@ -305,13 +329,17 @@ pub mod core {
         Ok(())
     }
 
-    pub fn stop_core() -> String {
-        let mut process = PROCESS.lock().unwrap_or_else(|e| e.into_inner());
+    fn stop_core_locked(process: &mut Option<ManagedProcess>) {
         if let Some(mut managed) = process.take() {
             let _ = managed.child.kill();
             let _ = managed.child.wait();
         }
         *process = None;
+    }
+
+    pub fn stop_core() -> String {
+        let mut process = PROCESS.lock().unwrap_or_else(|e| e.into_inner());
+        stop_core_locked(&mut process);
         "".to_string()
     }
 

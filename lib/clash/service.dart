@@ -36,6 +36,37 @@ class ClashService extends ClashHandlerInterface {
   String? _socketPath;
   int? _tcpPort;
 
+  // T647 slice3 M11: per-start socket authentication. The
+  // listening socket (unix in /tmp, or loopback TCP) used to
+  // accept the first local process that connected as "the
+  // core" — it received action frames (config paths, profile
+  // content) and could forge results. Now each core start
+  // mints a 256-bit token, delivered to the core out of band
+  // (environment, never argv), and a connection is only
+  // adopted after its first frame proves the token.
+  String _socketToken = '';
+
+  String _mintSocketToken() {
+    final random = Random.secure();
+    _socketToken = List.generate(
+      32,
+      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
+    return _socketToken;
+  }
+
+  bool _isAuthFrame(String data) {
+    try {
+      final decoded = json.decode(data);
+      return decoded is Map &&
+          decoded.length == 1 &&
+          decoded['coreSocketAuth'] == _socketToken &&
+          _socketToken.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
   factory ClashService() {
     _instance ??= ClashService._internal();
     return _instance!;
@@ -61,7 +92,11 @@ class ClashService extends ClashHandlerInterface {
   }
 
   String _newSocketPath() {
-    final token = Random.secure().nextInt(1 << 32).toRadixString(16);
+    final random = Random.secure();
+    final token = List.generate(
+      16,
+      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
     return p.join(Directory.systemTemp.path, 'AngelaMihomo_$token.sock');
   }
 
@@ -71,8 +106,10 @@ class ClashService extends ClashHandlerInterface {
     } catch (_) {}
     serverCompleter = Completer();
     if (_transportType == TransportType.unixSocket) {
-      _socketPath = _newSocketPath();
+      // Delete the old socket file before replacing the path
+      // (the old order deleted the new path and leaked the old).
       await _deleteSocketFile();
+      _socketPath = _newSocketPath();
     }
     _initServer();
   }
@@ -88,7 +125,7 @@ class ClashService extends ClashHandlerInterface {
             type: InternetAddressType.unix,
           );
           await _deleteSocketFile();
-          server = await ServerSocket.bind(address, 0, shared: true);
+          server = await ServerSocket.bind(address, 0);
         } else {
           server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
           _tcpPort = server.port;
@@ -101,17 +138,37 @@ class ClashService extends ClashHandlerInterface {
             socket.destroy();
             continue;
           }
-          await _destroySocket();
-          _socket = socket;
-          _coreLost = false;
-          _pendingAutoRestart?.cancel();
-          _pendingAutoRestart = null;
-          socketCompleter.complete(socket);
-
+          // Authenticate before adopting: the first frame must
+          // prove this start's token within a bound, otherwise
+          // the connection is dropped and never sees an action.
+          var authenticated = false;
+          final authTimer = Timer(const Duration(seconds: 5), () {
+            if (!authenticated) socket.destroy();
+          });
           socket
               .transform(FrameDecoderTransformer())
               .listen(
-                (data) {
+                (data) async {
+                  if (!authenticated) {
+                    if (!_isAuthFrame(data)) {
+                      commonPrint.error(
+                        'Rejected unauthenticated core socket connection',
+                      );
+                      socket.destroy();
+                      return;
+                    }
+                    authenticated = true;
+                    authTimer.cancel();
+                    await _destroySocket();
+                    _socket = socket;
+                    _coreLost = false;
+                    _pendingAutoRestart?.cancel();
+                    _pendingAutoRestart = null;
+                    if (!socketCompleter.isCompleted) {
+                      socketCompleter.complete(socket);
+                    }
+                    return;
+                  }
                   handleResultMessage(data);
                 },
                 onError: (error) {
@@ -119,6 +176,7 @@ class ClashService extends ClashHandlerInterface {
                   commonPrint.error('Frame decode error: $error');
                 },
                 onDone: () {
+                  authTimer.cancel();
                   commonPrint.log('Socket connection closed');
                   abortRequests(socket);
                   _handleSocketClosed(socket);
@@ -127,6 +185,11 @@ class ClashService extends ClashHandlerInterface {
         }
       },
       (error, stack) {
+        // A bind failure must release everyone waiting on the
+        // server instead of hanging preload/restart forever.
+        if (!serverCompleter.isCompleted) {
+          serverCompleter.completeError(error, stack);
+        }
         if (_isDestroying || globalState.isExiting) return;
         commonPrint.error(error.toString());
         if (error is SocketException &&
@@ -167,6 +230,31 @@ class ClashService extends ClashHandlerInterface {
     }
   }
 
+  /// Kill the direct core process and wait until it is
+  /// actually dead (T647 slice3 M11): SIGTERM, bounded wait,
+  /// SIGKILL, bounded wait again. Starting a replacement while
+  /// the old core still held the TUN device/ports made the new
+  /// core fail or, worse, split traffic between two cores.
+  Future<void> _killProcessAndWait() async {
+    final target = process;
+    process = null;
+    if (target == null) return;
+    target.kill();
+    try {
+      await target.exitCode.timeout(const Duration(seconds: 2));
+      return;
+    } on TimeoutException {
+      target.kill(ProcessSignal.sigkill);
+    }
+    try {
+      await target.exitCode.timeout(const Duration(seconds: 2));
+    } on TimeoutException {
+      commonPrint.error(
+        'Core process ${target.pid} did not exit after SIGKILL',
+      );
+    }
+  }
+
   Future<void> _doRestart() async {
     isStarting = true;
     _isDestroying = false;
@@ -178,17 +266,7 @@ class ClashService extends ClashHandlerInterface {
       await helperClient.stopCore().catchError((_) => false);
     }
 
-    process?.kill();
-    if (process != null) {
-      await process!.exitCode.timeout(
-        const Duration(seconds: 2),
-        onTimeout: () {
-          process?.kill(ProcessSignal.sigkill);
-          return -1;
-        },
-      );
-    }
-    process = null;
+    await _killProcessAndWait();
 
     await _destroySocket();
 
@@ -204,6 +282,8 @@ class ClashService extends ClashHandlerInterface {
     final homeDirPath = await appPath.homeDirPath;
     final environment = Map<String, String>.from(Platform.environment);
     environment['SAFE_PATHS'] = homeDirPath;
+    final socketToken = _mintSocketToken();
+    environment['CORE_SOCKET_TOKEN'] = socketToken;
 
     if (_usesHelper) {
       final serviceOk = AppIdentity.isDev
@@ -214,6 +294,7 @@ class ClashService extends ClashHandlerInterface {
           corePath: appPath.corePath,
           arg: arg,
           homeDir: homeDirPath,
+          socketToken: socketToken,
         );
         if (started) {
           if (!await _waitForCoreReady()) {
@@ -255,9 +336,9 @@ class ClashService extends ClashHandlerInterface {
     var connected = await _startCoreDirectly(arg, environment);
     if (!connected) {
       commonPrint.warn('core did not connect, retrying with a fresh transport');
-      process?.kill();
-      process = null;
+      await _killProcessAndWait();
       await _rebindTransport();
+      environment['CORE_SOCKET_TOKEN'] = _mintSocketToken();
       final retryArg = _transportType == TransportType.unixSocket
           ? _socketPath!
           : '${(await serverCompleter.future).port}';
@@ -297,8 +378,12 @@ class ClashService extends ClashHandlerInterface {
       arg,
     ], environment: environment);
     process?.stdout.listen((_) {});
-    process?.stderr.listen((e) {
-      final error = utf8.decode(e);
+    // Streaming decoder: a multi-byte character split across
+    // chunks must not throw FormatException as an unhandled
+    // async error.
+    process?.stderr.transform(const Utf8Decoder(allowMalformed: true)).listen((
+      error,
+    ) {
       if (error.isNotEmpty) commonPrint.error(error);
     });
     final ready = await _waitForCoreReady(process);
@@ -335,13 +420,31 @@ class ClashService extends ClashHandlerInterface {
 
   @override
   destroy() async {
+    await _teardownCore();
+    return true;
+  }
+
+  /// One teardown for destroy/shutdown (T647 slice3 M11): stop
+  /// the helper core, kill and reap the direct core, close the
+  /// socket and server, and remove the socket file. The old
+  /// destroy leaked the process and helper core; the old
+  /// shutdown leaked the server and socket file.
+  Future<void> _teardownCore() async {
     _isDestroying = true;
     _pendingAutoRestart?.cancel();
     _pendingAutoRestart = null;
-    final server = await serverCompleter.future;
-    await server.close();
+    if (_usesHelper) {
+      await helperClient.stopCore().catchError((_) => false);
+    }
+    await _destroySocket();
+    await _killProcessAndWait();
+    try {
+      final server = await serverCompleter.future.timeout(
+        const Duration(seconds: 2),
+      );
+      await server.close();
+    } catch (_) {}
     await _deleteSocketFile();
-    return true;
   }
 
   @override
@@ -488,15 +591,7 @@ class ClashService extends ClashHandlerInterface {
 
   @override
   shutdown() async {
-    _isDestroying = true;
-    _pendingAutoRestart?.cancel();
-    _pendingAutoRestart = null;
-    if (_usesHelper) {
-      await helperClient.stopCore();
-    }
-    await _destroySocket();
-    process?.kill();
-    process = null;
+    await _teardownCore();
     return true;
   }
 
@@ -520,8 +615,13 @@ class ClashService extends ClashHandlerInterface {
 
   @override
   Future<bool> preload() async {
-    await serverCompleter.future;
-    return true;
+    try {
+      await serverCompleter.future.timeout(const Duration(seconds: 10));
+      return true;
+    } catch (e) {
+      commonPrint.error('Core socket server unavailable: $e');
+      return false;
+    }
   }
 }
 

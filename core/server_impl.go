@@ -7,8 +7,10 @@ import (
 	"io"
 	"log"
 	"net"
+	"os"
 	"strconv"
 	"sync"
+	"time"
 )
 
 // Shared standalone-core server implementation: the core
@@ -63,14 +65,21 @@ func readFrame(r io.Reader) ([]byte, error) {
 }
 
 func send(data []byte) {
+	connMu.Lock()
+	defer connMu.Unlock()
 	if conn == nil {
 		return
 	}
-	connMu.Lock()
-	defer connMu.Unlock()
+	// A wedged write must not hold connMu (and every result
+	// and log line behind it) forever (T647 slice3 M10).
+	_ = conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
 	if err := writeFrame(conn, data); err != nil {
 		logError("send error: %v", err)
+		// A partial frame desynchronises the stream; closing
+		// forces a clean reconnect instead of corrupt frames.
+		_ = conn.Close()
 	}
+	_ = conn.SetWriteDeadline(time.Time{})
 }
 
 func startServer(arg string) {
@@ -88,6 +97,27 @@ func startServer(arg string) {
 	defer func() {
 		_ = conn.Close()
 	}()
+
+	// Socket authentication (T647 slice3 M11): the app mints a
+	// per-start token and delivers it via the environment
+	// (never argv, which other local processes can read). The
+	// first frame proves it; the app drops any connection
+	// whose first frame does not, so a local impostor that
+	// connects first receives no actions and cannot forge
+	// results. No token in the environment means the app will
+	// reject this connection — fail closed, never silently
+	// unauthenticated.
+	if token := os.Getenv("CORE_SOCKET_TOKEN"); token != "" {
+		auth, _ := json.Marshal(map[string]string{"coreSocketAuth": token})
+		_ = conn.SetWriteDeadline(time.Now().Add(5 * time.Second))
+		if err := writeFrame(conn, auth); err != nil {
+			logError("socket auth frame failed: %v", err)
+			return
+		}
+		_ = conn.SetWriteDeadline(time.Time{})
+	} else {
+		logError("CORE_SOCKET_TOKEN not set; app will reject this core connection")
+	}
 
 	for {
 		data, err := readFrame(conn)
