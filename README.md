@@ -25,18 +25,6 @@
   <a href="https://angeleai.loc.cc">落地页</a> · <a href="#下载">下载</a> · <a href="https://github.com/dukangalex/AngelaMihomo/releases">Release 通告</a> · <a href="https://aiangela.kdns.fr">Angela Lab</a> · <a href="#从源码构建">从源码构建</a> · <a href="DEVELOPMENT.md">开发文档</a>
 </p>
 
-<p align="center">
-  <img src="snapshots/shot-home-windows.png" alt="Angela Mihomo · Windows 首页" width="63%" />
-  <img src="snapshots/shot-home-android.png" alt="Angela Mihomo · Android 首页" width="30%" />
-</p>
-<p align="center"><sub>Windows 与 Android 首页（台架渲染，示例数据）</sub></p>
-
-<p align="center">
-  <img src="snapshots/shot-proxies.png" alt="Angela Mihomo · 代理页" width="32%" />
-  <img src="snapshots/shot-toolbox.png" alt="Angela Mihomo · 工具箱" width="32%" />
-</p>
-<p align="center"><sub>代理页与工具箱（Android，台架渲染，示例数据）</sub></p>
-
 ## 特性
 
 - **四平台同版**：Android、Windows、macOS、Linux 同一版本、一套功能、同步发布；内核基线与 Mihomo 官方版本对齐。
