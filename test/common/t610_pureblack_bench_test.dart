@@ -1,3 +1,9 @@
+// T647 batch 7: report-only bench (prints/screenshots, no assertions).
+// Tagged 'bench' and excluded from the required regression suite;
+// run manually with: flutter test --tags bench <this file>
+@Tags(['bench'])
+library;
+
 import 'dart:io';
 import 'dart:ui' as ui;
 

@@ -1,0 +1,6 @@
+# T647 batch 7: 'bench' marks report-only benchmark/screenshot tests
+# (timings or frames printed for a human, no assertions). The required
+# regression suite excludes them (tools/check-regressions.sh); run them
+# manually with: flutter test --tags bench
+tags:
+  bench:

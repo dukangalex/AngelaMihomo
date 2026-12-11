@@ -48,7 +48,10 @@ enum GroupType {
       'select' => Selector,
       'fallback' => Fallback,
       'load-balance' => LoadBalance,
-      String() => throw UnimplementedError(),
+      // Unknown group types arrive from subscription JSON, so this is
+      // input validation, not an unimplemented code path: throw a
+      // FormatException callers can catch as Exception (T647 batch 7).
+      String() => throw FormatException('unknown proxy group type: $type'),
     };
   }
 }

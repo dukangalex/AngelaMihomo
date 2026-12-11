@@ -39,7 +39,10 @@ if [[ "$suite" == all || "$suite" == flutter ]]; then
   # Editor Flutter tests load this exact release library (see test support.dart).
   cargo build --locked --release --manifest-path plugins/code_forge/rust/Cargo.toml
   flutter analyze --no-pub
-  flutter test --no-pub --concurrency=1 --reporter expanded
+  # Report-only benches (tag 'bench', dart_test.yaml) stay out of
+  # the required suite (T647 batch 7); run them manually with
+  # flutter test --tags bench.
+  flutter test --no-pub --concurrency=1 --reporter expanded --exclude-tags bench
   python3 -m unittest discover -s tools -p 'test_*.py' -v
   # Kotlin compile leg (T647), inside this required check for the
   # same branch-protection reason as the vendored suite. Needs
