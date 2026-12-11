@@ -67,9 +67,7 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
   /// backup archive contains every subscription URL and the WebDAV
   /// credentials; with no backup password set it is a plaintext zip.
   /// Returns true only when the user explicitly proceeds anyway.
-  Future<bool> _confirmUnencryptedBackup({
-    required String confirmText,
-  }) async {
+  Future<bool> _confirmUnencryptedBackup({required String confirmText}) async {
     final res = await globalState.showMessage(
       title: appLocalizations.backupUnencryptedTitle,
       message: TextSpan(text: appLocalizations.backupUnencryptedWarning),
@@ -337,6 +335,21 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
                     FutureBuilder<bool>(
                       future: client!.pingCompleter.future,
                       builder: (_, snapshot) {
+                        // T647 M1: an errored ping is a red dot
+                        // with the failure named, not a blank.
+                        if (snapshot.hasError) {
+                          return Tooltip(
+                            message: failureNoticeOf(snapshot.error!),
+                            child: Container(
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.red,
+                              ),
+                              width: 12,
+                              height: 12,
+                            ),
+                          );
+                        }
                         return Center(
                           child: FadeThroughBox(
                             child:

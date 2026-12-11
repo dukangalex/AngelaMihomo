@@ -806,7 +806,7 @@ class _OtherSettingViewState extends State<OtherSettingView>
     ];
 
     if (items.isEmpty) {
-      return const Center(child: Text('No settings available'));
+      return Center(child: Text(appLocalizations.noSettingsAvailable));
     }
 
     return generateListView([

@@ -30,6 +30,7 @@ class _MergeProfileViewState extends ConsumerState<MergeProfileView> {
   late ProfileUsageStyle _usageStyle =
       widget.profile?.usageStyle ?? ProfileUsageStyle.ring;
   Map<String, bool>? _defaults;
+  Object? _loadError;
 
   String? get _id => widget.profile?.id;
 
@@ -58,21 +59,27 @@ class _MergeProfileViewState extends ConsumerState<MergeProfileView> {
   Future<void> _loadOptions() async {
     if (!mounted) return;
     final props = ref.read(managedSettingProvider);
-    final data = await globalState.appController.safeRun(() async {
-      final script = await ManagedScript.script(
-        props.copyWith(routes: const [], order: const []),
-      );
-      return JavaScriptRuntimeManager.extractScriptOptions(script);
-    });
-    final options = data?['options'];
-    if (!mounted) return;
-    setState(() {
-      _defaults = {
-        if (options is Map)
-          for (final MapEntry(:key, :value) in options.entries)
-            key.toString(): value is bool ? value : true,
-      };
-    });
+    try {
+      final data = await () async {
+        final script = await ManagedScript.script(
+          props.copyWith(routes: const [], order: const []),
+        );
+        return JavaScriptRuntimeManager.extractScriptOptions(script);
+      }().withUiTimeout('mergeOptionsLoad');
+      final options = data['options'];
+      if (!mounted) return;
+      setState(() {
+        _loadError = null;
+        _defaults = {
+          if (options is Map)
+            for (final MapEntry(:key, :value) in options.entries)
+              key.toString(): value is bool ? value : true,
+        };
+      });
+    } on Object catch (e) {
+      commonPrint.error('merge options load failed: $e');
+      if (mounted) setState(() => _loadError = e);
+    }
   }
 
   String _labelOf(List<Profile> profiles, String id) =>
@@ -559,7 +566,13 @@ class _MergeProfileViewState extends ConsumerState<MergeProfileView> {
         _card(context, [
           ListItem(
             title: Text(appLocalizations.managedOptions),
-            subtitle: defaults == null || defaults.isEmpty || enabled == null
+            subtitle: _loadError != null
+                ? LoadErrorView(
+                    compact: true,
+                    error: _loadError,
+                    onRetry: _loadOptions,
+                  )
+                : defaults == null || defaults.isEmpty || enabled == null
                 ? null
                 : Text(
                     appLocalizations.managedOptionsDesc(

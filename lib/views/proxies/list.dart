@@ -198,8 +198,7 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
 
   double _bottomPadding(bool isMobileView) {
     final base =
-        16.0 +
-        (isMobileView ? getFloatingBottomBarReserveHeight(context) : 0);
+        16.0 + (isMobileView ? getFloatingBottomBarReserveHeight(context) : 0);
     // T545: the shell guardian watermark floats over this list's
     // lower-right; unless the bottom padding reaches past the
     // watermark's top edge, the last group can never scroll clear of
@@ -524,17 +523,19 @@ class _GroupHeader extends ConsumerWidget {
                   Row(
                     children: [
                       Flexible(
-                        child: EmojiText(
-                          // T514: the header height is fixed,
-                          // so the group name ellipsizes on this
-                          // row — the node count beside it always
-                          // stays on the same line and is never
-                          // truncated itself. (T492's wrap-in-full
-                          // let long names burst the fixed height.)
-                          group.name,
-                          style: textTheme.titleMedium,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                        child: TooltipText(
+                          text: EmojiText(
+                            // T514: the header height is fixed,
+                            // so the group name ellipsizes on this
+                            // row — the node count beside it always
+                            // stays on the same line and is never
+                            // truncated itself. (T492's wrap-in-full
+                            // let long names burst the fixed height.)
+                            group.name,
+                            style: textTheme.titleMedium,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),

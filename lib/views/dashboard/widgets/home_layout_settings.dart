@@ -328,23 +328,52 @@ class HomePreviewThumb extends ConsumerWidget {
     final seatHeight = fit.size.height * fit.scale;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: MiniScreenThumb(
-        designWidth: seatWidth,
-        backgroundColor: variant.background.firstColor,
-        child: SizedBox(
-          width: seatWidth,
-          height: seatHeight,
-          child: BlockHomePanel(
-            data: _homePreviewFixture(
-              settings: settings,
-              brightness: brightness,
-              activeZodiac: zodiacId,
-            ),
-            gapScaleOverride: fit.gapScale,
-            layoutKindOverride: fit.kind,
-            densityOverride: fit.density,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // T647 C1: same preview label as the proxies sheet —
+          // a miniature is a preview, never a loading state.
+          Row(
+            children: [
+              Icon(
+                Icons.visibility_outlined,
+                size: 16,
+                color: context.colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                appLocalizations.appearancePreview,
+                style: context.textTheme.labelLarge?.copyWith(
+                  color: context.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
-        ),
+          const SizedBox(height: 6),
+          // Flexible: the label row must not break the half-body
+          // height cap — a plain Column hands the thumb unbounded
+          // height and it overflows the sheet (T647 C1 follow-up).
+          Flexible(
+            child: MiniScreenThumb(
+              designWidth: seatWidth,
+              backgroundColor: variant.background.firstColor,
+              child: SizedBox(
+                width: seatWidth,
+                height: seatHeight,
+                child: BlockHomePanel(
+                  data: _homePreviewFixture(
+                    settings: settings,
+                    brightness: brightness,
+                    activeZodiac: zodiacId,
+                  ),
+                  gapScaleOverride: fit.gapScale,
+                  layoutKindOverride: fit.kind,
+                  densityOverride: fit.density,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -506,6 +535,17 @@ class _BackgroundThumbnail extends StatelessWidget {
       future: appPath.dataDir.future,
       builder: (context, snapshot) {
         final dir = snapshot.data;
+        if (snapshot.hasError) {
+          // T647 M1: named failure placeholder, not blank.
+          return Tooltip(
+            message: failureNoticeOf(snapshot.error!),
+            child: const SizedBox(
+              width: 44,
+              height: 44,
+              child: Icon(Icons.broken_image_outlined, size: 22),
+            ),
+          );
+        }
         if (dir == null) return const SizedBox(width: 44, height: 44);
         return ClipRRect(
           borderRadius: BorderRadius.circular(8),
@@ -514,7 +554,11 @@ class _BackgroundThumbnail extends StatelessWidget {
             width: 44,
             height: 44,
             fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => const SizedBox(width: 44, height: 44),
+            errorBuilder: (_, _, _) => const SizedBox(
+              width: 44,
+              height: 44,
+              child: Icon(Icons.broken_image_outlined, size: 22),
+            ),
           ),
         );
       },
@@ -538,6 +582,12 @@ class HomeBackgroundLayer extends StatelessWidget {
       future: appPath.dataDir.future,
       builder: (context, snapshot) {
         final dir = snapshot.data;
+        if (snapshot.hasError) {
+          // Background layer degrades to no background, but the
+          // failure is logged, never silently swallowed.
+          commonPrint.warn('home background load failed: ${snapshot.error}');
+          return const SizedBox.expand();
+        }
         if (dir == null) return const SizedBox.expand();
         final file = File(p.join(dir.path, name));
         if (!file.existsSync()) return const SizedBox.expand();

@@ -240,6 +240,7 @@ class ManagedOptionsSheet extends ConsumerStatefulWidget {
 
 class _ManagedOptionsSheetState extends ConsumerState<ManagedOptionsSheet> {
   RouteCatalogIndex? _catalog;
+  Object? _loadError;
   Set<String> _groupNames = {};
   List<String> _others = [];
   Map<String, bool> _options = {};
@@ -274,9 +275,15 @@ class _ManagedOptionsSheetState extends ConsumerState<ManagedOptionsSheet> {
   Future<void> _load() async {
     if (!mounted) return;
     final props = ref.read(managedSettingProvider);
-    final data = await globalState.appController.safeRun(
-      silence: false,
-      () async {
+    setState(() => _loadError = null);
+    final ({
+      RouteCatalogIndex catalog,
+      Script script,
+      Map<String, dynamic> options,
+    })
+    data;
+    try {
+      data = await () async {
         final script = await ManagedScript.script(
           props.copyWith(routes: const [], order: const []),
         );
@@ -285,13 +292,13 @@ class _ManagedOptionsSheetState extends ConsumerState<ManagedOptionsSheet> {
           script,
         );
         return (catalog: catalog, script: script, options: options);
-      },
-    );
-    if (!mounted) return;
-    if (data == null) {
-      Navigator.of(context).pop();
+      }().withUiTimeout('managedOptionsLoad');
+    } on Object catch (e) {
+      commonPrint.error('managed options load failed: $e');
+      if (mounted) setState(() => _loadError = e);
       return;
     }
+    if (!mounted) return;
     final (:options, :icons, :policyGroupOptions) = processScriptOptions(
       data.options,
       data.script,
@@ -620,6 +627,9 @@ class _ManagedOptionsSheetState extends ConsumerState<ManagedOptionsSheet> {
   Widget _buildBody(BuildContext context) {
     final catalog = _catalog;
     if (catalog == null) {
+      if (_loadError != null) {
+        return LoadErrorView(error: _loadError, onRetry: _load);
+      }
       return const Center(
         child: SyncedLoading(size: 40, child: CircularProgressIndicator()),
       );

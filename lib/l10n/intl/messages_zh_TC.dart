@@ -228,37 +228,41 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m95(name) =>
       "載入失敗：配置引用了規則集「${name}」，但最終配置裡沒有這個規則集，內核無法載入。怎麼辦：① 若是這份訂閱自帶的引用，請向提供方索取包含完整 rule-providers 段的配置，或換一份完整配置匯入；② 也可能是 DNS 設定裡殘留的引用——到「更多 → 內核配置 → DNS」，檢查 fake-ip-filter 和 nameserver-policy，刪掉含「${name}」的條目後重試。";
 
-  static String m96(count) => "已選擇 ${count} 項";
+  static String m96(count) => "規則已檢查 ${count} 條";
 
-  static String m97(reason) =>
+  static String m97(count) => "已移除 ${count} 條";
+
+  static String m98(count) => "已選擇 ${count} 項";
+
+  static String m99(reason) =>
       "服務啟動或停止失敗。原因：${reason}。怎麼辦：若原因提到連接埠被占用，關掉占用該連接埠的其他代理軟體，或到「更多 → 內核配置 → 一般」換一個連接埠再試；若原因提到配置，換一份能正常匯入的配置；仍失敗，請完全退出應用後重新開啟再試。";
 
-  static String m98(count) => "多執行緒會並行 ${count} 條連線以跑滿頻寬";
+  static String m100(count) => "多執行緒會並行 ${count} 條連線以跑滿頻寬";
 
-  static String m99(provider) => "出站節點可能封鎖了 ${provider} 測速，可切換測速源或更換出站";
+  static String m101(provider) => "出站節點可能封鎖了 ${provider} 測速，可切換測速源或更換出站";
 
-  static String m100(protocol, fallback) => "${protocol} 不可用，已回退到 ${fallback}";
+  static String m102(protocol, fallback) => "${protocol} 不可用，已回退到 ${fallback}";
 
-  static String m101(count) => "${count} 條連線";
+  static String m103(count) => "${count} 條連線";
 
-  static String m102(provider) => "切換到 ${provider}";
+  static String m104(provider) => "切換到 ${provider}";
 
-  static String m103(error) => "无法确认设置已应用到当前配置：${error}";
+  static String m105(error) => "无法确认设置已应用到当前配置：${error}";
 
-  static String m104(reason) =>
+  static String m106(reason) =>
       "更新下載失敗。原因：${reason}。怎麼辦：檢查網路後，在檢查更新裡重試；若一直失敗，改從 GitHub 發布頁下載安裝包。";
 
-  static String m105(reason) =>
+  static String m107(reason) =>
       "安裝程式未能啟動。原因：${reason}。怎麼辦：到應用程式快取目錄裡手動打開已下載的檔案，或從 GitHub 發布頁下載安裝包手動安裝。";
 
-  static String m106(success, failed) => "更新完成：成功 ${success} 個，失敗 ${failed} 個";
+  static String m108(success, failed) => "更新完成：成功 ${success} 個，失敗 ${failed} 個";
 
-  static String m107(changed, verified, failed) =>
+  static String m109(changed, verified, failed) =>
       "更新完成：已更新 ${changed} 個，校驗為最新 ${verified} 個，失敗 ${failed} 個";
 
-  static String m108(label) => "${label}必須為 URL";
+  static String m110(label) => "${label}必須為 URL";
 
-  static String m109(count) => "${Intl.plural(count, other: '年')}";
+  static String m111(count) => "${Intl.plural(count, other: '年')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -386,6 +390,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "給每個應用單獨指定走代理還是直連",
     ),
     "appDesc": MessageLookupByLibrary.simpleMessage("處理應用相關設定"),
+    "appearancePreview": MessageLookupByLibrary.simpleMessage("外觀預覽"),
     "application": MessageLookupByLibrary.simpleMessage("應用程式"),
     "applicationDesc": MessageLookupByLibrary.simpleMessage("修改應用程式設定"),
     "applyManaged": MessageLookupByLibrary.simpleMessage("套用到託管設定"),
@@ -508,6 +513,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "bundleProxies": m6,
     "bundleReportDesc": m7,
     "bundleSummary": m8,
+    "bundleVerified": MessageLookupByLibrary.simpleMessage("資料包已驗證"),
     "bundledRuleSetsRestored": MessageLookupByLibrary.simpleMessage(
       "部分隨包規則檔案與簽名包內的已驗證副本不一致（檔案內容與包內副本不同，可能是檔案損壞或被竄改），已從隨包副本復原，未經驗證的副本未被使用。無需任何操作：此保護自動生效。若反覆出現，請從官方發佈重新安裝應用。",
     ),
@@ -697,18 +703,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "RESTful API 的存取密碼",
     ),
-    "converterConverting": MessageLookupByLibrary.simpleMessage("Converting…"),
+    "converterConverting": MessageLookupByLibrary.simpleMessage("轉換中…"),
     "converterDesc": MessageLookupByLibrary.simpleMessage(
-      "Convert subscriptions into ready-to-use configs right on this device — no account, no token, no server in between.",
+      "在本機把訂閱直接轉成可用的設定——不用帳號、不用令牌、中間沒有任何伺服器。",
     ),
-    "converterDescShort": MessageLookupByLibrary.simpleMessage(
-      "Convert subscriptions on this device",
-    ),
+    "converterDescShort": MessageLookupByLibrary.simpleMessage("在本機轉換訂閱"),
     "converterErrFetchFailed": MessageLookupByLibrary.simpleMessage(
-      "The subscription address could not be opened. Check the network connection and the address, then try again.",
+      "訂閱地址打不開。請檢查網路連線和訂閱地址後重試。",
     ),
     "converterErrNoNodes": MessageLookupByLibrary.simpleMessage(
-      "No usable nodes were found. Check that the sources are valid subscriptions and that the links are complete.",
+      "沒有找到可用節點。請確認來源是有效的訂閱、連結完整無缺。",
     ),
     "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
       "至少填寫一個來源訂閱連結。",
@@ -722,31 +726,23 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterErrUnrecognized": MessageLookupByLibrary.simpleMessage(
       "無法識別這份內容的格式。請貼上訂閱連結、Clash 或 sing-box 訂閱文件，或節點連結。",
     ),
-    "converterExpireLabel": MessageLookupByLibrary.simpleMessage(
-      "Expiry date (optional)",
-    ),
+    "converterExpireLabel": MessageLookupByLibrary.simpleMessage("到期日期（可選）"),
     "converterGuideChainBody": MessageLookupByLibrary.simpleMessage(
-      "Earlier converter setups built chained configs (entry subscription → exit subscription) on a server. In this app, chaining is a native feature instead: import the subscriptions normally, then set up the chain in the app\'s chain settings — the landing group, entry and exit are chosen there and applied by the core directly. Converted subscriptions work with chains exactly like any other subscription.",
+      "早先的轉換方案是在伺服器上拼鏈式設定（入口訂閱 → 出口訂閱）。在這個應用裡，鏈式是原生功能：把訂閱正常匯入，再到應用的鏈式設定裡選落地組、入口和出口，由核心直接生效。轉換出的訂閱和任何普通訂閱一樣，都能參與鏈式。",
     ),
-    "converterGuideChainTitle": MessageLookupByLibrary.simpleMessage(
-      "About chains",
-    ),
+    "converterGuideChainTitle": MessageLookupByLibrary.simpleMessage("關於鏈式"),
     "converterGuideDataBody": MessageLookupByLibrary.simpleMessage(
-      "Everything happens on this device. The sources you paste, the nodes they contain and the converted config never leave the device, except for one thing: fetching your own subscription addresses, which is the same request any subscription update makes. No account, no token and no third-party service is involved, and nothing about your subscriptions is sent to the developer. The imported subscription stores its sources on the device so updates can re-convert locally; delete the subscription and its sources go with it.",
+      "一切都在本機發生。你貼上的來源、其中的節點、轉換出的設定都不會離開裝置，只有一件事例外：拉取你自己的訂閱地址——這和任何一次訂閱更新發出的請求沒有區別。不涉及帳號、令牌或任何第三方服務，你的訂閱資訊不會發給開發者。匯入的訂閱會把來源保存在本機，以便更新時本地重新轉換；刪掉訂閱，來源也隨之刪除。",
     ),
-    "converterGuideDataTitle": MessageLookupByLibrary.simpleMessage(
-      "Privacy & your data",
-    ),
+    "converterGuideDataTitle": MessageLookupByLibrary.simpleMessage("隱私與你的資料"),
     "converterGuideErrorsBody": MessageLookupByLibrary.simpleMessage(
-      "No usable nodes: every source failed to produce a node — the links may be incomplete, the subscriptions empty or expired, or in a format the converter does not read. Try opening a source link in a browser to check it answers.\\nAddress could not be opened: the device could not fetch a subscription at all. Check the network (the app fetches through the same guarded path as subscription downloads) and the address itself.\\nA source that answers with an error page is skipped after several tries with different client identities; if at least one source yields nodes, the conversion still succeeds with those.\\nConverted config rejected by the app: report the source to its provider — the converter only emits configs in the standard layout, so a rejection usually means the source itself was malformed.",
+      "沒有可用節點：所有來源都沒能產出節點——連結可能不完整、訂閱為空或已過期，或者格式不在支援範圍內。可以先在瀏覽器裡打開來源連結，確認它能正常應答。\n訂閱地址打不開：裝置根本拉不到訂閱。檢查網路（應用走的是和訂閱下載同一條受保護的通道）和地址本身。\n某個來源返回錯誤頁時，轉換器會換幾種用戶端身分多試幾次，最後跳過它；只要有一個來源產出節點，轉換就用這些節點完成。\n轉換出的設定被應用拒絕：請向來源提供方回報——轉換器只產出標準佈局的設定，被拒絕通常意味著來源本身格式有問題。",
     ),
     "converterGuideErrorsTitle": MessageLookupByLibrary.simpleMessage("出錯了怎麼辦"),
     "converterGuideImportBody": MessageLookupByLibrary.simpleMessage(
-      "Fill in the sources — subscription links or individual node links, one per line (the | separator also works). Several sources merge into a single config. Or tap “Use an existing subscription” to start from a subscription already in the app. Give it a name if you like, then tap Convert & import. Supported inputs: subscription URLs (Clash YAML, sing-box JSON, base64 lists and proxy-provider documents are all detected automatically) and direct node links (Shadowsocks, VMess, VLESS, Trojan, Hysteria2, TUIC, AnyTLS and HTTP(S) proxy endpoints). The converted config carries the standard layout: region groups that pick automatically, service groups, the rule sets, and the default proxy leading with automatic selection.",
+      "填入來源——訂閱連結或單個節點連結，一行一個（也可以用 | 分隔）。多個來源會合併成一份設定。也可以點「選已有訂閱」，從應用裡已有的訂閱開始。願意的話起個名字，然後點「轉換並匯入」。支援的輸入：訂閱地址（Clash YAML、sing-box JSON、base64 清單、proxy-providers 文件都會自動識別），以及直接的節點連結（Shadowsocks、VMess、VLESS、Trojan、Hysteria2、TUIC、AnyTLS 和 HTTP(S) 代理端點）。轉換出的設定是標準佈局：地區組自動選擇、服務分組、規則集，預設代理以自動選擇打頭。",
     ),
-    "converterGuideImportTitle": MessageLookupByLibrary.simpleMessage(
-      "Convert & import",
-    ),
+    "converterGuideImportTitle": MessageLookupByLibrary.simpleMessage("轉換與匯入"),
     "converterGuideRemovedBody": MessageLookupByLibrary.simpleMessage(
       "早期版本可以把轉換器一鍵部署到你自己的 Cloudflare 帳號，該功能現已下線：轉換全部在本機完成——不需要帳號、不需要令牌，除了拉取你自己的訂閱之外不向任何地方傳送資料。如果你在早期版本部署過轉換器，它仍在你自己的 Cloudflare 帳號裡運行，本應用不再與它連接。你可以繼續在其他應用裡使用它的地址，也可以在 Cloudflare 控制台刪除它：Workers & Pages → subscription-chain-converter → 設定 → 刪除。本地轉換沒有任何變化。",
     ),
@@ -755,47 +751,35 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "converterGuideTitle": MessageLookupByLibrary.simpleMessage("訂閱轉換指引"),
     "converterGuideUsageBody": MessageLookupByLibrary.simpleMessage(
-      "When a source subscription reports its own usage, the converter adds the reports of all sources together (the earliest expiry wins) and shows them on the imported subscription. The three optional fields are only fallbacks for sources that report nothing: total traffic (a plain number means GB; units like 1.5TB or 500GB work too), used traffic, and an expiry date (YYYY-MM-DD, taken as the end of that day, Beijing time). Leave them empty unless a source shows no usage and you want it displayed.",
+      "來源訂閱自帶用量時，轉換器會把所有來源的用量加總（到期取最早的一個），顯示在匯入的訂閱上。三個可選項只是給沒報用量的來源兜底：流量總量（純數字按 GB 算，也可寫 1.5TB、500GB 這類帶單位的值）、已用流量、到期日期（YYYY-MM-DD，按北京時間當天結束算）。來源有用量就留空不用填。",
     ),
-    "converterGuideUsageTitle": MessageLookupByLibrary.simpleMessage(
-      "Traffic & expiry",
-    ),
+    "converterGuideUsageTitle": MessageLookupByLibrary.simpleMessage("流量與到期"),
     "converterGuideWhatBody": MessageLookupByLibrary.simpleMessage(
-      "Some subscriptions need converting before this app can use them: formats differ, nodes need grouping, and traffic and expiry info has to be carried over. This converter runs entirely on this device — the same conversion the standalone converter service performs, done locally. There is no account to create, no token to paste and no server in between: you paste subscription links (or pick a subscription you already have), tap convert, and the result is imported as a normal subscription. Updating that subscription later re-runs the conversion on this device, so fresh nodes arrive with the same groups and rules.",
+      "有些訂閱要先轉換，這個應用才能用：格式各不相同、節點需要分組、流量和到期資訊也要帶過來。這個轉換器完全在本機執行——和獨立轉換服務做的是同一套轉換，只是搬到了本地。不用註冊帳號、不用貼上令牌、中間沒有任何伺服器：貼上訂閱連結（或選一個已有的訂閱），點轉換，結果就作為一個普通訂閱匯入。之後更新這個訂閱時，會在本機重新轉換一遍，新節點帶著同樣的分組和規則回來。",
     ),
     "converterGuideWhatTitle": MessageLookupByLibrary.simpleMessage("這是什麼"),
     "converterImport": MessageLookupByLibrary.simpleMessage("轉換匯入"),
     "converterImportButton": MessageLookupByLibrary.simpleMessage("轉換並匯入"),
-    "converterImportDesc": MessageLookupByLibrary.simpleMessage(
-      "Convert a subscription locally and import it",
-    ),
-    "converterImportDone": MessageLookupByLibrary.simpleMessage(
-      "Converted and imported as a subscription.",
-    ),
+    "converterImportDesc": MessageLookupByLibrary.simpleMessage("在本機轉換訂閱並匯入"),
+    "converterImportDone": MessageLookupByLibrary.simpleMessage("已轉換並匯入為訂閱。"),
     "converterLocalNote": MessageLookupByLibrary.simpleMessage(
-      "Conversion runs entirely on this device. Your sources are never uploaded anywhere — the only network requests fetch your own subscription addresses.",
+      "轉換全程在本機完成，來源不會上傳到任何地方；唯一的網路請求是拉取你自己的訂閱地址。",
     ),
     "converterNameLabel": MessageLookupByLibrary.simpleMessage("訂閱名稱（可選）"),
-    "converterPickExisting": MessageLookupByLibrary.simpleMessage(
-      "Use an existing subscription",
-    ),
+    "converterPickExisting": MessageLookupByLibrary.simpleMessage("選已有訂閱"),
     "converterPreviewGroupsLabel": MessageLookupByLibrary.simpleMessage("代理組"),
     "converterPreviewNodesLabel": MessageLookupByLibrary.simpleMessage("節點數"),
     "converterPreviewTitle": MessageLookupByLibrary.simpleMessage("轉換結果"),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
-      "Subscription links or node links, one per line or separated by | — several merge into one config",
+      "訂閱連結或節點連結，一行一個，也可以用 | 分隔；多個來源會合併成一份設定",
     ),
     "converterSourcesLabel": MessageLookupByLibrary.simpleMessage("來源訂閱連結"),
     "converterTitle": MessageLookupByLibrary.simpleMessage("訂閱轉換"),
-    "converterTrafficLabel": MessageLookupByLibrary.simpleMessage(
-      "Total traffic (optional)",
-    ),
+    "converterTrafficLabel": MessageLookupByLibrary.simpleMessage("流量總量（可選）"),
     "converterUsageHint": MessageLookupByLibrary.simpleMessage(
-      "Only used when a source does not report usage itself — e.g. total 1.5TB, used 200GB, expiry 2027-01-01.",
+      "只在來源沒有自帶用量時生效——例如總量 1.5TB、已用 200GB、到期 2027-01-01。",
     ),
-    "converterUsedLabel": MessageLookupByLibrary.simpleMessage(
-      "Used traffic (optional)",
-    ),
+    "converterUsedLabel": MessageLookupByLibrary.simpleMessage("已用流量（可選）"),
     "copiedPackageName": MessageLookupByLibrary.simpleMessage("已複製包名"),
     "copiedToClipboard": MessageLookupByLibrary.simpleMessage("已複製到剪貼簿"),
     "copy": MessageLookupByLibrary.simpleMessage("複製"),
@@ -955,6 +939,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "discoverNewVersion": MessageLookupByLibrary.simpleMessage("發現新版本"),
     "discovery": MessageLookupByLibrary.simpleMessage("發現新版本"),
+    "discussionGroup": MessageLookupByLibrary.simpleMessage("交流群"),
     "dnsCacheClearFailed": MessageLookupByLibrary.simpleMessage(
       "DNS 快取未能清除，核心未就緒或拒絕了請求",
     ),
@@ -1273,6 +1258,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "homePickImage": MessageLookupByLibrary.simpleMessage("選擇圖片"),
     "homePowerHint": MessageLookupByLibrary.simpleMessage("長按重啟核心"),
     "homeResetItem": MessageLookupByLibrary.simpleMessage("恢復預設"),
+    "homeSloganHint": MessageLookupByLibrary.simpleMessage(
+      "和 Angela Mihomo 一起玩得開心",
+    ),
     "homeStatusLabel": MessageLookupByLibrary.simpleMessage("連接狀態"),
     "homeSubscriptionLabel": MessageLookupByLibrary.simpleMessage("當前訂閱"),
     "homeSwitchOff": MessageLookupByLibrary.simpleMessage("關"),
@@ -1331,6 +1319,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "invalidIconSet": MessageLookupByLibrary.simpleMessage("不是有效的圖示集"),
     "invalidIpFormat": MessageLookupByLibrary.simpleMessage(
       "IP 或 CIDR 格式不正確。請輸入如 192.168.1.1 的位址，或如 192.168.1.0/24 的網段。",
+    ),
+    "invalidUrl": MessageLookupByLibrary.simpleMessage(
+      "地址無效，請輸入完整的 http:// 或 https:// 地址。",
     ),
     "ipAddress": MessageLookupByLibrary.simpleMessage("IP 位址"),
     "ipClickBehavior": MessageLookupByLibrary.simpleMessage("顯示切換"),
@@ -1525,8 +1516,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "light": MessageLookupByLibrary.simpleMessage("淺色"),
     "limitedUnlock": MessageLookupByLibrary.simpleMessage("僅自製"),
     "lineWrap": MessageLookupByLibrary.simpleMessage("自動換行"),
+    "linkOpenFailed": MessageLookupByLibrary.simpleMessage("連結打不開，可複製後到瀏覽器打開。"),
     "list": MessageLookupByLibrary.simpleMessage("清單"),
     "listen": MessageLookupByLibrary.simpleMessage("監聽"),
+    "loadingFailed": MessageLookupByLibrary.simpleMessage("載入失敗，請重試。"),
+    "loadingTimedOut": MessageLookupByLibrary.simpleMessage("載入逾時，請檢查連線後重試。"),
     "local": MessageLookupByLibrary.simpleMessage("本機"),
     "localBackupDesc": MessageLookupByLibrary.simpleMessage("備份資料到本機"),
     "localFile": MessageLookupByLibrary.simpleMessage("本地檔案"),
@@ -1642,7 +1636,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "mediaUnlockExtraDetailsDesc": MessageLookupByLibrary.simpleMessage(
       "在結果中顯示每個平台的額外詳情，如地區、IP 類型等。",
     ),
-    "mediaUnlockFailed": MessageLookupByLibrary.simpleMessage("Timeout"),
+    "mediaUnlockFailed": MessageLookupByLibrary.simpleMessage("檢測失敗"),
     "mediaUnlockMiscSettings": MessageLookupByLibrary.simpleMessage("雜項設定"),
     "mediaUnlockMoreStreamingPlatforms": MessageLookupByLibrary.simpleMessage(
       "更多串流媒體解鎖項目",
@@ -1853,6 +1847,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "noData": MessageLookupByLibrary.simpleMessage("暫無資料"),
     "noHotKey": MessageLookupByLibrary.simpleMessage("暫無快捷鍵"),
     "noIcon": MessageLookupByLibrary.simpleMessage("無圖示"),
+    "noImportableFiles": MessageLookupByLibrary.simpleMessage(
+      "沒有可匯入的設定檔。支援非空的 .yaml、.yml、.json、.txt 檔案。",
+    ),
     "noInfo": MessageLookupByLibrary.simpleMessage("暫無資訊"),
     "noMatchedLogs": MessageLookupByLibrary.simpleMessage("沒有符合條件的日誌"),
     "noMoreInfoDesc": MessageLookupByLibrary.simpleMessage("暫無更多資訊"),
@@ -1862,6 +1859,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "noProxy": MessageLookupByLibrary.simpleMessage("暫無代理"),
     "noProxyDesc": MessageLookupByLibrary.simpleMessage("請建立配置或新增有效的設定檔"),
     "noResolve": MessageLookupByLibrary.simpleMessage("不解析 IP"),
+    "noSettingsAvailable": MessageLookupByLibrary.simpleMessage("暫無可用設定"),
     "noStatusAvailable": MessageLookupByLibrary.simpleMessage("未獲取到狀態"),
     "noUsageData": MessageLookupByLibrary.simpleMessage("無用量統計"),
     "node": MessageLookupByLibrary.simpleMessage("節點"),
@@ -1945,6 +1943,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "nullUdpConnections": MessageLookupByLibrary.simpleMessage("暫無 UDP 連線"),
     "numberRangeInvalid": m61,
     "numberTip": m62,
+    "officialChannel": MessageLookupByLibrary.simpleMessage("官方頻道"),
+    "officialWebsite": MessageLookupByLibrary.simpleMessage("官方網站"),
     "oneColumn": MessageLookupByLibrary.simpleMessage("一列"),
     "onlinePanel": MessageLookupByLibrary.simpleMessage("線上面板"),
     "onlyIcon": MessageLookupByLibrary.simpleMessage("僅圖示"),
@@ -2200,6 +2200,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "是否重置本機圖示快取？這個操作是安全的，因為應用會再次從遠端連結自動取得。",
     ),
     "resetTip": MessageLookupByLibrary.simpleMessage("確定要重設嗎？"),
+    "resourceBundled": MessageLookupByLibrary.simpleMessage("內置"),
+    "resourceChannel": MessageLookupByLibrary.simpleMessage("頻道"),
     "resources": MessageLookupByLibrary.simpleMessage("外部資源"),
     "resourcesDesc": MessageLookupByLibrary.simpleMessage("查看外部資源或規則集合"),
     "respectRules": MessageLookupByLibrary.simpleMessage("遵守規則"),
@@ -2302,7 +2304,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleSets": MessageLookupByLibrary.simpleMessage("規則集"),
     "ruleSort": MessageLookupByLibrary.simpleMessage("規則排序"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("規則目標"),
+    "rulesCheckedCount": m96,
     "rulesCount": MessageLookupByLibrary.simpleMessage("路由規則"),
+    "rulesRemovedCount": m97,
     "rulesetCheckFailed": MessageLookupByLibrary.simpleMessage("規則集校驗失敗"),
     "runMode": MessageLookupByLibrary.simpleMessage("運行模式"),
     "runModeBpf2socks": MessageLookupByLibrary.simpleMessage("BPF2SOCKS（Root）"),
@@ -2347,10 +2351,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "selectBackupVersion": MessageLookupByLibrary.simpleMessage("選擇備份版本"),
     "selectIcon": MessageLookupByLibrary.simpleMessage("選擇圖示"),
     "selected": MessageLookupByLibrary.simpleMessage("已選擇"),
-    "selectedCountTitle": m96,
+    "selectedCountTitle": m98,
     "serviceReady": MessageLookupByLibrary.simpleMessage("服務已就緒"),
     "serviceRunning": MessageLookupByLibrary.simpleMessage("服務正在執行中"),
-    "serviceStartStopFailed": m97,
+    "serviceStartStopFailed": m99,
     "setcapFailedFallback": MessageLookupByLibrary.simpleMessage(
       "無法授予檔案能力，已回退到 setuid",
     ),
@@ -2426,7 +2430,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "speedTestConnecting": MessageLookupByLibrary.simpleMessage("連線中"),
     "speedTestConnections": MessageLookupByLibrary.simpleMessage("連線方式"),
-    "speedTestConnectionsDesc": m98,
+    "speedTestConnectionsDesc": m100,
     "speedTestCoreStopped": MessageLookupByLibrary.simpleMessage("未啟動 · 直連測速"),
     "speedTestCredit": MessageLookupByLibrary.simpleMessage(
       "測速伺服器由網路上公開的第三方提供，特別感謝 Apple、Cloudflare 以及 Speedtest by Ookla。",
@@ -2434,7 +2438,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestDataUsed": MessageLookupByLibrary.simpleMessage("已用流量"),
     "speedTestDuration": MessageLookupByLibrary.simpleMessage("測試時長"),
     "speedTestErrorBlocked": MessageLookupByLibrary.simpleMessage("測速服務不可用"),
-    "speedTestErrorBlockedDesc": m99,
+    "speedTestErrorBlockedDesc": m101,
     "speedTestErrorNetworkDesc": MessageLookupByLibrary.simpleMessage(
       "請檢查出站是否可用後重試",
     ),
@@ -2467,7 +2471,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestProtocolDesc": MessageLookupByLibrary.simpleMessage(
       "HTTP/3 基於 QUIC (UDP)，不可用時依次回退到 HTTP/2、（HTTP/2 不可用時）HTTP/1.1",
     ),
-    "speedTestProtocolFallback": m100,
+    "speedTestProtocolFallback": m102,
     "speedTestQuality": MessageLookupByLibrary.simpleMessage("網路品質"),
     "speedTestReady": MessageLookupByLibrary.simpleMessage("準備就緒"),
     "speedTestRealtime": MessageLookupByLibrary.simpleMessage("即時速率"),
@@ -2480,8 +2484,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestSettings": MessageLookupByLibrary.simpleMessage("測速設定"),
     "speedTestSingleThread": MessageLookupByLibrary.simpleMessage("單執行緒"),
     "speedTestStart": MessageLookupByLibrary.simpleMessage("開始測速"),
-    "speedTestStreams": m101,
-    "speedTestSwitchProvider": m102,
+    "speedTestStreams": m103,
+    "speedTestSwitchProvider": m104,
     "speedTestUseSystemDns": MessageLookupByLibrary.simpleMessage(
       "使用系統 DNS 解析",
     ),
@@ -2536,7 +2540,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemExplicitApplyState": MessageLookupByLibrary.simpleMessage(
       "设置应用状态待确认",
     ),
-    "systemExplicitApplyUnconfirmed": m103,
+    "systemExplicitApplyUnconfirmed": m105,
     "systemExplicitBlockAds": MessageLookupByLibrary.simpleMessage("广告拦截"),
     "systemExplicitBlockAdsDesc": MessageLookupByLibrary.simpleMessage(
       "默认关闭。按 Mihomo 的 GEOSITE category-ads-all 分类阻断广告域名；仅替换配置中同类广告规则，其它规则保留。",
@@ -2658,6 +2662,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "threeInOut": MessageLookupByLibrary.simpleMessage("三星舒合"),
     "tight": MessageLookupByLibrary.simpleMessage("緊湊"),
     "time": MessageLookupByLibrary.simpleMessage("時間"),
+    "timeoutLabel": MessageLookupByLibrary.simpleMessage("逾時"),
     "tip": MessageLookupByLibrary.simpleMessage("提示"),
     "titleTooLong": MessageLookupByLibrary.simpleMessage("太長了，最多支援 20 個字元"),
     "tlsPortSniffer": MessageLookupByLibrary.simpleMessage("TLS 連接埠嗅探"),
@@ -2827,11 +2832,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("未命名"),
     "unpin": MessageLookupByLibrary.simpleMessage("取消置頂"),
     "update": MessageLookupByLibrary.simpleMessage("更新"),
-    "updateDownloadFailedReason": m104,
+    "updateDownloadFailedReason": m106,
     "updateDownloading": MessageLookupByLibrary.simpleMessage("正在下載更新"),
-    "updateInstallLaunchFailed": m105,
-    "updatePartialSummary": m106,
-    "updatePartialSummaryDetailed": m107,
+    "updateInstallLaunchFailed": m107,
+    "updatePartialSummary": m108,
+    "updatePartialSummaryDetailed": m109,
     "updateTime": MessageLookupByLibrary.simpleMessage("更新時間"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
       "仍用瀏覽器下載",
@@ -2853,7 +2858,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("上行速度"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("透過 URL 獲取設定檔"),
-    "urlTip": m108,
+    "urlTip": m110,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("到期"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("剩餘"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("用量樣式"),
@@ -2916,7 +2921,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "檔案系統不支援檔案能力（xattr），已回退到 setuid",
     ),
-    "years": m109,
+    "years": m111,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage("Zygisk DNS 增強"),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
       "按應用分流系統 DNS 並隔離解析快取。需要 Root 與 Zygisk Next（或 Magisk 自帶 Zygisk），並裝好增強模組。",

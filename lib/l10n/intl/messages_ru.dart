@@ -250,42 +250,46 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m95(name) =>
       "Ошибка загрузки: профиль ссылается на набор правил «${name}», но в итоговой конфигурации такого набора нет, и ядро не может её загрузить. Что делать: ① если эта ссылка есть в самой подписке, запросите у поставщика полную конфигурацию с полным разделом rule-providers или импортируйте другой полный профиль; ② ссылка могла остаться в настройках DNS — откройте «Подробности → Конфигурация ядра → DNS», проверьте fake-ip-filter и nameserver-policy, удалите записи, содержащие «${name}», и повторите.";
 
-  static String m96(count) => "Выбрано: ${count}";
+  static String m96(count) => "Проверено правил: ${count}";
 
-  static String m97(reason) =>
+  static String m97(count) => "Удалено: ${count}";
+
+  static String m98(count) => "Выбрано: ${count}";
+
+  static String m99(reason) =>
       "Не удалось запустить или остановить службу. Причина: ${reason}. Что делать: если в причине сказано, что порт уже используется, закройте другое прокси-приложение, использующее этот порт, или выберите другой порт в «Подробности → Конфигурация ядра → Общие»; если причина связана с профилем, переключитесь на профиль, который импортируется без ошибок; если снова не получится, полностью закройте приложение и откройте его заново.";
 
-  static String m98(count) =>
+  static String m100(count) =>
       "Несколько — ${count} параллельных соединений для полной загрузки канала";
 
-  static String m99(provider) =>
+  static String m101(provider) =>
       "Выход может блокировать тесты ${provider}. Смените источник теста или выход.";
 
-  static String m100(protocol, fallback) =>
+  static String m102(protocol, fallback) =>
       "${protocol} недоступен, используется ${fallback}";
 
-  static String m101(count) => "Соединений: ${count}";
+  static String m103(count) => "Соединений: ${count}";
 
-  static String m102(provider) => "Переключить на ${provider}";
+  static String m104(provider) => "Переключить на ${provider}";
 
-  static String m103(error) =>
+  static String m105(error) =>
       "Не удалось подтвердить, что эти настройки применены к текущему профилю: ${error}";
 
-  static String m104(reason) =>
+  static String m106(reason) =>
       "Не удалось загрузить обновление. Причина: ${reason}. Что делать: проверьте сеть и повторите из раздела проверки обновлений; если снова не получится, скачайте пакет со страницы релизов GitHub.";
 
-  static String m105(reason) =>
+  static String m107(reason) =>
       "Не удалось запустить установщик. Причина: ${reason}. Что делать: откройте загруженный файл сами из папки кэша приложения или скачайте пакет со страницы релизов GitHub и установите вручную.";
 
-  static String m106(success, failed) =>
+  static String m108(success, failed) =>
       "Обновление завершено: успешно ${success}, с ошибкой ${failed}";
 
-  static String m107(changed, verified, failed) =>
+  static String m109(changed, verified, failed) =>
       "Обновление завершено: обновлено ${changed}, проверено актуальных ${verified}, ошибок ${failed}";
 
-  static String m108(label) => "${label} должен быть URL";
+  static String m110(label) => "${label} должен быть URL";
 
-  static String m109(count) =>
+  static String m111(count) =>
       "${Intl.plural(count, one: 'год', few: 'года', many: 'лет', other: 'лет')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -466,6 +470,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Для каждого приложения отдельно: через прокси или напрямую",
     ),
     "appDesc": MessageLookupByLibrary.simpleMessage("Настройки приложения"),
+    "appearancePreview": MessageLookupByLibrary.simpleMessage(
+      "Предпросмотр внешнего вида",
+    ),
     "application": MessageLookupByLibrary.simpleMessage("Приложение"),
     "applicationDesc": MessageLookupByLibrary.simpleMessage(
       "Настройки приложения",
@@ -644,6 +651,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "bundleProxies": m6,
     "bundleReportDesc": m7,
     "bundleSummary": m8,
+    "bundleVerified": MessageLookupByLibrary.simpleMessage("Пакет проверен"),
     "bundledRuleSetsRestored": MessageLookupByLibrary.simpleMessage(
       "Некоторые файлы правил из комплекта не совпали с подписанным пакетом — их содержимое отличалось от проверенной копии внутри пакета, возможно из-за повреждения файла или вмешательства, — поэтому они были восстановлены из пакета, а непроверенные копии НЕ использовались. Ничего делать не нужно: эта защита работает автоматически. Если это повторяется, переустановите приложение из официального релиза.",
     ),
@@ -903,57 +911,59 @@ class MessageLookup extends MessageLookupByLibrary {
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "Пароль для доступа к RESTful API",
     ),
-    "converterConverting": MessageLookupByLibrary.simpleMessage("Converting…"),
+    "converterConverting": MessageLookupByLibrary.simpleMessage(
+      "Преобразование…",
+    ),
     "converterDesc": MessageLookupByLibrary.simpleMessage(
-      "Convert subscriptions into ready-to-use configs right on this device — no account, no token, no server in between.",
+      "Преобразуйте подписки в готовые конфигурации прямо на этом устройстве — без аккаунта, без токена и без сервера посередине.",
     ),
     "converterDescShort": MessageLookupByLibrary.simpleMessage(
-      "Convert subscriptions on this device",
+      "Преобразование подписок на этом устройстве",
     ),
     "converterErrFetchFailed": MessageLookupByLibrary.simpleMessage(
-      "The subscription address could not be opened. Check the network connection and the address, then try again.",
+      "Адрес подписки не открылся. Проверьте сетевое соединение и адрес, затем повторите.",
     ),
     "converterErrNoNodes": MessageLookupByLibrary.simpleMessage(
-      "No usable nodes were found. Check that the sources are valid subscriptions and that the links are complete.",
+      "Пригодных узлов не найдено. Проверьте, что источники — действительные подписки, а ссылки полные.",
     ),
     "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
       "Добавьте хотя бы одну исходную ссылку подписки.",
     ),
     "converterErrTooBig": MessageLookupByLibrary.simpleMessage(
-      "The subscription content is too large to convert on this device (limits: 32 MB per source, 64 MB in total). Remove some sources and try again.",
+      "Содержимое подписки слишком велико для преобразования на этом устройстве (пределы: 32 МБ на источник, 64 МБ всего). Уберите часть источников и повторите.",
     ),
     "converterErrTooManyNodes": MessageLookupByLibrary.simpleMessage(
-      "Too many nodes (over 20,000). Split the sources and convert them separately.",
+      "Слишком много узлов (более 20 000). Разделите источники и преобразуйте по отдельности.",
     ),
     "converterErrUnrecognized": MessageLookupByLibrary.simpleMessage(
-      "This content could not be recognized as a subscription. Paste a subscription link, a Clash or sing-box document, or node links.",
+      "Это содержимое не распознано как подписка. Вставьте ссылку подписки, документ Clash или sing-box либо ссылки узлов.",
     ),
     "converterExpireLabel": MessageLookupByLibrary.simpleMessage(
-      "Expiry date (optional)",
+      "Дата истечения (необязательно)",
     ),
     "converterGuideChainBody": MessageLookupByLibrary.simpleMessage(
-      "Earlier converter setups built chained configs (entry subscription → exit subscription) on a server. In this app, chaining is a native feature instead: import the subscriptions normally, then set up the chain in the app\'s chain settings — the landing group, entry and exit are chosen there and applied by the core directly. Converted subscriptions work with chains exactly like any other subscription.",
+      "Ранние схемы преобразователя строили цепочечные конфигурации (входная подписка → выходная подписка) на сервере. В этом приложении цепочки — встроенная функция: импортируйте подписки обычным образом, затем настройте цепочку в настройках цепочек приложения — группа приземления, вход и выход выбираются там и применяются ядром напрямую. Преобразованные подписки работают с цепочками точно так же, как любые другие.",
     ),
     "converterGuideChainTitle": MessageLookupByLibrary.simpleMessage(
-      "About chains",
+      "О цепочках",
     ),
     "converterGuideDataBody": MessageLookupByLibrary.simpleMessage(
-      "Everything happens on this device. The sources you paste, the nodes they contain and the converted config never leave the device, except for one thing: fetching your own subscription addresses, which is the same request any subscription update makes. No account, no token and no third-party service is involved, and nothing about your subscriptions is sent to the developer. The imported subscription stores its sources on the device so updates can re-convert locally; delete the subscription and its sources go with it.",
+      "Всё происходит на этом устройстве. Вставленные источники, их узлы и преобразованная конфигурация никогда не покидают устройство, за одним исключением: получение адресов ваших собственных подписок — тот же запрос, что делает любое обновление подписки. Никакого аккаунта, токена и стороннего сервиса, и ничего о ваших подписках не отправляется разработчику. Импортированная подписка хранит источники на устройстве, чтобы обновления могли повторно преобразовываться локально; удалите подписку — источники удалятся вместе с ней.",
     ),
     "converterGuideDataTitle": MessageLookupByLibrary.simpleMessage(
-      "Privacy & your data",
+      "Конфиденциальность и ваши данные",
     ),
     "converterGuideErrorsBody": MessageLookupByLibrary.simpleMessage(
-      "No usable nodes: every source failed to produce a node — the links may be incomplete, the subscriptions empty or expired, or in a format the converter does not read. Try opening a source link in a browser to check it answers.\\nAddress could not be opened: the device could not fetch a subscription at all. Check the network (the app fetches through the same guarded path as subscription downloads) and the address itself.\\nA source that answers with an error page is skipped after several tries with different client identities; if at least one source yields nodes, the conversion still succeeds with those.\\nConverted config rejected by the app: report the source to its provider — the converter only emits configs in the standard layout, so a rejection usually means the source itself was malformed.",
+      "Нет пригодных узлов: ни один источник не дал узла — ссылки могут быть неполными, подписки пустыми или истёкшими, либо в нечитаемом формате. Откройте ссылку источника в браузере, чтобы проверить ответ.\nАдрес не открылся: устройство вообще не смогло получить подписку. Проверьте сеть (приложение получает данные тем же защищённым путём, что и загрузка подписок) и сам адрес.\nИсточник, отвечающий страницей ошибки, пропускается после нескольких попыток с разными идентификаторами клиента; если хотя бы один источник дал узлы, преобразование всё равно успешно.\nПреобразованная конфигурация отклонена приложением: сообщите об источнике его поставщику — преобразователь выпускает только конфигурации стандартной компоновки, поэтому отказ обычно означает, что сам источник был повреждён.",
     ),
     "converterGuideErrorsTitle": MessageLookupByLibrary.simpleMessage(
       "Когда что-то идёт не так",
     ),
     "converterGuideImportBody": MessageLookupByLibrary.simpleMessage(
-      "Fill in the sources — subscription links or individual node links, one per line (the | separator also works). Several sources merge into a single config. Or tap “Use an existing subscription” to start from a subscription already in the app. Give it a name if you like, then tap Convert & import. Supported inputs: subscription URLs (Clash YAML, sing-box JSON, base64 lists and proxy-provider documents are all detected automatically) and direct node links (Shadowsocks, VMess, VLESS, Trojan, Hysteria2, TUIC, AnyTLS and HTTP(S) proxy endpoints). The converted config carries the standard layout: region groups that pick automatically, service groups, the rule sets, and the default proxy leading with automatic selection.",
+      "Заполните источники — ссылки подписок или отдельных узлов, по одной в строке (разделитель | тоже работает). Несколько источников объединяются в одну конфигурацию. Или нажмите «Использовать существующую подписку», чтобы начать с подписки уже в приложении. При желании дайте имя и нажмите «Преобразовать и импортировать». Поддерживаемые входные данные: URL подписок (Clash YAML, sing-box JSON, списки base64 и документы proxy-provider определяются автоматически) и прямые ссылки узлов (Shadowsocks, VMess, VLESS, Trojan, Hysteria2, TUIC, AnyTLS и HTTP(S)-прокси). Преобразованная конфигурация имеет стандартную компоновку: региональные группы с автовыбором, сервисные группы, наборы правил и прокси по умолчанию с автовыбором первым.",
     ),
     "converterGuideImportTitle": MessageLookupByLibrary.simpleMessage(
-      "Convert & import",
+      "Преобразование и импорт",
     ),
     "converterGuideRemovedBody": MessageLookupByLibrary.simpleMessage(
       "В ранних версиях приложение могло разворачивать конвертер в вашем собственном аккаунте Cloudflare в один клик. Эта возможность удалена: теперь преобразование выполняется полностью на этом устройстве — без аккаунта и токена, и никакие данные никуда не отправляются, кроме запросов ваших собственных подписок. Если вы развернули конвертер в ранней версии, он продолжает работать в вашем аккаунте Cloudflare, но это приложение больше к нему не подключается. Вы можете продолжать использовать его адрес в других приложениях или удалить его в панели Cloudflare: Workers & Pages → subscription-chain-converter → Настройки → Удалить. Локальное преобразование не изменилось.",
@@ -965,13 +975,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "Руководство по конвертеру",
     ),
     "converterGuideUsageBody": MessageLookupByLibrary.simpleMessage(
-      "When a source subscription reports its own usage, the converter adds the reports of all sources together (the earliest expiry wins) and shows them on the imported subscription. The three optional fields are only fallbacks for sources that report nothing: total traffic (a plain number means GB; units like 1.5TB or 500GB work too), used traffic, and an expiry date (YYYY-MM-DD, taken as the end of that day, Beijing time). Leave them empty unless a source shows no usage and you want it displayed.",
+      "Когда исходная подписка сообщает свой расход, преобразователь складывает отчёты всех источников (срок истечения — самый ранний) и показывает их на импортированной подписке. Три необязательных поля — лишь запасной вариант для источников без отчёта: общий трафик (простое число означает ГБ; единицы вроде 1.5TB или 500GB тоже работают), использованный трафик и дата истечения (YYYY-MM-DD, конец того дня по пекинскому времени). Оставляйте пустыми, если только источник не показывает расход, а вы хотите его видеть.",
     ),
     "converterGuideUsageTitle": MessageLookupByLibrary.simpleMessage(
-      "Traffic & expiry",
+      "Трафик и срок действия",
     ),
     "converterGuideWhatBody": MessageLookupByLibrary.simpleMessage(
-      "Some subscriptions need converting before this app can use them: formats differ, nodes need grouping, and traffic and expiry info has to be carried over. This converter runs entirely on this device — the same conversion the standalone converter service performs, done locally. There is no account to create, no token to paste and no server in between: you paste subscription links (or pick a subscription you already have), tap convert, and the result is imported as a normal subscription. Updating that subscription later re-runs the conversion on this device, so fresh nodes arrive with the same groups and rules.",
+      "Некоторые подписки нужно преобразовать, прежде чем приложение сможет их использовать: форматы различаются, узлы нужно группировать, а данные о трафике и сроке действия нужно перенести. Этот преобразователь работает полностью на этом устройстве — то же преобразование, что выполняет отдельный сервис, но локально. Не нужно создавать аккаунт, вставлять токен, и нет сервера посередине: вставьте ссылки подписок (или выберите уже имеющуюся), нажмите преобразование, и результат импортируется как обычная подписка. При последующем обновлении этой подписки преобразование снова выполнится на устройстве, и свежие узлы придут с теми же группами и правилами.",
     ),
     "converterGuideWhatTitle": MessageLookupByLibrary.simpleMessage(
       "Что это такое",
@@ -983,29 +993,29 @@ class MessageLookup extends MessageLookupByLibrary {
       "Конвертировать и импортировать",
     ),
     "converterImportDesc": MessageLookupByLibrary.simpleMessage(
-      "Convert a subscription locally and import it",
+      "Преобразовать подписку локально и импортировать",
     ),
     "converterImportDone": MessageLookupByLibrary.simpleMessage(
-      "Converted and imported as a subscription.",
+      "Преобразовано и импортировано как подписка.",
     ),
     "converterLocalNote": MessageLookupByLibrary.simpleMessage(
-      "Conversion runs entirely on this device. Your sources are never uploaded anywhere — the only network requests fetch your own subscription addresses.",
+      "Преобразование выполняется полностью на этом устройстве. Ваши источники никуда не загружаются — единственные сетевые запросы получают адреса ваших собственных подписок.",
     ),
     "converterNameLabel": MessageLookupByLibrary.simpleMessage(
       "Название подписки (необязательно)",
     ),
     "converterPickExisting": MessageLookupByLibrary.simpleMessage(
-      "Use an existing subscription",
+      "Использовать существующую подписку",
     ),
     "converterPreviewGroupsLabel": MessageLookupByLibrary.simpleMessage(
-      "Proxy groups",
+      "Группы прокси",
     ),
-    "converterPreviewNodesLabel": MessageLookupByLibrary.simpleMessage("Nodes"),
+    "converterPreviewNodesLabel": MessageLookupByLibrary.simpleMessage("Узлы"),
     "converterPreviewTitle": MessageLookupByLibrary.simpleMessage(
-      "Conversion result",
+      "Результат преобразования",
     ),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
-      "Subscription links or node links, one per line or separated by | — several merge into one config",
+      "Ссылки подписок или узлов, по одной в строке или через | — несколько объединяются в одну конфигурацию",
     ),
     "converterSourcesLabel": MessageLookupByLibrary.simpleMessage(
       "Исходные ссылки подписок",
@@ -1014,13 +1024,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "Конвертер подписок",
     ),
     "converterTrafficLabel": MessageLookupByLibrary.simpleMessage(
-      "Total traffic (optional)",
+      "Общий трафик (необязательно)",
     ),
     "converterUsageHint": MessageLookupByLibrary.simpleMessage(
-      "Only used when a source does not report usage itself — e.g. total 1.5TB, used 200GB, expiry 2027-01-01.",
+      "Используется только когда источник сам не сообщает расход — например, всего 1.5TB, использовано 200GB, истечение 2027-01-01.",
     ),
     "converterUsedLabel": MessageLookupByLibrary.simpleMessage(
-      "Used traffic (optional)",
+      "Использованный трафик (необязательно)",
     ),
     "copiedPackageName": MessageLookupByLibrary.simpleMessage(
       "Скопировано имя пакета",
@@ -1227,6 +1237,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Доступна новая версия",
     ),
     "discovery": MessageLookupByLibrary.simpleMessage("Доступно обновление"),
+    "discussionGroup": MessageLookupByLibrary.simpleMessage(
+      "Группа обсуждения",
+    ),
     "dnsCacheClearFailed": MessageLookupByLibrary.simpleMessage(
       "Не удалось очистить DNS-кэш; ядро не готово или отклонило запрос",
     ),
@@ -1649,6 +1662,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Долгое нажатие — перезапуск ядра",
     ),
     "homeResetItem": MessageLookupByLibrary.simpleMessage("Сбросить"),
+    "homeSloganHint": MessageLookupByLibrary.simpleMessage(
+      "Приятного использования Angela Mihomo",
+    ),
     "homeStatusLabel": MessageLookupByLibrary.simpleMessage("Состояние"),
     "homeSubscriptionLabel": MessageLookupByLibrary.simpleMessage(
       "Текущая подписка",
@@ -1739,6 +1755,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "invalidIpFormat": MessageLookupByLibrary.simpleMessage(
       "Неверный формат IP или CIDR. Введите адрес вида 192.168.1.1 или диапазон вида 192.168.1.0/24.",
+    ),
+    "invalidUrl": MessageLookupByLibrary.simpleMessage(
+      "Недействительный URL. Введите полный адрес http:// или https://.",
     ),
     "ipAddress": MessageLookupByLibrary.simpleMessage("IP-адрес"),
     "ipClickBehavior": MessageLookupByLibrary.simpleMessage(
@@ -2015,8 +2034,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "light": MessageLookupByLibrary.simpleMessage("Светлая"),
     "limitedUnlock": MessageLookupByLibrary.simpleMessage("Только оригиналы"),
     "lineWrap": MessageLookupByLibrary.simpleMessage("Перенос строк"),
+    "linkOpenFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось открыть ссылку. Скопируйте её и откройте в браузере.",
+    ),
     "list": MessageLookupByLibrary.simpleMessage("Список"),
     "listen": MessageLookupByLibrary.simpleMessage("Прослушивание"),
+    "loadingFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось загрузить. Попробуйте ещё раз.",
+    ),
+    "loadingTimedOut": MessageLookupByLibrary.simpleMessage(
+      "Загрузка превысила время ожидания. Проверьте соединение и повторите.",
+    ),
     "local": MessageLookupByLibrary.simpleMessage("Локальное хранилище"),
     "localBackupDesc": MessageLookupByLibrary.simpleMessage(
       "Резервное копирование данных в файл",
@@ -2176,7 +2204,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "mediaUnlockExtraDetailsDesc": MessageLookupByLibrary.simpleMessage(
       "Показывать в результатах дополнительные сведения по каждой платформе, например регион и тип IP.",
     ),
-    "mediaUnlockFailed": MessageLookupByLibrary.simpleMessage("Тайм-аут"),
+    "mediaUnlockFailed": MessageLookupByLibrary.simpleMessage(
+      "Проверка не удалась",
+    ),
     "mediaUnlockMiscSettings": MessageLookupByLibrary.simpleMessage(
       "Прочие настройки",
     ),
@@ -2461,6 +2491,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "noData": MessageLookupByLibrary.simpleMessage("Нет данных"),
     "noHotKey": MessageLookupByLibrary.simpleMessage("Нет горячих клавиш"),
     "noIcon": MessageLookupByLibrary.simpleMessage("Без иконок"),
+    "noImportableFiles": MessageLookupByLibrary.simpleMessage(
+      "Файлов конфигурации для импорта не найдено. Поддерживаются непустые файлы .yaml, .yml, .json и .txt.",
+    ),
     "noInfo": MessageLookupByLibrary.simpleMessage("Нет информации"),
     "noMatchedLogs": MessageLookupByLibrary.simpleMessage(
       "Нет подходящих логов",
@@ -2476,6 +2509,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Создайте или добавьте профиль",
     ),
     "noResolve": MessageLookupByLibrary.simpleMessage("Без разрешения IP"),
+    "noSettingsAvailable": MessageLookupByLibrary.simpleMessage(
+      "Нет доступных настроек",
+    ),
     "noStatusAvailable": MessageLookupByLibrary.simpleMessage(
       "Статус недоступен",
     ),
@@ -2599,6 +2635,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "numberRangeInvalid": m61,
     "numberTip": m62,
+    "officialChannel": MessageLookupByLibrary.simpleMessage(
+      "Официальный канал",
+    ),
+    "officialWebsite": MessageLookupByLibrary.simpleMessage("Официальный сайт"),
     "oneColumn": MessageLookupByLibrary.simpleMessage("1 колонка"),
     "onlinePanel": MessageLookupByLibrary.simpleMessage("Онлайн-панель"),
     "onlyIcon": MessageLookupByLibrary.simpleMessage("Только иконки"),
@@ -2942,6 +2982,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Сбросить локальный кэш значков? Это безопасно: приложение автоматически загрузит их заново по удалённым ссылкам.",
     ),
     "resetTip": MessageLookupByLibrary.simpleMessage("Сбросить настройки?"),
+    "resourceBundled": MessageLookupByLibrary.simpleMessage("Встроено"),
+    "resourceChannel": MessageLookupByLibrary.simpleMessage("Канал"),
     "resources": MessageLookupByLibrary.simpleMessage("Внешние ресурсы"),
     "resourcesDesc": MessageLookupByLibrary.simpleMessage(
       "Просмотр внешних ресурсов и наборов правил",
@@ -3100,7 +3142,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleSets": MessageLookupByLibrary.simpleMessage("Наборы правил"),
     "ruleSort": MessageLookupByLibrary.simpleMessage("Порядок правил"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("Цель правила"),
+    "rulesCheckedCount": m96,
     "rulesCount": MessageLookupByLibrary.simpleMessage("Правила"),
+    "rulesRemovedCount": m97,
     "rulesetCheckFailed": MessageLookupByLibrary.simpleMessage(
       "Проверка наборов правил не удалась",
     ),
@@ -3163,10 +3207,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "selectIcon": MessageLookupByLibrary.simpleMessage("Выбрать значок"),
     "selected": MessageLookupByLibrary.simpleMessage("Выбрано"),
-    "selectedCountTitle": m96,
+    "selectedCountTitle": m98,
     "serviceReady": MessageLookupByLibrary.simpleMessage("Служба готова"),
     "serviceRunning": MessageLookupByLibrary.simpleMessage("Служба запущена"),
-    "serviceStartStopFailed": m97,
+    "serviceStartStopFailed": m99,
     "setcapFailedFallback": MessageLookupByLibrary.simpleMessage(
       "Не удалось выдать file capabilities, выполнен откат на setuid",
     ),
@@ -3278,7 +3322,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "speedTestConnecting": MessageLookupByLibrary.simpleMessage("Подключение"),
     "speedTestConnections": MessageLookupByLibrary.simpleMessage("Соединения"),
-    "speedTestConnectionsDesc": m98,
+    "speedTestConnectionsDesc": m100,
     "speedTestCoreStopped": MessageLookupByLibrary.simpleMessage(
       "Не запущен · Прямой тест",
     ),
@@ -3290,7 +3334,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestErrorBlocked": MessageLookupByLibrary.simpleMessage(
       "Тест скорости недоступен",
     ),
-    "speedTestErrorBlockedDesc": m99,
+    "speedTestErrorBlockedDesc": m101,
     "speedTestErrorNetworkDesc": MessageLookupByLibrary.simpleMessage(
       "Проверьте доступность выхода и повторите.",
     ),
@@ -3333,7 +3377,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestProtocolDesc": MessageLookupByLibrary.simpleMessage(
       "HTTP/3 работает поверх QUIC (UDP); если он недоступен — откат на HTTP/2, а если недоступен и HTTP/2 — на HTTP/1.1",
     ),
-    "speedTestProtocolFallback": m100,
+    "speedTestProtocolFallback": m102,
     "speedTestQuality": MessageLookupByLibrary.simpleMessage("Качество сети"),
     "speedTestReady": MessageLookupByLibrary.simpleMessage("Готово"),
     "speedTestRealtime": MessageLookupByLibrary.simpleMessage(
@@ -3352,8 +3396,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "speedTestSingleThread": MessageLookupByLibrary.simpleMessage("Одно"),
     "speedTestStart": MessageLookupByLibrary.simpleMessage("Начать тест"),
-    "speedTestStreams": m101,
-    "speedTestSwitchProvider": m102,
+    "speedTestStreams": m103,
+    "speedTestSwitchProvider": m104,
     "speedTestUseSystemDns": MessageLookupByLibrary.simpleMessage(
       "Разрешать через системный DNS",
     ),
@@ -3428,7 +3472,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemExplicitApplyState": MessageLookupByLibrary.simpleMessage(
       "Применение настроек не подтверждено",
     ),
-    "systemExplicitApplyUnconfirmed": m103,
+    "systemExplicitApplyUnconfirmed": m105,
     "systemExplicitBlockAds": MessageLookupByLibrary.simpleMessage(
       "Блокировать рекламу",
     ),
@@ -3572,6 +3616,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "threeInOut": MessageLookupByLibrary.simpleMessage("Три точки"),
     "tight": MessageLookupByLibrary.simpleMessage("Минимальная"),
     "time": MessageLookupByLibrary.simpleMessage("Время"),
+    "timeoutLabel": MessageLookupByLibrary.simpleMessage("Тайм-аут"),
     "tip": MessageLookupByLibrary.simpleMessage("Подсказка"),
     "titleTooLong": MessageLookupByLibrary.simpleMessage(
       "Слишком длинный, максимум 20 символов",
@@ -3811,13 +3856,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("Без имени"),
     "unpin": MessageLookupByLibrary.simpleMessage("Открепить"),
     "update": MessageLookupByLibrary.simpleMessage("Обновить"),
-    "updateDownloadFailedReason": m104,
+    "updateDownloadFailedReason": m106,
     "updateDownloading": MessageLookupByLibrary.simpleMessage(
       "Загрузка обновления",
     ),
-    "updateInstallLaunchFailed": m105,
-    "updatePartialSummary": m106,
-    "updatePartialSummaryDetailed": m107,
+    "updateInstallLaunchFailed": m107,
+    "updatePartialSummary": m108,
+    "updatePartialSummaryDetailed": m109,
     "updateTime": MessageLookupByLibrary.simpleMessage("Время обновления"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
       "Всё равно скачать в браузере",
@@ -3841,7 +3886,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("Скорость отдачи"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("Получить профиль по URL"),
-    "urlTip": m108,
+    "urlTip": m110,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("До"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("Осталось"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("Стиль трафика"),
@@ -3928,7 +3973,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "Файловая система не поддерживает file capabilities (xattr), выполнен откат на setuid",
     ),
-    "years": m109,
+    "years": m111,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage(
       "Улучшение DNS Zygisk",
     ),

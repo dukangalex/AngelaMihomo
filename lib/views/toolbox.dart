@@ -11,7 +11,6 @@ import 'package:angelamihomo/views/resources.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 // The toolbox's ordered entry list: the tool inventory, its
 // saved order/size resolution, and each tool's opener.
@@ -174,15 +173,12 @@ Future<void> _openOnlinePanel(BuildContext context) async {
     final uri = Uri.parse(
       'http://127.0.0.1:9090/ui/#/setup?hostname=127.0.0.1&port=9090&secret=$secret',
     );
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
+    // T647 M6: openUrl checks the result and offers copy on
+    // failure; canLaunchUrl=false used to be a silent dead tap.
+    await globalState.openUrl(uri.toString());
   } else {
     // External controller enabled but no secret
-    final uri = Uri.parse('http://127.0.0.1:9090/ui/');
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
+    await globalState.openUrl('http://127.0.0.1:9090/ui/');
   }
 }
 

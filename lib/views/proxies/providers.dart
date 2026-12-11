@@ -471,7 +471,9 @@ class ProviderItem extends StatelessWidget {
           if (await file.exists()) {
             try {
               content = await file.readAsString();
-            } catch (_) {}
+            } on Object catch (e) {
+              commonPrint.warn('provider file read failed, asking core: $e');
+            }
           }
         }
         if (content.isEmpty) {

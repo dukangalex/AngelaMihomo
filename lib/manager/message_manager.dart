@@ -49,6 +49,8 @@ class _ToastEntry {
   /// ordinary notices, which show their text alone as before.
   String? detail;
 
+  final DateTime createdAt = DateTime.now();
+
   _ToastEntry(this.message, this.kind, {this.detail})
     : remaining = message.duration;
 
@@ -106,7 +108,24 @@ class MessageManagerState extends State<MessageManager> {
     bool showCountdown = false,
     String? detail,
   }) async {
-    if (_entries.any((e) => e.message.text == text)) {
+    // T647 m4: dedupe only a truly identical notice (same text,
+    // kind and detail) — same summary with a different detail or
+    // kind is a new failure and must not be swallowed. An exact
+    // repeat refreshes its lifetime and returns to the front.
+    final duplicate = _entries
+        .where(
+          (e) => e.message.text == text && e.kind == kind && e.detail == detail,
+        )
+        .firstOrNull;
+    if (duplicate != null) {
+      setState(() {
+        _entries.remove(duplicate);
+        duplicate.remaining = duplicate.message.duration;
+        duplicate.exiting = false;
+        _entries.add(duplicate);
+        _expanded = false;
+      });
+      _ensureTicker();
       return;
     }
     final entry = _ToastEntry(
@@ -180,6 +199,26 @@ class MessageManagerState extends State<MessageManager> {
       }
       if (_expanded) return;
       if (_detailOpenId != null) return;
+      // T647 m4: nothing lives forever behind a stuck front —
+      // entries older than a minute expire wherever they sit,
+      // and a loading toast whose owner died resolves into a
+      // visible timeout instead of blocking the stack for good.
+      final now = DateTime.now();
+      for (final entry in List.of(_entries)) {
+        if (now.difference(entry.createdAt) <= const Duration(minutes: 1)) {
+          continue;
+        }
+        if (entry.isLoading) {
+          entry.kind = ToastKind.error;
+          entry.message = entry.message.copyWith(
+            text: appLocalizations.loadingTimedOut,
+          );
+          entry.remaining = entry.message.duration;
+        } else if (entry != _entries.last) {
+          _removeEntry(entry);
+        }
+      }
+      if (_entries.isEmpty) return;
       final front = _entries.last;
       if (front.isLoading || front.exiting) return;
       front.remaining -= const Duration(milliseconds: 50);
