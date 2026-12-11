@@ -86,11 +86,15 @@ void main() {
       expect(xml, contains('<RunLevel>HighestAvailable</RunLevel>'));
       expect(
         xml,
-        contains('<MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>'),
+        contains(
+          '<MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>',
+        ),
       );
       expect(
         xml,
-        contains(r'<WorkingDirectory>C:\Program Files\Angela Mihomo</WorkingDirectory>'),
+        contains(
+          r'<WorkingDirectory>C:\Program Files\Angela Mihomo</WorkingDirectory>',
+        ),
       );
     });
   });
@@ -199,6 +203,48 @@ void main() {
       expect(
         helperServiceBinaryPathIsCurrent(
           '[SC] OpenService FAILED 1060:',
+          expectedHelperPath: expected,
+        ),
+        isTrue,
+      );
+    });
+  });
+
+  group('second-pass audit regressions', () {
+    test('task XML escapes metacharacters in paths', () {
+      final xml = buildAutoLaunchTaskXml(
+        taskName: 'Angela Mihomo',
+        executablePath: r'C:\Users\A&B\AngelaMihomo.exe',
+        workingDirectory: r'C:\Users\A&B',
+      );
+      expect(
+        xml,
+        contains(r'<Command>C:\Users\A&amp;B\AngelaMihomo.exe</Command>'),
+      );
+      expect(xml, isNot(contains(r'A&B\AngelaMihomo.exe')));
+      // The currency check accepts the escaped exported form.
+      expect(
+        autoLaunchTaskDefinitionIsCurrent(
+          xml,
+          executablePath: r'C:\Users\A&B\AngelaMihomo.exe',
+          workingDirectory: r'C:\Users\A&B',
+        ),
+        isTrue,
+      );
+    });
+
+    test('helper path with trailing arguments is current', () {
+      const expected = r'C:\Program Files\Angela Mihomo\AngelaMihomoHelper.exe';
+      expect(
+        helperServiceBinaryPathIsCurrent(
+          '        BINARY_PATH_NAME   : "$expected" --service\n',
+          expectedHelperPath: expected,
+        ),
+        isTrue,
+      );
+      expect(
+        helperServiceBinaryPathIsCurrent(
+          '        BINARY_PATH_NAME   : $expected --service\n',
           expectedHelperPath: expected,
         ),
         isTrue,
