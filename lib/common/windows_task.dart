@@ -54,20 +54,22 @@ bool autoLaunchTaskDefinitionIsCurrent(
   required String workingDirectory,
 }) {
   final xml = exportedXml.toLowerCase();
-  bool containsValue(String needle) {
-    final raw = needle.toLowerCase();
-    if (xml.contains(raw)) return true;
-    // Exported XML entity-escapes values; accept the escaped form too.
+  bool containsElement(String tag, String value) {
+    final raw = value.toLowerCase();
+    if (xml.contains('<$tag>$raw</$tag>')) return true;
+    // Exported XML entity-escapes the value (not the tags);
+    // accept the escaped form too. Escaping the whole needle
+    // mangled the tags and made every &-path read as stale.
     final escaped = raw
         .replaceAll('&', '&amp;')
         .replaceAll('<', '&lt;')
         .replaceAll('>', '&gt;');
-    return xml.contains(escaped);
+    return xml.contains('<$tag>$escaped</$tag>');
   }
 
   return xml.contains('<runlevel>highestavailable</runlevel>') &&
-      containsValue('<command>$executablePath</command>') &&
-      containsValue('<workingdirectory>$workingDirectory</workingdirectory>');
+      containsElement('command', executablePath) &&
+      containsElement('workingdirectory', workingDirectory);
 }
 
 /// Builds the Task Scheduler XML for the logon auto-launch task.
@@ -80,12 +82,19 @@ String buildAutoLaunchTaskXml({
   required String executablePath,
   required String workingDirectory,
 }) {
+  // Second-pass audit: paths/names containing XML metacharacters
+  // (& in a user profile directory is the realistic case) made
+  // schtasks reject the whole definition as malformed XML.
+  String escape(String value) => value
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;');
   return '''
 <?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.3" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo>
     <Description>开机自动启动代理服务</Description>
-    <URI>\\$taskName</URI>
+    <URI>\\${escape(taskName)}</URI>
   </RegistrationInfo>
   <Principals>
     <Principal id="Author">
@@ -119,8 +128,8 @@ String buildAutoLaunchTaskXml({
   </Settings>
   <Actions Context="Author">
     <Exec>
-      <Command>$executablePath</Command>
-      <WorkingDirectory>$workingDirectory</WorkingDirectory>
+      <Command>${escape(executablePath)}</Command>
+      <WorkingDirectory>${escape(workingDirectory)}</WorkingDirectory>
     </Exec>
   </Actions>
 </Task>''';
@@ -145,8 +154,22 @@ bool helperServiceBinaryPathIsCurrent(
   String scQcOutput, {
   required String expectedHelperPath,
 }) {
-  String normalize(String value) =>
-      value.trim().replaceAll('"', '').toLowerCase();
+  String normalize(String value) {
+    var v = value.trim().toLowerCase();
+    // BINARY_PATH_NAME may carry trailing arguments after the
+    // executable; compare the executable part only, or a service
+    // registered with arguments would read as stale forever and
+    // re-register (UAC) on every start.
+    if (v.startsWith('"')) {
+      final end = v.indexOf('"', 1);
+      if (end > 0) v = v.substring(1, end);
+    } else {
+      final exeEnd = v.indexOf('.exe');
+      if (exeEnd > 0) v = v.substring(0, exeEnd + 4);
+    }
+    return v.replaceAll('"', '').trim();
+  }
+
   final expected = normalize(expectedHelperPath);
   for (final line in scQcOutput.split('\n')) {
     final separator = line.indexOf(':');

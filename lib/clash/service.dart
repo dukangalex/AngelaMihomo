@@ -27,7 +27,7 @@ class ClashService extends ClashHandlerInterface {
   bool _coreLost = false;
   Socket? _socket;
   final _restartIncident = CoreRestartIncident(const CoreRestartSupervisor());
-  bool _autoRestartInFlight = false;
+  int? _autoRestartLoopGeneration;
   bool _supervisorAttemptInFlight = false;
   int _autoRestartGeneration = 0;
 
@@ -542,9 +542,16 @@ class ClashService extends ClashHandlerInterface {
     // Captured before onCoreLost clears the mirrors: whether live
     // protection was lost, and whether the restart must resume it.
     final wasRunning = globalState.isStart;
-    if (_autoRestartInFlight) {
+    if (autoRestartLoopOwnsIncident(
+      loopGeneration: _autoRestartLoopGeneration,
+      generation: _autoRestartGeneration,
+    )) {
       // The supervisor loop already owns this incident; a second
       // socket-close notification must not start a parallel one.
+      // A loop from a superseded generation (manual restart during
+      // its backoff) owns nothing: this death is a new incident and
+      // must reach the UI and a fresh loop, not be dropped while
+      // the stale loop sleeps out its delay (second-pass audit).
       return;
     }
     final firstDelay = _restartIncident.onCoreLost(DateTime.now());
@@ -575,8 +582,8 @@ class ClashService extends ClashHandlerInterface {
     required bool wasRunning,
     required Duration firstDelay,
   }) async {
-    _autoRestartInFlight = true;
     final generation = _autoRestartGeneration;
+    _autoRestartLoopGeneration = generation;
     var delay = firstDelay;
     try {
       while (true) {
@@ -627,6 +634,9 @@ class ClashService extends ClashHandlerInterface {
         }
         _supervisorAttemptInFlight = false;
         if (_socket != null && !_coreLost) {
+          if (_autoRestartLoopGeneration == generation) {
+            _autoRestartLoopGeneration = null;
+          }
           _restartIncident.onCoreRestored(DateTime.now());
           appEventLog.record(
             'core',
@@ -650,7 +660,11 @@ class ClashService extends ClashHandlerInterface {
       }
     } finally {
       _supervisorAttemptInFlight = false;
-      _autoRestartInFlight = false;
+      // Only the owning loop clears the marker; a superseded loop
+      // waking late must not clear a newer loop's ownership.
+      if (_autoRestartLoopGeneration == generation) {
+        _autoRestartLoopGeneration = null;
+      }
     }
   }
 
