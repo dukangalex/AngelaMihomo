@@ -54,7 +54,14 @@ class AutoLaunch {
   /// desired one after the attempt, so the caller can roll the
   /// setting back and tell the user instead of the switch
   /// showing the opposite of reality until the next reconcile.
-  Future<bool> updateStatus(bool isAutoLaunch) async {
+  /// [reconcile] marks the startup reconciliation of the stored
+  /// preference, as opposed to an explicit user toggle. A failed
+  /// stale-definition re-register during reconcile (UAC denied on
+  /// a locked screen after an install move) must keep the user's
+  /// stored preference and retry on the next launch — reporting
+  /// failure there rolled the setting back and permanently
+  /// disabled auto-launch the user never turned off (fix5 item 1).
+  Future<bool> updateStatus(bool isAutoLaunch, {bool reconcile = false}) async {
     if (kDebugMode) {
       return true;
     }
@@ -72,7 +79,7 @@ class AutoLaunch {
             'autoLaunch updateStatus: stale task definition for '
             '"$_taskName" could not be re-registered',
           );
-          return false;
+          return reconcile;
         }
       }
       return true;
