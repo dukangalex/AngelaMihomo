@@ -131,7 +131,7 @@ void main() {
       // through the encrypted-at-rest store (real file I/O and a
       // secure-storage key fetch on first use), so the real-async
       // settle window is wider than the old direct read's.
-      await Future<void>.delayed(const Duration(milliseconds: 500));
+      await Future<void>.delayed(const Duration(milliseconds: 2000));
     });
     await tester.pump(const Duration(milliseconds: 100));
   }
@@ -174,7 +174,7 @@ void main() {
       // settle window is wider than the old in-memory path's.
       await tester.runAsync(() async {
         enable(tester, true);
-        await Future<void>.delayed(const Duration(milliseconds: 500));
+        await Future<void>.delayed(const Duration(milliseconds: 2000));
       });
       await tester.pump(const Duration(milliseconds: 100));
       // T630 M4: the unclassified fallback leads with the localised
@@ -193,7 +193,7 @@ void main() {
       handler.message = '';
       await tester.runAsync(() async {
         enable(tester, true);
-        await Future<void>.delayed(const Duration(milliseconds: 500));
+        await Future<void>.delayed(const Duration(milliseconds: 2000));
       });
       await tester.pump(const Duration(milliseconds: 100));
       expect(ProfileChainStore.instance.of(profile.id).enabled, isTrue);

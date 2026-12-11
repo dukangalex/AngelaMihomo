@@ -48,7 +48,9 @@ void main() {
         final future = handler.setupConfig(
           const SetupParams(selectedMap: {}, testUrl: 'http://127.0.0.1/'),
         );
-        await pumpEventQueue();
+        while (handler.sent.isEmpty) {
+          await pumpEventQueue();
+        }
         final reply = Future.delayed(const Duration(seconds: 16), () {
           handler.replySetup(handler.sent.single, {
             'message': '',
@@ -69,7 +71,9 @@ void main() {
       final future = handler.setupConfig(
         const SetupParams(selectedMap: {}, testUrl: 'http://127.0.0.1/'),
       );
-      await pumpEventQueue();
+      while (handler.sent.isEmpty) {
+        await pumpEventQueue();
+      }
       handler.replySetup(handler.sent.single, {
         'message': 'invalid config',
         'global': '',
