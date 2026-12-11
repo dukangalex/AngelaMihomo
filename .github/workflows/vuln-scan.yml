@@ -41,13 +41,16 @@ jobs:
           cache: false
       - name: Install govulncheck (pinned)
         run: go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
+      # Ratchet gate (tools/run-govulncheck.py): known findings
+      # whose fixes require the Go 1.26 toolchain are baselined
+      # with reasons; any NEW vulnerability fails the job.
       - name: Scan app core module
-        working-directory: core
         run: |
           export GOFLAGS=-mod=readonly
-          "$(go env GOPATH)/bin/govulncheck" ./...
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          python3 tools/run-govulncheck.py core
       - name: Scan vendored kernel module
-        working-directory: core/Clash.Meta
         run: |
           export GOFLAGS=-mod=readonly
-          "$(go env GOPATH)/bin/govulncheck" ./...
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          python3 tools/run-govulncheck.py core/Clash.Meta

@@ -39,6 +39,25 @@ class SigningAndDependencyGateTest(unittest.TestCase):
         vuln = (ROOT / ".github/workflows/vuln-scan.yml").read_text()
         self.assertIn("govulncheck@v1.1.4", vuln)
         self.assertIn("core/Clash.Meta", vuln)
+        self.assertIn("run-govulncheck.py", vuln)
+
+    def test_govulncheck_ratchet_parsing(self):
+        spec = importlib.util.spec_from_file_location(
+            "govuln", ROOT / "tools" / "run-govulncheck.py"
+        )
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        stream = (
+            '{"config":{}}\n'
+            '{"finding":{"osv":"GO-2026-0001"}}\n'
+            '{"finding":{"osv":"GO-2026-0001"}}\n'
+            '{"finding":{"osv":"GO-2026-0002"}}\n'
+        )
+        self.assertEqual(
+            module.parse_findings(stream),
+            {"GO-2026-0001", "GO-2026-0002"},
+        )
+        self.assertTrue(module.read_baseline())
 
 
 if __name__ == "__main__":
