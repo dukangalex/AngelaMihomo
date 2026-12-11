@@ -125,3 +125,35 @@ String buildAutoLaunchTaskXml({
   </Actions>
 </Task>''';
 }
+
+/// Whether `sc qc <service>` output still points the helper
+/// service at [expectedHelperPath].
+///
+/// After an install-location move the registered service can keep
+/// pointing at the removed old directory while the old helper
+/// process is still running from memory, so a ping alone reports
+/// "healthy" and registration is skipped — then the next reboot
+/// (or helper stop) leaves no helper at all, and core recovery
+/// falls back to an unelevated core that cannot create the TUN.
+/// A mismatched binary path must therefore read as unhealthy so
+/// the service is re-registered against the current install.
+///
+/// When the output carries no recognisable BINARY_PATH_NAME line
+/// this returns true: an unparseable query must not trigger a
+/// re-registration (and UAC prompt) on every start.
+bool helperServiceBinaryPathIsCurrent(
+  String scQcOutput, {
+  required String expectedHelperPath,
+}) {
+  String normalize(String value) =>
+      value.trim().replaceAll('"', '').toLowerCase();
+  final expected = normalize(expectedHelperPath);
+  for (final line in scQcOutput.split('\n')) {
+    final separator = line.indexOf(':');
+    if (separator == -1) continue;
+    final label = line.substring(0, separator).trim().toUpperCase();
+    if (label != 'BINARY_PATH_NAME') continue;
+    return normalize(line.substring(separator + 1)) == expected;
+  }
+  return true;
+}
