@@ -1813,5 +1813,6 @@
   "rulesRemovedCount": "{count}개 제거됨",
   "invalidUrl": "잘못된 URL입니다. 완전한 http:// 또는 https:// 주소를 입력하세요.",
   "timeoutLabel": "시간 초과",
-  "homeSloganHint": "Angela Mihomo와 즐거운 시간 보내세요"
+  "homeSloganHint": "Angela Mihomo와 즐거운 시간 보내세요",
+  "geoUnsignedCustomSource": "사용자 지정 소스 · 서명 없음(프로젝트 서명 없음)"
 }

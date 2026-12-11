@@ -1310,6 +1310,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "geoSyncFailedRemedy": MessageLookupByLibrary.simpleMessage(
       "위 항목을 다운로드하지 못했습니다. 프록시 연결이 정상인지 확인한 뒤 다시 시도하세요.",
     ),
+    "geoUnsignedCustomSource": MessageLookupByLibrary.simpleMessage(
+      "사용자 지정 소스 · 서명 없음(프로젝트 서명 없음)",
+    ),
     "geodataLoader": MessageLookupByLibrary.simpleMessage("GEO 절전 메모리"),
     "geodataLoaderDesc": MessageLookupByLibrary.simpleMessage(
       "메모리 사용량이 적은 GEO 로더 사용",

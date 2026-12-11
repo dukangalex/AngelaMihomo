@@ -2440,14 +2440,9 @@ class _ReorderableProfilesSheetState extends State<ReorderableProfilesSheet> {
           32 + MediaQuery.paddingOf(context).bottom,
         ),
         proxyDecorator: proxyDecorator,
-        // ignore: deprecated_member_use
-        onReorder: (oldIndex, newIndex) {
+        onReorderItem: (oldIndex, newIndex) {
           setState(() {
-            if (oldIndex < newIndex) {
-              newIndex -= 1;
-            }
-            final profile = profiles.removeAt(oldIndex);
-            profiles.insert(newIndex, profile);
+            profiles = reorderListItem(profiles, oldIndex, newIndex);
           });
         },
         itemBuilder: (_, index) {
@@ -2543,14 +2538,9 @@ class _ReorderableNodesSheetState extends State<ReorderableNodesSheet> {
           32 + MediaQuery.paddingOf(context).bottom,
         ),
         proxyDecorator: proxyDecorator,
-        // ignore: deprecated_member_use
-        onReorder: (oldIndex, newIndex) {
+        onReorderItem: (oldIndex, newIndex) {
           setState(() {
-            if (oldIndex < newIndex) {
-              newIndex -= 1;
-            }
-            final node = nodes.removeAt(oldIndex);
-            nodes.insert(newIndex, node);
+            nodes = reorderListItem(nodes, oldIndex, newIndex);
           });
         },
         itemBuilder: (_, index) {

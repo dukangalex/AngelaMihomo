@@ -56,12 +56,21 @@ class ProcessIcon {
     return windowExtManager.getFileIcon(bundle, _size);
   }
 
-  static String _macBundle(String path) {
+  static String _macBundle(String path) => macBundleOf(path);
+
+  /// T647 slice6-m7: the macOS bundle-collapsing rule as a pure
+  /// function (Safari existence injectable) so it is tested on
+  /// every platform instead of being skipped off macOS in CI.
+  static String macBundleOf(
+    String path, {
+    bool Function(String appPath)? safariExists,
+  }) {
     final index = path.indexOf('.app/');
     if (index != -1) return path.substring(0, index + 4);
     if (p.basename(path).startsWith('com.apple.WebKit.')) {
+      final exists = safariExists ?? (app) => Directory(app).existsSync();
       for (final app in _safariApps) {
-        if (Directory(app).existsSync()) return app;
+        if (exists(app)) return app;
       }
     }
     return path;

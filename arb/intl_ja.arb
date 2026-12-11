@@ -1813,5 +1813,6 @@
   "rulesRemovedCount": "{count} 件を削除",
   "invalidUrl": "URLが無効です。完全な http:// または https:// アドレスを入力してください。",
   "timeoutLabel": "タイムアウト",
-  "homeSloganHint": "Angela Mihomo を楽しんでください"
+  "homeSloganHint": "Angela Mihomo を楽しんでください",
+  "geoUnsignedCustomSource": "カスタムソース · 未署名（プロジェクト署名なし）"
 }

@@ -66,6 +66,54 @@ func collectBundledRuleSetTargets(rawCfg *config.RawConfig, skipExisting bool) m
 
 var hashFileNamePattern = regexp.MustCompile(`^[0-9a-f]{32}$`)
 
+// T647 slice1-m1: reclaim deletion guards (see the loop below).
+const (
+	reclaimInFlightWindow    = 90 * time.Second
+	reclaimHashCacheStaleAge = 30 * 24 * time.Hour
+)
+
+// bundleEntryNamesCache memoizes the bundle's entry base-name set.
+// Opening BundleMRS.7z and enumerating its ~85k entries measured
+// ~405 ms on a desktop-class CPU (2026-12-11, assets bundle,
+// 84,596 entries) and reclaim runs on every non-skipped setup, so
+// it was paying the archive-open cost the T628 preload fast path
+// exists to avoid. The cache key is the bundle file identity
+// (path + size + mtime); a replaced bundle re-enumerates once.
+var bundleEntryNamesCache struct {
+	sync.Mutex
+	path    string
+	size    int64
+	modTime time.Time
+	names   map[string]bool
+}
+
+func bundleEntryBaseNames(bundlePath string) map[string]bool {
+	info, err := os.Stat(bundlePath)
+	if err != nil {
+		return map[string]bool{}
+	}
+	bundleEntryNamesCache.Lock()
+	defer bundleEntryNamesCache.Unlock()
+	if bundleEntryNamesCache.names != nil &&
+		bundleEntryNamesCache.path == bundlePath &&
+		bundleEntryNamesCache.size == info.Size() &&
+		bundleEntryNamesCache.modTime.Equal(info.ModTime()) {
+		return bundleEntryNamesCache.names
+	}
+	names := map[string]bool{}
+	if reader, err := sevenzip.OpenReader(bundlePath); err == nil {
+		for _, file := range reader.File {
+			names[path.Base(filepath.ToSlash(file.Name))] = true
+		}
+		_ = reader.Close()
+	}
+	bundleEntryNamesCache.path = bundlePath
+	bundleEntryNamesCache.size = info.Size()
+	bundleEntryNamesCache.modTime = info.ModTime()
+	bundleEntryNamesCache.names = names
+	return names
+}
+
 // reclaimUnreferencedBundledRuleSets (T472) removes rule set
 // files that earlier configs extracted from BundleMRS.7z but
 // the config now being set up no longer references — after a
@@ -117,13 +165,7 @@ func reclaimUnreferencedBundledRuleSets(rawCfg *config.RawConfig) {
 		dirs[filepath.Dir(target)] = true
 	}
 
-	bundleNames := map[string]bool{}
-	if reader, err := sevenzip.OpenReader(constant.Path.BundleMRS()); err == nil {
-		for _, file := range reader.File {
-			bundleNames[path.Base(filepath.ToSlash(file.Name))] = true
-		}
-		_ = reader.Close()
-	}
+	bundleNames := bundleEntryBaseNames(constant.Path.BundleMRS())
 
 	rulesHashDir := filepath.Join(constant.Path.HomeDir(), "rules")
 	dirs[rulesHashDir] = true
@@ -142,12 +184,32 @@ func reclaimUnreferencedBundledRuleSets(rawCfg *config.RawConfig) {
 				continue
 			}
 			reclaimable := bundleNames[entry.Name()]
-			if !reclaimable && dir == rulesHashDir &&
-				hashFileNamePattern.MatchString(entry.Name()) {
+			isHashCache := !reclaimable && dir == rulesHashDir &&
+				hashFileNamePattern.MatchString(entry.Name())
+			if isHashCache {
 				reclaimable = true
 			}
 			if !reclaimable {
 				continue
+			}
+			// T647 slice1-m1 deletion correctness: a file another
+			// subscription's in-flight provider update is writing
+			// right now must never be reclaimed from under it, and
+			// a hash-named download cache entry belonging to a
+			// different subscription is only reclaimed once it is
+			// genuinely stale — switching away and back must not
+			// force a re-download of a warm cache. Bundle-named
+			// files stay reclaimable at any age past the
+			// in-flight window because the bundle re-extracts
+			// them on demand.
+			if info, err := entry.Info(); err == nil {
+				age := time.Since(info.ModTime())
+				if age < reclaimInFlightWindow {
+					continue
+				}
+				if isHashCache && age < reclaimHashCacheStaleAge {
+					continue
+				}
 			}
 			if err := os.Remove(full); err == nil {
 				removed++

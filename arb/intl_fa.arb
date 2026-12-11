@@ -1813,5 +1813,6 @@
   "rulesRemovedCount": "{count} مورد حذف شد",
   "invalidUrl": "نشانی نامعتبر است. یک نشانی کامل http:// یا https:// وارد کنید.",
   "timeoutLabel": "پایان مهلت",
-  "homeSloganHint": "با Angela Mihomo خوش بگذرانید"
+  "homeSloganHint": "با Angela Mihomo خوش بگذرانید",
+  "geoUnsignedCustomSource": "منبع سفارشی · بدون امضا (بدون امضای پروژه)"
 }

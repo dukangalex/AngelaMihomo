@@ -546,6 +546,23 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
                   // T543: a source URL is data — full ink.
                   style: context.textTheme.bodyMedium,
                 ),
+                // T647 slice5-m4: a user-chosen geo source carries
+                // no project signature; say so on the row.
+                if (!isBundleMRS &&
+                    isCustomGeoSource(url, switch (geoItem.key) {
+                      'mmdb' => defaultGeoXUrl.mmdb,
+                      'asn' => defaultGeoXUrl.asn,
+                      'geosite' => defaultGeoXUrl.geosite,
+                      _ => null,
+                    })) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    appLocalizations.geoUnsignedCustomSource,
+                    style: context.textTheme.bodyMedium?.copyWith(
+                      color: context.colorScheme.error,
+                    ),
+                  ),
+                ],
                 if (!isBundleMRS) ...[
                   const SizedBox(height: 12),
                   Wrap(
@@ -828,6 +845,17 @@ class _CityDataListItemState extends ConsumerState<CityDataListItem> {
                     // T543: a source URL is data — full ink.
                     style: context.textTheme.bodyMedium,
                   ),
+                  // T647 slice5-m4: custom city-data source is
+                  // hash-only, never project-signed — label it.
+                  if (custom != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      appLocalizations.geoUnsignedCustomSource,
+                      style: context.textTheme.bodyMedium?.copyWith(
+                        color: context.colorScheme.error,
+                      ),
+                    ),
+                  ],
                 ],
               );
             },

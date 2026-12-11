@@ -220,7 +220,7 @@ class CacheItemExtentSliverReorderableList extends StatefulWidget {
   final int itemCount;
   final String Function(int index) keyBuilder;
   final double Function(int index) itemExtentBuilder;
-  final ReorderCallback onReorder;
+  final ReorderCallback onReorderItem;
   final ReorderItemProxyDecorator? proxyDecorator;
   final CacheTag tag;
 
@@ -230,7 +230,7 @@ class CacheItemExtentSliverReorderableList extends StatefulWidget {
     required this.keyBuilder,
     required this.itemCount,
     required this.itemExtentBuilder,
-    required this.onReorder,
+    required this.onReorderItem,
     this.proxyDecorator,
     required this.tag,
   });
@@ -268,8 +268,7 @@ class _CacheItemExtentSliverReorderableListState
             widget.keyBuilder(index),
             () => widget.itemExtentBuilder(index),
           ),
-      // ignore: deprecated_member_use
-      onReorder: widget.onReorder,
+      onReorderItem: widget.onReorderItem,
       proxyDecorator: widget.proxyDecorator,
     );
   }

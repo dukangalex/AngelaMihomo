@@ -1813,5 +1813,6 @@
   "rulesRemovedCount": "{count} removed",
   "invalidUrl": "Invalid URL. Enter a complete http:// or https:// address.",
   "timeoutLabel": "Timeout",
-  "homeSloganHint": "Have fun with Angela Mihomo"
+  "homeSloganHint": "Have fun with Angela Mihomo",
+  "geoUnsignedCustomSource": "Custom source · unsigned (no project signature)"
 }
