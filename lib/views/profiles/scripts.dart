@@ -819,9 +819,31 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
     }
     final bytes = await file.readAsBytes();
     if (bytes.isEmpty) {
+      // T647: an empty script file used to return silently,
+      // indistinguishable from cancelling the picker.
+      globalState.showNotifier(
+        appLocalizations.scriptFileEmpty,
+        kind: ToastKind.error,
+      );
       return;
     }
-    final content = utf8.decode(bytes);
+    final String content;
+    try {
+      content = utf8.decode(bytes);
+    } catch (e) {
+      globalState.showMessage(
+        message: TextSpan(text: '${appLocalizations.importFailed}: $e'),
+        cancelable: false,
+      );
+      return;
+    }
+    if (content.trim().isEmpty) {
+      globalState.showNotifier(
+        appLocalizations.scriptFileEmpty,
+        kind: ToastKind.error,
+      );
+      return;
+    }
     if (mounted) {
       _handleToEditor(initialContent: content);
     }

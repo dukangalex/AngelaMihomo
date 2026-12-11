@@ -30,6 +30,9 @@ _Profile _$ProfileFromJson(Map<String, dynamic> json) => _Profile(
   lastUpdateDate: json['lastUpdateDate'] == null
       ? null
       : DateTime.parse(json['lastUpdateDate'] as String),
+  lastCheckedDate: json['lastCheckedDate'] == null
+      ? null
+      : DateTime.parse(json['lastCheckedDate'] as String),
   autoUpdateDuration: Duration(
     microseconds: (json['autoUpdateDuration'] as num).toInt(),
   ),
@@ -85,6 +88,7 @@ Map<String, dynamic> _$ProfileToJson(_Profile instance) => <String, dynamic>{
   'currentGroupName': instance.currentGroupName,
   'url': instance.url,
   'lastUpdateDate': instance.lastUpdateDate?.toIso8601String(),
+  'lastCheckedDate': instance.lastCheckedDate?.toIso8601String(),
   'autoUpdateDuration': instance.autoUpdateDuration.inMicroseconds,
   'subscriptionInfo': instance.subscriptionInfo,
   'providerSubscriptions': instance.providerSubscriptions,

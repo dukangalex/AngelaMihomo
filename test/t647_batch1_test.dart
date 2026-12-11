@@ -147,36 +147,76 @@ Future<void> _flushCoreTimers(WidgetTester tester) async {
 }
 
 void main() {
-  test('C8: bundle stamp only advances on a failure-free refresh', () {
+  test('C8+m7: bundle stamps split checked vs updated ages', () {
     final previous = DateTime(2026, 1, 1);
+    final checked = DateTime(2026, 1, 1, 12);
     final now = DateTime(2026, 1, 2);
-    expect(
-      bundleUpdateStamp(
-        previous: previous,
-        refresh: true,
-        failures: const {'m1': 'boom'},
-        now: now,
-      ),
-      previous,
+    // Member failure: neither age moves.
+    var stamps = bundleStamps(
+      previousUpdate: previous,
+      previousChecked: checked,
+      refresh: true,
+      failures: const {'m1': 'boom'},
+      changed: true,
+      now: now,
     );
-    expect(
-      bundleUpdateStamp(
-        previous: previous,
-        refresh: true,
-        failures: const {},
-        now: now,
-      ),
-      now,
+    expect(stamps.lastUpdateDate, previous);
+    expect(stamps.lastCheckedDate, checked);
+    // Failure-free refresh, content unchanged: checked moves only.
+    stamps = bundleStamps(
+      previousUpdate: previous,
+      previousChecked: checked,
+      refresh: true,
+      failures: const {},
+      changed: false,
+      now: now,
     );
-    expect(
-      bundleUpdateStamp(
-        previous: previous,
-        refresh: false,
-        failures: const {'m1': 'boom'},
-        now: now,
-      ),
-      now,
+    expect(stamps.lastUpdateDate, previous);
+    expect(stamps.lastCheckedDate, now);
+    // Failure-free refresh, content changed: both move.
+    stamps = bundleStamps(
+      previousUpdate: previous,
+      previousChecked: checked,
+      refresh: true,
+      failures: const {},
+      changed: true,
+      now: now,
     );
+    expect(stamps.lastUpdateDate, now);
+    expect(stamps.lastCheckedDate, now);
+    // Plain regeneration claims no check.
+    stamps = bundleStamps(
+      previousUpdate: previous,
+      previousChecked: checked,
+      refresh: false,
+      failures: const {},
+      changed: false,
+      now: now,
+    );
+    expect(stamps.lastUpdateDate, previous);
+    expect(stamps.lastCheckedDate, checked);
+  });
+
+  test('m6: cleared settings keep user data, reset the rest', () {
+    const profile = Profile(id: 'p1', autoUpdateDuration: Duration(hours: 1));
+    final previous = Config(
+      themeProps: defaultThemeProps,
+      networkProps: defaultNetworkProps,
+      profiles: const [profile],
+      currentProfileId: 'p1',
+      overrideDns: true,
+      healthCheckTimeout: 1234,
+      nodeExcludeFilter: 'x',
+    );
+    final cleared = clearedAppSettingsConfig(previous);
+    expect(cleared.profiles, [profile]);
+    expect(cleared.currentProfileId, 'p1');
+    expect(cleared.scriptProps, previous.scriptProps);
+    expect(cleared.nodes, previous.nodes);
+    expect(cleared.overrideDns, isFalse);
+    expect(cleared.healthCheckTimeout, 5000);
+    expect(cleared.nodeExcludeFilter, '');
+    expect(cleared.appSetting.developerMode, isFalse);
   });
 
   testWidgets('C7: core-refused switch rolls selectedMap back and runs '
@@ -204,5 +244,4 @@ void main() {
     expect(handler.countMethod('asyncTestDelay'), 0);
     await _flushCoreTimers(tester);
   });
-
 }

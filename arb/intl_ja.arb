@@ -812,9 +812,9 @@
   "messageTest": "メッセージテスト",
   "messageTestTip": "テストメッセージです。",
   "crashTest": "クラッシュテスト",
-  "clearData": "データ消去",
+  "clearData": "アプリ設定を消去",
   "clearDataTipTitle": "危険な操作",
-  "clearDataTipDesc": "アプリのすべての設定がリセットされます。バックアップを確認してください。続行しますか？",
+  "clearDataTipDesc": "すべてのアプリ設定がデフォルトにリセットされます。購読、スクリプト、ノードは保持されます。続行しますか？",
   "textScale": "テキスト倍率",
   "trayIconInvert": "トレイアイコン反転",
   "trayIconInvertDesc": "現在のトレイアイコンの色を反転設定",
@@ -1814,5 +1814,7 @@
   "invalidUrl": "URLが無効です。完全な http:// または https:// アドレスを入力してください。",
   "timeoutLabel": "タイムアウト",
   "homeSloganHint": "Angela Mihomo を楽しんでください",
-  "geoUnsignedCustomSource": "カスタムソース · 未署名（プロジェクト署名なし）"
+  "geoUnsignedCustomSource": "カスタムソース · 未署名（プロジェクト署名なし）",
+  "scriptFileEmpty": "選択したスクリプトファイルは空です。何もインポートされませんでした。",
+  "checkedAgo": "確認: {age}"
 }
