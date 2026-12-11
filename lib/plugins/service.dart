@@ -6,6 +6,7 @@ import 'package:angelamihomo/state.dart';
 import 'package:flutter/services.dart';
 
 import '../clash/lib.dart';
+import 'method_channel_timeout.dart';
 
 typedef NativeEventCallback =
     Future<void> Function(String method, dynamic arguments);
@@ -36,39 +37,43 @@ class Service {
     _nativeEventCallbacks.remove(callback);
   }
 
-  Future<bool?> init() => methodChannel.invokeMethod<bool>('init');
+  Future<bool?> init() => invokeMethodTimed<bool>(methodChannel, 'init');
 
-  Future<bool?> destroy() => methodChannel.invokeMethod<bool>('destroy');
+  Future<bool?> destroy() => invokeMethodTimed<bool>(methodChannel, 'destroy');
 
   Future<bool?> startVpn() async {
     final options = await clashLib?.getAndroidVpnOptions();
-    return await methodChannel.invokeMethod<bool>('startVpn', {
+    return await invokeMethodTimed<bool>(methodChannel, 'startVpn', {
       'data': json.encode(options),
-    });
+    }, confirmedTransitionTimeout);
   }
 
   Future<bool?> stopVpn({bool restartExpected = false}) =>
-      methodChannel.invokeMethod<bool>('stopVpn', {
+      invokeMethodTimed<bool>(methodChannel, 'stopVpn', {
         'restartExpected': restartExpected,
-      });
+      }, confirmedTransitionTimeout);
 
   Future<bool> isSmartStopped() async {
-    return await methodChannel.invokeMethod<bool>('isSmartStopped') ?? false;
+    return await invokeMethodTimed<bool>(methodChannel, 'isSmartStopped') ??
+        false;
   }
 
   Future<void> requestSmartAutoStopCheck() =>
-      methodChannel.invokeMethod<bool>('requestSmartAutoStopCheck');
+      invokeMethodTimed<bool>(methodChannel, 'requestSmartAutoStopCheck');
 
   Future<String?> getCurrentDns() =>
-      methodChannel.invokeMethod<String>('getCurrentDns');
+      invokeMethodTimed<String>(methodChannel, 'getCurrentDns');
 
   Future<bool> isServiceEngineRunning() async {
-    return await methodChannel.invokeMethod<bool>('isServiceEngineRunning') ??
+    return await invokeMethodTimed<bool>(
+          methodChannel,
+          'isServiceEngineRunning',
+        ) ??
         false;
   }
 
   Future<bool> getStatus() async {
-    return await methodChannel.invokeMethod<bool>('status') ?? false;
+    return await invokeMethodTimed<bool>(methodChannel, 'status') ?? false;
   }
 
   String? _speedNotificationProfile;
@@ -80,7 +85,7 @@ class Service {
     String profileName,
     String speedInfo,
   ) async {
-    await methodChannel.invokeMethod<void>('updateNotificationSpeed', {
+    await invokeMethodTimed<void>(methodChannel, 'updateNotificationSpeed', {
       'profileName': profileName,
       'speedInfo': speedInfo,
     });
@@ -89,20 +94,22 @@ class Service {
 
   Future<void> restoreNotification() async {
     _speedNotificationProfile = null;
-    await methodChannel.invokeMethod<void>('restoreNotification');
+    await invokeMethodTimed<void>(methodChannel, 'restoreNotification');
   }
 
   Future<bool?> setHighPriorityNotification(bool enabled) async {
-    return await methodChannel.invokeMethod<bool>(
+    return await invokeMethodTimed<bool>(
+      methodChannel,
       'setHighPriorityNotification',
       {'enabled': enabled},
     );
   }
 
-  Future<bool?> resumeCore() => methodChannel.invokeMethod<bool>('resumeCore');
+  Future<bool?> resumeCore() =>
+      invokeMethodTimed<bool>(methodChannel, 'resumeCore');
 
   Future<bool?> reconnectIpc() =>
-      methodChannel.invokeMethod<bool>('reconnectIpc');
+      invokeMethodTimed<bool>(methodChannel, 'reconnectIpc');
 }
 
 Service? get service =>

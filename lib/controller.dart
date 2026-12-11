@@ -1621,8 +1621,25 @@ class AppController {
     while (true) {
       _applyDirty = false;
       _applyDirtySilence = true;
-      await _applyProfileOnce(silence: currentSilence, reason: currentReason);
-      if (!_applyDirty) return;
+      Object? failure;
+      StackTrace? failureTrace;
+      try {
+        await _applyProfileOnce(silence: currentSilence, reason: currentReason);
+      } catch (e, st) {
+        failure = e;
+        failureTrace = st;
+      }
+      if (!_applyDirty) {
+        if (failure != null) {
+          Error.throwWithStackTrace(failure, failureTrace!);
+        }
+        return;
+      }
+      // T647 slice1 M1: a queued trailing apply must run even
+      // when the in-flight round failed — otherwise the newest
+      // state silently never lands. The trailing round carries
+      // the latest state, so its outcome supersedes the failed
+      // round's for every coalesced caller.
       currentSilence = _applyDirtySilence;
       currentReason = _applyDirtyReason;
     }
