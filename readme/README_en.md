@@ -25,18 +25,6 @@
   <a href="https://angeleai.loc.cc">Website</a> · <a href="#download">Download</a> · <a href="https://github.com/dukangalex/AngelaMihomo/releases">Releases</a> · <a href="https://aiangela.kdns.fr">Angela Lab</a> · <a href="#build-from-source">Build from source</a> · <a href="../DEVELOPMENT.md">Development</a>
 </p>
 
-<p align="center">
-  <img src="../snapshots/shot-home-windows.png" alt="Angela Mihomo home screen on Windows" width="63%" />
-  <img src="../snapshots/shot-home-android.png" alt="Angela Mihomo home screen on Android" width="30%" />
-</p>
-<p align="center"><sub>Home screen on Windows and Android (bench renders, sample data)</sub></p>
-
-<p align="center">
-  <img src="../snapshots/shot-proxies.png" alt="Proxies page" width="32%" />
-  <img src="../snapshots/shot-toolbox.png" alt="Toolbox" width="32%" />
-</p>
-<p align="center"><sub>Proxies and Toolbox pages on Android (bench renders, sample data)</sub></p>
-
 ## Features
 
 - **One version, four platforms**: the same version and feature set ships on Android, Windows, macOS and Linux; the bundled core tracks official Mihomo releases.
