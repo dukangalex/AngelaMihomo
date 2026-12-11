@@ -16,7 +16,7 @@ dependencies:
   path: ^1.9.0
   shared_preferences: ^2.5.5
   shared_preferences_platform_interface: ^2.4.2
-  window_manager: ^0.5.2
+  window_manager: ^0.7.2
   dynamic_color: ^2.1.0
   material_color_utilities: ^0.13.0
   vclibs: ^0.1.3
@@ -30,9 +30,9 @@ dependencies:
     path: plugins/launch_at_startup
   json_annotation: ^4.12.0
   file_picker: ^13.3.0
-  mobile_scanner: ^7.2.1
+  mobile_scanner: ^7.5.0
   zxing2: ^0.2.4
-  image: ^4.3.0
+  image: ^4.13.1
   app_links: ^7.2.2
   win32_registry: ^3.0.0
   collection: ^1.18.0
@@ -46,20 +46,20 @@ dependencies:
   win32: ^6.0.0
   ffi: ^2.2.0
   re_highlight: ^0.0.3
-  archive: ^4.5.2
+  archive: ^4.7.1
   lpinyin: ^2.0.3
   emoji_regex: ^0.0.5
-  hotkey_manager: ^0.2.3
+  hotkey_manager: ^0.4.1
   uni_platform: ^0.1.3
   device_info_plus: ^13.0.0
   yaml: ^3.1.2
   connectivity_plus: ^7.3.2
-  screen_retriever: ^0.2.2
+  screen_retriever: ^0.4.2
   defer_pointer: ^0.0.2
   flutter_riverpod: ^3.4.3
   riverpod_annotation: ^4.0.7
   riverpod: ^3.4.3
-  flutter_svg: ^2.3.2
+  flutter_svg: ^2.5.1
   xml: ^6.6.1
   crypto: ^3.0.8
   wakelock_plus: ^1.8.2
@@ -69,7 +69,7 @@ dependencies:
   code_forge:
     path: plugins/code_forge
   material_ui: ^1.8.0
-  cupertino_ui: ^1.1.4
+  cupertino_ui: ^1.1.8
   flutter_secure_storage: ^11.2.0
   cryptography: ^2.9.0
 dependency_overrides:
@@ -82,7 +82,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   ffigen: ^20.1.1
   json_serializable: ^6.15.2
-  build_runner: ^2.16.2
+  build_runner: ^2.17.1
   args: ^2.4.2
   freezed: ^4.0.3
   riverpod_generator: ^4.0.9
