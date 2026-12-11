@@ -98,7 +98,6 @@ flutter:
     - assets/fonts/
     - assets/fonts/licenses/
     - assets/images/
-    - assets/images/avatars/
     - assets/scripts/
     - assets/converter/
     - assets/svg/
