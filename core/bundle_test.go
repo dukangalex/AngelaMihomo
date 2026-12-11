@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"path/filepath"
 	"testing"
@@ -327,5 +329,59 @@ func TestReclaimUnreferencedBundledRuleSets(t *testing.T) {
 		if _, err := os.Stat(gone); !os.IsNotExist(err) {
 			t.Errorf("reclaimed file %s still present (err=%v)", gone, err)
 		}
+	}
+}
+
+// T647 slice1 M6: rewriting a seeded file and its on-disk
+// ledger entry together must not legitimize the tampered
+// bytes. The ledger is bookkeeping, not a trust anchor;
+// verification comes from the bundle archive (first preload
+// of a process) or the in-process record of it.
+func TestPreloadBundledRuleSetsLedgerIsNotTrustAnchor(t *testing.T) {
+	previousHome := constant.Path.HomeDir()
+	home := t.TempDir()
+	constant.SetHomeDir(home)
+	defer constant.SetHomeDir(previousHome)
+
+	bundleFile, err := os.ReadFile(filepath.Join("testdata", "BundleMRS.7z"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(home, "BundleMRS.7z"), bundleFile, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	target := filepath.Join(home, "rules", "seeded")
+	rawCfg := parsePatchProfile(t, "mixed-port: 7890\n")
+	rawCfg.RuleProvider = map[string]map[string]any{
+		"seeded": {"type": "file", "path": target, "path-in-bundle": "geo/geoip/cn.mrs"},
+	}
+	preloadBundledRuleSets(rawCfg)
+	if got, _ := os.ReadFile(target); string(got) != "cn-ip-rules" {
+		t.Fatalf("seeded = %q, want bundle bytes", got)
+	}
+
+	// Tamper file + ledger together, then simulate a fresh
+	// process (empty in-process record).
+	if err := os.WriteFile(target, []byte("tampered-bytes"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ledger := loadBundledRuleSetLedger()
+	entry := ledger.Entries[target]
+	digest := sha256.Sum256([]byte("tampered-bytes"))
+	sum := hex.EncodeToString(digest[:])
+	entry.Content = sum
+	ledger.Entries[target] = entry
+	ledger.save(map[string]bool{target: true})
+	verifiedSeededMu.Lock()
+	verifiedSeededBundle = ""
+	verifiedSeededContent = map[string]string{}
+	verifiedSeededMu.Unlock()
+
+	restored := preloadBundledRuleSets(rawCfg)
+	if got, _ := os.ReadFile(target); string(got) != "cn-ip-rules" {
+		t.Fatalf("tampered seeded file survived preload: %q", got)
+	}
+	if restored != 1 {
+		t.Fatalf("restored = %d, want 1 integrity restore", restored)
 	}
 }

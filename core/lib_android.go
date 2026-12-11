@@ -38,15 +38,31 @@ type TunHandler struct {
 	limit    *semaphore.Weighted
 }
 
+// tunCallbackWait bounds every wait on the JNI callback
+// semaphore (T647 C6). A hung platform callback must not wedge
+// TUN teardown (which holds tunLock) or queue dials forever:
+// close proceeds after the bound, and protect/resolve fail
+// closed. The callback object is deliberately leaked rather
+// than released when callbacks are still in flight — releasing
+// it under a running JNI call would be a use-after-free, and a
+// leaked global ref is the safe failure.
+const tunCallbackWait = 5 * time.Second
+
 func (t *TunHandler) close() {
-	_ = t.limit.Acquire(context.TODO(), 4)
-	defer t.limit.Release(4)
+	ctx, cancel := context.WithTimeout(context.Background(), tunCallbackWait)
+	acquired := t.limit.Acquire(ctx, 4) == nil
+	cancel()
+	if acquired {
+		defer t.limit.Release(4)
+	} else {
+		log.Warnln("[APP] TUN close proceeding with JNI callbacks still in flight after %s; callback object leaked to avoid use-after-free", tunCallbackWait)
+	}
 	removeTunHook()
 	if t.listener != nil {
 		_ = t.listener.Close()
 	}
 
-	if t.callback != nil {
+	if t.callback != nil && acquired {
 		releaseObject(t.callback)
 	}
 	t.callback = nil
@@ -54,7 +70,9 @@ func (t *TunHandler) close() {
 }
 
 func (t *TunHandler) handleProtect(fd int) bool {
-	if err := t.limit.Acquire(context.Background(), 1); err != nil {
+	ctx, cancel := context.WithTimeout(context.Background(), tunCallbackWait)
+	defer cancel()
+	if err := t.limit.Acquire(ctx, 1); err != nil {
 		return false
 	}
 	defer t.limit.Release(1)
@@ -64,7 +82,11 @@ func (t *TunHandler) handleProtect(fd int) bool {
 }
 
 func (t *TunHandler) handleResolveProcess(source, target net.Addr) string {
-	_ = t.limit.Acquire(context.Background(), 1)
+	ctx, cancel := context.WithTimeout(context.Background(), tunCallbackWait)
+	defer cancel()
+	if err := t.limit.Acquire(ctx, 1); err != nil {
+		return ""
+	}
 	defer t.limit.Release(1)
 
 	if t.listener == nil {
@@ -106,6 +128,7 @@ var (
 const tunTransitionWait = 3 * time.Second
 
 func init() {
+	platformTunRunning = tunLifecycle.running
 	dialer.DefaultSocketHook = func(network, address string, conn syscall.RawConn) error {
 		if platform.ShouldBlockConnection() {
 			return errBlocked
