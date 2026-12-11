@@ -95,6 +95,15 @@ def main():
     # GOPROXY=off proves the set is offline: module downloads are
     # a separate, explicit CI step, never a test side effect.
     env["GOPROXY"] = "off"
+    # The VMess interop tests download and build an external v2ray
+    # binary at runtime (go get .../v2ray-core), which the offline
+    # contract forbids; upstream provides SKIP_INTEROP_TEST for
+    # exactly this. Every other test in listener/inbound still
+    # runs. Observed on PR #248: without this the three interop
+    # tests fail on module lookup, not on behaviour.
+    env["SKIP_INTEROP_TEST"] = "1"
+    print("vendored gate: SKIP_INTEROP_TEST=1 (interop tests fetch "
+          "an external v2ray binary; offline contract)")
     result = subprocess.run(
         ["go", "test", "-count=1", "-timeout=15m"] + selected,
         cwd=VENDORED, env=env)
