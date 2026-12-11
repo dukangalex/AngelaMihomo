@@ -460,6 +460,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "پشتیبان‌گیری خودکار هنگام تغییر پروفایل‌ها",
     ),
     "autoBackupFailed": m1,
+    "autoBackupNeedsPassword": MessageLookupByLibrary.simpleMessage(
+      "پشتیبان‌گیری خودکار رد شد: ابتدا گذرواژه پشتیبان را تنظیم کنید (بارگذاری رمزنگاری‌نشده مسدود است)",
+    ),
     "autoBackupSuccess": MessageLookupByLibrary.simpleMessage(
       "پشتیبان خودکار در WebDAV ذخیره شد",
     ),

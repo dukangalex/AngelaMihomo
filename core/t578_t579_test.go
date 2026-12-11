@@ -275,8 +275,11 @@ func TestOrdinaryDnsBroughtToProxyPosture(t *testing.T) {
 	if !strings.Contains(joined, "9.9.9.9#Main") {
 		t.Errorf("untagged plain nameserver must be tagged via the proxy group, got %v", dns.NameServer)
 	}
-	if !strings.Contains(joined, "system://") || strings.Contains(joined, "system://#") {
-		t.Errorf("system:// nameserver must stay untagged, got %v", dns.NameServer)
+	// T647 batch 5 (M2): a subscription-authored system://
+	// resolver ignores the #tag, so it is replaced with a
+	// proxied resolver instead of staying untagged-direct.
+	if strings.Contains(joined, "system://") {
+		t.Errorf("subscription system:// nameserver must be replaced, got %v", dns.NameServer)
 	}
 	if len(dns.Fallback) != 1 || dns.Fallback[0] != "https://cloudflare-dns.com/dns-query#Main" {
 		t.Errorf("fallback nameserver must be tagged too, got %v", dns.Fallback)
@@ -362,16 +365,19 @@ rules:
 	}
 }
 
-func TestDnsPostureSkippedWithoutProxyGroup(t *testing.T) {
+// T647 batch 5 (M3): the old behaviour — no proxy group, DNS
+// left exactly as authored — was fail-open. Non-China resolution
+// now fails closed with a #REJECT tag and respect-rules on.
+func TestDnsPostureFailsClosedWithoutProxyGroup(t *testing.T) {
 	raw := parsePatchProfile(t, "dns:\n  enable: true\n  nameserver: ['9.9.9.9']\n")
 	if _, err := applyPatch(raw, patchParams(t, `{}`)); err != nil {
 		t.Fatal(err)
 	}
-	if len(raw.DNS.NameServer) != 1 || raw.DNS.NameServer[0] != "9.9.9.9" {
-		t.Errorf("profile without any proxy group must keep its DNS verbatim, got %v", raw.DNS.NameServer)
+	if len(raw.DNS.NameServer) != 1 || raw.DNS.NameServer[0] != "9.9.9.9#REJECT" {
+		t.Errorf("profile without any proxy path must fail closed, got %v", raw.DNS.NameServer)
 	}
-	if raw.DNS.RespectRules {
-		t.Errorf("respect-rules must stay off when no proxy path exists")
+	if !raw.DNS.RespectRules {
+		t.Errorf("respect-rules must be on in the fail-closed posture")
 	}
 }
 

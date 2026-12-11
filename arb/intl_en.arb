@@ -534,6 +534,7 @@
   "autoBackup": "Auto Backup",
   "autoBackupDesc": "Auto back up on profile changes",
   "autoBackupSuccess": "Auto backed up to WebDAV",
+  "autoBackupNeedsPassword": "Auto backup skipped: set a backup password first (unencrypted uploads are blocked)",
   "autoBackupFailed": "Auto backup failed: {error}",
   "localBackupDesc": "Backup data locally",
   "localRecoveryDesc": "Restore data from file",

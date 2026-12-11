@@ -561,11 +561,20 @@ abstract class Dns with _$Dns {
     @Default(true) @JsonKey(name: 'use-system-hosts') bool useSystemHosts,
     @Default(false) @JsonKey(name: 'respect-rules') bool respectRules,
     @Default(true) bool ipv6,
-    // T232: the factory DNS follows the system resolver — no public
-    // resolver is baked into the defaults. The kernel accepts
-    // 'system' in every nameserver slot, including
-    // default-nameserver (its pure-IP check exempts it).
-    @Default(['system'])
+    // T647 batch 5 (M2): the factory DNS follows the converter
+    // skeleton's posture. The previous all-'system' defaults
+    // (T232) made the posture enforcement a fake action — the
+    // kernel's system client ignores the #proxy tag, so every
+    // non-China name resolved on the local network. Bootstrap
+    // slots use IP-hosted domestic DoH (the named cold-start
+    // exception), the nameserver slot uses proxied DoH (the Go
+    // patch layer tags it with the profile's proxy group), and
+    // only China/private/tailnet policy entries keep the system
+    // resolver.
+    @Default([
+      'https://223.5.5.5/dns-query#DIRECT',
+      'https://1.12.12.12/dns-query#DIRECT',
+    ])
     @JsonKey(name: 'default-nameserver')
     List<String> defaultNameserver,
     @Default(DnsMode.fakeIp)
@@ -599,21 +608,30 @@ abstract class Dns with _$Dns {
     List<String> fakeIpFilter,
     @Default(1) @JsonKey(name: 'fake-ip-ttl') int fakeIpTtl,
     @Default({
-      'geosite:cn': 'system',
+      'geosite:cn': 'https://223.5.5.5/dns-query#DIRECT',
       'geosite:private': 'system',
       // T633: *.ts.net only exists inside the user's tailnet; the
       // system resolver is where MagicDNS registers.
       '+.ts.net': 'system',
-      '*': 'system',
     })
     @JsonKey(name: 'nameserver-policy')
     Map<String, String> nameserverPolicy,
-    @Default(['system']) List<String> nameserver,
+    @Default([
+      'https://cloudflare-dns.com/dns-query',
+      'https://dns.google/dns-query',
+    ])
+    List<String> nameserver,
     @Default([]) List<String> fallback,
-    @Default(['system'])
+    @Default([
+      'https://223.5.5.5/dns-query#DIRECT',
+      'https://1.12.12.12/dns-query#DIRECT',
+    ])
     @JsonKey(name: 'proxy-server-nameserver')
     List<String> proxyServerNameserver,
-    @Default([])
+    @Default([
+      'https://223.5.5.5/dns-query#DIRECT',
+      'https://1.12.12.12/dns-query#DIRECT',
+    ])
     @JsonKey(name: 'direct-nameserver')
     List<String> directNameserver,
     @Default(false)
@@ -631,7 +649,7 @@ abstract class Dns with _$Dns {
 
   factory Dns.safeDnsFromJson(Map<String, Object?> json) {
     try {
-      return Dns.fromJson(_migrateBettboxRuleSets(json));
+      return Dns.fromJson(_migrateFactorySystemDns(_migrateBettboxRuleSets(json)));
     } catch (_) {
       return const Dns();
     }
@@ -679,6 +697,40 @@ Map<String, Object?> _migrateBettboxRuleSets(Map<String, Object?> json) {
         for (final MapEntry(:key, :value) in policy.entries)
           _bettboxPolicyToGeoSite[key] ?? '$key': value,
       },
+  };
+}
+
+// T647 batch 5 (M2): stored settings that still carry the old
+// all-'system' factory fingerprint (T232) are migrated to the
+// skeleton posture. The match is exact — every slot at its old
+// factory value — so a user who deliberately configured a system
+// resolver in one slot keeps it; only the untouched factory
+// state moves.
+Map<String, Object?> _migrateFactorySystemDns(Map<String, Object?> json) {
+  bool isSystemList(Object? value) =>
+      value is List && value.length == 1 && value.single == 'system';
+  final policy = json['nameserver-policy'];
+  final factoryPolicy =
+      policy is Map &&
+      policy.length == 4 &&
+      policy['geosite:cn'] == 'system' &&
+      policy['geosite:private'] == 'system' &&
+      policy['+.ts.net'] == 'system' &&
+      policy['*'] == 'system';
+  if (!isSystemList(json['default-nameserver']) ||
+      !isSystemList(json['nameserver']) ||
+      !isSystemList(json['proxy-server-nameserver']) ||
+      !factoryPolicy) {
+    return json;
+  }
+  const factory = Dns();
+  return {
+    ...json,
+    'default-nameserver': factory.defaultNameserver,
+    'nameserver': factory.nameserver,
+    'proxy-server-nameserver': factory.proxyServerNameserver,
+    'direct-nameserver': factory.directNameserver,
+    'nameserver-policy': factory.nameserverPolicy,
   };
 }
 

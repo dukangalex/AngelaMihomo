@@ -774,10 +774,6 @@ class BuildCommand extends Command {
     required String suffix,
     bool lite = false,
   }) async {
-    final sentryDsn = Platform.environment['SENTRY_DSN'] ?? '';
-    final sentryArg = sentryDsn.isNotEmpty
-        ? ' --build-dart-define=SENTRY_DSN=$sentryDsn'
-        : '';
     final suffixArg = suffix.isNotEmpty
         ? ' --build-dart-define=APP_ASSET_SUFFIX=$suffix'
         : '';
@@ -789,7 +785,7 @@ class BuildCommand extends Command {
     await Build.exec(
       name: name,
       Build.getExecutable(
-        'flutter_distributor package --skip-clean --platform ${target.name} --targets $targets --flutter-build-args=verbose$args$sentryArg$suffixArg --build-dart-define=APP_ENV=$env$appDevArg$appLiteArg',
+        'flutter_distributor package --skip-clean --platform ${target.name} --targets $targets --flutter-build-args=verbose$args$suffixArg --build-dart-define=APP_ENV=$env$appDevArg$appLiteArg',
       ),
     );
   }

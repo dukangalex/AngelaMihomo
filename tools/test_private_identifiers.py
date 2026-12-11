@@ -8,6 +8,8 @@ import importlib.util
 import os
 import stat
 import tempfile
+import struct
+import zlib
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -18,7 +20,8 @@ spec.loader.exec_module(gate)
 
 
 def rules(text, fixture=True):
-    return {r for r, _, _ in gate.check_text(text, "seed", fixture)}
+    return {r for r, _, _ in gate.check_text(
+        text, "seed", fixture, mirrored_context=fixture)}
 
 
 class SeededViolations(unittest.TestCase):
@@ -46,6 +49,26 @@ class SeededViolations(unittest.TestCase):
     def test_node_name_shape(self):
         self.assertIn("node-name-shape", rules("selected US q123 node"))
 
+    def test_email_unusual_tld(self):
+        # T647 batch 5 (M9): no TLD whitelist any more.
+        self.assertIn("email-address", rules("mail someone@realmail.cn"))
+        self.assertIn("email-address", rules("mail someone@realmail.gg"))
+
+    def test_uuid(self):
+        self.assertIn(
+            "uuid",
+            rules("id 3f9a1c2e-7b4d-4e8a-9c1f-2d5e6a7b8c9d here",
+                  fixture=False))
+
+    def test_token_in_url_query(self):
+        self.assertIn(
+            "token-in-url-query",
+            rules("https://example.com/sub?token=abcdef0123456789abcdef"))
+
+    def test_public_ipv4_in_fixture(self):
+        self.assertIn("public-ipv4-in-fixture",
+                      rules("server: 45.67.89.9"))
+
 
 class GenericIdentifiersPass(unittest.TestCase):
     def test_generic_fixture_text(self):
@@ -57,6 +80,17 @@ class GenericIdentifiersPass(unittest.TestCase):
     def test_ui_copy_not_subscription_name(self):
         self.assertEqual(
             rules("No Network / Private Network", fixture=False), set())
+
+    def test_generic_shapes_pass(self):
+        text = ("icon@2x.png git@github.com "
+                "00000000-0000-0000-0000-000000000000 "
+                "https://example.com/sub?token=example-token-value-1234 "
+                "dns 223.5.5.5 and 8.8.8.8 doc 192.0.2.1 198.51.100.7")
+        self.assertEqual(rules(text), set())
+
+    def test_public_ip_only_in_fixture_context(self):
+        self.assertEqual(rules("endpoint 45.67.89.10", fixture=False),
+                         set())
 
 
 class ImageSurface(unittest.TestCase):
@@ -118,3 +152,29 @@ class ImageSurface(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EmbeddedTextTest(unittest.TestCase):
+    def _png(self, chunks):
+        out = b"\x89PNG\r\n\x1a\n"
+        for ctype, payload in chunks:
+            out += struct.pack(">I", len(payload)) + ctype + payload
+            out += struct.pack(">I", zlib.crc32(ctype + payload) & 0xFFFFFFFF)
+        return out
+
+    def test_png_text_chunk_read_pixel_noise_ignored(self):
+        png = self._png([
+            (b"tEXt", b"Comment\x00owner@example.org"),
+            (b"IDAT", b"noise someone@realmail.com noise"),
+            (b"IEND", b""),
+        ])
+        with tempfile.NamedTemporaryFile(suffix=".png",
+                                         delete=False) as fh:
+            fh.write(png)
+            path = fh.name
+        try:
+            text = gate.embedded_text(path)
+        finally:
+            os.unlink(path)
+        self.assertIn("owner@example.org", text)
+        self.assertNotIn("realmail", text)

@@ -191,6 +191,66 @@ void main() {
       );
     });
 
+    test('age 私钥/controller secret/节点凭据落盘加密（T647 M7）', () async {
+      final config = Config(
+        themeProps: defaultThemeProps,
+        patchClashConfig: defaultClashConfig.copyWith(
+          secret: 'controller-sekrit',
+          authentication: ['mixed-user:mixed-sekrit'],
+        ),
+        profiles: [
+          Profile(
+            id: 'p1',
+            label: 'age-profile',
+            url: 'https://sub.example.com/feed',
+            ageSecretKey: 'AGE-SECRET-KEY-EXAMPLE',
+            autoUpdateDuration: const Duration(hours: 24),
+          ),
+        ],
+        nodes: [
+          ProxyNode(
+            id: 'n1',
+            proxy: {
+              'name': 'NodeA',
+              'type': 'ss',
+              'server': 'node.example.com',
+              'port': 8388,
+              'password': 'node-sekrit',
+              'ws-opts': {
+                'headers': {'Authorization': 'Bearer header-sekrit'},
+              },
+            },
+            warpToken: 'warp-sekrit',
+          ),
+        ],
+      );
+      await preferences.saveConfig(config);
+      final raw = await File(path).readAsString();
+      for (final secret in [
+        'AGE-SECRET-KEY-EXAMPLE',
+        'controller-sekrit',
+        'mixed-sekrit',
+        'node-sekrit',
+        'header-sekrit',
+        'warp-sekrit',
+      ]) {
+        expect(raw, isNot(contains(secret)), reason: secret);
+      }
+      // Non-credential node fields stay readable.
+      expect(raw, contains('node.example.com'));
+      final loaded = await preferences.getConfig();
+      expect(loaded?.profiles.single.ageSecretKey, 'AGE-SECRET-KEY-EXAMPLE');
+      expect(loaded?.patchClashConfig.secret, 'controller-sekrit');
+      expect(loaded?.patchClashConfig.authentication, [
+        'mixed-user:mixed-sekrit',
+      ]);
+      expect(loaded?.nodes.single.proxy['password'], 'node-sekrit');
+      expect(loaded?.nodes.single.warpToken, 'warp-sekrit');
+      final wsOpts = loaded?.nodes.single.proxy['ws-opts'] as Map;
+      expect((wsOpts['headers'] as Map)['Authorization'],
+          'Bearer header-sekrit');
+    });
+
     test('存量明文配置原样读入', () async {
       await File(path).writeAsString(json.encode(secretConfig()));
       final loaded = await preferences.getConfig();

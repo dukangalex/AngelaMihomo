@@ -397,6 +397,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "autoBackup": MessageLookupByLibrary.simpleMessage("自動備份"),
     "autoBackupDesc": MessageLookupByLibrary.simpleMessage("設定檔新增或修改後自動備份"),
     "autoBackupFailed": m1,
+    "autoBackupNeedsPassword": MessageLookupByLibrary.simpleMessage(
+      "自動備份已略過：請先設定備份密碼（未加密上傳已被阻止）",
+    ),
     "autoBackupSuccess": MessageLookupByLibrary.simpleMessage("已自動備份到 WebDAV"),
     "autoCheckUpdate": MessageLookupByLibrary.simpleMessage("自動檢查更新"),
     "autoCheckUpdateDesc": MessageLookupByLibrary.simpleMessage("應用啟動時自動檢查更新"),

@@ -18,6 +18,11 @@ def escape(value):
 
 if __name__ == '__main__':
     pairs = {'keyAlias':'KEY_ALIAS', 'storePassword':'STORE_PASSWORD', 'keyPassword':'KEY_PASSWORD'}
+    # T647 batch 5 (F7-1): when KEYSTORE_PATH is set, point Gradle
+    # at the keystore outside the checkout (RUNNER_TEMP) via the
+    # storeFile property, matching build.yaml's T251 layout.
+    if os.environ.get('KEYSTORE_PATH'):
+        pairs['storeFile'] = 'KEYSTORE_PATH'
     with Path('android/local.properties').open('a', encoding='ascii') as out:
         out.write('\n')
         for prop, env in pairs.items():

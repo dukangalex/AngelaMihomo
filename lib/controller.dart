@@ -3660,17 +3660,22 @@ class AppController {
               ),
             )
             as Map<String, dynamic>;
-    if (configJson['dav'] is Map) {
-      final davMap = Map<String, dynamic>.from(configJson['dav'] as Map);
-      if (davMap['user'] is String) {
-        davMap['user'] = await utils.encryptSecret(davMap['user'] as String);
-      }
-      if (davMap['password'] is String) {
-        davMap['password'] = await utils.encryptSecret(
-          davMap['password'] as String,
-        );
-      }
-      configJson['dav'] = davMap;
+    // T647 batch 5 (M8): the exported config.json carries the
+    // same ENC2~ protection as the config at rest — subscription
+    // URLs, age private keys, controller secret, node
+    // credentials and script contents included, not only the
+    // WebDAV credentials the export used to encrypt. A field
+    // that cannot be encrypted aborts the backup instead of
+    // shipping plaintext (T602 contract). Restoring on this
+    // install decrypts transparently; restoring elsewhere drops
+    // the protected fields with a warning, exactly like the
+    // WebDAV credentials before. The zip password remains the
+    // protection for the profile YAML files in the archive.
+    if (!await protectConfigSecrets(configJson)) {
+      throw StateError(
+        'Backup aborted: a credential could not be encrypted; '
+        'refusing to export it in plaintext.',
+      );
     }
     if (configJson['appSetting'] case final Map<String, dynamic> appSetting) {
       appSetting.remove('backupPassword');
@@ -3848,6 +3853,23 @@ class AppController {
     final dav = _ref.read(appDAVSettingProvider);
     _isAutoBackupPending = false;
     if (dav == null || !dav.autoBackup) return;
+    // T647 batch 5 (M8): automatic backup never uploads an
+    // unencrypted archive. The manual WebDAV backup asks the
+    // user to confirm an unencrypted upload (T248); the
+    // automatic path has no one to ask, so without a backup
+    // password it is blocked and surfaced, not silently
+    // plaintext. The profile YAML files in the archive carry
+    // node credentials the config.json encryption cannot cover.
+    if (_ref
+        .read(appSettingProvider.select((state) => state.backupPassword))
+        .isEmpty) {
+      commonPrint.warn(
+        'Auto backup blocked: no backup password set; refusing '
+        'to upload an unencrypted backup to WebDAV.',
+      );
+      globalState.showNotifier(appLocalizations.autoBackupNeedsPassword);
+      return;
+    }
     _isAutoBackupRunning = true;
     try {
       final fingerprint = await _webDAVBackupFingerprint(dav);

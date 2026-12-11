@@ -75,8 +75,11 @@ func TestChainLandingAutoSubgroupFailsClosed(t *testing.T) {
 }
 
 // T574 (F2): provider-sourced groups that declare no empty-fallback
-// get a fail-closed REJECT forced by applyPatch; a group declaring
-// its own fallback keeps it, and static-list groups are untouched.
+// get a fail-closed REJECT forced by applyPatch. T647 batch 5
+// (M4): a group declaring its own DIRECT fallback no longer keeps
+// it — the declaration reopens the hole at the moment the
+// provider enumerates empty, so it is rewritten to REJECT.
+// Static-list groups with members stay untouched.
 func TestProviderGroupsGainRejectEmptyFallback(t *testing.T) {
 	raw := parsePatchProfile(t, `
 proxy-providers:
@@ -101,8 +104,8 @@ rules: ['MATCH,Auto']
 	if got := findGroup(raw.ProxyGroup, "AllIn")["empty-fallback"]; got != "REJECT" {
 		t.Fatalf("AllIn empty-fallback = %v, want REJECT", got)
 	}
-	if got := findGroup(raw.ProxyGroup, "OwnFallback")["empty-fallback"]; got != "DIRECT" {
-		t.Fatalf("OwnFallback empty-fallback = %v, want its declared DIRECT untouched", got)
+	if got := findGroup(raw.ProxyGroup, "OwnFallback")["empty-fallback"]; got != "REJECT" {
+		t.Fatalf("OwnFallback empty-fallback = %v, want REJECT (declared DIRECT rewritten, T647 M4)", got)
 	}
 	if got, declared := findGroup(raw.ProxyGroup, "Static")["empty-fallback"]; declared {
 		t.Fatalf("Static group gained empty-fallback %v, want it untouched", got)

@@ -465,6 +465,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Auto back up on profile changes",
     ),
     "autoBackupFailed": m1,
+    "autoBackupNeedsPassword": MessageLookupByLibrary.simpleMessage(
+      "Auto backup skipped: set a backup password first (unencrypted uploads are blocked)",
+    ),
     "autoBackupSuccess": MessageLookupByLibrary.simpleMessage(
       "Auto backed up to WebDAV",
     ),
