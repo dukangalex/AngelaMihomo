@@ -3333,10 +3333,15 @@ func (idx *proxyChoiceIndex) canLandDirect(name string, visiting map[string]bool
 	return false
 }
 
-// Rule-set names that are China/private/intranet sets by the project's own
-// catalogue (the converter skeleton's direct-bound sets), matched
-// as whole names in addition to the token test below.
-var chinaRuleSetNames = map[string]bool{"bilibili": true}
+// Rule-set names that are China/private sets by the project's own
+// catalogue (the converter skeleton's direct-bound sets). T647 C9:
+// exact whole names only — a subscription set that merely contains
+// a cn/private/lan token (cn-proxy-all, my-lan-rules) is arbitrary
+// content wearing an exception's name and stays retargetable.
+var chinaRuleSetNames = map[string]bool{
+	"bilibili": true, "cn": true, "cn-domain": true,
+	"geolocation-cn": true, "private": true, "private_ip": true,
+}
 
 // isDirectExceptionRule classifies a rule as belonging to a
 // standing direct exception. The exception taxonomy has exactly
@@ -3354,18 +3359,11 @@ func isDirectExceptionRule(parsed parsedRule) bool {
 		return lower == "cn" || lower == "geolocation-cn" || lower == "private" ||
 			strings.HasSuffix(lower, "@cn")
 	case "RULE-SET":
-		if chinaRuleSetNames[lower] {
-			return true
-		}
-		for _, token := range strings.FieldsFunc(lower, func(r rune) bool {
-			return !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9')
-		}) {
-			if token == "cn" || token == "private" || token == "lan" {
-				return true
-			}
-		}
-		return false
-	case "IP-CIDR", "IP-CIDR6", "IP-SUFFIX", "SRC-IP-CIDR", "SRC-IP-SUFFIX":
+		return chinaRuleSetNames[lower]
+	// Destination CIDRs only. SRC-IP-CIDR/SRC-IP-SUFFIX classify by
+	// source address — every LAN device's traffic to anywhere would
+	// go direct — so they are never a destination exception (C9).
+	case "IP-CIDR", "IP-CIDR6", "IP-SUFFIX":
 		if explicitChinaDnsCIDR(content) || explicitLanCIDR(content) {
 			return true
 		}
@@ -3384,13 +3382,51 @@ func isDirectExceptionRule(parsed parsedRule) bool {
 			}
 		}
 		return false
-	case "AND", "OR", "NOT":
+	case "AND":
+		// Only a conjunction narrows to the exception class. NOT
+		// inverts it (NOT GEOIP,CN is exactly the non-China set)
+		// and OR broadens past it, so neither is exempt (C9). A
+		// negated term inside an AND must not count either: strip
+		// NOT(...) subexpressions before looking for a positive
+		// China/private conjunct.
 		compact := strings.ToUpper(strings.Join(strings.Fields(content), ""))
+		compact = stripNotSubexpressions(compact)
 		return strings.Contains(compact, "GEOIP,CN") || strings.Contains(compact, "GEOIP,PRIVATE") ||
 			strings.Contains(compact, "GEOSITE,CN") || strings.Contains(compact, "GEOSITE,GEOLOCATION-CN") ||
 			strings.Contains(compact, "GEOSITE,PRIVATE")
 	}
 	return false
+}
+
+// stripNotSubexpressions removes every NOT,((...)) segment (balanced
+// parentheses) from a compacted logic-rule body.
+func stripNotSubexpressions(compact string) string {
+	for {
+		start := strings.Index(compact, "NOT,(")
+		if start == -1 {
+			return compact
+		}
+		depth := 0
+		end := -1
+		for i := start + len("NOT,"); i < len(compact); i++ {
+			switch compact[i] {
+			case '(':
+				depth++
+			case ')':
+				depth--
+				if depth == 0 {
+					end = i
+				}
+			}
+			if end != -1 {
+				break
+			}
+		}
+		if end == -1 {
+			return compact[:start]
+		}
+		compact = compact[:start] + compact[end+1:]
+	}
 }
 
 // cidrIsIntranet reports whether a CIDR rule's range lies entirely
@@ -3420,16 +3456,36 @@ func cidrIsIntranet(value string) bool {
 	return false
 }
 
+// privatePrefixes are the destination ranges that are private/LAN
+// by definition. A CIDR rule is a private exception only when its
+// whole range is contained in one of them (T647 C9): checking the
+// network address alone exempted 0.0.0.0/0, ::/0 and 10.0.0.0/7 —
+// ranges that cover public space — as "private".
+var privatePrefixes = []netip.Prefix{
+	netip.MustParsePrefix("10.0.0.0/8"),
+	netip.MustParsePrefix("172.16.0.0/12"),
+	netip.MustParsePrefix("192.168.0.0/16"),
+	netip.MustParsePrefix("127.0.0.0/8"),
+	netip.MustParsePrefix("169.254.0.0/16"),
+	netip.MustParsePrefix("::1/128"),
+	netip.MustParsePrefix("fc00::/7"),
+	netip.MustParsePrefix("fe80::/10"),
+	netip.MustParsePrefix("ff02::/16"),
+}
+
 func cidrIsPrivate(value string) bool {
-	isPrivateAddr := func(addr netip.Addr) bool {
-		return addr.IsPrivate() || addr.IsLoopback() || addr.IsLinkLocalUnicast() ||
-			addr.IsLinkLocalMulticast() || addr.IsUnspecified()
-	}
 	if prefix, err := netip.ParsePrefix(strings.TrimSpace(value)); err == nil {
-		return isPrivateAddr(prefix.Addr())
+		prefix = prefix.Masked()
+		for _, private := range privatePrefixes {
+			if prefix.Bits() >= private.Bits() && private.Contains(prefix.Addr()) {
+				return true
+			}
+		}
+		return false
 	}
 	if addr, err := netip.ParseAddr(strings.TrimSpace(value)); err == nil {
-		return isPrivateAddr(addr)
+		return addr.IsPrivate() || addr.IsLoopback() ||
+			addr.IsLinkLocalUnicast() || addr.IsLinkLocalMulticast()
 	}
 	return false
 }
