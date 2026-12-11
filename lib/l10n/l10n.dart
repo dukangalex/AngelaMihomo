@@ -5019,6 +5019,156 @@ class AppLocalizations {
     );
   }
 
+  /// `Memory cleanup ran but the result could not be confirmed`
+  String get memoryGcUnknown {
+    return Intl.message(
+      'Memory cleanup ran but the result could not be confirmed',
+      name: 'memoryGcUnknown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{name} loaded`
+  String providerSideLoaded(Object name) {
+    return Intl.message(
+      '$name loaded',
+      name: 'providerSideLoaded',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `{name} is a signed-bundle rule set; the uploaded content was not used and the signed version remains in effect`
+  String providerSideLoadSeeded(Object name) {
+    return Intl.message(
+      '$name is a signed-bundle rule set; the uploaded content was not used and the signed version remains in effect',
+      name: 'providerSideLoadSeeded',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `The selected file is empty; nothing was loaded`
+  String get providerSideLoadEmpty {
+    return Intl.message(
+      'The selected file is empty; nothing was loaded',
+      name: 'providerSideLoadEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Failed to close the connection. Please retry.`
+  String get connectionCloseFailed {
+    return Intl.message(
+      'Failed to close the connection. Please retry.',
+      name: 'connectionCloseFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Logs could not be fully cleared and may reappear after restart`
+  String get logClearFailed {
+    return Intl.message(
+      'Logs could not be fully cleared and may reappear after restart',
+      name: 'logClearFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The auto-launch setting did not take effect and was restored to the actual state`
+  String get autoLaunchFailed {
+    return Intl.message(
+      'The auto-launch setting did not take effect and was restored to the actual state',
+      name: 'autoLaunchFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Failed to toggle the wake lock; the state is unchanged`
+  String get wakelockToggleFailed {
+    return Intl.message(
+      'Failed to toggle the wake lock; the state is unchanged',
+      name: 'wakelockToggleFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The loopback unlock tool could not start. Please run as administrator and retry.`
+  String get loopbackLaunchFailed {
+    return Intl.message(
+      'The loopback unlock tool could not start. Please run as administrator and retry.',
+      name: 'loopbackLaunchFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Subscription sync finished: {changed} updated, {unchanged} already up to date, {skipped} skipped`
+  String profileSyncSummary(Object changed, Object unchanged, Object skipped) {
+    return Intl.message(
+      'Subscription sync finished: $changed updated, $unchanged already up to date, $skipped skipped',
+      name: 'profileSyncSummary',
+      desc: '',
+      args: [changed, unchanged, skipped],
+    );
+  }
+
+  /// `City data sync was cancelled`
+  String get geoSyncCancelled {
+    return Intl.message(
+      'City data sync was cancelled',
+      name: 'geoSyncCancelled',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The check channel could not start; nothing was checked this round`
+  String get mediaUnlockProxyFailed {
+    return Intl.message(
+      'The check channel could not start; nothing was checked this round',
+      name: 'mediaUnlockProxyFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `DNS cache could not be cleared; the core is not ready or refused the request`
+  String get dnsCacheClearFailed {
+    return Intl.message(
+      'DNS cache could not be cleared; the core is not ready or refused the request',
+      name: 'dnsCacheClearFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `App settings cleared (subscription files kept)`
+  String get clearDataDone {
+    return Intl.message(
+      'App settings cleared (subscription files kept)',
+      name: 'clearDataDone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Failed to stop the iperf server; the port may still be in use`
+  String get iperfStopFailed {
+    return Intl.message(
+      'Failed to stop the iperf server; the port may still be in use',
+      name: 'iperfStopFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Advanced Settings`
   String get advancedSettings {
     return Intl.message(

@@ -1056,11 +1056,15 @@ class _TrafficStatsSettingsDialog extends ConsumerWidget {
       message: TextSpan(text: appLocalizations.trafficStatsClearTip),
     );
     if (res != true) return;
-    await globalState.appController.safeRun(() async {
+    final ok = await globalState.appController.safeRun<bool>(() async {
       await clashCore.clearTrafficStats();
       await siteIconCache.clear();
+      return true;
     });
-    onCleared();
+    // T647 m9: only a successful clear refreshes the view; a
+    // failure keeps the data on screen instead of an empty
+    // list that reads as "cleared".
+    if (ok == true) onCleared();
   }
 
   @override

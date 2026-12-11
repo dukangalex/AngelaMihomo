@@ -203,9 +203,9 @@ class _NatTestPageState extends ConsumerState<NatTestPage>
     await clashCore.cancelStunTest();
   }
 
-  void _copy(StunTestState state) {
-    Clipboard.setData(ClipboardData(text: natReport(state)));
-    context.showNotifier(appLocalizations.copySuccess);
+  Future<void> _copy(StunTestState state) async {
+    await Clipboard.setData(ClipboardData(text: natReport(state)));
+    if (mounted) context.showNotifier(appLocalizations.copySuccess);
   }
 
   @override

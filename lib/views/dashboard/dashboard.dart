@@ -237,8 +237,12 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
       message: TextSpan(text: appLocalizations.restartCoreDesc),
     );
     if (result != true) return;
-    await globalState.appController.restartCore();
-    globalState.showNotifier(appLocalizations.success);
+    try {
+      await globalState.appController.restartCore();
+      globalState.showNotifier(appLocalizations.success);
+    } on Object catch (_) {
+      // Failure already notified by restartCore (T647 M7).
+    }
   }
 
   Future<void> _showEditTitleDialog() async {
@@ -398,10 +402,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                     watermarkOn: watermark,
                   );
                   final bottomPadding = watermarkClearance > 0
-                      ? math.max(
-                          16 + bottomReserve,
-                          watermarkClearance + 16,
-                        )
+                      ? math.max(16 + bottomReserve, watermarkClearance + 16)
                       : 16 + bottomReserve;
 
                   final dashboardContent = ConstrainedBox(

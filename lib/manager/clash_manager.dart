@@ -94,6 +94,18 @@ class _ClashContainerState extends ConsumerState<ClashManager>
         globalState.appController.updateClashConfigDebounce();
       }
     });
+    // T647 M8: patch fields outside updateParams (DNS, NTP,
+    // sniffer, tunnels, experimental, hosts, geo URLs, extra
+    // ports, auth) were written to state and disk but never
+    // dispatched to the running core — the switch flipped, the
+    // core kept the old value, nothing said so. Route every
+    // patch change through the controller, which full-setups
+    // now (running) or marks pending for the next start.
+    ref.listenManual(patchClashConfigProvider, (prev, next) {
+      if (prev != null && prev != next) {
+        globalState.appController.onPatchConfigChanged(prev, next);
+      }
+    });
 
     ref.listenManual(appSettingProvider.select((state) => state.openLogs), (
       prev,

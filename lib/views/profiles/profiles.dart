@@ -266,11 +266,29 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
   Future<void> _updateProfiles() async {
     final profiles = globalState.config.profiles;
     final messages = <String>[];
+    // T647 M3: count every outcome — updated / verified
+    // unchanged / skipped (file & bundle profiles are not URL
+    // downloads) — and always end with a visible summary.
+    // Before, all-success, all-skipped and nothing-ran were
+    // indistinguishable silence.
+    var changed = 0;
+    var unchanged = 0;
+    var skipped = 0;
     final updateProfiles = profiles.map<Future>((profile) async {
-      if (profile.type != ProfileType.url) return;
+      if (profile.type != ProfileType.url) {
+        skipped++;
+        return;
+      }
       globalState.appController.setProfile(profile.copyWith(isUpdating: true));
       try {
-        await globalState.appController.updateProfile(profile);
+        final result = await globalState.appController.updateProfile(profile);
+        if (result == null) {
+          skipped++;
+        } else if (result) {
+          changed++;
+        } else {
+          unchanged++;
+        }
       } on Object catch (e) {
         messages.add(
           '${profileUpdateFailureNotice(profile.label ?? profile.id, e, automatic: false)}\n',
@@ -288,6 +306,11 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
           children: [for (final message in messages) TextSpan(text: message)],
         ),
         cancelable: false,
+      );
+    } else if (mounted) {
+      context.showNotifier(
+        appLocalizations.profileSyncSummary(changed, unchanged, skipped),
+        kind: ToastKind.success,
       );
     }
   }
@@ -655,7 +678,17 @@ class ProfileItem extends StatelessWidget {
     }
     try {
       appController.setProfile(profile.copyWith(isUpdating: true));
-      await appController.updateProfile(profile);
+      final changed = await appController.updateProfile(profile);
+      if (changed != null) {
+        globalState.showNotifier(
+          changed
+              ? appLocalizations.providerUpdated(profile.label ?? profile.id)
+              : appLocalizations.providerVerifiedLatest(
+                  profile.label ?? profile.id,
+                ),
+          kind: ToastKind.success,
+        );
+      }
     } on Object catch (e) {
       appController.setProfile(profile.copyWith(isUpdating: false));
       globalState.showMessage(

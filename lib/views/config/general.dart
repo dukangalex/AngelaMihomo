@@ -557,8 +557,8 @@ class ExternalControllerItem extends ConsumerWidget {
                       IconButton(
                         icon: const Icon(Icons.copy),
                         tooltip: appLocalizations.copy,
-                        onPressed: () {
-                          Clipboard.setData(ClipboardData(text: secret));
+                        onPressed: () async {
+                          await Clipboard.setData(ClipboardData(text: secret));
                           if (context.mounted) {
                             context.showSnackBar(appLocalizations.secretCopied);
                           }

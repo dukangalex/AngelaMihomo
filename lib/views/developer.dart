@@ -63,6 +63,12 @@ class DeveloperView extends ConsumerWidget {
               );
               if (res != true) return;
               await globalState.appController.handleClear();
+              // T647 m6: say what was actually cleared —
+              // settings reset, subscription files kept.
+              globalState.showNotifier(
+                appLocalizations.clearDataDone,
+                kind: ToastKind.success,
+              );
             },
           ),
         ],

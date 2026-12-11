@@ -590,9 +590,11 @@ class _IpCardState extends State<_IpCard> {
               if (entry.ip.isNotEmpty)
                 IconButton(
                   tooltip: appLocalizations.copy,
-                  onPressed: () {
-                    Clipboard.setData(ClipboardData(text: entry.ip));
-                    context.showNotifier(appLocalizations.copySuccess);
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: entry.ip));
+                    if (context.mounted) {
+                      context.showNotifier(appLocalizations.copySuccess);
+                    }
                   },
                   icon: const Icon(Icons.copy_rounded, size: 18),
                 )

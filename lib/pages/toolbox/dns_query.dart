@@ -156,7 +156,8 @@ class _DnsQueryPageState extends ConsumerState<DnsQueryPage>
   }
 
   Future<String> _flushCache() async {
-    await globalState.appController.flushDns();
+    final ok = await globalState.appController.flushDns();
+    if (!ok) throw appLocalizations.dnsCacheClearFailed;
     return appLocalizations.dnsCacheCleared;
   }
 

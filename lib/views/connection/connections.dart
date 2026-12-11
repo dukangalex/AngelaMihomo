@@ -329,29 +329,61 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
     unawaited(_syncUpdateTimer());
   }
 
+  // T647 M6: await the core's answer; a refused close says so
+  // instead of the row vanishing and quietly coming back.
   Future<void> _handleBlockConnection(String id) async {
-    clashCore.closeConnection(id);
+    var ok = false;
+    try {
+      ok = await clashCore.closeConnection(id);
+    } on Object catch (e) {
+      commonPrint.debug('closeConnection failed: $e');
+    }
+    if (!ok && mounted) {
+      context.showNotifier(
+        appLocalizations.connectionCloseFailed,
+        kind: ToastKind.error,
+      );
+    }
     _isScrolling = false;
     _pendingConnections = null;
     await _updateConnections();
   }
 
   void _handleCloseAll() async {
-    unawaited(
-      clashCore.closeConnections().then<void>(
-        (_) {},
-        onError: (Object e) =>
-            commonPrint.debug('closeConnections ignored: $e'),
-      ),
-    );
+    var ok = false;
+    try {
+      ok = await clashCore.closeConnections();
+    } on Object catch (e) {
+      commonPrint.debug('closeConnections failed: $e');
+    }
+    if (!ok && mounted) {
+      context.showNotifier(
+        appLocalizations.connectionCloseFailed,
+        kind: ToastKind.error,
+      );
+    }
     _isScrolling = false;
     _pendingConnections = null;
     await _updateConnections();
   }
 
-  void _handleClearClosed() {
+  Future<void> _handleClearClosed() async {
+    var ok = false;
+    try {
+      ok = await clashCore.clearRequests();
+    } on Object catch (e) {
+      commonPrint.debug('clearRequests failed: $e');
+    }
+    if (!ok) {
+      if (mounted) {
+        context.showNotifier(
+          appLocalizations.connectionCloseFailed,
+          kind: ToastKind.error,
+        );
+      }
+      return;
+    }
     ref.read(requestsProvider.notifier).clearRequests();
-    clashCore.clearRequests();
   }
 
   Future<void> _handleSort() async {
