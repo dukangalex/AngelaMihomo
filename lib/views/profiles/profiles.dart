@@ -23,13 +23,20 @@ import 'add_profile.dart';
 import 'chart_frame.dart';
 import 'nodes.dart';
 
-/// T647 m7: " · Checked: AGE" when the last successful check
-/// is not the moment the content last changed, so the card can
-/// show both ages honestly instead of one conflated age.
-String checkedAgeSuffix(Profile profile) {
-  if (!profile.hasDistinctCheckedDate) return '';
-  final checked = profile.lastCheckedDate!;
-  return ' · ${appLocalizations.checkedAgo(checked.lastUpdateTimeDesc)}';
+/// T647 m7: the card's age text — content-update age, plus
+/// "Checked: AGE" when the last successful check is not the
+/// moment the content last changed, so both ages show honestly
+/// instead of one conflated age. No leading separator when
+/// there is no update age to separate from (second-pass audit:
+/// a checked-only profile rendered " · Checked: ..." and the
+/// bottom-text join added another separator before it).
+String profileAgesText(Profile profile) {
+  final updated = profile.lastUpdateDate?.lastUpdateTimeDesc ?? '';
+  if (!profile.hasDistinctCheckedDate) return updated;
+  final checked = appLocalizations.checkedAgo(
+    profile.lastCheckedDate!.lastUpdateTimeDesc,
+  );
+  return updated.isEmpty ? checked : '$updated · $checked';
 }
 
 class ProfilesView extends ConsumerStatefulWidget {
@@ -954,10 +961,8 @@ class ProfileItem extends StatelessWidget {
               : TextSpan(
                   text: appLocalizations.bundleProxies(bundle.report.proxies),
                 ),
-          if (profile.lastUpdateDate case final date?)
-            TextSpan(
-              text: ' · ${date.lastUpdateTimeDesc}${checkedAgeSuffix(profile)}',
-            ),
+          if (profile.lastUpdateDate != null)
+            TextSpan(text: ' · ${profileAgesText(profile)}'),
         ],
       ),
       style: style,
@@ -1279,8 +1284,7 @@ class ProfileItem extends StatelessWidget {
     final aggregate = ProfileUsage.of(profile);
     final bottomText = [
       ?aggregate?.usageText,
-      '${profile.lastUpdateDate?.lastUpdateTimeDesc ?? ''}'
-          '${checkedAgeSuffix(profile)}',
+      if (profileAgesText(profile).isNotEmpty) profileAgesText(profile),
       if (more > 0) '+$more',
     ].join(' · ');
     final warning =
@@ -1321,9 +1325,7 @@ class ProfileItem extends StatelessWidget {
     if (usages.length > 1) return _buildProviderUsages(context, usages);
     final subscriptionInfo =
         usages.firstOrNull?.value ?? profile.subscriptionInfo;
-    final updateTimeText =
-        '${profile.lastUpdateDate?.lastUpdateTimeDesc ?? ''}'
-        '${checkedAgeSuffix(profile)}';
+    final updateTimeText = profileAgesText(profile);
     final hasUsageBar =
         subscriptionInfo != null &&
         ((subscriptionInfo.upload + subscriptionInfo.download > 0) ||
