@@ -45,7 +45,11 @@ object GlobalState {
     const val NOTIFICATION_ID = 1
 
     private const val TOGGLE_DEBOUNCE_MS = 1000L
-    private const val PENDING_TIMEOUT_MS = 5000L
+    // T647 M1: PENDING must outlive the confirmed lifecycle it
+    // mirrors (45s start timeout, plus its 15s cleanup stop).
+    // The old 5s reset reported STOP mid-start, inviting a second
+    // start to race the in-flight one.
+    private const val PENDING_TIMEOUT_MS = 65_000L
     private const val STOP_LOCK_TIMEOUT_MS = 5000L
 
     @Volatile
@@ -137,8 +141,11 @@ object GlobalState {
         pendingTimeoutJob = scope.launch {
             delay(PENDING_TIMEOUT_MS)
             if (currentRunState == RunState.PENDING) {
-                android.util.Log.w("GlobalState", "PENDING state timeout, resetting to STOP")
-                updateRunState(RunState.STOP)
+                // Past even the lifecycle timeouts something is
+                // wedged; reconcile from the real service state
+                // instead of blindly claiming STOP.
+                android.util.Log.w("GlobalState", "PENDING state timeout, reconciling from service status")
+                updateRunState(if (VpnPlugin.getStatus()) RunState.START else RunState.STOP)
             }
         }
     }

@@ -124,7 +124,10 @@ func sideUpdateExternalProvider(p cp.Provider, bytes []byte) error {
 		_, _, err := p.SideUpdate(bytes)
 		return err
 	case *provider.InlineProvider:
-		return nil
+		// T647 M2: inline content lives in the config itself;
+		// there is nothing to side-load into. The old nil
+		// reported a success that changed nothing.
+		return errors.New("inline provider cannot be side-loaded")
 	case *rp.RuleSetProvider:
 		_, _, err := p.SideUpdate(bytes)
 		return err

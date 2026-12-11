@@ -54,16 +54,33 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
     final updatingKeysNotifier = ref.read(geoUpdatingKeysProvider.notifier);
     if (updatingKeysNotifier.state.isNotEmpty) return;
 
+    // T647 M1: "sync all" now really is all — GeoSite/MMDB/ASN,
+    // the MRS signed bundle, and the city database — and the
+    // summary separates changed from verified-unchanged. Before,
+    // MRS was excluded while the toast claimed everything synced,
+    // a cancelled city sync still read as full success, and a
+    // byte-identical geo download reported "updated".
     final syncItems = geoItems
         .where((geoItem) => geoItem.key != 'mrs')
         .toList();
-    updatingKeysNotifier.state = {...syncItems.map((e) => e.key), 'city'};
+    updatingKeysNotifier.state = {
+      ...syncItems.map((e) => e.key),
+      'mrs',
+      'city',
+    };
 
     final errors = <String>[];
-    var successCount = 0;
+    var changedCount = 0;
+    var verifiedCount = 0;
+    void removeKey(String key) {
+      if (mounted) {
+        updatingKeysNotifier.update((s) => Set.of(s)..remove(key));
+      }
+    }
+
     try {
-      await Future.wait(
-        syncItems.map((geoItem) async {
+      await Future.wait([
+        ...syncItems.map((geoItem) async {
           try {
             final message = await clashCore.updateGeoData(
               UpdateGeoDataParams(
@@ -71,45 +88,67 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
                 geoType: geoItem.label,
               ),
             );
-            if (message.isNotEmpty) {
-              errors.add('${geoItem.label}: $message');
-            } else {
-              successCount++;
+            switch (coreUpdateOutcomeOf(message)) {
+              case CoreUpdateOutcome.changed:
+              case CoreUpdateOutcome.legacySuccess:
+                changedCount++;
+              case CoreUpdateOutcome.unchanged:
+                verifiedCount++;
+              case CoreUpdateOutcome.error:
+                errors.add('${geoItem.label}: $message');
             }
           } catch (e) {
             errors.add('${geoItem.label}: $e');
           } finally {
-            if (mounted) {
-              updatingKeysNotifier.update(
-                (s) => Set.of(s)..remove(geoItem.key),
-              );
-            }
+            removeKey(geoItem.key);
           }
         }),
-      );
+        () async {
+          try {
+            final outcome = await DataIntegrityService().refreshBundleMRS();
+            if (outcome == BundleRefreshOutcome.updated) {
+              changedCount++;
+              // New bundle generation: re-apply so seeded rule
+              // sets reload from it now, not at the next switch.
+              await globalState.appController.setupClashConfig();
+            } else {
+              verifiedCount++;
+            }
+          } catch (e) {
+            errors.add('MRS: ${failureNoticeOf(e)}');
+          } finally {
+            removeKey('mrs');
+          }
+        }(),
+      ]);
       try {
         final outcome = await globalState.appController.updateGeoData();
-        if (outcome == GeoUpdateOutcome.failed ||
-            outcome == GeoUpdateOutcome.verifyFailed) {
-          errors.add(
-            '${appLocalizations.geoData}: ${appLocalizations.geoDataUpdateFailed}',
-          );
-        } else if (outcome != GeoUpdateOutcome.cancelled) {
-          successCount++;
+        switch (outcome) {
+          case GeoUpdateOutcome.updated:
+            changedCount++;
+          case GeoUpdateOutcome.alreadyLatest:
+            verifiedCount++;
+          case GeoUpdateOutcome.cancelled:
+            errors.add(appLocalizations.geoSyncCancelled);
+          case GeoUpdateOutcome.failed:
+          case GeoUpdateOutcome.verifyFailed:
+            errors.add(
+              '${appLocalizations.geoData}: ${appLocalizations.geoDataUpdateFailed}',
+            );
         }
       } catch (e) {
         errors.add('${appLocalizations.geoData}: $e');
       } finally {
-        if (mounted) {
-          updatingKeysNotifier.update((s) => Set.of(s)..remove('city'));
-        }
+        removeKey('city');
       }
       if (errors.isEmpty) {
-        // T626: a manual sync-all that fully succeeds says so —
-        // silence read as "no reaction".
         if (mounted) {
           context.showNotifier(
-            appLocalizations.geoSyncAllDone,
+            appLocalizations.updatePartialSummaryDetailed(
+              changedCount,
+              verifiedCount,
+              0,
+            ),
             kind: ToastKind.success,
           );
         }
@@ -124,7 +163,7 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
           title: appLocalizations.geoSyncFailed,
           message: TextSpan(
             text:
-                '${appLocalizations.updatePartialSummary(successCount, errors.length)}\n'
+                '${appLocalizations.updatePartialSummaryDetailed(changedCount, verifiedCount, errors.length)}\n'
                 '${errors.join('\n')}\n${appLocalizations.geoSyncFailedRemedy}',
           ),
           cancelable: false,
@@ -148,7 +187,11 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
     ref.read(patchClashConfigProvider.notifier).updateState((state) {
       return state.copyWith(geoXUrl: defaultGeoXUrl);
     });
-    await globalState.appController.setupClashConfig();
+    // T647 M8: applied to the core by the patch listener; the
+    // reset itself now says it happened instead of silence.
+    if (mounted) {
+      context.showNotifier(appLocalizations.success, kind: ToastKind.success);
+    }
   }
 
   Widget _buildTitleItem(String label, bool showProviders) {
@@ -364,7 +407,8 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
           };
           return state.copyWith(geoXUrl: geoXUrl);
         });
-        await globalState.appController.setupClashConfig();
+        // T647 M8: the patch listener dispatches this change to
+        // the core (debounced full setup); no explicit setup.
       } catch (e) {
         globalState.showMessage(
           title: geoItem.label,
@@ -387,7 +431,7 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
     final updatingKeysNotifier = ref.read(geoUpdatingKeysProvider.notifier);
     if (ref.read(geoUpdatingKeysProvider).contains(geoItem.key)) return;
 
-    final ok = await globalState.appController.safeRun<bool>(
+    final outcome = await globalState.appController.safeRun<String>(
       () async {
         updatingKeysNotifier.update((s) => Set.of(s)..add(geoItem.key));
         try {
@@ -397,8 +441,10 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
               geoType: geoItem.label,
             ),
           );
-          if (message.isNotEmpty) throw message;
-          return true;
+          if (coreUpdateOutcomeOf(message) == CoreUpdateOutcome.error) {
+            throw message;
+          }
+          return message;
         } finally {
           if (mounted) {
             updatingKeysNotifier.update((s) => Set.of(s)..remove(geoItem.key));
@@ -408,10 +454,14 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
       silence: false,
       needLoading: false,
     );
-    // T626: single-item GEO sync success is visible too.
-    if (ok == true && mounted) {
+    // T626/T647 M1: single-item GEO sync success is visible, and
+    // a byte-identical download says "already up to date", not
+    // "updated".
+    if (outcome != null && mounted) {
       context.showNotifier(
-        appLocalizations.geoItemUpdated(geoItem.label),
+        coreUpdateOutcomeOf(outcome) == CoreUpdateOutcome.unchanged
+            ? appLocalizations.providerVerifiedLatest(geoItem.label)
+            : appLocalizations.geoItemUpdated(geoItem.label),
         kind: ToastKind.success,
       );
     }

@@ -726,11 +726,18 @@ class IconSets extends _$IconSets {
     await IconSetStore.instance.write(next);
   }
 
-  Future<IconSet> importUrl(String url) async {
+  /// Returns the set and whether its content changed. T647 m4:
+  /// a byte-identical re-import keeps the old lastUpdateTime —
+  /// the stamp must not move for a check that changed nothing.
+  Future<(IconSet, bool)> importUrl(String url) async {
     final response = await request.getTextResponseForUrl(url);
     final parsed = await _parse('${response.data ?? ''}');
     final current = await future;
     final existing = current.firstWhereOrNull((item) => item.url == url);
+    final changed =
+        existing == null ||
+        existing.icons.length != parsed.icons.length ||
+        !existing.icons.every(parsed.icons.contains);
     final iconSet =
         (existing ??
                 IconSet(
@@ -738,9 +745,14 @@ class IconSets extends _$IconSets {
                   name: _nameOf(parsed.name, Uri.parse(url).path),
                   url: url,
                 ))
-            .copyWith(icons: parsed.icons, lastUpdateTime: DateTime.now());
+            .copyWith(
+              icons: parsed.icons,
+              lastUpdateTime: changed
+                  ? DateTime.now()
+                  : existing.lastUpdateTime,
+            );
     await _put(iconSet);
-    return iconSet;
+    return (iconSet, changed);
   }
 
   Future<IconSet> importContent(String fileName, String content) async {

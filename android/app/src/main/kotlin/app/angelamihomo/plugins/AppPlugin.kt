@@ -557,7 +557,13 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
         }
     }
 
+    private var vpnPermissionTimeout: Runnable? = null
+
     private fun completeVpnPermission(granted: Boolean) {
+        vpnPermissionTimeout?.let {
+            android.os.Handler(android.os.Looper.getMainLooper()).removeCallbacks(it)
+        }
+        vpnPermissionTimeout = null
         val callback = vpnCallBack
         vpnCallBack = null
         callback?.invoke(granted)
@@ -573,6 +579,17 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
             val activity = activityRef?.get()
             if (activity == null) { completeVpnPermission(false); return }
             activity.startActivityForResult(intent, VPN_PERMISSION_REQUEST_CODE)
+            // T647 M20: if the activity result is lost, release
+            // the callback instead of wedging every later request
+            // behind a prompt that will never answer. 60s is well
+            // past a human decision on the system dialog.
+            val timeout = Runnable {
+                android.util.Log.w("AppPlugin", "VPN permission request timed out")
+                completeVpnPermission(false)
+            }
+            vpnPermissionTimeout = timeout
+            android.os.Handler(android.os.Looper.getMainLooper())
+                .postDelayed(timeout, 60_000L)
         } catch (e: Exception) {
             android.util.Log.e("AppPlugin", "VPN permission request failed", e)
             completeVpnPermission(false)

@@ -150,7 +150,6 @@ class EditProfileViewState extends State<EditProfileView> {
         appController.setProfileAndAutoApply(profile);
       } else {
         try {
-          await Future.delayed(commonDuration);
           await appController.updateProfile(profile);
         } on Object catch (e) {
           await globalState.showMessage(
@@ -160,6 +159,10 @@ class EditProfileViewState extends State<EditProfileView> {
             ),
             cancelable: false,
           );
+          // T647 M4: a failed update keeps the page open (like
+          // the isNew/fileData branches) instead of falling
+          // through to the success pop + success animation.
+          return false;
         }
       }
     }
@@ -275,9 +278,10 @@ class EditProfileViewState extends State<EditProfileView> {
     rawText = data;
     fileData = Uint8List.fromList(utf8.encode(data));
     if (!mounted) return;
+    // T647 m5: staged, unsaved content must not present as a
+    // fresh file modification time; only the size moves.
     fileInfoNotifier.value = fileInfoNotifier.value?.copyWith(
       size: fileData?.length ?? 0,
-      lastModified: DateTime.now(),
     );
   }
 
@@ -290,9 +294,10 @@ class EditProfileViewState extends State<EditProfileView> {
     if (bytes.isEmpty) return;
     fileData = bytes;
     if (!mounted) return;
+    // T647 m5: staged, unsaved content must not present as a
+    // fresh file modification time; only the size moves.
     fileInfoNotifier.value = fileInfoNotifier.value?.copyWith(
       size: fileData?.length ?? 0,
-      lastModified: DateTime.now(),
     );
   }
 

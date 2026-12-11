@@ -151,11 +151,19 @@ List<ToolsShortcut> getToolsShortcuts(
             title: appLocalizations.loopback,
             subtitle: appLocalizations.loopbackDesc,
             onTap: () {
-              windows?.runas(
-                '"${join(dirname(Platform.resolvedExecutable), "AngelaMihomoLoopbackManager.exe")}"',
-                '',
-                showWindow: true,
-              );
+              final launched =
+                  windows?.runas(
+                    '"${join(dirname(Platform.resolvedExecutable), "AngelaMihomoLoopbackManager.exe")}"',
+                    '',
+                    showWindow: true,
+                  ) ??
+                  false;
+              if (!launched) {
+                globalState.showNotifier(
+                  appLocalizations.loopbackLaunchFailed,
+                  kind: ToastKind.error,
+                );
+              }
             },
           ),
           SidebarFlyoutEntry.basicConfig => ToolsShortcut(
@@ -492,11 +500,19 @@ class _ToolViewState extends ConsumerState<ToolsView> {
           category: settingsCategory,
           leading: const Icon(Icons.lock_outlined),
           onTap: (context, _) {
-            windows?.runas(
-              '"${join(dirname(Platform.resolvedExecutable), "AngelaMihomoLoopbackManager.exe")}"',
-              '',
-              showWindow: true,
-            );
+            final launched =
+                windows?.runas(
+                  '"${join(dirname(Platform.resolvedExecutable), "AngelaMihomoLoopbackManager.exe")}"',
+                  '',
+                  showWindow: true,
+                ) ??
+                false;
+            if (!launched) {
+              globalState.showNotifier(
+                appLocalizations.loopbackLaunchFailed,
+                kind: ToastKind.error,
+              );
+            }
           },
         ),
       if (system.isAndroid)
@@ -1696,11 +1712,19 @@ class _LoopbackItem extends _ToolsItem {
       title: Text(appLocalizations.loopback),
       subtitle: Text(appLocalizations.loopbackDesc),
       onTap: () {
-        windows?.runas(
-          '"${join(dirname(Platform.resolvedExecutable), "AngelaMihomoLoopbackManager.exe")}"',
-          '',
-          showWindow: true,
-        );
+        final launched =
+            windows?.runas(
+              '"${join(dirname(Platform.resolvedExecutable), "AngelaMihomoLoopbackManager.exe")}"',
+              '',
+              showWindow: true,
+            ) ??
+            false;
+        if (!launched) {
+          globalState.showNotifier(
+            appLocalizations.loopbackLaunchFailed,
+            kind: ToastKind.error,
+          );
+        }
       },
     );
   }

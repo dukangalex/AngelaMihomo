@@ -30,7 +30,20 @@ Future<void> _updateProfile(Profile profile) async {
   final appController = globalState.appController;
   try {
     appController.setProfile(profile.copyWith(isUpdating: true));
-    await appController.updateProfile(profile, applyUnchanged: false);
+    final changed = await appController.updateProfile(
+      profile,
+      applyUnchanged: false,
+    );
+    if (changed != null) {
+      globalState.showNotifier(
+        changed
+            ? appLocalizations.providerUpdated(profile.label ?? profile.id)
+            : appLocalizations.providerVerifiedLatest(
+                profile.label ?? profile.id,
+              ),
+        kind: ToastKind.success,
+      );
+    }
   } on Object catch (e) {
     appController.setProfile(profile.copyWith(isUpdating: false));
     globalState.showMessage(

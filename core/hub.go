@@ -652,27 +652,31 @@ func handleGetExternalProvider(externalProviderName string) string {
 func handleUpdateGeoData(geoType string, geoName string, fn func(value string)) {
 	go func() {
 		path := constant.Path.Resolve(geoName)
+		// T647 M1: report changed vs verified-unchanged like the
+		// provider path (T644); an unknown geo type is an error,
+		// not the old silent fn("") success.
+		var changed bool
+		var err error
 		switch geoType {
 		case "MMDB":
-			err := updater.UpdateMMDBWithPath(path)
-			if err != nil {
-				fn(err.Error())
-				return
-			}
+			changed, err = updater.UpdateMMDBWithPath(path)
 		case "ASN":
-			err := updater.UpdateASNWithPath(path)
-			if err != nil {
-				fn(err.Error())
-				return
-			}
+			changed, err = updater.UpdateASNWithPath(path)
 		case "GeoSite":
-			err := updater.UpdateGeoSiteWithPath(path)
-			if err != nil {
-				fn(err.Error())
-				return
-			}
+			changed, err = updater.UpdateGeoSiteWithPath(path)
+		default:
+			fn("unknown geo data type: " + geoType)
+			return
 		}
-		fn("")
+		if err != nil {
+			fn(err.Error())
+			return
+		}
+		if changed {
+			fn("changed")
+		} else {
+			fn("unchanged")
+		}
 	}()
 }
 
@@ -689,6 +693,31 @@ func verifySeededRuleSetsLocked(p cp.Provider) {
 		return
 	}
 	preloadBundledRuleSets(currentRawConfig)
+}
+
+// isSeededRuleSetLocked reports whether p's on-disk target is
+// seeded from the signed bundle (path-in-bundle in the current
+// config). Caller holds runLock. T647 M2: side-loading such a
+// provider can never take effect — bundle authority restores
+// the signed bytes — so the upload path checks first and
+// reports it instead of silently discarding the upload.
+func isSeededRuleSetLocked(p cp.Provider) bool {
+	if currentRawConfig == nil {
+		return false
+	}
+	ep, err := toExternalProvider(p)
+	if err != nil || ep.Path == "" {
+		return false
+	}
+	target := constant.Path.Resolve(ep.Path)
+	for _, paths := range collectBundledRuleSetTargets(currentRawConfig, false) {
+		for _, seeded := range paths {
+			if seeded == target {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func handleUpdateExternalProvider(providerName string, fn func(value string)) {
@@ -753,18 +782,26 @@ func handleSideLoadExternalProvider(providerName string, data []byte, fn func(va
 			fn("external provider is not exist")
 			return
 		}
+		// T647 M2: a bundle-seeded rule set cannot be side-loaded
+		// — bundle authority (T609) would restore the signed
+		// copy over the upload. Say so with a marker the UI
+		// turns into an honest notice instead of applying the
+		// bytes, silently discarding them, and reporting plain
+		// success. The seeded file is verified/reloaded so the
+		// state the user sees is the signed one.
+		if externalProvider.Type() == cp.Rule && isSeededRuleSetLocked(externalProvider) {
+			verifySeededRuleSetsLocked(externalProvider)
+			if _, err := manualUpdateExternalProvider(externalProvider); err != nil {
+				fn(err.Error())
+				return
+			}
+			fn("seeded-restored")
+			return
+		}
 		err := sideUpdateExternalProvider(externalProvider, data)
 		if err != nil {
 			fn(err.Error())
 			return
-		}
-		// A side-loaded seeded rule set is unverified bytes by
-		// definition; bundle authority (T609) restores it and
-		// the provider reloads the verified copy, preserving
-		// the old apply-after-upload outcome without the apply.
-		if externalProvider.Type() == cp.Rule {
-			verifySeededRuleSetsLocked(externalProvider)
-			_, _ = manualUpdateExternalProvider(externalProvider)
 		}
 		fn("")
 	}()

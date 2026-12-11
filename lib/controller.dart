@@ -90,6 +90,12 @@ class AppController {
   Timer? _updateGroupsRetryTimer;
   int _coreGeneration = 0;
   int _setupGeneration = 0;
+  // T647 M8: a patch-config edit outside the lightweight
+  // updateParams channel (DNS/NTP/sniffer/tunnels/hosts/...)
+  // only reaches the core through a full setup. Until one
+  // lands this stays true so the next start re-applies instead
+  // of silently running the old values.
+  bool _patchSetupPending = false;
   String? _loadedProfileId;
   final Set<String> _updatingProfileIds = {};
   // T571: set when a config reload's delay-test teardown killed a
@@ -229,9 +235,34 @@ class AppController {
     }
   }
 
-  Future<void> flushDns() async {
-    await clashCore.flushFakeIP();
-    await clashCore.flushDnsCache();
+  /// T647 M8: called by ClashManager on every patch-config
+  /// change. Edits the lightweight update channel cannot carry
+  /// are dispatched to the core with a debounced full setup
+  /// while running (desktop core included); while stopped they
+  /// stay pending and the next start applies them — never a
+  /// silent no-op either way. A failed setup surfaces through
+  /// safeRun's dialog and leaves the pending flag set.
+  void onPatchConfigChanged(ClashConfig prev, ClashConfig next) {
+    if (!patchChangeNeedsSetup(prev.toJson(), next.toJson())) return;
+    _patchSetupPending = true;
+    final running =
+        system.isDesktop ||
+        globalState.isStart ||
+        _ref.read(runTimeProvider) != null;
+    if (!running || _ref.read(currentProfileProvider) == null) return;
+    debouncer.call(FunctionTag.setupClashConfig, () async {
+      // setupClashConfig's own safeRun surfaces failures as an
+      // error toast; the pending flag stays set on failure.
+      await setupClashConfig();
+    });
+  }
+
+  /// T647 m2: report the core's real answer — a flush the core
+  /// refused (not ready) must not read as "cleared".
+  Future<bool> flushDns() async {
+    final fakeIp = await clashCore.flushFakeIP();
+    final dns = await clashCore.flushDnsCache();
+    return fakeIp && dns;
   }
 
   /// [resumeRunning] overrides the was-running detection for the
@@ -337,16 +368,21 @@ class AppController {
     }
   }
 
-  Future<void> updateStatus(bool isStart) {
+  /// T647 M7: returns whether the requested state was actually
+  /// reached, so callers' success feedback (haptics, tray) keys
+  /// off reality instead of "no exception was thrown" — the
+  /// silent-abort paths in [_fastStart] used to read as success.
+  Future<bool> updateStatus(bool isStart) {
     return _coreLifecycleLock.synchronized(() => _updateStatus(isStart));
   }
 
-  Future<void> _updateStatus(bool isStart) async {
+  Future<bool> _updateStatus(bool isStart) async {
     if (isStart) {
       await _fastStart();
       if (globalState.isStart && !_ref.read(runTimeProvider.notifier).isStart) {
         _ref.read(runTimeProvider.notifier).value = 0;
       }
+      return globalState.isStart || _ref.read(runTimeProvider) != null;
     } else {
       await globalState.handleStop();
       clashCore.resetTraffic();
@@ -354,6 +390,7 @@ class AppController {
       _ref.read(totalTrafficProvider.notifier).value = Traffic();
       _ref.read(runTimeProvider.notifier).value = null;
       addCheckIpNumDebounce();
+      return true;
     }
   }
 
@@ -361,6 +398,12 @@ class AppController {
     final currentProfile = _ref.read(currentProfileProvider);
     if (currentProfile == null) {
       commonPrint.warn('Fast start aborted: No active profile configured.');
+      // T647 M7: say why nothing started instead of leaving the
+      // tap looking like a successful start that reverted.
+      globalState.showNotifier(
+        appLocalizations.checkOrAddProfile,
+        kind: ToastKind.error,
+      );
       return;
     }
 
@@ -492,6 +535,7 @@ class AppController {
   }
 
   Future<bool> _needsSetupConfig() async {
+    if (_patchSetupPending) return true;
     if (_setupGeneration != _coreGeneration) {
       return true;
     }
@@ -530,8 +574,7 @@ class AppController {
       value = await configure();
     } catch (err) {
       if (applyFailureMustStopVpn(err) &&
-          (await _isServiceRunning() ||
-              globalState.vpnTransitionUnconfirmed)) {
+          (await _isServiceRunning() || globalState.vpnTransitionUnconfirmed)) {
         await globalState.handleStop();
       }
       rethrow;
@@ -673,6 +716,7 @@ class AppController {
       currentProfileProvider.select((state) => state?.profileLastModified),
     );
     _setupGeneration = _coreGeneration;
+    _patchSetupPending = false;
     return true;
   }
 
@@ -865,29 +909,37 @@ class AppController {
     _ref.read(localNetworkProvider.notifier).value = info;
   }
 
-  Future<void> updateProfile(
+  /// T647 M3: returns whether the downloaded content actually
+  /// changed (file hash before vs after), false when verified
+  /// unchanged, null when an update for this profile is already
+  /// running. Callers report updated vs already-latest from
+  /// this instead of treating every completed download as an
+  /// update. The concurrent call no longer clears isUpdating —
+  /// that killed the first tap's spinner while its download
+  /// was still running, reading as "done".
+  Future<bool?> updateProfile(
     Profile profile, {
     bool validate = true,
     bool applyUnchanged = true,
   }) async {
     if (_updatingProfileIds.contains(profile.id)) {
-      _ref
-          .read(profilesProvider.notifier)
-          .setProfile(profile.copyWith(isUpdating: false));
-      return;
+      return null;
     }
     _updatingProfileIds.add(profile.id);
     try {
       final modified = applyUnchanged
           ? null
           : await profile.profileLastModified;
+      final beforeHash = await _profileFileHash(profile.id);
       final newProfile = await profile.update(validate: validate);
+      final afterHash = await _profileFileHash(profile.id);
+      final changed = beforeHash != afterHash;
       _ref
           .read(profilesProvider.notifier)
           .setProfile(newProfile.copyWith(isUpdating: false));
-      if (profile.id != _ref.read(currentProfileIdProvider)) return;
+      if (profile.id != _ref.read(currentProfileIdProvider)) return changed;
       if (modified != null && modified == await profile.profileLastModified) {
-        return;
+        return changed;
       }
       // T552: arm the one-shot delay test BEFORE queueing the
       // debounced apply. The probe itself must not fire here —
@@ -901,8 +953,19 @@ class AppController {
       // instead of the button sitting idle while the apply lands.
       _ref.read(linkedDelayTestArmProvider.notifier).state = profile.id;
       applyProfileDebounce(silence: true, reason: 'profile-update');
+      return changed;
     } finally {
       _updatingProfileIds.remove(profile.id);
+    }
+  }
+
+  Future<String?> _profileFileHash(String profileId) async {
+    try {
+      final file = File(await appPath.getProfilePath(profileId));
+      if (!await file.exists()) return null;
+      return sha256.convert(await file.readAsBytes()).toString();
+    } on Object {
+      return null;
     }
   }
 
@@ -1621,8 +1684,25 @@ class AppController {
     while (true) {
       _applyDirty = false;
       _applyDirtySilence = true;
-      await _applyProfileOnce(silence: currentSilence, reason: currentReason);
-      if (!_applyDirty) return;
+      Object? failure;
+      StackTrace? failureTrace;
+      try {
+        await _applyProfileOnce(silence: currentSilence, reason: currentReason);
+      } catch (e, st) {
+        failure = e;
+        failureTrace = st;
+      }
+      if (!_applyDirty) {
+        if (failure != null) {
+          Error.throwWithStackTrace(failure, failureTrace!);
+        }
+        return;
+      }
+      // T647 slice1 M1: a queued trailing apply must run even
+      // when the in-flight round failed — otherwise the newest
+      // state silently never lands. The trailing round carries
+      // the latest state, so its outcome supersedes the failed
+      // round's for every coalesced caller.
       currentSilence = _applyDirtySilence;
       currentReason = _applyDirtyReason;
     }

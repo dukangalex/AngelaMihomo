@@ -38,11 +38,10 @@ class _CleanButtonState extends State<CleanButton>
     if (system.isAndroid) AppHaptics.press();
     setState(() => _phase = _CleanPhase.running);
     _spin.repeat();
-    final minDuration = Future<void>.delayed(const Duration(milliseconds: 700));
     String message;
     try {
+      // T647 M11: no artificial minimum spin — done means done.
       message = await onClean();
-      await minDuration;
     } catch (e) {
       globalState.showNotifier(e.toString());
       if (!mounted) return;

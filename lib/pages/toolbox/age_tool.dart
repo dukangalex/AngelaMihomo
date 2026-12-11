@@ -61,10 +61,10 @@ class _AgeToolPageState extends ConsumerState<AgeToolPage> {
     super.dispose();
   }
 
-  void _copy(String text) {
+  Future<void> _copy(String text) async {
     if (text.isEmpty) return;
-    Clipboard.setData(ClipboardData(text: text));
-    context.showNotifier(appLocalizations.copySuccess);
+    await Clipboard.setData(ClipboardData(text: text));
+    if (mounted) context.showNotifier(appLocalizations.copySuccess);
   }
 
   Future<void> _generate() async {
@@ -117,7 +117,13 @@ class _AgeToolPageState extends ConsumerState<AgeToolPage> {
 
   Future<void> _save(String text, String name) async {
     if (text.isEmpty) return;
-    await picker.saveFile(name, Uint8List.fromList(utf8.encode(text)));
+    final saved = await picker.saveFile(
+      name,
+      Uint8List.fromList(utf8.encode(text)),
+    );
+    if (saved != null && mounted) {
+      context.showNotifier(appLocalizations.exportSuccess);
+    }
   }
 
   Future<void> _run(bool encrypt) async {

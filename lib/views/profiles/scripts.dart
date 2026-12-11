@@ -27,8 +27,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
 
-const Duration _kMinLoadingDuration = Duration(seconds: 1);
-
 const _optionIcons = {
   '极简国内外分流模式': Icons.looks_one_outlined,
   '生成地区自动选择组': Icons.auto_mode,
@@ -179,8 +177,15 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
 
   Future<void> _handleSyncScript(String id) async {
     await globalState.appController.safeRun(silence: false, () async {
-      await ref.read(scriptStateProvider.notifier).syncScript(id);
-      globalState.showNotifier(appLocalizations.success);
+      final changed = await ref
+          .read(scriptStateProvider.notifier)
+          .syncScript(id);
+      globalState.showNotifier(
+        changed
+            ? appLocalizations.success
+            : appLocalizations.providerVerifiedLatest(appLocalizations.script),
+        kind: ToastKind.success,
+      );
     });
   }
 
@@ -254,7 +259,9 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
   Future<void> _handleExportManaged() async {
     final script = await _loadManaged();
     if (script == null || !mounted) return;
-    await _handleExportFile(script.copyWith(label: appLocalizations.managedMode));
+    await _handleExportFile(
+      script.copyWith(label: appLocalizations.managedMode),
+    );
   }
 
   Future<void> _handleViewManaged() async {
@@ -868,10 +875,7 @@ class _ScriptSettingsSheet extends ConsumerWidget {
         .read(profilesProvider.notifier)
         .updateProfile(
           profile.id,
-          (p) => profileWithScriptChoice(
-            p,
-            value == _noScript ? null : value,
-          ),
+          (p) => profileWithScriptChoice(p, value == _noScript ? null : value),
         );
   }
 
@@ -1058,20 +1062,28 @@ class __ScriptCustomOptionsSheetState
       );
       ref.read(scriptStateProvider.notifier).setScript(updatedScript);
     }
-    _dirty = false;
     if (mounted) setState(() => _isSaving = true);
+    var applied = false;
     try {
-      final applyFuture = onSave != null
-          ? onSave(Map<String, bool>.from(_options))
-          : ref.read(currentProfileScriptProvider)?.id == widget.script.id
-          ? globalState.appController.applyProfile(silence: true)
-          : Future.value();
-      await Future.wait([applyFuture, Future.delayed(_kMinLoadingDuration)]);
+      // T647 M11: no artificial minimum loading — the spinner
+      // lasts exactly as long as the apply. A failed apply
+      // keeps the sheet open with the edits still dirty
+      // instead of closing as if saved.
+      if (onSave != null) {
+        await onSave(Map<String, bool>.from(_options));
+      } else if (ref.read(currentProfileScriptProvider)?.id ==
+          widget.script.id) {
+        await globalState.appController.applyProfile(silence: true);
+      }
+      applied = true;
+      _dirty = false;
+    } on Object catch (_) {
+      _dirty = true;
     } finally {
       await WidgetsBinding.instance.endOfFrame;
       if (mounted) {
         setState(() => _isSaving = false);
-        if (popSheet) {
+        if (applied && popSheet) {
           Navigator.of(context).pop();
         }
       }
@@ -1593,21 +1605,29 @@ class _GroupSwitchOptionsSheetState
             ),
             cancelable: false,
           );
+          setState(() => _isSaving = false);
         }
         return;
       }
 
-      final applyFuture = globalState.appController.applyProfile(silence: true);
-      await Future.wait([applyFuture, Future.delayed(_kMinLoadingDuration)]);
+      await globalState.appController.applyProfile(silence: true);
 
       _dirty = false;
       _originalOptions = Map<String, bool>.from(validOptions);
-    } finally {
-      await WidgetsBinding.instance.endOfFrame;
       if (mounted) {
         setState(() => _isSaving = false);
         Navigator.of(context).pop();
       }
+    } on Object catch (_) {
+      // T647 M11: apply failed (already notified) — restore the
+      // original switches and keep the sheet open.
+      ref
+          .read(profilesProvider.notifier)
+          .updateProfile(
+            widget.profileId,
+            (state) => state.copyWith(groupSwitches: _originalOptions),
+          );
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 

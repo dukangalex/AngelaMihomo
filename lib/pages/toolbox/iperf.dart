@@ -428,7 +428,19 @@ class _IperfPageState extends ConsumerState<IperfPage>
     setState(() => _serverBusy = true);
     try {
       await clashCore.stopIperfServer();
-    } catch (_) {}
+    } catch (e) {
+      // T647 m10: the server may still hold the port — keep
+      // showing it as running and say the stop failed.
+      commonPrint.warn('stopIperfServer failed: $e');
+      if (mounted) {
+        setState(() => _serverBusy = false);
+        context.showNotifier(
+          appLocalizations.iperfStopFailed,
+          kind: ToastKind.error,
+        );
+      }
+      return;
+    }
     globalState.appController.holdWakelock(false);
     if (!mounted) return;
     setState(() {
@@ -437,9 +449,9 @@ class _IperfPageState extends ConsumerState<IperfPage>
     });
   }
 
-  void _copy(String text) {
-    Clipboard.setData(ClipboardData(text: text));
-    context.showNotifier(appLocalizations.copySuccess);
+  Future<void> _copy(String text) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (mounted) context.showNotifier(appLocalizations.copySuccess);
   }
 
   @override

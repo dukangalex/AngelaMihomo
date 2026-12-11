@@ -24,6 +24,10 @@ class WakelockSwitch extends ConsumerWidget {
       globalState.updateWakelockState(!enabled);
     } catch (e) {
       commonPrint.log('WakeLock toggle error: $e');
+      globalState.showNotifier(
+        appLocalizations.wakelockToggleFailed,
+        kind: ToastKind.error,
+      );
     }
   }
 

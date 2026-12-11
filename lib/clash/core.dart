@@ -395,12 +395,15 @@ class ClashCore {
     _forget(clashInterface.setForeground(value), 'setForeground');
   }
 
-  void closeConnection(String id) {
-    _forget(clashInterface.closeConnection(id), 'closeConnection');
+  // T647 M6: close/clear/flush return the core's bool so the
+  // UI can tell a real close from a refused one instead of
+  // fire-and-forget.
+  Future<bool> closeConnection(String id) async {
+    return await clashInterface.closeConnection(id);
   }
 
-  Future<void> closeConnections() async {
-    await clashInterface.closeConnections();
+  Future<bool> closeConnections() async {
+    return await clashInterface.closeConnections();
   }
 
   Future<void> closeGroupConnections(String groupName) async {
@@ -992,8 +995,8 @@ class ClashCore {
     }
   }
 
-  void clearLogs() {
-    _forget(clashInterface.clearLogs(), 'clearLogs');
+  Future<bool> clearLogs() async {
+    return await clashInterface.clearLogs();
   }
 
   Future<List<TrackerInfo>> getRequests() async {
@@ -1020,8 +1023,8 @@ class ClashCore {
     clashInterface.stopTrackRequests();
   }
 
-  void clearRequests() {
-    _forget(clashInterface.clearRequests(), 'clearRequests');
+  Future<bool> clearRequests() async {
+    return await clashInterface.clearRequests();
   }
 
   Future<void> requestGc({
@@ -1034,12 +1037,12 @@ class ClashCore {
     );
   }
 
-  Future<void> flushFakeIP() async {
-    await clashInterface.flushFakeIP();
+  Future<bool> flushFakeIP() async {
+    return await clashInterface.flushFakeIP();
   }
 
-  Future<void> flushDnsCache() async {
-    await clashInterface.flushDnsCache();
+  Future<bool> flushDnsCache() async {
+    return await clashInterface.flushDnsCache();
   }
 
   Future<Map<String, String>> generateAgeKeyPair({bool hybrid = false}) {

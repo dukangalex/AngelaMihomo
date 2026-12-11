@@ -361,6 +361,8 @@ class ApplicationState extends ConsumerState<Application>
       _autoUpdateProfilesTaskTimer = null;
       _autoUpdateDataTaskTimer?.cancel();
       _autoUpdateDataTaskTimer = null;
+      _autoUpdateDataFirstRunTimer?.cancel();
+      _autoUpdateDataFirstRunTimer = null;
       return;
     }
     if (_autoUpdateGroupTaskTimer == null) {
@@ -396,8 +398,16 @@ class ApplicationState extends ConsumerState<Application>
   /// task above. Both services record their own outcomes and never
   /// throw; the guards here keep a not-yet-initialized controller
   /// from turning the tick into an error.
+  Timer? _autoUpdateDataFirstRunTimer;
+  bool _dataAutoUpdateInFlight = false;
+
   void _autoUpdateDataTask() {
-    Future.delayed(
+    // T647 slice1 M5: the first run is a cancellable Timer, not a
+    // bare Future.delayed — backgrounding cancels it, and rapid
+    // foreground cycles cannot stack up delayed callbacks that
+    // all pass the backoff gate before any failure is recorded.
+    _autoUpdateDataFirstRunTimer?.cancel();
+    _autoUpdateDataFirstRunTimer = Timer(
       const Duration(seconds: 30),
       () => unawaited(_runDataAutoUpdate()),
     );
@@ -408,6 +418,16 @@ class ApplicationState extends ConsumerState<Application>
   }
 
   Future<void> _runDataAutoUpdate() async {
+    if (_dataAutoUpdateInFlight) return;
+    _dataAutoUpdateInFlight = true;
+    try {
+      await _runDataAutoUpdateOnce();
+    } finally {
+      _dataAutoUpdateInFlight = false;
+    }
+  }
+
+  Future<void> _runDataAutoUpdateOnce() async {
     if (!globalState.isInit) return;
     if (!globalState.config.appSetting.dataAutoUpdate) return;
     // T614: this pass is re-armed on every background→foreground

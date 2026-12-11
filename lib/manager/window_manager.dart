@@ -173,8 +173,20 @@ class _WindowContainerState extends ConsumerState<WindowManager>
       appSettingProvider.select((state) => state.autoLaunch),
       (prev, next) {
         if (prev != next) {
-          debouncer.call(FunctionTag.autoLaunch, () {
-            autoLaunch?.updateStatus(next);
+          debouncer.call(FunctionTag.autoLaunch, () async {
+            final ok = await autoLaunch?.updateStatus(next) ?? true;
+            if (!ok && ref.read(appSettingProvider).autoLaunch == next) {
+              // T647 M9: roll back to the actual OS state and
+              // say so; the rollback re-enters this listener
+              // with the actual value, which reconciles clean.
+              ref
+                  .read(appSettingProvider.notifier)
+                  .updateState((state) => state.copyWith(autoLaunch: !next));
+              globalState.showNotifier(
+                appLocalizations.autoLaunchFailed,
+                kind: ToastKind.error,
+              );
+            }
           });
         }
       },

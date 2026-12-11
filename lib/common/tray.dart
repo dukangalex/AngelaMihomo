@@ -433,6 +433,7 @@ class Tray {
         '\$env:https_proxy="$url"\n'
         '\$env:all_proxy="$url"';
     await Clipboard.setData(ClipboardData(text: cmd));
+    globalState.showNotifier(appLocalizations.copySuccess);
   }
 
   Future<void> _copyEnvCmd(int port) async {
@@ -442,6 +443,7 @@ class Tray {
         'set https_proxy=$url\n'
         'set all_proxy=$url';
     await Clipboard.setData(ClipboardData(text: cmd));
+    globalState.showNotifier(appLocalizations.copySuccess);
   }
 
   Future<void> _copyEnvBash(int port) async {
@@ -451,6 +453,7 @@ class Tray {
         'export https_proxy=$url\n'
         'export all_proxy=$url';
     await Clipboard.setData(ClipboardData(text: cmd));
+    globalState.showNotifier(appLocalizations.copySuccess);
   }
 
   Future<void> _copyEnvFish(int port) async {
@@ -460,29 +463,29 @@ class Tray {
         'set -gx https_proxy $url\n'
         'set -gx all_proxy $url';
     await Clipboard.setData(ClipboardData(text: cmd));
+    globalState.showNotifier(appLocalizations.copySuccess);
   }
 
   Future<void> _toggleWakelock(bool currentEnabled) async {
     try {
+      // T647 M9: flip the reported state only after the OS
+      // call actually succeeded; a failure keeps the old state
+      // and says so.
       if (currentEnabled) {
-        try {
-          await WakelockPlus.disable();
-        } catch (e) {
-          commonPrint.warn('WakeLock disable OS error: $e');
-        }
+        await WakelockPlus.disable();
         globalState.appController.stopWakelockAutoRecovery();
       } else {
-        try {
-          await WakelockPlus.enable();
-        } catch (e) {
-          commonPrint.warn('WakeLock enable OS error: $e');
-        }
+        await WakelockPlus.enable();
         globalState.appController.startWakelockAutoRecovery();
       }
       globalState.updateWakelockState(!currentEnabled);
       await globalState.appController.updateTray();
     } catch (e) {
       commonPrint.warn('WakeLock toggle error: $e');
+      globalState.showNotifier(
+        appLocalizations.wakelockToggleFailed,
+        kind: ToastKind.error,
+      );
     }
   }
 
