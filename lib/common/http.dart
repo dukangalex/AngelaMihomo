@@ -85,10 +85,22 @@ class AngelaHttpOverrides extends HttpOverrides {
     return 'PROXY localhost:$mixedPort';
   }
 
+  /// Whether the core is running right now. Before app state
+  /// is initialized (early startup, unit tests) the core is by
+  /// definition not running, so the fail-closed directives
+  /// above apply instead of a late-initialization crash.
+  static bool get _coreRunning {
+    try {
+      return globalState.appState.runTime != null;
+    } on Error {
+      return false;
+    }
+  }
+
   static String handleFindProxy(Uri url) {
     return proxyDirective(
       url: url,
-      coreRunning: globalState.appState.runTime != null,
+      coreRunning: _coreRunning,
       mixedPort: globalState.config.patchClashConfig.mixedPort,
     );
   }
@@ -115,7 +127,7 @@ class AngelaHttpOverrides extends HttpOverrides {
   static String handleFindProxyForBootstrap(Uri url) {
     return bootstrapProxyDirective(
       url: url,
-      coreRunning: globalState.appState.runTime != null,
+      coreRunning: _coreRunning,
       mixedPort: globalState.config.patchClashConfig.mixedPort,
     );
   }
@@ -124,8 +136,7 @@ class AngelaHttpOverrides extends HttpOverrides {
   /// right now (core down, remote host), so the caller can log
   /// the exception explicitly instead of silently.
   static bool bootstrapFetchIsDirect(Uri url) {
-    return globalState.appState.runTime == null &&
-        !_isLocalNetwork(url.host);
+    return !_coreRunning && !_isLocalNetwork(url.host);
   }
 
   @override
