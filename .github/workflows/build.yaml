@@ -260,6 +260,15 @@ jobs:
       # ARM64 legs therefore skip the action and install the same pinned
       # 3.47.7 from the official git repository instead; the Flutter tool
       # bootstraps the arm64 Dart SDK and engine artifacts on first run.
+      # flutter-action's setup.sh shells out to unzip, which
+      # the windows-2022 image does not provide; a cache miss
+      # then fails the leg with exit 127 (full-matrix run
+      # 48870652944, both windows amd64 legs). Same fix as
+      # the regression desktop legs.
+      - name: Install unzip (Windows)
+        if: matrix.platform == 'windows' && matrix.arch != 'arm64'
+        shell: pwsh
+        run: choco install unzip -y --no-progress
       - name: Setup Flutter
         if: ${{ !(matrix.arch == 'arm64' && (matrix.platform == 'windows' || matrix.platform == 'linux')) }}
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
