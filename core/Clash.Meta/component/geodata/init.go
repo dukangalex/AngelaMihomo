@@ -77,6 +77,11 @@ func SetASNUrl(url string) {
 // it. The transport behavior itself is covered in component/http tests.
 var downloadTunnelRequired = true
 
+// maxGeoDownloadBytes caps a buffered geo payload. A variable
+// only so tests can exercise the oversize path without a
+// 128 MiB fixture.
+var maxGeoDownloadBytes int64 = 128 << 20
+
 func downloadToPath(url string, path string) (err error) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second*90)
 	defer cancel()
@@ -89,6 +94,12 @@ func downloadToPath(url string, path string) (err error) {
 		return
 	}
 	defer resp.Body.Close()
+	// Second-pass audit: an HTTP error page is not a geo payload.
+	// Without this check a 404/500 body was renamed into place and
+	// Init* then treated the file as complete.
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return fmt.Errorf("download %s: HTTP %d", url, resp.StatusCode)
+	}
 
 	// T612 vendored patch (registered in core/VENDORED_PATCHES.md): copy
 	// into a temp file in the same directory and rename it into place only
@@ -109,10 +120,17 @@ func downloadToPath(url string, path string) (err error) {
 	// its signed sibling manifest before it lands; custom sources
 	// are logged unsigned. The temp+rename discipline above is
 	// unchanged.
-	data, err := io.ReadAll(io.LimitReader(resp.Body, 128<<20))
+	// Limit+1: a payload past the cap must fail loudly, never
+	// land silently truncated (chunked responses carry no
+	// Content-Length to catch it below).
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxGeoDownloadBytes+1))
 	if err != nil {
 		tmpFile.Close()
 		return err
+	}
+	if int64(len(data)) > maxGeoDownloadBytes {
+		tmpFile.Close()
+		return fmt.Errorf("download %s exceeds %d byte limit", url, maxGeoDownloadBytes)
 	}
 	if resp.ContentLength >= 0 && int64(len(data)) < resp.ContentLength {
 		tmpFile.Close()
@@ -126,6 +144,9 @@ func downloadToPath(url string, path string) (err error) {
 			return nil, merr
 		}
 		defer mresp.Body.Close()
+		if mresp.StatusCode < 200 || mresp.StatusCode >= 300 {
+			return nil, fmt.Errorf("HTTP %d", mresp.StatusCode)
+		}
 		return io.ReadAll(io.LimitReader(mresp.Body, 4<<20))
 	})
 	if err != nil {
