@@ -303,7 +303,7 @@ void main() {
     }
 
     for (final brightness in Brightness.values) {
-      testWidgets('proxies page (${brightness.name})', (tester) async {
+      testWidgets('proxies page (${brightness.name})', tags: ['golden'], (tester) async {
         await _loadFonts(tester);
         seedGlobalState(brightness);
         final def = resolveZodiacTheme('sagittarius');
@@ -346,7 +346,7 @@ void main() {
         );
       });
 
-      testWidgets('profiles item (${brightness.name})', (tester) async {
+      testWidgets('profiles item (${brightness.name})', tags: ['golden'], (tester) async {
         await _loadFonts(tester);
         seedGlobalState(brightness);
         final def = resolveZodiacTheme('sagittarius');

@@ -106,6 +106,9 @@ jobs:
         if: matrix.os == 'windows-2022'
         shell: pwsh
         run: choco install unzip -y --no-progress
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: '1.99.1'
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
@@ -115,8 +118,16 @@ jobs:
       - name: Run Flutter tests
         shell: bash
         run: |
+          # Editor tests load the code_forge native library from
+          # target/release (same build the Linux leg runs via
+          # tools/check-regressions.sh).
+          cargo build --locked --release --manifest-path plugins/code_forge/rust/Cargo.toml
           flutter pub get --enforce-lockfile
-          flutter test --no-pub --concurrency=1 --reporter expanded --exclude-tags bench
+          # Golden references are Linux-rendered; font rasterisation
+          # differs per OS (Windows: up to 4% pixel diff on the
+          # preview-menu golden), so goldens stay Linux-only and
+          # every behavioural test runs here.
+          flutter test --no-pub --concurrency=1 --reporter expanded --exclude-tags "bench || golden"
 
   core:
     name: Go core regressions

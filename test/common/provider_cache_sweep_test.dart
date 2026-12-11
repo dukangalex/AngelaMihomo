@@ -175,10 +175,10 @@ void main() {
       // The md5 names are the core's own derivation
       // (providerFilePath): md5 of the provider URL.
       expect(paths, {
-        '/data/profiles/providers/42/proxies/'
-            '3dd403f32a12bab6123243ae838133fb',
-        '/data/profiles/providers/42/rules/'
-            'a14446282dba250d073427778acf560b',
+        p.join('/data/profiles/providers', '42', 'proxies',
+            '3dd403f32a12bab6123243ae838133fb'),
+        p.join('/data/profiles/providers', '42', 'rules',
+            'a14446282dba250d073427778acf560b'),
       });
     });
 

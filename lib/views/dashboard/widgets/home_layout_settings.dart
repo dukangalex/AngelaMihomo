@@ -248,11 +248,29 @@ class HomeLayoutSettingsView extends ConsumerWidget {
     final name = 'home_background_${DateTime.now().microsecondsSinceEpoch}$ext';
     final previous = ref.read(appSettingProvider).homeBackgroundName;
     await File(picked.path).copy(p.join(dir.path, name));
-    if (previous != null && previous != name) {
-      final old = File(p.join(dir.path, previous));
-      if (await old.exists()) await old.delete();
-    }
+    // Switch first, delete after: on Windows the previous
+    // file is still open by the displayed FileImage, and
+    // deleting it before the switch threw, aborting the
+    // whole pick (state never updated, both files left
+    // behind — caught by the Windows test leg).
     _update(ref, (s) => s.copyWith(homeBackgroundName: name));
+    if (previous != null && previous != name) {
+      await _deleteStoredBackground(dir.path, previous);
+    }
+  }
+
+  /// Best-effort removal of a stored background copy. A
+  /// file the image cache still holds open (Windows)
+  /// must not fail the pick/clear that replaced it; the
+  /// orphan is unreferenced and the next pick's cleanup
+  /// or a clear removes it once released.
+  Future<void> _deleteStoredBackground(String dirPath, String name) async {
+    try {
+      final file = File(p.join(dirPath, name));
+      if (await file.exists()) await file.delete();
+    } catch (_) {
+      // Unreferenced orphan; never block the setting change.
+    }
   }
 
   /// Clears the custom background: deletes the
@@ -263,8 +281,7 @@ class HomeLayoutSettingsView extends ConsumerWidget {
     _update(ref, (s) => s.copyWith(homeBackgroundName: null));
     if (name != null) {
       final dir = await appPath.dataDir.future;
-      final file = File(p.join(dir.path, name));
-      if (await file.exists()) await file.delete();
+      await _deleteStoredBackground(dir.path, name);
     }
   }
 }
