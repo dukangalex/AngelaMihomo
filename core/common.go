@@ -684,12 +684,23 @@ func setupSkipHealthy() bool {
 	if currentConfig == nil {
 		return false
 	}
-	if !isRunning {
-		// Nothing is serving yet; the setup must run so the
-		// following startListener has listeners to raise.
-		return false
+	// Seeded rule-set targets must still exist: the skip
+	// bypasses preload, so a deleted seeded file would stay
+	// deleted behind an applied=true report.
+	if currentRawConfig != nil {
+		for _, paths := range collectBundledRuleSetTargets(currentRawConfig, false) {
+			for _, target := range paths {
+				if _, err := os.Stat(target); err != nil {
+					return false
+				}
+			}
+		}
 	}
-	if currentConfig.General.Tun.Enable {
+	// A stopped core is not unhealthy: setup-before-start is
+	// the normal flow and startListener raises listeners from
+	// the applied config. The dead-runtime case is claiming
+	// to run while the TUN does not exist.
+	if isRunning && currentConfig.General.Tun.Enable {
 		if platformTunRunning != nil {
 			if !platformTunRunning() {
 				return false
