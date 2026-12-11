@@ -184,70 +184,90 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m71(name) => "${name} به‌روز شد";
 
-  static String m72(count) => "${count} ارائه‌دهنده";
+  static String m72(name) => "${name} از قبل به‌روز است";
 
-  static String m73(count) => "ارائه‌دهنده‌ها به‌روز شدند (${count})";
+  static String m73(count) => "${count} ارائه‌دهنده";
 
-  static String m74(count) => "مجموعه‌های پروکسی به‌روز شدند (${count})";
+  static String m74(count) => "ارائه‌دهنده‌ها به‌روز شدند (${count})";
 
-  static String m75(count) => "مجموعه‌های قانون به‌روز شدند (${count})";
+  static String m75(count) => "مجموعه‌های پروکسی به‌روز شدند (${count})";
 
-  static String m76(terms) =>
+  static String m76(count) => "مجموعه‌های قانون به‌روز شدند (${count})";
+
+  static String m77(changed, verified) =>
+      "${changed} ارائه‌دهنده به‌روز شد، ${verified} مورد به‌روز بررسی شد";
+
+  static String m78(changed, verified) =>
+      "${changed} مجموعه پروکسی به‌روز شد، ${verified} مورد به‌روز بررسی شد";
+
+  static String m79(changed, verified) =>
+      "${changed} مجموعه قانون به‌روز شد، ${verified} مورد به‌روز بررسی شد";
+
+  static String m80(count) => "${count} ارائه‌دهنده بررسی شد، همه به‌روزند";
+
+  static String m81(count) => "${count} مجموعه پروکسی بررسی شد، همه به‌روزند";
+
+  static String m82(count) => "${count} مجموعه قانون بررسی شد، همه به‌روزند";
+
+  static String m83(terms) =>
       "یک دستگاه WARP جدید در Cloudflare ثبت می‌شود. با ادامه، ${terms} را می‌پذیرید.";
 
-  static String m77(count) => "افزودن ${count}";
+  static String m84(count) => "افزودن ${count}";
 
-  static String m78(count) => "حذف ${count}";
+  static String m85(count) => "حذف ${count}";
 
-  static String m79(index, time) => "تفکیک با قانون #${index} · ${time} ms";
+  static String m86(index, time) => "تفکیک با قانون #${index} · ${time} ms";
 
-  static String m80(ips) => "تطبیق Hosts: ${ips}";
+  static String m87(ips) => "تطبیق Hosts: ${ips}";
 
-  static String m81(total, index) => "${total} قانون، تطبیق با #${index}";
+  static String m88(total, index) => "${total} قانون، تطبیق با #${index}";
 
-  static String m82(total) => "${total} قانون";
+  static String m89(total) => "${total} قانون";
 
-  static String m83(count) => "${count} قانون";
+  static String m90(count) => "${count} قانون";
 
-  static String m84(count, group) =>
+  static String m91(count, group) =>
       "${count} قانون، در گروه ${group} گنجانده شده";
 
-  static String m85(name) =>
+  static String m92(name) =>
       "بارگذاری انجام نشد: نمایه به مجموعه‌قواعد «${name}» ارجاع می‌دهد، اما پیکربندی نهایی این مجموعه‌قواعد را ندارد و هسته نمی‌تواند آن را بارگذاری کند. راه‌حل: ① اگر این ارجاع در خود اشتراک است، از ارائه‌دهنده پیکربندی کاملی بخواهید که بخش rule-providers را کامل داشته باشد، یا نمایهٔ کامل دیگری وارد کنید؛ ② ممکن است ارجاعی باقی‌مانده در تنظیمات DNS باشد — به «بیشتر → تنظیمات هسته → DNS» بروید، fake-ip-filter و nameserver-policy را بررسی کنید، 항목‌های دارای «${name}» را حذف کنید و دوباره تلاش کنید.";
 
-  static String m86(count) => "${count} مورد انتخاب شده";
-
-  static String m87(reason) =>
-      "شروع یا توقف سرویس انجام نشد. دلیل: ${reason}. راه‌حل: اگر در دلیل آمده دریچه (پورت) در حال استفاده است، برنامهٔ پروکسی دیگری را که از آن دریچه استفاده می‌کند ببندید یا در «بیشتر → تنظیمات هسته → عمومی» دریچهٔ دیگری انتخاب کنید؛ اگر دلیل مربوط به نمایه است، به نمایه‌ای بروید که بدون خطا وارد می‌شود؛ اگر باز هم نشد، برنامه را کاملاً ببندید و دوباره باز کنید.";
-
-  static String m88(count) =>
-      "حالت چندرشته از ${count} اتصال موازی برای اشباع پهنای باند استفاده می‌کند";
-
-  static String m89(provider) =>
-      "ممکن است خروجی تست سرعت ${provider} را مسدود کند. منبع تست یا خروجی را تغییر دهید.";
-
-  static String m90(protocol, fallback) =>
-      "${protocol} در دسترس نیست، به ${fallback} بازگشت";
-
-  static String m91(count) => "${count} اتصال";
-
-  static String m92(provider) => "تغییر به ${provider}";
-
-  static String m93(error) =>
-      "نتوانستیم تأیید کنیم این تنظیمات روی پروفایل کنونی اعمال شده‌اند: ${error}";
+  static String m93(count) => "${count} مورد انتخاب شده";
 
   static String m94(reason) =>
+      "شروع یا توقف سرویس انجام نشد. دلیل: ${reason}. راه‌حل: اگر در دلیل آمده دریچه (پورت) در حال استفاده است، برنامهٔ پروکسی دیگری را که از آن دریچه استفاده می‌کند ببندید یا در «بیشتر → تنظیمات هسته → عمومی» دریچهٔ دیگری انتخاب کنید؛ اگر دلیل مربوط به نمایه است، به نمایه‌ای بروید که بدون خطا وارد می‌شود؛ اگر باز هم نشد، برنامه را کاملاً ببندید و دوباره باز کنید.";
+
+  static String m95(count) =>
+      "حالت چندرشته از ${count} اتصال موازی برای اشباع پهنای باند استفاده می‌کند";
+
+  static String m96(provider) =>
+      "ممکن است خروجی تست سرعت ${provider} را مسدود کند. منبع تست یا خروجی را تغییر دهید.";
+
+  static String m97(protocol, fallback) =>
+      "${protocol} در دسترس نیست، به ${fallback} بازگشت";
+
+  static String m98(count) => "${count} اتصال";
+
+  static String m99(provider) => "تغییر به ${provider}";
+
+  static String m100(error) =>
+      "نتوانستیم تأیید کنیم این تنظیمات روی پروفایل کنونی اعمال شده‌اند: ${error}";
+
+  static String m101(reason) =>
       "دانلود به‌روزرسانی ناموفق بود. دلیل: ${reason}. چه باید کرد: شبکه را بررسی کنید و از بخش بررسی به‌روزرسانی دوباره تلاش کنید؛ اگر باز هم نشد، بسته را از صفحه انتشار GitHub دانلود کنید.";
 
-  static String m95(reason) =>
+  static String m102(reason) =>
       "نصب‌کننده اجرا نشد. دلیل: ${reason}. چه باید کرد: فایل دانلودشده را خودتان از پوشه حافظه پنهان برنامه باز کنید، یا بسته را از صفحه انتشار GitHub دانلود و دستی نصب کنید.";
 
-  static String m96(success, failed) =>
+  static String m103(success, failed) =>
       "به‌روزرسانی تمام شد: ${success} موفق، ${failed} ناموفق";
 
-  static String m97(label) => "${label} باید یک URL معتبر باشد";
+  static String m104(changed, verified, failed) =>
+      "به‌روزرسانی تمام شد: ${changed} به‌روز، ${verified} بررسی‌شده به‌روز، ${failed} ناموفق";
 
-  static String m98(count) => "${Intl.plural(count, other: 'سال')}";
+  static String m105(label) => "${label} باید یک URL معتبر باشد";
+
+  static String m106(count) => "${Intl.plural(count, other: 'سال')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -2607,8 +2627,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "project": MessageLookupByLibrary.simpleMessage("پروژه"),
     "projectLinks": MessageLookupByLibrary.simpleMessage("پیوندهای پروژه"),
     "providerUpdated": m71,
+    "providerVerifiedLatest": m72,
     "providers": MessageLookupByLibrary.simpleMessage("ارائه‌دهندگان"),
-    "providersCount": m72,
+    "providersCount": m73,
     "providersNoneToUpdate": MessageLookupByLibrary.simpleMessage(
       "ارائه‌دهنده‌ای برای به‌روزرسانی نیست",
     ),
@@ -2618,9 +2639,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "providersNoneToUpdateRule": MessageLookupByLibrary.simpleMessage(
       "مجموعه قانونی برای به‌روزرسانی نیست",
     ),
-    "providersUpdated": m73,
-    "providersUpdatedProxy": m74,
-    "providersUpdatedRule": m75,
+    "providersUpdated": m74,
+    "providersUpdatedProxy": m75,
+    "providersUpdatedRule": m76,
+    "providersUpdatedVerified": m77,
+    "providersUpdatedVerifiedProxy": m78,
+    "providersUpdatedVerifiedRule": m79,
+    "providersVerified": m80,
+    "providersVerifiedProxy": m81,
+    "providersVerifiedRule": m82,
     "provinceAndCity": MessageLookupByLibrary.simpleMessage("استان / شهر"),
     "proxies": MessageLookupByLibrary.simpleMessage("پروکسی‌ها"),
     "proxiesCount": MessageLookupByLibrary.simpleMessage("گره‌های پروکسی"),
@@ -2732,7 +2759,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "registerWarpFailed": MessageLookupByLibrary.simpleMessage(
       "ثبت WARP ناموفق بود",
     ),
-    "registerWarpTip": m76,
+    "registerWarpTip": m83,
     "regularNode": MessageLookupByLibrary.simpleMessage("گره عادی"),
     "regularNodeDesc": MessageLookupByLibrary.simpleMessage(
       "مستقیماً متصل و به گروه‌های پراکسی انتخاب‌شده افزوده می‌شود",
@@ -2829,7 +2856,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "rotatingCircle": MessageLookupByLibrary.simpleMessage("چرخش تک‌دایره"),
     "rotatingPlain": MessageLookupByLibrary.simpleMessage("صفحه چرخان"),
-    "routeAddCount": m77,
+    "routeAddCount": m84,
     "routeCategoryAi": MessageLookupByLibrary.simpleMessage("هوش مصنوعی"),
     "routeCategoryDeveloper": MessageLookupByLibrary.simpleMessage(
       "ابزار توسعه",
@@ -2846,7 +2873,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "routeNameInvalid": MessageLookupByLibrary.simpleMessage(
       "نام نمی‌تواند شامل ویرگول یا شکست خط باشد",
     ),
-    "routeRemoveCount": m78,
+    "routeRemoveCount": m85,
     "routeTarget": MessageLookupByLibrary.simpleMessage("خروجی پیش‌فرض"),
     "routeTrace": MessageLookupByLibrary.simpleMessage("ردیابی مسیر"),
     "routeTraceChain": MessageLookupByLibrary.simpleMessage("زنجیره پروکسی"),
@@ -2860,7 +2887,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "ردیابی روند解析 و مسیریابی دامنه",
     ),
     "routeTraceDns": MessageLookupByLibrary.simpleMessage("تفکیک DNS"),
-    "routeTraceDnsBy": m79,
+    "routeTraceDnsBy": m86,
     "routeTraceDnsIp": MessageLookupByLibrary.simpleMessage(
       "هدف IP است و نیازی به تفکیک نیست",
     ),
@@ -2869,7 +2896,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "routeTraceFinal": MessageLookupByLibrary.simpleMessage("خروجی نهایی"),
     "routeTraceHint": MessageLookupByLibrary.simpleMessage("دامنه، IP یا آدرس"),
-    "routeTraceHostsHit": m80,
+    "routeTraceHostsHit": m87,
     "routeTraceInput": MessageLookupByLibrary.simpleMessage("هدف"),
     "routeTraceModeDirect": MessageLookupByLibrary.simpleMessage(
       "حالت مستقیم: همه ترافیک مستقیم",
@@ -2881,8 +2908,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "هیچ قانونی تطبیق نیافت؛ DIRECT استفاده می‌شود",
     ),
     "routeTraceRules": MessageLookupByLibrary.simpleMessage("تطبیق قوانین"),
-    "routeTraceRulesSummary": m81,
-    "routeTraceRulesTotal": m82,
+    "routeTraceRulesSummary": m88,
+    "routeTraceRulesTotal": m89,
     "routeTraceSkipMissing": MessageLookupByLibrary.simpleMessage(
       "رد شد؛ مقصد پیدا نشد",
     ),
@@ -2906,8 +2933,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "نمایش قوانین بررسی‌شده",
     ),
     "rule": MessageLookupByLibrary.simpleMessage("قوانین"),
-    "ruleCount": m83,
-    "ruleCountIncluded": m84,
+    "ruleCount": m90,
+    "ruleCountIncluded": m91,
     "ruleHits": MessageLookupByLibrary.simpleMessage("تطابق قوانین"),
     "ruleName": MessageLookupByLibrary.simpleMessage("نام قانون"),
     "ruleProviders": MessageLookupByLibrary.simpleMessage(
@@ -2917,7 +2944,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleSetFileMismatch": MessageLookupByLibrary.simpleMessage(
       "فایل دریافت‌شده برای این مجموعه‌قوانین با نوع اعلام‌شده در پروفایل مطابقت ندارد. معمولاً فایل ساخته‌شده توسط اشتراک یا سرویس مبدل مشکل دارد. راه‌حل: به منبع اطلاع دهید یا منبع را عوض کرده و دوباره همگام‌سازی کنید.",
     ),
-    "ruleSetMissing": m85,
+    "ruleSetMissing": m92,
     "ruleSets": MessageLookupByLibrary.simpleMessage("مجموعه‌های قوانین"),
     "ruleSort": MessageLookupByLibrary.simpleMessage("ترتیب قوانین"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("مقصد قانون"),
@@ -2984,12 +3011,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "selectIcon": MessageLookupByLibrary.simpleMessage("انتخاب نماد"),
     "selected": MessageLookupByLibrary.simpleMessage("انتخاب شده"),
-    "selectedCountTitle": m86,
+    "selectedCountTitle": m93,
     "serviceReady": MessageLookupByLibrary.simpleMessage("سرویس آماده است"),
     "serviceRunning": MessageLookupByLibrary.simpleMessage(
       "سرویس در حال اجرا است",
     ),
-    "serviceStartStopFailed": m87,
+    "serviceStartStopFailed": m94,
     "setcapFailedFallback": MessageLookupByLibrary.simpleMessage(
       "اعطای قابلیت‌های فایل ممکن نشد؛ به setuid بازگشت داده شد",
     ),
@@ -3091,7 +3118,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "speedTestConnecting": MessageLookupByLibrary.simpleMessage("در حال اتصال"),
     "speedTestConnections": MessageLookupByLibrary.simpleMessage("اتصالات"),
-    "speedTestConnectionsDesc": m88,
+    "speedTestConnectionsDesc": m95,
     "speedTestCoreStopped": MessageLookupByLibrary.simpleMessage(
       "فعال نیست · تست مستقیم",
     ),
@@ -3103,7 +3130,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestErrorBlocked": MessageLookupByLibrary.simpleMessage(
       "تست سرعت در دسترس نیست",
     ),
-    "speedTestErrorBlockedDesc": m89,
+    "speedTestErrorBlockedDesc": m96,
     "speedTestErrorNetworkDesc": MessageLookupByLibrary.simpleMessage(
       "در دسترس بودن خروجی را بررسی و دوباره تلاش کنید.",
     ),
@@ -3146,7 +3173,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestProtocolDesc": MessageLookupByLibrary.simpleMessage(
       "HTTP/3 روی QUIC (UDP) اجرا می‌شود؛ اگر در دسترس نباشد به HTTP/2 و اگر HTTP/2 هم نباشد به HTTP/1.1 بازمی‌گردد",
     ),
-    "speedTestProtocolFallback": m90,
+    "speedTestProtocolFallback": m97,
     "speedTestQuality": MessageLookupByLibrary.simpleMessage("کیفیت شبکه"),
     "speedTestReady": MessageLookupByLibrary.simpleMessage("آماده"),
     "speedTestRealtime": MessageLookupByLibrary.simpleMessage("سرعت لحظه‌ای"),
@@ -3159,8 +3186,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestSettings": MessageLookupByLibrary.simpleMessage("تنظیمات تست"),
     "speedTestSingleThread": MessageLookupByLibrary.simpleMessage("تک‌رشته"),
     "speedTestStart": MessageLookupByLibrary.simpleMessage("شروع تست"),
-    "speedTestStreams": m91,
-    "speedTestSwitchProvider": m92,
+    "speedTestStreams": m98,
+    "speedTestSwitchProvider": m99,
     "speedTestUseSystemDns": MessageLookupByLibrary.simpleMessage(
       "تفکیک با DNS سیستم",
     ),
@@ -3229,7 +3256,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemExplicitApplyState": MessageLookupByLibrary.simpleMessage(
       "اعمال تنظیمات تأیید نشد",
     ),
-    "systemExplicitApplyUnconfirmed": m93,
+    "systemExplicitApplyUnconfirmed": m100,
     "systemExplicitBlockAds": MessageLookupByLibrary.simpleMessage(
       "مسدودکردن تبلیغات",
     ),
@@ -3592,12 +3619,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("بدون نام"),
     "unpin": MessageLookupByLibrary.simpleMessage("برداشتن پین"),
     "update": MessageLookupByLibrary.simpleMessage("بروزرسانی"),
-    "updateDownloadFailedReason": m94,
+    "updateDownloadFailedReason": m101,
     "updateDownloading": MessageLookupByLibrary.simpleMessage(
       "در حال دانلود به‌روزرسانی",
     ),
-    "updateInstallLaunchFailed": m95,
-    "updatePartialSummary": m96,
+    "updateInstallLaunchFailed": m102,
+    "updatePartialSummary": m103,
+    "updatePartialSummaryDetailed": m104,
     "updateTime": MessageLookupByLibrary.simpleMessage("زمان به‌روزرسانی"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
       "با این حال با مرورگر دانلود شود",
@@ -3623,7 +3651,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "urlDesc": MessageLookupByLibrary.simpleMessage(
       "دریافت پروفایل از طریق آدرس URL",
     ),
-    "urlTip": m97,
+    "urlTip": m105,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("انقضا"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("باقی‌مانده"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("سبک نمایش مصرف"),
@@ -3703,7 +3731,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "سیستم فایل از قابلیت‌های فایل (xattr) پشتیبانی نمی‌کند؛ به setuid بازگشت داده شد",
     ),
-    "years": m98,
+    "years": m106,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage("تقویت DNS زیگیسک"),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
       "DNS سیستمی را بر پایه برنامه تقسیم کنید و حافظه‌های نهان حل‌کننده را جدا کنید. به روت و Zygisk Next (یا Zygisk توکار Magisk) با ماژول تقویت نصب‌شده نیاز دارد.",

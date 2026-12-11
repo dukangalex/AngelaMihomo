@@ -135,6 +135,32 @@ the T619 no-stamp rule made the feedback look fake.
 - Tests: `component/resource/fetcher_test.go`
   (`TestFetcherManualUpdateStampsUnchanged`).
 
+### T644 — manual update reports changed vs verified (2026-12-10)
+
+Device feedback: manual rule update finished instantly yet
+claimed "40 rule sets updated" — seeded sets only verified
+locally against the bundle (T609 pinned them as file
+providers), so the copy overclaimed and freshness was frozen
+at the shipped bundle.
+
+- `adapter/provider/provider.go`, `rules/provider/provider.go`
+  — `ManualUpdate()` now returns `(changed bool, error)` from
+  the fetcher's same-content flag (covers local verify, HTTP
+  304, and identical downloads).
+- `hub/route/provider.go` — API manual path adapted.
+- App bridge (`core/common.go`, `core/hub.go`) returns
+  `changed`/`unchanged` markers; Dart counts both buckets and
+  words the toast honestly. Genuine freshness is restored on
+  the Dart side: a manual batch containing rule providers
+  first refreshes BundleMRS.7z from the signed core-bundle
+  channel (tunnel-required, digest-verified, atomic swap,
+  failure keeps the old bundle), then the seeded preload
+  adopts the new generation and reloads report real changes.
+- Tests: fetcher same-content flag
+  (`component/resource/fetcher_test.go`), Dart
+  `test/views/t644_update_honesty_test.dart`,
+  `test/common/data_integrity_test.dart` refresh group.
+
 ### T628 — ip version error names the family mismatch (2026-12-10)
 
 Device log: 465 `dns resolve failed: ip version error` lines with

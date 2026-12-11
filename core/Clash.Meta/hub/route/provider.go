@@ -165,8 +165,9 @@ func findRuleProviderByName(next http.Handler) http.Handler {
 // update. T639: success stamps the check time even when content
 // is unchanged, matching the app's manual sync buttons.
 func manualUpdateProvider(p P.Provider) error {
-	if m, ok := p.(interface{ ManualUpdate() error }); ok {
-		return m.ManualUpdate()
+	if m, ok := p.(interface{ ManualUpdate() (bool, error) }); ok {
+		_, err := m.ManualUpdate()
+		return err
 	}
 	return p.Update()
 }

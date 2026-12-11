@@ -102,16 +102,19 @@ func toExternalProvider(p cp.Provider) (*ExternalProvider, error) {
 // label reads "just now" after the tap instead of keeping the
 // seeded file's old modTime. Failure stamps nothing. Inline
 // providers already stamp in Update.
-func manualUpdateExternalProvider(p cp.Provider) error {
+// T644: the bool reports whether content actually changed.
+// Inline payloads are static config, so a manual update only
+// ever verifies them — never claim they were updated.
+func manualUpdateExternalProvider(p cp.Provider) (bool, error) {
 	switch p := p.(type) {
 	case *provider.ProxySetProvider:
 		return p.ManualUpdate()
 	case *provider.InlineProvider:
-		return p.Update()
+		return false, p.Update()
 	case *rp.RuleSetProvider:
 		return p.ManualUpdate()
 	default:
-		return errors.New("not external provider")
+		return false, errors.New("not external provider")
 	}
 }
 

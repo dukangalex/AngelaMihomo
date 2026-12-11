@@ -106,9 +106,13 @@ func (rp *ruleSetProvider) Update() error {
 
 // ManualUpdate is Update for an explicit user action: success
 // stamps the check time even when content is unchanged (T639).
-func (rp *ruleSetProvider) ManualUpdate() error {
-	_, _, err := rp.Fetcher.ManualUpdate()
-	return err
+// T644: reports whether the content actually changed, so the
+// app can tell "downloaded new bytes" apart from "verified the
+// local copy is already current" instead of claiming an update
+// for a millisecond ledger check.
+func (rp *ruleSetProvider) ManualUpdate() (bool, error) {
+	_, same, err := rp.Fetcher.ManualUpdate()
+	return !same, err
 }
 
 func (rp *ruleSetProvider) MarshalJSON() ([]byte, error) {

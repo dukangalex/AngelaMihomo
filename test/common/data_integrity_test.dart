@@ -137,6 +137,86 @@ void main() {
     expect(status.bundleError, contains('sig'));
   });
 
+  // T644: manual rule update freshness rides the signed
+  // core-bundle channel — seeded sets are pinned to the shipped
+  // bundle until this refresh replaces it.
+  group('refreshBundleMRS', () {
+    DataIntegrityService refreshService({
+      List<int>? download,
+      bool sign = true,
+      void Function(String url)? onFetch,
+    }) {
+      final sums = sumsFor({'BundleMRS.7z': bundleBytes, 'zash.zip': zashBytes});
+      return DataIntegrityService(
+        bytesFetcher: (url) async {
+          onFetch?.call(url);
+          if (url.endsWith('sha256sums.txt')) return utf8.encode(sums);
+          if (url.endsWith('sha256sums.txt.sig')) {
+            return sign ? signedManifests[sums] : null;
+          }
+          if (url.endsWith('BundleMRS.7z')) return download;
+          return null;
+        },
+        homeDirResolver: () async => home.path,
+        metaLoader: () async => null,
+        metaSaver: (_) async {},
+        manifestPublicKeyBytes: publicKey,
+      );
+    }
+
+    test('home bundle already current: unchanged, no download', () async {
+      await File('${home.path}/BundleMRS.7z').writeAsBytes(bundleBytes);
+      var downloaded = false;
+      final outcome = await refreshService(
+        download: bundleBytes,
+        onFetch: (url) {
+          if (url.endsWith('BundleMRS.7z')) downloaded = true;
+        },
+      ).refreshBundleMRS();
+      expect(outcome, BundleRefreshOutcome.unchanged);
+      expect(downloaded, isFalse);
+    });
+
+    test('stale home bundle: downloads, verifies, swaps atomically',
+        () async {
+      final stale = utf8.encode('stale bundle');
+      await File('${home.path}/BundleMRS.7z').writeAsBytes(stale);
+      final outcome =
+          await refreshService(download: bundleBytes).refreshBundleMRS();
+      expect(outcome, BundleRefreshOutcome.updated);
+      expect(
+        await File('${home.path}/BundleMRS.7z').readAsBytes(),
+        bundleBytes,
+      );
+    });
+
+    test('digest mismatch keeps the old bundle and throws', () async {
+      final stale = utf8.encode('stale bundle');
+      await File('${home.path}/BundleMRS.7z').writeAsBytes(stale);
+      await expectLater(
+        refreshService(download: utf8.encode('forged bundle'))
+            .refreshBundleMRS(),
+        throwsStateError,
+      );
+      expect(await File('${home.path}/BundleMRS.7z').readAsBytes(), stale);
+    });
+
+    test('unsigned manifest refuses before any download', () async {
+      var downloaded = false;
+      await expectLater(
+        refreshService(
+          download: bundleBytes,
+          sign: false,
+          onFetch: (url) {
+            if (url.endsWith('BundleMRS.7z')) downloaded = true;
+          },
+        ).refreshBundleMRS(),
+        throwsStateError,
+      );
+      expect(downloaded, isFalse);
+    });
+  });
+
   test('status json round trip', () {
     final status = DataIntegrityStatus(
       checkedAt: DateTime.utc(2026, 11, 22),

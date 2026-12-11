@@ -22,13 +22,39 @@ typedef UpdatingMap = Map<String, bool>;
 /// rule providers reload from local files near-instantly, so the
 /// rule-section refresh icon looked dead ("点更新规则无反应").
 class ProvidersUpdateOutcome {
-  final int successCount;
+  /// Items whose content actually changed (new bytes loaded).
+  final int changedCount;
+
+  /// Items verified already current — seeded rule sets check
+  /// against the bundled ledger locally, HTTP providers may
+  /// answer 304 or identical bytes. T644: these must not be
+  /// reported as "updated"; an instant "40 updated" for a
+  /// millisecond local verification read as fake.
+  final int verifiedCount;
   final List<String> failureLines;
 
-  const ProvidersUpdateOutcome(this.successCount, this.failureLines);
+  /// Explicit failure total when one cause (a failed signed
+  /// bundle refresh) fails many items with a single dialog
+  /// line. Null means one line per failure.
+  final int? failedCount;
 
-  int get failureCount => failureLines.length;
+  const ProvidersUpdateOutcome(
+    this.changedCount,
+    this.verifiedCount,
+    this.failureLines, [
+    this.failedCount,
+  ]);
+
+  int get successCount => changedCount + verifiedCount;
+  int get failureCount => failedCount ?? failureLines.length;
 }
+
+/// Core outcome markers for a successful manual update
+/// (core/hub.go handleUpdateExternalProvider). Anything else
+/// non-empty is an error message. Empty stays "changed" for
+/// cores predating the markers.
+const providerUpdateChanged = 'changed';
+const providerUpdateUnchanged = 'unchanged';
 
 /// Runs [providers] through [update] in parallel, isolating each
 /// failure (T348: a throw — bridge error with the core down, decode
@@ -41,17 +67,20 @@ Future<ProvidersUpdateOutcome> runProvidersUpdate(
   required Future<ExternalProvider?> Function(String name) fetch,
   required void Function(ExternalProvider? provider) setProvider,
 }) async {
-  var successCount = 0;
+  var changedCount = 0;
+  var verifiedCount = 0;
   final failureLines = <String>[];
   await Future.wait(
     providers.map<Future>((provider) async {
       setProvider(provider.copyWith(isUpdating: true));
       try {
         final message = await update(provider.name);
-        if (message.isNotEmpty) {
-          failureLines.add('${provider.name}: ${failureNoticeOf(message)} \n');
+        if (message == providerUpdateUnchanged) {
+          verifiedCount++;
+        } else if (message.isEmpty || message == providerUpdateChanged) {
+          changedCount++;
         } else {
-          successCount++;
+          failureLines.add('${provider.name}: ${failureNoticeOf(message)} \n');
         }
         setProvider(await fetch(provider.name));
       } on Object catch (e) {
@@ -60,7 +89,7 @@ Future<ProvidersUpdateOutcome> runProvidersUpdate(
       }
     }),
   );
-  return ProvidersUpdateOutcome(successCount, failureLines);
+  return ProvidersUpdateOutcome(changedCount, verifiedCount, failureLines);
 }
 
 /// Toast copy for the empty-list tap, worded per section type.
@@ -76,6 +105,42 @@ String providersUpdatedText(String? type, int count) => switch (type) {
   'Proxy' => appLocalizations.providersUpdatedProxy(count),
   _ => appLocalizations.providersUpdated(count),
 };
+
+/// T644: honest full-success copy. All verified-current says
+/// so; a mix names both numbers; only real changes claim an
+/// update. No artificial delay — the copy carries the truth
+/// that a local verification is legitimately instant.
+String providersUpdateOutcomeText(
+  String? type,
+  ProvidersUpdateOutcome outcome,
+) {
+  if (outcome.changedCount == 0) {
+    return switch (type) {
+      'Rule' => appLocalizations.providersVerifiedRule(outcome.verifiedCount),
+      'Proxy' => appLocalizations.providersVerifiedProxy(
+        outcome.verifiedCount,
+      ),
+      _ => appLocalizations.providersVerified(outcome.verifiedCount),
+    };
+  }
+  if (outcome.verifiedCount == 0) {
+    return providersUpdatedText(type, outcome.changedCount);
+  }
+  return switch (type) {
+    'Rule' => appLocalizations.providersUpdatedVerifiedRule(
+      outcome.changedCount,
+      outcome.verifiedCount,
+    ),
+    'Proxy' => appLocalizations.providersUpdatedVerifiedProxy(
+      outcome.changedCount,
+      outcome.verifiedCount,
+    ),
+    _ => appLocalizations.providersUpdatedVerified(
+      outcome.changedCount,
+      outcome.verifiedCount,
+    ),
+  };
+}
 
 Future<void> updateExternalProviders(
   WidgetRef ref,
@@ -94,12 +159,43 @@ Future<void> updateExternalProviders(
 
   final appController = globalState.appController;
   final titleMedium = context.textTheme.titleMedium;
-  final outcome = await runProvidersUpdate(
-    providers,
+  // T644: seeded rule sets are local file providers pinned to
+  // the shipped bundle (T609), so before reloading them fetch
+  // genuine freshness from the signed core-bundle channel.
+  // Failure is explicit and keeps the old bundle; the local
+  // reload still runs and the partial dialog names the cause.
+  String? bundleFailure;
+  var runnable = providers;
+  var skippedSeeded = 0;
+  if (providers.any((p) => p.type == 'Rule')) {
+    try {
+      await DataIntegrityService().refreshBundleMRS();
+    } on Object catch (e) {
+      bundleFailure = 'BundleMRS.7z: ${failureNoticeOf(e)} \n';
+      // The freshness check failed, so seeded sets must not
+      // reload-and-stamp as if checked (T644: ages move only
+      // on a real successful check). They count as failed;
+      // genuinely fetchable providers still run.
+      runnable = providers
+          .where((p) => !(p.type == 'Rule' && p.vehicleType == 'File'))
+          .toList();
+      skippedSeeded = providers.length - runnable.length;
+    }
+  }
+  final batch = await runProvidersUpdate(
+    runnable,
     update: (name) => clashCore.updateExternalProvider(providerName: name),
     fetch: clashCore.getExternalProvider,
     setProvider: appController.setProvider,
   );
+  final outcome = bundleFailure == null
+      ? batch
+      : ProvidersUpdateOutcome(
+          batch.changedCount,
+          batch.verifiedCount,
+          [bundleFailure, ...batch.failureLines],
+          skippedSeeded + batch.failureCount,
+        );
   globalState.appController.updateGroupsDebounce();
   // T628: no profile re-apply after a provider update. The
   // core's provider Update swaps the rule strategy in place
@@ -110,7 +206,7 @@ Future<void> updateExternalProviders(
   if (outcome.failureLines.isEmpty) {
     if (context.mounted) {
       context.showNotifier(
-        providersUpdatedText(type, outcome.successCount),
+        providersUpdateOutcomeText(type, outcome),
         kind: ToastKind.success,
       );
     }
@@ -121,7 +217,7 @@ Future<void> updateExternalProviders(
         children: [
           TextSpan(
             text:
-                '${appLocalizations.updatePartialSummary(outcome.successCount, outcome.failureCount)}\n',
+                '${appLocalizations.updatePartialSummaryDetailed(outcome.changedCount, outcome.verifiedCount, outcome.failureCount)}\n',
             style: titleMedium,
           ),
           for (final message in outcome.failureLines)
@@ -297,13 +393,17 @@ class ProviderItem extends StatelessWidget {
     // failure keeps the safeRun dialog (localised summary, detail
     // attached — T625 direction). The refresh fetch is guarded: with
     // the core down it used to throw uncaught after the dialog.
-    final ok = await globalState.appController.safeRun<bool>(() async {
+    final ok = await globalState.appController.safeRun<String>(() async {
       appController.setProvider(provider.copyWith(isUpdating: true));
       final message = await clashCore.updateExternalProvider(
         providerName: provider.name,
       );
-      if (message.isNotEmpty) throw message;
-      return true;
+      if (message.isNotEmpty &&
+          message != providerUpdateChanged &&
+          message != providerUpdateUnchanged) {
+        throw message;
+      }
+      return message;
     }, silence: false);
     try {
       appController.setProvider(
@@ -315,9 +415,11 @@ class ProviderItem extends StatelessWidget {
     globalState.appController.updateGroupsDebounce();
     // T628: rule updates take effect in the core directly;
     // see updateExternalProviders. No re-apply.
-    if (ok == true && context.mounted) {
+    if (ok != null && context.mounted) {
       context.showNotifier(
-        appLocalizations.providerUpdated(provider.name),
+        ok == providerUpdateUnchanged
+            ? appLocalizations.providerVerifiedLatest(provider.name)
+            : appLocalizations.providerUpdated(provider.name),
         kind: ToastKind.success,
       );
     }
