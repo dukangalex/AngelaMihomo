@@ -14,6 +14,7 @@ object Core {
     external fun stopTun()
     external fun beginTunTransition(): Long
     external fun stopTunEpoch(epoch: Long): Boolean
+    external fun markTunRestartExpected()
 
     init {
         System.loadLibrary("core")

@@ -64,7 +64,8 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         when (call.method) {
             "startVpn" -> handleStartVpn(call, result)
             "stopVpn" -> {
-                VpnPlugin.stopConfirmed { ok -> android.os.Handler(android.os.Looper.getMainLooper()).post { result.success(ok) } }
+                val restartExpected = call.argument<Boolean>("restartExpected") == true
+                VpnPlugin.stopConfirmed({ ok -> android.os.Handler(android.os.Looper.getMainLooper()).post { result.success(ok) } }, restartExpected)
             }
             "smartStop" -> {
                 VpnPlugin.stopConfirmed { ok ->

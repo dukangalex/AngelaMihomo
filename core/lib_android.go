@@ -231,6 +231,12 @@ func stopTunEpochState(epoch uint64) bool {
 	if !tunLifecycle.stop(epoch) {
 		return false
 	}
+	// T641: emit the rejection summary when a stop settles too,
+	// not only on the next activation — a burst followed by a
+	// settled stop otherwise leaves no summary line at all.
+	if rejected := tunTransitionRejections.Swap(0); rejected > 0 {
+		log.Infoln("[APP] tun transition settled: %d dial(s) were rejected while transitioning", rejected)
+	}
 	tunLock.Lock()
 	defer tunLock.Unlock()
 	// A newer transition can supersede this stop while it waits for an in-flight
@@ -401,6 +407,18 @@ func startTUN(fd C.int, callback unsafe.Pointer, epoch C.longlong) bool {
 //export beginTunTransition
 func beginTunTransition() C.longlong {
 	return C.longlong(beginTunTransitionState())
+}
+
+// tunRestartExpectWindow bounds how long a stop marked as half
+// of a rebuild keeps dials parked through the Stopped phase.
+// The measured full-rebuild stop window is well under a second;
+// ten seconds absorbs a slow service re-establish, and each
+// dial's own wait stays bounded by tunTransitionWait.
+const tunRestartExpectWindow = 10 * time.Second
+
+//export markTunRestartExpected
+func markTunRestartExpected() {
+	tunLifecycle.expectRestart(tunRestartExpectWindow)
 }
 
 //export stopTunEpoch

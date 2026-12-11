@@ -481,7 +481,12 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         }
     }
 
-    fun stopConfirmed(done: (Boolean) -> Unit) = confirmedLifecycle.submit(false, done)
+    fun stopConfirmed(done: (Boolean) -> Unit, restartExpected: Boolean = false) {
+        // T641: mark before the gate closes so dials park through
+        // the rebuild's stopped phase instead of mass-failing.
+        if (restartExpected) Core.markTunRestartExpected()
+        confirmedLifecycle.submit(false, done)
+    }
 
     // Legacy fire-and-forget entrypoints share the coordinator, but their return
     // value is only acceptance. MethodChannel callers use the confirmed APIs.
