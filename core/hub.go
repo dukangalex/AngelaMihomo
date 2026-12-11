@@ -630,6 +630,10 @@ func handleGetExternalProviders() string {
 func handleGetExternalProvider(externalProviderName string) string {
 	runLock.Lock()
 	defer runLock.Unlock()
+	// Refresh from the live tunnel maps: the cached map can
+	// name providers a config switch already closed (T647
+	// slice1 M3).
+	externalProviders = getExternalProvidersRaw()
 	externalProvider, exist := externalProviders[externalProviderName]
 	if !exist {
 		return ""
@@ -718,15 +722,24 @@ func isSeededRuleSetLocked(p cp.Provider) bool {
 
 func handleUpdateExternalProvider(providerName string, fn func(value string)) {
 	go func() {
+		// Take the provider from the live tunnel maps under
+		// runLock (T647 slice1 M3): reading the cached map
+		// unlocked raced handleGetExternalProviders' refresh,
+		// and a provider captured before a config switch is
+		// closed by the executor — updating it wrote files and
+		// reported changed/unchanged for a configuration that
+		// no longer exists.
+		runLock.Lock()
+		externalProviders = getExternalProvidersRaw()
 		externalProvider, exist := externalProviders[providerName]
 		if !exist {
+			runLock.Unlock()
 			fn("external provider is not exist")
 			return
 		}
 		// Verify seeded files under runLock, then release it for
 		// the update itself: an unseeded HTTP rule provider may
 		// fetch over the network and must not block setup.
-		runLock.Lock()
 		verifySeededRuleSetsLocked(externalProvider)
 		runLock.Unlock()
 		// T639: manual path — stamp the successful check time
@@ -739,6 +752,17 @@ func handleUpdateExternalProvider(providerName string, fn func(value string)) {
 		changed, err := manualUpdateExternalProvider(externalProvider)
 		if err != nil {
 			fn(err.Error())
+			return
+		}
+		// Identity re-check: if a config switch replaced this
+		// provider while the update ran, its result describes
+		// the old configuration and must not be reported as
+		// the current one's success.
+		runLock.Lock()
+		current, stillCurrent := getExternalProvidersRaw()[providerName]
+		runLock.Unlock()
+		if !stillCurrent || current != externalProvider {
+			fn("provider was replaced by a config switch during update")
 			return
 		}
 		if changed {

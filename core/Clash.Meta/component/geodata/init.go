@@ -123,6 +123,27 @@ func downloadToPath(url string, path string) (err error) {
 	return os.Rename(tmpPath, path)
 }
 
+// downloadGeoBootstrap is the cold-start recovery path for a
+// missing/invalid geo file (T647 slice1 M7). Geo downloads are
+// tunnel-required (T614, never direct), but at cold start the
+// tunnel may not exist yet — exactly when Init* runs during
+// config prepare — so a corrupt seed used to dead-lock the
+// core: setup needs geo, geo needs the tunnel, the tunnel
+// needs setup, and the app's manual sync is refused while the
+// core is stopped. The recovery is the bundled seed: removing
+// the invalid file makes the app re-seed it from the package
+// on next start (initGeo), so on download failure the invalid
+// file is removed and the error says so explicitly instead of
+// surfacing a bare tunnel-required refusal. Direct download
+// is never used as the bootstrap fallback.
+func downloadGeoBootstrap(url, path, name string) error {
+	if err := downloadToPath(url, path); err != nil {
+		_ = os.Remove(path)
+		return fmt.Errorf("can't download %s (tunnel-required, no direct fallback); invalid copy removed so the bundled seed is restored on next app start: %w", name, err)
+	}
+	return nil
+}
+
 func InitGeoSite() error {
 	geoSiteEnable.Store(true)
 	initGeoSiteMutex.Lock()
@@ -137,12 +158,9 @@ func InitGeoSite() error {
 	}
 	if !initGeoSite {
 		if err := Verify(C.GeositeName); err != nil {
-			log.Warnln("GeoSite.dat invalid, remove and download: %s", err)
-			if err := os.Remove(C.Path.GeoSite()); err != nil {
-				return fmt.Errorf("can't remove invalid GeoSite.dat: %s", err.Error())
-			}
-			if err := downloadToPath(GeoSiteUrl(), C.Path.GeoSite()); err != nil {
-				return fmt.Errorf("can't download GeoSite.dat: %s", err.Error())
+			log.Warnln("GeoSite.dat invalid, download replacement: %s", err)
+			if err := downloadGeoBootstrap(GeoSiteUrl(), C.Path.GeoSite(), "GeoSite.dat"); err != nil {
+				return err
 			}
 			// T612: re-verify the fresh copy before trusting it. A
 			// download cut short without a Content-Length to check
@@ -175,12 +193,9 @@ func InitGeoIP() error {
 
 		if initGeoIP != 1 {
 			if err := Verify(C.GeoipName); err != nil {
-				log.Warnln("GeoIP.dat invalid, remove and download: %s", err)
-				if err := os.Remove(C.Path.GeoIP()); err != nil {
-					return fmt.Errorf("can't remove invalid GeoIP.dat: %s", err.Error())
-				}
-				if err := downloadToPath(GeoIpUrl(), C.Path.GeoIP()); err != nil {
-					return fmt.Errorf("can't download GeoIP.dat: %s", err.Error())
+				log.Warnln("GeoIP.dat invalid, download replacement: %s", err)
+				if err := downloadGeoBootstrap(GeoIpUrl(), C.Path.GeoIP(), "GeoIP.dat"); err != nil {
+					return err
 				}
 				// T612: re-verify the fresh copy, same as InitGeoSite.
 				if err := Verify(C.GeoipName); err != nil {
@@ -202,12 +217,9 @@ func InitGeoIP() error {
 
 	if initGeoIP != 2 {
 		if !mmdb.Verify(C.Path.MMDB()) {
-			log.Warnln("MMDB invalid, remove and download")
-			if err := os.Remove(C.Path.MMDB()); err != nil {
-				return fmt.Errorf("can't remove invalid MMDB: %s", err.Error())
-			}
-			if err := downloadToPath(MmdbUrl(), C.Path.MMDB()); err != nil {
-				return fmt.Errorf("can't download MMDB: %s", err.Error())
+			log.Warnln("MMDB invalid, download replacement")
+			if err := downloadGeoBootstrap(MmdbUrl(), C.Path.MMDB(), "MMDB"); err != nil {
+				return err
 			}
 			// T612: re-verify the fresh copy, same as InitGeoSite.
 			if !mmdb.Verify(C.Path.MMDB()) {
@@ -234,12 +246,9 @@ func InitASN() error {
 	}
 	if !initASN {
 		if !mmdb.Verify(C.Path.ASN()) {
-			log.Warnln("ASN invalid, remove and download")
-			if err := os.Remove(C.Path.ASN()); err != nil {
-				return fmt.Errorf("can't remove invalid ASN: %s", err.Error())
-			}
-			if err := downloadToPath(ASNUrl(), C.Path.ASN()); err != nil {
-				return fmt.Errorf("can't download ASN: %s", err.Error())
+			log.Warnln("ASN invalid, download replacement")
+			if err := downloadGeoBootstrap(ASNUrl(), C.Path.ASN(), "ASN"); err != nil {
+				return err
 			}
 			// T612: re-verify the fresh copy, same as InitGeoSite.
 			if !mmdb.Verify(C.Path.ASN()) {

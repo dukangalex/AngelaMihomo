@@ -97,13 +97,30 @@ func (s *tunLifecycleState) current(epoch uint64) bool {
 	return epoch != 0 && epoch == s.epoch
 }
 
+// withRunning runs operation (a JNI protect callback) only while
+// the gate is Running, without holding mu across it (T647 C6):
+// holding the lifecycle mutex across a platform callback
+// serialised every dial's protect behind one slow callback and
+// let a single hung JNI call wedge begin/stop/activate — and the
+// Kotlin binder thread calling them — into an ANR. The epoch is
+// captured before the callback and re-checked after: if a
+// transition retired this epoch while protect was in flight, the
+// result is discarded and the dial fails closed instead of using
+// a socket protected against the old VpnService.
 func (s *tunLifecycleState) withRunning(operation func() bool) bool {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	if s.phase != tunLifecycleRunning {
+		s.mu.Unlock()
 		return false
 	}
-	return operation()
+	epoch := s.epoch
+	s.mu.Unlock()
+	if !operation() {
+		return false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.phase == tunLifecycleRunning && s.epoch == epoch
 }
 
 func (s *tunLifecycleState) running() bool {
