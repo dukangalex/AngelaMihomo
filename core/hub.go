@@ -701,13 +701,22 @@ func handleUpdateExternalProvider(providerName string, fn func(value string)) {
 		verifySeededRuleSetsLocked(externalProvider)
 		runLock.Unlock()
 		// T639: manual path — stamp the successful check time
-		// so age labels refresh after the tap.
-		err := manualUpdateExternalProvider(externalProvider)
+		// so age labels refresh after the tap. T644: report
+		// the outcome honestly — seeded rule sets verify
+		// against the bundled ledger in milliseconds, and
+		// calling that "updated" read as fake. The app
+		// counts changed vs verified-unchanged from these
+		// markers; anything else is an error message.
+		changed, err := manualUpdateExternalProvider(externalProvider)
 		if err != nil {
 			fn(err.Error())
 			return
 		}
-		fn("")
+		if changed {
+			fn("changed")
+		} else {
+			fn("unchanged")
+		}
 	}()
 }
 
@@ -731,7 +740,7 @@ func handleSideLoadExternalProvider(providerName string, data []byte, fn func(va
 		// the old apply-after-upload outcome without the apply.
 		if externalProvider.Type() == cp.Rule {
 			verifySeededRuleSetsLocked(externalProvider)
-			_ = manualUpdateExternalProvider(externalProvider)
+			_, _ = manualUpdateExternalProvider(externalProvider)
 		}
 		fn("")
 	}()

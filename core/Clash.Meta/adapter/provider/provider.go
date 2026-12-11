@@ -151,9 +151,11 @@ func (pp *proxySetProvider) Update() error {
 
 // ManualUpdate is Update for an explicit user action: success
 // stamps the check time even when content is unchanged (T639).
-func (pp *proxySetProvider) ManualUpdate() error {
-	_, _, err := pp.Fetcher.ManualUpdate()
-	return err
+// T644: reports whether the content actually changed (see the
+// rule-set provider wrapper).
+func (pp *proxySetProvider) ManualUpdate() (bool, error) {
+	_, same, err := pp.Fetcher.ManualUpdate()
+	return !same, err
 }
 
 func (pp *proxySetProvider) Initial() error {
@@ -269,8 +271,11 @@ func (ip *inlineProvider) UpdatedAt() time.Time {
 }
 
 func (ip *inlineProvider) Update() error {
-	// make api update happy
-	ip.updateAt = time.Now()
+	// T644: inline payloads are static config — there is
+	// nothing to fetch or check, so a manual update must not
+	// stamp a fresh UpdatedAt. The age label keeps showing
+	// the payload build time; actions must be real, not
+	// cosmetic ("所有的动作都要是真的").
 	return nil
 }
 

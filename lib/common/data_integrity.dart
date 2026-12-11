@@ -97,6 +97,9 @@ class DataIntegrityStatus {
   }
 }
 
+/// Outcome of a signed-channel BundleMRS refresh (T644).
+enum BundleRefreshOutcome { updated, unchanged }
+
 class DataIntegrityService {
   static const String metaPrefKey = 'dataIntegrityMeta';
 
@@ -144,7 +147,7 @@ class DataIntegrityService {
       options: BaseOptions(
         connectTimeout: const Duration(seconds: 10),
         sendTimeout: const Duration(seconds: 10),
-        receiveTimeout: const Duration(seconds: 30),
+        receiveTimeout: const Duration(seconds: 120),
       ),
     );
     try {
@@ -235,6 +238,64 @@ class DataIntegrityService {
     }
     if (digests.isEmpty) throw StateError('manifest carries no digests');
     return digests;
+  }
+
+  /// T644: genuine manual-update freshness for seeded rule
+  /// sets. Since T609 a seeded provider is rewritten as a local
+  /// file provider (URL and interval deleted), so a manual
+  /// "update" only re-verified bundle bytes locally and
+  /// finished instantly — the sets were pinned to the bundle
+  /// shipped with the app build. The signed core-bundle
+  /// channel is the one trustworthy freshness source: fetch
+  /// its manifest through the tunnel-required update client
+  /// (never direct, T614), verify the Ed25519 signature, and
+  /// only when the published BundleMRS.7z digest differs from
+  /// the home copy download it, verify its digest, and swap
+  /// it in atomically. The core's seeded preload then adopts
+  /// the new bundle generation (ledger-explained, T615) and
+  /// each provider reload reports changed vs verified from
+  /// real content hashes. Any failure throws with the reason
+  /// and leaves the old bundle untouched.
+  Future<BundleRefreshOutcome> refreshBundleMRS() async {
+    final digests = await _verifiedManifest(_bundleBaseUrl);
+    final expected = digests[bundleMRSFileName];
+    if (expected == null) {
+      throw StateError('manifest has no entry for $bundleMRSFileName');
+    }
+    final home = await _homeDir();
+    final bundleFile = File(p.join(home, bundleMRSFileName));
+    if (await bundleFile.exists()) {
+      final current = sha256.convert(await bundleFile.readAsBytes());
+      if (current.toString() == expected) {
+        return BundleRefreshOutcome.unchanged;
+      }
+    }
+    final List<int>? bytes;
+    try {
+      bytes = await _fetchBytes(_url(_bundleBaseUrl, bundleMRSFileName));
+    } catch (e) {
+      throw StateError('$bundleMRSFileName download failed: $e');
+    }
+    if (bytes == null) {
+      throw StateError('$bundleMRSFileName not found on data channel');
+    }
+    if (sha256.convert(bytes).toString() != expected) {
+      throw StateError('$bundleMRSFileName digest mismatch');
+    }
+    final temp = File(
+      '${bundleFile.path}.${DateTime.now().microsecondsSinceEpoch}.tmp',
+    );
+    try {
+      await temp.writeAsBytes(bytes, flush: true);
+      await temp.rename(bundleFile.path);
+    } finally {
+      if (await temp.exists()) {
+        try {
+          await temp.delete();
+        } catch (_) {}
+      }
+    }
+    return BundleRefreshOutcome.updated;
   }
 
   /// Run both checks and record the outcome. Never throws: each

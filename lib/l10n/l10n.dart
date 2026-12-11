@@ -4915,6 +4915,90 @@ class AppLocalizations {
     );
   }
 
+  /// `Verified {count} rule sets, all up to date`
+  String providersVerifiedRule(Object count) {
+    return Intl.message(
+      'Verified $count rule sets, all up to date',
+      name: 'providersVerifiedRule',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Verified {count} proxy sets, all up to date`
+  String providersVerifiedProxy(Object count) {
+    return Intl.message(
+      'Verified $count proxy sets, all up to date',
+      name: 'providersVerifiedProxy',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Verified {count} providers, all up to date`
+  String providersVerified(Object count) {
+    return Intl.message(
+      'Verified $count providers, all up to date',
+      name: 'providersVerified',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Updated {changed} rule sets, verified {verified} up to date`
+  String providersUpdatedVerifiedRule(Object changed, Object verified) {
+    return Intl.message(
+      'Updated $changed rule sets, verified $verified up to date',
+      name: 'providersUpdatedVerifiedRule',
+      desc: '',
+      args: [changed, verified],
+    );
+  }
+
+  /// `Updated {changed} proxy sets, verified {verified} up to date`
+  String providersUpdatedVerifiedProxy(Object changed, Object verified) {
+    return Intl.message(
+      'Updated $changed proxy sets, verified $verified up to date',
+      name: 'providersUpdatedVerifiedProxy',
+      desc: '',
+      args: [changed, verified],
+    );
+  }
+
+  /// `Updated {changed} providers, verified {verified} up to date`
+  String providersUpdatedVerified(Object changed, Object verified) {
+    return Intl.message(
+      'Updated $changed providers, verified $verified up to date',
+      name: 'providersUpdatedVerified',
+      desc: '',
+      args: [changed, verified],
+    );
+  }
+
+  /// `Update finished: {changed} updated, {verified} verified up to date, {failed} failed`
+  String updatePartialSummaryDetailed(
+    Object changed,
+    Object verified,
+    Object failed,
+  ) {
+    return Intl.message(
+      'Update finished: $changed updated, $verified verified up to date, $failed failed',
+      name: 'updatePartialSummaryDetailed',
+      desc: '',
+      args: [changed, verified, failed],
+    );
+  }
+
+  /// `{name} is already up to date`
+  String providerVerifiedLatest(Object name) {
+    return Intl.message(
+      '$name is already up to date',
+      name: 'providerVerifiedLatest',
+      desc: '',
+      args: [name],
+    );
+  }
+
   /// `{label} updated`
   String geoItemUpdated(Object label) {
     return Intl.message(
