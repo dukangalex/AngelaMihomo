@@ -133,44 +133,45 @@ jobs:
         if: matrix.platform == 'windows'
         run: git config --global core.longpaths true
 
+      # T251 + T647 slice5-m3 + second-pass audit: NO pull request
+      # touches release signing material — fork or same-repo
+      # branch alike. The steps are split so the secrets are not
+      # even injected into a PR step's environment (previously
+      # they sat in env while the script exited early, and the
+      # workflow file itself comes from the PR branch). PR builds
+      # use a throwaway keystore; the release key loads only for
+      # push/tag/dispatch builds of code on a protected ref.
+      - name: Setup Ephemeral Keystore (Android PR)
+        if: matrix.platform == 'android' && github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Gradle release signing is fail-closed, so a keystore
+          # must exist — but it must never be the release one.
+          # These credentials are non-secret constants for a
+          # certificate that signs nothing shipped.
+          keytool -genkeypair -keystore android/app/keystore.jks \
+            -storepass pr-ephemeral -keypass pr-ephemeral \
+            -alias pr-ephemeral -keyalg RSA -keysize 2048 -validity 3650 \
+            -dname "CN=AngelaMihomo PR Preview, O=AngelaMihomo" >/dev/null 2>&1
+          {
+            printf 'keyAlias=%s\n' "pr-ephemeral"
+            printf 'storePassword=%s\n' "pr-ephemeral"
+            printf 'keyPassword=%s\n' "pr-ephemeral"
+          } > android/local.properties
+          echo "ANDROID_KEYSTORE_PATH=$GITHUB_WORKSPACE/android/app/keystore.jks" >> "$GITHUB_ENV"
+          echo "PR build: ephemeral keystore; release signing material was not loaded."
+
       - name: Setup and Validate Release Keystore (Android)
-        if: matrix.platform == 'android'
+        if: matrix.platform == 'android' && github.event_name != 'pull_request'
         shell: bash
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          # T251 + T647 slice5-m3: NO pull request touches release
-          # signing material — fork or same-repo branch alike. PR
-          # code executes on the runner (build_runner, setup.dart,
-          # Gradle scripts), so anyone who can push a branch could
-          # otherwise exfiltrate the keystore and its passwords.
-          # PR builds use a throwaway keystore; the release key is
-          # loaded only for push/tag/dispatch builds of reviewed
-          # code already on a protected ref.
-          IS_PR: ${{ github.event_name == 'pull_request' }}
         run: |
           set -euo pipefail
-
-          if [[ "$IS_PR" == "true" ]]; then
-            # Ephemeral keystore for PRs: Gradle release signing is
-            # fail-closed, so a keystore must exist — but it must never
-            # be the release one. These credentials are non-secret
-            # constants for a certificate that signs nothing shipped.
-            keytool -genkeypair -keystore android/app/keystore.jks \
-              -storepass pr-ephemeral -keypass pr-ephemeral \
-              -alias pr-ephemeral -keyalg RSA -keysize 2048 -validity 3650 \
-              -dname "CN=AngelaMihomo PR Preview, O=AngelaMihomo" >/dev/null 2>&1
-            {
-              printf 'keyAlias=%s\n' "pr-ephemeral"
-              printf 'storePassword=%s\n' "pr-ephemeral"
-              printf 'keyPassword=%s\n' "pr-ephemeral"
-            } > android/local.properties
-            echo "ANDROID_KEYSTORE_PATH=$GITHUB_WORKSPACE/android/app/keystore.jks" >> "$GITHUB_ENV"
-            echo "PR build: ephemeral keystore; release signing material was not loaded."
-            exit 0
-          fi
 
           for name in KEYSTORE_B64 KEY_ALIAS STORE_PASSWORD KEY_PASSWORD; do
             if [[ -z "${!name}" ]]; then
