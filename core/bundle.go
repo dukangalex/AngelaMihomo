@@ -101,12 +101,17 @@ func bundleEntryBaseNames(bundlePath string) map[string]bool {
 		return bundleEntryNamesCache.names
 	}
 	names := map[string]bool{}
-	if reader, err := sevenzip.OpenReader(bundlePath); err == nil {
-		for _, file := range reader.File {
-			names[path.Base(filepath.ToSlash(file.Name))] = true
-		}
-		_ = reader.Close()
+	reader, err := sevenzip.OpenReader(bundlePath)
+	if err != nil {
+		// Do not cache the empty set: a transient open failure
+		// (bundle mid-replace) would otherwise disable reclaim
+		// until the bundle identity changes again.
+		return names
 	}
+	for _, file := range reader.File {
+		names[path.Base(filepath.ToSlash(file.Name))] = true
+	}
+	_ = reader.Close()
 	bundleEntryNamesCache.path = bundlePath
 	bundleEntryNamesCache.size = info.Size()
 	bundleEntryNamesCache.modTime = info.ModTime()
@@ -202,14 +207,18 @@ func reclaimUnreferencedBundledRuleSets(rawCfg *config.RawConfig) {
 			// files stay reclaimable at any age past the
 			// in-flight window because the bundle re-extracts
 			// them on demand.
-			if info, err := entry.Info(); err == nil {
-				age := time.Since(info.ModTime())
-				if age < reclaimInFlightWindow {
-					continue
-				}
-				if isHashCache && age < reclaimHashCacheStaleAge {
-					continue
-				}
+			info, err := entry.Info()
+			if err != nil {
+				// Age unknown: never delete blind (second-pass
+				// audit — this used to fall through to Remove).
+				continue
+			}
+			age := time.Since(info.ModTime())
+			if age < reclaimInFlightWindow {
+				continue
+			}
+			if isHashCache && age < reclaimHashCacheStaleAge {
+				continue
 			}
 			if err := os.Remove(full); err == nil {
 				removed++

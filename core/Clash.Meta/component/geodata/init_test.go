@@ -448,3 +448,38 @@ func TestVerifyGeoIPStream(t *testing.T) {
 		t.Fatal("stream verify accepted a truncated GeoIP.dat")
 	}
 }
+
+func TestDownloadToPathHTTPErrorLeavesNoFile(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Error(w, "not found", http.StatusNotFound)
+	}))
+	defer server.Close()
+	dir := t.TempDir()
+	target := filepath.Join(dir, "GeoSite.dat")
+	if err := downloadToPath(server.URL, target); err == nil {
+		t.Fatal("downloadToPath succeeded on HTTP 404")
+	}
+	if names := dirEntries(t, dir); len(names) != 0 {
+		t.Fatalf("error download left residue: %v", names)
+	}
+}
+
+func TestDownloadToPathOversizeRejected(t *testing.T) {
+	old := maxGeoDownloadBytes
+	maxGeoDownloadBytes = 16
+	t.Cleanup(func() { maxGeoDownloadBytes = old })
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		flusher := w.(http.Flusher)
+		_, _ = w.Write(make([]byte, 64)) // chunked: no Content-Length
+		flusher.Flush()
+	}))
+	defer server.Close()
+	dir := t.TempDir()
+	target := filepath.Join(dir, "GeoSite.dat")
+	if err := downloadToPath(server.URL, target); err == nil {
+		t.Fatal("downloadToPath silently truncated an oversize payload")
+	}
+	if names := dirEntries(t, dir); len(names) != 0 {
+		t.Fatalf("oversize download left residue: %v", names)
+	}
+}
