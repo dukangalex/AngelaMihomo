@@ -2,6 +2,7 @@ package updater
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"os"
 	"time"
@@ -53,9 +54,23 @@ func downloadForBytesWithOptions(url string, options ...mihomoHttp.Option) ([]by
 		return nil, err
 	}
 	defer resp.Body.Close()
-
-	return io.ReadAll(resp.Body)
+	// Second-pass audit: an HTTP error page is not a payload,
+	// and an unbounded read lets a hostile/broken source exhaust
+	// memory. Geo files and the external UI are far below the cap.
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, fmt.Errorf("download %s: HTTP %d", url, resp.StatusCode)
+	}
+	data, err := io.ReadAll(io.LimitReader(resp.Body, maxDownloadBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) > maxDownloadBytes {
+		return nil, fmt.Errorf("download %s exceeds %d byte limit", url, maxDownloadBytes)
+	}
+	return data, nil
 }
+
+const maxDownloadBytes int64 = 128 << 20
 
 func saveFile(bytes []byte, path string) error {
 	return os.WriteFile(path, bytes, 0o644)
