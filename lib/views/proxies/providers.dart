@@ -430,9 +430,10 @@ class ProviderItem extends StatelessWidget {
       final message = await clashCore.updateExternalProvider(
         providerName: provider.name,
       );
-      if (message.isNotEmpty &&
-          message != providerUpdateChanged &&
-          message != providerUpdateUnchanged) {
+      // T647: same typed contract as the bulk path — an empty
+      // answer is a failure, never a success toast.
+      if (ProviderUpdateResult.parse(message)
+          case ProviderUpdateFailed(:final message)) {
         throw message;
       }
       return message;

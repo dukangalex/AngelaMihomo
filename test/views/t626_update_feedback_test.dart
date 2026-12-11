@@ -44,7 +44,7 @@ void main() {
       final set = <ExternalProvider?>[];
       final outcome = await runProvidersUpdate(
         [provider('a'), provider('b')],
-        update: (_) async => '',
+        update: (_) async => providerUpdateChanged,
         fetch: (name) async => provider(name),
         setProvider: set.add,
       );
@@ -58,7 +58,7 @@ void main() {
     test('partial failure keeps successes and names the failure', () async {
       final outcome = await runProvidersUpdate(
         [provider('good'), provider('bad')],
-        update: (name) async => name == 'bad' ? 'boom' : '',
+        update: (name) async => name == 'bad' ? 'boom' : providerUpdateChanged,
         fetch: (name) async => provider(name),
         setProvider: (_) {},
       );
@@ -96,7 +96,7 @@ void main() {
           [provider('a')],
           update: (_) async {
             calls++;
-            return '';
+            return providerUpdateChanged;
           },
           fetch: (name) async => provider(name),
           setProvider: (_) {},
