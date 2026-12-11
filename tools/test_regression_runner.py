@@ -72,7 +72,7 @@ if os.environ.get('FAIL_COMMAND') == command:
         self.assertEqual(calls[4][1], ['pub', 'get', '--enforce-lockfile'])
         self.assertIn('--locked', calls[5][1])
         self.assertIn('--release', calls[6][1])
-        self.assertEqual(calls[8][1], ['test', '--no-pub', '--concurrency=1', '--reporter', 'expanded'])
+        self.assertEqual(calls[8][1], ['test', '--no-pub', '--concurrency=1', '--reporter', 'expanded', '--exclude-tags', 'bench'])
         self.assertTrue(all(call[2] == str(self.root) for call in calls))
 
     def test_core_includes_race_vet_and_tagged_tests(self):

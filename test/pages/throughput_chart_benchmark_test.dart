@@ -66,7 +66,14 @@ void main() {
     }
     swNew.stop();
 
-    expect(swNew.elapsedMicroseconds, lessThan(swOld.elapsedMicroseconds));
+    // T647 batch 7: timing is reported, not asserted — a wall-clock
+    // comparison in the required suite is a flake source on shared CI
+    // runners. The accuracy expectations above are the regression gate.
+    // ignore: avoid_print
+    print(
+      'BENCH throughput peak old=${swOld.elapsedMicroseconds}us '
+      'new=${swNew.elapsedMicroseconds}us',
+    );
   });
 
   test('Series dirty check accuracy', () {
