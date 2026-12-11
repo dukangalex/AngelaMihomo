@@ -94,3 +94,13 @@ class CoreRestartIncident {
     _incidentOpen = false;
   }
 }
+
+/// Whether a running auto-restart loop owns the current incident.
+/// A loop started before a manual restart/teardown bumped the
+/// generation is superseded: it will exit when its backoff ends,
+/// so a core death in that window is a new incident that needs
+/// its own loop and UI update, not a duplicate notification.
+bool autoRestartLoopOwnsIncident({
+  required int? loopGeneration,
+  required int generation,
+}) => loopGeneration != null && loopGeneration == generation;
