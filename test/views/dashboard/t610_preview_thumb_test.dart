@@ -250,6 +250,41 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  // T646 regression: in the sheet's opening height
+  // (0.58 of the screen minus its header) the pinned
+  // schematic must not crowd the setting sections
+  // out. The old cap was 0.45 of the SCREEN, so in
+  // list type the skeleton filled the body and only
+  // the first section title peeked at the sheet's
+  // edge — it read as a stuck loading placeholder.
+  testWidgets('T646: proxies schematic leaves sections on screen', (
+    tester,
+  ) async {
+    _seedState();
+    const bodyHeight = 914 * 0.58 - 76;
+    final container = await _pumpSurface(
+      tester,
+      child: const SizedBox(height: bodyHeight, child: ProxiesSetting()),
+    );
+    container
+        .read(proxiesStyleSettingProvider.notifier)
+        .updateState((s) => s.copyWith(type: ProxiesType.list));
+    await tester.pump();
+    final thumbSize = tester.getSize(find.byType(MiniScreenThumb));
+    expect(
+      thumbSize.height,
+      lessThanOrEqualTo(bodyHeight * 0.5),
+      reason: 'schematic capped at half the sheet body',
+    );
+    // The first section's cards are inside the body,
+    // not pushed past its bottom edge.
+    final cardBottom = tester
+        .getBottomLeft(find.byType(SettingInfoCard).first)
+        .dy;
+    expect(cardBottom, lessThanOrEqualTo(bodyHeight));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('P2: text-scale sample card pins the effective factor', (
     tester,
   ) async {

@@ -254,58 +254,72 @@ class ProxiesSetting extends StatelessWidget {
     // pinned at the page's top; the setting sections
     // scroll under it.
     return ScrollEdgeRise(
-      builder: (_, rise) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: EdgeInsets.only(top: 8 + rise),
-            child: ConstrainedBox(
-              // The same short-window guard as the home
-              // layout sheet's miniature: capped, the
-              // shell scales the schematic down whole
-              // instead of crowding the sections out.
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(context).height * 0.45,
+      builder: (_, rise) => LayoutBuilder(
+        builder: (context, constraints) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: EdgeInsets.only(top: 8 + rise),
+              child: ConstrainedBox(
+                // T646: the cap is a share of the sheet
+                // BODY, exactly as the home layout
+                // sheet's miniature caps itself — not a
+                // share of the screen. The sheet opens
+                // at 0.58 of the screen, so the old
+                // 0.45-of-screen cap let the schematic
+                // (composed at full view width, hence
+                // barely scaled) take nearly the whole
+                // body and push the setting sections
+                // below the sheet's edge, leaving the
+                // skeleton looking like a stuck load.
+                // Half the body keeps the first section
+                // on screen; the shell scales the
+                // schematic down whole to fit.
+                constraints: BoxConstraints(
+                  maxHeight: constraints.maxHeight.isFinite
+                      ? constraints.maxHeight * 0.5
+                      : MediaQuery.sizeOf(context).height * 0.45,
+                ),
+                child: const _ProxiesPreviewThumb(),
               ),
-              child: const _ProxiesPreviewThumb(),
             ),
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.only(
-                bottom: 32 + MediaQuery.paddingOf(context).bottom,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ..._buildStyleSetting(),
-                  ..._buildSortSetting(),
-                  ..._buildLayoutSetting(),
-                  ..._buildSizeSetting(),
-                  Consumer(
-                    builder: (_, ref, child) {
-                      final isList = ref.watch(
-                        proxiesStyleSettingProvider.select(
-                          (state) => state.type == ProxiesType.list,
-                        ),
-                      );
-                      if (isList) {
-                        return child!;
-                      }
-                      return Container();
-                    },
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [..._buildGroupStyleSetting()],
+            Expanded(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.only(
+                  bottom: 32 + MediaQuery.paddingOf(context).bottom,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ..._buildStyleSetting(),
+                    ..._buildSortSetting(),
+                    ..._buildLayoutSetting(),
+                    ..._buildSizeSetting(),
+                    Consumer(
+                      builder: (_, ref, child) {
+                        final isList = ref.watch(
+                          proxiesStyleSettingProvider.select(
+                            (state) => state.type == ProxiesType.list,
+                          ),
+                        );
+                        if (isList) {
+                          return child!;
+                        }
+                        return Container();
+                      },
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [..._buildGroupStyleSetting()],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
