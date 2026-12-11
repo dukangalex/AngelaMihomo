@@ -15783,6 +15783,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Custom source · unsigned (no project signature)`
+  String get geoUnsignedCustomSource {
+    return Intl.message(
+      'Custom source · unsigned (no project signature)',
+      name: 'geoUnsignedCustomSource',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `The selected script file is empty; nothing was imported.`
   String get scriptFileEmpty {
     return Intl.message(

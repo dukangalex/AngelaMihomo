@@ -1571,6 +1571,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "geoSyncFailedRemedy": MessageLookupByLibrary.simpleMessage(
       "Не удалось загрузить перечисленные выше элементы. Проверьте, что прокси-подключение работает, и повторите попытку.",
     ),
+    "geoUnsignedCustomSource": MessageLookupByLibrary.simpleMessage(
+      "Пользовательский источник · без подписи проекта",
+    ),
     "geodataLoader": MessageLookupByLibrary.simpleMessage(
       "Экономия памяти GEO",
     ),

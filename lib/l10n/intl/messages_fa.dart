@@ -1520,6 +1520,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "geoSyncFailedRemedy": MessageLookupByLibrary.simpleMessage(
       "موارد بالا دانلود نشدند. بررسی کنید اتصال پروکسی برقرار است و دوباره تلاش کنید.",
     ),
+    "geoUnsignedCustomSource": MessageLookupByLibrary.simpleMessage(
+      "منبع سفارشی · بدون امضا (بدون امضای پروژه)",
+    ),
     "geodataLoader": MessageLookupByLibrary.simpleMessage(
       "کاهش مصرف حافظه GEO",
     ),

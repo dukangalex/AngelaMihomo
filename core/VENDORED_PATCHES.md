@@ -253,3 +253,24 @@ recreated the TUN.
 - Tests: `listener/tun_failure_visibility_test.go`
   (`TestStopListenerClearsLastTunConf`,
   `TestReCreateTunFailureIsVisible`).
+
+### T647 slice5-m5 — signed project geo downloads (2026-12-11)
+
+Kernel geo downloads (manual sync, `geo-auto-update`, and the
+`Init*` bootstrap path) previously installed project-repository
+payloads over HTTPS with no digest or signature check, unlike the
+app-side geo channel. Now:
+
+- `component/geodata/verify_patch.go` (new) — project geo URLs
+  (`github.com/dukangalex/angelamihomo-geo/releases/download/...`)
+  verify the sibling `sha256sums.txt` Ed25519 signature against
+  the embedded project data key (same public half as
+  `lib/common/data_signature.dart`) and the payload SHA-256
+  against the manifest entry, fail-closed. Custom user-chosen
+  sources report unsigned and are logged as such (the UI labels
+  them); they are not silently treated as signed.
+- `component/updater/utils.go`, `component/updater/update_geo.go`,
+  `component/geodata/init.go` — all three download paths run the
+  gate before any bytes land on disk; manifest fetches ride the
+  same tunnel-required transport.
+- Tests: `component/geodata/verify_patch_test.go`.

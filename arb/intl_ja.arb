@@ -1814,6 +1814,7 @@
   "invalidUrl": "URLが無効です。完全な http:// または https:// アドレスを入力してください。",
   "timeoutLabel": "タイムアウト",
   "homeSloganHint": "Angela Mihomo を楽しんでください",
+  "geoUnsignedCustomSource": "カスタムソース · 未署名（プロジェクト署名なし）",
   "scriptFileEmpty": "選択したスクリプトファイルは空です。何もインポートされませんでした。",
   "checkedAgo": "確認: {age}"
 }

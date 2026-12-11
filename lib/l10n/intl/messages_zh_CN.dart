@@ -1195,6 +1195,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "geoSyncFailedRemedy": MessageLookupByLibrary.simpleMessage(
       "以上项目未能下载完成。请确认代理连接正常后重试。",
     ),
+    "geoUnsignedCustomSource": MessageLookupByLibrary.simpleMessage(
+      "自定义源 · 未签名（无项目签名）",
+    ),
     "geodataLoader": MessageLookupByLibrary.simpleMessage("GEO 节能"),
     "geodataLoaderDesc": MessageLookupByLibrary.simpleMessage("使用 GEO 低内存加载器"),
     "geodataUse": MessageLookupByLibrary.simpleMessage("GEO加载"),

@@ -311,6 +311,18 @@ func TestReclaimUnreferencedBundledRuleSets(t *testing.T) {
 		t.Fatal(err)
 	}
 	orphanHash := seed(filepath.Join("rules", "0123456789abcdef0123456789abcdef"))
+	// T647 slice1-m1: a fresh hash cache entry (another
+	// subscription's warm cache) and a just-written bundle-named
+	// file (possibly an in-flight update) must survive reclaim;
+	// only genuinely stale entries go.
+	freshHash := seed(filepath.Join("rules", "fedcba9876543210fedcba9876543210"))
+	freshBundle := seed(filepath.Join("ruleset", "category-stun.mrs"))
+	staleTime := time.Now().Add(-31 * 24 * time.Hour)
+	for _, f := range []string{stale, orphanHash} {
+		if err := os.Chtimes(f, staleTime, staleTime); err != nil {
+			t.Fatal(err)
+		}
+	}
 
 	rawCfg := parsePatchProfile(t, "mixed-port: 7890\n")
 	rawCfg.RuleProvider = map[string]map[string]any{
@@ -320,7 +332,7 @@ func TestReclaimUnreferencedBundledRuleSets(t *testing.T) {
 
 	reclaimUnreferencedBundledRuleSets(rawCfg)
 
-	for _, kept := range []string{referenced, userFile, hashedReferenced} {
+	for _, kept := range []string{referenced, userFile, hashedReferenced, freshHash, freshBundle} {
 		if _, err := os.Stat(kept); err != nil {
 			t.Errorf("kept file %s missing: %v", kept, err)
 		}

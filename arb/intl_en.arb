@@ -1814,6 +1814,7 @@
   "invalidUrl": "Invalid URL. Enter a complete http:// or https:// address.",
   "timeoutLabel": "Timeout",
   "homeSloganHint": "Have fun with Angela Mihomo",
+  "geoUnsignedCustomSource": "Custom source · unsigned (no project signature)",
   "scriptFileEmpty": "The selected script file is empty; nothing was imported.",
   "checkedAgo": "Checked: {age}"
 }

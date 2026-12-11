@@ -1814,6 +1814,7 @@
   "invalidUrl": "نشانی نامعتبر است. یک نشانی کامل http:// یا https:// وارد کنید.",
   "timeoutLabel": "پایان مهلت",
   "homeSloganHint": "با Angela Mihomo خوش بگذرانید",
+  "geoUnsignedCustomSource": "منبع سفارشی · بدون امضا (بدون امضای پروژه)",
   "scriptFileEmpty": "فایل اسکریپت انتخاب‌شده خالی است؛ چیزی وارد نشد.",
   "checkedAgo": "بررسی‌شده: {age}"
 }

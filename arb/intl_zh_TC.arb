@@ -1814,6 +1814,7 @@
   "invalidUrl": "地址無效，請輸入完整的 http:// 或 https:// 地址。",
   "timeoutLabel": "逾時",
   "homeSloganHint": "和 Angela Mihomo 一起玩得開心",
+  "geoUnsignedCustomSource": "自訂來源 · 未簽名（無專案簽名）",
   "scriptFileEmpty": "所選腳本檔案為空，未匯入任何內容。",
   "checkedAgo": "檢查於：{age}"
 }

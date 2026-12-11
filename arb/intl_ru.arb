@@ -1814,6 +1814,7 @@
   "invalidUrl": "Недействительный URL. Введите полный адрес http:// или https://.",
   "timeoutLabel": "Тайм-аут",
   "homeSloganHint": "Приятного использования Angela Mihomo",
+  "geoUnsignedCustomSource": "Пользовательский источник · без подписи проекта",
   "scriptFileEmpty": "Выбранный файл скрипта пуст; ничего не импортировано.",
   "checkedAgo": "Проверено: {age}"
 }
