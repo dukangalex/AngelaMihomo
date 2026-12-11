@@ -329,11 +329,16 @@ jobs:
       - name: Verify production APK signatures
         if: matrix.platform == 'android' && env.ANGELAMIHOMO_ALLOW_DEBUG_PREVIEW != 'true'
         shell: bash
-        env:
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
         run: |
           set -euo pipefail
+          # T647 slice5-m3: alias/password come from the
+          # local.properties the keystore step wrote (release key
+          # on protected refs, ephemeral key on PRs) — never from
+          # secrets directly, or PR builds verify the ephemeral
+          # keystore with the release password and fail.
+          KEY_ALIAS="$(grep '^keyAlias=' android/local.properties | cut -d= -f2-)"
+          STORE_PASSWORD="$(grep '^storePassword=' android/local.properties | cut -d= -f2-)"
+          export KEY_ALIAS STORE_PASSWORD
           apksigner="$(find "$ANDROID_SDK_ROOT/build-tools" -type f -name apksigner | sort -V | tail -1)"
           test -n "$apksigner"
           python3 tools/verify-android-release.py --apksigner "$apksigner" --keystore "$ANDROID_KEYSTORE_PATH" dist/*.apk
