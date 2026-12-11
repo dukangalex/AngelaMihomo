@@ -1,5 +1,5 @@
 # T647 slice5-m7: continuous dependency-update proposals for every
-# ecosystem this repo ships. Updates land as ordinary PRs and must
+# ecosystem this repo ships, including the vendored pub plugins. Updates land as ordinary PRs and must
 # pass the same required checks as any other change; nothing here
 # auto-merges. Vendored Clash.Meta is included so upstream module
 # advisories surface even though the kernel itself is vendored.
@@ -52,3 +52,59 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+  - package-ecosystem: pub
+    directory: /plugins/code_forge
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      pub-minor-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: pub
+    directory: /plugins/flutter_distributor
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      pub-minor-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: pub
+    directory: /plugins/hotkey_manager_linux
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      pub-minor-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: pub
+    directory: /plugins/launch_at_startup
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      pub-minor-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: pub
+    directory: /plugins/proxy
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      pub-minor-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: pub
+    directory: /plugins/tray_manager
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      pub-minor-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: pub
+    directory: /plugins/window_ext
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      pub-minor-patch:
+        update-types: [minor, patch]
