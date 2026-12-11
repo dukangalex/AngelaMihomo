@@ -36,15 +36,46 @@ void main() {
       expect(outcome.failureLines, isEmpty);
     });
 
-    test('changed and legacy empty count as updated', () async {
+    test('changed marker counts as updated', () async {
+      final outcome = await runProvidersUpdate(
+        [provider('a')],
+        update: (_) async => providerUpdateChanged,
+        fetch: (name) async => provider(name),
+        setProvider: (_) {},
+      );
+      expect(outcome.changedCount, 1);
+      expect(outcome.verifiedCount, 0);
+    });
+
+    // T647: an empty core answer is not evidence of an update.
+    // It used to count as "changed" for pre-marker cores; the
+    // typed contract now fails it instead of claiming success.
+    test('empty core answer fails, never counts as changed', () async {
       final outcome = await runProvidersUpdate(
         [provider('a'), provider('b')],
         update: (name) async => name == 'a' ? providerUpdateChanged : '',
         fetch: (name) async => provider(name),
         setProvider: (_) {},
       );
-      expect(outcome.changedCount, 2);
+      expect(outcome.changedCount, 1);
       expect(outcome.verifiedCount, 0);
+      expect(outcome.failureCount, 1);
+      expect(outcome.failureLines.single, contains('b:'));
+    });
+
+    test('typed parse pins both markers and error passthrough', () {
+      expect(
+        ProviderUpdateResult.parse(providerUpdateChanged),
+        isA<ProviderUpdateChanged>(),
+      );
+      expect(
+        ProviderUpdateResult.parse(providerUpdateUnchanged),
+        isA<ProviderUpdateUnchanged>(),
+      );
+      final failed = ProviderUpdateResult.parse('boom');
+      expect(failed, isA<ProviderUpdateFailed>());
+      expect((failed as ProviderUpdateFailed).message, 'boom');
+      expect(ProviderUpdateResult.parse(''), isA<ProviderUpdateFailed>());
     });
 
     test('mixed batch keeps all three buckets apart', () async {

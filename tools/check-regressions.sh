@@ -5,13 +5,33 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 suite="${1:-all}"
 case "$suite" in
-  all|flutter|core) ;;
-  *) echo "Usage: $0 [all|flutter|core]" >&2; exit 2 ;;
+  all|flutter|core|vendored|kotlin|helper) ;;
+  *) echo "Usage: $0 [all|flutter|core|vendored|kotlin|helper]" >&2; exit 2 ;;
 esac
 
 # Private-identifier leak gate: generic pattern classes only, runs in both
 # required checks. Image OCR for changed screenshots runs in CI with --base.
 python3 tools/check-private-identifiers.py
+
+if [[ "$suite" == all || "$suite" == flutter || "$suite" == helper ]]; then
+  # Desktop helper (T647): the helper is Windows-only code (named
+  # pipes, service control) and does not compile on Linux at all,
+  # so this Linux leg type-checks it -- tests included via
+  # --all-targets -- for both shipped Windows targets. Actually
+  # running its unit tests happens in the helper-windows CI job.
+  if rustup target list --installed 2>/dev/null | grep -qx 'x86_64-pc-windows-msvc'; then
+    cargo check --locked --all-targets --manifest-path services/helper/Cargo.toml \
+      --features windows-service --target x86_64-pc-windows-msvc
+    cargo check --locked --all-targets --manifest-path services/helper/Cargo.toml \
+      --features windows-service --target aarch64-pc-windows-msvc
+  elif [[ "$suite" != all ]]; then
+    echo "windows-msvc rust targets not installed; run:" >&2
+    echo "  rustup target add x86_64-pc-windows-msvc aarch64-pc-windows-msvc" >&2
+    exit 1
+  else
+    echo "::warning::windows-msvc rust targets missing; helper Windows code not type-checked"
+  fi
+fi
 
 if [[ "$suite" == all || "$suite" == flutter ]]; then
   flutter pub get --enforce-lockfile
@@ -21,6 +41,14 @@ if [[ "$suite" == all || "$suite" == flutter ]]; then
   flutter analyze --no-pub
   flutter test --no-pub --concurrency=1 --reporter expanded
   python3 -m unittest discover -s tools -p 'test_*.py' -v
+  # Kotlin compile leg (T647), inside this required check for the
+  # same branch-protection reason as the vendored suite. Needs
+  # Java 17 and an Android SDK (CI sets both up).
+  bash tools/check-kotlin.sh
+fi
+
+if [[ "$suite" == kotlin ]]; then
+  bash tools/check-kotlin.sh
 fi
 
 if [[ "$suite" == all || "$suite" == core ]]; then
@@ -34,4 +62,12 @@ if [[ "$suite" == all || "$suite" == core ]]; then
     go vet ./...
     go test -tags=with_gvisor ./... -count=1 -timeout=10m
   )
+fi
+
+if [[ "$suite" == all || "$suite" == core || "$suite" == vendored ]]; then
+  # Vendored Clash.Meta suite (T647): every package of the forked
+  # kernel except the explicit, reasoned exclusions. Runs inside
+  # the existing required "Go core regressions" check so branch
+  # protection covers it without a new check name.
+  python3 tools/run-vendored-tests.py
 fi

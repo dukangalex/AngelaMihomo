@@ -720,6 +720,24 @@ func isSeededRuleSetLocked(p cp.Provider) bool {
 	return false
 }
 
+// Manual-update outcome markers (T644/T647). The app parses
+// exactly these two strings (ProviderUpdateResult in
+// lib/views/proxies/providers.dart); anything else is an error
+// message, and an empty answer is a contract violation the app
+// counts as a failure — never as "changed". The strings are
+// pinned on both sides by tools/test_provider_update_contract.py.
+const (
+	providerUpdateChanged   = "changed"
+	providerUpdateUnchanged = "unchanged"
+)
+
+func providerUpdateMarker(changed bool) string {
+	if changed {
+		return providerUpdateChanged
+	}
+	return providerUpdateUnchanged
+}
+
 func handleUpdateExternalProvider(providerName string, fn func(value string)) {
 	go func() {
 		// Take the provider from the live tunnel maps under
@@ -765,11 +783,7 @@ func handleUpdateExternalProvider(providerName string, fn func(value string)) {
 			fn("provider was replaced by a config switch during update")
 			return
 		}
-		if changed {
-			fn("changed")
-		} else {
-			fn("unchanged")
-		}
+		fn(providerUpdateMarker(changed))
 	}()
 }
 
