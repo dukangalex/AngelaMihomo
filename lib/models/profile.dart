@@ -99,7 +99,13 @@ abstract class Profile with _$Profile {
     String? label,
     String? currentGroupName,
     @Default('') String url,
+    // T647 m7: lastUpdateDate is when the stored content last
+    // actually changed; lastCheckedDate is when a download /
+    // re-conversion last succeeded and verified the content
+    // (changed or not). The two ages must not be conflated:
+    // an unchanged check moves only lastCheckedDate.
     DateTime? lastUpdateDate,
+    DateTime? lastCheckedDate,
     required Duration autoUpdateDuration,
     SubscriptionInfo? subscriptionInfo,
     @Default({}) Map<String, SubscriptionInfo> providerSubscriptions,
@@ -268,6 +274,21 @@ extension SubscriptionUsagesExtension
   }
 }
 
+/// T647 m7: stamps for a successful check (download or
+/// re-conversion). The checked age always moves; the updated
+/// age moves only when the content actually changed.
+({DateTime? lastUpdateDate, DateTime lastCheckedDate}) checkedProfileStamps({
+  required DateTime? previousUpdate,
+  required bool changed,
+  required DateTime now,
+}) => (lastUpdateDate: changed ? now : previousUpdate, lastCheckedDate: now);
+
+/// Whether [next] differs from the previously stored plaintext.
+/// A missing/unreadable previous file counts as changed: the
+/// save replaces whatever was (or was not) there.
+bool profileContentChanged(String? previous, String next) =>
+    previous == null || previous != next;
+
 extension ProfileExtension on Profile {
   ProfileType get type => bundle != null
       ? ProfileType.bundle
@@ -283,6 +304,16 @@ extension ProfileExtension on Profile {
 
   bool get isManaged => bundle != null || managed;
 
+  /// T647 m7: the checked age is worth showing separately only
+  /// when it is not the same moment as the content update.
+  bool get hasDistinctCheckedDate {
+    final checked = lastCheckedDate;
+    if (checked == null) return false;
+    final updated = lastUpdateDate;
+    if (updated == null) return true;
+    return checked.difference(updated).abs() > const Duration(minutes: 1);
+  }
+
   bool get runsManagedScript => bundle == null && managed;
 
   List<MapEntry<String, SubscriptionInfo>> get subscriptionUsages {
@@ -297,6 +328,7 @@ extension ProfileExtension on Profile {
 
   Profile get backupView => copyWith(
     currentGroupName: null,
+    lastCheckedDate: null,
     subscriptionInfo: null,
     providerSubscriptions: const {},
     selectedMap: const {},
@@ -380,6 +412,40 @@ extension ProfileExtension on Profile {
     }
   }
 
+  /// Stored plaintext, or null when missing/unreadable/empty.
+  /// Comparison is at plaintext level: the encrypted stored
+  /// form changes on every rewrite (fresh nonce), so a file
+  /// hash would report every check as a content change.
+  Future<String?> _existingContent() async {
+    final path = await appPath.getProfilePath(id);
+    if (!await File(path).exists()) return null;
+    try {
+      final content = await profileFileStore.readProfileFile(path);
+      return content.isEmpty ? null : content;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// T647 m7: a local save moves the updated age only when the
+  /// content changed; a check additionally moves the checked
+  /// age. Neither age is stamped for a no-op rewrite.
+  Profile _stamped({required bool changed, required bool isCheck}) {
+    final now = DateTime.now();
+    if (isCheck) {
+      final stamps = checkedProfileStamps(
+        previousUpdate: lastUpdateDate,
+        changed: changed,
+        now: now,
+      );
+      return copyWith(
+        lastUpdateDate: stamps.lastUpdateDate,
+        lastCheckedDate: stamps.lastCheckedDate,
+      );
+    }
+    return changed ? copyWith(lastUpdateDate: now) : this;
+  }
+
   Future<int> get profileLastModified async {
     final file = await getFile();
     return (await file.stat()).modified.microsecondsSinceEpoch;
@@ -397,7 +463,11 @@ extension ProfileExtension on Profile {
     } catch (_) {}
   }
 
-  Future<Profile> saveFile(Uint8List bytes, {bool validate = true}) async {
+  Future<Profile> saveFile(
+    Uint8List bytes, {
+    bool validate = true,
+    bool isCheck = false,
+  }) async {
     String content = utf8.decode(bytes);
     _requireProfileContent(content);
     final key = ageSecretKey;
@@ -414,8 +484,9 @@ extension ProfileExtension on Profile {
     _requireProfileContent(content);
     final setup = validate ? await globalState.buildValidateParams(this) : null;
     if (setup != null) {
+      final changed = profileContentChanged(await _existingContent(), content);
       await _writeFile(content, setup: setup);
-      return copyWith(lastUpdateDate: DateTime.now());
+      return _stamped(changed: changed, isCheck: isCheck);
     }
     if (validate) {
       final message = await clashCore.validateConfig(
@@ -439,11 +510,15 @@ extension ProfileExtension on Profile {
         }
       }
     }
+    final changed = profileContentChanged(await _existingContent(), content);
     await _writeFile(content);
-    return copyWith(lastUpdateDate: DateTime.now());
+    return _stamped(changed: changed, isCheck: isCheck);
   }
 
-  Future<Profile> saveFileWithString(String value) async {
+  Future<Profile> saveFileWithString(
+    String value, {
+    bool isCheck = false,
+  }) async {
     String content = value;
     _requireProfileContent(content);
     final key = ageSecretKey;
@@ -460,8 +535,9 @@ extension ProfileExtension on Profile {
     _requireProfileContent(content);
     final setup = await globalState.buildValidateParams(this);
     if (setup != null) {
+      final changed = profileContentChanged(await _existingContent(), content);
       await _writeFile(content, setup: setup);
-      return copyWith(lastUpdateDate: DateTime.now());
+      return _stamped(changed: changed, isCheck: isCheck);
     }
     final message = await clashCore.validateConfig(
       content,
@@ -483,8 +559,9 @@ extension ProfileExtension on Profile {
         throw message;
       }
     }
+    final changed = profileContentChanged(await _existingContent(), content);
     await _writeFile(content);
-    return copyWith(lastUpdateDate: DateTime.now());
+    return _stamped(changed: changed, isCheck: isCheck);
   }
 
   Future<void> _import(
@@ -530,7 +607,7 @@ extension ProfileExtension on Profile {
                 expire: usage.expire,
               ),
       );
-      return withInfo.saveFileWithString(result.yaml);
+      return withInfo.saveFileWithString(result.yaml, isCheck: true);
     }
     final downloadPath = _stagingPath(
       await appPath.getProfilePath(id),
@@ -547,12 +624,17 @@ extension ProfileExtension on Profile {
         subscriptionInfo: SubscriptionInfo.formHString(userinfo),
       );
       final encodings = headers?['content-encoding'] ?? const <String>[];
+      final previousContent = await _existingContent();
       await profile._import(
         source.path,
         validate: validate,
         encodings: source.remote ? encodings : null,
       );
-      return profile.copyWith(lastUpdateDate: DateTime.now());
+      final changed = profileContentChanged(
+        previousContent,
+        await _existingContent() ?? '',
+      );
+      return profile._stamped(changed: changed, isCheck: true);
     } finally {
       await _deleteStaging(downloadPath);
     }

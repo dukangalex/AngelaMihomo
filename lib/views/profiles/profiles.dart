@@ -23,6 +23,15 @@ import 'add_profile.dart';
 import 'chart_frame.dart';
 import 'nodes.dart';
 
+/// T647 m7: " · Checked: AGE" when the last successful check
+/// is not the moment the content last changed, so the card can
+/// show both ages honestly instead of one conflated age.
+String checkedAgeSuffix(Profile profile) {
+  if (!profile.hasDistinctCheckedDate) return '';
+  final checked = profile.lastCheckedDate!;
+  return ' · ${appLocalizations.checkedAgo(checked.lastUpdateTimeDesc)}';
+}
+
 class ProfilesView extends ConsumerStatefulWidget {
   const ProfilesView({super.key});
 
@@ -946,7 +955,9 @@ class ProfileItem extends StatelessWidget {
                   text: appLocalizations.bundleProxies(bundle.report.proxies),
                 ),
           if (profile.lastUpdateDate case final date?)
-            TextSpan(text: ' · ${date.lastUpdateTimeDesc}'),
+            TextSpan(
+              text: ' · ${date.lastUpdateTimeDesc}${checkedAgeSuffix(profile)}',
+            ),
         ],
       ),
       style: style,
@@ -1268,7 +1279,8 @@ class ProfileItem extends StatelessWidget {
     final aggregate = ProfileUsage.of(profile);
     final bottomText = [
       ?aggregate?.usageText,
-      profile.lastUpdateDate?.lastUpdateTimeDesc ?? '',
+      '${profile.lastUpdateDate?.lastUpdateTimeDesc ?? ''}'
+          '${checkedAgeSuffix(profile)}',
       if (more > 0) '+$more',
     ].join(' · ');
     final warning =
@@ -1309,7 +1321,9 @@ class ProfileItem extends StatelessWidget {
     if (usages.length > 1) return _buildProviderUsages(context, usages);
     final subscriptionInfo =
         usages.firstOrNull?.value ?? profile.subscriptionInfo;
-    final updateTimeText = profile.lastUpdateDate?.lastUpdateTimeDesc ?? '';
+    final updateTimeText =
+        '${profile.lastUpdateDate?.lastUpdateTimeDesc ?? ''}'
+        '${checkedAgeSuffix(profile)}';
     final hasUsageBar =
         subscriptionInfo != null &&
         ((subscriptionInfo.upload + subscriptionInfo.download > 0) ||
