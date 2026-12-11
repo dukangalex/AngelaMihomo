@@ -481,7 +481,7 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         }
     }
 
-    fun stopConfirmed(done: (Boolean) -> Unit, restartExpected: Boolean = false) {
+    fun stopConfirmed(restartExpected: Boolean = false, done: (Boolean) -> Unit) {
         // T641: mark before the gate closes so dials park through
         // the rebuild's stopped phase instead of mass-failing.
         if (restartExpected) Core.markTunRestartExpected()
