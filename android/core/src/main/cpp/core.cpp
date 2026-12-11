@@ -39,6 +39,11 @@ JNIEXPORT jboolean JNICALL
 Java_app_angelamihomo_core_Core_stopTunEpoch(JNIEnv *, jobject, jlong epoch) {
     return stopTunEpoch(epoch) ? JNI_TRUE : JNI_FALSE;
 }
+extern "C"
+JNIEXPORT void JNICALL
+Java_app_angelamihomo_core_Core_markTunRestartExpected(JNIEnv *, jobject) {
+    markTunRestartExpected();
+}
 
 extern "C"
 JNIEXPORT void JNICALL

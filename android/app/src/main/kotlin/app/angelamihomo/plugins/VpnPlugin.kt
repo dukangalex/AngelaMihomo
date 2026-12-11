@@ -484,7 +484,12 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     fun stopConfirmed(restartExpected: Boolean = false, done: (Boolean) -> Unit) {
         // T641: mark before the gate closes so dials park through
         // the rebuild's stopped phase instead of mass-failing.
-        if (restartExpected) Core.markTunRestartExpected()
+        if (restartExpected) {
+            // T645: a missing JNI binding must degrade to the old
+            // mass-reject behaviour, never crash the process.
+            runCatching { Core.markTunRestartExpected() }
+                .onFailure { android.util.Log.e("VpnPlugin", "markTunRestartExpected failed: ${it.message}") }
+        }
         confirmedLifecycle.submit(false, done)
     }
 
