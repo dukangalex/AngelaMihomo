@@ -80,7 +80,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
-  ffigen: ^20.1.1
+  ffigen: ^23.0.0
   json_serializable: ^6.15.2
   build_runner: ^2.16.2
   args: ^2.4.2
