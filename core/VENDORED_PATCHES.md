@@ -61,6 +61,21 @@ truncation point then failed with a misleading "list not found".
   for that case when the server provides a length.
 - Tests: `component/geodata/init_test.go`.
 
+### T647 — geo cold-start bootstrap recovery (2026-12-10)
+
+Audit slice1 M7: with T614 tunnel-required downloads, a
+missing/corrupt geo file at cold start dead-locked the core
+(setup needs geo, geo download needs the tunnel, the tunnel
+needs setup; manual sync is refused while stopped).
+
+- `component/geodata/init.go` — new `downloadGeoBootstrap` for
+  the `Init*` invalid-file branches: the replacement downloads
+  to a temp file and renames over the invalid copy only on
+  success; on failure the invalid copy is removed so the app
+  re-seeds the bundled geo file on next start, and the error
+  states that recovery explicitly. Direct download is never
+  the bootstrap fallback (no-silent-direct preserved).
+
 ### T614 — geo downloads never fall back to direct; provider watcher lifecycle (2026-12-10)
 
 Finding A of the 2026-12-10 device log: geo/MMDB downloads went through

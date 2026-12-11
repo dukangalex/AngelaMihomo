@@ -125,6 +125,26 @@ func TestSetupConfigUnchangedSkip(t *testing.T) {
 		t.Fatalf("identical repeat must skip: applied=%v skipped=%v err=%v", applied, skipped, err)
 	}
 
+	// T647: identical inputs must not skip over a dead TUN.
+	// The runtime claims to run with TUN enabled but the
+	// platform gate reports not running, so the repeat setup
+	// re-applies (and surfaces the listener outcome) instead
+	// of reporting applied=true over silent direct.
+	runLock.Lock()
+	isRunning = true
+	currentConfig.General.Tun.Enable = true
+	platformTunRunning = func() bool { return false }
+	runLock.Unlock()
+	_, _, _, skipped, _ = setupConfig(params())
+	if skipped {
+		t.Fatal("identical repeat skipped over a dead TUN")
+	}
+	runLock.Lock()
+	isRunning = false
+	currentConfig.General.Tun.Enable = false
+	platformTunRunning = nil
+	runLock.Unlock()
+
 	forced := params()
 	forced.Force = true
 	_, _, _, skipped, err = setupConfig(forced)

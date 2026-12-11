@@ -48,7 +48,12 @@ func TestTunLifecycleStartInvalidatedDuringConstruction(t *testing.T) {
 	}
 }
 
-func TestTunLifecycleTransitionWaitsForInFlightProtection(t *testing.T) {
+// T647 C6: a transition no longer waits for an in-flight protect
+// callback (that coupling wedged the whole lifecycle behind one
+// hung JNI call); instead the callback's result is discarded
+// when its epoch was retired underneath it, so the dial fails
+// closed.
+func TestTunLifecycleTransitionRetiresInFlightProtection(t *testing.T) {
 	var state tunLifecycleState
 	epoch := state.begin()
 	if !state.activate(epoch) {
@@ -56,28 +61,58 @@ func TestTunLifecycleTransitionWaitsForInFlightProtection(t *testing.T) {
 	}
 	entered := make(chan struct{})
 	release := make(chan struct{})
-	callbackDone := make(chan struct{})
+	result := make(chan bool, 1)
 	go func() {
-		state.withRunning(func() bool {
+		result <- state.withRunning(func() bool {
 			close(entered)
 			<-release
 			return true
 		})
-		close(callbackDone)
 	}()
 	<-entered
-	transitionDone := make(chan uint64, 1)
-	go func() { transitionDone <- state.begin() }()
-	select {
-	case <-transitionDone:
-		t.Fatal("transition returned before the admitted protection callback finished")
-	default:
+	// The transition must complete while protect is still hung.
+	newEpoch := state.begin()
+	if newEpoch == epoch || state.running() {
+		t.Fatal("transition did not retire the prior epoch")
 	}
 	close(release)
-	<-callbackDone
-	newEpoch := <-transitionDone
-	if newEpoch == epoch || state.running() {
-		t.Fatal("transition did not retire the prior epoch after callback completion")
+	if <-result {
+		t.Fatal("protect result from a retired epoch must be discarded")
+	}
+}
+
+func TestTunLifecycleProtectCallbacksRunConcurrently(t *testing.T) {
+	var state tunLifecycleState
+	epoch := state.begin()
+	if !state.activate(epoch) {
+		t.Fatal("could not activate test epoch")
+	}
+	entered := make(chan struct{}, 2)
+	release := make(chan struct{})
+	done := make(chan bool, 2)
+	for range 2 {
+		go func() {
+			done <- state.withRunning(func() bool {
+				entered <- struct{}{}
+				<-release
+				return true
+			})
+		}()
+	}
+	// Both callbacks must be inside at once: the lifecycle mutex
+	// is not held across protect (T647 C6).
+	for range 2 {
+		select {
+		case <-entered:
+		case <-time.After(2 * time.Second):
+			t.Fatal("protect callbacks were serialised by the lifecycle mutex")
+		}
+	}
+	close(release)
+	for range 2 {
+		if !<-done {
+			t.Fatal("concurrent protect in the running epoch must succeed")
+		}
 	}
 }
 

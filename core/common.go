@@ -670,6 +670,51 @@ var (
 	lastAppliedSetupGlobal string
 )
 
+// platformTunRunning, when set (Android), reports whether the
+// platform TUN gate is actually Running. Desktop builds leave
+// it nil and the vendored listener state is checked instead.
+var platformTunRunning func() bool
+
+// setupSkipHealthy reports whether the runtime the unchanged
+// skip would preserve is actually alive (T647 slice3 M9 /
+// slice1 M2). The key only proves the inputs are identical; it
+// says nothing about a TUN listener that died, a core that was
+// stopped, or seeded files that vanished. Skipping over a dead
+// runtime reported applied=true into silent direct, so any
+// doubt re-runs the full setup, which re-seeds, re-applies and
+// re-creates listeners. Caller holds runLock.
+func setupSkipHealthy() bool {
+	if currentConfig == nil {
+		return false
+	}
+	// Seeded rule-set targets must still exist: the skip
+	// bypasses preload, so a deleted seeded file would stay
+	// deleted behind an applied=true report.
+	if currentRawConfig != nil {
+		for _, paths := range collectBundledRuleSetTargets(currentRawConfig, false) {
+			for _, target := range paths {
+				if _, err := os.Stat(target); err != nil {
+					return false
+				}
+			}
+		}
+	}
+	// A stopped core is not unhealthy: setup-before-start is
+	// the normal flow and startListener raises listeners from
+	// the applied config. The dead-runtime case is claiming
+	// to run while the TUN does not exist.
+	if isRunning && currentConfig.General.Tun.Enable {
+		if platformTunRunning != nil {
+			if !platformTunRunning() {
+				return false
+			}
+		} else if !features.Android && !listener.TunRunning() {
+			return false
+		}
+	}
+	return true
+}
+
 // appliedSetupKey extends setupKey with the selection map, which
 // setupConfig also applies (patchSelectGroup): a selection-only
 // change must not be skipped.
@@ -696,6 +741,11 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, appli
 		if r := recover(); r != nil {
 			log.Errorln("[APP] setupConfig panic: %v", r)
 			err = fmt.Errorf("panic: %v", r)
+			// A panic after ApplyConfig leaves partial state
+			// under the old key; a later identical setup must
+			// not skip over the wreckage (slice1 M2).
+			lastAppliedSetupKey = ""
+			lastAppliedSetupGlobal = ""
 		}
 	}()
 	reason := params.Reason
@@ -710,8 +760,11 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, appli
 		lastAppliedSetupKey != "" && currentConfig != nil {
 		if buf, readErr := readFile(params.ProfilePath); readErr == nil &&
 			appliedSetupKey(params, buf) == lastAppliedSetupKey {
-			log.Infoln("[APP] setup config skipped (unchanged, reason: %s)", reason)
-			return lastAppliedSetupGlobal, nil, true, true, nil
+			if setupSkipHealthy() {
+				log.Infoln("[APP] setup config skipped (unchanged, reason: %s)", reason)
+				return lastAppliedSetupGlobal, nil, true, true, nil
+			}
+			log.Warnln("[APP] setup config unchanged but runtime unhealthy (running=%v), re-applying instead of skipping (reason: %s)", isRunning, reason)
 		}
 	}
 	cancelDelayBatches()

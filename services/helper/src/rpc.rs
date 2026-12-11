@@ -57,12 +57,18 @@ async fn handle_request(request: HelperRequest) -> HelperResponse {
         );
     }
 
-    let auth_payload = format!("{}:{}:{}", request.version, request.method, request.body);
+    // The signature covers the request id, and spent ids are
+    // remembered for the acceptance window (T647 slice3 M12):
+    // a captured core.start/core.stop cannot be replayed.
+    let auth_payload = format!(
+        "{}:{}:{}:{}",
+        request.version, request.id, request.method, request.body
+    );
     if !verify_request(
         request.auth.timestamp,
         &request.auth.signature,
         &auth_payload,
-    ) {
+    ) || !claim_request_id(&request.id, request.auth.timestamp) {
         ops::logs::log_message("Authentication failed".to_string());
         return HelperResponse::error(
             &request.id,
@@ -143,6 +149,34 @@ fn result_to_response(id: &str, result: String, code: &str) -> HelperResponse {
     } else {
         HelperResponse::error(id, HelperError::new(code, result))
     }
+}
+
+static SEEN_REQUEST_IDS: Lazy<Arc<Mutex<std::collections::HashMap<String, u64>>>> =
+    Lazy::new(|| Arc::new(Mutex::new(std::collections::HashMap::new())));
+
+/// Record a request id as spent; returns false when the id was
+/// already seen inside the acceptance window (a replay).
+/// Entries older than the window are pruned on each claim, so
+/// the map stays bounded by request rate x window.
+fn claim_request_id(id: &str, timestamp: u64) -> bool {
+    if id.is_empty() || id.len() > 128 {
+        return false;
+    }
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    let mut seen = match SEEN_REQUEST_IDS.lock() {
+        Ok(guard) => guard,
+        Err(poisoned) => poisoned.into_inner(),
+    };
+    seen.retain(|_, ts| now.abs_diff(*ts) <= TIME_WINDOW_SECS * 2);
+    if seen.contains_key(id) {
+        ops::logs::log_message(format!("Rejected replayed helper request id [{}]", id));
+        return false;
+    }
+    seen.insert(id.to_string(), timestamp);
+    true
 }
 
 fn verify_request(timestamp: u64, signature: &str, body: &str) -> bool {
