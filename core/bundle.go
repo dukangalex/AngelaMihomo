@@ -312,6 +312,46 @@ func cachedBundleDigest() string {
 	return bundleDigestValue
 }
 
+// verifiedSeededContent is the process-lifetime record of
+// target -> bundle-entry SHA-256, populated only from bytes
+// read out of the bundle archive itself (T647 slice1 M6). The
+// on-disk ledger sits in the same directory as the seeded
+// files, so trusting its recorded content hash made it a
+// trust anchor: rewriting a seeded file and its ledger entry
+// together legitimized arbitrary bytes without the bundle ever
+// being opened. The ledger now only classifies divergences
+// (legacy/refresh vs integrity restore); verification fast
+// paths check this in-memory record, and the first preload of
+// a process always opens the archive.
+var (
+	verifiedSeededMu      sync.Mutex
+	verifiedSeededBundle  string
+	verifiedSeededContent = map[string]string{}
+)
+
+func rememberVerifiedSeeded(bundleDigest, target, contentHash string) {
+	if bundleDigest == "" {
+		return
+	}
+	verifiedSeededMu.Lock()
+	defer verifiedSeededMu.Unlock()
+	if verifiedSeededBundle != bundleDigest {
+		verifiedSeededBundle = bundleDigest
+		verifiedSeededContent = map[string]string{}
+	}
+	verifiedSeededContent[target] = contentHash
+}
+
+func verifiedSeededHash(bundleDigest, target string) (string, bool) {
+	verifiedSeededMu.Lock()
+	defer verifiedSeededMu.Unlock()
+	if bundleDigest == "" || verifiedSeededBundle != bundleDigest {
+		return "", false
+	}
+	hash, ok := verifiedSeededContent[target]
+	return hash, ok
+}
+
 func preloadBundledRuleSets(rawCfg *config.RawConfig) int {
 	targets := collectBundledRuleSetTargets(rawCfg, false)
 	if len(targets) == 0 {
@@ -326,6 +366,7 @@ func preloadBundledRuleSets(rawCfg *config.RawConfig) int {
 	ledger := loadBundledRuleSetLedger()
 	ledgerDirty := false
 	recordState := func(target, contentHash string) {
+		rememberVerifiedSeeded(bundleDigest, target, contentHash)
 		if bundleDigest == "" {
 			return
 		}
@@ -339,25 +380,24 @@ func preloadBundledRuleSets(rawCfg *config.RawConfig) int {
 		}
 	}
 
-	// Fast path (T628): a target the ledger already legitimized
-	// against this bundle generation, whose on-disk bytes still
-	// hash to the recorded bundle content, is verified without
-	// opening the archive. Only targets that fail this check —
-	// first sighting, bundle refresh, divergence, missing file —
-	// go through extraction below, with the same classification
-	// as before. The ledger remains bookkeeping, not a trust
-	// anchor: the check is still byte-hash against the recorded
-	// bundle content, and any mismatch falls back to the bundle.
+	// Fast path (T628, re-anchored T647 slice1 M6): a target
+	// this process already verified against the bundle archive
+	// itself, whose on-disk bytes still hash to that bundle
+	// content, is verified without re-opening the archive. The
+	// on-disk ledger is never consulted here — it lives beside
+	// the seeded files and could be rewritten with them. Only
+	// targets that fail this check — first preload of the
+	// process, bundle refresh, divergence, missing file — go
+	// through extraction below, with the same classification
+	// as before.
 	wanted := map[string][]string{}
 	verified := 0
 	for entry, paths := range targets {
 		for _, target := range paths {
-			record, known := ledger.Entries[target]
-			if bundleDigest != "" && known &&
-				record.Bundle == bundleDigest && record.Content != "" {
+			if wantHash, known := verifiedSeededHash(bundleDigest, target); known {
 				if current, err := os.ReadFile(target); err == nil {
 					sum := sha256.Sum256(current)
-					if hex.EncodeToString(sum[:]) == record.Content {
+					if hex.EncodeToString(sum[:]) == wantHash {
 						verified++
 						continue
 					}
@@ -367,7 +407,7 @@ func preloadBundledRuleSets(rawCfg *config.RawConfig) int {
 		}
 	}
 	if len(wanted) == 0 {
-		log.Infoln("[APP] preload bundled rule sets: %d verified from ledger in %s", verified, time.Since(start).Round(time.Millisecond))
+		log.Infoln("[APP] preload bundled rule sets: %d verified from in-process bundle record in %s", verified, time.Since(start).Round(time.Millisecond))
 		return 0
 	}
 
