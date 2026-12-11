@@ -3,14 +3,14 @@
 
 Runs govulncheck (JSON mode) over one Go module and fails only on
 vulnerabilities that are NOT in tools/govulncheck_baseline.txt.
-The baseline exists because every currently-known finding's fix
-requires the Go 1.26 toolchain / module versions that require it
-(verified 2026-12-11: x/net, gobwas/ws, brotli, klauspost/compress
-fixed versions all declare go >= 1.26, and the remaining findings
-are standard-library), while the shipped build matrix still pins
-Go 1.25.x (and 1.24.x for the compatible legs). Upgrading the
-toolchain is a product decision for the compatible builds, not
-something a scan gate should force by staying permanently red.
+History: the baseline started at 45 reachable findings whose
+fixes required Go 1.26 while the matrix pinned EOL Go 1.25.1.
+The second-pass audit (2026-12-11) upgraded every workflow pin
+to Go 1.26.12 (compatible legs differ only by GOAMD64=v1), which
+cleared the 31 standard-library findings. The remaining 14 are
+dependency-version findings in the vendored kernel's 2025-era
+pins; Dependabot proposes the bumps and each needs its own
+verification round for the version jump.
 
 The ratchet still bites: a newly disclosed vulnerability in any
 pinned dependency turns the gate red until it is fixed or
