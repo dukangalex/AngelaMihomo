@@ -100,6 +100,12 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      # flutter-action's setup.sh shells out to unzip, which the
+      # windows-2022 image does not provide (first run: exit 127).
+      - name: Install unzip (Windows)
+        if: matrix.os == 'windows-2022'
+        shell: pwsh
+        run: choco install unzip -y --no-progress
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
