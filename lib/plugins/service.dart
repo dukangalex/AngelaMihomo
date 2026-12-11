@@ -47,7 +47,10 @@ class Service {
     });
   }
 
-  Future<bool?> stopVpn() => methodChannel.invokeMethod<bool>('stopVpn');
+  Future<bool?> stopVpn({bool restartExpected = false}) =>
+      methodChannel.invokeMethod<bool>('stopVpn', {
+        'restartExpected': restartExpected,
+      });
 
   Future<bool> isSmartStopped() async {
     return await methodChannel.invokeMethod<bool>('isSmartStopped') ?? false;

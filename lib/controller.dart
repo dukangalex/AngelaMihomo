@@ -290,7 +290,10 @@ class AppController {
     if (wasRunning ||
         (system.isAndroid &&
             (globalState.isStart || globalState.vpnTransitionUnconfirmed))) {
-      await globalState.handleStop();
+      // T641: this stop is half of a restart — mark it so core
+      // dials park through the stopped phase instead of bursting
+      // transitioning errors (subscription-switch full rebuild).
+      await globalState.handleStop(true, wasRunning);
       _ref.read(runTimeProvider.notifier).value = null;
     }
     if (system.isAndroid) {
@@ -555,7 +558,8 @@ class AppController {
       'service',
       'TUN parameters changed; rebuilding VPN after apply',
     );
-    await globalState.handleStop();
+    // T641: rebuild stop — dials park through the stopped phase.
+    await globalState.handleStop(true, true);
     await globalState.handleStart([updateRunTime, updateTraffic]);
     return value;
   }

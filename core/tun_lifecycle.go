@@ -23,6 +23,12 @@ type tunLifecycleState struct {
 	// changed is closed (and replaced) on every phase change so
 	// dials parked in waitRunning wake up and re-check the gate.
 	changed chan struct{}
+	// restartExpectedUntil marks a stop that is one half of a
+	// rebuild/restart (T641): the app stops the VPN only to start
+	// it again moments later. While the mark is fresh, dials park
+	// through the Stopped phase exactly as through a transition;
+	// a plain user stop carries no mark and fails immediately.
+	restartExpectedUntil time.Time
 }
 
 func (s *tunLifecycleState) broadcastLocked() {
@@ -57,8 +63,21 @@ func (s *tunLifecycleState) activate(epoch uint64) bool {
 		return false
 	}
 	s.phase = tunLifecycleRunning
+	s.restartExpectedUntil = time.Time{}
 	s.broadcastLocked()
 	return true
+}
+
+// expectRestart marks the coming stop as half of a rebuild: the
+// caller stops the VPN only to start it again within window.
+// Dials arriving while Stopped park for the gate instead of
+// mass-failing (T641: a subscription-switch full rebuild burst
+// 83 transitioning errors in 0.66 s because waitRunning treated
+// the rebuild's Stopped phase as a settled user stop).
+func (s *tunLifecycleState) expectRestart(window time.Duration) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.restartExpectedUntil = time.Now().Add(window)
 }
 
 func (s *tunLifecycleState) stop(epoch uint64) bool {
@@ -102,10 +121,13 @@ func (s *tunLifecycleState) running() bool {
 // A transition is expected to settle in well under a second, so
 // waiting for the gate is strictly better than failing: the dial
 // proceeds protected once Running, exactly as if it had been
-// issued a moment later. Stopped (the user turned the VPN off, or
-// a stop settled) fails immediately — there is nothing to wait
-// for, and parking would only delay the inevitable error. The
-// wait is bounded so a wedged transition still fails closed.
+// issued a moment later. Stopped fails immediately — there is
+// nothing to wait for, and parking would only delay the
+// inevitable error — unless the stop was marked as half of a
+// rebuild (expectRestart, T641), in which case the Stopped
+// phase is just the middle of the switch and dials park through
+// it. The wait is bounded so a wedged transition or a restart
+// that never comes still fails closed.
 func (s *tunLifecycleState) waitRunning(timeout time.Duration) bool {
 	deadline := time.Now().Add(timeout)
 	for {
@@ -115,8 +137,10 @@ func (s *tunLifecycleState) waitRunning(timeout time.Duration) bool {
 			s.mu.Unlock()
 			return true
 		case tunLifecycleStopped:
-			s.mu.Unlock()
-			return false
+			if !time.Now().Before(s.restartExpectedUntil) {
+				s.mu.Unlock()
+				return false
+			}
 		}
 		if s.changed == nil {
 			s.changed = make(chan struct{})

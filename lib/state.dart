@@ -573,7 +573,10 @@ class GlobalState {
     }
   }
 
-  Future handleStop([bool includeVpnService = true]) async {
+  Future handleStop([
+    bool includeVpnService = true,
+    bool restartExpected = false,
+  ]) async {
     if (includeVpnService && service != null) vpnTransitionUnconfirmed = true;
     startTime = null;
     if (system.isAndroid && isService) {
@@ -586,7 +589,8 @@ class GlobalState {
       return;
     }
     if (service != null) vpnTransitionUnconfirmed = true;
-    if (service != null && await service!.stopVpn() != true) {
+    if (service != null &&
+        await service!.stopVpn(restartExpected: restartExpected) != true) {
       stopUpdateTasks();
       appEventLog.record('service', 'stop failed: VPN destruction unconfirmed');
       throw StateError(
