@@ -348,11 +348,11 @@ jobs:
           }
           GRADLE
           for attempt in 1 2 3 4 5; do
-            if ./gradlew -I /tmp/warm-init.gradle warmReleaseClasspaths >/dev/null 2>&1; then
+            if ./gradlew -I /tmp/warm-init.gradle warmReleaseClasspaths > /tmp/warm.log 2>&1; then
               echo "Gradle dependencies warm (attempt $attempt)."
               exit 0
             fi
-            echo "Gradle warm attempt $attempt failed; backing off."
+            echo "Gradle warm attempt $attempt failed; backing off."; tail -20 /tmp/warm.log
             sleep $((attempt * 60))
           done
           echo "::warning::Gradle warm-up did not succeed; the build step will fetch cold."
