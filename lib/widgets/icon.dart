@@ -69,11 +69,29 @@ class _IconFileManager {
         return null;
       }
 
+      // Recreate the cache dir: a clearCache racing this
+      // download may have removed it (Windows timing).
+      await targetFile.parent.create(recursive: true);
       await tempFile.writeAsBytes(data, flush: true);
-      if (await targetFile.exists()) {
-        await targetFile.delete();
+      try {
+        if (await targetFile.exists()) {
+          await targetFile.delete();
+        }
+        await tempFile.rename(targetFile.path);
+      } catch (_) {
+        // Windows: the displayed icon may hold the target
+        // open, so delete/rename throws. Copy over it
+        // instead; a locked target keeps the old bytes
+        // and the next clear/download retries.
+        try {
+          await tempFile.copy(targetFile.path);
+        } catch (_) {
+          if (!await targetFile.exists()) rethrow;
+        }
+        try {
+          await tempFile.delete();
+        } catch (_) {}
       }
-      await tempFile.rename(targetFile.path);
       return targetFile;
     } catch (_) {
       return null;
@@ -102,10 +120,18 @@ class CommonTargetIcon extends StatefulWidget {
     final tempDir = await appPath.tempPath;
     for (final name in ['icon_raw_cache', 'resized_icons']) {
       final dir = Directory(path.join(tempDir, name));
-      if (await dir.exists()) {
-        await dir.delete(recursive: true);
+      try {
+        if (await dir.exists()) {
+          await dir.delete(recursive: true);
+        }
+      } catch (_) {
+        // Windows holds displayed icon files open; a
+        // locked cache file must not abort the reset —
+        // the version bump below still forces a reload,
+        // and the orphan is overwritten on download.
       }
     }
+    _IconFileManager._inFlightDownloads.clear();
     _CommonTargetIconState._moduleFileCache.clear();
     _CommonTargetIconState._moduleSvgCache.clear();
     _CommonTargetIconState._moduleFailureCache.clear();

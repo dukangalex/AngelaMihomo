@@ -248,11 +248,45 @@ class HomeLayoutSettingsView extends ConsumerWidget {
     final name = 'home_background_${DateTime.now().microsecondsSinceEpoch}$ext';
     final previous = ref.read(appSettingProvider).homeBackgroundName;
     await File(picked.path).copy(p.join(dir.path, name));
+    // Delete the previous copy, but never let that abort
+    // the pick: on Windows the displayed FileImage still
+    // holds it open and the delete throws — the original
+    // order (delete, then switch) left the state on the
+    // old image with both files behind (caught by the
+    // Windows test leg). Evict it from the image cache
+    // first, delete best-effort, switch, then retry once
+    // the new image owns the screen.
+    var previousDeleted = true;
     if (previous != null && previous != name) {
-      final old = File(p.join(dir.path, previous));
-      if (await old.exists()) await old.delete();
+      previousDeleted = await _deleteStoredBackground(dir.path, previous);
     }
     _update(ref, (s) => s.copyWith(homeBackgroundName: name));
+    if (!previousDeleted) {
+      // The old Image widget still holds the file until
+      // the frame that swaps in the new background has
+      // rendered; delete only after that frame.
+      await WidgetsBinding.instance.endOfFrame;
+      await _deleteStoredBackground(dir.path, previous!);
+    }
+  }
+
+  /// Best-effort removal of a stored background copy. A
+  /// file the image cache still holds open (Windows)
+  /// must not fail the pick/clear that replaced it; the
+  /// orphan is unreferenced and the next pick's cleanup
+  /// or a clear removes it once released.
+  Future<bool> _deleteStoredBackground(String dirPath, String name) async {
+    final file = File(p.join(dirPath, name));
+    // Release the image cache's hold so Windows lets the
+    // file go; harmless where nothing is cached.
+    await FileImage(file).evict();
+    try {
+      if (await file.exists()) await file.delete();
+      return true;
+    } catch (_) {
+      // Still held open; caller retries after the switch.
+      return false;
+    }
   }
 
   /// Clears the custom background: deletes the
@@ -260,11 +294,16 @@ class HomeLayoutSettingsView extends ConsumerWidget {
   /// default field.
   Future<void> _clearBackground(BuildContext context, WidgetRef ref) async {
     final name = ref.read(appSettingProvider).homeBackgroundName;
-    _update(ref, (s) => s.copyWith(homeBackgroundName: null));
+    var deleted = true;
+    String? dirPath;
     if (name != null) {
-      final dir = await appPath.dataDir.future;
-      final file = File(p.join(dir.path, name));
-      if (await file.exists()) await file.delete();
+      dirPath = (await appPath.dataDir.future).path;
+      deleted = await _deleteStoredBackground(dirPath, name);
+    }
+    _update(ref, (s) => s.copyWith(homeBackgroundName: null));
+    if (!deleted) {
+      await WidgetsBinding.instance.endOfFrame;
+      await _deleteStoredBackground(dirPath!, name!);
     }
   }
 }
@@ -549,8 +588,12 @@ class _BackgroundThumbnail extends StatelessWidget {
         if (dir == null) return const SizedBox(width: 44, height: 44);
         return ClipRRect(
           borderRadius: BorderRadius.circular(8),
-          child: Image.file(
-            File(p.join(dir.path, name)),
+          // MemoryImage, not FileImage: a file-backed
+          // image keeps the stored copy open on Windows,
+          // so replacing/clearing the background could
+          // not delete it (orphan files piled up).
+          child: Image.memory(
+            File(p.join(dir.path, name)).readAsBytesSync(),
             width: 44,
             height: 44,
             fit: BoxFit.cover,
@@ -591,8 +634,10 @@ class HomeBackgroundLayer extends StatelessWidget {
         if (dir == null) return const SizedBox.expand();
         final file = File(p.join(dir.path, name));
         if (!file.existsSync()) return const SizedBox.expand();
-        return Image.file(
-          file,
+        // MemoryImage for the same Windows file-lock
+        // reason as the thumbnail above.
+        return Image.memory(
+          file.readAsBytesSync(),
           fit: BoxFit.cover,
           width: double.infinity,
           height: double.infinity,

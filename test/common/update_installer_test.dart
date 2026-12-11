@@ -169,12 +169,18 @@ void main() {
           isLinux: false,
           isAndroid: false,
         );
-        // On this Linux test host rundll32.exe does not exist, so
-        // the branch surfaces the ProcessException naming it — which
-        // proves the .zip fell through to the rundll32 default
-        // handler mechanism and not to a plugin channel.
-        expect(error, isNotNull);
-        expect(error, contains('rundll32'));
+        // On a non-Windows test host rundll32.exe does not exist,
+        // so the branch surfaces the ProcessException naming it;
+        // on Windows the real rundll32 launches and reports
+        // success. Either way the .zip fell through to the
+        // rundll32 default-handler mechanism, not a plugin
+        // channel (asserted below).
+        if (Platform.isWindows) {
+          expect(error, isNull);
+        } else {
+          expect(error, isNotNull);
+          expect(error, contains('rundll32'));
+        }
         expect(appCalls, isEmpty);
         expect(openFileCalls, 0);
       },

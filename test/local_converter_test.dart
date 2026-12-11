@@ -105,7 +105,7 @@ void main() {
   final caseIds = fixturesDir
       .listSync()
       .whereType<Directory>()
-      .map((d) => d.path.split('/').last)
+      .map((d) => d.path.split(Platform.pathSeparator).last)
       .toList()
     ..sort();
 

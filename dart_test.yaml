@@ -4,3 +4,6 @@
 # manually with: flutter test --tags bench
 tags:
   bench:
+  # Linux-rendered golden references; excluded on the
+  # Windows/macOS legs (font rasterisation differs per OS).
+  golden:

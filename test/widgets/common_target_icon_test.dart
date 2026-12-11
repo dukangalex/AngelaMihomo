@@ -56,7 +56,7 @@ void main() {
   tearDownAll(() => server.close(force: true));
 
   Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 40; i++) {
+    for (var i = 0; i < 120; i++) {
       await tester.runAsync(
         () => Future.delayed(const Duration(milliseconds: 30)),
       );

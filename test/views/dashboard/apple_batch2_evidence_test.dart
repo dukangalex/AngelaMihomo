@@ -354,7 +354,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('evidence: long-press preview menu ($tag)', (tester) async {
+    testWidgets('evidence: long-press preview menu ($tag)', tags: ['golden'], (tester) async {
       await _loadFonts(tester);
       _seedState(brightness);
       _setPhone(tester);
