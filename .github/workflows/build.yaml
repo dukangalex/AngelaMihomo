@@ -330,13 +330,29 @@ jobs:
           set -uo pipefail
           flutter pub get
           cd android
-          for attempt in 1 2 3; do
-            if ./gradlew help >/dev/null 2>&1 && \
-               ./gradlew :app:dependencies --configuration releaseRuntimeClasspath >/dev/null 2>&1; then
+          # The dependencies report only resolves metadata;
+          # the 429s hit artifact downloads (flutter engine
+          # jars) during the build. Force every release
+          # classpath in every subproject to download its
+          # artifacts here, with retries, so the build step
+          # runs from cache.
+          cat > /tmp/warm-init.gradle <<'GRADLE'
+          allprojects {
+            tasks.register('warmReleaseClasspaths') {
+              doLast {
+                configurations.findAll {
+                  it.canBeResolved && it.name.toLowerCase().contains('release')
+                }.each { it.files }
+              }
+            }
+          }
+          GRADLE
+          for attempt in 1 2 3 4 5; do
+            if ./gradlew -I /tmp/warm-init.gradle warmReleaseClasspaths > /tmp/warm.log 2>&1; then
               echo "Gradle dependencies warm (attempt $attempt)."
               exit 0
             fi
-            echo "Gradle warm attempt $attempt failed; backing off."
+            echo "Gradle warm attempt $attempt failed; backing off."; tail -20 /tmp/warm.log
             sleep $((attempt * 60))
           done
           echo "::warning::Gradle warm-up did not succeed; the build step will fetch cold."
