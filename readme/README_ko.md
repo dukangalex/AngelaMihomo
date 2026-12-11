@@ -13,6 +13,8 @@
 
 <p align="center">
   <a href="https://github.com/dukangalex/AngelaMihomo/releases"><img src="https://img.shields.io/github/v/release/dukangalex/AngelaMihomo?style=flat-square" alt="Release" /></a>
+  <!-- Mihomo core badge: keep in sync with core/CORE_VERSION -->
+  <a href="https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.34"><img src="https://img.shields.io/badge/Mihomo%20core-v1.19.34-blueviolet?style=flat-square" alt="Mihomo core v1.19.34" /></a>
   <a href="https://github.com/dukangalex/AngelaMihomo/releases"><img src="https://img.shields.io/github/downloads/dukangalex/AngelaMihomo/total?style=flat-square" alt="Downloads" /></a>
   <a href="../LICENSE"><img src="https://img.shields.io/github/license/dukangalex/AngelaMihomo?style=flat-square" alt="License" /></a>
   <a href="https://t.me/AngelaNexus"><img src="https://img.shields.io/badge/Telegram-Channel-blue?style=flat-square&logo=telegram" alt="Telegram channel" /></a>
