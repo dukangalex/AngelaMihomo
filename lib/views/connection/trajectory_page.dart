@@ -103,14 +103,19 @@ class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
 
   /// The same core call the connections page's close-all action
   /// makes; the embedded list refreshes on its own 1s timer.
-  void _handleCloseAll() {
-    unawaited(
-      clashCore.closeConnections().then<void>(
-        (_) {},
-        onError: (Object e) =>
-            commonPrint.debug('closeConnections ignored: $e'),
-      ),
-    );
+  Future<void> _handleCloseAll() async {
+    var ok = false;
+    try {
+      ok = await clashCore.closeConnections();
+    } on Object catch (e) {
+      commonPrint.debug('closeConnections failed: $e');
+    }
+    if (!ok && mounted) {
+      context.showNotifier(
+        appLocalizations.connectionCloseFailed,
+        kind: ToastKind.error,
+      );
+    }
   }
 
   void _toggleRouteFilter(ConnectionsRouteFilter filter) {

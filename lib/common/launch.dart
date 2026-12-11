@@ -50,9 +50,13 @@ class AutoLaunch {
     return await launchAtStartup.disable();
   }
 
-  Future<void> updateStatus(bool isAutoLaunch) async {
+  /// T647 M9: returns whether the actual OS state matches the
+  /// desired one after the attempt, so the caller can roll the
+  /// setting back and tell the user instead of the switch
+  /// showing the opposite of reality until the next reconcile.
+  Future<bool> updateStatus(bool isAutoLaunch) async {
     if (kDebugMode) {
-      return;
+      return true;
     }
     if (system.isWindows && isAutoLaunch && await isEnable) {
       // The task exists, but a definition registered by an older build
@@ -68,24 +72,26 @@ class AutoLaunch {
             'autoLaunch updateStatus: stale task definition for '
             '"$_taskName" could not be re-registered',
           );
+          return false;
         }
       }
-      return;
+      return true;
     }
-    if (await isEnable == isAutoLaunch) return;
+    if (await isEnable == isAutoLaunch) return true;
 
     final succeeded = isAutoLaunch ? await enable() : await disable();
     // 以回查的实际状态为准绳：操作未生效必须留下可诊断日志，不许
-    // 无声失败。设置项本身是用户意图、不回滚；由于实际状态仍与设置
-    // 不一致，下一次 updateStatus（启动或设置变更时）会再次对账重试，
-    // 界面状态不会与实际状态长期背离。
+    // 无声失败。T647 M9: 调用方据返回值回滚设置项并提示用户，
+    // 界面不再长期显示与实际相反的状态。
     final actual = await isEnable;
     if (!succeeded || actual != isAutoLaunch) {
       commonPrint.warn(
         'autoLaunch updateStatus: desired=$isAutoLaunch, actual=$actual, '
         'operation reported ${succeeded ? 'success' : 'failure'}',
       );
+      return false;
     }
+    return true;
   }
 }
 

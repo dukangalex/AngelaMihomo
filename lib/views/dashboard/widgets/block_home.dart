@@ -424,7 +424,9 @@ Color zodiacGlyphColor(String id, Brightness brightness) {
   return hsl
       .withSaturation(hsl.saturation.clamp(0.60, 1.0))
       .withLightness(
-        dark ? hsl.lightness.clamp(0.80, 0.92) : hsl.lightness.clamp(0.10, 0.22),
+        dark
+            ? hsl.lightness.clamp(0.80, 0.92)
+            : hsl.lightness.clamp(0.10, 0.22),
       )
       .toColor();
 }
@@ -472,6 +474,7 @@ class BlockPalette {
   final double mainAlpha;
   final double subAlpha;
   final double zodiacAlpha;
+
   /// T620: the ONE homepage module-surface token set.
   /// Every outer module (subscription chain, status
   /// hub, meter/tool tiles and dock, theme card)
@@ -978,12 +981,11 @@ double homePhoneStackHeight(
   int density,
   double gapScale, {
   double textScaler = 1.0,
-}) =>
-    _phoneLayout(
-      gapScale,
-      density: density,
-      textScaler: textScaler,
-    ).size.height;
+}) => _phoneLayout(
+  gapScale,
+  density: density,
+  textScaler: textScaler,
+).size.height;
 
 _PanelLayout _phoneLayout(
   double gapScale, {
@@ -1092,19 +1094,16 @@ _PanelLayout _phoneLayout(
   final dividers = <_DividerLayout>[];
   var y = 0.0;
 
-  _PieceLayout bare(
-    BlockPiece piece,
-    Rect rect, {
-    required _BlockTier tier,
-  }) => _PieceLayout(
-    piece,
-    rect,
-    radius: rInner,
-    knobH: knobH,
-    kwCap: kwCap,
-    tier: tier,
-    bare: true,
-  );
+  _PieceLayout bare(BlockPiece piece, Rect rect, {required _BlockTier tier}) =>
+      _PieceLayout(
+        piece,
+        rect,
+        radius: rInner,
+        knobH: knobH,
+        kwCap: kwCap,
+        tier: tier,
+        bare: true,
+      );
 
   // T618 (user ruling 2026-12-10, sample-first): the
   // two top modules swap seats — the subscription
@@ -1116,13 +1115,7 @@ _PanelLayout _phoneLayout(
   // current-node row in ONE card, hairline-divided.
   final subTop = y;
   final subRect = Rect.fromLTWH(marginX, subTop, innerW, step.subH);
-  pieces.add(
-    bare(
-      BlockPiece.subscription,
-      subRect,
-      tier: _BlockTier.main,
-    ),
-  );
+  pieces.add(bare(BlockPiece.subscription, subRect, tier: _BlockTier.main));
   dividers.add(
     _DividerLayout(marginX + 18, marginX + innerW - 18, subTop + step.subH),
   );
@@ -1132,9 +1125,7 @@ _PanelLayout _phoneLayout(
     innerW,
     step.groupH,
   );
-  pieces.add(
-    bare(BlockPiece.group, groupRect, tier: _BlockTier.sub),
-  );
+  pieces.add(bare(BlockPiece.group, groupRect, tier: _BlockTier.sub));
   dividers.add(
     _DividerLayout(
       marginX + 18,
@@ -1148,13 +1139,7 @@ _PanelLayout _phoneLayout(
     innerW,
     step.nodeH,
   );
-  pieces.add(
-    bare(
-      BlockPiece.nodeLine,
-      nodeRect,
-      tier: _BlockTier.main,
-    ),
-  );
+  pieces.add(bare(BlockPiece.nodeLine, nodeRect, tier: _BlockTier.main));
   final subChainH = step.subH + step.groupH + step.nodeH + 2;
   shells.add(
     _ShellLayout(
@@ -1169,9 +1154,7 @@ _PanelLayout _phoneLayout(
   // control cabin (mode / VPN / system proxy rows).
   final hubTop = y;
   final heroRect = Rect.fromLTWH(marginX, hubTop + 6, innerW, step.heroH);
-  pieces.add(
-    bare(BlockPiece.hero, heroRect, tier: _BlockTier.main),
-  );
+  pieces.add(bare(BlockPiece.hero, heroRect, tier: _BlockTier.main));
   final cabinTop = hubTop + 6 + step.heroH + 4;
   // T623: the cabin edge joins the one 18-unit
   // inner-padding rhythm every phone module uses.
@@ -1203,25 +1186,11 @@ _PanelLayout _phoneLayout(
     return rect;
   }
 
-  pieces.add(
-    bare(BlockPiece.mode, cabinRow(), tier: _BlockTier.sub),
-  );
-  dividers.add(
-    _DividerLayout(cabinRect.left + 18, cabinRect.right - 18, rowY),
-  );
-  pieces.add(
-    bare(BlockPiece.tun, cabinRow(), tier: _BlockTier.sub),
-  );
-  dividers.add(
-    _DividerLayout(cabinRect.left + 18, cabinRect.right - 18, rowY),
-  );
-  pieces.add(
-    bare(
-      BlockPiece.sysProxy,
-      cabinRow(),
-      tier: _BlockTier.sub,
-    ),
-  );
+  pieces.add(bare(BlockPiece.mode, cabinRow(), tier: _BlockTier.sub));
+  dividers.add(_DividerLayout(cabinRect.left + 18, cabinRect.right - 18, rowY));
+  pieces.add(bare(BlockPiece.tun, cabinRow(), tier: _BlockTier.sub));
+  dividers.add(_DividerLayout(cabinRect.left + 18, cabinRect.right - 18, rowY));
+  pieces.add(bare(BlockPiece.sysProxy, cabinRow(), tier: _BlockTier.sub));
   final hubH = (cabinRect.bottom + 10) - hubTop;
   shells.add(
     _ShellLayout(
@@ -1268,44 +1237,39 @@ _PanelLayout _phoneLayout(
     corners: corners,
   );
   pieces.add(
-    tile(
-      BlockPiece.todayTraffic,
-      marginX,
-      y,
-      (rBlock, rSeam, rSeam, rSeam),
-    ),
+    tile(BlockPiece.todayTraffic, marginX, y, (rBlock, rSeam, rSeam, rSeam)),
   );
   pieces.add(
-    tile(
-      BlockPiece.connections,
-      marginX + tileW + tileGap,
-      y,
-      (rSeam, rBlock, rSeam, rSeam),
-    ),
+    tile(BlockPiece.connections, marginX + tileW + tileGap, y, (
+      rSeam,
+      rBlock,
+      rSeam,
+      rSeam,
+    )),
   );
   pieces.add(
-    tile(
-      BlockPiece.memory,
-      marginX,
-      y + tileH + tileGap,
-      (rSeam, rSeam, rSeam, rSeam),
-    ),
+    tile(BlockPiece.memory, marginX, y + tileH + tileGap, (
+      rSeam,
+      rSeam,
+      rSeam,
+      rSeam,
+    )),
   );
   pieces.add(
-    tile(
-      BlockPiece.intranet,
-      marginX + tileW + tileGap,
-      y + tileH + tileGap,
-      (rSeam, rSeam, rSeam, rSeam),
-    ),
+    tile(BlockPiece.intranet, marginX + tileW + tileGap, y + tileH + tileGap, (
+      rSeam,
+      rSeam,
+      rSeam,
+      rSeam,
+    )),
   );
   pieces.add(
-    tile(
-      BlockPiece.unlock,
-      marginX,
-      y + 2 * (tileH + tileGap),
-      (rSeam, rSeam, rSeam, rBlock),
-    ),
+    tile(BlockPiece.unlock, marginX, y + 2 * (tileH + tileGap), (
+      rSeam,
+      rSeam,
+      rSeam,
+      rBlock,
+    )),
   );
   pieces.add(
     tile(
@@ -1322,28 +1286,11 @@ _PanelLayout _phoneLayout(
   // The arc radius and the orb glyph sizes scale
   // with the card height inside _zodiacArc.
   final zodiacRect = Rect.fromLTWH(marginX, y, innerW, step.themeH);
-  pieces.add(
-    bare(
-      BlockPiece.zodiac,
-      zodiacRect,
-      tier: _BlockTier.zodiac,
-    ),
-  );
-  shells.add(
-    _ShellLayout(
-      zodiacRect,
-      radius: r,
-      tier: _BlockTier.zodiac,
-    ),
-  );
+  pieces.add(bare(BlockPiece.zodiac, zodiacRect, tier: _BlockTier.zodiac));
+  shells.add(_ShellLayout(zodiacRect, radius: r, tier: _BlockTier.zodiac));
   y += step.themeH;
 
-  return _PanelLayout(
-    Size(411, y),
-    pieces,
-    shells: shells,
-    dividers: dividers,
-  );
+  return _PanelLayout(Size(411, y), pieces, shells: shells, dividers: dividers);
 }
 
 /// T559: the two-column reflow for mid-size surfaces
@@ -1397,19 +1344,16 @@ _PanelLayout _duoLayout(double gapScale) {
   final shells = <_ShellLayout>[];
   final dividers = <_DividerLayout>[];
 
-  _PieceLayout bare(
-    BlockPiece piece,
-    Rect rect, {
-    required _BlockTier tier,
-  }) => _PieceLayout(
-    piece,
-    rect,
-    radius: rInner,
-    knobH: knobH,
-    kwCap: kwCap,
-    tier: tier,
-    bare: true,
-  );
+  _PieceLayout bare(BlockPiece piece, Rect rect, {required _BlockTier tier}) =>
+      _PieceLayout(
+        piece,
+        rect,
+        radius: rInner,
+        knobH: knobH,
+        kwCap: kwCap,
+        tier: tier,
+        bare: true,
+      );
 
   // T618: subscription-first reading order in every
   // tier — band 1 seats the subscription chain on the
@@ -1443,25 +1387,11 @@ _PanelLayout _duoLayout(double gapScale) {
     return rect;
   }
 
-  pieces.add(
-    bare(BlockPiece.mode, cabinRow(), tier: _BlockTier.sub),
-  );
-  dividers.add(
-    _DividerLayout(cabinRect.left + 18, cabinRect.right - 18, rowY),
-  );
-  pieces.add(
-    bare(BlockPiece.tun, cabinRow(), tier: _BlockTier.sub),
-  );
-  dividers.add(
-    _DividerLayout(cabinRect.left + 18, cabinRect.right - 18, rowY),
-  );
-  pieces.add(
-    bare(
-      BlockPiece.sysProxy,
-      cabinRow(),
-      tier: _BlockTier.sub,
-    ),
-  );
+  pieces.add(bare(BlockPiece.mode, cabinRow(), tier: _BlockTier.sub));
+  dividers.add(_DividerLayout(cabinRect.left + 18, cabinRect.right - 18, rowY));
+  pieces.add(bare(BlockPiece.tun, cabinRow(), tier: _BlockTier.sub));
+  dividers.add(_DividerLayout(cabinRect.left + 18, cabinRect.right - 18, rowY));
+  pieces.add(bare(BlockPiece.sysProxy, cabinRow(), tier: _BlockTier.sub));
   shells.add(
     _ShellLayout(
       Rect.fromLTWH(hubX, 0, colW, 238),
@@ -1526,9 +1456,7 @@ _PanelLayout _duoLayout(double gapScale) {
   );
   const rb = HomeRadius.blockLarge;
   const rs = HomeRadius.seamLarge;
-  pieces.add(
-    tile(BlockPiece.todayTraffic, lx, b2, (rb, rs, rs, rs)),
-  );
+  pieces.add(tile(BlockPiece.todayTraffic, lx, b2, (rb, rs, rs, rs)));
   pieces.add(
     tile(BlockPiece.connections, lx + tileW + tileGap, b2, (rs, rb, rs, rs)),
   );
@@ -1536,12 +1464,12 @@ _PanelLayout _duoLayout(double gapScale) {
     tile(BlockPiece.memory, lx, b2 + tileH + tileGap, (rs, rs, rs, rb)),
   );
   pieces.add(
-    tile(
-      BlockPiece.intranet,
-      lx + tileW + tileGap,
-      b2 + tileH + tileGap,
-      (rs, rs, rb, rs),
-    ),
+    tile(BlockPiece.intranet, lx + tileW + tileGap, b2 + tileH + tileGap, (
+      rs,
+      rs,
+      rb,
+      rs,
+    )),
   );
   final dockH = 2 * tileH + tileGap;
   pieces.add(
@@ -1570,20 +1498,8 @@ _PanelLayout _duoLayout(double gapScale) {
   // Band 3 — theme band, full width, wheel centred.
   final b3 = b2 + dockH + rowGap;
   final zodiacRect = Rect.fromLTWH(marginX, b3, width - 2 * marginX, 196);
-  pieces.add(
-    bare(
-      BlockPiece.zodiac,
-      zodiacRect,
-      tier: _BlockTier.zodiac,
-    ),
-  );
-  shells.add(
-    _ShellLayout(
-      zodiacRect,
-      radius: r,
-      tier: _BlockTier.zodiac,
-    ),
-  );
+  pieces.add(bare(BlockPiece.zodiac, zodiacRect, tier: _BlockTier.zodiac));
+  shells.add(_ShellLayout(zodiacRect, radius: r, tier: _BlockTier.zodiac));
 
   return _PanelLayout(
     Size(width, b3 + 196),
@@ -1638,19 +1554,16 @@ _PanelLayout _trioLayout(double gapScale) {
   final shells = <_ShellLayout>[];
   final dividers = <_DividerLayout>[];
 
-  _PieceLayout bare(
-    BlockPiece piece,
-    Rect rect, {
-    required _BlockTier tier,
-  }) => _PieceLayout(
-    piece,
-    rect,
-    radius: rInner,
-    knobH: knobH,
-    kwCap: kwCap,
-    tier: tier,
-    bare: true,
-  );
+  _PieceLayout bare(BlockPiece piece, Rect rect, {required _BlockTier tier}) =>
+      _PieceLayout(
+        piece,
+        rect,
+        radius: rInner,
+        knobH: knobH,
+        kwCap: kwCap,
+        tier: tier,
+        bare: true,
+      );
 
   // T618: subscription-first reading order — column A
   // the subscription chain, column B the status hub,
@@ -1683,25 +1596,11 @@ _PanelLayout _trioLayout(double gapScale) {
     return rect;
   }
 
-  pieces.add(
-    bare(BlockPiece.mode, cabinRow(), tier: _BlockTier.sub),
-  );
-  dividers.add(
-    _DividerLayout(cabinRect.left + 18, cabinRect.right - 18, rowY),
-  );
-  pieces.add(
-    bare(BlockPiece.tun, cabinRow(), tier: _BlockTier.sub),
-  );
-  dividers.add(
-    _DividerLayout(cabinRect.left + 18, cabinRect.right - 18, rowY),
-  );
-  pieces.add(
-    bare(
-      BlockPiece.sysProxy,
-      cabinRow(),
-      tier: _BlockTier.sub,
-    ),
-  );
+  pieces.add(bare(BlockPiece.mode, cabinRow(), tier: _BlockTier.sub));
+  dividers.add(_DividerLayout(cabinRect.left + 18, cabinRect.right - 18, rowY));
+  pieces.add(bare(BlockPiece.tun, cabinRow(), tier: _BlockTier.sub));
+  dividers.add(_DividerLayout(cabinRect.left + 18, cabinRect.right - 18, rowY));
+  pieces.add(bare(BlockPiece.sysProxy, cabinRow(), tier: _BlockTier.sub));
   shells.add(
     _ShellLayout(
       Rect.fromLTWH(hubX, 0, colW, 262),
@@ -1767,16 +1666,14 @@ _PanelLayout _trioLayout(double gapScale) {
   pieces.add(
     tile(BlockPiece.connections, cx + tileW + tileGap, 0, (rs, rb, rs, rs)),
   );
+  pieces.add(tile(BlockPiece.memory, cx, tileH + tileGap, (rs, rs, rs, rb)));
   pieces.add(
-    tile(BlockPiece.memory, cx, tileH + tileGap, (rs, rs, rs, rb)),
-  );
-  pieces.add(
-    tile(
-      BlockPiece.intranet,
-      cx + tileW + tileGap,
-      tileH + tileGap,
-      (rs, rs, rb, rs),
-    ),
+    tile(BlockPiece.intranet, cx + tileW + tileGap, tileH + tileGap, (
+      rs,
+      rs,
+      rb,
+      rs,
+    )),
   );
   final dockTop = 2 * tileH + tileGap + rowGap;
   pieces.add(
@@ -1803,20 +1700,8 @@ _PanelLayout _trioLayout(double gapScale) {
   );
   final zodTop = dockTop + 89 + rowGap;
   final zodiacRect = Rect.fromLTWH(cx, zodTop, colW, 110);
-  pieces.add(
-    bare(
-      BlockPiece.zodiac,
-      zodiacRect,
-      tier: _BlockTier.zodiac,
-    ),
-  );
-  shells.add(
-    _ShellLayout(
-      zodiacRect,
-      radius: r,
-      tier: _BlockTier.zodiac,
-    ),
-  );
+  pieces.add(bare(BlockPiece.zodiac, zodiacRect, tier: _BlockTier.zodiac));
+  shells.add(_ShellLayout(zodiacRect, radius: r, tier: _BlockTier.zodiac));
 
   return _PanelLayout(
     Size(width, zodTop + 110),
@@ -1887,19 +1772,16 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   final shells = <_ShellLayout>[];
   final dividers = <_DividerLayout>[];
 
-  _PieceLayout bare(
-    BlockPiece piece,
-    Rect rect, {
-    required _BlockTier tier,
-  }) => _PieceLayout(
-    piece,
-    rect,
-    radius: rInner,
-    knobH: knobH,
-    kwCap: kwCap,
-    tier: tier,
-    bare: true,
-  );
+  _PieceLayout bare(BlockPiece piece, Rect rect, {required _BlockTier tier}) =>
+      _PieceLayout(
+        piece,
+        rect,
+        radius: rInner,
+        knobH: knobH,
+        kwCap: kwCap,
+        tier: tier,
+        bare: true,
+      );
 
   // T618: subscription-first reading order — column 1
   // the subscription chain, column 2 the status hub,
@@ -1932,25 +1814,11 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
     return rect;
   }
 
-  pieces.add(
-    bare(BlockPiece.mode, cabinRow(), tier: _BlockTier.sub),
-  );
-  dividers.add(
-    _DividerLayout(cabinRect.left + 40, cabinRect.right - 40, rowY),
-  );
-  pieces.add(
-    bare(BlockPiece.tun, cabinRow(), tier: _BlockTier.sub),
-  );
-  dividers.add(
-    _DividerLayout(cabinRect.left + 40, cabinRect.right - 40, rowY),
-  );
-  pieces.add(
-    bare(
-      BlockPiece.sysProxy,
-      cabinRow(),
-      tier: _BlockTier.sub,
-    ),
-  );
+  pieces.add(bare(BlockPiece.mode, cabinRow(), tier: _BlockTier.sub));
+  dividers.add(_DividerLayout(cabinRect.left + 40, cabinRect.right - 40, rowY));
+  pieces.add(bare(BlockPiece.tun, cabinRow(), tier: _BlockTier.sub));
+  dividers.add(_DividerLayout(cabinRect.left + 40, cabinRect.right - 40, rowY));
+  pieces.add(bare(BlockPiece.sysProxy, cabinRow(), tier: _BlockTier.sub));
   shells.add(
     _ShellLayout(
       Rect.fromLTWH(hubX, 0, colW, band1H),
@@ -2013,23 +1881,23 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
     tile(BlockPiece.todayTraffic, rx, 0, (rBlock, rSeam, rSeam, rSeam)),
   );
   pieces.add(
-    tile(
-      BlockPiece.connections,
-      rx + tileW + tileGap,
-      0,
-      (rSeam, rBlock, rSeam, rSeam),
-    ),
+    tile(BlockPiece.connections, rx + tileW + tileGap, 0, (
+      rSeam,
+      rBlock,
+      rSeam,
+      rSeam,
+    )),
   );
   pieces.add(
     tile(BlockPiece.memory, rx, tileH + tileGap, (rSeam, rSeam, rSeam, rBlock)),
   );
   pieces.add(
-    tile(
-      BlockPiece.intranet,
-      rx + tileW + tileGap,
-      tileH + tileGap,
-      (rSeam, rSeam, rBlock, rSeam),
-    ),
+    tile(BlockPiece.intranet, rx + tileW + tileGap, tileH + tileGap, (
+      rSeam,
+      rSeam,
+      rBlock,
+      rSeam,
+    )),
   );
 
   // Band 2 — tool dock (columns 1-2) and the theme
@@ -2059,20 +1927,8 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
     ),
   );
   final zodiacRect = Rect.fromLTWH(rx, b2, rightW, band2H);
-  pieces.add(
-    bare(
-      BlockPiece.zodiac,
-      zodiacRect,
-      tier: _BlockTier.zodiac,
-    ),
-  );
-  shells.add(
-    _ShellLayout(
-      zodiacRect,
-      radius: rPanel,
-      tier: _BlockTier.zodiac,
-    ),
-  );
+  pieces.add(bare(BlockPiece.zodiac, zodiacRect, tier: _BlockTier.zodiac));
+  shells.add(_ShellLayout(zodiacRect, radius: rPanel, tier: _BlockTier.zodiac));
 
   return _PanelLayout(
     Size(rx + rightW, b2 + band2H),
@@ -2124,8 +1980,11 @@ _PanelLayout _layoutForKind(
   int density = 0,
   double textScaler = 1.0,
 }) => switch (kind) {
-  HomeLayoutKind.stack =>
-    _phoneLayout(gapScale, density: density, textScaler: textScaler),
+  HomeLayoutKind.stack => _phoneLayout(
+    gapScale,
+    density: density,
+    textScaler: textScaler,
+  ),
   HomeLayoutKind.duo => _duoLayout(gapScale),
   HomeLayoutKind.trio => _trioLayout(gapScale),
   HomeLayoutKind.wide => _desktopLayout(gapScale, subHasUsage: subHasUsage),
@@ -2204,8 +2063,7 @@ solveBlockHomeFit({
   if (kind == HomeLayoutKind.stack) {
     while (density < 2 &&
         scale < _kDensityTargetScale &&
-        heightBudget / layout.size.height <
-            availWidth / layout.size.width) {
+        heightBudget / layout.size.height < availWidth / layout.size.width) {
       density++;
       layout = _layoutForKind(
         kind,
@@ -2362,12 +2220,7 @@ class _BlockPainter extends CustomPainter {
   /// falloff stretched across the whole face — so
   /// it reads as one wide roll of light over glaze,
   /// never a diagonal stripe with an edge.
-  void _paintGlaze(
-    Canvas canvas,
-    Path path,
-    Rect rect, {
-    double strength = 1,
-  }) {
+  void _paintGlaze(Canvas canvas, Path path, Rect rect, {double strength = 1}) {
     final peak = palette.glazeOp * strength;
     canvas.drawPath(
       path,
@@ -2400,77 +2253,77 @@ class _BlockPainter extends CustomPainter {
   }
 
   void _paintShadow(Canvas canvas, _PieceLayout piece) {
-      final path = _piecePath(piece);
-      final rect = piece.rect;
-      // Far then near shadow (the generator's two
-      // drop-shadows, far first) — clipped to OUTSIDE
-      // the piece. T532 root cause of the "solid block"
-      // defect: unclipped, a silhouette shifted only
-      // 11/1 units with a soft blur still lies almost
-      // fully UNDER the piece's own fill, so the two
-      // shadow alphas (≈0.64 composite) stacked beneath
-      // the backing + gradient and pushed every block's
-      // real composite to ≈0.85–0.89 — the fill tokens
-      // said translucent, the pixels were solid. A drop
-      // shadow belongs outside the silhouette; the clip
-      // keeps the exterior depth cue pixel-identical and
-      // lets the interior composite be the fill's own.
-      // T620: the clip rect must out-reach the blur.
-      // At the old inflate (24 phone / 48 desktop)
-      // the plump far shadow (offset 14, sigma 16)
-      // still carried ~0.13 alpha at the clip's
-      // bottom edge, so the clip sliced it with a
-      // hard horizontal boundary wherever it fell
-      // across the card below. 72 / 144 puts the
-      // edge ~3.6 sigma past the silhouette, where
-      // the shadow has faded to nothing.
-      final shadowClip = Path.combine(
-        PathOperation.difference,
-        Path()..addRect(rect.inflate(desktop ? 144 : 72)),
-        path,
-      );
-      canvas.save();
-      canvas.clipPath(shadowClip);
-      canvas.save();
-      // T568: the plump families (sub tier) sit on a
-      // larger, softer far shadow — the sample's
-      // 14-unit drop with its wide blur — so the
-      // rounded solid lifts off the page; the other
-      // tiers keep the standing shadow.
-      // T610 item 2: both layers read the HomeBlockShadow
-      // token set (phone design units; the desktop design
-      // doubles them, the relation the old literals kept),
-      // and the MaskFilter sigma comes from the one
-      // conversion helper — the token stores CSS blur,
-      // never a sigma.
-      final plump = piece.tier == _BlockTier.sub;
-      final shadow = palette.shadow;
-      final far = plump ? shadow.e2Plump : shadow.e2;
-      final unit = desktop ? 2.0 : 1.0;
-      canvas.translate(0, far.offsetY * unit);
-      canvas.drawPath(
-        path,
-        Paint()
-          ..color = far.color.withValues(alpha: far.alpha)
-          ..maskFilter = MaskFilter.blur(
-            BlurStyle.normal,
-            HomeBlockShadow.blurSigma(far.blur * unit),
-          ),
-      );
-      canvas.restore();
-      canvas.save();
-      canvas.translate(0, shadow.e1.offsetY * unit);
-      canvas.drawPath(
-        path,
-        Paint()
-          ..color = shadow.e1.color.withValues(alpha: shadow.e1.alpha)
-          ..maskFilter = MaskFilter.blur(
-            BlurStyle.normal,
-            HomeBlockShadow.blurSigma(shadow.e1.blur * unit),
-          ),
-      );
-      canvas.restore();
-      canvas.restore();
+    final path = _piecePath(piece);
+    final rect = piece.rect;
+    // Far then near shadow (the generator's two
+    // drop-shadows, far first) — clipped to OUTSIDE
+    // the piece. T532 root cause of the "solid block"
+    // defect: unclipped, a silhouette shifted only
+    // 11/1 units with a soft blur still lies almost
+    // fully UNDER the piece's own fill, so the two
+    // shadow alphas (≈0.64 composite) stacked beneath
+    // the backing + gradient and pushed every block's
+    // real composite to ≈0.85–0.89 — the fill tokens
+    // said translucent, the pixels were solid. A drop
+    // shadow belongs outside the silhouette; the clip
+    // keeps the exterior depth cue pixel-identical and
+    // lets the interior composite be the fill's own.
+    // T620: the clip rect must out-reach the blur.
+    // At the old inflate (24 phone / 48 desktop)
+    // the plump far shadow (offset 14, sigma 16)
+    // still carried ~0.13 alpha at the clip's
+    // bottom edge, so the clip sliced it with a
+    // hard horizontal boundary wherever it fell
+    // across the card below. 72 / 144 puts the
+    // edge ~3.6 sigma past the silhouette, where
+    // the shadow has faded to nothing.
+    final shadowClip = Path.combine(
+      PathOperation.difference,
+      Path()..addRect(rect.inflate(desktop ? 144 : 72)),
+      path,
+    );
+    canvas.save();
+    canvas.clipPath(shadowClip);
+    canvas.save();
+    // T568: the plump families (sub tier) sit on a
+    // larger, softer far shadow — the sample's
+    // 14-unit drop with its wide blur — so the
+    // rounded solid lifts off the page; the other
+    // tiers keep the standing shadow.
+    // T610 item 2: both layers read the HomeBlockShadow
+    // token set (phone design units; the desktop design
+    // doubles them, the relation the old literals kept),
+    // and the MaskFilter sigma comes from the one
+    // conversion helper — the token stores CSS blur,
+    // never a sigma.
+    final plump = piece.tier == _BlockTier.sub;
+    final shadow = palette.shadow;
+    final far = plump ? shadow.e2Plump : shadow.e2;
+    final unit = desktop ? 2.0 : 1.0;
+    canvas.translate(0, far.offsetY * unit);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = far.color.withValues(alpha: far.alpha)
+        ..maskFilter = MaskFilter.blur(
+          BlurStyle.normal,
+          HomeBlockShadow.blurSigma(far.blur * unit),
+        ),
+    );
+    canvas.restore();
+    canvas.save();
+    canvas.translate(0, shadow.e1.offsetY * unit);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = shadow.e1.color.withValues(alpha: shadow.e1.alpha)
+        ..maskFilter = MaskFilter.blur(
+          BlurStyle.normal,
+          HomeBlockShadow.blurSigma(shadow.e1.blur * unit),
+        ),
+    );
+    canvas.restore();
+    canvas.restore();
   }
 
   void _paintSurface(
@@ -2479,115 +2332,113 @@ class _BlockPainter extends CustomPainter {
     double strokeW,
     double rimW,
   ) {
-      final path = _piecePath(piece);
-      final rect = piece.rect;
-      // Backing, then the tier gradient. T532: the
-      // controlled quantity is the COMPOSITE alpha of
-      // the two layers, clamped to [0.30, 0.88] — the
-      // old path clamped the gradient alone at 0.97,
-      // which let a high user opacity setting (ratio
-      // up to 1.68) saturate the composite to ≈0.98:
-      // a literally solid block. Solving the gradient
-      // alpha back out of the clamped composite keeps
-      // every setting translucent-but-there.
-      canvas.drawPath(
-        path,
-        Paint()..color = palette.backFill.withValues(alpha: palette.backAlpha),
-      );
-      final back = palette.backAlpha;
-      final rawGradient = (palette._tierAlpha(piece.tier) * opacityRatio).clamp(
-        0.0,
-        1.0,
-      );
-      final composite = (1 - (1 - back) * (1 - rawGradient)).clamp(0.30, 0.88);
-      final alpha = 1 - (1 - composite) / (1 - back);
-      final (c1, c2) = piece.surface == _ModuleSurface.inset
-          ? palette.moduleInsetGradient
-          : palette.moduleGradient;
+    final path = _piecePath(piece);
+    final rect = piece.rect;
+    // Backing, then the tier gradient. T532: the
+    // controlled quantity is the COMPOSITE alpha of
+    // the two layers, clamped to [0.30, 0.88] — the
+    // old path clamped the gradient alone at 0.97,
+    // which let a high user opacity setting (ratio
+    // up to 1.68) saturate the composite to ≈0.98:
+    // a literally solid block. Solving the gradient
+    // alpha back out of the clamped composite keeps
+    // every setting translucent-but-there.
+    canvas.drawPath(
+      path,
+      Paint()..color = palette.backFill.withValues(alpha: palette.backAlpha),
+    );
+    final back = palette.backAlpha;
+    final rawGradient = (palette._tierAlpha(piece.tier) * opacityRatio).clamp(
+      0.0,
+      1.0,
+    );
+    final composite = (1 - (1 - back) * (1 - rawGradient)).clamp(0.30, 0.88);
+    final alpha = 1 - (1 - composite) / (1 - back);
+    final (c1, c2) = piece.surface == _ModuleSurface.inset
+        ? palette.moduleInsetGradient
+        : palette.moduleGradient;
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            c1.withValues(alpha: alpha),
+            c2.withValues(alpha: alpha),
+          ],
+        ).createShader(rect),
+    );
+    // T620 porcelain glaze, T623 hierarchy: the
+    // two big modules and the theme card (main /
+    // zodiac tiers) carry the full static sheen;
+    // the six tiles (sub tier) go quiet with only
+    // a whisper, so the eye reads a hierarchy
+    // instead of six equal glows. See [_paintGlaze].
+    _paintGlaze(
+      canvas,
+      path,
+      rect,
+      strength: piece.tier == _BlockTier.sub ? 0.15 : 1,
+    );
+    if (piece.tier == _BlockTier.sub) {
       canvas.drawPath(
         path,
         Paint()
           ..shader = LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
+            stops: const [0.62, 1],
             colors: [
-              c1.withValues(alpha: alpha),
-              c2.withValues(alpha: alpha),
+              const Color(0xFF000000).withValues(alpha: 0),
+              const Color(0xFF000000).withValues(alpha: palette.plumpShadeOp),
             ],
           ).createShader(rect),
       );
-      // T620 porcelain glaze, T623 hierarchy: the
-      // two big modules and the theme card (main /
-      // zodiac tiers) carry the full static sheen;
-      // the six tiles (sub tier) go quiet with only
-      // a whisper, so the eye reads a hierarchy
-      // instead of six equal glows. See [_paintGlaze].
-      _paintGlaze(
-        canvas,
-        path,
-        rect,
-        strength: piece.tier == _BlockTier.sub ? 0.15 : 1,
-      );
-      if (piece.tier == _BlockTier.sub) {
-        canvas.drawPath(
-          path,
-          Paint()
-            ..shader = LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              stops: const [0.62, 1],
-              colors: [
-                const Color(0xFF000000).withValues(alpha: 0),
-                const Color(
-                  0xFF000000,
-                ).withValues(alpha: palette.plumpShadeOp),
-              ],
-            ).createShader(rect),
-        );
-      }
-      // Outline stroke.
-      canvas.drawPath(
-        path,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = strokeW
-          ..color = const Color(0xFFFFFFFF).withValues(alpha: palette.strokeOp),
-      );
-      // Rim light: the same outline stroked through
-      // a top window and a bottom window.
-      canvas.save();
-      canvas.clipPath(path);
-      final rimTop = Paint()
+    }
+    // Outline stroke.
+    canvas.drawPath(
+      path,
+      Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = rimW
-        ..color = const Color(0xFFFFFFFF).withValues(alpha: palette.rimTopOp);
-      canvas.save();
-      canvas.clipRect(
-        Rect.fromLTWH(
-          rect.left - rimW,
-          rect.top - rimW,
-          rect.width + 2 * rimW,
-          rect.height * 0.30 + rimW,
-        ),
-      );
-      canvas.drawPath(path, rimTop);
-      canvas.restore();
-      final rimBot = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = rimW
-        ..color = palette.rimBotColor.withValues(alpha: palette.rimBotOp);
-      canvas.save();
-      canvas.clipRect(
-        Rect.fromLTWH(
-          rect.left - rimW,
-          rect.top + rect.height * 0.76,
-          rect.width + 2 * rimW,
-          rect.height * 0.24 + rimW,
-        ),
-      );
-      canvas.drawPath(path, rimBot);
-      canvas.restore();
-      canvas.restore();
+        ..strokeWidth = strokeW
+        ..color = const Color(0xFFFFFFFF).withValues(alpha: palette.strokeOp),
+    );
+    // Rim light: the same outline stroked through
+    // a top window and a bottom window.
+    canvas.save();
+    canvas.clipPath(path);
+    final rimTop = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = rimW
+      ..color = const Color(0xFFFFFFFF).withValues(alpha: palette.rimTopOp);
+    canvas.save();
+    canvas.clipRect(
+      Rect.fromLTWH(
+        rect.left - rimW,
+        rect.top - rimW,
+        rect.width + 2 * rimW,
+        rect.height * 0.30 + rimW,
+      ),
+    );
+    canvas.drawPath(path, rimTop);
+    canvas.restore();
+    final rimBot = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = rimW
+      ..color = palette.rimBotColor.withValues(alpha: palette.rimBotOp);
+    canvas.save();
+    canvas.clipRect(
+      Rect.fromLTWH(
+        rect.left - rimW,
+        rect.top + rect.height * 0.76,
+        rect.width + 2 * rimW,
+        rect.height * 0.24 + rimW,
+      ),
+    );
+    canvas.drawPath(path, rimBot);
+    canvas.restore();
+    canvas.restore();
   }
 
   @override
@@ -3085,7 +2936,10 @@ class _SpeedButtonPainter extends CustomPainter {
       final eased = p * p * (3 - 2 * p);
       tilt += eased * math.pi * 2;
     }
-    final nDir = Offset(math.cos(tilt - math.pi / 2), math.sin(tilt - math.pi / 2));
+    final nDir = Offset(
+      math.cos(tilt - math.pi / 2),
+      math.sin(tilt - math.pi / 2),
+    );
     final perp = Offset(-nDir.dy, nDir.dx);
     final halfW = r * 0.10;
     Path needle(Offset tip, Offset tail) {
@@ -3098,12 +2952,10 @@ class _SpeedButtonPainter extends CustomPainter {
         ..lineTo(tail.dx, tail.dy)
         ..close();
     }
+
     final northTip = center + nDir * (r * 0.68);
     final southTip = center - nDir * (r * 0.52);
-    canvas.drawPath(
-      needle(northTip, center),
-      Paint()..color = value,
-    );
+    canvas.drawPath(needle(northTip, center), Paint()..color = value);
     canvas.drawPath(
       needle(center, southTip),
       Paint()..color = value.withValues(alpha: 0.32),
@@ -3589,17 +3441,9 @@ class _HelmWheelPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..color = color;
     // Outer rim.
-    canvas.drawCircle(
-      center,
-      s * 0.335,
-      rimPaint..strokeWidth = s * 0.060,
-    );
+    canvas.drawCircle(center, s * 0.335, rimPaint..strokeWidth = s * 0.060);
     // Inner rim — the finer second ring.
-    canvas.drawCircle(
-      center,
-      s * 0.262,
-      rimPaint..strokeWidth = s * 0.028,
-    );
+    canvas.drawCircle(center, s * 0.262, rimPaint..strokeWidth = s * 0.028);
     final spokePaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = s * 0.042
@@ -3614,9 +3458,17 @@ class _HelmWheelPainter extends CustomPainter {
     for (var i = 0; i < 8; i++) {
       final angle = i * math.pi / 4;
       // Spoke: hub to rim.
-      canvas.drawLine(polar(s * 0.075, angle), polar(s * 0.335, angle), spokePaint);
+      canvas.drawLine(
+        polar(s * 0.075, angle),
+        polar(s * 0.335, angle),
+        spokePaint,
+      );
       // Handle peg: proud of the rim, knob-ended.
-      canvas.drawLine(polar(s * 0.30, angle), polar(s * 0.455, angle), pegPaint);
+      canvas.drawLine(
+        polar(s * 0.30, angle),
+        polar(s * 0.455, angle),
+        pegPaint,
+      );
       canvas.drawCircle(polar(s * 0.455, angle), s * 0.040, fillPaint);
     }
     // Hub: T605 v6 — a FULL solid hub disc (the sample spec's
@@ -3809,8 +3661,7 @@ class BlockHomePanel extends StatelessWidget {
           // on the user's own font scale (which keeps
           // its own clamp); step 0 leaves it untouched.
           fontScale:
-              data.fontScale.clamp(0.90, 1.25) *
-              homeDensityTypeFactor(density),
+              data.fontScale.clamp(0.90, 1.25) * homeDensityTypeFactor(density),
           halo: data.customBackgroundActive,
         );
         return SizedBox(
@@ -3889,9 +3740,7 @@ class BlockHomePanel extends StatelessWidget {
                 if (piece.piece == BlockPiece.tun ||
                     piece.piece == BlockPiece.sysProxy)
                   Positioned.fromRect(
-                    rect: seat(
-                      _switchZone(piece.rect, piece.piece, desktop),
-                    ),
+                    rect: seat(_switchZone(piece.rect, piece.piece, desktop)),
                     child: GestureDetector(
                       behavior: HitTestBehavior.translucent,
                       onTap: piece.piece == BlockPiece.tun
@@ -4016,10 +3865,7 @@ class _PieceContent extends StatelessWidget {
       BlockPiece.hero => _hero(),
       BlockPiece.mode => _modeRow(),
       BlockPiece.tun => _tun(),
-      BlockPiece.toolbox => _toolRow(
-        Icons.work_outline,
-        data.toolboxLabel,
-      ),
+      BlockPiece.toolbox => _toolRow(Icons.work_outline, data.toolboxLabel),
       BlockPiece.sysProxy => _sysProxy(),
       BlockPiece.unlock => _unlock(),
       BlockPiece.group => _group(),
@@ -4437,11 +4283,7 @@ class _PieceContent extends StatelessWidget {
                 weight: FontWeight.w700,
               ),
             ),
-            ink.iconWidget(
-              Icons.chevron_right,
-              desktop ? 34 : 20,
-              ink.off,
-            ),
+            ink.iconWidget(Icons.chevron_right, desktop ? 34 : 20, ink.off),
           ],
         ),
       ),
@@ -4477,11 +4319,7 @@ class _PieceContent extends StatelessWidget {
                   weight: FontWeight.w700,
                 ),
               ),
-              ink.iconWidget(
-                Icons.chevron_right,
-                desktop ? 34 : 20,
-                ink.off,
-              ),
+              ink.iconWidget(Icons.chevron_right, desktop ? 34 : 20, ink.off),
             ],
           ),
         ),
@@ -4505,9 +4343,7 @@ class _PieceContent extends StatelessWidget {
                   color: i == data.modeIndex
                       ? ink.title.withValues(alpha: 0.18)
                       : Colors.transparent,
-                  borderRadius: BorderRadius.circular(
-                    u(HomeRadius.segmented),
-                  ),
+                  borderRadius: BorderRadius.circular(u(HomeRadius.segmented)),
                 ),
                 child: Center(
                   child: Text(
@@ -4643,9 +4479,7 @@ class _PieceContent extends StatelessWidget {
                         ),
                       ),
                       SizedBox(width: u(6)),
-                      Flexible(
-                        child: _fit(data.groupLabel, 11.5, ink.aux),
-                      ),
+                      Flexible(child: _fit(data.groupLabel, 11.5, ink.aux)),
                     ],
                   ),
                   SizedBox(height: u(5)),
@@ -4698,13 +4532,13 @@ class _PieceContent extends StatelessWidget {
       child: _FitText(
         value: text,
         style: ink.style(9, ink.off),
-      // The ladder's floor sits BELOW the ink
-      // system's 11px legibility floor for this one
-      // element: at the floor the base size and the
-      // floor coincide and the ladder could never
-      // engage, so the sealed 9 -> 8.5 -> 8 ladder
-      // is expressed as a shrink allowance under
-      // the rendered size instead.
+        // The ladder's floor sits BELOW the ink
+        // system's 11px legibility floor for this one
+        // element: at the floor the base size and the
+        // floor coincide and the ladder could never
+        // engage, so the sealed 9 -> 8.5 -> 8 ladder
+        // is expressed as a shrink allowance under
+        // the rendered size instead.
         minFontSize: ink.fs(9) * 0.72,
         textAlign: TextAlign.end,
       ),
@@ -4925,12 +4759,7 @@ class _PieceContent extends StatelessWidget {
               child: Center(
                 child: SizedBox(
                   width: size.width * ink.scale - u(16),
-                  child: _fit(
-                    footnote,
-                    30,
-                    ink.off,
-                    align: TextAlign.center,
-                  ),
+                  child: _fit(footnote, 30, ink.off, align: TextAlign.center),
                 ),
               ),
             ),
@@ -4980,72 +4809,72 @@ class _PieceContent extends StatelessWidget {
       // at the design scale it is a no-op.
       return _net(
         Padding(
-        padding: EdgeInsets.only(left: u(39), right: u(34)),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Icon(Icons.bolt_outlined, size: u(72), color: palette.accent),
-            SizedBox(width: u(54)),
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _fit(
-                    data.nodeName,
-                    58,
-                    ink.title,
-                    weight: FontWeight.w700,
-                    emoji: true,
-                  ),
-                  SizedBox(height: u(10)),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      if (data.nodeDelay != null || testing) ...[
-                        Flexible(
-                          child: _DelayReadout(
-                            testing: testing,
-                            value: data.nodeDelay,
-                            testingChild: _fit(
-                              data.testingLabel,
-                              54,
-                              palette.valueColor,
-                              weight: FontWeight.w800,
+          padding: EdgeInsets.only(left: u(39), right: u(34)),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Icon(Icons.bolt_outlined, size: u(72), color: palette.accent),
+              SizedBox(width: u(54)),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _fit(
+                      data.nodeName,
+                      58,
+                      ink.title,
+                      weight: FontWeight.w700,
+                      emoji: true,
+                    ),
+                    SizedBox(height: u(10)),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        if (data.nodeDelay != null || testing) ...[
+                          Flexible(
+                            child: _DelayReadout(
+                              testing: testing,
+                              value: data.nodeDelay,
+                              testingChild: _fit(
+                                data.testingLabel,
+                                54,
+                                palette.valueColor,
+                                weight: FontWeight.w800,
+                              ),
+                              valueChild: data.nodeDelay == null
+                                  ? null
+                                  : _fit(
+                                      data.nodeDelay!,
+                                      54,
+                                      palette.valueColor,
+                                      weight: FontWeight.w800,
+                                      figure: true,
+                                    ),
                             ),
-                            valueChild: data.nodeDelay == null
-                                ? null
-                                : _fit(
-                                    data.nodeDelay!,
-                                    54,
-                                    palette.valueColor,
-                                    weight: FontWeight.w800,
-                                    figure: true,
-                                  ),
                           ),
-                        ),
-                        SizedBox(width: u(24)),
+                          SizedBox(width: u(24)),
+                        ],
+                        Flexible(child: _fit(data.speedTestLabel, 36, ink.aux)),
                       ],
-                      Flexible(child: _fit(data.speedTestLabel, 36, ink.aux)),
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-            SizedBox(width: u(24)),
-            SizedBox(
-              key: const Key('t607-speed-button'),
-              width: u(92),
-              height: u(92),
-              child: _SpeedButton(
-                diameter: u(92),
-                palette: palette,
-                testing: testing,
+              SizedBox(width: u(24)),
+              SizedBox(
+                key: const Key('t607-speed-button'),
+                width: u(92),
+                height: u(92),
+                child: _SpeedButton(
+                  diameter: u(92),
+                  palette: palette,
+                  testing: testing,
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
         ),
         alignment: Alignment.centerRight,
       );
@@ -5282,14 +5111,17 @@ extension _PieceContentBlocks on _PieceContent {
           Positioned(
             left: u(18),
             top: u(14),
-            child: _fit(data.zodiacLabel, 12.5, ink.aux, weight: FontWeight.w600),
+            child: _fit(
+              data.zodiacLabel,
+              12.5,
+              ink.aux,
+              weight: FontWeight.w600,
+            ),
           ),
           for (var i = 0; i < 12; i++)
             Positioned(
               left: u(
-                cx +
-                    r * math.sin((-40 + i * 80 / 11) * math.pi / 180) -
-                    orbR,
+                cx + r * math.sin((-40 + i * 80 / 11) * math.pi / 180) - orbR,
               ),
               top: u(
                 pivotY -
@@ -5403,20 +5235,17 @@ extension _PieceContentBlocks on _PieceContent {
 
     final marginX = math.max(8.0, pad * 0.3);
     final marginY = math.max(8.0, pad * 0.3);
-    var r =
-        math.min(size.width - 2 * marginX, size.height - 2 * marginY) / 2;
+    var r = math.min(size.width - 2 * marginX, size.height - 2 * marginY) / 2;
     var cx = size.width / 2;
     var cy = size.height / 2;
     if (discHitsZone(cx, cy, r)) {
       // Right segment: [zone.right, width − marginX]
       // across the full height.
       final rightFreeW = size.width - marginX - zone.right;
-      final rRight =
-          math.min(rightFreeW, size.height - 2 * marginY) / 2;
+      final rRight = math.min(rightFreeW, size.height - 2 * marginY) / 2;
       // Below segment: the full width under the zone.
       final belowFreeH = size.height - marginY - zone.bottom;
-      final rBelow =
-          math.min(size.width - 2 * marginX, belowFreeH) / 2;
+      final rBelow = math.min(size.width - 2 * marginX, belowFreeH) / 2;
       if (rRight >= rBelow) {
         r = rRight;
         cx = zone.right + rightFreeW / 2;
@@ -5467,7 +5296,13 @@ extension _PieceContentBlocks on _PieceContent {
             top: u(
               cy + orbit * math.sin((-90 + 30 * i) * math.pi / 180) - orbD / 2,
             ),
-            child: _orb(i, cellD: orbD, selD: selD, halo: halo, glyphD: orbD * 0.55),
+            child: _orb(
+              i,
+              cellD: orbD,
+              selD: selD,
+              halo: halo,
+              glyphD: orbD * 0.55,
+            ),
           ),
         // The centre label rides the wheel's centre,
         // wherever the placement put it.
@@ -5653,21 +5488,25 @@ extension _PieceContentBlocks on _PieceContent {
     var nameLines = 1;
     var tier2 = false;
     if (desktop) {
-      final (sz, ln) = _nameLadder(
-        context,
-        availW - 104,
-        const [48, 44, 40, 36, 34, 32],
-        2,
-      );
+      final (sz, ln) = _nameLadder(context, availW - 104, const [
+        48,
+        44,
+        40,
+        36,
+        34,
+        32,
+      ], 2);
       nameSize = sz;
       nameLines = ln;
       if (ln > 2) {
-        final (sz3, ln3) = _nameLadder(
-          context,
-          availW - 104,
-          const [48, 44, 40, 36, 34, 32],
-          3,
-        );
+        final (sz3, ln3) = _nameLadder(context, availW - 104, const [
+          48,
+          44,
+          40,
+          36,
+          34,
+          32,
+        ], 3);
         nameSize = sz3;
         nameLines = ln3;
       }
@@ -5683,23 +5522,27 @@ extension _PieceContentBlocks on _PieceContent {
           ink.scale;
       if (nameW + 10 + ratesW > availW) {
         tier2 = true;
-        final (sz, ln) = _nameLadder(
-          context,
-          availW,
-          const [20, 19, 18, 17, 16, 15],
-          2,
-        );
+        final (sz, ln) = _nameLadder(context, availW, const [
+          20,
+          19,
+          18,
+          17,
+          16,
+          15,
+        ], 2);
         nameSize = sz;
         nameLines = ln;
         if (ln == 2 && nameSize > 18) nameSize = 18;
       }
     } else {
-      final (sz, ln) = _nameLadder(
-        context,
-        availW,
-        const [20, 19, 18, 17, 16, 15],
-        2,
-      );
+      final (sz, ln) = _nameLadder(context, availW, const [
+        20,
+        19,
+        18,
+        17,
+        16,
+        15,
+      ], 2);
       nameSize = sz;
       nameLines = ln;
       tier2 = ln > 1;
@@ -5828,7 +5671,9 @@ extension _PieceContentBlocks on _PieceContent {
             testing: data.wheelUpdating,
             builder: (held) => _HelmWheel(
               spinning: held,
-              size: u(desktop ? 74 : 19), // T605 v6: helm glyph 22 desktop-tier / 19 phone inside its round button
+              size: u(
+                desktop ? 74 : 19,
+              ), // T605 v6: helm glyph 22 desktop-tier / 19 phone inside its round button
               color: data.wheelEnabled
                   ? ink.icon
                   : ink.off.withValues(alpha: 0.5),
@@ -5913,7 +5758,10 @@ extension _PieceContentBlocks on _PieceContent {
   /// header label. Exactly one instance per card.
   Widget _subBadge(String text, double size) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: u(size * 0.55), vertical: u(size * 0.28)),
+      padding: EdgeInsets.symmetric(
+        horizontal: u(size * 0.55),
+        vertical: u(size * 0.28),
+      ),
       decoration: BoxDecoration(
         color: palette.valueColor.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(u(999)),
@@ -6127,7 +5975,11 @@ extension _PieceContentBlocks on _PieceContent {
                         leftPad: 14,
                         label: data.remainingLabel,
                         values: [
-                          (data.remainingValue!, tier2 ? 17 : 19, FontWeight.w800),
+                          (
+                            data.remainingValue!,
+                            tier2 ? 17 : 19,
+                            FontWeight.w800,
+                          ),
                         ],
                       ),
                     ),
@@ -6218,7 +6070,13 @@ extension _PieceContentBlocks on _PieceContent {
           ],
         ),
         SizedBox(height: u(3)),
-        _fit(value, valueSize, ink.title, weight: FontWeight.w800, figure: true),
+        _fit(
+          value,
+          valueSize,
+          ink.title,
+          weight: FontWeight.w800,
+          figure: true,
+        ),
         // T614 F: an optional second value line at the
         // same size (the expiry's day count) — the single
         // long string shrink-fitted far below its
@@ -6313,11 +6171,7 @@ extension _PieceContentBlocks on _PieceContent {
                 maxLines: nameLines,
                 softWrap: true,
                 overflow: TextOverflow.clip,
-                style: ink.style(
-                  nameSize,
-                  ink.title,
-                  weight: FontWeight.w800,
-                ),
+                style: ink.style(nameSize, ink.title, weight: FontWeight.w800),
               ),
               SizedBox(height: u(compact ? 6 : 10)),
               Row(
@@ -6782,11 +6636,15 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
       _optimisticStart = newState;
     });
     try {
-      await globalState.appController.updateStatus(newState);
+      final reached = await globalState.appController.updateStatus(newState);
       // Semantic haptics (research item 19) — a connect
       // that landed earns the success tap, a stop the plain
-      // toggle tap; failure is reported in the catch below.
-      if (newState) {
+      // toggle tap. T647 M7: a start that silently aborted
+      // (no profile, setup failure) earns the error tap; the
+      // reason itself is notified by the controller.
+      if (!reached) {
+        AppHaptics.error();
+      } else if (newState) {
         AppHaptics.success();
       } else {
         AppHaptics.toggle();
@@ -6813,8 +6671,14 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
       message: TextSpan(text: appLocalizations.restartCoreDesc),
     );
     if (result == true) {
-      await globalState.appController.restartCore();
-      globalState.showNotifier(appLocalizations.success);
+      try {
+        await globalState.appController.restartCore();
+        globalState.showNotifier(appLocalizations.success);
+      } on Object catch (_) {
+        // restartCore already notified the failure; the success
+        // toast above must not follow it (T647 M7).
+        AppHaptics.error();
+      }
     }
   }
 
@@ -7069,8 +6933,10 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
       onSelectNode: groupName == null
           ? () {}
           : () => showGroupProxySheet(context, groupName),
+      // T647 m8: a tap that cannot test says why instead of
+      // doing nothing with the same button face.
       onTestNode: mode == Mode.direct || groupName == null
-          ? () {}
+          ? () => globalState.showNotifier(appLocalizations.modeDirectDesc)
           : () => proxies_common.testSwitchedGroupDelay(groupName),
       onNodeInfo: () =>
           showCurrentExitIpInfo(context, coreRunning: displayStart && !busy),

@@ -349,12 +349,32 @@ class _LogsViewState extends ConsumerState<LogsView>
     );
   }
 
-  void _handleClearLogs() {
+  Future<void> _handleClearLogs() async {
+    // T647 M6: clear all three stores and report if any leg
+    // failed — the persisted copy failing used to resurrect
+    // the "cleared" history on the next start without a word.
+    var ok = true;
+    try {
+      ok = await clashCore.clearLogs() && ok;
+    } on Object catch (e) {
+      commonPrint.debug('clearLogs failed: $e');
+      ok = false;
+    }
+    try {
+      // T263: clearing must also wipe the persisted runtime log, or
+      // the cleared history would be seeded back on the next start.
+      await runtimeLogStore.clear();
+    } on Object catch (e) {
+      commonPrint.debug('runtimeLogStore.clear failed: $e');
+      ok = false;
+    }
     ref.read(logsProvider.notifier).clearLogs();
-    clashCore.clearLogs();
-    // T263: clearing must also wipe the persisted runtime log, or
-    // the cleared history would be seeded back on the next start.
-    unawaited(runtimeLogStore.clear().catchError((_) {}));
+    if (!ok && mounted) {
+      context.showNotifier(
+        appLocalizations.logClearFailed,
+        kind: ToastKind.error,
+      );
+    }
   }
 
   List<Widget> _buildActions(BuildContext context, LogLevel level) {

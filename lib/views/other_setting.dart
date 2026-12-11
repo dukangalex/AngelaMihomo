@@ -222,8 +222,19 @@ class NetworkFixItem extends ConsumerWidget {
           'reg add "$regPath" /v WebTimeout /t REG_DWORD /d 0x00000023 /f',
         ];
 
+        // T647 M9: every elevated command's launch result is
+        // checked; a UAC refusal or failed launch must not flip
+        // the switch as if the registry was written.
+        var launched = 0;
         for (final cmd in commands) {
-          windows?.runas(cmd, '', showWindow: false);
+          if (windows?.runas(cmd, '', showWindow: false) ?? false) {
+            launched++;
+          }
+        }
+        if (launched != commands.length) {
+          throw StateError(
+            'network fix: $launched/${commands.length} commands launched',
+          );
         }
       } else {
         final commands = [
@@ -246,8 +257,19 @@ class NetworkFixItem extends ConsumerWidget {
           'reg add "$regPath" /v WebTimeout /t REG_DWORD /d 0x00000023 /f',
         ];
 
+        // T647 M9: every elevated command's launch result is
+        // checked; a UAC refusal or failed launch must not flip
+        // the switch as if the registry was written.
+        var launched = 0;
         for (final cmd in commands) {
-          windows?.runas(cmd, '', showWindow: false);
+          if (windows?.runas(cmd, '', showWindow: false) ?? false) {
+            launched++;
+          }
+        }
+        if (launched != commands.length) {
+          throw StateError(
+            'network fix: $launched/${commands.length} commands launched',
+          );
         }
       }
     } catch (e) {
@@ -314,6 +336,13 @@ class HighPriorityItem extends ConsumerWidget {
               await globalState.appController.setProcessPriority(value);
             } catch (e) {
               commonPrint.warn('Set process priority error: $e');
+              // T647 M9: roll the switch back to the state the
+              // process is actually in.
+              ref
+                  .read(appSettingProvider.notifier)
+                  .updateState(
+                    (state) => state.copyWith(enableHighPriority: !value),
+                  );
               if (context.mounted) {
                 context.showSnackBar(
                   appLocalizations.processPriorityFailed,

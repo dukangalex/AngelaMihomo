@@ -117,9 +117,7 @@ String providersUpdateOutcomeText(
   if (outcome.changedCount == 0) {
     return switch (type) {
       'Rule' => appLocalizations.providersVerifiedRule(outcome.verifiedCount),
-      'Proxy' => appLocalizations.providersVerifiedProxy(
-        outcome.verifiedCount,
-      ),
+      'Proxy' => appLocalizations.providersVerifiedProxy(outcome.verifiedCount),
       _ => appLocalizations.providersVerified(outcome.verifiedCount),
     };
   }
@@ -190,12 +188,10 @@ Future<void> updateExternalProviders(
   );
   final outcome = bundleFailure == null
       ? batch
-      : ProvidersUpdateOutcome(
-          batch.changedCount,
-          batch.verifiedCount,
-          [bundleFailure, ...batch.failureLines],
-          skippedSeeded + batch.failureCount,
-        );
+      : ProvidersUpdateOutcome(batch.changedCount, batch.verifiedCount, [
+          bundleFailure,
+          ...batch.failureLines,
+        ], skippedSeeded + batch.failureCount);
   globalState.appController.updateGroupsDebounce();
   // T628: no profile re-apply after a provider update. The
   // core's provider Update swaps the rule strategy in place
@@ -425,29 +421,44 @@ class ProviderItem extends StatelessWidget {
     }
   }
 
-  Future<void> _handleSideLoadProvider() async {
-    await globalState.appController.safeRun<void>(() async {
+  Future<void> _handleSideLoadProvider(BuildContext context) async {
+    // T647 M2: the upload used to be written to the provider
+    // file before the core validated it (a rejected upload left
+    // a bad file on disk), seeded rule sets silently restored
+    // the signed copy over it, and success / restored / empty /
+    // cancelled all looked the same. Now the core validates and
+    // persists (SideUpdate), and each outcome says what it is.
+    final outcome = await globalState.appController.safeRun<String?>(() async {
       final platformFile = await picker.pickerFile();
-      if (platformFile == null || provider.path == null) return;
+      if (platformFile == null) return null;
       final bytes = await platformFile.readAsBytes();
-      if (bytes.isEmpty) return;
-      final file = await File(provider.path!).create(recursive: true);
-      await file.writeAsBytes(bytes);
-      final providerName = provider.name;
-      var message = await clashCore.sideLoadExternalProvider(
-        providerName: providerName,
+      if (bytes.isEmpty) {
+        throw appLocalizations.providerSideLoadEmpty;
+      }
+      final message = await clashCore.sideLoadExternalProvider(
+        providerName: provider.name,
         data: utf8.decode(bytes),
       );
-      if (message.isNotEmpty) throw message;
-      globalState.appController.setProvider(
-        await clashCore.getExternalProvider(provider.name),
-      );
-      if (message.isNotEmpty) throw message;
-    });
+      if (sideLoadOutcomeOf(message) == SideLoadOutcome.error) {
+        throw message;
+      }
+      try {
+        globalState.appController.setProvider(
+          await clashCore.getExternalProvider(provider.name),
+        );
+      } on Object {
+        // Refresh is best-effort; the load itself already landed.
+      }
+      return message;
+    }, silence: false);
     globalState.appController.updateGroupsDebounce();
-    // T628: side-loads take effect in the core directly (seeded
-    // rule sets are restored from the bundle core-side); see
-    // updateExternalProviders.
+    if (outcome == null || !context.mounted) return;
+    context.showNotifier(
+      sideLoadOutcomeOf(outcome) == SideLoadOutcome.seededRestored
+          ? appLocalizations.providerSideLoadSeeded(provider.name)
+          : appLocalizations.providerSideLoaded(provider.name),
+      kind: ToastKind.success,
+    );
   }
 
   Future<void> _handleViewProviderContent(BuildContext context) async {
@@ -575,7 +586,7 @@ class ProviderItem extends StatelessWidget {
               CommonChip(
                 avatar: const Icon(Icons.upload),
                 label: appLocalizations.upload,
-                onPressed: _handleSideLoadProvider,
+                onPressed: () => _handleSideLoadProvider(context),
               ),
               CommonChip(
                 avatar: const Icon(Icons.visibility),
