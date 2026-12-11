@@ -660,7 +660,7 @@ void main() {
       _expectFullyShown(tester, '00:00:24');
       _expectFullyShown(tester, '默认代理');
       _expectFullyShown(tester, '2028-06-30');
-      _expectFullyShown(tester, '(568 天)');
+      _expectFullyShown(tester, '到期 · 568 天');
       _expectFullyShown(tester, '812.50 GB');
       _expectFullyShown(tester, '当前节点');
       expect(tester.takeException(), isNull);

@@ -244,11 +244,7 @@ Future<GlobalKey> _pumpDesktop(
                 Center(
                   child: SizedBox(
                     width: 1088,
-                    child: Stack(
-                      children: [
-                        BlockHomePanel(data: data),
-                      ],
-                    ),
+                    child: Stack(children: [BlockHomePanel(data: data)]),
                   ),
                 ),
               ],
@@ -263,8 +259,9 @@ Future<GlobalKey> _pumpDesktop(
 
 /// The subscription piece's content rect, found among
 /// the panel's piece contents by its design seat
-/// (first column: left 0, width 700 in the 2242
-/// design space at gapScale 1 — T618 subscription-first).
+/// (the 7:5 grid's left column: left 0, width
+/// 1284 in the 2242 design space at gapScale 1 —
+/// T649 subscription-first).
 Rect _subPieceRect(WidgetTester tester, Rect panel) {
   final s = panel.width / 2242;
   final pieces = find.byWidgetPredicate(
@@ -272,8 +269,7 @@ Rect _subPieceRect(WidgetTester tester, Rect panel) {
   );
   for (final e in pieces.evaluate()) {
     final r = tester.getRect(find.byWidget(e.widget));
-    if ((r.left - panel.left).abs() < 2 &&
-        (r.width - 700 * s).abs() < 2) {
+    if ((r.left - panel.left).abs() < 2 && (r.width - 1284 * s).abs() < 2) {
       return r;
     }
   }
@@ -301,21 +297,21 @@ void main() {
 
       final panel = tester.getRect(find.byType(BlockHomePanel));
       final s = panel.width / 2242;
-      // T605 batch 5 (pinned geometry updated to the
-      // sealed composition; the behavioural point —
-      // a no-usage subscription never leaves a hollow
-      // block — is unchanged): the subscription zone
-      // is the first column's seat in the ONE chain
-      // card (700x384 of the 2242x1057 panel) in both
+      // T649 (pinned geometry updated to the 7:5
+      // grid; the behavioural point — a no-usage
+      // subscription never leaves a hollow block —
+      // is unchanged): the subscription zone is the
+      // left column's seat in the ONE chain card
+      // (1284x360 of the 2242x1470 panel) in both
       // forms; the no-usage form simply omits the
       // metering rows, and the rates ride in the flow
       // directly under the name instead of being
       // pinned to the card's foot.
-      expect(panel.height, closeTo(1057 * s, 2));
+      expect(panel.height, closeTo(1470 * s, 2));
       final sub = _subPieceRect(tester, panel);
       expect(
         sub.height,
-        closeTo(384 * s, 2),
+        closeTo(360 * s, 2),
         reason: 'subscription zone keeps the chain card seat',
       );
       // Down and up both read 0.00 B/s without usage;
@@ -323,7 +319,7 @@ void main() {
       final down = tester.getRect(find.text('0.00 B/s').first);
       expect(
         down.top,
-        lessThan(panel.top + 384 * s),
+        lessThan(panel.top + 360 * s),
         reason: 'down rate rides the flow inside the zone',
       );
       expect(
@@ -348,10 +344,10 @@ void main() {
       final sub = _subPieceRect(tester, panel);
       expect(
         sub.height,
-        closeTo(384 * s, 2),
+        closeTo(360 * s, 2),
         reason: 'subscription zone keeps the chain card seat',
       );
-      expect(panel.height, closeTo(1057 * s, 2));
+      expect(panel.height, closeTo(1470 * s, 2));
       final down = tester.getRect(find.text('82.78 KB/s'));
       expect(
         down.top,
@@ -360,14 +356,14 @@ void main() {
       );
       expect(
         down.top,
-        lessThan(panel.top + 384 * s),
+        lessThan(panel.top + 360 * s),
         reason: 'speed rows stay inside the subscription zone',
       );
       _expectFullyShown(tester, 'Mango Network(1)');
       _expectFullyShown(tester, '812.50 GB');
       _expectFullyShown(tester, '1024.00 GB');
       _expectFullyShown(tester, '2028-06-30');
-      _expectFullyShown(tester, '(568 天)');
+      _expectFullyShown(tester, '到期 · 568 天');
       expect(tester.takeException(), isNull);
     });
 
@@ -386,7 +382,12 @@ void main() {
 
         final panel = tester.getRect(find.byType(BlockHomePanel));
         final s = panel.width / 2242;
-        final hero = Rect.fromLTWH(panel.left + 741 * s, panel.top, 700 * s, 360 * s);
+        final hero = Rect.fromLTWH(
+          panel.left + 1325 * s,
+          panel.top,
+          917 * s,
+          252 * s,
+        );
         final label = tester.getRect(find.text('连接状态'));
         final value = tester.getRect(find.text('已连接'));
         final duration = tester.getRect(find.text('00:05:22'));
