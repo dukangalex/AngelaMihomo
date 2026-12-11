@@ -588,8 +588,12 @@ class _BackgroundThumbnail extends StatelessWidget {
         if (dir == null) return const SizedBox(width: 44, height: 44);
         return ClipRRect(
           borderRadius: BorderRadius.circular(8),
-          child: Image.file(
-            File(p.join(dir.path, name)),
+          // MemoryImage, not FileImage: a file-backed
+          // image keeps the stored copy open on Windows,
+          // so replacing/clearing the background could
+          // not delete it (orphan files piled up).
+          child: Image.memory(
+            File(p.join(dir.path, name)).readAsBytesSync(),
             width: 44,
             height: 44,
             fit: BoxFit.cover,
@@ -630,8 +634,10 @@ class HomeBackgroundLayer extends StatelessWidget {
         if (dir == null) return const SizedBox.expand();
         final file = File(p.join(dir.path, name));
         if (!file.existsSync()) return const SizedBox.expand();
-        return Image.file(
-          file,
+        // MemoryImage for the same Windows file-lock
+        // reason as the thumbnail above.
+        return Image.memory(
+          file.readAsBytesSync(),
           fit: BoxFit.cover,
           width: double.infinity,
           height: double.infinity,
