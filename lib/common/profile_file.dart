@@ -111,7 +111,7 @@ class ProfileFileStore {
     if (!isEncryptedContent(stored)) {
       if (stored.trim().isNotEmpty) {
         try {
-          await writeProfileFile(path, stored);
+          await _migratePlaintextInPlace(path, stored);
         } catch (e) {
           commonPrint.warn(
             'Failed to migrate plaintext profile to encrypted storage: $e',
@@ -123,6 +123,24 @@ class ProfileFileStore {
     return decryptContent(stored);
   }
 
+  /// T647 slice1 M4: migration is compare-and-swap. The plaintext
+  /// was read earlier; if a concurrent subscription update has
+  /// since written newer content, rewriting the stale plaintext
+  /// (now encrypted, so it looks legitimate) would silently roll
+  /// the subscription back. Re-read immediately before writing
+  /// and abandon the migration when the file moved.
+  Future<void> _migratePlaintextInPlace(String path, String stored) async {
+    final current = await File(path).readAsString();
+    if (current != stored) {
+      commonPrint.warn(
+        'Profile changed during encryption migration; '
+        'leaving the newer content untouched',
+      );
+      return;
+    }
+    await writeProfileFile(path, stored);
+  }
+
   /// Encrypts a file the core has just written in plaintext (profile
   /// import / bundle merge outputs) so it is not left at rest in the
   /// clear. Missing or empty outputs are left alone.
@@ -131,7 +149,7 @@ class ProfileFileStore {
     if (!await file.exists()) return;
     final stored = await file.readAsString();
     if (stored.isEmpty || isEncryptedContent(stored)) return;
-    await writeProfileFile(path, stored);
+    await _migratePlaintextInPlace(path, stored);
   }
 
   /// Runs [run] with the path of a temporary plaintext materialization

@@ -210,13 +210,22 @@ class AngelaMihomoService : Service(), BaseServiceInterface {
     override fun onBind(intent: Intent): IBinder = binder
 
     override fun onDestroy() {
-        stop()
-        screenReceiver?.let {
-            unregisterReceiver(it)
-            screenReceiver = null
+        // T647 M3: see AngelaMihomoVpnService.onDestroy — the
+        // destruction confirmation is unconditional.
+        try {
+            runCatching { stop() }
+                .onFailure { android.util.Log.e("AngelaMihomoService", "onDestroy stop failed", it) }
+            screenReceiver?.let {
+                runCatching { unregisterReceiver(it) }
+                    .onFailure { e -> android.util.Log.w("AngelaMihomoService", "screen receiver already unregistered: ${e.message}") }
+                screenReceiver = null
+            }
+            runCatching { fairMemoryHelper.unregister(this) }
+                .onFailure { android.util.Log.w("AngelaMihomoService", "fair memory unregister failed: ${it.message}") }
+            runCatching { super.onDestroy() }
+                .onFailure { android.util.Log.e("AngelaMihomoService", "super.onDestroy failed", it) }
+        } finally {
+            destructionComplete.complete(Unit)
         }
-        fairMemoryHelper.unregister(this)
-        super.onDestroy()
-        destructionComplete.complete(Unit)
     }
 }

@@ -6,6 +6,8 @@ import 'package:angelamihomo/state.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'method_channel_timeout.dart';
+
 abstract mixin class VpnListener {
   void onDnsChanged(String dns) {}
 
@@ -57,65 +59,83 @@ class Vpn {
   final ObserverList<VpnListener> _listeners = ObserverList<VpnListener>();
 
   Future<bool?> start(AndroidVpnOptions options) async {
-    return await methodChannel.invokeMethod<bool>('start', {
+    return await invokeMethodTimed<bool>(methodChannel, 'start', {
       'data': jsonEncode(options),
-    });
+    }, confirmedTransitionTimeout);
   }
 
-  Future<bool?> stop() => methodChannel.invokeMethod<bool>('stop');
+  Future<bool?> stop() => invokeMethodTimed<bool>(
+    methodChannel,
+    'stop',
+    null,
+    confirmedTransitionTimeout,
+  );
 
   Future<List<String>> getLocalIpAddresses() async {
-    return await methodChannel.invokeListMethod<String>(
+    return await invokeListMethodTimed<String>(
+          methodChannel,
           'getLocalIpAddresses',
         ) ??
         const [];
   }
 
   Future<List<String>> getLocalGateways() async {
-    return await methodChannel.invokeListMethod<String>('getLocalGateways') ??
+    return await invokeListMethodTimed<String>(
+          methodChannel,
+          'getLocalGateways',
+        ) ??
         const [];
   }
 
   Future<String?> getCurrentDns() =>
-      methodChannel.invokeMethod<String>('getCurrentDns');
+      invokeMethodTimed<String>(methodChannel, 'getCurrentDns');
 
   Future<bool> hasPhysicalNetwork() async {
-    return await methodChannel.invokeMethod<bool>('hasPhysicalNetwork') ??
+    return await invokeMethodTimed<bool>(methodChannel, 'hasPhysicalNetwork') ??
         false;
   }
 
   Future<bool?> quickResponse() =>
-      methodChannel.invokeMethod<bool>('quickResponse');
+      invokeMethodTimed<bool>(methodChannel, 'quickResponse');
 
   Future<bool> isSmartStopped() async {
-    return await methodChannel.invokeMethod<bool>('isSmartStopped') ?? false;
+    return await invokeMethodTimed<bool>(methodChannel, 'isSmartStopped') ??
+        false;
   }
 
   Future<bool> isSmartStopOverride() async {
-    return await methodChannel.invokeMethod<bool>('isSmartStopOverride') ??
+    return await invokeMethodTimed<bool>(
+          methodChannel,
+          'isSmartStopOverride',
+        ) ??
         false;
   }
 
   Future<bool?> clearSmartStopOverride() =>
-      methodChannel.invokeMethod<bool>('clearSmartStopOverride');
+      invokeMethodTimed<bool>(methodChannel, 'clearSmartStopOverride');
 
-  Future<bool?> smartStop() => methodChannel.invokeMethod<bool>('smartStop');
+  Future<bool?> smartStop() => invokeMethodTimed<bool>(
+    methodChannel,
+    'smartStop',
+    null,
+    confirmedTransitionTimeout,
+  );
 
   Future<bool?> smartResume(AndroidVpnOptions options) async {
-    return await methodChannel.invokeMethod<bool>('smartResume', {
+    return await invokeMethodTimed<bool>(methodChannel, 'smartResume', {
       'data': jsonEncode(options),
-    });
+    }, confirmedTransitionTimeout);
   }
 
   Future<bool> getStatus() async {
-    return await methodChannel.invokeMethod<bool>('status') ?? false;
+    return await invokeMethodTimed<bool>(methodChannel, 'status') ?? false;
   }
 
   Future<void> updateNotificationSpeed(
     String profileName,
     String speedInfo,
   ) async {
-    await methodChannel.invokeMethod<void>('updateNotificationSpeed', {
+    await invokeMethodTimed<void>(methodChannel, 'updateNotificationSpeed', {
       'profileName': profileName,
       'speedInfo': speedInfo,
     });
