@@ -329,6 +329,10 @@ jobs:
         run: |
           set -uo pipefail
           flutter pub get
+          # gradlew is not in the repo; the flutter tool
+          # generates the wrapper. Without this the warm
+          # step silently no-ops (./gradlew missing).
+          flutter build apk --config-only >/dev/null 2>&1 || true
           cd android
           # The dependencies report only resolves metadata;
           # the 429s hit artifact downloads (flutter engine
