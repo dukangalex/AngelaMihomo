@@ -262,6 +262,10 @@ class HomeLayoutSettingsView extends ConsumerWidget {
     }
     _update(ref, (s) => s.copyWith(homeBackgroundName: name));
     if (!previousDeleted) {
+      // The old Image widget still holds the file until
+      // the frame that swaps in the new background has
+      // rendered; delete only after that frame.
+      await WidgetsBinding.instance.endOfFrame;
       await _deleteStoredBackground(dir.path, previous!);
     }
   }
@@ -298,6 +302,7 @@ class HomeLayoutSettingsView extends ConsumerWidget {
     }
     _update(ref, (s) => s.copyWith(homeBackgroundName: null));
     if (!deleted) {
+      await WidgetsBinding.instance.endOfFrame;
       await _deleteStoredBackground(dirPath!, name!);
     }
   }

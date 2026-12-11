@@ -272,7 +272,13 @@ void main() {
 
   setUp(() async {
     for (final entity in dataDir.listSync()) {
-      entity.deleteSync(recursive: true);
+      try {
+        entity.deleteSync(recursive: true);
+      } catch (_) {
+        // Windows may still hold a previous test's
+        // background file open; an orphan must not
+        // cascade into every following test.
+      }
     }
     fileA = await _writePng(pickDir, 'pick_a.png', _colorA);
     fileB = await _writePng(pickDir, 'pick_b.png', _colorB);
