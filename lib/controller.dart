@@ -50,18 +50,47 @@ import 'views/proxies/common.dart'
         switchDelayTestScheduler,
         testSwitchedGroupDelay;
 
-/// T647 C8: the update stamp a bundle (aggregate) regeneration may
-/// carry. A refresh in which any member failed is not a successful
-/// update — the merged file still holds that member's stale
-/// content — so the previous stamp stands instead of being
-/// repainted as "just updated". Only a failure-free pass (or a
-/// plain regeneration, which claims no refresh) stamps now.
-DateTime? bundleUpdateStamp({
-  required DateTime? previous,
+/// T647 C8 + m7: the stamps a bundle (aggregate) regeneration
+/// may carry. A refresh in which any member failed is neither a
+/// successful check nor an update — the merged file still holds
+/// that member's stale content — so both previous stamps stand.
+/// A failure-free refresh moves the checked age, and the updated
+/// age only when the merged content actually changed. A plain
+/// regeneration claims no check; it moves the updated age only
+/// on a real content change.
+({DateTime? lastUpdateDate, DateTime? lastCheckedDate}) bundleStamps({
+  required DateTime? previousUpdate,
+  required DateTime? previousChecked,
   required bool refresh,
   required Map<String, String> failures,
+  required bool changed,
   required DateTime now,
-}) => refresh && failures.isNotEmpty ? previous : now;
+}) {
+  if (refresh && failures.isNotEmpty) {
+    return (lastUpdateDate: previousUpdate, lastCheckedDate: previousChecked);
+  }
+  return (
+    lastUpdateDate: changed ? now : previousUpdate,
+    lastCheckedDate: refresh ? now : previousChecked,
+  );
+}
+
+/// T647 m6: what the developer "clear app settings" action
+/// actually resets. Every setting returns to its default, but
+/// user data — subscriptions, the current selection, scripts
+/// and the node library — is kept, matching the action's name
+/// and its completion notice. Previously the whole config was
+/// replaced, orphaning subscription files while the notice
+/// claimed they were kept, and the in-memory providers still
+/// held the old values ready to write them back.
+Config clearedAppSettingsConfig(Config previous) => Config(
+  themeProps: defaultThemeProps,
+  networkProps: defaultNetworkProps,
+  profiles: previous.profiles,
+  currentProfileId: previous.currentProfileId,
+  scriptProps: previous.scriptProps,
+  nodes: previous.nodes,
+);
 
 class AppController {
   int? lastProfileModified;
@@ -926,8 +955,10 @@ class AppController {
     _ref.read(localNetworkProvider.notifier).value = info;
   }
 
-  /// T647 M3: returns whether the downloaded content actually
-  /// changed (file hash before vs after), false when verified
+  /// T647 M3 + m7: returns whether the downloaded content
+  /// actually changed (plaintext comparison inside
+  /// [Profile.update], reflected in the updated stamp), false
+  /// when verified
   /// unchanged, null when an update for this profile is already
   /// running. Callers report updated vs already-latest from
   /// this instead of treating every completed download as an
@@ -947,10 +978,11 @@ class AppController {
       final modified = applyUnchanged
           ? null
           : await profile.profileLastModified;
-      final beforeHash = await _profileFileHash(profile.id);
       final newProfile = await profile.update(validate: validate);
-      final afterHash = await _profileFileHash(profile.id);
-      final changed = beforeHash != afterHash;
+      // The stored file is re-encrypted on every write, so its
+      // bytes always differ; the updated stamp is the honest
+      // changed signal (it moves only on a plaintext change).
+      final changed = newProfile.lastUpdateDate != profile.lastUpdateDate;
       _ref
           .read(profilesProvider.notifier)
           .setProfile(newProfile.copyWith(isUpdating: false));
@@ -976,12 +1008,13 @@ class AppController {
     }
   }
 
-  Future<String?> _profileFileHash(String profileId) async {
+  Future<String?> _storedProfileContent(String profileId) async {
     try {
-      final file = File(await appPath.getProfilePath(profileId));
-      if (!await file.exists()) return null;
-      return sha256.convert(await file.readAsBytes()).toString();
-    } on Object {
+      final path = await appPath.getProfilePath(profileId);
+      if (!await File(path).exists()) return null;
+      final content = await profileFileStore.readProfileFile(path);
+      return content.isEmpty ? null : content;
+    } catch (_) {
       return null;
     }
   }
@@ -1040,6 +1073,7 @@ class AppController {
           latest.copyWith(
             isUpdating: false,
             lastUpdateDate: generated.lastUpdateDate,
+            lastCheckedDate: generated.lastCheckedDate,
             providerSubscriptions: generated.providerSubscriptions,
             bundle: latestBundle.copyWith(
               report: generated.bundle?.report ?? latestBundle.report,
@@ -1379,6 +1413,7 @@ class AppController {
             '${profiles.getProfile(entry.key)?.label ?? entry.key}: ${entry.value}',
         ].join('\n');
       }
+      final previousContent = await _storedProfileContent(profile.id);
       final report = await clashCore.mergeProfiles(
         output: await appPath.getProfilePath(profile.id),
         members: inputs,
@@ -1396,13 +1431,20 @@ class AppController {
           ].join('\n'),
         );
       }
-      return profile.copyWith(
-        lastUpdateDate: bundleUpdateStamp(
-          previous: profile.lastUpdateDate,
-          refresh: refresh,
-          failures: failures,
-          now: DateTime.now(),
+      final stamps = bundleStamps(
+        previousUpdate: profile.lastUpdateDate,
+        previousChecked: profile.lastCheckedDate,
+        refresh: refresh,
+        failures: failures,
+        changed: profileContentChanged(
+          previousContent,
+          await _storedProfileContent(profile.id) ?? '',
         ),
+        now: DateTime.now(),
+      );
+      return profile.copyWith(
+        lastUpdateDate: stamps.lastUpdateDate,
+        lastCheckedDate: stamps.lastCheckedDate,
         providerSubscriptions: _bundleUsages(
           profile,
           _ref.read(profilesProvider),
@@ -2084,9 +2126,12 @@ class AppController {
     if (!profile.autoUpdate) return false;
     if (profile.type != ProfileType.url) return false;
     if (profile.isUpdating) return false;
-    final lastUpdate = profile.lastUpdateDate;
-    if (lastUpdate == null) return true;
-    final expectedNextUpdate = lastUpdate.add(profile.autoUpdateDuration);
+    // T647 m7: schedule from the last successful check, not the
+    // last content change — otherwise an unchanged subscription
+    // would be due again immediately after every check.
+    final lastCheck = profile.lastCheckedDate ?? profile.lastUpdateDate;
+    if (lastCheck == null) return true;
+    final expectedNextUpdate = lastCheck.add(profile.autoUpdateDuration);
     return DateTime.now().difference(expectedNextUpdate) >
         const Duration(minutes: 1);
   }
@@ -2525,7 +2570,9 @@ class AppController {
         context.mounted &&
         Localizations.maybeLocaleOf(context)?.languageCode == 'zh';
     globalState.showNotifier(
-      zh ? '节点切换失败，已恢复原来的节点。怎么办：先更新订阅再切换；仍失败，请把这条提示截图发给我们排查。' : 'Node switch failed; the previous node was restored. Update the subscription, then switch again.',
+      zh
+          ? '节点切换失败，已恢复原来的节点。怎么办：先更新订阅再切换；仍失败，请把这条提示截图发给我们排查。'
+          : 'Node switch failed; the previous node was restored. Update the subscription, then switch again.',
       kind: ToastKind.error,
       detail: redactDialTargets(redactSensitiveText(error)),
     );
@@ -2614,13 +2661,46 @@ class AppController {
     }
   }
 
+  /// T647 m6: clear app settings — and only settings. The
+  /// in-memory providers are synced to the reset config so no
+  /// stale slice can write the old values back on the next
+  /// save, and the kept user data is persisted again right
+  /// away (clearPreferences deleted the config file).
   Future handleClear() async {
+    debouncer.cancel(FunctionTag.savePreferences);
     await preferences.clearPreferences();
     commonPrint.log('clear preferences');
-    globalState.config = Config(
-      themeProps: defaultThemeProps,
-      networkProps: defaultNetworkProps,
-    );
+    final config = clearedAppSettingsConfig(globalState.config);
+    globalState.config = config;
+    _ref.read(appSettingProvider.notifier).value = config.appSetting;
+    _ref.read(windowSettingProvider.notifier).value = config.windowProps;
+    _ref.read(vpnSettingProvider.notifier).value = config.vpnProps;
+    _ref.read(networkSettingProvider.notifier).value = config.networkProps;
+    _ref.read(themeSettingProvider.notifier).value = config.themeProps;
+    _ref.read(profilesProvider.notifier).value = config.profiles;
+    _ref.read(currentProfileIdProvider.notifier).value =
+        config.currentProfileId;
+    _ref.read(appDAVSettingProvider.notifier).value = config.dav;
+    _ref.read(overrideDnsProvider.notifier).value = config.overrideDns;
+    _ref.read(overrideNtpProvider.notifier).value = config.overrideNtp;
+    _ref.read(overrideSnifferProvider.notifier).value = config.overrideSniffer;
+    _ref.read(overrideTunnelProvider.notifier).value = config.overrideTunnel;
+    _ref.read(overrideExperimentalProvider.notifier).value =
+        config.overrideExperimental;
+    _ref.read(hotKeyActionsProvider.notifier).value = config.hotKeyActions;
+    _ref.read(proxiesStyleSettingProvider.notifier).value = config.proxiesStyle;
+    _ref.read(trafficStatsSettingProvider.notifier).value =
+        config.trafficStatsProps;
+    _ref.read(scriptStateProvider.notifier).value = config.scriptProps;
+    _ref.read(nodesProvider.notifier).value = config.nodes;
+    _ref.read(managedSettingProvider.notifier).value = config.managedProps;
+    _ref.read(patchClashConfigProvider.notifier).value =
+        config.patchClashConfig;
+    _ref.read(nodeExcludeFilterProvider.notifier).value =
+        config.nodeExcludeFilter;
+    _ref.read(healthCheckTimeoutProvider.notifier).value =
+        config.healthCheckTimeout;
+    await savePreferences();
   }
 
   Future<void> autoCheckUpdate() async {

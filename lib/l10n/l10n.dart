@@ -6904,9 +6904,14 @@ class AppLocalizations {
     return Intl.message('Crash Test', name: 'crashTest', desc: '', args: []);
   }
 
-  /// `Clear Data`
+  /// `Clear app settings`
   String get clearData {
-    return Intl.message('Clear Data', name: 'clearData', desc: '', args: []);
+    return Intl.message(
+      'Clear app settings',
+      name: 'clearData',
+      desc: '',
+      args: [],
+    );
   }
 
   /// `Dangerous Operation`
@@ -6919,10 +6924,10 @@ class AppLocalizations {
     );
   }
 
-  /// `This operation will reset the application. Please make backups. Are you sure you want to continue?`
+  /// `This resets all app settings to their defaults. Subscriptions, scripts and nodes are kept. Continue?`
   String get clearDataTipDesc {
     return Intl.message(
-      'This operation will reset the application. Please make backups. Are you sure you want to continue?',
+      'This resets all app settings to their defaults. Subscriptions, scripts and nodes are kept. Continue?',
       name: 'clearDataTipDesc',
       desc: '',
       args: [],
@@ -15785,6 +15790,26 @@ class AppLocalizations {
       name: 'geoUnsignedCustomSource',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `The selected script file is empty; nothing was imported.`
+  String get scriptFileEmpty {
+    return Intl.message(
+      'The selected script file is empty; nothing was imported.',
+      name: 'scriptFileEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Checked: {age}`
+  String checkedAgo(Object age) {
+    return Intl.message(
+      'Checked: $age',
+      name: 'checkedAgo',
+      desc: '',
+      args: [age],
     );
   }
 }
