@@ -131,6 +131,7 @@ class CommonTargetIcon extends StatefulWidget {
         // and the orphan is overwritten on download.
       }
     }
+    _IconFileManager._inFlightDownloads.clear();
     _CommonTargetIconState._moduleFileCache.clear();
     _CommonTargetIconState._moduleSvgCache.clear();
     _CommonTargetIconState._moduleFailureCache.clear();
