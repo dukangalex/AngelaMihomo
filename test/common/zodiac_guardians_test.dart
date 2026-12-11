@@ -105,7 +105,7 @@ void main() {
         zodiacThemes.map((theme) => theme.id).toSet(),
       );
       const zh = Locale.fromSubtags(languageCode: 'zh', countryCode: 'CN');
-      expect(zodiacDateRangeLabel('sagittarius', zh), '11月23日 - 12月21日');
+      expect(zodiacDateRangeLabel('sagittarius', zh), '11月22日 - 12月21日');
       expect(zodiacDateRangeLabel('capricorn', zh), '12月22日 - 1月19日');
       expect(
         zodiacDateRangeLabel('aries', const Locale('en')),
@@ -243,7 +243,7 @@ void main() {
     // T624: no sign name or date in the watermark; the theme
     // card already carries both.
     expect(find.text('射手座'), findsNothing);
-    expect(find.text('11月23日 - 12月21日'), findsNothing);
+    expect(find.text('11月22日 - 12月21日'), findsNothing);
     // The watermark lives in the overlay, NOT inside the backdrop:
     // page content can no longer cover it.
     expect(

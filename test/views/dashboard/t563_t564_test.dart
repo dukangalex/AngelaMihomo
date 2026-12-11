@@ -219,7 +219,8 @@ class _KindBench {
 // sealed v6 composition; the numbered reading
 // order itself is unchanged): the stack stands
 // 858, the duo 620 (bands at 292/412), the trio
-// 331, the wide panel 1057 (band at 716). The T565
+// 331, the wide panel 1470 since T649's 7:5 grid
+// (rows at 589/914, columns split 1284). The T565
 // pair exception is gone — the group row now sits
 // inside the subscription chain card, after the
 // subscription, on every kind.
@@ -235,10 +236,10 @@ const _benches = <_KindBench>[
   _KindBench(HomeLayoutKind.trio, Size(1156, 333), [389, 767], 'VPN'),
   _KindBench(
     HomeLayoutKind.wide,
-    Size(2242, 1057),
-    [741, 1482],
+    Size(2242, 1470),
+    [1284],
     '虚拟网卡',
-    bandSplits: [736],
+    bandSplits: [610, 934],
   ),
 ];
 
@@ -506,10 +507,7 @@ void main() {
       expect(figureOpacity.opacity, closeTo(expected, 1e-9));
       final figureRect = tester.getRect(find.byType(ZodiacGuardianFigure));
       expect(figureRect.width, closeTo(411 / 3, 1.5));
-      expect(
-        figureRect.right,
-        closeTo(411 - kWatermarkSideMargin, 1.5),
-      );
+      expect(figureRect.right, closeTo(411 - kWatermarkSideMargin, 1.5));
       expect(tester.takeException(), isNull);
     });
   }

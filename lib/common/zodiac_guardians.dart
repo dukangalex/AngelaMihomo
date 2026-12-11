@@ -268,8 +268,13 @@ const zodiacDateRanges = <String, (int, int, int, int)>{
   'leo': (7, 23, 8, 22),
   'virgo': (8, 23, 9, 22),
   'libra': (9, 23, 10, 23),
-  'scorpio': (10, 24, 11, 22),
-  'sagittarius': (11, 23, 12, 21),
+  // T649: the approved desktop sample's date table
+  // is the one source — scorpio ends 11.21 and
+  // sagittarius opens 11.22 (the plate previously
+  // read 11.22 / 11.23, one day later than the
+  // sample the user approved).
+  'scorpio': (10, 24, 11, 21),
+  'sagittarius': (11, 22, 12, 21),
   'capricorn': (12, 22, 1, 19),
   'aquarius': (1, 20, 2, 18),
   'pisces': (2, 19, 3, 20),
@@ -321,8 +326,8 @@ String _zodiacDate(int month, int day, Locale locale) {
   }
 }
 
-/// The plate's date-range line for [themeId], e.g. 11月23日 - 12月21日
-/// in Chinese, Nov 23 - Dec 21 in English.
+/// The plate's date-range line for [themeId], e.g. 11月22日 - 12月21日
+/// in Chinese, Nov 22 - Dec 21 in English.
 String zodiacDateRangeLabel(String themeId, Locale locale) {
   final range = zodiacDateRanges[themeId];
   if (range == null) return '';

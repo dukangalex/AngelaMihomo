@@ -14988,6 +14988,26 @@ class AppLocalizations {
     return Intl.message('Uplink', name: 'homeUploadLabel', desc: '', args: []);
   }
 
+  /// `Core usage`
+  String get homeMemoryFootnote {
+    return Intl.message(
+      'Core usage',
+      name: 'homeMemoryFootnote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Half-masked`
+  String get homeIntranetFootnote {
+    return Intl.message(
+      'Half-masked',
+      name: 'homeIntranetFootnote',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Used`
   String get usageUsedLabel {
     return Intl.message('Used', name: 'usageUsedLabel', desc: '', args: []);

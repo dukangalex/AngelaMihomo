@@ -1731,6 +1731,8 @@
   "homeSwitchOff": "關",
   "homeDownloadLabel": "下行速率",
   "homeUploadLabel": "上行速率",
+  "homeMemoryFootnote": "核心占用",
+  "homeIntranetFootnote": "半隱顯示",
   "usageUsedLabel": "已用",
   "homeFontScale": "字號大小",
   "homeLabelColor": "字體顏色",
