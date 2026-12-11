@@ -1,0 +1,53 @@
+name: vuln-scan
+
+# T647 slice5-m7: dependency vulnerability gate. govulncheck runs
+# over both Go modules (app core + vendored kernel) on PRs that
+# touch Go dependency files and weekly on main, so a newly
+# disclosed advisory in a pinned dependency turns red without
+# waiting for a code change. Dependabot (.github/dependabot.yml)
+# proposes the fixes; this workflow is the alarm.
+on:
+  pull_request:
+    branches: [main, 'release/**']
+    paths:
+      - 'core/go.mod'
+      - 'core/go.sum'
+      - 'core/Clash.Meta/go.mod'
+      - 'core/Clash.Meta/go.sum'
+      - '.github/workflows/vuln-scan.yml'
+  schedule:
+    - cron: '43 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vuln-scan-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  govulncheck:
+    name: Go vulnerability scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.25.1'
+          cache: false
+      - name: Install govulncheck (pinned)
+        run: go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
+      - name: Scan app core module
+        working-directory: core
+        run: |
+          export GOFLAGS=-mod=readonly
+          "$(go env GOPATH)/bin/govulncheck" ./...
+      - name: Scan vendored kernel module
+        working-directory: core/Clash.Meta
+        run: |
+          export GOFLAGS=-mod=readonly
+          "$(go env GOPATH)/bin/govulncheck" ./...

@@ -1813,5 +1813,6 @@
   "rulesRemovedCount": "已移除 {count} 条",
   "invalidUrl": "地址无效，请输入完整的 http:// 或 https:// 地址。",
   "timeoutLabel": "超时",
-  "homeSloganHint": "和 Angela Mihomo 一起玩得开心"
+  "homeSloganHint": "和 Angela Mihomo 一起玩得开心",
+  "geoUnsignedCustomSource": "自定义源 · 未签名（无项目签名）"
 }

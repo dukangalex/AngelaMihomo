@@ -104,14 +104,40 @@ func downloadToPath(url string, path string) (err error) {
 	tmpPath := tmpFile.Name()
 	defer os.Remove(tmpPath) // no-op after a successful rename
 
-	written, err := io.Copy(tmpFile, resp.Body)
+	// T647 slice5-m5: buffer the payload (geo files are bounded,
+	// tens of MB) so a project-source download verifies against
+	// its signed sibling manifest before it lands; custom sources
+	// are logged unsigned. The temp+rename discipline above is
+	// unchanged.
+	data, err := io.ReadAll(io.LimitReader(resp.Body, 128<<20))
 	if err != nil {
 		tmpFile.Close()
 		return err
 	}
-	if resp.ContentLength >= 0 && written < resp.ContentLength {
+	if resp.ContentLength >= 0 && int64(len(data)) < resp.ContentLength {
 		tmpFile.Close()
-		return fmt.Errorf("download %s incomplete: got %d of %d bytes", url, written, resp.ContentLength)
+		return fmt.Errorf("download %s incomplete: got %d of %d bytes", url, len(data), resp.ContentLength)
+	}
+	signed, err := VerifyGeoDownload(url, data, func(manifestURL string) ([]byte, error) {
+		mctx, mcancel := context.WithTimeout(context.Background(), time.Second*90)
+		defer mcancel()
+		mresp, merr := mihomoHttp.HttpRequest(mctx, manifestURL, http.MethodGet, nil, nil, options...)
+		if merr != nil {
+			return nil, merr
+		}
+		defer mresp.Body.Close()
+		return io.ReadAll(io.LimitReader(mresp.Body, 4<<20))
+	})
+	if err != nil {
+		tmpFile.Close()
+		return err
+	}
+	if !signed {
+		log.Warnln("[GEO] custom geo source is unsigned (no project signature): %s", url)
+	}
+	if _, err := tmpFile.Write(data); err != nil {
+		tmpFile.Close()
+		return err
 	}
 	if err = tmpFile.Chmod(0o644); err != nil {
 		tmpFile.Close()

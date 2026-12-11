@@ -1308,6 +1308,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "geoSyncFailedRemedy": MessageLookupByLibrary.simpleMessage(
       "上記の項目をダウンロードできませんでした。プロキシ接続が正常か確認してから再試行してください。",
     ),
+    "geoUnsignedCustomSource": MessageLookupByLibrary.simpleMessage(
+      "カスタムソース · 未署名（プロジェクト署名なし）",
+    ),
     "geodataLoader": MessageLookupByLibrary.simpleMessage("GEO省メモリ"),
     "geodataLoaderDesc": MessageLookupByLibrary.simpleMessage(
       "メモリ消費を抑えたGEOローダーを使用",

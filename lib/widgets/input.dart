@@ -439,15 +439,8 @@ class ListInputPage extends StatelessWidget {
                     ),
                   );
                 },
-                // ignore: deprecated_member_use
-                onReorder: (oldIndex, newIndex) {
-                  if (oldIndex < newIndex) {
-                    newIndex -= 1;
-                  }
-                  final nextItems = List<String>.from(items);
-                  final item = nextItems.removeAt(oldIndex);
-                  nextItems.insert(newIndex, item);
-                  onChange(nextItems);
+                onReorderItem: (oldIndex, newIndex) {
+                  onChange(reorderListItem(items, oldIndex, newIndex));
                 },
               ),
             ),
@@ -605,15 +598,10 @@ class MapInputPage extends StatelessWidget {
                     ),
                   );
                 },
-                // ignore: deprecated_member_use
-                onReorder: (oldIndex, newIndex) {
-                  if (oldIndex < newIndex) {
-                    newIndex -= 1;
-                  }
-                  final nextItems = List<MapEntry<String, String>>.from(items);
-                  final item = nextItems.removeAt(oldIndex);
-                  nextItems.insert(newIndex, item);
-                  onChange(Map.fromEntries(nextItems));
+                onReorderItem: (oldIndex, newIndex) {
+                  onChange(
+                    Map.fromEntries(reorderListItem(items, oldIndex, newIndex)),
+                  );
                 },
               ),
             ),

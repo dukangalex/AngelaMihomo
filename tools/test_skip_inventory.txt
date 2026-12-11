@@ -1,0 +1,17 @@
+# T647 slice6-m7 skip inventory: every skip site in the Dart/Go
+# suites, with why it does not run in the Linux CI legs. The
+# hygiene gate prints this list on each run and fails on drift.
+# Linux-only tests DO run in CI (ubuntu legs); they are listed so
+# nobody misreads them as Windows/macOS coverage.
+test/common/archive_test.dart: skip: Platform.isWindows -- archive extraction semantics differ on Windows; runs in Linux CI, Windows behavior covered by manual trial packages
+test/common/backup_recovery_test.dart: skip: !Platform.isLinux -- POSIX permission/rename semantics; runs in Linux CI only
+test/common/backup_recovery_test.dart: skip: !Platform.isLinux -- POSIX permission/rename semantics; runs in Linux CI only
+test/common/backup_recovery_test.dart: skip: !Platform.isLinux -- POSIX permission/rename semantics; runs in Linux CI only
+test/common/backup_recovery_test.dart: skip: !Platform.isLinux -- POSIX permission/rename semantics; runs in Linux CI only
+test/common/backup_recovery_test.dart: skip: Platform.isWindows -- runs in Linux CI; Windows restore path is manual-verified
+test/common/backup_recovery_test.dart: skip: Platform.isWindows -- runs in Linux CI; Windows restore path is manual-verified
+test/common/helper_auth_key_permissions_test.dart: skip: !isPosix -- POSIX file-mode assertions; runs in Linux CI, Windows ACL path covered by helper-windows job
+test/common/helper_auth_key_permissions_test.dart: skip: !isPosix -- POSIX file-mode assertions; runs in Linux CI, Windows ACL path covered by helper-windows job
+test/common/path_test.dart: skip: !Platform.isLinux -- Linux path layout; runs in Linux CI only
+test/views/connection/process_icon_test.dart: skip: !system.isDesktop -- desktop process-icon widget; runs in Linux CI (desktop), not on mobile form factors
+core/citydb_real_test.go: t.Skip -- needs AMCITY_DIR pointing at a real city database; opt-in local verification only

@@ -13,6 +13,10 @@ esac
 # required checks. Image OCR for changed screenshots runs in CI with --base.
 python3 tools/check-private-identifiers.py
 
+# T647 slice6-m6/m7: test naming baseline + skip inventory gate
+# (prints every skip that does not run in these legs).
+python3 tools/check-test-hygiene.py
+
 if [[ "$suite" == all || "$suite" == flutter || "$suite" == helper ]]; then
   # Desktop helper (T647): the helper is Windows-only code (named
   # pipes, service control) and does not compile on Linux at all,

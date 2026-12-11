@@ -1813,5 +1813,6 @@
   "rulesRemovedCount": "Удалено: {count}",
   "invalidUrl": "Недействительный URL. Введите полный адрес http:// или https://.",
   "timeoutLabel": "Тайм-аут",
-  "homeSloganHint": "Приятного использования Angela Mihomo"
+  "homeSloganHint": "Приятного использования Angela Mihomo",
+  "geoUnsignedCustomSource": "Пользовательский источник · без подписи проекта"
 }

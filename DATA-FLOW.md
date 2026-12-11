@@ -164,7 +164,11 @@
 - **出口 IP 检测（自动）**：应用启动完成初始化后自动运行一次，
   并在核心启停状态变化、出口节点变化、应用回到前台时自动复检，
   用户也可手动刷新（state.dart 的 startCheck / tryStartCheck）。
-  检测向 ip.sb 的 trace 端点请求出口 IP，按第 1 条的应用层分流
+  检测向 trace 回显端点请求出口 IP——出口检测依次试
+  www.cloudflare.com、ip.sb、api.ip.sb 的 `/cdn-cgi/trace`，
+  国内出口检测依次试 www.qualcomm.cn、www.teamviewer.cn、
+  www.cloudflare.com 的同形端点（T647 slice5-m8 补全登记；
+  此前只写了 ip.sb，与代码清单不符）。按第 1 条的应用层分流
   规则发出：核心运行时经核心代理，核心未运行时直连（此时查到
   的是本机直连出口）。IP 的地理与 ASN 详情全部由本地数据库
   回答，不外发（T606 F-1）。

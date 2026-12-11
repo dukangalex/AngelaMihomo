@@ -15777,6 +15777,16 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Custom source · unsigned (no project signature)`
+  String get geoUnsignedCustomSource {
+    return Intl.message(
+      'Custom source · unsigned (no project signature)',
+      name: 'geoUnsignedCustomSource',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

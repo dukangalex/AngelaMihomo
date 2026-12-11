@@ -30,6 +30,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// hash-only: they are the user's own choice, and no project key
 /// signs for them).
 
+/// T647 slice5-m4: a geo source is "custom" (and therefore
+/// unsigned — no project key signs for it, the same-directory
+/// sha256sums.txt only proves the file matches what that source
+/// published) whenever the effective URL differs from the project
+/// default. The resources page labels such rows explicitly instead
+/// of letting a custom source look as trusted as the signed
+/// project channel.
+bool isCustomGeoSource(String? url, String? defaultUrl) =>
+    url != null && url.isNotEmpty && url != defaultUrl;
+
 enum GeoUpdateOutcome {
   updated,
   alreadyLatest,

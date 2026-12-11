@@ -1,0 +1,45 @@
+"""T647 slice6-m6/m7 + slice5-m3/m7 gate tests."""
+import importlib.util
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def load_hygiene():
+    spec = importlib.util.spec_from_file_location(
+        "hygiene", ROOT / "tools" / "check-test-hygiene.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class TestHygieneGateTest(unittest.TestCase):
+    def test_current_tree_passes(self):
+        hygiene = load_hygiene()
+        self.assertEqual(hygiene.check_naming(), [])
+        errors, inventory = hygiene.check_skips()
+        self.assertEqual(errors, [])
+        self.assertTrue(inventory)
+
+
+class SigningAndDependencyGateTest(unittest.TestCase):
+    def test_no_pr_touches_release_signing_material(self):
+        build = (ROOT / ".github/workflows/build.yaml").read_text()
+        # Every PR (fork or same-repo) uses the ephemeral keystore.
+        self.assertIn("IS_PR: ${{ github.event_name == 'pull_request' }}", build)
+        self.assertNotIn("IS_FORK_PR", build)
+        self.assertNotIn("head.repo.full_name", build)
+
+    def test_dependabot_and_vuln_scan_exist(self):
+        dependabot = (ROOT / ".github/dependabot.yml").read_text()
+        for ecosystem in ("github-actions", "pub", "gomod", "cargo", "gradle"):
+            self.assertIn(f"package-ecosystem: {ecosystem}", dependabot)
+        vuln = (ROOT / ".github/workflows/vuln-scan.yml").read_text()
+        self.assertIn("govulncheck@v1.1.4", vuln)
+        self.assertIn("core/Clash.Meta", vuln)
+
+
+if __name__ == "__main__":
+    unittest.main()

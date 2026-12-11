@@ -12,6 +12,7 @@ import (
 	"github.com/metacubex/mihomo/common/utils"
 	"github.com/metacubex/mihomo/component/geodata"
 	_ "github.com/metacubex/mihomo/component/geodata/standard"
+	mihomoHttp "github.com/metacubex/mihomo/component/http"
 	"github.com/metacubex/mihomo/component/mmdb"
 	"github.com/metacubex/mihomo/component/resource"
 	C "github.com/metacubex/mihomo/constant"
@@ -61,6 +62,9 @@ func UpdateMMDB() (err error) {
 	if len(data) == 0 {
 		return fmt.Errorf("can't download MMDB database file: no data")
 	}
+	if err := verifyAutoGeoPayload(geodata.MmdbUrl(), data); err != nil {
+		return err
+	}
 
 	instance, err := maxminddb.FromBytes(data)
 	if err != nil {
@@ -92,6 +96,9 @@ func UpdateASN() (err error) {
 	}
 	if len(data) == 0 {
 		return fmt.Errorf("can't download ASN database file: no data")
+	}
+	if err := verifyAutoGeoPayload(geodata.ASNUrl(), data); err != nil {
+		return err
 	}
 
 	instance, err := maxminddb.FromBytes(data)
@@ -127,6 +134,9 @@ func UpdateGeoIp() (err error) {
 	if len(data) == 0 {
 		return fmt.Errorf("can't download GeoIP database file: no data")
 	}
+	if err := verifyAutoGeoPayload(geodata.GeoIpUrl(), data); err != nil {
+		return err
+	}
 
 	if _, err = geoLoader.LoadIPByBytes(data, "cn"); err != nil {
 		return fmt.Errorf("invalid GeoIP database file: %s", err)
@@ -157,6 +167,9 @@ func UpdateGeoSite() (err error) {
 	}
 	if len(data) == 0 {
 		return fmt.Errorf("can't download GeoSite database file: no data")
+	}
+	if err := verifyAutoGeoPayload(geodata.GeoSiteUrl(), data); err != nil {
+		return err
 	}
 
 	if _, err = geoLoader.LoadSiteByBytes(data, "cn"); err != nil {
@@ -192,6 +205,21 @@ func updateGeoDatabases() error {
 	}
 
 	return b.Wait()
+}
+
+// verifyAutoGeoPayload is the T647 slice5-m5 gate for the kernel
+// auto-update path, identical to the manual path in utils.go.
+func verifyAutoGeoPayload(url string, data []byte) error {
+	signed, err := geodata.VerifyGeoDownload(url, data, func(manifestURL string) ([]byte, error) {
+		return downloadForBytesWithOptions(manifestURL, mihomoHttp.WithTunnelRequired())
+	})
+	if err != nil {
+		return err
+	}
+	if !signed {
+		log.Warnln("[GEO] custom geo source is unsigned (no project signature): %s", url)
+	}
+	return nil
 }
 
 var ErrGetDatabaseUpdateSkip = errors.New("GEO database is updating, skip")
