@@ -370,6 +370,25 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 		}
 	}
 
+	// T647 batch 5 (M1): a subscription may not nominate a
+	// direct landing for its own provider downloads. A
+	// rule/proxy provider declaring `proxy: DIRECT` (or
+	// COMPATIBLE/PASS, a direct-family leaf, or a direct-only
+	// group) fetched its URL — token and all — over a bare
+	// direct connection, exposing the real IP to the provider
+	// host. Rewrite it to the profile's default proxy path,
+	// or REJECT when the profile has none. An empty proxy
+	// keeps rule routing (the tail guard bounds it), and a
+	// mixed select group keeps the user's visible selection.
+	patchProviderProxy(raw, disabled)
+
+	// T647 batch 5 (m6): NTP time sync dials on its own path,
+	// outside the routing rules. Without a dialer-proxy it
+	// egressed direct every interval; route it through the
+	// default proxy path, and disable it when the profile has
+	// no lawful proxy path (fail closed, never direct).
+	patchNtpPosture(raw, disabled)
+
 	// T578 (F5): a DIRECT entry may only live in a group with an
 	// explicit direct-traffic purpose. Subscription-authored rules
 	// that send non-China traffic to DIRECT — or to a group whose
@@ -662,6 +681,52 @@ func patchProviderPaths(providers map[string]map[string]any, base string, kind s
 	}
 }
 
+// patchProviderProxy rewrites a direct-only `proxy:` nomination
+// on subscription rule/proxy providers to the profile's default
+// proxy path (T647 batch 5, M1; see the call site).
+func patchProviderProxy(raw *config.RawConfig, disabled map[string]bool) {
+	idx := newProxyChoiceIndex(raw, raw.ProxyGroup)
+	replacement := firstProxyGroupTag(raw, disabled)
+	if replacement == "" {
+		replacement = "REJECT"
+	}
+	for _, providers := range []map[string]map[string]any{raw.ProxyProvider, raw.RuleProvider} {
+		for _, provider := range providers {
+			if provider == nil {
+				continue
+			}
+			proxy, ok := provider["proxy"].(string)
+			if !ok || strings.TrimSpace(proxy) == "" {
+				continue
+			}
+			if disabled[proxy] || directOnlyTarget(proxy, idx) {
+				provider["proxy"] = replacement
+			}
+		}
+	}
+}
+
+// patchNtpPosture routes NTP sync through the proxy path
+// (T647 batch 5, m6; see the call site). A dialer-proxy naming
+// a proxy-carrying target (including a mixed select group,
+// whose landing is the user's visible selection) is kept.
+func patchNtpPosture(raw *config.RawConfig, disabled map[string]bool) {
+	if !raw.NTP.Enable {
+		return
+	}
+	idx := newProxyChoiceIndex(raw, raw.ProxyGroup)
+	current := strings.TrimSpace(raw.NTP.DialerProxy)
+	if current != "" && !disabled[current] && !directOnlyTarget(current, idx) {
+		return
+	}
+	if tag := firstProxyGroupTag(raw, disabled); tag != "" {
+		raw.NTP.DialerProxy = tag
+		return
+	}
+	raw.NTP.Enable = false
+	raw.NTP.DialerProxy = ""
+}
+
 func restrictProfileServices(raw *config.RawConfig, defaults *config.RawConfig) {
 	raw.ExternalControllerTLS = ""
 	raw.ExternalControllerUnix = ""
@@ -725,9 +790,12 @@ func patchDns(raw *config.RawConfig, params *PatchParams, defaults *config.RawCo
 				return fmt.Errorf("patch dns: %w", err)
 			}
 		}
-		if !enabled {
-			dns.NameServer = append(append([]string{}, dns.NameServer...), "system://")
-		}
+		// T647 batch 5 (M2): no system:// fallback is appended
+		// when the profile leaves DNS disabled. The kernel's
+		// system client ignores the #proxy tag, so the entry
+		// resolved every non-China name on the local network —
+		// the posture tag below cannot fix a resolver that
+		// never dials through the tunnel.
 		raw.DNS = dns
 		if params.DnsNodeOverride {
 			applyDnsNodeOverride(raw, &original, hostOrder)
@@ -736,7 +804,13 @@ func patchDns(raw *config.RawConfig, params *PatchParams, defaults *config.RawCo
 	raw.DNS.FallbackFilter.GeoSite = []string{}
 	sanitizeDnsRuleSetRefs(raw)
 	ensureIntranetDns(raw)
-	enforceDnsProxyPosture(raw, params)
+	// Subscription-authored DNS (the profile's own dns section,
+	// not the user's override settings) gets the strict
+	// treatment in enforceDnsProxyPosture: system/dhcp/loopback
+	// resolvers and non-domestic bootstrap resolvers are
+	// replaced, because the profile author choosing them is an
+	// exfiltration channel, not a user preference.
+	enforceDnsProxyPosture(raw, params, enabled && !params.OverrideDns)
 
 	if !patchForAndroid {
 		return nil
@@ -806,6 +880,57 @@ func dnsServerHost(server string) string {
 	return strings.ToLower(strings.Trim(host, "[]"))
 }
 
+// firstProxyGroupTag returns the name of the first group that
+// carries a proxy choice and is not disabled — the posture tag
+// for DNS entries, provider downloads and NTP dialing — or ""
+// when the profile has no lawful proxy path.
+func firstProxyGroupTag(raw *config.RawConfig, disabled map[string]bool) string {
+	idx := newProxyChoiceIndex(raw, raw.ProxyGroup)
+	for _, group := range raw.ProxyGroup {
+		name, ok := groupName(group)
+		if ok && !disabled[name] && idx.carriesProxyChoice(group) {
+			return name
+		}
+	}
+	// A group-less profile can still carry a lawful proxy path:
+	// its first non-direct leaf node.
+	for _, proxy := range raw.Proxy {
+		name, _ := proxy["name"].(string)
+		typ := strings.ToLower(fmt.Sprint(proxy["type"]))
+		if name != "" && typ != "direct" && typ != "pass" && typ != "compatible" {
+			return name
+		}
+	}
+	return ""
+}
+
+// dnsProxiedReplacement replaces a subscription-authored
+// system/dhcp/loopback resolver in a non-China-facing slot
+// (T647 batch 5, M2): those resolver forms ignore the #proxy
+// tag, so the entry itself must change. The replacement is the
+// converter skeleton's proxied DoH resolver, tagged with the
+// posture tag by the caller.
+const dnsProxiedReplacement = "https://dns.google/dns-query"
+
+// dnsLocalResolverForm reports whether a nameserver entry is a
+// system/dhcp/loopback resolver — a form that answers on the
+// local network and ignores any #proxy tag.
+func dnsLocalResolverForm(server string) bool {
+	trimmed := strings.TrimSpace(server)
+	lower := strings.ToLower(trimmed)
+	base := lower
+	if i := strings.Index(base, "#"); i >= 0 {
+		base = base[:i]
+	}
+	if base == "system" || base == "dhcp" ||
+		strings.HasPrefix(base, "system://") ||
+		strings.HasPrefix(base, "dhcp://") {
+		return true
+	}
+	host := dnsServerHost(trimmed)
+	return host == "localhost" || host == "127.0.0.1" || host == "::1"
+}
+
 func dnsServerTag(server string) string {
 	if i := strings.Index(server, "#"); i >= 0 {
 		return server[i+1:]
@@ -853,28 +978,37 @@ func dnsTagKeepsPosture(tag string, idx *proxyChoiceIndex, disabled map[string]b
 // token test in ensureCnNameserverPolicy (geosite:cn,
 // geosite:geolocation-cn, rule-set:cn) and isDirectExceptionRule for
 // rule-set / geosite names and plain domain keys.
+//
+// T647 batch 5 (M3): a comma-separated policy key is an OR — the
+// entry's servers answer for every listed matcher. The exemption
+// therefore requires EVERY token to be China-facing; the previous
+// any-token test let `geosite:cn,+.example.com` keep domestic
+// direct resolution for the non-China half of the key.
 func dnsPolicyKeyChinaFacing(key string) bool {
-	for _, token := range strings.Split(key, ",") {
+	tokens := strings.Split(key, ",")
+	if len(tokens) == 0 {
+		return false
+	}
+	for _, token := range tokens {
 		token = strings.ToLower(strings.TrimSpace(token))
 		switch {
 		case token == "geosite:cn" || token == "geosite:geolocation-cn" || token == "rule-set:cn":
-			return true
 		case strings.HasPrefix(token, "geosite:"):
-			if isDirectExceptionRule(parsedRule{action: "GEOSITE", content: strings.TrimPrefix(token, "geosite:")}) {
-				return true
+			if !isDirectExceptionRule(parsedRule{action: "GEOSITE", content: strings.TrimPrefix(token, "geosite:")}) {
+				return false
 			}
 		case strings.HasPrefix(token, "rule-set:"):
-			if isDirectExceptionRule(parsedRule{action: "RULE-SET", content: strings.TrimPrefix(token, "rule-set:")}) {
-				return true
+			if !isDirectExceptionRule(parsedRule{action: "RULE-SET", content: strings.TrimPrefix(token, "rule-set:")}) {
+				return false
 			}
 		default:
 			domain := strings.TrimPrefix(token, "+.")
-			if isDirectExceptionRule(parsedRule{action: "DOMAIN-SUFFIX", content: domain}) {
-				return true
+			if !isDirectExceptionRule(parsedRule{action: "DOMAIN-SUFFIX", content: domain}) {
+				return false
 			}
 		}
 	}
-	return false
+	return true
 }
 
 // retagDnsPolicyValue applies retag to every server string inside
@@ -908,8 +1042,7 @@ func retagDnsPolicyValue(value any, retag func(string) string) any {
 //     target resolution never egresses direct; entries tagged with
 //     a proxy-capable target keep their tag, while a tag that
 //     defeats the posture (#DIRECT or a direct-only target) is
-//     retagged to the proxy group (T601 F2-2). system/dhcp
-//     resolvers and loopback resolvers keep their form.
+//     retagged to the proxy group (T601 F2-2).
 //   - nameserver-policy values receive the same correction,
 //     except China/private/intranet-facing policy entries, whose servers
 //     keep the domestic/direct form (T601 F2-3).
@@ -925,9 +1058,25 @@ func retagDnsPolicyValue(value any, retag func(string) string) any {
 //     whose respect-rules is on while proxy-server-nameserver is
 //     empty, so an empty bootstrap slot is filled, never left.
 //
+// T647 batch 5 (M2/M3) closes the resolver forms the #tag cannot
+// reach. The kernel's system/dhcp clients ignore ProxyName, and a
+// loopback resolver answers on the local network, so a
+// subscription-authored system/dhcp/loopback entry in a
+// non-China-facing slot is replaced with a proxied DoH resolver
+// instead of being tagged in vain. The same authorship test
+// bounds the bootstrap slots: a subscription may not nominate an
+// arbitrary resolver to receive every proxy-server hostname at
+// cold start, so non-domestic bootstrap entries are replaced
+// with the domestic defaults. User-authored DNS (the override
+// settings, including the opt-in node-DNS override) keeps the
+// user's own resolver choices.
+//
 // When no group in the profile carries a proxy choice there is no
-// lawful path to tag with, and the DNS is left exactly as authored.
-func enforceDnsProxyPosture(raw *config.RawConfig, params *PatchParams) {
+// lawful proxy path to tag with; the tag becomes REJECT so
+// non-China resolution fails closed instead of leaking direct
+// (the previous behaviour left the DNS exactly as authored —
+// fail-open, unlike the rule side's T601 fail-closed).
+func enforceDnsProxyPosture(raw *config.RawConfig, params *PatchParams, subscriptionAuthored bool) {
 	dns := &raw.DNS
 	if !dns.Enable {
 		return
@@ -937,16 +1086,13 @@ func enforceDnsProxyPosture(raw *config.RawConfig, params *PatchParams) {
 		disabled[name] = true
 	}
 	idx := newProxyChoiceIndex(raw, raw.ProxyGroup)
-	tag := ""
-	for _, group := range raw.ProxyGroup {
-		name, ok := groupName(group)
-		if ok && !disabled[name] && idx.carriesProxyChoice(group) {
-			tag = name
-			break
-		}
-	}
+	tag := firstProxyGroupTag(raw, disabled)
 	if tag == "" {
-		return
+		// T647 batch 5 (M3): no proxy-carrying group — fail
+		// closed. Tagging non-China resolution REJECT blocks
+		// it visibly; leaving the authored DNS in place sent
+		// it direct.
+		tag = "REJECT"
 	}
 
 	// Harvest the profile's own domestic resolvers before tagging.
@@ -964,12 +1110,17 @@ func enforceDnsProxyPosture(raw *config.RawConfig, params *PatchParams) {
 		if trimmed == "" {
 			return server
 		}
-		lower := strings.ToLower(trimmed)
-		if strings.HasPrefix(lower, "system://") || strings.HasPrefix(lower, "dhcp://") {
-			return server
-		}
-		if host := dnsServerHost(trimmed); host == "localhost" || host == "127.0.0.1" || host == "::1" {
-			return server
+		if dnsLocalResolverForm(trimmed) {
+			if !subscriptionAuthored {
+				// The user's own override settings: an
+				// explicit local-resolver choice stays.
+				return server
+			}
+			// T647 batch 5 (M2): a subscription-authored
+			// system/dhcp/loopback resolver ignores the
+			// #tag, so tagging it would be a fake action —
+			// replace the entry with a proxied resolver.
+			return dnsProxiedReplacement + "#" + tag
 		}
 		// T601 F2-2: an existing tag is only kept when it already
 		// routes through a proxy path. A #DIRECT tag (or a tag
@@ -1006,6 +1157,38 @@ func enforceDnsProxyPosture(raw *config.RawConfig, params *PatchParams) {
 		}
 	}
 
+	if subscriptionAuthored {
+		// T647 batch 5 (M3): the bootstrap slots resolve proxy
+		// server hostnames before any proxy exists, so whoever
+		// nominates the resolver learns the user's node
+		// endpoints. A subscription may only nominate the
+		// recognised domestic resolvers; anything else —
+		// including system/dhcp and arbitrary IP-literal DoH
+		// endpoints the author controls — is replaced with
+		// the domestic defaults. direct-nameserver gets the
+		// same bound: it answers for direct-bound (China)
+		// names, and an author-chosen endpoint would collect
+		// those queries too.
+		dns.ProxyServerNameserver = sanitizeBootstrapServers(
+			dns.ProxyServerNameserver, dnsBootstrapProxyServers)
+		dns.DefaultNameserver = sanitizeBootstrapServers(
+			dns.DefaultNameserver, dnsBootstrapDefaults)
+		if dns.ProxyServerNameserverPolicy != nil {
+			for pair := dns.ProxyServerNameserverPolicy.Oldest(); pair != nil; pair = pair.Next() {
+				dns.ProxyServerNameserverPolicy.Set(pair.Key,
+					retagDnsPolicyValue(pair.Value, func(server string) string {
+						if dnsDomesticHosts[dnsServerHost(server)] {
+							return server
+						}
+						return dnsBootstrapProxyServers[0]
+					}))
+			}
+		}
+		if len(dns.DirectNameServer) > 0 {
+			dns.DirectNameServer = sanitizeBootstrapServers(
+				dns.DirectNameServer, dnsCnPolicyFallback)
+		}
+	}
 	if len(dns.ProxyServerNameserver) == 0 {
 		dns.ProxyServerNameserver = append([]string{}, dnsBootstrapProxyServers...)
 	}
@@ -1014,6 +1197,31 @@ func enforceDnsProxyPosture(raw *config.RawConfig, params *PatchParams) {
 	}
 	ensureCnNameserverPolicy(dns, domestic)
 	dns.RespectRules = true
+}
+
+// sanitizeBootstrapServers keeps only recognised domestic
+// resolvers from a subscription-authored bootstrap slot,
+// replacing each rejected entry with a domestic default
+// (deduplicated). An empty slot stays empty here; the caller
+// fills it with the defaults.
+func sanitizeBootstrapServers(servers, defaults []string) []string {
+	if len(servers) == 0 {
+		return servers
+	}
+	out := make([]string, 0, len(servers))
+	seen := map[string]bool{}
+	for i, server := range servers {
+		kept := server
+		if !dnsDomesticHosts[dnsServerHost(server)] {
+			kept = defaults[i%len(defaults)]
+		}
+		if seen[kept] {
+			continue
+		}
+		seen[kept] = true
+		out = append(out, kept)
+	}
+	return out
 }
 
 // ensureIntranetDns pins MagicDNS names to the system resolver
@@ -1056,6 +1264,13 @@ func ensureIntranetDns(raw *config.RawConfig) {
 func ensureCnNameserverPolicy(dns *config.RawDNS, domestic []string) {
 	if dns.NameServerPolicy != nil {
 		for pair := dns.NameServerPolicy.Oldest(); pair != nil; pair = pair.Next() {
+			// T647 batch 5 (M3): only a fully China-facing key
+			// counts as covering China — a mixed OR key had its
+			// servers retagged to the proxy posture above, so
+			// China still needs its own domestic entry.
+			if !dnsPolicyKeyChinaFacing(pair.Key) {
+				continue
+			}
 			for _, token := range strings.Split(pair.Key, ",") {
 				switch strings.ToLower(strings.TrimSpace(token)) {
 				case "geosite:cn", "geosite:geolocation-cn", "rule-set:cn":
@@ -1551,95 +1766,145 @@ func patchProxyGroups(raw *config.RawConfig, params *PatchParams) {
 		}
 	}
 
-	// T574 (F2): a provider-sourced group (use / include-all*) whose
-	// author declared no empty-fallback inherits the kernel default
-	// COMPATIBLE — a direct connection — whenever a provider refresh
-	// enumerates zero members (empty payload, a filter that no longer
-	// matches renamed nodes, a corrupt provider file). Force a
-	// fail-closed fallback for those groups. A group that declares
-	// its own non-empty fallback keeps it, and static-list groups are
-	// untouched: their emptied case is the T86 fail-closed above,
-	// which only applies when the exclusion filter ran.
-	for _, group := range raw.ProxyGroup {
-		if group == nil || !hasGroupSource(group) {
-			continue
-		}
-		if value, _ := group["empty-fallback"].(string); strings.TrimSpace(value) != "" {
-			continue
-		}
-		group["empty-fallback"] = "REJECT"
-	}
-
-	// T601 (F2-5): a static group that is empty from birth — a
-	// subscription-supplied group with no members and no provider
-	// source — was covered by neither fail-closed above: the T86
-	// injection only fires for groups the exclusion filter emptied,
-	// and the T574 fallback only covers provider-sourced groups.
-	// The kernel resolves such a group as COMPATIBLE (direct) when
-	// it is hit, so give it the same fail-closed empty-fallback.
-	// The fallback is inert while a group has members, so a group
-	// that later gains members is unaffected.
-	for _, group := range raw.ProxyGroup {
-		if group == nil || hasGroupSource(group) {
-			continue
-		}
-		if value, _ := group["empty-fallback"].(string); strings.TrimSpace(value) != "" {
-			continue
-		}
-		if len(anyStrings(group["proxies"])) != 0 {
-			continue
-		}
-		group["empty-fallback"] = "REJECT"
-	}
-
-	// T578 (F4): automatic groups (url-test / fallback /
-	// load-balance) pick their landing by latency, not by the
-	// user's hand, so a DIRECT member inside one is not the
-	// explicit direct option the no-direct invariant exempts — the
-	// algorithm would park traffic on the local direct adapter,
-	// whose measured latency is almost always the lowest. Exclude
-	// the direct adapter family from such groups: statically listed
-	// DIRECT/COMPATIBLE members, and — mirroring the chain
-	// overlay's treatment of imported provider groups — any
-	// provider-sourced auto group, whose enumerated members cannot
-	// be inspected here. Manual select groups are untouched: their
-	// DIRECT member is the user's explicit, visible choice.
+	// Empty-fallback posture (T574 F2, T601 F2-5, T647 batch 5
+	// M4). A group whose members enumerate to zero — a provider
+	// refresh returning an empty payload, a filter that no
+	// longer matches renamed nodes, a static group empty from
+	// birth — inherits the kernel default COMPATIBLE, a direct
+	// connection, unless it declares an empty-fallback. Force
+	// REJECT where the author declared none (provider-sourced
+	// groups and empty static groups; the fallback is inert
+	// while a group has members). An author-declared fallback
+	// is no longer trusted either: `empty-fallback: DIRECT`
+	// (or COMPATIBLE/PASS, a direct-family leaf, or a
+	// direct-only group) reopens exactly the hole the forced
+	// REJECT closes, at the moment the provider is empty, so
+	// it is rewritten to REJECT for every group. A fallback
+	// naming a mixed select group keeps its form — landing
+	// there follows the user's visible selection.
+	idx := newProxyChoiceIndex(raw, raw.ProxyGroup)
 	for _, group := range raw.ProxyGroup {
 		if group == nil {
 			continue
 		}
+		value, _ := group["empty-fallback"].(string)
+		if strings.TrimSpace(value) == "" {
+			if hasGroupSource(group) || len(anyStrings(group["proxies"])) == 0 {
+				group["empty-fallback"] = "REJECT"
+			}
+			continue
+		}
+		if directOnlyTarget(value, idx) {
+			group["empty-fallback"] = "REJECT"
+		}
+	}
+
+	// T578 (F4) + T647 batch 5 (M5): automatic groups (url-test
+	// / fallback / load-balance) pick their landing by latency,
+	// not by the user's hand, so a direct landing inside one is
+	// not the explicit direct option the no-direct invariant
+	// exempts — the algorithm would park traffic on the local
+	// direct adapter, whose measured latency is almost always
+	// the lowest. Pass 1 excludes the direct adapter family by
+	// type: statically listed DIRECT/COMPATIBLE/PASS members,
+	// direct-family leaf nodes under any name, and — mirroring
+	// the chain overlay's treatment of imported provider
+	// groups — any provider-sourced auto group, whose
+	// enumerated members cannot be inspected here. Pass 2
+	// removes nested group members that can still land direct
+	// (a select group carrying a DIRECT option, a sourced
+	// selector): exclude-type cannot filter a group member,
+	// and the latency algorithm inheriting the selector's
+	// current choice is not a user selection. Manual select
+	// groups are untouched: their DIRECT member is the user's
+	// explicit, visible choice.
+	isAutoGroup := func(group map[string]any) bool {
 		typ, _ := group["type"].(string)
 		switch strings.ToLower(strings.TrimSpace(typ)) {
 		case "url-test", "fallback", "load-balance":
-		default:
-			continue
+			return true
 		}
-		hasDirect, hasCompatible := false, false
-		for _, member := range anyStrings(group["proxies"]) {
-			if name, ok := member.(string); ok {
-				switch name {
-				case "DIRECT":
-					hasDirect = true
-				case "COMPATIBLE":
-					hasCompatible = true
-				}
-			}
-		}
-		sourced := hasGroupSource(group)
-		if !hasDirect && !hasCompatible && !sourced {
+		return false
+	}
+	for _, group := range raw.ProxyGroup {
+		if group == nil || !isAutoGroup(group) {
 			continue
 		}
 		var add []string
-		if hasDirect || sourced {
-			add = append(add, "Direct")
+		seen := map[string]bool{}
+		addType := func(name string) {
+			if !seen[name] {
+				seen[name] = true
+				add = append(add, name)
+			}
 		}
-		if hasCompatible || sourced {
-			add = append(add, "Compatible")
+		for _, member := range anyStrings(group["proxies"]) {
+			name, ok := member.(string)
+			if !ok {
+				continue
+			}
+			switch name {
+			case "DIRECT":
+				addType("Direct")
+			case "COMPATIBLE":
+				addType("Compatible")
+			case "PASS":
+				addType("Pass")
+			default:
+				if leafType, isProxy := idx.proxyTypes[name]; isProxy {
+					switch leafType {
+					case "direct":
+						addType("Direct")
+					case "compatible":
+						addType("Compatible")
+					case "pass":
+						addType("Pass")
+					}
+				}
+			}
 		}
-		if sourced {
-			add = append(add, "Pass")
+		if hasGroupSource(group) {
+			addType("Direct")
+			addType("Compatible")
+			addType("Pass")
 		}
-		mergeExcludeTypes(group, add)
+		if len(add) > 0 {
+			mergeExcludeTypes(group, add)
+		}
+	}
+	for _, group := range raw.ProxyGroup {
+		if group == nil || !isAutoGroup(group) {
+			continue
+		}
+		members := anyStrings(group["proxies"])
+		if len(members) == 0 {
+			continue
+		}
+		kept := make([]any, 0, len(members))
+		removed := false
+		for _, member := range members {
+			name, ok := member.(string)
+			if ok {
+				if _, isGroup := idx.groups[name]; isGroup &&
+					idx.canLandDirect(name, map[string]bool{}) {
+					removed = true
+					continue
+				}
+			}
+			kept = append(kept, member)
+		}
+		if !removed {
+			continue
+		}
+		group["proxies"] = kept
+		if len(kept) == 0 && !hasGroupSource(group) {
+			// Emptied by the removal: fail closed, never
+			// the kernel's COMPATIBLE default.
+			if value, _ := group["empty-fallback"].(string); strings.TrimSpace(value) == "" ||
+				directOnlyTarget(value, idx) {
+				group["empty-fallback"] = "REJECT"
+			}
+		}
 	}
 }
 
@@ -2941,6 +3206,129 @@ func (idx *proxyChoiceIndex) carriesDirect(group map[string]any, visiting map[st
 		if fallback, _ := group["empty-fallback"].(string); fallback != "REJECT" && fallback != "REJECT-DROP" {
 			return true
 		}
+	}
+	return false
+}
+
+// directOnlyTarget reports whether a named target can only land
+// on a direct connection: a DIRECT/COMPATIBLE/PASS builtin, a
+// direct-family leaf, or a group that carries no proxy choice
+// but can reach a direct adapter. A mixed select group (proxy
+// members plus a visible DIRECT option) is not direct-only —
+// landing there is the user's explicit selection.
+func directOnlyTarget(name string, idx *proxyChoiceIndex) bool {
+	switch strings.TrimSpace(name) {
+	case "DIRECT", "COMPATIBLE", "PASS":
+		return true
+	case "REJECT", "REJECT-DROP", "":
+		return false
+	}
+	if group, isGroup := idx.groups[name]; isGroup {
+		return !idx.carriesProxyChoice(group) && idx.carriesDirect(group, map[string]bool{})
+	}
+	if typ, isProxy := idx.proxyTypes[name]; isProxy {
+		return typ == "direct" || typ == "pass" || typ == "compatible"
+	}
+	return false
+}
+
+// canLandDirect reports whether traffic handed to the named
+// target can end up on a direct adapter without a further
+// explicit user selection (T647 batch 5, M5). Unlike
+// directOnlyTarget, a mixed select group qualifies: an automatic
+// group that picks it by latency inherits whatever the selector
+// currently points at, which may be its DIRECT member. An
+// automatic group qualifies only through members its
+// exclude-type does not filter out, so a sanitised nested auto
+// group (exclude-type covering Direct/Compatible/Pass, including
+// for provider-sourced members) does not taint its parent. A
+// provider-sourced select group qualifies — its runtime members
+// are uninspectable and its selection may land direct. Unknown
+// names follow the index convention (provider-resolved nodes
+// count as proxy evidence).
+func (idx *proxyChoiceIndex) canLandDirect(name string, visiting map[string]bool) bool {
+	switch strings.TrimSpace(name) {
+	case "DIRECT", "COMPATIBLE", "PASS":
+		return true
+	case "REJECT", "REJECT-DROP", "":
+		return false
+	}
+	group, isGroup := idx.groups[name]
+	if !isGroup {
+		if typ, isProxy := idx.proxyTypes[name]; isProxy {
+			return typ == "direct" || typ == "pass" || typ == "compatible"
+		}
+		return false
+	}
+	if visiting[name] {
+		return false
+	}
+	visiting[name] = true
+	defer delete(visiting, name)
+	typ, _ := group["type"].(string)
+	auto := false
+	switch strings.ToLower(strings.TrimSpace(typ)) {
+	case "url-test", "fallback", "load-balance":
+		auto = true
+	}
+	excluded := map[string]bool{}
+	if auto {
+		if list, ok := group["exclude-type"].(string); ok {
+			for _, part := range strings.Split(list, "|") {
+				excluded[strings.ToLower(strings.TrimSpace(part))] = true
+			}
+		}
+	}
+	if hasGroupSource(group) {
+		if !auto {
+			return true
+		}
+		// Provider members are filtered by exclude-type at
+		// runtime; the direct family must be fully excluded.
+		if !(excluded["direct"] && excluded["compatible"] && excluded["pass"]) {
+			return true
+		}
+	}
+	members := anyStrings(group["proxies"])
+	for _, member := range members {
+		memberName, ok := member.(string)
+		if !ok || memberName == "" {
+			continue
+		}
+		if auto {
+			// A member the exclude-type filters out can
+			// never be picked by the latency algorithm.
+			switch memberName {
+			case "DIRECT":
+				if excluded["direct"] {
+					continue
+				}
+			case "COMPATIBLE":
+				if excluded["compatible"] {
+					continue
+				}
+			case "PASS":
+				if excluded["pass"] {
+					continue
+				}
+			default:
+				if leafType, isProxy := idx.proxyTypes[memberName]; isProxy && excluded[leafType] {
+					continue
+				}
+			}
+		}
+		if idx.canLandDirect(memberName, visiting) {
+			return true
+		}
+	}
+	if len(members) == 0 && !hasGroupSource(group) {
+		fallback, _ := group["empty-fallback"].(string)
+		if strings.TrimSpace(fallback) == "" {
+			// The kernel resolves an empty group to
+			// COMPATIBLE (direct).
+			return true
+		}
+		return idx.canLandDirect(fallback, visiting)
 	}
 	return false
 }
