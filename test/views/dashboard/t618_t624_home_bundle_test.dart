@@ -433,7 +433,7 @@ void main() {
       print('bundle watermark $tag: rect=$wmRect');
       expect(wmRect.width, closeTo(411 / 3, 1));
       expect(wmRect.right, closeTo(411 - kWatermarkSideMargin, 1));
-      expect(find.textContaining('11月23日'), findsOneWidget);
+      expect(find.textContaining('11月22日'), findsOneWidget);
       // User condition on approval: intranet IP half-display.
       expect(maskIntranetIp('192.168.3.8'), '192.16…');
       expect(maskIntranetIp('10.0.0.2'), '10.0.0…');

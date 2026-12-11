@@ -1731,6 +1731,8 @@
   "homeSwitchOff": "خاموش",
   "homeDownloadLabel": "سرعت دانلود",
   "homeUploadLabel": "سرعت آپلود",
+  "homeMemoryFootnote": "مصرف هسته",
+  "homeIntranetFootnote": "نیمه‌پنهان",
   "usageUsedLabel": "استفاده شده",
   "homeFontScale": "اندازه متن",
   "homeLabelColor": "رنگ متن",

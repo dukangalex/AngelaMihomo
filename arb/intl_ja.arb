@@ -1731,6 +1731,8 @@
   "homeSwitchOff": "オフ",
   "homeDownloadLabel": "下り速度",
   "homeUploadLabel": "上り速度",
+  "homeMemoryFootnote": "コア使用量",
+  "homeIntranetFootnote": "半分マスク",
   "usageUsedLabel": "使用済み",
   "homeFontScale": "文字サイズ",
   "homeLabelColor": "文字色",

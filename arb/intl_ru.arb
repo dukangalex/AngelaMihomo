@@ -1731,6 +1731,8 @@
   "homeSwitchOff": "Выкл",
   "homeDownloadLabel": "Входящая скорость",
   "homeUploadLabel": "Исходящая скорость",
+  "homeMemoryFootnote": "Ядро",
+  "homeIntranetFootnote": "Скрыто наполовину",
   "usageUsedLabel": "Использовано",
   "homeFontScale": "Размер текста",
   "homeLabelColor": "Цвет текста",

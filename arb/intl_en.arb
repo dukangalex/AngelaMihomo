@@ -1731,6 +1731,8 @@
   "homeSwitchOff": "Off",
   "homeDownloadLabel": "Downlink",
   "homeUploadLabel": "Uplink",
+  "homeMemoryFootnote": "Core usage",
+  "homeIntranetFootnote": "Half-masked",
   "usageUsedLabel": "Used",
   "homeFontScale": "Text Size",
   "homeLabelColor": "Text Color",

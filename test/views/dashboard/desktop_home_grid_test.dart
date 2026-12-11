@@ -1,0 +1,439 @@
+// T649: the approved desktop homepage sample
+// (2026-12-11) constructed — the 7:5 two-column
+// three-row grid, the subscription card with equal
+// stats + usage bar + node row at the foot, the
+// full status card, noted data tiles, and the
+// theme band's three segments (name + date capsule
+// + glaze / enlarged ring / twelve-sign date
+// table, collapsing to the capsule at narrow
+// widths). Responsive by reflow tier, never by
+// stretch: wide desktop and 1280x800 take the wide
+// grid, a narrow window and a tablet-ish surface
+// the duo, a short window the trio.
+//
+// Bench frames (light + dark per tier) render only
+// under --dart-define=T649_BENCH=true, into the goal's
+// hidden_files/t649-bench/; the assertions always
+// run. Fixture data is generic sample data only.
+
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/views/dashboard/widgets/block_home.dart';
+import 'package:angelamihomo/l10n/l10n.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+const _bench = bool.fromEnvironment('T649_BENCH');
+final _benchDir =
+    '${Directory.current.path}/../../../goals/'
+    'angelamihomo-bettbox-mihomo/hidden_files/t649-bench';
+
+bool _fontsLoaded = false;
+
+Future<void> _loadFonts(WidgetTester tester) async {
+  if (_fontsLoaded) return;
+  _fontsLoaded = true;
+  await tester.runAsync(() async {
+    final sc = await File('assets/fonts/NotoSansSC-Regular.ttf').readAsBytes();
+    await (FontLoader(
+      'NotoSansSC',
+    )..addFont(Future.value(ByteData.view(sc.buffer)))).load();
+    final sym = await File(
+      'test/fixtures/fonts/NotoSansSymbols-Regular.ttf',
+    ).readAsBytes();
+    await (FontLoader(
+      'NotoSansSymbols',
+    )..addFont(Future.value(ByteData.view(sym.buffer)))).load();
+    final icons = await File(
+      'test/fixtures/fonts/MaterialIcons-Regular.otf',
+    ).readAsBytes();
+    await (FontLoader(
+      'MaterialIcons',
+    )..addFont(Future.value(ByteData.view(icons.buffer)))).load();
+  });
+}
+
+ThemeData _theme(Brightness brightness) => ThemeData(
+  fontFamily: 'NotoSansSC',
+  fontFamilyFallback: const ['NotoSansSymbols'],
+  brightness: brightness,
+  extensions: [
+    ZodiacThemeExtension.of(resolveZodiacTheme('sagittarius'), brightness),
+    StarRailTokens.forBrightness(brightness),
+  ],
+);
+
+BlockHomeData _data() {
+  void noop() {}
+  return BlockHomeData(
+    statusLabel: '连接状态',
+    statusValue: '已连接',
+    statusLit: true,
+    durationLabel: '连接时长',
+    durationText: '00:59:47',
+    powerHint: '长按重启核心',
+    modeLabel: '规则',
+    modeSegments: const ['规则', '全局', '直连'],
+    modeIndex: 0,
+    tunLabel: '虚拟网卡',
+    tunCompactLabel: 'VPN',
+    tunOn: true,
+    sysProxyLabel: '系统代理',
+    sysProxyOn: true,
+    unlockLabel: '解锁检测',
+    toolboxLabel: '工具箱',
+    groupLabel: '节点选择',
+    groupName: '默认代理',
+    groupLocation: 'Example City',
+    intranetLabel: '内网 IP',
+    intranetValue: '192.16…',
+    intranetFootnote: '半隐显示',
+    connectionsLabel: '活跃连接',
+    connectionsValue: '20',
+    connectionsFootnote: 'TCP 20 · UDP 0',
+    todayTrafficLabel: '今日流量',
+    todayTrafficValue: '2.56 GB',
+    trafficFootnote: '↓1.72 GB ↑0.84 GB',
+    memoryLabel: '内存信息',
+    memoryValue: '64.23 MB',
+    memoryFootnote: '核心占用',
+    nodeName: 'Example Node · 01',
+    nodeDelay: '128 ms',
+    speedTestLabel: '当前节点',
+    zodiacLabel: '主题',
+    activeZodiac: 'sagittarius',
+    onZodiacTap: (_) {},
+    subscriptionLabel: '当前订阅',
+    subscriptionBadge: '当前使用',
+    subscriptionName: 'Example Network',
+    updatedLabel: '更新时间',
+    updatedAgo: '12 小时前',
+    remainingLabel: '剩余',
+    remainingValue: '856.20 GB',
+    totalLabel: '总量',
+    totalValue: '1024.00 GB',
+    expiryLabel: '到期',
+    expiryValue: '2027-06-30 (202 天)',
+    usedLabel: '已用',
+    usedValue: '167.80 GB (16.4%)',
+    remainingText: '剩余 856.20 GB (83.6%)',
+    remainingPctText: '剩余 83.6%',
+    usageRemainingFraction: 0.836,
+    downLabel: '下行',
+    upLabel: '上行',
+    downRate: '2.75 KB/s',
+    upRate: '2.88 KB/s',
+    wheelEnabled: true,
+    onWheelTap: noop,
+    onPower: noop,
+    onSelectNode: noop,
+    onTestNode: noop,
+    onNodeInfo: noop,
+    onMode: noop,
+    onToggleTun: noop,
+    onToggleSysProxy: noop,
+    onUnlock: noop,
+    onToolbox: noop,
+    onLowerCentre: noop,
+    onLowerSelect: noop,
+    onMemory: noop,
+    onIntranetIp: noop,
+    onTodayTraffic: noop,
+    onConnections: noop,
+    onSpeedTest: noop,
+  );
+}
+
+/// One bench tier: the window, the panel's available
+/// width/height inside it (sidebar + page padding
+/// and the header taken out), and the kind the
+/// solver must choose.
+typedef _Tier = ({
+  String name,
+  Size window,
+  double availWidth,
+  double heightBudget,
+  HomeLayoutKind kind,
+});
+
+const _tiers = <_Tier>[
+  (
+    name: 'wide-desktop-1920x1080',
+    window: Size(1920, 1080),
+    availWidth: 1088,
+    heightBudget: 992,
+    kind: HomeLayoutKind.wide,
+  ),
+  (
+    name: 'desktop-1280x800',
+    window: Size(1280, 800),
+    availWidth: 1072,
+    heightBudget: 712,
+    kind: HomeLayoutKind.wide,
+  ),
+  (
+    name: 'narrow-800x900',
+    window: Size(800, 900),
+    availWidth: 592,
+    heightBudget: 812,
+    kind: HomeLayoutKind.duo,
+  ),
+  (
+    name: 'short-1280x600',
+    window: Size(1280, 600),
+    availWidth: 1072,
+    heightBudget: 512,
+    kind: HomeLayoutKind.trio,
+  ),
+  (
+    name: 'tablet-1024x768',
+    window: Size(1024, 768),
+    availWidth: 816,
+    heightBudget: 680,
+    kind: HomeLayoutKind.duo,
+  ),
+];
+
+Future<void> _pumpTier(
+  WidgetTester tester,
+  _Tier tier,
+  Brightness brightness,
+  GlobalKey key,
+) async {
+  await _loadFonts(tester);
+  tester.view.devicePixelRatio = 1.0;
+  tester.view.physicalSize = tier.window;
+  addTearDown(tester.view.reset);
+  final fit = solveBlockHomeFit(
+    desktop: true,
+    availWidth: tier.availWidth,
+    heightBudget: tier.heightBudget,
+    userGapScale: 1.0,
+    subHasUsage: true,
+  );
+  expect(fit.kind, tier.kind, reason: '${tier.name} reflow tier');
+  final variant = resolveZodiacTheme('sagittarius').variantFor(brightness);
+  final dark = brightness == Brightness.dark;
+  await tester.pumpWidget(
+    MaterialApp(
+      locale: const Locale('zh', 'CN'),
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
+      supportedLocales: AppLocalizations.delegate.supportedLocales,
+      theme: _theme(brightness),
+      home: Scaffold(
+        body: RepaintBoundary(
+          key: key,
+          child: ColoredBox(
+            color: variant.background.firstColor,
+            child: Row(
+              children: [
+                // A plain sidebar stand-in so the frame
+                // reads as the desktop window it is.
+                SizedBox(
+                  width: 176,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 28, 14, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'AngelaMihomo',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: dark ? Colors.white : Colors.black87,
+                          ),
+                        ),
+                        const SizedBox(height: 26),
+                        for (final item in ['首页', '代理', '配置', '轨迹'])
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 11),
+                            child: Text(
+                              item,
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: dark ? Colors.white70 : Colors.black54,
+                              ),
+                            ),
+                          ),
+                        const Spacer(),
+                        Text(
+                          '设置',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: dark ? Colors.white70 : Colors.black54,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 22, 16, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Angela Mihomo',
+                          style: TextStyle(
+                            fontSize: 21,
+                            fontWeight: FontWeight.w800,
+                            color: dark ? Colors.white : Colors.black87,
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        Expanded(
+                          child: Center(
+                            child: SizedBox(
+                              width: fit.size.width * fit.scale,
+                              height: fit.size.height * fit.scale,
+                              child: BlockHomePanel(
+                                data: _data(),
+                                gapScaleOverride: 1.0,
+                                layoutKindOverride: fit.kind,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+}
+
+Future<void> _capture(WidgetTester tester, GlobalKey key, String name) async {
+  if (!_bench) return;
+  await tester.runAsync(() async {
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    final boundary =
+        key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final image = await boundary.toImage(pixelRatio: 1.0);
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    Directory(_benchDir).createSync(recursive: true);
+    File('$_benchDir/$name.png').writeAsBytesSync(data!.buffer.asUint8List());
+  });
+}
+
+void main() {
+  test('T649 zodiac date table: all twelve, sample-exact', () {
+    expect(zodiacDateRanges, {
+      'aries': (3, 21, 4, 19),
+      'taurus': (4, 20, 5, 20),
+      'gemini': (5, 21, 6, 21),
+      'cancer': (6, 22, 7, 22),
+      'leo': (7, 23, 8, 22),
+      'virgo': (8, 23, 9, 22),
+      'libra': (9, 23, 10, 23),
+      'scorpio': (10, 24, 11, 21),
+      'sagittarius': (11, 22, 12, 21),
+      'capricorn': (12, 22, 1, 19),
+      'aquarius': (1, 20, 2, 18),
+      'pisces': (2, 19, 3, 20),
+    });
+  });
+
+  for (final tier in _tiers) {
+    for (final brightness in Brightness.values) {
+      final tag = brightness == Brightness.dark ? 'dark' : 'light';
+      testWidgets('T649 ${tier.name} $tag', (tester) async {
+        final key = GlobalKey();
+        await _pumpTier(tester, tier, brightness, key);
+        expect(tester.takeException(), isNull);
+
+        // No function loss: every entry of the sample
+        // is on the panel at every tier.
+        for (final text in [
+          'Example Network',
+          '856.20 GB',
+          '1024.00 GB',
+          '2027-06-30',
+          '连接状态',
+          '00:59:47',
+          '系统代理',
+          '今日流量',
+          '活跃连接',
+          '内存信息',
+          '内网 IP',
+          '192.16…',
+          '解锁检测',
+          '工具箱',
+          '节点选择',
+          'Example Node · 01',
+          '128 ms',
+          '射手座',
+          '11月22日 – 12月21日',
+          '茶叶末青绿',
+        ]) {
+          expect(find.text(text), findsWidgets, reason: text);
+        }
+        // The VPN row: full name on the wide grid,
+        // the compact VPN form in the reflows.
+        expect(
+          find.text(tier.kind == HomeLayoutKind.wide ? '虚拟网卡' : 'VPN'),
+          findsWidgets,
+        );
+        expect(find.byKey(const Key('t649-usage-bar')), findsOneWidget);
+        expect(find.byKey(const Key('t649-zodiac-capsule')), findsOneWidget);
+
+        if (tier.kind == HomeLayoutKind.trio) {
+          // Narrow collapse: the table is gone, the
+          // current capsule carries the date.
+          expect(
+            find.byKey(const ValueKey('t649-zodiac-date-aries')),
+            findsNothing,
+          );
+        } else {
+          // The full twelve-sign date table.
+          for (final (id, _) in kZodiacSigns) {
+            expect(
+              find.byKey(ValueKey('t649-zodiac-date-$id')),
+              findsOneWidget,
+              reason: id,
+            );
+          }
+          expect(find.text('11.22–12.21'), findsWidgets);
+          expect(find.text('10.24–11.21'), findsOneWidget);
+        }
+
+        if (tier.kind == HomeLayoutKind.wide) {
+          // Subscription first, status beside it,
+          // tiles under, theme band last — the 7:5
+          // grid's reading order in geometry.
+          final sub = tester.getTopLeft(find.text('Example Network'));
+          final status = tester.getTopLeft(find.text('连接状态'));
+          final tiles = tester.getTopLeft(find.text('今日流量'));
+          final theme = tester.getTopLeft(find.text('射手座').first);
+          expect(sub.dx, lessThan(status.dx));
+          expect(tiles.dy, greaterThan(sub.dy));
+          expect(theme.dy, greaterThan(tiles.dy));
+          // Equal-size stats: remaining/total/expiry
+          // values share one rendered height.
+          final heights = [
+            for (final v in ['856.20 GB', '1024.00 GB', '2027-06-30'])
+              tester.getSize(find.text(v)).height,
+          ];
+          expect(heights[0], closeTo(heights[1], 0.6));
+          expect(heights[0], closeTo(heights[2], 0.6));
+        }
+
+        await _capture(tester, key, '${tier.name}-$tag');
+      });
+    }
+  }
+}
