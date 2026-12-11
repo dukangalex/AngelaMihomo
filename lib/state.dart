@@ -502,7 +502,30 @@ class GlobalState {
         );
       }
     } else {
-      await clashCore.startListener();
+      try {
+        await clashCore.startListener();
+      } catch (e) {
+        // T647 C2: on desktop the listener start is what creates
+        // the TUN. A refusal must roll the reported/persisted TUN
+        // state back to off instead of leaving is_tun_running
+        // claiming protection that never came up.
+        startTime = null;
+        if (system.isDesktop) {
+          appState = appState.copyWith(realTunEnable: false);
+          await _appController?.rollbackTunAfterListenerFailure();
+          if (_appController == null) {
+            final prefs = await preferences.sharedPreferencesCompleter.future
+                .timeout(const Duration(seconds: 2), onTimeout: () => null);
+            await prefs?.setBool('is_tun_running', false);
+            await prefs?.setBool('is_vpn_running', false);
+          }
+        }
+        appEventLog.record(
+          'service',
+          'start failed: proxy listener failed to start',
+        );
+        rethrow;
+      }
     }
     if (includeVpnService && service != null) {
       vpnTransitionUnconfirmed = true;

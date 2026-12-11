@@ -50,6 +50,19 @@ import 'views/proxies/common.dart'
         switchDelayTestScheduler,
         testSwitchedGroupDelay;
 
+/// T647 C8: the update stamp a bundle (aggregate) regeneration may
+/// carry. A refresh in which any member failed is not a successful
+/// update — the merged file still holds that member's stale
+/// content — so the previous stamp stands instead of being
+/// repainted as "just updated". Only a failure-free pass (or a
+/// plain regeneration, which claims no refresh) stamps now.
+DateTime? bundleUpdateStamp({
+  required DateTime? previous,
+  required bool refresh,
+  required Map<String, String> failures,
+  required DateTime now,
+}) => refresh && failures.isNotEmpty ? previous : now;
+
 class AppController {
   int? lastProfileModified;
 
@@ -198,7 +211,11 @@ class AppController {
   }
 
   Future<void> _switchProxy(String groupName, String proxyName) async {
-    await changeProxy(groupName: groupName, proxyName: proxyName);
+    // T647 C7: a refused switch must not run the success
+    // side-effects (group refresh as if landed, IP re-check).
+    if (!await changeProxy(groupName: groupName, proxyName: proxyName)) {
+      return;
+    }
     await updateGroups();
     addCheckIp();
   }
@@ -1294,6 +1311,11 @@ class AppController {
     required bool refresh,
   }) async {
     final members = profile.bundle?.members ?? const <BundleMember>[];
+    // T647 C8: member refresh failures belong in the same failures
+    // map the profile card and merge page render — they used to
+    // exist only in the log while the bundle still stamped itself
+    // freshly updated over the member's stale content.
+    final failures = <String, String>{};
     if (refresh) {
       for (final member in members) {
         final target = _ref.read(profilesProvider).getProfile(member.id);
@@ -1304,6 +1326,7 @@ class AppController {
           commonPrint.error(
             '[Bundle] Failed to update ${target.label ?? target.id}: ${e.formatErrorLog}',
           );
+          failures[member.id] = e.formatError.split('\n').first;
         }
       }
     }
@@ -1312,7 +1335,6 @@ class AppController {
       _ref.read(managedSettingProvider),
     );
     final inputs = <({String prefix, String path})>[];
-    final failures = <String, String>{};
     final files = <File>[];
     try {
       for (final member in members) {
@@ -1344,7 +1366,10 @@ class AppController {
             path: path,
           ));
         } catch (e) {
-          failures[member.id] = e.formatError.split('\n').first;
+          failures.putIfAbsent(
+            member.id,
+            () => e.formatError.split('\n').first,
+          );
         }
       }
       if (inputs.isEmpty) {
@@ -1359,8 +1384,25 @@ class AppController {
         members: inputs,
         setup: await globalState.buildValidateParams(profile),
       );
+      if (refresh && failures.isNotEmpty) {
+        globalState.showNotifier(
+          '${profile.label ?? profile.id}: '
+          '${appLocalizations.bundleFailures(failures.length)}',
+          kind: ToastKind.error,
+          detail: [
+            for (final entry in failures.entries)
+              '${profiles.getProfile(entry.key)?.label ?? entry.key}: '
+                  '${entry.value}',
+          ].join('\n'),
+        );
+      }
       return profile.copyWith(
-        lastUpdateDate: DateTime.now(),
+        lastUpdateDate: bundleUpdateStamp(
+          previous: profile.lastUpdateDate,
+          refresh: refresh,
+          failures: failures,
+          now: DateTime.now(),
+        ),
         providerSubscriptions: _bundleUsages(
           profile,
           _ref.read(profilesProvider),
@@ -1530,6 +1572,28 @@ class AppController {
     appEventLog.record(
       'core',
       'tun start failed; reported TUN state rolled back to off',
+    );
+  }
+
+  /// T647 C2: the desktop listener (which creates the TUN) refused
+  /// to start. Whatever the setup path optimistically recorded —
+  /// the reported TUN state and the persisted is_tun_running —
+  /// must roll back to off: no listener, no TUN, no routes. The
+  /// user's TUN switch (patch intent) is left alone so the next
+  /// start retries it.
+  Future<void> rollbackTunAfterListenerFailure() async {
+    _ref.read(realTunEnableProvider.notifier).value = false;
+    if (system.isDesktop) {
+      final prefs = await preferences.sharedPreferencesCompleter.future.timeout(
+        const Duration(seconds: 2),
+        onTimeout: () => null,
+      );
+      await prefs?.setBool('is_tun_running', false);
+      await prefs?.setBool('is_vpn_running', false);
+    }
+    appEventLog.record(
+      'core',
+      'listener start failed; reported TUN state rolled back to off',
     );
   }
 
@@ -2354,13 +2418,45 @@ class AppController {
     await preferences.saveConfig(globalState.config);
   }
 
-  Future<void> changeProxy({
+  /// T647 C7: optimistic selection writes awaiting core
+  /// confirmation, per group: the last confirmed value to roll
+  /// back to and the newest optimistic value. The core answers a
+  /// refused switch with an error string (not a throw); that
+  /// answer used to be discarded, so the persisted selectedMap
+  /// claimed a node the core never landed on and every success
+  /// side-effect still ran.
+  final Map<String, ({String? previous, String optimistic})>
+  _pendingSelectionRollback = {};
+
+  Future<bool> changeProxy({
     required String groupName,
     required String proxyName,
   }) async {
-    await clashCore.changeProxy(
-      ChangeProxyParams(groupName: groupName, proxyName: proxyName),
-    );
+    String error;
+    try {
+      error = await clashCore.changeProxy(
+        ChangeProxyParams(groupName: groupName, proxyName: proxyName),
+      );
+    } catch (e) {
+      error = e.formatError;
+    }
+    if (error.isNotEmpty) {
+      _rollbackSelection(groupName, proxyName, error);
+      return false;
+    }
+    final pending = _pendingSelectionRollback[groupName];
+    if (pending != null) {
+      if (pending.optimistic == proxyName) {
+        _pendingSelectionRollback.remove(groupName);
+      } else {
+        // A newer tap is already queued behind this confirmed
+        // switch; it rolls back to here, not to the older value.
+        _pendingSelectionRollback[groupName] = (
+          previous: proxyName,
+          optimistic: pending.optimistic,
+        );
+      }
+    }
     // T523: semantic haptics (research item 19) — every explicit
     // node switch funnels through here, so the selection tick
     // lives at the funnel, not at each call site.
@@ -2381,6 +2477,45 @@ class AppController {
     // url-test / fallback groups) never calls this method and is not
     // re-measured; the core's own health checks feed those readouts.
     scheduleSwitchDelayTest(groupName);
+    return true;
+  }
+
+  /// T647 C7: the core refused a node switch. Restore the last
+  /// confirmed selection (unless a newer tap already superseded
+  /// this one — that tap's own outcome decides) and say so in
+  /// plain language; no success side-effect has run.
+  void _rollbackSelection(String groupName, String proxyName, String error) {
+    commonPrint.error(
+      '[Proxy] Switch $groupName to $proxyName refused by core: $error',
+    );
+    appEventLog.record(
+      'proxy',
+      'node switch refused for group $groupName; selection rolled back',
+    );
+    final profile = _ref.read(currentProfileProvider);
+    if (profile == null || profile.selectedMap[groupName] != proxyName) {
+      return;
+    }
+    final pending = _pendingSelectionRollback.remove(groupName);
+    if (pending != null) {
+      final SelectedMap selectedMap = Map.from(profile.selectedMap);
+      if (pending.previous == null) {
+        selectedMap.remove(groupName);
+      } else {
+        selectedMap[groupName] = pending.previous!;
+      }
+      _ref
+          .read(profilesProvider.notifier)
+          .setProfile(profile.copyWith(selectedMap: selectedMap));
+    }
+    final zh =
+        context.mounted &&
+        Localizations.maybeLocaleOf(context)?.languageCode == 'zh';
+    globalState.showNotifier(
+      zh ? '节点切换失败，已恢复原来的节点。怎么办：先更新订阅再切换；仍失败，请把这条提示截图发给我们排查。' : 'Node switch failed; the previous node was restored. Update the subscription, then switch again.',
+      kind: ToastKind.error,
+      detail: redactDialTargets(redactSensitiveText(error)),
+    );
   }
 
   Future<void> handleBackOrExit() async {
@@ -3478,6 +3613,18 @@ class AppController {
     final currentProfile = _ref.read(currentProfileProvider);
     if (currentProfile != null &&
         currentProfile.selectedMap[groupName] != proxyName) {
+      // T647 C7: remember the last confirmed value before the
+      // optimistic write, so a core refusal can roll back. A
+      // chained tap (previous optimistic value still unconfirmed)
+      // keeps the original confirmed value.
+      final current = currentProfile.selectedMap[groupName];
+      final pending = _pendingSelectionRollback[groupName];
+      _pendingSelectionRollback[groupName] = (
+        previous: pending != null && pending.optimistic == current
+            ? pending.previous
+            : current,
+        optimistic: proxyName,
+      );
       final SelectedMap selectedMap = Map.from(currentProfile.selectedMap)
         ..[groupName] = proxyName;
       _ref
