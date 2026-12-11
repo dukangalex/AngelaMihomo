@@ -961,7 +961,7 @@ class ProfileItem extends StatelessWidget {
               : TextSpan(
                   text: appLocalizations.bundleProxies(bundle.report.proxies),
                 ),
-          if (profile.lastUpdateDate case final date?)
+          if (profile.lastUpdateDate != null)
             TextSpan(text: ' · ${profileAgesText(profile)}'),
         ],
       ),
