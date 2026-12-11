@@ -50,11 +50,44 @@ class ProvidersUpdateOutcome {
 }
 
 /// Core outcome markers for a successful manual update
-/// (core/hub.go handleUpdateExternalProvider). Anything else
-/// non-empty is an error message. Empty stays "changed" for
-/// cores predating the markers.
+/// (core/hub.go handleUpdateExternalProvider). The Go side pins
+/// the same strings as constants; tools/
+/// test_provider_update_contract.py fails if either side drifts.
 const providerUpdateChanged = 'changed';
 const providerUpdateUnchanged = 'unchanged';
+
+/// T647: typed manual-update outcome. The core answers with one
+/// of the two markers above or an error message; anything else —
+/// including the empty string, which used to be silently counted
+/// as "changed" for cores predating the markers — is a contract
+/// violation and counts as a failure, never as an update. An
+/// empty answer carries no evidence anything was fetched or
+/// verified, so claiming an update for it would be fake feedback.
+sealed class ProviderUpdateResult {
+  const ProviderUpdateResult();
+
+  factory ProviderUpdateResult.parse(String message) => switch (message) {
+    providerUpdateChanged => const ProviderUpdateChanged(),
+    providerUpdateUnchanged => const ProviderUpdateUnchanged(),
+    '' => const ProviderUpdateFailed(
+      'core returned an empty manual-update result',
+    ),
+    _ => ProviderUpdateFailed(message),
+  };
+}
+
+final class ProviderUpdateChanged extends ProviderUpdateResult {
+  const ProviderUpdateChanged();
+}
+
+final class ProviderUpdateUnchanged extends ProviderUpdateResult {
+  const ProviderUpdateUnchanged();
+}
+
+final class ProviderUpdateFailed extends ProviderUpdateResult {
+  final String message;
+  const ProviderUpdateFailed(this.message);
+}
 
 /// Runs [providers] through [update] in parallel, isolating each
 /// failure (T348: a throw — bridge error with the core down, decode
@@ -74,13 +107,16 @@ Future<ProvidersUpdateOutcome> runProvidersUpdate(
     providers.map<Future>((provider) async {
       setProvider(provider.copyWith(isUpdating: true));
       try {
-        final message = await update(provider.name);
-        if (message == providerUpdateUnchanged) {
-          verifiedCount++;
-        } else if (message.isEmpty || message == providerUpdateChanged) {
-          changedCount++;
-        } else {
-          failureLines.add('${provider.name}: ${failureNoticeOf(message)} \n');
+        final result = ProviderUpdateResult.parse(await update(provider.name));
+        switch (result) {
+          case ProviderUpdateChanged():
+            changedCount++;
+          case ProviderUpdateUnchanged():
+            verifiedCount++;
+          case ProviderUpdateFailed(:final message):
+            failureLines.add(
+              '${provider.name}: ${failureNoticeOf(message)} \n',
+            );
         }
         setProvider(await fetch(provider.name));
       } on Object catch (e) {

@@ -687,6 +687,24 @@ func verifySeededRuleSetsLocked(p cp.Provider) {
 	preloadBundledRuleSets(currentRawConfig)
 }
 
+// Manual-update outcome markers (T644/T647). The app parses
+// exactly these two strings (ProviderUpdateResult in
+// lib/views/proxies/providers.dart); anything else is an error
+// message, and an empty answer is a contract violation the app
+// counts as a failure — never as "changed". The strings are
+// pinned on both sides by tools/test_provider_update_contract.py.
+const (
+	providerUpdateChanged   = "changed"
+	providerUpdateUnchanged = "unchanged"
+)
+
+func providerUpdateMarker(changed bool) string {
+	if changed {
+		return providerUpdateChanged
+	}
+	return providerUpdateUnchanged
+}
+
 func handleUpdateExternalProvider(providerName string, fn func(value string)) {
 	go func() {
 		externalProvider, exist := externalProviders[providerName]
@@ -712,11 +730,7 @@ func handleUpdateExternalProvider(providerName string, fn func(value string)) {
 			fn(err.Error())
 			return
 		}
-		if changed {
-			fn("changed")
-		} else {
-			fn("unchanged")
-		}
+		fn(providerUpdateMarker(changed))
 	}()
 }
 

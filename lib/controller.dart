@@ -1756,9 +1756,20 @@ class AppController {
         _profileRollbackId = previousProfileId;
         _hasProfileRollbackId = true;
       }
-      // A later selection wins over work that was queued for an older one.
-      if (profileChanged &&
-          _ref.read(currentProfileIdProvider) != requestedProfileId) {
+      // A later selection wins over work that was queued for an older
+      // one. Routing is decided by planProfileSwitch (T647, table-
+      // tested); the stale check runs before the service query so a
+      // superseded request does no work at all.
+      final currentProfileId = _ref.read(currentProfileIdProvider);
+      ProfileSwitchPath plan(bool serviceRunning) => planProfileSwitch(
+        hardRestart: hardRestart,
+        profileChanged: profileChanged,
+        isAndroid: system.isAndroid,
+        serviceRunning: serviceRunning,
+        currentProfileId: currentProfileId,
+        requestedProfileId: requestedProfileId,
+      );
+      if (plan(false) == ProfileSwitchPath.staleSelection) {
         return;
       }
       // Switching profiles while the Android service is running takes the
@@ -1770,8 +1781,7 @@ class AppController {
       // authoritative): a stale app-side mirror must not route a live
       // switch down the hot path (T127).
       final wasRunning = await _isServiceRunning();
-      final fullRebuild =
-          hardRestart || (system.isAndroid && profileChanged && wasRunning);
+      final fullRebuild = plan(wasRunning) == ProfileSwitchPath.fullRebuild;
       if (fullRebuild) {
         _ref.read(isRestartingCoreProvider.notifier).state = true;
         try {
@@ -1898,13 +1908,16 @@ class AppController {
   }) {
     final currentId = _ref.read(currentProfileIdProvider);
     final fallback = _profileRollbackId;
-    final canRollback =
-        profileChanged &&
-        currentId == requestedProfileId &&
-        _hasProfileRollbackId &&
-        fallback != null &&
-        fallback != currentId &&
-        _ref.read(profilesProvider).any((profile) => profile.id == fallback);
+    final canRollback = canRollbackProfileSwitch(
+      profileChanged: profileChanged,
+      currentProfileId: currentId,
+      requestedProfileId: requestedProfileId,
+      hasRollbackId: _hasProfileRollbackId,
+      rollbackProfileId: fallback,
+      rollbackProfileExists: _ref
+          .read(profilesProvider)
+          .any((profile) => profile.id == fallback),
+    );
     if (!canRollback) return null;
     // The provider listener queues the fallback once. A failed fallback
     // won't switch back to the failed selection or override a newer one.

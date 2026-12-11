@@ -1,0 +1,6 @@
+# Vendored Clash.Meta packages excluded from the required gate
+# (tools/run-vendored-tests.py). Format: <package> # <reason>.
+# Every other package in the vendored module runs; a stale or
+# reasonless line fails the gate. Add a line only for a test that
+# genuinely cannot run offline/unprivileged in PR CI, and say why.
+module:github.com/metacubex/mihomo/test # separate module: Docker-based protocol integration tests needing containers and host networking

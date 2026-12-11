@@ -5,7 +5,7 @@ on:
     branches: [main, 'release/**']
   workflow_dispatch:
 
-# Public repository, standard Linux runners only. No signing, publishing, secrets,
+# Public repository, standard runners only. No signing, publishing, secrets,
 # privileged PR trigger, write token, or build-artifact promotion.
 permissions:
   contents: read
@@ -18,7 +18,7 @@ jobs:
   flutter:
     name: Flutter and editor regressions
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -35,18 +35,34 @@ jobs:
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           toolchain: '1.99.1'
+          # T647: type-check the desktop helper's Windows-only code
+          # for both shipped Windows targets from this Linux job.
+          targets: x86_64-pc-windows-msvc,aarch64-pc-windows-msvc
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
           flutter-version: '3.47.7'
           cache: false
-      - name: Run all Flutter, Rust and signing-helper fixture tests
+      - name: Setup Java for the Kotlin compile leg
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Setup Android NDK for the Kotlin compile leg
+        shell: bash
+        run: |
+          set -euo pipefail
+          NDK_VERSION="28.2.13676358"
+          yes | "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          yes | "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${NDK_VERSION}" "cmake;3.22.1" "platforms;android-36"
+          test -d "${ANDROID_SDK_ROOT}/ndk/${NDK_VERSION}"
+      - name: Run Flutter, Rust, helper, Kotlin and fixture tests
         run: bash tools/check-regressions.sh flutter
 
   core:
     name: Go core regressions
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -55,5 +71,31 @@ jobs:
         with:
           go-version: '1.25.1'
           cache: false
-      - name: Run core tests, race detector, vet and gVisor-tagged tests
+      - name: Download vendored module dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Explicit download step: the vendored test gate itself
+          # runs with GOPROXY=off (offline set, T647).
+          cd core/Clash.Meta
+          GOFLAGS=-mod=readonly go mod download
+      - name: Run core and vendored Clash.Meta tests, race and vet
         run: bash tools/check-regressions.sh core
+
+  helper-windows:
+    # T647: the desktop helper is Windows-only; its unit tests can
+    # only run on Windows. The Linux flutter job type-checks both
+    # Windows targets, this job executes the tests.
+    name: Desktop helper tests (Windows)
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: '1.99.1'
+      - name: Run desktop helper unit tests
+        shell: bash
+        run: cargo test --locked --features windows-service --manifest-path services/helper/Cargo.toml
