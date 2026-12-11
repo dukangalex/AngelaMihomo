@@ -54,7 +54,8 @@ jobs:
         with:
           channel: stable
           flutter-version: '3.47.7'
-          cache: false
+          cache: true
+          cache-key: flutter-regression-${{ hashFiles('**/pubspec.lock') }}
       - name: Setup Java for the Kotlin compile leg
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
@@ -90,7 +91,11 @@ jobs:
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version: '1.25.1'
-          cache: false
+          cache: true
+          cache-dependency-path: |
+            core/go.sum
+            core/Clash.Meta/go.sum
+            core/Clash.Meta/test/go.sum
       - name: Download vendored module dependencies
         shell: bash
         run: |
@@ -98,6 +103,11 @@ jobs:
           # Explicit download step: the vendored test gate itself
           # runs with GOPROXY=off (offline set, T647).
           cd core/Clash.Meta
+          GOFLAGS=-mod=readonly go mod download
+          # The Docker integration module is compile-gated in the
+          # core leg (vet + test -c, never run); its dependencies
+          # must be in the module cache for the offline gate.
+          cd test
           GOFLAGS=-mod=readonly go mod download
       - name: Run core and vendored Clash.Meta tests, race and vet
         run: bash tools/check-regressions.sh core
@@ -116,6 +126,37 @@ jobs:
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           toolchain: '1.99.1'
+          targets: x86_64-pc-windows-msvc,aarch64-pc-windows-msvc
       - name: Run desktop helper unit tests
         shell: bash
         run: cargo test --locked --features windows-service --manifest-path services/helper/Cargo.toml
+      # Release link gate: the shipped helper is a release binary
+      # (LTO, panic=abort), which the debug test build above never
+      # links. Link both shipped Windows targets in release mode;
+      # arm64 is link-only here (x64 runner cannot execute it).
+      - name: Link desktop helper release binaries (x64 and arm64)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --locked --release --features windows-service --manifest-path services/helper/Cargo.toml --target x86_64-pc-windows-msvc
+          cargo build --locked --release --features windows-service --manifest-path services/helper/Cargo.toml --target aarch64-pc-windows-msvc
+          test -f services/helper/target/x86_64-pc-windows-msvc/release/helper.exe
+          test -f services/helper/target/aarch64-pc-windows-msvc/release/helper.exe
+      # Smoke: outside the Service Control Manager the helper must
+      # fail promptly with a nonzero exit (service dispatcher
+      # refuses to start), never hang waiting for SCM.
+      - name: Smoke helper.exe outside SCM (prompt nonzero exit)
+        shell: pwsh
+        run: |
+          $exe = "services/helper/target/x86_64-pc-windows-msvc/release/helper.exe"
+          $proc = Start-Process -FilePath $exe -PassThru -NoNewWindow
+          if (-not $proc.WaitForExit(15000)) {
+            $proc.Kill()
+            Write-Error "helper.exe hung outside SCM (no exit within 15s)"
+            exit 1
+          }
+          Write-Host "helper.exe exited outside SCM with code $($proc.ExitCode)"
+          if ($proc.ExitCode -eq 0) {
+            Write-Error "helper.exe exited 0 outside SCM; expected nonzero"
+            exit 1
+          }

@@ -3,7 +3,7 @@
 # Every other package in the vendored module runs; a stale or
 # reasonless line fails the gate. Add a line only for a test that
 # genuinely cannot run offline/unprivileged in PR CI, and say why.
-module:github.com/metacubex/mihomo/test # separate module: Docker-based protocol integration tests needing containers and host networking
+module:github.com/metacubex/mihomo/test # separate module: Docker-based protocol integration tests needing containers and host networking, so excluded from execution; compile-gated instead (go vet + go test -c in tools/check-regressions.sh core leg, no Docker run)
 # listener/inbound VMess interop tests are skipped inside the
 # package via SKIP_INTEROP_TEST (runner sets it): they download
 # and build an external v2ray binary at runtime, which the
