@@ -50,7 +50,14 @@ def parse_findings(stream_text):
         obj, index = decoder.raw_decode(text, index)
         finding = obj.get("finding") if isinstance(obj, dict) else None
         if finding and finding.get("osv"):
-            ids.add(finding["osv"])
+            # JSON mode also reports package/module-level findings
+            # whose vulnerable code is never called; those carry a
+            # trace with no function frame. The gate ratchets on
+            # reachable (called) vulnerabilities, matching the
+            # text report's headline count.
+            trace = finding.get("trace") or []
+            if any(frame.get("function") for frame in trace):
+                ids.add(finding["osv"])
     return ids
 
 

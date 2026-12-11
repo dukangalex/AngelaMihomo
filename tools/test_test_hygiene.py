@@ -49,9 +49,10 @@ class SigningAndDependencyGateTest(unittest.TestCase):
         spec.loader.exec_module(module)
         stream = (
             '{"config":{}}\n'
-            '{"finding":{"osv":"GO-2026-0001"}}\n'
-            '{"finding":{"osv":"GO-2026-0001"}}\n'
-            '{"finding":{"osv":"GO-2026-0002"}}\n'
+            '{"finding":{"osv":"GO-2026-0001","trace":[{"function":"f"}]}}\n'
+            '{"finding":{"osv":"GO-2026-0001","trace":[{"function":"f"}]}}\n'
+            '{"finding":{"osv":"GO-2026-0002","trace":[{"function":"g"}]}}\n'
+            '{"finding":{"osv":"GO-2026-0003","trace":[{"package":"p"}]}}\n'
         )
         self.assertEqual(
             module.parse_findings(stream),
