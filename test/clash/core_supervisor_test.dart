@@ -69,6 +69,23 @@ void main() {
       expect(incident.attemptsUsed, 0);
     });
 
+    test('superseded loop does not own a new incident', () {
+      // Manual restart during backoff bumps the generation; a
+      // death in that window must not be dropped as a duplicate.
+      expect(
+        autoRestartLoopOwnsIncident(loopGeneration: 3, generation: 3),
+        isTrue,
+      );
+      expect(
+        autoRestartLoopOwnsIncident(loopGeneration: 3, generation: 4),
+        isFalse,
+      );
+      expect(
+        autoRestartLoopOwnsIncident(loopGeneration: null, generation: 4),
+        isFalse,
+      );
+    });
+
     test('manual reset forgets the incident', () {
       final incident = CoreRestartIncident(policy);
       incident.onCoreLost(t0);
