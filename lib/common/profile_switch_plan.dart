@@ -3,6 +3,7 @@
 /// table tests instead of only by on-device taps. The controller
 /// keeps every side effect; this file only answers "which path"
 /// and "may we roll back".
+library;
 
 /// How a profile-change request must be executed.
 enum ProfileSwitchPath {
