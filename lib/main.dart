@@ -106,7 +106,15 @@ Future<void> _runApp() async {
 Future<void> _service(List<String> flags) async {
   globalState.isService = true;
   WidgetsFlutterBinding.ensureInitialized();
-  await globalState.init();
+  try {
+    await globalState.init();
+  } catch (e) {
+    // Failure surface instead of a silently dead service isolate:
+    // IPC never comes up, the main isolate's bounded preload
+    // reports it, and this log names the cause.
+    commonPrint.error('Service isolate init failed: $e');
+    return;
+  }
 
   {
     final quickStart = flags.contains('quick');
@@ -185,7 +193,15 @@ Future<void> _service(List<String> flags) async {
       }
     }
 
-    Future<void> startCore() async {
+    // T647 C4: start/stop are serialised on one queue with a
+    // generation counter. A stop bumps the generation, so a
+    // quickStart that was still in flight when the user stopped
+    // can never resurrect the VPN afterwards, and two starts can
+    // never write core state concurrently.
+    final serviceLifecycleLock = Lock();
+    var serviceGeneration = 0;
+
+    Future<void> startCoreOnce(int generation) async {
       sweepStaleProviderCacheInAppData(
         currentProfileId: globalState.config.currentProfileId,
       );
@@ -197,7 +213,7 @@ Future<void> _service(List<String> flags) async {
         enable: false,
       );
 
-      Future(() async {
+      {
         try {
           final profileId = globalState.config.currentProfileId;
           if (profileId == null) {
@@ -218,7 +234,22 @@ Future<void> _service(List<String> flags) async {
             await vpn?.stop();
             return;
           }
-          await vpn?.start(clashLibHandler.getAndroidVpnOptions());
+          if (generation != serviceGeneration) {
+            // Stopped while quickStart was in flight: do not
+            // resurrect the VPN the user just turned off.
+            commonPrint.warn(
+              'Service start superseded by stop; not starting VPN',
+            );
+            return;
+          }
+          final vpnStarted = await vpn?.start(
+            clashLibHandler.getAndroidVpnOptions(),
+          );
+          if (vpnStarted != true) {
+            commonPrint.error('VPN start was not confirmed by the platform');
+            await vpn?.stop();
+            return;
+          }
           Future.delayed(const Duration(seconds: 2), checkSmartAutoStop);
 
           if (globalState.config.vpnProps.networkSpeedNotification) {
@@ -232,11 +263,26 @@ Future<void> _service(List<String> flags) async {
             await vpn?.updateNotificationSpeed(profileName, '↑0B/s ↓0B/s');
           }
 
-          clashLibHandler.startListener();
+          final listenerStarted = await clashLibHandler.startListener();
+          if (listenerStarted != true) {
+            commonPrint.error(
+              'Proxy listener failed to start; stopping VPN instead '
+              'of reporting a running core with no listener',
+            );
+            await vpn?.stop();
+          }
         } catch (e) {
           commonPrint.error('Fatal error during service background start: $e');
           await vpn?.stop();
         }
+      }
+    }
+
+    Future<void> startCore() {
+      final generation = ++serviceGeneration;
+      return serviceLifecycleLock.synchronized(() async {
+        if (generation != serviceGeneration) return;
+        await startCoreOnce(generation);
       });
     }
 
@@ -244,9 +290,14 @@ Future<void> _service(List<String> flags) async {
       _TileListenerWithService(
         onStart: startCore,
         onStop: () async {
-          await app.tip(appLocalizations.stopVpn);
-          clashLibHandler.stopListener();
-          await vpn?.stop();
+          // Bump first so any in-flight start abandons its VPN
+          // start, then serialise the teardown itself.
+          serviceGeneration++;
+          await serviceLifecycleLock.synchronized(() async {
+            await app.tip(appLocalizations.stopVpn);
+            await clashLibHandler.stopListener();
+            await vpn?.stop();
+          });
         },
         onReconnectIpc: () async {
           commonPrint.log(

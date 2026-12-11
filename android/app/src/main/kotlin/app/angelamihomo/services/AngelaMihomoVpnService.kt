@@ -367,14 +367,26 @@ class AngelaMihomoVpnService : VpnService(), BaseServiceInterface {
     }
 
     override fun onDestroy() {
-        stop()
-        unlockReceiver?.let {
-            unregisterReceiver(it)
-            unlockReceiver = null
+        // T647 M3: destruction confirmation must arrive even if a
+        // receiver was never registered or already unregistered;
+        // an exception here used to strand the confirmed gate in
+        // quarantine and crash on the main thread.
+        try {
+            runCatching { stop() }
+                .onFailure { Log.e(TAG, "onDestroy stop failed", it) }
+            unlockReceiver?.let {
+                runCatching { unregisterReceiver(it) }
+                    .onFailure { e -> Log.w(TAG, "unlock receiver already unregistered: ${e.message}") }
+                unlockReceiver = null
+            }
+            runCatching { fairMemoryHelper.unregister(this) }
+                .onFailure { Log.w(TAG, "fair memory unregister failed: ${it.message}") }
+            runCatching { super.onDestroy() }
+                .onFailure { Log.e(TAG, "super.onDestroy failed", it) }
+        } finally {
+            destructionComplete.complete(Unit)
+            runCatching { VpnPlugin.onVpnServiceDestroyed(this) }
+                .onFailure { Log.e(TAG, "onVpnServiceDestroyed failed", it) }
         }
-        fairMemoryHelper.unregister(this)
-        super.onDestroy()
-        destructionComplete.complete(Unit)
-        VpnPlugin.onVpnServiceDestroyed(this)
     }
 }

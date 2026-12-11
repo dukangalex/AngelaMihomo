@@ -857,7 +857,8 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                         completeStart(startRequest, started)
                     }
                 }
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 android.util.Log.e("VpnPlugin", "Fatal error in start flow: ${e.message}")
                 if (startRequest == requestSerial.get()) {
                     completeStart(startRequest, false)
@@ -871,7 +872,8 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     private suspend fun cleanupFailedStart(epoch: Long, service: BaseServiceInterface, notify: Boolean) {
         if (!current(epoch)) return
         GlobalState.updateIsStopping(true)
-        Core.stopTunEpoch(epoch) // retire protector and close listener before service destruction
+        runCatching { Core.stopTunEpoch(epoch) } // retire protector and close listener before service destruction
+            .onFailure { android.util.Log.e("VpnPlugin", "cleanup stopTunEpoch failed", it) }
         service.stop()
         val context = AngelaMihomoApplication.getAppContext()
         withContext(Dispatchers.Main) {
@@ -924,7 +926,7 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             val finished = lifecycleMutex.withSuspendLock {
                 finishConfirmedTeardown(epoch, service)
             }
-            if (finished && current(epoch)) onStopped?.invoke()
+            if (finished) onStopped?.invoke() // teardown fact, see M2 above
         }
         return false
     }
@@ -951,7 +953,8 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         var fd: Int? = 0
         try {
             fd = service.start(currentOptions)
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             android.util.Log.e("VpnPlugin", "First start attempt failed: ${e.message}")
         }
 
@@ -961,7 +964,8 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                 delay(300)
                 try {
                     fd = service.start(currentOptions)
-                } catch (e: Exception) {
+                } catch (e: Throwable) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
                     android.util.Log.e("VpnPlugin", "Retry start failed: ${e.message}")
                 }
             }
@@ -989,12 +993,15 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         }
 
         tunStartedAt = SystemClock.elapsedRealtime()
-        val coreStarted = app.angelamihomo.core.Core.startTun(
+        val coreStarted = runCatching { app.angelamihomo.core.Core.startTun(
             fd = fd ?: 0,
             epoch = epoch,
             protect = { socket -> (service as? AngelaMihomoVpnService)?.protect(socket) == true },
             resolverProcess = this@VpnPlugin::resolverProcess,
-        )
+        ) }.getOrElse {
+            android.util.Log.e("VpnPlugin", "Core.startTun failed", it)
+            false
+        }
         if (!coreStarted || !current(epoch)) {
             // A newer stop owns service teardown. Old failure never stops it or
             // publishes STOP for a subsequent start. Native accepted the fd.
@@ -1079,13 +1086,18 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     private fun stopUnconfirmed(force: Boolean = false, onStopped: (() -> Unit)? = null) {
         synchronized(activeEpoch) {
-            val stopRequest = requestSerial.incrementAndGet()
+            requestSerial.incrementAndGet()
             startReply = null
             val hadBinding = bindingRegistered
             bindSerial.incrementAndGet()
             bindTimeoutJob?.cancel()
             isBinding.set(false)
-            val resumeAfterStop = { if (requestSerial.get() == stopRequest) onStopped?.invoke(); Unit }
+            // T647 M2: the teardown fact is not conditional on
+            // request freshness. A second stop/start bumping the
+            // serial (e.g. onRevoke -> onDestroy double stop) used
+            // to suppress this callback, so the confirmed gate
+            // timed out into a quarantine nothing could release.
+            val resumeAfterStop = { onStopped?.invoke(); Unit }
             val epoch = retireLifecycle() // closes gate before any asynchronous teardown
             val serviceRef = coreService
             val wasBound = isBind || hadBinding
@@ -1103,12 +1115,17 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             ServicePlugin.notifyRunStateChanged(RunState.STOP) { current(epoch) }
             teardownScope.launch {
                 var stopped = false
+                try {
                 lifecycleMutex.withSuspendLock {
                     if (!current(epoch)) return@withSuspendLock
-                    suspendModule?.uninstall()
+                    runCatching { suspendModule?.uninstall() }
+                        .onFailure { android.util.Log.e("VpnPlugin", "suspend uninstall failed", it) }
                     suspendModule = null
-                    Core.stopTunEpoch(epoch)
-                    serviceRef?.stop()
+                    // An Error here must not strand onStopped.
+                    runCatching { Core.stopTunEpoch(epoch) }
+                        .onFailure { android.util.Log.e("VpnPlugin", "stopTunEpoch failed", it) }
+                    runCatching { serviceRef?.stop() }
+                        .onFailure { android.util.Log.e("VpnPlugin", "service stop failed", it) }
                     val context = AngelaMihomoApplication.getAppContext()
                     withContext(Dispatchers.Main) {
                         bindSerial.incrementAndGet()
@@ -1128,7 +1145,11 @@ data object VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                     }
                     stopped = finishConfirmedTeardown(epoch, serviceRef)
                 }
-                if (stopped && current(epoch)) resumeAfterStop()
+                } catch (e: Throwable) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    android.util.Log.e("VpnPlugin", "teardown failed", e)
+                }
+                if (stopped) resumeAfterStop()
             }
         }
     }
