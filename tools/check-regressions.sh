@@ -77,4 +77,21 @@ if [[ "$suite" == all || "$suite" == core || "$suite" == vendored ]]; then
   # the existing required "Go core regressions" check so branch
   # protection covers it without a new check name.
   python3 tools/run-vendored-tests.py
+  # Vendored Docker integration module (core/Clash.Meta/test):
+  # its tests need containers and host networking, so they never
+  # run in PR CI -- but the module must still compile and vet
+  # clean against the vendored kernel, or it rots silently until
+  # someone runs it by hand. Compile only, never execute: no
+  # Docker daemon is touched. GOPROXY=off matches the vendored
+  # gate's offline contract (CI downloads modules explicitly).
+  (
+    cd core/Clash.Meta/test
+    export GOFLAGS="${GOFLAGS:+$GOFLAGS }-mod=readonly"
+    export GOPROXY=off
+    export CGO_ENABLED=1
+    go vet ./...
+    compile_out="$(mktemp -d)"
+    trap 'rm -rf "$compile_out"' EXIT
+    go test -c -o "$compile_out/mihomo-test.test" .
+  )
 fi
