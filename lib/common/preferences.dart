@@ -18,6 +18,260 @@ import 'path.dart';
 import 'print.dart';
 import 'utils.dart';
 
+/// T249 + T647 batch 5 (M7/M8): the config file at rest — and the
+/// config.json inside a backup archive — must not be the weakest
+/// copy of the user's credentials. The sensitive fields below are
+/// stored encrypted with the per-install key (utils.encryptSecret,
+/// AES-256-GCM, ENC2~ form):
+///
+/// - `dav.user` / `dav.password`
+/// - `appSetting.backupPassword` (removed from backups instead)
+/// - `profiles[].url` (subscription URLs carry access tokens)
+/// - `profiles[].ageSecretKey` (the age private key; leaking it
+///   voids the subscription encryption it protects)
+/// - `patchClashConfig.secret` (external-controller secret) and
+///   `patchClashConfig.authentication` (mixed-port credentials)
+/// - `nodes[].warpToken` and the credential fields inside
+///   `nodes[].proxy` (password/uuid/private-key/token/...,
+///   recursively, including nested option maps)
+/// - `scriptProps.scripts[].content` / `.url` (scripts can embed
+///   tokens; the backup export inlines the content)
+///
+/// Reading is liberal: only ENC~/ENC2~ values are transformed, so
+/// config files written by older builds (all plaintext) load
+/// unchanged and are rewritten protected on the next save. A
+/// value that cannot be decrypted on this install (foreign key,
+/// e.g. a backup restored on another device) is dropped to empty
+/// with a warning rather than crashing the load — the same
+/// contract the WebDAV credentials already had.
+///
+/// T602 (F-14): a failure to encrypt never falls back to
+/// plaintext; [protectConfigSecrets] returns false and the
+/// caller aborts the save/export.
+///
+/// The transform is idempotent: an already-ENC2~ value is left
+/// alone, so re-protecting a protected map cannot double-encrypt.
+const _sensitiveProxyKeys = {
+  'password',
+  'uuid',
+  'private-key',
+  'pre-shared-key',
+  'auth',
+  'authorization',
+  'token',
+  'access-token',
+  'secret',
+  'client-secret',
+  'api-key',
+  'apikey',
+};
+
+bool _isSensitiveProxyKey(String key) {
+  final lower = key.toLowerCase();
+  return _sensitiveProxyKeys.contains(lower) ||
+      lower.contains('password') ||
+      lower.contains('secret') ||
+      lower.contains('token');
+}
+
+Future<bool> protectConfigSecrets(Map<String, dynamic> json) async {
+  var allProtected = true;
+  Future<String> protect(Object? value) async {
+    if (value is! String || value.isEmpty || value.startsWith('ENC2~')) {
+      return value is String ? value : '';
+    }
+    try {
+      return await utils.encryptSecret(value);
+    } catch (e) {
+      commonPrint.warn('Failed to encrypt a config secret: $e');
+      allProtected = false;
+      return value;
+    }
+  }
+
+  Future<void> protectMap(Map<String, dynamic> map, List<String> keys) async {
+    for (final key in keys) {
+      if (map[key] is String) map[key] = await protect(map[key]);
+    }
+  }
+
+  Future<void> protectProxyMap(Map<dynamic, dynamic> map) async {
+    for (final entry in map.entries.toList()) {
+      final key = entry.key;
+      final value = entry.value;
+      if (value is String && key is String && _isSensitiveProxyKey(key)) {
+        map[key] = await protect(value);
+      } else if (value is Map) {
+        await protectProxyMap(value);
+      } else if (value is List) {
+        for (final item in value) {
+          if (item is Map) await protectProxyMap(item);
+        }
+      }
+    }
+  }
+
+  final dav = json['dav'];
+  if (dav is Map<String, dynamic>) {
+    await protectMap(dav, ['user', 'password']);
+  }
+  final appSetting = json['appSetting'];
+  if (appSetting is Map<String, dynamic>) {
+    await protectMap(appSetting, ['backupPassword']);
+  }
+  final profiles = json['profiles'];
+  if (profiles is List) {
+    for (final profile in profiles) {
+      if (profile is Map<String, dynamic>) {
+        await protectMap(profile, ['url', 'ageSecretKey', 'converterItems']);
+      }
+    }
+  }
+  final patchClashConfig = json['patchClashConfig'];
+  if (patchClashConfig is Map<String, dynamic>) {
+    await protectMap(patchClashConfig, ['secret']);
+    final authentication = patchClashConfig['authentication'];
+    if (authentication is List) {
+      for (var i = 0; i < authentication.length; i++) {
+        if (authentication[i] is String) {
+          authentication[i] = await protect(authentication[i]);
+        }
+      }
+    }
+  }
+  final nodes = json['nodes'];
+  if (nodes is List) {
+    for (final node in nodes) {
+      if (node is Map<String, dynamic>) {
+        await protectMap(node, ['warpToken']);
+        final proxy = node['proxy'];
+        if (proxy is Map) await protectProxyMap(proxy);
+      }
+    }
+  }
+  final scriptProps = json['scriptProps'];
+  if (scriptProps is Map<String, dynamic>) {
+    final scripts = scriptProps['scripts'];
+    if (scripts is List) {
+      for (final script in scripts) {
+        if (script is Map<String, dynamic>) {
+          await protectMap(script, ['content', 'url']);
+        }
+      }
+    }
+  }
+  return allProtected;
+}
+
+Future<void> unprotectConfigSecrets(Map<String, dynamic> json) async {
+  Future<String> unprotect(Object? value, String field) async {
+    if (value is! String || value.isEmpty) {
+      return value is String ? value : '';
+    }
+    final clear = await utils.decryptSecret(value);
+    if (clear == null) {
+      commonPrint.warn(
+        'A stored $field could not be decrypted on this install; '
+        'treating it as unset.',
+      );
+      return '';
+    }
+    return clear;
+  }
+
+  Future<void> unprotectMap(
+    Map<String, dynamic> map,
+    Map<String, String> keys,
+  ) async {
+    for (final entry in keys.entries) {
+      if (map[entry.key] is String) {
+        map[entry.key] = await unprotect(map[entry.key], entry.value);
+      }
+    }
+  }
+
+  Future<void> unprotectProxyMap(Map<dynamic, dynamic> map) async {
+    for (final entry in map.entries.toList()) {
+      final key = entry.key;
+      final value = entry.value;
+      if (value is String && key is String && _isSensitiveProxyKey(key)) {
+        map[key] = await unprotect(value, 'node credential');
+      } else if (value is Map) {
+        await unprotectProxyMap(value);
+      } else if (value is List) {
+        for (final item in value) {
+          if (item is Map) await unprotectProxyMap(item);
+        }
+      }
+    }
+  }
+
+  final dav = json['dav'];
+  if (dav is Map<String, dynamic>) {
+    await unprotectMap(dav, {
+      'user': 'WebDAV user',
+      'password': 'WebDAV password',
+    });
+  }
+  final appSetting = json['appSetting'];
+  if (appSetting is Map<String, dynamic>) {
+    await unprotectMap(appSetting, {'backupPassword': 'backup password'});
+  }
+  final profiles = json['profiles'];
+  if (profiles is List) {
+    for (final profile in profiles) {
+      if (profile is Map<String, dynamic>) {
+        await unprotectMap(profile, {
+          'url': 'subscription URL',
+          'ageSecretKey': 'age secret key',
+          'converterItems': 'converter sources',
+        });
+      }
+    }
+  }
+  final patchClashConfig = json['patchClashConfig'];
+  if (patchClashConfig is Map<String, dynamic>) {
+    await unprotectMap(patchClashConfig, {
+      'secret': 'external-controller secret',
+    });
+    final authentication = patchClashConfig['authentication'];
+    if (authentication is List) {
+      for (var i = 0; i < authentication.length; i++) {
+        if (authentication[i] is String) {
+          authentication[i] = await unprotect(
+            authentication[i],
+            'mixed-port credential',
+          );
+        }
+      }
+    }
+  }
+  final nodes = json['nodes'];
+  if (nodes is List) {
+    for (final node in nodes) {
+      if (node is Map<String, dynamic>) {
+        await unprotectMap(node, {'warpToken': 'WARP token'});
+        final proxy = node['proxy'];
+        if (proxy is Map) await unprotectProxyMap(proxy);
+      }
+    }
+  }
+  final scriptProps = json['scriptProps'];
+  if (scriptProps is Map<String, dynamic>) {
+    final scripts = scriptProps['scripts'];
+    if (scripts is List) {
+      for (final script in scripts) {
+        if (script is Map<String, dynamic>) {
+          await unprotectMap(script, {
+            'content': 'script content',
+            'url': 'script URL',
+          });
+        }
+      }
+    }
+  }
+}
+
 class Preferences {
   static Preferences? _instance;
 
@@ -109,118 +363,13 @@ class Preferences {
   // undone. A leftover 't388ConnectivityCardAdded'
   // preference is simply never read.
 
-  /// T249: the config file at rest must not be the weakest copy of
-  /// the user's credentials. The backup export has always encrypted
-  /// the WebDAV credentials (and the whole archive can be password
-  /// protected), while config.json itself held the same secrets —
-  /// plus every subscription URL — in plaintext. The sensitive
-  /// fields below are now stored encrypted with the per-install key
-  /// (utils.encryptSecret, AES-256-GCM, ENC2~ form), the same
-  /// machinery the backup export uses:
-  ///
-  /// - `dav.user` / `dav.password` (mirrors the export's set)
-  /// - `appSetting.backupPassword`
-  /// - `profiles[].url` (subscription URLs carry access tokens)
-  ///
-  /// Reading is liberal: only ENC~/ENC2~ values are transformed, so
-  /// config files written by older builds (all plaintext) load
-  /// unchanged and are rewritten protected on the next save. A value
-  /// that cannot be decrypted on this install (foreign key) is
-  /// dropped to empty with a warning rather than crashing the load.
-  ///
-  /// T602 (F-14): a failure to encrypt on save no longer falls back
-  /// to plaintext. The old fallback persisted the secret unprotected
-  /// with only a log line, so the user never learned the protection
-  /// had failed. Now the whole save is aborted instead (the caller
-  /// returns false and surfaces [configProtectionFailureNotice]):
-  /// the previously saved configuration stays on disk untouched and
-  /// the in-memory configuration is unchanged, so no user change is
-  /// lost — it is simply not persisted until encryption works again
-  /// and a later save succeeds.
-  ///
-  /// Returns false when any field could not be encrypted.
-  Future<bool> _protectConfigSecrets(Map<String, dynamic> json) async {
-    var allProtected = true;
-    Future<String> protect(Object? value) async {
-      if (value is! String || value.isEmpty) {
-        return value is String ? value : '';
-      }
-      try {
-        return await utils.encryptSecret(value);
-      } catch (e) {
-        commonPrint.warn('Failed to encrypt a config secret: $e');
-        allProtected = false;
-        return value;
-      }
-    }
+  /// See [protectConfigSecrets]. Returns false when any field
+  /// could not be encrypted; the save is then aborted (T602).
+  Future<bool> _protectConfigSecrets(Map<String, dynamic> json) =>
+      protectConfigSecrets(json);
 
-    final dav = json['dav'];
-    if (dav is Map<String, dynamic>) {
-      if (dav['user'] is String) dav['user'] = await protect(dav['user']);
-      if (dav['password'] is String) {
-        dav['password'] = await protect(dav['password']);
-      }
-    }
-    final appSetting = json['appSetting'];
-    if (appSetting is Map<String, dynamic> &&
-        appSetting['backupPassword'] is String) {
-      appSetting['backupPassword'] = await protect(
-        appSetting['backupPassword'],
-      );
-    }
-    final profiles = json['profiles'];
-    if (profiles is List) {
-      for (final profile in profiles) {
-        if (profile is Map<String, dynamic> && profile['url'] is String) {
-          profile['url'] = await protect(profile['url']);
-        }
-      }
-    }
-    return allProtected;
-  }
-
-  Future<void> _unprotectConfigSecrets(Map<String, dynamic> json) async {
-    Future<String> unprotect(Object? value, String field) async {
-      if (value is! String || value.isEmpty) {
-        return value is String ? value : '';
-      }
-      final clear = await utils.decryptSecret(value);
-      if (clear == null) {
-        commonPrint.warn(
-          'A stored $field could not be decrypted on this install; '
-          'treating it as unset.',
-        );
-        return '';
-      }
-      return clear;
-    }
-
-    final dav = json['dav'];
-    if (dav is Map<String, dynamic>) {
-      if (dav['user'] is String) {
-        dav['user'] = await unprotect(dav['user'], 'WebDAV user');
-      }
-      if (dav['password'] is String) {
-        dav['password'] = await unprotect(dav['password'], 'WebDAV password');
-      }
-    }
-    final appSetting = json['appSetting'];
-    if (appSetting is Map<String, dynamic> &&
-        appSetting['backupPassword'] is String) {
-      appSetting['backupPassword'] = await unprotect(
-        appSetting['backupPassword'],
-        'backup password',
-      );
-    }
-    final profiles = json['profiles'];
-    if (profiles is List) {
-      for (final profile in profiles) {
-        if (profile is Map<String, dynamic> && profile['url'] is String) {
-          profile['url'] = await unprotect(profile['url'], 'subscription URL');
-        }
-      }
-    }
-  }
+  Future<void> _unprotectConfigSecrets(Map<String, dynamic> json) =>
+      unprotectConfigSecrets(json);
 
   Future<void> _writeAtomic(String path, String content) async {
     final temp = File('$path.${DateTime.now().microsecondsSinceEpoch}.tmp');

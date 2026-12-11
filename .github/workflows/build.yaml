@@ -25,7 +25,6 @@ env:
   SHOULD_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') && (!contains(github.ref, '-') || contains(github.ref_name, 'pre') || contains(github.ref_name, '-chain.')) }}
   GRADLE_OPTS: -Dorg.gradle.vfs.watch=false
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  SENTRY_BACKEND: none
   # Temporarily disabled SignPath due to account risk control:
   # SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
   SIGNPATH_API_TOKEN: ''
@@ -316,8 +315,6 @@ jobs:
       - name: Build AngelaMihomo (Non-Windows)
         if: matrix.platform != 'windows'
         shell: bash
-        env:
-          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
           flutter pub get
           dart run build_runner build
@@ -517,8 +514,6 @@ jobs:
       - name: Build AngelaMihomo (Windows)
         if: matrix.platform == 'windows'
         shell: pwsh
-        env:
-          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
           $coreHash = (Get-FileHash libclash/windows/AngelaMihomoCore.exe -Algorithm SHA256).Hash.ToLower()
           Write-Host "Core SHA256: $coreHash"
@@ -532,9 +527,6 @@ jobs:
             "--dart-define=APP_ENV=$appEnv",
             "--dart-define=APP_ASSET_SUFFIX=windows-$desc-setup.exe"
           )
-          if ($env:SENTRY_DSN) {
-            $flutterArgs += "--dart-define=SENTRY_DSN=$env:SENTRY_DSN"
-          }
           
           flutter @flutterArgs
 

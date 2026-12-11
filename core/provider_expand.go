@@ -7,6 +7,8 @@ import (
 	"io"
 	"maps"
 	"net/http"
+	"net/netip"
+	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
@@ -267,7 +269,22 @@ func writeProviderCache(path string, buf []byte) {
 func downloadProviderContent(schema *expandProviderSchema) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), resource.DefaultHttpTimeout)
 	defer cancel()
-	resp, err := mihomoHttp.HttpRequest(ctx, schema.URL, http.MethodGet, schema.Header, nil, mihomoHttp.WithSpecialProxy(schema.Proxy))
+	// T647 batch 5 (M1): provider expansion downloads never
+	// dial direct. A subscription-nominated direct landing is
+	// dropped to rule routing, and the tunnel is required —
+	// when the core is not running the fetch fails explicitly
+	// and readProviderContent falls back to the cached copy
+	// instead of leaking the real IP to the provider host.
+	proxy := schema.Proxy
+	switch strings.TrimSpace(proxy) {
+	case "DIRECT", "COMPATIBLE", "PASS":
+		proxy = ""
+	}
+	options := []mihomoHttp.Option{mihomoHttp.WithSpecialProxy(proxy)}
+	if !providerURLIsLocal(schema.URL) {
+		options = append(options, mihomoHttp.WithTunnelRequired())
+	}
+	resp, err := mihomoHttp.HttpRequest(ctx, schema.URL, http.MethodGet, schema.Header, nil, options...)
 	if err != nil {
 		return nil, err
 	}
@@ -384,4 +401,28 @@ func filterProviderProxies(mappings []map[string]any, schema *expandProviderSche
 		return nil, errors.New("file doesn't have any proxy")
 	}
 	return result, nil
+}
+
+// providerURLIsLocal mirrors the Dart local-network exception:
+// a provider hosted on the local network cannot leak the public
+// egress IP, so it may be fetched without the tunnel.
+func providerURLIsLocal(rawURL string) bool {
+	parsed, err := url.Parse(rawURL)
+	if err != nil {
+		return false
+	}
+	host := strings.ToLower(parsed.Hostname())
+	if host == "localhost" || strings.HasSuffix(host, ".local") ||
+		strings.HasSuffix(host, ".lan") ||
+		strings.HasSuffix(host, ".home.arpa") ||
+		strings.HasSuffix(host, ".ts.net") {
+		return true
+	}
+	addr, err := netip.ParseAddr(host)
+	if err != nil {
+		return false
+	}
+	return addr.IsLoopback() || addr.IsPrivate() ||
+		addr.IsLinkLocalUnicast() || addr.IsLinkLocalMulticast() ||
+		netip.PrefixFrom(netip.AddrFrom4([4]byte{100, 64, 0, 0}), 10).Contains(addr)
 }

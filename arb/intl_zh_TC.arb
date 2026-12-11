@@ -534,6 +534,7 @@
   "autoBackup": "自動備份",
   "autoBackupDesc": "設定檔新增或修改後自動備份",
   "autoBackupSuccess": "已自動備份到 WebDAV",
+  "autoBackupNeedsPassword": "自動備份已略過：請先設定備份密碼（未加密上傳已被阻止）",
   "autoBackupFailed": "自動備份失敗：{error}",
   "localBackupDesc": "備份資料到本機",
   "localRecoveryDesc": "透過檔案還原資料",

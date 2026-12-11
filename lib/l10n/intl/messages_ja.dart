@@ -420,6 +420,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "プロファイル変更時に自動バックアップ",
     ),
     "autoBackupFailed": m1,
+    "autoBackupNeedsPassword": MessageLookupByLibrary.simpleMessage(
+      "自動バックアップをスキップしました：先にバックアップパスワードを設定してください（未暗号化アップロードはブロックされます）",
+    ),
     "autoBackupSuccess": MessageLookupByLibrary.simpleMessage(
       "WebDAV に自動バックアップしました",
     ),

@@ -14,7 +14,10 @@ import (
 const defaultHttpTimeout = time.Second * 90
 
 func downloadForBytes(url string) ([]byte, error) {
-	return downloadForBytesWithOptions(url)
+	// T647 batch 5: the external-UI download is the only
+	// remaining caller; it runs against a running core and
+	// must not fall back to a direct connection either.
+	return downloadForBytesWithOptions(url, mihomoHttp.WithTunnelRequired())
 }
 
 // downloadGeoForBytes is downloadForBytes with the tunnel required (T614):

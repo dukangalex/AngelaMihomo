@@ -4535,6 +4535,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Auto backup skipped: set a backup password first (unencrypted uploads are blocked)`
+  String get autoBackupNeedsPassword {
+    return Intl.message(
+      'Auto backup skipped: set a backup password first (unencrypted uploads are blocked)',
+      name: 'autoBackupNeedsPassword',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Auto backup failed: {error}`
   String autoBackupFailed(Object error) {
     return Intl.message(

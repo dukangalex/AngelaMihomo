@@ -15,6 +15,26 @@ upstream commit noted in its place.
 
 ## Entries
 
+### T647 batch 5 — provider/UI/core-update downloads never fall back to direct (2026-12-10)
+
+Extends T614's `WithTunnelRequired` from geo downloads to every
+remaining download the core performs for itself:
+
+- `component/resource/vehicle.go` — `NewHTTPVehicle` now defaults
+  `tunnelRequired` on, so rule-provider and proxy-provider fetches
+  refuse the HTTP layer's silent direct fallback exactly like geo
+  downloads. Provider vehicles are constructed during config apply,
+  after the executor initialises the inner tunnel, so bootstrap is
+  unaffected; a fetch that cannot ride the tunnel surfaces the
+  tunnel error and the fetcher keeps its cached copy.
+- `component/updater/utils.go` — `downloadForBytes` (external-UI
+  download) requires the tunnel.
+- `component/updater/update_core.go` — core self-update version and
+  package downloads require the tunnel (CA option unchanged).
+- The subscription-side half (a provider's `proxy: DIRECT`
+  nomination) is rewritten outside the vendored tree in
+  `core/patch.go` (`patchProviderProxy`).
+
 ### T612 — GeoSite.dat download truncation (2026-12-10)
 
 Upstream defect: MetaCubeX/mihomo#3543 — an interrupted geodata download

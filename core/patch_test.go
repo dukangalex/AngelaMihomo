@@ -171,7 +171,12 @@ func TestApplyPatchAndroidDns(t *testing.T) {
 	}{
 		{"dns: {enable: true, listen: '0.0.0.0:53'}", "127.0.0.1:10053"},
 		{"dns: {enable: true, listen: '0.0.0.0:1053'}", "127.0.0.1:1053"},
-		{"dns: {enable: true, listen: '0.0.0.0:53', proxy-server-nameserver: ['127.0.0.1:5353']}", "127.0.0.1:53"},
+		// T647 batch 5: a subscription-authored loopback
+		// proxy-server-nameserver is replaced by the domestic
+		// bootstrap resolvers, so the local-nameserver listen
+		// exception no longer applies and :53 still moves to
+		// :10053 on Android.
+		{"dns: {enable: true, listen: '0.0.0.0:53', proxy-server-nameserver: ['127.0.0.1:5353']}", "127.0.0.1:10053"},
 		{"dns: {enable: true, listen: '0.0.0.0:1053', proxy-server-nameserver: ['127.0.0.1:5353']}\nrule-providers: {}", "127.0.0.1:1053"},
 	}
 	for _, item := range cases {
@@ -198,7 +203,10 @@ func TestApplyPatchDnsOverrideGate(t *testing.T) {
 	if _, err := applyPatch(rawCfg, patchParams(t, `{}`)); err != nil {
 		t.Fatal(err)
 	}
-	if len(rawCfg.DNS.NameServer) != 1 || rawCfg.DNS.NameServer[0] != "9.9.9.9" {
+	// No proxy group or node exists in this profile, so the
+	// posture tag fails closed to REJECT (T647 batch 5, M3)
+	// instead of leaving resolution direct.
+	if len(rawCfg.DNS.NameServer) != 1 || rawCfg.DNS.NameServer[0] != "9.9.9.9#REJECT" {
 		t.Errorf("without override, profile nameserver should stay, got %v", rawCfg.DNS.NameServer)
 	}
 
@@ -207,7 +215,7 @@ func TestApplyPatchDnsOverrideGate(t *testing.T) {
 	if _, err := applyPatch(rawCfg, params); err != nil {
 		t.Fatal(err)
 	}
-	if len(rawCfg.DNS.NameServer) != 1 || rawCfg.DNS.NameServer[0] != "1.1.1.1" {
+	if len(rawCfg.DNS.NameServer) != 1 || rawCfg.DNS.NameServer[0] != "1.1.1.1#REJECT" {
 		t.Errorf("with override, patch nameserver should win, got %v", rawCfg.DNS.NameServer)
 	}
 	if len(rawCfg.DNS.FallbackFilter.Domain) != 1 || rawCfg.DNS.FallbackFilter.Domain[0] != "+.google.com" {
@@ -219,8 +227,10 @@ func TestApplyPatchDnsOverrideGate(t *testing.T) {
 	if _, err := applyPatch(rawCfg, params); err != nil {
 		t.Fatal(err)
 	}
-	// patchDns appends system:// when the profile DNS was disabled.
-	if len(rawCfg.DNS.NameServer) != 2 || rawCfg.DNS.NameServer[0] != "1.1.1.1" || rawCfg.DNS.NameServer[1] != "system://" {
+	// T647 batch 5 (M2): patchDns no longer appends a system://
+	// fallback when the profile DNS was disabled — the system
+	// resolver ignores the #tag and would resolve direct.
+	if len(rawCfg.DNS.NameServer) != 1 || rawCfg.DNS.NameServer[0] != "1.1.1.1#REJECT" {
 		t.Errorf("disabled profile dns should fall back to patch dns, got %v", rawCfg.DNS.NameServer)
 	}
 }
@@ -348,7 +358,7 @@ func TestApplyPatchDnsInjection(t *testing.T) {
 	if _, err := applyPatch(rawCfg, params); err != nil {
 		t.Fatal(err)
 	}
-	if !rawCfg.DNS.Enable || !reflect.DeepEqual(rawCfg.DNS.NameServer, []string{"1.1.1.1", "system://"}) {
+	if !rawCfg.DNS.Enable || !reflect.DeepEqual(rawCfg.DNS.NameServer, []string{"1.1.1.1#REJECT"}) {
 		t.Errorf("dns = %+v", rawCfg.DNS.NameServer)
 	}
 	if !reflect.DeepEqual(rawCfg.DNS.ProxyServerNameserver, []string{"10.0.0.1"}) {
@@ -359,7 +369,7 @@ func TestApplyPatchDnsInjection(t *testing.T) {
 	if _, err := applyPatch(enabled, params); err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(enabled.DNS.NameServer, []string{"10.0.0.1"}) {
+	if !reflect.DeepEqual(enabled.DNS.NameServer, []string{"10.0.0.1#REJECT"}) {
 		t.Errorf("enabled dns without override should be kept: %v", enabled.DNS.NameServer)
 	}
 }

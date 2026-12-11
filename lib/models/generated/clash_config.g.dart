@@ -258,7 +258,10 @@ _Dns _$DnsFromJson(Map<String, dynamic> json) => _Dns(
       (json['default-nameserver'] as List<dynamic>?)
           ?.map((e) => e as String)
           .toList() ??
-      const ['system'],
+      const [
+        'https://223.5.5.5/dns-query#DIRECT',
+        'https://1.12.12.12/dns-query#DIRECT',
+      ],
   enhancedMode:
       $enumDecodeNullable(_$DnsModeEnumMap, json['enhanced-mode']) ??
       DnsMode.fakeIp,
@@ -285,16 +288,18 @@ _Dns _$DnsFromJson(Map<String, dynamic> json) => _Dns(
         (k, e) => MapEntry(k, e as String),
       ) ??
       const {
-        'geosite:cn': 'system',
+        'geosite:cn': 'https://223.5.5.5/dns-query#DIRECT',
         'geosite:private': 'system',
         '+.ts.net': 'system',
-        '*': 'system',
       },
   nameserver:
       (json['nameserver'] as List<dynamic>?)
           ?.map((e) => e as String)
           .toList() ??
-      const ['system'],
+      const [
+        'https://cloudflare-dns.com/dns-query',
+        'https://dns.google/dns-query',
+      ],
   fallback:
       (json['fallback'] as List<dynamic>?)?.map((e) => e as String).toList() ??
       const [],
@@ -302,12 +307,18 @@ _Dns _$DnsFromJson(Map<String, dynamic> json) => _Dns(
       (json['proxy-server-nameserver'] as List<dynamic>?)
           ?.map((e) => e as String)
           .toList() ??
-      const ['system'],
+      const [
+        'https://223.5.5.5/dns-query#DIRECT',
+        'https://1.12.12.12/dns-query#DIRECT',
+      ],
   directNameserver:
       (json['direct-nameserver'] as List<dynamic>?)
           ?.map((e) => e as String)
           .toList() ??
-      const [],
+      const [
+        'https://223.5.5.5/dns-query#DIRECT',
+        'https://1.12.12.12/dns-query#DIRECT',
+      ],
   directNameserverFollowPolicy:
       json['direct-nameserver-follow-policy'] as bool? ?? false,
   fallbackFilter: json['fallback-filter'] == null

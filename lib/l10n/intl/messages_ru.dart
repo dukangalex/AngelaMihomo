@@ -492,6 +492,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Автобэкап при изменении профилей",
     ),
     "autoBackupFailed": m1,
+    "autoBackupNeedsPassword": MessageLookupByLibrary.simpleMessage(
+      "Автоматическое резервное копирование пропущено: сначала задайте пароль резервной копии (незашифрованные загрузки заблокированы)",
+    ),
     "autoBackupSuccess": MessageLookupByLibrary.simpleMessage(
       "Резервная копия автоматически сохранена в WebDAV",
     ),

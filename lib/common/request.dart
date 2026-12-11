@@ -63,6 +63,10 @@ class Request {
       createHttpClient: () {
         final client = HttpClient();
         client.autoUncompress = false;
+        // T647 batch 5 (M6): explicit fail-closed directive —
+        // site icons and byte downloads ride the core proxy or
+        // fail, never silently direct when the core is down.
+        client.findProxy = AngelaHttpOverrides.handleFindProxy;
         return client;
       },
     );
@@ -79,7 +83,19 @@ class Request {
         client.autoUncompress = false;
         client.findProxy = (Uri uri) {
           client.userAgent = globalState.ua;
-          return AngelaHttpOverrides.handleFindProxy(uri);
+          // T647 batch 5 (M6): the subscription/converter
+          // download chain is the one explicit bootstrap
+          // channel — with the core down it fetches direct so
+          // the first subscription can be obtained at all, and
+          // that direct egress is logged, never silent. Every
+          // other channel fails closed (see http.dart).
+          if (AngelaHttpOverrides.bootstrapFetchIsDirect(uri)) {
+            commonPrint.warn(
+              'Subscription bootstrap fetch goes direct because '
+              'the core is not running: ${uri.host}',
+            );
+          }
+          return AngelaHttpOverrides.handleFindProxyForBootstrap(uri);
         };
         return client;
       },

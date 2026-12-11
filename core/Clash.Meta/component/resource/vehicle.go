@@ -4,8 +4,11 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net/netip"
+	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/metacubex/mihomo/common/utils"
@@ -95,8 +98,15 @@ type HTTPVehicle struct {
 	provider  P.ProxyProvider
 	// tunnelRequired (T614 vendored patch): when set, Read refuses the
 	// HTTP layer's silent direct fallback and surfaces the tunnel error.
-	// Set only for geo database downloads, which always run against a
-	// running core; generic provider vehicles leave it off.
+	// T647 batch 5: it defaults on for every HTTP vehicle — geo
+	// downloads and rule/proxy provider fetches alike. Provider
+	// vehicles are constructed during config apply, after the
+	// executor initialises the inner tunnel, so requiring the
+	// tunnel does not break bootstrap; it only refuses the bare
+	// direct dial the upstream HTTP layer fell back to whenever
+	// the tunnel could not dial (exactly when the proxy is down
+	// and a direct fetch would leak the real IP plus the
+	// provider URL's token).
 	tunnelRequired bool
 }
 
@@ -193,5 +203,35 @@ func NewHTTPVehicle(url string, path string, proxy string, header http.Header, t
 		header:    header,
 		timeout:   timeout,
 		sizeLimit: sizeLimit,
+		// T647 batch 5: fail closed by default (see the
+		// tunnelRequired field comment). A provider hosted on
+		// the local network is the one exception: it cannot
+		// leak the public egress IP, and routing it through
+		// the tunnel would break LAN-hosted providers.
+		tunnelRequired: !vehicleURLIsLocal(url),
 	}
+}
+
+// vehicleURLIsLocal reports whether the URL host is on the local
+// network (loopback/private/link-local/CGNAT address, or a
+// local-only hostname suffix).
+func vehicleURLIsLocal(rawURL string) bool {
+	parsed, err := url.Parse(rawURL)
+	if err != nil {
+		return false
+	}
+	host := strings.ToLower(parsed.Hostname())
+	if host == "localhost" || strings.HasSuffix(host, ".local") ||
+		strings.HasSuffix(host, ".lan") ||
+		strings.HasSuffix(host, ".home.arpa") ||
+		strings.HasSuffix(host, ".ts.net") {
+		return true
+	}
+	addr, err := netip.ParseAddr(host)
+	if err != nil {
+		return false
+	}
+	return addr.IsLoopback() || addr.IsPrivate() ||
+		addr.IsLinkLocalUnicast() || addr.IsLinkLocalMulticast() ||
+		netip.PrefixFrom(netip.AddrFrom4([4]byte{100, 64, 0, 0}), 10).Contains(addr)
 }

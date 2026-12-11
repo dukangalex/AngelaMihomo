@@ -25,36 +25,68 @@ void main() {
       'DOMAIN-SUFFIX,ts.net',
     ]);
     expect(dns.nameserverPolicy, {
-      'geosite:cn': 'system',
+      'geosite:cn': 'https://223.5.5.5/dns-query#DIRECT',
       'geosite:private': 'system',
       // T633: ts.net 只在自有 tailnet 内存在，恒走系统解析器。
       '+.ts.net': 'system',
-      '*': 'system',
     });
   });
 
-  test('出厂默认 DNS 全部跟随系统，不写死任何公共解析（T232）', () {
+  test('出厂默认 DNS 对齐骨架姿态，不再全 system（T647 M2）', () {
+    // T232 的全 system 默认让姿态强制成假动作：内核 system
+    // 客户端忽略 #代理标签，非中国域名全走本地解析器。
     const dns = Dns();
 
-    expect(dns.defaultNameserver, ['system']);
-    expect(dns.nameserver, ['system']);
-    expect(dns.proxyServerNameserver, ['system']);
-    final allEntries = [
-      ...dns.defaultNameserver,
-      ...dns.nameserver,
-      ...dns.proxyServerNameserver,
-      ...dns.directNameserver,
-      ...dns.fallback,
-      ...dns.nameserverPolicy.values,
-    ];
-    for (final entry in allEntries) {
-      expect(entry, isNot(contains('114.114')));
-      expect(entry, isNot(contains('1.1.1.1')));
-      expect(entry, isNot(contains('119.29')));
-      expect(entry, isNot(contains('223.')));
-      expect(entry, isNot(contains('doh.pub')));
-      expect(entry, isNot(contains('dns-query')));
-    }
+    // Bootstrap 槽位：IP 直连国内 DoH（冷启动例外）。
+    expect(dns.defaultNameserver, [
+      'https://223.5.5.5/dns-query#DIRECT',
+      'https://1.12.12.12/dns-query#DIRECT',
+    ]);
+    expect(dns.proxyServerNameserver, dns.defaultNameserver);
+    expect(dns.directNameserver, dns.defaultNameserver);
+    // nameserver 槽位：走代理的 DoH（Go 补丁层打组标签）。
+    expect(dns.nameserver, [
+      'https://cloudflare-dns.com/dns-query',
+      'https://dns.google/dns-query',
+    ]);
+    // 只有 private/tailnet 策略保留 system；无 '*' 全量 system。
+    expect(dns.nameserverPolicy.containsKey('*'), isFalse);
+    expect(
+      dns.nameserverPolicy.values.where((v) => v == 'system').length,
+      2,
+    );
+  });
+
+  test('存量全 system 出厂指纹迁移到骨架姿态，用户改动不迁移（T647 M2）', () {
+    final migrated = Dns.safeDnsFromJson({
+      'default-nameserver': ['system'],
+      'nameserver': ['system'],
+      'proxy-server-nameserver': ['system'],
+      'nameserver-policy': {
+        'geosite:cn': 'system',
+        'geosite:private': 'system',
+        '+.ts.net': 'system',
+        '*': 'system',
+      },
+    });
+    expect(migrated.nameserver, const Dns().nameserver);
+    expect(migrated.defaultNameserver, const Dns().defaultNameserver);
+    expect(migrated.nameserverPolicy, const Dns().nameserverPolicy);
+
+    // 任一槽位被用户改过即不是出厂指纹，原样保留。
+    final custom = Dns.safeDnsFromJson({
+      'default-nameserver': ['system'],
+      'nameserver': ['https://dns.google/dns-query'],
+      'proxy-server-nameserver': ['system'],
+      'nameserver-policy': {
+        'geosite:cn': 'system',
+        'geosite:private': 'system',
+        '+.ts.net': 'system',
+        '*': 'system',
+      },
+    });
+    expect(custom.nameserver, ['https://dns.google/dns-query']);
+    expect(custom.nameserverPolicy['*'], 'system');
   });
 
   test('存量 _bettbox 规则集条目迁移回 geosite 等价项，其余条目保持不变（T162）', () {

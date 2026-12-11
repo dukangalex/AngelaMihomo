@@ -4,6 +4,12 @@ on:
   pull_request:
     branches: [main, 'release/**']
   workflow_dispatch:
+  # T647 batch 5 (M9): weekly full-tree private-identifier
+  # rescan, including OCR of every image already in the tree —
+  # the PR gate only OCRs changed images, so stock screenshots
+  # were never rescanned.
+  schedule:
+    - cron: '17 3 * * 1'
 
 # Public repository, standard Linux runners only. No signing, publishing, secrets,
 # privileged PR trigger, write token, or build-artifact promotion.
@@ -29,9 +35,15 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends tesseract-ocr
+          sudo apt-get install -y -qq --no-install-recommends tesseract-ocr tesseract-ocr-chi-sim
           git fetch --depth=1 origin "$BASE_SHA"
           python3 tools/check-private-identifiers.py --base "$BASE_SHA"
+      - name: Private-identifier full rescan (all images)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends tesseract-ocr tesseract-ocr-chi-sim
+          python3 tools/check-private-identifiers.py --all-images
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           toolchain: '1.99.1'

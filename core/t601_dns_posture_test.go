@@ -45,26 +45,35 @@ rules:
 		t.Fatal(err)
 	}
 	dns := raw.DNS
-	want := map[string]bool{
-		"https://8.8.8.8/dns-query#Main":             true, // #DIRECT retagged
-		"https://9.9.9.9/dns-query#Main":             true, // direct-only group retagged
-		"https://1.1.1.1/dns-query#Main":             true, // direct-type node retagged
-		"https://dns.google/dns-query#Other":         true, // real proxy group kept
-		"https://cloudflare-dns.com/dns-query#NodeA": true, // real proxy node kept
-		"dhcp://eth0#DIRECT":                         true, // design-exempt scheme kept
-		"system://":                                  true, // design-exempt scheme kept
+	// T647 batch 5 (M2): dhcp:// and system:// are no longer
+	// design-exempt in a subscription-authored nameserver slot —
+	// those resolver forms ignore the #tag, so both entries are
+	// replaced with the proxied DoH resolver (hence the duplicate).
+	want := map[string]int{
+		"https://8.8.8.8/dns-query#Main":             1, // #DIRECT retagged
+		"https://9.9.9.9/dns-query#Main":             1, // direct-only group retagged
+		"https://1.1.1.1/dns-query#Main":             1, // direct-type node retagged
+		"https://dns.google/dns-query#Other":         1, // real proxy group kept
+		"https://cloudflare-dns.com/dns-query#NodeA": 1, // real proxy node kept
+		"https://dns.google/dns-query#Main":          2, // dhcp:// + system:// replaced
 	}
-	if len(dns.NameServer) != len(want) {
+	total := 0
+	for _, n := range want {
+		total += n
+	}
+	if len(dns.NameServer) != total {
 		t.Fatalf("nameserver count changed: got %v", dns.NameServer)
 	}
 	for _, server := range dns.NameServer {
-		if !want[server] {
+		if want[server] == 0 {
 			t.Errorf("unexpected nameserver entry %q (all: %v)", server, dns.NameServer)
 		}
-		delete(want, server)
+		want[server]--
 	}
-	if len(want) != 0 {
-		t.Errorf("missing expected nameserver entries %v (got %v)", want, dns.NameServer)
+	for server, n := range want {
+		if n != 0 {
+			t.Errorf("missing expected nameserver entry %q (got %v)", server, dns.NameServer)
+		}
 	}
 	if len(dns.Fallback) != 1 || dns.Fallback[0] != "tls://8.8.4.4#Main" {
 		t.Errorf("fallback #DIRECT must be retagged to the proxy group, got %v", dns.Fallback)

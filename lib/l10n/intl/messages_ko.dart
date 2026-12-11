@@ -424,6 +424,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "autoBackup": MessageLookupByLibrary.simpleMessage("자동 백업"),
     "autoBackupDesc": MessageLookupByLibrary.simpleMessage("프로필 변경 시 자동 백업"),
     "autoBackupFailed": m1,
+    "autoBackupNeedsPassword": MessageLookupByLibrary.simpleMessage(
+      "자동 백업을 건너뛰었습니다: 먼저 백업 비밀번호를 설정하세요 (암호화되지 않은 업로드는 차단됩니다)",
+    ),
     "autoBackupSuccess": MessageLookupByLibrary.simpleMessage(
       "WebDAV에 자동 백업했습니다",
     ),
