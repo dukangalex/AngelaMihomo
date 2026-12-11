@@ -259,28 +259,52 @@ class ProxiesSetting extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: EdgeInsets.only(top: 8 + rise),
-              child: ConstrainedBox(
-                // T646: the cap is a share of the sheet
-                // BODY, exactly as the home layout
-                // sheet's miniature caps itself — not a
-                // share of the screen. The sheet opens
-                // at 0.58 of the screen, so the old
-                // 0.45-of-screen cap let the schematic
-                // (composed at full view width, hence
-                // barely scaled) take nearly the whole
-                // body and push the setting sections
-                // below the sheet's edge, leaving the
-                // skeleton looking like a stuck load.
-                // Half the body keeps the first section
-                // on screen; the shell scales the
-                // schematic down whole to fit.
-                constraints: BoxConstraints(
-                  maxHeight: constraints.maxHeight.isFinite
-                      ? constraints.maxHeight * 0.5
-                      : MediaQuery.sizeOf(context).height * 0.45,
-                ),
-                child: const _ProxiesPreviewThumb(),
+              padding: EdgeInsets.only(top: 8 + rise, left: 16, right: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // T647 C1: label the schematic as a preview —
+                  // unlabelled skeleton bars read as a stuck load.
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.visibility_outlined,
+                        size: 16,
+                        color: context.colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        appLocalizations.appearancePreview,
+                        style: context.textTheme.labelLarge?.copyWith(
+                          color: context.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  ConstrainedBox(
+                    // T646: the cap is a share of the sheet
+                    // BODY, exactly as the home layout
+                    // sheet's miniature caps itself — not a
+                    // share of the screen. The sheet opens
+                    // at 0.58 of the screen, so the old
+                    // 0.45-of-screen cap let the schematic
+                    // (composed at full view width, hence
+                    // barely scaled) take nearly the whole
+                    // body and push the setting sections
+                    // below the sheet's edge, leaving the
+                    // skeleton looking like a stuck load.
+                    // Half the body keeps the first section
+                    // on screen; the shell scales the
+                    // schematic down whole to fit.
+                    constraints: BoxConstraints(
+                      maxHeight: constraints.maxHeight.isFinite
+                          ? constraints.maxHeight * 0.5 - 28
+                          : MediaQuery.sizeOf(context).height * 0.45,
+                    ),
+                    child: const _ProxiesPreviewThumb(),
+                  ),
+                ],
               ),
             ),
             Expanded(

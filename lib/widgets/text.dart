@@ -2,7 +2,6 @@ import 'package:emoji_regex/emoji_regex.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../state.dart';
 
 /// A node name's leading flag segment, parsed for display
 /// de-duplication (T362): the flag emoji, the country code it
@@ -168,9 +167,25 @@ class TooltipText extends StatelessWidget {
           );
           message = emojiText.text;
         }
-        if (textWidget != null) {
-          final size = globalState.measure.cachedTextSize(textWidget);
-          if (maxWidth < size.width) {
+        if (textWidget != null && maxWidth.isFinite) {
+          // Self-contained measurement: TooltipText must work in any
+          // subtree (including tests and early frames) without the
+          // app-global Measure being initialised first — depending on
+          // it crashed every profile card in harnesses that pump the
+          // card standalone.
+          final painter = TextPainter(
+            text: TextSpan(
+              text: textWidget.data,
+              style: textWidget.style ?? DefaultTextStyle.of(context).style,
+            ),
+            maxLines: textWidget.maxLines,
+            textScaler: MediaQuery.textScalerOf(context),
+            textDirection: textWidget.textDirection ??
+                Directionality.of(context),
+          )..layout();
+          final textWidth = painter.size.width;
+          painter.dispose();
+          if (maxWidth < textWidth) {
             return Tooltip(
               triggerMode: TooltipTriggerMode.longPress,
               preferBelow: false,

@@ -99,12 +99,17 @@ class JavaScriptRuntimeManager {
     final cached = _ScriptOptionsCache.get(_cacheKey(script));
     if (cached != null) return cached;
 
-    return _engineLock.synchronized(() async {
-      // Double-check after acquiring lock
-      final recached = _ScriptOptionsCache.get(_cacheKey(script));
-      if (recached != null) return recached;
-      return _extractScriptOptions(script);
-    });
+    // T647 C2: bound lock wait + engine extraction together; a
+    // wedged engine must fail visibly (callers show the timeout
+    // notice / retry) instead of leaving option sheets spinning.
+    return _engineLock
+        .synchronized(() async {
+          // Double-check after acquiring lock
+          final recached = _ScriptOptionsCache.get(_cacheKey(script));
+          if (recached != null) return recached;
+          return _extractScriptOptions(script);
+        })
+        .withUiTimeout('extractScriptOptions');
   }
 
   static bool hasCachedOptions(Script script) {

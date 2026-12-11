@@ -24,6 +24,7 @@ class CoreStatusDialog extends StatefulWidget {
 class _CoreStatusDialogState extends State<CoreStatusDialog> {
   CoreStatus? _status;
   Timer? _timer;
+  bool _failureLogged = false;
 
   @override
   void initState() {
@@ -44,12 +45,18 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
     try {
       final status = await clashCore.getCoreStatus();
       if (!mounted) return;
+      _failureLogged = false;
       if (status != null && status != _status) {
         setState(() {
           _status = status;
         });
       }
-    } catch (_) {}
+    } on Object catch (e) {
+      if (!_failureLogged) {
+        _failureLogged = true;
+        commonPrint.warn('core status fetch failed: $e');
+      }
+    }
   }
 
   Future<String> _handleForceGc() async {

@@ -217,11 +217,12 @@ class KeyboardKeyBox extends StatelessWidget {
   Widget build(BuildContext context) {
     return CommonCard(
       type: CommonCardType.filled,
+      // T647 M4: keycap is display-only, no fake tap target.
+      onPressed: null,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Text(keyboardKey.label, style: const TextStyle(fontSize: 16)),
       ),
-      onPressed: () {},
     );
   }
 }

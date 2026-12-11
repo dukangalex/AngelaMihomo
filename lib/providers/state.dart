@@ -1452,7 +1452,9 @@ HomeWidgetSnapshot homeWidgetSnapshot(Ref ref) {
         : expireText ?? '',
     nodeLabel: appLocalizations.currentSelection,
     node: node,
-    delay: delay == null ? '' : (delay > 0 ? '$delay ms' : 'Timeout'),
+    delay: delay == null
+        ? ''
+        : (delay > 0 ? '$delay ms' : appLocalizations.timeoutLabel),
     delayColor: utils.getDelayColor(delay)?.toARGB32() ?? 0,
     canRefresh:
         profile.type != ProfileType.file ||

@@ -71,7 +71,12 @@ class _AccessViewState extends ConsumerState<AccessView>
   List<String> acceptList = [];
   List<String> rejectList = [];
   late ScrollController _controller;
-  final Completer<void> _completer = Completer<void>();
+  Completer<void> _completer = Completer<void>();
+  // T647 C2/M1: memoized timeout-wrapped load future; a hung
+  // permission/package channel becomes a retryable error view.
+  Future<void>? _loadFuture;
+  Future<void> get _loading =>
+      _loadFuture ??= _completer.future.withUiTimeout('loadPackages');
   bool _requestedPackageListPermission = false;
   bool _notifiedPackageListPermissionDenied = false;
   bool _isCheckingPermissionOrLoading = false;
@@ -96,9 +101,16 @@ class _AccessViewState extends ConsumerState<AccessView>
   Future<void> _prefetchPackages() async {
     if (ref.read(packagesProvider).isNotEmpty) return;
     try {
-      if (!await app.hasPackageListPermission()) return;
-      await app.getPackages();
-    } catch (_) {}
+      if (!await app.hasPackageListPermission().withUiTimeout(
+        'hasPackageListPermission',
+      )) {
+        return;
+      }
+      await app.getPackages().withUiTimeout('getPackages');
+    } catch (e) {
+      // Background prefetch may stay silent on screen, never in logs.
+      commonPrint.warn('package prefetch failed: $e');
+    }
   }
 
   @override
@@ -190,7 +202,9 @@ class _AccessViewState extends ConsumerState<AccessView>
     if (_isCheckingPermissionOrLoading) return;
     _isCheckingPermissionOrLoading = true;
     try {
-      final hasPermission = await app.hasPackageListPermission();
+      final hasPermission = await app.hasPackageListPermission().withUiTimeout(
+        'hasPackageListPermission',
+      );
       if (!mounted) return;
 
       if (!hasPermission) {
@@ -238,7 +252,9 @@ class _AccessViewState extends ConsumerState<AccessView>
           _packageListPermissionDenied = false;
         });
       }
-      await globalState.appController.getPackages(forceRefresh: forceReload);
+      await globalState.appController
+          .getPackages(forceRefresh: forceReload)
+          .withUiTimeout('getPackages');
       if (!mounted) return;
       if (system.isAndroid && ref.read(packagesProvider).isEmpty) {
         if (!_packageListPermissionDenied) {
@@ -307,7 +323,7 @@ class _AccessViewState extends ConsumerState<AccessView>
           return;
         }
       }
-      globalState.showNotifier(e.toString());
+      globalState.showNotifier(failureNoticeOf(e), kind: ToastKind.error);
     } finally {
       _isCheckingPermissionOrLoading = false;
     }
@@ -658,8 +674,23 @@ class _AccessViewState extends ConsumerState<AccessView>
                 Expanded(
                   flex: 1,
                   child: FutureBuilder(
-                    future: _completer.future,
+                    future: _loading,
                     builder: (_, snapshot) {
+                      if (snapshot.hasError) {
+                        return LoadErrorView(
+                          error: snapshot.error,
+                          onRetry: () {
+                            setState(() {
+                              _completer = Completer<void>();
+                              _loadFuture = null;
+                            });
+                            _checkPermissionAndLoadPackages(
+                              interactive: true,
+                              forceReload: true,
+                            );
+                          },
+                        );
+                      }
                       if (snapshot.connectionState != ConnectionState.done) {
                         return const Center(
                           child: SyncedLoading(
@@ -756,15 +787,19 @@ class PackageListItem extends StatelessWidget {
       active: isActive,
       child: ListItem.checkbox(
         leading: PackageIcon(packageName: package.packageName),
-        title: EmojiText(
-          package.label,
-          style: const TextStyle(overflow: TextOverflow.ellipsis),
-          maxLines: 1,
+        title: TooltipText(
+          text: EmojiText(
+            package.label,
+            style: const TextStyle(overflow: TextOverflow.ellipsis),
+            maxLines: 1,
+          ),
         ),
-        subtitle: Text(
-          package.packageName,
-          style: const TextStyle(overflow: TextOverflow.ellipsis),
-          maxLines: 1,
+        subtitle: TooltipText(
+          text: Text(
+            package.packageName,
+            style: const TextStyle(overflow: TextOverflow.ellipsis),
+            maxLines: 1,
+          ),
         ),
         delegate: CheckboxDelegate(value: value, onChanged: onChanged),
       ),
@@ -788,7 +823,9 @@ class PackageIcon extends ConsumerWidget {
         future: _getPackageIcon(packageName, forceRefresh: forceRefresh),
         builder: (context, snapshot) {
           final data = snapshot.data;
-          if (data == null) return _buildDefaultIcon(context);
+          if (snapshot.hasError || data == null) {
+            return _buildDefaultIcon(context);
+          }
           final cacheSize = (48 * MediaQuery.devicePixelRatioOf(context))
               .ceil();
           return Image.memory(
@@ -862,17 +899,28 @@ class _PackagePickerPanelState extends ConsumerState<PackagePickerPanel> {
     super.dispose();
   }
 
+  Object? _loadError;
+
   Future<void> _load() async {
     var denied = false;
+    Object? error;
     try {
-      if (await app.hasPackageListPermission()) {
-        await globalState.appController.getPackages();
+      if (await app.hasPackageListPermission().withUiTimeout(
+        'hasPackageListPermission',
+      )) {
+        await globalState.appController.getPackages().withUiTimeout(
+          'getPackages',
+        );
       } else {
         denied = true;
       }
-    } catch (_) {
-      denied = true;
+    } on Object catch (e) {
+      // T647: timeout/failure is not 'permission denied' — show
+      // the real failure with retry instead of the wrong remedy.
+      commonPrint.warn('package picker load failed: $e');
+      error = e;
     }
+    if (mounted) _loadError = error;
     if (!mounted) return;
     setState(() {
       _denied = denied || ref.read(packagesProvider).isEmpty;
@@ -887,6 +935,21 @@ class _PackagePickerPanelState extends ConsumerState<PackagePickerPanel> {
         height: 240,
         child: Center(
           child: SyncedLoading(size: 40, child: CircularProgressIndicator()),
+        ),
+      );
+    }
+    if (_loadError != null) {
+      return SizedBox(
+        height: 240,
+        child: LoadErrorView(
+          error: _loadError,
+          onRetry: () {
+            setState(() {
+              _ready = false;
+              _loadError = null;
+            });
+            _load();
+          },
         ),
       );
     }
@@ -1358,12 +1421,19 @@ class _AccessControlPanelState extends ConsumerState<AccessControlPanel> {
   }
 
   Future<void> _copyToClipboard() async {
-    await globalState.appController.safeRun(() async {
+    final ok = await globalState.appController.safeRun(() async {
       final data = globalState.config.vpnProps.accessControl.toJson();
       await Clipboard.setData(ClipboardData(text: json.encode(data)));
+      return true;
     });
     if (!mounted) return;
     Navigator.of(context).pop();
+    if (ok == true) {
+      globalState.showNotifier(
+        appLocalizations.copiedToClipboard,
+        kind: ToastKind.success,
+      );
+    }
   }
 
   Future<void> _pasteToClipboard() async {

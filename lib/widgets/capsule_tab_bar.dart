@@ -225,31 +225,32 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
                           top: 0,
                           height: CapsuleTabBar.barHeight,
                           child: Opacity(
-                          opacity: 1 - t,
-                          child: IgnorePointer(
-                            ignoring: t > 0.5,
-                            child: Padding(
-                              padding: const EdgeInsets.all(5),
-                              child: Row(
-                                children: [
-                                  for (var i = 0; i < items.length; i++)
-                                    Expanded(
-                                      child: _CapsuleFace(
-                                        icon: items[i].icon.icon ??
-                                            Icons.circle_outlined,
-                                        label: items[i].label.localizedName,
-                                        selected: i == widget.selectedIndex,
-                                        selectedColor: selectedColor,
-                                        ink: ink,
-                                        idle: idle,
-                                        dark: dark,
-                                        onTap: () => tapFace(i),
+                            opacity: 1 - t,
+                            child: IgnorePointer(
+                              ignoring: t > 0.5,
+                              child: Padding(
+                                padding: const EdgeInsets.all(5),
+                                child: Row(
+                                  children: [
+                                    for (var i = 0; i < items.length; i++)
+                                      Expanded(
+                                        child: _CapsuleFace(
+                                          icon:
+                                              items[i].icon.icon ??
+                                              Icons.circle_outlined,
+                                          label: items[i].label.localizedName,
+                                          selected: i == widget.selectedIndex,
+                                          selectedColor: selectedColor,
+                                          ink: ink,
+                                          idle: idle,
+                                          dark: dark,
+                                          onTap: () => tapFace(i),
+                                        ),
                                       ),
-                                    ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
                           ),
                         ),
                         // Minimised pill: the current
@@ -261,47 +262,50 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
                           bottom: 0,
                           height: 44,
                           child: Opacity(
-                          opacity: t,
-                          child: IgnorePointer(
-                            ignoring: t <= 0.5,
-                            child: InkWell(
-                              onTap: widget.onRestore,
-                              borderRadius: BorderRadius.circular(StarRailRadius.pill),
-                              child: Center(
-                                child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
+                            opacity: t,
+                            child: IgnorePointer(
+                              ignoring: t <= 0.5,
+                              child: InkWell(
+                                onTap: widget.onRestore,
+                                borderRadius: BorderRadius.circular(
+                                  StarRailRadius.pill,
                                 ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(
-                                      selected.icon.icon ??
-                                          Icons.circle_outlined,
-                                      size: 19,
-                                      color: selectedColor,
+                                child: Center(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
                                     ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      selected.label.localizedName,
-                                      style: TextStyle(
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: ink,
-                                      ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          selected.icon.icon ??
+                                              Icons.circle_outlined,
+                                          size: 19,
+                                          color: selectedColor,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          selected.label.localizedName,
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: ink,
+                                          ),
+                                        ),
+                                        Icon(
+                                          Icons.keyboard_arrow_up_rounded,
+                                          size: 17,
+                                          color: idle,
+                                        ),
+                                      ],
                                     ),
-                                    Icon(
-                                      Icons.keyboard_arrow_up_rounded,
-                                      size: 17,
-                                      color: idle,
-                                    ),
-                                  ],
-                                ),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
                           ),
                         ),
                       ],
@@ -419,7 +423,11 @@ class _CapsuleBarMinimizerState extends State<CapsuleBarMinimizer> {
   /// User-driven scroll gestures currently in flight
   /// (started with dragDetails != null). While any is
   /// active the dwell cannot fire.
-  int _activeUserScrolls = 0;
+  // T647 m5: keyed by scroll context with a start stamp, not a
+  // bare counter — a lost/duplicated ScrollEnd (nested scroll,
+  // widget removed mid-gesture) can no longer wedge the count,
+  // and stale entries expire in _onDwellElapsed.
+  final Map<Object, DateTime> _activeUserScrolls = {};
 
   /// A pointer is currently down anywhere in the shell.
   bool _pointerDown = false;
@@ -447,7 +455,11 @@ class _CapsuleBarMinimizerState extends State<CapsuleBarMinimizer> {
 
   void _onDwellElapsed() {
     if (!mounted) return;
-    if (_activeUserScrolls > 0 || _pointerDown) {
+    _activeUserScrolls.removeWhere(
+      (_, started) =>
+          DateTime.now().difference(started) > const Duration(seconds: 10),
+    );
+    if (_activeUserScrolls.isNotEmpty || _pointerDown) {
       // A gesture is still in flight: never collapse
       // mid-gesture. The gesture's own end re-arms a
       // fresh dwell; re-arm here as a belt-and-braces
@@ -474,7 +486,8 @@ class _CapsuleBarMinimizerState extends State<CapsuleBarMinimizer> {
       // scrolls (jumpTo/animateTo) carry no dragDetails
       // and must never feed the dwell.
       if (notification.dragDetails != null) {
-        _activeUserScrolls++;
+        _activeUserScrolls[notification.context ?? notification] =
+            DateTime.now();
         _onInteraction();
       }
     } else if (notification is ScrollEndNotification) {
@@ -483,8 +496,7 @@ class _CapsuleBarMinimizerState extends State<CapsuleBarMinimizer> {
       // gesture's end). A programmatic scroll's end
       // (jumpTo/animateTo carry no drag start) must not
       // reset the dwell either.
-      if (_activeUserScrolls > 0) {
-        _activeUserScrolls--;
+      if (_activeUserScrolls.remove(notification.context) != null) {
         _onInteraction();
       }
     }

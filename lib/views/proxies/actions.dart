@@ -165,9 +165,10 @@ Future<void> showProxyPreviewMenu(
       return FadeTransition(
         opacity: curved,
         child: ScaleTransition(
-          scale: Tween<double>(begin: reduced ? 1 : 0.92, end: 1).animate(
-            curved,
-          ),
+          scale: Tween<double>(
+            begin: reduced ? 1 : 0.92,
+            end: 1,
+          ).animate(curved),
           child: child,
         ),
       );
@@ -234,7 +235,7 @@ class _ProxyPreviewMenu extends StatelessWidget {
     final delayText = switch (delay) {
       null => '—',
       0 => '...',
-      final d when d < 0 => 'Timeout',
+      final d when d < 0 => appLocalizations.timeoutLabel,
       final d => '$d ms',
     };
     final delayColor = delay == null || delay <= 0
@@ -281,58 +282,58 @@ class _ProxyPreviewMenu extends StatelessWidget {
                   child: Material(
                     type: MaterialType.transparency,
                     child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(
-                            Icons.dns_rounded,
-                            size: 20,
-                            color: colorScheme.primary,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: EmojiText(
-                              // The preview is a full-name
-                              // surface, like the context
-                              // menu's header (T368): the
-                              // name wraps, never truncates.
-                              proxy.name,
-                              style: context.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: ink,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.dns_rounded,
+                              size: 20,
+                              color: colorScheme.primary,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: EmojiText(
+                                // The preview is a full-name
+                                // surface, like the context
+                                // menu's header (T368): the
+                                // name wraps, never truncates.
+                                proxy.name,
+                                style: context.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: ink,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            delayText,
-                            style: context.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: delayColor,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
+                            const SizedBox(width: 8),
+                            Text(
+                              delayText,
+                              style: context.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: delayColor,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
                             ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          proxy.type,
+                          style: context.textTheme.bodySmall?.copyWith(
+                            color: subInk,
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        proxy.type,
-                        style: context.textTheme.bodySmall?.copyWith(
-                          color: subInk,
                         ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        groupName,
-                        style: context.textTheme.bodySmall?.copyWith(
-                          color: subInk,
+                        const SizedBox(height: 6),
+                        Text(
+                          groupName,
+                          style: context.textTheme.bodySmall?.copyWith(
+                            color: subInk,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
                     ),
                   ),
                 ),
@@ -356,15 +357,15 @@ class _ProxyPreviewMenu extends StatelessWidget {
                   child: Material(
                     type: MaterialType.transparency,
                     child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final item in items)
-                        _PreviewMenuRow(
-                          item: item,
-                          ink: ink,
-                          onFallbackToContextMenu: onFallbackToContextMenu,
-                        ),
-                    ],
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (final item in items)
+                          _PreviewMenuRow(
+                            item: item,
+                            ink: ink,
+                            onFallbackToContextMenu: onFallbackToContextMenu,
+                          ),
+                      ],
                     ),
                   ),
                 ),

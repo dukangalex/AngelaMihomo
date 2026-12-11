@@ -20,6 +20,7 @@ class _TvQrImportDialogState extends State<TvQrImportDialog> {
   String? _ip;
   int? _port;
   bool _isLoading = true;
+  Object? _startError;
   bool _isSuccess = false;
   String? _successName;
 
@@ -42,14 +43,24 @@ class _TvQrImportDialogState extends State<TvQrImportDialog> {
 
   Future<void> _startServer() async {
     try {
-      final ip = await utils.getLocalIpAddress();
+      // T647 C2: bounded start — a hung interface query or bind
+      // lands in the retryable no-network view, not a spinner.
+      final ip = await utils.getLocalIpAddress().withUiTimeout(
+        'getLocalIpAddress',
+      );
       if (!mounted) return;
 
       HttpServer? server;
       try {
-        server = await HttpServer.bind(InternetAddress.anyIPv4, 9870);
+        server = await HttpServer.bind(
+          InternetAddress.anyIPv4,
+          9870,
+        ).withUiTimeout('tvServerBind');
       } catch (_) {
-        server = await HttpServer.bind(InternetAddress.anyIPv4, 0);
+        server = await HttpServer.bind(
+          InternetAddress.anyIPv4,
+          0,
+        ).withUiTimeout('tvServerBind');
       }
 
       if (!mounted) {
@@ -64,10 +75,12 @@ class _TvQrImportDialogState extends State<TvQrImportDialog> {
       setState(() {});
 
       server.listen(_handleHttpRequest);
-    } catch (_) {
+    } on Object catch (e) {
+      commonPrint.error('TV import server start failed: $e');
       if (mounted) {
         setState(() {
           _isLoading = false;
+          _startError = e;
         });
       }
     }
@@ -108,8 +121,18 @@ class _TvQrImportDialogState extends State<TvQrImportDialog> {
               .value(HttpHeaders.acceptLanguageHeader)
               ?.toLowerCase() ??
           '';
-      final isZh = acceptLang.contains('zh');
-      request.response.write(_getHtml(isZh: isZh));
+      // T647 M8: serve the page in the visitor's language among
+      // the app's seven, not just zh/en.
+      final lang = switch (acceptLang) {
+        final s when s.contains('zh-tw') || s.contains('zh-hk') => 'zh_TW',
+        final s when s.contains('zh') => 'zh',
+        final s when s.contains('fa') => 'fa',
+        final s when s.contains('ja') => 'ja',
+        final s when s.contains('ko') => 'ko',
+        final s when s.contains('ru') => 'ru',
+        _ => 'en',
+      };
+      request.response.write(_getHtml(lang: lang));
       await request.response.close();
       return;
     }
@@ -216,7 +239,7 @@ class _TvQrImportDialogState extends State<TvQrImportDialog> {
       } catch (e) {
         globalState.showMessage(
           title: appLocalizations.file,
-          message: TextSpan(text: e.toString()),
+          message: TextSpan(text: failureNoticeOf(e)),
           cancelable: false,
         );
       }
@@ -275,6 +298,16 @@ class _TvQrImportDialogState extends State<TvQrImportDialog> {
           style: context.textTheme.titleMedium,
           textAlign: TextAlign.center,
         ),
+        if (_startError != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            failureNoticeOf(_startError!),
+            style: context.textTheme.bodyMedium?.copyWith(
+              color: context.colorScheme.error,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
         const SizedBox(height: 24),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -284,6 +317,7 @@ class _TvQrImportDialogState extends State<TvQrImportDialog> {
               onPressed: () {
                 setState(() {
                   _isLoading = true;
+                  _startError = null;
                 });
                 _startServer();
               },
@@ -495,9 +529,9 @@ class _TvQrImportDialogState extends State<TvQrImportDialog> {
     );
   }
 
-  static String _getHtml({required bool isZh}) =>
+  static String _getHtml({required String lang}) =>
       '''<!DOCTYPE html>
-<html lang="${isZh ? 'zh-CN' : 'en'}">
+<html lang="$lang">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -930,20 +964,132 @@ const I18N = {
     errPushFailed: '❌ Push failed: ',
     errCannotConnect: '❌ Push failed, unable to connect to TV: ',
     langToggle: '中文'
+  },
+  zh_TW: {
+    title: 'Angela Mihomo 設定推送',
+    subtitle: '推送設定至 Android TV 電視端',
+    tabUrl: '訂閱連結',
+    tabFile: '本機設定檔',
+    labelUrl: '訂閱連結 (URL)',
+    placeholderUrl: '在此貼上 Clash Meta 訂閱連結 (https://...)',
+    labelName: '設定名稱（可選）',
+    placeholderName: '未填寫則自動識別',
+    btnPushUrl: '🚀 推送至電視',
+    uploadText: '點擊選擇 .yaml / .yml 設定檔',
+    btnPushFile: '🚀 推送設定檔',
+    pushing: '正在推送...',
+    readingAndPushing: '正在讀取與推送...',
+    errEmptyUrl: '請先輸入訂閱連結',
+    successUrl: '✅ 已成功推送至電視！電視端正在自動匯入設定...',
+    successFile: '✅ 設定檔已成功推送至電視！',
+    errReadFile: '❌ 讀取檔案失敗',
+    errPushFailed: '❌ 推送失敗：',
+    errCannotConnect: '❌ 推送失敗，無法連接到電視：',
+    langToggle: 'English'
+  },
+  fa: {
+    title: 'ارسال پیکربندی Angela Mihomo',
+    subtitle: 'ارسال پیکربندی به تلویزیون Android TV',
+    tabUrl: 'پیوند اشتراک',
+    tabFile: 'فایل محلی',
+    labelUrl: 'پیوند اشتراک (URL)',
+    placeholderUrl: 'پیوند اشتراک Clash Meta را اینجا بچسبانید (https://...)',
+    labelName: 'نام پیکربندی (اختیاری)',
+    placeholderName: 'اگر خالی باشد خودکار شناسایی می‌شود',
+    btnPushUrl: '🚀 ارسال به تلویزیون',
+    uploadText: 'برای انتخاب فایل .yaml / .yml بزنید',
+    btnPushFile: '🚀 ارسال فایل پیکربندی',
+    pushing: 'در حال ارسال...',
+    readingAndPushing: 'در حال خواندن و ارسال...',
+    errEmptyUrl: 'ابتدا پیوند اشتراک را وارد کنید',
+    successUrl: '✅ با موفقیت به تلویزیون ارسال شد! در حال وارد کردن...',
+    successFile: '✅ فایل پیکربندی با موفقیت ارسال شد!',
+    errReadFile: '❌ خواندن فایل ناموفق بود',
+    errPushFailed: '❌ ارسال ناموفق بود: ',
+    errCannotConnect: '❌ ارسال ناموفق بود، اتصال به تلویزیون ممکن نیست: ',
+    langToggle: '中文'
+  },
+  ja: {
+    title: 'Angela Mihomo 設定プッシュ',
+    subtitle: 'Android TV へ設定をプッシュ',
+    tabUrl: '購読リンク',
+    tabFile: 'ローカルファイル',
+    labelUrl: '購読リンク (URL)',
+    placeholderUrl: 'Clash Meta 購読リンクをここに貼り付け (https://...)',
+    labelName: '設定名（任意）',
+    placeholderName: '空欄なら自動判定',
+    btnPushUrl: '🚀 TVへプッシュ',
+    uploadText: '.yaml / .yml 設定ファイルを選択',
+    btnPushFile: '🚀 設定ファイルをプッシュ',
+    pushing: 'プッシュ中...',
+    readingAndPushing: '読み込みとプッシュ中...',
+    errEmptyUrl: '先に購読リンクを入力してください',
+    successUrl: '✅ TVへプッシュしました！インポート中...',
+    successFile: '✅ 設定ファイルをTVへプッシュしました！',
+    errReadFile: '❌ ファイルの読み込みに失敗しました',
+    errPushFailed: '❌ プッシュ失敗：',
+    errCannotConnect: '❌ プッシュ失敗、TVに接続できません：',
+    langToggle: '中文'
+  },
+  ko: {
+    title: 'Angela Mihomo 설정 푸시',
+    subtitle: 'Android TV로 설정 푸시',
+    tabUrl: '구독 링크',
+    tabFile: '로컬 파일',
+    labelUrl: '구독 링크 (URL)',
+    placeholderUrl: 'Clash Meta 구독 링크를 여기에 붙여넣기 (https://...)',
+    labelName: '설정 이름(선택)',
+    placeholderName: '비워 두면 자동 인식',
+    btnPushUrl: '🚀 TV로 푸시',
+    uploadText: '.yaml / .yml 설정 파일 선택',
+    btnPushFile: '🚀 설정 파일 푸시',
+    pushing: '푸시 중...',
+    readingAndPushing: '읽는 중 및 푸시 중...',
+    errEmptyUrl: '먼저 구독 링크를 입력하세요',
+    successUrl: '✅ TV로 푸시했습니다! 가져오는 중...',
+    successFile: '✅ 설정 파일을 TV로 푸시했습니다!',
+    errReadFile: '❌ 파일 읽기에 실패했습니다',
+    errPushFailed: '❌ 푸시 실패: ',
+    errCannotConnect: '❌ 푸시 실패, TV에 연결할 수 없습니다: ',
+    langToggle: '中文'
+  },
+  ru: {
+    title: 'Отправка конфигурации Angela Mihomo',
+    subtitle: 'Отправить конфигурацию на Android TV',
+    tabUrl: 'Ссылка подписки',
+    tabFile: 'Локальный файл',
+    labelUrl: 'Ссылка подписки (URL)',
+    placeholderUrl: 'Вставьте ссылку подписки Clash Meta (https://...)',
+    labelName: 'Имя конфигурации (необязательно)',
+    placeholderName: 'Определится автоматически, если пусто',
+    btnPushUrl: '🚀 Отправить на ТВ',
+    uploadText: 'Нажмите, чтобы выбрать файл .yaml / .yml',
+    btnPushFile: '🚀 Отправить файл конфигурации',
+    pushing: 'Отправка...',
+    readingAndPushing: 'Чтение и отправка...',
+    errEmptyUrl: 'Сначала введите ссылку подписки',
+    successUrl: '✅ Успешно отправлено на ТВ! Импорт...',
+    successFile: '✅ Файл конфигурации успешно отправлен на ТВ!',
+    errReadFile: '❌ Не удалось прочитать файл',
+    errPushFailed: '❌ Ошибка отправки: ',
+    errCannotConnect: '❌ Ошибка отправки, нет соединения с ТВ: ',
+    langToggle: '中文'
   }
 };
 
-let currentLang = ${isZh ? "'zh'" : "'en'"};
+let currentLang = '$lang';
 
 function toggleLang() {
-  const next = currentLang === 'zh' ? 'en' : 'zh';
+  const order = ['zh', 'zh_TW', 'en', 'fa', 'ja', 'ko', 'ru'];
+  const next = order[(order.indexOf(currentLang) + 1) % order.length];
   try { localStorage.setItem('angelamihomo_tv_lang', next); } catch (_) {}
   applyLang(next);
 }
 
 function applyLang(lang) {
   currentLang = lang;
-  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  document.documentElement.lang = lang.replace('_', '-');
+  document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
   const t = I18N[lang];
   if (!t) return;
   document.title = t.title;

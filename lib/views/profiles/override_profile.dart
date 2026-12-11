@@ -24,30 +24,44 @@ class _OverrideProfileViewState extends State<OverrideProfileView> {
   final _controller = ScrollController();
   double _currentMaxWidth = 0;
   bool _initialized = false;
+  Object? _loadError;
 
   void _initState(WidgetRef ref) {
     if (_initialized) return;
     _initialized = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.afterRouteTransition(() async {
-        final rawConfig = await globalState.getProfileSnippet(
-          widget.profileId,
-          effective: true,
-        );
-        if (!mounted) return;
-        final snippet = ClashConfigSnippet.fromJson(rawConfig);
-        final overrideData = ref.read(
-          getProfileOverrideDataProvider(widget.profileId),
-        );
-        ref
-            .read(profileOverrideStateProvider.notifier)
-            .updateState(
-              (state) =>
-                  state.copyWith(snippet: snippet, overrideData: overrideData),
-            );
-      });
+      context.afterRouteTransition(() => _load(ref));
     });
+  }
+
+  /// T647 C3: three states — loading, visible failure with
+  /// retry, content. The old init had no try/catch and no
+  /// timeout: a failed snippet read left the page spinning
+  /// forever behind a switch that silently did nothing.
+  Future<void> _load(WidgetRef ref) async {
+    if (_loadError != null && mounted) {
+      setState(() => _loadError = null);
+    }
+    try {
+      final rawConfig = await globalState
+          .getProfileSnippet(widget.profileId, effective: true)
+          .withUiTimeout('getProfileSnippet');
+      if (!mounted) return;
+      final snippet = ClashConfigSnippet.fromJson(rawConfig);
+      final overrideData = ref.read(
+        getProfileOverrideDataProvider(widget.profileId),
+      );
+      ref
+          .read(profileOverrideStateProvider.notifier)
+          .updateState(
+            (state) =>
+                state.copyWith(snippet: snippet, overrideData: overrideData),
+          );
+    } on Object catch (e) {
+      commonPrint.error('override profile load failed: $e');
+      if (mounted) setState(() => _loadError = e);
+    }
   }
 
   @override
@@ -104,6 +118,10 @@ class _OverrideProfileViewState extends State<OverrideProfileView> {
           ),
         );
         if (!isInit) {
+          final error = _loadError;
+          if (error != null) {
+            return LoadErrorView(error: error, onRetry: () => _load(ref));
+          }
           return const Center(
             child: SyncedLoading(size: 40, child: CircularProgressIndicator()),
           );
@@ -253,8 +271,18 @@ class OverrideSwitch extends ConsumerWidget {
         (state) => state.overrideData?.enable,
       ),
     );
+    void toggle(bool value) {
+      ref.read(profileOverrideStateProvider.notifier).updateState((state) {
+        final data = state.overrideData;
+        if (data == null) return state;
+        return state.copyWith(overrideData: data.copyWith(enable: value));
+      });
+    }
+
+    // T647 M4/C3: card body tap toggles like the switch; until
+    // data is ready both are honestly disabled, not fake-live.
     return CommonCard(
-      onPressed: () {},
+      onPressed: enable == null ? null : () => toggle(!enable),
       type: CommonCardType.filled,
       radius: 18,
       child: ListItem.switchItem(
@@ -263,15 +291,7 @@ class OverrideSwitch extends ConsumerWidget {
         subtitle: Text(appLocalizations.enableOverrideDesc),
         delegate: SwitchDelegate(
           value: enable ?? false,
-          onChanged: (value) {
-            ref.read(profileOverrideStateProvider.notifier).updateState((
-              state,
-            ) {
-              final data = state.overrideData;
-              if (data == null) return state;
-              return state.copyWith(overrideData: data.copyWith(enable: value));
-            });
-          },
+          onChanged: enable == null ? null : toggle,
         ),
       ),
     );

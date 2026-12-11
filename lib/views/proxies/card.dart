@@ -18,7 +18,9 @@ final _proxyIconMatchersProvider = Provider.autoDispose<List<(RegExp, String)>>(
     for (final entry in iconMap.entries) {
       try {
         matchers.add((RegExp(entry.key), entry.value));
-      } catch (_) {}
+      } on Object catch (e) {
+        commonPrint.warn('invalid proxy icon pattern skipped: $e');
+      }
     }
     return matchers;
   },
@@ -116,7 +118,7 @@ class ProxyDelayText extends StatelessWidget {
           }
 
           final text = Text(
-            delay > 0 ? '$delay ms' : 'Timeout',
+            delay > 0 ? '$delay ms' : appLocalizations.timeoutLabel,
             style: context.textTheme.labelSmall?.copyWith(
               overflow: TextOverflow.ellipsis,
               fontWeight: FontWeight.w600,
@@ -237,18 +239,20 @@ class ProxyCard extends StatelessWidget {
     final maxLines = 2;
     return SizedBox(
       height: measure.bodyMediumHeight * maxLines,
-      child: EmojiText(
-        // T374: the card renders the node name itself, so it
-        // takes the one shared flag-collapse (T362) too — a
-        // name repeating its leading flag segment shows one
-        // flag here as on the pill and the connection rows.
-        collapseRepeatedLeadingFlag(proxy.name),
-        maxLines: maxLines,
-        overflow: TextOverflow.ellipsis,
-        // #015: the selected row's name takes weight; unselected
-        // rows stay at the regular weight.
-        style: context.textTheme.bodyMedium?.copyWith(
-          fontWeight: isSelected ? FontWeight.w600 : null,
+      child: TooltipText(
+        text: EmojiText(
+          // T374: the card renders the node name itself, so it
+          // takes the one shared flag-collapse (T362) too — a
+          // name repeating its leading flag segment shows one
+          // flag here as on the pill and the connection rows.
+          collapseRepeatedLeadingFlag(proxy.name),
+          maxLines: maxLines,
+          overflow: TextOverflow.ellipsis,
+          // #015: the selected row's name takes weight; unselected
+          // rows stay at the regular weight.
+          style: context.textTheme.bodyMedium?.copyWith(
+            fontWeight: isSelected ? FontWeight.w600 : null,
+          ),
         ),
       ),
     );

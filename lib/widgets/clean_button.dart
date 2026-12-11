@@ -43,7 +43,7 @@ class _CleanButtonState extends State<CleanButton>
       // T647 M11: no artificial minimum spin — done means done.
       message = await onClean();
     } catch (e) {
-      globalState.showNotifier(e.toString());
+      globalState.showNotifier(failureNoticeOf(e), kind: ToastKind.error);
       if (!mounted) return;
       _spin.stop();
       setState(() => _phase = _CleanPhase.idle);

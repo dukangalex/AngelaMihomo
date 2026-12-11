@@ -847,11 +847,13 @@ class ProfileItem extends StatelessWidget {
           return Row(
             children: [
               Flexible(
-                child: EmojiText(
-                  name,
-                  style: nameStyle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                child: TooltipText(
+                  text: EmojiText(
+                    name,
+                    style: nameStyle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ),
               for (final badge in badges) ...[const SizedBox(width: 8), badge],
@@ -862,11 +864,15 @@ class ProfileItem extends StatelessWidget {
                   style: context.textTheme.labelMedium?.toLightFor(context),
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  subtitleText,
-                  style: subtitleStyle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                Flexible(
+                  child: TooltipText(
+                    text: Text(
+                      subtitleText,
+                      style: subtitleStyle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                 ),
               ],
             ],
@@ -2031,11 +2037,13 @@ class ProfileItem extends StatelessWidget {
                       Row(
                         children: [
                           Flexible(
-                            child: EmojiText(
-                              name,
-                              style: nameStyle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                            child: TooltipText(
+                              text: EmojiText(
+                                name,
+                                style: nameStyle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                           ),
                           for (final badge in badges) ...[
@@ -2058,12 +2066,16 @@ class ProfileItem extends StatelessWidget {
                 const SizedBox(width: 12),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 96),
-                  child: Text(
-                    daysText,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.right,
-                    style: daysStyle,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      daysText,
+                      maxLines: 1,
+                      softWrap: false,
+                      textAlign: TextAlign.right,
+                      style: daysStyle,
+                    ),
                   ),
                 ),
                 trailing,

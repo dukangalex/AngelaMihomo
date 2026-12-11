@@ -225,7 +225,9 @@ class _SpeedTestPageState extends ConsumerState<SpeedTestPage>
           return addr.address;
         }
       }
-    } catch (_) {}
+    } on Object catch (e) {
+      commonPrint.warn('speed test DNS fallback failed: $e');
+    }
     return null;
   }
 
@@ -1342,7 +1344,10 @@ class _PhaseDot extends StatelessWidget {
           duration: const Duration(milliseconds: 300),
           style: (context.textTheme.labelSmall ?? const TextStyle()).copyWith(
             color: color,
-            fontSize: (context.textTheme.labelSmall?.fontSize ?? StarRailType.microLabelSize) * scale,
+            fontSize:
+                (context.textTheme.labelSmall?.fontSize ??
+                    StarRailType.microLabelSize) *
+                scale,
             fontWeight: active ? FontWeight.w600 : FontWeight.w400,
           ),
           child: Text(label),
@@ -1469,9 +1474,7 @@ class _SpeedTile extends StatelessWidget {
         // T546 D8: the inactive tile is a page surface, so it
         // takes the porcelain content tier — it shipped as an
         // opaque scheme slab among translucent surfaces.
-        color: active
-            ? color.withValues(alpha: 0.12)
-            : contentFillFor(context),
+        color: active ? color.withValues(alpha: 0.12) : contentFillFor(context),
         borderRadius: BorderRadius.circular(13 * scale),
         border: active
             ? Border.all(
@@ -2626,9 +2629,7 @@ class _QuickOutboundCard extends StatelessWidget {
                 ),
               ),
               child: InkWell(
-                borderRadius: BorderRadius.circular(
-                  StarRailRadius.groupedCard,
-                ),
+                borderRadius: BorderRadius.circular(StarRailRadius.groupedCard),
                 onTap: onTap,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -2772,9 +2773,7 @@ class _OutboundGroupCard extends ConsumerWidget {
                 ),
               ),
               child: InkWell(
-                borderRadius: BorderRadius.circular(
-                  StarRailRadius.groupedCard,
-                ),
+                borderRadius: BorderRadius.circular(StarRailRadius.groupedCard),
                 onTap: onToggle,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -2987,9 +2986,7 @@ class _OutboundProxyCard extends StatelessWidget {
                 ),
               ),
               child: InkWell(
-                borderRadius: BorderRadius.circular(
-                  StarRailRadius.groupedCard,
-                ),
+                borderRadius: BorderRadius.circular(StarRailRadius.groupedCard),
                 onTap: onTap,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(

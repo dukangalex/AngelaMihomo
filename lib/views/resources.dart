@@ -396,7 +396,7 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
     if (newUrl != null && newUrl != url && mounted) {
       try {
         if (!newUrl.isHttpUrl) {
-          throw 'Invalid url';
+          throw appLocalizations.invalidUrl;
         }
         ref.read(patchClashConfigProvider.notifier).updateState((state) {
           final geoXUrl = switch (geoItem.key) {
@@ -412,16 +412,22 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
       } catch (e) {
         globalState.showMessage(
           title: geoItem.label,
-          message: TextSpan(text: e.toString()),
+          message: TextSpan(text: failureNoticeOf(e)),
           cancelable: false,
         );
       }
     }
   }
 
-  Future<FileInfo> _getGeoFileLastModified(String fileName) async {
+  // T647 M1/m6: memoized (not recreated in build) and a missing
+  // file is an explicit 'not downloaded' state, not a throw
+  // swallowed into a permanently blank subtitle.
+  Future<FileInfo?>? _geoInfoFuture;
+
+  Future<FileInfo?> _getGeoFileLastModified(String fileName) async {
     final homePath = await appPath.homeDirPath;
     final file = File(join(homePath, fileName));
+    if (!await file.exists()) return null;
     final lastModified = await file.lastModified();
     final size = await file.length();
     return FileInfo(size: size, lastModified: lastModified);
@@ -474,7 +480,7 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
       next,
     ) {
       if (prev == true && next == false && mounted) {
-        setState(() {});
+        setState(() => _geoInfoFuture = null);
       }
     });
 
@@ -502,20 +508,33 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 6),
-                FutureBuilder<FileInfo>(
-                  future: _getGeoFileLastModified(geoItem.fileName),
+                FutureBuilder<FileInfo?>(
+                  future: _geoInfoFuture ??= _getGeoFileLastModified(
+                    geoItem.fileName,
+                  ).withUiTimeout('geoFileInfo'),
                   builder: (_, snapshot) {
                     final height = globalState.measure.bodyMediumHeight;
+                    if (snapshot.hasError) {
+                      return LoadErrorView(
+                        compact: true,
+                        error: snapshot.error,
+                        onRetry: () => setState(() => _geoInfoFuture = null),
+                      );
+                    }
+                    if (snapshot.connectionState != ConnectionState.done) {
+                      return SizedBox(width: height, height: height);
+                    }
+                    final info = snapshot.data;
                     return SizedBox(
                       height: height,
-                      child: snapshot.data == null
-                          ? SizedBox(width: height, height: height)
-                          : Text(
-                              isBundleMRS
-                                  ? '${TrafficValue(value: snapshot.data!.size).show}  ·  Bundled'
-                                  : snapshot.data!.desc,
-                              style: context.textTheme.bodyMedium,
-                            ),
+                      child: Text(
+                        info == null
+                            ? appLocalizations.geoDataNotDownloaded
+                            : isBundleMRS
+                            ? '${TrafficValue(value: info.size).show}  ·  ${appLocalizations.resourceBundled}'
+                            : info.desc,
+                        style: context.textTheme.bodyMedium,
+                      ),
                     );
                   },
                 ),
@@ -673,14 +692,14 @@ class _CityDataListItemState extends ConsumerState<CityDataListItem> {
         return;
       }
       if (!newUrl.isHttpUrl) {
-        throw 'Invalid url';
+        throw appLocalizations.invalidUrl;
       }
       await service.setCustomSourceUrl(newUrl);
       if (mounted) await _handleSync();
     } catch (e) {
       globalState.showMessage(
         title: appLocalizations.geoData,
-        message: TextSpan(text: e.toString()),
+        message: TextSpan(text: failureNoticeOf(e)),
         cancelable: false,
       );
     }
@@ -772,10 +791,17 @@ class _CityDataListItemState extends ConsumerState<CityDataListItem> {
         children: [
           const SizedBox(height: 6),
           FutureBuilder<(GeoDataMeta?, FileInfo?, String?, String?)>(
-            future: _loadFuture ??= _load(),
+            future: _loadFuture ??= _load().withUiTimeout('cityGeoLoad'),
             builder: (_, snapshot) {
               final height = globalState.measure.bodyMediumHeight;
               final data = snapshot.data;
+              if (snapshot.hasError) {
+                return LoadErrorView(
+                  compact: true,
+                  error: snapshot.error,
+                  onRetry: () => setState(() => _loadFuture = null),
+                );
+              }
               if (snapshot.connectionState != ConnectionState.done ||
                   data == null) {
                 return SizedBox(width: height, height: height);
@@ -983,8 +1009,24 @@ class DataAutoUpdateListItem extends ConsumerWidget {
 /// the bundled one, otherwise the bundled asset), when the channel
 /// copy last landed, and the last check's outcome — a failure is
 /// shown with its recorded reason, never hidden.
-class ManagedScriptChannelListItem extends StatelessWidget {
+class ManagedScriptChannelListItem extends StatefulWidget {
   const ManagedScriptChannelListItem({super.key});
+
+  @override
+  State<ManagedScriptChannelListItem> createState() =>
+      _ManagedScriptChannelListItemState();
+}
+
+class _ManagedScriptChannelListItemState
+    extends State<ManagedScriptChannelListItem> {
+  Future<
+    ({
+      ManagedScriptChannelStatus status,
+      String? bundledVersion,
+      String? effectiveVersion,
+    })
+  >?
+  _loadFuture;
 
   Future<
     ({
@@ -1016,10 +1058,19 @@ class ManagedScriptChannelListItem extends StatelessWidget {
               String? effectiveVersion,
             })
           >(
-            future: _load(),
+            future: _loadFuture ??= _load().withUiTimeout(
+              'managedScriptStatus',
+            ),
             builder: (_, snapshot) {
               final height = globalState.measure.bodyMediumHeight;
               final data = snapshot.data;
+              if (snapshot.hasError) {
+                return LoadErrorView(
+                  compact: true,
+                  error: snapshot.error,
+                  onRetry: () => setState(() => _loadFuture = null),
+                );
+              }
               if (snapshot.connectionState != ConnectionState.done ||
                   data == null) {
                 return SizedBox(width: height, height: height);
@@ -1039,7 +1090,9 @@ class ManagedScriptChannelListItem extends StatelessWidget {
                     child: Text(
                       [
                         if (effective != null) 'v$effective',
-                        fromChannel ? 'Channel' : 'Bundled',
+                        fromChannel
+                            ? appLocalizations.resourceChannel
+                            : appLocalizations.resourceBundled,
                         if (status.updatedAt != null)
                           status.updatedAt!.lastUpdateTimeDesc,
                       ].join('  ·  '),
@@ -1076,8 +1129,15 @@ class ManagedScriptChannelListItem extends StatelessWidget {
 /// and the downloaded .mrs rule files were last verified against
 /// the data repository's signed manifests, and states failures
 /// with their recorded reason, never hidden.
-class DataIntegrityListItem extends StatelessWidget {
+class DataIntegrityListItem extends StatefulWidget {
   const DataIntegrityListItem({super.key});
+
+  @override
+  State<DataIntegrityListItem> createState() => _DataIntegrityListItemState();
+}
+
+class _DataIntegrityListItemState extends State<DataIntegrityListItem> {
+  Future<DataIntegrityStatus>? _statusFuture;
 
   @override
   Widget build(BuildContext context) {
@@ -1089,10 +1149,19 @@ class DataIntegrityListItem extends StatelessWidget {
         children: [
           const SizedBox(height: 6),
           FutureBuilder<DataIntegrityStatus>(
-            future: DataIntegrityService().currentStatus(),
+            future: _statusFuture ??= DataIntegrityService()
+                .currentStatus()
+                .withUiTimeout('dataIntegrityStatus'),
             builder: (_, snapshot) {
               final height = globalState.measure.bodyMediumHeight;
               final status = snapshot.data;
+              if (snapshot.hasError) {
+                return LoadErrorView(
+                  compact: true,
+                  error: snapshot.error,
+                  onRetry: () => setState(() => _statusFuture = null),
+                );
+              }
               if (snapshot.connectionState != ConnectionState.done ||
                   status == null) {
                 return SizedBox(width: height, height: height);
@@ -1108,11 +1177,16 @@ class DataIntegrityListItem extends StatelessWidget {
                       [
                         if (status.checkedAt != null)
                           status.checkedAt!.lastUpdateTimeDesc,
-                        if (status.bundleOk == true) 'Bundle verified',
+                        if (status.bundleOk == true)
+                          appLocalizations.bundleVerified,
                         if (status.rulesetChecked > 0 ||
                             status.rulesetRemoved > 0)
-                          'Rules ${status.rulesetChecked} checked'
-                              '${status.rulesetRemoved > 0 ? ' · ${status.rulesetRemoved} removed' : ''}',
+                          appLocalizations.rulesCheckedCount(
+                                status.rulesetChecked,
+                              ) +
+                              (status.rulesetRemoved > 0
+                                  ? ' · ${appLocalizations.rulesRemovedCount(status.rulesetRemoved)}'
+                                  : ''),
                       ].join('  ·  '),
                       style: context.textTheme.bodyMedium,
                     ),

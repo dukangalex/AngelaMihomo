@@ -329,7 +329,7 @@ class CurrentStarRow extends ConsumerWidget {
     final delayText = switch (delay) {
       null => '—',
       0 => '···',
-      < 0 => 'Timeout',
+      < 0 => appLocalizations.timeoutLabel,
       _ => '$delay ms',
     };
     return CommonCard(

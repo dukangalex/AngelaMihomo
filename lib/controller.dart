@@ -3318,31 +3318,53 @@ class AppController {
     }).toList();
 
     if (validFiles.isEmpty) {
+      // T647 M5: everything was filtered out — say so.
+      globalState.showNotifier(
+        appLocalizations.noImportableFiles,
+        kind: ToastKind.error,
+      );
       return;
     }
 
     _ref.read(loadingProvider.notifier).value = true;
     int successCount = 0;
+    int skippedCount = platformFiles.length - validFiles.length;
     try {
       for (final platformFile in validFiles) {
         try {
           final bytes = await platformFile.readAsBytes();
-          if (bytes.isEmpty) continue;
+          if (bytes.isEmpty) {
+            skippedCount++;
+            continue;
+          }
           final profile = await Profile.normal(
             label: platformFile.name,
           ).saveFile(bytes);
           await addProfile(profile);
           successCount++;
         } on Object catch (e) {
+          skippedCount++;
           if (!context.mounted) break;
           await globalState.showMessage(
             title: '${platformFile.name} (${appLocalizations.add})',
-            message: TextSpan(text: e.formatError),
+            message: TextSpan(text: failureNoticeOf(e)),
             cancelable: false,
           );
         }
       }
 
+      // T647 M5: zero successes / partial skips are reported,
+      // never a silent return to the same screen.
+      if (successCount == 0) {
+        globalState.showNotifier(
+          appLocalizations.noImportableFiles,
+          kind: ToastKind.error,
+        );
+      } else if (skippedCount > 0) {
+        globalState.showNotifier(
+          appLocalizations.nodeImportResultDesc(successCount, skippedCount),
+        );
+      }
       if (successCount > 0) {
         globalState.navigatorKey.currentState?.popUntil(
           (route) => route.isFirst,
@@ -4497,12 +4519,22 @@ class AppController {
     String? title,
     bool needLoading = false,
     bool silence = true,
+    Duration? timeout,
   }) async {
     try {
       if (needLoading) {
         _ref.read(loadingProvider.notifier).value = true;
       }
-      final res = await futureFunction();
+      // T647 C2: loading callers pass the shared UI budget so a
+      // hung channel/JS extraction becomes a visible timeout
+      // failure (failureNoticeOf localises it) with the sheet
+      // closing instead of spinning forever. Long operations
+      // (downloads) simply do not pass a timeout.
+      final res = timeout == null
+          ? await futureFunction()
+          : await Future.sync(
+              futureFunction,
+            ).withTimeout(timeout: timeout, functionName: title ?? 'safeRun');
       return res;
     } on Object catch (e) {
       commonPrint.error(e.formatErrorLog);
