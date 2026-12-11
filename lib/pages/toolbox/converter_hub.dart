@@ -247,7 +247,7 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
       if (!mounted) return;
       setState(() {
         _converting = false;
-        _error = e.formatError;
+        _error = failureNoticeOf(e);
       });
     }
   }

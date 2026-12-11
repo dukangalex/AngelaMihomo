@@ -51,7 +51,8 @@ class CommonChip extends StatelessWidget {
       labelPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 4),
       clipBehavior: Clip.antiAlias,
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      onDeleted: onPressed ?? () {},
+      // T647 m5: no callback = no delete cross, not a dead one.
+      onDeleted: onPressed,
       labelStyle: labelStyle,
       label: EmojiText(label),
     );

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:angelamihomo/common/app_localizations.dart';
 import 'package:angelamihomo/common/profile_chain.dart';
 import 'package:angelamihomo/common/string.dart';
@@ -164,6 +166,9 @@ String redactedReasonOf(Object error) => redactSensitiveText(error.formatError);
 /// redacted reason, or a dedicated notice when the failure class has
 /// one (stale chain selection, missing rule-set).
 String failureNoticeOf(Object error) {
+  // T647 C2: a UI load that hit its timeout budget reads as a
+  // timeout with a remedy, not raw English '... timeout'.
+  if (error is TimeoutException) return appLocalizations.loadingTimedOut;
   final dedicated =
       tunStartFailureNoticeOf(error) ??
       chainStaleNoticeOf(error) ??
@@ -310,6 +315,9 @@ FailureNoticeParts coreErrorNoticeParts(String payload) {
 /// remedy), otherwise a plain "cause unidentified" summary with the
 /// redacted original attached as detail — never the raw text alone.
 FailureNoticeParts failureNoticePartsOf(Object error) {
+  if (error is TimeoutException) {
+    return FailureNoticeParts(appLocalizations.loadingTimedOut);
+  }
   final dedicated =
       tunStartFailureNoticeOf(error) ??
       chainStaleNoticeOf(error) ??

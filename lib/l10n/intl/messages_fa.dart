@@ -46,7 +46,7 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m11(label) =>
       "این پروفایل بخشی از «${label}» است. با حذف آن، از اشتراک ادغام‌شده خارج می‌شود.";
 
-  static String m12(label) => "آیا از حذف موارد انتخاب شده اطمینان دارید؟";
+  static String m12(label) => "آیا از حذف ${label} انتخاب‌شده اطمینان دارید؟";
 
   static String m13(label) => "آیا از حذف ${label} اطمینان دارید؟";
 
@@ -240,42 +240,46 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m95(name) =>
       "بارگذاری انجام نشد: نمایه به مجموعه‌قواعد «${name}» ارجاع می‌دهد، اما پیکربندی نهایی این مجموعه‌قواعد را ندارد و هسته نمی‌تواند آن را بارگذاری کند. راه‌حل: ① اگر این ارجاع در خود اشتراک است، از ارائه‌دهنده پیکربندی کاملی بخواهید که بخش rule-providers را کامل داشته باشد، یا نمایهٔ کامل دیگری وارد کنید؛ ② ممکن است ارجاعی باقی‌مانده در تنظیمات DNS باشد — به «بیشتر → تنظیمات هسته → DNS» بروید، fake-ip-filter و nameserver-policy را بررسی کنید، 항목‌های دارای «${name}» را حذف کنید و دوباره تلاش کنید.";
 
-  static String m96(count) => "${count} مورد انتخاب شده";
+  static String m96(count) => "قوانین بررسی‌شده: ${count}";
 
-  static String m97(reason) =>
+  static String m97(count) => "${count} مورد حذف شد";
+
+  static String m98(count) => "${count} مورد انتخاب شده";
+
+  static String m99(reason) =>
       "شروع یا توقف سرویس انجام نشد. دلیل: ${reason}. راه‌حل: اگر در دلیل آمده دریچه (پورت) در حال استفاده است، برنامهٔ پروکسی دیگری را که از آن دریچه استفاده می‌کند ببندید یا در «بیشتر → تنظیمات هسته → عمومی» دریچهٔ دیگری انتخاب کنید؛ اگر دلیل مربوط به نمایه است، به نمایه‌ای بروید که بدون خطا وارد می‌شود؛ اگر باز هم نشد، برنامه را کاملاً ببندید و دوباره باز کنید.";
 
-  static String m98(count) =>
+  static String m100(count) =>
       "حالت چندرشته از ${count} اتصال موازی برای اشباع پهنای باند استفاده می‌کند";
 
-  static String m99(provider) =>
+  static String m101(provider) =>
       "ممکن است خروجی تست سرعت ${provider} را مسدود کند. منبع تست یا خروجی را تغییر دهید.";
 
-  static String m100(protocol, fallback) =>
+  static String m102(protocol, fallback) =>
       "${protocol} در دسترس نیست، به ${fallback} بازگشت";
 
-  static String m101(count) => "${count} اتصال";
+  static String m103(count) => "${count} اتصال";
 
-  static String m102(provider) => "تغییر به ${provider}";
+  static String m104(provider) => "تغییر به ${provider}";
 
-  static String m103(error) =>
+  static String m105(error) =>
       "نتوانستیم تأیید کنیم این تنظیمات روی پروفایل کنونی اعمال شده‌اند: ${error}";
 
-  static String m104(reason) =>
+  static String m106(reason) =>
       "دانلود به‌روزرسانی ناموفق بود. دلیل: ${reason}. چه باید کرد: شبکه را بررسی کنید و از بخش بررسی به‌روزرسانی دوباره تلاش کنید؛ اگر باز هم نشد، بسته را از صفحه انتشار GitHub دانلود کنید.";
 
-  static String m105(reason) =>
+  static String m107(reason) =>
       "نصب‌کننده اجرا نشد. دلیل: ${reason}. چه باید کرد: فایل دانلودشده را خودتان از پوشه حافظه پنهان برنامه باز کنید، یا بسته را از صفحه انتشار GitHub دانلود و دستی نصب کنید.";
 
-  static String m106(success, failed) =>
+  static String m108(success, failed) =>
       "به‌روزرسانی تمام شد: ${success} موفق، ${failed} ناموفق";
 
-  static String m107(changed, verified, failed) =>
+  static String m109(changed, verified, failed) =>
       "به‌روزرسانی تمام شد: ${changed} به‌روز، ${verified} بررسی‌شده به‌روز، ${failed} ناموفق";
 
-  static String m108(label) => "${label} باید یک URL معتبر باشد";
+  static String m110(label) => "${label} باید یک URL معتبر باشد";
 
-  static String m109(count) => "${Intl.plural(count, other: 'سال')}";
+  static String m111(count) => "${Intl.plural(count, other: 'سال')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -443,6 +447,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "برای هر برنامه جداگانه مشخص کنید از پروکسی رد شود یا مستقیم وصل شود",
     ),
     "appDesc": MessageLookupByLibrary.simpleMessage("تنظیمات مربوط به برنامه"),
+    "appearancePreview": MessageLookupByLibrary.simpleMessage("پیش‌نمایش ظاهر"),
     "application": MessageLookupByLibrary.simpleMessage("برنامه"),
     "applicationDesc": MessageLookupByLibrary.simpleMessage(
       "مدیریت تنظیمات برنامه",
@@ -610,6 +615,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "bundleProxies": m6,
     "bundleReportDesc": m7,
     "bundleSummary": m8,
+    "bundleVerified": MessageLookupByLibrary.simpleMessage("بسته تأیید شد"),
     "bundledRuleSetsRestored": MessageLookupByLibrary.simpleMessage(
       "برخی فایل‌های قوانین همراه برنامه با بستهٔ امضاشده مطابقت نداشتند — محتوای آن‌ها با نسخهٔ تأییدشدهٔ داخل بسته متفاوت بود، احتمالاً به‌دلیل خرابی فایل یا دست‌کاری — بنابراین از بسته بازیابی شدند و نسخه‌های تأییدنشده استفاده نشدند. نیازی به هیچ اقدامی نیست: این محافظت به‌صورت خودکار انجام می‌شود. اگر این اتفاق تکرار شد، برنامه را از نسخهٔ رسمی دوباره نصب کنید.",
     ),
@@ -873,57 +879,59 @@ class MessageLookup extends MessageLookupByLibrary {
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "رمز عبور دسترسی به RESTful API",
     ),
-    "converterConverting": MessageLookupByLibrary.simpleMessage("Converting…"),
+    "converterConverting": MessageLookupByLibrary.simpleMessage(
+      "در حال تبدیل…",
+    ),
     "converterDesc": MessageLookupByLibrary.simpleMessage(
-      "Convert subscriptions into ready-to-use configs right on this device — no account, no token, no server in between.",
+      "اشتراک‌ها را همین روی این دستگاه به پیکربندی آماده تبدیل کنید — بدون حساب، بدون توکن، بدون سرور واسطه.",
     ),
     "converterDescShort": MessageLookupByLibrary.simpleMessage(
-      "Convert subscriptions on this device",
+      "تبدیل اشتراک روی این دستگاه",
     ),
     "converterErrFetchFailed": MessageLookupByLibrary.simpleMessage(
-      "The subscription address could not be opened. Check the network connection and the address, then try again.",
+      "نشانی اشتراک باز نشد. اتصال شبکه و نشانی را بررسی کنید و دوباره تلاش کنید.",
     ),
     "converterErrNoNodes": MessageLookupByLibrary.simpleMessage(
-      "No usable nodes were found. Check that the sources are valid subscriptions and that the links are complete.",
+      "گره قابل استفاده‌ای پیدا نشد. بررسی کنید منابع اشتراک معتبر باشند و پیوندها کامل باشند.",
     ),
     "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
       "حداقل یک پیوند اشتراک مبدأ وارد کنید.",
     ),
     "converterErrTooBig": MessageLookupByLibrary.simpleMessage(
-      "The subscription content is too large to convert on this device (limits: 32 MB per source, 64 MB in total). Remove some sources and try again.",
+      "محتوای اشتراک برای تبدیل روی این دستگاه بیش از حد بزرگ است (حد: ۳۲ مگابایت برای هر منبع، ۶۴ مگابایت در مجموع). برخی منابع را حذف کنید و دوباره تلاش کنید.",
     ),
     "converterErrTooManyNodes": MessageLookupByLibrary.simpleMessage(
-      "Too many nodes (over 20,000). Split the sources and convert them separately.",
+      "گره‌ها بیش از حد زیادند (بیش از ۲۰۰۰۰). منابع را جدا کنید و جداگانه تبدیل کنید.",
     ),
     "converterErrUnrecognized": MessageLookupByLibrary.simpleMessage(
-      "This content could not be recognized as a subscription. Paste a subscription link, a Clash or sing-box document, or node links.",
+      "این محتوا به‌عنوان اشتراک شناسایی نشد. پیوند اشتراک، سند Clash یا sing-box، یا پیوند گره‌ها را بچسبانید.",
     ),
     "converterExpireLabel": MessageLookupByLibrary.simpleMessage(
-      "Expiry date (optional)",
+      "تاریخ انقضا (اختیاری)",
     ),
     "converterGuideChainBody": MessageLookupByLibrary.simpleMessage(
-      "Earlier converter setups built chained configs (entry subscription → exit subscription) on a server. In this app, chaining is a native feature instead: import the subscriptions normally, then set up the chain in the app\'s chain settings — the landing group, entry and exit are chosen there and applied by the core directly. Converted subscriptions work with chains exactly like any other subscription.",
+      "راه‌اندازی‌های قدیمی مبدل پیکربندی‌های زنجیره‌ای (اشتراک ورودی ← اشتراک خروجی) را روی سرور می‌ساختند. در این برنامه زنجیره‌سازی قابلیتی بومی است: اشتراک‌ها را معمولی وارد کنید، سپس زنجیره را در تنظیمات زنجیره برنامه بسازید — گروه فرود، ورودی و خروجی آنجا انتخاب و مستقیم توسط هسته اعمال می‌شوند. اشتراک‌های تبدیل‌شده دقیقاً مثل هر اشتراک دیگری با زنجیره‌ها کار می‌کنند.",
     ),
     "converterGuideChainTitle": MessageLookupByLibrary.simpleMessage(
-      "About chains",
+      "درباره زنجیره‌ها",
     ),
     "converterGuideDataBody": MessageLookupByLibrary.simpleMessage(
-      "Everything happens on this device. The sources you paste, the nodes they contain and the converted config never leave the device, except for one thing: fetching your own subscription addresses, which is the same request any subscription update makes. No account, no token and no third-party service is involved, and nothing about your subscriptions is sent to the developer. The imported subscription stores its sources on the device so updates can re-convert locally; delete the subscription and its sources go with it.",
+      "همه‌چیز روی همین دستگاه رخ می‌دهد. منابعی که می‌چسبانید، گره‌هایشان و پیکربندی تبدیل‌شده هرگز دستگاه را ترک نمی‌کنند، جز یک مورد: گرفتن نشانی‌های اشتراک خودتان، که همان درخواستی است که هر به‌روزرسانی اشتراک می‌فرستد. هیچ حساب، توکن یا سرویس شخص ثالثی در کار نیست و هیچ اطلاعاتی درباره اشتراک‌هایتان برای توسعه‌دهنده فرستاده نمی‌شود. اشتراک واردشده منابعش را روی دستگاه نگه می‌دارد تا به‌روزرسانی‌ها محلی دوباره تبدیل شوند؛ اشتراک را حذف کنید تا منابعش هم حذف شوند.",
     ),
     "converterGuideDataTitle": MessageLookupByLibrary.simpleMessage(
-      "Privacy & your data",
+      "حریم خصوصی و داده‌های شما",
     ),
     "converterGuideErrorsBody": MessageLookupByLibrary.simpleMessage(
-      "No usable nodes: every source failed to produce a node — the links may be incomplete, the subscriptions empty or expired, or in a format the converter does not read. Try opening a source link in a browser to check it answers.\\nAddress could not be opened: the device could not fetch a subscription at all. Check the network (the app fetches through the same guarded path as subscription downloads) and the address itself.\\nA source that answers with an error page is skipped after several tries with different client identities; if at least one source yields nodes, the conversion still succeeds with those.\\nConverted config rejected by the app: report the source to its provider — the converter only emits configs in the standard layout, so a rejection usually means the source itself was malformed.",
+      "گره قابل استفاده‌ای نیست: هیچ منبعی گرهی تولید نکرد — پیوندها شاید ناقص‌اند، اشتراک‌ها خالی یا منقضی‌اند، یا قالبشان خوانده نمی‌شود. پیوند منبع را در مرورگر باز کنید تا پاسخش را بررسی کنید.\nنشانی باز نشد: دستگاه اصلاً نتوانست اشتراک را بگیرد. شبکه (برنامه از همان مسیر محافظت‌شده دانلود اشتراک استفاده می‌کند) و خود نشانی را بررسی کنید.\nمنبعی که صفحه خطا برمی‌گرداند پس از چند تلاش با هویت‌های مختلف مشتری رد می‌شود؛ اگر دست‌کم یک منبع گره بدهد، تبدیل با همان‌ها موفق می‌شود.\nپیکربندی تبدیل‌شده توسط برنامه رد شد: منبع را به ارائه‌دهنده‌اش گزارش کنید — مبدل فقط پیکربندی با چیدمان استاندارد می‌سازد، پس رد شدن معمولاً یعنی خود منبع خراب بوده است.",
     ),
     "converterGuideErrorsTitle": MessageLookupByLibrary.simpleMessage(
       "وقتی چیزی خراب می‌شود",
     ),
     "converterGuideImportBody": MessageLookupByLibrary.simpleMessage(
-      "Fill in the sources — subscription links or individual node links, one per line (the | separator also works). Several sources merge into a single config. Or tap “Use an existing subscription” to start from a subscription already in the app. Give it a name if you like, then tap Convert & import. Supported inputs: subscription URLs (Clash YAML, sing-box JSON, base64 lists and proxy-provider documents are all detected automatically) and direct node links (Shadowsocks, VMess, VLESS, Trojan, Hysteria2, TUIC, AnyTLS and HTTP(S) proxy endpoints). The converted config carries the standard layout: region groups that pick automatically, service groups, the rule sets, and the default proxy leading with automatic selection.",
+      "منابع را وارد کنید — پیوندهای اشتراک یا پیوند تک‌گره‌ها، هر کدام در یک خط (جداکننده | هم کار می‌کند). چند منبع در یک پیکربندی ادغام می‌شوند. یا «استفاده از اشتراک موجود» را بزنید تا از اشتراکی که در برنامه دارید شروع کنید. اگر خواستید نامی بدهید و سپس «تبدیل و وارد کردن» را بزنید. ورودی‌های پشتیبانی‌شده: نشانی اشتراک (YAML کلش، JSON سینگ‌باکس، فهرست‌های base64 و اسناد proxy-provider به‌طور خودکار شناسایی می‌شوند) و پیوند مستقیم گره‌ها (Shadowsocks، VMess، VLESS، Trojan، Hysteria2، TUIC، AnyTLS و نقاط پایانی پروکسی HTTP(S)). پیکربندی تبدیل‌شده چیدمان استاندارد را دارد: گروه‌های منطقه‌ای با انتخاب خودکار، گروه‌های سرویس، مجموعه‌های قانون و پروکسی پیش‌فرض با انتخاب خودکار در ابتدا.",
     ),
     "converterGuideImportTitle": MessageLookupByLibrary.simpleMessage(
-      "Convert & import",
+      "تبدیل و وارد کردن",
     ),
     "converterGuideRemovedBody": MessageLookupByLibrary.simpleMessage(
       "در نسخه‌های قبلی می‌توانستید مبدل را با یک کلیک در حساب Cloudflare خودتان مستقر کنید. این قابلیت حذف شده است: تبدیل اکنون به‌طور کامل روی همین دستگاه انجام می‌شود — بدون حساب و بدون توکن، و هیچ داده‌ای جز واکشی اشتراک‌های خودتان به جایی ارسال نمی‌شود. اگر با نسخه‌ای قبلی مبدلی مستقر کرده‌اید، آن مبدل همچنان در حساب Cloudflare خودتان کار می‌کند اما این برنامه دیگر به آن متصل نمی‌شود. می‌توانید نشانی آن را در برنامه‌های دیگر استفاده کنید یا آن را از داشبورد Cloudflare حذف کنید: Workers & Pages ← subscription-chain-converter ← تنظیمات ← حذف. تبدیل محلی تغییری نکرده است.",
@@ -933,13 +941,13 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "converterGuideTitle": MessageLookupByLibrary.simpleMessage("راهنمای مبدل"),
     "converterGuideUsageBody": MessageLookupByLibrary.simpleMessage(
-      "When a source subscription reports its own usage, the converter adds the reports of all sources together (the earliest expiry wins) and shows them on the imported subscription. The three optional fields are only fallbacks for sources that report nothing: total traffic (a plain number means GB; units like 1.5TB or 500GB work too), used traffic, and an expiry date (YYYY-MM-DD, taken as the end of that day, Beijing time). Leave them empty unless a source shows no usage and you want it displayed.",
+      "وقتی اشتراک منبع مصرف خودش را گزارش می‌کند، مبدل گزارش همه منابع را با هم جمع می‌کند (زودترین انقضا ملاک است) و روی اشتراک واردشده نشان می‌دهد. سه فیلد اختیاری فقط جایگزین منابعی‌اند که چیزی گزارش نمی‌کنند: حجم کل ترافیک (عدد ساده یعنی گیگابایت؛ واحدهایی مثل 1.5TB یا 500GB هم کار می‌کنند)، ترافیک مصرف‌شده و تاریخ انقضا (YYYY-MM-DD، پایان همان روز به وقت پکن). مگر اینکه منبعی مصرف نشان ندهد و بخواهید نمایش داده شود، خالی بگذارید.",
     ),
     "converterGuideUsageTitle": MessageLookupByLibrary.simpleMessage(
-      "Traffic & expiry",
+      "ترافیک و انقضا",
     ),
     "converterGuideWhatBody": MessageLookupByLibrary.simpleMessage(
-      "Some subscriptions need converting before this app can use them: formats differ, nodes need grouping, and traffic and expiry info has to be carried over. This converter runs entirely on this device — the same conversion the standalone converter service performs, done locally. There is no account to create, no token to paste and no server in between: you paste subscription links (or pick a subscription you already have), tap convert, and the result is imported as a normal subscription. Updating that subscription later re-runs the conversion on this device, so fresh nodes arrive with the same groups and rules.",
+      "برخی اشتراک‌ها پیش از استفاده در این برنامه باید تبدیل شوند: قالب‌ها متفاوت‌اند، گره‌ها باید گروه‌بندی شوند و اطلاعات ترافیک و انقضا باید منتقل شود. این مبدل کاملاً روی همین دستگاه اجرا می‌شود — همان تبدیلی که سرویس مبدل مستقل انجام می‌دهد، اما به‌صورت محلی. حسابی برای ساخت نیست، توکنی برای چسباندن نیست و سرور واسطه‌ای وجود ندارد: پیوندهای اشتراک را می‌چسبانید (یا اشتراک موجودی را انتخاب می‌کنید)، تبدیل را می‌زنید و نتیجه به‌عنوان یک اشتراک معمولی وارد می‌شود. به‌روزرسانی بعدی آن اشتراک، تبدیل را دوباره روی این دستگاه اجرا می‌کند تا گره‌های تازه با همان گروه‌ها و قوانین برسند.",
     ),
     "converterGuideWhatTitle": MessageLookupByLibrary.simpleMessage(
       "این چیست؟",
@@ -951,42 +959,44 @@ class MessageLookup extends MessageLookupByLibrary {
       "تبدیل و وارد کردن",
     ),
     "converterImportDesc": MessageLookupByLibrary.simpleMessage(
-      "Convert a subscription locally and import it",
+      "تبدیل اشتراک به‌صورت محلی و وارد کردن آن",
     ),
     "converterImportDone": MessageLookupByLibrary.simpleMessage(
-      "Converted and imported as a subscription.",
+      "تبدیل و به‌عنوان اشتراک وارد شد.",
     ),
     "converterLocalNote": MessageLookupByLibrary.simpleMessage(
-      "Conversion runs entirely on this device. Your sources are never uploaded anywhere — the only network requests fetch your own subscription addresses.",
+      "تبدیل کاملاً روی این دستگاه اجرا می‌شود. منابع شما هرگز جایی بارگذاری نمی‌شوند — تنها درخواست‌های شبکه، نشانی‌های اشتراک خودتان را می‌گیرند.",
     ),
     "converterNameLabel": MessageLookupByLibrary.simpleMessage(
       "نام اشتراک (اختیاری)",
     ),
     "converterPickExisting": MessageLookupByLibrary.simpleMessage(
-      "Use an existing subscription",
+      "استفاده از اشتراک موجود",
     ),
     "converterPreviewGroupsLabel": MessageLookupByLibrary.simpleMessage(
-      "Proxy groups",
+      "گروه‌های پروکسی",
     ),
-    "converterPreviewNodesLabel": MessageLookupByLibrary.simpleMessage("Nodes"),
+    "converterPreviewNodesLabel": MessageLookupByLibrary.simpleMessage(
+      "گره‌ها",
+    ),
     "converterPreviewTitle": MessageLookupByLibrary.simpleMessage(
-      "Conversion result",
+      "نتیجه تبدیل",
     ),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
-      "Subscription links or node links, one per line or separated by | — several merge into one config",
+      "پیوندهای اشتراک یا گره، هر کدام در یک خط یا جدا شده با | — چند منبع در یک پیکربندی ادغام می‌شوند",
     ),
     "converterSourcesLabel": MessageLookupByLibrary.simpleMessage(
       "پیوندهای اشتراک مبدأ",
     ),
     "converterTitle": MessageLookupByLibrary.simpleMessage("مبدل اشتراک"),
     "converterTrafficLabel": MessageLookupByLibrary.simpleMessage(
-      "Total traffic (optional)",
+      "حجم کل ترافیک (اختیاری)",
     ),
     "converterUsageHint": MessageLookupByLibrary.simpleMessage(
-      "Only used when a source does not report usage itself — e.g. total 1.5TB, used 200GB, expiry 2027-01-01.",
+      "فقط وقتی استفاده می‌شود که منبع خودش مصرف را گزارش نمی‌کند — مثلاً کل 1.5TB، مصرف‌شده 200GB، انقضا 2027-01-01.",
     ),
     "converterUsedLabel": MessageLookupByLibrary.simpleMessage(
-      "Used traffic (optional)",
+      "ترافیک مصرف‌شده (اختیاری)",
     ),
     "copiedPackageName": MessageLookupByLibrary.simpleMessage(
       "نام پکیج کپی شد",
@@ -1185,6 +1195,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "نسخه جدیدی پیدا شد",
     ),
     "discovery": MessageLookupByLibrary.simpleMessage("نسخه جدید یافت شد"),
+    "discussionGroup": MessageLookupByLibrary.simpleMessage("گروه گفتگو"),
     "dnsCacheClearFailed": MessageLookupByLibrary.simpleMessage(
       "حافظه نهان DNS پاک نشد؛ هسته آماده نیست یا درخواست را رد کرد",
     ),
@@ -1589,6 +1600,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "نگه‌داشتن برای راه‌اندازی مجدد هسته",
     ),
     "homeResetItem": MessageLookupByLibrary.simpleMessage("بازنشانی"),
+    "homeSloganHint": MessageLookupByLibrary.simpleMessage(
+      "با Angela Mihomo خوش بگذرانید",
+    ),
     "homeStatusLabel": MessageLookupByLibrary.simpleMessage("وضعیت اتصال"),
     "homeSubscriptionLabel": MessageLookupByLibrary.simpleMessage(
       "اشتراک فعلی",
@@ -1671,6 +1685,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "invalidIpFormat": MessageLookupByLibrary.simpleMessage(
       "قالب IP یا CIDR درست نیست. نشانی‌ای مانند 192.168.1.1 یا بازه‌ای مانند 192.168.1.0/24 وارد کنید.",
+    ),
+    "invalidUrl": MessageLookupByLibrary.simpleMessage(
+      "نشانی نامعتبر است. یک نشانی کامل http:// یا https:// وارد کنید.",
     ),
     "ipAddress": MessageLookupByLibrary.simpleMessage("آدرس IP"),
     "ipClickBehavior": MessageLookupByLibrary.simpleMessage("تغییر نمایش"),
@@ -1931,8 +1948,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "light": MessageLookupByLibrary.simpleMessage("روشن"),
     "limitedUnlock": MessageLookupByLibrary.simpleMessage("فقط اختصاصی"),
     "lineWrap": MessageLookupByLibrary.simpleMessage("شکستن خطوط"),
+    "linkOpenFailed": MessageLookupByLibrary.simpleMessage(
+      "پیوند باز نشد. آن را کپی کنید و در مرورگر باز کنید.",
+    ),
     "list": MessageLookupByLibrary.simpleMessage("فهرست"),
     "listen": MessageLookupByLibrary.simpleMessage("شنود"),
+    "loadingFailed": MessageLookupByLibrary.simpleMessage(
+      "بارگذاری ناموفق بود. دوباره تلاش کنید.",
+    ),
+    "loadingTimedOut": MessageLookupByLibrary.simpleMessage(
+      "بارگذاری زمان‌بر شد و متوقف شد. اتصال را بررسی کنید و دوباره تلاش کنید.",
+    ),
     "local": MessageLookupByLibrary.simpleMessage("محلی"),
     "localBackupDesc": MessageLookupByLibrary.simpleMessage(
       "پشتیبان‌گیری داده‌ها در فایل محلی",
@@ -2094,7 +2120,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "mediaUnlockExtraDetailsDesc": MessageLookupByLibrary.simpleMessage(
       "در نتایج برای هر سکو جزئیات بیشتری مانند منطقه و نوع IP نشان دهید.",
     ),
-    "mediaUnlockFailed": MessageLookupByLibrary.simpleMessage("پایان مهلت"),
+    "mediaUnlockFailed": MessageLookupByLibrary.simpleMessage(
+      "بررسی ناموفق بود",
+    ),
     "mediaUnlockMiscSettings": MessageLookupByLibrary.simpleMessage(
       "تنظیمات متفرقه",
     ),
@@ -2365,6 +2393,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "noData": MessageLookupByLibrary.simpleMessage("داده‌ای موجود نیست"),
     "noHotKey": MessageLookupByLibrary.simpleMessage("بدون کلید میانبر"),
     "noIcon": MessageLookupByLibrary.simpleMessage("بدون آیکون"),
+    "noImportableFiles": MessageLookupByLibrary.simpleMessage(
+      "فایل پیکربندی قابل وارد کردنی پیدا نشد. پشتیبانی: فایل‌های غیرخالی .yaml، .yml، .json یا .txt.",
+    ),
     "noInfo": MessageLookupByLibrary.simpleMessage("اطلاعاتی موجود نیست"),
     "noMatchedLogs": MessageLookupByLibrary.simpleMessage(
       "گزارشی مطابق فیلتر یافت نشد",
@@ -2382,6 +2413,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "لطفاً یک پروفایل معتبر ایجاد یا اضافه کنید",
     ),
     "noResolve": MessageLookupByLibrary.simpleMessage("عدم تحلیل IP"),
+    "noSettingsAvailable": MessageLookupByLibrary.simpleMessage(
+      "تنظیماتی در دسترس نیست",
+    ),
     "noStatusAvailable": MessageLookupByLibrary.simpleMessage(
       "وضعیتی یافت نشد",
     ),
@@ -2493,6 +2527,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "numberRangeInvalid": m61,
     "numberTip": m62,
+    "officialChannel": MessageLookupByLibrary.simpleMessage("کانال رسمی"),
+    "officialWebsite": MessageLookupByLibrary.simpleMessage("وب‌سایت رسمی"),
     "oneColumn": MessageLookupByLibrary.simpleMessage("۱ ستون"),
     "onlinePanel": MessageLookupByLibrary.simpleMessage("پنل آنلاین"),
     "onlyIcon": MessageLookupByLibrary.simpleMessage("فقط آیکون"),
@@ -2836,6 +2872,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "resetTip": MessageLookupByLibrary.simpleMessage(
       "آیا از بازنشانی اطمینان دارید؟",
     ),
+    "resourceBundled": MessageLookupByLibrary.simpleMessage("همراه برنامه"),
+    "resourceChannel": MessageLookupByLibrary.simpleMessage("کانال"),
     "resources": MessageLookupByLibrary.simpleMessage("منابع خارجی"),
     "resourcesDesc": MessageLookupByLibrary.simpleMessage(
       "مشاهده منابع خارجی یا مجموعه قوانین",
@@ -2992,7 +3030,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleSets": MessageLookupByLibrary.simpleMessage("مجموعه‌های قوانین"),
     "ruleSort": MessageLookupByLibrary.simpleMessage("ترتیب قوانین"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("مقصد قانون"),
+    "rulesCheckedCount": m96,
     "rulesCount": MessageLookupByLibrary.simpleMessage("قوانین مسیریابی"),
+    "rulesRemovedCount": m97,
     "rulesetCheckFailed": MessageLookupByLibrary.simpleMessage(
       "بررسی مجموعه‌قوانین ناموفق بود",
     ),
@@ -3055,12 +3095,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "selectIcon": MessageLookupByLibrary.simpleMessage("انتخاب نماد"),
     "selected": MessageLookupByLibrary.simpleMessage("انتخاب شده"),
-    "selectedCountTitle": m96,
+    "selectedCountTitle": m98,
     "serviceReady": MessageLookupByLibrary.simpleMessage("سرویس آماده است"),
     "serviceRunning": MessageLookupByLibrary.simpleMessage(
       "سرویس در حال اجرا است",
     ),
-    "serviceStartStopFailed": m97,
+    "serviceStartStopFailed": m99,
     "setcapFailedFallback": MessageLookupByLibrary.simpleMessage(
       "اعطای قابلیت‌های فایل ممکن نشد؛ به setuid بازگشت داده شد",
     ),
@@ -3162,7 +3202,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "speedTestConnecting": MessageLookupByLibrary.simpleMessage("در حال اتصال"),
     "speedTestConnections": MessageLookupByLibrary.simpleMessage("اتصالات"),
-    "speedTestConnectionsDesc": m98,
+    "speedTestConnectionsDesc": m100,
     "speedTestCoreStopped": MessageLookupByLibrary.simpleMessage(
       "فعال نیست · تست مستقیم",
     ),
@@ -3174,7 +3214,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestErrorBlocked": MessageLookupByLibrary.simpleMessage(
       "تست سرعت در دسترس نیست",
     ),
-    "speedTestErrorBlockedDesc": m99,
+    "speedTestErrorBlockedDesc": m101,
     "speedTestErrorNetworkDesc": MessageLookupByLibrary.simpleMessage(
       "در دسترس بودن خروجی را بررسی و دوباره تلاش کنید.",
     ),
@@ -3217,7 +3257,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestProtocolDesc": MessageLookupByLibrary.simpleMessage(
       "HTTP/3 روی QUIC (UDP) اجرا می‌شود؛ اگر در دسترس نباشد به HTTP/2 و اگر HTTP/2 هم نباشد به HTTP/1.1 بازمی‌گردد",
     ),
-    "speedTestProtocolFallback": m100,
+    "speedTestProtocolFallback": m102,
     "speedTestQuality": MessageLookupByLibrary.simpleMessage("کیفیت شبکه"),
     "speedTestReady": MessageLookupByLibrary.simpleMessage("آماده"),
     "speedTestRealtime": MessageLookupByLibrary.simpleMessage("سرعت لحظه‌ای"),
@@ -3230,8 +3270,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestSettings": MessageLookupByLibrary.simpleMessage("تنظیمات تست"),
     "speedTestSingleThread": MessageLookupByLibrary.simpleMessage("تک‌رشته"),
     "speedTestStart": MessageLookupByLibrary.simpleMessage("شروع تست"),
-    "speedTestStreams": m101,
-    "speedTestSwitchProvider": m102,
+    "speedTestStreams": m103,
+    "speedTestSwitchProvider": m104,
     "speedTestUseSystemDns": MessageLookupByLibrary.simpleMessage(
       "تفکیک با DNS سیستم",
     ),
@@ -3300,7 +3340,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemExplicitApplyState": MessageLookupByLibrary.simpleMessage(
       "اعمال تنظیمات تأیید نشد",
     ),
-    "systemExplicitApplyUnconfirmed": m103,
+    "systemExplicitApplyUnconfirmed": m105,
     "systemExplicitBlockAds": MessageLookupByLibrary.simpleMessage(
       "مسدودکردن تبلیغات",
     ),
@@ -3438,6 +3478,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "threeInOut": MessageLookupByLibrary.simpleMessage("سه دایره"),
     "tight": MessageLookupByLibrary.simpleMessage("فشرده"),
     "time": MessageLookupByLibrary.simpleMessage("زمان"),
+    "timeoutLabel": MessageLookupByLibrary.simpleMessage("پایان مهلت"),
     "tip": MessageLookupByLibrary.simpleMessage("راهنما"),
     "titleTooLong": MessageLookupByLibrary.simpleMessage(
       "عنوان بیش از حد طولانی است (حداکثر ۲۰ کاراکتر)",
@@ -3663,13 +3704,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("بدون نام"),
     "unpin": MessageLookupByLibrary.simpleMessage("برداشتن پین"),
     "update": MessageLookupByLibrary.simpleMessage("بروزرسانی"),
-    "updateDownloadFailedReason": m104,
+    "updateDownloadFailedReason": m106,
     "updateDownloading": MessageLookupByLibrary.simpleMessage(
       "در حال دانلود به‌روزرسانی",
     ),
-    "updateInstallLaunchFailed": m105,
-    "updatePartialSummary": m106,
-    "updatePartialSummaryDetailed": m107,
+    "updateInstallLaunchFailed": m107,
+    "updatePartialSummary": m108,
+    "updatePartialSummaryDetailed": m109,
     "updateTime": MessageLookupByLibrary.simpleMessage("زمان به‌روزرسانی"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
       "با این حال با مرورگر دانلود شود",
@@ -3695,7 +3736,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "urlDesc": MessageLookupByLibrary.simpleMessage(
       "دریافت پروفایل از طریق آدرس URL",
     ),
-    "urlTip": m108,
+    "urlTip": m110,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("انقضا"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("باقی‌مانده"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("سبک نمایش مصرف"),
@@ -3778,7 +3819,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "سیستم فایل از قابلیت‌های فایل (xattr) پشتیبانی نمی‌کند؛ به setuid بازگشت داده شد",
     ),
-    "years": m109,
+    "years": m111,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage("تقویت DNS زیگیسک"),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
       "DNS سیستمی را بر پایه برنامه تقسیم کنید و حافظه‌های نهان حل‌کننده را جدا کنید. به روت و Zygisk Next (یا Zygisk توکار Magisk) با ماژول تقویت نصب‌شده نیاز دارد.",

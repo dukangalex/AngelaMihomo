@@ -14,6 +14,7 @@ import 'package:angelamihomo/widgets/fade_box.dart';
 import 'package:angelamihomo/widgets/icon.dart';
 import 'package:angelamihomo/widgets/input.dart';
 import 'package:angelamihomo/widgets/list.dart';
+import 'package:angelamihomo/widgets/load_error.dart';
 import 'package:angelamihomo/widgets/null_status.dart';
 import 'package:angelamihomo/widgets/pop_scope.dart';
 import 'package:angelamihomo/widgets/popup.dart';
@@ -1002,6 +1003,7 @@ class __ScriptCustomOptionsSheetState
   Map<String, String> _icons = {};
   Set<String> _policyGroupOptions = {};
   bool _isLoading = true;
+  Object? _loadError;
   bool _dirty = false;
   bool _isSaving = false;
 
@@ -1032,16 +1034,27 @@ class __ScriptCustomOptionsSheetState
 
   Future<void> _load() async {
     if (!mounted) return;
-    final data = await globalState.appController.safeRun(
-      silence: false,
-      () => JavaScriptRuntimeManager.extractScriptOptions(widget.script),
-    );
-    if (!mounted) return;
-    if (data == null) {
-      Navigator.of(context).pop();
-      return;
+    // T647 C2: timeout + in-place error/retry; the sheet no
+    // longer spins forever or vanishes after a failure dialog.
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
+    try {
+      final data = await JavaScriptRuntimeManager.extractScriptOptions(
+        widget.script,
+      );
+      if (!mounted) return;
+      setState(() => _applyData(data));
+    } on Object catch (e) {
+      commonPrint.error('script options load failed: $e');
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _loadError = e;
+        });
+      }
     }
-    setState(() => _applyData(data));
   }
 
   bool get _hasUnsavedChanges => _dirty;
@@ -1166,7 +1179,9 @@ class __ScriptCustomOptionsSheetState
               Expanded(
                 child: FadeBox(
                   alignment: Alignment.center,
-                  child: _isLoading
+                  child: _loadError != null
+                      ? LoadErrorView(error: _loadError, onRetry: _load)
+                      : _isLoading
                       ? const Center(
                           child: SyncedLoading(
                             size: 40,
@@ -1454,6 +1469,7 @@ class _GroupSwitchOptionsSheetState
   Map<String, bool> _originalOptions = {};
   Set<String> _lockedGroups = {};
   bool _isLoading = true;
+  Object? _loadError;
   bool _dirty = false;
   bool _isSaving = false;
 
@@ -1469,15 +1485,26 @@ class _GroupSwitchOptionsSheetState
 
   Future<void> _load() async {
     if (!mounted) return;
-    final rawConfig = await globalState.appController.safeRun(
-      silence: false,
-      () => globalState.getProfileSnippet(widget.profileId),
-    );
-    if (!mounted) return;
-    if (rawConfig == null) {
-      Navigator.of(context).pop();
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
+    final Map<String, dynamic> rawConfig;
+    try {
+      rawConfig = await globalState
+          .getProfileSnippet(widget.profileId)
+          .withUiTimeout('getProfileSnippet');
+    } on Object catch (e) {
+      commonPrint.error('group options load failed: $e');
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _loadError = e;
+        });
+      }
       return;
     }
+    if (!mounted) return;
     final rules = rawConfig['rules'] as List? ?? [];
     final proxyGroups = rawConfig['proxy-groups'] as List? ?? [];
     String? matchTarget;
@@ -1658,7 +1685,9 @@ class _GroupSwitchOptionsSheetState
               Expanded(
                 child: FadeBox(
                   alignment: Alignment.center,
-                  child: _isLoading
+                  child: _loadError != null
+                      ? LoadErrorView(error: _loadError, onRetry: _load)
+                      : _isLoading
                       ? const Center(
                           child: SyncedLoading(
                             size: 40,

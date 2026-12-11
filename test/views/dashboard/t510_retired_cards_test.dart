@@ -179,6 +179,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(ResourcesView), findsOneWidget);
     expect(tester.takeException(), isNull);
+    // T647 C2: the resources rows load under the shared 15s UI
+    // timeout; their file reads never complete under fake async,
+    // so run the budget out instead of leaving timers pending.
+    await tester.pump(const Duration(seconds: 16));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('toolbox page: FCM row presents the FCM card itself', (

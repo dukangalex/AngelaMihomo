@@ -58,6 +58,20 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
       '${_kindLabel(choice.kind)} · ${choice.name}';
 
   Future<void> _load() async {
+    try {
+      await _loadInner().withUiTimeout('profileChainLoad');
+    } on Object catch (e) {
+      commonPrint.error('profile chain load failed: $e');
+      if (mounted) {
+        setState(() {
+          _error = failureNoticeOf(e);
+          _ready = true;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadInner() async {
     await ProfileChainStore.instance.ensureLoaded();
     final profiles = [...globalState.config.profiles];
     if (!profiles.any((item) => item.id == widget.profile.id)) {
@@ -74,9 +88,10 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
           profile,
           _choicesFromConfig(raw),
         );
-      } catch (_) {
+      } on Object catch (e) {
         // An unavailable profile remains visible as a source choice, but has
         // no targets; it is never silently replaced with another profile.
+        commonPrint.warn('chain choices for ${profile.id} failed: $e');
         options[profile.id] = _ChainProfileChoices(profile, const []);
       }
     }
@@ -102,7 +117,9 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
           }
         }
         options[widget.profile.id] = _ChainProfileChoices(widget.profile, all);
-      } catch (_) {}
+      } on Object catch (e) {
+        commonPrint.warn('chain live groups load failed: $e');
+      }
     }
     if (!mounted) return;
     setState(() {
@@ -362,11 +379,13 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
                           final choices =
                               _byProfile[profileId]?.choices ?? const [];
                           final current = editing;
-                          final existing = current != null && choices.any(
-                            (choice) =>
-                                choice.kind == current.kind &&
-                                choice.name == current.name,
-                          );
+                          final existing =
+                              current != null &&
+                              choices.any(
+                                (choice) =>
+                                    choice.kind == current.kind &&
+                                    choice.name == current.name,
+                              );
                           final next = existing
                               ? choices.firstWhere(
                                   (choice) =>

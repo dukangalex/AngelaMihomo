@@ -8979,10 +8979,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Timeout`
+  /// `Check failed`
   String get mediaUnlockFailed {
     return Intl.message(
-      'Timeout',
+      'Check failed',
       name: 'mediaUnlockFailed',
       desc: '',
       args: [],
@@ -15608,6 +15608,161 @@ class AppLocalizations {
     return Intl.message(
       'The proxy core has stopped and automatic restart could not run, so traffic is not protected by the proxy. Restart the core or the app manually.',
       name: 'coreLostStopped',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Appearance preview`
+  String get appearancePreview {
+    return Intl.message(
+      'Appearance preview',
+      name: 'appearancePreview',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Couldn't load. Please try again.`
+  String get loadingFailed {
+    return Intl.message(
+      'Couldn\'t load. Please try again.',
+      name: 'loadingFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Loading timed out. Check the connection and try again.`
+  String get loadingTimedOut {
+    return Intl.message(
+      'Loading timed out. Check the connection and try again.',
+      name: 'loadingTimedOut',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Couldn't open the link. Copy it and open it in a browser.`
+  String get linkOpenFailed {
+    return Intl.message(
+      'Couldn\'t open the link. Copy it and open it in a browser.',
+      name: 'linkOpenFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No importable config files were found. Supported: non-empty .yaml, .yml, .json or .txt files.`
+  String get noImportableFiles {
+    return Intl.message(
+      'No importable config files were found. Supported: non-empty .yaml, .yml, .json or .txt files.',
+      name: 'noImportableFiles',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Official channel`
+  String get officialChannel {
+    return Intl.message(
+      'Official channel',
+      name: 'officialChannel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Discussion group`
+  String get discussionGroup {
+    return Intl.message(
+      'Discussion group',
+      name: 'discussionGroup',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Official website`
+  String get officialWebsite {
+    return Intl.message(
+      'Official website',
+      name: 'officialWebsite',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No settings available`
+  String get noSettingsAvailable {
+    return Intl.message(
+      'No settings available',
+      name: 'noSettingsAvailable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Bundled`
+  String get resourceBundled {
+    return Intl.message('Bundled', name: 'resourceBundled', desc: '', args: []);
+  }
+
+  /// `Channel`
+  String get resourceChannel {
+    return Intl.message('Channel', name: 'resourceChannel', desc: '', args: []);
+  }
+
+  /// `Bundle verified`
+  String get bundleVerified {
+    return Intl.message(
+      'Bundle verified',
+      name: 'bundleVerified',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rules {count} checked`
+  String rulesCheckedCount(Object count) {
+    return Intl.message(
+      'Rules $count checked',
+      name: 'rulesCheckedCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count} removed`
+  String rulesRemovedCount(Object count) {
+    return Intl.message(
+      '$count removed',
+      name: 'rulesRemovedCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Invalid URL. Enter a complete http:// or https:// address.`
+  String get invalidUrl {
+    return Intl.message(
+      'Invalid URL. Enter a complete http:// or https:// address.',
+      name: 'invalidUrl',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Timeout`
+  String get timeoutLabel {
+    return Intl.message('Timeout', name: 'timeoutLabel', desc: '', args: []);
+  }
+
+  /// `Have fun with Angela Mihomo`
+  String get homeSloganHint {
+    return Intl.message(
+      'Have fun with Angela Mihomo',
+      name: 'homeSloganHint',
       desc: '',
       args: [],
     );

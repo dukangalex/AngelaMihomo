@@ -232,39 +232,43 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m95(name) =>
       "読み込みに失敗しました：プロファイルがルールセット「${name}」を参照していますが、最終設定にそのルールセットがないため、カーネルが読み込めません。対処法：① この参照がサブスクリプション自体に含まれている場合は、提供元に rule-providers セクションを完全に含む設定を求めるか、別の完全なプロファイルをインポートしてください。② DNS 設定に残った参照の可能性もあります——「詳細 → カーネル設定 → DNS」で fake-ip-filter と nameserver-policy を確認し、「${name}」を含む項目を削除して再試行してください。";
 
-  static String m96(count) => "${count} 件選択中";
+  static String m96(count) => "ルール ${count} 件を確認";
 
-  static String m97(reason) =>
+  static String m97(count) => "${count} 件を削除";
+
+  static String m98(count) => "${count} 件選択中";
+
+  static String m99(reason) =>
       "サービスの開始または停止に失敗しました。理由：${reason}。対処法：理由にポートが使用中とある場合は、そのポートを使う他のプロキシアプリを閉じるか、「詳細 → カーネル設定 → 一般」で別のポートに変更して再試行してください。理由がプロファイルに関する場合は、正常にインポートできるプロファイルに切り替えてください。それでも失敗する場合は、アプリを完全に終了して開き直してください。";
 
-  static String m98(count) => "マルチは ${count} 本の並列接続で帯域を使い切ります";
+  static String m100(count) => "マルチは ${count} 本の並列接続で帯域を使い切ります";
 
-  static String m99(provider) =>
+  static String m101(provider) =>
       "アウトバウンドが ${provider} の速度テストをブロックしている可能性があります。測定元またはアウトバウンドを変更してください。";
 
-  static String m100(protocol, fallback) =>
+  static String m102(protocol, fallback) =>
       "${protocol} が利用できないため ${fallback} に切り替えました";
 
-  static String m101(count) => "${count} 接続";
+  static String m103(count) => "${count} 接続";
 
-  static String m102(provider) => "${provider} に切り替え";
+  static String m104(provider) => "${provider} に切り替え";
 
-  static String m103(error) => "これらの設定が現在のプロファイルに適用されたか確認できませんでした：${error}";
+  static String m105(error) => "これらの設定が現在のプロファイルに適用されたか確認できませんでした：${error}";
 
-  static String m104(reason) =>
+  static String m106(reason) =>
       "アップデートのダウンロードに失敗しました。理由：${reason}。対処：ネットワークを確認し、「アップデートを確認」から再試行してください。繰り返し失敗する場合は、GitHub のリリースページからパッケージをダウンロードしてください。";
 
-  static String m105(reason) =>
+  static String m107(reason) =>
       "インストーラーを起動できませんでした。理由：${reason}。対処：アプリのキャッシュフォルダーからダウンロードしたファイルを自分で開くか、GitHub のリリースページからパッケージをダウンロードして手動でインストールしてください。";
 
-  static String m106(success, failed) => "更新完了：成功 ${success} 件、失敗 ${failed} 件";
+  static String m108(success, failed) => "更新完了：成功 ${success} 件、失敗 ${failed} 件";
 
-  static String m107(changed, verified, failed) =>
+  static String m109(changed, verified, failed) =>
       "更新完了：更新 ${changed} 件、最新確認 ${verified} 件、失敗 ${failed} 件";
 
-  static String m108(label) => "${label} は有効なURLである必要があります";
+  static String m110(label) => "${label} は有効なURLである必要があります";
 
-  static String m109(count) => "${Intl.plural(count, other: '年')}";
+  static String m111(count) => "${Intl.plural(count, other: '年')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -402,6 +406,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "アプリごとにプロキシ経由か直接接続かを指定します",
     ),
     "appDesc": MessageLookupByLibrary.simpleMessage("アプリ設定を管理"),
+    "appearancePreview": MessageLookupByLibrary.simpleMessage("外観プレビュー"),
     "application": MessageLookupByLibrary.simpleMessage("アプリケーション"),
     "applicationDesc": MessageLookupByLibrary.simpleMessage("アプリ設定の変更"),
     "applyManaged": MessageLookupByLibrary.simpleMessage("マネージド設定に適用"),
@@ -537,6 +542,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "bundleProxies": m6,
     "bundleReportDesc": m7,
     "bundleSummary": m8,
+    "bundleVerified": MessageLookupByLibrary.simpleMessage("バンドル検証済み"),
     "bundledRuleSetsRestored": MessageLookupByLibrary.simpleMessage(
       "バンドル済みルールファイルの一部が署名済みバンドルと一致しませんでした（ファイルの内容がバンドル内の検証済みコピーと異なっていました。ファイルの破損または改ざんの可能性があります）。そのためバンドルから復元され、未検証のコピーは使用されませんでした。対応は不要です。この保護は自動で働きます。繰り返し発生する場合は、公式リリースからアプリを再インストールしてください。",
     ),
@@ -758,57 +764,53 @@ class MessageLookup extends MessageLookupByLibrary {
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "RESTful APIアクセスパスワード",
     ),
-    "converterConverting": MessageLookupByLibrary.simpleMessage("Converting…"),
+    "converterConverting": MessageLookupByLibrary.simpleMessage("変換中…"),
     "converterDesc": MessageLookupByLibrary.simpleMessage(
-      "Convert subscriptions into ready-to-use configs right on this device — no account, no token, no server in between.",
+      "このデバイス上で購読をそのまま使える設定に変換します。アカウントもトークンも、間にサーバーもありません。",
     ),
-    "converterDescShort": MessageLookupByLibrary.simpleMessage(
-      "Convert subscriptions on this device",
-    ),
+    "converterDescShort": MessageLookupByLibrary.simpleMessage("このデバイスで購読を変換"),
     "converterErrFetchFailed": MessageLookupByLibrary.simpleMessage(
-      "The subscription address could not be opened. Check the network connection and the address, then try again.",
+      "購読アドレスを開けませんでした。ネットワーク接続とアドレスを確認して、もう一度お試しください。",
     ),
     "converterErrNoNodes": MessageLookupByLibrary.simpleMessage(
-      "No usable nodes were found. Check that the sources are valid subscriptions and that the links are complete.",
+      "使えるノードが見つかりませんでした。ソースが有効な購読で、リンクが完全か確認してください。",
     ),
     "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
       "変換元 URL を少なくとも1つ入力してください。",
     ),
     "converterErrTooBig": MessageLookupByLibrary.simpleMessage(
-      "The subscription content is too large to convert on this device (limits: 32 MB per source, 64 MB in total). Remove some sources and try again.",
+      "購読内容が大きすぎてこのデバイスで変換できません（上限：1ソース32MB、合計64MB）。ソースを減らして再試行してください。",
     ),
     "converterErrTooManyNodes": MessageLookupByLibrary.simpleMessage(
-      "Too many nodes (over 20,000). Split the sources and convert them separately.",
+      "ノードが多すぎます（20,000超）。ソースを分けて個別に変換してください。",
     ),
     "converterErrUnrecognized": MessageLookupByLibrary.simpleMessage(
-      "This content could not be recognized as a subscription. Paste a subscription link, a Clash or sing-box document, or node links.",
+      "この内容を購読として認識できませんでした。購読リンク、Clashまたはsing-boxドキュメント、ノードリンクを貼ってください。",
     ),
-    "converterExpireLabel": MessageLookupByLibrary.simpleMessage(
-      "Expiry date (optional)",
-    ),
+    "converterExpireLabel": MessageLookupByLibrary.simpleMessage("有効期限（任意）"),
     "converterGuideChainBody": MessageLookupByLibrary.simpleMessage(
-      "Earlier converter setups built chained configs (entry subscription → exit subscription) on a server. In this app, chaining is a native feature instead: import the subscriptions normally, then set up the chain in the app\'s chain settings — the landing group, entry and exit are chosen there and applied by the core directly. Converted subscriptions work with chains exactly like any other subscription.",
+      "以前のコンバーター構成ではチェーン設定（入口購読→出口購読）をサーバーで構築していました。このアプリではチェーンはネイティブ機能です。購読を通常通りインポートし、アプリのチェーン設定でチェーンを構築してください。着地グループ、入口、出口はそこで選び、コアが直接適用します。変換した購読も他の購読とまったく同じようにチェーンで使えます。",
     ),
     "converterGuideChainTitle": MessageLookupByLibrary.simpleMessage(
-      "About chains",
+      "チェーンについて",
     ),
     "converterGuideDataBody": MessageLookupByLibrary.simpleMessage(
-      "Everything happens on this device. The sources you paste, the nodes they contain and the converted config never leave the device, except for one thing: fetching your own subscription addresses, which is the same request any subscription update makes. No account, no token and no third-party service is involved, and nothing about your subscriptions is sent to the developer. The imported subscription stores its sources on the device so updates can re-convert locally; delete the subscription and its sources go with it.",
+      "すべてこのデバイス上で行われます。貼ったソース、そのノード、変換後の設定がデバイスを離れることはありません。例外は自分の購読アドレスの取得だけです。これは購読更新と同じリクエストです。アカウントもトークンも第三者サービスも関与せず、購読に関する情報が開発者に送られることはありません。インポートした購読は更新時にローカル再変換できるようソースをデバイスに保存します。購読を削除すればソースも消えます。",
     ),
     "converterGuideDataTitle": MessageLookupByLibrary.simpleMessage(
-      "Privacy & your data",
+      "プライバシーとデータ",
     ),
     "converterGuideErrorsBody": MessageLookupByLibrary.simpleMessage(
-      "No usable nodes: every source failed to produce a node — the links may be incomplete, the subscriptions empty or expired, or in a format the converter does not read. Try opening a source link in a browser to check it answers.\\nAddress could not be opened: the device could not fetch a subscription at all. Check the network (the app fetches through the same guarded path as subscription downloads) and the address itself.\\nA source that answers with an error page is skipped after several tries with different client identities; if at least one source yields nodes, the conversion still succeeds with those.\\nConverted config rejected by the app: report the source to its provider — the converter only emits configs in the standard layout, so a rejection usually means the source itself was malformed.",
+      "使えるノードがありません。すべてのソースがノードを生成できませんでした。リンクが不完全、購読が空または期限切れ、または読めない形式の可能性があります。ブラウザでソースリンクを開いて応答を確認してください。\nアドレスを開けませんでした。デバイスが購読を取得できませんでした。ネットワーク（アプリは購読ダウンロードと同じ保護された経路で取得します）とアドレス自体を確認してください。\nエラーページを返すソースは、クライアント識別を変えて数回試した後にスキップされます。少なくとも1つのソースからノードが得られれば変換は成功します。\n変換した設定がアプリに拒否されました。ソースを提供元に報告してください。コンバーターは標準レイアウトの設定しか出力しないため、拒否は通常ソース自体の形式不良を意味します。",
     ),
     "converterGuideErrorsTitle": MessageLookupByLibrary.simpleMessage(
       "うまくいかないとき",
     ),
     "converterGuideImportBody": MessageLookupByLibrary.simpleMessage(
-      "Fill in the sources — subscription links or individual node links, one per line (the | separator also works). Several sources merge into a single config. Or tap “Use an existing subscription” to start from a subscription already in the app. Give it a name if you like, then tap Convert & import. Supported inputs: subscription URLs (Clash YAML, sing-box JSON, base64 lists and proxy-provider documents are all detected automatically) and direct node links (Shadowsocks, VMess, VLESS, Trojan, Hysteria2, TUIC, AnyTLS and HTTP(S) proxy endpoints). The converted config carries the standard layout: region groups that pick automatically, service groups, the rule sets, and the default proxy leading with automatic selection.",
+      "ソースを入力してください。購読リンクまたは個別ノードリンクを1行に1つ（| 区切りも可）。複数ソースは1つの設定に統合されます。「既存の購読を使う」からアプリ内の購読で始めることもできます。名前を付けたい場合は付け、「変換してインポート」をタップしてください。対応入力：購読URL（Clash YAML、sing-box JSON、base64リスト、proxy-providerドキュメントを自動判定）と直接のノードリンク（Shadowsocks、VMess、VLESS、Trojan、Hysteria2、TUIC、AnyTLS、HTTP(S)プロキシ）。変換後の設定は標準レイアウトです。自動選択の地域グループ、サービスグループ、ルールセット、自動選択を先頭にしたデフォルトプロキシ。",
     ),
     "converterGuideImportTitle": MessageLookupByLibrary.simpleMessage(
-      "Convert & import",
+      "変換とインポート",
     ),
     "converterGuideRemovedBody": MessageLookupByLibrary.simpleMessage(
       "以前のバージョンでは、コンバーターをご自身の Cloudflare アカウントへワンクリックでデプロイできましたが、この機能は廃止されました。変換はすべてこのデバイス上で行われ、アカウントもトークンも不要で、ご自身のサブスクリプションの取得以外にデータを送信することはありません。以前のバージョンでデプロイしたコンバーターは、ご自身の Cloudflare アカウントでそのまま動作し続けますが、本アプリはもう接続しません。他のアプリでそのアドレスを使い続けても、Cloudflare ダッシュボード（Workers & Pages → subscription-chain-converter → 設定 → 削除）で削除してもかまいません。ローカル変換に変更はありません。",
@@ -818,54 +820,50 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "converterGuideTitle": MessageLookupByLibrary.simpleMessage("コンバーターガイド"),
     "converterGuideUsageBody": MessageLookupByLibrary.simpleMessage(
-      "When a source subscription reports its own usage, the converter adds the reports of all sources together (the earliest expiry wins) and shows them on the imported subscription. The three optional fields are only fallbacks for sources that report nothing: total traffic (a plain number means GB; units like 1.5TB or 500GB work too), used traffic, and an expiry date (YYYY-MM-DD, taken as the end of that day, Beijing time). Leave them empty unless a source shows no usage and you want it displayed.",
+      "ソース購読が使用量を報告する場合、コンバーターは全ソースの報告を合計し（有効期限は最も早いもの）、インポートした購読に表示します。3つの任意項目は報告のないソースの代替です。総トラフィック（数字のみはGB、1.5TBや500GBのような単位も可）、使用済みトラフィック、有効期限（YYYY-MM-DD、北京時間でその日の終わり）。ソースに使用量が表示されず表示したい場合以外は空欄にしてください。",
     ),
     "converterGuideUsageTitle": MessageLookupByLibrary.simpleMessage(
-      "Traffic & expiry",
+      "トラフィックと有効期限",
     ),
     "converterGuideWhatBody": MessageLookupByLibrary.simpleMessage(
-      "Some subscriptions need converting before this app can use them: formats differ, nodes need grouping, and traffic and expiry info has to be carried over. This converter runs entirely on this device — the same conversion the standalone converter service performs, done locally. There is no account to create, no token to paste and no server in between: you paste subscription links (or pick a subscription you already have), tap convert, and the result is imported as a normal subscription. Updating that subscription later re-runs the conversion on this device, so fresh nodes arrive with the same groups and rules.",
+      "一部の購読はこのアプリで使う前に変換が必要です。形式が異なり、ノードのグループ化やトラフィック・有効期限情報の引き継ぎが必要だからです。このコンバーターはすべてこのデバイス上で動作します。独立した変換サービスと同じ変換をローカルで行います。作るアカウントも、貼るトークンも、間のサーバーもありません。購読リンクを貼る（または既存の購読を選ぶ）→変換をタップ→結果が通常の購読としてインポートされます。後でその購読を更新すると変換がこのデバイスで再実行され、新しいノードが同じグループとルールで届きます。",
     ),
     "converterGuideWhatTitle": MessageLookupByLibrary.simpleMessage("これは何ですか"),
     "converterImport": MessageLookupByLibrary.simpleMessage("変換してインポート"),
     "converterImportButton": MessageLookupByLibrary.simpleMessage("変換してインポート"),
     "converterImportDesc": MessageLookupByLibrary.simpleMessage(
-      "Convert a subscription locally and import it",
+      "購読をローカルで変換してインポート",
     ),
     "converterImportDone": MessageLookupByLibrary.simpleMessage(
-      "Converted and imported as a subscription.",
+      "変換して購読としてインポートしました。",
     ),
     "converterLocalNote": MessageLookupByLibrary.simpleMessage(
-      "Conversion runs entirely on this device. Your sources are never uploaded anywhere — the only network requests fetch your own subscription addresses.",
+      "変換はすべてこのデバイス上で実行されます。ソースがどこかにアップロードされることはありません。ネットワークリクエストは自分の購読アドレスの取得だけです。",
     ),
     "converterNameLabel": MessageLookupByLibrary.simpleMessage(
       "サブスクリプション名（任意）",
     ),
-    "converterPickExisting": MessageLookupByLibrary.simpleMessage(
-      "Use an existing subscription",
-    ),
+    "converterPickExisting": MessageLookupByLibrary.simpleMessage("既存の購読を使う"),
     "converterPreviewGroupsLabel": MessageLookupByLibrary.simpleMessage(
-      "Proxy groups",
+      "プロキシグループ",
     ),
-    "converterPreviewNodesLabel": MessageLookupByLibrary.simpleMessage("Nodes"),
-    "converterPreviewTitle": MessageLookupByLibrary.simpleMessage(
-      "Conversion result",
-    ),
+    "converterPreviewNodesLabel": MessageLookupByLibrary.simpleMessage("ノード"),
+    "converterPreviewTitle": MessageLookupByLibrary.simpleMessage("変換結果"),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
-      "Subscription links or node links, one per line or separated by | — several merge into one config",
+      "購読リンクまたはノードリンクを1行に1つ、または | 区切りで。複数は1つの設定に統合されます",
     ),
     "converterSourcesLabel": MessageLookupByLibrary.simpleMessage(
       "変換元サブスクリプション URL",
     ),
     "converterTitle": MessageLookupByLibrary.simpleMessage("サブスクリプション変換"),
     "converterTrafficLabel": MessageLookupByLibrary.simpleMessage(
-      "Total traffic (optional)",
+      "総トラフィック（任意）",
     ),
     "converterUsageHint": MessageLookupByLibrary.simpleMessage(
-      "Only used when a source does not report usage itself — e.g. total 1.5TB, used 200GB, expiry 2027-01-01.",
+      "ソース自体が使用量を報告しない場合のみ使われます。例：合計1.5TB、使用200GB、期限2027-01-01。",
     ),
     "converterUsedLabel": MessageLookupByLibrary.simpleMessage(
-      "Used traffic (optional)",
+      "使用済みトラフィック（任意）",
     ),
     "copiedPackageName": MessageLookupByLibrary.simpleMessage("パッケージ名をコピーしました"),
     "copiedToClipboard": MessageLookupByLibrary.simpleMessage(
@@ -1036,6 +1034,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "新しいバージョンが見つかりました",
     ),
     "discovery": MessageLookupByLibrary.simpleMessage("新バージョン検出"),
+    "discussionGroup": MessageLookupByLibrary.simpleMessage("交流グループ"),
     "dnsCacheClearFailed": MessageLookupByLibrary.simpleMessage(
       "DNSキャッシュを消去できませんでした。コアが未準備か要求を拒否しました",
     ),
@@ -1374,6 +1373,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "homePickImage": MessageLookupByLibrary.simpleMessage("画像を選択"),
     "homePowerHint": MessageLookupByLibrary.simpleMessage("長押しでコア再起動"),
     "homeResetItem": MessageLookupByLibrary.simpleMessage("リセット"),
+    "homeSloganHint": MessageLookupByLibrary.simpleMessage(
+      "Angela Mihomo を楽しんでください",
+    ),
     "homeStatusLabel": MessageLookupByLibrary.simpleMessage("接続状態"),
     "homeSubscriptionLabel": MessageLookupByLibrary.simpleMessage(
       "現在のサブスクリプション",
@@ -1444,6 +1446,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "invalidIconSet": MessageLookupByLibrary.simpleMessage("有効なアイコンセットではありません"),
     "invalidIpFormat": MessageLookupByLibrary.simpleMessage(
       "IP または CIDR の形式が正しくありません。192.168.1.1 のようなアドレス、または 192.168.1.0/24 のような範囲を入力してください。",
+    ),
+    "invalidUrl": MessageLookupByLibrary.simpleMessage(
+      "URLが無効です。完全な http:// または https:// アドレスを入力してください。",
     ),
     "ipAddress": MessageLookupByLibrary.simpleMessage("IP アドレス"),
     "ipClickBehavior": MessageLookupByLibrary.simpleMessage("表示切替"),
@@ -1670,8 +1675,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "light": MessageLookupByLibrary.simpleMessage("ライト"),
     "limitedUnlock": MessageLookupByLibrary.simpleMessage("自作のみ"),
     "lineWrap": MessageLookupByLibrary.simpleMessage("折り返し"),
+    "linkOpenFailed": MessageLookupByLibrary.simpleMessage(
+      "リンクを開けませんでした。コピーしてブラウザで開いてください。",
+    ),
     "list": MessageLookupByLibrary.simpleMessage("リスト"),
     "listen": MessageLookupByLibrary.simpleMessage("リスニング"),
+    "loadingFailed": MessageLookupByLibrary.simpleMessage(
+      "読み込みに失敗しました。もう一度お試しください。",
+    ),
+    "loadingTimedOut": MessageLookupByLibrary.simpleMessage(
+      "読み込みがタイムアウトしました。接続を確認して再試行してください。",
+    ),
     "local": MessageLookupByLibrary.simpleMessage("ローカル"),
     "localBackupDesc": MessageLookupByLibrary.simpleMessage("ローカルにデータをバックアップ"),
     "localFile": MessageLookupByLibrary.simpleMessage("ローカルファイル"),
@@ -1801,7 +1815,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "mediaUnlockExtraDetailsDesc": MessageLookupByLibrary.simpleMessage(
       "結果に地域や IP タイプなど、各プラットフォームの追加の詳細を表示します。",
     ),
-    "mediaUnlockFailed": MessageLookupByLibrary.simpleMessage("タイムアウト"),
+    "mediaUnlockFailed": MessageLookupByLibrary.simpleMessage("確認に失敗"),
     "mediaUnlockMiscSettings": MessageLookupByLibrary.simpleMessage("その他の設定"),
     "mediaUnlockMoreStreamingPlatforms": MessageLookupByLibrary.simpleMessage(
       "その他のストリーミング解除項目",
@@ -2040,6 +2054,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "noData": MessageLookupByLibrary.simpleMessage("データがありません"),
     "noHotKey": MessageLookupByLibrary.simpleMessage("ショートカットキーなし"),
     "noIcon": MessageLookupByLibrary.simpleMessage("アイコンなし"),
+    "noImportableFiles": MessageLookupByLibrary.simpleMessage(
+      "インポートできる設定ファイルが見つかりませんでした。対応：空でない .yaml、.yml、.json、.txt ファイル。",
+    ),
     "noInfo": MessageLookupByLibrary.simpleMessage("情報なし"),
     "noMatchedLogs": MessageLookupByLibrary.simpleMessage("条件に一致するログはありません"),
     "noMoreInfoDesc": MessageLookupByLibrary.simpleMessage("これ以上の情報はありません"),
@@ -2049,6 +2066,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "noProxy": MessageLookupByLibrary.simpleMessage("プロキシなし"),
     "noProxyDesc": MessageLookupByLibrary.simpleMessage("プロファイルを作成または追加してください"),
     "noResolve": MessageLookupByLibrary.simpleMessage("IP解決なし"),
+    "noSettingsAvailable": MessageLookupByLibrary.simpleMessage(
+      "利用できる設定はありません",
+    ),
     "noStatusAvailable": MessageLookupByLibrary.simpleMessage(
       "ステータスを取得できませんでした",
     ),
@@ -2142,6 +2162,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "nullUdpConnections": MessageLookupByLibrary.simpleMessage("UDP 接続はありません"),
     "numberRangeInvalid": m61,
     "numberTip": m62,
+    "officialChannel": MessageLookupByLibrary.simpleMessage("公式チャンネル"),
+    "officialWebsite": MessageLookupByLibrary.simpleMessage("公式サイト"),
     "oneColumn": MessageLookupByLibrary.simpleMessage("1列"),
     "onlinePanel": MessageLookupByLibrary.simpleMessage("オンラインパネル"),
     "onlyIcon": MessageLookupByLibrary.simpleMessage("アイコンのみ"),
@@ -2419,6 +2441,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "ローカルのアイコンキャッシュをリセットしますか？アプリがリモートリンクから自動的に再取得するため、この操作は安全です。",
     ),
     "resetTip": MessageLookupByLibrary.simpleMessage("本当にリセットしますか？"),
+    "resourceBundled": MessageLookupByLibrary.simpleMessage("同梱"),
+    "resourceChannel": MessageLookupByLibrary.simpleMessage("チャンネル"),
     "resources": MessageLookupByLibrary.simpleMessage("外部リソース"),
     "resourcesDesc": MessageLookupByLibrary.simpleMessage("外部リソースやルールセットを表示"),
     "respectRules": MessageLookupByLibrary.simpleMessage("ルールに従う"),
@@ -2537,7 +2561,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleSets": MessageLookupByLibrary.simpleMessage("ルールセット"),
     "ruleSort": MessageLookupByLibrary.simpleMessage("ルールの順序"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("ルールターゲット"),
+    "rulesCheckedCount": m96,
     "rulesCount": MessageLookupByLibrary.simpleMessage("ルーティング規則"),
+    "rulesRemovedCount": m97,
     "rulesetCheckFailed": MessageLookupByLibrary.simpleMessage(
       "ルールセットのチェックに失敗しました",
     ),
@@ -2590,10 +2616,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "selectIcon": MessageLookupByLibrary.simpleMessage("アイコンを選択"),
     "selected": MessageLookupByLibrary.simpleMessage("選択済み"),
-    "selectedCountTitle": m96,
+    "selectedCountTitle": m98,
     "serviceReady": MessageLookupByLibrary.simpleMessage("サービス準備完了"),
     "serviceRunning": MessageLookupByLibrary.simpleMessage("サービス稼働中"),
-    "serviceStartStopFailed": m97,
+    "serviceStartStopFailed": m99,
     "setcapFailedFallback": MessageLookupByLibrary.simpleMessage(
       "ファイルケーパビリティを付与できなかったため、setuid にフォールバックしました",
     ),
@@ -2683,7 +2709,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "speedTestConnecting": MessageLookupByLibrary.simpleMessage("接続中"),
     "speedTestConnections": MessageLookupByLibrary.simpleMessage("接続方式"),
-    "speedTestConnectionsDesc": m98,
+    "speedTestConnectionsDesc": m100,
     "speedTestCoreStopped": MessageLookupByLibrary.simpleMessage("未起動・直接接続で測定"),
     "speedTestCredit": MessageLookupByLibrary.simpleMessage(
       "速度テストサーバーは公開されている第三者によって提供されています。Apple、Cloudflare、Speedtest by Ookla に感謝します。",
@@ -2693,7 +2719,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestErrorBlocked": MessageLookupByLibrary.simpleMessage(
       "速度テストを利用できません",
     ),
-    "speedTestErrorBlockedDesc": m99,
+    "speedTestErrorBlockedDesc": m101,
     "speedTestErrorNetworkDesc": MessageLookupByLibrary.simpleMessage(
       "アウトバウンドが利用可能か確認してから再試行してください。",
     ),
@@ -2730,7 +2756,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestProtocolDesc": MessageLookupByLibrary.simpleMessage(
       "HTTP/3 は QUIC (UDP) を使用し、使えない場合は HTTP/2 に、HTTP/2 も使えない場合は HTTP/1.1 に切り替えます",
     ),
-    "speedTestProtocolFallback": m100,
+    "speedTestProtocolFallback": m102,
     "speedTestQuality": MessageLookupByLibrary.simpleMessage("ネットワーク品質"),
     "speedTestReady": MessageLookupByLibrary.simpleMessage("準備完了"),
     "speedTestRealtime": MessageLookupByLibrary.simpleMessage("リアルタイム速度"),
@@ -2743,8 +2769,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestSettings": MessageLookupByLibrary.simpleMessage("測定設定"),
     "speedTestSingleThread": MessageLookupByLibrary.simpleMessage("シングル"),
     "speedTestStart": MessageLookupByLibrary.simpleMessage("測定開始"),
-    "speedTestStreams": m101,
-    "speedTestSwitchProvider": m102,
+    "speedTestStreams": m103,
+    "speedTestSwitchProvider": m104,
     "speedTestUseSystemDns": MessageLookupByLibrary.simpleMessage(
       "システム DNS で解決",
     ),
@@ -2807,7 +2833,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemExplicitApplyState": MessageLookupByLibrary.simpleMessage(
       "設定の適用が未確認",
     ),
-    "systemExplicitApplyUnconfirmed": m103,
+    "systemExplicitApplyUnconfirmed": m105,
     "systemExplicitBlockAds": MessageLookupByLibrary.simpleMessage("広告をブロック"),
     "systemExplicitBlockAdsDesc": MessageLookupByLibrary.simpleMessage(
       "既定ではオフです。Mihomo の GEOSITE category-ads-all カテゴリで広告ドメインを拒否します。プロファイル内の同カテゴリの広告ルールだけを置き換え、無関係なルールは残ります。",
@@ -2933,6 +2959,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "threeInOut": MessageLookupByLibrary.simpleMessage("トリプルインアウト"),
     "tight": MessageLookupByLibrary.simpleMessage("タイト"),
     "time": MessageLookupByLibrary.simpleMessage("時間"),
+    "timeoutLabel": MessageLookupByLibrary.simpleMessage("タイムアウト"),
     "tip": MessageLookupByLibrary.simpleMessage("ヒント"),
     "titleTooLong": MessageLookupByLibrary.simpleMessage("長すぎます（最大20文字）"),
     "tlsPortSniffer": MessageLookupByLibrary.simpleMessage("TLSポート解析"),
@@ -3128,11 +3155,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("無題"),
     "unpin": MessageLookupByLibrary.simpleMessage("固定解除"),
     "update": MessageLookupByLibrary.simpleMessage("更新"),
-    "updateDownloadFailedReason": m104,
+    "updateDownloadFailedReason": m106,
     "updateDownloading": MessageLookupByLibrary.simpleMessage("アップデートをダウンロード中"),
-    "updateInstallLaunchFailed": m105,
-    "updatePartialSummary": m106,
-    "updatePartialSummaryDetailed": m107,
+    "updateInstallLaunchFailed": m107,
+    "updatePartialSummary": m108,
+    "updatePartialSummaryDetailed": m109,
     "updateTime": MessageLookupByLibrary.simpleMessage("更新日時"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
       "ブラウザでダウンロードする",
@@ -3154,7 +3181,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("アップロード速度"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("URLから設定を取得"),
-    "urlTip": m108,
+    "urlTip": m110,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("期限"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("残り"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("使用量の表示"),
@@ -3225,7 +3252,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "ファイルシステムがファイルケーパビリティ（xattr）に対応していないため、setuid にフォールバックしました",
     ),
-    "years": m109,
+    "years": m111,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage("Zygisk DNS 拡張"),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
       "システム DNS をアプリごとに振り分け、リゾルバのキャッシュを分離します。ルートと、拡張モジュールをインストールした Zygisk Next（または Magisk 内蔵 Zygisk）が必要です。",

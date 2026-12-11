@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
@@ -9,6 +8,7 @@ import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:angelamihomo/providers/providers.dart';
@@ -370,7 +370,9 @@ class _ConnectionProcessIconState extends State<ConnectionProcessIcon> {
             builder: (context, snapshot) {
               final iconBytes = snapshot.data;
               if (iconBytes == null) {
-                if (system.isDesktop &&
+                // T647 M1: error/no-icon gets the fallback glyph
+                // on every platform, not a blank 38x38 hole.
+                if (snapshot.hasError ||
                     snapshot.connectionState == ConnectionState.done) {
                   return DecoratedBox(
                     decoration: BoxDecoration(
@@ -580,7 +582,15 @@ class TrackerInfoDetailView extends ConsumerWidget {
               // T374: same shared flag-collapse as the row's
               // chips (see above).
               label: collapseRepeatedLeadingFlag(chain),
-              onPressed: () {},
+              // T647 M4: tap copies the full chain name (also the
+              // long-name full-text path), with visible feedback.
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: chain));
+                globalState.showNotifier(
+                  appLocalizations.copiedToClipboard,
+                  kind: ToastKind.success,
+                );
+              },
             ),
         ],
       ),
@@ -682,7 +692,13 @@ class TrackerInfoDetailView extends ConsumerWidget {
                     visualDensity: VisualDensity.compact,
                     padding: EdgeInsets.zero,
                     icon: Icon(Icons.content_copy, size: 18),
-                    onPressed: () {},
+                    onPressed: () async {
+                      await Clipboard.setData(ClipboardData(text: desc));
+                      globalState.showNotifier(
+                        appLocalizations.copiedToClipboard,
+                        kind: ToastKind.success,
+                      );
+                    },
                   ),
                 ),
             ],

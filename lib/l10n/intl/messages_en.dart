@@ -244,42 +244,46 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m95(name) =>
       "Load failed: the profile references the rule set \"${name}\", but the final config does not contain it, so the kernel cannot load it. What to do: (1) if the subscription itself carries this reference, ask your provider for a complete config including the full rule-providers section, or import a different complete profile; (2) it may also be a leftover reference in DNS settings — go to More → Core Configuration → DNS, check fake-ip-filter and nameserver-policy, delete any entry containing \"${name}\", then try again.";
 
-  static String m96(count) => "${count} items selected";
+  static String m96(count) => "Rules ${count} checked";
 
-  static String m97(reason) =>
+  static String m97(count) => "${count} removed";
+
+  static String m98(count) => "${count} items selected";
+
+  static String m99(reason) =>
       "Couldn\'t start or stop the service. Reason: ${reason}. What to do: if the reason says a port is already in use, close the other proxy app using that port, or pick a different port in More → Core Configuration → General; if the reason points at the profile, switch to a profile that imports cleanly; if it still fails, fully quit the app, reopen it, and try again.";
 
-  static String m98(count) =>
+  static String m100(count) =>
       "Multi uses ${count} parallel connections to saturate bandwidth";
 
-  static String m99(provider) =>
+  static String m101(provider) =>
       "The outbound may be blocking ${provider} speed tests. Switch the test source or the outbound.";
 
-  static String m100(protocol, fallback) =>
+  static String m102(protocol, fallback) =>
       "${protocol} unavailable, fell back to ${fallback}";
 
-  static String m101(count) => "${count} connections";
+  static String m103(count) => "${count} connections";
 
-  static String m102(provider) => "Switch to ${provider}";
+  static String m104(provider) => "Switch to ${provider}";
 
-  static String m103(error) =>
+  static String m105(error) =>
       "Could not confirm these settings were applied to the current profile: ${error}";
 
-  static String m104(reason) =>
+  static String m106(reason) =>
       "The update download failed. Reason: ${reason}. What to do: check the network, then try again from Check for updates; if it keeps failing, download the package from the GitHub release page instead.";
 
-  static String m105(reason) =>
+  static String m107(reason) =>
       "The installer could not be started. Reason: ${reason}. What to do: open the downloaded file yourself from the app cache folder, or download the package from the GitHub release page and install it manually.";
 
-  static String m106(success, failed) =>
+  static String m108(success, failed) =>
       "Update finished: ${success} succeeded, ${failed} failed";
 
-  static String m107(changed, verified, failed) =>
+  static String m109(changed, verified, failed) =>
       "Update finished: ${changed} updated, ${verified} verified up to date, ${failed} failed";
 
-  static String m108(label) => "${label} must be a URL";
+  static String m110(label) => "${label} must be a URL";
 
-  static String m109(count) =>
+  static String m111(count) =>
       "${Intl.plural(count, one: 'year', other: 'years')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -448,6 +452,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Choose per app whether it goes through the proxy or direct",
     ),
     "appDesc": MessageLookupByLibrary.simpleMessage("App-related settings"),
+    "appearancePreview": MessageLookupByLibrary.simpleMessage(
+      "Appearance preview",
+    ),
     "application": MessageLookupByLibrary.simpleMessage("Application"),
     "applicationDesc": MessageLookupByLibrary.simpleMessage(
       "Modify application settings",
@@ -609,6 +616,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "bundleProxies": m6,
     "bundleReportDesc": m7,
     "bundleSummary": m8,
+    "bundleVerified": MessageLookupByLibrary.simpleMessage("Bundle verified"),
     "bundledRuleSetsRestored": MessageLookupByLibrary.simpleMessage(
       "Some bundled rule files did not match the signed bundle — their contents differed from the verified copy inside the bundle, possibly due to file corruption or tampering — so they were restored from the bundle, and the unverified copies were NOT used. Nothing needs to be done: this protection is automatic. If it keeps happening, reinstall the app from the official release.",
     ),
@@ -1184,6 +1192,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "New Version Available",
     ),
     "discovery": MessageLookupByLibrary.simpleMessage("New Version Found"),
+    "discussionGroup": MessageLookupByLibrary.simpleMessage("Discussion group"),
     "dnsCacheClearFailed": MessageLookupByLibrary.simpleMessage(
       "DNS cache could not be cleared; the core is not ready or refused the request",
     ),
@@ -1582,6 +1591,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Long-press to restart core",
     ),
     "homeResetItem": MessageLookupByLibrary.simpleMessage("Reset"),
+    "homeSloganHint": MessageLookupByLibrary.simpleMessage(
+      "Have fun with Angela Mihomo",
+    ),
     "homeStatusLabel": MessageLookupByLibrary.simpleMessage("Connection"),
     "homeSubscriptionLabel": MessageLookupByLibrary.simpleMessage(
       "Current subscription",
@@ -1664,6 +1676,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "invalidIpFormat": MessageLookupByLibrary.simpleMessage(
       "Invalid IP or CIDR format. Enter an address like 192.168.1.1 or a range like 192.168.1.0/24.",
+    ),
+    "invalidUrl": MessageLookupByLibrary.simpleMessage(
+      "Invalid URL. Enter a complete http:// or https:// address.",
     ),
     "ipAddress": MessageLookupByLibrary.simpleMessage("IP Address"),
     "ipClickBehavior": MessageLookupByLibrary.simpleMessage("Toggle Display"),
@@ -1920,8 +1935,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "light": MessageLookupByLibrary.simpleMessage("Light"),
     "limitedUnlock": MessageLookupByLibrary.simpleMessage("Originals Only"),
     "lineWrap": MessageLookupByLibrary.simpleMessage("Wrap Lines"),
+    "linkOpenFailed": MessageLookupByLibrary.simpleMessage(
+      "Couldn\'t open the link. Copy it and open it in a browser.",
+    ),
     "list": MessageLookupByLibrary.simpleMessage("List"),
     "listen": MessageLookupByLibrary.simpleMessage("Listen"),
+    "loadingFailed": MessageLookupByLibrary.simpleMessage(
+      "Couldn\'t load. Please try again.",
+    ),
+    "loadingTimedOut": MessageLookupByLibrary.simpleMessage(
+      "Loading timed out. Check the connection and try again.",
+    ),
     "local": MessageLookupByLibrary.simpleMessage("Local"),
     "localBackupDesc": MessageLookupByLibrary.simpleMessage(
       "Backup data locally",
@@ -2075,7 +2099,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "mediaUnlockExtraDetailsDesc": MessageLookupByLibrary.simpleMessage(
       "Show extra details for each platform in the results, such as region and IP type.",
     ),
-    "mediaUnlockFailed": MessageLookupByLibrary.simpleMessage("Timeout"),
+    "mediaUnlockFailed": MessageLookupByLibrary.simpleMessage("Check failed"),
     "mediaUnlockMiscSettings": MessageLookupByLibrary.simpleMessage(
       "Misc Settings",
     ),
@@ -2352,6 +2376,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "noData": MessageLookupByLibrary.simpleMessage("No Data"),
     "noHotKey": MessageLookupByLibrary.simpleMessage("No Hotkeys"),
     "noIcon": MessageLookupByLibrary.simpleMessage("No Icon"),
+    "noImportableFiles": MessageLookupByLibrary.simpleMessage(
+      "No importable config files were found. Supported: non-empty .yaml, .yml, .json or .txt files.",
+    ),
     "noInfo": MessageLookupByLibrary.simpleMessage("No Info"),
     "noMatchedLogs": MessageLookupByLibrary.simpleMessage("No matching logs"),
     "noMoreInfoDesc": MessageLookupByLibrary.simpleMessage("No more info"),
@@ -2363,6 +2390,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Please create or add a valid profile",
     ),
     "noResolve": MessageLookupByLibrary.simpleMessage("No Resolve"),
+    "noSettingsAvailable": MessageLookupByLibrary.simpleMessage(
+      "No settings available",
+    ),
     "noStatusAvailable": MessageLookupByLibrary.simpleMessage("No Status"),
     "noUsageData": MessageLookupByLibrary.simpleMessage("No usage data"),
     "node": MessageLookupByLibrary.simpleMessage("Node"),
@@ -2474,6 +2504,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "numberRangeInvalid": m61,
     "numberTip": m62,
+    "officialChannel": MessageLookupByLibrary.simpleMessage("Official channel"),
+    "officialWebsite": MessageLookupByLibrary.simpleMessage("Official website"),
     "oneColumn": MessageLookupByLibrary.simpleMessage("1 Column"),
     "onlinePanel": MessageLookupByLibrary.simpleMessage("Online Panel"),
     "onlyIcon": MessageLookupByLibrary.simpleMessage("Icon Only"),
@@ -2807,6 +2839,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "resetTip": MessageLookupByLibrary.simpleMessage(
       "Are you sure you want to reset?",
     ),
+    "resourceBundled": MessageLookupByLibrary.simpleMessage("Bundled"),
+    "resourceChannel": MessageLookupByLibrary.simpleMessage("Channel"),
     "resources": MessageLookupByLibrary.simpleMessage("External Resources"),
     "resourcesDesc": MessageLookupByLibrary.simpleMessage(
       "View external resources and rule sets",
@@ -2953,7 +2987,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleSets": MessageLookupByLibrary.simpleMessage("Rule sets"),
     "ruleSort": MessageLookupByLibrary.simpleMessage("Rule Order"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("Rule Target"),
+    "rulesCheckedCount": m96,
     "rulesCount": MessageLookupByLibrary.simpleMessage("Rules"),
+    "rulesRemovedCount": m97,
     "rulesetCheckFailed": MessageLookupByLibrary.simpleMessage(
       "Ruleset check failed",
     ),
@@ -3014,10 +3050,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "selectIcon": MessageLookupByLibrary.simpleMessage("Select icon"),
     "selected": MessageLookupByLibrary.simpleMessage("Selected"),
-    "selectedCountTitle": m96,
+    "selectedCountTitle": m98,
     "serviceReady": MessageLookupByLibrary.simpleMessage("Service Ready"),
     "serviceRunning": MessageLookupByLibrary.simpleMessage("Service Running"),
-    "serviceStartStopFailed": m97,
+    "serviceStartStopFailed": m99,
     "setcapFailedFallback": MessageLookupByLibrary.simpleMessage(
       "Could not grant file capabilities, falling back to setuid",
     ),
@@ -3121,7 +3157,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "speedTestConnecting": MessageLookupByLibrary.simpleMessage("Connecting"),
     "speedTestConnections": MessageLookupByLibrary.simpleMessage("Connections"),
-    "speedTestConnectionsDesc": m98,
+    "speedTestConnectionsDesc": m100,
     "speedTestCoreStopped": MessageLookupByLibrary.simpleMessage(
       "Not started · Direct test",
     ),
@@ -3133,7 +3169,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestErrorBlocked": MessageLookupByLibrary.simpleMessage(
       "Speed test unavailable",
     ),
-    "speedTestErrorBlockedDesc": m99,
+    "speedTestErrorBlockedDesc": m101,
     "speedTestErrorNetworkDesc": MessageLookupByLibrary.simpleMessage(
       "Check whether the outbound is available, then retry.",
     ),
@@ -3178,7 +3214,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestProtocolDesc": MessageLookupByLibrary.simpleMessage(
       "HTTP/3 runs over QUIC (UDP); if unavailable it falls back to HTTP/2, and to HTTP/1.1 if HTTP/2 is unavailable too",
     ),
-    "speedTestProtocolFallback": m100,
+    "speedTestProtocolFallback": m102,
     "speedTestQuality": MessageLookupByLibrary.simpleMessage("Network Quality"),
     "speedTestReady": MessageLookupByLibrary.simpleMessage("Ready"),
     "speedTestRealtime": MessageLookupByLibrary.simpleMessage(
@@ -3197,8 +3233,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "speedTestSingleThread": MessageLookupByLibrary.simpleMessage("Single"),
     "speedTestStart": MessageLookupByLibrary.simpleMessage("Start Test"),
-    "speedTestStreams": m101,
-    "speedTestSwitchProvider": m102,
+    "speedTestStreams": m103,
+    "speedTestSwitchProvider": m104,
     "speedTestUseSystemDns": MessageLookupByLibrary.simpleMessage(
       "Resolve with System DNS",
     ),
@@ -3269,7 +3305,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemExplicitApplyState": MessageLookupByLibrary.simpleMessage(
       "Settings application unconfirmed",
     ),
-    "systemExplicitApplyUnconfirmed": m103,
+    "systemExplicitApplyUnconfirmed": m105,
     "systemExplicitBlockAds": MessageLookupByLibrary.simpleMessage("Block ads"),
     "systemExplicitBlockAdsDesc": MessageLookupByLibrary.simpleMessage(
       "Off by default. Rejects ad domains via the Mihomo GEOSITE category-ads-all category. Replaces only same-category ad rules in the profile; unrelated rules remain.",
@@ -3403,6 +3439,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "threeInOut": MessageLookupByLibrary.simpleMessage("Three In Out"),
     "tight": MessageLookupByLibrary.simpleMessage("Compact"),
     "time": MessageLookupByLibrary.simpleMessage("Time"),
+    "timeoutLabel": MessageLookupByLibrary.simpleMessage("Timeout"),
     "tip": MessageLookupByLibrary.simpleMessage("Tip"),
     "titleTooLong": MessageLookupByLibrary.simpleMessage(
       "Title is too long, maximum 20 characters supported",
@@ -3626,13 +3663,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("Unnamed"),
     "unpin": MessageLookupByLibrary.simpleMessage("Unpin"),
     "update": MessageLookupByLibrary.simpleMessage("Update"),
-    "updateDownloadFailedReason": m104,
+    "updateDownloadFailedReason": m106,
     "updateDownloading": MessageLookupByLibrary.simpleMessage(
       "Downloading the update",
     ),
-    "updateInstallLaunchFailed": m105,
-    "updatePartialSummary": m106,
-    "updatePartialSummaryDetailed": m107,
+    "updateInstallLaunchFailed": m107,
+    "updatePartialSummary": m108,
+    "updatePartialSummaryDetailed": m109,
     "updateTime": MessageLookupByLibrary.simpleMessage("Update Time"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
       "Download in Browser Anyway",
@@ -3656,7 +3693,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("Upload speed"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("Get profile via URL"),
-    "urlTip": m108,
+    "urlTip": m110,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("Expires"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("Remaining"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("Usage Style"),
@@ -3737,7 +3774,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "The filesystem does not support file capabilities, falling back to setuid",
     ),
-    "years": m109,
+    "years": m111,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage(
       "Zygisk DNS Enhancement",
     ),

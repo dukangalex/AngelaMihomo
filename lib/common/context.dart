@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:angelamihomo/manager/message_manager.dart';
 import 'package:angelamihomo/widgets/scaffold.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,12 +26,29 @@ extension BuildContextExtension on BuildContext {
       callback();
       return;
     }
-    void listener(AnimationStatus status) {
-      if (!status.isCompleted) return;
+    // T647 C2: a transition interrupted into `dismissed` (or one
+    // that never settles) used to swallow the callback forever,
+    // so the page load behind it never even started. Fire once
+    // on any terminal status, with a timer backstop, and always
+    // detach the listener.
+    var fired = false;
+    Timer? backstop;
+    late void Function(AnimationStatus) listener;
+    void fire() {
+      if (fired) return;
+      fired = true;
+      backstop?.cancel();
       animation.removeStatusListener(listener);
       callback();
     }
 
+    listener = (status) {
+      if (status.isCompleted || status == AnimationStatus.dismissed) {
+        fire();
+      }
+    };
+
+    backstop = Timer(const Duration(seconds: 2), fire);
     animation.addStatusListener(listener);
   }
 

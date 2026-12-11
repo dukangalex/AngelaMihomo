@@ -35,6 +35,7 @@ class _FcmStatusState extends State<FcmStatus> {
   late final VoidCallback _tickListener;
   Timer? _initTimer;
   bool _isUpdating = false;
+  bool _failureLogged = false;
 
   @override
   void initState() {
@@ -72,8 +73,14 @@ class _FcmStatusState extends State<FcmStatus> {
           isConnected: true,
         );
       }
-    } catch (e) {
-      // Ignore error, keep current value
+      _failureLogged = false;
+    } on Object catch (e) {
+      // Periodic refresh keeps the last value, but the failure
+      // is logged (once per streak), never silently swallowed.
+      if (!_failureLogged) {
+        _failureLogged = true;
+        commonPrint.warn('FCM status refresh failed: $e');
+      }
     } finally {
       _isUpdating = false;
     }

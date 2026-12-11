@@ -233,40 +233,44 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m95(name) =>
       "불러오기에 실패했습니다: 프로필이 규칙 집합 \'${name}\'을(를) 참조하지만 최종 설정에 그 규칙 집합이 없어 커널이 불러올 수 없습니다. 해결 방법: ① 구독 자체에 이 참조가 포함되어 있으면 제공업체에 rule-providers 구간이 완전히 포함된 설정을 요청하거나 다른 완전한 프로필을 가져오세요. ② DNS 설정에 남은 참조일 수도 있습니다. \'더보기 → 코어 설정 → DNS\'에서 fake-ip-filter와 nameserver-policy를 확인하고 \'${name}\'이(가) 포함된 항목을 삭제한 뒤 다시 시도하세요.";
 
-  static String m96(count) => "${count}개 선택됨";
+  static String m96(count) => "규칙 ${count}개 확인";
 
-  static String m97(reason) =>
+  static String m97(count) => "${count}개 제거됨";
+
+  static String m98(count) => "${count}개 선택됨";
+
+  static String m99(reason) =>
       "서비스를 시작하거나 중지하지 못했습니다. 이유: ${reason}. 해결 방법: 이유에 포트가 이미 사용 중이라고 나오면 그 포트를 쓰는 다른 프록시 앱을 닫거나 \'더보기 → 코어 설정 → 일반\'에서 다른 포트로 바꾸어 다시 시도하세요. 이유가 프로필과 관련되면 정상적으로 가져올 수 있는 프로필로 전환하세요. 계속 실패하면 앱을 완전히 종료했다가 다시 여세요.";
 
-  static String m98(count) => "다중은 ${count}개의 병렬 연결로 대역폭을 채웁니다";
+  static String m100(count) => "다중은 ${count}개의 병렬 연결로 대역폭을 채웁니다";
 
-  static String m99(provider) =>
+  static String m101(provider) =>
       "아웃바운드가 ${provider} 속도 테스트를 차단하고 있을 수 있습니다. 측정 소스나 아웃바운드를 바꿔 보세요.";
 
-  static String m100(protocol, fallback) =>
+  static String m102(protocol, fallback) =>
       "${protocol}를 사용할 수 없어 ${fallback}로 전환했습니다";
 
-  static String m101(count) => "${count}개 연결";
+  static String m103(count) => "${count}개 연결";
 
-  static String m102(provider) => "${provider}(으)로 전환";
+  static String m104(provider) => "${provider}(으)로 전환";
 
-  static String m103(error) => "이 설정이 현재 프로필에 적용되었는지 확인할 수 없습니다: ${error}";
+  static String m105(error) => "이 설정이 현재 프로필에 적용되었는지 확인할 수 없습니다: ${error}";
 
-  static String m104(reason) =>
+  static String m106(reason) =>
       "업데이트 다운로드에 실패했습니다. 이유: ${reason}. 해결 방법: 네트워크를 확인한 뒤 업데이트 확인에서 다시 시도하세요. 계속 실패하면 GitHub 릴리스 페이지에서 패키지를 다운로드하세요.";
 
-  static String m105(reason) =>
+  static String m107(reason) =>
       "설치 프로그램을 시작할 수 없습니다. 이유: ${reason}. 해결 방법: 앱 캐시 폴더에서 다운로드한 파일을 직접 열거나, GitHub 릴리스 페이지에서 패키지를 다운로드해 수동으로 설치하세요.";
 
-  static String m106(success, failed) =>
+  static String m108(success, failed) =>
       "업데이트 완료: 성공 ${success}개, 실패 ${failed}개";
 
-  static String m107(changed, verified, failed) =>
+  static String m109(changed, verified, failed) =>
       "업데이트 완료: 업데이트 ${changed}개, 최신 확인 ${verified}개, 실패 ${failed}개";
 
-  static String m108(label) => "${label} 항목은 올바른 URL이어야 합니다";
+  static String m110(label) => "${label} 항목은 올바른 URL이어야 합니다";
 
-  static String m109(count) => "${Intl.plural(count, other: '년')}";
+  static String m111(count) => "${Intl.plural(count, other: '년')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -408,6 +412,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "앱마다 프록시를 거칠지 직접 연결할지 지정합니다",
     ),
     "appDesc": MessageLookupByLibrary.simpleMessage("앱 관련 설정 관리"),
+    "appearancePreview": MessageLookupByLibrary.simpleMessage("모양 미리보기"),
     "application": MessageLookupByLibrary.simpleMessage("애플리케이션"),
     "applicationDesc": MessageLookupByLibrary.simpleMessage("앱 설정 변경"),
     "applyManaged": MessageLookupByLibrary.simpleMessage("관리 모드 구성에 적용"),
@@ -539,6 +544,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "bundleProxies": m6,
     "bundleReportDesc": m7,
     "bundleSummary": m8,
+    "bundleVerified": MessageLookupByLibrary.simpleMessage("번들 검증됨"),
     "bundledRuleSetsRestored": MessageLookupByLibrary.simpleMessage(
       "일부 번들 규칙 파일이 서명된 번들과 일치하지 않았습니다(파일 내용이 번들 안의 검증된 사본과 달랐으며, 파일 손상이나 변조 때문일 수 있습니다). 그래서 번들에서 복원되었고, 검증되지 않은 사본은 사용되지 않았습니다. 아무 조치도 필요 없습니다. 이 보호는 자동으로 작동합니다. 반복해서 발생하면 공식 릴리스에서 앱을 다시 설치하세요.",
     ),
@@ -766,57 +772,51 @@ class MessageLookup extends MessageLookupByLibrary {
     "controlSecretDesc": MessageLookupByLibrary.simpleMessage(
       "RESTful API 접근 비밀번호",
     ),
-    "converterConverting": MessageLookupByLibrary.simpleMessage("Converting…"),
+    "converterConverting": MessageLookupByLibrary.simpleMessage("변환 중…"),
     "converterDesc": MessageLookupByLibrary.simpleMessage(
-      "Convert subscriptions into ready-to-use configs right on this device — no account, no token, no server in between.",
+      "이 기기에서 구독을 바로 쓸 수 있는 설정으로 변환합니다. 계정도 토큰도 중간 서버도 없습니다.",
     ),
-    "converterDescShort": MessageLookupByLibrary.simpleMessage(
-      "Convert subscriptions on this device",
-    ),
+    "converterDescShort": MessageLookupByLibrary.simpleMessage("이 기기에서 구독 변환"),
     "converterErrFetchFailed": MessageLookupByLibrary.simpleMessage(
-      "The subscription address could not be opened. Check the network connection and the address, then try again.",
+      "구독 주소를 열 수 없습니다. 네트워크 연결과 주소를 확인한 뒤 다시 시도하세요.",
     ),
     "converterErrNoNodes": MessageLookupByLibrary.simpleMessage(
-      "No usable nodes were found. Check that the sources are valid subscriptions and that the links are complete.",
+      "사용 가능한 노드를 찾지 못했습니다. 소스가 유효한 구독이고 링크가 완전한지 확인하세요.",
     ),
     "converterErrSourcesRequired": MessageLookupByLibrary.simpleMessage(
       "원본 구독 링크를 최소 하나 입력하세요.",
     ),
     "converterErrTooBig": MessageLookupByLibrary.simpleMessage(
-      "The subscription content is too large to convert on this device (limits: 32 MB per source, 64 MB in total). Remove some sources and try again.",
+      "구독 내용이 너무 커서 이 기기에서 변환할 수 없습니다(한도: 소스당 32MB, 총 64MB). 소스를 줄이고 다시 시도하세요.",
     ),
     "converterErrTooManyNodes": MessageLookupByLibrary.simpleMessage(
-      "Too many nodes (over 20,000). Split the sources and convert them separately.",
+      "노드가 너무 많습니다(20,000개 초과). 소스를 나눠 따로 변환하세요.",
     ),
     "converterErrUnrecognized": MessageLookupByLibrary.simpleMessage(
-      "This content could not be recognized as a subscription. Paste a subscription link, a Clash or sing-box document, or node links.",
+      "이 내용을 구독으로 인식할 수 없습니다. 구독 링크, Clash 또는 sing-box 문서, 노드 링크를 붙여넣으세요.",
     ),
-    "converterExpireLabel": MessageLookupByLibrary.simpleMessage(
-      "Expiry date (optional)",
-    ),
+    "converterExpireLabel": MessageLookupByLibrary.simpleMessage("만료일(선택)"),
     "converterGuideChainBody": MessageLookupByLibrary.simpleMessage(
-      "Earlier converter setups built chained configs (entry subscription → exit subscription) on a server. In this app, chaining is a native feature instead: import the subscriptions normally, then set up the chain in the app\'s chain settings — the landing group, entry and exit are chosen there and applied by the core directly. Converted subscriptions work with chains exactly like any other subscription.",
+      "이전 변환기 구성은 체인 설정(입구 구독 → 출구 구독)을 서버에서 만들었습니다. 이 앱에서는 체인이 기본 기능입니다. 구독을 평소처럼 가져온 뒤 앱의 체인 설정에서 체인을 구성하세요. 착지 그룹, 입구, 출구는 거기서 선택하고 코어가 직접 적용합니다. 변환된 구독도 다른 구독과 똑같이 체인에서 동작합니다.",
     ),
-    "converterGuideChainTitle": MessageLookupByLibrary.simpleMessage(
-      "About chains",
-    ),
+    "converterGuideChainTitle": MessageLookupByLibrary.simpleMessage("체인에 대해"),
     "converterGuideDataBody": MessageLookupByLibrary.simpleMessage(
-      "Everything happens on this device. The sources you paste, the nodes they contain and the converted config never leave the device, except for one thing: fetching your own subscription addresses, which is the same request any subscription update makes. No account, no token and no third-party service is involved, and nothing about your subscriptions is sent to the developer. The imported subscription stores its sources on the device so updates can re-convert locally; delete the subscription and its sources go with it.",
+      "모든 것이 이 기기에서 일어납니다. 붙여넣은 소스, 그 노드, 변환된 설정은 기기를 떠나지 않습니다. 예외는 자신의 구독 주소를 가져오는 것뿐이며, 이는 구독 업데이트와 같은 요청입니다. 계정도 토큰도 제3자 서비스도 관여하지 않고, 구독에 관한 정보가 개발자에게 전송되지 않습니다. 가져온 구독은 업데이트 시 로컬 재변환을 위해 소스를 기기에 저장합니다. 구독을 삭제하면 소스도 함께 사라집니다.",
     ),
     "converterGuideDataTitle": MessageLookupByLibrary.simpleMessage(
-      "Privacy & your data",
+      "개인정보와 데이터",
     ),
     "converterGuideErrorsBody": MessageLookupByLibrary.simpleMessage(
-      "No usable nodes: every source failed to produce a node — the links may be incomplete, the subscriptions empty or expired, or in a format the converter does not read. Try opening a source link in a browser to check it answers.\\nAddress could not be opened: the device could not fetch a subscription at all. Check the network (the app fetches through the same guarded path as subscription downloads) and the address itself.\\nA source that answers with an error page is skipped after several tries with different client identities; if at least one source yields nodes, the conversion still succeeds with those.\\nConverted config rejected by the app: report the source to its provider — the converter only emits configs in the standard layout, so a rejection usually means the source itself was malformed.",
+      "사용 가능한 노드가 없습니다. 모든 소스가 노드를 만들지 못했습니다. 링크가 불완전하거나 구독이 비었거나 만료됐거나 읽을 수 없는 형식일 수 있습니다. 브라우저에서 소스 링크를 열어 응답을 확인해 보세요.\n주소를 열 수 없습니다. 기기가 구독을 전혀 가져오지 못했습니다. 네트워크(앱은 구독 다운로드와 같은 보호 경로로 가져옵니다)와 주소 자체를 확인하세요.\n오류 페이지를 반환하는 소스는 클라이언트 식별을 바꿔 여러 번 시도한 뒤 건너뜁니다. 최소 하나의 소스에서 노드를 얻으면 변환은 성공합니다.\n변환된 설정이 앱에 거부됐습니다. 소스를 제공업체에 신고하세요. 변환기는 표준 레이아웃 설정만 내보내므로 거부는 보통 소스 자체의 형식 오류를 뜻합니다.",
     ),
     "converterGuideErrorsTitle": MessageLookupByLibrary.simpleMessage(
       "문제가 생겼을 때",
     ),
     "converterGuideImportBody": MessageLookupByLibrary.simpleMessage(
-      "Fill in the sources — subscription links or individual node links, one per line (the | separator also works). Several sources merge into a single config. Or tap “Use an existing subscription” to start from a subscription already in the app. Give it a name if you like, then tap Convert & import. Supported inputs: subscription URLs (Clash YAML, sing-box JSON, base64 lists and proxy-provider documents are all detected automatically) and direct node links (Shadowsocks, VMess, VLESS, Trojan, Hysteria2, TUIC, AnyTLS and HTTP(S) proxy endpoints). The converted config carries the standard layout: region groups that pick automatically, service groups, the rule sets, and the default proxy leading with automatic selection.",
+      "소스를 입력하세요. 구독 링크 또는 개별 노드 링크를 한 줄에 하나씩(| 구분도 가능). 여러 소스는 하나의 설정으로 합쳐집니다. 또는 \"기존 구독 사용\"을 눌러 앱에 이미 있는 구독에서 시작하세요. 원하면 이름을 지정하고 \"변환하여 가져오기\"를 누르세요. 지원 입력: 구독 URL(Clash YAML, sing-box JSON, base64 목록, proxy-provider 문서를 자동 감지)과 직접 노드 링크(Shadowsocks, VMess, VLESS, Trojan, Hysteria2, TUIC, AnyTLS, HTTP(S) 프록시). 변환된 설정은 표준 레이아웃입니다. 자동 선택 지역 그룹, 서비스 그룹, 규칙 세트, 자동 선택이 앞서는 기본 프록시.",
     ),
     "converterGuideImportTitle": MessageLookupByLibrary.simpleMessage(
-      "Convert & import",
+      "변환 및 가져오기",
     ),
     "converterGuideRemovedBody": MessageLookupByLibrary.simpleMessage(
       "이전 버전에서는 변환기를 본인의 Cloudflare 계정에 원클릭으로 배포할 수 있었지만, 이 기능은 종료되었습니다. 이제 변환은 전적으로 이 기기에서 이루어지며 계정도 토큰도 필요 없고, 본인의 구독을 가져오는 것 외에는 어떤 데이터도 전송하지 않습니다. 이전 버전에서 배포한 변환기는 본인의 Cloudflare 계정에 그대로 남아 실행되지만, 이 앱은 더 이상 연결하지 않습니다. 다른 앱에서 그 주소를 계속 사용하거나, Cloudflare 대시보드(Workers & Pages → subscription-chain-converter → 설정 → 삭제)에서 삭제할 수 있습니다. 로컬 변환은 변함이 없습니다.",
@@ -826,51 +826,41 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "converterGuideTitle": MessageLookupByLibrary.simpleMessage("변환기 안내"),
     "converterGuideUsageBody": MessageLookupByLibrary.simpleMessage(
-      "When a source subscription reports its own usage, the converter adds the reports of all sources together (the earliest expiry wins) and shows them on the imported subscription. The three optional fields are only fallbacks for sources that report nothing: total traffic (a plain number means GB; units like 1.5TB or 500GB work too), used traffic, and an expiry date (YYYY-MM-DD, taken as the end of that day, Beijing time). Leave them empty unless a source shows no usage and you want it displayed.",
+      "소스 구독이 사용량을 보고하면 변환기는 모든 소스의 보고를 합산하고(만료는 가장 이른 것) 가져온 구독에 표시합니다. 세 가지 선택 항목은 보고가 없는 소스의 대체용입니다. 총 트래픽(숫자만이면 GB, 1.5TB나 500GB 같은 단위도 가능), 사용한 트래픽, 만료일(YYYY-MM-DD, 베이징 시간 그날의 끝). 소스에 사용량이 표시되지 않아 표시하고 싶은 경우가 아니면 비워 두세요.",
     ),
-    "converterGuideUsageTitle": MessageLookupByLibrary.simpleMessage(
-      "Traffic & expiry",
-    ),
+    "converterGuideUsageTitle": MessageLookupByLibrary.simpleMessage("트래픽과 만료"),
     "converterGuideWhatBody": MessageLookupByLibrary.simpleMessage(
-      "Some subscriptions need converting before this app can use them: formats differ, nodes need grouping, and traffic and expiry info has to be carried over. This converter runs entirely on this device — the same conversion the standalone converter service performs, done locally. There is no account to create, no token to paste and no server in between: you paste subscription links (or pick a subscription you already have), tap convert, and the result is imported as a normal subscription. Updating that subscription later re-runs the conversion on this device, so fresh nodes arrive with the same groups and rules.",
+      "일부 구독은 이 앱에서 쓰기 전에 변환이 필요합니다. 형식이 다르고, 노드를 그룹화해야 하며, 트래픽과 만료 정보를 가져와야 하기 때문입니다. 이 변환기는 전적으로 이 기기에서 실행됩니다. 독립 변환 서비스와 같은 변환을 로컬에서 수행합니다. 만들 계정도, 붙여넣을 토큰도, 중간 서버도 없습니다. 구독 링크를 붙여넣거나(또는 기존 구독 선택) 변환을 누르면 결과가 일반 구독으로 가져와집니다. 나중에 그 구독을 업데이트하면 변환이 이 기기에서 다시 실행되어 새 노드가 같은 그룹과 규칙으로 도착합니다.",
     ),
     "converterGuideWhatTitle": MessageLookupByLibrary.simpleMessage("이게 무엇인가요"),
     "converterImport": MessageLookupByLibrary.simpleMessage("변환 가져오기"),
     "converterImportButton": MessageLookupByLibrary.simpleMessage("변환하고 가져오기"),
     "converterImportDesc": MessageLookupByLibrary.simpleMessage(
-      "Convert a subscription locally and import it",
+      "구독을 로컬에서 변환해 가져오기",
     ),
     "converterImportDone": MessageLookupByLibrary.simpleMessage(
-      "Converted and imported as a subscription.",
+      "변환하여 구독으로 가져왔습니다.",
     ),
     "converterLocalNote": MessageLookupByLibrary.simpleMessage(
-      "Conversion runs entirely on this device. Your sources are never uploaded anywhere — the only network requests fetch your own subscription addresses.",
+      "변환은 전적으로 이 기기에서 실행됩니다. 소스는 어디에도 업로드되지 않습니다. 네트워크 요청은 자신의 구독 주소를 가져오는 것뿐입니다.",
     ),
     "converterNameLabel": MessageLookupByLibrary.simpleMessage("구독 이름 (선택)"),
-    "converterPickExisting": MessageLookupByLibrary.simpleMessage(
-      "Use an existing subscription",
-    ),
+    "converterPickExisting": MessageLookupByLibrary.simpleMessage("기존 구독 사용"),
     "converterPreviewGroupsLabel": MessageLookupByLibrary.simpleMessage(
-      "Proxy groups",
+      "프록시 그룹",
     ),
-    "converterPreviewNodesLabel": MessageLookupByLibrary.simpleMessage("Nodes"),
-    "converterPreviewTitle": MessageLookupByLibrary.simpleMessage(
-      "Conversion result",
-    ),
+    "converterPreviewNodesLabel": MessageLookupByLibrary.simpleMessage("노드"),
+    "converterPreviewTitle": MessageLookupByLibrary.simpleMessage("변환 결과"),
     "converterSourcesHint": MessageLookupByLibrary.simpleMessage(
-      "Subscription links or node links, one per line or separated by | — several merge into one config",
+      "구독 링크 또는 노드 링크를 한 줄에 하나씩 또는 | 로 구분 — 여러 개는 하나의 설정으로 합쳐집니다",
     ),
     "converterSourcesLabel": MessageLookupByLibrary.simpleMessage("원본 구독 링크"),
     "converterTitle": MessageLookupByLibrary.simpleMessage("구독 변환"),
-    "converterTrafficLabel": MessageLookupByLibrary.simpleMessage(
-      "Total traffic (optional)",
-    ),
+    "converterTrafficLabel": MessageLookupByLibrary.simpleMessage("총 트래픽(선택)"),
     "converterUsageHint": MessageLookupByLibrary.simpleMessage(
-      "Only used when a source does not report usage itself — e.g. total 1.5TB, used 200GB, expiry 2027-01-01.",
+      "소스 자체가 사용량을 보고하지 않을 때만 사용됩니다. 예: 총 1.5TB, 사용 200GB, 만료 2027-01-01.",
     ),
-    "converterUsedLabel": MessageLookupByLibrary.simpleMessage(
-      "Used traffic (optional)",
-    ),
+    "converterUsedLabel": MessageLookupByLibrary.simpleMessage("사용한 트래픽(선택)"),
     "copiedPackageName": MessageLookupByLibrary.simpleMessage(
       "패키지 이름이 복사되었습니다",
     ),
@@ -1042,6 +1032,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "새로운 버전을 발견했습니다",
     ),
     "discovery": MessageLookupByLibrary.simpleMessage("새 버전 발견"),
+    "discussionGroup": MessageLookupByLibrary.simpleMessage("토론 그룹"),
     "dnsCacheClearFailed": MessageLookupByLibrary.simpleMessage(
       "DNS 캐시를 지우지 못했습니다. 코어가 준비되지 않았거나 요청을 거부했습니다",
     ),
@@ -1384,6 +1375,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "homePickImage": MessageLookupByLibrary.simpleMessage("이미지 선택"),
     "homePowerHint": MessageLookupByLibrary.simpleMessage("길게 눌러 코어 재시작"),
     "homeResetItem": MessageLookupByLibrary.simpleMessage("초기화"),
+    "homeSloganHint": MessageLookupByLibrary.simpleMessage(
+      "Angela Mihomo와 즐거운 시간 보내세요",
+    ),
     "homeStatusLabel": MessageLookupByLibrary.simpleMessage("연결 상태"),
     "homeSubscriptionLabel": MessageLookupByLibrary.simpleMessage("현재 구독"),
     "homeSwitchOff": MessageLookupByLibrary.simpleMessage("끔"),
@@ -1452,6 +1446,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "invalidIconSet": MessageLookupByLibrary.simpleMessage("올바른 아이콘 세트가 아닙니다"),
     "invalidIpFormat": MessageLookupByLibrary.simpleMessage(
       "IP 또는 CIDR 형식이 올바르지 않습니다. 192.168.1.1 같은 주소나 192.168.1.0/24 같은 범위를 입력하세요.",
+    ),
+    "invalidUrl": MessageLookupByLibrary.simpleMessage(
+      "잘못된 URL입니다. 완전한 http:// 또는 https:// 주소를 입력하세요.",
     ),
     "ipAddress": MessageLookupByLibrary.simpleMessage("IP 주소"),
     "ipClickBehavior": MessageLookupByLibrary.simpleMessage("표시 전환"),
@@ -1672,8 +1669,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "light": MessageLookupByLibrary.simpleMessage("라이트"),
     "limitedUnlock": MessageLookupByLibrary.simpleMessage("오리지널만"),
     "lineWrap": MessageLookupByLibrary.simpleMessage("자동 줄바꿈"),
+    "linkOpenFailed": MessageLookupByLibrary.simpleMessage(
+      "링크를 열 수 없습니다. 복사해서 브라우저에서 여세요.",
+    ),
     "list": MessageLookupByLibrary.simpleMessage("목록"),
     "listen": MessageLookupByLibrary.simpleMessage("수신"),
+    "loadingFailed": MessageLookupByLibrary.simpleMessage(
+      "불러오지 못했습니다. 다시 시도해 주세요.",
+    ),
+    "loadingTimedOut": MessageLookupByLibrary.simpleMessage(
+      "불러오기가 시간 초과됐습니다. 연결을 확인하고 다시 시도하세요.",
+    ),
     "local": MessageLookupByLibrary.simpleMessage("로컬"),
     "localBackupDesc": MessageLookupByLibrary.simpleMessage("로컬 파일로 데이터 백업"),
     "localFile": MessageLookupByLibrary.simpleMessage("로컬 파일"),
@@ -1805,7 +1811,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "mediaUnlockExtraDetailsDesc": MessageLookupByLibrary.simpleMessage(
       "결과에 지역, IP 유형 등 각 플랫폼의 추가 세부 정보를 표시합니다.",
     ),
-    "mediaUnlockFailed": MessageLookupByLibrary.simpleMessage("시간 초과"),
+    "mediaUnlockFailed": MessageLookupByLibrary.simpleMessage("확인 실패"),
     "mediaUnlockMiscSettings": MessageLookupByLibrary.simpleMessage("기타 설정"),
     "mediaUnlockMoreStreamingPlatforms": MessageLookupByLibrary.simpleMessage(
       "더 많은 스트리밍 잠금 해제 항목",
@@ -2040,6 +2046,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "noData": MessageLookupByLibrary.simpleMessage("데이터가 없습니다"),
     "noHotKey": MessageLookupByLibrary.simpleMessage("단축키 없음"),
     "noIcon": MessageLookupByLibrary.simpleMessage("아이콘 없음"),
+    "noImportableFiles": MessageLookupByLibrary.simpleMessage(
+      "가져올 수 있는 설정 파일을 찾지 못했습니다. 지원: 비어 있지 않은 .yaml, .yml, .json, .txt 파일.",
+    ),
     "noInfo": MessageLookupByLibrary.simpleMessage("정보 없음"),
     "noMatchedLogs": MessageLookupByLibrary.simpleMessage("조건에 맞는 로그가 없습니다"),
     "noMoreInfoDesc": MessageLookupByLibrary.simpleMessage("추가 정보가 없습니다"),
@@ -2051,6 +2060,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "프로필을 생성하거나 유효한 프로필을 추가하세요",
     ),
     "noResolve": MessageLookupByLibrary.simpleMessage("IP 미해석"),
+    "noSettingsAvailable": MessageLookupByLibrary.simpleMessage(
+      "사용 가능한 설정이 없습니다",
+    ),
     "noStatusAvailable": MessageLookupByLibrary.simpleMessage("상태를 가져올 수 없습니다"),
     "noUsageData": MessageLookupByLibrary.simpleMessage("사용량 통계 없음"),
     "node": MessageLookupByLibrary.simpleMessage("노드"),
@@ -2146,6 +2158,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "nullUdpConnections": MessageLookupByLibrary.simpleMessage("UDP 연결이 없습니다"),
     "numberRangeInvalid": m61,
     "numberTip": m62,
+    "officialChannel": MessageLookupByLibrary.simpleMessage("공식 채널"),
+    "officialWebsite": MessageLookupByLibrary.simpleMessage("공식 웹사이트"),
     "oneColumn": MessageLookupByLibrary.simpleMessage("1열"),
     "onlinePanel": MessageLookupByLibrary.simpleMessage("온라인 패널"),
     "onlyIcon": MessageLookupByLibrary.simpleMessage("아이콘만"),
@@ -2417,6 +2431,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "로컬 아이콘 캐시를 초기화하시겠습니까? 앱이 원격 링크에서 자동으로 다시 가져오므로 안전한 작업입니다.",
     ),
     "resetTip": MessageLookupByLibrary.simpleMessage("정말 초기화하시겠습니까?"),
+    "resourceBundled": MessageLookupByLibrary.simpleMessage("내장"),
+    "resourceChannel": MessageLookupByLibrary.simpleMessage("채널"),
     "resources": MessageLookupByLibrary.simpleMessage("외부 리소스"),
     "resourcesDesc": MessageLookupByLibrary.simpleMessage("외부 리소스 및 규칙 세트 보기"),
     "respectRules": MessageLookupByLibrary.simpleMessage("규칙 준수"),
@@ -2531,7 +2547,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleSets": MessageLookupByLibrary.simpleMessage("규칙 세트"),
     "ruleSort": MessageLookupByLibrary.simpleMessage("규칙 순서"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("규칙 목적지"),
+    "rulesCheckedCount": m96,
     "rulesCount": MessageLookupByLibrary.simpleMessage("라우팅 규칙"),
+    "rulesRemovedCount": m97,
     "rulesetCheckFailed": MessageLookupByLibrary.simpleMessage(
       "규칙 세트 검사에 실패했습니다",
     ),
@@ -2584,10 +2602,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "selectBackupVersion": MessageLookupByLibrary.simpleMessage("백업 버전 선택"),
     "selectIcon": MessageLookupByLibrary.simpleMessage("아이콘 선택"),
     "selected": MessageLookupByLibrary.simpleMessage("선택됨"),
-    "selectedCountTitle": m96,
+    "selectedCountTitle": m98,
     "serviceReady": MessageLookupByLibrary.simpleMessage("서비스 준비 완료"),
     "serviceRunning": MessageLookupByLibrary.simpleMessage("서비스 실행 중"),
-    "serviceStartStopFailed": m97,
+    "serviceStartStopFailed": m99,
     "setcapFailedFallback": MessageLookupByLibrary.simpleMessage(
       "파일 capability를 부여할 수 없어 setuid로 대체했습니다",
     ),
@@ -2673,7 +2691,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "speedTestConnecting": MessageLookupByLibrary.simpleMessage("연결 중"),
     "speedTestConnections": MessageLookupByLibrary.simpleMessage("연결 방식"),
-    "speedTestConnectionsDesc": m98,
+    "speedTestConnectionsDesc": m100,
     "speedTestCoreStopped": MessageLookupByLibrary.simpleMessage(
       "미실행 · 직접 연결 측정",
     ),
@@ -2685,7 +2703,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestErrorBlocked": MessageLookupByLibrary.simpleMessage(
       "속도 테스트를 사용할 수 없음",
     ),
-    "speedTestErrorBlockedDesc": m99,
+    "speedTestErrorBlockedDesc": m101,
     "speedTestErrorNetworkDesc": MessageLookupByLibrary.simpleMessage(
       "아웃바운드를 사용할 수 있는지 확인한 후 다시 시도하세요.",
     ),
@@ -2724,7 +2742,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestProtocolDesc": MessageLookupByLibrary.simpleMessage(
       "HTTP/3는 QUIC(UDP)를 사용하며, 사용할 수 없으면 HTTP/2로, HTTP/2도 안 되면 HTTP/1.1로 전환합니다",
     ),
-    "speedTestProtocolFallback": m100,
+    "speedTestProtocolFallback": m102,
     "speedTestQuality": MessageLookupByLibrary.simpleMessage("네트워크 품질"),
     "speedTestReady": MessageLookupByLibrary.simpleMessage("준비 완료"),
     "speedTestRealtime": MessageLookupByLibrary.simpleMessage("실시간 속도"),
@@ -2737,8 +2755,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestSettings": MessageLookupByLibrary.simpleMessage("측정 설정"),
     "speedTestSingleThread": MessageLookupByLibrary.simpleMessage("단일"),
     "speedTestStart": MessageLookupByLibrary.simpleMessage("측정 시작"),
-    "speedTestStreams": m101,
-    "speedTestSwitchProvider": m102,
+    "speedTestStreams": m103,
+    "speedTestSwitchProvider": m104,
     "speedTestUseSystemDns": MessageLookupByLibrary.simpleMessage(
       "시스템 DNS로 확인",
     ),
@@ -2797,7 +2815,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemExplicitApplyState": MessageLookupByLibrary.simpleMessage(
       "설정 적용 미확인",
     ),
-    "systemExplicitApplyUnconfirmed": m103,
+    "systemExplicitApplyUnconfirmed": m105,
     "systemExplicitBlockAds": MessageLookupByLibrary.simpleMessage("광고 차단"),
     "systemExplicitBlockAdsDesc": MessageLookupByLibrary.simpleMessage(
       "기본적으로 꺼져 있습니다. Mihomo의 GEOSITE category-ads-all 카테고리로 광고 도메인을 거부합니다. 프로필에서 같은 카테고리의 광고 규칙만 교체하고, 관련 없는 규칙은 그대로 둡니다.",
@@ -2923,6 +2941,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "threeInOut": MessageLookupByLibrary.simpleMessage("트리플 인아웃"),
     "tight": MessageLookupByLibrary.simpleMessage("조밀하게"),
     "time": MessageLookupByLibrary.simpleMessage("시간"),
+    "timeoutLabel": MessageLookupByLibrary.simpleMessage("시간 초과"),
     "tip": MessageLookupByLibrary.simpleMessage("알림"),
     "titleTooLong": MessageLookupByLibrary.simpleMessage("제목이 너무 깁니다 (최대 20자)"),
     "tlsPortSniffer": MessageLookupByLibrary.simpleMessage("TLS 포트 스니핑"),
@@ -3118,11 +3137,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("제목 없음"),
     "unpin": MessageLookupByLibrary.simpleMessage("고정 해제"),
     "update": MessageLookupByLibrary.simpleMessage("업데이트"),
-    "updateDownloadFailedReason": m104,
+    "updateDownloadFailedReason": m106,
     "updateDownloading": MessageLookupByLibrary.simpleMessage("업데이트 다운로드 중"),
-    "updateInstallLaunchFailed": m105,
-    "updatePartialSummary": m106,
-    "updatePartialSummaryDetailed": m107,
+    "updateInstallLaunchFailed": m107,
+    "updatePartialSummary": m108,
+    "updatePartialSummaryDetailed": m109,
     "updateTime": MessageLookupByLibrary.simpleMessage("업데이트 시간"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
       "브라우저로 다운로드",
@@ -3144,7 +3163,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("업로드 속도"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("URL 주소로 프로필 가져오기"),
-    "urlTip": m108,
+    "urlTip": m110,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("만료"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("잔여"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("사용량 스타일"),
@@ -3215,7 +3234,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "파일 시스템이 파일 capability(xattr)를 지원하지 않아 setuid로 대체했습니다",
     ),
-    "years": m109,
+    "years": m111,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage("Zygisk DNS 강화"),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
       "시스템 DNS를 앱별로 나누고 리졸버 캐시를 분리합니다. 루트와 강화 모듈이 설치된 Zygisk Next(또는 Magisk 내장 Zygisk)가 필요합니다.",

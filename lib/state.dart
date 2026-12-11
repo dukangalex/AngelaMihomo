@@ -786,7 +786,32 @@ class GlobalState {
         return;
       }
     }
-    launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    // T647 M6: check the result — a link that cannot open says
+    // so and offers copy, instead of a silent dead tap.
+    bool opened;
+    try {
+      opened = await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      ).withUiTimeout('launchUrl');
+    } on Object catch (e) {
+      commonPrint.warn('openUrl failed: $e');
+      opened = false;
+    }
+    if (!opened) {
+      showNotifier(
+        appLocalizations.linkOpenFailed,
+        kind: ToastKind.error,
+        actionLabel: appLocalizations.copyLink,
+        onAction: () async {
+          await Clipboard.setData(ClipboardData(text: url));
+          showNotifier(
+            appLocalizations.copiedToClipboard,
+            kind: ToastKind.success,
+          );
+        },
+      );
+    }
   }
 
   Future<void> migrateOldData(Config config) async {

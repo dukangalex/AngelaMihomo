@@ -113,7 +113,7 @@ class EditProfileViewState extends State<EditProfileView> {
         if (mounted) {
           await globalState.showMessage(
             title: appLocalizations.tip,
-            message: TextSpan(text: e.formatError),
+            message: TextSpan(text: failureNoticeOf(e)),
             cancelable: false,
           );
         }
@@ -140,7 +140,7 @@ class EditProfileViewState extends State<EditProfileView> {
           if (mounted) {
             await globalState.showMessage(
               title: appLocalizations.tip,
-              message: TextSpan(text: e.toString()),
+              message: TextSpan(text: failureNoticeOf(e)),
               cancelable: false,
             );
           }
@@ -155,7 +155,7 @@ class EditProfileViewState extends State<EditProfileView> {
           await globalState.showMessage(
             title: appLocalizations.tip,
             message: TextSpan(
-              text: '${profile.label ?? profile.id}: ${e.formatError}',
+              text: '${profile.label ?? profile.id}: ${failureNoticeOf(e)}',
             ),
             cancelable: false,
           );
@@ -698,7 +698,7 @@ class _AgeKeyGeneratorDialogState extends State<_AgeKeyGeneratorDialog> {
       } catch (e) {
         if (!mounted) return;
         setState(() {
-          _helperText = e.toString();
+          _helperText = failureNoticeOf(e);
         });
       } finally {
         if (mounted) {
