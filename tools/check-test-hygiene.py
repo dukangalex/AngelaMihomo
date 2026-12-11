@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """T647 slice6-m6/m7 gate: test naming + skip inventory.
 
+Scope: Dart suite (test/) and the app Go module (core/, excluding
+the vendored Clash.Meta module, whose exclusions live in
+tools/vendored-test-exclusions.txt).
+
 Naming (m6): new Dart test files are named after the module under
 test, with the task number in the file header comment — not
 `tNNN_..._test.dart`. The 68 pre-existing T-numbered files are
@@ -64,10 +68,15 @@ def collect_skips(root=ROOT):
     for p in sorted((root / "test").rglob("*.dart")):
         for match in DART_SKIP.finditer(p.read_text(encoding="utf-8", errors="ignore")):
             keys.append(f"{p.relative_to(root)}: skip: {match.group(1).strip()}")
-    for base in [root / "core"]:
-        for p in sorted(base.glob("*_test.go")):
-            for _ in GO_SKIP.finditer(p.read_text(encoding="utf-8", errors="ignore")):
-                keys.append(f"{p.relative_to(root)}: t.Skip")
+    # App Go module, all packages (second-pass audit: the old
+    # top-level glob missed core/toolbox skips). The vendored
+    # Clash.Meta module is governed by
+    # tools/vendored-test-exclusions.txt, not this inventory.
+    for p in sorted((root / "core").rglob("*_test.go")):
+        if "Clash.Meta" in p.parts:
+            continue
+        for _ in GO_SKIP.finditer(p.read_text(encoding="utf-8", errors="ignore")):
+            keys.append(f"{p.relative_to(root)}: t.Skip")
     return keys
 
 

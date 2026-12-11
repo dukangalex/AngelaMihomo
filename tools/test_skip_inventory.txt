@@ -15,3 +15,5 @@ test/common/helper_auth_key_permissions_test.dart: skip: !isPosix -- POSIX file-
 test/common/path_test.dart: skip: !Platform.isLinux -- Linux path layout; runs in Linux CI only
 test/views/connection/process_icon_test.dart: skip: !system.isDesktop -- desktop process-icon widget; runs in Linux CI (desktop), not on mobile form factors
 core/citydb_real_test.go: t.Skip -- needs AMCITY_DIR pointing at a real city database; opt-in local verification only
+core/toolbox/local_ping_test.go: t.Skip -- ICMP sockets may be unpermitted on the runner; runs where permitted, skips visibly otherwise
+core/toolbox/toolbox_test.go: t.Skip -- needs ANGELAMIHOMO_BUNDLE_MRS pointing at a real BundleMRS.7z; opt-in local verification only
