@@ -46,6 +46,29 @@ void main() {
     expect(ops, contains('CORE_SOCKET_TOKEN'));
   });
 
+  test('core death runs the bounded auto-restart supervisor', () {
+    final service = read('lib/clash/service.dart');
+    expect(service, contains('CoreRestartIncident'));
+    expect(service, contains('_autoRestartLoop'));
+    expect(service, contains('core auto-restart budget exhausted'));
+    // The old single-attempt/one-minute-deferral gate is gone.
+    expect(service, isNot(contains('_lastAutoRestartAt')));
+    expect(service, isNot(contains('_pendingAutoRestart')));
+  });
+
+  test('helper health checks the registered binary path', () {
+    final system = read('lib/common/system.dart');
+    expect(system, contains('helperServiceBinaryPathIsCurrent'));
+    expect(system, contains("['qc', appHelperService]"));
+  });
+
+  test('auto-launch register verifies definition, not existence', () {
+    final system = read('lib/common/system.dart');
+    expect(system, contains('_waitForTaskDefinitionCurrent'));
+    final launch = read('lib/common/launch.dart');
+    expect(launch, contains('reconcile'));
+  });
+
   test('helper auth binds request id and rejects replays', () {
     final rpc = read('services/helper/src/rpc.rs');
     expect(rpc, contains('claim_request_id'));
