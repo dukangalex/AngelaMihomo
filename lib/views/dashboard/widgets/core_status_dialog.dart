@@ -55,9 +55,10 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
   Future<String> _handleForceGc() async {
     final before = _status?.physical ?? 0;
     await clashCore.requestGc(forceFreeOSMemory: true);
-    await Future<void>.delayed(const Duration(milliseconds: 800));
     final after = await clashCore.getCoreStatus();
-    if (after == null) return appLocalizations.success;
+    // T647 m3: no status back means the result is unknown —
+    // never report it as success.
+    if (after == null) throw appLocalizations.memoryGcUnknown;
     if (mounted) setState(() => _status = after);
     final freed = before - after.physical;
     if (freed <= 0) return appLocalizations.memoryAlreadyOptimal;

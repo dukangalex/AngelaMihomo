@@ -301,7 +301,7 @@ class _MatchList extends ConsumerWidget {
     }, needLoading: true);
   }
 
-  void _copyUrl(BuildContext context, MrsMatch match) {
+  Future<void> _copyUrl(BuildContext context, MrsMatch match) async {
     // The own-repo release stores .mrs files flat as '<kind>-<name>.mrs',
     // while match.file is the BundleMRS-internal path (e.g.
     // 'geo/geosite/cn.mrs'); kind/name come from the Go lookup
@@ -311,8 +311,10 @@ class _MatchList extends ConsumerWidget {
     // drops it as well (name 'category-ai-!cn' is served as
     // 'geosite-category-ai-.cn.mrs').
     final assetName = '${match.kind}-${match.name.replaceAll('!', '')}.mrs';
-    Clipboard.setData(ClipboardData(text: '$bundleMRSRawUrl$assetName'));
-    context.showNotifier(appLocalizations.copySuccess);
+    await Clipboard.setData(ClipboardData(text: '$bundleMRSRawUrl$assetName'));
+    if (context.mounted) {
+      context.showNotifier(appLocalizations.copySuccess);
+    }
   }
 
   @override

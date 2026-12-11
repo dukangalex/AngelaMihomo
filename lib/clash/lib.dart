@@ -21,17 +21,56 @@ class ClashLib extends ClashHandlerInterface with AndroidClashInterface {
   final receiverPort = ReceivePort();
 
   ClashLib._internal() {
-    _initService();
+    unawaited(_initService());
   }
 
+  // T647 C3: IPC readiness is bounded. A dead service isolate used
+  // to hang preload (and therefore app startup) forever; now the
+  // wait fails visibly within ipcWaitTimeout and the UI comes up
+  // with core actions reporting the disconnect instead of a
+  // permanent white screen.
+  static const ipcWaitTimeout = Duration(seconds: 30);
+
   @override
-  preload() {
-    return _canSendCompleter.future;
+  Future<bool> preload() async {
+    try {
+      return await _canSendCompleter.future.timeout(ipcWaitTimeout);
+    } on TimeoutException {
+      commonPrint.error(
+        'ClashLib: service IPC not ready within '
+        '${ipcWaitTimeout.inSeconds}s; continuing without core',
+      );
+      return false;
+    }
   }
+
+  Future<void>? _initFuture;
 
   bool _isListening = false;
 
-  Future<void> _initService() async {
+  // Single-flight: concurrent init/restart callers share one
+  // destroy/init sequence instead of racing each other.
+  Future<void> _initService() {
+    final inFlight = _initFuture;
+    if (inFlight != null) return inFlight;
+    final future = _initServiceOnce().whenComplete(() {
+      _initFuture = null;
+    });
+    _initFuture = future;
+    return future;
+  }
+
+  Future<void> _initServiceOnce() async {
+    try {
+      await _initServiceInner();
+    } catch (e) {
+      // Failure surface: logged here, bounded preload reports
+      // false, and sendMessage throws instead of hanging.
+      commonPrint.error('ClashLib: service init failed: $e');
+    }
+  }
+
+  Future<void> _initServiceInner() async {
     _registerMainPort(receiverPort.sendPort);
     if (!_isListening) {
       _isListening = true;
@@ -57,7 +96,14 @@ class ClashLib extends ClashHandlerInterface with AndroidClashInterface {
   }
 
   Future<void> _waitForIpc() async {
+    final deadline = DateTime.now().add(ipcWaitTimeout);
     for (var attempt = 1; ; attempt++) {
+      if (DateTime.now().isAfter(deadline)) {
+        throw TimeoutException(
+          'Android service IPC unavailable after '
+          '${ipcWaitTimeout.inSeconds}s',
+        );
+      }
       if (sendPort != null && _canSendCompleter.isCompleted) return;
       final connected = await _canSendCompleter.future.timeout(
         const Duration(seconds: 2),
@@ -91,9 +137,7 @@ class ClashLib extends ClashHandlerInterface with AndroidClashInterface {
   }
 
   @override
-  reStart() {
-    _initService();
-  }
+  Future<void> reStart() => _initService();
 
   @override
   Future<bool> shutdown() async {

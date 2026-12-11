@@ -1358,9 +1358,9 @@ class _AccessControlPanelState extends ConsumerState<AccessControlPanel> {
   }
 
   Future<void> _copyToClipboard() async {
-    await globalState.appController.safeRun(() {
+    await globalState.appController.safeRun(() async {
       final data = globalState.config.vpnProps.accessControl.toJson();
-      Clipboard.setData(ClipboardData(text: json.encode(data)));
+      await Clipboard.setData(ClipboardData(text: json.encode(data)));
     });
     if (!mounted) return;
     Navigator.of(context).pop();

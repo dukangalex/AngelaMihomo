@@ -75,15 +75,27 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             }
             "smartResume" -> {
                 val data = call.argument<String>("data")
-                val options = gson.fromJson(data, VpnOptions::class.java)
+                // T647 M20: parse failure must still reply.
+                val options = runCatching { gson.fromJson(data, VpnOptions::class.java) }
+                    .getOrElse {
+                        result.error("PARSE_ERROR", it.message, null)
+                        return
+                    }
+                if (options == null) {
+                    result.error("INVALID_ARGUMENT", "options data is null", null)
+                    return
+                }
                 VpnPlugin.startConfirmed(options) { ok -> android.os.Handler(android.os.Looper.getMainLooper()).post { result.success(ok) } }
             }
             "resumeCore" -> {
                 Thread {
-                    VpnPlugin.resumeCore()
-                    mainHandler.post { result.success(true) }
+                    // T647 M20: a throw here used to leave the
+                    // Dart caller waiting forever.
+                    val ok = runCatching { VpnPlugin.resumeCore() }
+                        .onFailure { Log.e(TAG, "resumeCore failed", it) }
+                        .isSuccess
+                    mainHandler.post { result.success(ok) }
                 }.start()
-
             }
             "isSmartStopped" -> result.success(GlobalState.isSmartStopped)
             "requestSmartAutoStopCheck" -> {

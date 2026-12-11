@@ -348,12 +348,19 @@ class ScriptState extends _$ScriptState with AutoDisposeNotifierMixin {
     return '$baseLabel$i';
   }
 
-  Future<void> syncScript(String id) async {
+  /// Returns whether the fetched content differed. T647:
+  /// a script without a URL throws instead of the caller
+  /// reporting success for a sync that never ran.
+  Future<bool> syncScript(String id) async {
     final script = state.scripts.firstWhere((item) => item.id == id);
     final url = script.url;
-    if (url == null || url.isEmpty) return;
+    if (url == null || url.isEmpty) {
+      throw StateError('script has no sync URL');
+    }
     final res = await request.getTextResponseForUrl(url);
+    final before = await script.readContent();
     setScript(await script.writeContent(res.data));
+    return before != res.data;
   }
 }
 

@@ -77,7 +77,15 @@ class _IconSetsSheetState extends ConsumerState<_IconSetsSheet> {
     );
     if (url == null || !mounted) return;
     await _run('', () async {
-      await ref.read(iconSetsProvider.notifier).importUrl(url.trim());
+      final (iconSet, changed) = await ref
+          .read(iconSetsProvider.notifier)
+          .importUrl(url.trim());
+      globalState.showNotifier(
+        changed
+            ? appLocalizations.providerUpdated(iconSet.name)
+            : appLocalizations.providerVerifiedLatest(iconSet.name),
+        kind: ToastKind.success,
+      );
     });
   }
 
@@ -140,9 +148,17 @@ class _IconSetsSheetState extends ConsumerState<_IconSetsSheet> {
             onPressed: updating
                 ? null
                 : () => _run(iconSet.id, () async {
-                    await ref
+                    final (updated, changed) = await ref
                         .read(iconSetsProvider.notifier)
                         .importUrl(iconSet.url);
+                    globalState.showNotifier(
+                      changed
+                          ? appLocalizations.providerUpdated(updated.name)
+                          : appLocalizations.providerVerifiedLatest(
+                              updated.name,
+                            ),
+                      kind: ToastKind.success,
+                    );
                   }),
             icon: updating
                 ? const SizedBox.square(

@@ -2,6 +2,7 @@ package app.angelamihomo.plugins
 
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -71,8 +72,20 @@ class ConfirmedVpnLifecycle(
                         if (cleaned) gate.finish(token, VpnRequestGate.Completion.CLEAN_FAILURE)
                         else uncertain()
                     }
-                } catch (_: Exception) {
-                    // Never reinterpret an exception as proof of disconnection.
+                } catch (e: CancellationException) {
+                    // Cancellation is not proof of disconnection
+                    // either: quarantine, then honour structured
+                    // concurrency instead of swallowing the cancel.
+                    uncertain()
+                    throw e
+                } catch (_: Throwable) {
+                    // T647 C5: an Error (UnsatisfiedLinkError, OOM)
+                    // must take the same fail-closed path as an
+                    // Exception. Catching only Exception let it
+                    // escape the scope, crash the process, and leave
+                    // the gate quarantined forever. Never
+                    // reinterpret a failure as proof of
+                    // disconnection: only a confirmed stop releases.
                     val cleaned = runCatching { stopConfirmed() }.getOrDefault(false)
                     if (cleaned) gate.finish(token, VpnRequestGate.Completion.CLEAN_FAILURE)
                     else uncertain()

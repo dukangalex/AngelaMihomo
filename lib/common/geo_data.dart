@@ -51,16 +51,24 @@ class GeoDataMeta {
   /// so the provenance of the local copy stays traceable.
   final String? sourceUrl;
 
+  /// SHA-256 of the installed asset (the .gz the sums file
+  /// named), recorded so a re-sync can tell "already latest"
+  /// from "updated" by content — custom sources have no tag to
+  /// compare (T647 M10). Absent in meta written by older builds.
+  final String? sha256;
+
   const GeoDataMeta({
     required this.tag,
     required this.downloadedAt,
     this.sourceUrl,
+    this.sha256,
   });
 
   Map<String, dynamic> toJson() => {
     'tag': tag,
     'downloadedAt': downloadedAt.toIso8601String(),
     if (sourceUrl != null) 'sourceUrl': sourceUrl,
+    if (sha256 != null) 'sha256': sha256,
   };
 
   static GeoDataMeta? fromJson(Object? raw) {
@@ -72,10 +80,12 @@ class GeoDataMeta {
       final parsed = DateTime.tryParse(at);
       if (parsed == null) return null;
       final source = raw['sourceUrl'];
+      final sha = raw['sha256'];
       return GeoDataMeta(
         tag: tag,
         downloadedAt: parsed,
         sourceUrl: source is String && source.isNotEmpty ? source : null,
+        sha256: sha is String && sha.isNotEmpty ? sha : null,
       );
     } catch (_) {
       return null;
@@ -170,10 +180,11 @@ class GeoDataService {
   }
 
   /// Set or clear (null) the user-chosen source URL (T201).
+  /// T647 M10: failures throw — swallowing them made the UI
+  /// sync from the old source while reporting the new one in
+  /// effect.
   Future<void> setCustomSourceUrl(String? url) async {
-    try {
-      await _saveSourceUrl(url);
-    } catch (_) {}
+    await _saveSourceUrl(url);
   }
 
   /// The download URL the next default-channel pull will use, for
@@ -322,6 +333,16 @@ class GeoDataService {
     void Function(int received, int total)? onProgress,
     CancelToken? cancelToken,
   }) async {
+    // T647 M10: identical asset digest from the same source is
+    // already-latest — no download, no reinstall, no fresh
+    // downloadedAt stamp for unchanged content.
+    final current = await currentMeta();
+    if (current != null &&
+        asset.sha256 != null &&
+        current.sha256 == asset.sha256 &&
+        current.sourceUrl == sourceUrl) {
+      return GeoUpdateOutcome.alreadyLatest;
+    }
     final gz = await _installer.download(
       asset,
       onProgress: onProgress ?? (_, _) {},
@@ -344,6 +365,7 @@ class GeoDataService {
         tag: tag,
         downloadedAt: DateTime.now(),
         sourceUrl: sourceUrl,
+        sha256: asset.sha256,
       );
       await (await _metaFile()).writeAsString(
         json.encode(meta.toJson()),

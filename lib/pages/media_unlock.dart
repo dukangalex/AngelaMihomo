@@ -1046,7 +1046,27 @@ class _MediaBatchSheetState extends ConsumerState<_MediaBatchSheet> {
     final port = await clashCore.startToolProxy(acquire: acquire);
     if (!mounted || serial != _serial) return;
     if (port <= 0) {
-      setState(() => _running = false);
+      // T647 M5: the tool proxy never came up — say so and mark
+      // the round failed instead of silently returning to the
+      // untested state.
+      setState(() {
+        _running = false;
+        _items = [
+          for (final item in _items)
+            _MediaBatchItem(
+              name: item.name,
+              platform: item.platform,
+              result: MediaUnlockResult(
+                platform: item.platform,
+                status: MediaUnlockStatus.failed,
+              ),
+            ),
+        ];
+      });
+      globalState.showNotifier(
+        appLocalizations.mediaUnlockProxyFailed,
+        kind: ToastKind.error,
+      );
       return;
     }
     final queue = List<int>.generate(_items.length, (index) => index);

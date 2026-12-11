@@ -149,24 +149,26 @@ class MediaUnlockStateNotifier {
       finalMap[platform] = res;
       state.value = state.value.copyWith(
         results: finalMap,
-        lastChecked: DateTime.now(),
+        // T647 M5: lastChecked means "last check that produced
+        // a verdict"; a failed probe must not freshen the age
+        // of whatever result is on screen.
+        lastChecked: res.status == MediaUnlockStatus.failed
+            ? state.value.lastChecked
+            : DateTime.now(),
       );
     } catch (_) {
       if (epoch != _epoch) return;
+      // T647 M5: a failed re-check replaces the old verdict
+      // with failed — keeping the old "unlocked" under a fresh
+      // timestamp presented stale data as current.
       final finalMap = Map<MediaPlatform, MediaUnlockResult>.from(
         state.value.results,
       );
-      finalMap.putIfAbsent(
-        platform,
-        () => MediaUnlockResult(
-          platform: platform,
-          status: MediaUnlockStatus.failed,
-        ),
+      finalMap[platform] = MediaUnlockResult(
+        platform: platform,
+        status: MediaUnlockStatus.failed,
       );
-      state.value = state.value.copyWith(
-        results: finalMap,
-        lastChecked: DateTime.now(),
-      );
+      state.value = state.value.copyWith(results: finalMap);
     } finally {
       final nextTesting = Set<MediaPlatform>.from(state.value.testingPlatforms)
         ..remove(platform);
@@ -244,9 +246,10 @@ class MediaUnlockStateNotifier {
               _checker.cancel();
               final timeoutMap = <MediaPlatform, MediaUnlockResult>{};
               for (final p in targetPlatforms) {
+                // T647 M5: timed-out platforms are failed, not
+                // backfilled with the previous round's verdict.
                 timeoutMap[p] =
                     bufferResults[p] ??
-                    state.value.results[p] ??
                     MediaUnlockResult(
                       platform: p,
                       status: MediaUnlockStatus.failed,
@@ -264,34 +267,37 @@ class MediaUnlockStateNotifier {
         nextResults[p] =
             results[p] ??
             bufferResults[p] ??
-            state.value.results[p] ??
             MediaUnlockResult(platform: p, status: MediaUnlockStatus.failed);
       }
-      _lastCheckedOutboundNode = globalState.getCurrentOutboundNode();
+      final anyVerdict = targetPlatforms.any(
+        (p) => nextResults[p]?.status != MediaUnlockStatus.failed,
+      );
+      if (anyVerdict) {
+        _lastCheckedOutboundNode = globalState.getCurrentOutboundNode();
+      }
       state.value = state.value.copyWith(
         isLoading: isFullCheck ? false : state.value.isLoading,
         results: nextResults,
-        lastChecked: DateTime.now(),
+        lastChecked: anyVerdict ? DateTime.now() : state.value.lastChecked,
       );
     } catch (_) {
       throttleTimer?.cancel();
       if (requestId != _requestId) return;
       flushUpdates();
+      // T647 M5: the whole round failed — every target reads
+      // failed and lastChecked does not move, instead of the
+      // old verdicts surviving under a fresh timestamp.
       final fallbackResults = Map<MediaPlatform, MediaUnlockResult>.from(
         state.value.results,
       );
       for (final p in targetPlatforms) {
-        fallbackResults.putIfAbsent(
-          p,
-          () =>
-              MediaUnlockResult(platform: p, status: MediaUnlockStatus.failed),
-        );
+        fallbackResults[p] =
+            bufferResults[p] ??
+            MediaUnlockResult(platform: p, status: MediaUnlockStatus.failed);
       }
-      _lastCheckedOutboundNode = globalState.getCurrentOutboundNode();
       state.value = state.value.copyWith(
         isLoading: isFullCheck ? false : state.value.isLoading,
         results: fallbackResults,
-        lastChecked: DateTime.now(),
       );
     } finally {
       throttleTimer?.cancel();
