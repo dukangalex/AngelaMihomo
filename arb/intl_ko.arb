@@ -1731,6 +1731,8 @@
   "homeSwitchOff": "끔",
   "homeDownloadLabel": "하향 속도",
   "homeUploadLabel": "상향 속도",
+  "homeMemoryFootnote": "코어 사용량",
+  "homeIntranetFootnote": "절반 가림",
   "usageUsedLabel": "사용됨",
   "homeFontScale": "글자 크기",
   "homeLabelColor": "글자 색상",

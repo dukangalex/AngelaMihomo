@@ -1596,10 +1596,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeFollowDefault": MessageLookupByLibrary.simpleMessage("پیش‌فرض"),
     "homeFontScale": MessageLookupByLibrary.simpleMessage("اندازه متن"),
     "homeGroupLabel": MessageLookupByLibrary.simpleMessage("انتخاب گره"),
+    "homeIntranetFootnote": MessageLookupByLibrary.simpleMessage("نیمه‌پنهان"),
     "homeLabelColor": MessageLookupByLibrary.simpleMessage("رنگ متن"),
     "homeLayoutSettings": MessageLookupByLibrary.simpleMessage(
       "تنظیمات چیدمان",
     ),
+    "homeMemoryFootnote": MessageLookupByLibrary.simpleMessage("مصرف هسته"),
     "homeModuleSpacing": MessageLookupByLibrary.simpleMessage("فاصله ماژول‌ها"),
     "homePickImage": MessageLookupByLibrary.simpleMessage("انتخاب تصویر"),
     "homePowerHint": MessageLookupByLibrary.simpleMessage(

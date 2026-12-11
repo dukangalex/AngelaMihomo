@@ -1651,10 +1651,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeFollowDefault": MessageLookupByLibrary.simpleMessage("По умолчанию"),
     "homeFontScale": MessageLookupByLibrary.simpleMessage("Размер текста"),
     "homeGroupLabel": MessageLookupByLibrary.simpleMessage("Выбор узла"),
+    "homeIntranetFootnote": MessageLookupByLibrary.simpleMessage(
+      "Скрыто наполовину",
+    ),
     "homeLabelColor": MessageLookupByLibrary.simpleMessage("Цвет текста"),
     "homeLayoutSettings": MessageLookupByLibrary.simpleMessage(
       "Настройки макета",
     ),
+    "homeMemoryFootnote": MessageLookupByLibrary.simpleMessage("Ядро"),
     "homeModuleSpacing": MessageLookupByLibrary.simpleMessage(
       "Интервал модулей",
     ),

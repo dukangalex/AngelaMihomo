@@ -582,17 +582,22 @@ class _UsageBar extends StatelessWidget {
 /// switch gates only the per-host detail breakdown. Gating
 /// here made the readout a permanent dash for everyone who
 /// never opened the statistics page.
-final todayTrafficProvider = FutureProvider.autoDispose<int?>((ref) async {
-  final now = DateTime.now();
-  String two(int value) => value.toString().padLeft(2, '0');
-  final day = '${now.year}-${two(now.month)}-${two(now.day)}';
-  try {
-    final result = await clashCore.getTrafficStats(start: day, end: day);
-    return result.total;
-  } catch (_) {
-    return null;
-  }
-});
+/// T649: the day total with its down/up split — the
+/// today-traffic tile's footnote reads the split
+/// (↓down ↑up) under the total, as the approved
+/// desktop sample seats it.
+final todayTrafficProvider =
+    FutureProvider.autoDispose<({int total, int down, int up})?>((ref) async {
+      final now = DateTime.now();
+      String two(int value) => value.toString().padLeft(2, '0');
+      final day = '${now.year}-${two(now.month)}-${two(now.day)}';
+      try {
+        final result = await clashCore.getTrafficStats(start: day, end: day);
+        return (total: result.total, down: result.down, up: result.up);
+      } catch (_) {
+        return null;
+      }
+    });
 
 /// The subscription-remaining presentation: days left coloured
 /// by the three-band threshold (T292), the expired word once the

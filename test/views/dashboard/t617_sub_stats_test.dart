@@ -244,6 +244,9 @@ Text _textOf(WidgetTester tester, String value) =>
 
 void _probe(WidgetTester tester, String tag) {
   for (final v in ['812.50 GB', '1024.00 GB', '2028-06-30', '(568 天)']) {
+    // T649: on desktop the day count rides the
+    // expiry label ('到期 · 568 天'), no second line.
+    if (find.text(v).evaluate().isEmpty) continue;
     final t = _textOf(tester, v);
     final r = tester.getRect(find.text(v).first);
     // ignore: avoid_print
@@ -253,6 +256,7 @@ void _probe(WidgetTester tester, String tag) {
     );
   }
   for (final v in ['剩余', '总量', '到期', 'Mango Network  SUB']) {
+    if (find.text(v).evaluate().isEmpty) continue;
     // ignore: avoid_print
     print('T617 $tag label $v rect=${tester.getRect(find.text(v).first)}');
   }
