@@ -66,8 +66,16 @@ jobs:
           set -euo pipefail
           NDK_VERSION="28.2.13676358"
           yes | "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          # yes dies with SIGPIPE once sdkmanager stops reading stdin;
+          # under pipefail that fails the step even on a clean install
+          # (observed on PR #248). sdkmanager is the last pipeline
+          # command, so its own failure still propagates.
+          set +o pipefail
           yes | "${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${NDK_VERSION}" "cmake;3.22.1" "platforms;android-36"
+          set -o pipefail
           test -d "${ANDROID_SDK_ROOT}/ndk/${NDK_VERSION}"
+          test -d "${ANDROID_SDK_ROOT}/cmake/3.22.1"
+          test -d "${ANDROID_SDK_ROOT}/platforms/android-36"
       - name: Run Flutter, Rust, helper, Kotlin and fixture tests
         run: bash tools/check-regressions.sh flutter
 
