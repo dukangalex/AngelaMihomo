@@ -1,8 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/providers/app.dart';
 import 'package:angelamihomo/providers/config.dart';
-import 'package:angelamihomo/providers/state.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +11,31 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import 'common.dart' as proxies_common;
+
+/// Presentation of the proxies appearance settings
+/// sheet, shared by both entry points (overflow menu
+/// and tool row) so they can never drift apart.
+/// User directive 2026-12-12 ("这个弹窗干脆做成近乎
+/// 全屏"): on the phone the sheet opens near
+/// full-screen — 94% of the screen height, bottom
+/// flush, drag handle + close button + drag-down
+/// dismissal kept — so the live appearance preview
+/// and every option section are comfortably on
+/// screen together instead of crowding into the
+/// old 58% sheet. It is not expandable: at 94%
+/// there is nowhere meaningful left to expand to.
+/// On desktop the drawer keeps its full height and
+/// widens from the 360 default to 480, the same
+/// near-full treatment in the axis a side sheet
+/// can grow.
+const proxiesSettingSheetProps = SheetProps(
+  isScrollControlled: true,
+  expandable: false,
+  initialFraction: 0.94,
+  maxFraction: 0.94,
+  nearFullScreen: true,
+  maxWidth: 480,
+);
 
 class ProxiesSetting extends StatelessWidget {
   const ProxiesSetting({super.key});
@@ -286,17 +312,17 @@ class ProxiesSetting extends StatelessWidget {
                     // T646: the cap is a share of the sheet
                     // BODY, exactly as the home layout
                     // sheet's miniature caps itself — not a
-                    // share of the screen. The sheet opens
-                    // at 0.58 of the screen, so the old
-                    // 0.45-of-screen cap let the schematic
-                    // (composed at full view width, hence
-                    // barely scaled) take nearly the whole
-                    // body and push the setting sections
-                    // below the sheet's edge, leaving the
-                    // skeleton looking like a stuck load.
-                    // Half the body keeps the first section
-                    // on screen; the shell scales the
-                    // schematic down whole to fit.
+                    // share of the screen. (History: at the
+                    // sheet's old 0.58 opening height, a
+                    // 0.45-of-screen cap let the miniature
+                    // take nearly the whole body and push
+                    // the setting sections below the edge.)
+                    // The sheet now opens near full-screen
+                    // (0.94, see proxiesSettingSheetProps);
+                    // half the body still bounds the
+                    // miniature so the option sections keep
+                    // the larger share and stay on screen
+                    // with the preview.
                     constraints: BoxConstraints(
                       maxHeight: constraints.maxHeight.isFinite
                           ? constraints.maxHeight * 0.5 - 28
@@ -372,11 +398,23 @@ class _ProxiesPreviewThumb extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final style = ref.watch(proxiesStyleSettingProvider);
-    final columns = ref.watch(getProxiesColumnsProvider);
     final viewWidth = ref.watch(viewWidthProvider);
-    final referenceWidth = viewWidth > 0
-        ? viewWidth
-        : MediaQuery.sizeOf(context).width;
+    // Compose the miniature at the surface's own
+    // width on the phone, but cap the design width
+    // at the mobile breakpoint: in the desktop
+    // drawer (480 wide) a miniature composed at a
+    // 1280-wide window scaled down to a third and
+    // its text was illegible — the preview stopped
+    // previewing. Capped, it renders as the same
+    // surface in a 600-wide window, columns
+    // recomputed for that width through the same
+    // rule the page uses, so layout/style/size/
+    // icon changes still move it live and readably.
+    final referenceWidth = math.min(
+      viewWidth > 0 ? viewWidth : MediaQuery.sizeOf(context).width,
+      maxMobileWidth.toDouble(),
+    );
+    final columns = utils.getProxiesColumns(referenceWidth, style.layout);
     final itemHeight = proxies_common.getItemHeight(style.cardType);
     final nodes = _sortedSampleNodes(style.sortType);
     final shown = nodes.take(columns * 2).toList();
