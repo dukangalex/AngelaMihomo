@@ -24,6 +24,22 @@ class SheetProps {
   final double initialFraction;
   final double maxFraction;
 
+  /// Near-full-screen presentation (user directive
+  /// 2026-12-12, proxies appearance settings): the
+  /// phone sheet opens at [initialFraction] of the
+  /// screen height with its bottom edge flush to
+  /// the screen (no floating bottom-bar reserve —
+  /// at this height the sheet covers the capsule
+  /// zone like an Apple large detent), top corners
+  /// rounded, bottom corners square, and an
+  /// explicit close button beside the drag handle
+  /// because the barrier strip left above the
+  /// sheet is too thin to be the only way out.
+  /// Drag-down dismissal is unchanged. On desktop
+  /// the side sheet already runs full height; pair
+  /// this with a wider [maxWidth] there.
+  final bool nearFullScreen;
+
   const SheetProps({
     this.maxWidth,
     this.maxHeight,
@@ -34,6 +50,7 @@ class SheetProps {
     this.expandable = true,
     this.initialFraction = 0.58,
     this.maxFraction = 0.92,
+    this.nearFullScreen = false,
   });
 }
 
@@ -443,7 +460,10 @@ class _ExpandableBottomSheetState extends State<_ExpandableBottomSheet>
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
       title: _SheetTitle(title: widget.title, badge: widget.badge),
-      actions: genActions(widget.actions),
+      actions: genActions([
+        ...widget.actions,
+        if (scopeProps.nearFullScreen) const CloseButton(),
+      ]),
     );
 
     // One vertical position model for the header drag (T143): the
@@ -584,16 +604,23 @@ class _ExpandableBottomSheetState extends State<_ExpandableBottomSheet>
     // sheet rounds all four corners. Desktop keeps its
     // full-bleed bottom edge (no floating capsule there).
     final bottomReserve =
-        !isTv && globalState.appState.viewMode == ViewMode.mobile
+        !scopeProps.nearFullScreen &&
+            !isTv &&
+            globalState.appState.viewMode == ViewMode.mobile
         ? getFloatingBottomBarReserveHeight(context)
         : 0.0;
-    const sheetShape = RoundedSuperellipseBorder(
-      borderRadius: BorderRadius.all(Radius.circular(28.0)),
+    // Near-full-screen sheets sit flush on the
+    // screen's bottom edge, so only the top corners
+    // round; the floating form rounds all four.
+    final sheetShape = RoundedSuperellipseBorder(
+      borderRadius: scopeProps.nearFullScreen
+          ? const BorderRadius.vertical(top: Radius.circular(28.0))
+          : const BorderRadius.all(Radius.circular(28.0)),
     );
 
     final sheetContent = Container(
       clipBehavior: Clip.antiAlias,
-      decoration: const ShapeDecoration(shape: sheetShape),
+      decoration: ShapeDecoration(shape: sheetShape),
       child: Stack(
         children: [
           Positioned.fill(
