@@ -116,6 +116,7 @@ class _GroupProxySheet extends ConsumerWidget {
     return AdaptiveSheetScaffold(
       type: type,
       title: groupName,
+      actions: [_GroupDelayTestButton(groupName: groupName)],
       body: _GroupProxyGrid(groupName: groupName),
     );
   }
@@ -135,8 +136,7 @@ class _GroupSheetHeader extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 6, 20, 10),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Flexible(
             child: Text(
@@ -157,8 +157,62 @@ class _GroupSheetHeader extends ConsumerWidget {
               fontWeight: FontWeight.w700,
             ),
           ),
+          const Spacer(),
+          _GroupDelayTestButton(groupName: groupName),
         ],
       ),
+    );
+  }
+}
+
+/// Whole-group delay test for the group member sheet (user
+/// 2026-12-12): one tap measures every node in this group through
+/// the shared [delayTest] path — real core probes, per-node
+/// readouts update as results land, failures stay visible as
+/// timeouts. While any delay test runs the button shows progress
+/// for this group and stays disabled, matching the proxies list.
+class _GroupDelayTestButton extends StatelessWidget {
+  final String groupName;
+
+  const _GroupDelayTestButton({required this.groupName});
+
+  Future<void> _run() async {
+    final currentGroups = globalState.appController.getCurrentGroups();
+    final group = currentGroups.getGroup(groupName);
+    if (group == null) return;
+    await delayTest(group.all, testUrl: group.testUrl, groupName: group.name);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: delayTestCoordinator,
+      builder: (_, _) {
+        final isTestingThisGroup = delayTestCoordinator.isTestingGroup(
+          groupName,
+        );
+        return PressScale(
+          enabled: !delayTestCoordinator.isTesting,
+          child: SizedBox(
+            width: 44,
+            height: 36,
+            child: IconButton(
+              padding: EdgeInsets.zero,
+              visualDensity: VisualDensity.compact,
+              icon: isTestingThisGroup
+                  ? const RepaintBoundary(
+                      child: SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  : const Icon(Icons.network_ping),
+              onPressed: delayTestCoordinator.isTesting ? null : _run,
+              tooltip: appLocalizations.startTest,
+            ),
+          ),
+        );
+      },
     );
   }
 }
