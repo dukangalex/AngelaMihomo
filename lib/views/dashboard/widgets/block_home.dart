@@ -1296,15 +1296,26 @@ _PanelLayout _duoLayout(double gapScale) {
   final subX = lx;
   final hubX = rx;
 
+  // Band 1 — the subscription chain and the status
+  // hub share ONE height (2026-12-12, user: the
+  // desktop subscription card carried too much blank
+  // and should stand level with the start card). The
+  // subscription seat trims 190 -> 166 (its Spacer
+  // was absorbing ~60 units of blank over the rates
+  // row; 166 still seats a two-line name), the group
+  // and node rows trim to 48/46, and the hub grows
+  // 238 -> 262 to meet the chain: hero 106, cabin
+  // rows 40. The band stands 262 (was 292); the
+  // freed 30 goes to the fit solver's scale.
   // Band 1, right — status hub.
   pieces.add(
     bare(
       BlockPiece.hero,
-      Rect.fromLTWH(hubX, 6, colW, 92),
+      Rect.fromLTWH(hubX, 6, colW, 106),
       tier: _BlockTier.main,
     ),
   );
-  final cabinRect = Rect.fromLTWH(hubX + 18, 102, colW - 36, 126);
+  final cabinRect = Rect.fromLTWH(hubX + 18, 118, colW - 36, 134);
   shells.add(
     _ShellLayout(
       cabinRect,
@@ -1314,10 +1325,10 @@ _PanelLayout _duoLayout(double gapScale) {
       cabin: true,
     ),
   );
-  var rowY = cabinRect.top + 6;
+  var rowY = cabinRect.top + 7;
   Rect cabinRow() {
-    final rect = Rect.fromLTWH(cabinRect.left, rowY, cabinRect.width, 38);
-    rowY += 38;
+    final rect = Rect.fromLTWH(cabinRect.left, rowY, cabinRect.width, 40);
+    rowY += 40;
     return rect;
   }
 
@@ -1328,7 +1339,7 @@ _PanelLayout _duoLayout(double gapScale) {
   pieces.add(bare(BlockPiece.sysProxy, cabinRow(), tier: _BlockTier.sub));
   shells.add(
     _ShellLayout(
-      Rect.fromLTWH(hubX, 0, colW, 238),
+      Rect.fromLTWH(hubX, 0, colW, 262),
       radius: r,
       tier: _BlockTier.main,
     ),
@@ -1338,34 +1349,34 @@ _PanelLayout _duoLayout(double gapScale) {
   pieces.add(
     bare(
       BlockPiece.subscription,
-      Rect.fromLTWH(subX, 0, colW, 190),
+      Rect.fromLTWH(subX, 0, colW, 166),
       tier: _BlockTier.main,
     ),
   );
-  dividers.add(_DividerLayout(subX + 18, subX + colW - 18, 190));
+  dividers.add(_DividerLayout(subX + 18, subX + colW - 18, 166));
   pieces.add(
     bare(
       BlockPiece.group,
-      Rect.fromLTWH(subX, 191, colW, 52),
+      Rect.fromLTWH(subX, 167, colW, 48),
       tier: _BlockTier.sub,
     ),
   );
-  dividers.add(_DividerLayout(subX + 18, subX + colW - 18, 243));
+  dividers.add(_DividerLayout(subX + 18, subX + colW - 18, 215));
   pieces.add(
     bare(
       BlockPiece.nodeLine,
-      Rect.fromLTWH(subX, 244, colW, 48),
+      Rect.fromLTWH(subX, 216, colW, 46),
       tier: _BlockTier.main,
     ),
   );
   shells.add(
     _ShellLayout(
-      Rect.fromLTWH(subX, 0, colW, 292),
+      Rect.fromLTWH(subX, 0, colW, 262),
       radius: r,
       tier: _BlockTier.main,
     ),
   );
-  final band1H = 292.0;
+  final band1H = 262.0;
 
   // Band 2 — meter block (left) and tool dock
   // (right), equal height.
@@ -1543,33 +1554,37 @@ _PanelLayout _trioLayout(double gapScale) {
     ),
   );
 
-  // Column A — subscription chain.
+  // Column A — subscription chain. Same equal-height
+  // ruling as the duo (2026-12-12): the chain trims
+  // to the hub's 262 (seat 166, group 48, node 46)
+  // so the two cards stand level with no blank
+  // Spacer pool over the rates row.
   pieces.add(
     bare(
       BlockPiece.subscription,
-      Rect.fromLTWH(subX, 0, colW, 190),
+      Rect.fromLTWH(subX, 0, colW, 166),
       tier: _BlockTier.main,
     ),
   );
-  dividers.add(_DividerLayout(subX + 18, subX + colW - 18, 190));
+  dividers.add(_DividerLayout(subX + 18, subX + colW - 18, 166));
   pieces.add(
     bare(
       BlockPiece.group,
-      Rect.fromLTWH(subX, 191, colW, 52),
+      Rect.fromLTWH(subX, 167, colW, 48),
       tier: _BlockTier.sub,
     ),
   );
-  dividers.add(_DividerLayout(subX + 18, subX + colW - 18, 243));
+  dividers.add(_DividerLayout(subX + 18, subX + colW - 18, 215));
   pieces.add(
     bare(
       BlockPiece.nodeLine,
-      Rect.fromLTWH(subX, 244, colW, 48),
+      Rect.fromLTWH(subX, 216, colW, 46),
       tier: _BlockTier.main,
     ),
   );
   shells.add(
     _ShellLayout(
-      Rect.fromLTWH(subX, 0, colW, 292),
+      Rect.fromLTWH(subX, 0, colW, 262),
       radius: r,
       tier: _BlockTier.main,
     ),
