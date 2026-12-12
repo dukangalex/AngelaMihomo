@@ -210,7 +210,9 @@ class AdaptiveSheetScaffold extends StatelessWidget {
     // explicit IconButton beside it worked. Supply an explicit
     // leading button (same maybePop semantics, so PopScope discard
     // guards still run) instead of relying on the implied one.
-    final showBack = actions.isNotEmpty && type != SheetType.bottomSheet;
+    final showBack =
+        type == SheetType.page ||
+        (sideSheet && actions.isNotEmpty);
     final appBar = AppBar(
       automaticallyImplyLeading: false,
       leading: showBack
