@@ -214,9 +214,7 @@ class AdaptiveSheetScaffold extends StatelessWidget {
     final appBar = AppBar(
       automaticallyImplyLeading: false,
       leading: showBack
-          ? IconButton(
-              icon: const Icon(Icons.arrow_back),
-              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          ? BackButton(
               onPressed: () => Navigator.of(context).maybePop(),
             )
           : null,

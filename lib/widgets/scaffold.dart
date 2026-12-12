@@ -206,10 +206,8 @@ class CommonScaffoldState extends State<CommonScaffold> {
     // BackButton was click-dead on desktop settings subpages while
     // explicit IconButtons worked. maybePop keeps PopScope guards.
     if (ModalRoute.of(context)?.canPop ?? false) {
-      return IconButton(
+      return BackButton(
         onPressed: () => Navigator.of(context).maybePop(),
-        icon: const Icon(Icons.arrow_back),
-        tooltip: appLocalizations.back,
       );
     }
     return null;
