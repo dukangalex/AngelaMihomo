@@ -445,8 +445,3 @@ void main() {
     });
   }
 }
-
-extension on List<double> {
-  double get max => reduce((a, b) => a > b ? a : b);
-  double get min => reduce((a, b) => a < b ? a : b);
-}
