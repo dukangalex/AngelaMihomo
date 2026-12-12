@@ -352,7 +352,7 @@ jobs:
           }
           GRADLE
           for attempt in 1 2 3 4 5; do
-            if ./gradlew -I /tmp/warm-init.gradle warmReleaseClasspaths > /tmp/warm.log 2>&1; then
+            if ./gradlew -I /tmp/warm-init.gradle :app:warmReleaseClasspaths > /tmp/warm.log 2>&1; then
               echo "Gradle dependencies warm (attempt $attempt)."
               exit 0
             fi
