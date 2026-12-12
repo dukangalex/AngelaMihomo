@@ -222,32 +222,42 @@ class _ActionChipState extends State<_ActionChip> {
               onTapDown: (_) => _setPressed(true),
               onTapUp: (_) => _setPressed(false),
               onTapCancel: () => _setPressed(false),
-              child: DecoratedBox(
-                decoration: ShapeDecoration(
-                  color: _pressed
-                      ? Color.alphaBlend(
-                          colorScheme.onSurface.withValues(alpha: 0.1),
-                          background,
-                        )
-                      : background,
-                  shape: shape.copyWith(side: BorderSide.none),
+              child: AnimatedScale(
+                // Press feedback (2026-12-12 sync-motion batch):
+                // a subtle squish under the finger, Apple-style;
+                // instant under reduced motion.
+                scale: _pressed ? 0.96 : 1,
+                duration: context.motionDuration(
+                  const Duration(milliseconds: 120),
                 ),
-                child: ClipPath(
-                  clipper: ShapeBorderClipper(shape: shape),
-                  child: DecoratedBox(
-                    decoration: border,
+                curve: AppCurves.standard,
+                child: DecoratedBox(
+                  decoration: ShapeDecoration(
+                    color: _pressed
+                        ? Color.alphaBlend(
+                            colorScheme.onSurface.withValues(alpha: 0.1),
+                            background,
+                          )
+                        : background,
+                    shape: shape.copyWith(side: BorderSide.none),
+                  ),
+                  child: ClipPath(
+                    clipper: ShapeBorderClipper(shape: shape),
                     child: DecoratedBox(
                       decoration: border,
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 8 + density,
-                        ).add(shape.dimensions),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            minHeight: _minContentHeight,
+                      child: DecoratedBox(
+                        decoration: border,
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 8 + density,
+                          ).add(shape.dimensions),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              minHeight: _minContentHeight,
+                            ),
+                            child: content,
                           ),
-                          child: content,
                         ),
                       ),
                     ),

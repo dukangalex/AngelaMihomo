@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui';
@@ -279,7 +280,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
     );
   }
 
-  Future<void> _updateProfiles() async {
+  Future<SyncActionState?> _updateProfiles() async {
     final profiles = globalState.config.profiles;
     final messages = <String>[];
     // T647 M3: count every outcome — updated / verified
@@ -337,6 +338,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
         kind: ToastKind.success,
       );
     }
+    return messages.isEmpty ? SyncActionState.success : SyncActionState.failure;
   }
 
   bool get _showNodes => ref.read(profilesSlideProvider).showNodes;
@@ -371,11 +373,8 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
         tooltip: _showNodes ? appLocalizations.addNode : appLocalizations.add,
       ),
       if (!_showNodes)
-        IconButton(
-          onPressed: () {
-            _updateProfiles();
-          },
-          icon: const Icon(Icons.sync),
+        SyncIconButton(
+          onPressed: _updateProfiles,
           tooltip: appLocalizations.syncAll,
         ),
       // T377 (unique-entry rule): the app-bar script button is
@@ -622,7 +621,7 @@ class _ProfileFold extends StatelessWidget {
   }
 }
 
-class ProfileItem extends StatelessWidget {
+class ProfileItem extends StatefulWidget {
   final Profile profile;
   final String? groupValue;
   final String? mergedInto;
@@ -648,6 +647,39 @@ class ProfileItem extends StatelessWidget {
     this.onToggleExpanded,
     this.chainHealth,
   });
+
+  @override
+  State<ProfileItem> createState() => _ProfileItemState();
+}
+
+class _ProfileItemState extends State<ProfileItem> {
+  Profile get profile => widget.profile;
+  String? get groupValue => widget.groupValue;
+  String? get mergedInto => widget.mergedInto;
+  bool get nested => widget.nested;
+  bool? get expanded => widget.expanded;
+  VoidCallback? get onToggleExpanded => widget.onToggleExpanded;
+  void Function(String? value) get onChanged => widget.onChanged;
+  ChainCardHealth? get chainHealth => widget.chainHealth;
+
+  /// Transient sync-button result morph (2026-12-12).
+  SyncActionState _syncResult = SyncActionState.idle;
+  Timer? _syncResultTimer;
+
+  @override
+  void dispose() {
+    _syncResultTimer?.cancel();
+    super.dispose();
+  }
+
+  void _showSyncResult(SyncActionState state) {
+    if (!mounted) return;
+    _syncResultTimer?.cancel();
+    setState(() => _syncResult = state);
+    _syncResultTimer = Timer(const Duration(milliseconds: 1600), () {
+      if (mounted) setState(() => _syncResult = SyncActionState.idle);
+    });
+  }
 
   Future<void> _handleDeleteProfile(BuildContext context) async {
     final bundleLabel = mergedInto;
@@ -703,6 +735,7 @@ class ProfileItem extends StatelessWidget {
     try {
       appController.setProfile(profile.copyWith(isUpdating: true));
       final changed = await appController.updateProfile(profile);
+      if (changed != null) _showSyncResult(SyncActionState.success);
       if (changed != null) {
         globalState.showNotifier(
           changed
@@ -714,6 +747,7 @@ class ProfileItem extends StatelessWidget {
         );
       }
     } on Object catch (e) {
+      _showSyncResult(SyncActionState.failure);
       appController.setProfile(profile.copyWith(isUpdating: false));
       globalState.showMessage(
         title: appLocalizations.tip,
@@ -788,9 +822,9 @@ class ProfileItem extends StatelessWidget {
         ? usage?.daysLeft
         : singleInfo != null && singleInfo.expire > 0
         ? math.max(
-            DateTime.fromMillisecondsSinceEpoch(
-              singleInfo.expire * 1000,
-            ).difference(DateTime.now()).inDays,
+            DateTime.fromMillisecondsSinceEpoch(singleInfo.expire * 1000)
+                .difference(DateTime.now())
+                .inDays,
             0,
           )
         : null;
@@ -1172,9 +1206,8 @@ class ProfileItem extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   compact
-                      ? TrafficValue(
-                          value: info.upload + info.download,
-                        ).shortShow
+                      ? TrafficValue(value: info.upload + info.download)
+                            .shortShow
                       : _compactTrafficText(info),
                   maxLines: 1,
                   style: _providerTrafficStyle(context, info),
@@ -1835,15 +1868,12 @@ class ProfileItem extends StatelessWidget {
                 Expanded(
                   child: FilledButton.icon(
                     onPressed: profile.isUpdating ? null : updateProfile,
-                    icon: profile.isUpdating
-                        ? SizedBox.square(
-                            dimension: 18,
-                            child: SpinKitFadingCircle(
-                              color: context.colorScheme.onPrimary,
-                              size: 18,
-                            ),
-                          )
-                        : const Icon(Icons.sync, size: 18),
+                    icon: SyncActionIcon(
+                      state: profile.isUpdating
+                          ? SyncActionState.running
+                          : _syncResult,
+                      size: 18,
+                    ),
                     label: Text(appLocalizations.sync),
                   ),
                 ),
