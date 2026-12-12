@@ -578,11 +578,13 @@ void main() {
     );
     final vpn = tester.widget<Text>(find.text('VPN'));
     final mode = tester.widget<Text>(find.text('规则'));
-    // Both labels ride the same _fit at the same ask (20
-    // units); the fitted sizes must agree exactly — that is
-    // the same-level ruling, measured after fitting.
+    // Both labels ride the same _fit at the same ask
+    // (16 units in the start module's right column
+    // since the 2026-12-12 reference layout); the
+    // fitted sizes must agree exactly — that is the
+    // same-level ruling, measured after fitting.
     expect(vpn.style!.fontSize, mode.style!.fontSize);
-    expect(vpn.style!.fontSize, greaterThan(17));
+    expect(vpn.style!.fontSize, greaterThan(14));
     expect(tester.takeException(), isNull);
   });
 

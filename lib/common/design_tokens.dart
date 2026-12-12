@@ -325,9 +325,13 @@ abstract final class HomeBodyMetrics {
   static const switchHeightPhone = 26.0;
   static const switchKnobPhone = 20.0;
 
-  /// Power well diameter: 62 large tier, 40 phone.
-  static const powerWellLarge = 62.0;
-  static const powerWellPhone = 40.0;
+  /// Power well diameter: 132 large tier, 84 phone
+  /// (2026-12-12 user ruling: 启动键做大点, reference
+  /// layout — the phone well is the start module's
+  /// large left circle; the desktop bare glyph
+  /// became a real well at 132).
+  static const powerWellLarge = 132.0;
+  static const powerWellPhone = 84.0;
 
   /// Round buttons (subscription refresh / node test): 36 large
   /// tier; phone refresh 32, phone node 34.

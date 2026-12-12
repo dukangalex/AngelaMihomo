@@ -343,7 +343,7 @@ void main() {
       // 0.92 target on the bench phone model.
       expect(fit.density, 2);
       expect(fit.scale, greaterThanOrEqualTo(0.92));
-      expect(fit.size, const Size(411, 786));
+      expect(fit.size, const Size(411, 791));
 
       // (1) The six uniform tiles: equal tap rects,
       // reading order, >= 44px tall at the seated
@@ -434,7 +434,7 @@ void main() {
     // in exchange the stats row never strikes the
     // rates zone (probed below).
     expect(fit.density, 2);
-    expect(fit.size, const Size(411, 814));
+    expect(fit.size, const Size(411, 819));
     expect(fit.scale, greaterThanOrEqualTo(0.89));
     expect(fit.scale, greaterThanOrEqualTo(0.92));
     final expiryLabel = tester.getRect(find.text('到期'));

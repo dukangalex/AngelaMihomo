@@ -226,8 +226,8 @@ void main() {
       HomeBodyMetrics.switchHeightLarge - HomeBodyMetrics.switchKnobLarge,
       6,
     );
-    expect(HomeBodyMetrics.powerWellLarge, 62);
-    expect(HomeBodyMetrics.powerWellPhone, 40);
+    expect(HomeBodyMetrics.powerWellLarge, 132);
+    expect(HomeBodyMetrics.powerWellPhone, 84);
     expect(HomeBodyMetrics.roundButtonPhoneNode, 34);
     expect(HomeBodyMetrics.toolButtonPhone, 36);
     expect(HomeBodyMetrics.toolRowMinHeight, 44);
