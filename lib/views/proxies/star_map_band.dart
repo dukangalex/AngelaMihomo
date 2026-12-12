@@ -464,7 +464,7 @@ class _ProxiesToolRowState extends ConsumerState<ProxiesToolRow> {
   void _openSetting() {
     showSheet(
       context: context,
-      props: const SheetProps(isScrollControlled: true),
+      props: proxiesSettingSheetProps,
       builder: (_, type) {
         return AdaptiveSheetScaffold(
           type: type,
