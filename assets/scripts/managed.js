@@ -1116,7 +1116,7 @@ const ruleProviderCommonDomain = {
   interval: 86400,
   proxy: '默认代理', // 规则集经代理下载，不向 jsDelivr 暴露真实 IP
   header: {
-    'User-Agent': ['mihomo/1.19.34'],
+    'User-Agent': ['mihomo/1.19.35'],
   },
 };
 // @shared:end ruleProviderCommonDomain
@@ -1128,7 +1128,7 @@ const ruleProviderCommonIpcidr = {
   interval: 86400,
   proxy: '默认代理', // 规则集经代理下载，不向 jsDelivr 暴露真实 IP
   header: {
-    'User-Agent': ['mihomo/1.19.34'],
+    'User-Agent': ['mihomo/1.19.35'],
   },
 };
 // @shared:end ruleProviderCommonIpcidr

@@ -8,9 +8,9 @@ void main() {
   test('CoreStatus 解析核心自报版本', () {
     final status = CoreStatus.fromJson(const {
       'physical': 1024,
-      'version': '1.19.34',
+      'version': '1.19.35',
     });
-    expect(status.version, '1.19.34');
+    expect(status.version, '1.19.35');
   });
 
   test('旧核心无 version 字段时默认为空', () {

@@ -49,7 +49,7 @@ void main() {
         'https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/',
       ),
     );
-    expect(content, contains('mihomo/1.19.34'));
+    expect(content, contains('mihomo/1.19.35'));
     expect(content, isNot(contains('mihomo/1.19.32')));
   });
 
