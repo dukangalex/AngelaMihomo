@@ -4369,7 +4369,7 @@ class _PieceContent extends StatelessWidget {
                     maxLines: 1,
                     softWrap: false,
                     style: ink.style(
-                      desktop ? 28 : (narrow ? 14 : 12.5),
+                      desktop ? 28 : (narrow ? 16 : 12.5),
                       i == data.modeIndex ? ink.title : ink.aux,
                       weight: i == data.modeIndex
                           ? FontWeight.w700
@@ -5276,7 +5276,11 @@ extension _PieceContentBlocks on _PieceContent {
     // them, so the radius derivation keeps every
     // selected position contained by construction
     // and the 21.5 margins hold.
-    final s = math.max(1.0, (h - 6) / 113);
+    // Capped: past ~1.35 the orb cells outgrow the
+    // arc's chord spacing and a neighbour disc covers
+    // this disc's centre tap (2026-12-12, taller
+    // theme card); extra card height is air.
+    final s = math.min(1.35, math.max(1.0, (h - 6) / 113));
     final selExtent = 14.0 * s;
     final orbR = 19.8 * s;
     final sin40 = math.sin(40 * math.pi / 180);

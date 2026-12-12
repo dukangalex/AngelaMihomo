@@ -282,20 +282,22 @@ void main() {
     // the freed height enlarges the theme card
     // (712..858, 146 tall). The stack still stands
     // 858 tall at gapScale 1.
-    // T618/T623: subscription chain first (170+54+50),
-    // hub below (hero 293..385, cabin rows 395/433/471),
-    // tiles 536/596/656, theme 721..873.
-    'subscription': Rect.fromLTWH(12, 0, 387, 170),
-    'group': Rect.fromLTWH(12, 171, 387, 54),
-    'nodeLine': Rect.fromLTWH(12, 226, 387, 50),
-    'hero': Rect.fromLTWH(12, 293, 387, 92),
-    'tun': Rect.fromLTWH(30, 433, 351, 38),
-    'sysProxy': Rect.fromLTWH(30, 471, 351, 38),
-    'todayTraffic': Rect.fromLTWH(12, 536, 190.5, 54),
-    'connections': Rect.fromLTWH(208.5, 536, 190.5, 54),
-    'memory': Rect.fromLTWH(12, 596, 190.5, 54),
-    'intranet': Rect.fromLTWH(208.5, 596, 190.5, 54),
-    'zodiac': Rect.fromLTWH(12, 721, 387, 152),
+    // 2026-12-12 start-module reference layout:
+    // subscription chain first (182+58+54), hub below
+    // as one row (hero left 222 wide, cabin right
+    // column rows 317/361/405), tiles 464/530/596,
+    // theme 667..863.
+    'subscription': Rect.fromLTWH(12, 0, 387, 182),
+    'group': Rect.fromLTWH(12, 183, 387, 58),
+    'nodeLine': Rect.fromLTWH(12, 242, 387, 54),
+    'hero': Rect.fromLTWH(12, 307, 222, 146),
+    'tun': Rect.fromLTWH(242, 361, 143, 38),
+    'sysProxy': Rect.fromLTWH(242, 405, 143, 38),
+    'todayTraffic': Rect.fromLTWH(12, 464, 190.5, 60),
+    'connections': Rect.fromLTWH(208.5, 464, 190.5, 60),
+    'memory': Rect.fromLTWH(12, 530, 190.5, 60),
+    'intranet': Rect.fromLTWH(208.5, 530, 190.5, 60),
+    'zodiac': Rect.fromLTWH(12, 667, 387, 196),
   };
 
   for (final brightness in Brightness.values) {
@@ -410,9 +412,10 @@ void main() {
       // the duration is fully shown inside the block.
       final labelRect = tester.getRect(find.text('连接状态'));
       final valueRect = tester.getRect(find.text('已连接'));
+      // Reference layout stacks label over value.
       expect(
-        labelRect.right,
-        lessThanOrEqualTo(valueRect.left + 0.5),
+        labelRect.bottom,
+        lessThanOrEqualTo(valueRect.top + 0.5),
         reason: 'hero label and value overlap',
       );
       _expectFullyShown(tester, '连接状态');

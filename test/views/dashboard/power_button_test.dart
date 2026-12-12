@@ -76,13 +76,16 @@ void main() {
 
   testWidgets('failed shakes then settles', (tester) async {
     await tester.pumpWidget(_well(PowerButtonState.connected));
-    final resting = tester.getTopLeft(find.byType(PowerButtonWell));
+    final resting = tester.getTopLeft(find.byIcon(Icons.power_settings_new));
     await tester.pumpWidget(_well(PowerButtonState.failed));
     await tester.pump(const Duration(milliseconds: 80));
-    final shaken = tester.getTopLeft(find.byType(PowerButtonWell));
+    final shaken = tester.getTopLeft(find.byIcon(Icons.power_settings_new));
     expect(shaken.dx, isNot(resting.dx));
     await tester.pump(const Duration(milliseconds: 600));
-    expect(tester.getTopLeft(find.byType(PowerButtonWell)).dx, resting.dx);
+    expect(
+      tester.getTopLeft(find.byIcon(Icons.power_settings_new)).dx,
+      resting.dx,
+    );
   });
 
   testWidgets('reduced motion: no loop, no shake, still arc', (
@@ -117,7 +120,7 @@ void main() {
         )..addFont(Future.value(ByteData.view(icons.buffer)))).load();
       });
       tester.view.devicePixelRatio = 2.0;
-      tester.view.physicalSize = const Size(760, 360);
+      tester.view.physicalSize = const Size(1140, 360);
       addTearDown(tester.view.reset);
       final key = GlobalKey();
       final dark = brightness == Brightness.dark;
