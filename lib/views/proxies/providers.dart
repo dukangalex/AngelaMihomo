@@ -411,6 +411,33 @@ class _ProvidersBodyState extends ConsumerState<ProvidersBody> {
   }
 }
 
+/// Per-provider sync (user directive 2026-12-11: every rule
+/// provider item syncs on its own, not only sync-all). Seeded
+/// rule sets are File providers pinned to the shipped bundle
+/// (T609), so their genuine freshness source is the signed
+/// core-bundle channel: refresh it first, and only then ask
+/// the core to reload. A failed bundle refresh throws before
+/// any reload, so the item's age never stamps on an unchecked
+/// set (T644). HTTP providers fetch for real in the core;
+/// other File providers reload from disk in the core. Returns
+/// the core marker; failure throws with the cause.
+Future<String> syncSingleProvider(
+  ExternalProvider provider, {
+  required Future<void> Function() refreshBundle,
+  required Future<String> Function(String name) update,
+}) async {
+  if (provider.type == 'Rule' && provider.vehicleType == 'File') {
+    await refreshBundle();
+  }
+  final message = await update(provider.name);
+  if (ProviderUpdateResult.parse(message) case ProviderUpdateFailed(
+    :final message,
+  )) {
+    throw message;
+  }
+  return message;
+}
+
 const _ageArmorHeader = '-----BEGIN AGE ENCRYPTED FILE-----';
 
 class ProviderItem extends StatelessWidget {
@@ -420,23 +447,21 @@ class ProviderItem extends StatelessWidget {
 
   Future<void> _handleUpdateProvider(BuildContext context) async {
     final appController = globalState.appController;
-    if (provider.vehicleType != 'HTTP') return;
     // T626: success gets a toast like every other manual update;
     // failure keeps the safeRun dialog (localised summary, detail
     // attached — T625 direction). The refresh fetch is guarded: with
     // the core down it used to throw uncaught after the dialog.
+    // Every provider syncs individually: seeded rule sets go
+    // through the signed bundle refresh first (syncSingleProvider).
     final ok = await globalState.appController.safeRun<String>(() async {
       appController.setProvider(provider.copyWith(isUpdating: true));
-      final message = await clashCore.updateExternalProvider(
-        providerName: provider.name,
+      return syncSingleProvider(
+        provider,
+        refreshBundle: () async {
+          await DataIntegrityService().refreshBundleMRS();
+        },
+        update: (name) => clashCore.updateExternalProvider(providerName: name),
       );
-      // T647: same typed contract as the bulk path — an empty
-      // answer is a failure, never a success toast.
-      if (ProviderUpdateResult.parse(message)
-          case ProviderUpdateFailed(:final message)) {
-        throw message;
-      }
-      return message;
     }, silence: false);
     try {
       appController.setProvider(
@@ -632,24 +657,23 @@ class ProviderItem extends StatelessWidget {
                 label: appLocalizations.view,
                 onPressed: () => _handleViewProviderContent(context),
               ),
-              if (provider.vehicleType == 'HTTP')
-                provider.isUpdating
-                    ? SizedBox(
-                        height: 30,
-                        width: 30,
-                        child: const Padding(
-                          padding: EdgeInsets.all(2),
-                          child: SyncedLoading(
-                            size: 26,
-                            child: CircularProgressIndicator(),
-                          ),
+              provider.isUpdating
+                  ? SizedBox(
+                      height: 30,
+                      width: 30,
+                      child: const Padding(
+                        padding: EdgeInsets.all(2),
+                        child: SyncedLoading(
+                          size: 26,
+                          child: CircularProgressIndicator(),
                         ),
-                      )
-                    : CommonChip(
-                        avatar: const Icon(Icons.sync),
-                        label: appLocalizations.sync,
-                        onPressed: () => _handleUpdateProvider(context),
                       ),
+                    )
+                  : CommonChip(
+                      avatar: const Icon(Icons.sync),
+                      label: appLocalizations.sync,
+                      onPressed: () => _handleUpdateProvider(context),
+                    ),
             ],
           ),
           const SizedBox(height: 4),
