@@ -569,8 +569,9 @@ void main() {
         if (w is! Container) return false;
         final d = w.decoration;
         if (d is! BoxDecoration) return false;
+        // Symbol-only circular elevator button.
         return d.color == zodiacSignColor('scorpio', brightness) &&
-            d.borderRadius != null &&
+            d.shape == BoxShape.circle &&
             d.border != null;
       });
       expect(

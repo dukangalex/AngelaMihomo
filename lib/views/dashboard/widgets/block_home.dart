@@ -5011,6 +5011,7 @@ extension _PieceContentBlocks on _PieceContent {
   /// disc carries the t605 key so the containment
   /// test can measure it in every selected position.
   Widget _orb(
+    BuildContext context,
     int i, {
     required double cellD,
     required double selD,
@@ -5043,21 +5044,41 @@ extension _PieceContentBlocks on _PieceContent {
               ),
             ),
           )
-        : CustomPaint(
+        : Container(
             key: ValueKey('t605-zodiac-disc-$id'),
-            size: Size.square(u(glyphD)),
-            painter: _ZodiacGlyphPainter(
-              signId: id,
-              color: zodiacGlyphColor(id, palette.brightness),
+            width: u(glyphD),
+            height: u(glyphD),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: ink.title.withValues(alpha: 0.05),
+              border: Border.all(
+                color: ink.title.withValues(alpha: 0.09),
+                width: u(1),
+              ),
+            ),
+            child: CustomPaint(
+              size: Size.square(u(glyphD)),
+              painter: _ZodiacGlyphPainter(
+                signId: id,
+                color: zodiacGlyphColor(id, palette.brightness),
+              ),
             ),
           );
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => data.onZodiacTap(id),
-      child: SizedBox(
-        width: u(cellD),
-        height: u(cellD),
-        child: Center(child: disc),
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: zodiacGuardianSignName(
+        id,
+        Localizations.localeOf(context),
+      ),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => data.onZodiacTap(id),
+        child: SizedBox(
+          width: u(cellD),
+          height: u(cellD),
+          child: Center(child: disc),
+        ),
       ),
     );
   }
@@ -5184,6 +5205,7 @@ extension _PieceContentBlocks on _PieceContent {
                     orbR,
               ),
               child: _orb(
+                context,
                 i,
                 cellD: 39.6 * s,
                 selD: 22 * s,
@@ -5373,6 +5395,7 @@ extension _PieceContentBlocks on _PieceContent {
                     orbD / 2,
               ),
               child: _orb(
+                context,
                 i,
                 cellD: orbD,
                 selD: selD,
@@ -5497,7 +5520,7 @@ extension _PieceContentBlocks on _PieceContent {
 
   /// 2026-12-12 phone vertical theme card: an
   /// elevator-button panel — header (label, active
-  /// sign, date capsule), then twelve sign buttons
+  /// sign, date capsule), then twelve symbol-only sign buttons
   /// in two columns of six. Each button is its own
   /// tap target; the selected button fills with the
   /// sign's own colour, the rest stay quiet discs
@@ -5514,30 +5537,46 @@ extension _PieceContentBlocks on _PieceContent {
       final (id, _) = kZodiacSigns[i];
       final selected = id == data.activeZodiac;
       final color = zodiacSignColor(id, palette.brightness);
-      return GestureDetector(
-        key: ValueKey('t605-zodiac-disc-$id'),
-        behavior: HitTestBehavior.opaque,
-        onTap: () => data.onZodiacTap(id),
-        child: Container(
-          decoration: BoxDecoration(
-            // Apple-system pass: flat fill, hairline
-            // border, no glow shadow.
-            color: selected
-                ? color
-                : ink.title.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(u(12)),
-            border: Border.all(
-              color: selected
-                  ? color
-                  : ink.title.withValues(alpha: 0.08),
-              width: u(1),
-            ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              CustomPaint(
-                size: Size.square(u(17)),
+      // 2026-12-12 user ruling: symbol only, no sign
+      // name text — the name lives in the header and
+      // in the semantics label. Circular Apple-style
+      // elevator button matching the desktop disc:
+      // quiet hairline disc unselected, filled theme
+      // colour with halo selected.
+      return Semantics(
+        button: true,
+        selected: selected,
+        label: zodiacGuardianSignName(id, locale),
+        child: GestureDetector(
+          key: ValueKey('t605-zodiac-disc-$id'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => data.onZodiacTap(id),
+          child: Center(
+            child: Container(
+              width: u(34),
+              height: u(34),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: selected
+                    ? color
+                    : ink.title.withValues(alpha: 0.05),
+                border: Border.all(
+                  color: selected
+                      ? color
+                      : ink.title.withValues(alpha: 0.09),
+                  width: u(1),
+                ),
+                boxShadow: selected
+                    ? [
+                        BoxShadow(
+                          color: color.withValues(alpha: 0.25),
+                          spreadRadius: u(3),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: CustomPaint(
+                size: Size.square(u(34)),
                 painter: _ZodiacGlyphPainter(
                   signId: id,
                   color: selected
@@ -5545,16 +5584,7 @@ extension _PieceContentBlocks on _PieceContent {
                       : zodiacGlyphColor(id, palette.brightness),
                 ),
               ),
-              SizedBox(width: u(4)),
-              Flexible(
-                child: _fit(
-                  zodiacGuardianSignName(id, locale),
-                  11.5,
-                  selected ? const Color(0xFFFFFFFF) : ink.title,
-                  weight: selected ? FontWeight.w800 : FontWeight.w600,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       );
@@ -5772,6 +5802,7 @@ extension _PieceContentBlocks on _PieceContent {
                     orbD / 2,
               ),
               child: _orb(
+                context,
                 i,
                 cellD: orbD,
                 selD: selD,

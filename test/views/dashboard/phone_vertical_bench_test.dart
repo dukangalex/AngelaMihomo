@@ -153,6 +153,12 @@ void main() {
       final card = tester.getRect(find.byKey(const Key('t605-zodiac-card')));
       expect(card.left, greaterThan(200));
       expect(find.byKey(const ValueKey('t605-zodiac-disc-sagittarius')), findsOneWidget);
+      // Symbol-only buttons (2026-12-12): no sign-name
+      // text inside buttons; names survive as semantics.
+      for (final n in ['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Capricorn','Aquarius','Pisces']) {
+        expect(find.text(n), findsNothing, reason: n);
+      }
+      expect(find.bySemanticsLabel('Aries'), findsOneWidget);
       await tester.runAsync(() async {
         await Future<void>.delayed(const Duration(milliseconds: 60));
         final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
