@@ -472,9 +472,9 @@ void main() {
       expect(latency.overlaps(button), isFalse, reason: 'latency $latency vs button $button ($kind)');
       expect(word.overlaps(button), isFalse, reason: 'word $word vs button $button ($kind)');
       expect(latency.overlaps(word), isFalse, reason: 'latency $latency vs word $word ($kind)');
-      expect(button.left - word.right >= 8, isTrue, reason: 'gap word->button too small: ${button.left - word.right} ($kind)');
-      expect(word.left - latency.right >= 8, isTrue, reason: 'gap latency->word too small: ${word.left - latency.right} ($kind)');
-      expect(name.left < latency.left + 1, isTrue, reason: 'name and latency share the left column ($kind)');
+      expect(button.left - latency.right >= 8, isTrue, reason: 'gap latency->button too small: ${button.left - latency.right} ($kind)');
+      expect(latency.left - name.right >= 8, isTrue, reason: 'gap name->latency too small: ${latency.left - name.right} ($kind)');
+      expect(word.right <= name.left + 1, isTrue, reason: 'label left of name ($kind)');
       // Full display: the name Text carries the whole
       // string and never ellipsises.
       final nameWidget = tester.widget<Text>(find.text('🇺🇸 US grpc-reality'));
@@ -513,7 +513,7 @@ void main() {
     expect(latency.overlaps(button), isFalse, reason: 'latency $latency vs button $button at 1.25');
     expect(word.overlaps(button), isFalse, reason: 'word $word vs button $button at 1.25');
     expect(latency.overlaps(word), isFalse, reason: 'latency $latency vs word $word at 1.25');
-    expect(button.left - word.right >= 4, isTrue, reason: 'gap word->button at 1.25: ${button.left - word.right}');
+    expect(button.left - latency.right >= 4, isTrue, reason: 'gap latency->button at 1.25: ${button.left - latency.right}');
     await _capture(tester, key, 't607-desktop-fullscreen-noderow-bigfont-dark');
   });
 

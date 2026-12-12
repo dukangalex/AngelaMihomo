@@ -4313,28 +4313,20 @@ class _PieceContent extends StatelessWidget {
   /// its long-press the IP detail, via the panel
   /// overlays, exactly as before.
   Widget _group() {
-    if (desktop && size.height < 140) {
-      // T649: the group row at the subscription
-      // card's foot is one line — label, group name,
-      // location at the right (the sample's node
-      // row rhythm); the stacked form below keeps
-      // the taller seats.
+    // Reference layout (layout only): one line —
+    // globe, group label · group name, location right.
+    if (desktop) {
       return _net(
         Padding(
           padding: EdgeInsets.symmetric(horizontal: u(52)),
           child: Row(
             children: [
-              Container(
-                width: u(11),
-                height: u(11),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: palette.accent,
-                ),
-              ),
-              SizedBox(width: u(14)),
+              Icon(Icons.public, size: u(44), color: palette.accent),
+              SizedBox(width: u(20)),
               _fit(data.groupLabel, 34, ink.aux, weight: FontWeight.w500),
-              SizedBox(width: u(22)),
+              SizedBox(width: u(14)),
+              _fit('·', 34, ink.off, weight: FontWeight.w700),
+              SizedBox(width: u(14)),
               Expanded(
                 child: _fit(
                   data.groupName,
@@ -4345,72 +4337,7 @@ class _PieceContent extends StatelessWidget {
               ),
               if (data.groupLocation.isNotEmpty)
                 ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: u(420)),
-                  child: _fit(
-                    data.groupLocation,
-                    36,
-                    ink.aux,
-                    weight: FontWeight.w600,
-                    align: TextAlign.end,
-                  ),
-                ),
-            ],
-          ),
-        ),
-      );
-    }
-    if (desktop) {
-      return _net(
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: u(44)),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: u(11),
-                          height: u(11),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: palette.accent,
-                          ),
-                        ),
-                        SizedBox(width: u(13)),
-                        Flexible(
-                          child: _fit(
-                            data.groupLabel,
-                            36,
-                            ink.aux,
-                            weight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: u(8)),
-                    Padding(
-                      padding: EdgeInsets.only(left: u(24)),
-                      child: _fit(
-                        data.groupName,
-                        52,
-                        ink.title,
-                        weight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (data.groupLocation.isNotEmpty) ...[
-                SizedBox(width: u(16)),
-                // Bounded: an over-long location
-                // shrinks inside its cap (the _FitText
-                // ladder), never overflowing the row.
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: u(320)),
+                  constraints: BoxConstraints(maxWidth: u(460)),
                   child: _fit(
                     data.groupLocation,
                     38,
@@ -4419,7 +4346,6 @@ class _PieceContent extends StatelessWidget {
                     align: TextAlign.end,
                   ),
                 ),
-              ],
             ],
           ),
         ),
@@ -4430,42 +4356,24 @@ class _PieceContent extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: u(18)),
         child: Row(
           children: [
+            Icon(Icons.public, size: u(17), color: palette.accent),
+            SizedBox(width: u(8)),
+            _fit(data.groupLabel, 12, ink.aux, weight: FontWeight.w500),
+            SizedBox(width: u(5)),
+            _fit('·', 12, ink.off, weight: FontWeight.w700),
+            SizedBox(width: u(5)),
             Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: u(5),
-                        height: u(5),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: palette.accent,
-                        ),
-                      ),
-                      SizedBox(width: u(6)),
-                      Flexible(child: _fit(data.groupLabel, 11.5, ink.aux)),
-                    ],
-                  ),
-                  SizedBox(height: u(5)),
-                  Padding(
-                    padding: EdgeInsets.only(left: u(11)),
-                    child: _fit(
-                      data.groupName,
-                      16,
-                      ink.title,
-                      weight: FontWeight.w700,
-                    ),
-                  ),
-                ],
+              child: _fit(
+                data.groupName,
+                15,
+                ink.title,
+                weight: FontWeight.w700,
               ),
             ),
             if (data.groupLocation.isNotEmpty) ...[
               SizedBox(width: u(10)),
               ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: u(190)),
+                constraints: BoxConstraints(maxWidth: u(170)),
                 child: _fit(
                   data.groupLocation,
                   13.5,
@@ -4802,14 +4710,44 @@ class _PieceContent extends StatelessWidget {
     );
   }
 
+  Widget _delayPill(bool testing, double design) {
+    return Container(
+      height: u(design * 1.9),
+      padding: EdgeInsets.symmetric(horizontal: u(design * 0.55)),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: palette.valueColor.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(u(999)),
+        border: Border.all(color: palette.valueColor.withValues(alpha: 0.35)),
+      ),
+      child: _DelayReadout(
+        testing: testing,
+        value: data.nodeDelay,
+        testingChild: _fit(
+          data.testingLabel,
+          design,
+          palette.valueColor,
+          weight: FontWeight.w800,
+        ),
+        valueChild: data.nodeDelay == null
+            ? null
+            : _fit(
+                data.nodeDelay!,
+                design,
+                palette.valueColor,
+                weight: FontWeight.w800,
+                figure: true,
+              ),
+      ),
+    );
+  }
+
   Widget _nodeLine(bool testing) {
-    if (desktop && size.height < 140) {
-      // T649: the node row closing the subscription
-      // card — one line: bolt, node name, latency,
-      // the speed-test word and the round button at
-      // the right end (its zone is _nodeTestZone's
-      // compact branch). Nothing truncates: the name
-      // flexes and shrink-fits in its slot.
+    // Reference layout (layout only): exit row — bolt,
+    // current-node label · node name, latency pill,
+    // speed-test button kept at the right end.
+    if (desktop) {
+      final compact = size.height < 140;
       return _net(
         Padding(
           padding: EdgeInsets.only(left: u(52), right: u(44)),
@@ -4817,11 +4755,15 @@ class _PieceContent extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Icon(Icons.bolt_outlined, size: u(52), color: palette.accent),
-              SizedBox(width: u(26)),
+              SizedBox(width: u(24)),
+              _fit(data.speedTestLabel, 34, ink.aux, weight: FontWeight.w500),
+              SizedBox(width: u(14)),
+              _fit('·', 34, ink.off, weight: FontWeight.w700),
+              SizedBox(width: u(14)),
               Expanded(
                 child: _fit(
                   data.nodeName,
-                  42,
+                  44,
                   ink.title,
                   weight: FontWeight.w700,
                   emoji: true,
@@ -4829,35 +4771,15 @@ class _PieceContent extends StatelessWidget {
               ),
               SizedBox(width: u(24)),
               if (data.nodeDelay != null || testing) ...[
-                _DelayReadout(
-                  testing: testing,
-                  value: data.nodeDelay,
-                  testingChild: _fit(
-                    data.testingLabel,
-                    40,
-                    palette.valueColor,
-                    weight: FontWeight.w800,
-                  ),
-                  valueChild: data.nodeDelay == null
-                      ? null
-                      : _fit(
-                          data.nodeDelay!,
-                          42,
-                          palette.valueColor,
-                          weight: FontWeight.w800,
-                          figure: true,
-                        ),
-                ),
-                SizedBox(width: u(18)),
+                _delayPill(testing, 38),
+                SizedBox(width: u(22)),
               ],
-              _fit(data.speedTestLabel, 32, ink.aux),
-              SizedBox(width: u(22)),
               SizedBox(
                 key: const Key('t607-speed-button'),
-                width: u(72),
-                height: u(72),
+                width: u(compact ? 72 : 92),
+                height: u(compact ? 72 : 92),
                 child: _SpeedButton(
-                  diameter: u(72),
+                  diameter: u(compact ? 72 : 92),
                   palette: palette,
                   testing: testing,
                 ),
@@ -4868,166 +4790,31 @@ class _PieceContent extends StatelessWidget {
         alignment: Alignment.centerRight,
       );
     }
-    if (desktop) {
-      // T607 (user's desktop fullscreen screenshot,
-      // 2026-12-09): flow layout, the phone branch's
-      // pattern at desktop sizes. The old absolute
-      // seats were drawn for the retired sample's row
-      // width; in the five-cluster composition the
-      // subscription column is narrower, so the fixed
-      // seats (test word ending at 595, button from
-      // width − 126) let the compass button ride onto
-      // the latency and the test word. Now the button
-      // keeps its exact seat (right 34, diameter 92,
-      // vertically centred in the 158-high row — the
-      // _nodeTestZone contract) and every text element
-      // flexes in the space left of it with real gaps:
-      // bolt / name over latency + test word / button,
-      // nothing truncated, nothing overlapped, at any
-      // row width. The whole row rides the T530 safety
-      // net (_net, right-anchored so the button's seat
-      // survives the scale-down): at the font-scale
-      // clamp the stacked name + latency outgrow the
-      // row's height, and the net shrinks the row as
-      // one unit instead of letting the lines crowd —
-      // at the design scale it is a no-op.
-      return _net(
-        Padding(
-          padding: EdgeInsets.only(left: u(39), right: u(34)),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Icon(Icons.bolt_outlined, size: u(72), color: palette.accent),
-              SizedBox(width: u(54)),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _fit(
-                      data.nodeName,
-                      58,
-                      ink.title,
-                      weight: FontWeight.w700,
-                      emoji: true,
-                    ),
-                    SizedBox(height: u(10)),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        if (data.nodeDelay != null || testing) ...[
-                          Flexible(
-                            child: _DelayReadout(
-                              testing: testing,
-                              value: data.nodeDelay,
-                              testingChild: _fit(
-                                data.testingLabel,
-                                54,
-                                palette.valueColor,
-                                weight: FontWeight.w800,
-                              ),
-                              valueChild: data.nodeDelay == null
-                                  ? null
-                                  : _fit(
-                                      data.nodeDelay!,
-                                      54,
-                                      palette.valueColor,
-                                      weight: FontWeight.w800,
-                                      figure: true,
-                                    ),
-                            ),
-                          ),
-                          SizedBox(width: u(24)),
-                        ],
-                        Flexible(child: _fit(data.speedTestLabel, 36, ink.aux)),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(width: u(24)),
-              SizedBox(
-                key: const Key('t607-speed-button'),
-                width: u(92),
-                height: u(92),
-                child: _SpeedButton(
-                  diameter: u(92),
-                  palette: palette,
-                  testing: testing,
-                ),
-              ),
-            ],
-          ),
-        ),
-        alignment: Alignment.centerRight,
-      );
-    }
-    // T530: one flow row in the sample's order — bolt
-    // glyph / node name / divider / latency / test word
-    // / target button — with flex shares 5:3:2 and real
-    // gaps. The old absolute seats let the test word run
-    // under the button (its last glyph was covered) and
-    // squeezed the latency out of the row entirely.
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: u(14)),
+      padding: EdgeInsets.symmetric(horizontal: u(18)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(Icons.bolt_outlined, size: u(24), color: palette.accent),
-          SizedBox(width: u(10)),
+          Icon(Icons.bolt_outlined, size: u(20), color: palette.accent),
+          SizedBox(width: u(8)),
+          _fit(data.speedTestLabel, 12, ink.aux, weight: FontWeight.w500),
+          SizedBox(width: u(5)),
+          _fit('·', 12, ink.off, weight: FontWeight.w700),
+          SizedBox(width: u(5)),
           Expanded(
-            flex: 5,
             child: _fit(
               data.nodeName,
-              21,
+              16,
               ink.title,
               weight: FontWeight.w700,
               emoji: true,
             ),
           ),
           SizedBox(width: u(8)),
-          Container(
-            width: u(1.5),
-            height: u(24),
-            color: ink.aux.withValues(alpha: 0.4),
-          ),
-          SizedBox(width: u(8)),
           if (data.nodeDelay != null || testing) ...[
-            Expanded(
-              flex: 3,
-              child: _DelayReadout(
-                testing: testing,
-                value: data.nodeDelay,
-                testingChild: _fit(
-                  data.testingLabel,
-                  21,
-                  palette.valueColor,
-                  weight: FontWeight.w800,
-                ),
-                valueChild: data.nodeDelay == null
-                    ? null
-                    : _fit(
-                        data.nodeDelay!,
-                        21,
-                        palette.valueColor,
-                        weight: FontWeight.w800,
-                        figure: true,
-                      ),
-              ),
-            ),
+            _delayPill(testing, 13),
             SizedBox(width: u(8)),
           ],
-          Expanded(
-            flex: 2,
-            child: _fit(
-              data.speedTestLabel,
-              12.5,
-              ink.aux,
-              align: TextAlign.end,
-            ),
-          ),
-          SizedBox(width: u(8)),
           _SpeedButton(diameter: u(34), palette: palette, testing: testing),
         ],
       ),
@@ -5725,7 +5512,7 @@ extension _PieceContentBlocks on _PieceContent {
             left: 0,
             right: 0,
             bottom: 0,
-            height: u(desktop ? 130 : 76),
+            height: u(desktop ? 190 : 112),
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: data.onLowerSelect,
@@ -5766,16 +5553,13 @@ extension _PieceContentBlocks on _PieceContent {
         // page, as before.
         if (!desktop && _ratesText.isNotEmpty)
           Positioned(
-            left: tier2 ? u(18) : null,
+            left: u(18),
             right: u(18),
-            top: u(tier2 ? 47 + nameH : 44),
+            bottom: u(2),
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: data.onSpeedTest,
-              child: SizedBox(
-                width: u(tier2 ? size.width - 36 : ratesW),
-                height: u(tier2 ? 22 : 40),
-              ),
+              child: SizedBox(width: u(size.width - 36), height: u(26)),
             ),
           ),
         // T614 H: the refresh wheel seats at the card's
@@ -5840,75 +5624,6 @@ extension _PieceContentBlocks on _PieceContent {
     );
   }
 
-  Widget _subStatPhone({
-    required IconData icon,
-    required double iconSize,
-    required double leftPad,
-    required String? label,
-    required List<(String, double, FontWeight)> values,
-    double rightPad = 0,
-  }) {
-    if (label == null || values.isEmpty) return const SizedBox.shrink();
-    // T617: the desktop stat's structure on the phone —
-    // icon + label on their own row, the value(s) below
-    // at the column's FULL width. The old side-by-side
-    // seat (icon left of label+value) starved the value
-    // of width, so _fit shrink-rendered 剩余/总量 below
-    // the expiry date's tier (15.71/11.97 vs 16.31
-    // effective on the user's data) even at equal
-    // nominal size. Full-width values sit lower, in the
-    // free space under the labels, and render at the
-    // date's size. The label row is a fixed u(16) so
-    // all three columns' labels and values share one
-    // baseline grid; the taller stats row is paid for
-    // by the stats block's bottom pad (u(6) -> u(2) at
-    // the call site), keeping the 1.4 probe clear.
-    return Padding(
-      padding: EdgeInsets.only(left: u(leftPad), right: u(rightPad)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            height: u(16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Icon(icon, size: u(iconSize), color: palette.accent),
-                SizedBox(width: u(8)),
-                Expanded(
-                  child: _fit(
-                    label,
-                    13,
-                    ink.aux,
-                    weight: FontWeight.w500,
-                    height: 1.0,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          SizedBox(height: u(2)),
-          // T614 F: tight 1.0 leading on the phone
-          // stats values — the expiry's second value
-          // line is paid for here (and in the used
-          // row's leading), so the taller stats row
-          // never strikes the rates zone at big text
-          // scales (the t608 1.4 probe).
-          for (final (text, size, weight) in values)
-            _fit(
-              text,
-              size,
-              palette.valueColor,
-              weight: weight,
-              figure: true,
-              height: 1.0,
-            ),
-        ],
-      ),
-    );
-  }
-
   /// The subscription chain's badge (item 6): the
   /// 'in use' pill on the header row, beside the
   /// header label. Exactly one instance per card.
@@ -5933,283 +5648,157 @@ extension _PieceContentBlocks on _PieceContent {
     required double nameH,
     required double ratesW,
   }) {
+    // Reference layout (user 2026-12-12, layout only):
+    // header / name / remaining-total / usage bar /
+    // rates+expiry, then the group and node rows below
+    // the divider. Own theme tokens throughout; every
+    // readout and tap keeps its existing path.
     final hasUsage = data.remainingValue != null;
     final expiry = data.expiryValue;
-    // T614 F: the expiry's date / day-count split, once.
-    final expiryDate = expiry == null ? null : _splitExpiryText(expiry).$1;
-    final expiryDays = expiry == null ? null : _splitExpiryText(expiry).$2;
-    return Stack(
+    Widget rate(String arrow, String? value) => Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        // Header row (items 5/6): the header label +
-        // the 'in use' badge at the left; the update
-        // readout and the helm button (its own layer)
-        // at the right.
-        Positioned(
-          left: u(18),
-          right: u(58),
-          top: u(11),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: SizedBox(
-              width: u(317),
-              child: Row(
-                children: [
-                  if (data.subscriptionLabel.isNotEmpty) ...[
-                    Flexible(
-                      // T623 round 2: the header meta row
-                      // drops a tier — label, badge and
-                      // update readout quiet down so the
-                      // name and the figures carry the card.
-                      child: _fit(
-                        data.subscriptionLabel,
-                        11,
-                        ink.off,
-                        weight: FontWeight.w500,
-                      ),
-                    ),
-                    SizedBox(width: u(8)),
-                  ],
-                  if (data.subscriptionBadge != null)
-                    _subBadge(data.subscriptionBadge!, 9.5),
-                  const Spacer(),
-                  _fit(
-                    data.updatedLabel,
-                    10.5,
+        _fit(arrow, 11, ink.aux, weight: FontWeight.w600),
+        SizedBox(width: u(3)),
+        if (value != null)
+          _fit(value, 12, ink.title, weight: FontWeight.w700, figure: true),
+      ],
+    );
+    return Padding(
+      padding: EdgeInsets.fromLTRB(u(18), u(8), u(18), u(7)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              if (data.subscriptionLabel.isNotEmpty) ...[
+                Flexible(
+                  child: _fit(
+                    data.subscriptionLabel,
+                    11,
                     ink.off,
                     weight: FontWeight.w500,
                   ),
-                  SizedBox(width: u(6)),
-                  Flexible(
-                    child: _fit(
-                      data.updatedAgo,
-                      12,
-                      ink.aux,
-                      weight: FontWeight.w500,
-                      align: TextAlign.end,
-                    ),
-                  ),
-                ],
+                ),
+                SizedBox(width: u(6)),
+              ],
+              if (data.subscriptionBadge != null) ...[
+                _fit('·', 11, ink.off, weight: FontWeight.w700),
+                SizedBox(width: u(6)),
+                _subBadge(data.subscriptionBadge!, 9.5),
+              ],
+              const Spacer(),
+              _fit(data.updatedLabel, 10.5, ink.off, weight: FontWeight.w500),
+              SizedBox(width: u(5)),
+              Flexible(
+                child: _fit(
+                  data.updatedAgo,
+                  11.5,
+                  ink.aux,
+                  weight: FontWeight.w500,
+                  align: TextAlign.end,
+                ),
               ),
-            ),
+              // Reserve the refresh wheel's seat.
+              SizedBox(width: u(40)),
+            ],
           ),
-        ),
-        // The name (item 4): the ladder's size and
-        // line count, the full string, no ellipsis.
-        Positioned(
-          left: u(18),
-          right: u(18),
-          top: u(tier2 ? 44 : 46),
-          child: Text(
+          SizedBox(height: u(4)),
+          Text(
             data.subscriptionName,
             maxLines: nameLines,
             softWrap: true,
             overflow: TextOverflow.clip,
             style: ink.style(nameSize, ink.title, weight: FontWeight.w800),
           ),
-        ),
-        // The rates (labels + values stay rendered
-        // content — the speed-test seat's face): two
-        // stacked rows at the name row's right end in
-        // tier 1; one combined meta row under the
-        // name in tier 2 (the stress spec's phone
-        // rebalance).
-        if (data.downRate != null && data.upRate != null && !tier2)
-          Positioned(
-            right: u(18),
-            top: u(44),
-            width: u(ratesW),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisSize: MainAxisSize.min,
+          SizedBox(height: u(tier2 ? 5 : 10)),
+          if (hasUsage) ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
               children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _fit(data.downLabel, 10, ink.aux),
-                      SizedBox(width: u(4)),
-                      Text(
-                        data.downRate!,
-                        style: ink.style(
-                          12.5,
-                          ink.title,
-                          weight: FontWeight.w700,
-                          figure: true,
-                        ),
-                      ),
-                    ],
+                if (data.remainingLabel != null) ...[
+                  _fit(
+                    data.remainingLabel!,
+                    12,
+                    ink.aux,
+                    weight: FontWeight.w500,
                   ),
-                ),
-                SizedBox(height: u(3)),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _fit(data.upLabel, 10, ink.aux),
-                      SizedBox(width: u(4)),
-                      Text(
-                        data.upRate!,
-                        style: ink.style(
-                          12.5,
-                          ink.title,
-                          weight: FontWeight.w700,
-                          figure: true,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        if (data.downRate != null && data.upRate != null && tier2)
-          Positioned(
-            left: u(18),
-            right: u(18),
-            top: u(47 + nameH),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerRight,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _fit(data.downLabel, 10.5, ink.aux),
-                  SizedBox(width: u(4)),
-                  Text(
-                    data.downRate!,
-                    style: ink.style(
-                      12.5,
-                      ink.title,
-                      weight: FontWeight.w700,
-                      figure: true,
-                    ),
-                  ),
-                  SizedBox(width: u(14)),
-                  _fit(data.upLabel, 10.5, ink.aux),
-                  SizedBox(width: u(4)),
-                  Text(
-                    data.upRate!,
-                    style: ink.style(
-                      12.5,
-                      ink.title,
-                      weight: FontWeight.w700,
-                      figure: true,
-                    ),
-                  ),
+                  SizedBox(width: u(6)),
                 ],
-              ),
-            ),
-          ),
-        if (hasUsage)
-          Positioned(
-            left: 0,
-            right: 0,
-            // T617+T623 merged: the stats label row
-            // (T617) is paid from the deleted
-            // duplicate line's air (T623) — bottom
-            // u(10) keeps the stats top where both
-            // lines had it, with breathing room
-            // above the divider to the group row.
-            bottom: u(8),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      flex: 110,
-                      child: _subStatPhone(
-                        icon: Icons.storage,
-                        iconSize: 16,
-                        leftPad: 14,
-                        label: data.remainingLabel,
-                        values: [
-                          (
-                            data.remainingValue!,
-                            tier2 ? 17 : 19,
-                            FontWeight.w800,
-                          ),
-                        ],
-                      ),
+                Flexible(
+                  child: _fit(
+                    data.remainingValue!,
+                    tier2 ? 18 : 20,
+                    palette.valueColor,
+                    weight: FontWeight.w800,
+                    figure: true,
+                  ),
+                ),
+                const Spacer(),
+                if (data.totalValue != null) ...[
+                  _fit('/', 12.5, ink.aux, weight: FontWeight.w600),
+                  SizedBox(width: u(5)),
+                  Flexible(
+                    child: _fit(
+                      data.totalValue!,
+                      12.5,
+                      ink.aux,
+                      weight: FontWeight.w600,
+                      figure: true,
+                      align: TextAlign.end,
                     ),
-                    Container(
-                      width: 1,
-                      height: u(tier2 ? 30 : 38),
-                      color: palette.divider,
-                    ),
-                    Expanded(
-                      // T617: flex 107 -> 129 (from the
-                      // expiry column's surplus) so the
-                      // longest value (1024.00 GB) holds
-                      // the date's tier even at the 1.4
-                      // text-scale probe.
-                      flex: 129,
-                      child: _subStatPhone(
-                        icon: Icons.storage,
-                        iconSize: 16,
-                        leftPad: 14,
-                        label: data.totalLabel,
-                        values: [
-                          // T617: 总量 at the date's nominal
-                          // tier (was 17/15.5, a step below).
-                          (data.totalValue!, tier2 ? 17 : 19, FontWeight.w800),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      width: 1,
-                      height: u(tier2 ? 30 : 38),
-                      color: palette.divider,
-                    ),
-                    // T614 F: the expiry takes the same
-                    // nominal tier as 剩余 (19/17, w800) —
-                    // date on one line, the day count on
-                    // its own line below, both full-size;
-                    // the column's flex widens to pay for
-                    // it. Nothing truncates or ellipsises.
-                    Expanded(
-                      flex: 136,
-                      child: _subStatPhone(
-                        icon: Icons.event,
-                        iconSize: 14,
-                        leftPad: 6,
-                        rightPad: 18,
-                        label: data.expiryLabel,
-                        values: [
-                          (expiryDate!, tier2 ? 17 : 19, FontWeight.w800),
-                          if (expiryDays != null)
-                            (expiryDays, tier2 ? 17 : 19, FontWeight.w800),
-                        ],
-                      ),
+                  ),
+                  if (data.totalLabel != null) ...[
+                    SizedBox(width: u(5)),
+                    _fit(
+                      data.totalLabel!,
+                      12.5,
+                      ink.aux,
+                      weight: FontWeight.w600,
                     ),
                   ],
-                ),
-                // T623: the used/remaining duplicate
-                // line is removed — the three stats
-                // above already carry it (the deleted
-                // pill's rationale). Three voices max:
-                // hero figures, labels, footnotes.
-                // T649: the usage bar under the stats —
-                // the remaining fraction as a filled
-                // track (the approved sample's bar).
-                if (data.usageRemainingFraction != null) ...[
-                  SizedBox(height: u(7)),
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: u(18)),
-                    child: _usageBar(height: 5),
-                  ),
                 ],
               ],
             ),
+            if (data.usageRemainingFraction != null) ...[
+              SizedBox(height: u(7)),
+              _usageBar(height: 5),
+            ],
+            SizedBox(height: u(8)),
+          ],
+          const Spacer(),
+          Row(
+            children: [
+              rate('↓', data.downRate),
+              SizedBox(width: u(12)),
+              rate('↑', data.upRate),
+              const Spacer(),
+              if (expiry != null) ...[
+                if (data.expiryLabel != null) ...[
+                  _fit(
+                    data.expiryLabel!,
+                    11.5,
+                    ink.aux,
+                    weight: FontWeight.w600,
+                  ),
+                  SizedBox(width: u(4)),
+                ],
+                Flexible(
+                  child: _fit(
+                    expiry,
+                    11.5,
+                    ink.aux,
+                    weight: FontWeight.w600,
+                    figure: true,
+                    align: TextAlign.end,
+                  ),
+                ),
+              ],
+            ],
           ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -6221,9 +5810,10 @@ extension _PieceContentBlocks on _PieceContent {
     final fraction = (data.usageRemainingFraction ?? 0).clamp(0.0, 1.0);
     return Container(
       key: const Key('t649-usage-bar'),
+      width: double.infinity,
       height: u(height),
       decoration: BoxDecoration(
-        color: ink.aux.withValues(alpha: 0.22),
+        color: ink.aux.withValues(alpha: 0.35),
         borderRadius: BorderRadius.circular(u(999)),
       ),
       child: FractionallySizedBox(
@@ -6239,156 +5829,161 @@ extension _PieceContentBlocks on _PieceContent {
     );
   }
 
-  Widget _subStatDesktop({required String? label, required String? value}) {
-    if (label == null || value == null) return const SizedBox.shrink();
-    // T649: label over value, no icon — the sample's
-    // clean stat column. All three values share one
-    // size (44) by construction at the call site.
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _fit(label, 30, ink.aux, weight: FontWeight.w500),
-        SizedBox(height: u(8)),
-        _fit(value, 44, ink.title, weight: FontWeight.w800, figure: true),
-      ],
-    );
-  }
-
   Widget _subVisualsDesktop({
     required double nameSize,
     required int nameLines,
     required double nameH,
   }) {
-    // T649 (approved sample): header row, the name,
-    // the rates on one inline row, the three stats
-    // at one equal size (the expiry's day count
-    // rides its label, the date alone is the value),
-    // and the usage bar under them. The group row
-    // and the node row close the card below this
-    // piece. A multi-line name pushes the flow down
-    // and the compact notch tightens the gaps.
-    final compact = nameLines > 1;
+    // Reference layout at desktop scale (layout only):
+    // header / name / remaining-total / usage bar /
+    // rates+expiry; group and node rows close the card.
     final hasUsage = data.remainingValue != null;
     final expiry = data.expiryValue;
-    final expiryDate = expiry == null ? null : _splitExpiryText(expiry).$1;
-    final expiryDays = expiry == null ? null : _splitExpiryText(expiry).$2;
-    final expiryLabel = data.expiryLabel == null
-        ? null
-        : expiryDays == null
-        ? data.expiryLabel
-        : '${data.expiryLabel} · ${expiryDays.replaceAll(RegExp(r'^[()]|[()]$'), '')}';
-    Widget rate(String label, String? value) => Row(
+    Widget rate(String arrow, String? value) => Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.baseline,
       textBaseline: TextBaseline.alphabetic,
       children: [
-        _fit(label, 30, ink.aux, weight: FontWeight.w500),
-        SizedBox(width: u(12)),
+        _fit(arrow, 30, ink.aux, weight: FontWeight.w600),
+        SizedBox(width: u(10)),
         if (value != null)
-          Text(
-            value,
-            style: ink.style(
-              34,
-              palette.valueColor,
-              weight: FontWeight.w700,
-              figure: true,
-            ),
-          ),
+          _fit(value, 34, ink.title, weight: FontWeight.w700, figure: true),
       ],
     );
-    return Stack(
-      children: [
-        Positioned(
-          left: u(52),
-          right: u(132),
-          top: u(28),
-          child: Row(
+    return Padding(
+      padding: EdgeInsets.fromLTRB(u(52), u(26), u(52), u(24)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    if (data.subscriptionLabel.isNotEmpty) ...[
-                      Flexible(
-                        child: _fit(
-                          data.subscriptionLabel,
-                          28,
-                          ink.off,
-                          weight: FontWeight.w500,
-                        ),
-                      ),
-                      SizedBox(width: u(16)),
-                    ],
-                    if (data.subscriptionBadge != null)
-                      _subBadge(data.subscriptionBadge!, 24),
-                  ],
+              if (data.subscriptionLabel.isNotEmpty) ...[
+                Flexible(
+                  child: _fit(
+                    data.subscriptionLabel,
+                    28,
+                    ink.off,
+                    weight: FontWeight.w500,
+                  ),
                 ),
-              ),
+                SizedBox(width: u(14)),
+              ],
+              if (data.subscriptionBadge != null) ...[
+                _fit('·', 28, ink.off, weight: FontWeight.w700),
+                SizedBox(width: u(14)),
+                _subBadge(data.subscriptionBadge!, 24),
+              ],
+              const Spacer(),
               _fit(data.updatedLabel, 27, ink.off, weight: FontWeight.w500),
               SizedBox(width: u(12)),
-              _fit(data.updatedAgo, 30, ink.aux, weight: FontWeight.w500),
+              Flexible(
+                child: _fit(
+                  data.updatedAgo,
+                  30,
+                  ink.aux,
+                  weight: FontWeight.w500,
+                  align: TextAlign.end,
+                ),
+              ),
+              SizedBox(width: u(92)),
             ],
           ),
-        ),
-        Positioned(
-          left: u(52),
-          right: u(52),
-          top: u(compact ? 76 : 84),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                data.subscriptionName,
-                maxLines: nameLines,
-                softWrap: true,
-                overflow: TextOverflow.clip,
-                style: ink.style(nameSize, ink.title, weight: FontWeight.w800),
-              ),
-              SizedBox(height: u(compact ? 4 : 10)),
-              Row(
-                children: [
-                  rate(data.downLabel, data.downRate),
-                  SizedBox(width: u(44)),
-                  rate(data.upLabel, data.upRate),
+          SizedBox(height: u((nameLines > 1 || data.fontScale > 1.05) ? 4 : 10)),
+          Text(
+            data.subscriptionName,
+            maxLines: nameLines,
+            softWrap: true,
+            overflow: TextOverflow.clip,
+            style: ink.style(nameSize, ink.title, weight: FontWeight.w800),
+          ),
+          SizedBox(height: u((nameLines > 1 || data.fontScale > 1.05) ? 8 : 18)),
+          if (hasUsage) ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                if (data.remainingLabel != null) ...[
+                  _fit(
+                    data.remainingLabel!,
+                    32,
+                    ink.aux,
+                    weight: FontWeight.w500,
+                  ),
+                  SizedBox(width: u(16)),
                 ],
-              ),
-              if (hasUsage) ...[
-                SizedBox(height: u(compact ? 14 : 26)),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: _subStatDesktop(
-                        label: data.remainingLabel,
-                        value: data.remainingValue,
-                      ),
+                Flexible(
+                  child: _fit(
+                    data.remainingValue!,
+                    52,
+                    palette.valueColor,
+                    weight: FontWeight.w800,
+                    figure: true,
+                  ),
+                ),
+                const Spacer(),
+                if (data.totalValue != null) ...[
+                  _fit('/', 34, ink.aux, weight: FontWeight.w600),
+                  SizedBox(width: u(12)),
+                  Flexible(
+                    child: _fit(
+                      data.totalValue!,
+                      34,
+                      ink.aux,
+                      weight: FontWeight.w600,
+                      figure: true,
+                      align: TextAlign.end,
                     ),
-                    SizedBox(width: u(28)),
-                    Expanded(
-                      child: _subStatDesktop(
-                        label: data.totalLabel,
-                        value: data.totalValue,
-                      ),
-                    ),
-                    SizedBox(width: u(28)),
-                    Expanded(
-                      child: _subStatDesktop(
-                        label: expiryLabel,
-                        value: expiryDate,
-                      ),
+                  ),
+                  if (data.totalLabel != null) ...[
+                    SizedBox(width: u(12)),
+                    _fit(
+                      data.totalLabel!,
+                      34,
+                      ink.aux,
+                      weight: FontWeight.w600,
                     ),
                   ],
-                ),
-                if (data.usageRemainingFraction != null) ...[
-                  SizedBox(height: u(compact ? 16 : 26)),
-                  _usageBar(height: 13),
                 ],
+              ],
+            ),
+            if (data.usageRemainingFraction != null) ...[
+              SizedBox(height: u((nameLines > 1 || data.fontScale > 1.05) ? 8 : 18)),
+              _usageBar(height: 13),
+            ],
+            SizedBox(height: u((nameLines > 1 || data.fontScale > 1.05) ? 8 : 20)),
+          ],
+          const Spacer(),
+          Row(
+            children: [
+              rate('↓', data.downRate),
+              SizedBox(width: u(40)),
+              rate('↑', data.upRate),
+              const Spacer(),
+              if (expiry != null) ...[
+                if (data.expiryLabel != null) ...[
+                  _fit(
+                    data.expiryLabel!,
+                    32,
+                    ink.aux,
+                    weight: FontWeight.w600,
+                  ),
+                  SizedBox(width: u(10)),
+                ],
+                Flexible(
+                  child: _fit(
+                    expiry,
+                    32,
+                    ink.aux,
+                    weight: FontWeight.w600,
+                    figure: true,
+                    align: TextAlign.end,
+                  ),
+                ),
               ],
             ],
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -6461,18 +6056,6 @@ String maskIntranetIp(String ip) =>
 
 /// The subscription expiry line, exactly as the
 /// satellite composed it.
-/// T614 F: split an expiry line ('2027-11-22 (353 天)') into
-/// its date and its parenthetical, so the stats rows can
-/// seat the two on separate lines at full metering size
-/// instead of shrink-fitting the whole string into the
-/// smallest text on the card. Returns (value, null) when
-/// there is no parenthetical tail.
-(String, String?) _splitExpiryText(String value) {
-  final i = value.lastIndexOf(' (');
-  if (i <= 0 || !value.endsWith(')')) return (value, null);
-  return (value.substring(0, i), value.substring(i + 1));
-}
-
 String _blockExpiryText(ProfileUsage usage) {
   final at = usage.expireAt;
   if (at == null) return appLocalizations.infiniteTime;

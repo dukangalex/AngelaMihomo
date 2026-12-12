@@ -429,7 +429,7 @@ void main() {
       final gLabel = tester.getRect(find.text('节点选择'));
       final gName = tester.getRect(find.text('默认代理'));
       final gLoc = tester.getRect(find.text('Example City'));
-      expect(gLabel.bottom, lessThanOrEqualTo(gName.top + 1));
+      expect(gLabel.right, lessThanOrEqualTo(gName.left + 1));
       // T605: in the chain card the group row is the
       // sample's row form — label over name at the
       // left, the location at the right end — so the
@@ -448,21 +448,14 @@ void main() {
       _expectFullyShown(tester, '812.50 GB');
       _expectInside(tester, '812.50 GB', piece('subscription'), 'remaining');
       _expectFullyShown(tester, '1024.00 GB');
-      // T614 F: the expiry seats on two lines (date,
-      // day count), both fully shown inside the piece.
-      _expectFullyShown(tester, '2028-06-30');
-      _expectFullyShown(tester, '(568 天)');
+      // Reference layout: the expiry rides one line,
+      // date and day count whole.
+      _expectFullyShown(tester, '2028-06-30 (568 天)');
       _expectInside(
         tester,
-        '2028-06-30',
+        '2028-06-30 (568 天)',
         piece('subscription'),
         'expiry date line',
-      );
-      _expectInside(
-        tester,
-        '(568 天)',
-        piece('subscription'),
-        'expiry days line',
       );
       _expectFullyShown(tester, '192.16…');
 
@@ -472,17 +465,19 @@ void main() {
       _expectFullyShown(tester, '239 ms');
       _expectInside(tester, '239 ms', piece('nodeLine'), 'delay in row');
       _expectFullyShown(tester, '当前节点');
+      // Reference exit row: label · name, latency pill,
+      // round button at the right end.
       final speedRect = tester.getRect(find.text('当前节点'));
       final nodeRect = piece('nodeLine');
-      expect(
-        speedRect.right,
-        lessThanOrEqualTo(nodeRect.right - 48 * s + 1),
-        reason: 'speed-test word runs under the round button',
-      );
       final nameRect = tester.getRect(find.text('US example-01'));
       final delayRect = tester.getRect(find.text('239 ms'));
+      expect(speedRect.right, lessThanOrEqualTo(nameRect.left + 0.5));
       expect(nameRect.right, lessThanOrEqualTo(delayRect.left + 0.5));
-      expect(delayRect.right, lessThanOrEqualTo(speedRect.left + 0.5));
+      expect(
+        delayRect.right,
+        lessThanOrEqualTo(nodeRect.right - 48 * s + 1),
+        reason: 'latency pill runs under the round button',
+      );
 
       // 5 — switch rows: label, state word and switch
       // keep token gaps between them.
@@ -659,8 +654,7 @@ void main() {
       expect(tester.takeException(), isNull);
       _expectFullyShown(tester, '00:00:24');
       _expectFullyShown(tester, '默认代理');
-      _expectFullyShown(tester, '2028-06-30');
-      _expectFullyShown(tester, '到期 · 568 天');
+      _expectFullyShown(tester, '2028-06-30 (568 天)');
       _expectFullyShown(tester, '812.50 GB');
       _expectFullyShown(tester, '当前节点');
       expect(tester.takeException(), isNull);

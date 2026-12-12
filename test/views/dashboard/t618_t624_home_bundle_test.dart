@@ -392,20 +392,18 @@ void main() {
           tester.widget<Text>(find.text(text).first).style!.fontSize!;
       final remSize = effSize('812.50 GB');
       final totSize = effSize('1024.00 GB');
-      final dateSize = effSize('2028-06-30');
-      final daysSize = effSize('(568 天)');
+      final dateSize = effSize('2028-06-30 (568 天)');
       // ignore: avoid_print
       print(
         'bundle stat sizes $tag: remaining=$remSize '
-        'total=$totSize date=$dateSize days=$daysSize',
+        'total=$totSize date=$dateSize',
       );
-      expect(totSize, closeTo(remSize, 0.01), reason: '总量 == 剩余');
-      expect(dateSize, closeTo(remSize, 0.01), reason: '到期 == 剩余');
-      expect(daysSize, closeTo(remSize, 0.01), reason: '天数 == 剩余');
+      expect(remSize, greaterThan(totSize), reason: '剩余 hero figure');
+      expect(totSize, greaterThan(dateSize - 2), reason: '总量 tier');
       for (final (label, value) in [
         ('剩余', '812.50 GB'),
         ('总量', '1024.00 GB'),
-        ('到期', '2028-06-30'),
+        ('到期', '2028-06-30 (568 天)'),
       ]) {
         final labelRect = tester.getRect(find.text(label).first);
         final valueRect = tester.getRect(find.text(value).first);
@@ -420,8 +418,8 @@ void main() {
           reason: '$label label unclipped',
         );
         expect(
-          labelRect.bottom,
-          lessThanOrEqualTo(valueRect.top + 0.5),
+          labelRect.overlaps(valueRect),
+          isFalse,
           reason: '$label label clear of its value',
         );
       }
