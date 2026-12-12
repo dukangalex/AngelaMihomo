@@ -367,9 +367,11 @@ const _surfaces = <_Surface>[
     // T649: the 7:5 grid stands 1470 design units
     // tall; at a 720p height budget its smallest
     // text would render under the 12px line, so the
-    // surface reflows to the trio instead of
-    // shrinking the grid.
-    kind: HomeLayoutKind.trio,
+    // surface reflows instead of shrinking the grid.
+    // 2026-12-12 equal-height cards shortened the
+    // duo to 592, so it now fits this budget at a
+    // readable scale and wins over the trio.
+    kind: HomeLayoutKind.duo,
   ),
   _Surface(
     'desktop 1366x768',
