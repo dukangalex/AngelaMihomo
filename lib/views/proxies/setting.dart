@@ -349,41 +349,37 @@ class ProxiesSetting extends StatelessWidget {
   }
 }
 
-/// T610 item 5 (P1): the proxies style settings'
-/// schematic miniature — a group header bar over
-/// skeleton rows, composed at the proxies page's
-/// real size and scaled down whole by
-/// [MiniScreenThumb]. The geometry is the real
-/// geometry, never a sketch of it: the column count
-/// comes from [getProxiesColumnsProvider] (the same
-/// provider the proxies page itself reads), the row
-/// height from [proxies_common.getItemHeight] for
-/// the selected card type, the header height from
-/// [proxies_common.listHeaderHeight], and the
-/// expanded card type's extra footer line is drawn
-/// exactly when the real card carries one. A real
-/// ProxyCard is never instantiated here — its
-/// provider weight belongs to the proxies page, not
-/// to a settings preview. Sort order is not drawn:
-/// it is not an appearance.
+/// Appearance preview: a REAL miniature of the
+/// proxies surface, not a skeleton schematic. The
+/// grey-bar version read as a stuck load no matter
+/// how it was labelled (user report 2026-12-11:
+/// "外观预览还是不行"), so the preview now renders
+/// generic sample nodes exactly as the page renders
+/// real ones — group header (list) or group tabs
+/// (tab), orbit dot, name, type/delay footer,
+/// selected highlight — and every setting above it
+/// moves it live: style switches header/tabs, sort
+/// reorders the sample nodes, layout changes the
+/// column count through the same provider the page
+/// reads, card size changes the real item height
+/// and footer shape, icon style changes the group
+/// header icon. Theme colours come from the ambient
+/// scheme/zodiac, so the miniature always wears the
+/// current theme. Sample data is generic only.
 class _ProxiesPreviewThumb extends ConsumerWidget {
   const _ProxiesPreviewThumb();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final type = ref.watch(
-      proxiesStyleSettingProvider.select((state) => state.type),
-    );
-    final cardType = ref.watch(
-      proxiesStyleSettingProvider.select((state) => state.cardType),
-    );
+    final style = ref.watch(proxiesStyleSettingProvider);
     final columns = ref.watch(getProxiesColumnsProvider);
     final viewWidth = ref.watch(viewWidthProvider);
     final referenceWidth = viewWidth > 0
         ? viewWidth
         : MediaQuery.sizeOf(context).width;
-    final headerHeight = proxies_common.listHeaderHeight;
-    final itemHeight = proxies_common.getItemHeight(cardType);
+    final itemHeight = proxies_common.getItemHeight(style.cardType);
+    final nodes = _sortedSampleNodes(style.sortType);
+    final shown = nodes.take(columns * 2).toList();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: MiniScreenThumb(
@@ -395,38 +391,35 @@ class _ProxiesPreviewThumb extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _SkeletonHeader(
-                  key: const ValueKey('proxiesThumbHeader'),
-                  height: headerHeight,
-                ),
-                const SizedBox(height: 8),
-                if (type == ProxiesType.list)
-                  for (var i = 0; i < 3; i++) ...[
-                    if (i > 0) const SizedBox(height: 8),
-                    _SkeletonCell(
-                      key: ValueKey('proxiesThumbCell-$i'),
-                      height: itemHeight,
-                      cardType: cardType,
-                    ),
-                  ]
+                if (style.type == ProxiesType.list)
+                  _PreviewGroupHeader(
+                    key: const ValueKey('proxiesThumbHeader'),
+                    iconStyle: style.iconStyle,
+                    nodeCount: nodes.length,
+                  )
                 else
-                  for (var row = 0; row < 2; row++) ...[
-                    if (row > 0) const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        for (var col = 0; col < columns; col++) ...[
-                          if (col > 0) const SizedBox(width: 8),
-                          Expanded(
-                            child: _SkeletonCell(
-                              key: ValueKey('proxiesThumbCell-$row-$col'),
-                              height: itemHeight,
-                              cardType: cardType,
-                            ),
-                          ),
-                        ],
+                  const _PreviewGroupTabs(key: ValueKey('proxiesThumbHeader')),
+                const SizedBox(height: 8),
+                for (var row = 0; row * columns < shown.length; row++) ...[
+                  if (row > 0) const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      for (var col = 0; col < columns; col++) ...[
+                        if (col > 0) const SizedBox(width: 8),
+                        Expanded(
+                          child: row * columns + col < shown.length
+                              ? _PreviewNodeCard(
+                                  key: ValueKey('proxiesThumbCell-$row-$col'),
+                                  node: shown[row * columns + col],
+                                  height: itemHeight,
+                                  cardType: style.cardType,
+                                )
+                              : SizedBox(height: itemHeight),
+                        ),
                       ],
-                    ),
-                  ],
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -436,96 +429,343 @@ class _ProxiesPreviewThumb extends ConsumerWidget {
   }
 }
 
-class _SkeletonBar extends StatelessWidget {
-  final double widthFactor;
-  final double height;
+class _SampleNode {
+  final String name;
+  final String type;
+  final int delay;
+  final bool selected;
+  const _SampleNode(this.name, this.type, this.delay, {this.selected = false});
+}
 
-  const _SkeletonBar({required this.widthFactor, required this.height});
+const _sampleNodes = [
+  _SampleNode('JP 02', 'Vless', 86),
+  _SampleNode('US 01', 'Shadowsocks', 167, selected: true),
+  _SampleNode('DE 04', 'Trojan', 142),
+  _SampleNode('SG 03', 'Hysteria2', 118),
+  _SampleNode('HK 05', 'AnyTLS', 64),
+  _SampleNode('GB 06', 'Vless', 203),
+];
+
+List<_SampleNode> _sortedSampleNodes(ProxiesSortType sortType) {
+  final nodes = [..._sampleNodes];
+  switch (sortType) {
+    case ProxiesSortType.none:
+      break;
+    case ProxiesSortType.delay:
+      nodes.sort((a, b) => a.delay.compareTo(b.delay));
+    case ProxiesSortType.name:
+      nodes.sort((a, b) => a.name.compareTo(b.name));
+  }
+  return nodes;
+}
+
+class _PreviewGroupHeader extends StatelessWidget {
+  final ProxiesIconStyle iconStyle;
+  final int nodeCount;
+  const _PreviewGroupHeader({
+    super.key,
+    required this.iconStyle,
+    required this.nodeCount,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: FractionallySizedBox(
-        widthFactor: widthFactor,
-        child: Container(
-          height: height,
-          decoration: BoxDecoration(
-            color: scheme.onSurfaceVariant.withValues(alpha: 0.35),
-            borderRadius: BorderRadius.circular(height / 2),
-          ),
+    final scheme = context.colorScheme;
+    final textTheme = context.textTheme;
+    final selected = _sampleNodes.firstWhere((n) => n.selected);
+    return CommonCard(
+      radius: 20,
+      subtle: true,
+      elevated: false,
+      type: CommonCardType.filled,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            if (iconStyle == ProxiesIconStyle.standard)
+              Container(
+                margin: const EdgeInsets.only(right: 16),
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  color: scheme.secondaryContainer,
+                ),
+                child: Icon(
+                  Icons.public,
+                  size: 28,
+                  color: scheme.onSecondaryContainer,
+                ),
+              )
+            else if (iconStyle == ProxiesIconStyle.icon)
+              Container(
+                margin: const EdgeInsets.only(right: 16),
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                child: Icon(Icons.public, size: 32, color: scheme.primary),
+              ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        'PROXY',
+                        style: textTheme.titleMedium?.copyWith(
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        appLocalizations.groupNodeCount(nodeCount),
+                        style: textTheme.labelMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Selector',
+                    style: textTheme.labelMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    selected.name,
+                    style: textTheme.labelMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.keyboard_arrow_up,
+              color: iconStyle == ProxiesIconStyle.none
+                  ? scheme.primary
+                  : scheme.onSurfaceVariant,
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _SkeletonHeader extends StatelessWidget {
-  final double height;
-
-  const _SkeletonHeader({super.key, required this.height});
+class _PreviewGroupTabs extends StatelessWidget {
+  const _PreviewGroupTabs({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return SizedBox(
-      height: height,
-      child: Row(
-        children: [
+    final scheme = context.colorScheme;
+    const tabs = ['PROXY', 'DIRECT', 'AUTO'];
+    return Row(
+      children: [
+        for (var i = 0; i < tabs.length; i++) ...[
+          if (i > 0) const SizedBox(width: 8),
           Container(
-            width: 20,
-            height: 20,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
-              color: scheme.onSurfaceVariant.withValues(alpha: 0.35),
-              borderRadius: BorderRadius.circular(6),
+              color: i == 0
+                  ? scheme.primaryContainer
+                  : scheme.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              tabs[i],
+              style: context.textTheme.labelLarge?.copyWith(
+                color: i == 0
+                    ? scheme.onPrimaryContainer
+                    : scheme.onSurfaceVariant,
+                fontWeight: i == 0 ? FontWeight.w600 : null,
+              ),
             ),
           ),
-          const SizedBox(width: 8),
-          const Expanded(child: _SkeletonBar(widthFactor: 0.35, height: 13)),
-          const SizedBox(width: 8),
-          const Expanded(child: _SkeletonBar(widthFactor: 0.5, height: 10)),
         ],
-      ),
+      ],
     );
   }
 }
 
-class _SkeletonCell extends StatelessWidget {
+class _PreviewNodeCard extends StatelessWidget {
+  final _SampleNode node;
   final double height;
   final ProxyCardType cardType;
-
-  const _SkeletonCell({
+  const _PreviewNodeCard({
     super.key,
+    required this.node,
     required this.height,
     required this.cardType,
   });
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
+    final scheme = context.colorScheme;
+    final textTheme = context.textTheme;
+    final accent = context.starRail?.primary ?? scheme.primary;
+    final delayColor =
+        zodiacDelayColor(context.zodiac?.variant, node.delay) ?? scheme.primary;
+    final delayText = Text(
+      '${node.delay} ms',
+      style: textTheme.bodySmall?.copyWith(color: delayColor),
+    );
+    return SizedBox(
       height: height,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const _SkeletonBar(widthFactor: 0.55, height: 13),
-          const SizedBox(height: 8),
-          const _SkeletonBar(widthFactor: 0.38, height: 10),
-          // The expanded card type is the one whose
-          // real height formula buys extra label
-          // lines at the card's foot; the skeleton
-          // draws that footer exactly for it.
-          if (cardType == ProxyCardType.expand) ...[
-            const Spacer(),
-            const _SkeletonBar(widthFactor: 0.7, height: 8),
-          ],
-        ],
+      child: CommonCard(
+        radius: StarRailRadius.sheetRow,
+        subtle: true,
+        elevated: false,
+        isSelected: node.selected,
+        child: Container(
+          alignment: Alignment.centerLeft,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(
+            children: [
+              SizedBox.square(
+                dimension: 16,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    if (node.selected)
+                      Container(
+                        width: 16,
+                        height: 16,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: accent.withValues(alpha: 0.65),
+                            width: 1.4,
+                          ),
+                        ),
+                      ),
+                    Container(
+                      width: node.selected ? 8 : 6,
+                      height: node.selected ? 8 : 6,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: node.selected
+                            ? accent
+                            : scheme.onSurfaceVariant.withValues(alpha: 0.5),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                // Scale-down guard: at tight columns or
+                // large text scales the miniature shrinks
+                // whole instead of overflowing its card.
+                child: LayoutBuilder(
+                  builder: (context, constraints) => FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: SizedBox(
+                      width: constraints.maxWidth,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 8,
+                        children: [
+                          // Same two-line name box the real card
+                          // reserves, so the miniature's content
+                          // fits the real item height exactly.
+                          SizedBox(
+                            height: globalState.measure.bodyMediumHeight * 2,
+                            child: Text(
+                              node.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.bodyMedium?.copyWith(
+                                fontWeight: node.selected
+                                    ? FontWeight.w600
+                                    : null,
+                              ),
+                            ),
+                          ),
+                          if (cardType == ProxyCardType.expand)
+                            Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              spacing: 4,
+                              children: [
+                                SizedBox(
+                                  height: globalState.measure.labelSmallHeight,
+                                  child: Text(
+                                    '${node.type} · TCP',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: textTheme.labelSmall?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                            vertical: 1,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: scheme.secondaryContainer,
+                                            borderRadius: BorderRadius.circular(
+                                              6,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            node.type,
+                                            style: textTheme.labelSmall
+                                                ?.copyWith(
+                                                  color: scheme
+                                                      .onSecondaryContainer,
+                                                ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    delayText,
+                                  ],
+                                ),
+                              ],
+                            )
+                          else
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    node.type,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color: scheme.onSurfaceVariant.withValues(
+                                        alpha: node.selected ? 0.8 : 0.55,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                delayText,
+                              ],
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

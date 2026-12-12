@@ -6,12 +6,12 @@
 // the live settings store: drive the five settings
 // to their extremes through the real notifier and
 // the panel's data must follow, with no overflow.
-// P1 — the proxies style schematic's geometry is
+// P1 — the proxies style preview's geometry is
 // the real geometry: cell count follows
 // getProxiesColumns (via the production provider),
 // cell proportions follow getItemHeight for the
-// selected card type, and the list type switches
-// the skeleton to full-width rows.
+// selected card type, and the list type shows
+// the group header over the same grid.
 // P2 — the theme page's text-scale sample card pins
 // its MediaQuery scaler to the effective factor
 // (ThemeManager's own computation) and follows the
@@ -232,21 +232,76 @@ void main() {
     expect(find.byKey(const ValueKey('proxiesThumbCell-1-2')), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    // List type: full-width rows instead of a grid.
+    // List type: group header over the same grid the
+    // real list page renders (the old full-width
+    // skeleton rows matched neither surface).
     container
         .read(proxiesStyleSettingProvider.notifier)
         .updateState((s) => s.copyWith(type: ProxiesType.list));
     await tester.pump();
-    expect(find.byKey(const ValueKey('proxiesThumbCell-0')), findsOneWidget);
-    expect(find.byKey(const ValueKey('proxiesThumbCell-1')), findsOneWidget);
-    expect(find.byKey(const ValueKey('proxiesThumbCell-2')), findsOneWidget);
-    expect(find.byKey(const ValueKey('proxiesThumbCell-0-0')), findsNothing);
-    final rowSize = tester.getSize(
-      find.byKey(const ValueKey('proxiesThumbCell-0')),
-    );
-    final expectedListRatio =
-        proxies_common.getItemHeight(ProxyCardType.expand) / (411 - 32);
-    expect(rowSize.height / rowSize.width, closeTo(expectedListRatio, 0.02));
+    expect(find.byKey(const ValueKey('proxiesThumbHeader')), findsOneWidget);
+    expect(find.text('PROXY'), findsOneWidget);
+    expect(find.byKey(const ValueKey('proxiesThumbCell-0-0')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  // The preview is a real miniature with generic
+  // sample nodes — never grey skeleton bars (user:
+  // "外观预览还是不行"). Every setting moves it:
+  // sort reorders, icon style changes the header.
+  testWidgets('preview renders sample nodes and follows settings', (
+    tester,
+  ) async {
+    _seedState();
+    final container = await _pumpSurface(tester, child: const ProxiesSetting());
+    // Sample nodes with names, types and delays.
+    expect(find.text('JP 02'), findsOneWidget);
+    expect(find.text('US 01'), findsWidgets);
+    expect(find.text('86 ms'), findsOneWidget);
+    expect(find.text('167 ms'), findsOneWidget);
+    String firstCellText() {
+      final cell = find.byKey(const ValueKey('proxiesThumbCell-0-0'));
+      final texts = tester
+          .widgetList<Text>(
+            find.descendant(of: cell, matching: find.byType(Text)),
+          )
+          .map((t) => t.data)
+          .toList();
+      return texts.first ?? '';
+    }
+
+    expect(firstCellText(), 'JP 02');
+    // Delay sort: fastest sample node first.
+    container
+        .read(proxiesStyleSettingProvider.notifier)
+        .updateState((s) => s.copyWith(sortType: ProxiesSortType.delay));
+    await tester.pump();
+    expect(firstCellText(), 'HK 05');
+    // Name sort: alphabetical first.
+    container
+        .read(proxiesStyleSettingProvider.notifier)
+        .updateState((s) => s.copyWith(sortType: ProxiesSortType.name));
+    await tester.pump();
+    expect(firstCellText(), 'DE 04');
+    // Icon style in list mode: none drops the header
+    // icon, standard/icon bring it back.
+    container
+        .read(proxiesStyleSettingProvider.notifier)
+        .updateState(
+          (s) => s.copyWith(
+            type: ProxiesType.list,
+            iconStyle: ProxiesIconStyle.none,
+          ),
+        );
+    await tester.pump();
+    expect(find.byIcon(Icons.public), findsNothing);
+    container
+        .read(proxiesStyleSettingProvider.notifier)
+        .updateState(
+          (s) => s.copyWith(iconStyle: ProxiesIconStyle.standard),
+        );
+    await tester.pump();
+    expect(find.byIcon(Icons.public), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
