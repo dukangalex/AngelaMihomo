@@ -387,10 +387,12 @@ void main() {
         if (w is! Container) return false;
         final d = w.decoration;
         if (d is! BoxDecoration) return false;
-        // Elevator button: rounded rect filled with
-        // the sign colour, matching hairline border.
+        // Elevator button (symbol-only, 2026-12-12):
+        // circular disc filled with the sign colour,
+        // halo shadow, matching hairline border.
         return d.color == zodiacSignColor('sagittarius', brightness) &&
-            d.borderRadius != null &&
+            d.shape == BoxShape.circle &&
+            d.boxShadow != null &&
             d.border != null;
       });
       expect(
