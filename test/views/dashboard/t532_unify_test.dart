@@ -340,9 +340,9 @@ void main() {
     // bottom band and would double the composite there).
     final hero = await _showThrough(
       tester,
-      designY: 158,
-      fromX: 60,
-      toX: 170,
+      designY: 150,
+      fromX: 150,
+      toX: 230,
       brightness: Brightness.dark,
     );
     expect(
@@ -404,9 +404,9 @@ void main() {
     // Maximum user setting: clamped, never solid.
     final maxed = await _showThrough(
       tester,
-      designY: 158,
-      fromX: 60,
-      toX: 170,
+      designY: 150,
+      fromX: 150,
+      toX: 230,
       brightness: Brightness.dark,
       opacitySetting: 1.0,
     );
@@ -423,9 +423,9 @@ void main() {
     await _loadFonts(tester);
     final hero = await _showThrough(
       tester,
-      designY: 158,
-      fromX: 60,
-      toX: 170,
+      designY: 150,
+      fromX: 150,
+      toX: 230,
       brightness: Brightness.light,
     );
     expect(

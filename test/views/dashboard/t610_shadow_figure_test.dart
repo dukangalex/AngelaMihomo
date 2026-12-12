@@ -149,7 +149,7 @@ void main() {
         '177 ms', // latency
         '999.99 KB/s', // up/down rates
         '63.76 GB', // subscription remaining
-        '2028-06-30', // expiry date line (T614 F split)
+        '2028-06-30 (568 天)', // expiry line
         '192.16…', // intranet IP
       ]) {
         final s = styleOf(text);
@@ -167,7 +167,7 @@ void main() {
       }
 
       // Labels and label-class lines: no tracking.
-      for (final text in ['今日流量', '活跃连接', '内存信息', '下行速率', '连接时长', '已连接']) {
+      for (final text in ['今日流量', '活跃连接', '内存信息', '剩余', '连接时长', '已连接']) {
         final s = styleOf(text);
         expect(s.letterSpacing, isNull, reason: 'no tracking on label: $text');
       }

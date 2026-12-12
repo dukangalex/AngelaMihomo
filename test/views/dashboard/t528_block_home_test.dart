@@ -533,7 +533,7 @@ void main() {
     expect(taps.zodiac, 'leo', reason: 'zodiac chip switches the theme');
     await tester.tap(find.text('96.28 GB'));
     expect(taps.select, 1, reason: 'usage row goes to profiles');
-    await tester.tap(find.text('下行速率'));
+    await tester.tap(find.text('18.75 KB/s'));
     expect(taps.speed, 1, reason: 'rates go to the speed test page');
     await tester.tap(find.text('Mango Network Premium Plus (1)'));
     expect(taps.centre, 1, reason: 'name zone goes to profiles');

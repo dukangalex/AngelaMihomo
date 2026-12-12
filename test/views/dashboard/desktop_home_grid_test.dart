@@ -362,7 +362,7 @@ void main() {
           'Example Network',
           '856.20 GB',
           '1024.00 GB',
-          '2027-06-30',
+          '2027-06-30 (202 天)',
           '连接状态',
           '00:59:47',
           '系统代理',
@@ -422,14 +422,13 @@ void main() {
           expect(sub.dx, lessThan(status.dx));
           expect(tiles.dy, greaterThan(sub.dy));
           expect(theme.dy, greaterThan(tiles.dy));
-          // Equal-size stats: remaining/total/expiry
-          // values share one rendered height.
+          // Reference hierarchy: remaining is the hero
+          // figure, total and expiry a tier below.
           final heights = [
-            for (final v in ['856.20 GB', '1024.00 GB', '2027-06-30'])
+            for (final v in ['856.20 GB', '1024.00 GB'])
               tester.getSize(find.text(v)).height,
           ];
-          expect(heights[0], closeTo(heights[1], 0.6));
-          expect(heights[0], closeTo(heights[2], 0.6));
+          expect(heights[0], greaterThan(heights[1]));
         }
 
         await _capture(tester, key, '${tier.name}-$tag');

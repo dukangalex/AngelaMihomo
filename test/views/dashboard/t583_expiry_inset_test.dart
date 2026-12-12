@@ -384,8 +384,7 @@ void main() {
       // painted, as are the other two columns' values.
       // T614 F: the expiry now seats on two lines at
       // full metering size — date, then the day count.
-      _expectFullyShown(tester, '2028-06-30');
-      _expectFullyShown(tester, '(348 天)');
+      _expectFullyShown(tester, '2028-06-30 (348 天)');
       _expectFullyShown(tester, '938.54 GB');
       _expectFullyShown(tester, '1024.00 GB');
 
@@ -393,9 +392,7 @@ void main() {
       // expiry's right edge and the card's right edge —
       // the cell now carries the card's u(14) right
       // inset, so demand at least 10 design units of it.
-      final dateRect = tester.getRect(find.text('2028-06-30'));
-      final daysRect = tester.getRect(find.text('(348 天)'));
-      final expiryRect = dateRect.expandToInclude(daysRect);
+      final expiryRect = tester.getRect(find.text('2028-06-30 (348 天)'));
       expect(
         piece.right - expiryRect.right,
         greaterThanOrEqualTo(10 * s),
@@ -407,21 +404,15 @@ void main() {
       expect(expiryRect.left, greaterThanOrEqualTo(piece.left - 1));
       expect(expiryRect.bottom, lessThanOrEqualTo(piece.bottom + 1));
 
-      // The three columns stay aligned: one label row,
-      // one value row.
-      final labelTops = [
-        tester.getRect(find.text('剩余')).top,
-        tester.getRect(find.text('总量')).top,
-        tester.getRect(find.text('到期')).top,
-      ];
-      final valueTops = [
-        tester.getRect(find.text('938.54 GB')).top,
-        tester.getRect(find.text('1024.00 GB')).top,
-        dateRect.top,
-      ];
-      for (final tops in [labelTops, valueTops]) {
-        expect(tops.max - tops.min, lessThanOrEqualTo(1.5));
-      }
+      // Reference rows: remaining/total share one row,
+      // expiry rides the rates row below.
+      expect(
+        (tester.getRect(find.text('938.54 GB')).center.dy -
+                tester.getRect(find.text('1024.00 GB')).center.dy)
+            .abs(),
+        lessThanOrEqualTo(2),
+      );
+      expect(expiryRect.top, greaterThan(tester.getRect(find.text('938.54 GB')).bottom));
     });
 
     testWidgets('near-expiry short value still fits ($tag)', (tester) async {
@@ -435,13 +426,10 @@ void main() {
         subPieceDesign.height * s,
       );
 
-      _expectFullyShown(tester, '2026-12-15');
-      _expectFullyShown(tester, '(7 天)');
+      _expectFullyShown(tester, '2026-12-15 (7 天)');
       _expectFullyShown(tester, '12.30 GB');
       _expectFullyShown(tester, '100.00 GB');
-      final expiryRect = tester
-          .getRect(find.text('2026-12-15'))
-          .expandToInclude(tester.getRect(find.text('(7 天)')));
+      final expiryRect = tester.getRect(find.text('2026-12-15 (7 天)'));
       expect(expiryRect.left, greaterThanOrEqualTo(piece.left - 1));
       expect(expiryRect.right, lessThanOrEqualTo(piece.right + 1));
       expect(expiryRect.bottom, lessThanOrEqualTo(piece.bottom + 1));
@@ -456,9 +444,4 @@ void main() {
       );
     });
   }
-}
-
-extension on List<double> {
-  double get max => reduce((a, b) => a > b ? a : b);
-  double get min => reduce((a, b) => a < b ? a : b);
 }

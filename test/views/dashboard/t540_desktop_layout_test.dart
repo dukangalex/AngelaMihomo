@@ -319,7 +319,7 @@ void main() {
       final down = tester.getRect(find.text('0.00 B/s').first);
       expect(
         down.top,
-        lessThan(panel.top + 360 * s),
+        lessThan(panel.top + 345 * s),
         reason: 'down rate rides the flow inside the zone',
       );
       expect(
@@ -356,14 +356,14 @@ void main() {
       );
       expect(
         down.top,
-        lessThan(panel.top + 360 * s),
+        lessThan(panel.top + 345 * s),
         reason: 'speed rows stay inside the subscription zone',
       );
       _expectFullyShown(tester, 'Mango Network(1)');
       _expectFullyShown(tester, '812.50 GB');
       _expectFullyShown(tester, '1024.00 GB');
-      _expectFullyShown(tester, '2028-06-30');
-      _expectFullyShown(tester, '到期 · 568 天');
+      _expectFullyShown(tester, '2028-06-30 (568 天)');
+      _expectFullyShown(tester, '到期');
       expect(tester.takeException(), isNull);
     });
 

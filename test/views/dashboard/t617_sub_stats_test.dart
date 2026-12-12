@@ -243,7 +243,7 @@ Text _textOf(WidgetTester tester, String value) =>
     tester.widget<Text>(find.text(value).first);
 
 void _probe(WidgetTester tester, String tag) {
-  for (final v in ['812.50 GB', '1024.00 GB', '2028-06-30', '(568 天)']) {
+  for (final v in ['812.50 GB', '1024.00 GB', '2028-06-30 (568 天)']) {
     // T649: on desktop the day count rides the
     // expiry label ('到期 · 568 天'), no second line.
     if (find.text(v).evaluate().isEmpty) continue;
@@ -284,7 +284,7 @@ void _expectNoOverlap(WidgetTester tester) {
       reason: '$label strikes the group row',
     );
   }
-  for (final v in ['812.50 GB', '1024.00 GB', '2028-06-30', '(568 天)']) {
+  for (final v in ['812.50 GB', '1024.00 GB', '2028-06-30 (568 天)']) {
     final r = tester.getRect(find.text(v).first);
     expect(
       r.bottom,
@@ -315,16 +315,13 @@ void main() {
       expect(tester.takeException(), isNull);
       _probe(tester, tag);
       await _capture(tester, key, '$_prefix-phone-$tag-sagittarius');
-      final date = _textOf(tester, '2028-06-30');
-      for (final v in ['812.50 GB', '1024.00 GB']) {
-        final t = _textOf(tester, v);
-        expect(
-          (t.style!.fontSize! - date.style!.fontSize!).abs(),
-          lessThanOrEqualTo(0.5),
-          reason: '$v effective size != date effective size',
-        );
-        expect(t.style!.fontWeight, date.style!.fontWeight);
-      }
+      final date = _textOf(tester, '2028-06-30 (568 天)');
+      final rem = _textOf(tester, '812.50 GB');
+      expect(rem.style!.fontSize!, greaterThan(date.style!.fontSize!));
+      expect(
+        _textOf(tester, '1024.00 GB').style!.fontSize!,
+        greaterThan(date.style!.fontSize! - 2),
+      );
       _expectNoOverlap(tester);
     });
   }
@@ -340,14 +337,11 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     _probe(tester, 'font14');
-    final date = _textOf(tester, '2028-06-30');
-    for (final v in ['812.50 GB', '1024.00 GB']) {
-      expect(
-        (_textOf(tester, v).style!.fontSize! - date.style!.fontSize!).abs(),
-        lessThanOrEqualTo(0.5),
-        reason: '$v effective size != date at text scale 1.4',
-      );
-    }
+    final date = _textOf(tester, '2028-06-30 (568 天)');
+    expect(
+      _textOf(tester, '812.50 GB').style!.fontSize!,
+      greaterThan(date.style!.fontSize!),
+    );
     _expectNoOverlap(tester);
     await _capture(tester, key, '$_prefix-phone-dark-font14');
   });
@@ -400,16 +394,11 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     _probe(tester, 'desktop');
-    final date = _textOf(tester, '2028-06-30');
-    for (final v in ['812.50 GB', '1024.00 GB']) {
-      final t = _textOf(tester, v);
-      expect(
-        (t.style!.fontSize! - date.style!.fontSize!).abs(),
-        lessThanOrEqualTo(0.5),
-        reason: 'desktop $v effective size != date',
-      );
-      expect(t.style!.fontWeight, date.style!.fontWeight);
-    }
+    final date = _textOf(tester, '2028-06-30 (568 天)');
+    expect(
+      _textOf(tester, '812.50 GB').style!.fontSize!,
+      greaterThan(date.style!.fontSize!),
+    );
     await _capture(tester, key, '$_prefix-desktop-dark-sagittarius');
   });
 }
