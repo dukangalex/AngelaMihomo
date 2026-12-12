@@ -63,9 +63,11 @@ import 'quick_options.dart';
 import 'core_status_dialog.dart';
 import 'intranet_ip.dart';
 import 'block_home_palette.dart';
+import 'power_button.dart';
 import 'tile.dart';
 
 export 'block_home_palette.dart';
+export 'power_button.dart';
 import 'package:angelamihomo/pages/speed_test.dart';
 import 'package:angelamihomo/pages/toolbox/traffic_stats.dart';
 import 'package:angelamihomo/views/connection/connections.dart';
@@ -82,6 +84,11 @@ class BlockHomeData {
   final String statusLabel; // 连接状态
   final String statusValue; // 已连接 / service-ready line
   final bool statusLit; // status check badge lit (connected)
+
+  /// The power well's honest motion state. Null =
+  /// derive from [statusLit] (fixtures / previews);
+  /// production passes the real lifecycle state.
+  final PowerButtonState? powerState;
   final String durationLabel; // 连接时长
   final String? durationText; // elapsed run time, if running
   final String powerHint; // footer hint line
@@ -272,6 +279,7 @@ class BlockHomeData {
     required this.statusLabel,
     required this.statusValue,
     required this.statusLit,
+    this.powerState,
     required this.durationLabel,
     required this.durationText,
     required this.powerHint,
@@ -919,32 +927,39 @@ _PanelLayout _phoneLayout(
     // back 8 units (the duplicate used/remaining
     // line is gone) and the theme card gains 6;
     // the wider gaps below spend the rest.
+    // 2026-12-12 start-module reference layout: the
+    // status hub is one row (large power circle |
+    // status + duration | mode segmented over the
+    // VPN / system-proxy toggles), so heroH is now
+    // the whole hub height and the ~92 units the old
+    // hero-over-cabin stack spent are re-spent on
+    // the theme card, tiles and subscription chain.
     1 => (
-      heroH: 84.0,
+      heroH: 138.0,
       cabinRowH: 35.0,
-      subH: 160.0,
-      groupH: 51.0,
-      nodeH: 47.0,
-      tileH: 51.0,
-      themeH: 146.0,
+      subH: 172.0,
+      groupH: 55.0,
+      nodeH: 51.0,
+      tileH: 57.0,
+      themeH: 190.0,
     ),
     2 => (
-      heroH: 78.0,
+      heroH: 132.0,
       cabinRowH: 33.0,
-      subH: 152.0,
-      groupH: 49.0,
-      nodeH: 45.0,
-      tileH: 48.0,
-      themeH: 140.0,
+      subH: 164.0,
+      groupH: 53.0,
+      nodeH: 49.0,
+      tileH: 54.0,
+      themeH: 184.0,
     ),
     _ => (
-      heroH: 92.0,
+      heroH: 146.0,
       cabinRowH: 38.0,
-      subH: 170.0,
-      groupH: 54.0,
-      nodeH: 50.0,
-      tileH: 54.0,
-      themeH: 152.0,
+      subH: 182.0,
+      groupH: 58.0,
+      nodeH: 54.0,
+      tileH: 60.0,
+      themeH: 196.0,
     ),
   };
   // §6.1 font-scale isolation (T608 bench-proven):
@@ -965,9 +980,9 @@ _PanelLayout _phoneLayout(
     step = (
       heroH: step.heroH,
       cabinRowH: step.cabinRowH,
-      subH: 170.0,
-      groupH: 54.0,
-      nodeH: 50.0,
+      subH: 182.0,
+      groupH: 58.0,
+      nodeH: 54.0,
       tileH: step.tileH,
       themeH: step.themeH,
     );
@@ -1070,20 +1085,22 @@ _PanelLayout _phoneLayout(
   );
   y += subChainH + rowGap;
 
-  // 2 — Status hub: hero zone over the inset
-  // control cabin (mode / VPN / system proxy rows).
+  // 2 — Status hub (2026-12-12 reference layout,
+  // layout only): one row — the large power circle
+  // and status/duration centre column (hero piece,
+  // left), the control cabin as the right column
+  // (mode segmented over VPN / system-proxy rows).
   final hubTop = y;
-  final heroRect = Rect.fromLTWH(marginX, hubTop + 6, innerW, step.heroH);
+  final hubH = step.heroH;
+  const heroW = 222.0;
+  final heroRect = Rect.fromLTWH(marginX, hubTop, heroW, hubH);
   pieces.add(bare(BlockPiece.hero, heroRect, tier: _BlockTier.main));
-  final cabinTop = hubTop + 6 + step.heroH + 4;
-  // T623: the cabin edge joins the one 18-unit
-  // inner-padding rhythm every phone module uses.
-  const cabinPadX = 18.0;
+  const cabinGap = 8.0;
   final cabinRect = Rect.fromLTWH(
-    marginX + cabinPadX,
-    cabinTop,
-    innerW - 2 * cabinPadX,
-    12 + 3 * step.cabinRowH,
+    marginX + heroW + cabinGap,
+    hubTop + 10,
+    innerW - heroW - cabinGap - 14,
+    hubH - 20,
   );
   shells.add(
     _ShellLayout(
@@ -1094,7 +1111,7 @@ _PanelLayout _phoneLayout(
       cabin: true,
     ),
   );
-  var rowY = cabinTop + 6;
+  var rowY = cabinRect.top;
   Rect cabinRow() {
     final rect = Rect.fromLTWH(
       cabinRect.left,
@@ -1102,16 +1119,13 @@ _PanelLayout _phoneLayout(
       cabinRect.width,
       step.cabinRowH,
     );
-    rowY += step.cabinRowH;
+    rowY += step.cabinRowH + 6;
     return rect;
   }
 
   pieces.add(bare(BlockPiece.mode, cabinRow(), tier: _BlockTier.sub));
-  dividers.add(_DividerLayout(cabinRect.left + 18, cabinRect.right - 18, rowY));
   pieces.add(bare(BlockPiece.tun, cabinRow(), tier: _BlockTier.sub));
-  dividers.add(_DividerLayout(cabinRect.left + 18, cabinRect.right - 18, rowY));
   pieces.add(bare(BlockPiece.sysProxy, cabinRow(), tier: _BlockTier.sub));
-  final hubH = (cabinRect.bottom + 10) - hubTop;
   shells.add(
     _ShellLayout(
       Rect.fromLTWH(marginX, hubTop, innerW, hubH),
@@ -3421,6 +3435,11 @@ Rect _switchZone(Rect piece, BlockPiece kind, bool desktop) {
     }
     return Rect.fromLTWH(piece.right - 176, piece.center.dy - 40, 176, 80);
   }
+  if (piece.width < 250) {
+    // The start module's right column: the switch
+    // ends 10 units short of the row edge.
+    return Rect.fromLTWH(piece.right - 64, piece.center.dy - 20, 64, 40);
+  }
   return Rect.fromLTWH(piece.right - 78, piece.center.dy - 20, 78, 40);
 }
 
@@ -3801,6 +3820,24 @@ class _PieceContent extends StatelessWidget {
     };
   }
 
+  /// The enlarged animated power well (2026-12-12):
+  /// one component for phone and desktop, accent
+  /// from the palette's value colour so it follows
+  /// the constellation theme.
+  Widget _powerWell(double diameterDesign, double glyphDesign) {
+    return PowerButtonWell(
+      diameter: u(diameterDesign),
+      glyphSize: u(glyphDesign),
+      state:
+          data.powerState ??
+          (data.statusLit ? PowerButtonState.connected : PowerButtonState.idle),
+      accent: palette.valueColor,
+      fill: palette.backFill.withValues(alpha: 0.35),
+      stroke: const Color(0xFFFFFFFF).withValues(alpha: palette.strokeOp),
+      glyphColor: ink.icon,
+    );
+  }
+
   Widget _hero() {
     final statusColor = data.statusLit ? palette.valueColor : ink.title;
     if (desktop) {
@@ -3833,9 +3870,9 @@ class _PieceContent extends StatelessWidget {
           // rhythm), and the flow width follows the
           // seat instead of the old column's 617.
           Positioned(
-            left: u(44),
-            top: u(30),
-            child: ink.iconWidget(Icons.power_settings_new, 96, ink.icon),
+            left: u(36),
+            top: u(18),
+            child: _powerWell(HomeBodyMetrics.powerWellLarge, 66),
           ),
           Positioned(right: u(44), top: u(36), child: _statusBadge(52)),
           Positioned(
@@ -3853,7 +3890,7 @@ class _PieceContent extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Padding(
-                      padding: EdgeInsets.only(left: u(132), right: u(96)),
+                      padding: EdgeInsets.only(left: u(188), right: u(96)),
                       child: _fit(
                         data.statusLabel,
                         46,
@@ -3863,7 +3900,7 @@ class _PieceContent extends StatelessWidget {
                     ),
                     SizedBox(height: u(6)),
                     Padding(
-                      padding: EdgeInsets.only(left: u(132)),
+                      padding: EdgeInsets.only(left: u(188)),
                       child: _fit(
                         data.statusValue,
                         58,
@@ -3919,6 +3956,69 @@ class _PieceContent extends StatelessWidget {
     // geometry kept: power glyph at the left, status
     // pair on the first line, duration second, hint
     // last.
+    if (size.width < 250) {
+      // 2026-12-12 reference layout (排版 only): the
+      // large power circle at the left, the centre
+      // column reading badge + status, duration label,
+      // the big duration figure and the hint. The
+      // right column (mode / VPN / system proxy) is
+      // the cabin pieces' own seats.
+      return _net(
+        Padding(
+          padding: EdgeInsets.fromLTRB(u(14), u(8), u(4), u(8)),
+          child: Row(
+            children: [
+              _powerWell(HomeBodyMetrics.powerWellPhone, 42),
+              SizedBox(width: u(10)),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _fit(data.statusLabel, 12, ink.aux),
+                    SizedBox(height: u(2)),
+                    Row(
+                      children: [
+                        _statusBadge(20),
+                        SizedBox(width: u(6)),
+                        Flexible(
+                          child: _fit(
+                            data.statusValue,
+                            23,
+                            statusColor,
+                            weight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: u(6)),
+                    Row(
+                      children: [
+                        ink.iconWidget(Icons.schedule, 13, ink.aux),
+                        SizedBox(width: u(4)),
+                        Flexible(child: _fit(data.durationLabel, 13, ink.aux)),
+                      ],
+                    ),
+                    SizedBox(height: u(1)),
+                    _fit(
+                      data.durationText ?? '—',
+                      27,
+                      data.durationText != null
+                          ? palette.valueColor
+                          : ink.aux,
+                      weight: FontWeight.w800,
+                      figure: true,
+                    ),
+                    SizedBox(height: u(3)),
+                    _fit(data.powerHint, 10.5, ink.off),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return _net(
       Padding(
         // T623: one 18-unit inner-padding rhythm.
@@ -3929,74 +4029,67 @@ class _PieceContent extends StatelessWidget {
           children: [
             Row(
               children: [
-                // T605 batch 5: the power glyph seats in
-                // the v6 sample's round well (phone
-                // diameter from the body-metrics token).
-                Container(
-                  width: u(HomeBodyMetrics.powerWellPhone),
-                  height: u(HomeBodyMetrics.powerWellPhone),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: palette.backFill.withValues(alpha: 0.35),
-                    border: Border.all(
-                      color: const Color(
-                        0xFFFFFFFF,
-                      ).withValues(alpha: palette.strokeOp),
-                      width: u(1),
-                    ),
-                  ),
-                  child: Center(
-                    child: ink.iconWidget(
-                      Icons.power_settings_new,
-                      22,
-                      ink.icon,
-                    ),
-                  ),
-                ),
-                SizedBox(width: u(10)),
-                Flexible(
-                  child: _fit(
-                    data.statusLabel,
-                    19,
-                    ink.title,
-                    weight: FontWeight.w700,
-                  ),
-                ),
-                SizedBox(width: u(8)),
-                Flexible(
-                  child: _fit(
-                    data.statusValue,
-                    22,
-                    statusColor,
-                    weight: FontWeight.w800,
-                  ),
-                ),
-                SizedBox(width: u(8)),
-                _statusBadge(22),
-              ],
-            ),
-            SizedBox(height: u(5)),
-            Row(
-              children: [
-                SizedBox(width: u(44)),
-                ink.iconWidget(Icons.schedule, 15, ink.aux),
-                SizedBox(width: u(5)),
-                _fit(data.durationLabel, 14, ink.aux),
-                const Spacer(),
-                Flexible(
-                  child: _fit(
-                    data.durationText ?? '—',
-                    25,
-                    data.durationText != null ? palette.valueColor : ink.aux,
-                    weight: FontWeight.w800,
-                    align: TextAlign.end,
-                    figure: true,
+                _powerWell(56, 30),
+                SizedBox(width: u(12)),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: _fit(
+                              data.statusLabel,
+                              20,
+                              ink.title,
+                              weight: FontWeight.w700,
+                            ),
+                          ),
+                          SizedBox(width: u(8)),
+                          Flexible(
+                            child: _fit(
+                              data.statusValue,
+                              24,
+                              statusColor,
+                              weight: FontWeight.w800,
+                            ),
+                          ),
+                          SizedBox(width: u(8)),
+                          _statusBadge(22),
+                        ],
+                      ),
+                      SizedBox(height: u(5)),
+                      Row(
+                        children: [
+                          ink.iconWidget(Icons.schedule, 15, ink.aux),
+                          SizedBox(width: u(5)),
+                          _fit(data.durationLabel, 14, ink.aux),
+                          const Spacer(),
+                          Flexible(
+                            child: _fit(
+                              data.durationText ?? '—',
+                              25,
+                              data.durationText != null
+                                  ? palette.valueColor
+                                  : ink.aux,
+                              weight: FontWeight.w800,
+                              align: TextAlign.end,
+                              figure: true,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
             SizedBox(height: u(4)),
-            _fit(data.powerHint, 11, ink.off),
+            Padding(
+              padding: EdgeInsets.only(left: u(68)),
+              child: _fit(data.powerHint, 11, ink.off),
+            ),
           ],
         ),
       ),
@@ -4063,16 +4156,22 @@ class _PieceContent extends StatelessWidget {
         ),
       );
     }
+    final narrow = size.width < 250;
     return _net(
       Padding(
-        padding: EdgeInsets.symmetric(horizontal: u(18)),
+        padding: EdgeInsets.symmetric(horizontal: u(narrow ? 8 : 18)),
         child: Row(
           children: [
             Expanded(
-              child: _fit(label, 20, labelColor, weight: FontWeight.w700),
+              child: _fit(
+                label,
+                narrow ? 16 : 20,
+                labelColor,
+                weight: FontWeight.w700,
+              ),
             ),
-            _stateWord(data.tunOn, 13),
-            SizedBox(width: u(7)),
+            _stateWord(data.tunOn, narrow ? 12 : 13),
+            SizedBox(width: u(narrow ? 5 : 7)),
             _BlockSwitch(
               on: data.tunOn,
               width: u(HomeBodyMetrics.switchWidthPhone),
@@ -4117,21 +4216,22 @@ class _PieceContent extends StatelessWidget {
         ),
       );
     }
+    final narrow = size.width < 250;
     return _net(
       Padding(
-        padding: EdgeInsets.symmetric(horizontal: u(18)),
+        padding: EdgeInsets.symmetric(horizontal: u(narrow ? 8 : 18)),
         child: Row(
           children: [
             Expanded(
               child: _fit(
                 data.sysProxyLabel,
-                20,
+                narrow ? 16 : 20,
                 labelColor,
                 weight: FontWeight.w700,
               ),
             ),
-            _stateWord(data.sysProxyOn, 13),
-            SizedBox(width: u(7)),
+            _stateWord(data.sysProxyOn, narrow ? 12 : 13),
+            SizedBox(width: u(narrow ? 5 : 7)),
             _BlockSwitch(
               on: data.sysProxyOn,
               width: u(HomeBodyMetrics.switchWidthPhone),
@@ -4214,15 +4314,18 @@ class _PieceContent extends StatelessWidget {
   Widget _modeRow() {
     final seg = data.modeSegments;
     if (seg.length != 3) {
+      final narrow = !desktop && size.width < 250;
       return _net(
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: u(desktop ? 44 : 18)),
+          padding: EdgeInsets.symmetric(
+            horizontal: u(desktop ? 44 : (narrow ? 8 : 18)),
+          ),
           child: Row(
             children: [
               Expanded(
                 child: _fit(
                   data.modeLabel,
-                  desktop ? 46 : 20,
+                  desktop ? 46 : (narrow ? 16 : 20),
                   ink.title,
                   weight: FontWeight.w700,
                 ),
@@ -4233,14 +4336,15 @@ class _PieceContent extends StatelessWidget {
         ),
       );
     }
-    final segH = desktop ? 64.0 : 30.0;
+    final narrow = !desktop && size.width < 250;
+    final segH = desktop ? 64.0 : (narrow ? 34.0 : 30.0);
     final capsule = Container(
       // T649: on the wide grid the segmented control
       // spans the cabin row (the sample's form); the
       // current-mode label it replaces is the
       // selected segment itself. The row's tap still
       // opens the mode sheet.
-      width: desktop ? null : u(176),
+      width: desktop || narrow ? null : u(176),
       height: u(segH),
       padding: EdgeInsets.all(u(4)),
       decoration: BoxDecoration(
@@ -4264,7 +4368,7 @@ class _PieceContent extends StatelessWidget {
                     maxLines: 1,
                     softWrap: false,
                     style: ink.style(
-                      desktop ? 28 : 12.5,
+                      desktop ? 28 : (narrow ? 16 : 12.5),
                       i == data.modeIndex ? ink.title : ink.aux,
                       weight: i == data.modeIndex
                           ? FontWeight.w700
@@ -4281,6 +4385,18 @@ class _PieceContent extends StatelessWidget {
       return Padding(
         padding: EdgeInsets.symmetric(horizontal: u(44)),
         child: capsule,
+      );
+    }
+    if (narrow) {
+      // The right column's top row is the segmented
+      // control alone (reference layout); the selected
+      // segment is the current mode, the row tap still
+      // opens the mode sheet.
+      return _net(
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: u(6)),
+          child: capsule,
+        ),
       );
     }
     return _net(
@@ -5159,7 +5275,11 @@ extension _PieceContentBlocks on _PieceContent {
     // them, so the radius derivation keeps every
     // selected position contained by construction
     // and the 21.5 margins hold.
-    final s = math.max(1.0, (h - 6) / 113);
+    // Capped: past ~1.35 the orb cells outgrow the
+    // arc's chord spacing and a neighbour disc covers
+    // this disc's centre tap (2026-12-12, taller
+    // theme card); extra card height is air.
+    final s = math.min(1.35, math.max(1.0, (h - 6) / 113));
     final selExtent = 14.0 * s;
     final orbR = 19.8 * s;
     final sin40 = math.sin(40 * math.pi / 180);
@@ -6563,6 +6683,21 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
   bool _isDisabled = false;
   bool? _optimisticStart;
 
+  // The power well's failure flash: raised only when
+  // a start/stop/restart really did not land, held
+  // briefly so the shake reads, then released.
+  bool _powerFailed = false;
+  Timer? _powerFailTimer;
+
+  void _flashPowerFailed() {
+    if (!mounted) return;
+    _powerFailTimer?.cancel();
+    setState(() => _powerFailed = true);
+    _powerFailTimer = Timer(const Duration(milliseconds: 1100), () {
+      if (mounted) setState(() => _powerFailed = false);
+    });
+  }
+
   // The stats poll's last readings live in statics, so
   // a remount never resets the face to 0 / '—' until
   // the next tick lands (from _ArcStatsItemState).
@@ -6673,6 +6808,7 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
   @override
   void dispose() {
     _initTimer?.cancel();
+    _powerFailTimer?.cancel();
     dashboardRefreshManager.tick2s.removeListener(_pollStats);
     dashboardRefreshManager.tick1s.removeListener(_onSecondTick);
     detectionState.state.removeListener(_onDetectionChanged);
@@ -6733,6 +6869,7 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
       // reason itself is notified by the controller.
       if (!reached) {
         AppHaptics.error();
+        _flashPowerFailed();
       } else if (newState) {
         AppHaptics.success();
       } else {
@@ -6740,6 +6877,7 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
       }
     } catch (e) {
       AppHaptics.error();
+      _flashPowerFailed();
       commonPrint.error('updateStatus failed: $e');
       globalState.showNotifier(serviceToggleFailureNotice(e));
     } finally {
@@ -6767,6 +6905,7 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
         // restartCore already notified the failure; the success
         // toast above must not follow it (T647 M7).
         AppHaptics.error();
+        _flashPowerFailed();
       }
     }
   }
@@ -6930,6 +7069,15 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
       statusLabel: l10n.homeStatusLabel,
       statusValue: statusValue,
       statusLit: displayStart && !busy,
+      powerState: _powerFailed
+          ? PowerButtonState.failed
+          : busy
+          ? (_optimisticStart == false
+                ? PowerButtonState.stopping
+                : PowerButtonState.starting)
+          : displayStart
+          ? PowerButtonState.connected
+          : PowerButtonState.idle,
       durationLabel: l10n.homeDurationLabel,
       durationText: displayStart && !busy ? _formatRunTime(runTime) : null,
       powerHint: l10n.homePowerHint,
