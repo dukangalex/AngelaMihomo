@@ -225,7 +225,7 @@ class _KindBench {
 // inside the subscription chain card, after the
 // subscription, on every kind.
 const _benches = <_KindBench>[
-  _KindBench(HomeLayoutKind.stack, Size(411, 863), [], 'VPN'),
+  _KindBench(HomeLayoutKind.stack, Size(411, 752), [], 'VPN'),
   _KindBench(
     HomeLayoutKind.duo,
     Size(764, 622),
@@ -345,7 +345,7 @@ void main() {
             // and even the trio's column seat is the
             // page's last piece — it reads after every
             // column by rule.
-            if (bench.kind != HomeLayoutKind.stack && label == '星座主题') {
+            if (label == '星座主题') { // elevator card closes stack too
               return bench.columnSplits.length + 1;
             }
             var col = 0;

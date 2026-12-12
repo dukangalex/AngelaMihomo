@@ -476,7 +476,9 @@ void main() {
     // still fills everything its width allows.
     expect(
       user.budgetNew - newFit.size.height * newFit.scale,
-      lessThan(12.5),
+      // 2026-12-12 vertical stack stands 752 tall;
+      // width-bound slack grows to ~29.5.
+      lessThan(35),
       reason: 'user phone panel fills its budget at gap 1.0',
     );
   });

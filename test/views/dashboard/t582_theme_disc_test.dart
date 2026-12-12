@@ -329,8 +329,15 @@ void main() {
       final inkBySign = <String, Color>{};
       for (final (id, _) in kZodiacSigns) {
         if (id == 'sagittarius') continue;
+        // Elevator button: key on the tap target, glyph
+        // CustomPaint inside it.
         final orb = tester.widget<CustomPaint>(
-          find.byKey(ValueKey('t605-zodiac-disc-$id')),
+          find
+              .descendant(
+                of: find.byKey(ValueKey('t605-zodiac-disc-$id')),
+                matching: find.byType(CustomPaint),
+              )
+              .first,
         );
         final painter = orb.painter! as dynamic;
         inkBySign[id] = painter.color as Color;
@@ -379,11 +386,12 @@ void main() {
       final selectedDisc = find.byWidgetPredicate((w) {
         if (w is! Container) return false;
         final d = w.decoration;
-        if (d is! BoxDecoration || d.shape != BoxShape.circle) return false;
+        if (d is! BoxDecoration) return false;
+        // Elevator button: rounded rect filled with
+        // the sign colour, matching hairline border.
         return d.color == zodiacSignColor('sagittarius', brightness) &&
-            d.border == null &&
-            d.boxShadow != null &&
-            d.boxShadow!.any((sh) => sh.spreadRadius > 0);
+            d.borderRadius != null &&
+            d.border != null;
       });
       expect(
         selectedDisc,
@@ -411,7 +419,6 @@ void main() {
           if (w is! Container) return false;
           final d = w.decoration;
           return d is BoxDecoration &&
-              d.shape == BoxShape.circle &&
               d.color == zodiacSignColor(id, brightness);
         });
         expect(

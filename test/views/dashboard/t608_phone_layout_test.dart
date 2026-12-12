@@ -341,9 +341,10 @@ void main() {
       );
       // The density steps buy the fit back to the
       // 0.92 target on the bench phone model.
-      expect(fit.density, 2);
+      // 2026-12-12 vertical stack fits at density 0.
+      expect(fit.density, 0);
       expect(fit.scale, greaterThanOrEqualTo(0.92));
-      expect(fit.size, const Size(411, 791));
+      expect(fit.size, const Size(411, 752));
 
       // (1) The six uniform tiles: equal tap rects,
       // reading order, >= 44px tall at the seated
@@ -364,28 +365,21 @@ void main() {
         expect(r.height, greaterThanOrEqualTo(44));
         expect(r.width, greaterThanOrEqualTo(44));
       }
-      // Reading order: two columns x three rows.
-      expect(rects[0].left, lessThan(rects[1].left));
-      expect((rects[0].top - rects[1].top).abs(), lessThan(0.6));
-      expect(rects[2].top, greaterThan(rects[0].top));
-      expect(rects[4].top, greaterThan(rects[2].top));
-      expect((rects[4].top - rects[5].top).abs(), lessThan(0.6));
-      expect((rects[0].left - rects[2].left).abs(), lessThan(0.6));
-      expect((rects[1].left - rects[5].left).abs(), lessThan(0.6));
+      // Reading order: one column, six rows stacked.
+      for (var i = 1; i < 6; i++) {
+        expect(rects[i].top, greaterThan(rects[i - 1].top));
+        expect((rects[i].left - rects[0].left).abs(), lessThan(0.6));
+      }
 
       // (2) The theme card's footer watermark row:
       // fully inside the card with real bottom
       // clearance, and fully above the floating
       // bar's clearance line (914 - 84).
       final card = tester.getRect(find.byKey(const Key('t605-zodiac-card')));
+      // Elevator card: the date capsule rides the
+      // header; containment + clearance still hold.
       final footer = tester.getRect(
-        find.byWidgetPredicate(
-          (w) =>
-              w is Text &&
-              w.data != null &&
-              w.data!.contains('·') &&
-              w.data!.contains('-'),
-        ),
+        find.byKey(const Key('t649-zodiac-capsule')),
       );
       expect(footer.left, greaterThanOrEqualTo(card.left - 0.5));
       expect(footer.right, lessThanOrEqualTo(card.right + 0.5));
@@ -433,8 +427,8 @@ void main() {
     // the steps buy less: density 2 at 0.900 — and
     // in exchange the stats row never strikes the
     // rates zone (probed below).
-    expect(fit.density, 2);
-    expect(fit.size, const Size(411, 819));
+    expect(fit.density, 0);
+    expect(fit.size, const Size(411, 752));
     expect(fit.scale, greaterThanOrEqualTo(0.89));
     expect(fit.scale, greaterThanOrEqualTo(0.92));
     final expiryLabel = tester.getRect(find.text('到期'));
@@ -477,13 +471,7 @@ void main() {
     // The watermark row still clears the card rim
     // and the bar's clearance line.
     final footer = tester.getRect(
-      find.byWidgetPredicate(
-        (w) =>
-            w is Text &&
-            w.data != null &&
-            w.data!.contains('·') &&
-            w.data!.contains('-'),
-      ),
+      find.byKey(const Key('t649-zodiac-capsule')),
     );
     expect(card.bottom - footer.bottom, greaterThanOrEqualTo(8 * fit.scale));
     expect(footer.bottom, lessThanOrEqualTo(914 - 84));
