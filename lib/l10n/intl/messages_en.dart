@@ -187,105 +187,108 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m71(changed, unchanged, skipped) =>
       "Subscription sync finished: ${changed} updated, ${unchanged} already up to date, ${skipped} skipped";
 
-  static String m72(name, reason) =>
+  static String m72(changed, unchanged, skipped, failed) =>
+      "Subscription sync finished: ${changed} updated, ${unchanged} already up to date, ${skipped} skipped, ${failed} failed";
+
+  static String m73(name, reason) =>
       "Failed to update profile ${name}. Reason: ${reason}. What to do: make sure the phone\'s network can open web pages and the subscription link has not expired (check with your provider), then tap the profile\'s update button to retry.";
 
-  static String m73(name) =>
+  static String m74(name) =>
       "${name} is a signed-bundle rule set; the uploaded content was not used and the signed version remains in effect";
 
-  static String m74(name) => "${name} loaded";
+  static String m75(name) => "${name} loaded";
 
-  static String m75(name) => "${name} updated";
+  static String m76(name) => "${name} updated";
 
-  static String m76(name) => "${name} is already up to date";
+  static String m77(name) => "${name} is already up to date";
 
-  static String m77(count) =>
+  static String m78(count) =>
       "${Intl.plural(count, one: '${count} provider', other: '${count} providers')}";
 
-  static String m78(count) => "Providers updated (${count})";
+  static String m79(count) => "Providers updated (${count})";
 
-  static String m79(count) => "Proxy sets updated (${count})";
+  static String m80(count) => "Proxy sets updated (${count})";
 
-  static String m80(count) => "Rule sets updated (${count})";
-
-  static String m81(changed, verified) =>
-      "Updated ${changed} providers, verified ${verified} up to date";
+  static String m81(count) => "Rule sets updated (${count})";
 
   static String m82(changed, verified) =>
-      "Updated ${changed} proxy sets, verified ${verified} up to date";
+      "Updated ${changed} providers, verified ${verified} up to date";
 
   static String m83(changed, verified) =>
+      "Updated ${changed} proxy sets, verified ${verified} up to date";
+
+  static String m84(changed, verified) =>
       "Updated ${changed} rule sets, verified ${verified} up to date";
 
-  static String m84(count) => "Verified ${count} providers, all up to date";
+  static String m85(count) => "Verified ${count} providers, all up to date";
 
-  static String m85(count) => "Verified ${count} proxy sets, all up to date";
+  static String m86(count) => "Verified ${count} proxy sets, all up to date";
 
-  static String m86(count) => "Verified ${count} rule sets, all up to date";
+  static String m87(count) => "Verified ${count} rule sets, all up to date";
 
-  static String m87(terms) =>
+  static String m88(terms) =>
       "A new WARP device will be registered with Cloudflare. By continuing you agree to ${terms}.";
 
-  static String m88(count) => "Add ${count}";
+  static String m89(count) => "Add ${count}";
 
-  static String m89(count) => "Remove ${count}";
+  static String m90(count) => "Remove ${count}";
 
-  static String m90(index, time) => "Resolved by rule #${index} · ${time} ms";
+  static String m91(index, time) => "Resolved by rule #${index} · ${time} ms";
 
-  static String m91(ips) => "Hosts hit: ${ips}";
+  static String m92(ips) => "Hosts hit: ${ips}";
 
-  static String m92(total, index) => "${total} rules, matched #${index}";
+  static String m93(total, index) => "${total} rules, matched #${index}";
 
-  static String m93(total) => "${total} rules";
+  static String m94(total) => "${total} rules";
 
-  static String m94(count) => "${count} rules";
+  static String m95(count) => "${count} rules";
 
-  static String m95(count, group) =>
+  static String m96(count, group) =>
       "${count} rules, included in the ${group} group";
 
-  static String m96(name) =>
+  static String m97(name) =>
       "Load failed: the profile references the rule set \"${name}\", but the final config does not contain it, so the kernel cannot load it. What to do: (1) if the subscription itself carries this reference, ask your provider for a complete config including the full rule-providers section, or import a different complete profile; (2) it may also be a leftover reference in DNS settings — go to More → Core Configuration → DNS, check fake-ip-filter and nameserver-policy, delete any entry containing \"${name}\", then try again.";
 
-  static String m97(count) => "Rules ${count} checked";
+  static String m98(count) => "Rules ${count} checked";
 
-  static String m98(count) => "${count} removed";
+  static String m99(count) => "${count} removed";
 
-  static String m99(count) => "${count} items selected";
+  static String m100(count) => "${count} items selected";
 
-  static String m100(reason) =>
+  static String m101(reason) =>
       "Couldn\'t start or stop the service. Reason: ${reason}. What to do: if the reason says a port is already in use, close the other proxy app using that port, or pick a different port in More → Core Configuration → General; if the reason points at the profile, switch to a profile that imports cleanly; if it still fails, fully quit the app, reopen it, and try again.";
 
-  static String m101(count) =>
+  static String m102(count) =>
       "Multi uses ${count} parallel connections to saturate bandwidth";
 
-  static String m102(provider) =>
+  static String m103(provider) =>
       "The outbound may be blocking ${provider} speed tests. Switch the test source or the outbound.";
 
-  static String m103(protocol, fallback) =>
+  static String m104(protocol, fallback) =>
       "${protocol} unavailable, fell back to ${fallback}";
 
-  static String m104(count) => "${count} connections";
+  static String m105(count) => "${count} connections";
 
-  static String m105(provider) => "Switch to ${provider}";
+  static String m106(provider) => "Switch to ${provider}";
 
-  static String m106(error) =>
+  static String m107(error) =>
       "Could not confirm these settings were applied to the current profile: ${error}";
 
-  static String m107(reason) =>
+  static String m108(reason) =>
       "The update download failed. Reason: ${reason}. What to do: check the network, then try again from Check for updates; if it keeps failing, download the package from the GitHub release page instead.";
 
-  static String m108(reason) =>
+  static String m109(reason) =>
       "The installer could not be started. Reason: ${reason}. What to do: open the downloaded file yourself from the app cache folder, or download the package from the GitHub release page and install it manually.";
 
-  static String m109(success, failed) =>
+  static String m110(success, failed) =>
       "Update finished: ${success} succeeded, ${failed} failed";
 
-  static String m110(changed, verified, failed) =>
+  static String m111(changed, verified, failed) =>
       "Update finished: ${changed} updated, ${verified} verified up to date, ${failed} failed";
 
-  static String m111(label) => "${label} must be a URL";
+  static String m112(label) => "${label} must be a URL";
 
-  static String m112(count) =>
+  static String m113(count) =>
       "${Intl.plural(count, one: 'year', other: 'years')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -498,6 +501,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "autoLaunchFailed": MessageLookupByLibrary.simpleMessage(
       "The auto-launch setting did not take effect and was restored to the actual state",
+    ),
+    "autoLaunchStaleFailed": MessageLookupByLibrary.simpleMessage(
+      "The auto-launch task still points at the old path and could not repair itself; toggle auto-launch off and on in settings and allow the prompt",
     ),
     "autoRun": MessageLookupByLibrary.simpleMessage("Auto Run"),
     "autoRunDesc": MessageLookupByLibrary.simpleMessage(
@@ -2669,7 +2675,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Profile Switching",
     ),
     "profileSyncSummary": m71,
-    "profileUpdateFailed": m72,
+    "profileSyncSummaryWithFailures": m72,
+    "profileUpdateFailed": m73,
     "profileUrlInvalidValidationDesc": MessageLookupByLibrary.simpleMessage(
       "Enter a complete URL starting with http:// or https://.",
     ),
@@ -2684,12 +2691,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "providerSideLoadEmpty": MessageLookupByLibrary.simpleMessage(
       "The selected file is empty; nothing was loaded",
     ),
-    "providerSideLoadSeeded": m73,
-    "providerSideLoaded": m74,
-    "providerUpdated": m75,
-    "providerVerifiedLatest": m76,
+    "providerSideLoadSeeded": m74,
+    "providerSideLoaded": m75,
+    "providerUpdated": m76,
+    "providerVerifiedLatest": m77,
     "providers": MessageLookupByLibrary.simpleMessage("Providers"),
-    "providersCount": m77,
+    "providersCount": m78,
     "providersNoneToUpdate": MessageLookupByLibrary.simpleMessage(
       "No providers to update",
     ),
@@ -2699,15 +2706,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "providersNoneToUpdateRule": MessageLookupByLibrary.simpleMessage(
       "No rule sets to update",
     ),
-    "providersUpdated": m78,
-    "providersUpdatedProxy": m79,
-    "providersUpdatedRule": m80,
-    "providersUpdatedVerified": m81,
-    "providersUpdatedVerifiedProxy": m82,
-    "providersUpdatedVerifiedRule": m83,
-    "providersVerified": m84,
-    "providersVerifiedProxy": m85,
-    "providersVerifiedRule": m86,
+    "providersUpdated": m79,
+    "providersUpdatedProxy": m80,
+    "providersUpdatedRule": m81,
+    "providersUpdatedVerified": m82,
+    "providersUpdatedVerifiedProxy": m83,
+    "providersUpdatedVerifiedRule": m84,
+    "providersVerified": m85,
+    "providersVerifiedProxy": m86,
+    "providersVerifiedRule": m87,
     "provinceAndCity": MessageLookupByLibrary.simpleMessage("Province / City"),
     "proxies": MessageLookupByLibrary.simpleMessage("Proxies"),
     "proxiesCount": MessageLookupByLibrary.simpleMessage("Proxies"),
@@ -2819,7 +2826,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "registerWarpFailed": MessageLookupByLibrary.simpleMessage(
       "WARP registration failed",
     ),
-    "registerWarpTip": m87,
+    "registerWarpTip": m88,
     "regularNode": MessageLookupByLibrary.simpleMessage("Regular node"),
     "regularNodeDesc": MessageLookupByLibrary.simpleMessage(
       "Connects directly and joins the selected proxy groups",
@@ -2912,7 +2919,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "rotatingCircle": MessageLookupByLibrary.simpleMessage("Rotating Circle"),
     "rotatingPlain": MessageLookupByLibrary.simpleMessage("Rotating Plain"),
-    "routeAddCount": m88,
+    "routeAddCount": m89,
     "routeCategoryAi": MessageLookupByLibrary.simpleMessage("AI"),
     "routeCategoryDeveloper": MessageLookupByLibrary.simpleMessage("Developer"),
     "routeCategoryFinance": MessageLookupByLibrary.simpleMessage("Finance"),
@@ -2923,7 +2930,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "routeNameInvalid": MessageLookupByLibrary.simpleMessage(
       "Name cannot contain commas or line breaks",
     ),
-    "routeRemoveCount": m89,
+    "routeRemoveCount": m90,
     "routeTarget": MessageLookupByLibrary.simpleMessage("Default target"),
     "routeTrace": MessageLookupByLibrary.simpleMessage("Route Trace"),
     "routeTraceChain": MessageLookupByLibrary.simpleMessage("Proxy Chain"),
@@ -2937,7 +2944,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Trace how a domain resolves and routes",
     ),
     "routeTraceDns": MessageLookupByLibrary.simpleMessage("DNS Resolution"),
-    "routeTraceDnsBy": m90,
+    "routeTraceDnsBy": m91,
     "routeTraceDnsIp": MessageLookupByLibrary.simpleMessage(
       "The target is an IP, no resolution needed",
     ),
@@ -2946,7 +2953,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "routeTraceFinal": MessageLookupByLibrary.simpleMessage("Final Outbound"),
     "routeTraceHint": MessageLookupByLibrary.simpleMessage("Domain, IP or URL"),
-    "routeTraceHostsHit": m91,
+    "routeTraceHostsHit": m92,
     "routeTraceInput": MessageLookupByLibrary.simpleMessage("Target"),
     "routeTraceModeDirect": MessageLookupByLibrary.simpleMessage(
       "Direct mode: all traffic goes direct",
@@ -2958,8 +2965,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "No rule matched, using DIRECT",
     ),
     "routeTraceRules": MessageLookupByLibrary.simpleMessage("Rule Matching"),
-    "routeTraceRulesSummary": m92,
-    "routeTraceRulesTotal": m93,
+    "routeTraceRulesSummary": m93,
+    "routeTraceRulesTotal": m94,
     "routeTraceSkipMissing": MessageLookupByLibrary.simpleMessage(
       "Skipped, target not found",
     ),
@@ -2983,8 +2990,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "View checked rules",
     ),
     "rule": MessageLookupByLibrary.simpleMessage("Rule"),
-    "ruleCount": m94,
-    "ruleCountIncluded": m95,
+    "ruleCount": m95,
+    "ruleCountIncluded": m96,
     "ruleHits": MessageLookupByLibrary.simpleMessage("Rule hits"),
     "ruleName": MessageLookupByLibrary.simpleMessage("Rule Name"),
     "ruleProviders": MessageLookupByLibrary.simpleMessage("Rule Providers"),
@@ -2994,13 +3001,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "ruleSetFileMismatch": MessageLookupByLibrary.simpleMessage(
       "The rule-set file served for this rule set does not match the type declared in the profile. The file generated by the subscription or converter is usually at fault. What to do: report it to the source, or switch to another source and sync again.",
     ),
-    "ruleSetMissing": m96,
+    "ruleSetMissing": m97,
     "ruleSets": MessageLookupByLibrary.simpleMessage("Rule sets"),
     "ruleSort": MessageLookupByLibrary.simpleMessage("Rule Order"),
     "ruleTarget": MessageLookupByLibrary.simpleMessage("Rule Target"),
-    "rulesCheckedCount": m97,
+    "rulesCheckedCount": m98,
     "rulesCount": MessageLookupByLibrary.simpleMessage("Rules"),
-    "rulesRemovedCount": m98,
+    "rulesRemovedCount": m99,
     "rulesetCheckFailed": MessageLookupByLibrary.simpleMessage(
       "Ruleset check failed",
     ),
@@ -3064,10 +3071,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "selectIcon": MessageLookupByLibrary.simpleMessage("Select icon"),
     "selected": MessageLookupByLibrary.simpleMessage("Selected"),
-    "selectedCountTitle": m99,
+    "selectedCountTitle": m100,
     "serviceReady": MessageLookupByLibrary.simpleMessage("Service Ready"),
     "serviceRunning": MessageLookupByLibrary.simpleMessage("Service Running"),
-    "serviceStartStopFailed": m100,
+    "serviceStartStopFailed": m101,
     "setcapFailedFallback": MessageLookupByLibrary.simpleMessage(
       "Could not grant file capabilities, falling back to setuid",
     ),
@@ -3171,7 +3178,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "speedTestConnecting": MessageLookupByLibrary.simpleMessage("Connecting"),
     "speedTestConnections": MessageLookupByLibrary.simpleMessage("Connections"),
-    "speedTestConnectionsDesc": m101,
+    "speedTestConnectionsDesc": m102,
     "speedTestCoreStopped": MessageLookupByLibrary.simpleMessage(
       "Not started · Direct test",
     ),
@@ -3183,7 +3190,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestErrorBlocked": MessageLookupByLibrary.simpleMessage(
       "Speed test unavailable",
     ),
-    "speedTestErrorBlockedDesc": m102,
+    "speedTestErrorBlockedDesc": m103,
     "speedTestErrorNetworkDesc": MessageLookupByLibrary.simpleMessage(
       "Check whether the outbound is available, then retry.",
     ),
@@ -3228,7 +3235,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "speedTestProtocolDesc": MessageLookupByLibrary.simpleMessage(
       "HTTP/3 runs over QUIC (UDP); if unavailable it falls back to HTTP/2, and to HTTP/1.1 if HTTP/2 is unavailable too",
     ),
-    "speedTestProtocolFallback": m103,
+    "speedTestProtocolFallback": m104,
     "speedTestQuality": MessageLookupByLibrary.simpleMessage("Network Quality"),
     "speedTestReady": MessageLookupByLibrary.simpleMessage("Ready"),
     "speedTestRealtime": MessageLookupByLibrary.simpleMessage(
@@ -3247,8 +3254,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "speedTestSingleThread": MessageLookupByLibrary.simpleMessage("Single"),
     "speedTestStart": MessageLookupByLibrary.simpleMessage("Start Test"),
-    "speedTestStreams": m104,
-    "speedTestSwitchProvider": m105,
+    "speedTestStreams": m105,
+    "speedTestSwitchProvider": m106,
     "speedTestUseSystemDns": MessageLookupByLibrary.simpleMessage(
       "Resolve with System DNS",
     ),
@@ -3319,7 +3326,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemExplicitApplyState": MessageLookupByLibrary.simpleMessage(
       "Settings application unconfirmed",
     ),
-    "systemExplicitApplyUnconfirmed": m106,
+    "systemExplicitApplyUnconfirmed": m107,
     "systemExplicitBlockAds": MessageLookupByLibrary.simpleMessage("Block ads"),
     "systemExplicitBlockAdsDesc": MessageLookupByLibrary.simpleMessage(
       "Off by default. Rejects ad domains via the Mihomo GEOSITE category-ads-all category. Replaces only same-category ad rules in the profile; unrelated rules remain.",
@@ -3677,13 +3684,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("Unnamed"),
     "unpin": MessageLookupByLibrary.simpleMessage("Unpin"),
     "update": MessageLookupByLibrary.simpleMessage("Update"),
-    "updateDownloadFailedReason": m107,
+    "updateDownloadFailedReason": m108,
     "updateDownloading": MessageLookupByLibrary.simpleMessage(
       "Downloading the update",
     ),
-    "updateInstallLaunchFailed": m108,
-    "updatePartialSummary": m109,
-    "updatePartialSummaryDetailed": m110,
+    "updateInstallLaunchFailed": m109,
+    "updatePartialSummary": m110,
+    "updatePartialSummaryDetailed": m111,
     "updateTime": MessageLookupByLibrary.simpleMessage("Update Time"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
       "Download in Browser Anyway",
@@ -3707,7 +3714,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("Upload speed"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("Get profile via URL"),
-    "urlTip": m111,
+    "urlTip": m112,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("Expires"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("Remaining"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("Usage Style"),
@@ -3788,7 +3795,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "The filesystem does not support file capabilities, falling back to setuid",
     ),
-    "years": m112,
+    "years": m113,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage(
       "Zygisk DNS Enhancement",
     ),

@@ -22,7 +22,7 @@ void main() {
     globalState.appState = AppState(
       brightness: Brightness.light,
       version: 0,
-      viewSize: Size.zero,
+      viewSize: const Size(1280, 800),
       requests: FixedList(maxLength),
       logs: FixedList(maxLogLength),
       traffics: FixedList(30),
@@ -52,5 +52,32 @@ void main() {
     for (final widget in tester.widgetList<Text>(find.byType(Text))) {
       expect(widget.data ?? '', isNot(contains('HiClash')));
     }
+  });
+
+  testWidgets('未命名空脚本可从可见删除按钮删除', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final base = Config(themeProps: defaultThemeProps);
+    globalState.config = base.copyWith(
+      scriptProps: ScriptProps(
+        scripts: const [Script(id: 'empty-1', label: '未命名')],
+      ),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          navigatorKey: globalState.navigatorKey,
+          home: const Scaffold(body: ScriptsView()),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('未命名'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.delete_outline));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(appLocalizations.confirm));
+    await tester.pumpAndSettle();
+    expect(find.text('未命名'), findsNothing);
   });
 }
