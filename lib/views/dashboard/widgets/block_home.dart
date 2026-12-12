@@ -1316,6 +1316,17 @@ _PanelLayout _duoLayout(double gapScale) {
   final hubX = rx;
   const blockH = 262.0;
 
+  // Band 1 — the subscription chain and the status
+  // hub share ONE height (2026-12-12, user: the
+  // desktop subscription card carried too much blank
+  // and should stand level with the start card). The
+  // subscription seat trims 190 -> 166 (its Spacer
+  // was absorbing ~60 units of blank over the rates
+  // row; 166 still seats a two-line name), the group
+  // and node rows trim to 48/46, and the hub grows
+  // 238 -> 262 to meet the chain: hero 106, cabin
+  // rows 40. The band stands 262 (was 292); the
+  // freed 30 goes to the fit solver's scale.
   // Band 1, right — status hub.
   pieces.add(
     bare(
@@ -1531,7 +1542,11 @@ _PanelLayout _trioLayout(double gapScale) {
     ),
   );
 
-  // Column A — subscription chain.
+  // Column A — subscription chain. Same equal-height
+  // ruling as the duo (2026-12-12): the chain trims
+  // to the hub's 262 (seat 166, group 48, node 46)
+  // so the two cards stand level with no blank
+  // Spacer pool over the rates row.
   pieces.add(
     bare(
       BlockPiece.subscription,
