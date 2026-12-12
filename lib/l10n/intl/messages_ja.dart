@@ -1382,6 +1382,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeFollowDefault": MessageLookupByLibrary.simpleMessage("デフォルト"),
     "homeFontScale": MessageLookupByLibrary.simpleMessage("文字サイズ"),
     "homeGroupLabel": MessageLookupByLibrary.simpleMessage("ノード選択"),
+    "homeModeLabel": MessageLookupByLibrary.simpleMessage("動作モード"),
     "homeIntranetFootnote": MessageLookupByLibrary.simpleMessage("半分マスク"),
     "homeLabelColor": MessageLookupByLibrary.simpleMessage("文字色"),
     "homeLayoutSettings": MessageLookupByLibrary.simpleMessage("レイアウト設定"),

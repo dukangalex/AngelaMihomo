@@ -1605,6 +1605,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeFollowDefault": MessageLookupByLibrary.simpleMessage("پیش‌فرض"),
     "homeFontScale": MessageLookupByLibrary.simpleMessage("اندازه متن"),
     "homeGroupLabel": MessageLookupByLibrary.simpleMessage("انتخاب گره"),
+    "homeModeLabel": MessageLookupByLibrary.simpleMessage("حالت اجرا"),
     "homeIntranetFootnote": MessageLookupByLibrary.simpleMessage("نیمه‌پنهان"),
     "homeLabelColor": MessageLookupByLibrary.simpleMessage("رنگ متن"),
     "homeLayoutSettings": MessageLookupByLibrary.simpleMessage(
