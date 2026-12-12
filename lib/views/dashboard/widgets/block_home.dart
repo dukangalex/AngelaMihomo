@@ -68,6 +68,7 @@ import 'tile.dart';
 
 export 'block_home_palette.dart';
 export 'power_button.dart';
+
 import 'package:angelamihomo/pages/speed_test.dart';
 import 'package:angelamihomo/pages/toolbox/traffic_stats.dart';
 import 'package:angelamihomo/views/connection/connections.dart';
@@ -1256,12 +1257,15 @@ _PanelLayout _phoneLayout(
 /// to pay for the switch row's growth — the duo
 /// still stands 556.
 _PanelLayout _duoLayout(double gapScale) {
-  // T605 batch 5 (v6 sealed composition): the
-  // tablet reflow is two columns x three bands —
-  // band 1 the status hub beside the subscription
-  // chain, band 2 the 2x2 meter block beside the
-  // tool dock, band 3 the theme band full width
-  // with the wheel centred (the v6 tablet frame).
+  // 2026-12-12 (user ruling): four equal blocks in a
+  // 2x2 grid — subscription chain, status hub, the
+  // six small cards tiled together (each still its
+  // own independent card), and the theme card, every
+  // block the start card's size. Band 1 adopts the
+  // equal-height line's 262 (subscription seat 166,
+  // group 48, node 46; hero 106, cabin rows 40) so
+  // the chain and the hub stand level with no blank
+  // Spacer pool; band 2 matches it exactly.
   gapScale = gapScale.clamp(0.2, 1.75);
   const marginX = 18.0;
   const width = 764.0;
@@ -1295,16 +1299,17 @@ _PanelLayout _duoLayout(double gapScale) {
   // stack's approved swap, in column form).
   final subX = lx;
   final hubX = rx;
+  const blockH = 262.0;
 
   // Band 1, right — status hub.
   pieces.add(
     bare(
       BlockPiece.hero,
-      Rect.fromLTWH(hubX, 6, colW, 92),
+      Rect.fromLTWH(hubX, 6, colW, 106),
       tier: _BlockTier.main,
     ),
   );
-  final cabinRect = Rect.fromLTWH(hubX + 18, 102, colW - 36, 126);
+  final cabinRect = Rect.fromLTWH(hubX + 18, 118, colW - 36, 134);
   shells.add(
     _ShellLayout(
       cabinRect,
@@ -1314,10 +1319,10 @@ _PanelLayout _duoLayout(double gapScale) {
       cabin: true,
     ),
   );
-  var rowY = cabinRect.top + 6;
+  var rowY = cabinRect.top + 7;
   Rect cabinRow() {
-    final rect = Rect.fromLTWH(cabinRect.left, rowY, cabinRect.width, 38);
-    rowY += 38;
+    final rect = Rect.fromLTWH(cabinRect.left, rowY, cabinRect.width, 40);
+    rowY += 40;
     return rect;
   }
 
@@ -1328,7 +1333,7 @@ _PanelLayout _duoLayout(double gapScale) {
   pieces.add(bare(BlockPiece.sysProxy, cabinRow(), tier: _BlockTier.sub));
   shells.add(
     _ShellLayout(
-      Rect.fromLTWH(hubX, 0, colW, 238),
+      Rect.fromLTWH(hubX, 0, colW, blockH),
       radius: r,
       tier: _BlockTier.main,
     ),
@@ -1338,105 +1343,70 @@ _PanelLayout _duoLayout(double gapScale) {
   pieces.add(
     bare(
       BlockPiece.subscription,
-      Rect.fromLTWH(subX, 0, colW, 190),
+      Rect.fromLTWH(subX, 0, colW, 166),
       tier: _BlockTier.main,
     ),
   );
-  dividers.add(_DividerLayout(subX + 18, subX + colW - 18, 190));
+  dividers.add(_DividerLayout(subX + 18, subX + colW - 18, 166));
   pieces.add(
     bare(
       BlockPiece.group,
-      Rect.fromLTWH(subX, 191, colW, 52),
+      Rect.fromLTWH(subX, 167, colW, 48),
       tier: _BlockTier.sub,
     ),
   );
-  dividers.add(_DividerLayout(subX + 18, subX + colW - 18, 243));
+  dividers.add(_DividerLayout(subX + 18, subX + colW - 18, 215));
   pieces.add(
     bare(
       BlockPiece.nodeLine,
-      Rect.fromLTWH(subX, 244, colW, 48),
+      Rect.fromLTWH(subX, 216, colW, 46),
       tier: _BlockTier.main,
     ),
   );
   shells.add(
     _ShellLayout(
-      Rect.fromLTWH(subX, 0, colW, 292),
+      Rect.fromLTWH(subX, 0, colW, blockH),
       radius: r,
       tier: _BlockTier.main,
     ),
   );
-  final band1H = 292.0;
 
-  // Band 2 — meter block (left) and tool dock
-  // (right), equal height.
-  final b2 = band1H + rowGap;
-  // T623: the tile seam joins the phone's 6-unit rhythm.
+  // Band 2, left — the six small cards tiled 2x3
+  // into one start-card-sized block; every card
+  // keeps its own surface and tap (user ruling:
+  // tiled together, never merged into one card).
+  final b2 = blockH + rowGap;
   const tileGap = 6.0;
   final tileW = (colW - tileGap) / 2;
-  const tileH = 52.0;
-  _PieceLayout tile(
-    BlockPiece piece,
-    double tx,
-    double ty,
-    (double, double, double, double) corners,
-  ) => _PieceLayout(
+  final tileH = (blockH - 2 * tileGap) / 3;
+  _PieceLayout tile(BlockPiece piece, int col, int row) => _PieceLayout(
     piece,
-    Rect.fromLTWH(tx, ty, tileW, tileH),
+    Rect.fromLTWH(
+      lx + col * (tileW + tileGap),
+      b2 + row * (tileH + tileGap),
+      tileW,
+      tileH,
+    ),
     radius: HomeRadius.blockLarge,
     knobH: knobH,
     kwCap: kwCap,
     tier: _BlockTier.sub,
-    corners: corners,
   );
-  const rb = HomeRadius.blockLarge;
-  const rs = HomeRadius.seamLarge;
-  pieces.add(tile(BlockPiece.todayTraffic, lx, b2, (rb, rs, rs, rs)));
-  pieces.add(
-    tile(BlockPiece.connections, lx + tileW + tileGap, b2, (rs, rb, rs, rs)),
-  );
-  pieces.add(
-    tile(BlockPiece.memory, lx, b2 + tileH + tileGap, (rs, rs, rs, rb)),
-  );
-  pieces.add(
-    tile(BlockPiece.intranet, lx + tileW + tileGap, b2 + tileH + tileGap, (
-      rs,
-      rs,
-      rb,
-      rs,
-    )),
-  );
-  final dockH = 2 * tileH + tileGap;
-  pieces.add(
-    bare(
-      BlockPiece.unlock,
-      Rect.fromLTWH(rx, b2, colW, dockH / 2 - 0.5),
-      tier: _BlockTier.sub,
-    ),
-  );
-  dividers.add(_DividerLayout(rx + 18, rx + colW - 18, b2 + dockH / 2));
-  pieces.add(
-    bare(
-      BlockPiece.toolbox,
-      Rect.fromLTWH(rx, b2 + dockH / 2 + 0.5, colW, dockH / 2 - 0.5),
-      tier: _BlockTier.sub,
-    ),
-  );
-  shells.add(
-    _ShellLayout(
-      Rect.fromLTWH(rx, b2, colW, dockH),
-      radius: r,
-      tier: _BlockTier.main,
-    ),
-  );
+  pieces.add(tile(BlockPiece.todayTraffic, 0, 0));
+  pieces.add(tile(BlockPiece.connections, 1, 0));
+  pieces.add(tile(BlockPiece.memory, 0, 1));
+  pieces.add(tile(BlockPiece.intranet, 1, 1));
+  pieces.add(tile(BlockPiece.unlock, 0, 2));
+  pieces.add(tile(BlockPiece.toolbox, 1, 2));
 
-  // Band 3 — theme band, full width, wheel centred.
-  final b3 = b2 + dockH + rowGap;
-  final zodiacRect = Rect.fromLTWH(marginX, b3, width - 2 * marginX, 196);
+  // Band 2, right — the theme card at the start
+  // card's size (see _zodiacBlock).
+  final zodiacRect = Rect.fromLTWH(rx, b2, colW, blockH);
   pieces.add(bare(BlockPiece.zodiac, zodiacRect, tier: _BlockTier.zodiac));
   shells.add(_ShellLayout(zodiacRect, radius: r, tier: _BlockTier.zodiac));
 
   return _PanelLayout(
-    Size(width, b3 + 196),
+    Size(width, b2 + blockH),
     pieces,
     shells: shells,
     dividers: dividers,
@@ -1468,9 +1438,12 @@ _PanelLayout _duoLayout(double gapScale) {
 _PanelLayout _trioLayout(double gapScale) {
   // T605 batch 5 (v6 sealed composition): the
   // short-wide reflow keeps three columns, now read
-  // as clusters — column A the status hub, column B
-  // the subscription chain, column C the meter
-  // block over the tool dock over the theme card.
+  // as clusters — column A the subscription chain,
+  // column B the status hub, column C the six small
+  // cards tiled together over the theme card
+  // (2026-12-12: independent cards, tiled, never
+  // merged; the chain adopts the equal-height
+  // line's 262 so A and B stand level).
   gapScale = gapScale.clamp(0.2, 1.75);
   const marginX = 18.0;
   const width = 1156.0;
@@ -1547,92 +1520,60 @@ _PanelLayout _trioLayout(double gapScale) {
   pieces.add(
     bare(
       BlockPiece.subscription,
-      Rect.fromLTWH(subX, 0, colW, 190),
+      Rect.fromLTWH(subX, 0, colW, 166),
       tier: _BlockTier.main,
     ),
   );
-  dividers.add(_DividerLayout(subX + 18, subX + colW - 18, 190));
+  dividers.add(_DividerLayout(subX + 18, subX + colW - 18, 166));
   pieces.add(
     bare(
       BlockPiece.group,
-      Rect.fromLTWH(subX, 191, colW, 52),
+      Rect.fromLTWH(subX, 167, colW, 48),
       tier: _BlockTier.sub,
     ),
   );
-  dividers.add(_DividerLayout(subX + 18, subX + colW - 18, 243));
+  dividers.add(_DividerLayout(subX + 18, subX + colW - 18, 215));
   pieces.add(
     bare(
       BlockPiece.nodeLine,
-      Rect.fromLTWH(subX, 244, colW, 48),
+      Rect.fromLTWH(subX, 216, colW, 46),
       tier: _BlockTier.main,
     ),
   );
   shells.add(
     _ShellLayout(
-      Rect.fromLTWH(subX, 0, colW, 292),
+      Rect.fromLTWH(subX, 0, colW, 262),
       radius: r,
       tier: _BlockTier.main,
     ),
   );
 
-  // Column C — meter block, tool dock, theme card.
-  // T623: the tile seam joins the phone's 6-unit rhythm.
+  // Column C — the six small cards tiled 2x3 into
+  // one block (each its own card and tap), the
+  // theme card under it.
   const tileGap = 6.0;
   final tileW = (colW - tileGap) / 2;
   const tileH = 52.0;
-  const rb = HomeRadius.blockLarge;
-  const rs = HomeRadius.seamLarge;
-  _PieceLayout tile(
-    BlockPiece piece,
-    double tx,
-    double ty,
-    (double, double, double, double) corners,
-  ) => _PieceLayout(
+  _PieceLayout tile(BlockPiece piece, int col, int row) => _PieceLayout(
     piece,
-    Rect.fromLTWH(tx, ty, tileW, tileH),
-    radius: rb,
+    Rect.fromLTWH(
+      cx + col * (tileW + tileGap),
+      row * (tileH + tileGap),
+      tileW,
+      tileH,
+    ),
+    radius: HomeRadius.blockLarge,
     knobH: knobH,
     kwCap: kwCap,
     tier: _BlockTier.sub,
-    corners: corners,
   );
-  pieces.add(tile(BlockPiece.todayTraffic, cx, 0, (rb, rs, rs, rs)));
-  pieces.add(
-    tile(BlockPiece.connections, cx + tileW + tileGap, 0, (rs, rb, rs, rs)),
-  );
-  pieces.add(tile(BlockPiece.memory, cx, tileH + tileGap, (rs, rs, rs, rb)));
-  pieces.add(
-    tile(BlockPiece.intranet, cx + tileW + tileGap, tileH + tileGap, (
-      rs,
-      rs,
-      rb,
-      rs,
-    )),
-  );
-  final dockTop = 2 * tileH + tileGap + rowGap;
-  pieces.add(
-    bare(
-      BlockPiece.unlock,
-      Rect.fromLTWH(cx, dockTop, colW, 44),
-      tier: _BlockTier.sub,
-    ),
-  );
-  dividers.add(_DividerLayout(cx + 18, cx + colW - 18, dockTop + 44));
-  pieces.add(
-    bare(
-      BlockPiece.toolbox,
-      Rect.fromLTWH(cx, dockTop + 45, colW, 44),
-      tier: _BlockTier.sub,
-    ),
-  );
-  shells.add(
-    _ShellLayout(
-      Rect.fromLTWH(cx, dockTop, colW, 89),
-      radius: r,
-      tier: _BlockTier.main,
-    ),
-  );
-  final zodTop = dockTop + 89 + rowGap;
+  pieces.add(tile(BlockPiece.todayTraffic, 0, 0));
+  pieces.add(tile(BlockPiece.connections, 1, 0));
+  pieces.add(tile(BlockPiece.memory, 0, 1));
+  pieces.add(tile(BlockPiece.intranet, 1, 1));
+  pieces.add(tile(BlockPiece.unlock, 0, 2));
+  pieces.add(tile(BlockPiece.toolbox, 1, 2));
+  final zodTop = 3 * tileH + 2 * tileGap + rowGap;
   final zodiacRect = Rect.fromLTWH(cx, zodTop, colW, 110);
   pieces.add(bare(BlockPiece.zodiac, zodiacRect, tier: _BlockTier.zodiac));
   shells.add(_ShellLayout(zodiacRect, radius: r, tier: _BlockTier.zodiac));
@@ -1645,24 +1586,21 @@ _PanelLayout _trioLayout(double gapScale) {
   );
 }
 
-/// The desktop layout (T649, user-approved sample
-/// 2026-12-11): one strict 7:5 two-column, three-row
-/// grid — the subscription card (7) beside the status
-/// card (5); the four data tiles in a row (7) beside
-/// the unlock/toolbox dock (5); the theme band full
-/// width. Left and right edges align on every row,
-/// the two cards of a row share one height, and the
-/// subscription still reads first. The design space
-/// keeps the wide kind's unit (2242 wide, so the
-/// desktop content sizes and the fit solver's
-/// smallest-text line carry over unchanged); the
-/// sample's proportions scale into it (row heights
-/// 589 / 284 / 515, gap 41 at the standard module
-/// gap, panel radius 48 — the sample's 274/132/240,
-/// 16 gap and 22 radius at its 1044-wide content).
-/// The subscription chain seats inside its card as
-/// before (subscription over the group row over the
-/// node row, the node row at the card's foot); the
+/// The desktop layout (2026-12-12 user ruling,
+/// superseding the T649 7:5 three-row grid): four
+/// equal blocks in a 2x2 grid — the subscription
+/// card, the status (start) card, the six small
+/// cards tiled 3x2 into one start-card-sized block
+/// (each still its own independent card and tap),
+/// and the theme card, every block exactly the
+/// start card's size. The design space keeps the
+/// wide kind's unit (2242 wide) and the start
+/// card's 589 height; the panel now stands
+/// 2 x 589 + gap tall. The subscription chain
+/// seats inside its card as before (subscription
+/// over the group row over the node row, the node
+/// row at the card's foot, the seat trimmed so
+/// its Spacer pool no longer reads as blank); the
 /// status hub seats hero over its control cabin.
 /// Reflow, never stretch: narrower or shorter
 /// surfaces fall to the duo/trio kinds by the same
@@ -1677,14 +1615,10 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   const kwCap = 124.0;
   const width = 2242.0;
   final gap = 41 * gapScale;
-  final leftW = (width - gap) * 7 / 12;
-  final rightW = width - gap - leftW;
-  final rightX = leftW + gap;
-  const row1H = 589.0;
-  const row2H = 284.0;
-  const row3H = 515.0;
-  final row2Y = row1H + gap;
-  final row3Y = row2Y + row2H + gap;
+  final blockW = (width - gap) / 2;
+  final rightX = blockW + gap;
+  const blockH = 589.0;
+  final row2Y = blockH + gap;
   final pieces = <_PieceLayout>[];
   final shells = <_ShellLayout>[];
   final dividers = <_DividerLayout>[];
@@ -1706,29 +1640,29 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   pieces.add(
     bare(
       BlockPiece.subscription,
-      Rect.fromLTWH(0, 0, leftW, 360),
+      Rect.fromLTWH(0, 0, blockW, 360),
       tier: _BlockTier.main,
     ),
   );
-  dividers.add(_DividerLayout(52, leftW - 52, 360));
+  dividers.add(_DividerLayout(52, blockW - 52, 360));
   pieces.add(
     bare(
       BlockPiece.group,
-      Rect.fromLTWH(0, 361, leftW, 103),
+      Rect.fromLTWH(0, 361, blockW, 106),
       tier: _BlockTier.sub,
     ),
   );
-  dividers.add(_DividerLayout(52, leftW - 52, 464));
+  dividers.add(_DividerLayout(52, blockW - 52, 467));
   pieces.add(
     bare(
       BlockPiece.nodeLine,
-      Rect.fromLTWH(0, 465, leftW, row1H - 465),
+      Rect.fromLTWH(0, 468, blockW, blockH - 468),
       tier: _BlockTier.main,
     ),
   );
   shells.add(
     _ShellLayout(
-      Rect.fromLTWH(0, 0, leftW, row1H),
+      Rect.fromLTWH(0, 0, blockW, blockH),
       radius: rPanel,
       tier: _BlockTier.main,
     ),
@@ -1736,15 +1670,15 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
 
   // Row 1, right — the status card: hero over the
   // control cabin (mode / VPN / system proxy), one
-  // shell, the same height as the subscription.
+  // shell, the same size as the subscription.
   pieces.add(
     bare(
       BlockPiece.hero,
-      Rect.fromLTWH(rightX, 0, rightW, 252),
+      Rect.fromLTWH(rightX, 0, blockW, 252),
       tier: _BlockTier.main,
     ),
   );
-  final cabinRect = Rect.fromLTWH(rightX + 36, 262, rightW - 72, 301);
+  final cabinRect = Rect.fromLTWH(rightX + 36, 262, blockW - 72, 301);
   shells.add(
     _ShellLayout(
       cabinRect,
@@ -1768,66 +1702,48 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   pieces.add(bare(BlockPiece.sysProxy, cabinRow(98), tier: _BlockTier.sub));
   shells.add(
     _ShellLayout(
-      Rect.fromLTWH(rightX, 0, rightW, row1H),
+      Rect.fromLTWH(rightX, 0, blockW, blockH),
       radius: rPanel,
       tier: _BlockTier.main,
     ),
   );
 
-  // Row 2, left — the four data tiles in one row,
-  // each its own module surface (the sample's
-  // separate tiles, not a joined 2x2 block).
+  // Row 2, left — the six small cards tiled 3x2
+  // into one start-card-sized block. Independent
+  // cards: every tile keeps its own surface, its
+  // own tap and the tile gap between neighbours —
+  // tiled together, never merged into one card.
   const tileGap = 24.0;
-  final tileW = (leftW - 3 * tileGap) / 4;
-  _PieceLayout tile(BlockPiece piece, int i) => _PieceLayout(
+  final tileW = (blockW - 2 * tileGap) / 3;
+  final tileH = (blockH - tileGap) / 2;
+  _PieceLayout tile(BlockPiece piece, int col, int row) => _PieceLayout(
     piece,
-    Rect.fromLTWH(i * (tileW + tileGap), row2Y, tileW, row2H),
+    Rect.fromLTWH(
+      col * (tileW + tileGap),
+      row2Y + row * (tileH + tileGap),
+      tileW,
+      tileH,
+    ),
     radius: rTile,
     knobH: knobH,
     kwCap: kwCap,
     tier: _BlockTier.sub,
   );
-  pieces.add(tile(BlockPiece.todayTraffic, 0));
-  pieces.add(tile(BlockPiece.connections, 1));
-  pieces.add(tile(BlockPiece.memory, 2));
-  pieces.add(tile(BlockPiece.intranet, 3));
+  pieces.add(tile(BlockPiece.todayTraffic, 0, 0));
+  pieces.add(tile(BlockPiece.connections, 1, 0));
+  pieces.add(tile(BlockPiece.memory, 2, 0));
+  pieces.add(tile(BlockPiece.intranet, 0, 1));
+  pieces.add(tile(BlockPiece.unlock, 1, 1));
+  pieces.add(tile(BlockPiece.toolbox, 2, 1));
 
-  // Row 2, right — the unlock / toolbox dock, the
-  // tiles' height.
-  pieces.add(
-    bare(
-      BlockPiece.unlock,
-      Rect.fromLTWH(rightX, row2Y, rightW, row2H / 2 - 0.5),
-      tier: _BlockTier.sub,
-    ),
-  );
-  dividers.add(
-    _DividerLayout(rightX + 44, rightX + rightW - 44, row2Y + row2H / 2),
-  );
-  pieces.add(
-    bare(
-      BlockPiece.toolbox,
-      Rect.fromLTWH(rightX, row2Y + row2H / 2 + 0.5, rightW, row2H / 2 - 0.5),
-      tier: _BlockTier.sub,
-    ),
-  );
-  shells.add(
-    _ShellLayout(
-      Rect.fromLTWH(rightX, row2Y, rightW, row2H),
-      radius: rPanel,
-      tier: _BlockTier.main,
-    ),
-  );
-
-  // Row 3 — the theme band, full width: name + date
-  // capsule + glaze, the enlarged ring, and the
-  // twelve-sign date table (see _zodiacBand).
-  final zodiacRect = Rect.fromLTWH(0, row3Y, width, row3H);
+  // Row 2, right — the theme card at the start
+  // card's size (see _zodiacBlock).
+  final zodiacRect = Rect.fromLTWH(rightX, row2Y, blockW, blockH);
   pieces.add(bare(BlockPiece.zodiac, zodiacRect, tier: _BlockTier.zodiac));
   shells.add(_ShellLayout(zodiacRect, radius: rPanel, tier: _BlockTier.zodiac));
 
   return _PanelLayout(
-    Size(width, row3Y + row3H),
+    Size(width, row2Y + blockH),
     pieces,
     shells: shells,
     dividers: dividers,
@@ -2074,9 +1990,8 @@ class _BlockPainter extends CustomPainter {
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = strokeW
-            ..color = const Color(
-              0xFFFFFFFF,
-            ).withValues(alpha: palette.strokeOp * 0.6),
+            ..color = const Color(0xFFFFFFFF)
+                .withValues(alpha: palette.strokeOp * 0.6),
         );
       } else {
         _paintSurface(canvas, shell.asPiece(), strokeW, rimW);
@@ -4003,9 +3918,7 @@ class _PieceContent extends StatelessWidget {
                     _fit(
                       data.durationText ?? '—',
                       27,
-                      data.durationText != null
-                          ? palette.valueColor
-                          : ink.aux,
+                      data.durationText != null ? palette.valueColor : ink.aux,
                       weight: FontWeight.w800,
                       figure: true,
                     ),
@@ -4249,6 +4162,38 @@ class _PieceContent extends StatelessWidget {
   /// for the unlock and toolbox rows in every tier
   /// (the v6 samples' tool dock).
   Widget _toolRow(IconData iconData, String label) {
+    // 2026-12-12: on the wide grid unlock/toolbox are
+    // independent small cards tiled with the data
+    // tiles — the desktop tile form (disc, label,
+    // chevron at the foot), not the dock row.
+    if (desktop && size.width < 500) {
+      return Padding(
+        padding: EdgeInsets.fromLTRB(u(40), u(34), u(40), u(30)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: u(99),
+              height: u(99),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: palette.valueColor.withValues(alpha: 0.15),
+              ),
+              child: Center(
+                child: ink.iconWidget(iconData, 44, palette.valueColor),
+              ),
+            ),
+            SizedBox(height: u(18)),
+            _fit(label, 36, ink.title, weight: FontWeight.w700),
+            const Spacer(),
+            Align(
+              alignment: Alignment.centerRight,
+              child: ink.iconWidget(Icons.chevron_right, 34, ink.off),
+            ),
+          ],
+        ),
+      );
+    }
     final disc = desktop ? 99.0 : HomeBodyMetrics.toolButtonPhone;
     // T608: on the phone the two tool entries are
     // tiles of the uniform grid (a narrow seat, under
@@ -4401,9 +4346,8 @@ class _PieceContent extends StatelessWidget {
     }
     return _net(
       Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 0,
-        ).copyWith(left: u(18), right: u(18)),
+        padding: const EdgeInsets.symmetric(horizontal: 0)
+            .copyWith(left: u(18), right: u(18)),
         child: Row(
           children: [
             Expanded(
@@ -5431,10 +5375,221 @@ extension _PieceContentBlocks on _PieceContent {
     );
   }
 
+  /// 2026-12-12: the theme card at the start card's
+  /// size (wide 1100x589, duo 357x262 design units).
+  /// 2026-12-12 user revision: no twelve-sign date
+  /// table — the freed space goes to a bigger star
+  /// disc. Info column (label, name, date capsule,
+  /// glaze) at the left, the enlarged ring (the
+  /// selector) filling the block height at the
+  /// right; ring taps keep their path.
+  Widget _zodiacBlock(BuildContext context) {
+    final locale = Localizations.localeOf(context);
+    final wide = kind == HomeLayoutKind.wide;
+    final pad = wide ? 48.0 : 18.0;
+    final labelSize = wide ? 26.0 : 11.0;
+    final nameSize = wide ? 56.0 : 26.0;
+    final capsuleSize = wide ? 26.0 : 13.0;
+    final glazeSize = wide ? 28.0 : 11.5;
+    final ringD = wide ? 493.0 : 196.0;
+    final orbD = wide ? 88.0 : 37.0;
+    final selD = wide ? 78.0 : 32.0;
+    final halo = wide ? 8.0 : 3.0;
+
+    final def = resolveZodiacTheme(data.activeZodiac);
+    final glaze = (locale.languageCode == 'zh' ? def.nameZh : def.nameEn)
+        .split('·')
+        .last
+        .trim();
+    final capsuleText = zodiacDateRangeLabel(
+      data.activeZodiac,
+      locale,
+    ).replaceAll(' - ', ' – ');
+    String shortDate(String id) {
+      final r = zodiacDateRanges[id]!;
+      return '${r.$1}.${r.$2}–${r.$3}.${r.$4}';
+    }
+
+    final info = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          data.zodiacLabel,
+          maxLines: 1,
+          softWrap: false,
+          style: ink.style(
+            labelSize,
+            ink.aux,
+            weight: FontWeight.w600,
+            letterSpacing: u(wide ? 6 : 2),
+          ),
+        ),
+        SizedBox(height: u(wide ? 10 : 4)),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: _fit(
+                zodiacGuardianSignName(data.activeZodiac, locale),
+                nameSize,
+                ink.title,
+                weight: FontWeight.w800,
+              ),
+            ),
+            SizedBox(width: u(wide ? 16 : 7)),
+            CustomPaint(
+              size: Size.square(u(nameSize * 1.35)),
+              painter: _ZodiacGlyphPainter(
+                signId: data.activeZodiac,
+                color: palette.valueColor,
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: u(wide ? 14 : 6)),
+        Container(
+          key: const Key('t649-zodiac-capsule'),
+          padding: EdgeInsets.symmetric(
+            horizontal: u(wide ? 24 : 11),
+            vertical: u(wide ? 9 : 4),
+          ),
+          decoration: BoxDecoration(
+            color: ink.aux.withValues(alpha: 0.16),
+            borderRadius: BorderRadius.circular(u(999)),
+          ),
+          child: _fit(
+            capsuleText,
+            capsuleSize,
+            ink.title,
+            weight: FontWeight.w700,
+            figure: true,
+          ),
+        ),
+        SizedBox(height: u(wide ? 14 : 6)),
+        _fit(glaze, glazeSize, ink.aux, weight: FontWeight.w500),
+      ],
+    );
+
+    final extent = math.max(orbD / 2, selD / 2 + halo);
+    final orbit = ringD / 2 - extent;
+    final ring = SizedBox(
+      width: u(ringD),
+      height: u(ringD),
+      child: Stack(
+        children: [
+          Positioned(
+            left: u(ringD / 2 - orbit),
+            top: u(ringD / 2 - orbit),
+            child: Container(
+              key: const Key('t607-zodiac-track'),
+              width: u(2 * orbit),
+              height: u(2 * orbit),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: ink.aux.withValues(alpha: 0.14),
+                  width: u(wide ? 2 : 1),
+                ),
+              ),
+            ),
+          ),
+          for (var i = 0; i < 12; i++)
+            Positioned(
+              left: u(
+                ringD / 2 +
+                    orbit * math.cos((-90 + 30 * i) * math.pi / 180) -
+                    orbD / 2,
+              ),
+              top: u(
+                ringD / 2 +
+                    orbit * math.sin((-90 + 30 * i) * math.pi / 180) -
+                    orbD / 2,
+              ),
+              child: _orb(
+                i,
+                cellD: orbD,
+                selD: selD,
+                halo: halo,
+                glyphD: orbD * 0.98,
+              ),
+            ),
+          Positioned.fill(
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CustomPaint(
+                    size: Size.square(u(wide ? 112 : 48)),
+                    painter: _ZodiacGlyphPainter(
+                      signId: data.activeZodiac,
+                      color: palette.valueColor,
+                    ),
+                  ),
+                  SizedBox(height: u(wide ? 8 : 2)),
+                  Text(
+                    shortDate(data.activeZodiac),
+                    maxLines: 1,
+                    softWrap: false,
+                    style: ink.style(
+                      wide ? 28 : 12,
+                      ink.aux,
+                      weight: FontWeight.w600,
+                      figure: true,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (wide) {
+      return Padding(
+        padding: EdgeInsets.all(u(pad)),
+        child: Row(
+          key: const Key('t605-zodiac-card'),
+          children: [
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: info,
+              ),
+            ),
+            SizedBox(width: u(32)),
+            ring,
+          ],
+        ),
+      );
+    }
+    return Padding(
+      padding: EdgeInsets.all(u(pad)),
+      child: Row(
+        key: const Key('t605-zodiac-card'),
+        children: [
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: info,
+            ),
+          ),
+          SizedBox(width: u(8)),
+          ring,
+        ],
+      ),
+    );
+  }
+
   Widget _zodiac(BuildContext context) {
-    // T649: wide and duo carry the three-segment
-    // band with the date table, trio the collapsed
-    // capsule form; the phone stack keeps its arc.
+    // 2026-12-12: wide and duo carry the theme card
+    // at the start card's size (block form), trio
+    // the collapsed capsule band; the phone stack
+    // keeps its arc.
+    if (kind == HomeLayoutKind.wide || kind == HomeLayoutKind.duo) {
+      return _zodiacBlock(context);
+    }
     if (kind != HomeLayoutKind.stack) return _zodiacBand(context);
     return _zodiacArc(context);
   }
@@ -5451,9 +5606,8 @@ extension _PieceContentBlocks on _PieceContent {
     double? maxWidth,
     int? maxLines,
   }) {
-    final effective = DefaultTextStyle.of(
-      context,
-    ).style.merge(ink.style(design, color, weight: weight));
+    final effective = DefaultTextStyle.of(context).style
+        .merge(ink.style(design, color, weight: weight));
     final painter = TextPainter(
       text: TextSpan(text: value, style: effective),
       textDirection: Directionality.of(context),
@@ -5731,9 +5885,7 @@ extension _PieceContentBlocks on _PieceContent {
             testing: data.wheelUpdating,
             builder: (held) => _HelmWheel(
               spinning: held,
-              size: u(
-                desktop ? 48 : 19,
-              ), // T605 v6: helm glyph inside its round button; T649 seats the desktop button at 64
+              size: u(desktop ? 48 : 19), // T605 v6: helm glyph inside its round button; T649 seats the desktop button at 64
               color: data.wheelEnabled
                   ? ink.icon
                   : ink.off.withValues(alpha: 0.5),
@@ -6008,7 +6160,9 @@ extension _PieceContentBlocks on _PieceContent {
               SizedBox(width: u(92)),
             ],
           ),
-          SizedBox(height: u((nameLines > 1 || data.fontScale > 1.05) ? 4 : 10)),
+          SizedBox(
+            height: u((nameLines > 1 || data.fontScale > 1.05) ? 4 : 10),
+          ),
           Text(
             data.subscriptionName,
             maxLines: nameLines,
@@ -6016,7 +6170,9 @@ extension _PieceContentBlocks on _PieceContent {
             overflow: TextOverflow.clip,
             style: ink.style(nameSize, ink.title, weight: FontWeight.w800),
           ),
-          SizedBox(height: u((nameLines > 1 || data.fontScale > 1.05) ? 8 : 18)),
+          SizedBox(
+            height: u((nameLines > 1 || data.fontScale > 1.05) ? 8 : 18),
+          ),
           if (hasUsage) ...[
             Row(
               crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -6067,10 +6223,14 @@ extension _PieceContentBlocks on _PieceContent {
               ],
             ),
             if (data.usageRemainingFraction != null) ...[
-              SizedBox(height: u((nameLines > 1 || data.fontScale > 1.05) ? 8 : 18)),
+              SizedBox(
+                height: u((nameLines > 1 || data.fontScale > 1.05) ? 8 : 18),
+              ),
               _usageBar(height: 13),
             ],
-            SizedBox(height: u((nameLines > 1 || data.fontScale > 1.05) ? 8 : 20)),
+            SizedBox(
+              height: u((nameLines > 1 || data.fontScale > 1.05) ? 8 : 20),
+            ),
           ],
           const Spacer(),
           Row(
@@ -6081,12 +6241,7 @@ extension _PieceContentBlocks on _PieceContent {
               const Spacer(),
               if (expiry != null) ...[
                 if (data.expiryLabel != null) ...[
-                  _fit(
-                    data.expiryLabel!,
-                    32,
-                    ink.aux,
-                    weight: FontWeight.w600,
-                  ),
+                  _fit(data.expiryLabel!, 32, ink.aux, weight: FontWeight.w600),
                   SizedBox(width: u(10)),
                 ],
                 Flexible(

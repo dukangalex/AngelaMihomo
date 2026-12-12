@@ -183,11 +183,15 @@ const _tiers = <_Tier>[
     kind: HomeLayoutKind.duo,
   ),
   (
+    // 2026-12-12: the equal-block 2x2 grid stands
+    // 1219 design units tall (was 1470), so a short
+    // 1280x600 window now keeps the wide grid with
+    // its smallest text above the 12px line.
     name: 'short-1280x600',
     window: Size(1280, 600),
     availWidth: 1072,
     heightBudget: 512,
-    kind: HomeLayoutKind.trio,
+    kind: HomeLayoutKind.wide,
   ),
   (
     name: 'tablet-1024x768',
@@ -391,24 +395,21 @@ void main() {
         expect(find.byKey(const Key('t649-usage-bar')), findsOneWidget);
         expect(find.byKey(const Key('t649-zodiac-capsule')), findsOneWidget);
 
-        if (tier.kind == HomeLayoutKind.trio) {
-          // Narrow collapse: the table is gone, the
-          // current capsule carries the date.
+        // 2026-12-12 user revision: no twelve-sign
+        // date table at any tier — the freed space
+        // goes to a bigger star disc; the capsule
+        // and the disc centre carry the current
+        // sign's date alone.
+        for (final (id, _) in kZodiacSigns) {
           expect(
-            find.byKey(const ValueKey('t649-zodiac-date-aries')),
+            find.byKey(ValueKey('t649-zodiac-date-$id')),
             findsNothing,
+            reason: id,
           );
-        } else {
-          // The full twelve-sign date table.
-          for (final (id, _) in kZodiacSigns) {
-            expect(
-              find.byKey(ValueKey('t649-zodiac-date-$id')),
-              findsOneWidget,
-              reason: id,
-            );
-          }
+        }
+        expect(find.text('10.24–11.21'), findsNothing);
+        if (tier.kind != HomeLayoutKind.trio) {
           expect(find.text('11.22–12.21'), findsWidgets);
-          expect(find.text('10.24–11.21'), findsOneWidget);
         }
 
         if (tier.kind == HomeLayoutKind.wide) {
