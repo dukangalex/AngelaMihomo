@@ -364,12 +364,11 @@ const _surfaces = <_Surface>[
     reserve: 84,
     availWidth: 1086,
     textScaler: 1.0,
-    // T649: the 7:5 grid stands 1470 design units
-    // tall; at a 720p height budget its smallest
-    // text would render under the 12px line, so the
-    // surface reflows to the trio instead of
-    // shrinking the grid.
-    kind: HomeLayoutKind.trio,
+    // 2026-12-12 equal blocks: the 2x2 grid stands
+    // 1219 design units tall (was 1470), so a 720p
+    // height budget keeps the wide grid with its
+    // smallest text above the 12px line.
+    kind: HomeLayoutKind.wide,
   ),
   _Surface(
     'desktop 1366x768',

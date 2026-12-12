@@ -228,18 +228,18 @@ const _benches = <_KindBench>[
   _KindBench(HomeLayoutKind.stack, Size(411, 863), [], 'VPN'),
   _KindBench(
     HomeLayoutKind.duo,
-    Size(764, 622),
+    Size(764, 536),
     [382],
     'VPN',
-    bandSplits: [300, 420],
+    bandSplits: [274],
   ),
-  _KindBench(HomeLayoutKind.trio, Size(1156, 333), [389, 767], 'VPN'),
+  _KindBench(HomeLayoutKind.trio, Size(1156, 290), [389, 767], 'VPN'),
   _KindBench(
     HomeLayoutKind.wide,
-    Size(2242, 1470),
-    [1284],
+    Size(2242, 1219),
+    [1121],
     '虚拟网卡',
-    bandSplits: [610, 934],
+    bandSplits: [630],
   ),
 ];
 
