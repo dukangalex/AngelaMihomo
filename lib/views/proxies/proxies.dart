@@ -152,7 +152,7 @@ class _ProxiesViewState extends ConsumerState<ProxiesView>
               onPressed: () {
                 showSheet(
                   context: context,
-                  props: SheetProps(isScrollControlled: true),
+                  props: proxiesSettingSheetProps,
                   builder: (_, type) {
                     return AdaptiveSheetScaffold(
                       type: type,
