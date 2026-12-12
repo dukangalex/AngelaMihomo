@@ -50,9 +50,9 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
     GeoItem(label: 'MRS', fileName: bundleMRSFileName, key: 'mrs'),
   ];
 
-  Future<void> _handleSyncAll() async {
+  Future<SyncActionState?> _handleSyncAll() async {
     final updatingKeysNotifier = ref.read(geoUpdatingKeysProvider.notifier);
-    if (updatingKeysNotifier.state.isNotEmpty) return;
+    if (updatingKeysNotifier.state.isNotEmpty) return null;
 
     // T647 M1: "sync all" now really is all — GeoSite/MMDB/ASN,
     // the MRS signed bundle, and the city database — and the
@@ -174,6 +174,7 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
         updatingKeysNotifier.state = {};
       }
     }
+    return errors.isEmpty ? SyncActionState.success : SyncActionState.failure;
   }
 
   Future<void> _handleResetAll() async {
@@ -255,10 +256,10 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
       return CommonScaffold(
         titleWidget: _buildTitle(),
         actions: [
-          IconButton(
-            onPressed: () => updateExternalProviders(ref, context),
+          SyncIconButton(
+            onPressed: () async =>
+                syncStateOfOutcome(await updateExternalProviders(ref, context)),
             tooltip: appLocalizations.update,
-            icon: const Icon(Icons.sync),
           ),
         ],
         body: const ProvidersBody(),
@@ -311,18 +312,8 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
                 onPressed: _handleResetAll,
                 tooltip: appLocalizations.reset,
               ),
-              IconButton(
-                icon: isUpdating
-                    ? const SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: SyncedLoading(
-                          size: 24,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      )
-                    : const Icon(Icons.sync),
-                onPressed: isUpdating ? null : _handleSyncAll,
+              SyncIconButton(
+                onPressed: _handleSyncAll,
                 tooltip: appLocalizations.syncAll,
               ),
             ],
@@ -378,6 +369,25 @@ class GeoDataListItem extends ConsumerStatefulWidget {
 
 class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
   GeoItem get geoItem => widget.geoItem;
+
+  /// Transient sync-chip result morph (2026-12-12).
+  SyncActionState _syncResult = SyncActionState.idle;
+  Timer? _syncResultTimer;
+
+  @override
+  void dispose() {
+    _syncResultTimer?.cancel();
+    super.dispose();
+  }
+
+  void _showSyncResult(SyncActionState state) {
+    if (!mounted) return;
+    _syncResultTimer?.cancel();
+    setState(() => _syncResult = state);
+    _syncResultTimer = Timer(const Duration(milliseconds: 1600), () {
+      if (mounted) setState(() => _syncResult = SyncActionState.idle);
+    });
+  }
 
   Future<void> _updateUrl(String url) async {
     final defaultValue = switch (geoItem.key) {
@@ -463,6 +473,9 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
     // T626/T647 M1: single-item GEO sync success is visible, and
     // a byte-identical download says "already up to date", not
     // "updated".
+    _showSyncResult(
+      outcome != null ? SyncActionState.success : SyncActionState.failure,
+    );
     if (outcome != null && mounted) {
       context.showNotifier(
         coreUpdateOutcomeOf(outcome) == CoreUpdateOutcome.unchanged
@@ -577,27 +590,12 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
                             ? null
                             : () => _updateUrl(url),
                       ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          isSyncing
-                              ? const SizedBox(
-                                  height: 30,
-                                  width: 30,
-                                  child: Padding(
-                                    padding: EdgeInsets.all(2),
-                                    child: SyncedLoading(
-                                      size: 26,
-                                      child: CircularProgressIndicator(),
-                                    ),
-                                  ),
-                                )
-                              : CommonChip(
-                                  avatar: const Icon(Icons.sync),
-                                  label: appLocalizations.sync,
-                                  onPressed: _handleUpdateGeoDataItem,
-                                ),
-                        ],
+                      SyncChip(
+                        label: appLocalizations.sync,
+                        state: isSyncing
+                            ? SyncActionState.running
+                            : _syncResult,
+                        onPressed: _handleUpdateGeoDataItem,
                       ),
                     ],
                   ),
@@ -887,7 +885,9 @@ class _CityDataListItemState extends ConsumerState<CityDataListItem> {
                       isSyncing && _syncPhase == ProgressDownloadPhase.idle;
                   if (_syncPhase == ProgressDownloadPhase.done) {
                     return CommonChip(
-                      avatar: const Icon(Icons.check),
+                      avatar: const SyncActionIcon(
+                        state: SyncActionState.success,
+                      ),
                       label: appLocalizations.geoDataUpdated,
                       onPressed: null,
                     );
@@ -896,14 +896,20 @@ class _CityDataListItemState extends ConsumerState<CityDataListItem> {
                       externallyDriven) {
                     final value = externallyDriven ? null : progress;
                     return CommonChip(
-                      avatar: SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          value: value,
-                        ),
-                      ),
+                      // Real download progress keeps its ring;
+                      // indeterminate runs rotate the sync glyph.
+                      avatar: value != null
+                          ? SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                value: value,
+                              ),
+                            )
+                          : const SyncActionIcon(
+                              state: SyncActionState.running,
+                            ),
                       label: value != null
                           ? '${(value * 100).round().clamp(0, 100)}%'
                           : appLocalizations.sync,
@@ -912,9 +918,9 @@ class _CityDataListItemState extends ConsumerState<CityDataListItem> {
                           : () => _syncCancelToken?.cancel('user'),
                     );
                   }
-                  return CommonChip(
-                    avatar: const Icon(Icons.sync),
+                  return SyncChip(
                     label: appLocalizations.sync,
+                    state: SyncActionState.idle,
                     onPressed: isSyncing ? null : _handleSync,
                   );
                 },

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -176,7 +177,9 @@ String providersUpdateOutcomeText(
   };
 }
 
-Future<void> updateExternalProviders(
+/// Returns the batch outcome (null when nothing ran) so sync
+/// buttons can morph to their true result (2026-12-12).
+Future<ProvidersUpdateOutcome?> updateExternalProviders(
   WidgetRef ref,
   BuildContext context, {
   String? type,
@@ -188,7 +191,7 @@ Future<void> updateExternalProviders(
 
   if (providers.isEmpty) {
     context.showNotifier(providersNoneToUpdateText(type));
-    return;
+    return null;
   }
 
   final appController = globalState.appController;
@@ -259,7 +262,15 @@ Future<void> updateExternalProviders(
       cancelable: false,
     );
   }
+  return outcome;
 }
+
+SyncActionState? syncStateOfOutcome(ProvidersUpdateOutcome? outcome) =>
+    outcome == null
+    ? null
+    : outcome.failureCount == 0
+    ? SyncActionState.success
+    : SyncActionState.failure;
 
 class ProvidersView extends ConsumerWidget {
   final SheetType type;
@@ -271,10 +282,10 @@ class ProvidersView extends ConsumerWidget {
     return RepaintBoundary(
       child: AdaptiveSheetScaffold(
         actions: [
-          IconButton(
-            onPressed: () => updateExternalProviders(ref, context),
+          SyncIconButton(
+            onPressed: () async =>
+                syncStateOfOutcome(await updateExternalProviders(ref, context)),
             tooltip: appLocalizations.update,
-            icon: const Icon(Icons.sync),
           ),
         ],
         type: type,
@@ -316,21 +327,24 @@ class _ProvidersBodyState extends ConsumerState<ProvidersBody> {
           ({
             String title,
             List<ExternalProvider> providers,
-            VoidCallback onSync,
+            Future<SyncActionState?> Function() onSync,
           })
         >[
           if (proxyProviders.isNotEmpty)
             (
               title: appLocalizations.proxyProviders,
               providers: proxyProviders,
-              onSync: () =>
-                  updateExternalProviders(ref, context, type: 'Proxy'),
+              onSync: () async => syncStateOfOutcome(
+                await updateExternalProviders(ref, context, type: 'Proxy'),
+              ),
             ),
           if (ruleProviders.isNotEmpty)
             (
               title: appLocalizations.ruleProviders,
               providers: ruleProviders,
-              onSync: () => updateExternalProviders(ref, context, type: 'Rule'),
+              onSync: () async => syncStateOfOutcome(
+                await updateExternalProviders(ref, context, type: 'Rule'),
+              ),
             ),
         ];
 
@@ -366,12 +380,10 @@ class _ProvidersBodyState extends ConsumerState<ProvidersBody> {
                                 )
                               : null,
                           actions: [
-                            IconButton(
+                            SyncIconButton(
                               onPressed: section.onSync,
                               tooltip: appLocalizations.update,
-                              icon: const Icon(Icons.sync),
                               iconSize: 20,
-                              splashRadius: 20,
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints(),
                             ),
@@ -440,10 +452,39 @@ Future<String> syncSingleProvider(
 
 const _ageArmorHeader = '-----BEGIN AGE ENCRYPTED FILE-----';
 
-class ProviderItem extends StatelessWidget {
+class ProviderItem extends StatefulWidget {
   final ExternalProvider provider;
 
   const ProviderItem({super.key, required this.provider});
+
+  @override
+  State<ProviderItem> createState() => _ProviderItemState();
+}
+
+class _ProviderItemState extends State<ProviderItem> {
+  ExternalProvider get provider => widget.provider;
+
+  /// Transient result morph for the sync chip (2026-12-12):
+  /// success check / failure mark on the true outcome, then
+  /// back to idle. Running comes from provider.isUpdating, so
+  /// externally started syncs rotate too.
+  SyncActionState _result = SyncActionState.idle;
+  Timer? _resultTimer;
+
+  @override
+  void dispose() {
+    _resultTimer?.cancel();
+    super.dispose();
+  }
+
+  void _showResult(SyncActionState state) {
+    if (!mounted) return;
+    _resultTimer?.cancel();
+    setState(() => _result = state);
+    _resultTimer = Timer(const Duration(milliseconds: 1600), () {
+      if (mounted) setState(() => _result = SyncActionState.idle);
+    });
+  }
 
   Future<void> _handleUpdateProvider(BuildContext context) async {
     final appController = globalState.appController;
@@ -473,6 +514,7 @@ class ProviderItem extends StatelessWidget {
     globalState.appController.updateGroupsDebounce();
     // T628: rule updates take effect in the core directly;
     // see updateExternalProviders. No re-apply.
+    _showResult(ok != null ? SyncActionState.success : SyncActionState.failure);
     if (ok != null && context.mounted) {
       context.showNotifier(
         ok == providerUpdateUnchanged
@@ -657,23 +699,11 @@ class ProviderItem extends StatelessWidget {
                 label: appLocalizations.view,
                 onPressed: () => _handleViewProviderContent(context),
               ),
-              provider.isUpdating
-                  ? SizedBox(
-                      height: 30,
-                      width: 30,
-                      child: const Padding(
-                        padding: EdgeInsets.all(2),
-                        child: SyncedLoading(
-                          size: 26,
-                          child: CircularProgressIndicator(),
-                        ),
-                      ),
-                    )
-                  : CommonChip(
-                      avatar: const Icon(Icons.sync),
-                      label: appLocalizations.sync,
-                      onPressed: () => _handleUpdateProvider(context),
-                    ),
+              SyncChip(
+                label: appLocalizations.sync,
+                state: provider.isUpdating ? SyncActionState.running : _result,
+                onPressed: () => _handleUpdateProvider(context),
+              ),
             ],
           ),
           const SizedBox(height: 4),
