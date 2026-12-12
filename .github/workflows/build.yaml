@@ -345,7 +345,7 @@ jobs:
             tasks.register('warmReleaseClasspaths') {
               doLast {
                 configurations.findAll {
-                  it.canBeResolved && it.name.toLowerCase().contains('release') && it.name.endsWith('RuntimeClasspath')
+                  it.canBeResolved && it.name == 'releaseRuntimeClasspath'
                 }.each { it.files }
               }
             }
