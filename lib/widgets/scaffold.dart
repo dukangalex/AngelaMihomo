@@ -201,7 +201,16 @@ class CommonScaffoldState extends State<CommonScaffold> {
         tooltip: appLocalizations.back,
       );
     }
-    return widget.leading;
+    if (widget.leading != null) return widget.leading;
+    // T651: explicit back button on pushed pages; the AppBar-implied
+    // BackButton was click-dead on desktop settings subpages while
+    // explicit IconButtons worked. maybePop keeps PopScope guards.
+    if (ModalRoute.of(context)?.canPop ?? false) {
+      return BackButton(
+        onPressed: () => Navigator.of(context).maybePop(),
+      );
+    }
+    return null;
   }
 
   Widget _buildTitle(AppBarSearchState? startState) {

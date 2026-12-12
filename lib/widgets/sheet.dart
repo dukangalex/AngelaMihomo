@@ -205,8 +205,21 @@ class AdaptiveSheetScaffold extends StatelessWidget {
     // color is null, so the route's single layer is the one
     // and only sheet ground now.
     final backgroundColor = null;
+    // T651: the implied BackButton on action-bearing side sheets /
+    // pushed pages was unresponsive to clicks on desktop while every
+    // explicit IconButton beside it worked. Supply an explicit
+    // leading button (same maybePop semantics, so PopScope discard
+    // guards still run) instead of relying on the implied one.
+    final showBack =
+        type == SheetType.page ||
+        (sideSheet && actions.isNotEmpty);
     final appBar = AppBar(
-      automaticallyImplyLeading: actions.isEmpty && sideSheet ? false : true,
+      automaticallyImplyLeading: false,
+      leading: showBack
+          ? BackButton(
+              onPressed: () => Navigator.of(context).maybePop(),
+            )
+          : null,
       backgroundColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
