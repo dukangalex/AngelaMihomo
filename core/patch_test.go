@@ -2255,3 +2255,124 @@ func TestApplyPatchHugeRuleSet(t *testing.T) {
 		t.Errorf("MATCH not last: %q", rules[len(rules)-1])
 	}
 }
+
+// ---------------------------------------------------------------------
+// DNS dual-stack: domestic bootstrap/policy slots carry v4+v6 DoH
+// endpoints tagged DIRECT, remote nameserver v6 literals get the
+// proxy tag, and profile-authored v6 domestic resolvers are
+// recognised as domestic (never sanitised away or retagged).
+// ---------------------------------------------------------------------
+
+var dnsDualDomesticWant = []string{
+	"https://223.5.5.5/dns-query#DIRECT",
+	"https://1.12.12.12/dns-query#DIRECT",
+	"https://[2400:3200::1]/dns-query#DIRECT",
+	"https://[2402:4e00::]/dns-query#DIRECT",
+}
+
+func TestDnsServerHostIPv6Literal(t *testing.T) {
+	for server, want := range map[string]string{
+		"https://[2400:3200::1]/dns-query#DIRECT": "2400:3200::1",
+		"https://[2402:4e00::]:8443/dns-query":    "2402:4e00::",
+		"[2400:3200:baba::1]":                     "2400:3200:baba::1",
+		"tls://[2402:4e00:1::]#DIRECT":            "2402:4e00:1::",
+	} {
+		if got := dnsServerHost(server); got != want {
+			t.Errorf("dnsServerHost(%q) = %q, want %q", server, got, want)
+		}
+		if !dnsDomesticHosts[want] {
+			t.Errorf("dnsDomesticHosts missing v6 domestic host %q", want)
+		}
+	}
+}
+
+func TestDnsDualStackPosture(t *testing.T) {
+	raw := parsePatchProfile(t, `
+proxies:
+  - {name: NodeA, type: ss, server: node.example.com, port: 8388, cipher: aes-256-gcm, password: x}
+proxy-groups:
+  - {name: Main, type: select, proxies: [NodeA]}
+dns:
+  enable: true
+  enhanced-mode: fake-ip
+  nameserver:
+    - https://cloudflare-dns.com/dns-query
+    - https://[2606:4700:4700::1111]/dns-query
+    - https://[2001:4860:4860::8888]/dns-query#DIRECT
+  nameserver-policy:
+    geosite:cn:
+      - https://223.5.5.5/dns-query#DIRECT
+      - https://[2400:3200::1]/dns-query#DIRECT
+      - https://[2402:4e00::]/dns-query#DIRECT
+  direct-nameserver:
+    - https://[2400:3200:baba::1]/dns-query#DIRECT
+    - https://[2402:4e00:1::]/dns-query#DIRECT
+  default-nameserver: []
+  proxy-server-nameserver: []
+rules:
+  - MATCH,Main
+`)
+	if _, err := applyPatch(raw, patchParams(t, `{}`)); err != nil {
+		t.Fatal(err)
+	}
+	dns := raw.DNS
+	// Non-China slot: named and v6-literal remotes alike ride
+	// the proxy tag; an authored #DIRECT on a v6 remote is
+	// retagged, never left direct.
+	wantNameserver := []string{
+		"https://cloudflare-dns.com/dns-query#Main",
+		"https://[2606:4700:4700::1111]/dns-query#Main",
+		"https://[2001:4860:4860::8888]/dns-query#Main",
+	}
+	if !reflect.DeepEqual(dns.NameServer, wantNameserver) {
+		t.Errorf("nameserver = %v, want %v", dns.NameServer, wantNameserver)
+	}
+	// Empty bootstrap slots fill with the dual-stack domestic
+	// list (bootstrap exception stays DIRECT on both stacks).
+	if !reflect.DeepEqual(dns.DefaultNameserver, dnsDualDomesticWant) {
+		t.Errorf("default-nameserver = %v, want %v", dns.DefaultNameserver, dnsDualDomesticWant)
+	}
+	if !reflect.DeepEqual(dns.ProxyServerNameserver, dnsDualDomesticWant) {
+		t.Errorf("proxy-server-nameserver = %v, want %v", dns.ProxyServerNameserver, dnsDualDomesticWant)
+	}
+	// China policy keeps its v6 domestic entries #DIRECT.
+	if got := dnsPolicyValue(t, dns.NameServerPolicy, "geosite:cn"); got !=
+		"https://223.5.5.5/dns-query#DIRECT,https://[2400:3200::1]/dns-query#DIRECT,https://[2402:4e00::]/dns-query#DIRECT" {
+		t.Errorf("geosite:cn policy = %q", got)
+	}
+	// Profile-authored v6 domestic direct-nameserver entries
+	// are recognised and kept, not sanitised to defaults.
+	wantDirect := []string{
+		"https://[2400:3200:baba::1]/dns-query#DIRECT",
+		"https://[2402:4e00:1::]/dns-query#DIRECT",
+	}
+	if !reflect.DeepEqual(dns.DirectNameServer, wantDirect) {
+		t.Errorf("direct-nameserver = %v, want %v", dns.DirectNameServer, wantDirect)
+	}
+}
+
+func TestDnsCnPolicyFallbackDualStack(t *testing.T) {
+	// No China policy and no harvestable domestic nameserver:
+	// ensureCnNameserverPolicy fills geosite:cn with the full
+	// dual-stack domestic list.
+	raw := parsePatchProfile(t, `
+proxies:
+  - {name: NodeA, type: ss, server: node.example.com, port: 8388, cipher: aes-256-gcm, password: x}
+proxy-groups:
+  - {name: Main, type: select, proxies: [NodeA]}
+dns:
+  enable: true
+  enhanced-mode: fake-ip
+  nameserver:
+    - https://[2606:4700:4700::1111]/dns-query
+rules:
+  - MATCH,Main
+`)
+	if _, err := applyPatch(raw, patchParams(t, `{}`)); err != nil {
+		t.Fatal(err)
+	}
+	if got := dnsPolicyValue(t, raw.DNS.NameServerPolicy, "geosite:cn"); got !=
+		strings.Join(dnsDualDomesticWant, ",") {
+		t.Errorf("geosite:cn fallback = %q, want %q", got, strings.Join(dnsDualDomesticWant, ","))
+	}
+}

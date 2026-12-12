@@ -566,14 +566,18 @@ abstract class Dns with _$Dns {
     // (T232) made the posture enforcement a fake action — the
     // kernel's system client ignores the #proxy tag, so every
     // non-China name resolved on the local network. Bootstrap
-    // slots use IP-hosted domestic DoH (the named cold-start
-    // exception), the nameserver slot uses proxied DoH (the Go
-    // patch layer tags it with the profile's proxy group), and
+    // slots use IP-hosted domestic DoH, dual-stack v4+v6 (the
+    // named cold-start exception), the nameserver slot uses
+    // proxied DoH with v6 literals alongside the named hosts
+    // (the Go patch layer tags it with the profile's proxy
+    // group), and
     // only China/private/tailnet policy entries keep the system
     // resolver.
     @Default([
       'https://223.5.5.5/dns-query#DIRECT',
       'https://1.12.12.12/dns-query#DIRECT',
+      'https://[2400:3200::1]/dns-query#DIRECT',
+      'https://[2402:4e00::]/dns-query#DIRECT',
     ])
     @JsonKey(name: 'default-nameserver')
     List<String> defaultNameserver,
@@ -607,8 +611,18 @@ abstract class Dns with _$Dns {
     @JsonKey(name: 'fake-ip-filter')
     List<String> fakeIpFilter,
     @Default(1) @JsonKey(name: 'fake-ip-ttl') int fakeIpTtl,
+    // Dual-stack domestic list for China names. The policy map
+    // stays Map<String, String> (the settings UI edits string
+    // values and stored JSON carries strings); multiple servers
+    // ride in one comma-joined value, which state.dart splits
+    // back into a list for the kernel
+    // (splitByMultipleSeparators) — the existing convention.
     @Default({
-      'geosite:cn': 'https://223.5.5.5/dns-query#DIRECT',
+      'geosite:cn':
+          'https://223.5.5.5/dns-query#DIRECT,'
+          'https://1.12.12.12/dns-query#DIRECT,'
+          'https://[2400:3200::1]/dns-query#DIRECT,'
+          'https://[2402:4e00::]/dns-query#DIRECT',
       'geosite:private': 'system',
       // T633: *.ts.net only exists inside the user's tailnet; the
       // system resolver is where MagicDNS registers.
@@ -619,18 +633,24 @@ abstract class Dns with _$Dns {
     @Default([
       'https://cloudflare-dns.com/dns-query',
       'https://dns.google/dns-query',
+      'https://[2606:4700:4700::1111]/dns-query',
+      'https://[2001:4860:4860::8888]/dns-query',
     ])
     List<String> nameserver,
     @Default([]) List<String> fallback,
     @Default([
       'https://223.5.5.5/dns-query#DIRECT',
       'https://1.12.12.12/dns-query#DIRECT',
+      'https://[2400:3200::1]/dns-query#DIRECT',
+      'https://[2402:4e00::]/dns-query#DIRECT',
     ])
     @JsonKey(name: 'proxy-server-nameserver')
     List<String> proxyServerNameserver,
     @Default([
       'https://223.5.5.5/dns-query#DIRECT',
       'https://1.12.12.12/dns-query#DIRECT',
+      'https://[2400:3200::1]/dns-query#DIRECT',
+      'https://[2402:4e00::]/dns-query#DIRECT',
     ])
     @JsonKey(name: 'direct-nameserver')
     List<String> directNameserver,
@@ -649,7 +669,11 @@ abstract class Dns with _$Dns {
 
   factory Dns.safeDnsFromJson(Map<String, Object?> json) {
     try {
-      return Dns.fromJson(_migrateFactorySystemDns(_migrateBettboxRuleSets(json)));
+      return Dns.fromJson(
+        _migrateFactoryV4Dns(
+          _migrateFactorySystemDns(_migrateBettboxRuleSets(json)),
+        ),
+      );
     } catch (_) {
       return const Dns();
     }
@@ -689,8 +713,7 @@ Map<String, Object?> _migrateBettboxRuleSets(Map<String, Object?> json) {
     ...json,
     if (migrateFilter)
       'fake-ip-filter': {
-        for (final item in filter)
-          _bettboxFakeIpFilterToGeoSite[item] ?? item,
+        for (final item in filter) _bettboxFakeIpFilterToGeoSite[item] ?? item,
       }.toList(),
     if (migratePolicy)
       'nameserver-policy': <String, Object?>{
@@ -720,6 +743,54 @@ Map<String, Object?> _migrateFactorySystemDns(Map<String, Object?> json) {
   if (!isSystemList(json['default-nameserver']) ||
       !isSystemList(json['nameserver']) ||
       !isSystemList(json['proxy-server-nameserver']) ||
+      !factoryPolicy) {
+    return json;
+  }
+  const factory = Dns();
+  return {
+    ...json,
+    'default-nameserver': factory.defaultNameserver,
+    'nameserver': factory.nameserver,
+    'proxy-server-nameserver': factory.proxyServerNameserver,
+    'direct-nameserver': factory.directNameserver,
+    'nameserver-policy': factory.nameserverPolicy,
+  };
+}
+
+// Stored settings that still carry the previous IPv4-only
+// factory fingerprint (domestic slots at the two v4 DoH
+// endpoints, nameserver at the two named proxied hosts, cn
+// policy at the single v4 endpoint) are migrated to the
+// dual-stack factory lists. Same exact-match discipline as
+// _migrateFactorySystemDns: every slot must sit at its old
+// factory value (or be absent, where the new default fills
+// in anyway), so any user-customised slot keeps the whole
+// stored DNS untouched.
+Map<String, Object?> _migrateFactoryV4Dns(Map<String, Object?> json) {
+  bool isOldDomesticList(Object? value) =>
+      value == null ||
+      (value is List &&
+          value.length == 2 &&
+          value[0] == 'https://223.5.5.5/dns-query#DIRECT' &&
+          value[1] == 'https://1.12.12.12/dns-query#DIRECT');
+  final nameserver = json['nameserver'];
+  final oldNameserver =
+      nameserver == null ||
+      (nameserver is List &&
+          nameserver.length == 2 &&
+          nameserver[0] == 'https://cloudflare-dns.com/dns-query' &&
+          nameserver[1] == 'https://dns.google/dns-query');
+  final policy = json['nameserver-policy'];
+  final factoryPolicy =
+      policy is Map &&
+      policy.length == 3 &&
+      policy['geosite:cn'] == 'https://223.5.5.5/dns-query#DIRECT' &&
+      policy['geosite:private'] == 'system' &&
+      policy['+.ts.net'] == 'system';
+  if (!isOldDomesticList(json['default-nameserver']) ||
+      !isOldDomesticList(json['proxy-server-nameserver']) ||
+      !isOldDomesticList(json['direct-nameserver']) ||
+      !oldNameserver ||
       !factoryPolicy) {
     return json;
   }
