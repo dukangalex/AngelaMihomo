@@ -152,7 +152,7 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
     super.dispose();
   }
 
-  Future<void> _handleDelScript(String label) async {
+  Future<void> _handleDelScript(Script script) async {
     final res = await globalState.showMessage(
       message: TextSpan(
         text: appLocalizations.deleteTip(appLocalizations.script),
@@ -161,14 +161,11 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
     if (res != true) {
       return;
     }
-    final id = ref
-        .read(scriptStateProvider)
-        .scripts
-        .where((script) => script.label == label)
-        .firstOrNull
-        ?.id;
-    ref.read(scriptStateProvider.notifier).del(label);
-    if (id == null) return;
+    // Delete by id, not label: labels are display text and an
+    // unnamed/duplicate entry must still be removable (fix6
+    // item 9 left an unnamed script undeletable from the GUI).
+    final id = script.id;
+    ref.read(scriptStateProvider.notifier).delById(id);
     final profiles = ref.read(profilesProvider.notifier);
     for (final profile in ref.read(profilesProvider)) {
       if (profile.scriptId != id) continue;
@@ -515,6 +512,8 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
                   elevated: false,
                   radius: 16,
                   type: CommonCardType.filled,
+                  onPressed: () => _handleToEditor(script: script),
+                  onLongPress: () => _handleDelScript(script),
                   child: Container(
                     constraints: BoxConstraints(minHeight: hasTags ? 68 : 60),
                     padding: const EdgeInsets.symmetric(
@@ -571,14 +570,25 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
                             ],
                           ),
                         ),
+                        IconButton(
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(
+                            minWidth: 40,
+                            minHeight: 40,
+                          ),
+                          onPressed: () => _handleDelScript(script),
+                          tooltip: appLocalizations.delete,
+                          icon: const Icon(Icons.delete_outline, size: 20),
+                        ),
                         CommonPopupBox(
                           targetBuilder: (open) {
                             return IconButton(
                               visualDensity: VisualDensity.compact,
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints(
-                                minWidth: 32,
-                                minHeight: 32,
+                                minWidth: 40,
+                                minHeight: 40,
                               ),
                               onPressed: () {
                                 open();
@@ -623,7 +633,7 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
                                 icon: Icons.delete,
                                 label: appLocalizations.delete,
                                 onPressed: () {
-                                  _handleDelScript(script.label);
+                                  _handleDelScript(script);
                                 },
                               ),
                             ],

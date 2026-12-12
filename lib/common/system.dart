@@ -1004,7 +1004,10 @@ class Windows {
     return false;
   }
 
-  Future<bool> registerTask(String appName) async {
+  Future<bool> registerTask(
+    String appName, {
+    bool allowElevation = true,
+  }) async {
     final executablePath = Platform.resolvedExecutable;
     final workingDirectory = dirname(executablePath);
 
@@ -1015,8 +1018,9 @@ class Windows {
     );
     final taskPath = join(await appPath.tempPath, 'task.xml');
     await File(taskPath).create(recursive: true);
-    await File(taskPath)
-        .writeAsBytes(taskXml.encodeUtf16LeWithBom, flush: true);
+    await File(
+      taskPath,
+    ).writeAsBytes(taskXml.encodeUtf16LeWithBom, flush: true);
 
     // The task belongs to the interactive user, so an unelevated
     // schtasks often succeeds. Try that first: a background
@@ -1037,6 +1041,18 @@ class Windows {
       }
     } catch (_) {}
 
+    if (!allowElevation) {
+      // Startup reconcile must never pop a UAC prompt the user
+      // did not ask for (locked screen denies it silently and
+      // the stale definition survives anyway). The caller
+      // surfaces the unhealed state honestly instead; an
+      // explicit toggle or the elevated installer repairs it.
+      commonPrint.warn(
+        'registerTask: task "$appName" could not be re-registered '
+        'unelevated; leaving definition unchanged',
+      );
+      return false;
+    }
     final launched = runas(
       'schtasks',
       buildRegisterTaskCommandLine(taskName: appName, taskXmlPath: taskPath),
@@ -1060,7 +1076,10 @@ class Windows {
     return current;
   }
 
-  Future<bool> unregisterTask(String appName) async {
+  Future<bool> unregisterTask(
+    String appName, {
+    bool allowElevation = true,
+  }) async {
     try {
       final direct = await Process.run('schtasks', [
         '/Delete',
@@ -1074,6 +1093,7 @@ class Windows {
       }
     } catch (_) {}
 
+    if (!allowElevation) return false;
     final launched = runas(
       'schtasks',
       buildDeleteTaskCommandLine(taskName: appName),

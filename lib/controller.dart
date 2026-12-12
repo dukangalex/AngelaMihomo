@@ -3255,10 +3255,20 @@ class AppController {
     await updateGroups();
     unawaited(checkManagedScriptVersionUpgrade());
 
-    autoLaunch?.updateStatus(
-      _ref.read(appSettingProvider).autoLaunch,
-      reconcile: true,
-    );
+    unawaited(() async {
+      final desired = _ref.read(appSettingProvider).autoLaunch;
+      final ok =
+          await autoLaunch?.updateStatus(desired, reconcile: true) ?? true;
+      if (!ok && desired) {
+        // fix6 item 7: the stored preference stays on, but a
+        // stale task definition that could not heal unelevated
+        // must not read as working auto-launch.
+        globalState.showNotifier(
+          appLocalizations.autoLaunchStaleFailed,
+          kind: ToastKind.error,
+        );
+      }
+    }());
     Future.delayed(const Duration(seconds: 5), () {
       autoUpdateProfiles();
     });

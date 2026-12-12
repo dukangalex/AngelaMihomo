@@ -333,6 +333,16 @@ class ScriptState extends _$ScriptState with AutoDisposeNotifierMixin {
     state = state.copyWith(scripts: list);
   }
 
+  /// fix6 item 9: delete by stable id so unnamed or
+  /// duplicate-labelled entries are always removable.
+  void delById(String id) {
+    final list = List<Script>.from(state.scripts);
+    final index = list.indexWhere((item) => item.id == id);
+    if (index == -1) return;
+    unawaited(list.removeAt(index).deleteContent());
+    state = state.copyWith(scripts: list);
+  }
+
   bool isExits(String label) {
     return state.scripts.indexWhere((item) => item.label == label) != -1;
   }
