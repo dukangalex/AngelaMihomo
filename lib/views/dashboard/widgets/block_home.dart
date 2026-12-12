@@ -4159,7 +4159,7 @@ class _PieceContent extends StatelessWidget {
     final narrow = size.width < 250;
     return _net(
       Padding(
-        padding: EdgeInsets.symmetric(horizontal: u(narrow ? 10 : 18)),
+        padding: EdgeInsets.symmetric(horizontal: u(narrow ? 8 : 18)),
         child: Row(
           children: [
             Expanded(
@@ -4170,10 +4170,8 @@ class _PieceContent extends StatelessWidget {
                 weight: FontWeight.w700,
               ),
             ),
-            if (!narrow) ...[
-              _stateWord(data.tunOn, 13),
-              SizedBox(width: u(7)),
-            ],
+            _stateWord(data.tunOn, narrow ? 12 : 13),
+            SizedBox(width: u(narrow ? 5 : 7)),
             _BlockSwitch(
               on: data.tunOn,
               width: u(HomeBodyMetrics.switchWidthPhone),
@@ -4221,7 +4219,7 @@ class _PieceContent extends StatelessWidget {
     final narrow = size.width < 250;
     return _net(
       Padding(
-        padding: EdgeInsets.symmetric(horizontal: u(narrow ? 10 : 18)),
+        padding: EdgeInsets.symmetric(horizontal: u(narrow ? 8 : 18)),
         child: Row(
           children: [
             Expanded(
@@ -4232,10 +4230,8 @@ class _PieceContent extends StatelessWidget {
                 weight: FontWeight.w700,
               ),
             ),
-            if (!narrow) ...[
-              _stateWord(data.sysProxyOn, 13),
-              SizedBox(width: u(7)),
-            ],
+            _stateWord(data.sysProxyOn, narrow ? 12 : 13),
+            SizedBox(width: u(narrow ? 5 : 7)),
             _BlockSwitch(
               on: data.sysProxyOn,
               width: u(HomeBodyMetrics.switchWidthPhone),
@@ -4318,15 +4314,18 @@ class _PieceContent extends StatelessWidget {
   Widget _modeRow() {
     final seg = data.modeSegments;
     if (seg.length != 3) {
+      final narrow = !desktop && size.width < 250;
       return _net(
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: u(desktop ? 44 : 18)),
+          padding: EdgeInsets.symmetric(
+            horizontal: u(desktop ? 44 : (narrow ? 8 : 18)),
+          ),
           child: Row(
             children: [
               Expanded(
                 child: _fit(
                   data.modeLabel,
-                  desktop ? 46 : 20,
+                  desktop ? 46 : (narrow ? 16 : 20),
                   ink.title,
                   weight: FontWeight.w700,
                 ),
