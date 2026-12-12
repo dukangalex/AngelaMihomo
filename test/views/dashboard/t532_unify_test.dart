@@ -363,17 +363,16 @@ void main() {
     // block's bottom edge (560 → 552).
     final conn = await _showThrough(
       tester,
-      designY: 177,
-      fromX: 300,
+      designY: 408,
+      fromX: 260,
       toX: 380,
       brightness: Brightness.dark,
     );
     expect(
       conn,
-      // Group row: sub tier over main shell, double
-      // composite reads lower, still translucent.
-      inInclusiveRange(0.06, 0.20),
-      reason: 'group sub tier show-through $conn',
+      // Cabin inset (sub tier) bottom band.
+      inInclusiveRange(0.20, 0.34),
+      reason: 'cabin sub tier show-through $conn',
     );
     // Zodiac tier (zodiac block surface). T549 B1: the
     // old scan band (designY 445) now crosses the
