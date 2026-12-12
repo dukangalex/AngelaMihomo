@@ -129,6 +129,8 @@ BlockHomeData _fixture(
     durationText: '02:17:23',
     powerHint: '长按重启核心',
     modeLabel: '规则',
+    modeSegments: const ['规则', '全局', '直连'],
+    modeIndex: 0,
     tunLabel: '虚拟网卡',
     tunCompactLabel: 'VPN',
     tunOn: tunOn,
