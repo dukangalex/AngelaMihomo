@@ -165,4 +165,7 @@ void showSystemProxySheet(BuildContext context) {
 /// hero's control row carries those switches now, on the same
 /// provider paths, and the sheets above remain their settings
 /// destination (the hero's switch labels open them). The mode
-/// sheet above is likewise the hero mode pill's destination.
+/// sheet above keeps the mode descriptions: since 2026-12-12
+/// the hero capsule's segments select directly, and the sheet
+/// opens from the row outside the capsule, a segment
+/// long-press, or tapping the already-selected segment.

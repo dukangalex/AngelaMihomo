@@ -1596,6 +1596,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeFollowDefault": MessageLookupByLibrary.simpleMessage("Default"),
     "homeFontScale": MessageLookupByLibrary.simpleMessage("Text Size"),
     "homeGroupLabel": MessageLookupByLibrary.simpleMessage("Node"),
+    "homeModeLabel": MessageLookupByLibrary.simpleMessage("Running Mode"),
     "homeIntranetFootnote": MessageLookupByLibrary.simpleMessage("Half-masked"),
     "homeLabelColor": MessageLookupByLibrary.simpleMessage("Text Color"),
     "homeLayoutSettings": MessageLookupByLibrary.simpleMessage(

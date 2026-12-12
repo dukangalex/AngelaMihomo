@@ -1727,6 +1727,7 @@
   "homeSubscriptionLabel": "當前訂閱",
   "homeDurationLabel": "連接時長",
   "homeGroupLabel": "節點選擇",
+  "homeModeLabel": "運行模式",
   "homeZodiacLabel": "主題",
   "homePowerHint": "長按重啟核心",
   "homeSwitchOn": "開",

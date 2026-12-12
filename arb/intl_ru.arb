@@ -1727,6 +1727,7 @@
   "homeSubscriptionLabel": "Текущая подписка",
   "homeDurationLabel": "Время работы",
   "homeGroupLabel": "Выбор узла",
+  "homeModeLabel": "Режим работы",
   "homeZodiacLabel": "Тема",
   "homePowerHint": "Долгое нажатие — перезапуск ядра",
   "homeSwitchOn": "Вкл",
