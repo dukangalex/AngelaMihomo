@@ -108,7 +108,7 @@ BlockHomeData _data() {
     totalLabel: '总量',
     totalValue: '1024.00 GB',
     expiryLabel: '到期',
-    expiryValue: '2028-06-30 (568 天)',
+    expiryValue: '2028-06-30',
     usedLabel: '已用',
     usedValue: '211.50 GB (20.7%)',
     remainingText: '剩余 812.50 GB (79.3%)',
@@ -392,7 +392,7 @@ void main() {
           tester.widget<Text>(find.text(text).first).style!.fontSize!;
       final remSize = effSize('812.50 GB');
       final totSize = effSize('1024.00 GB');
-      final dateSize = effSize('2028-06-30 (568 天)');
+      final dateSize = effSize('2028-06-30');
       // ignore: avoid_print
       print(
         'bundle stat sizes $tag: remaining=$remSize '
@@ -403,7 +403,7 @@ void main() {
       for (final (label, value) in [
         ('剩余', '812.50 GB'),
         ('总量', '1024.00 GB'),
-        ('到期', '2028-06-30 (568 天)'),
+        ('到期', '2028-06-30'),
       ]) {
         final labelRect = tester.getRect(find.text(label).first);
         final valueRect = tester.getRect(find.text(value).first);

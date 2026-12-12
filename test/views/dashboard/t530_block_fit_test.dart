@@ -130,7 +130,7 @@ BlockHomeData _realFixture() {
     totalLabel: '总量',
     totalValue: '1024.00 GB',
     expiryLabel: '到期',
-    expiryValue: '2028-06-30 (568 天)',
+    expiryValue: '2028-06-30',
     usedLabel: '已用',
     usedValue: '211.50 GB (20.7%)',
     remainingText: '剩余 812.50 GB (79.3%)',
@@ -453,10 +453,10 @@ void main() {
       _expectFullyShown(tester, '1024.00 GB');
       // Reference layout: the expiry rides one line,
       // date and day count whole.
-      _expectFullyShown(tester, '2028-06-30 (568 天)');
+      _expectFullyShown(tester, '2028-06-30');
       _expectInside(
         tester,
-        '2028-06-30 (568 天)',
+        '2028-06-30',
         piece('subscription'),
         'expiry date line',
       );
@@ -657,7 +657,7 @@ void main() {
       expect(tester.takeException(), isNull);
       _expectFullyShown(tester, '00:00:24');
       _expectFullyShown(tester, '默认代理');
-      _expectFullyShown(tester, '2028-06-30 (568 天)');
+      _expectFullyShown(tester, '2028-06-30');
       _expectFullyShown(tester, '812.50 GB');
       _expectFullyShown(tester, '当前节点');
       expect(tester.takeException(), isNull);

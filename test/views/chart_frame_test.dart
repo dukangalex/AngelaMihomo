@@ -5,7 +5,7 @@ import 'package:angelamihomo/views/profiles/chart_frame.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// T371 locking tests for the profiles chart frame: the days-left
+/// T371 locking tests for the profiles chart frame: the expiry
 /// presentation reads the one frozen threshold table the home
 /// subscription card reads (plain fact / reminder / warning /
 /// expired), and the quota scale renders both ends of the quota
@@ -46,7 +46,7 @@ void main() {
         localizationsDelegates: const [AppLocalizations.delegate],
         home: Builder(
           builder: (context) {
-            result = chartDaysPresentation(context, usage);
+            result = chartExpiryPresentation(context, usage);
             return const SizedBox.shrink();
           },
         ),
@@ -59,19 +59,22 @@ void main() {
     final usage = usageExpiringIn(const Duration(days: 300));
     final p = await present(tester, usage);
     expect(p.color, isNull);
-    expect(p.text, contains('${usage.daysLeft}'));
+    // Date only, no remaining-days count (user 2026-12-12).
+    expect(p.text, usage.expireText);
+    expect(p.text, isNot(contains('天')));
   });
 
   testWidgets('the final week earns the error tone', (tester) async {
     final usage = usageExpiringIn(const Duration(days: 3));
     final p = await present(tester, usage);
     expect(p.color, isNotNull);
-    expect(p.text, contains('${usage.daysLeft}'));
+    expect(p.text, usage.expireText);
+    expect(p.text, isNot(contains('天')));
   });
 
   testWidgets('a lapsed plan reads expired', (tester) async {
     final p = await present(tester, usageExpiringIn(const Duration(days: -1)));
-    expect(p.text, l10n.expired);
+    expect(p.text, contains(l10n.expired));
     expect(p.color, isNotNull);
   });
 

@@ -107,7 +107,7 @@ BlockHomeData _userData({required String activeZodiac}) {
     totalLabel: '总量',
     totalValue: '1024.00 GB',
     expiryLabel: '到期',
-    expiryValue: '2028-06-30 (568 天)',
+    expiryValue: '2028-06-30',
     usedLabel: '已用',
     usedValue: '211.50 GB (20.7%)',
     remainingText: '剩余 812.50 GB (79.3%)',
@@ -243,9 +243,8 @@ Text _textOf(WidgetTester tester, String value) =>
     tester.widget<Text>(find.text(value).first);
 
 void _probe(WidgetTester tester, String tag) {
-  for (final v in ['812.50 GB', '1024.00 GB', '2028-06-30 (568 天)']) {
-    // T649: on desktop the day count rides the
-    // expiry label ('到期 · 568 天'), no second line.
+  for (final v in ['812.50 GB', '1024.00 GB', '2028-06-30']) {
+    // Expiry reads as the date only, no day count.
     if (find.text(v).evaluate().isEmpty) continue;
     final t = _textOf(tester, v);
     final r = tester.getRect(find.text(v).first);
@@ -284,7 +283,7 @@ void _expectNoOverlap(WidgetTester tester) {
       reason: '$label strikes the group row',
     );
   }
-  for (final v in ['812.50 GB', '1024.00 GB', '2028-06-30 (568 天)']) {
+  for (final v in ['812.50 GB', '1024.00 GB', '2028-06-30']) {
     final r = tester.getRect(find.text(v).first);
     expect(
       r.bottom,
@@ -315,7 +314,7 @@ void main() {
       expect(tester.takeException(), isNull);
       _probe(tester, tag);
       await _capture(tester, key, '$_prefix-phone-$tag-sagittarius');
-      final date = _textOf(tester, '2028-06-30 (568 天)');
+      final date = _textOf(tester, '2028-06-30');
       final rem = _textOf(tester, '812.50 GB');
       expect(rem.style!.fontSize!, greaterThan(date.style!.fontSize!));
       expect(
@@ -337,7 +336,7 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     _probe(tester, 'font14');
-    final date = _textOf(tester, '2028-06-30 (568 天)');
+    final date = _textOf(tester, '2028-06-30');
     expect(
       _textOf(tester, '812.50 GB').style!.fontSize!,
       greaterThan(date.style!.fontSize!),
@@ -394,7 +393,7 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     _probe(tester, 'desktop');
-    final date = _textOf(tester, '2028-06-30 (568 天)');
+    final date = _textOf(tester, '2028-06-30');
     expect(
       _textOf(tester, '812.50 GB').style!.fontSize!,
       greaterThan(date.style!.fontSize!),

@@ -153,7 +153,7 @@ BlockHomeData _realFixture({double gapScale = 1.0}) {
     totalLabel: '总量',
     totalValue: '1024.00 GB',
     expiryLabel: '到期',
-    expiryValue: '2028-06-30 (568 天)',
+    expiryValue: '2028-06-30',
     usedLabel: '已用',
     usedValue: '211.50 GB (20.7%)',
     remainingText: '剩余 812.50 GB (79.3%)',
