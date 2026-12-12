@@ -1384,6 +1384,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeFollowDefault": MessageLookupByLibrary.simpleMessage("기본값"),
     "homeFontScale": MessageLookupByLibrary.simpleMessage("글자 크기"),
     "homeGroupLabel": MessageLookupByLibrary.simpleMessage("노드 선택"),
+    "homeModeLabel": MessageLookupByLibrary.simpleMessage("실행 모드"),
     "homeIntranetFootnote": MessageLookupByLibrary.simpleMessage("절반 가림"),
     "homeLabelColor": MessageLookupByLibrary.simpleMessage("글자 색상"),
     "homeLayoutSettings": MessageLookupByLibrary.simpleMessage("레이아웃 설정"),

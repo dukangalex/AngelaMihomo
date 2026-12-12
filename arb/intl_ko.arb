@@ -1727,6 +1727,7 @@
   "homeSubscriptionLabel": "현재 구독",
   "homeDurationLabel": "연결 시간",
   "homeGroupLabel": "노드 선택",
+  "homeModeLabel": "실행 모드",
   "homeZodiacLabel": "테마",
   "homePowerHint": "길게 눌러 코어 재시작",
   "homeSwitchOn": "켬",

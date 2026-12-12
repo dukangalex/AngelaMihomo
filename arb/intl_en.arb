@@ -1727,6 +1727,7 @@
   "homeSubscriptionLabel": "Current subscription",
   "homeDurationLabel": "Duration",
   "homeGroupLabel": "Node",
+  "homeModeLabel": "Running Mode",
   "homeZodiacLabel": "Theme",
   "homePowerHint": "Long-press to restart core",
   "homeSwitchOn": "On",

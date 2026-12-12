@@ -97,10 +97,14 @@ class BlockHomeData {
   // control cabin's mode row presents the outbound
   // mode as a full-capsule segmented display — the
   // three segment labels and the selected index.
-  // The row's tap still opens the mode sheet (where
-  // the interactive SlidingSegmentedControl lives);
-  // these fields are presentation only. Empty =
-  // fall back to the plain entry row.
+  // 2026-12-12 (user ruling): tapping a segment
+  // selects that mode directly (see
+  // [BlockHomeData.onModeSelect]); the mode sheet
+  // with its descriptions stays reachable from the
+  // row outside the capsule, a long-press on a
+  // segment, and tapping the already-selected
+  // segment. Empty = fall back to the plain entry
+  // row.
   final List<String> modeSegments;
   final int modeIndex;
 
@@ -239,7 +243,17 @@ class BlockHomeData {
   /// IP's full detail. Only the round speed-test
   /// button at the row's right end keeps [onTestNode].
   final VoidCallback onNodeInfo;
+
+  /// The mode row outside the segmented capsule —
+  /// opens the mode sheet (descriptions + picker).
   final VoidCallback onMode;
+
+  /// 2026-12-12 (user ruling): a tap on segment
+  /// [index] of the mode capsule selects that mode
+  /// immediately, through the same real switch path
+  /// the sheet uses. Null (previews / fixtures)
+  /// keeps the whole row on [onMode].
+  final ValueChanged<int>? onModeSelect;
   final VoidCallback onToggleTun;
 
   /// T570: the VPN block's body tap — it opens the
@@ -343,6 +357,7 @@ class BlockHomeData {
     required this.onTestNode,
     required this.onNodeInfo,
     required this.onMode,
+    this.onModeSelect,
     required this.onToggleTun,
     this.onTunSettings,
     required this.onToggleSysProxy,
@@ -3443,6 +3458,51 @@ Rect _switchZone(Rect piece, BlockPiece kind, bool desktop) {
   return Rect.fromLTWH(piece.right - 78, piece.center.dy - 20, 78, 40);
 }
 
+/// 2026-12-12 (user ruling): the mode capsule's
+/// segment hit zones, in panel design coordinates
+/// like [_switchZone]. Each zone is one third of
+/// the capsule _PieceContent._modeRow paints —
+/// desktop: full row width inside 44 of padding;
+/// phone right column (piece under 250 wide):
+/// full width inside 6; duo/trio: the 176-wide
+/// capsule right-anchored inside 18 — and spans
+/// the row's full height for tap tolerance. A tap
+/// on a segment selects that mode directly; the
+/// row outside the capsule keeps opening the mode
+/// sheet through the whole-piece overlay beneath.
+Rect _modeSegmentZone(Rect piece, bool desktop, int index) {
+  final Rect capsule;
+  if (desktop) {
+    capsule = Rect.fromLTWH(
+      piece.left + 44,
+      piece.top,
+      piece.width - 88,
+      piece.height,
+    );
+  } else if (piece.width < 250) {
+    capsule = Rect.fromLTWH(
+      piece.left + 6,
+      piece.top,
+      piece.width - 12,
+      piece.height,
+    );
+  } else {
+    capsule = Rect.fromLTWH(
+      piece.right - 18 - 176,
+      piece.top,
+      176,
+      piece.height,
+    );
+  }
+  final segW = capsule.width / 3;
+  return Rect.fromLTWH(
+    capsule.left + segW * index,
+    capsule.top,
+    segW,
+    capsule.height,
+  );
+}
+
 /// The block panel itself: pure presentation,
 /// driven by [BlockHomeData]. Picks the phone or
 /// desktop layout by its own width (the desktop
@@ -3660,6 +3720,27 @@ class BlockHomePanel extends StatelessWidget {
                           : data.onToggleSysProxy,
                     ),
                   ),
+              // 2026-12-12 (user ruling): the mode
+              // capsule's three segments select
+              // directly — each segment's zone rides
+              // on top of the row overlay, so a tap
+              // there switches mode at once and never
+              // opens the sheet; a long-press on a
+              // segment still opens the sheet (the
+              // descriptions' entry), as does a tap
+              // on the row outside the capsule.
+              if (data.onModeSelect != null && data.modeSegments.length == 3)
+                for (final piece in layout.pieces)
+                  if (piece.piece == BlockPiece.mode)
+                    for (var i = 0; i < 3; i++)
+                      Positioned.fromRect(
+                        rect: seat(_modeSegmentZone(piece.rect, desktop, i)),
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.translucent,
+                          onTap: () => data.onModeSelect!(i),
+                          onLongPress: data.onMode,
+                        ),
+                      ),
             ],
           ),
         );
@@ -4305,10 +4386,11 @@ class _PieceContent extends StatelessWidget {
   /// current mode as the row title and the outbound
   /// mode as a full-capsule segmented display
   /// (HomeRadius.segmented track, inner padding 4,
-  /// the selected segment a full capsule). The
-  /// display is presentation: the row's tap opens
-  /// the mode sheet, whose SlidingSegmentedControl
-  /// is the interactive control (same token shape).
+  /// the selected segment a full capsule). Since
+  /// 2026-12-12 the segments are the interactive
+  /// control themselves (direct select, zones in
+  /// BlockHomePanel); the sheet keeps the mode
+  /// descriptions.
   /// Without segment data the row falls back to the
   /// plain entry row (title + chevron).
   Widget _modeRow() {
@@ -4342,8 +4424,7 @@ class _PieceContent extends StatelessWidget {
       // T649: on the wide grid the segmented control
       // spans the cabin row (the sample's form); the
       // current-mode label it replaces is the
-      // selected segment itself. The row's tap still
-      // opens the mode sheet.
+      // selected segment itself.
       width: desktop || narrow ? null : u(176),
       height: u(segH),
       padding: EdgeInsets.all(u(4)),
@@ -4357,8 +4438,13 @@ class _PieceContent extends StatelessWidget {
             Expanded(
               child: Container(
                 decoration: BoxDecoration(
+                  // 2026-12-12 (user ruling): the selected
+                  // segment wears the constellation's
+                  // accent (palette.valueColor is the
+                  // zodiac accent slot, theme-resolved),
+                  // solid, in both brightnesses.
                   color: i == data.modeIndex
-                      ? ink.title.withValues(alpha: 0.18)
+                      ? palette.valueColor
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(u(HomeRadius.segmented)),
                 ),
@@ -4369,7 +4455,15 @@ class _PieceContent extends StatelessWidget {
                     softWrap: false,
                     style: ink.style(
                       desktop ? 28 : (narrow ? 16 : 12.5),
-                      i == data.modeIndex ? ink.title : ink.aux,
+                      // On-accent ink by luminance, so the
+                      // label stays readable on every
+                      // constellation's accent, light or
+                      // dark.
+                      i == data.modeIndex
+                          ? (palette.valueColor.computeLuminance() > 0.55
+                                ? const Color(0xFF14202E)
+                                : const Color(0xFFFFFFFF))
+                          : ink.aux,
                       weight: i == data.modeIndex
                           ? FontWeight.w700
                           : FontWeight.w600,
@@ -4390,8 +4484,7 @@ class _PieceContent extends StatelessWidget {
     if (narrow) {
       // The right column's top row is the segmented
       // control alone (reference layout); the selected
-      // segment is the current mode, the row tap still
-      // opens the mode sheet.
+      // segment is the current mode.
       return _net(
         Padding(
           padding: EdgeInsets.symmetric(horizontal: u(6)),
@@ -6662,7 +6755,11 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
       durationLabel: l10n.homeDurationLabel,
       durationText: displayStart && !busy ? _formatRunTime(runTime) : null,
       powerHint: l10n.homePowerHint,
-      modeLabel: Intl.message(mode.name),
+      // 2026-12-12 (user ruling): the row's left
+      // label names the control （运行模式）, not the
+      // current mode — the selected segment already
+      // says which mode is running.
+      modeLabel: l10n.homeModeLabel,
       tunLabel: l10n.tun,
       tunCompactLabel: 'VPN',
       tunOn: tunOn,
@@ -6773,6 +6870,28 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
       onNodeInfo: () =>
           showCurrentExitIpInfo(context, coreRunning: displayStart && !busy),
       onMode: () => showOutboundModeSheet(context),
+      // 2026-12-12 (user ruling): tapping a segment
+      // selects that mode at once, through the same
+      // changeMode path the sheet uses (its
+      // system-explicit confirmation and honest
+      // failure reporting included; 直连 stays the
+      // user's explicit choice). Tapping the
+      // already-selected segment opens the sheet,
+      // where the mode descriptions live.
+      onModeSelect: (index) {
+        final target = Mode.values[index];
+        if (target == mode) {
+          showOutboundModeSheet(context);
+          return;
+        }
+        if (system.isAndroid &&
+            ref.read(
+              appSettingProvider.select((s) => s.enableNavBarHapticFeedback),
+            )) {
+          AppHaptics.selection();
+        }
+        globalState.appController.changeMode(target);
+      },
       onToggleTun: () {
         AppHaptics.toggle();
         if (isAndroid) {

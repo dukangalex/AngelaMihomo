@@ -441,7 +441,7 @@ BlockHomeData _homePreviewFixture({
     durationLabel: l10n.homeDurationLabel,
     durationText: '02:17:23',
     powerHint: l10n.homePowerHint,
-    modeLabel: Intl.message(Mode.rule.name),
+    modeLabel: l10n.homeModeLabel,
     modeSegments: [for (final m in Mode.values) Intl.message(m.name)],
     modeIndex: 0,
     tunLabel: l10n.tun,

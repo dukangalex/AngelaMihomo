@@ -1264,6 +1264,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeFollowDefault": MessageLookupByLibrary.simpleMessage("跟隨預設"),
     "homeFontScale": MessageLookupByLibrary.simpleMessage("字號大小"),
     "homeGroupLabel": MessageLookupByLibrary.simpleMessage("節點選擇"),
+    "homeModeLabel": MessageLookupByLibrary.simpleMessage("運行模式"),
     "homeIntranetFootnote": MessageLookupByLibrary.simpleMessage("半隱顯示"),
     "homeLabelColor": MessageLookupByLibrary.simpleMessage("字體顏色"),
     "homeLayoutSettings": MessageLookupByLibrary.simpleMessage("版面設定"),
