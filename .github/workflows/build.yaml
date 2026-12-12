@@ -317,51 +317,6 @@ jobs:
           cd android
           flutter clean
 
-      # T597 (second-pass audit: still missing, main run 944 arm
-      # leg died on it): Maven Central rate-limits GitHub runner
-      # egress IPs (HTTP 429 on the Kotlin Gradle plugin), killing
-      # a random Android leg before compilation starts. Warm the
-      # Gradle dependency cache with retries/backoff first; the
-      # real build then reuses it instead of fetching cold.
-      - name: Warm Gradle dependencies (Android)
-        if: matrix.platform == 'android'
-        shell: bash
-        run: |
-          set -uo pipefail
-          flutter pub get
-          # gradlew is not in the repo; the flutter tool
-          # generates the wrapper. Without this the warm
-          # step silently no-ops (./gradlew missing).
-          flutter build apk --config-only >/dev/null 2>&1 || true
-          cd android
-          # The dependencies report only resolves metadata;
-          # the 429s hit artifact downloads (flutter engine
-          # jars) during the build. Force every release
-          # classpath in every subproject to download its
-          # artifacts here, with retries, so the build step
-          # runs from cache.
-          cat > /tmp/warm-init.gradle <<'GRADLE'
-          allprojects {
-            tasks.register('warmReleaseClasspaths') {
-              doLast {
-                configurations.findAll {
-                  it.canBeResolved && it.name == 'releaseRuntimeClasspath'
-                }.each { it.files }
-              }
-            }
-          }
-          GRADLE
-          for attempt in 1 2 3 4 5; do
-            if ./gradlew -I /tmp/warm-init.gradle :app:warmReleaseClasspaths > /tmp/warm.log 2>&1; then
-              echo "Gradle dependencies warm (attempt $attempt)."
-              exit 0
-            fi
-            echo "Gradle warm attempt $attempt failed; backing off."; tail -20 /tmp/warm.log
-            sleep $((attempt * 60))
-          done
-          echo "::warning::Gradle warm-up did not succeed; the build step will fetch cold."
-          exit 0
-
       - name: Disable Swift Package Manager (macOS)
         if: matrix.platform == 'macos'
         run: flutter config --no-enable-swift-package-manager
@@ -384,7 +339,19 @@ jobs:
         run: |
           flutter pub get
           dart run build_runner build
-          dart setup.dart ${{ matrix.platform }} --arch ${{ matrix.arch }} ${{ env.IS_STABLE == 'true' && '--env stable' || '' }} ${{ matrix.compatible == true && '--compatible' || '' }} ${{ matrix.lite == true && '--lite' || '' }}
+          # Maven Central 429s kill random Android legs before
+          # compilation; retrying the whole setup reuses the
+          # Gradle cache the failed attempt already warmed.
+          for attempt in 1 2 3; do
+            if dart setup.dart ${{ matrix.platform }} --arch ${{ matrix.arch }} ${{ env.IS_STABLE == 'true' && '--env stable' || '' }} ${{ matrix.compatible == true && '--compatible' || '' }} ${{ matrix.lite == true && '--lite' || '' }}; then
+              exit 0
+            fi
+            if [ "${{ matrix.platform }}" != "android" ] || [ "$attempt" = "3" ]; then
+              exit 1
+            fi
+            echo "setup attempt $attempt failed; backing off (Maven 429 retry)."
+            sleep $((attempt * 90))
+          done
 
       - name: Verify production APK signatures
         if: matrix.platform == 'android' && env.ANGELAMIHOMO_ALLOW_DEBUG_PREVIEW != 'true'
