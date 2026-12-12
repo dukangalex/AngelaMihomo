@@ -14973,6 +14973,16 @@ class AppLocalizations {
     return Intl.message('Node', name: 'homeGroupLabel', desc: '', args: []);
   }
 
+  /// `Running Mode`
+  String get homeModeLabel {
+    return Intl.message(
+      'Running Mode',
+      name: 'homeModeLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Theme`
   String get homeZodiacLabel {
     return Intl.message('Theme', name: 'homeZodiacLabel', desc: '', args: []);

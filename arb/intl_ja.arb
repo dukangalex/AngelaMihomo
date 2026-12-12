@@ -1727,6 +1727,7 @@
   "homeSubscriptionLabel": "現在のサブスクリプション",
   "homeDurationLabel": "接続時間",
   "homeGroupLabel": "ノード選択",
+  "homeModeLabel": "動作モード",
   "homeZodiacLabel": "テーマ",
   "homePowerHint": "長押しでコア再起動",
   "homeSwitchOn": "オン",

@@ -1662,6 +1662,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeFollowDefault": MessageLookupByLibrary.simpleMessage("По умолчанию"),
     "homeFontScale": MessageLookupByLibrary.simpleMessage("Размер текста"),
     "homeGroupLabel": MessageLookupByLibrary.simpleMessage("Выбор узла"),
+    "homeModeLabel": MessageLookupByLibrary.simpleMessage("Режим работы"),
     "homeIntranetFootnote": MessageLookupByLibrary.simpleMessage(
       "Скрыто наполовину",
     ),
