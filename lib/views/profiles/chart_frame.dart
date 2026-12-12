@@ -9,13 +9,13 @@ import 'package:material_ui/material_ui.dart';
 /// existing [ProfileUsage] / [Profile] data, and every action stays
 /// on the caller's original handlers.
 
-/// The remaining-days presentation shared by the expanded chart
-/// and the spine rows: the day count coloured by the one frozen
+/// The expiry presentation shared by the expanded chart
+/// and the spine rows: the expiry date (no remaining-days
+/// count, user 2026-12-12) coloured by the one frozen
 /// three-band threshold table ([expiryWarningLevel], the same
-/// source the home subscription card reads), the expired word once
-/// the plan has lapsed, or the plan's own expiry text when no day
-/// count exists.
-({String text, Color? color}) chartDaysPresentation(
+/// source the home subscription card reads); a lapsed plan
+/// keeps its date with the expired word from [ProfileUsage.expireText].
+({String text, Color? color}) chartExpiryPresentation(
   BuildContext context,
   ProfileUsage? usage,
 ) {
@@ -32,11 +32,7 @@ import 'package:material_ui/material_ui.dart';
           ExpiryWarningLevel.warning =>
             tokens?.error ?? context.colorScheme.error,
         };
-  final text = expired
-      ? appLocalizations.expired
-      : daysLeft != null
-      ? '$daysLeft ${appLocalizations.days(daysLeft)}'
-      : (usage?.expireText ?? appLocalizations.infiniteTime);
+  final text = usage?.expireText ?? appLocalizations.infiniteTime;
   return (text: text, color: color);
 }
 
@@ -240,11 +236,11 @@ class SpineScale extends StatelessWidget {
   }
 }
 
-/// The same remaining-days presentation for a lone
+/// The same expiry presentation for a lone
 /// [SubscriptionInfo] — the edge where a plan carries an expiry
 /// but no traffic figures, so no [ProfileUsage] aggregate exists.
-/// Mirrors [chartDaysPresentation]'s thresholds and wording.
-({String text, Color? color}) singleInfoDaysPresentation(
+/// Mirrors [chartExpiryPresentation]'s thresholds and wording.
+({String text, Color? color}) singleInfoExpiryPresentation(
   BuildContext context,
   SubscriptionInfo info,
 ) {
@@ -265,10 +261,6 @@ class SpineScale extends StatelessWidget {
           ExpiryWarningLevel.warning =>
             tokens?.error ?? context.colorScheme.error,
         };
-  final text = expired
-      ? appLocalizations.expired
-      : daysLeft != null
-      ? '$daysLeft ${appLocalizations.days(daysLeft)}'
-      : (info.expireDesc ?? appLocalizations.infiniteTime);
+  final text = info.expireDesc ?? appLocalizations.infiniteTime;
   return (text: text, color: color);
 }

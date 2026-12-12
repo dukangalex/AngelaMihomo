@@ -1688,8 +1688,8 @@ class _ProfileItemState extends State<ProfileItem> {
   }
 
   /// T371: the in-use profile as the expanded chart （航图） — the
-  /// used-ratio ring, the readout rows (remaining days, the full
-  /// expiry date, last update, node count where the data exists),
+  /// used-ratio ring, the readout rows (the full expiry date,
+  /// last update, node count where the data exists),
   /// the quota scale with its 80% warning tick and both ends
   /// shown, and the chart foot: sync as the primary action, edit
   /// beside it, and the full original menu behind More. Every
@@ -1707,16 +1707,11 @@ class _ProfileItemState extends State<ProfileItem> {
         : (singleInfo != null
               ? _usageBarColor(context, singleInfo)
               : context.colorScheme.primary);
-    final days = usage != null
-        ? chartDaysPresentation(context, usage)
+    final expiry = usage != null
+        ? chartExpiryPresentation(context, usage)
         : (singleInfo != null && singleInfo.expire > 0
-              ? singleInfoDaysPresentation(context, singleInfo)
+              ? singleInfoExpiryPresentation(context, singleInfo)
               : null);
-    final expireAt =
-        usage?.expireAt ??
-        (singleInfo != null && singleInfo.expire > 0
-            ? DateTime.fromMillisecondsSinceEpoch(singleInfo.expire * 1000)
-            : null);
     final hasRing =
         usage != null || (singleInfo != null && singleInfo.hasUsage);
     final percentText = ratio == null ? '∞' : '${(ratio * 100).round()}%';
@@ -1769,18 +1764,13 @@ class _ProfileItemState extends State<ProfileItem> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (days != null)
-                      ChartReadoutRow(
-                        icon: Icons.hourglass_top_rounded,
-                        text: days.text,
-                        color: days.color,
-                      ),
-                    if (expireAt != null)
+                    if (expiry != null)
                       ChartReadoutRow(
                         icon: Icons.event_outlined,
-                        // The full expiry date, never just a day
-                        // count (concept self-check, star chart).
-                        text: expireAt.show,
+                        // The full expiry date only, no
+                        // remaining-days count (user 2026-12-12).
+                        text: expiry.text,
+                        color: expiry.color,
                       ),
                     if (profile.lastUpdateDate case final updated?)
                       ChartReadoutRow(
@@ -1907,7 +1897,7 @@ class _ProfileItemState extends State<ProfileItem> {
 
   /// T371: every non-current profile as a spine row （图卷书脊） —
   /// only the name, the node count where the data exists, the
-  /// remaining-ratio mini scale and the remaining days show. Tap
+  /// remaining-ratio mini scale and the expiry date show. Tap
   /// still switches through [onChanged], long-press still opens
   /// the runtime-config preview (the card's own handlers), and
   /// the trailing popup carries the full original menu.
@@ -1915,12 +1905,12 @@ class _ProfileItemState extends State<ProfileItem> {
   /// T373 (user, on-device; the rule now stands for every row of
   /// this construction): the name is the row's primary key and
   /// is never ellipsized away. When the name plus badges plus
-  /// scale plus days plus menu fit the row's real width, the
+  /// scale plus expiry plus menu fit the row's real width, the
   /// row stays exactly the one-line form below; when they do
   /// not — measured with the actual styles, never guessed from
   /// character counts — the row reflows to two lines: the name
   /// alone on the first (full width, wraps rather than
-  /// truncates in the extreme case), the badges, scale and days
+  /// truncates in the extreme case), the badges, scale and expiry
   /// on the second, and the menu keeps its trailing slot,
   /// reachable as before. No data item is dropped or truncated
   /// by the reflow; the subline and failure lines keep their
@@ -1935,13 +1925,13 @@ class _ProfileItemState extends State<ProfileItem> {
     // No expiry datum (a local file, a plan without dates): the
     // spine's right slot falls back to the last-update reading
     // instead of claiming the plan never expires.
-    final days = usage != null
-        ? chartDaysPresentation(context, usage)
+    final expiry = usage != null
+        ? chartExpiryPresentation(context, usage)
         : (singleInfo != null && singleInfo.expire > 0
-              ? singleInfoDaysPresentation(context, singleInfo)
+              ? singleInfoExpiryPresentation(context, singleInfo)
               : null);
-    final daysText =
-        days?.text ?? profile.lastUpdateDate?.lastUpdateTimeDesc ?? '';
+    final expiryText =
+        expiry?.text ?? profile.lastUpdateDate?.lastUpdateTimeDesc ?? '';
     final bundle = profile.bundle;
     final failures = bundle?.failures.length ?? 0;
     final subline = [
@@ -1955,9 +1945,9 @@ class _ProfileItemState extends State<ProfileItem> {
     final nameStyle = context.textTheme.titleSmall?.copyWith(
       fontWeight: FontWeight.w600,
     );
-    final daysStyle = context.textTheme.bodyMedium?.copyWith(
+    final expiryStyle = context.textTheme.bodyMedium?.copyWith(
       fontWeight: FontWeight.w700,
-      color: days?.color,
+      color: expiry?.color,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
     final hasManaged = profile.runsManagedScript;
@@ -2018,7 +2008,7 @@ class _ProfileItemState extends State<ProfileItem> {
           // The one-line need, measured: spine bar + gap, the
           // name at its real style (emoji spans included), each
           // badge (pill padding + content), the scale block, the
-          // days text (capped at its one-line slot of 96), the
+          // expiry text (capped at its one-line slot of 96), the
           // menu slot and the expand button when present.
           var badgesWidth = 0.0;
           if (hasManaged) {
@@ -2047,8 +2037,8 @@ class _ProfileItemState extends State<ProfileItem> {
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     );
-          final daysWidth = math.min(
-            _textWidth(context, daysText, daysStyle),
+          final expiryWidth = math.min(
+            _textWidth(context, expiryText, expiryStyle),
             96,
           );
           final oneLineNeed =
@@ -2058,7 +2048,7 @@ class _ProfileItemState extends State<ProfileItem> {
               badgesWidth +
               scaleWidth +
               12 +
-              daysWidth +
+              expiryWidth +
               36 +
               (expandButton != null ? 22 : 0);
           final fitsOneLine = oneLineNeed <= constraints.maxWidth;
@@ -2124,11 +2114,11 @@ class _ProfileItemState extends State<ProfileItem> {
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerRight,
                     child: Text(
-                      daysText,
+                      expiryText,
                       maxLines: 1,
                       softWrap: false,
                       textAlign: TextAlign.right,
-                      style: daysStyle,
+                      style: expiryStyle,
                     ),
                   ),
                 ),
@@ -2140,7 +2130,7 @@ class _ProfileItemState extends State<ProfileItem> {
 
           // Two-line form: name alone on line one (never
           // ellipsized — it wraps in the extreme case), badges /
-          // scale / days flowing on line two, menu untouched at
+          // scale / expiry flowing on line two, menu untouched at
           // the trailing edge.
           return IntrinsicHeight(
             child: Row(
@@ -2166,7 +2156,7 @@ class _ProfileItemState extends State<ProfileItem> {
                               ratio: usage.ratio,
                               fillColor: _aggregateBarColor(context, usage),
                             ),
-                          Text(daysText, maxLines: 1, style: daysStyle),
+                          Text(expiryText, maxLines: 1, style: expiryStyle),
                         ],
                       ),
                       ...belowNameLines(),

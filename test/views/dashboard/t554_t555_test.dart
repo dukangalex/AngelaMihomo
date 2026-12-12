@@ -184,7 +184,7 @@ BlockHomeData _fixture({
     totalLabel: '总量',
     totalValue: '1024.00 GB',
     expiryLabel: '到期',
-    expiryValue: '2028-06-30 (350 天)',
+    expiryValue: '2028-06-30',
     usedLabel: '已用',
     usedValue: '76.87 GB (7.5%)',
     remainingText: '剩余 947.13 GB (92.5%)',

@@ -141,7 +141,7 @@ BlockHomeData _fixture({required bool usage, double fontScale = 1.0}) {
     totalLabel: usage ? '总量' : null,
     totalValue: usage ? '1024.00 GB' : null,
     expiryLabel: usage ? '到期' : null,
-    expiryValue: usage ? '2028-06-30 (568 天)' : null,
+    expiryValue: usage ? '2028-06-30' : null,
     usedLabel: usage ? '已用' : null,
     usedValue: usage ? '211.50 GB (20.7%)' : null,
     remainingText: usage ? '剩余 812.50 GB (79.3%)' : null,
@@ -362,7 +362,7 @@ void main() {
       _expectFullyShown(tester, 'Mango Network(1)');
       _expectFullyShown(tester, '812.50 GB');
       _expectFullyShown(tester, '1024.00 GB');
-      _expectFullyShown(tester, '2028-06-30 (568 天)');
+      _expectFullyShown(tester, '2028-06-30');
       _expectFullyShown(tester, '到期');
       expect(tester.takeException(), isNull);
     });

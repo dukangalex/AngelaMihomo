@@ -149,7 +149,7 @@ void main() {
         '177 ms', // latency
         '999.99 KB/s', // up/down rates
         '63.76 GB', // subscription remaining
-        '2028-06-30 (568 天)', // expiry line
+        '2028-06-30', // expiry line
         '192.16…', // intranet IP
       ]) {
         final s = styleOf(text);
@@ -250,7 +250,7 @@ BlockHomeData _worstCase({required String activeZodiac}) {
     totalLabel: '容量',
     totalValue: '1024.00 GB',
     expiryLabel: '到期',
-    expiryValue: '2028-06-30 (568 天)',
+    expiryValue: '2028-06-30',
     usedLabel: '已用',
     usedValue: '960.24 GB (93.8%)',
     remainingText: '剩余 63.76 GB (6.2%)',

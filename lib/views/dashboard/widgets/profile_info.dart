@@ -653,34 +653,6 @@ final todayTrafficProvider =
       }
     });
 
-/// The subscription-remaining presentation: days left coloured
-/// by the three-band threshold (T292), the expired word once the
-/// plan has lapsed, or the plan's own expiry text when no day
-/// count exists.
-({String text, Color? color}) subscriptionRemainingPresentation(
-  BuildContext context,
-  ProfileUsage? usage,
-) {
-  final tokens = context.starRail;
-  final daysLeft = usage?.daysLeft;
-  final expired = usage?.isExpired ?? false;
-  final color = expired
-      ? tokens?.error
-      : daysLeft == null
-      ? null
-      : switch (expiryWarningLevel(daysLeft)) {
-          ExpiryWarningLevel.normal => null,
-          ExpiryWarningLevel.reminder => tokens?.warning,
-          ExpiryWarningLevel.warning => tokens?.error,
-        };
-  final text = expired
-      ? appLocalizations.expired
-      : daysLeft != null
-      ? '$daysLeft ${appLocalizations.days(daysLeft)}'
-      : (usage?.expireText ?? '—');
-  return (text: text, color: color);
-}
-
 class MiniReadout extends StatelessWidget {
   final String label;
   final String value;

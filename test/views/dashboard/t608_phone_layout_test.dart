@@ -116,7 +116,7 @@ BlockHomeData _worstCase({required String activeZodiac}) {
     totalLabel: '容量',
     totalValue: '1024.00 GB',
     expiryLabel: '到期',
-    expiryValue: '2028-06-30 (568 天)',
+    expiryValue: '2028-06-30',
     usedLabel: '已用',
     usedValue: '960.24 GB (93.8%)',
     remainingText: '剩余 63.76 GB (6.2%)',

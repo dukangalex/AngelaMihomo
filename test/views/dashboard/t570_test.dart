@@ -68,7 +68,7 @@ BlockHomeData _fixture(_Counts counts) {
     totalLabel: '容量',
     totalValue: '1024.00 GB',
     expiryLabel: '到期',
-    expiryValue: '2028-06-30 (568 天)',
+    expiryValue: '2028-06-30',
     usedLabel: '已用',
     usedValue: '927.72 GB (90.6%)',
     remainingText: '剩余 96.28 GB (9.4%)',

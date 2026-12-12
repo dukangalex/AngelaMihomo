@@ -11,7 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// T373 (user, on-device): a list row that cannot fit on one
 /// line must reflow to two — the name takes the first line in
-/// full (never ellipsized), badges/usage/days move to the
+/// full (never ellipsized), badges/usage/expiry move to the
 /// second, and no datum is dropped. The decision is measured
 /// from real content widths; these tests pin the worst case
 /// (long name + managed + chain badges + usage data at 320dp
@@ -109,7 +109,7 @@ void main() {
     final name = nameWidget(tester, profile.label!);
     expect(name.maxLines, isNull);
     expect(name.overflow, isNull);
-    // Usage percent and remaining days moved to the second line
+    // Usage percent and expiry date moved to the second line
     // (below the name's center), still present.
     final nameCenter = tester.getCenter(
       find.byWidgetPredicate(
@@ -120,9 +120,11 @@ void main() {
     final percent = find.text('62%');
     expect(percent, findsOneWidget);
     expect(tester.getCenter(percent).dy, greaterThan(nameCenter.dy));
-    // Remaining-days reading (199–200 天 depending on the clock's
-    // truncation) rides the second line too.
-    expect(find.textContaining('天'), findsWidgets);
+    // Expiry date (no remaining-days count, user 2026-12-12)
+    // rides the second line too.
+    final expiryDate = DateTime.now().add(const Duration(days: 200)).show;
+    expect(find.text(expiryDate), findsOneWidget);
+    expect(find.textContaining('天'), findsNothing);
     // Managed + chain badges are on the second line too.
     expect(find.text(appLocalizations.managedMode), findsOneWidget);
     // The menu stays reachable.

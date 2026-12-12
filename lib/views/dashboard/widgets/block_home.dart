@@ -188,7 +188,7 @@ class BlockHomeData {
   final String? totalLabel;
   final String? totalValue;
   final String? expiryLabel;
-  final String? expiryValue; // '2027-11-22 (353 天）'
+  final String? expiryValue; // '2027-11-22'
   final String? usedLabel;
   final String? usedValue; // '927.72 GB (90.6%)'
   final String? remainingText; // '剩余 96.28 GB (9.4%)'
@@ -6181,8 +6181,6 @@ String _blockExpiryText(ProfileUsage usage) {
   if (at == null) return appLocalizations.infiniteTime;
   final date = at.show;
   if (usage.isExpired) return '$date (${appLocalizations.expired})';
-  final days = usage.daysLeft;
-  if (days != null) return '$date ($days ${appLocalizations.days(days)})';
   return date;
 }
 

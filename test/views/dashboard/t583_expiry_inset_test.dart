@@ -2,7 +2,7 @@
 // REAL device data at textScaler 1.4.
 //
 // The user's 2026-12-08 screenshot: on the subscription
-// card the 到期 value '2028-06-30 (348 天)' runs right up
+// card the 到期 value '2028-06-30' runs right up
 // to the card's right edge — the usage row spans the
 // block edge to edge and every cell carries its own
 // inset (the first cell's leftPad on the left) except
@@ -180,7 +180,7 @@ BlockHomeData _longFixture() => _fixture(
   updatedAgo: '21 分钟前',
   remainingValue: '938.54 GB',
   totalValue: '1024.00 GB',
-  expiryValue: '2028-06-30 (348 天)',
+  expiryValue: '2028-06-30',
   usedValue: '85.46 GB (8.3%)',
   remainingText: '剩余 938.54 GB (91.7%)',
   remainingPctText: '剩余 91.7%',
@@ -191,7 +191,7 @@ BlockHomeData _shortFixture() => _fixture(
   updatedAgo: '3 分钟前',
   remainingValue: '12.30 GB',
   totalValue: '100.00 GB',
-  expiryValue: '2026-12-15 (7 天)',
+  expiryValue: '2026-12-15',
   usedValue: '87.70 GB (87.7%)',
   remainingText: '剩余 12.30 GB (12.3%)',
   remainingPctText: '剩余 12.3%',
@@ -384,7 +384,7 @@ void main() {
       // painted, as are the other two columns' values.
       // T614 F: the expiry now seats on two lines at
       // full metering size — date, then the day count.
-      _expectFullyShown(tester, '2028-06-30 (348 天)');
+      _expectFullyShown(tester, '2028-06-30');
       _expectFullyShown(tester, '938.54 GB');
       _expectFullyShown(tester, '1024.00 GB');
 
@@ -392,7 +392,7 @@ void main() {
       // expiry's right edge and the card's right edge —
       // the cell now carries the card's u(14) right
       // inset, so demand at least 10 design units of it.
-      final expiryRect = tester.getRect(find.text('2028-06-30 (348 天)'));
+      final expiryRect = tester.getRect(find.text('2028-06-30'));
       expect(
         piece.right - expiryRect.right,
         greaterThanOrEqualTo(10 * s),
@@ -426,10 +426,10 @@ void main() {
         subPieceDesign.height * s,
       );
 
-      _expectFullyShown(tester, '2026-12-15 (7 天)');
+      _expectFullyShown(tester, '2026-12-15');
       _expectFullyShown(tester, '12.30 GB');
       _expectFullyShown(tester, '100.00 GB');
-      final expiryRect = tester.getRect(find.text('2026-12-15 (7 天)'));
+      final expiryRect = tester.getRect(find.text('2026-12-15'));
       expect(expiryRect.left, greaterThanOrEqualTo(piece.left - 1));
       expect(expiryRect.right, lessThanOrEqualTo(piece.right + 1));
       expect(expiryRect.bottom, lessThanOrEqualTo(piece.bottom + 1));

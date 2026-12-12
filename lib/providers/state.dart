@@ -1415,7 +1415,6 @@ HomeWidgetSnapshot homeWidgetSnapshot(Ref ref) {
       ? '∞'
       : TrafficValue(value: usage.total).shortShow;
   final expireText = profile.usageExpireText(usage);
-  final daysLeft = usage?.daysLeft;
   final expireAt = usage?.expireAt;
   final segments = usage?.segments ?? const <double>[];
   final updated = profile.lastUpdateDate;
@@ -1443,12 +1442,10 @@ HomeWidgetSnapshot homeWidgetSnapshot(Ref ref) {
         ? '—'
         : usedText,
     secondLabel: appLocalizations.expirationTime,
-    secondValue: daysLeft != null && usage?.isExpired != true
-        ? '${expireText ?? ''} · $daysLeft ${appLocalizations.days(daysLeft)}'
-        : expireText ?? '—',
-    expireShort:
-        expireAt != null && daysLeft != null && usage?.isExpired != true
-        ? '${_homeWidgetDate(expireAt)} · $daysLeft ${appLocalizations.days(daysLeft)}'
+    // Expiry date only, no remaining-days count (user 2026-12-12).
+    secondValue: expireText ?? '—',
+    expireShort: expireAt != null && usage?.isExpired != true
+        ? _homeWidgetDate(expireAt)
         : expireText ?? '',
     nodeLabel: appLocalizations.currentSelection,
     node: node,
