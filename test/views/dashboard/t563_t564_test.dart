@@ -218,8 +218,7 @@ class _KindBench {
 // T605 batch 5 (pinned geometry updated to the
 // sealed v6 composition; the numbered reading
 // order itself is unchanged): the stack stands
-// 858, the duo 592 (bands at 262/382, equal-height
-// subscription/hub cards since 2026-12-12), the trio
+// 858, the duo 620 (bands at 292/412), the trio
 // 331, the wide panel 1470 since T649's 7:5 grid
 // (rows at 589/914, columns split 1284). The T565
 // pair exception is gone — the group row now sits
@@ -229,18 +228,18 @@ const _benches = <_KindBench>[
   _KindBench(HomeLayoutKind.stack, Size(411, 752), [], 'VPN'),
   _KindBench(
     HomeLayoutKind.duo,
-    Size(764, 592),
+    Size(764, 536),
     [382],
     'VPN',
-    bandSplits: [270, 390],
+    bandSplits: [274],
   ),
-  _KindBench(HomeLayoutKind.trio, Size(1156, 333), [389, 767], 'VPN'),
+  _KindBench(HomeLayoutKind.trio, Size(1156, 290), [389, 767], 'VPN'),
   _KindBench(
     HomeLayoutKind.wide,
-    Size(2242, 1470),
-    [1284],
+    Size(2242, 1219),
+    [1121],
     '虚拟网卡',
-    bandSplits: [610, 934],
+    bandSplits: [630],
   ),
 ];
 

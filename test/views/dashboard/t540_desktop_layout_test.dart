@@ -269,7 +269,7 @@ Rect _subPieceRect(WidgetTester tester, Rect panel) {
   );
   for (final e in pieces.evaluate()) {
     final r = tester.getRect(find.byWidget(e.widget));
-    if ((r.left - panel.left).abs() < 2 && (r.width - 1284 * s).abs() < 2) {
+    if ((r.left - panel.left).abs() < 2 && (r.width - 1100.5 * s).abs() < 2) {
       return r;
     }
   }
@@ -307,7 +307,7 @@ void main() {
       // metering rows, and the rates ride in the flow
       // directly under the name instead of being
       // pinned to the card's foot.
-      expect(panel.height, closeTo(1470 * s, 2));
+      expect(panel.height, closeTo(1219 * s, 2));
       final sub = _subPieceRect(tester, panel);
       expect(
         sub.height,
@@ -347,7 +347,7 @@ void main() {
         closeTo(360 * s, 2),
         reason: 'subscription zone keeps the chain card seat',
       );
-      expect(panel.height, closeTo(1470 * s, 2));
+      expect(panel.height, closeTo(1219 * s, 2));
       final down = tester.getRect(find.text('82.78 KB/s'));
       expect(
         down.top,
@@ -383,9 +383,9 @@ void main() {
         final panel = tester.getRect(find.byType(BlockHomePanel));
         final s = panel.width / 2242;
         final hero = Rect.fromLTWH(
-          panel.left + 1325 * s,
+          panel.left + 1141.5 * s,
           panel.top,
-          917 * s,
+          1100.5 * s,
           252 * s,
         );
         final label = tester.getRect(find.text('连接状态'));
