@@ -287,17 +287,21 @@ void main() {
     // as one row (hero left 222 wide, cabin right
     // column rows 317/361/405), tiles 464/530/596,
     // theme 667..863.
-    'subscription': Rect.fromLTWH(12, 0, 387, 182),
-    'group': Rect.fromLTWH(12, 183, 387, 58),
-    'nodeLine': Rect.fromLTWH(12, 242, 387, 54),
-    'hero': Rect.fromLTWH(12, 307, 222, 146),
-    'tun': Rect.fromLTWH(242, 361, 143, 38),
-    'sysProxy': Rect.fromLTWH(242, 405, 143, 38),
-    'todayTraffic': Rect.fromLTWH(12, 464, 190.5, 60),
-    'connections': Rect.fromLTWH(208.5, 464, 190.5, 60),
-    'memory': Rect.fromLTWH(12, 530, 190.5, 60),
-    'intranet': Rect.fromLTWH(208.5, 530, 190.5, 60),
-    'zodiac': Rect.fromLTWH(12, 667, 387, 196),
+    // 2026-12-12 phone vertical: subscription chain
+    // 150+54+50, hub 267..413, bottom band 424..752
+    // (six independent rows left 214 wide, elevator
+    // theme card right 161 wide).
+    'subscription': Rect.fromLTWH(12, 0, 387, 150),
+    'group': Rect.fromLTWH(12, 151, 387, 54),
+    'nodeLine': Rect.fromLTWH(12, 206, 387, 50),
+    'hero': Rect.fromLTWH(12, 267, 222, 146),
+    'tun': Rect.fromLTWH(242, 321, 143, 38),
+    'sysProxy': Rect.fromLTWH(242, 365, 143, 38),
+    'todayTraffic': Rect.fromLTWH(12, 424, 214, 48),
+    'connections': Rect.fromLTWH(12, 480, 214, 48),
+    'memory': Rect.fromLTWH(12, 536, 214, 48),
+    'intranet': Rect.fromLTWH(12, 592, 214, 48),
+    'zodiac': Rect.fromLTWH(238, 424, 161, 328),
   };
 
   for (final brightness in Brightness.values) {
@@ -545,7 +549,7 @@ void main() {
       // footer watermark's glyph.
       expect(
         glyphPainters,
-        findsNWidgets(14),
+        findsNWidgets(13), // 12 elevator glyphs + header glyph
         reason: 'fourteen vector glyph painters',
       );
       final ariesDisc = find.byWidgetPredicate((w) {
@@ -564,15 +568,15 @@ void main() {
       final selectedDisc = find.byWidgetPredicate((w) {
         if (w is! Container) return false;
         final d = w.decoration;
-        if (d is! BoxDecoration || d.shape != BoxShape.circle) return false;
+        if (d is! BoxDecoration) return false;
         return d.color == zodiacSignColor('scorpio', brightness) &&
-            d.boxShadow != null &&
-            d.boxShadow!.any((sh) => sh.spreadRadius > 0);
+            d.borderRadius != null &&
+            d.border != null;
       });
       expect(
         selectedDisc,
         findsOneWidget,
-        reason: 'selected disc: sign colour with the halo ring',
+        reason: 'selected elevator button: sign colour fill',
       );
       final discRect = tester.getRect(selectedDisc);
       expect(

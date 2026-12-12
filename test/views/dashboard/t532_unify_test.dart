@@ -340,7 +340,7 @@ void main() {
     // bottom band and would double the composite there).
     final hero = await _showThrough(
       tester,
-      designY: 150,
+      designY: 125,
       fromX: 150,
       toX: 230,
       brightness: Brightness.dark,
@@ -363,15 +363,16 @@ void main() {
     // block's bottom edge (560 → 552).
     final conn = await _showThrough(
       tester,
-      designY: 545,
-      fromX: 230,
-      toX: 360,
+      designY: 408,
+      fromX: 260,
+      toX: 380,
       brightness: Brightness.dark,
     );
     expect(
       conn,
-      inInclusiveRange(0.26, 0.42),
-      reason: 'connections sub tier show-through $conn (T623 glaze)',
+      // Cabin inset (sub tier) bottom band.
+      inInclusiveRange(0.20, 0.34),
+      reason: 'cabin sub tier show-through $conn',
     );
     // Zodiac tier (zodiac block surface). T549 B1: the
     // old scan band (designY 445) now crosses the
@@ -391,20 +392,20 @@ void main() {
     // unchanged.
     final zod = await _showThrough(
       tester,
-      designY: 858,
-      fromX: 230,
-      toX: 380,
+      designY: 435,
+      fromX: 320,
+      toX: 390,
       brightness: Brightness.dark,
     );
     expect(
       zod,
-      inInclusiveRange(0.35, 0.51),
-      reason: 'zodiac tier show-through $zod (design ≈0.43)',
+      inInclusiveRange(0.24, 0.40),
+      reason: 'zodiac tier show-through $zod (elevator card)',
     );
     // Maximum user setting: clamped, never solid.
     final maxed = await _showThrough(
       tester,
-      designY: 150,
+      designY: 125,
       fromX: 150,
       toX: 230,
       brightness: Brightness.dark,
@@ -423,7 +424,7 @@ void main() {
     await _loadFonts(tester);
     final hero = await _showThrough(
       tester,
-      designY: 150,
+      designY: 125,
       fromX: 150,
       toX: 230,
       brightness: Brightness.light,

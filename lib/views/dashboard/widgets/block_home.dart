@@ -716,13 +716,6 @@ class _PieceLayout {
   /// merge is presentation only.
   final bool bare;
 
-  /// Per-corner radii (top-left, top-right,
-  /// bottom-right, bottom-left) for the 2x2 tile
-  /// block, whose outer corners take the block radius
-  /// and whose inner corners take the seam radius.
-  /// Null = the uniform [radius] on all four corners.
-  final (double, double, double, double)? corners;
-
   const _PieceLayout(
     this.piece,
     this.rect, {
@@ -732,7 +725,6 @@ class _PieceLayout {
     this.surface = _ModuleSurface.module,
     required this.tier,
     this.bare = false,
-    this.corners,
   });
 }
 
@@ -799,10 +791,7 @@ Path _piecePath(_PieceLayout p) {
   // detours retired by T568 are gone with the
   // cluster merge — no layout passes knobs any
   // more, so the outline is the plain rounded rect.)
-  final rtl = p.corners?.$1 ?? r;
-  final rtr = p.corners?.$2 ?? r;
-  final rbr = p.corners?.$3 ?? r;
-  final rbl = p.corners?.$4 ?? r;
+  final rtl = r, rtr = r, rbr = r, rbl = r;
   final ctl = rtl * 0.36, ctr = rtr * 0.36;
   final cbr = rbr * 0.36, cbl = rbl * 0.36;
   final path = Path()..moveTo(x + rtl, y);
@@ -953,7 +942,7 @@ _PanelLayout _phoneLayout(
     1 => (
       heroH: 138.0,
       cabinRowH: 35.0,
-      subH: 180.0,
+      subH: 142.0,
       groupH: 51.0,
       nodeH: 47.0,
       tileH: 57.0,
@@ -962,7 +951,7 @@ _PanelLayout _phoneLayout(
     2 => (
       heroH: 132.0,
       cabinRowH: 33.0,
-      subH: 172.0,
+      subH: 136.0,
       groupH: 49.0,
       nodeH: 45.0,
       tileH: 54.0,
@@ -971,7 +960,7 @@ _PanelLayout _phoneLayout(
     _ => (
       heroH: 146.0,
       cabinRowH: 38.0,
-      subH: 190.0,
+      subH: 150.0,
       groupH: 54.0,
       nodeH: 50.0,
       tileH: 60.0,
@@ -996,7 +985,7 @@ _PanelLayout _phoneLayout(
     step = (
       heroH: step.heroH,
       cabinRowH: step.cabinRowH,
-      subH: 190.0,
+      subH: 150.0,
       groupH: 54.0,
       nodeH: 50.0,
       tileH: step.tileH,
@@ -1031,10 +1020,15 @@ _PanelLayout _phoneLayout(
   gapScale = gapScale.clamp(0.2, 1.75);
   const marginX = 12.0;
   const innerW = 411 - 2 * marginX;
-  const r = HomeRadius.panelPhone;
-  const rInner = HomeRadius.innerPhone;
-  const rBlock = HomeRadius.blockPhone;
-  const rSeam = HomeRadius.seamPhone;
+  // Apple-system pass (user 2026-12-12): panel
+  // radius steps down from the sealed 36 to a
+  // calmer 28, inset 20, and the six row cards
+  // take a clean 16 — the old block radius 33 on
+  // a 48-high row read as a pointed pill with
+  // rough edges.
+  const r = 28.0;
+  const rInner = 20.0;
+  const rBlock = 16.0;
   const knobH = 10.5;
   const kwCap = 23.0;
   // T623: inter-module air 8 -> 11 (funded by the
@@ -1151,94 +1145,48 @@ _PanelLayout _phoneLayout(
   );
   y += hubH + rowGap;
 
-  // 3 — T608: ONE uniform 2x3 tile grid — the four
-  // data tiles (today's traffic, connections,
-  // memory, intranet IP) and the two tool entries
-  // (unlock, toolbox) at ONE size, in reading order.
-  // Same width, same height: the uniform height 54
-  // is the worst content across the six — the data
-  // tile's label row (15) + its largest value line
-  // (24 x 1.2 = 28.8) + the tile's own padding
-  // (4 + 2 + 3) = 52.8, the first whole height at
-  // which no tile needs its shrink net; the tool
-  // tiles' disc row (36) rides well inside it. The
-  // block radius sits on the grid's four outer
-  // corners, the seam radius on every inner corner,
-  // one 4-unit seam throughout. The tool dock card
-  // is gone: the old pair (2x2 block 108 + row gap +
-  // dock card 87 = 203) over the grid's 170 frees
-  // 33 units, spent on the theme card below.
-  // T623: tile seams 4 -> 6, the grid breathes.
-  const tileGap = 6.0;
-  final tileW = (innerW - tileGap) / 2;
-  final tileH = step.tileH;
-  _PieceLayout tile(
-    BlockPiece piece,
-    double tx,
-    double ty,
-    (double, double, double, double) corners,
-  ) => _PieceLayout(
+  // 3+4 — 2026-12-12 phone vertical ruling: the
+  // bottom band is two columns. Left: the six small
+  // cards (four data tiles + unlock + toolbox) as
+  // INDEPENDENT compact rows stacked vertically.
+  // Right: the theme card standing vertical as an
+  // elevator-button panel (twelve sign buttons in
+  // two columns of six, header carries the active
+  // sign and its dates). The band height is the
+  // six-row stack; both columns share it, so the
+  // phone stack stands shorter than the old
+  // grid-over-arc composition and the fit solver
+  // spends the difference on scale.
+  const tileGap = 8.0;
+  const colGap = 12.0;
+  const leftW = 214.0;
+  final rowH = step.tileH - 12; // 48 / 45 / 42
+  final bandH = 6 * rowH + 5 * tileGap;
+  _PieceLayout tile(BlockPiece piece, int i) => _PieceLayout(
     piece,
-    Rect.fromLTWH(tx, ty, tileW, tileH),
+    Rect.fromLTWH(marginX, y + i * (rowH + tileGap), leftW, rowH),
     radius: rBlock,
     knobH: knobH,
     kwCap: kwCap,
-    tier: _BlockTier.sub,
-    corners: corners,
+    // Apple-system pass: same card material as
+    // the main modules, not a darker sub tier.
+    tier: _BlockTier.main,
   );
-  pieces.add(
-    tile(BlockPiece.todayTraffic, marginX, y, (rBlock, rSeam, rSeam, rSeam)),
+  pieces.add(tile(BlockPiece.todayTraffic, 0));
+  pieces.add(tile(BlockPiece.connections, 1));
+  pieces.add(tile(BlockPiece.memory, 2));
+  pieces.add(tile(BlockPiece.intranet, 3));
+  pieces.add(tile(BlockPiece.unlock, 4));
+  pieces.add(tile(BlockPiece.toolbox, 5));
+  final zodiacRect = Rect.fromLTWH(
+    marginX + leftW + colGap,
+    y,
+    innerW - leftW - colGap,
+    bandH,
   );
-  pieces.add(
-    tile(BlockPiece.connections, marginX + tileW + tileGap, y, (
-      rSeam,
-      rBlock,
-      rSeam,
-      rSeam,
-    )),
-  );
-  pieces.add(
-    tile(BlockPiece.memory, marginX, y + tileH + tileGap, (
-      rSeam,
-      rSeam,
-      rSeam,
-      rSeam,
-    )),
-  );
-  pieces.add(
-    tile(BlockPiece.intranet, marginX + tileW + tileGap, y + tileH + tileGap, (
-      rSeam,
-      rSeam,
-      rSeam,
-      rSeam,
-    )),
-  );
-  pieces.add(
-    tile(BlockPiece.unlock, marginX, y + 2 * (tileH + tileGap), (
-      rSeam,
-      rSeam,
-      rSeam,
-      rBlock,
-    )),
-  );
-  pieces.add(
-    tile(
-      BlockPiece.toolbox,
-      marginX + tileW + tileGap,
-      y + 2 * (tileH + tileGap),
-      (rSeam, rSeam, rBlock, rSeam),
-    ),
-  );
-  y += 3 * tileH + 2 * tileGap + rowGap;
-
-  // 4 — Theme card: the arc band, enlarged by the
-  // grid's freed height (113 + 33 = 146 at step 0).
-  // The arc radius and the orb glyph sizes scale
-  // with the card height inside _zodiacArc.
-  final zodiacRect = Rect.fromLTWH(marginX, y, innerW, step.themeH);
   pieces.add(bare(BlockPiece.zodiac, zodiacRect, tier: _BlockTier.zodiac));
   shells.add(_ShellLayout(zodiacRect, radius: r, tier: _BlockTier.zodiac));
-  y += step.themeH;
+  y += bandH;
 
   return _PanelLayout(Size(411, y), pieces, shells: shells, dividers: dividers);
 }
@@ -4779,6 +4727,14 @@ class _PieceContent extends StatelessWidget {
         ),
       );
     }
+    if (size.height <= 50) {
+      return _compactRow(
+        label: data.intranetLabel,
+        footnote: data.intranetFootnote,
+        value: data.intranetValue,
+        valueSize: 17,
+      );
+    }
     return _tileContent(
       label: data.intranetLabel,
       footnote: data.intranetFootnote,
@@ -4789,6 +4745,53 @@ class _PieceContent extends StatelessWidget {
         weight: FontWeight.w800,
         figure: true,
       ),
+    );
+  }
+
+  /// 2026-12-12 phone vertical stack: one compact
+  /// row card — label (footnote under it when
+  /// present) on the left, the reading right-aligned
+  /// in the theme value colour. Full display: both
+  /// sides shrink-fit, never truncate (the intranet
+  /// value arrives half-masked, the one sanctioned
+  /// exception).
+  Widget _compactRow({
+    required String label,
+    required String footnote,
+    required String value,
+    required double valueSize,
+  }) {
+    return _net(
+      Padding(
+        padding: EdgeInsets.symmetric(horizontal: u(16)),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _fit(label, 13, ink.title, weight: FontWeight.w600),
+                  if (footnote.isNotEmpty) _footnote(footnote),
+                ],
+              ),
+            ),
+            SizedBox(width: u(8)),
+            Flexible(
+              child: _fit(
+                value,
+                valueSize,
+                palette.valueColor,
+                weight: FontWeight.w800,
+                figure: true,
+                align: TextAlign.end,
+              ),
+            ),
+          ],
+        ),
+      ),
+      alignment: Alignment.centerLeft,
     );
   }
 
@@ -4859,6 +4862,15 @@ class _PieceContent extends StatelessWidget {
               ),
             ),
         ],
+      );
+    }
+    // 2026-12-12 phone vertical stack: compact row.
+    if (size.height <= 50) {
+      return _compactRow(
+        label: label,
+        footnote: footnote,
+        value: value,
+        valueSize: valueSize,
       );
     }
     // T605 batch 5: the 2x2 tile form (item 3) —
@@ -5483,6 +5495,151 @@ extension _PieceContentBlocks on _PieceContent {
     );
   }
 
+  /// 2026-12-12 phone vertical theme card: an
+  /// elevator-button panel — header (label, active
+  /// sign, date capsule), then twelve sign buttons
+  /// in two columns of six. Each button is its own
+  /// tap target; the selected button fills with the
+  /// sign's own colour, the rest stay quiet discs
+  /// with the glyph in its sign colour. Dates ride
+  /// the header capsule (full display), so no
+  /// button needs a date line.
+  Widget _zodiacElevator(BuildContext context) {
+    final locale = Localizations.localeOf(context);
+    final capsuleText = zodiacDateRangeLabel(
+      data.activeZodiac,
+      locale,
+    ).replaceAll(' - ', ' – ');
+    Widget button(int i) {
+      final (id, _) = kZodiacSigns[i];
+      final selected = id == data.activeZodiac;
+      final color = zodiacSignColor(id, palette.brightness);
+      return GestureDetector(
+        key: ValueKey('t605-zodiac-disc-$id'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => data.onZodiacTap(id),
+        child: Container(
+          decoration: BoxDecoration(
+            // Apple-system pass: flat fill, hairline
+            // border, no glow shadow.
+            color: selected
+                ? color
+                : ink.title.withValues(alpha: 0.06),
+            borderRadius: BorderRadius.circular(u(12)),
+            border: Border.all(
+              color: selected
+                  ? color
+                  : ink.title.withValues(alpha: 0.08),
+              width: u(1),
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              CustomPaint(
+                size: Size.square(u(17)),
+                painter: _ZodiacGlyphPainter(
+                  signId: id,
+                  color: selected
+                      ? const Color(0xFFFFFFFF)
+                      : zodiacGlyphColor(id, palette.brightness),
+                ),
+              ),
+              SizedBox(width: u(4)),
+              Flexible(
+                child: _fit(
+                  zodiacGuardianSignName(id, locale),
+                  11.5,
+                  selected ? const Color(0xFFFFFFFF) : ink.title,
+                  weight: selected ? FontWeight.w800 : FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      key: const Key('t605-zodiac-card'),
+      padding: EdgeInsets.fromLTRB(u(12), u(12), u(12), u(12)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _fit(
+            data.zodiacLabel,
+            12.5,
+            ink.aux,
+            weight: FontWeight.w600,
+          ),
+          SizedBox(height: u(4)),
+          Row(
+            children: [
+              CustomPaint(
+                size: Size.square(u(20)),
+                painter: _ZodiacGlyphPainter(
+                  signId: data.activeZodiac,
+                  color: palette.valueColor,
+                ),
+              ),
+              SizedBox(width: u(5)),
+              Expanded(
+                child: _fit(
+                  zodiacGuardianSignName(data.activeZodiac, locale),
+                  16,
+                  ink.title,
+                  weight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: u(5)),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              key: const Key('t649-zodiac-capsule'),
+              padding: EdgeInsets.symmetric(
+                horizontal: u(9),
+                vertical: u(3),
+              ),
+              decoration: BoxDecoration(
+                color: ink.aux.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(u(999)),
+              ),
+              child: _fit(
+                capsuleText,
+                10.5,
+                ink.title,
+                weight: FontWeight.w700,
+                figure: true,
+              ),
+            ),
+          ),
+          SizedBox(height: u(10)),
+          Expanded(
+            child: Column(
+              children: [
+                for (var r = 0; r < 6; r++) ...[
+                  if (r > 0) SizedBox(height: u(6)),
+                  Expanded(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: button(r)),
+                        SizedBox(width: u(6)),
+                        Expanded(child: button(r + 6)),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// 2026-12-12: the theme card at the start card's
   /// size (wide 1100x589, duo 357x262 design units).
   /// 2026-12-12 user revision: no twelve-sign date
@@ -5691,14 +5848,15 @@ extension _PieceContentBlocks on _PieceContent {
   }
 
   Widget _zodiac(BuildContext context) {
-    // 2026-12-12: wide and duo carry the theme card
-    // at the start card's size (block form), trio
-    // the collapsed capsule band; the phone stack
-    // keeps its arc.
+    // 2026-12-12: wide/duo theme card at start-card
+    // size (block, big star disc); trio capsule band;
+    // phone stack vertical elevator panel; wider
+    // stack seats keep the arc.
     if (kind == HomeLayoutKind.wide || kind == HomeLayoutKind.duo) {
       return _zodiacBlock(context);
     }
     if (kind != HomeLayoutKind.stack) return _zodiacBand(context);
+    if (size.width < 250) return _zodiacElevator(context);
     return _zodiacArc(context);
   }
 
@@ -5872,6 +6030,13 @@ extension _PieceContentBlocks on _PieceContent {
       nameLines = ln;
       tier2 = ln > 1;
     }
+    if (!desktop && size.height <= 152 && nameLines == 2 && nameSize > 13.5) {
+      // 2026-12-12 compact subscription seat (150):
+      // a two-line name steps to 15 so header + name
+      // + usage + rates fit without overflow at
+      // enlarged system text scale.
+      nameSize = 13.5;
+    }
     if (!desktop && nameLines == 2 && nameSize > 18) {
       // Tier-2 vertical budget (item 4): a two-line
       // name at 19-20px plus the meta row plus the
@@ -5894,7 +6059,7 @@ extension _PieceContentBlocks on _PieceContent {
             left: 0,
             right: 0,
             bottom: 0,
-            height: u(desktop ? 190 : 136),
+            height: u(desktop ? 190 : 104),
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: data.onLowerSelect,
@@ -6142,10 +6307,24 @@ extension _PieceContentBlocks on _PieceContent {
               ],
             ),
             if (data.usageRemainingFraction != null) ...[
-              SizedBox(height: u(7)),
-              _usageBar(height: 5),
+              SizedBox(height: u(9)),
+              Row(
+                children: [
+                  Expanded(child: _usageBar(height: 8)),
+                  if (data.remainingPctText != null) ...[
+                    SizedBox(width: u(10)),
+                    _fit(
+                      data.remainingPctText!,
+                      11,
+                      ink.aux,
+                      weight: FontWeight.w600,
+                      figure: true,
+                    ),
+                  ],
+                ],
+              ),
             ],
-            SizedBox(height: u(8)),
+            SizedBox(height: u(10)),
           ],
           const Spacer(),
           Row(
@@ -6193,7 +6372,7 @@ extension _PieceContentBlocks on _PieceContent {
       width: double.infinity,
       height: u(height),
       decoration: BoxDecoration(
-        color: ink.aux.withValues(alpha: 0.35),
+        color: ink.title.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(u(999)),
       ),
       child: FractionallySizedBox(
