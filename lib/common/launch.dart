@@ -35,17 +35,25 @@ class AutoLaunch {
     return await launchAtStartup.isEnabled();
   }
 
-  Future<bool> enable() async {
+  Future<bool> enable({bool allowElevation = true}) async {
     if (system.isWindows) {
       // 使用任务计划实现 Windows 开机自启动（管理员模式）
-      return await windows?.registerTask(_taskName) ?? false;
+      return await windows?.registerTask(
+            _taskName,
+            allowElevation: allowElevation,
+          ) ??
+          false;
     }
     return await launchAtStartup.enable();
   }
 
-  Future<bool> disable() async {
+  Future<bool> disable({bool allowElevation = true}) async {
     if (system.isWindows) {
-      return await windows?.unregisterTask(_taskName) ?? false;
+      return await windows?.unregisterTask(
+            _taskName,
+            allowElevation: allowElevation,
+          ) ??
+          false;
     }
     return await launchAtStartup.disable();
   }
@@ -55,12 +63,13 @@ class AutoLaunch {
   /// setting back and tell the user instead of the switch
   /// showing the opposite of reality until the next reconcile.
   /// [reconcile] marks the startup reconciliation of the stored
-  /// preference, as opposed to an explicit user toggle. A failed
-  /// stale-definition re-register during reconcile (UAC denied on
-  /// a locked screen after an install move) must keep the user's
-  /// stored preference and retry on the next launch — reporting
-  /// failure there rolled the setting back and permanently
-  /// disabled auto-launch the user never turned off (fix5 item 1).
+  /// preference, as opposed to an explicit user toggle. Reconcile
+  /// heals unelevated only: it must not pop a UAC prompt at
+  /// startup (fix6 item 7 — the prompt timed out on the secure
+  /// desktop, the stale D: definition survived, and the switch
+  /// still showed on). A failed heal returns false so the caller
+  /// can say so honestly while keeping the stored preference;
+  /// the elevated installer and an explicit toggle repair it.
   Future<bool> updateStatus(bool isAutoLaunch, {bool reconcile = false}) async {
     if (kDebugMode) {
       return true;
@@ -73,20 +82,22 @@ class AutoLaunch {
       // task name, so this is invisible to the user.
       final current = await windows?.taskDefinitionIsCurrent(_taskName);
       if (current == false) {
-        final succeeded = await enable();
+        final succeeded = await enable(allowElevation: !reconcile);
         if (!succeeded) {
           commonPrint.warn(
             'autoLaunch updateStatus: stale task definition for '
             '"$_taskName" could not be re-registered',
           );
-          return reconcile;
+          return false;
         }
       }
       return true;
     }
     if (await isEnable == isAutoLaunch) return true;
 
-    final succeeded = isAutoLaunch ? await enable() : await disable();
+    final succeeded = isAutoLaunch
+        ? await enable(allowElevation: !reconcile)
+        : await disable(allowElevation: !reconcile);
     // 以回查的实际状态为准绳：操作未生效必须留下可诊断日志，不许
     // 无声失败。T647 M9: 调用方据返回值回滚设置项并提示用户，
     // 界面不再长期显示与实际相反的状态。

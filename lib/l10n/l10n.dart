@@ -5099,6 +5099,16 @@ class AppLocalizations {
     );
   }
 
+  /// `The auto-launch task still points at the old path and could not repair itself; toggle auto-launch off and on in settings and allow the prompt`
+  String get autoLaunchStaleFailed {
+    return Intl.message(
+      'The auto-launch task still points at the old path and could not repair itself; toggle auto-launch off and on in settings and allow the prompt',
+      name: 'autoLaunchStaleFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Failed to toggle the wake lock; the state is unchanged`
   String get wakelockToggleFailed {
     return Intl.message(
@@ -5126,6 +5136,21 @@ class AppLocalizations {
       name: 'profileSyncSummary',
       desc: '',
       args: [changed, unchanged, skipped],
+    );
+  }
+
+  /// `Subscription sync finished: {changed} updated, {unchanged} already up to date, {skipped} skipped, {failed} failed`
+  String profileSyncSummaryWithFailures(
+    Object changed,
+    Object unchanged,
+    Object skipped,
+    Object failed,
+  ) {
+    return Intl.message(
+      'Subscription sync finished: $changed updated, $unchanged already up to date, $skipped skipped, $failed failed',
+      name: 'profileSyncSummaryWithFailures',
+      desc: '',
+      args: [changed, unchanged, skipped, failed],
     );
   }
 

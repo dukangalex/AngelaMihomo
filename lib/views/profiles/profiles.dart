@@ -319,7 +319,15 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
       globalState.showMessage(
         title: appLocalizations.tip,
         message: TextSpan(
-          children: [for (final message in messages) TextSpan(text: message)],
+          children: [
+            // fix6 item 14: the failure dialog must carry the
+            // aggregate counts too, not only the failure list.
+            TextSpan(
+              text:
+                  '${appLocalizations.profileSyncSummaryWithFailures(changed, unchanged, skipped, messages.length)}\n\n',
+            ),
+            for (final message in messages) TextSpan(text: message),
+          ],
         ),
         cancelable: false,
       );

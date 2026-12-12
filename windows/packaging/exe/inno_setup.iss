@@ -306,6 +306,56 @@ begin
   Exec('sc', 'delete ' + ServiceName, '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 end;
 
+{ fix6 item 7: an auto-launch task registered by an older install
+  keeps pointing at the removed directory forever; the app cannot
+  always heal it unelevated (the task runs at HighestAvailable)
+  and a startup UAC prompt is not acceptable. The installer is
+  already elevated, so repair an existing task here: rewrite only
+  Command/WorkingDirectory to this install, preserving principal,
+  trigger and run level. No task = auto-launch off = create
+  nothing. Best effort: never fail the installation. }
+procedure RepairAutoLaunchTask;
+var
+  ResultCode: Integer;
+  PowerShellScript: String;
+  TempScriptPath: String;
+begin
+  PowerShellScript :=
+    '$ErrorActionPreference = ''Stop'';' + #13#10 +
+    '$taskName = ''{{TASK_NAME}}'';' + #13#10 +
+    '$exe = ''' + ExpandConstant('{app}\{{EXECUTABLE_NAME}}') + ''';' + #13#10 +
+    '$dir = ''' + ExpandConstant('{app}') + ''';' + #13#10 +
+    'schtasks /Query /TN $taskName 2>$null | Out-Null;' + #13#10 +
+    'if ($LASTEXITCODE -ne 0) { exit 0 }' + #13#10 +
+    '$xmlText = schtasks /Query /TN $taskName /XML;' + #13#10 +
+    'if ($LASTEXITCODE -ne 0) { exit 0 }' + #13#10 +
+    '$doc = [xml]($xmlText -join "`n");' + #13#10 +
+    '$ns = New-Object System.Xml.XmlNamespaceManager($doc.NameTable);' + #13#10 +
+    '$ns.AddNamespace(''t'', ''http://schemas.microsoft.com/windows/2004/02/mit/task'');' + #13#10 +
+    '$command = $doc.SelectSingleNode(''//t:Exec/t:Command'', $ns);' + #13#10 +
+    'if (-not $command) { exit 0 }' + #13#10 +
+    '$command.InnerText = $exe;' + #13#10 +
+    '$workDir = $doc.SelectSingleNode(''//t:Exec/t:WorkingDirectory'', $ns);' + #13#10 +
+    'if (-not $workDir) {' + #13#10 +
+    '  $workDir = $doc.CreateElement(''WorkingDirectory'', $doc.DocumentElement.NamespaceURI);' + #13#10 +
+    '  [void]$command.ParentNode.AppendChild($workDir);' + #13#10 +
+    '}' + #13#10 +
+    '$workDir.InnerText = $dir;' + #13#10 +
+    '$tmp = Join-Path $env:TEMP ''angelamihomo-task-repair.xml'';' + #13#10 +
+    '$doc.Save($tmp);' + #13#10 +
+    'schtasks /Create /TN $taskName /XML $tmp /F | Out-Null;' + #13#10 +
+    'Remove-Item $tmp -ErrorAction SilentlyContinue;';
+
+  TempScriptPath := ExpandConstant('{tmp}\repair_autolaunch_task.ps1');
+  SaveStringToFile(TempScriptPath, PowerShellScript, False);
+
+  Exec('powershell.exe',
+    '-NoProfile -ExecutionPolicy Bypass -File "' + TempScriptPath + '"',
+    '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+
+  DeleteFile(TempScriptPath);
+end;
+
 procedure UnregisterTaskScheduler;
 var
   ResultCode: Integer;
@@ -439,6 +489,7 @@ begin
 
   if CurStep = ssPostInstall then
   begin
+    RepairAutoLaunchTask;
     RegisterHelperService;
     RemoveLegacyHelperService;
     CleanPreviousInstallDir;
