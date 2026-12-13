@@ -219,9 +219,18 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
     _recoveryOnLocal(recoveryOption);
   }
 
+  // Set/create-time gate only. The restore prompt in the controller
+  // deliberately does not check length, so backups made with a
+  // shorter password still restore.
   String? _validateBackupPassword(String? value) {
-    if (value == null || isValidBackupPassword(value)) return null;
-    return appLocalizations.backupPasswordTip;
+    if (value == null || value.isEmpty) return null;
+    if (!isValidBackupPassword(value)) {
+      return appLocalizations.backupPasswordTip;
+    }
+    if (!isBackupPasswordLongEnough(value)) {
+      return appLocalizations.backupPasswordTooShort;
+    }
+    return null;
   }
 
   Future<void> _handleUpdateBackupPassword() async {

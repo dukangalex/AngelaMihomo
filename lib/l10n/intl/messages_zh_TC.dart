@@ -458,7 +458,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "backupPasswordRequired": MessageLookupByLibrary.simpleMessage(
       "該備份已加密，請輸入密碼",
     ),
-    "backupPasswordTip": MessageLookupByLibrary.simpleMessage("僅支援英文字母、數字和符號"),
+    "backupPasswordTip": MessageLookupByLibrary.simpleMessage(
+      "至少 12 位；僅支援英文字母、數字和符號",
+    ),
+    "backupPasswordTooShort": MessageLookupByLibrary.simpleMessage(
+      "備份密碼至少 12 位；留空則不加密。",
+    ),
     "backupPasswordWrong": MessageLookupByLibrary.simpleMessage(
       "備份密碼不正確。請核對密碼後重試；沒有建立備份時設定的密碼，這份備份無法還原。",
     ),
@@ -2878,6 +2883,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateInstallLaunchFailed": m110,
     "updatePartialSummary": m111,
     "updatePartialSummaryDetailed": m112,
+    "updatePaused": MessageLookupByLibrary.simpleMessage("已暫停"),
     "updateTime": MessageLookupByLibrary.simpleMessage("更新時間"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
       "仍用瀏覽器下載",

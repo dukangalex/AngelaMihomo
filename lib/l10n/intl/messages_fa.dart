@@ -545,7 +545,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "این پشتیبان رمزگذاری شده است، لطفاً رمز عبور را وارد کنید",
     ),
     "backupPasswordTip": MessageLookupByLibrary.simpleMessage(
-      "فقط حروف انگلیسی، اعداد و نمادها پشتیبانی می‌شوند",
+      "دست‌کم ۱۲ نویسه؛ فقط حروف انگلیسی، اعداد و نمادها پشتیبانی می‌شوند",
+    ),
+    "backupPasswordTooShort": MessageLookupByLibrary.simpleMessage(
+      "رمز عبور پشتیبان باید دست‌کم ۱۲ نویسه باشد؛ برای بدون رمزگذاری خالی بگذارید.",
     ),
     "backupPasswordWrong": MessageLookupByLibrary.simpleMessage(
       "رمز عبور نسخه پشتیبان نادرست است. رمز را بررسی و دوباره تلاش کنید؛ بدون رمزی که هنگام ساخت نسخه پشتیبان تعیین شده، بازیابی آن ممکن نیست.",
@@ -3758,6 +3761,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateInstallLaunchFailed": m110,
     "updatePartialSummary": m111,
     "updatePartialSummaryDetailed": m112,
+    "updatePaused": MessageLookupByLibrary.simpleMessage("متوقف شد"),
     "updateTime": MessageLookupByLibrary.simpleMessage("زمان به‌روزرسانی"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
       "با این حال با مرورگر دانلود شود",

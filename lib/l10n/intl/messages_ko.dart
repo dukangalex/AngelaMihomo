@@ -487,7 +487,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "이 백업은 암호화되어 있습니다. 비밀번호를 입력하세요",
     ),
     "backupPasswordTip": MessageLookupByLibrary.simpleMessage(
-      "영문자, 숫자, 기호만 지원됩니다",
+      "12자 이상；영문자, 숫자, 기호만 지원됩니다",
+    ),
+    "backupPasswordTooShort": MessageLookupByLibrary.simpleMessage(
+      "백업 비밀번호는 12자 이상으로 설정하세요. 비워 두면 암호화되지 않습니다.",
     ),
     "backupPasswordWrong": MessageLookupByLibrary.simpleMessage(
       "백업 비밀번호가 올바르지 않습니다. 비밀번호를 확인한 뒤 다시 시도하세요. 백업을 만들 때 설정한 비밀번호가 없으면 복원할 수 없습니다.",
@@ -3188,6 +3191,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateInstallLaunchFailed": m110,
     "updatePartialSummary": m111,
     "updatePartialSummaryDetailed": m112,
+    "updatePaused": MessageLookupByLibrary.simpleMessage("일시 정지됨"),
     "updateTime": MessageLookupByLibrary.simpleMessage("업데이트 시간"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
       "브라우저로 다운로드",
