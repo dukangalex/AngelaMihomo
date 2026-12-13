@@ -3529,6 +3529,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tight": MessageLookupByLibrary.simpleMessage("فشرده"),
     "time": MessageLookupByLibrary.simpleMessage("زمان"),
     "timeoutLabel": MessageLookupByLibrary.simpleMessage("پایان مهلت"),
+    "xhttpStreamModeHint": MessageLookupByLibrary.simpleMessage("حالت جریانی XHTTP ممکن است در بارگذاری طولانی از طریق Cloudflare متوقف شود؛ packet-up توصیه می‌شود."),
     "tip": MessageLookupByLibrary.simpleMessage("راهنما"),
     "titleTooLong": MessageLookupByLibrary.simpleMessage(
       "عنوان بیش از حد طولانی است (حداکثر ۲۰ کاراکتر)",

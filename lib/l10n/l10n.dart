@@ -15858,6 +15858,16 @@ class AppLocalizations {
     return Intl.message('Timeout', name: 'timeoutLabel', desc: '', args: []);
   }
 
+  /// `XHTTP stream mode may stall on long uploads behind Cloudflare; packet-up is recommended.`
+  String get xhttpStreamModeHint {
+    return Intl.message(
+      'XHTTP stream mode may stall on long uploads behind Cloudflare; packet-up is recommended.',
+      name: 'xhttpStreamModeHint',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Have fun with Angela Mihomo`
   String get homeSloganHint {
     return Intl.message(

@@ -1821,6 +1821,7 @@
   "rulesRemovedCount": "已移除 {count} 條",
   "invalidUrl": "地址無效，請輸入完整的 http:// 或 https:// 地址。",
   "timeoutLabel": "逾時",
+  "xhttpStreamModeHint": "XHTTP 串流模式經 Cloudflare 邊緣長上傳可能卡住，建議改用 packet-up。",
   "homeSloganHint": "和 Angela Mihomo 一起玩得開心",
   "geoUnsignedCustomSource": "自訂來源 · 未簽名（無專案簽名）",
   "scriptFileEmpty": "所選腳本檔案為空，未匯入任何內容。",

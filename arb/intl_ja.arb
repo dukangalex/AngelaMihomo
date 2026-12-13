@@ -1821,6 +1821,7 @@
   "rulesRemovedCount": "{count} 件を削除",
   "invalidUrl": "URLが無効です。完全な http:// または https:// アドレスを入力してください。",
   "timeoutLabel": "タイムアウト",
+  "xhttpStreamModeHint": "XHTTP ストリームモードは Cloudflare 経由の長時間アップロードで止まることがあります。packet-up を推奨します。",
   "homeSloganHint": "Angela Mihomo を楽しんでください",
   "geoUnsignedCustomSource": "カスタムソース · 未署名（プロジェクト署名なし）",
   "scriptFileEmpty": "選択したスクリプトファイルは空です。何もインポートされませんでした。",

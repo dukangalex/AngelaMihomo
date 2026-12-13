@@ -3490,6 +3490,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tight": MessageLookupByLibrary.simpleMessage("Compact"),
     "time": MessageLookupByLibrary.simpleMessage("Time"),
     "timeoutLabel": MessageLookupByLibrary.simpleMessage("Timeout"),
+    "xhttpStreamModeHint": MessageLookupByLibrary.simpleMessage("XHTTP stream mode may stall on long uploads behind Cloudflare; packet-up is recommended."),
     "tip": MessageLookupByLibrary.simpleMessage("Tip"),
     "titleTooLong": MessageLookupByLibrary.simpleMessage(
       "Title is too long, maximum 20 characters supported",

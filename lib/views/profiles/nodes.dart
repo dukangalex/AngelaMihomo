@@ -106,6 +106,10 @@ class AddNodeView extends StatelessWidget {
       title: appLocalizations.addNode,
     );
     if (res == null) return null;
+    if (res.invalid == 0 &&
+        res.nodes.any((n) => n.needsXhttpPacketUpHint)) {
+      globalState.showNotifier(appLocalizations.xhttpStreamModeHint);
+    }
     if (res.invalid > 0) {
       // This fork's core reports why each skipped item
       // failed (T407's per-item reasons, kept through the
@@ -372,11 +376,17 @@ class NodeItem extends ConsumerWidget {
     final muted = context.textTheme.bodySmall?.copyWith(
       color: scheme.onSurfaceVariant,
     );
-    final detail = switch (front) {
+    final frontDetail = switch (front) {
       final front? when missing => appLocalizations.frontMissing(front),
       final front? => '${appLocalizations.frontProxy}: $front',
       _ => null,
     };
+    final detail = node.needsXhttpPacketUpHint
+        ? [
+            ?frontDetail,
+            appLocalizations.xhttpStreamModeHint,
+          ].join('\n')
+        : frontDetail;
     return CommonCard(
       onPressed: () => showEditNode(context, node),
       child: Padding(

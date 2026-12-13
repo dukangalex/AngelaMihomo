@@ -2697,6 +2697,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tight": MessageLookupByLibrary.simpleMessage("紧凑"),
     "time": MessageLookupByLibrary.simpleMessage("时间"),
     "timeoutLabel": MessageLookupByLibrary.simpleMessage("超时"),
+    "xhttpStreamModeHint": MessageLookupByLibrary.simpleMessage("XHTTP 流式模式经 Cloudflare 边缘长上传可能卡住，建议改用 packet-up。"),
     "tip": MessageLookupByLibrary.simpleMessage("提示"),
     "titleTooLong": MessageLookupByLibrary.simpleMessage("太长了，最多支持 20 个字符"),
     "tlsPortSniffer": MessageLookupByLibrary.simpleMessage("TLS 端口嗅探"),

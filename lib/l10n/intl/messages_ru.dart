@@ -3668,6 +3668,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tight": MessageLookupByLibrary.simpleMessage("Минимальная"),
     "time": MessageLookupByLibrary.simpleMessage("Время"),
     "timeoutLabel": MessageLookupByLibrary.simpleMessage("Тайм-аут"),
+    "xhttpStreamModeHint": MessageLookupByLibrary.simpleMessage("Потоковый режим XHTTP может зависать при долгой загрузке через Cloudflare; рекомендуется packet-up."),
     "tip": MessageLookupByLibrary.simpleMessage("Подсказка"),
     "titleTooLong": MessageLookupByLibrary.simpleMessage(
       "Слишком длинный, максимум 20 символов",

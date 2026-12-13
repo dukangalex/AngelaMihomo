@@ -2991,6 +2991,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tight": MessageLookupByLibrary.simpleMessage("조밀하게"),
     "time": MessageLookupByLibrary.simpleMessage("시간"),
     "timeoutLabel": MessageLookupByLibrary.simpleMessage("시간 초과"),
+    "xhttpStreamModeHint": MessageLookupByLibrary.simpleMessage("XHTTP 스트림 모드는 Cloudflare를 통한 긴 업로드에서 멈출 수 있습니다. packet-up 사용을 권장합니다."),
     "tip": MessageLookupByLibrary.simpleMessage("알림"),
     "titleTooLong": MessageLookupByLibrary.simpleMessage("제목이 너무 깁니다 (최대 20자)"),
     "tlsPortSniffer": MessageLookupByLibrary.simpleMessage("TLS 포트 스니핑"),

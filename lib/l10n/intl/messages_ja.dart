@@ -3009,6 +3009,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tight": MessageLookupByLibrary.simpleMessage("タイト"),
     "time": MessageLookupByLibrary.simpleMessage("時間"),
     "timeoutLabel": MessageLookupByLibrary.simpleMessage("タイムアウト"),
+    "xhttpStreamModeHint": MessageLookupByLibrary.simpleMessage("XHTTP ストリームモードは Cloudflare 経由の長時間アップロードで止まることがあります。packet-up を推奨します。"),
     "tip": MessageLookupByLibrary.simpleMessage("ヒント"),
     "titleTooLong": MessageLookupByLibrary.simpleMessage("長すぎます（最大20文字）"),
     "tlsPortSniffer": MessageLookupByLibrary.simpleMessage("TLSポート解析"),
