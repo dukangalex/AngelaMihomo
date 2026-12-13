@@ -98,7 +98,7 @@ Future<List<ProxyNode>?> showAddNodeSheet(BuildContext context) {
 class AddNodeView extends StatelessWidget {
   const AddNodeView({super.key});
 
-  Future<List<ProxyNode>?> _parse(String text) async {
+  Future<List<ProxyNode>?> _parse(BuildContext context, String text) async {
     final res = await globalState.appController.safeRun(
       () => globalState.appController.parseNodes(text),
       needLoading: true,
@@ -106,6 +106,28 @@ class AddNodeView extends StatelessWidget {
       title: appLocalizations.addNode,
     );
     if (res == null) return null;
+    final streamNodes = [
+      for (final n in res.nodes)
+        if (n.needsXhttpPacketUpHint) n,
+    ];
+    if (streamNodes.isNotEmpty && context.mounted) {
+      final fix = await resolveXhttpStreamFix(
+        context,
+        streamNodes.length,
+      );
+      if (fix) {
+        for (final n in streamNodes) {
+          final opts = (n.proxy['xhttp-opts'] as Map?)
+              ?.cast<String, dynamic>();
+          if (opts != null) opts['mode'] = 'packet-up';
+          final name = n.proxy['name']?.toString() ?? '';
+          const mark = '（已修正为packet-up）';
+          if (name.isNotEmpty && !name.endsWith(mark)) {
+            n.proxy['name'] = '$name$mark';
+          }
+        }
+      }
+    }
     if (res.invalid > 0) {
       // This fork's core reports why each skipped item
       // failed (T407's per-item reasons, kept through the
@@ -126,7 +148,7 @@ class AddNodeView extends StatelessWidget {
   }
 
   Future<void> _import(BuildContext context, String text) async {
-    final nodes = await _parse(text);
+    final nodes = await _parse(context, text);
     if (nodes == null || !context.mounted) return;
     Navigator.of(context).pop(nodes);
   }
@@ -187,7 +209,7 @@ class AddNodeView extends StatelessWidget {
         content: '',
         languages: const [],
         onSave: (editorContext, _, content) async {
-          final nodes = await _parse(content);
+          final nodes = await _parse(editorContext, content);
           if (nodes == null) return;
           if (editorContext.mounted) Navigator.of(editorContext).pop();
           if (context.mounted) Navigator.of(context).pop(nodes);
@@ -372,11 +394,17 @@ class NodeItem extends ConsumerWidget {
     final muted = context.textTheme.bodySmall?.copyWith(
       color: scheme.onSurfaceVariant,
     );
-    final detail = switch (front) {
+    final frontDetail = switch (front) {
       final front? when missing => appLocalizations.frontMissing(front),
       final front? => '${appLocalizations.frontProxy}: $front',
       _ => null,
     };
+    final detail = node.needsXhttpPacketUpHint
+        ? [
+            ?frontDetail,
+            appLocalizations.xhttpStreamModeHint,
+          ].join('\n')
+        : frontDetail;
     return CommonCard(
       onPressed: () => showEditNode(context, node),
       child: Padding(

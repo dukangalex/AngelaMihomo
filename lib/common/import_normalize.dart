@@ -358,6 +358,22 @@ class ImportNormalize {
             grpc['serviceName'] ?? grpc['service_name'] ?? '',
       };
     }
+    final xhttp = stream['xhttpSettings'] ??
+        stream['xhttp_settings'] ??
+        stream['splithttpSettings'] ??
+        stream['splithttp_settings'];
+    if (xhttp is Map) {
+      final xh = xhttp.cast<String, dynamic>();
+      node['network'] = 'xhttp';
+      final opts = <String, dynamic>{};
+      if (xh['path'] != null) opts['path'] = xh['path'];
+      if (xh['host'] != null) opts['host'] = xh['host'];
+      opts['mode'] = xh['mode'] ?? 'auto';
+      if (xh['headers'] is Map) opts['headers'] = xh['headers'];
+      node['xhttp-opts'] = opts;
+    } else if (network == 'splithttp') {
+      node['network'] = 'xhttp';
+    }
   }
 
   static Map<String, dynamic>? _fromShare(String link) {
@@ -395,7 +411,8 @@ class ImportNormalize {
         'cipher': (map['scy'] ?? 'auto').toString(),
         'udp': true,
       };
-      final net = (map['net'] ?? 'tcp').toString();
+      var net = (map['net'] ?? 'tcp').toString();
+      if (net == 'splithttp') net = 'xhttp';
       if (net.isNotEmpty && net != 'tcp') node['network'] = net;
       final tls = (map['tls'] ?? '').toString();
       if (tls == 'tls' || tls == 'reality') node['tls'] = true;
@@ -409,6 +426,16 @@ class ImportNormalize {
         node['ws-opts'] = {'path': map['path'] ?? '/', 'headers': headers};
       } else if (net == 'grpc') {
         node['grpc-opts'] = {'grpc-service-name': map['path'] ?? ''};
+      } else if (net == 'xhttp') {
+        final opts = <String, dynamic>{};
+        if ((map['path'] ?? '').toString().isNotEmpty) {
+          opts['path'] = map['path'];
+        }
+        if ((map['host'] ?? '').toString().isNotEmpty) {
+          opts['host'] = map['host'];
+        }
+        opts['mode'] = (map['mode'] ?? 'auto').toString();
+        node['xhttp-opts'] = opts;
       }
       return node;
     } catch (_) {
@@ -573,8 +600,9 @@ class ImportNormalize {
   }
 
   static void _queryTransport(Map<String, dynamic> node, Uri uri) {
-    final type = (uri.queryParameters['type'] ?? '').toLowerCase();
+    var type = (uri.queryParameters['type'] ?? '').toLowerCase();
     if (type.isEmpty || type == 'tcp') return;
+    if (type == 'splithttp') type = 'xhttp';
     node['network'] = type;
     if (type == 'ws') {
       final headers = <String, dynamic>{};
@@ -590,6 +618,36 @@ class ImportNormalize {
             uri.queryParameters['path'] ??
             '',
       };
+    } else if (type == 'xhttp') {
+      final opts = <String, dynamic>{};
+      final path = uri.queryParameters['path'];
+      if (path != null && path.isNotEmpty) opts['path'] = path;
+      final host = uri.queryParameters['host'];
+      if (host != null && host.isNotEmpty) opts['host'] = host;
+      opts['mode'] = uri.queryParameters['mode'] ?? 'auto';
+      final extra = uri.queryParameters['extra'];
+      if (extra != null && extra.isNotEmpty) {
+        try {
+          final ex = jsonDecode(extra);
+          if (ex is Map) {
+            if (ex['xPaddingObfsMode'] == true) {
+              opts['x-padding-obfs-mode'] = true;
+            }
+            if (ex['xPaddingKey'] != null) {
+              opts['x-padding-key'] = ex['xPaddingKey'].toString();
+            }
+            final xm = ex['xmux'];
+            if (xm is Map && xm['maxConnections'] != null) {
+              opts['reuse-settings'] = {
+                'max-connections': xm['maxConnections'],
+              };
+            }
+          }
+        } catch (_) {
+          // Malformed extra: path/host/mode still apply.
+        }
+      }
+      node['xhttp-opts'] = opts;
     }
   }
 

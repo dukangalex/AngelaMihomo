@@ -3,6 +3,7 @@ import 'dart:isolate';
 import 'package:flutter/services.dart';
 
 import '../request.dart';
+import '../xhttp_stream.dart';
 import 'local_converter.dart';
 
 /// T562: the app-side wiring for the local subscription
@@ -39,6 +40,7 @@ class LocalConverterService {
     String? traffic,
     String? used,
     String? expire,
+    Future<bool> Function(int count)? onXhttpStream,
   }) async {
     final converter = await _instance();
     // T587: gather (fetching the user's own subscription
@@ -48,6 +50,17 @@ class LocalConverterService {
     // runs on a background isolate so conversion never
     // blocks the UI thread.
     final gathered = await converter.gather(items);
+    final streamCount = gathered.nodes
+        .where(isXhttpStreamProxy)
+        .length;
+    final fixStream = switch (await xhttpStreamPolicy()) {
+      XhttpStreamPolicy.fix => true,
+      XhttpStreamPolicy.keep => false,
+      XhttpStreamPolicy.ask =>
+        streamCount > 0 && onXhttpStream != null
+            ? await onXhttpStream(streamCount)
+            : false,
+    };
     return Isolate.run(
       () => buildFromGathered(
         gathered,
@@ -55,6 +68,7 @@ class LocalConverterService {
         traffic: traffic,
         used: used,
         expire: expire,
+        xhttpFixStream: fixStream,
       ),
     );
   }
