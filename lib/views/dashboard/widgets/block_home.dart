@@ -50,6 +50,7 @@ import 'package:angelamihomo/views/profiles/add_profile.dart';
 import 'package:angelamihomo/views/proxies/common.dart' as proxies_common;
 import 'package:angelamihomo/views/toolbox.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 // TextDirection is hidden from intl: the layout uses
@@ -73,6 +74,26 @@ import 'package:angelamihomo/pages/speed_test.dart';
 import 'package:angelamihomo/pages/toolbox/traffic_stats.dart';
 import 'package:angelamihomo/views/connection/connections.dart';
 
+/// The readings that advance on their own clocks —
+/// the run duration and the live rates on the 1 s
+/// tick, the connection / memory readouts on the
+/// 2 s poll, the subscription's updated-ago line
+/// with them. Production hands the panel a
+/// [ValueListenable] of these (see
+/// [BlockHomeData.liveValues]) so a tick rebuilds
+/// only the text slots that read them, never the
+/// whole hero; fixtures omit it and the plain
+/// fields below are the whole story.
+typedef BlockHomeLiveValues = ({
+  String? durationText,
+  String downRate,
+  String upRate,
+  String updatedAgo,
+  String connectionsValue,
+  String connectionsFootnote,
+  String memoryValue,
+});
+
 /// All home entries plus interaction state for the
 /// block panel. [BlockHomeHero] fills this from the
 /// live providers; tests drive the same widget with
@@ -81,6 +102,14 @@ import 'package:angelamihomo/views/connection/connections.dart';
 /// split) because the blocks set them in different
 /// type slots.
 class BlockHomeData {
+  /// The live readings channel (batch D): when set,
+  /// the duration / rates / updated-ago / connection
+  /// / memory slots read from it and rebuild alone
+  /// on a tick; the matching plain fields carry the
+  /// same values at build time (the seat measurement
+  /// and the scope-less fallback read those). Null
+  /// in fixtures and previews.
+  final ValueListenable<BlockHomeLiveValues>? liveValues;
   // Hero block — core state.
   final String statusLabel; // 连接状态
   final String statusValue; // 已连接 / service-ready line
@@ -283,6 +312,7 @@ class BlockHomeData {
   final VoidCallback onSpeedTest;
 
   const BlockHomeData({
+    this.liveValues,
     this.modeSegments = const [],
     this.modeIndex = 0,
     this.subscriptionBadge,
@@ -3523,31 +3553,59 @@ class BlockHomePanel extends StatelessWidget {
                 width: panelWidth,
                 top: 0,
                 bottom: 0,
-                child: CustomPaint(
-                  painter: _BlockPainter(
-                    pieces: layout.pieces,
-                    shells: layout.shells,
-                    dividers: layout.dividers,
-                    palette: palette,
-                    opacityRatio: ratio,
-                    desktop: desktop,
-                    designWidth: layout.size.width,
+                // Batch D: the shells are static between
+                // theme / layout changes — their own layer
+                // keeps a live text tick from repainting
+                // every block face and shadow.
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _BlockPainter(
+                      pieces: layout.pieces,
+                      shells: layout.shells,
+                      dividers: layout.dividers,
+                      palette: palette,
+                      opacityRatio: ratio,
+                      desktop: desktop,
+                      designWidth: layout.size.width,
+                    ),
                   ),
                 ),
               ),
               for (final piece in layout.pieces)
                 Positioned.fromRect(
                   rect: seat(piece.rect),
-                  child: _PieceContent(
-                    piece: piece.piece,
-                    desktop: desktop,
-                    kind: kind,
-                    ink: ink,
-                    data: data,
-                    switchOnWord: switchOnWord,
-                    switchOffWord: switchOffWord,
-                    size: piece.rect.size,
-                  ),
+                  // Batch D: the pieces carrying live
+                  // readings (hero duration, subscription
+                  // rates, connection / memory tiles) get
+                  // their own layer, so a tick's repaint
+                  // stays inside the piece that changed.
+                  child: switch (piece.piece) {
+                    BlockPiece.hero ||
+                    BlockPiece.subscription ||
+                    BlockPiece.connections ||
+                    BlockPiece.memory => RepaintBoundary(
+                      child: _PieceContent(
+                        piece: piece.piece,
+                        desktop: desktop,
+                        kind: kind,
+                        ink: ink,
+                        data: data,
+                        switchOnWord: switchOnWord,
+                        switchOffWord: switchOffWord,
+                        size: piece.rect.size,
+                      ),
+                    ),
+                    _ => _PieceContent(
+                      piece: piece.piece,
+                      desktop: desktop,
+                      kind: kind,
+                      ink: ink,
+                      data: data,
+                      switchOnWord: switchOnWord,
+                      switchOffWord: switchOffWord,
+                      size: piece.rect.size,
+                    ),
+                  },
                 ),
               for (final piece in layout.pieces)
                 if (_wholePieceTap(piece.piece) != null)
@@ -3738,6 +3796,63 @@ class _PieceContent extends StatelessWidget {
     );
   }
 
+  /// Batch D: one live text slot. With the production
+  /// live channel attached the slot alone rebuilds
+  /// when its reading changes; without it (fixtures)
+  /// the plain field renders exactly as before.
+  Widget _liveFit(
+    String Function(BlockHomeLiveValues live) select,
+    String fallback,
+    double design,
+    Color color, {
+    FontWeight weight = FontWeight.w400,
+    TextAlign align = TextAlign.start,
+    bool figure = false,
+  }) {
+    final live = data.liveValues;
+    if (live == null) {
+      return _fit(
+        fallback,
+        design,
+        color,
+        weight: weight,
+        align: align,
+        figure: figure,
+      );
+    }
+    return ValueListenableBuilder<BlockHomeLiveValues>(
+      valueListenable: live,
+      builder: (_, values, _) => _fit(
+        select(values),
+        design,
+        color,
+        weight: weight,
+        align: align,
+        figure: figure,
+      ),
+    );
+  }
+
+  /// The hero's duration figure, live: the colour
+  /// follows the reading's presence exactly as the
+  /// plain field's did.
+  Widget _durationFit(double design, {TextAlign align = TextAlign.start}) {
+    Widget figure(String? text) => _fit(
+      text ?? '—',
+      design,
+      text != null ? palette.valueColor : ink.aux,
+      weight: FontWeight.w800,
+      align: align,
+      figure: true,
+    );
+    final live = data.liveValues;
+    if (live == null) return figure(data.durationText);
+    return ValueListenableBuilder<BlockHomeLiveValues>(
+      valueListenable: live,
+      builder: (_, values, _) => figure(values.durationText),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return switch (piece) {
@@ -3755,6 +3870,8 @@ class _PieceContent extends StatelessWidget {
         data.connectionsValue,
         desktop ? 62 : 24,
         footnote: data.connectionsFootnote,
+        liveValue: (live) => live.connectionsValue,
+        liveFootnote: (live) => live.connectionsFootnote,
       ),
       BlockPiece.todayTraffic => _stat(
         Icons.swap_vert,
@@ -3769,6 +3886,7 @@ class _PieceContent extends StatelessWidget {
         data.memoryValue,
         desktop ? 44 : 16.5,
         footnote: data.memoryFootnote,
+        liveValue: (live) => live.memoryValue,
       ),
       BlockPiece.nodeLine => _NodeTestHold(
         testing: data.nodeTesting,
@@ -3875,18 +3993,7 @@ class _PieceContent extends StatelessWidget {
                         SizedBox(width: u(14)),
                         _fit(data.durationLabel, 34, ink.aux),
                         const Spacer(),
-                        Flexible(
-                          child: _fit(
-                            data.durationText ?? '—',
-                            62,
-                            data.durationText != null
-                                ? palette.valueColor
-                                : ink.aux,
-                            weight: FontWeight.w800,
-                            align: TextAlign.end,
-                            figure: true,
-                          ),
-                        ),
+                        Flexible(child: _durationFit(62, align: TextAlign.end)),
                       ],
                     ),
                     SizedBox(height: u(6)),
@@ -3959,13 +4066,7 @@ class _PieceContent extends StatelessWidget {
                       ],
                     ),
                     SizedBox(height: u(1)),
-                    _fit(
-                      data.durationText ?? '—',
-                      27,
-                      data.durationText != null ? palette.valueColor : ink.aux,
-                      weight: FontWeight.w800,
-                      figure: true,
-                    ),
+                    _durationFit(27),
                     SizedBox(height: u(3)),
                     _fit(data.powerHint, 10.5, ink.off),
                   ],
@@ -4024,16 +4125,7 @@ class _PieceContent extends StatelessWidget {
                           _fit(data.durationLabel, 14, ink.aux),
                           const Spacer(),
                           Flexible(
-                            child: _fit(
-                              data.durationText ?? '—',
-                              25,
-                              data.durationText != null
-                                  ? palette.valueColor
-                                  : ink.aux,
-                              weight: FontWeight.w800,
-                              align: TextAlign.end,
-                              figure: true,
-                            ),
+                            child: _durationFit(25, align: TextAlign.end),
                           ),
                         ],
                       ),
@@ -4796,6 +4888,34 @@ class _PieceContent extends StatelessWidget {
   }
 
   Widget _stat(
+    IconData iconData,
+    String label,
+    String value,
+    double valueSize, {
+    String footnote = '',
+    String Function(BlockHomeLiveValues live)? liveValue,
+    String Function(BlockHomeLiveValues live)? liveFootnote,
+  }) {
+    // Batch D: a live tile (connections / memory)
+    // rebuilds alone when the 2 s poll lands a changed
+    // reading; every other tile takes the plain path.
+    final live = data.liveValues;
+    if (live != null && liveValue != null) {
+      return ValueListenableBuilder<BlockHomeLiveValues>(
+        valueListenable: live,
+        builder: (_, values, _) => _statBody(
+          iconData,
+          label,
+          liveValue(values),
+          valueSize,
+          footnote: liveFootnote?.call(values) ?? footnote,
+        ),
+      );
+    }
+    return _statBody(iconData, label, value, valueSize, footnote: footnote);
+  }
+
+  Widget _statBody(
     IconData iconData,
     String label,
     String value,
@@ -6231,13 +6351,20 @@ extension _PieceContentBlocks on _PieceContent {
     // readout and tap keeps its existing path.
     final hasUsage = data.remainingValue != null;
     final expiry = data.expiryValue;
-    Widget rate(String arrow, String? value) => Row(
+    Widget rate(String arrow, String? value, {required bool isDown}) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         _fit(arrow, 11, ink.aux, weight: FontWeight.w600),
         SizedBox(width: u(3)),
         if (value != null)
-          _fit(value, 12, ink.title, weight: FontWeight.w700, figure: true),
+          _liveFit(
+            (live) => isDown ? live.downRate : live.upRate,
+            value,
+            12,
+            ink.title,
+            weight: FontWeight.w700,
+            figure: true,
+          ),
       ],
     );
     return Padding(
@@ -6267,7 +6394,8 @@ extension _PieceContentBlocks on _PieceContent {
               _fit(data.updatedLabel, 10.5, ink.off, weight: FontWeight.w500),
               SizedBox(width: u(5)),
               Flexible(
-                child: _fit(
+                child: _liveFit(
+                  (live) => live.updatedAgo,
                   data.updatedAgo,
                   11.5,
                   ink.aux,
@@ -6360,9 +6488,9 @@ extension _PieceContentBlocks on _PieceContent {
           const Spacer(),
           Row(
             children: [
-              rate('↓', data.downRate),
+              rate('↓', data.downRate, isDown: true),
               SizedBox(width: u(12)),
-              rate('↑', data.upRate),
+              rate('↑', data.upRate, isDown: false),
               const Spacer(),
               if (expiry != null) ...[
                 if (data.expiryLabel != null) ...[
@@ -6429,7 +6557,7 @@ extension _PieceContentBlocks on _PieceContent {
     // rates+expiry; group and node rows close the card.
     final hasUsage = data.remainingValue != null;
     final expiry = data.expiryValue;
-    Widget rate(String arrow, String? value) => Row(
+    Widget rate(String arrow, String? value, {required bool isDown}) => Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.baseline,
       textBaseline: TextBaseline.alphabetic,
@@ -6437,7 +6565,14 @@ extension _PieceContentBlocks on _PieceContent {
         _fit(arrow, 30, ink.aux, weight: FontWeight.w600),
         SizedBox(width: u(10)),
         if (value != null)
-          _fit(value, 34, ink.title, weight: FontWeight.w700, figure: true),
+          _liveFit(
+            (live) => isDown ? live.downRate : live.upRate,
+            value,
+            34,
+            ink.title,
+            weight: FontWeight.w700,
+            figure: true,
+          ),
       ],
     );
     return Padding(
@@ -6467,7 +6602,8 @@ extension _PieceContentBlocks on _PieceContent {
               _fit(data.updatedLabel, 27, ink.off, weight: FontWeight.w500),
               SizedBox(width: u(12)),
               Flexible(
-                child: _fit(
+                child: _liveFit(
+                  (live) => live.updatedAgo,
                   data.updatedAgo,
                   30,
                   ink.aux,
@@ -6553,9 +6689,9 @@ extension _PieceContentBlocks on _PieceContent {
           const Spacer(),
           Row(
             children: [
-              rate('↓', data.downRate),
+              rate('↓', data.downRate, isDown: true),
               SizedBox(width: u(40)),
-              rate('↑', data.upRate),
+              rate('↑', data.upRate, isDown: false),
               const Spacer(),
               if (expiry != null) ...[
                 if (data.expiryLabel != null) ...[
@@ -6764,6 +6900,28 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
   bool _pollingStats = false;
   Timer? _initTimer;
 
+  // Batch D: the live readings channel. The 1 s tick
+  // and the 2 s poll write here — and only when a
+  // painted value actually changed — so the panel's
+  // duration / rates / updated-ago / connection /
+  // memory slots rebuild alone. Before this, both
+  // clocks called setState on the whole hero (and
+  // the build watched the millisecond run-time
+  // provider), rebuilding every block every second.
+  final _live = ValueNotifier<BlockHomeLiveValues>((
+    durationText: null,
+    downRate: '',
+    upRate: '',
+    updatedAgo: '',
+    connectionsValue: '$_lastConnections',
+    connectionsFootnote: 'TCP $_lastTcp · UDP $_lastUdp',
+    memoryValue: _lastMemory?.show ?? '—',
+  ));
+
+  void _publishLive(BlockHomeLiveValues next) {
+    if (_live.value != next) _live.value = next;
+  }
+
   // The memory dialog's average and trend, sampled
   // on the same rule the orbit hero's stats item
   // used: one sample per 2 s tick, a 10-minute
@@ -6853,6 +7011,27 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
   @override
   void initState() {
     super.initState();
+    // Seed the live channel from the providers so the
+    // first frame paints the real duration / rates,
+    // not the channel's empty defaults (batch D).
+    final runTime = ref.read(runTimeProvider);
+    final selector = ref.read(startButtonSelectorStateProvider);
+    final isSmartStopped = ref.read(isSmartStoppedProvider);
+    final busy = !selector.isInit || ref.read(isRestartingCoreProvider);
+    final displayStart = !isSmartStopped && runTime != null;
+    final traffics = ref.read(trafficsProvider).list;
+    final traffic = traffics.isEmpty ? Traffic() : traffics.last;
+    final profile = ref.read(currentProfileProvider);
+    final current = _live.value;
+    _publishLive((
+      durationText: displayStart && !busy ? _formatRunTime(runTime) : null,
+      downRate: '${traffic.down.show}/s',
+      upRate: '${traffic.up.show}/s',
+      updatedAgo: profile?.lastUpdateDate?.lastUpdateTimeDesc ?? '',
+      connectionsValue: current.connectionsValue,
+      connectionsFootnote: current.connectionsFootnote,
+      memoryValue: current.memoryValue,
+    ));
     dashboardRefreshManager.tick2s.addListener(_pollStats);
     dashboardRefreshManager.tick1s.addListener(_onSecondTick);
     detectionState.state.addListener(_onDetectionChanged);
@@ -6866,16 +7045,38 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
     dashboardRefreshManager.tick2s.removeListener(_pollStats);
     dashboardRefreshManager.tick1s.removeListener(_onSecondTick);
     detectionState.state.removeListener(_onDetectionChanged);
+    _live.dispose();
     super.dispose();
   }
 
   void _onSecondTick() {
     // The painted run time and the live rates advance
     // on the same 1 s tick the start button's readout
-    // and the satellite's speed arc used.
-    if (mounted && ref.read(runTimeProvider) != null) {
-      setState(() {});
-    }
+    // and the satellite's speed arc used — published
+    // to the live channel, never a whole-hero
+    // setState (batch D). The gate is the old one:
+    // nothing advances while the core is stopped.
+    if (!mounted) return;
+    final runTime = ref.read(runTimeProvider);
+    if (runTime == null) return;
+    final selector = ref.read(startButtonSelectorStateProvider);
+    final isSmartStopped = ref.read(isSmartStoppedProvider);
+    final busy =
+        !selector.isInit || ref.read(isRestartingCoreProvider) || _isDisabled;
+    final displayStart = isSmartStopped ? false : (_optimisticStart ?? true);
+    final traffics = ref.read(trafficsProvider).list;
+    final traffic = traffics.isEmpty ? Traffic() : traffics.last;
+    final profile = ref.read(currentProfileProvider);
+    final current = _live.value;
+    _publishLive((
+      durationText: displayStart && !busy ? _formatRunTime(runTime) : null,
+      downRate: '${traffic.down.show}/s',
+      upRate: '${traffic.up.show}/s',
+      updatedAgo: profile?.lastUpdateDate?.lastUpdateTimeDesc ?? '',
+      connectionsValue: current.connectionsValue,
+      connectionsFootnote: current.connectionsFootnote,
+      memoryValue: current.memoryValue,
+    ));
   }
 
   void _onDetectionChanged() {
@@ -6889,15 +7090,28 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
       final summary = await clashCore.getConnectionsSummary();
       final memoryValue = await clashCore.getMemory();
       if (mounted) {
-        setState(() {
-          _connections = _lastConnections = summary.total;
-          _lastTcp = summary.tcp;
-          _lastUdp = summary.udp;
-          if (memoryValue > 0) {
-            _memory = _lastMemory = TrafficValue(value: memoryValue);
-            _recordMemorySample(memoryValue);
-          }
-        });
+        // Batch D: record every sample (the memory
+        // dialog's average / trend ride this clock),
+        // but publish to the live channel only when a
+        // painted value changed — an unchanged poll
+        // rebuilds nothing.
+        _connections = _lastConnections = summary.total;
+        _lastTcp = summary.tcp;
+        _lastUdp = summary.udp;
+        if (memoryValue > 0) {
+          _memory = _lastMemory = TrafficValue(value: memoryValue);
+          _recordMemorySample(memoryValue);
+        }
+        final current = _live.value;
+        _publishLive((
+          durationText: current.durationText,
+          downRate: current.downRate,
+          upRate: current.upRate,
+          updatedAgo: current.updatedAgo,
+          connectionsValue: '$_connections',
+          connectionsFootnote: 'TCP $_lastTcp · UDP $_lastUdp',
+          memoryValue: _memory?.show ?? '—',
+        ));
       }
     } catch (_) {
       // Keep the last values, exactly as the band did.
@@ -6983,8 +7197,13 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
     final selector = ref.watch(startButtonSelectorStateProvider);
     final isSmartStopped = ref.watch(isSmartStoppedProvider);
     final isRestarting = ref.watch(isRestartingCoreProvider);
-    final runTime = ref.watch(runTimeProvider);
-    final isStart = runTime != null;
+    // Batch D: watch only whether the core is running.
+    // The provider's value is the elapsed milliseconds
+    // and changes every second; watching it rebuilt
+    // the whole hero on every tick. The duration
+    // figure itself rides the live channel.
+    final isStart = ref.watch(runTimeProvider.select((value) => value != null));
+    final runTime = ref.read(runTimeProvider);
     final displayStart = isSmartStopped ? false : (_optimisticStart ?? isStart);
     final canPress = selector.isInit && selector.hasProfile && !_isDisabled;
     final hasNoProfile =
@@ -7120,6 +7339,7 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
     final remainingBytes = usage?.remaining;
 
     final data = BlockHomeData(
+      liveValues: _live,
       statusLabel: l10n.homeStatusLabel,
       statusValue: statusValue,
       statusLit: displayStart && !busy,
@@ -7336,6 +7556,29 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
       },
       onSysProxySettings: () => showSystemProxySheet(context),
     );
+
+    // Batch D: keep the live channel aligned with
+    // what this build painted (a state transition —
+    // busy to connected, a profile switch — changes
+    // the duration / rates outside the tick clocks).
+    // Post-frame, because publishing during build
+    // would notify the slot builders mid-build; the
+    // slots repaint one frame later, and only when
+    // a value actually differs.
+    final liveSnapshot = (
+      durationText: data.durationText,
+      downRate: data.downRate ?? '',
+      upRate: data.upRate ?? '',
+      updatedAgo: data.updatedAgo,
+      connectionsValue: data.connectionsValue,
+      connectionsFootnote: data.connectionsFootnote,
+      memoryValue: data.memoryValue,
+    );
+    if (_live.value != liveSnapshot) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _publishLive(liveSnapshot);
+      });
+    }
 
     return LayoutBuilder(
       builder: (context, constraints) {

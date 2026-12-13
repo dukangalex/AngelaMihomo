@@ -317,12 +317,35 @@ class _ZodiacWheelUpdateIconState extends State<ZodiacWheelUpdateIcon>
   );
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncMotion();
+  }
+
+  /// Batch D: under reduced motion the ring and star
+  /// never turn — the wheel parks at phase zero and
+  /// the surrounding status text carries the update
+  /// news, as the helm wheel already does.
+  void _syncMotion() {
+    if (context.reducedMotion) {
+      _ring.stop();
+      _star.stop();
+      _ring.value = 0;
+      _star.value = 0;
+    } else if (widget.updating) {
+      if (!_ring.isAnimating) _ring.repeat();
+      if (!_star.isAnimating) _star.repeat();
+    }
+  }
+
+  @override
   void didUpdateWidget(ZodiacWheelUpdateIcon oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.updating == oldWidget.updating) return;
     if (widget.updating) {
-      _ring.repeat();
-      _star.repeat();
+      _syncMotion();
+    } else if (context.reducedMotion) {
+      _syncMotion();
     } else {
       // Finish the current revolution on both layers, then park.
       for (final (controller, periodMs) in [(_ring, 9000), (_star, 6000)]) {
