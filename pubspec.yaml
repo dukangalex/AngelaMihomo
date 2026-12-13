@@ -60,7 +60,6 @@ dependencies:
   riverpod_annotation: ^4.0.7
   riverpod: ^3.4.3
   flutter_svg: ^2.3.2
-  xml: ^6.6.1
   crypto: ^3.0.8
   wakelock_plus: ^1.8.2
   flutter_spinkit: ^5.2.2
