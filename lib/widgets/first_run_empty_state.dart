@@ -61,20 +61,37 @@ class _FirstRunEmptyStateState extends State<FirstRunEmptyState>
     _twinkle = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2400),
-    )..repeat();
+    );
     _press = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 450),
       value: 1,
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      if (lucianReducedMotion(context)) {
-        _float.value = 0.5;
-      } else {
-        _float.repeat(reverse: true);
-      }
-    });
+    // No _syncMotion() here: it reads the ambient
+    // MediaQuery (reduced motion), an inherited
+    // dependency — didChangeDependencies runs right
+    // after initState and performs the first sync.
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncMotion();
+  }
+
+  /// Batch D: the twinkle honours reduced motion
+  /// like the float already did — both park at a
+  /// still pose instead of looping forever.
+  void _syncMotion() {
+    if (lucianReducedMotion(context)) {
+      _float.stop();
+      _float.value = 0.5;
+      _twinkle.stop();
+      _twinkle.value = 0.25;
+    } else {
+      if (!_float.isAnimating) _float.repeat(reverse: true);
+      if (!_twinkle.isAnimating) _twinkle.repeat();
+    }
   }
 
   @override

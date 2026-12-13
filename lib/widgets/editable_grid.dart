@@ -91,9 +91,22 @@ class _EditableGridState<T extends Object> extends State<EditableGrid<T>>
   }
 
   @override
-  void initState() {
-    super.initState();
-    if (widget.editing) _shake.repeat(reverse: true);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncShake();
+  }
+
+  /// Batch D: the edit-mode shake honours reduced
+  /// motion — the tiles sit still at the shake's
+  /// neutral phase; the delete / resize affordances
+  /// still mark the mode.
+  void _syncShake() {
+    if (widget.editing && !context.reducedMotion) {
+      if (!_shake.isAnimating) _shake.repeat(reverse: true);
+    } else {
+      _shake.stop();
+      _shake.value = 0.5;
+    }
   }
 
   @override
@@ -104,12 +117,7 @@ class _EditableGridState<T extends Object> extends State<EditableGrid<T>>
     _structuralChange =
         oldKeys.length != newKeys.length || !oldKeys.containsAll(newKeys);
     if (oldWidget.editing == widget.editing) return;
-    if (widget.editing) {
-      _shake.repeat(reverse: true);
-    } else {
-      _shake.stop();
-      _shake.value = 0.5;
-    }
+    _syncShake();
   }
 
   @override
