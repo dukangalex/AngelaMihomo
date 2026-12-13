@@ -12898,6 +12898,26 @@ class AppLocalizations {
     );
   }
 
+  /// `Disable FakeIP Mapping`
+  String get fakeIpDisableMapping {
+    return Intl.message(
+      'Disable FakeIP Mapping',
+      name: 'fakeIpDisableMapping',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `In FakeIP mode, stop recording which domain each fake IP belongs to`
+  String get fakeIpDisableMappingDesc {
+    return Intl.message(
+      'In FakeIP mode, stop recording which domain each fake IP belongs to',
+      name: 'fakeIpDisableMappingDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Blacklist`
   String get blacklist {
     return Intl.message('Blacklist', name: 'blacklist', desc: '', args: []);

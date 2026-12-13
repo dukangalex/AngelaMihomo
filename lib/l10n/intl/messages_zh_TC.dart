@@ -1084,6 +1084,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "fadingCube": MessageLookupByLibrary.simpleMessage("方影微漾"),
     "fadingFour": MessageLookupByLibrary.simpleMessage("四方爍動"),
     "fadingGrid": MessageLookupByLibrary.simpleMessage("柵格隱現"),
+    "fakeIpDisableMapping": MessageLookupByLibrary.simpleMessage(
+      "禁用 FakeIP 映射",
+    ),
+    "fakeIpDisableMappingDesc": MessageLookupByLibrary.simpleMessage(
+      "FakeIP 模式下不再記錄每個假 IP 對應的域名",
+    ),
     "fakeIpFilterBlacklistDesc": MessageLookupByLibrary.simpleMessage(
       "名單內域名返回真實 IP，其餘返回 FakeIP。",
     ),
@@ -1264,11 +1270,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeFollowDefault": MessageLookupByLibrary.simpleMessage("跟隨預設"),
     "homeFontScale": MessageLookupByLibrary.simpleMessage("字號大小"),
     "homeGroupLabel": MessageLookupByLibrary.simpleMessage("節點選擇"),
-    "homeModeLabel": MessageLookupByLibrary.simpleMessage("運行模式"),
     "homeIntranetFootnote": MessageLookupByLibrary.simpleMessage("半隱顯示"),
     "homeLabelColor": MessageLookupByLibrary.simpleMessage("字體顏色"),
     "homeLayoutSettings": MessageLookupByLibrary.simpleMessage("版面設定"),
     "homeMemoryFootnote": MessageLookupByLibrary.simpleMessage("核心占用"),
+    "homeModeLabel": MessageLookupByLibrary.simpleMessage("運行模式"),
     "homeModuleSpacing": MessageLookupByLibrary.simpleMessage("模塊間距"),
     "homePickImage": MessageLookupByLibrary.simpleMessage("選擇圖片"),
     "homePowerHint": MessageLookupByLibrary.simpleMessage("長按重啟核心"),

@@ -36,6 +36,18 @@ void applyTlsUri(ConvNode node, Map<String, List<String>> q) {
   if (ai == '1' || ai == 'true') node['skip-cert-verify'] = true;
 }
 
+/// Mihomo v1.19.35 xhttp-opts.max-receive-buffer-per-stream
+/// (bytes, HTTP/2 only; 0 = library default). The kernel
+/// rejects values outside 0..2147483647, so an out-of-range
+/// input is dropped rather than emitted into a config the
+/// core would refuse. Mirrors the converter's xhttpWindow().
+int? xhttpWindow(Object? v) {
+  if (v == null || v == '') return null;
+  final n = v is num ? v.toDouble() : double.tryParse(jsStr(v));
+  if (n == null || n != n.truncateToDouble()) return null;
+  return (n >= 0 && n <= 2147483647) ? n.toInt() : null;
+}
+
 /// applyTransport(): the type= query param (tcp/ws/grpc/
 /// xhttp) mapped onto clash transport options.
 void applyTransport(ConvNode node, Map<String, List<String>> q) {
@@ -79,6 +91,28 @@ void applyTransport(ConvNode node, Map<String, List<String>> q) {
           if (ex['xPaddingMethod'] != null) {
             xh['x-padding-method'] = jsStr(ex['xPaddingMethod']);
           }
+          final win = xhttpWindow(
+            ex['maxReceiveBufferPerStream'] ??
+                ex['max-receive-buffer-per-stream'],
+          );
+          if (win != null) {
+            xh['max-receive-buffer-per-stream'] = win;
+          }
+          final dl = ex['downloadSettings'] ?? ex['download-settings'];
+          if (dl is Map) {
+            final ds = <String, dynamic>{};
+            final dwin = xhttpWindow(
+              dl['maxReceiveBufferPerStream'] ??
+                  dl['max-receive-buffer-per-stream'],
+            );
+            if (dwin != null) {
+              ds['max-receive-buffer-per-stream'] = dwin;
+            }
+            if (jsTruthy(dl['path'])) ds['path'] = jsStr(dl['path']);
+            if (jsTruthy(dl['host'])) ds['host'] = jsStr(dl['host']);
+            if (dl['headers'] is Map) ds['headers'] = dl['headers'];
+            if (ds.isNotEmpty) xh['download-settings'] = ds;
+          }
           final xm = ex['xmux'];
           if (xm is Map) {
             final rs = <String, dynamic>{};
@@ -101,6 +135,11 @@ void applyTransport(ConvNode node, Map<String, List<String>> q) {
         // Malformed extra: path/host/mode still apply.
       }
     }
+    final qwin = xhttpWindow(
+      q1(q, 'max-receive-buffer-per-stream') ??
+          q1(q, 'maxReceiveBufferPerStream'),
+    );
+    if (qwin != null) xh['max-receive-buffer-per-stream'] = qwin;
     node['xhttp-opts'] = xh;
     final alpn = q1(q, 'alpn');
     if (alpn != null) {
@@ -168,8 +207,9 @@ ConvNode? parseUri(String line) {
         'uuid': doc['id'],
         'alterId': intOr(doc['aid'], 0),
         'cipher': jsTruthy(doc['scy']) ? doc['scy'] : 'auto',
-        'network': jsStr(jsTruthy(doc['net']) ? doc['net'] : 'tcp')
-            .toLowerCase(),
+        'network': jsStr(
+          jsTruthy(doc['net']) ? doc['net'] : 'tcp',
+        ).toLowerCase(),
       };
       if (doc['tls'] == 'tls') node['tls'] = true;
       if (jsTruthy(doc['sni'])) node['servername'] = doc['sni'];
@@ -302,6 +342,93 @@ ConvNode? parseUri(String line) {
       };
       final sni = q1(q, 'sni');
       if (sni != null) node['servername'] = sni;
+      return node;
+    }
+    if (scheme == 'snell') {
+      // snell://psk@host:port?version=6&userkey=<ClientID>&udp=1
+      // Mihomo v1.19.35: userkey is the v6 per-user ClientID.
+      final node = <String, dynamic>{
+        'name': name,
+        'type': 'snell',
+        'server': host,
+        'port': portOr(443),
+        'psk': q1(q, 'psk') ?? user,
+      };
+      final ver = q1(q, 'version');
+      if (ver != null) {
+        final v = intOr(ver, 0);
+        if (v != 0) node['version'] = v;
+      }
+      final uk = q1(q, 'userkey') ?? q1(q, 'userKey') ?? q1(q, 'user-key');
+      if (uk != null && uk.isNotEmpty) node['userkey'] = uk;
+      if (q1(q, 'udp') == '1' || q1(q, 'udp') == 'true') {
+        node['udp'] = true;
+      }
+      if (q1(q, 'reuse') == '1' || q1(q, 'reuse') == 'true') {
+        node['reuse'] = true;
+      }
+      final smode = q1(q, 'mode');
+      if (smode != null) node['mode'] = smode;
+      final obfs = q1(q, 'obfs');
+      if (obfs != null) {
+        final oo = <String, dynamic>{'mode': obfs};
+        final oh = q1(q, 'obfs-host');
+        if (oh != null) oo['host'] = oh;
+        node['obfs-opts'] = oo;
+      }
+      return node;
+    }
+    const gostFlags = <String, Map<String, bool>>{
+      'gost-relay': {},
+      'relay': {},
+      'relay+tls': {'tls': true},
+      'relay+ws': {'ws': true},
+      'relay+wss': {'ws': true, 'tls': true},
+      'relay+mws': {'ws': true, 'mux': true},
+      'relay+mwss': {'ws': true, 'mux': true, 'tls': true},
+      'relay+mtls': {'mux': true, 'tls': true},
+    };
+    final gf = gostFlags[scheme];
+    if (gf != null) {
+      // gost-relay://user:pass@host:port?ws=1&path=/ws&host=h&mux=1
+      // (GOST relay+<transport> spellings map to the same flags).
+      // Mihomo v1.19.35: ws + ws-opts{path,headers}; mux with tls
+      // and no ws selects relay+mtls.
+      final node = <String, dynamic>{
+        'name': name,
+        'type': 'gost-relay',
+        'server': host,
+        'port': portOr(443),
+      };
+      if (user.isNotEmpty) node['username'] = user;
+      if (u.password.isNotEmpty) {
+        node['password'] = safeDecode(u.password);
+      }
+      bool flag(String key, bool dflt) {
+        final v = q1(q, key);
+        if (v == null) return dflt;
+        return v.toLowerCase() == '1' || v.toLowerCase() == 'true';
+      }
+
+      if (flag('forward', false)) node['forward'] = true;
+      if (flag('udp', false)) node['udp'] = true;
+      if (flag('tls', gf['tls'] ?? false)) node['tls'] = true;
+      if (flag('mux', gf['mux'] ?? false)) node['mux'] = true;
+      final wspath = q1(q, 'path');
+      final wshost = q1(q, 'host');
+      if (flag('ws', (gf['ws'] ?? false) || wspath != null || wshost != null)) {
+        node['ws'] = true;
+        final ws = <String, dynamic>{};
+        if (wspath != null) ws['path'] = wspath;
+        if (wshost != null) ws['headers'] = {'Host': wshost};
+        if (ws.isNotEmpty) node['ws-opts'] = ws;
+      }
+      final sni = q1(q, 'sni');
+      if (sni != null) node['sni'] = sni;
+      final fp = q1(q, 'fp') ?? q1(q, 'client-fingerprint');
+      if (fp != null) node['client-fingerprint'] = fp;
+      final ins = q1(q, 'insecure') ?? q1(q, 'allowInsecure');
+      if (ins == '1' || ins == 'true') node['skip-cert-verify'] = true;
       return node;
     }
     if (scheme == 'http' || scheme == 'https') {

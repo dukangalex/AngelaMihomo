@@ -598,6 +598,13 @@ abstract class Dns with _$Dns {
     @Default(FilterMode.blacklist)
     @JsonKey(name: 'fake-ip-filter-mode')
     FilterMode fakeIpFilterMode,
+    // Mihomo v1.19.35 dns.fake-ip-disable-mapping: in fake-ip
+    // mode, stop recording the fake-IP -> domain mapping.
+    // Explicit false matches the converter skeleton; stored
+    // settings without the field default to false.
+    @Default(false)
+    @JsonKey(name: 'fake-ip-disable-mapping')
+    bool fakeIpDisableMapping,
     @Default([
       '*',
       'geosite:private',

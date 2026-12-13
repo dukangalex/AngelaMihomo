@@ -1368,6 +1368,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "fadingCube": MessageLookupByLibrary.simpleMessage("Fading Cube"),
     "fadingFour": MessageLookupByLibrary.simpleMessage("Fading Four"),
     "fadingGrid": MessageLookupByLibrary.simpleMessage("Fading Grid"),
+    "fakeIpDisableMapping": MessageLookupByLibrary.simpleMessage(
+      "Disable FakeIP Mapping",
+    ),
+    "fakeIpDisableMappingDesc": MessageLookupByLibrary.simpleMessage(
+      "In FakeIP mode, stop recording which domain each fake IP belongs to",
+    ),
     "fakeIpFilterBlacklistDesc": MessageLookupByLibrary.simpleMessage(
       "Listed domains get real IPs; all others get fake IPs.",
     ),
@@ -1596,13 +1602,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeFollowDefault": MessageLookupByLibrary.simpleMessage("Default"),
     "homeFontScale": MessageLookupByLibrary.simpleMessage("Text Size"),
     "homeGroupLabel": MessageLookupByLibrary.simpleMessage("Node"),
-    "homeModeLabel": MessageLookupByLibrary.simpleMessage("Running Mode"),
     "homeIntranetFootnote": MessageLookupByLibrary.simpleMessage("Half-masked"),
     "homeLabelColor": MessageLookupByLibrary.simpleMessage("Text Color"),
     "homeLayoutSettings": MessageLookupByLibrary.simpleMessage(
       "Layout Settings",
     ),
     "homeMemoryFootnote": MessageLookupByLibrary.simpleMessage("Core usage"),
+    "homeModeLabel": MessageLookupByLibrary.simpleMessage("Running Mode"),
     "homeModuleSpacing": MessageLookupByLibrary.simpleMessage("Module Spacing"),
     "homePickImage": MessageLookupByLibrary.simpleMessage("Choose Image"),
     "homePowerHint": MessageLookupByLibrary.simpleMessage(

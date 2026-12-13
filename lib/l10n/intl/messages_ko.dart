@@ -1190,6 +1190,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "fadingCube": MessageLookupByLibrary.simpleMessage("페이딩 큐브"),
     "fadingFour": MessageLookupByLibrary.simpleMessage("페이딩 포 스퀘어"),
     "fadingGrid": MessageLookupByLibrary.simpleMessage("페이딩 그리드"),
+    "fakeIpDisableMapping": MessageLookupByLibrary.simpleMessage(
+      "FakeIP 매핑 비활성화",
+    ),
+    "fakeIpDisableMappingDesc": MessageLookupByLibrary.simpleMessage(
+      "FakeIP 모드에서 각 가짜 IP가 어떤 도메인인지 기록하지 않습니다",
+    ),
     "fakeIpFilterBlacklistDesc": MessageLookupByLibrary.simpleMessage(
       "목록에 있는 도메인은 실제 IP를, 나머지는 모두 FakeIP를 받습니다.",
     ),
@@ -1384,11 +1390,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeFollowDefault": MessageLookupByLibrary.simpleMessage("기본값"),
     "homeFontScale": MessageLookupByLibrary.simpleMessage("글자 크기"),
     "homeGroupLabel": MessageLookupByLibrary.simpleMessage("노드 선택"),
-    "homeModeLabel": MessageLookupByLibrary.simpleMessage("실행 모드"),
     "homeIntranetFootnote": MessageLookupByLibrary.simpleMessage("절반 가림"),
     "homeLabelColor": MessageLookupByLibrary.simpleMessage("글자 색상"),
     "homeLayoutSettings": MessageLookupByLibrary.simpleMessage("레이아웃 설정"),
     "homeMemoryFootnote": MessageLookupByLibrary.simpleMessage("코어 사용량"),
+    "homeModeLabel": MessageLookupByLibrary.simpleMessage("실행 모드"),
     "homeModuleSpacing": MessageLookupByLibrary.simpleMessage("모듈 간격"),
     "homePickImage": MessageLookupByLibrary.simpleMessage("이미지 선택"),
     "homePowerHint": MessageLookupByLibrary.simpleMessage("길게 눌러 코어 재시작"),
