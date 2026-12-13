@@ -116,7 +116,7 @@ dns:
     rule-set:cn: ['https://223.5.5.5/dns-query']
     geosite:geolocation-cn: ['223.5.5.5']
 rule-providers:
-  cn: {type: http, behavior: domain, format: mrs, url: https://example.com/cn.mrs, path: ./ruleset/cn.mrs}
+  cn: {type: http, behavior: domain, format: mrs, url: https://example.com/cn.mrs, path: ./ruleset/cn.mrs, path-in-bundle: geo/geosite/cn.mrs}
 rules:
   - MATCH,Main
 `)
