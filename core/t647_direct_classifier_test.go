@@ -1,6 +1,10 @@
 package main
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/metacubex/mihomo/config"
+)
 
 // T647 C9: the direct-exception classifier must not be bypassable by
 // inversion, over-broad CIDRs, source-address rules, or lookalike
@@ -38,7 +42,7 @@ func TestDirectExceptionClassifierBypasses(t *testing.T) {
 		"RULE-SET,lan,DIRECT",
 	}
 	for _, rule := range bypasses {
-		if isDirectExceptionRule(parseRule(rule)) {
+		if isDirectExceptionRule(parseRule(rule), nil) {
 			t.Errorf("bypass rule %q classified as direct exception", rule)
 		}
 	}
@@ -59,8 +63,17 @@ func TestDirectExceptionClassifierBypasses(t *testing.T) {
 		"RULE-SET,private,DIRECT",
 		"RULE-SET,bilibili,DIRECT",
 	}
+	// Batch A (3): RULE-SET exceptions bind to the bundle-seeded
+	// catalogue source, so the standing exceptions below are
+	// classified against seeded providers.
+	seeded := &config.RawConfig{RuleProvider: map[string]map[string]any{
+		"geolocation-cn": {"type": "file", "path-in-bundle": "geo/geosite/geolocation-cn.mrs"},
+		"cn":             {"type": "file", "path-in-bundle": "geo/geosite/cn.mrs"},
+		"private":        {"type": "file", "path-in-bundle": "geo/geosite/private.mrs"},
+		"bilibili":       {"type": "file", "path-in-bundle": "geo/geosite/bilibili.mrs"},
+	}}
 	for _, rule := range exceptions {
-		if !isDirectExceptionRule(parseRule(rule)) {
+		if !isDirectExceptionRule(parseRule(rule), seeded) {
 			t.Errorf("standing exception %q no longer classified", rule)
 		}
 	}

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
+	"path"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -987,7 +988,7 @@ func dnsTagKeepsPosture(tag string, idx *proxyChoiceIndex, disabled map[string]b
 // therefore requires EVERY token to be China-facing; the previous
 // any-token test let `geosite:cn,+.example.com` keep domestic
 // direct resolution for the non-China half of the key.
-func dnsPolicyKeyChinaFacing(key string) bool {
+func dnsPolicyKeyChinaFacing(key string, raw *config.RawConfig) bool {
 	tokens := strings.Split(key, ",")
 	if len(tokens) == 0 {
 		return false
@@ -995,18 +996,18 @@ func dnsPolicyKeyChinaFacing(key string) bool {
 	for _, token := range tokens {
 		token = strings.ToLower(strings.TrimSpace(token))
 		switch {
-		case token == "geosite:cn" || token == "geosite:geolocation-cn" || token == "rule-set:cn":
+		case token == "geosite:cn" || token == "geosite:geolocation-cn":
 		case strings.HasPrefix(token, "geosite:"):
-			if !isDirectExceptionRule(parsedRule{action: "GEOSITE", content: strings.TrimPrefix(token, "geosite:")}) {
+			if !isDirectExceptionRule(parsedRule{action: "GEOSITE", content: strings.TrimPrefix(token, "geosite:")}, raw) {
 				return false
 			}
 		case strings.HasPrefix(token, "rule-set:"):
-			if !isDirectExceptionRule(parsedRule{action: "RULE-SET", content: strings.TrimPrefix(token, "rule-set:")}) {
+			if !isDirectExceptionRule(parsedRule{action: "RULE-SET", content: strings.TrimPrefix(token, "rule-set:")}, raw) {
 				return false
 			}
 		default:
 			domain := strings.TrimPrefix(token, "+.")
-			if !isDirectExceptionRule(parsedRule{action: "DOMAIN-SUFFIX", content: domain}) {
+			if !isDirectExceptionRule(parsedRule{action: "DOMAIN-SUFFIX", content: domain}, raw) {
 				return false
 			}
 		}
@@ -1153,7 +1154,7 @@ func enforceDnsProxyPosture(raw *config.RawConfig, params *PatchParams, subscrip
 	// to the bootstrap slot, which stays direct by design.
 	if dns.NameServerPolicy != nil {
 		for pair := dns.NameServerPolicy.Oldest(); pair != nil; pair = pair.Next() {
-			if dnsPolicyKeyChinaFacing(pair.Key) {
+			if dnsPolicyKeyChinaFacing(pair.Key, raw) {
 				continue
 			}
 			dns.NameServerPolicy.Set(pair.Key, retagDnsPolicyValue(pair.Value, tagServer))
@@ -1198,7 +1199,7 @@ func enforceDnsProxyPosture(raw *config.RawConfig, params *PatchParams, subscrip
 	if len(dns.DefaultNameserver) == 0 {
 		dns.DefaultNameserver = append([]string{}, dnsBootstrapDefaults...)
 	}
-	ensureCnNameserverPolicy(dns, domestic)
+	ensureCnNameserverPolicy(dns, domestic, raw)
 	dns.RespectRules = true
 }
 
@@ -1264,20 +1265,27 @@ func ensureIntranetDns(raw *config.RawConfig) {
 // domestic resolvers tagged DIRECT, unless an existing policy key
 // already covers China (geosite:cn / geosite:geolocation-cn /
 // rule-set:cn, alone or inside a comma list).
-func ensureCnNameserverPolicy(dns *config.RawDNS, domestic []string) {
+func ensureCnNameserverPolicy(dns *config.RawDNS, domestic []string, raw *config.RawConfig) {
 	if dns.NameServerPolicy != nil {
 		for pair := dns.NameServerPolicy.Oldest(); pair != nil; pair = pair.Next() {
 			// T647 batch 5 (M3): only a fully China-facing key
 			// counts as covering China — a mixed OR key had its
 			// servers retagged to the proxy posture above, so
 			// China still needs its own domestic entry.
-			if !dnsPolicyKeyChinaFacing(pair.Key) {
+			if !dnsPolicyKeyChinaFacing(pair.Key, raw) {
 				continue
 			}
 			for _, token := range strings.Split(pair.Key, ",") {
 				switch strings.ToLower(strings.TrimSpace(token)) {
-				case "geosite:cn", "geosite:geolocation-cn", "rule-set:cn":
+				case "geosite:cn", "geosite:geolocation-cn":
 					return
+				case "rule-set:cn":
+					// Batch A (3): a same-name subscription
+					// set does not cover China; only the
+					// bundle-seeded catalogue set does.
+					if seededChinaRuleSet("cn", raw) {
+						return
+					}
 				}
 			}
 		}
@@ -3124,23 +3132,55 @@ func retargetDirectRules(rules []string, raw *config.RawConfig, disabled map[str
 		// retargeted here are unreachable behind that MATCH.
 		target = "REJECT"
 	}
+	count := retargetDirectRuleList(rules, raw, idx, disabled, target, false)
+	// Batch A (1): sub-rule sets are reachable rule lists too —
+	// via a SUB-RULE entry in the main list, a nested SUB-RULE
+	// inside another set, or a rematch target-sub-rule — but were
+	// never cleaned, so a set could carry DOMAIN,...,DIRECT and
+	// MATCH,DIRECT straight past every guard above. Clean each
+	// set with the same rules as the main list, MATCH included:
+	// inside a set there is no tail guard behind it, so a direct
+	// MATCH is retargeted here instead of left to the tail.
+	for _, subRules := range raw.SubRules {
+		count += retargetDirectRuleList(subRules, raw, idx, disabled, target, true)
+	}
+	return rules, count
+}
+
+// retargetDirectRuleList retargets, in place, every rule in one
+// list whose target can only land direct and which is not a
+// standing China/private/intranet exception. With includeMatch
+// set (sub-rule sets) a direct MATCH is retargeted as well and a
+// rule pointing at a disabled group becomes PASS, mirroring the
+// main list's disabled-group handling; the main list leaves its
+// MATCH to the tail guard. Returns the retarget count.
+func retargetDirectRuleList(rules []string, raw *config.RawConfig, idx *proxyChoiceIndex, disabled map[string]bool, target string, includeMatch bool) int {
 	count := 0
 	for i, rule := range rules {
 		parsed := parseRule(rule)
-		if !parsed.hasTarget || parsed.action == "MATCH" {
+		if !parsed.hasTarget {
 			continue
 		}
-		if isDirectExceptionRule(parsed) {
+		if parsed.action == "MATCH" && !includeMatch {
 			continue
 		}
-		if !directRuleTarget(parsed.target, idx, disabled) {
+		if includeMatch && parsed.action != "MATCH" && disabled[parsed.target] {
+			parsed.target = "PASS"
+			rules[i] = parsed.String()
+			continue
+		}
+		if isDirectExceptionRule(parsed, raw) {
+			continue
+		}
+		if !directRuleTarget(parsed.target, idx, disabled) &&
+			!(includeMatch && disabled[parsed.target]) {
 			continue
 		}
 		parsed.target = target
 		rules[i] = parsed.String()
 		count++
 	}
-	return rules, count
+	return count
 }
 
 // directRuleTarget reports whether a rule target can only land on
@@ -3336,14 +3376,53 @@ func (idx *proxyChoiceIndex) canLandDirect(name string, visiting map[string]bool
 	return false
 }
 
-// Rule-set names that are China/private sets by the project's own
-// catalogue (the converter skeleton's direct-bound sets). T647 C9:
-// exact whole names only — a subscription set that merely contains
-// a cn/private/lan token (cn-proxy-all, my-lan-rules) is arbitrary
-// content wearing an exception's name and stays retargetable.
-var chinaRuleSetNames = map[string]bool{
-	"bilibili": true, "cn": true, "cn-domain": true,
-	"geolocation-cn": true, "private": true, "private_ip": true,
+// China/private rule sets by the project's own catalogue (the
+// converter skeleton's direct-bound sets), bound to the bundle
+// entry that seeds each one. T647 C9: exact whole names only — a
+// subscription set that merely contains a cn/private/lan token
+// (cn-proxy-all, my-lan-rules) is arbitrary content wearing an
+// exception's name and stays retargetable. Batch A (3): the name
+// alone is not trusted either — a subscription could define its
+// own provider under a catalogue name (cn, private, ...) with
+// arbitrary content. The exemption therefore also requires the
+// provider to be seeded from the signed bundle with exactly the
+// catalogue entry for that name: bundle-seeded bytes are
+// verified/restored from BundleMRS.7z at setup (T609) and a
+// seeded http provider is rewritten to a plain file provider
+// before rules are retargeted (patchProviderPaths), so even a
+// forged path-in-bundle marker makes the set's content the
+// genuine catalogue set, never the subscription's. An inline
+// provider never qualifies — its payload is authored inline and
+// the bundle preload does not touch it.
+var chinaRuleSetBundlePaths = map[string]string{
+	"bilibili":       "geo/geosite/bilibili.mrs",
+	"cn":             "geo/geosite/cn.mrs",
+	"cn-domain":      "geo/geosite/cn.mrs",
+	"geolocation-cn": "geo/geosite/geolocation-cn.mrs",
+	"private":        "geo/geosite/private.mrs",
+	"private_ip":     "geo/geoip/private.mrs",
+}
+
+// seededChinaRuleSet reports whether the named rule provider in
+// raw is the catalogue China/private set seeded from the bundle
+// (see chinaRuleSetBundlePaths). The provider is looked up by the
+// exact name the rule references, as the kernel resolves it.
+func seededChinaRuleSet(name string, raw *config.RawConfig) bool {
+	expected, ok := chinaRuleSetBundlePaths[strings.ToLower(strings.TrimSpace(name))]
+	if !ok || raw == nil {
+		return false
+	}
+	provider, ok := raw.RuleProvider[strings.TrimSpace(name)]
+	if !ok || provider == nil {
+		return false
+	}
+	switch typ, _ := provider["type"].(string); strings.ToLower(strings.TrimSpace(typ)) {
+	case "http", "file":
+	default:
+		return false
+	}
+	seeded, _ := provider["path-in-bundle"].(string)
+	return path.Clean(filepath.ToSlash(strings.TrimSpace(seeded))) == expected
 }
 
 // isDirectExceptionRule classifies a rule as belonging to a
@@ -3351,8 +3430,10 @@ var chinaRuleSetNames = map[string]bool{
 // three classes: China traffic, private/LAN traffic, and the user's
 // own intranet (tailnet) traffic (T633). The classifier is
 // deliberately conservative — a rule it cannot recognise as one of
-// the three is not exempt.
-func isDirectExceptionRule(parsed parsedRule) bool {
+// the three is not exempt. raw supplies the rule-provider table
+// for the seeded-source check on RULE-SET; a nil raw exempts no
+// rule set.
+func isDirectExceptionRule(parsed parsedRule, raw *config.RawConfig) bool {
 	content := strings.TrimSpace(parsed.content)
 	lower := strings.ToLower(content)
 	switch strings.ToUpper(parsed.action) {
@@ -3362,7 +3443,7 @@ func isDirectExceptionRule(parsed parsedRule) bool {
 		return lower == "cn" || lower == "geolocation-cn" || lower == "private" ||
 			strings.HasSuffix(lower, "@cn")
 	case "RULE-SET":
-		return chinaRuleSetNames[lower]
+		return seededChinaRuleSet(content, raw)
 	// Destination CIDRs only. SRC-IP-CIDR/SRC-IP-SUFFIX classify by
 	// source address — every LAN device's traffic to anywhere would
 	// go direct — so they are never a destination exception (C9).
@@ -3388,48 +3469,123 @@ func isDirectExceptionRule(parsed parsedRule) bool {
 	case "AND":
 		// Only a conjunction narrows to the exception class. NOT
 		// inverts it (NOT GEOIP,CN is exactly the non-China set)
-		// and OR broadens past it, so neither is exempt (C9). A
-		// negated term inside an AND must not count either: strip
-		// NOT(...) subexpressions before looking for a positive
-		// China/private conjunct.
-		compact := strings.ToUpper(strings.Join(strings.Fields(content), ""))
-		compact = stripNotSubexpressions(compact)
-		return strings.Contains(compact, "GEOIP,CN") || strings.Contains(compact, "GEOIP,PRIVATE") ||
-			strings.Contains(compact, "GEOSITE,CN") || strings.Contains(compact, "GEOSITE,GEOLOCATION-CN") ||
-			strings.Contains(compact, "GEOSITE,PRIVATE")
+		// and OR broadens past it, so neither is exempt (C9).
+		// Batch A (2): parse the logic tree instead of substring
+		// matching — the old Contains test exempted
+		// AND,((OR,((GEOIP,CN),(DOMAIN,evil.example))),(DST-PORT,443))
+		// (the China term sits inside an OR, so evil.example:443
+		// went direct) and GEOSITE,cn-evil (a lookalike token the
+		// GEOSITE,CN substring prefix-matched). Now a China/
+		// private predicate counts only as a top-level conjunct
+		// with an exact token; a nested AND conjunct flattens
+		// (conjunction is associative), anything nested under
+		// OR/NOT does not count.
+		for _, conjunct := range logicConjuncts(content) {
+			if isDirectExceptionRule(conjunct, raw) {
+				return true
+			}
+		}
+		return false
 	}
 	return false
 }
 
-// stripNotSubexpressions removes every NOT,((...)) segment (balanced
-// parentheses) from a compacted logic-rule body.
-func stripNotSubexpressions(compact string) string {
-	for {
-		start := strings.Index(compact, "NOT,(")
-		if start == -1 {
-			return compact
-		}
-		depth := 0
-		end := -1
-		for i := start + len("NOT,"); i < len(compact); i++ {
-			switch compact[i] {
-			case '(':
-				depth++
-			case ')':
-				depth--
-				if depth == 0 {
-					end = i
-				}
-			}
-			if end != -1 {
-				break
-			}
-		}
-		if end == -1 {
-			return compact[:start]
-		}
-		compact = compact[:start] + compact[end+1:]
+// logicConjuncts parses an AND rule body — ((term),(term),...) —
+// into its top-level conjunct terms. A malformed body yields no
+// conjuncts, so the classifier stays conservative.
+func logicConjuncts(content string) []parsedRule {
+	inner, ok := unwrapLogicParens(strings.TrimSpace(content))
+	if !ok {
+		return nil
 	}
+	var conjuncts []parsedRule
+	depth := 0
+	start := 0
+	for i := 0; i < len(inner); i++ {
+		switch inner[i] {
+		case '(':
+			depth++
+		case ')':
+			depth--
+			if depth < 0 {
+				return nil
+			}
+		case ',':
+			if depth == 0 {
+				term, ok := logicTerm(inner[start:i])
+				if !ok {
+					return nil
+				}
+				conjuncts = append(conjuncts, term)
+				start = i + 1
+			}
+		}
+	}
+	if depth != 0 {
+		return nil
+	}
+	term, ok := logicTerm(inner[start:])
+	if !ok {
+		return nil
+	}
+	return append(conjuncts, term)
+}
+
+// unwrapLogicParens strips one balanced outer parenthesis pair
+// that wraps the whole string: "((a),(b))" -> "(a),(b)".
+func unwrapLogicParens(s string) (string, bool) {
+	if len(s) < 2 || s[0] != '(' || s[len(s)-1] != ')' {
+		return "", false
+	}
+	depth := 0
+	for i := 0; i < len(s); i++ {
+		switch s[i] {
+		case '(':
+			depth++
+		case ')':
+			depth--
+			if depth == 0 && i != len(s)-1 {
+				return "", false
+			}
+		}
+	}
+	if depth != 0 {
+		return "", false
+	}
+	return s[1 : len(s)-1], true
+}
+
+// logicTerm parses one parenthesised conjunct — (GEOIP,CN),
+// (GEOIP,CN,no-resolve), (OR,((...),(...))) — into a parsedRule
+// whose content is the exact predicate token. Logic terms keep
+// their whole body as content so the classifier can recurse
+// (AND) or reject (OR/NOT) on structure, never on substrings.
+func logicTerm(s string) (parsedRule, bool) {
+	inner, ok := unwrapLogicParens(strings.TrimSpace(s))
+	if !ok {
+		return parsedRule{}, false
+	}
+	inner = strings.TrimSpace(inner)
+	firstComma := strings.Index(inner, ",")
+	if firstComma == -1 {
+		return parsedRule{action: inner}, inner != ""
+	}
+	action := strings.TrimSpace(inner[:firstComma])
+	rest := strings.TrimSpace(inner[firstComma+1:])
+	switch strings.ToUpper(action) {
+	case "AND", "OR", "NOT", "SUB-RULE":
+		return parsedRule{action: action, content: rest}, true
+	}
+	for {
+		if strings.HasSuffix(rest, ",no-resolve") {
+			rest = strings.TrimSpace(strings.TrimSuffix(rest, ",no-resolve"))
+		} else if strings.HasSuffix(rest, ",src") {
+			rest = strings.TrimSpace(strings.TrimSuffix(rest, ",src"))
+		} else {
+			break
+		}
+	}
+	return parsedRule{action: action, content: rest}, true
 }
 
 // cidrIsIntranet reports whether a CIDR rule's range lies entirely
