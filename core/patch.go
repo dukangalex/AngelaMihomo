@@ -834,7 +834,8 @@ func patchDns(raw *config.RawConfig, params *PatchParams, defaults *config.RawCo
 }
 
 // Bootstrap resolver slots filled by enforceDnsProxyPosture when a
-// profile leaves them empty: IP-hosted domestic resolvers, reached
+// profile leaves them empty: IP-hosted domestic resolvers,
+// dual-stack v4+v6, reached
 // directly. They exist so the kernel can resolve the proxy
 // servers' and the resolvers' own hostnames before any proxy
 // exists. The form is DoH on port 443, not DoT on 853: real-device
@@ -843,9 +844,9 @@ func patchDns(raw *config.RawConfig, params *PatchParams, defaults *config.RawCo
 // dial lines) while the 443 DoH endpoints (1.12.12.12 /
 // 120.53.53.53) show no cancellations at all — 853 is the fragile
 // port, 443 is the stable one.
-var dnsBootstrapProxyServers = []string{"https://223.5.5.5/dns-query#DIRECT", "https://1.12.12.12/dns-query#DIRECT"}
-var dnsBootstrapDefaults = []string{"https://223.5.5.5/dns-query#DIRECT", "https://1.12.12.12/dns-query#DIRECT"}
-var dnsCnPolicyFallback = []string{"https://223.5.5.5/dns-query#DIRECT", "https://1.12.12.12/dns-query#DIRECT"}
+var dnsBootstrapProxyServers = []string{"https://223.5.5.5/dns-query#DIRECT", "https://1.12.12.12/dns-query#DIRECT", "https://[2400:3200::1]/dns-query#DIRECT", "https://[2402:4e00::]/dns-query#DIRECT"}
+var dnsBootstrapDefaults = []string{"https://223.5.5.5/dns-query#DIRECT", "https://1.12.12.12/dns-query#DIRECT", "https://[2400:3200::1]/dns-query#DIRECT", "https://[2402:4e00::]/dns-query#DIRECT"}
+var dnsCnPolicyFallback = []string{"https://223.5.5.5/dns-query#DIRECT", "https://1.12.12.12/dns-query#DIRECT", "https://[2400:3200::1]/dns-query#DIRECT", "https://[2402:4e00::]/dns-query#DIRECT"}
 
 // Domestic resolver hosts recognised when harvesting a profile's own
 // nameservers for the geosite:cn policy (the profile's choice is kept
@@ -856,6 +857,8 @@ var dnsDomesticHosts = map[string]bool{
 	"180.76.76.76": true, "114.114.114.114": true, "101.226.4.6": true,
 	"218.30.118.6": true, "123.125.81.6": true, "140.207.198.6": true,
 	"1.2.4.8": true, "210.2.4.8": true,
+	"2400:3200::1": true, "2400:3200:baba::1": true,
+	"2402:4e00::": true, "2402:4e00:1::": true,
 	"doh.pub": true, "dot.pub": true, "dns.pub": true,
 	"dns.alidns.com": true, "alidns.com": true, "onedns.net": true,
 }

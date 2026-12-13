@@ -302,14 +302,9 @@ func TestOrdinaryDnsBroughtToProxyPosture(t *testing.T) {
 		t.Errorf("default-nameserver (bootstrap) must be filled")
 	}
 	for _, server := range dns.DefaultNameserver {
-		host := server
-		if i := strings.Index(host, "://"); i >= 0 {
-			host = host[i+3:]
-		}
-		if j := strings.IndexAny(host, "#/:"); j >= 0 {
-			host = host[:j]
-		}
-		if !isIPLiteral(host) {
+		// dnsServerHost strips scheme/path/tag and the []
+		// around IPv6 literals (dual-stack bootstrap entries).
+		if !isIPLiteral(dnsServerHost(server)) {
 			t.Errorf("default-nameserver %q should be IP-form (bootstrap priority)", server)
 		}
 	}

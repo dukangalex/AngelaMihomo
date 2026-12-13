@@ -261,6 +261,8 @@ _Dns _$DnsFromJson(Map<String, dynamic> json) => _Dns(
       const [
         'https://223.5.5.5/dns-query#DIRECT',
         'https://1.12.12.12/dns-query#DIRECT',
+        'https://[2400:3200::1]/dns-query#DIRECT',
+        'https://[2402:4e00::]/dns-query#DIRECT',
       ],
   enhancedMode:
       $enumDecodeNullable(_$DnsModeEnumMap, json['enhanced-mode']) ??
@@ -288,7 +290,11 @@ _Dns _$DnsFromJson(Map<String, dynamic> json) => _Dns(
         (k, e) => MapEntry(k, e as String),
       ) ??
       const {
-        'geosite:cn': 'https://223.5.5.5/dns-query#DIRECT',
+        'geosite:cn':
+            'https://223.5.5.5/dns-query#DIRECT,'
+            'https://1.12.12.12/dns-query#DIRECT,'
+            'https://[2400:3200::1]/dns-query#DIRECT,'
+            'https://[2402:4e00::]/dns-query#DIRECT',
         'geosite:private': 'system',
         '+.ts.net': 'system',
       },
@@ -299,6 +305,8 @@ _Dns _$DnsFromJson(Map<String, dynamic> json) => _Dns(
       const [
         'https://cloudflare-dns.com/dns-query',
         'https://dns.google/dns-query',
+        'https://[2606:4700:4700::1111]/dns-query',
+        'https://[2001:4860:4860::8888]/dns-query',
       ],
   fallback:
       (json['fallback'] as List<dynamic>?)?.map((e) => e as String).toList() ??
@@ -310,6 +318,8 @@ _Dns _$DnsFromJson(Map<String, dynamic> json) => _Dns(
       const [
         'https://223.5.5.5/dns-query#DIRECT',
         'https://1.12.12.12/dns-query#DIRECT',
+        'https://[2400:3200::1]/dns-query#DIRECT',
+        'https://[2402:4e00::]/dns-query#DIRECT',
       ],
   directNameserver:
       (json['direct-nameserver'] as List<dynamic>?)
@@ -318,6 +328,8 @@ _Dns _$DnsFromJson(Map<String, dynamic> json) => _Dns(
       const [
         'https://223.5.5.5/dns-query#DIRECT',
         'https://1.12.12.12/dns-query#DIRECT',
+        'https://[2400:3200::1]/dns-query#DIRECT',
+        'https://[2402:4e00::]/dns-query#DIRECT',
       ],
   directNameserverFollowPolicy:
       json['direct-nameserver-follow-policy'] as bool? ?? false,

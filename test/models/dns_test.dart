@@ -25,7 +25,12 @@ void main() {
       'DOMAIN-SUFFIX,ts.net',
     ]);
     expect(dns.nameserverPolicy, {
-      'geosite:cn': 'https://223.5.5.5/dns-query#DIRECT',
+      // 双栈国内列表以逗号连接存于字符串值，state.dart 拆回列表。
+      'geosite:cn':
+          'https://223.5.5.5/dns-query#DIRECT,'
+          'https://1.12.12.12/dns-query#DIRECT,'
+          'https://[2400:3200::1]/dns-query#DIRECT,'
+          'https://[2402:4e00::]/dns-query#DIRECT',
       'geosite:private': 'system',
       // T633: ts.net 只在自有 tailnet 内存在，恒走系统解析器。
       '+.ts.net': 'system',
@@ -37,24 +42,30 @@ void main() {
     // 客户端忽略 #代理标签，非中国域名全走本地解析器。
     const dns = Dns();
 
-    // Bootstrap 槽位：IP 直连国内 DoH（冷启动例外）。
+    // Bootstrap 槽位：IP 直连国内 DoH 双栈（冷启动例外）。
     expect(dns.defaultNameserver, [
       'https://223.5.5.5/dns-query#DIRECT',
       'https://1.12.12.12/dns-query#DIRECT',
+      'https://[2400:3200::1]/dns-query#DIRECT',
+      'https://[2402:4e00::]/dns-query#DIRECT',
     ]);
     expect(dns.proxyServerNameserver, dns.defaultNameserver);
     expect(dns.directNameserver, dns.defaultNameserver);
-    // nameserver 槽位：走代理的 DoH（Go 补丁层打组标签）。
+    // nameserver 槽位：走代理的 DoH，含 v6 字面量（Go 补丁层打组标签）。
     expect(dns.nameserver, [
       'https://cloudflare-dns.com/dns-query',
       'https://dns.google/dns-query',
+      'https://[2606:4700:4700::1111]/dns-query',
+      'https://[2001:4860:4860::8888]/dns-query',
     ]);
+    // 中国策略拆分后即双栈国内列表（与 state.dart 同一拆分口径）。
+    expect(
+      dns.nameserverPolicy['geosite:cn']!.split(','),
+      dns.defaultNameserver,
+    );
     // 只有 private/tailnet 策略保留 system；无 '*' 全量 system。
     expect(dns.nameserverPolicy.containsKey('*'), isFalse);
-    expect(
-      dns.nameserverPolicy.values.where((v) => v == 'system').length,
-      2,
-    );
+    expect(dns.nameserverPolicy.values.where((v) => v == 'system').length, 2);
   });
 
   test('存量全 system 出厂指纹迁移到骨架姿态，用户改动不迁移（T647 M2）', () {
@@ -155,10 +166,10 @@ void main() {
 
     expect(dns.fallbackFilter.domain, ['+.google.com', '+.facebook.com']);
     final json = jsonDecode(jsonEncode(dns.toJson())) as Map<String, dynamic>;
-    expect(
-      (json['fallback-filter'] as Map<String, dynamic>)['domain'],
-      ['+.google.com', '+.facebook.com'],
-    );
+    expect((json['fallback-filter'] as Map<String, dynamic>)['domain'], [
+      '+.google.com',
+      '+.facebook.com',
+    ]);
   });
 
   test('没有存量条目时原样解析', () {
@@ -196,6 +207,54 @@ void main() {
     expect(
       const Dns().effectiveFakeIpRangeV6(ipv6Enabled: false),
       '2001:2::1/48',
+    );
+  });
+
+  test('存量 IPv4-only 出厂指纹迁移到双栈，用户改动不迁移', () {
+    const oldDomestic = [
+      'https://223.5.5.5/dns-query#DIRECT',
+      'https://1.12.12.12/dns-query#DIRECT',
+    ];
+    final migrated = Dns.safeDnsFromJson({
+      'default-nameserver': oldDomestic,
+      'proxy-server-nameserver': oldDomestic,
+      'direct-nameserver': oldDomestic,
+      'nameserver': [
+        'https://cloudflare-dns.com/dns-query',
+        'https://dns.google/dns-query',
+      ],
+      'nameserver-policy': {
+        'geosite:cn': 'https://223.5.5.5/dns-query#DIRECT',
+        'geosite:private': 'system',
+        '+.ts.net': 'system',
+      },
+    });
+    expect(migrated.defaultNameserver, const Dns().defaultNameserver);
+    expect(migrated.proxyServerNameserver, const Dns().proxyServerNameserver);
+    expect(migrated.directNameserver, const Dns().directNameserver);
+    expect(migrated.nameserver, const Dns().nameserver);
+    expect(migrated.nameserverPolicy, const Dns().nameserverPolicy);
+
+    // 任一槽位被用户改过即不是出厂指纹，整份原样保留。
+    final custom = Dns.safeDnsFromJson({
+      'default-nameserver': oldDomestic,
+      'proxy-server-nameserver': oldDomestic,
+      'direct-nameserver': ['https://223.6.6.6/dns-query#DIRECT'],
+      'nameserver': [
+        'https://cloudflare-dns.com/dns-query',
+        'https://dns.google/dns-query',
+      ],
+      'nameserver-policy': {
+        'geosite:cn': 'https://223.5.5.5/dns-query#DIRECT',
+        'geosite:private': 'system',
+        '+.ts.net': 'system',
+      },
+    });
+    expect(custom.defaultNameserver, oldDomestic);
+    expect(custom.directNameserver, ['https://223.6.6.6/dns-query#DIRECT']);
+    expect(
+      custom.nameserverPolicy['geosite:cn'],
+      'https://223.5.5.5/dns-query#DIRECT',
     );
   });
 }

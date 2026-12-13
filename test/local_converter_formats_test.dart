@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:angelamihomo/common/converter/converter_yaml.dart';
 import 'package:angelamihomo/common/converter/local_converter.dart';
 import 'package:angelamihomo/common/converter/local_converter_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -48,9 +49,7 @@ void main() {
   const sbArray = '''
 [{"type":"shadowsocks","tag":"🇭🇰 香港 SB","server":"hk.example.com","server_port":8388,"method":"aes-256-gcm","password":"pw123"},{"type":"vless","tag":"🇯🇵 日本 SB","server":"jp.example.com","server_port":443,"uuid":"11111111-2222-3333-4444-555555555555","tls":{"enabled":true,"server_name":"jp.example.com"}}]
 ''';
-  final sbDoc = jsonEncode({
-    'outbounds': jsonDecode(sbArray),
-  });
+  final sbDoc = jsonEncode({'outbounds': jsonDecode(sbArray)});
 
   group('format tolerance', () {
     test('YAML fragment converts like the full document', () async {
@@ -187,6 +186,40 @@ void main() {
       } on ConverterException catch (e) {
         expect(e.kind, ConverterErrorKind.unrecognizedFormat);
       }
+    });
+  });
+
+  group('dns dual-stack', () {
+    test('generated config carries dual-stack DNS with posture tags', () async {
+      final result = await converter().convert(fullDoc);
+      final doc = yamlLoadPlain(result.yaml) as Map;
+      final dns = doc['dns'] as Map;
+      const domestic = [
+        'https://223.5.5.5/dns-query#DIRECT',
+        'https://1.12.12.12/dns-query#DIRECT',
+        'https://[2400:3200::1]/dns-query#DIRECT',
+        'https://[2402:4e00::]/dns-query#DIRECT',
+      ];
+      // 中国/引导槽位：双栈国内 DoH 直连（冷启动例外）。
+      expect(dns['default-nameserver'], domestic);
+      expect(dns['direct-nameserver'], domestic);
+      expect((dns['nameserver-policy'] as Map)['rule-set:cn'], domestic);
+      expect(dns['proxy-server-nameserver'], [
+        'https://223.5.5.5/dns-query#DIRECT',
+        'https://doh.pub/dns-query#DIRECT',
+        'https://[2400:3200::1]/dns-query#DIRECT',
+        'https://[2402:4e00::]/dns-query#DIRECT',
+      ]);
+      // 非中国槽位：境外 DoH（含 v6 字面量）全带代理标签。
+      expect(dns['nameserver'], [
+        'https://cloudflare-dns.com/dns-query#默认代理',
+        'https://dns.google/dns-query#默认代理',
+        'https://[2606:4700:4700::1111]/dns-query#默认代理',
+        'https://[2001:4860:4860::8888]/dns-query#默认代理',
+      ]);
+      expect(dns['ipv6'], isTrue);
+      expect(dns['fake-ip-range6'], '2001:2::1/48');
+      expect(dns.containsKey('fallback'), isFalse);
     });
   });
 }
