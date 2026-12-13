@@ -162,6 +162,7 @@ void applyTransport(ConvNode node, Map<String, List<String>> q) {
 List<ConvNode> applyXhttpPolicy(
   List<ConvNode> nodes, {
   bool xhttpNative = true,
+  bool fixStream = false,
 }) {
   if (xhttpNative) {
     for (final n in nodes) {
@@ -175,10 +176,18 @@ List<ConvNode> applyXhttpPolicy(
       // stall on long uploads behind a Cloudflare edge.
       final mode = jsStr(xh['mode']).toLowerCase();
       if (mode == 'stream-up' || mode == 'stream-one') {
-        const mark = '（stream模式，CF后需packet-up）';
         final name = jsStr(n['name'] ?? '');
-        if (name.isNotEmpty && !name.endsWith(mark)) {
-          n['name'] = '$name$mark';
+        if (fixStream) {
+          xh['mode'] = 'packet-up';
+          const mark = '（已修正为packet-up）';
+          if (name.isNotEmpty && !name.endsWith(mark)) {
+            n['name'] = '$name$mark';
+          }
+        } else {
+          const mark = '（stream模式，CF后需packet-up）';
+          if (name.isNotEmpty && !name.endsWith(mark)) {
+            n['name'] = '$name$mark';
+          }
         }
       }
     }

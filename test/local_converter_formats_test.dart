@@ -362,6 +362,17 @@ proxies:
       }
     });
 
+    test('fixStream converts stream modes and marks fixed', () {
+      final node = parseUri(
+        'vless://11111111-2222-3333-4444-555555555555@hk.example.com:443'
+        '?security=tls&type=xhttp&path=/xh-example&mode=stream-up'
+        '#香港 XHTTP',
+      );
+      final out = applyXhttpPolicy([node!], fixStream: true).first;
+      expect((out['xhttp-opts'] as Map)['mode'], 'packet-up');
+      expect(out['name'], '香港 XHTTP（已修正为packet-up）');
+    });
+
     test('xhttp query window kept, out-of-range dropped', () {
       final node = parseUri(
         'vless://11111111-2222-3333-4444-555555555555@hk.example.com:443'

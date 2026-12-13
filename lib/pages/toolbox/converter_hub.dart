@@ -215,6 +215,8 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
         traffic: optional(_trafficController),
         used: optional(_usedController),
         expire: optional(_expireController),
+        onXhttpStream: (count) async =>
+            mounted && await askXhttpStreamFix(context, count),
       );
       if (!mounted) return;
       final confirmed = await _showConvertPreview(result);
@@ -367,6 +369,40 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
             style: context.textTheme.bodySmall?.copyWith(
               color: context.colorScheme.onSurfaceVariant,
             ),
+          ),
+          const SizedBox(height: 10),
+          FutureBuilder<XhttpStreamPolicy>(
+            future: xhttpStreamPolicy(),
+            builder: (context, snapshot) {
+              final policy = snapshot.data ?? XhttpStreamPolicy.ask;
+              return Row(
+                children: [
+                  Expanded(child: Text(l10n.xhttpStreamSetting)),
+                  DropdownButton<XhttpStreamPolicy>(
+                    value: policy,
+                    items: [
+                      DropdownMenuItem(
+                        value: XhttpStreamPolicy.ask,
+                        child: Text(l10n.xhttpStreamAsk),
+                      ),
+                      DropdownMenuItem(
+                        value: XhttpStreamPolicy.fix,
+                        child: Text(l10n.xhttpStreamFix),
+                      ),
+                      DropdownMenuItem(
+                        value: XhttpStreamPolicy.keep,
+                        child: Text(l10n.xhttpStreamKeep),
+                      ),
+                    ],
+                    onChanged: (value) async {
+                      if (value == null) return;
+                      await setXhttpStreamPolicy(value);
+                      if (mounted) setState(() {});
+                    },
+                  ),
+                ],
+              );
+            },
           ),
           if (_error != null) ...[
             const SizedBox(height: 12),

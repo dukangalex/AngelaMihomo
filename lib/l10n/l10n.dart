@@ -15868,6 +15868,38 @@ class AppLocalizations {
     );
   }
 
+  String get xhttpStreamDialogTitle {
+    return Intl.message('XHTTP stream mode detected', name: 'xhttpStreamDialogTitle', desc: '', args: []);
+  }
+
+  String get xhttpStreamDialogBody {
+    return Intl.message('Some nodes use XHTTP stream-up/stream-one, which may stall on long uploads behind Cloudflare. Convert them to packet-up?', name: 'xhttpStreamDialogBody', desc: '', args: []);
+  }
+
+  String get xhttpStreamFix {
+    return Intl.message('Convert to packet-up', name: 'xhttpStreamFix', desc: '', args: []);
+  }
+
+  String get xhttpStreamKeep {
+    return Intl.message('Keep stream mode', name: 'xhttpStreamKeep', desc: '', args: []);
+  }
+
+  String get xhttpStreamRemember {
+    return Intl.message('Remember my choice', name: 'xhttpStreamRemember', desc: '', args: []);
+  }
+
+  String get xhttpStreamSetting {
+    return Intl.message('XHTTP stream mode handling', name: 'xhttpStreamSetting', desc: '', args: []);
+  }
+
+  String get xhttpStreamAsk {
+    return Intl.message('Ask each time', name: 'xhttpStreamAsk', desc: '', args: []);
+  }
+
+  String get xhttpStreamFixedMark {
+    return Intl.message('fixed to packet-up', name: 'xhttpStreamFixedMark', desc: '', args: []);
+  }
+
   /// `Have fun with Angela Mihomo`
   String get homeSloganHint {
     return Intl.message(

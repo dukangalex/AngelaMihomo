@@ -704,6 +704,7 @@ class LocalConverter {
     String? traffic,
     String? used,
     String? expire,
+    bool xhttpFixStream = false,
   }) async {
     final gathered = await gather(items);
     return buildFromGathered(
@@ -712,6 +713,7 @@ class LocalConverter {
       traffic: traffic,
       used: used,
       expire: expire,
+      xhttpFixStream: xhttpFixStream,
     );
   }
 }
@@ -781,6 +783,7 @@ ConverterResult buildFromGathered(
   String? traffic,
   String? used,
   String? expire,
+  bool xhttpFixStream = false,
 }) {
   final nodes = gathered.nodes;
   if (nodes.length > kConverterMaxNodes) {
@@ -809,7 +812,7 @@ ConverterResult buildFromGathered(
     throw const ConverterException('没有可用节点');
   }
   final plain = _preparePlainNodes(nodes);
-  applyXhttpPolicy(plain.nodes);
+  applyXhttpPolicy(plain.nodes, fixStream: xhttpFixStream);
   if (plain.nodes.isEmpty) throw const ConverterException('没有可用节点');
   final proxies = [
     for (final n in plain.nodes)
