@@ -140,6 +140,7 @@ abstract class AndroidVpnOptions with _$AndroidVpnOptions {
     @Default([]) List<String> excludePackage,
     @Default('config') String routeMode,
     required String dnsServerAddress,
+    @Default('') String dnsServerAddress6,
     @Default(false) bool dozeSuspend,
     @Default(9000) int mtu,
   }) = _AndroidVpnOptions;

@@ -29,6 +29,7 @@ data class VpnOptions(
     val ipv4Address: String,
     val ipv6Address: String,
     val dnsServerAddress: String,
+    val dnsServerAddress6: String = "",
     val dozeSuspend: Boolean = false,
     val mtu: Int = 9000,
 )
