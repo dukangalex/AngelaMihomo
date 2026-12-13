@@ -1506,6 +1506,8 @@
   "fakeipRange": "Диапазон FakeIP",
   "fakeipRangeV6": "Диапазон FakeIPv6",
   "fakeIpFilterMode": "Режим фильтрации FakeIP",
+  "fakeIpDisableMapping": "Отключить сопоставление FakeIP",
+  "fakeIpDisableMappingDesc": "В режиме FakeIP перестать записывать, какому домену принадлежит каждый поддельный IP",
   "blacklist": "Чёрный список",
   "whitelist": "Белый список",
   "fakeipFilter": "Фильтр FakeIP",

@@ -1373,6 +1373,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "fadingCube": MessageLookupByLibrary.simpleMessage("مکعب محوشونده"),
     "fadingFour": MessageLookupByLibrary.simpleMessage("چهار دایره محوشونده"),
     "fadingGrid": MessageLookupByLibrary.simpleMessage("شبکه محوشونده"),
+    "fakeIpDisableMapping": MessageLookupByLibrary.simpleMessage(
+      "غیرفعال‌کردن نگاشت FakeIP",
+    ),
+    "fakeIpDisableMappingDesc": MessageLookupByLibrary.simpleMessage(
+      "در حالت FakeIP دیگر ثبت نمی‌شود هر IP جعلی متعلق به کدام دامنه است",
+    ),
     "fakeIpFilterBlacklistDesc": MessageLookupByLibrary.simpleMessage(
       "دامنه‌های فهرست‌شده IP واقعی می‌گیرند؛ همه بقیه IP جعلی می‌گیرند.",
     ),
@@ -1605,13 +1611,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeFollowDefault": MessageLookupByLibrary.simpleMessage("پیش‌فرض"),
     "homeFontScale": MessageLookupByLibrary.simpleMessage("اندازه متن"),
     "homeGroupLabel": MessageLookupByLibrary.simpleMessage("انتخاب گره"),
-    "homeModeLabel": MessageLookupByLibrary.simpleMessage("حالت اجرا"),
     "homeIntranetFootnote": MessageLookupByLibrary.simpleMessage("نیمه‌پنهان"),
     "homeLabelColor": MessageLookupByLibrary.simpleMessage("رنگ متن"),
     "homeLayoutSettings": MessageLookupByLibrary.simpleMessage(
       "تنظیمات چیدمان",
     ),
     "homeMemoryFootnote": MessageLookupByLibrary.simpleMessage("مصرف هسته"),
+    "homeModeLabel": MessageLookupByLibrary.simpleMessage("حالت اجرا"),
     "homeModuleSpacing": MessageLookupByLibrary.simpleMessage("فاصله ماژول‌ها"),
     "homePickImage": MessageLookupByLibrary.simpleMessage("انتخاب تصویر"),
     "homePowerHint": MessageLookupByLibrary.simpleMessage(

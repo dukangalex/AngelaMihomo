@@ -257,4 +257,20 @@ void main() {
       'https://223.5.5.5/dns-query#DIRECT',
     );
   });
+
+  test('fake-ip-disable-mapping 默认关、存量缺字段默认关、往返保真（1.19.35）', () {
+    expect(const Dns().fakeIpDisableMapping, isFalse);
+    // 存量设置没有这个字段：默认 false，无需迁移。
+    expect(Dns.fromJson(const {}).fakeIpDisableMapping, isFalse);
+    expect(
+      Dns.safeDnsFromJson(const {
+        'listen': '0.0.0.0:1053',
+      }).fakeIpDisableMapping,
+      isFalse,
+    );
+    final on = Dns.fromJson(const {'fake-ip-disable-mapping': true});
+    expect(on.fakeIpDisableMapping, isTrue);
+    expect(on.toJson()['fake-ip-disable-mapping'], isTrue);
+    expect(const Dns().toJson()['fake-ip-disable-mapping'], isFalse);
+  });
 }

@@ -1506,6 +1506,8 @@
   "fakeipRange": "FakeIP 범위",
   "fakeipRangeV6": "FakeIPv6 범위",
   "fakeIpFilterMode": "FakeIP 필터 모드",
+  "fakeIpDisableMapping": "FakeIP 매핑 비활성화",
+  "fakeIpDisableMappingDesc": "FakeIP 모드에서 각 가짜 IP가 어떤 도메인인지 기록하지 않습니다",
   "blacklist": "블랙리스트",
   "whitelist": "화이트리스트",
   "fakeipFilter": "FakeIP 필터 목록",

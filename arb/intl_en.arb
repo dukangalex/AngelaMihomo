@@ -1506,6 +1506,8 @@
   "fakeipRange": "FakeIP Range",
   "fakeipRangeV6": "FakeIPv6 Range",
   "fakeIpFilterMode": "FakeIP Filter Mode",
+  "fakeIpDisableMapping": "Disable FakeIP Mapping",
+  "fakeIpDisableMappingDesc": "In FakeIP mode, stop recording which domain each fake IP belongs to",
   "blacklist": "Blacklist",
   "whitelist": "Whitelist",
   "fakeipFilter": "FakeIP Filter",

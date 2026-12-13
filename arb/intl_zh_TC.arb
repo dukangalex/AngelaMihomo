@@ -1506,6 +1506,8 @@
   "fakeipRange": "FakeIP 範圍",
   "fakeipRangeV6": "FakeIPv6 範圍",
   "fakeIpFilterMode": "FakeIP 過濾模式",
+  "fakeIpDisableMapping": "禁用 FakeIP 映射",
+  "fakeIpDisableMappingDesc": "FakeIP 模式下不再記錄每個假 IP 對應的域名",
   "blacklist": "黑名單",
   "whitelist": "白名單",
   "fakeipFilter": "FakeIP 過濾列表",

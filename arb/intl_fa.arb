@@ -1506,6 +1506,8 @@
   "fakeipRange": "محدوده FakeIP",
   "fakeipRangeV6": "محدوده FakeIPv6",
   "fakeIpFilterMode": "حالت فیلتر FakeIP",
+  "fakeIpDisableMapping": "غیرفعال‌کردن نگاشت FakeIP",
+  "fakeIpDisableMappingDesc": "در حالت FakeIP دیگر ثبت نمی‌شود هر IP جعلی متعلق به کدام دامنه است",
   "blacklist": "لیست سیاه",
   "whitelist": "لیست سفید",
   "fakeipFilter": "لیست فیلتر FakeIP",

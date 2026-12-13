@@ -272,6 +272,7 @@ _Dns _$DnsFromJson(Map<String, dynamic> json) => _Dns(
   fakeIpFilterMode:
       $enumDecodeNullable(_$FilterModeEnumMap, json['fake-ip-filter-mode']) ??
       FilterMode.blacklist,
+  fakeIpDisableMapping: json['fake-ip-disable-mapping'] as bool? ?? false,
   fakeIpFilter:
       (json['fake-ip-filter'] as List<dynamic>?)
           ?.map((e) => e as String)
@@ -355,6 +356,7 @@ Map<String, dynamic> _$DnsToJson(_Dns instance) => <String, dynamic>{
   'fake-ip-range': instance.fakeIpRange,
   'fake-ip-range6': instance.fakeIpRangeV6,
   'fake-ip-filter-mode': _$FilterModeEnumMap[instance.fakeIpFilterMode]!,
+  'fake-ip-disable-mapping': instance.fakeIpDisableMapping,
   'fake-ip-filter': instance.fakeIpFilter,
   'fake-ip-ttl': instance.fakeIpTtl,
   'nameserver-policy': instance.nameserverPolicy,

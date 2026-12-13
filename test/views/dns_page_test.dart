@@ -98,6 +98,31 @@ void main() {
     expect(globalState.config.patchClashConfig.dns.enable, isTrue);
   });
 
+  testWidgets('禁用 FakeIP 映射开关写回 patchClashConfig.dns', (tester) async {
+    await pumpPage(tester);
+    await tester.scrollUntilVisible(
+      find.byType(FakeIpDisableMappingItem),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('禁用 FakeIP 映射'), findsOneWidget);
+    expect(
+      globalState.config.patchClashConfig.dns.fakeIpDisableMapping,
+      isFalse,
+    );
+    final toggle = find.descendant(
+      of: find.byType(FakeIpDisableMappingItem),
+      matching: find.byType(Switch),
+    );
+    expect(toggle, findsOneWidget);
+    await tester.tap(toggle);
+    await tester.pump();
+    expect(
+      globalState.config.patchClashConfig.dns.fakeIpDisableMapping,
+      isTrue,
+    );
+  });
+
   test('Config 的 overrideDns 参与 JSON 往返', () {
     final config = Config(
       themeProps: defaultThemeProps,

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:angelamihomo/common/converter/converter_yaml.dart';
+import 'package:angelamihomo/common/converter/converter_nodes.dart';
 import 'package:angelamihomo/common/converter/local_converter.dart';
 import 'package:angelamihomo/common/converter/local_converter_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -219,7 +220,150 @@ void main() {
       ]);
       expect(dns['ipv6'], isTrue);
       expect(dns['fake-ip-range6'], '2001:2::1/48');
+      expect(dns['fake-ip-disable-mapping'], isFalse);
       expect(dns.containsKey('fallback'), isFalse);
+    });
+  });
+
+  group('mihomo 1.19.35 node passthrough', () {
+    test('snell URI keeps userkey (v6 ClientID)', () async {
+      final result = await converter().convert(
+        'snell://psk-example@hk.example.com:443?version=6'
+        '&userkey=client-id-example&udp=1#香港 Snell',
+      );
+      final doc = yamlLoadPlain(result.yaml) as Map;
+      final node = (doc['proxies'] as List).first as Map;
+      expect(node['type'], 'snell');
+      expect(node['psk'], 'psk-example');
+      expect(node['version'], 6);
+      expect(node['userkey'], 'client-id-example');
+      expect(node['udp'], isTrue);
+    });
+
+    test('gost-relay URI keeps ws/ws-opts and mux', () async {
+      final result = await converter().convert(
+        'gost-relay://user-example:pass-example@hk.example.com:443'
+        '?ws=1&path=/ws-example&host=cdn.example.com&mux=1&tls=1'
+        '#香港 Gost',
+      );
+      final doc = yamlLoadPlain(result.yaml) as Map;
+      final node = (doc['proxies'] as List).first as Map;
+      expect(node['type'], 'gost-relay');
+      expect(node['ws'], isTrue);
+      expect(node['mux'], isTrue);
+      expect(node['tls'], isTrue);
+      final ws = node['ws-opts'] as Map;
+      expect(ws['path'], '/ws-example');
+      expect((ws['headers'] as Map)['Host'], 'cdn.example.com');
+    });
+
+    test('relay+mwss spelling maps to ws+mux+tls', () {
+      final node = parseUri(
+        'relay+mwss://user-example:pass-example@hk.example.com:443'
+        '?path=/ws-example#香港 Gost',
+      );
+      expect(node, isNotNull);
+      expect(node!['type'], 'gost-relay');
+      expect(node['ws'], isTrue);
+      expect(node['mux'], isTrue);
+      expect(node['tls'], isTrue);
+      expect((node['ws-opts'] as Map)['path'], '/ws-example');
+    });
+
+    test('YAML snell/gost-relay fields pass through untouched', () async {
+      final result = await converter().convert('''
+proxies:
+  - name: 🇭🇰 香港 Snell
+    type: snell
+    server: hk.example.com
+    port: 443
+    psk: psk-example
+    version: 6
+    userkey: client-id-example
+    udp: true
+  - name: 🇯🇵 日本 Gost
+    type: gost-relay
+    server: jp.example.com
+    port: 443
+    username: user-example
+    password: pass-example
+    ws: true
+    ws-opts:
+      path: /ws-example
+      headers:
+        Host: cdn.example.com
+    mux: true
+    tls: true
+''');
+      final doc = yamlLoadPlain(result.yaml) as Map;
+      final proxies = doc['proxies'] as List;
+      final snell = proxies[0] as Map;
+      expect(snell['userkey'], 'client-id-example');
+      final gost = proxies[1] as Map;
+      expect(gost['ws'], isTrue);
+      expect(gost['mux'], isTrue);
+      expect((gost['ws-opts'] as Map)['path'], '/ws-example');
+    });
+
+    test('vless xhttp extra keeps window and download-settings', () {
+      final extra = Uri.encodeComponent(
+        jsonEncode({
+          'maxReceiveBufferPerStream': 1048576,
+          'downloadSettings': {
+            'maxReceiveBufferPerStream': 524288,
+            'path': '/dl-example',
+            'host': 'dl.example.com',
+            'headers': {'X-Example': '1'},
+          },
+        }),
+      );
+      final node = parseUri(
+        'vless://11111111-2222-3333-4444-555555555555@hk.example.com:443'
+        '?security=tls&type=xhttp&path=/xh-example&host=cdn.example.com'
+        '&extra=$extra#香港 XHTTP',
+      );
+      expect(node, isNotNull);
+      final xh = node!['xhttp-opts'] as Map;
+      expect(xh['max-receive-buffer-per-stream'], 1048576);
+      final dl = xh['download-settings'] as Map;
+      expect(dl['max-receive-buffer-per-stream'], 524288);
+      expect(dl['path'], '/dl-example');
+      expect(dl['host'], 'dl.example.com');
+      expect((dl['headers'] as Map)['X-Example'], '1');
+      // Native opt-in emission keeps both fields; the
+      // default policy still degrades to ws (opt-in not flipped).
+      final native = applyXhttpPolicy([node], xhttpNative: true).first;
+      expect(
+        (native['xhttp-opts'] as Map)['max-receive-buffer-per-stream'],
+        1048576,
+      );
+      expect(
+        ((native['xhttp-opts'] as Map)['download-settings'] as Map)['path'],
+        '/dl-example',
+      );
+    });
+
+    test('xhttp query window kept, out-of-range dropped', () {
+      final node = parseUri(
+        'vless://11111111-2222-3333-4444-555555555555@hk.example.com:443'
+        '?security=tls&type=xhttp&path=/xh-example'
+        '&max-receive-buffer-per-stream=2097152#香港 XHTTP',
+      );
+      expect(
+        (node!['xhttp-opts'] as Map)['max-receive-buffer-per-stream'],
+        2097152,
+      );
+      final bad = parseUri(
+        'vless://11111111-2222-3333-4444-555555555555@hk.example.com:443'
+        '?security=tls&type=xhttp&path=/xh-example'
+        '&max-receive-buffer-per-stream=9999999999#香港 XHTTP',
+      );
+      expect(
+        (bad!['xhttp-opts'] as Map).containsKey(
+          'max-receive-buffer-per-stream',
+        ),
+        isFalse,
+      );
     });
   });
 }

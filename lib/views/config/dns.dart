@@ -340,6 +340,33 @@ class FakeIpFilterItem extends StatelessWidget {
   }
 }
 
+class FakeIpDisableMappingItem extends ConsumerWidget {
+  const FakeIpDisableMappingItem({super.key});
+
+  @override
+  Widget build(BuildContext context, ref) {
+    final fakeIpDisableMapping = ref.watch(
+      patchClashConfigProvider.select(
+        (state) => state.dns.fakeIpDisableMapping,
+      ),
+    );
+    return ListItem.switchItem(
+      title: Text(appLocalizations.fakeIpDisableMapping),
+      subtitle: Text(appLocalizations.fakeIpDisableMappingDesc),
+      delegate: SwitchDelegate(
+        value: fakeIpDisableMapping,
+        onChanged: (bool value) async {
+          ref
+              .read(patchClashConfigProvider.notifier)
+              .updateState(
+                (state) => state.copyWith.dns(fakeIpDisableMapping: value),
+              );
+        },
+      ),
+    );
+  }
+}
+
 class FakeIpTtlItem extends ConsumerWidget {
   const FakeIpTtlItem({super.key});
 
@@ -910,6 +937,7 @@ final dnsItems = <Widget>[
       FakeIpRangeV6Item(),
       FakeIpFilterModeItem(),
       FakeIpFilterItem(),
+      FakeIpDisableMappingItem(),
       FakeIpTtlItem(),
       DefaultNameserverItem(),
       NameserverPolicyItem(),

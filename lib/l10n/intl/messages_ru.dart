@@ -1418,6 +1418,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "fadingCube": MessageLookupByLibrary.simpleMessage("Затухающий куб"),
     "fadingFour": MessageLookupByLibrary.simpleMessage("Затухающие точки"),
     "fadingGrid": MessageLookupByLibrary.simpleMessage("Затухающая сетка"),
+    "fakeIpDisableMapping": MessageLookupByLibrary.simpleMessage(
+      "Отключить сопоставление FakeIP",
+    ),
+    "fakeIpDisableMappingDesc": MessageLookupByLibrary.simpleMessage(
+      "В режиме FakeIP перестать записывать, какому домену принадлежит каждый поддельный IP",
+    ),
     "fakeIpFilterBlacklistDesc": MessageLookupByLibrary.simpleMessage(
       "Домены из списка получают реальные IP; все остальные — поддельные IP.",
     ),
@@ -1662,7 +1668,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeFollowDefault": MessageLookupByLibrary.simpleMessage("По умолчанию"),
     "homeFontScale": MessageLookupByLibrary.simpleMessage("Размер текста"),
     "homeGroupLabel": MessageLookupByLibrary.simpleMessage("Выбор узла"),
-    "homeModeLabel": MessageLookupByLibrary.simpleMessage("Режим работы"),
     "homeIntranetFootnote": MessageLookupByLibrary.simpleMessage(
       "Скрыто наполовину",
     ),
@@ -1671,6 +1676,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Настройки макета",
     ),
     "homeMemoryFootnote": MessageLookupByLibrary.simpleMessage("Ядро"),
+    "homeModeLabel": MessageLookupByLibrary.simpleMessage("Режим работы"),
     "homeModuleSpacing": MessageLookupByLibrary.simpleMessage(
       "Интервал модулей",
     ),

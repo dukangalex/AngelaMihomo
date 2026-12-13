@@ -1192,6 +1192,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "fadingCube": MessageLookupByLibrary.simpleMessage("フェードキューブ"),
     "fadingFour": MessageLookupByLibrary.simpleMessage("フェードフォースクエア"),
     "fadingGrid": MessageLookupByLibrary.simpleMessage("フェードグリッド"),
+    "fakeIpDisableMapping": MessageLookupByLibrary.simpleMessage(
+      "FakeIP マッピングを無効化",
+    ),
+    "fakeIpDisableMappingDesc": MessageLookupByLibrary.simpleMessage(
+      "FakeIP モードで、各 FakeIP がどのドメインのものか記録しなくなります",
+    ),
     "fakeIpFilterBlacklistDesc": MessageLookupByLibrary.simpleMessage(
       "リストにあるドメインは実 IP、その他はすべて FakeIP を受け取ります。",
     ),
@@ -1382,11 +1388,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "homeFollowDefault": MessageLookupByLibrary.simpleMessage("デフォルト"),
     "homeFontScale": MessageLookupByLibrary.simpleMessage("文字サイズ"),
     "homeGroupLabel": MessageLookupByLibrary.simpleMessage("ノード選択"),
-    "homeModeLabel": MessageLookupByLibrary.simpleMessage("動作モード"),
     "homeIntranetFootnote": MessageLookupByLibrary.simpleMessage("半分マスク"),
     "homeLabelColor": MessageLookupByLibrary.simpleMessage("文字色"),
     "homeLayoutSettings": MessageLookupByLibrary.simpleMessage("レイアウト設定"),
     "homeMemoryFootnote": MessageLookupByLibrary.simpleMessage("コア使用量"),
+    "homeModeLabel": MessageLookupByLibrary.simpleMessage("動作モード"),
     "homeModuleSpacing": MessageLookupByLibrary.simpleMessage("モジュール間隔"),
     "homePickImage": MessageLookupByLibrary.simpleMessage("画像を選択"),
     "homePowerHint": MessageLookupByLibrary.simpleMessage("長押しでコア再起動"),
