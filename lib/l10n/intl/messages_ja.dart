@@ -481,7 +481,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "このバックアップは暗号化されています。パスワードを入力してください",
     ),
     "backupPasswordTip": MessageLookupByLibrary.simpleMessage(
-      "英字、数字、記号のみ使用できます",
+      "12文字以上；英字、数字、記号のみ使用できます",
+    ),
+    "backupPasswordTooShort": MessageLookupByLibrary.simpleMessage(
+      "バックアップパスワードは12文字以上にしてください。空欄の場合は暗号化されません。",
     ),
     "backupPasswordWrong": MessageLookupByLibrary.simpleMessage(
       "バックアップのパスワードが正しくありません。パスワードを確認して再試行してください。作成時に設定したパスワードがないと、このバックアップは復元できません。",
@@ -3206,6 +3209,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateInstallLaunchFailed": m110,
     "updatePartialSummary": m111,
     "updatePartialSummaryDetailed": m112,
+    "updatePaused": MessageLookupByLibrary.simpleMessage("一時停止中"),
     "updateTime": MessageLookupByLibrary.simpleMessage("更新日時"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
       "ブラウザでダウンロードする",

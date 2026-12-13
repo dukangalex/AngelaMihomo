@@ -374,7 +374,7 @@
       }
     }
   },
-  "backupPasswordTip": "僅支援英文字母、數字和符號",
+  "backupPasswordTip": "至少 12 位；僅支援英文字母、數字和符號",
   "backupEncryptedTip": "已使用 AES-256 加密備份",
   "backupUnencryptedTitle": "未加密備份",
   "backupUnencryptedWarning": "未設定備份口令，本次備份將不加密傳送。備份中包含你的訂閱位址與帳號憑據，任何能讀到伺服器上該檔案的人都能讀到它們。若該儲存不完全可信，請取消並先設定備份口令。",
@@ -1829,5 +1829,7 @@
   "changeRoutingModeTitle": "切換模式？",
   "changeRoutingModeDesc": "全域或直連模式會暫停系統顯式的直連例外（中國直連、公共 DNS 直連、區域網路直連）。攔截類選項（防隱私、阻斷 WebRTC、廣告攔截）在新模式下繼續生效。選項會保留，切回規則模式時例外恢復。",
   "modeExplicitApplyUncertain": "模式與系統顯式設定的實際應用狀態不確定：{error}",
-  "modeExplicitNotApplied": "模式和系統顯式設定未應用：沒有目前設定或 TUN 準備失敗。"
+  "modeExplicitNotApplied": "模式和系統顯式設定未應用：沒有目前設定或 TUN 準備失敗。",
+  "updatePaused": "已暫停",
+  "backupPasswordTooShort": "備份密碼至少 12 位；留空則不加密。"
 }

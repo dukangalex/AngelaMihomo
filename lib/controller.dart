@@ -2944,41 +2944,34 @@ class AppController {
                 // hops as verification takes over.
                 ValueListenableBuilder<bool>(
                   valueListenable: paused,
-                  builder: (context, isPaused, _) =>
-                      ValueListenableBuilder<double?>(
-                        valueListenable: progress,
-                        builder: (context, value, _) =>
-                            ValueListenableBuilder<(int, int)>(
-                              valueListenable: progressBytes,
-                              builder: (context, bytes, _) {
-                                final (received, total) = bytes;
-                                final isZh =
-                                    Localizations.localeOf(
-                                      context,
-                                    ).languageCode ==
-                                    'zh';
-                                final meta = total > 0
-                                    ? '${TrafficValue(value: received).show} / ${TrafficValue(value: total).show}'
-                                    : null;
-                                return IconSweepProgress(
-                                  icon: Image.asset('assets/images/icon.png'),
-                                  progress: isVerifying ? 1 : value,
-                                  paused: isPaused,
-                                  done: isVerifying,
-                                  metaText: isPaused && meta != null
-                                      ? '${isZh ? '已暂停' : 'Paused'} · $meta'
-                                      : meta,
-                                  onTap: isVerifying
-                                      ? null
-                                      : () {
-                                          downloadHandle.toggle();
-                                          paused.value =
-                                              downloadHandle.isPaused;
-                                        },
-                                );
-                              },
-                            ),
-                      ),
+                  builder: (context, isPaused, _) => ValueListenableBuilder<double?>(
+                    valueListenable: progress,
+                    builder: (context, value, _) =>
+                        ValueListenableBuilder<(int, int)>(
+                          valueListenable: progressBytes,
+                          builder: (context, bytes, _) {
+                            final (received, total) = bytes;
+                            final meta = total > 0
+                                ? '${TrafficValue(value: received).show} / ${TrafficValue(value: total).show}'
+                                : null;
+                            return IconSweepProgress(
+                              icon: Image.asset('assets/images/icon.png'),
+                              progress: isVerifying ? 1 : value,
+                              paused: isPaused,
+                              done: isVerifying,
+                              metaText: isPaused && meta != null
+                                  ? '${appLocalizations.updatePaused} · $meta'
+                                  : meta,
+                              onTap: isVerifying
+                                  ? null
+                                  : () {
+                                      downloadHandle.toggle();
+                                      paused.value = downloadHandle.isPaused;
+                                    },
+                            );
+                          },
+                        ),
+                  ),
                 ),
                 const SizedBox(height: 12),
                 Text(

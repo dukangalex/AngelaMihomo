@@ -168,6 +168,19 @@ bool isValidBackupPassword(String password) {
   return password.codeUnits.every((unit) => unit >= 0x20 && unit <= 0x7e);
 }
 
+/// Minimum length for a newly set backup password. The backup is
+/// AES-256 encrypted with a key derived from this password, and it
+/// carries subscription URLs and credentials, so a short password is
+/// the weakest link. This gate applies only where a password is set
+/// or a new backup is created: restoring an existing backup never
+/// checks length, and a shorter password stored by an older version
+/// keeps working for restore and auto-backup until the user changes
+/// it.
+const backupPasswordMinLength = 12;
+
+bool isBackupPasswordLongEnough(String password) =>
+    password.isEmpty || password.length >= backupPasswordMinLength;
+
 ({Archive archive, bool encrypted}) decodeBackupArchive(
   InputStream input,
   String? password,

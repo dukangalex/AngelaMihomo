@@ -39,6 +39,27 @@ Areas of particular interest:
 - handling of subscription and configuration data (which must stay on
   the device — see [DATA-FLOW.md](DATA-FLOW.md)).
 
+## Helper pipe and document provider notes
+
+- The Windows helper's named pipe carries a protected DACL granting
+  generic read/write to SYSTEM, Administrators, Authenticated Users
+  and Interactive logon users. That breadth is deliberate — the app
+  runs as whichever local user is signed in — and the DACL is not
+  the authorization boundary. The actual gates are: remote clients
+  are rejected, the first pipe instance must be created by the
+  helper (anti-squatting), the connecting process must be the app
+  executable in the helper's own directory, and every request must
+  carry a valid HMAC signature over a timestamp with a single-use
+  request id, keyed by the per-install helper auth key. A local
+  process without that key can connect but cannot get a request
+  executed.
+- On Android, the app's DocumentsProvider exposes only an
+  `exports` directory inside its private files dir, read-only. The
+  rest of the private data (profiles, credentials, settings) is
+  never browsable through the system file picker. In-app export and
+  import use the system create/open-document intents and do not
+  depend on this provider.
+
 ## Data handling
 
 What data the app reads, stores and sends is documented in

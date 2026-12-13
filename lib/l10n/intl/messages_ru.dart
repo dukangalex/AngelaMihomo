@@ -572,7 +572,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Эта резервная копия зашифрована, введите пароль",
     ),
     "backupPasswordTip": MessageLookupByLibrary.simpleMessage(
-      "Поддерживаются только латинские буквы, цифры и символы",
+      "Не короче 12 символов; поддерживаются только латинские буквы, цифры и символы",
+    ),
+    "backupPasswordTooShort": MessageLookupByLibrary.simpleMessage(
+      "Пароль резервной копии должен быть не короче 12 символов; оставьте пустым, чтобы не шифровать.",
     ),
     "backupPasswordWrong": MessageLookupByLibrary.simpleMessage(
       "Неверный пароль резервной копии. Проверьте пароль и повторите; без пароля, заданного при создании копии, восстановить её нельзя.",
@@ -3911,6 +3914,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateInstallLaunchFailed": m110,
     "updatePartialSummary": m111,
     "updatePartialSummaryDetailed": m112,
+    "updatePaused": MessageLookupByLibrary.simpleMessage("Приостановлено"),
     "updateTime": MessageLookupByLibrary.simpleMessage("Время обновления"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
       "Всё равно скачать в браузере",

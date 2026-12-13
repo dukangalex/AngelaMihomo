@@ -550,7 +550,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "This backup is encrypted, please enter the password",
     ),
     "backupPasswordTip": MessageLookupByLibrary.simpleMessage(
-      "Only English letters, digits and symbols are supported",
+      "At least 12 characters; only English letters, digits and symbols are supported",
+    ),
+    "backupPasswordTooShort": MessageLookupByLibrary.simpleMessage(
+      "Use at least 12 characters for the backup password, or leave it blank for no encryption.",
     ),
     "backupPasswordWrong": MessageLookupByLibrary.simpleMessage(
       "Incorrect backup password. Check the password and try again; without the password set when the backup was created, it cannot be restored.",
@@ -3717,6 +3720,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateInstallLaunchFailed": m110,
     "updatePartialSummary": m111,
     "updatePartialSummaryDetailed": m112,
+    "updatePaused": MessageLookupByLibrary.simpleMessage("Paused"),
     "updateTime": MessageLookupByLibrary.simpleMessage("Update Time"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
       "Download in Browser Anyway",

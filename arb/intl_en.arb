@@ -374,7 +374,7 @@
       }
     }
   },
-  "backupPasswordTip": "Only English letters, digits and symbols are supported",
+  "backupPasswordTip": "At least 12 characters; only English letters, digits and symbols are supported",
   "backupEncryptedTip": "Backup encrypted with AES-256",
   "backupUnencryptedTitle": "Unencrypted Backup",
   "backupUnencryptedWarning": "No backup password is set, so this backup will be sent without encryption. The backup contains your subscription URLs and account credentials — anyone able to read the file on the server can read them. If the storage is not fully trusted, cancel and set a backup password first.",
@@ -1829,5 +1829,7 @@
   "changeRoutingModeTitle": "Change routing mode?",
   "changeRoutingModeDesc": "Global or direct mode pauses the system explicit direct exceptions (China direct, public DNS direct, LAN direct). Interception options (privacy, WebRTC block, ad block) keep working in the new mode. Choices are kept and the exceptions resume in rule mode.",
   "modeExplicitApplyUncertain": "Rule mode / system explicit application state is uncertain: {error}",
-  "modeExplicitNotApplied": "Rule mode / system explicit rules not applied: no active profile or TUN setup unavailable"
+  "modeExplicitNotApplied": "Rule mode / system explicit rules not applied: no active profile or TUN setup unavailable",
+  "updatePaused": "Paused",
+  "backupPasswordTooShort": "Use at least 12 characters for the backup password, or leave it blank for no encryption."
 }

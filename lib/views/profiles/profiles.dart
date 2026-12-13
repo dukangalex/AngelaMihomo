@@ -854,9 +854,9 @@ class _ProfileItemState extends State<ProfileItem> {
         ? usage?.daysLeft
         : singleInfo != null && singleInfo.expire > 0
         ? math.max(
-            DateTime.fromMillisecondsSinceEpoch(singleInfo.expire * 1000)
-                .difference(DateTime.now())
-                .inDays,
+            DateTime.fromMillisecondsSinceEpoch(
+              singleInfo.expire * 1000,
+            ).difference(DateTime.now()).inDays,
             0,
           )
         : null;
@@ -1243,8 +1243,9 @@ class _ProfileItemState extends State<ProfileItem> {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   compact
-                      ? TrafficValue(value: info.upload + info.download)
-                            .shortShow
+                      ? TrafficValue(
+                          value: info.upload + info.download,
+                        ).shortShow
                       : _compactTrafficText(info),
                   maxLines: 1,
                   style: _providerTrafficStyle(context, info),
@@ -1458,8 +1459,13 @@ class _ProfileItemState extends State<ProfileItem> {
                     ),
                   ),
                 )
-              : Center(
-                  child: Align(
+              : Align(
+                  alignment: Alignment.centerLeft,
+                  // Full-display rule: the no-usage label shrinks
+                  // elastically instead of ellipsising, so long
+                  // locales (fa/ru) stay fully readable.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(
                       appLocalizations.noUsageData,
@@ -1468,7 +1474,7 @@ class _ProfileItemState extends State<ProfileItem> {
                         height: 1.0,
                       ),
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      softWrap: false,
                     ),
                   ),
                 ),

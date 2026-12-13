@@ -3250,10 +3250,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Only English letters, digits and symbols are supported`
+  /// `At least 12 characters; only English letters, digits and symbols are supported`
   String get backupPasswordTip {
     return Intl.message(
-      'Only English letters, digits and symbols are supported',
+      'At least 12 characters; only English letters, digits and symbols are supported',
       name: 'backupPasswordTip',
       desc: '',
       args: [],
@@ -15943,6 +15943,21 @@ class AppLocalizations {
     return Intl.message(
       'Rule mode / system explicit rules not applied: no active profile or TUN setup unavailable',
       name: 'modeExplicitNotApplied',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Paused`
+  String get updatePaused {
+    return Intl.message('Paused', name: 'updatePaused', desc: '', args: []);
+  }
+
+  /// `Use at least 12 characters for the backup password, or leave it blank for no encryption.`
+  String get backupPasswordTooShort {
+    return Intl.message(
+      'Use at least 12 characters for the backup password, or leave it blank for no encryption.',
+      name: 'backupPasswordTooShort',
       desc: '',
       args: [],
     );
