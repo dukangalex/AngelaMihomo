@@ -1351,9 +1351,14 @@ class AppController {
     // freshly updated over the member's stale content.
     final failures = <String, String>{};
     if (refresh) {
-      for (final member in members) {
-        final target = _ref.read(profilesProvider).getProfile(member.id);
-        if (target == null || target.type != ProfileType.url) continue;
+      final targets = <(BundleMember, Profile)>[
+        for (final member in members)
+          if (_ref.read(profilesProvider).getProfile(member.id)
+              case final target? when target.type == ProfileType.url)
+            (member, target),
+      ];
+      await runBoundedParallel(targets, profileSyncConcurrency, (entry) async {
+        final (member, target) = entry;
         try {
           await updateProfile(target);
         } catch (e) {
@@ -1362,7 +1367,7 @@ class AppController {
           );
           failures[member.id] = e.formatError.split('\n').first;
         }
-      }
+      });
     }
     final profiles = _ref.read(profilesProvider);
     final script = await ManagedScript.script(
@@ -2138,8 +2143,11 @@ class AppController {
 
   Future<void> autoUpdateProfiles() async {
     final failures = <(String, Object)>[];
-    for (final profile in _ref.read(profilesProvider)) {
-      if (!_isProfileUpdateNeeded(profile)) continue;
+    final due = [
+      for (final profile in _ref.read(profilesProvider))
+        if (_isProfileUpdateNeeded(profile)) profile,
+    ];
+    await runBoundedParallel(due, profileSyncConcurrency, (profile) async {
       try {
         await updateProfile(profile, validate: false, applyUnchanged: false);
       } catch (e) {
@@ -2153,7 +2161,7 @@ class AppController {
         );
         failures.add((profile.label ?? profile.id, e));
       }
-    }
+    });
     _notifyAutoUpdateFailures(failures);
   }
 
@@ -2184,17 +2192,28 @@ class AppController {
   Future<({int updated, int failed, int skipped})>
   updateAllUrlProfiles() async {
     var updated = 0;
+    var unchanged = 0;
     var failed = 0;
     var skipped = 0;
+    final targets = <Profile>[];
     for (final profile in _ref.read(profilesProvider)) {
       if (profile.type != ProfileType.url ||
           _updatingProfileIds.contains(profile.id)) {
         skipped++;
         continue;
       }
+      targets.add(profile);
+    }
+    await runBoundedParallel(targets, profileSyncConcurrency, (profile) async {
       try {
-        await updateProfile(profile);
-        updated++;
+        final changed = await updateProfile(profile);
+        if (changed == null) {
+          skipped++;
+        } else if (changed) {
+          updated++;
+        } else {
+          unchanged++;
+        }
       } catch (e) {
         failed++;
         appEventLog.record(
@@ -2203,10 +2222,11 @@ class AppController {
               '${profile.label ?? profile.id}: ${e.formatErrorLog}',
         );
       }
-    }
+    });
     appEventLog.record(
       'broadcast-control',
       'subscription update finished: $updated updated, '
+          '$unchanged already latest, '
           '$failed failed, $skipped skipped',
     );
     return (updated: updated, failed: failed, skipped: skipped);
@@ -2221,7 +2241,12 @@ class AppController {
     if (profilesToUpdate.isNotEmpty) {
       var updated = false;
       final failures = <(String, Object)>[];
-      for (final profile in profilesToUpdate) {
+      // Bounded-parallel like every other sync path; the old
+      // serial walk also slept two seconds between profiles,
+      // which was pure waiting on top of each download.
+      await runBoundedParallel(profilesToUpdate, profileSyncConcurrency, (
+        profile,
+      ) async {
         try {
           await updateProfile(profile, validate: false, applyUnchanged: false);
           updated = true;
@@ -2236,10 +2261,7 @@ class AppController {
           );
           failures.add((profile.label ?? profile.id, e));
         }
-        if (profilesToUpdate.length > 1) {
-          await Future.delayed(const Duration(seconds: 2));
-        }
-      }
+      });
       if (updated) {
         commonPrint.log('Updating external providers');
       }
@@ -2457,10 +2479,11 @@ class AppController {
   }
 
   Future<void> updateProfiles() async {
-    for (final profile in _ref.read(profilesProvider)) {
-      if (profile.type != ProfileType.url) {
-        continue;
-      }
+    final targets = [
+      for (final profile in _ref.read(profilesProvider))
+        if (profile.type == ProfileType.url) profile,
+    ];
+    await runBoundedParallel(targets, profileSyncConcurrency, (profile) async {
       try {
         await updateProfile(profile);
       } catch (e) {
@@ -2468,7 +2491,7 @@ class AppController {
           '[UpdateProfiles] Failed to update ${profile.label ?? profile.id}: ${e.formatErrorLog}',
         );
       }
-    }
+    });
   }
 
   Future<void> savePreferences() async {

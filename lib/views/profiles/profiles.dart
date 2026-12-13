@@ -31,14 +31,7 @@ import 'nodes.dart';
 /// there is no update age to separate from (second-pass audit:
 /// a checked-only profile rendered " · Checked: ..." and the
 /// bottom-text join added another separator before it).
-String profileAgesText(Profile profile) {
-  final updated = profile.lastUpdateDate?.lastUpdateTimeDesc ?? '';
-  if (!profile.hasDistinctCheckedDate) return updated;
-  final checked = appLocalizations.checkedAgo(
-    profile.lastCheckedDate!.lastUpdateTimeDesc,
-  );
-  return updated.isEmpty ? checked : '$updated · $checked';
-}
+String profileAgesText(Profile profile) => profile.agesText;
 
 class ProfilesView extends ConsumerStatefulWidget {
   const ProfilesView({super.key});
@@ -291,7 +284,10 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
     var changed = 0;
     var unchanged = 0;
     var skipped = 0;
-    final updateProfiles = profiles.map<Future>((profile) async {
+    // Bounded parallelism: downloads overlap instead of queuing
+    // behind each other, without launching the whole list at
+    // once into the core's serialized config validation.
+    await runBoundedParallel(profiles, profileSyncConcurrency, (profile) async {
       if (profile.type != ProfileType.url) {
         skipped++;
         return;
@@ -315,7 +311,6 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
         );
       }
     });
-    await Future.wait(updateProfiles);
     if (messages.isNotEmpty) {
       globalState.showMessage(
         title: appLocalizations.tip,
@@ -1040,7 +1035,7 @@ class _ProfileItemState extends State<ProfileItem> {
               : TextSpan(
                   text: appLocalizations.bundleProxies(bundle.report.proxies),
                 ),
-          if (profile.lastUpdateDate != null)
+          if (profileAgesText(profile).isNotEmpty)
             TextSpan(text: ' · ${profileAgesText(profile)}'),
         ],
       ),
@@ -1815,10 +1810,10 @@ class _ProfileItemState extends State<ProfileItem> {
                         text: expiry.text,
                         color: expiry.color,
                       ),
-                    if (profile.lastUpdateDate case final updated?)
+                    if (profile.agesText.isNotEmpty)
                       ChartReadoutRow(
                         icon: Icons.update_rounded,
-                        text: updated.lastUpdateTimeDesc,
+                        text: profile.agesText,
                       ),
                     if (bundle != null)
                       ChartReadoutRow(
@@ -1973,8 +1968,7 @@ class _ProfileItemState extends State<ProfileItem> {
         : (singleInfo != null && singleInfo.expire > 0
               ? singleInfoExpiryPresentation(context, singleInfo)
               : null);
-    final expiryText =
-        expiry?.text ?? profile.lastUpdateDate?.lastUpdateTimeDesc ?? '';
+    final expiryText = expiry?.text ?? profile.agesText;
     final bundle = profile.bundle;
     final failures = bundle?.failures.length ?? 0;
     final subline = [

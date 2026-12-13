@@ -6982,7 +6982,7 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
       durationText: displayStart && !busy ? _formatRunTime(runTime) : null,
       downRate: '${traffic.down.show}/s',
       upRate: '${traffic.up.show}/s',
-      updatedAgo: profile?.lastUpdateDate?.lastUpdateTimeDesc ?? '',
+      updatedAgo: profile?.agesText ?? '',
       connectionsValue: current.connectionsValue,
       connectionsFootnote: current.connectionsFootnote,
       memoryValue: current.memoryValue,
@@ -7027,7 +7027,7 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
       durationText: displayStart && !busy ? _formatRunTime(runTime) : null,
       downRate: '${traffic.down.show}/s',
       upRate: '${traffic.up.show}/s',
-      updatedAgo: profile?.lastUpdateDate?.lastUpdateTimeDesc ?? '',
+      updatedAgo: profile?.agesText ?? '',
       connectionsValue: current.connectionsValue,
       connectionsFootnote: current.connectionsFootnote,
       memoryValue: current.memoryValue,
@@ -7369,7 +7369,7 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
           ? l10n.profile
           : (profile.label ?? profile.id),
       updatedLabel: l10n.updateTime,
-      updatedAgo: profile?.lastUpdateDate?.lastUpdateTimeDesc ?? '',
+      updatedAgo: profile?.agesText ?? '',
       remainingLabel: remainingBytes != null ? l10n.usageRemainingLabel : null,
       remainingValue: remainingBytes != null
           ? TrafficValue(value: remainingBytes).show
