@@ -289,8 +289,8 @@ class BlockHomeData {
   /// T570: the VPN block's body tap — it opens the
   /// VPN settings sheet (the sheet the block's
   /// long-press used to open). The switch keeps
-  /// [onToggleTun] alone, through its own hit zone
-  /// (see _switchZone): body taps never toggle and
+  /// [onToggleTun] alone, through the detector on
+  /// the painted switch: body taps never toggle and
   /// switch taps never open the sheet.
   final VoidCallback? onTunSettings;
   final VoidCallback onToggleSysProxy;
@@ -3312,110 +3312,6 @@ Rect _scaleRect(Rect rect, double scale) => Rect.fromLTWH(
   rect.height * scale,
 );
 
-/// T538: the node line's speed-test button zone, in
-/// panel design coordinates (the caller scales it
-/// with the piece). It hugs the button seats
-/// _PieceContent._nodeLine paints — phone: 30 across
-/// at the right end inside 14 of padding; desktop:
-/// 92 across centred on (620, 90) — with a few units
-/// of margin on every side, and stays clear of the
-/// latency value and the 'current node' label, which
-/// belong to the row body.
-Rect _nodeTestZone(Rect piece, bool desktop) {
-  if (desktop && piece.height < 140) {
-    // T649: the compact node row's button (right 44,
-    // diameter 72, vertically centred).
-    return Rect.fromLTWH(
-      piece.right - 128,
-      piece.top + 14,
-      96,
-      piece.height - 28,
-    );
-  }
-  if (desktop) {
-    // T605 batch 5: the button seats right-anchored
-    // in the subscription chain's node row (right 34,
-    // diameter 92, top 33 in the 158-high row).
-    return Rect.fromLTWH(piece.right - 134, piece.top + 25, 108, 108);
-  }
-  return Rect.fromLTWH(piece.right - 52, piece.top + 2, 52, piece.height - 4);
-}
-
-/// T570: the switch hit zone for the two switch
-/// blocks (VPN / system proxy), in panel design
-/// coordinates like [_nodeTestZone]. The blocks'
-/// body tap opens their settings sheets now, so the
-/// switch — painted inside the piece content, with
-/// no gesture handling of its own — gets its own
-/// zone riding on top of the body overlay.
-/// T605 batch 5: the zones re-seat on the control
-/// cabin's rows — in every tier the switch is
-/// right-anchored in its row (phone: 54x32 ending 18
-/// units short of the row's right edge; desktop:
-/// 110x62 / 120x68 ending 44 short), the state word
-/// ends 7 (phone) / 16 (desktop) units left of it,
-/// and each zone hugs the painted switch with a few
-/// units of margin that stay clear of the word.
-Rect _switchZone(Rect piece, BlockPiece kind, bool desktop) {
-  if (desktop) {
-    if (kind == BlockPiece.tun) {
-      return Rect.fromLTWH(piece.right - 166, piece.center.dy - 37, 166, 74);
-    }
-    return Rect.fromLTWH(piece.right - 176, piece.center.dy - 40, 176, 80);
-  }
-  if (piece.width < 250) {
-    // The start module's right column: the switch
-    // ends 10 units short of the row edge.
-    return Rect.fromLTWH(piece.right - 64, piece.center.dy - 20, 64, 40);
-  }
-  return Rect.fromLTWH(piece.right - 78, piece.center.dy - 20, 78, 40);
-}
-
-/// 2026-12-12 (user ruling): the mode capsule's
-/// segment hit zones, in panel design coordinates
-/// like [_switchZone]. Each zone is one third of
-/// the capsule _PieceContent._modeRow paints —
-/// desktop: full row width inside 44 of padding;
-/// phone right column (piece under 250 wide):
-/// full width inside 6; duo/trio: the 176-wide
-/// capsule right-anchored inside 18 — and spans
-/// the row's full height for tap tolerance. A tap
-/// on a segment selects that mode directly; the
-/// row outside the capsule keeps opening the mode
-/// sheet through the whole-piece overlay beneath.
-Rect _modeSegmentZone(Rect piece, bool desktop, int index) {
-  final Rect capsule;
-  if (desktop) {
-    capsule = Rect.fromLTWH(
-      piece.left + 44,
-      piece.top,
-      piece.width - 88,
-      piece.height,
-    );
-  } else if (piece.width < 250) {
-    capsule = Rect.fromLTWH(
-      piece.left + 6,
-      piece.top,
-      piece.width - 12,
-      piece.height,
-    );
-  } else {
-    capsule = Rect.fromLTWH(
-      piece.right - 18 - 176,
-      piece.top,
-      176,
-      piece.height,
-    );
-  }
-  final segW = capsule.width / 3;
-  return Rect.fromLTWH(
-    capsule.left + segW * index,
-    capsule.top,
-    segW,
-    capsule.height,
-  );
-}
-
 /// The block panel itself: pure presentation,
 /// driven by [BlockHomeData]. Picks the phone or
 /// desktop layout by its own width (the desktop
@@ -3622,66 +3518,6 @@ class BlockHomePanel extends StatelessWidget {
                       onLongPress: _wholePieceLongPress(piece.piece),
                     ),
                   ),
-              // T538: the node line is the one piece with
-              // two tap actions — its body opens the
-              // current exit IP's detail (the mapping
-              // above), while the round speed-test
-              // button at its right end keeps the delay
-              // test. The button's zone rides on top of
-              // the body overlay, so a tap there lands
-              // on the test; everywhere else on the row
-              // the body action wins.
-              for (final piece in layout.pieces)
-                if (piece.piece == BlockPiece.nodeLine)
-                  Positioned.fromRect(
-                    rect: seat(_nodeTestZone(piece.rect, desktop)),
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.translucent,
-                      onTap: data.onTestNode,
-                    ),
-                  ),
-              // T570: the two switch blocks split their
-              // taps the same way the node line does —
-              // the body tap opens the block's settings
-              // sheet (the mapping above), while the
-              // switch's own zone rides on top of the
-              // body overlay and keeps the toggle. A
-              // tap on the switch never opens the
-              // sheet; a tap anywhere else on the block
-              // never toggles.
-              for (final piece in layout.pieces)
-                if (piece.piece == BlockPiece.tun ||
-                    piece.piece == BlockPiece.sysProxy)
-                  Positioned.fromRect(
-                    rect: seat(_switchZone(piece.rect, piece.piece, desktop)),
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.translucent,
-                      onTap: piece.piece == BlockPiece.tun
-                          ? data.onToggleTun
-                          : data.onToggleSysProxy,
-                    ),
-                  ),
-              // 2026-12-12 (user ruling): the mode
-              // capsule's three segments select
-              // directly — each segment's zone rides
-              // on top of the row overlay, so a tap
-              // there switches mode at once and never
-              // opens the sheet; a long-press on a
-              // segment still opens the sheet (the
-              // descriptions' entry), as does a tap
-              // on the row outside the capsule.
-              if (data.onModeSelect != null && data.modeSegments.length == 3)
-                for (final piece in layout.pieces)
-                  if (piece.piece == BlockPiece.mode)
-                    for (var i = 0; i < 3; i++)
-                      Positioned.fromRect(
-                        rect: seat(_modeSegmentZone(piece.rect, desktop, i)),
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.translucent,
-                          onTap: () => data.onModeSelect!(i),
-                          onLongPress: data.onMode,
-                        ),
-                      ),
             ],
           ),
         );
@@ -3689,20 +3525,31 @@ class BlockHomePanel extends StatelessWidget {
     );
   }
 
+  // Pieces carrying a painted sub-control (the mode
+  // capsule's segments, the two switches, the node
+  // line's speed-test button) carry no whole-piece
+  // overlay: their body and control detectors live
+  // inside _PieceContent, on the painted widgets
+  // themselves, so a hit area can never drift from
+  // the control it belongs to when the content's
+  // scale-down net shrinks a row (chain.34 PC verify:
+  // homepage taps landed a row away from the painted
+  // controls while the overlay zones stayed put).
   VoidCallback? _wholePieceTap(BlockPiece piece) => switch (piece) {
     BlockPiece.hero => data.onPower,
-    BlockPiece.mode => data.onMode,
-    BlockPiece.tun => data.onTunSettings,
     BlockPiece.toolbox => data.onToolbox,
-    BlockPiece.sysProxy => data.onSysProxySettings,
     BlockPiece.unlock => data.onUnlock,
     BlockPiece.group => data.onSelectNode,
     BlockPiece.intranet => data.onIntranetIp,
     BlockPiece.connections => data.onConnections,
     BlockPiece.todayTraffic => data.onTodayTraffic,
     BlockPiece.memory => data.onMemory,
-    BlockPiece.nodeLine => data.onNodeInfo,
-    BlockPiece.zodiac || BlockPiece.subscription => null,
+    BlockPiece.mode ||
+    BlockPiece.tun ||
+    BlockPiece.sysProxy ||
+    BlockPiece.nodeLine ||
+    BlockPiece.zodiac ||
+    BlockPiece.subscription => null,
   };
 
   VoidCallback? _wholePieceLongPress(BlockPiece piece) => switch (piece) {
@@ -3798,6 +3645,50 @@ class _PieceContent extends StatelessWidget {
       fit: BoxFit.scaleDown,
       alignment: alignment,
       child: SizedBox(width: size.width * ink.scale, child: child),
+    );
+  }
+
+  /// A row body's tap, wrapping the row's painted
+  /// content. Translucent, so the painted control
+  /// inside the row (segment / switch / speed
+  /// button) still receives its own tap first: the
+  /// control's detector is hit before this ancestor,
+  /// and the gesture arena awards the tap to the
+  /// first recognizer in hit order.
+  Widget _bodyTap(Widget child, VoidCallback? onTap) {
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: onTap,
+      child: child,
+    );
+  }
+
+  /// A painted control's own tap: the detector wraps
+  /// the control widget itself, so its hit area is
+  /// the control's painted rect by construction —
+  /// inside the scale-down net, at every tier and
+  /// font scale, with no separately computed zone
+  /// that could drift a row away from the paint.
+  Widget _controlTap(
+    Widget child, {
+    required VoidCallback onTap,
+    VoidCallback? onLongPress,
+    String? semanticsLabel,
+    bool? semanticsSelected,
+    bool? semanticsToggled,
+  }) {
+    return Semantics(
+      button: true,
+      excludeSemantics: true,
+      label: semanticsLabel,
+      selected: semanticsSelected,
+      toggled: semanticsToggled,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        onLongPress: onLongPress,
+        child: child,
+      ),
     );
   }
 
@@ -4184,119 +4075,134 @@ class _PieceContent extends StatelessWidget {
   /// T605 batch 5: the VPN row inside the status
   /// hub's control cabin — one row: title, state
   /// word, the plump switch at the right end. The
-  /// body tap (settings sheet) and the switch zone
-  /// (toggle) ride the panel's overlays exactly as
-  /// before; only the seat changed.
+  /// switch's detector wraps the painted switch
+  /// (toggle); the row body around it opens the
+  /// settings sheet and never toggles.
   Widget _tun() {
     final label = desktop ? data.tunLabel : data.tunCompactLabel;
     final labelColor = data.tunOn ? ink.title : ink.off;
+    final toggle = _controlTap(
+      _BlockSwitch(
+        on: data.tunOn,
+        width: u(desktop ? 110 : HomeBodyMetrics.switchWidthPhone),
+        height: u(desktop ? 62 : HomeBodyMetrics.switchHeightPhone),
+        palette: palette,
+      ),
+      onTap: data.onToggleTun,
+      semanticsLabel: label,
+      semanticsToggled: data.tunOn,
+    );
     if (desktop) {
-      return Padding(
-        padding: EdgeInsets.symmetric(horizontal: u(44)),
-        child: Row(
-          children: [
-            Expanded(
-              child: _fit(label, 46, labelColor, weight: FontWeight.w700),
-            ),
-            _stateWord(data.tunOn, 32),
-            SizedBox(width: u(16)),
-            _BlockSwitch(
-              on: data.tunOn,
-              width: u(110),
-              height: u(62),
-              palette: palette,
-            ),
-          ],
+      return _bodyTap(
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: u(44)),
+          child: Row(
+            children: [
+              Expanded(
+                child: _fit(label, 46, labelColor, weight: FontWeight.w700),
+              ),
+              _stateWord(data.tunOn, 32),
+              SizedBox(width: u(16)),
+              toggle,
+            ],
+          ),
         ),
+        data.onTunSettings,
       );
     }
     final narrow = size.width < 250;
-    return _net(
-      Padding(
-        padding: EdgeInsets.symmetric(horizontal: u(narrow ? 8 : 18)),
-        child: Row(
-          children: [
-            Expanded(
-              child: _fit(
-                label,
-                narrow ? 16 : 20,
-                labelColor,
-                weight: FontWeight.w700,
+    return _bodyTap(
+      _net(
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: u(narrow ? 8 : 18)),
+          child: Row(
+            children: [
+              Expanded(
+                child: _fit(
+                  label,
+                  narrow ? 16 : 20,
+                  labelColor,
+                  weight: FontWeight.w700,
+                ),
               ),
-            ),
-            SizedBox(width: u(8)),
-            _stateWord(data.tunOn, narrow ? 12 : 13),
-            SizedBox(width: u(narrow ? 5 : 7)),
-            _BlockSwitch(
-              on: data.tunOn,
-              width: u(HomeBodyMetrics.switchWidthPhone),
-              height: u(HomeBodyMetrics.switchHeightPhone),
-              palette: palette,
-            ),
-          ],
+              SizedBox(width: u(8)),
+              _stateWord(data.tunOn, narrow ? 12 : 13),
+              SizedBox(width: u(narrow ? 5 : 7)),
+              toggle,
+            ],
+          ),
         ),
       ),
+      data.onTunSettings,
     );
   }
 
   /// T605 batch 5: the system-proxy row inside the
   /// control cabin — same one-row form as the VPN
-  /// row (title, state word, switch).
+  /// row (title, state word, switch), with the same
+  /// body/control tap split.
   Widget _sysProxy() {
     final labelColor = data.sysProxyOn
         ? ink.title
         : ink.title.withValues(alpha: 0.55);
+    final toggle = _controlTap(
+      _BlockSwitch(
+        on: data.sysProxyOn,
+        width: u(desktop ? 120 : HomeBodyMetrics.switchWidthPhone),
+        height: u(desktop ? 68 : HomeBodyMetrics.switchHeightPhone),
+        palette: palette,
+      ),
+      onTap: data.onToggleSysProxy,
+      semanticsLabel: data.sysProxyLabel,
+      semanticsToggled: data.sysProxyOn,
+    );
     if (desktop) {
-      return Padding(
-        padding: EdgeInsets.symmetric(horizontal: u(44)),
-        child: Row(
-          children: [
-            Expanded(
-              child: _fit(
-                data.sysProxyLabel,
-                46,
-                labelColor,
-                weight: FontWeight.w700,
+      return _bodyTap(
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: u(44)),
+          child: Row(
+            children: [
+              Expanded(
+                child: _fit(
+                  data.sysProxyLabel,
+                  46,
+                  labelColor,
+                  weight: FontWeight.w700,
+                ),
               ),
-            ),
-            _stateWord(data.sysProxyOn, 32),
-            SizedBox(width: u(16)),
-            _BlockSwitch(
-              on: data.sysProxyOn,
-              width: u(120),
-              height: u(68),
-              palette: palette,
-            ),
-          ],
+              _stateWord(data.sysProxyOn, 32),
+              SizedBox(width: u(16)),
+              toggle,
+            ],
+          ),
         ),
+        data.onSysProxySettings,
       );
     }
     final narrow = size.width < 250;
-    return _net(
-      Padding(
-        padding: EdgeInsets.symmetric(horizontal: u(narrow ? 8 : 18)),
-        child: Row(
-          children: [
-            Expanded(
-              child: _fit(
-                data.sysProxyLabel,
-                narrow ? 16 : 20,
-                labelColor,
-                weight: FontWeight.w700,
+    return _bodyTap(
+      _net(
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: u(narrow ? 8 : 18)),
+          child: Row(
+            children: [
+              Expanded(
+                child: _fit(
+                  data.sysProxyLabel,
+                  narrow ? 16 : 20,
+                  labelColor,
+                  weight: FontWeight.w700,
+                ),
               ),
-            ),
-            SizedBox(width: u(8)),
-            _stateWord(data.sysProxyOn, narrow ? 12 : 13),
-            SizedBox(width: u(narrow ? 5 : 7)),
-            _BlockSwitch(
-              on: data.sysProxyOn,
-              width: u(HomeBodyMetrics.switchWidthPhone),
-              height: u(HomeBodyMetrics.switchHeightPhone),
-              palette: palette,
-            ),
-          ],
+              SizedBox(width: u(8)),
+              _stateWord(data.sysProxyOn, narrow ? 12 : 13),
+              SizedBox(width: u(narrow ? 5 : 7)),
+              toggle,
+            ],
+          ),
         ),
       ),
+      data.onSysProxySettings,
     );
   }
 
@@ -4395,34 +4301,39 @@ class _PieceContent extends StatelessWidget {
   /// (HomeRadius.segmented track, inner padding 4,
   /// the selected segment a full capsule). Since
   /// 2026-12-12 the segments are the interactive
-  /// control themselves (direct select, zones in
-  /// BlockHomePanel); the sheet keeps the mode
-  /// descriptions.
+  /// control themselves (direct select); each
+  /// segment's detector wraps its painted face, and
+  /// the row body around the capsule keeps opening
+  /// the sheet with the mode descriptions. A
+  /// long-press on a segment opens the sheet too.
   /// Without segment data the row falls back to the
   /// plain entry row (title + chevron).
   Widget _modeRow() {
     final seg = data.modeSegments;
     if (seg.length != 3) {
       final narrow = !desktop && size.width < 250;
-      return _net(
-        Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: u(desktop ? 44 : (narrow ? 8 : 18)),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: _fit(
-                  data.modeLabel,
-                  desktop ? 46 : (narrow ? 16 : 20),
-                  ink.title,
-                  weight: FontWeight.w700,
+      return _bodyTap(
+        _net(
+          Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: u(desktop ? 44 : (narrow ? 8 : 18)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _fit(
+                    data.modeLabel,
+                    desktop ? 46 : (narrow ? 16 : 20),
+                    ink.title,
+                    weight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              ink.iconWidget(Icons.chevron_right, desktop ? 34 : 20, ink.off),
-            ],
+                ink.iconWidget(Icons.chevron_right, desktop ? 34 : 20, ink.off),
+              ],
+            ),
           ),
         ),
+        data.onMode,
       );
     }
     final narrow = !desktop && size.width < 250;
@@ -4443,80 +4354,100 @@ class _PieceContent extends StatelessWidget {
         children: [
           for (var i = 0; i < 3; i++)
             Expanded(
-              child: Container(
-                decoration: BoxDecoration(
-                  // 2026-12-12 (user ruling): the selected
-                  // segment wears the constellation's
-                  // accent (palette.valueColor is the
-                  // zodiac accent slot, theme-resolved),
-                  // solid, in both brightnesses.
-                  color: i == data.modeIndex
-                      ? palette.valueColor
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(u(HomeRadius.segmented)),
-                ),
-                child: Center(
-                  child: Text(
-                    seg[i],
-                    maxLines: 1,
-                    softWrap: false,
-                    style: ink.style(
-                      desktop ? 28 : (narrow ? 16 : 12.5),
-                      // On-accent ink by luminance, so the
-                      // label stays readable on every
-                      // constellation's accent, light or
-                      // dark.
-                      i == data.modeIndex
-                          ? (palette.valueColor.computeLuminance() > 0.55
-                                ? const Color(0xFF14202E)
-                                : const Color(0xFFFFFFFF))
-                          : ink.aux,
-                      weight: i == data.modeIndex
-                          ? FontWeight.w700
-                          : FontWeight.w600,
+              child: _controlTap(
+                Container(
+                  decoration: BoxDecoration(
+                    // 2026-12-12 (user ruling): the selected
+                    // segment wears the constellation's
+                    // accent (palette.valueColor is the
+                    // zodiac accent slot, theme-resolved),
+                    // solid, in both brightnesses.
+                    color: i == data.modeIndex
+                        ? palette.valueColor
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(
+                      u(HomeRadius.segmented),
+                    ),
+                  ),
+                  child: Center(
+                    child: Text(
+                      seg[i],
+                      maxLines: 1,
+                      softWrap: false,
+                      style: ink.style(
+                        desktop ? 28 : (narrow ? 16 : 12.5),
+                        // On-accent ink by luminance, so the
+                        // label stays readable on every
+                        // constellation's accent, light or
+                        // dark.
+                        i == data.modeIndex
+                            ? (palette.valueColor.computeLuminance() > 0.55
+                                  ? const Color(0xFF14202E)
+                                  : const Color(0xFFFFFFFF))
+                            : ink.aux,
+                        weight: i == data.modeIndex
+                            ? FontWeight.w700
+                            : FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
+                onTap: () => data.onModeSelect != null
+                    ? data.onModeSelect!(i)
+                    : data.onMode(),
+                onLongPress: data.onMode,
+                semanticsLabel: seg[i],
+                semanticsSelected: i == data.modeIndex,
               ),
             ),
         ],
       ),
     );
     if (desktop) {
-      return Padding(
-        padding: EdgeInsets.symmetric(horizontal: u(44)),
-        child: capsule,
+      return _bodyTap(
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: u(44)),
+          child: capsule,
+        ),
+        data.onMode,
       );
     }
     if (narrow) {
       // The right column's top row is the segmented
       // control alone (reference layout); the selected
       // segment is the current mode.
-      return _net(
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: u(6)),
-          child: capsule,
+      return _bodyTap(
+        _net(
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: u(6)),
+            child: capsule,
+          ),
         ),
+        data.onMode,
       );
     }
-    return _net(
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 0)
-            .copyWith(left: u(18), right: u(18)),
-        child: Row(
-          children: [
-            Expanded(
-              child: _fit(
-                data.modeLabel,
-                20,
-                ink.title,
-                weight: FontWeight.w700,
+    return _bodyTap(
+      _net(
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 0,
+          ).copyWith(left: u(18), right: u(18)),
+          child: Row(
+            children: [
+              Expanded(
+                child: _fit(
+                  data.modeLabel,
+                  20,
+                  ink.title,
+                  weight: FontWeight.w700,
+                ),
               ),
-            ),
-            capsule,
-          ],
+              capsule,
+            ],
+          ),
         ),
       ),
+      data.onMode,
     );
   }
 
@@ -5052,79 +4983,96 @@ class _PieceContent extends StatelessWidget {
   Widget _nodeLine(bool testing) {
     // Reference layout (layout only): exit row — bolt,
     // current-node label · node name, latency pill,
-    // speed-test button kept at the right end.
+    // speed-test button kept at the right end. The
+    // button's detector wraps the painted button
+    // (delay test); the row body around it opens the
+    // exit-IP detail and never tests.
     if (desktop) {
       final compact = size.height < 140;
-      return _net(
-        Padding(
-          padding: EdgeInsets.only(left: u(52), right: u(44)),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Icon(Icons.bolt_outlined, size: u(52), color: palette.accent),
-              SizedBox(width: u(24)),
-              _fit(data.speedTestLabel, 34, ink.aux, weight: FontWeight.w500),
-              SizedBox(width: u(14)),
-              _fit('·', 34, ink.off, weight: FontWeight.w700),
-              SizedBox(width: u(14)),
-              Expanded(
-                child: _fit(
-                  data.nodeName,
-                  44,
-                  ink.title,
-                  weight: FontWeight.w700,
-                  emoji: true,
+      return _bodyTap(
+        _net(
+          Padding(
+            padding: EdgeInsets.only(left: u(52), right: u(44)),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Icon(Icons.bolt_outlined, size: u(52), color: palette.accent),
+                SizedBox(width: u(24)),
+                _fit(data.speedTestLabel, 34, ink.aux, weight: FontWeight.w500),
+                SizedBox(width: u(14)),
+                _fit('·', 34, ink.off, weight: FontWeight.w700),
+                SizedBox(width: u(14)),
+                Expanded(
+                  child: _fit(
+                    data.nodeName,
+                    44,
+                    ink.title,
+                    weight: FontWeight.w700,
+                    emoji: true,
+                  ),
                 ),
-              ),
-              SizedBox(width: u(24)),
-              if (data.nodeDelay != null || testing) ...[
-                _delayPill(testing, 38),
-                SizedBox(width: u(22)),
+                SizedBox(width: u(24)),
+                if (data.nodeDelay != null || testing) ...[
+                  _delayPill(testing, 38),
+                  SizedBox(width: u(22)),
+                ],
+                _controlTap(
+                  SizedBox(
+                    key: const Key('t607-speed-button'),
+                    width: u(compact ? 72 : 92),
+                    height: u(compact ? 72 : 92),
+                    child: _SpeedButton(
+                      diameter: u(compact ? 72 : 92),
+                      palette: palette,
+                      testing: testing,
+                    ),
+                  ),
+                  onTap: data.onTestNode,
+                  semanticsLabel: data.speedTestLabel,
+                ),
               ],
-              SizedBox(
-                key: const Key('t607-speed-button'),
-                width: u(compact ? 72 : 92),
-                height: u(compact ? 72 : 92),
-                child: _SpeedButton(
-                  diameter: u(compact ? 72 : 92),
-                  palette: palette,
-                  testing: testing,
-                ),
-              ),
-            ],
-          ),
-        ),
-        alignment: Alignment.centerRight,
-      );
-    }
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: u(18)),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Icon(Icons.bolt_outlined, size: u(20), color: palette.accent),
-          SizedBox(width: u(8)),
-          _fit(data.speedTestLabel, 12, ink.aux, weight: FontWeight.w500),
-          SizedBox(width: u(5)),
-          _fit('·', 12, ink.off, weight: FontWeight.w700),
-          SizedBox(width: u(5)),
-          Expanded(
-            child: _fit(
-              data.nodeName,
-              16,
-              ink.title,
-              weight: FontWeight.w700,
-              emoji: true,
             ),
           ),
-          SizedBox(width: u(8)),
-          if (data.nodeDelay != null || testing) ...[
-            _delayPill(testing, 13),
+          alignment: Alignment.centerRight,
+        ),
+        data.onNodeInfo,
+      );
+    }
+    return _bodyTap(
+      Padding(
+        padding: EdgeInsets.symmetric(horizontal: u(18)),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Icon(Icons.bolt_outlined, size: u(20), color: palette.accent),
             SizedBox(width: u(8)),
+            _fit(data.speedTestLabel, 12, ink.aux, weight: FontWeight.w500),
+            SizedBox(width: u(5)),
+            _fit('·', 12, ink.off, weight: FontWeight.w700),
+            SizedBox(width: u(5)),
+            Expanded(
+              child: _fit(
+                data.nodeName,
+                16,
+                ink.title,
+                weight: FontWeight.w700,
+                emoji: true,
+              ),
+            ),
+            SizedBox(width: u(8)),
+            if (data.nodeDelay != null || testing) ...[
+              _delayPill(testing, 13),
+              SizedBox(width: u(8)),
+            ],
+            _controlTap(
+              _SpeedButton(diameter: u(34), palette: palette, testing: testing),
+              onTap: data.onTestNode,
+              semanticsLabel: data.speedTestLabel,
+            ),
           ],
-          _SpeedButton(diameter: u(34), palette: palette, testing: testing),
-        ],
+        ),
       ),
+      data.onNodeInfo,
     );
   }
 }
