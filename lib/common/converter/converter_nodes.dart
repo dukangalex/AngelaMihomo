@@ -171,6 +171,16 @@ List<ConvNode> applyXhttpPolicy(
       final xh = (n['xhttp-opts'] as Map<String, dynamic>?) ?? {};
       n['xhttp-opts'] = xh;
       xh['mode'] ??= 'auto';
+      // Same marking as the dual-repo converter: stream modes
+      // stall on long uploads behind a Cloudflare edge.
+      final mode = jsStr(xh['mode']).toLowerCase();
+      if (mode == 'stream-up' || mode == 'stream-one') {
+        const mark = '（stream模式，CF后需packet-up）';
+        final name = jsStr(n['name'] ?? '');
+        if (name.isNotEmpty && !name.endsWith(mark)) {
+          n['name'] = '$name$mark';
+        }
+      }
     }
     return nodes;
   }

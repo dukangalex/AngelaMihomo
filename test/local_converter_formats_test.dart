@@ -354,6 +354,11 @@ proxies:
         expect(out['network'], 'xhttp');
         expect((out['xhttp-opts'] as Map)['mode'], mode);
         expect((out['xhttp-opts'] as Map)['host'], 'cdn.example.com');
+        if (mode == 'packet-up') {
+          expect(out['name'], '香港 XHTTP');
+        } else {
+          expect(out['name'], '香港 XHTTP（stream模式，CF后需packet-up）');
+        }
       }
     });
 
