@@ -374,7 +374,9 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
           FutureBuilder<XhttpStreamPolicy>(
             future: xhttpStreamPolicy(),
             builder: (context, snapshot) {
-              final policy = snapshot.data ?? XhttpStreamPolicy.ask;
+              final policy = snapshot.hasError
+                  ? XhttpStreamPolicy.ask
+                  : snapshot.data ?? XhttpStreamPolicy.ask;
               return Row(
                 children: [
                   Expanded(child: Text(l10n.xhttpStreamSetting)),

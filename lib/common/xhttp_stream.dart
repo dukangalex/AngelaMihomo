@@ -12,12 +12,16 @@ enum XhttpStreamPolicy { ask, fix, keep }
 const _policyKey = 'xhttpStreamPolicy.v1';
 
 Future<XhttpStreamPolicy> xhttpStreamPolicy() async {
-  final prefs = await SharedPreferences.getInstance();
-  return switch (prefs.getString(_policyKey)) {
-    'fix' => XhttpStreamPolicy.fix,
-    'keep' => XhttpStreamPolicy.keep,
-    _ => XhttpStreamPolicy.ask,
-  };
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    return switch (prefs.getString(_policyKey)) {
+      'fix' => XhttpStreamPolicy.fix,
+      'keep' => XhttpStreamPolicy.keep,
+      _ => XhttpStreamPolicy.ask,
+    };
+  } catch (_) {
+    return XhttpStreamPolicy.ask;
+  }
 }
 
 Future<void> setXhttpStreamPolicy(XhttpStreamPolicy policy) async {
