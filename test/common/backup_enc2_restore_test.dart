@@ -109,7 +109,7 @@ void main() {
       'profiles': [
         {
           'id': 'fixture',
-          'url': 'https://example.com/sub?token=fixture-not-real',
+          'url': 'https://example.com/sub/fixture-not-real',
           'ageSecretKey': 'AGE-SECRET-KEY-FIXTURE-NOT-REAL',
         },
       ],
@@ -123,7 +123,7 @@ void main() {
     expect((json['dav'] as Map)['password'], startsWith('ENC2~'));
 
     await unprotectConfigSecrets(json);
-    expect(profile['url'], 'https://example.com/sub?token=fixture-not-real');
+    expect(profile['url'], 'https://example.com/sub/fixture-not-real');
     expect(profile['ageSecretKey'], 'AGE-SECRET-KEY-FIXTURE-NOT-REAL');
     expect((json['dav'] as Map)['user'], 'fixture-user');
     expect((json['dav'] as Map)['password'], 'fixture-pass-not-real');
