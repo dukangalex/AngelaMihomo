@@ -66,12 +66,16 @@ hosts:
   services.googleapis.cn: services.googleapis.com
   +.mcdn.bilivideo.com:
     - 0.0.0.0
+    - "::"
   +.mcdn.bilivideo.cn:
     - 0.0.0.0
+    - "::"
   +.edge.mountaintoys.cn:
     - 0.0.0.0
+    - "::"
   +.h2.smtcdns.net:
     - 0.0.0.0
+    - "::"
 mixed-port: 7890
 allow-lan: false
 bind-address: 127.0.0.1
@@ -275,7 +279,8 @@ tun:
   auto-redirect: true
   auto-detect-interface: true
   dns-hijack:
-    - 0.0.0.0:53
+    - any:53
+    - tcp://any:53
   udp-timeout: 300
   route-exclude-address:
     - 127.0.0.0/8

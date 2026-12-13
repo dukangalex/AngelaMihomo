@@ -128,10 +128,13 @@ class AngelaMihomoVpnService : VpnService(), BaseServiceInterface {
             }.onFailure { Log.d("addAddress6", "IPv6 is not supported.") }
         }
 
-        if (options.dnsServerAddress.isNotBlank()) {
-            runCatching { addDnsServer(options.dnsServerAddress) }
+        // Dual-stack DNS: register both the IPv4 and IPv6 TUN DNS
+        // servers so A and AAAA system queries enter the tunnel.
+        for (dnsServer in listOf(options.dnsServerAddress, options.dnsServerAddress6)) {
+            if (dnsServer.isNullOrBlank()) continue
+            runCatching { addDnsServer(dnsServer) }
                 .getOrElse { error ->
-                    Log.e(TAG, "Cannot configure VPN DNS: ${options.dnsServerAddress}", error)
+                    Log.e(TAG, "Cannot configure VPN DNS: $dnsServer", error)
                     return@with -1
                 }
         }

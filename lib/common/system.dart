@@ -1239,6 +1239,7 @@ class Linux {
   static Linux? _instance;
   static const _dnsBackupFileName = 'linux_system_dns_backup.json';
   static const _hijackDns = '223.5.5.5';
+  static const _hijackDns6 = '2400:3200::1';
   final Lock _dnsLock = Lock();
 
   Linux._internal();
@@ -1305,6 +1306,8 @@ class Linux {
       device,
       'ipv4.dns',
       _hijackDns,
+      'ipv6.dns',
+      _hijackDns6,
     ]);
     if (result == null || result.exitCode != 0) {
       commonPrint.warn(

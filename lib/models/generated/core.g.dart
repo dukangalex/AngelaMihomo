@@ -165,6 +165,7 @@ _AndroidVpnOptions _$AndroidVpnOptionsFromJson(Map<String, dynamic> json) =>
           const [],
       routeMode: json['routeMode'] as String? ?? 'config',
       dnsServerAddress: json['dnsServerAddress'] as String,
+      dnsServerAddress6: json['dnsServerAddress6'] as String? ?? '',
       dozeSuspend: json['dozeSuspend'] as bool? ?? false,
       mtu: (json['mtu'] as num?)?.toInt() ?? 9000,
     );
@@ -184,6 +185,7 @@ Map<String, dynamic> _$AndroidVpnOptionsToJson(_AndroidVpnOptions instance) =>
       'excludePackage': instance.excludePackage,
       'routeMode': instance.routeMode,
       'dnsServerAddress': instance.dnsServerAddress,
+      'dnsServerAddress6': instance.dnsServerAddress6,
       'dozeSuspend': instance.dozeSuspend,
       'mtu': instance.mtu,
     };

@@ -303,6 +303,13 @@ func removeTunHook() {
 	process.DefaultPackageNameResolver = nil
 }
 
+func dnsServerAddress6(ipv6 bool) string {
+	if !ipv6 {
+		return ""
+	}
+	return state.GetDnsServerAddress6()
+}
+
 func handleGetAndroidVpnOptions() string {
 	tunLock.Lock()
 	defer tunLock.Unlock()
@@ -328,6 +335,7 @@ func handleGetAndroidVpnOptions() string {
 		RouteMode:              state.CurrentState.VpnProps.RouteMode,
 		BypassDomain:           state.CurrentState.BypassDomain,
 		DnsServerAddress:       state.GetDnsServerAddress(),
+		DnsServerAddress6:      dnsServerAddress6(currentConfig.General.IPv6),
 		DozeSuspend:            state.CurrentState.VpnProps.DozeSuspend,
 		DisableIcmpForwarding:  currentConfig.General.Tun.DisableICMPForwarding,
 		Mtu:                    uint32(currentConfig.General.Tun.MTU),
