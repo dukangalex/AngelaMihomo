@@ -1784,6 +1784,7 @@
   "converterImportDone": "已转换并导入为订阅。",
   "converterPreviewTitle": "转换结果",
   "converterPreviewNodesLabel": "节点数",
+  "converterPreviewDroppedLabel": "已丢弃的无效节点",
   "converterPreviewGroupsLabel": "代理组",
   "toastViewDetail": "查看原始信息",
   "toastHideDetail": "收起原始信息",

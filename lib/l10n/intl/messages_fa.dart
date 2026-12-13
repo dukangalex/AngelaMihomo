@@ -985,6 +985,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterPickExisting": MessageLookupByLibrary.simpleMessage(
       "استفاده از اشتراک موجود",
     ),
+    "converterPreviewDroppedLabel": MessageLookupByLibrary.simpleMessage(
+      "گره‌های نامعتبر حذف‌شده",
+    ),
     "converterPreviewGroupsLabel": MessageLookupByLibrary.simpleMessage(
       "گروه‌های پروکسی",
     ),

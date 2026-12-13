@@ -67,10 +67,19 @@ Future<void> refreshProfileSubscription(
 ) async {
   if (profile.type == ProfileType.bundle) {
     final appController = globalState.appController;
-    await appController.safeRun(
-      () => appController.generateBundle(profile.id, refresh: true),
-      silence: false,
-    );
+    // Batch B: bundle sync success gets the same toast as a
+    // URL profile (safeRun<void> cannot distinguish success
+    // from the failure dialog it already showed, hence bool).
+    final ok = await appController.safeRun<bool>(() async {
+      await appController.generateBundle(profile.id, refresh: true);
+      return true;
+    }, silence: false);
+    if (ok == true) {
+      globalState.showNotifier(
+        appLocalizations.providerUpdated(profile.label ?? profile.id),
+        kind: ToastKind.success,
+      );
+    }
     return;
   }
   if (profile.providerSubscriptions.isNotEmpty) {
@@ -179,7 +188,18 @@ class _GroupDelayTestButton extends StatelessWidget {
   Future<void> _run() async {
     final currentGroups = globalState.appController.getCurrentGroups();
     final group = currentGroups.getGroup(groupName);
-    if (group == null) return;
+    // Batch B: a gone/empty/plumbing-only group must answer
+    // the tap visibly instead of silently doing nothing.
+    if (group == null ||
+        !delayTestHasTargets(
+          group.all.map((p) => (name: p.name, type: p.type)),
+        )) {
+      globalState.showNotifier(
+        appLocalizations.mediaBatchNoNodes,
+        kind: ToastKind.info,
+      );
+      return;
+    }
     await delayTest(group.all, testUrl: group.testUrl, groupName: group.name);
   }
 

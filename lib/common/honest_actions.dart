@@ -69,3 +69,43 @@ SideLoadOutcome sideLoadOutcomeOf(String message) => switch (message) {
   sideLoadSeededRestoredMarker => SideLoadOutcome.seededRestored,
   _ => SideLoadOutcome.error,
 };
+
+/// Batch B: the sync-all button's result morph. A run where
+/// nothing actually synced — no profiles at all, or every
+/// profile skipped (file/bundle profiles are not URL
+/// downloads) — is a no-op, not a success: the morph must not
+/// flash the success check for an event that did not happen.
+/// The caller still shows the honest counts summary; only the
+/// success claim is withheld (null morph state).
+enum AllSyncOutcome { success, failure, noop }
+
+AllSyncOutcome allSyncOutcome({
+  required int changed,
+  required int unchanged,
+  required int failed,
+}) {
+  if (failed > 0) return AllSyncOutcome.failure;
+  if (changed + unchanged == 0) return AllSyncOutcome.noop;
+  return AllSyncOutcome.success;
+}
+
+/// Batch B: whether a group delay test has anything to
+/// measure. Mirrors the non-testable filter in
+/// buildDelayTestTargets (REJECT/REJECT-DROP/PASS names and
+/// REMATCH plumbing): a group that is gone, empty, or holds
+/// only plumbing must produce visible feedback instead of a
+/// silent no-op tap.
+bool delayTestHasTargets(Iterable<({String name, String type})> members) {
+  for (final member in members) {
+    final name = member.name.toUpperCase();
+    if (name.isEmpty ||
+        name == 'REJECT' ||
+        name == 'REJECT-DROP' ||
+        name == 'PASS') {
+      continue;
+    }
+    if (member.type.toUpperCase() == 'REMATCH') continue;
+    return true;
+  }
+  return false;
+}

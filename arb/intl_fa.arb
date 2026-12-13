@@ -1784,6 +1784,7 @@
   "converterImportDone": "تبدیل و به‌عنوان اشتراک وارد شد.",
   "converterPreviewTitle": "نتیجه تبدیل",
   "converterPreviewNodesLabel": "گره‌ها",
+  "converterPreviewDroppedLabel": "گره‌های نامعتبر حذف‌شده",
   "converterPreviewGroupsLabel": "گروه‌های پروکسی",
   "toastViewDetail": "مشاهده پیام اصلی",
   "toastHideDetail": "پنهان کردن پیام اصلی",

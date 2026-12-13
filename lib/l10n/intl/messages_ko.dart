@@ -858,6 +858,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "converterNameLabel": MessageLookupByLibrary.simpleMessage("구독 이름 (선택)"),
     "converterPickExisting": MessageLookupByLibrary.simpleMessage("기존 구독 사용"),
+    "converterPreviewDroppedLabel": MessageLookupByLibrary.simpleMessage(
+      "제외된 잘못된 노드",
+    ),
     "converterPreviewGroupsLabel": MessageLookupByLibrary.simpleMessage(
       "프록시 그룹",
     ),

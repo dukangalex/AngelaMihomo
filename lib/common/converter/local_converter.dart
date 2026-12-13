@@ -121,11 +121,17 @@ class ConverterResult {
   /// informational — the YAML remains the product.
   final int nodeCount;
   final List<String> groupNames;
+
+  /// Nodes dropped because the kernel would reject the whole
+  /// config over them (batch B snell guard). Counted, never
+  /// silent: the hub preview shows the number when non-zero.
+  final int droppedNodeCount;
   const ConverterResult(
     this.yaml,
     this.usage, {
     this.nodeCount = 0,
     this.groupNames = const [],
+    this.droppedNodeCount = 0,
   });
 }
 
@@ -452,6 +458,14 @@ class LocalConverter {
   // apart from "content in no recognized format".
   bool _sawStructuredDoc = false;
 
+  // Batch B: nodes dropped by the snell kernel-validity guard
+  // (URI lines parseUri refused, plus structured-doc nodes the
+  // gather funnel refused), counted for the result preview.
+  int _droppedNodeCount = 0;
+
+  bool _isSnellLine(String line) =>
+      line.trim().toLowerCase().startsWith('snell://');
+
   List<ConvNode> _sbOutbounds(List<dynamic> outbounds) {
     return [
       for (final o in outbounds)
@@ -542,7 +556,11 @@ class LocalConverter {
     final out = <ConvNode>[];
     for (final l in text.split(RegExp(r'\r\n|\r|\n'))) {
       final n = parseUri(l);
-      if (n != null) out.add(n);
+      if (n != null) {
+        out.add(n);
+      } else if (_isSnellLine(l)) {
+        _droppedNodeCount++;
+      }
     }
     return out;
   }
@@ -607,11 +625,19 @@ class LocalConverter {
         } else if (!item.contains('://')) {
           found = await _classifyText(item, 0);
         } else {
+          if (_isSnellLine(item)) _droppedNodeCount++;
           found = [];
         }
       }
       for (var n in found) {
         if (!jsTruthy(n['server']) || !jsTruthy(n['type'])) continue;
+        // Batch B: structured-doc snell nodes (YAML/sing-box)
+        // meet the same kernel-validity guard as URI nodes.
+        if (jsStr(n['type']).toLowerCase() == 'snell' &&
+            !snellNodeKernelValid(n)) {
+          _droppedNodeCount++;
+          continue;
+        }
         bool badCred(Object? v) =>
             v is String && ['none', 'null'].contains(v.trim().toLowerCase());
         if (badCred(n['username']) || badCred(n['password'])) {
@@ -654,6 +680,7 @@ class LocalConverter {
     _fetchAttempts = 0;
     _fetchFailures = 0;
     _sawStructuredDoc = false;
+    _droppedNodeCount = 0;
     final nodes = await _gather(items, sink);
     return ConverterGathered(
       nodes: nodes,
@@ -665,6 +692,7 @@ class LocalConverter {
       fetchAttempts: _fetchAttempts,
       fetchFailures: _fetchFailures,
       sawStructuredDoc: _sawStructuredDoc,
+      droppedNodeCount: _droppedNodeCount,
     );
   }
 
@@ -701,6 +729,7 @@ class ConverterGathered {
   final int fetchAttempts;
   final int fetchFailures;
   final bool sawStructuredDoc;
+  final int droppedNodeCount;
   const ConverterGathered({
     required this.nodes,
     required this.usageUpload,
@@ -711,6 +740,7 @@ class ConverterGathered {
     required this.fetchAttempts,
     required this.fetchFailures,
     required this.sawStructuredDoc,
+    this.droppedNodeCount = 0,
   });
 }
 
@@ -917,5 +947,6 @@ ConverterResult buildFromGathered(
     ),
     nodeCount: proxies.length,
     groupNames: [for (final g in groups) jsStr(g['name'])],
+    droppedNodeCount: gathered.droppedNodeCount,
   );
 }

@@ -980,6 +980,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterPickExisting": MessageLookupByLibrary.simpleMessage(
       "Use an existing subscription",
     ),
+    "converterPreviewDroppedLabel": MessageLookupByLibrary.simpleMessage(
+      "Dropped invalid nodes",
+    ),
     "converterPreviewGroupsLabel": MessageLookupByLibrary.simpleMessage(
       "Proxy groups",
     ),

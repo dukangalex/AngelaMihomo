@@ -186,6 +186,59 @@ List<ConvNode> applyXhttpPolicy(
   return nodes;
 }
 
+/// Batch B: whether a snell node survives the kernel's own
+/// constructor rules (core/Clash.Meta NewSnell). The kernel
+/// rejects the WHOLE config when one snell node carries an
+/// invalid combination, so the converter drops that one node
+/// (and counts it — see ConverterResult.droppedNodeCount)
+/// instead of emitting a config the core refuses:
+/// - version outside 0(default v1)/1/2/3/4/5/6;
+/// - userkey (v6 ClientID) on a non-v6 node, or over the
+///   255-byte header limit;
+/// - udp on v1/v2 (no UDP support there);
+/// - obfs mode outside ''/tls/http/shadow-tls/restls/jls, and
+///   simple-obfs (tls/http) on v6, which replaced that layer;
+/// - mode on a non-v6 node, or an unknown v6 mode;
+/// - v6 psk outside the official server's 12..255 byte range.
+bool snellNodeKernelValid(ConvNode node) {
+  final rawVersion = node['version'];
+  final version = rawVersion == null ? 0 : intOr(rawVersion, -1);
+  if (version < 0 || version > 6) return false;
+  // Kernel: 0 defaults to v1; v5 servers take v4 clients.
+  final effective = switch (version) {
+    0 => 1,
+    5 => 4,
+    _ => version,
+  };
+  final userKey = node['userkey'] ?? node['userKey'] ?? node['user-key'];
+  if (userKey != null && jsStr(userKey).isNotEmpty) {
+    if (effective != 6) return false;
+    if (utf8.encode(jsStr(userKey)).length > 255) return false;
+  }
+  final udp = node['udp'];
+  final udpOn =
+      udp == true ||
+      (udp is num && udp != 0) ||
+      (udp is String && ['1', 'true', 'yes'].contains(udp.toLowerCase()));
+  if (udpOn && effective <= 2) return false;
+  final obfsOpts = node['obfs-opts'];
+  final obfsMode = obfsOpts is Map ? jsStr(obfsOpts['mode'] ?? '') : '';
+  const obfsModes = {'', 'tls', 'http', 'shadow-tls', 'restls', 'jls'};
+  if (!obfsModes.contains(obfsMode)) return false;
+  if (effective == 6 && (obfsMode == 'tls' || obfsMode == 'http')) {
+    return false;
+  }
+  final mode = jsStr(node['mode'] ?? '');
+  if (mode.isNotEmpty && effective != 6) return false;
+  if (effective == 6) {
+    const v6Modes = {'', 'default', 'unshaped', 'unsafe-raw'};
+    if (!v6Modes.contains(mode)) return false;
+    final pskBytes = utf8.encode(jsStr(node['psk'] ?? '')).length;
+    if (pskBytes < 12 || pskBytes > 255) return false;
+  }
+  return true;
+}
+
 /// parseUri(): one share-link line -> node, or null.
 /// Mirrors the reference, including its try/catch -> null
 /// behaviour for malformed input.
@@ -376,7 +429,10 @@ ConvNode? parseUri(String line) {
         if (oh != null) oo['host'] = oh;
         node['obfs-opts'] = oo;
       }
-      return node;
+      // Batch B: an invalid snell combination drops this one
+      // node (counted by the gather funnel) instead of failing
+      // the whole converted config in the kernel.
+      return snellNodeKernelValid(node) ? node : null;
     }
     const gostFlags = <String, Map<String, bool>>{
       'gost-relay': {},

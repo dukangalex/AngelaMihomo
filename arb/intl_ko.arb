@@ -1784,6 +1784,7 @@
   "converterImportDone": "변환하여 구독으로 가져왔습니다.",
   "converterPreviewTitle": "변환 결과",
   "converterPreviewNodesLabel": "노드",
+  "converterPreviewDroppedLabel": "제외된 잘못된 노드",
   "converterPreviewGroupsLabel": "프록시 그룹",
   "toastViewDetail": "원본 메시지 보기",
   "toastHideDetail": "원본 메시지 숨기기",

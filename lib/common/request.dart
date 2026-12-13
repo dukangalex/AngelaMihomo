@@ -40,6 +40,18 @@ class Request {
 
   late final Dio _dio;
   late final Dio _clashDio;
+
+  /// Batch B: the IP-risk lookup's own client, wired with the
+  /// general fail-closed directive — never the bootstrap
+  /// [_clashDio], whose directive falls back to DIRECT when the
+  /// core is down. The pre-flight core-running check in
+  /// [queryIpRisk] cannot close the race on its own: the core
+  /// can stop between the check and the connect, and on the
+  /// bootstrap channel that stop turned the lookup into a
+  /// direct egress carrying the queried IP. With the
+  /// fail-closed directive evaluated at connect time, the same
+  /// stop makes the fetch throw instead of leaking.
+  late final Dio _riskDio;
   String? userAgent;
 
   Request() {
@@ -117,6 +129,13 @@ class Request {
             true,
           );
         },
+      ),
+    );
+    _riskDio = AngelaHttpOverrides.proxyAwareDio(
+      options: BaseOptions(
+        connectTimeout: const Duration(seconds: 10),
+        sendTimeout: const Duration(seconds: 10),
+        receiveTimeout: const Duration(seconds: 10),
       ),
     );
   }
@@ -878,14 +897,18 @@ class Request {
     const timeout = Duration(seconds: 10);
     try {
       // T247: the risk lookup carries the queried IP to a third
-      // party, so it must never leave the device directly — it goes
-      // through the core's proxy like all clash-bound traffic, and
-      // when the core is not running there is no lookup at all
-      // (handleFindProxy would otherwise fall back to DIRECT).
+      // party, so it must never leave the device directly — it
+      // goes through the core's proxy, and when the core is not
+      // running there is no lookup at all. Batch B: the check
+      // below is only the clean-error fast path; the guarantee
+      // is _riskDio's fail-closed directive, evaluated at
+      // connect time, so a core stop between check and connect
+      // fails the fetch instead of falling back to DIRECT on
+      // the bootstrap channel this used to ride.
       if (globalState.appState.runTime == null) {
         return Result.error('core not running');
       }
-      final res = await _clashDio.get<List<int>>(
+      final res = await _riskDio.get<List<int>>(
         'https://scamalytics.com/ip/${Uri.encodeComponent(ip)}',
         cancelToken: cancelToken,
         options: Options(

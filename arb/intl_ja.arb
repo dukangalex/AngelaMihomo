@@ -1784,6 +1784,7 @@
   "converterImportDone": "変換して購読としてインポートしました。",
   "converterPreviewTitle": "変換結果",
   "converterPreviewNodesLabel": "ノード",
+  "converterPreviewDroppedLabel": "除外された無効なノード",
   "converterPreviewGroupsLabel": "プロキシグループ",
   "toastViewDetail": "元のメッセージを表示",
   "toastHideDetail": "元のメッセージを隠す",

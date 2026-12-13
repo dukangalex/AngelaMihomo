@@ -228,13 +228,13 @@ void main() {
   group('mihomo 1.19.35 node passthrough', () {
     test('snell URI keeps userkey (v6 ClientID)', () async {
       final result = await converter().convert(
-        'snell://psk-example@hk.example.com:443?version=6'
+        'snell://psk-example-123@hk.example.com:443?version=6'
         '&userkey=client-id-example&udp=1#香港 Snell',
       );
       final doc = yamlLoadPlain(result.yaml) as Map;
       final node = (doc['proxies'] as List).first as Map;
       expect(node['type'], 'snell');
-      expect(node['psk'], 'psk-example');
+      expect(node['psk'], 'psk-example-123');
       expect(node['version'], 6);
       expect(node['userkey'], 'client-id-example');
       expect(node['udp'], isTrue);
@@ -277,7 +277,7 @@ proxies:
     type: snell
     server: hk.example.com
     port: 443
-    psk: psk-example
+    psk: psk-example-123
     version: 6
     userkey: client-id-example
     udp: true

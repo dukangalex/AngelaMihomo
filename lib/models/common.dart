@@ -133,8 +133,10 @@ final _logModuleRegExp = RegExp(
 /// Masked: subscription URLs (only scheme + authority survive; userinfo,
 /// path and query are dropped, since tokens live there), proxy share links
 /// (the whole payload is a credential), UUIDs, well-known secret
-/// key/value pairs (token / password / secret / auth / uuid / psk /
-/// private-key / url= ...) and Bearer/Basic credentials.
+/// key/value pairs (token / password / secret / auth / auth-key / uuid /
+/// psk / userkey / private-key / short-id / url= ..., including compound
+/// `*-key` / `*-secret` / `*-password` / `*-token` names) and
+/// Bearer/Basic credentials.
 /// Preserved for diagnosis: error types, target hosts, provider and
 /// profile names, status codes. The transform is idempotent.
 String redactSensitiveText(String input) {
@@ -144,6 +146,11 @@ String redactSensitiveText(String input) {
   text = text.replaceAllMapped(_httpUrlRegExp, _redactHttpUrlMatch);
   text = text.replaceAllMapped(_secretKeyValueRegExp, (m) {
     final value = m[3]!;
+    if (value == 'Bearer' || value == 'Basic') {
+      // Scheme word of an Authorization header: the credential
+      // after it is masked by the Bearer/Basic pass below.
+      return m[0]!;
+    }
     if (value.startsWith('http://') || value.startsWith('https://')) {
       // Already reduced to scheme + authority by the URL pass above.
       return m[0]!;
@@ -195,7 +202,7 @@ final _httpUrlRegExp = RegExp(
 );
 
 final _secretKeyValueRegExp = RegExp(
-  r'''\b(token|api[-_]?key|password|passwd|pwd|secret|auth|uuid|psk|private[-_]?key|pre[-_]?shared[-_]?key|url)(\s*["']?\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s&"',;}\]]+)''',
+  r'''\b(token|api[-_]?key|password|passwd|pwd|passphrase|secret|auth|authorization|auth[-_]?key|auth[-_]?str|uuid|psk|user[-_]?key|private[-_]?key|pre[-_]?shared[-_]?key|short[-_]?id|seed|tls[-_]?auth|tls[-_]?crypt(?:[-_]?v2)?|username|certificate|obfs[-_]?param|protocol[-_]?param|key|url|[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*[-_](?:key|secret|password|token))(\s*["']?\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s&"',;}\]]+)''',
   caseSensitive: false,
 );
 
