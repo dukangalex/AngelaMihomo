@@ -126,7 +126,7 @@ proxy-groups:
   - {name: DirectOnly, type: select, proxies: [DIRECT]}
   - {name: Mixed, type: select, proxies: [NodeA, DIRECT]}
 rule-providers:
-  geolocation-cn: {type: http, behavior: domain, format: mrs, url: https://example.com/g.mrs, path: ./ruleset/g.mrs}
+  geolocation-cn: {type: http, behavior: domain, format: mrs, url: https://example.com/g.mrs, path: ./ruleset/g.mrs, path-in-bundle: geo/geosite/geolocation-cn.mrs}
   streaming: {type: http, behavior: domain, format: mrs, url: https://example.com/s.mrs, path: ./ruleset/s.mrs}
 rules:
   - DOMAIN-SUFFIX,example.com,DIRECT
@@ -342,7 +342,7 @@ dns:
   nameserver-policy:
     rule-set:cn: ['https://223.5.5.5/dns-query#DIRECT']
 rule-providers:
-  cn: {type: http, behavior: domain, format: mrs, url: https://example.com/cn.mrs, path: ./ruleset/cn.mrs}
+  cn: {type: http, behavior: domain, format: mrs, url: https://example.com/cn.mrs, path: ./ruleset/cn.mrs, path-in-bundle: geo/geosite/cn.mrs}
 rules:
   - MATCH,Main
 `)
@@ -392,7 +392,7 @@ dns:
   nameserver-policy:
     rule-set:cn: ['https://223.5.5.5/dns-query#DIRECT']
 rule-providers:
-  cn: {type: http, behavior: domain, format: mrs, url: https://example.com/cn.mrs, path: ./ruleset/cn.mrs}
+  cn: {type: http, behavior: domain, format: mrs, url: https://example.com/cn.mrs, path: ./ruleset/cn.mrs, path-in-bundle: geo/geosite/cn.mrs}
 rules:
   - MATCH,默认代理
 `)
