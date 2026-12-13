@@ -121,6 +121,20 @@ void main() {
       expect(out, contains('Same-2'));
     });
 
+    test('vless xhttp and splithttp links keep xhttp-opts', () {
+      for (final type in ['xhttp', 'splithttp']) {
+        final out = ImportNormalize.toMihomo(
+          'vless://b831381d-6324-4d53-ad4f-8cda48b30811@xh.example.com:443'
+          '?encryption=none&security=tls&type=$type&path=%2Fxh-example'
+          '&host=cdn.example.com&mode=packet-up#XH',
+        );
+        expect(out, contains('network: xhttp'), reason: type);
+        expect(out, contains('xhttp-opts:'), reason: type);
+        expect(out, contains('mode: packet-up'), reason: type);
+        expect(out, contains('cdn.example.com'), reason: type);
+      }
+    });
+
     test('a very large link list converts completely', () {
       const count = 2000;
       final buf = StringBuffer();

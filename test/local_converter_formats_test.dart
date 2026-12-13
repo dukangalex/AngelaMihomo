@@ -330,8 +330,7 @@ proxies:
       expect(dl['path'], '/dl-example');
       expect(dl['host'], 'dl.example.com');
       expect((dl['headers'] as Map)['X-Example'], '1');
-      // Native opt-in emission keeps both fields; the
-      // default policy still degrades to ws (opt-in not flipped).
+      // Native emission (now the default) keeps both fields.
       final native = applyXhttpPolicy([node], xhttpNative: true).first;
       expect(
         (native['xhttp-opts'] as Map)['max-receive-buffer-per-stream'],
@@ -341,6 +340,21 @@ proxies:
         ((native['xhttp-opts'] as Map)['download-settings'] as Map)['path'],
         '/dl-example',
       );
+    });
+
+    test('splithttp alias parses as xhttp, mode preserved natively', () {
+      for (final mode in ['packet-up', 'stream-up', 'stream-one']) {
+        final node = parseUri(
+          'vless://11111111-2222-3333-4444-555555555555@hk.example.com:443'
+          '?security=tls&type=splithttp&path=/xh-example'
+          '&host=cdn.example.com&mode=$mode#香港 XHTTP',
+        );
+        expect(node!['network'], 'xhttp');
+        final out = applyXhttpPolicy([node]).first;
+        expect(out['network'], 'xhttp');
+        expect((out['xhttp-opts'] as Map)['mode'], mode);
+        expect((out['xhttp-opts'] as Map)['host'], 'cdn.example.com');
+      }
     });
 
     test('xhttp query window kept, out-of-range dropped', () {

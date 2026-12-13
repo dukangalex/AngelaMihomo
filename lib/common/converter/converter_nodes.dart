@@ -51,7 +51,9 @@ int? xhttpWindow(Object? v) {
 /// applyTransport(): the type= query param (tcp/ws/grpc/
 /// xhttp) mapped onto clash transport options.
 void applyTransport(ConvNode node, Map<String, List<String>> q) {
-  final net = (q1(q, 'type') ?? 'tcp').toLowerCase();
+  var net = (q1(q, 'type') ?? 'tcp').toLowerCase();
+  // splithttp is the pre-rename spelling of xhttp.
+  if (net == 'splithttp') net = 'xhttp';
   node['network'] = net;
   if (net == 'ws') {
     final ws = <String, dynamic>{};
@@ -152,24 +154,29 @@ void applyTransport(ConvNode node, Map<String, List<String>> q) {
   }
 }
 
-/// applyXhttpPolicy(): with the native opt-in off (the
-/// converter's default and the app's), xhttp nodes degrade
+/// applyXhttpPolicy(): the kernel ships transport/xhttp, so
+/// xhttp nodes emit natively by default with their mode
+/// preserved (auto/stream-one/stream-up/packet-up; the
+/// kernel resolves auto). Only an explicit opt-out degrades
 /// to WebSocket carrying the same path/host.
 List<ConvNode> applyXhttpPolicy(
   List<ConvNode> nodes, {
-  bool xhttpNative = false,
+  bool xhttpNative = true,
 }) {
   if (xhttpNative) {
     for (final n in nodes) {
-      if (jsStr(n['network'] ?? '').toLowerCase() != 'xhttp') continue;
+      final net = jsStr(n['network'] ?? '').toLowerCase();
+      if (net != 'xhttp' && net != 'splithttp') continue;
+      n['network'] = 'xhttp';
       final xh = (n['xhttp-opts'] as Map<String, dynamic>?) ?? {};
       n['xhttp-opts'] = xh;
-      xh['mode'] = 'packet-up';
+      xh['mode'] ??= 'auto';
     }
     return nodes;
   }
   for (final n in nodes) {
-    if (jsStr(n['network'] ?? '').toLowerCase() != 'xhttp') continue;
+    final net = jsStr(n['network'] ?? '').toLowerCase();
+    if (net != 'xhttp' && net != 'splithttp') continue;
     final xh = (n['xhttp-opts'] as Map<String, dynamic>?) ?? {};
     final ws = <String, dynamic>{};
     if (jsTruthy(xh['path'])) ws['path'] = xh['path'];
@@ -275,6 +282,14 @@ ConvNode? parseUri(String line) {
         if (ws.isNotEmpty) node['ws-opts'] = ws;
       } else if (node['network'] == 'grpc' && jsTruthy(doc['path'])) {
         node['grpc-opts'] = {'grpc-service-name': doc['path']};
+      } else if (node['network'] == 'xhttp' ||
+          node['network'] == 'splithttp') {
+        node['network'] = 'xhttp';
+        final xh = <String, dynamic>{};
+        if (jsTruthy(doc['path'])) xh['path'] = doc['path'];
+        if (jsTruthy(doc['host'])) xh['host'] = doc['host'];
+        xh['mode'] = jsTruthy(doc['mode']) ? doc['mode'] : 'auto';
+        node['xhttp-opts'] = xh;
       }
       return node;
     }

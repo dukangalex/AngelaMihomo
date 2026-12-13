@@ -301,11 +301,16 @@ proxies:
     server: fr2.example.com
     port: 443
     uuid: 66666666-7777-8888-9999-aaaaaaaaaaaa
-    network: ws
-    ws-opts:
+    network: xhttp
+    xhttp-opts:
       path: /xh
-      headers:
-        Host: xh.example.com
+      host: xh.example.com
+      mode: auto
+      no-grpc-header: true
+      x-padding-obfs-mode: true
+      x-padding-key: k
+      reuse-settings:
+        max-connections: 4
   - name: 🇬🇧 英国 01
     type: vless
     server: uk2.example.com
