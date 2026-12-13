@@ -905,12 +905,13 @@ class _ProfileItemState extends State<ProfileItem> {
           return Row(
             children: [
               Flexible(
-                child: TooltipText(
-                  text: EmojiText(
-                    name,
-                    style: nameStyle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                // Full-display rule: the name shrinks
+                // elastically instead of ellipsising.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: TooltipText(
+                    text: EmojiText(name, style: nameStyle, maxLines: 1),
                   ),
                 ),
               ),
@@ -923,12 +924,16 @@ class _ProfileItemState extends State<ProfileItem> {
                 ),
                 const SizedBox(width: 6),
                 Flexible(
-                  child: TooltipText(
-                    text: Text(
-                      subtitleText,
-                      style: subtitleStyle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: TooltipText(
+                      text: Text(
+                        subtitleText,
+                        style: subtitleStyle,
+                        maxLines: 1,
+                        softWrap: false,
+                      ),
                     ),
                   ),
                 ),
@@ -2081,12 +2086,19 @@ class _ProfileItemState extends State<ProfileItem> {
                       Row(
                         children: [
                           Flexible(
-                            child: TooltipText(
-                              text: EmojiText(
-                                name,
-                                style: nameStyle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                            // Full-display rule: shrink
+                            // elastically, never ellipsise
+                            // (same form as the main card
+                            // name row).
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: TooltipText(
+                                text: EmojiText(
+                                  name,
+                                  style: nameStyle,
+                                  maxLines: 1,
+                                ),
                               ),
                             ),
                           ),

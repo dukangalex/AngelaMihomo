@@ -39,7 +39,7 @@ class SlidingSegmentedControl extends StatefulWidget {
     required this.segments,
     required this.selectedIndex,
     required this.onChanged,
-    this.height = 42,
+    this.height = 44,
   });
 
   @override
@@ -137,36 +137,80 @@ class _SlidingSegmentedControlState extends State<SlidingSegmentedControl>
                     children: [
                       for (var i = 0; i < widget.segments.length; i++)
                         Expanded(
-                          child: InkWell(
+                          // One semantics node per segment:
+                          // a button in a mutually exclusive
+                          // group, announcing its selected
+                          // state (the visual pill alone
+                          // said nothing to a screen reader).
+                          child: Semantics(
+                            button: true,
+                            inMutuallyExclusiveGroup: true,
+                            selected: i == widget.selectedIndex,
+                            label: widget.segments[i].label,
                             onTap: () => widget.onChanged(i),
-                            borderRadius: BorderRadius.circular(HomeRadius.segmented),
-                            child: Center(
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (widget.segments[i].icon != null) ...[
-                                    Icon(
-                                      widget.segments[i].icon,
-                                      size: 17,
-                                      color: (position - i).abs() < 0.5
-                                          ? ink
-                                          : idle,
-                                    ),
-                                    const SizedBox(width: 5),
-                                  ],
-                                  Text(
-                                    widget.segments[i].label,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: (position - i).abs() < 0.5
-                                          ? FontWeight.w700
-                                          : FontWeight.w500,
-                                      color: (position - i).abs() < 0.5
-                                          ? ink
-                                          : idle,
+                            child: ExcludeSemantics(
+                              // Material transparency lifts
+                              // the ink above the track/pill
+                              // decoration, so every tap —
+                              // including re-tapping the
+                              // already-selected segment —
+                              // shows its ripple instead of
+                              // painting it under the track.
+                              child: Material(
+                                type: MaterialType.transparency,
+                                child: InkWell(
+                                  onTap: () => widget.onChanged(i),
+                                  borderRadius: BorderRadius.circular(
+                                    HomeRadius.segmented,
+                                  ),
+                                  child: Center(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 4,
+                                      ),
+                                      // Long labels (fa/ru)
+                                      // shrink elastically to
+                                      // their segment instead
+                                      // of overflowing it.
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            if (widget.segments[i].icon !=
+                                                null) ...[
+                                              Icon(
+                                                widget.segments[i].icon,
+                                                size: 17,
+                                                color:
+                                                    (position - i).abs() < 0.5
+                                                    ? ink
+                                                    : idle,
+                                              ),
+                                              const SizedBox(width: 5),
+                                            ],
+                                            Text(
+                                              widget.segments[i].label,
+                                              maxLines: 1,
+                                              softWrap: false,
+                                              style: TextStyle(
+                                                fontSize: 14,
+                                                fontWeight:
+                                                    (position - i).abs() < 0.5
+                                                    ? FontWeight.w700
+                                                    : FontWeight.w500,
+                                                color:
+                                                    (position - i).abs() < 0.5
+                                                    ? ink
+                                                    : idle,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ],
+                                ),
                               ),
                             ),
                           ),

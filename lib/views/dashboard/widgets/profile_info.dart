@@ -736,26 +736,37 @@ class SwitchTileCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.textTheme.labelSmall?.copyWith(
-                color:
-                    tokens?.textSecondary ??
-                    context.colorScheme.onSurfaceVariant,
+            // Full-display rule: shrink elastically,
+            // never ellipsise.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                style: context.textTheme.labelSmall?.copyWith(
+                  color:
+                      tokens?.textSecondary ??
+                      context.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    statusText,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.textTheme.bodyMedium?.copyWith(
-                      color:
-                          tokens?.textPrimary ?? context.colorScheme.onSurface,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      statusText,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: context.textTheme.bodyMedium?.copyWith(
+                        color:
+                            tokens?.textPrimary ??
+                            context.colorScheme.onSurface,
+                      ),
                     ),
                   ),
                 ),
