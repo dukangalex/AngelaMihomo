@@ -201,12 +201,14 @@ _Proxy _$ProxyFromJson(Map<String, dynamic> json) => _Proxy(
   name: json['name'] as String,
   type: json['type'] as String,
   now: json['now'] as String?,
+  transport: json['transport'] as String? ?? '',
 );
 
 Map<String, dynamic> _$ProxyToJson(_Proxy instance) => <String, dynamic>{
   'name': instance.name,
   'type': instance.type,
   'now': instance.now,
+  'transport': instance.transport,
 };
 
 _Group _$GroupFromJson(Map<String, dynamic> json) => _Group(

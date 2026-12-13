@@ -285,7 +285,7 @@ class ProxyCard extends StatelessWidget {
                   Expanded(
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: _ProxyMetaTag(proxy.type),
+                      child: _ProxyMetaTag(proxyTypeSubtitle(proxy)),
                     ),
                   ),
                   delayText,
@@ -307,7 +307,7 @@ class ProxyCard extends StatelessWidget {
             flex: 1,
             child: TooltipText(
               text: Text(
-                proxy.type,
+                proxyTypeSubtitle(proxy),
                 style: bodySmallStyle?.copyWith(
                   overflow: TextOverflow.ellipsis,
                   // #015: unselected rows dim their sub-label; the

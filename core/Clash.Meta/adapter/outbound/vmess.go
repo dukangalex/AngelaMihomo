@@ -171,6 +171,12 @@ type WSOptions struct {
 	V2rayHttpUpgradeFastOpen bool              `proxy:"v2ray-http-upgrade-fast-open,omitempty"`
 }
 
+// Transport returns the configured stream transport (network
+// option: tcp/ws/grpc/h2/http) for display in the app.
+func (v *Vmess) Transport() string {
+	return v.option.Network
+}
+
 func (v *Vmess) StreamConnContext(ctx context.Context, c net.Conn, metadata *C.Metadata) (_ net.Conn, err error) {
 	switch v.option.Network {
 	case "ws":

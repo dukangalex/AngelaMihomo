@@ -16,6 +16,7 @@ void main() {
       'Direct',
       'Vless',
     ],
+    'transports': ['', '', '', 'ws', '', 'xhttp'],
     'groups': [
       {
         'name': 'GLOBAL',
@@ -63,7 +64,10 @@ void main() {
     expect(auto.hidden, isTrue);
     expect(auto.icon, 'auto.png');
     expect(auto.all.map((proxy) => proxy.name), ['A', 'B', 'Remote']);
-    expect(auto.all.last, const Proxy(name: 'Remote', type: 'Vless'));
+    expect(
+      auto.all.last,
+      const Proxy(name: 'Remote', type: 'Vless', transport: 'xhttp'),
+    );
     expect(identical(main.all[1], auto.all[0]), isTrue);
   });
 

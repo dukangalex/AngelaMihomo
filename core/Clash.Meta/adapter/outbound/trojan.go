@@ -75,6 +75,12 @@ type TrojanSSOption struct {
 	Password string `proxy:"password,omitempty"`
 }
 
+// Transport returns the configured stream transport (network
+// option: tcp/ws/grpc) for display in the app.
+func (t *Trojan) Transport() string {
+	return t.option.Network
+}
+
 func (t *Trojan) StreamConnContext(ctx context.Context, c net.Conn, metadata *C.Metadata) (_ net.Conn, err error) {
 	switch t.option.Network {
 	case "ws":

@@ -590,3 +590,20 @@ double getScrollToSelectedOffset({
   final rows = (selectedIndex / columns).floor();
   return rows * getItemHeight(proxyCardType) + (rows - 1) * 8;
 }
+
+/// Node-card subtitle: protocol plus stream transport when the
+/// outbound has one (Vless·XHTTP, Vless·WS). Plain TCP / no
+/// transport shows the protocol alone, as before. Protocol and
+/// transport names are not localised.
+String proxyTypeSubtitle(Proxy proxy) {
+  final transport = switch (proxy.transport.trim().toLowerCase()) {
+    '' || 'tcp' => '',
+    'ws' => 'WS',
+    'grpc' => 'gRPC',
+    'h2' => 'H2',
+    'http' => 'HTTP',
+    'xhttp' || 'splithttp' => 'XHTTP',
+    final other => other.toUpperCase(),
+  };
+  return transport.isEmpty ? proxy.type : '${proxy.type}·$transport';
+}

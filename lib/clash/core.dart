@@ -20,6 +20,8 @@ List<Group> buildGroups(String proxiesRaw) {
   if (decoded is! Map) return [];
   final names = (decoded['names'] as List? ?? const []).cast<String>();
   final types = (decoded['types'] as List? ?? const []).cast<String>();
+  final transports = (decoded['transports'] as List? ?? const [])
+      .cast<String>();
   final rawGroups = (decoded['groups'] as List? ?? const [])
       .whereType<Map>()
       .toList();
@@ -46,6 +48,7 @@ List<Group> buildGroups(String proxiesRaw) {
                   name: names[index],
                   type: types[index],
                   now: nows[names[index]],
+                  transport: index < transports.length ? transports[index] : '',
                 ),
           ],
         ),
