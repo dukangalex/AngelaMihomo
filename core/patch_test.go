@@ -532,13 +532,15 @@ func TestMarshalProxies(t *testing.T) {
 proxies:
   - {name: A, type: ss, server: a.example.com, port: 1, cipher: aes-128-gcm, password: p}
   - {name: B, type: ss, server: b.example.com, port: 1, cipher: aes-128-gcm, password: p}
+  - {name: D, type: vless, server: d.example.com, port: 443, uuid: 11111111-2222-3333-4444-555555555555, tls: true, network: xhttp}
+  - {name: E, type: vmess, server: e.example.com, port: 443, uuid: 11111111-2222-3333-4444-555555555555, alterId: 0, cipher: auto, tls: true, network: ws}
 proxy-providers:
   inline:
     type: inline
     payload:
       - {name: C, type: trojan, server: c.example.com, port: 443, password: p}
 proxy-groups:
-  - {name: Main, type: select, proxies: [Auto, Balance, A, DIRECT], icon: main.png}
+  - {name: Main, type: select, proxies: [Auto, Balance, A, D, E, DIRECT], icon: main.png}
   - {name: Auto, type: url-test, proxies: [A, B], use: [inline], url: "https://example.com/204", interval: 300, lazy: true, hidden: true}
   - {name: Balance, type: load-balance, proxies: [A, B], url: "https://example.com/204", interval: 300, lazy: true}
 rules:
@@ -566,9 +568,10 @@ rules:
 		t.Fatal(err)
 	}
 	payload := struct {
-		Names  []string         `json:"names"`
-		Types  []string         `json:"types"`
-		Groups []map[string]any `json:"groups"`
+		Names      []string         `json:"names"`
+		Types      []string         `json:"types"`
+		Transports []string         `json:"transports"`
+		Groups     []map[string]any `json:"groups"`
 	}{}
 	if err := json.Unmarshal(compact, &payload); err != nil {
 		t.Fatal(err)
@@ -607,9 +610,16 @@ rules:
 	if !reflect.DeepEqual(order, []string{"GLOBAL", "Main", "Auto", "Balance"}) {
 		t.Errorf("group order = %v", order)
 	}
+	if len(payload.Transports) != len(payload.Names) {
+		t.Fatalf("names %d, transports %d", len(payload.Names), len(payload.Transports))
+	}
+	wantTransports := map[string]string{"A": "", "C": "", "D": "xhttp", "E": "ws"}
 	for i, name := range payload.Names {
 		if name == "C" && payload.Types[i] != "Trojan" {
 			t.Errorf("provider proxy type = %s", payload.Types[i])
+		}
+		if want, ok := wantTransports[name]; ok && payload.Transports[i] != want {
+			t.Errorf("%s transport = %q, want %q", name, payload.Transports[i], want)
 		}
 	}
 	nows := map[string]string{}

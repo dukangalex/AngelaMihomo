@@ -6,6 +6,7 @@ import 'package:angelamihomo/pages/media_unlock.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/state.dart';
+import 'package:angelamihomo/views/proxies/common.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -321,7 +322,7 @@ class _ProxyPreviewMenu extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          proxy.type,
+                          proxyTypeSubtitle(proxy),
                           style: context.textTheme.bodySmall?.copyWith(
                             color: subInk,
                           ),

@@ -38,6 +38,15 @@ type BrutalOption struct {
 	Down    string `proxy:"down,omitempty"`
 }
 
+// Transport forwards the wrapped outbound's stream transport
+// (network option) for display in the app, when it has one.
+func (s *SingMux) Transport() string {
+	if t, ok := s.ProxyAdapter.(interface{ Transport() string }); ok {
+		return t.Transport()
+	}
+	return ""
+}
+
 func (s *SingMux) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.Conn, err error) {
 	c, err := s.client.DialContext(ctx, "tcp", M.ParseSocksaddrHostPort(metadata.String(), metadata.DstPort))
 	if err != nil {

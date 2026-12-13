@@ -502,6 +502,9 @@ abstract class Proxy with _$Proxy {
     required String name,
     required String type,
     String? now,
+    // Stream transport (network option: ws/grpc/h2/http/xhttp)
+    // for outbounds that have one; empty otherwise.
+    @Default('') String transport,
   }) = _Proxy;
 
   factory Proxy.fromJson(Map<String, Object?> json) => _$ProxyFromJson(json);
