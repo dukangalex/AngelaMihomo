@@ -15897,6 +15897,56 @@ class AppLocalizations {
       args: [age],
     );
   }
+
+  /// `Node switch failed; the previous node was restored. Update the subscription, then switch again.`
+  String get nodeSwitchFailedRestored {
+    return Intl.message(
+      'Node switch failed; the previous node was restored. Update the subscription, then switch again.',
+      name: 'nodeSwitchFailedRestored',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Change routing mode?`
+  String get changeRoutingModeTitle {
+    return Intl.message(
+      'Change routing mode?',
+      name: 'changeRoutingModeTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Global or direct mode pauses the system explicit direct exceptions (China direct, public DNS direct, LAN direct). Interception options (privacy, WebRTC block, ad block) keep working in the new mode. Choices are kept and the exceptions resume in rule mode.`
+  String get changeRoutingModeDesc {
+    return Intl.message(
+      'Global or direct mode pauses the system explicit direct exceptions (China direct, public DNS direct, LAN direct). Interception options (privacy, WebRTC block, ad block) keep working in the new mode. Choices are kept and the exceptions resume in rule mode.',
+      name: 'changeRoutingModeDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rule mode / system explicit application state is uncertain: {error}`
+  String modeExplicitApplyUncertain(Object error) {
+    return Intl.message(
+      'Rule mode / system explicit application state is uncertain: $error',
+      name: 'modeExplicitApplyUncertain',
+      desc: '',
+      args: [error],
+    );
+  }
+
+  /// `Rule mode / system explicit rules not applied: no active profile or TUN setup unavailable`
+  String get modeExplicitNotApplied {
+    return Intl.message(
+      'Rule mode / system explicit rules not applied: no active profile or TUN setup unavailable',
+      name: 'modeExplicitNotApplied',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

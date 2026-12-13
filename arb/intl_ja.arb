@@ -1824,5 +1824,10 @@
   "homeSloganHint": "Angela Mihomo を楽しんでください",
   "geoUnsignedCustomSource": "カスタムソース · 未署名（プロジェクト署名なし）",
   "scriptFileEmpty": "選択したスクリプトファイルは空です。何もインポートされませんでした。",
-  "checkedAgo": "確認: {age}"
+  "checkedAgo": "確認: {age}",
+  "nodeSwitchFailedRestored": "ノードの切り替えに失敗し、元のノードに戻しました。サブスクリプションを更新してから、もう一度切り替えてください。",
+  "changeRoutingModeTitle": "ルーティングモードを変更しますか？",
+  "changeRoutingModeDesc": "グローバルまたはダイレクトモードでは、システム明示のダイレクト例外（中国ダイレクト、公共 DNS ダイレクト、LAN ダイレクト）が一時停止します。インターセプト系オプション（プライバシー保護、WebRTC ブロック、広告ブロック）は新しいモードでも有効です。選択は保持され、ルールモードに戻ると例外が再開します。",
+  "modeExplicitApplyUncertain": "ルールモード／システム明示設定の適用状態が不明です：{error}",
+  "modeExplicitNotApplied": "ルールモード／システム明示ルールは適用されませんでした：有効なプロファイルがないか、TUN の準備ができません。"
 }

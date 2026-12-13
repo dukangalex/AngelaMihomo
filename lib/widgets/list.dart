@@ -523,13 +523,17 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
     }
     if (delegate is CheckboxDelegate) {
       final checkboxDelegate = delegate as CheckboxDelegate;
+      final isEnabled = checkboxDelegate.onChanged != null;
       return _buildListTile(
         context,
-        onTap: () {
-          if (checkboxDelegate.onChanged != null) {
-            checkboxDelegate.onChanged!(!checkboxDelegate.value);
-          }
-        },
+        // A disabled row must not ripple as if the tap
+        // did something (same form as switch/input rows).
+        enabled: isEnabled,
+        onTap: isEnabled
+            ? () {
+                checkboxDelegate.onChanged!(!checkboxDelegate.value);
+              }
+            : null,
         trailing: Padding(
           padding: const EdgeInsets.only(right: 8),
           child: Icon(
@@ -574,13 +578,15 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
     if (delegate is RadioDelegate) {
       final radioDelegate = delegate as RadioDelegate<T>;
       final isSelected = radioDelegate.value == radioDelegate.groupValue;
+      final isEnabled = radioDelegate.onChanged != null;
       return _buildListTile(
         context,
-        onTap: () {
-          if (radioDelegate.onChanged != null) {
-            radioDelegate.onChanged!(radioDelegate.value);
-          }
-        },
+        enabled: isEnabled,
+        onTap: isEnabled
+            ? () {
+                radioDelegate.onChanged!(radioDelegate.value);
+              }
+            : null,
         leading: Icon(
           isSelected ? Icons.check_circle_rounded : Icons.circle_outlined,
           size: 21,
@@ -1020,25 +1026,6 @@ List<Widget> generateSection({
       isFirst: isFirst,
     ),
   ];
-}
-
-Widget generateSectionV2({
-  String? title,
-  required Iterable<Widget> items,
-  List<Widget>? actions,
-  bool separated = true,
-}) {
-  return Column(
-    children: [
-      if (items.isNotEmpty && title != null)
-        ListHeader(title: title, actions: actions),
-      CommonCard(
-        radius: StarRailRadius.groupedCard,
-        type: CommonCardType.filled,
-        child: Column(children: [...items]),
-      ),
-    ],
-  );
 }
 
 List<Widget> generateInfoSection({
