@@ -470,6 +470,15 @@ extension ProfileExtension on Profile {
   }) async {
     String content = utf8.decode(bytes);
     _requireProfileContent(content);
+    // Backups written while profiles were stored ENC2~-encrypted
+    // carry the at-rest ciphertext verbatim; decrypt it here so
+    // restore parses YAML, not ciphertext. Plaintext passes
+    // through unchanged; an undecryptable ENC2~ value throws
+    // ProfileFileException instead of a YAML unmarshal error.
+    if (profileFileStore.isEncryptedContent(content.trim())) {
+      content = await profileFileStore.decryptContent(content.trim());
+    }
+    _requireProfileContent(content);
     final key = ageSecretKey;
     if (key != null && key.isNotEmpty) {
       try {
@@ -520,6 +529,10 @@ extension ProfileExtension on Profile {
     bool isCheck = false,
   }) async {
     String content = value;
+    _requireProfileContent(content);
+    if (profileFileStore.isEncryptedContent(content.trim())) {
+      content = await profileFileStore.decryptContent(content.trim());
+    }
     _requireProfileContent(content);
     final key = ageSecretKey;
     if (key != null && key.isNotEmpty) {
