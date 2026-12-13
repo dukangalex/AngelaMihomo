@@ -627,9 +627,14 @@ class BlockPalette {
       brightness == Brightness.dark ? dark : light;
 
   /// The theme-resolved copy (T532): every structural
-  /// value stays the const palette's; only the two
-  /// theme-derived colours — the dynamic-value colour
-  /// and the switch track — are swapped in.
+  /// value stays the const palette's; only the
+  /// theme-derived colours — the dynamic-value colour,
+  /// the icon accent and the switch track/thumb — are
+  /// swapped in. The accent rides the same
+  /// constellation slot as [valueColor]; the const
+  /// palettes' blue is only the no-zodiac fallback, so
+  /// the group/intranet/node-line icons repaint with
+  /// the theme instead of staying fixed blue.
   BlockPalette withThemeColors({
     required Color valueColor,
     required Color switchTrack,
@@ -650,7 +655,7 @@ class BlockPalette {
       aux: aux,
       off: off,
       icon: icon,
-      accent: accent,
+      accent: valueColor,
       plumpSheenOp: plumpSheenOp,
       plumpShadeOp: plumpShadeOp,
       valueColor: valueColor,
@@ -4127,6 +4132,7 @@ class _PieceContent extends StatelessWidget {
                 weight: FontWeight.w700,
               ),
             ),
+            SizedBox(width: u(8)),
             _stateWord(data.tunOn, narrow ? 12 : 13),
             SizedBox(width: u(narrow ? 5 : 7)),
             _BlockSwitch(
@@ -4187,6 +4193,7 @@ class _PieceContent extends StatelessWidget {
                 weight: FontWeight.w700,
               ),
             ),
+            SizedBox(width: u(8)),
             _stateWord(data.sysProxyOn, narrow ? 12 : 13),
             SizedBox(width: u(narrow ? 5 : 7)),
             _BlockSwitch(

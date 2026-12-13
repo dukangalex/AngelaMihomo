@@ -338,10 +338,12 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Flexible(
-                    child: EmojiText(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    // Full-display rule: shrink
+                    // elastically, never ellipsise.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: EmojiText(title, maxLines: 1),
                     ),
                   ),
                   const SizedBox(width: 8),

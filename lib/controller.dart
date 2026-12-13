@@ -2566,13 +2566,8 @@ class AppController {
           .read(profilesProvider.notifier)
           .setProfile(profile.copyWith(selectedMap: selectedMap));
     }
-    final zh =
-        context.mounted &&
-        Localizations.maybeLocaleOf(context)?.languageCode == 'zh';
     globalState.showNotifier(
-      zh
-          ? '节点切换失败，已恢复原来的节点。怎么办：先更新订阅再切换；仍失败，请把这条提示截图发给我们排查。'
-          : 'Node switch failed; the previous node was restored. Update the subscription, then switch again.',
+      appLocalizations.nodeSwitchFailedRestored,
       kind: ToastKind.error,
       detail: redactDialTargets(redactSensitiveText(error)),
     );
@@ -3763,7 +3758,6 @@ class AppController {
     final dialogContext = globalState.navigatorKey.currentState?.context;
     final localeContext = dialogContext ?? context;
     if (!localeContext.mounted) return;
-    final zh = Localizations.maybeLocaleOf(localeContext)?.languageCode == 'zh';
     // T54: only the direct-exception class pauses outside rule mode;
     // interception options keep working, so they never trigger this.
     if (currentMode == Mode.rule &&
@@ -3773,20 +3767,16 @@ class AppController {
       final accepted = await showDialog<bool>(
         context: dialogContext,
         builder: (dialogContext) => AlertDialog(
-          title: Text(zh ? '切换模式？' : 'Change routing mode?'),
-          content: Text(
-            zh
-                ? '全局或直连模式会暂停系统显式的直连例外（中国直连、公共 DNS 直连、局域直连）。拦截类选项（防隐私、阻断 WebRTC、广告拦截）在新模式下继续生效。选项会保留，切回规则模式时例外恢复。'
-                : 'Global or direct mode pauses the system explicit direct exceptions (China direct, public DNS direct, LAN direct). Interception options (privacy, WebRTC block, ad block) keep working in the new mode. Choices are kept and the exceptions resume in rule mode.',
-          ),
+          title: Text(appLocalizations.changeRoutingModeTitle),
+          content: Text(appLocalizations.changeRoutingModeDesc),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text(zh ? '取消' : 'Cancel'),
+              child: Text(appLocalizations.cancel),
             ),
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(zh ? '切换' : 'Switch'),
+              child: Text(appLocalizations.systemExplicitSwitch),
             ),
           ],
         ),
@@ -3795,8 +3785,6 @@ class AppController {
     }
     final oldMode = _ref.read(patchClashConfigProvider).mode;
     if (!localeContext.mounted) return;
-    final isZh =
-        Localizations.maybeLocaleOf(localeContext)?.languageCode == 'zh';
     _lastModeChangeTime = DateTime.now();
     _ref
         .read(patchClashConfigProvider.notifier)
@@ -3809,9 +3797,7 @@ class AppController {
         // Core setup can succeed before a later provider/group refresh fails.
         // Do not present the old mode as an assured rollback in that case.
         globalState.showNotifier(
-          isZh
-              ? '模式与系统显式设置的实际应用状态不确定：$error'
-              : 'Rule mode / system explicit application state is uncertain: $error',
+          appLocalizations.modeExplicitApplyUncertain(error),
         );
         return;
       }
@@ -3820,11 +3806,7 @@ class AppController {
         _ref
             .read(patchClashConfigProvider.notifier)
             .updateState((state) => state.copyWith(mode: oldMode));
-        globalState.showNotifier(
-          isZh
-              ? '模式和系统显式设置未应用：没有当前配置或 TUN 准备失败。'
-              : 'Rule mode / system explicit rules not applied: no active profile or TUN setup unavailable',
-        );
+        globalState.showNotifier(appLocalizations.modeExplicitNotApplied);
         return;
       }
     }
