@@ -782,6 +782,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "converterNameLabel": MessageLookupByLibrary.simpleMessage("訂閱名稱（可選）"),
     "converterPickExisting": MessageLookupByLibrary.simpleMessage("選已有訂閱"),
+    "converterPreviewDroppedLabel": MessageLookupByLibrary.simpleMessage(
+      "已丟棄的無效節點",
+    ),
     "converterPreviewGroupsLabel": MessageLookupByLibrary.simpleMessage("代理組"),
     "converterPreviewNodesLabel": MessageLookupByLibrary.simpleMessage("節點數"),
     "converterPreviewTitle": MessageLookupByLibrary.simpleMessage("轉換結果"),

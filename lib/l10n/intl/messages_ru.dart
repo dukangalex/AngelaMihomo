@@ -1027,6 +1027,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterPickExisting": MessageLookupByLibrary.simpleMessage(
       "Использовать существующую подписку",
     ),
+    "converterPreviewDroppedLabel": MessageLookupByLibrary.simpleMessage(
+      "Отброшено недопустимых узлов",
+    ),
     "converterPreviewGroupsLabel": MessageLookupByLibrary.simpleMessage(
       "Группы прокси",
     ),

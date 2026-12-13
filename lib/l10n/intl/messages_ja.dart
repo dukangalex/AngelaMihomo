@@ -864,6 +864,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "サブスクリプション名（任意）",
     ),
     "converterPickExisting": MessageLookupByLibrary.simpleMessage("既存の購読を使う"),
+    "converterPreviewDroppedLabel": MessageLookupByLibrary.simpleMessage(
+      "除外された無効なノード",
+    ),
     "converterPreviewGroupsLabel": MessageLookupByLibrary.simpleMessage(
       "プロキシグループ",
     ),

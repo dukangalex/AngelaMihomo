@@ -333,12 +333,31 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
         cancelable: false,
       );
     } else if (mounted) {
+      // Batch B: an empty/all-skipped run still shows its
+      // counts, but as information, not success — nothing
+      // synced, so neither the toast nor the button morph may
+      // claim it did.
+      final outcome = allSyncOutcome(
+        changed: changed,
+        unchanged: unchanged,
+        failed: messages.length,
+      );
       context.showNotifier(
         appLocalizations.profileSyncSummary(changed, unchanged, skipped),
-        kind: ToastKind.success,
+        kind: outcome == AllSyncOutcome.success
+            ? ToastKind.success
+            : ToastKind.info,
       );
     }
-    return messages.isEmpty ? SyncActionState.success : SyncActionState.failure;
+    return switch (allSyncOutcome(
+      changed: changed,
+      unchanged: unchanged,
+      failed: messages.length,
+    )) {
+      AllSyncOutcome.success => SyncActionState.success,
+      AllSyncOutcome.failure => SyncActionState.failure,
+      AllSyncOutcome.noop => null,
+    };
   }
 
   bool get _showNodes => ref.read(profilesSlideProvider).showNodes;
@@ -726,10 +745,23 @@ class _ProfileItemState extends State<ProfileItem> {
     final appController = globalState.appController;
     if (profile.type == ProfileType.file) return;
     if (profile.type == ProfileType.bundle) {
-      await appController.safeRun(
-        () => appController.generateBundle(profile.id, refresh: true),
-        silence: false,
-      );
+      // Batch B: bundle sync success gets the same morph +
+      // toast as a URL profile. safeRun<void> returns null on
+      // both paths, so wrap in a bool to tell success from
+      // the failure dialog safeRun already showed.
+      final ok = await appController.safeRun<bool>(() async {
+        await appController.generateBundle(profile.id, refresh: true);
+        return true;
+      }, silence: false);
+      if (ok == true) {
+        _showSyncResult(SyncActionState.success);
+        globalState.showNotifier(
+          appLocalizations.providerUpdated(profile.label ?? profile.id),
+          kind: ToastKind.success,
+        );
+      } else {
+        _showSyncResult(SyncActionState.failure);
+      }
       return;
     }
     try {

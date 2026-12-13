@@ -32,7 +32,8 @@ import 'utils.dart';
 /// - `patchClashConfig.secret` (external-controller secret) and
 ///   `patchClashConfig.authentication` (mixed-port credentials)
 /// - `nodes[].warpToken` and the credential fields inside
-///   `nodes[].proxy` (password/uuid/private-key/token/...,
+///   `nodes[].proxy` (password/uuid/psk/userkey/auth-key/
+///   private-key/token/... — every kernel credential field,
 ///   recursively, including nested option maps)
 /// - `scriptProps.scripts[].content` / `.url` (scripts can embed
 ///   tokens; the backup export inlines the content)
@@ -51,27 +52,60 @@ import 'utils.dart';
 ///
 /// The transform is idempotent: an already-ENC2~ value is left
 /// alone, so re-protecting a protected map cannot double-encrypt.
+/// Kernel credential field names (batch B): every outbound
+/// option field in core/Clash.Meta/adapter/outbound that carries
+/// a credential, normalised by lower-casing and stripping
+/// `-`/`_`. The set is matched against the normalised key so
+/// `auth-key`, `auth_key` and `authKey` spellings all hit, and
+/// the suffix/contains rules below catch the compound names
+/// (`local-private-key`, `network-secret`, `obfs-password`,
+/// `x-padding-key`, ...) without enumerating each one. Public
+/// keys are deliberately excluded: they are not credentials and
+/// stay readable. Regression coverage enumerates the kernel
+/// fields in test/batch_b_security_honesty_test.dart — a new
+/// kernel credential field must be added here and there.
 const _sensitiveProxyKeys = {
   'password',
+  'passwd',
+  'pwd',
+  'passphrase',
   'uuid',
-  'private-key',
-  'pre-shared-key',
+  'psk',
+  'userkey',
   'auth',
+  'authkey',
+  'authstr',
   'authorization',
   'token',
-  'access-token',
+  'accesstoken',
   'secret',
-  'client-secret',
-  'api-key',
+  'clientsecret',
   'apikey',
+  'key',
+  'seed',
+  'shortid',
+  'username',
+  'certificate',
+  'tlsauth',
+  'tlscrypt',
+  'tlscryptv2',
+  'obfsparam',
+  'protocolparam',
 };
 
 bool _isSensitiveProxyKey(String key) {
-  final lower = key.toLowerCase();
-  return _sensitiveProxyKeys.contains(lower) ||
-      lower.contains('password') ||
-      lower.contains('secret') ||
-      lower.contains('token');
+  final normalized = key.toLowerCase().replaceAll(RegExp(r'[-_]'), '');
+  if (normalized == 'publickey' || normalized == 'localpublickey') {
+    return false;
+  }
+  return _sensitiveProxyKeys.contains(normalized) ||
+      normalized.contains('password') ||
+      normalized.contains('passphrase') ||
+      normalized.contains('secret') ||
+      normalized.contains('token') ||
+      normalized.contains('privatekey') ||
+      normalized.contains('presharedkey') ||
+      normalized.endsWith('key');
 }
 
 Future<bool> protectConfigSecrets(Map<String, dynamic> json) async {

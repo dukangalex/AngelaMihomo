@@ -1784,6 +1784,7 @@
   "converterImportDone": "已轉換並匯入為訂閱。",
   "converterPreviewTitle": "轉換結果",
   "converterPreviewNodesLabel": "節點數",
+  "converterPreviewDroppedLabel": "已丟棄的無效節點",
   "converterPreviewGroupsLabel": "代理組",
   "toastViewDetail": "查看原始資訊",
   "toastHideDetail": "收起原始資訊",

@@ -108,6 +108,17 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
                     '${l10n.converterPreviewNodesLabel}: ${result.nodeCount}',
                     style: context.textTheme.bodyMedium,
                   ),
+                  // Batch B: nodes the kernel would have rejected
+                  // the whole config over are dropped and counted
+                  // here, never silently swallowed.
+                  if (result.droppedNodeCount > 0) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      '${l10n.converterPreviewDroppedLabel}: '
+                      '${result.droppedNodeCount}',
+                      style: context.textTheme.bodyMedium,
+                    ),
+                  ],
                   const SizedBox(height: 8),
                   Text(
                     '${l10n.converterPreviewGroupsLabel}: '

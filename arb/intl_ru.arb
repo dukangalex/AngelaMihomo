@@ -1784,6 +1784,7 @@
   "converterImportDone": "Преобразовано и импортировано как подписка.",
   "converterPreviewTitle": "Результат преобразования",
   "converterPreviewNodesLabel": "Узлы",
+  "converterPreviewDroppedLabel": "Отброшено недопустимых узлов",
   "converterPreviewGroupsLabel": "Группы прокси",
   "toastViewDetail": "Показать исходное сообщение",
   "toastHideDetail": "Скрыть исходное сообщение",

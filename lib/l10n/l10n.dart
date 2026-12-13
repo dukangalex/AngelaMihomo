@@ -15503,6 +15503,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Dropped invalid nodes`
+  String get converterPreviewDroppedLabel {
+    return Intl.message(
+      'Dropped invalid nodes',
+      name: 'converterPreviewDroppedLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Proxy groups`
   String get converterPreviewGroupsLabel {
     return Intl.message(

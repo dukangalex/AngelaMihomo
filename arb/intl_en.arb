@@ -1784,6 +1784,7 @@
   "converterImportDone": "Converted and imported as a subscription.",
   "converterPreviewTitle": "Conversion result",
   "converterPreviewNodesLabel": "Nodes",
+  "converterPreviewDroppedLabel": "Dropped invalid nodes",
   "converterPreviewGroupsLabel": "Proxy groups",
   "toastViewDetail": "View original message",
   "toastHideDetail": "Hide original message",
