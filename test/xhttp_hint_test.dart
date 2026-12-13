@@ -1,15 +1,12 @@
 import 'package:angelamihomo/models/node.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-ProxyNode _node(String? network, String? mode) => ProxyNode(
-  id: 'x',
-  proxy: {
-    'name': 'n',
-    'type': 'vless',
-    if (network != null) 'network': network,
-    if (mode != null) 'xhttp-opts': {'mode': mode},
-  },
-);
+ProxyNode _node(String? network, String? mode) {
+  final proxy = <String, dynamic>{'name': 'n', 'type': 'vless'};
+  if (network != null) proxy['network'] = network;
+  if (mode != null) proxy['xhttp-opts'] = {'mode': mode};
+  return ProxyNode(id: 'x', proxy: proxy);
+}
 
 void main() {
   test('xhttp stream modes hint, packet-up and others do not', () {
