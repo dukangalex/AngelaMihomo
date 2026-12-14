@@ -118,11 +118,69 @@ Future<void> _recover(
       await _copyTree(Directory(p.join(journal.path, name)), staged);
     }
   }
+  // Copy into the live directories in place: Windows denies renaming
+  // or deleting a directory with open handles inside (running core /
+  // watcher), which must not block rollback.
   for (final name in treeNames) {
-    final live = p.join(homePath, name);
-    await _removeRegular(live);
+    final live = Directory(p.join(homePath, name));
+    final liveType = await _type(live.path);
+    if (liveType != FileSystemEntityType.notFound &&
+        liveType != FileSystemEntityType.directory) {
+      throw FileSystemException(
+        'Backup recovery live path is not a directory',
+        live.path,
+      );
+    }
+    await live.create(recursive: true);
+    final staged = Directory(p.join(journal.path, 'rollback-$name'));
+    final keep = <String>{};
     if (manifest[name] == true) {
-      await Directory(p.join(journal.path, 'rollback-$name')).rename(live);
+      await for (final entity in staged.list(
+        recursive: true,
+        followLinks: false,
+      )) {
+        final rel = p.relative(entity.path, from: staged.path);
+        final destination = p.join(live.path, rel);
+        if (entity is Directory) {
+          await Directory(destination).create(recursive: true);
+        } else if (entity is File) {
+          keep.add(rel.toLowerCase());
+          await File(destination).parent.create(recursive: true);
+          await File(
+            destination,
+          ).writeAsBytes(await entity.readAsBytes(), flush: true);
+        }
+      }
+    }
+    // Remove live files the snapshot does not contain, deepest first.
+    final entities = await live
+        .list(recursive: true, followLinks: false)
+        .toList();
+    entities.sort((a, b) => b.path.length.compareTo(a.path.length));
+    for (final entity in entities) {
+      final rel = p.relative(entity.path, from: live.path).toLowerCase();
+      if (entity is File && keep.contains(rel)) continue;
+      if (entity is Directory &&
+          keep.any((f) => f.startsWith('$rel${p.separator}'))) {
+        continue;
+      }
+      if (entity is Directory) {
+        if (await entity.list(followLinks: false).isEmpty) {
+          await entity.delete();
+        }
+      } else {
+        await entity.delete();
+      }
+    }
+    if (manifest[name] != true) {
+      // Originally absent: remove the directory itself when possible.
+      // If a handle holds it (Windows), an empty directory remains,
+      // which the app treats the same as absent.
+      try {
+        await live.delete();
+      } on FileSystemException {
+        /* held open; empty directory is equivalent */
+      }
     }
   }
   await _removeRegular(config.path);
@@ -130,7 +188,21 @@ Future<void> _recover(
   await restoreMirror(manifest['mirror'] as String?);
   // Rename first: a kill during cleanup cannot turn a partial snapshot into a
   // pending journal. Orphaned snapshots are intentionally not swept at startup.
-  await _retire(journal);
+  // If retiring is denied (open handles), the committed marker path on the
+  // next start retries cleanup; rolled-back data is already in place.
+  try {
+    await _retire(journal);
+  } on FileSystemException {
+    // Journal has no committed marker, so mark it committed first to
+    // keep the next startup from rolling back again.
+    try {
+      await File(
+        p.join(journal.path, 'committed'),
+      ).writeAsString('1', flush: true);
+    } on FileSystemException {
+      rethrow;
+    }
+  }
 }
 
 /// Must run before reading config.json or the shared-preferences fallback.

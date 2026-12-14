@@ -146,6 +146,25 @@ void main() {
     );
   });
 
+  test('restore succeeds while the profiles directory is held open '
+      '(Windows denies renaming it, errno 5)', () async {
+    final previousCwd = Directory.current;
+    Directory.current = Directory(p.join(home.path, 'profiles'));
+    try {
+      await restoreBackupFiles([
+        entry('profiles/old.yaml', 'replacement'),
+        entry('profiles/new.yaml', 'new'),
+      ], home.path);
+    } finally {
+      Directory.current = previousCwd;
+    }
+    expect(await original.readAsString(), 'replacement');
+    expect(
+      await File(p.join(home.path, 'profiles/new.yaml')).readAsString(),
+      'new',
+    );
+  });
+
   test('rejects duplicate normalized profile entries before writes', () async {
     await expectLater(
       restoreBackupFiles([

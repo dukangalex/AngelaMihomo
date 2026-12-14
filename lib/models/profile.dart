@@ -65,9 +65,8 @@ extension SubscriptionInfoExtension on SubscriptionInfo {
 
   bool get isExpiringSoon {
     if (expire <= 0 || isExpired) return false;
-    final left = DateTime.fromMillisecondsSinceEpoch(
-      expire * 1000,
-    ).difference(DateTime.now());
+    final left = DateTime.fromMillisecondsSinceEpoch(expire * 1000)
+        .difference(DateTime.now());
     return left <= const Duration(days: 7);
   }
 
@@ -80,9 +79,8 @@ extension SubscriptionInfoExtension on SubscriptionInfo {
 
   String? get expireDesc {
     if (expire > 0) {
-      final expireDate = DateTime.fromMillisecondsSinceEpoch(
-        expire * 1000,
-      ).show;
+      final expireDate = DateTime.fromMillisecondsSinceEpoch(expire * 1000)
+          .show;
       final isExpired = expire * 1000 < DateTime.now().millisecondsSinceEpoch;
       return isExpired
           ? '${appLocalizations.expired} · $expireDate'
@@ -232,6 +230,44 @@ extension OverrideRuleExt on OverrideRule {
   OverrideRule updateRules(List<Rule> Function(List<Rule> rules) builder) {
     return copyWith(addedRules: builder(addedRules));
   }
+}
+
+/// Old backups encrypted config secrets with the per-install
+/// key; restored on another install the subscription URL /
+/// converter sources / age key drop to empty and URL profiles
+/// degrade to local files. When the current install still has
+/// the same profile (by id, else unique label), carry its
+/// source metadata over instead of losing it. Fields the
+/// backup itself carries always win.
+List<Profile> salvageProfileMetadata(
+  List<Profile> restored,
+  List<Profile> existing,
+) {
+  Profile? match(Profile profile) {
+    for (final candidate in existing) {
+      if (candidate.id == profile.id) return candidate;
+    }
+    final label = profile.label;
+    if (label == null || label.isEmpty) return null;
+    final byLabel = existing.where((c) => c.label == label).toList();
+    return byLabel.length == 1 ? byLabel.single : null;
+  }
+
+  return [
+    for (final profile in restored)
+      if (match(profile) case final local?)
+        profile.copyWith(
+          url: profile.url.isEmpty ? local.url : profile.url,
+          converterItems: (profile.converterItems?.isEmpty ?? true)
+              ? local.converterItems
+              : profile.converterItems,
+          ageSecretKey: (profile.ageSecretKey?.isEmpty ?? true)
+              ? local.ageSecretKey
+              : profile.ageSecretKey,
+        )
+      else
+        profile,
+  ];
 }
 
 extension ProfilesExt on List<Profile> {
@@ -470,6 +506,15 @@ extension ProfileExtension on Profile {
   }) async {
     String content = utf8.decode(bytes);
     _requireProfileContent(content);
+    // Backups written while profiles were stored ENC2~-encrypted
+    // carry the at-rest ciphertext verbatim; decrypt it here so
+    // restore parses YAML, not ciphertext. Plaintext passes
+    // through unchanged; an undecryptable ENC2~ value throws
+    // ProfileFileException instead of a YAML unmarshal error.
+    if (profileFileStore.isEncryptedContent(content.trim())) {
+      content = await profileFileStore.decryptContent(content.trim());
+    }
+    _requireProfileContent(content);
     final key = ageSecretKey;
     if (key != null && key.isNotEmpty) {
       try {
@@ -520,6 +565,10 @@ extension ProfileExtension on Profile {
     bool isCheck = false,
   }) async {
     String content = value;
+    _requireProfileContent(content);
+    if (profileFileStore.isEncryptedContent(content.trim())) {
+      content = await profileFileStore.decryptContent(content.trim());
+    }
     _requireProfileContent(content);
     final key = ageSecretKey;
     if (key != null && key.isNotEmpty) {

@@ -3282,11 +3282,10 @@ class AppController {
     await _handlerDisclaimer();
     if (system.isWindows) {
       unawaited(
-        setProcessPriority(
-          _ref.read(appSettingProvider).enableHighPriority,
-        ).catchError((e) {
-          commonPrint.warn('Failed to set initial process priority: $e');
-        }),
+        setProcessPriority(_ref.read(appSettingProvider).enableHighPriority)
+            .catchError((e) {
+              commonPrint.warn('Failed to set initial process priority: $e');
+            }),
       );
     }
     _ref.read(initProvider.notifier).value = true;
@@ -3566,9 +3565,8 @@ class AppController {
             skippedCount++;
             continue;
           }
-          final profile = await Profile.normal(
-            label: platformFile.name,
-          ).saveFile(bytes);
+          final profile = await Profile.normal(label: platformFile.name)
+              .saveFile(bytes);
           await addProfile(profile);
           successCount++;
         } on Object catch (e) {
@@ -3903,30 +3901,17 @@ class AppController {
         (script) async => script.copyWith(content: await script.readContent()),
       ),
     );
-    final configJson =
-        json.decode(
-              json.encode(
-                globalState.config.copyWith.scriptProps(scripts: scripts),
-              ),
-            )
-            as Map<String, dynamic>;
-    // T647 batch 5 (M8): the exported config.json carries the
-    // same ENC2~ protection as the config at rest — subscription
-    // URLs, age private keys, controller secret, node
-    // credentials and script contents included, not only the
-    // WebDAV credentials the export used to encrypt. A field
-    // that cannot be encrypted aborts the backup instead of
-    // shipping plaintext (T602 contract). Restoring on this
-    // install decrypts transparently; restoring elsewhere drops
-    // the protected fields with a warning, exactly like the
-    // WebDAV credentials before. The zip password remains the
-    // protection for the profile YAML files in the archive.
-    if (!await protectConfigSecrets(configJson)) {
-      throw StateError(
-        'Backup aborted: a credential could not be encrypted; '
-        'refusing to export it in plaintext.',
-      );
-    }
+    final configJson = json.decode(
+      json.encode(globalState.config.copyWith.scriptProps(scripts: scripts)),
+    ) as Map<String, dynamic>;
+    // The archive is the protection boundary: profile YAML in it
+    // is plaintext (node credentials included), so config.json
+    // secrets stay plaintext inside the archive too — the zip
+    // password encrypts the whole archive, and an unencrypted
+    // backup is explicitly warned about before it leaves the
+    // device. Per-install ENC2 here made cloud backups restore
+    // on another device/install with every subscription URL
+    // dropped, turning URL profiles into local files.
     if (configJson['appSetting'] case final Map<String, dynamic> appSetting) {
       appSetting.remove('backupPassword');
     }
@@ -3940,6 +3925,32 @@ class AppController {
     commonPrint.log(
       'Starting backup: ${validProfileIds.length} profiles, current: $currentProfileId',
     );
+
+    // Profiles are ENC2~-encrypted at rest; the archive must carry
+    // the plaintext YAML (protected by the zip password), not the
+    // at-rest ciphertext — ciphertext in the archive only restores
+    // on the install that wrote it, and restore used to feed it to
+    // the YAML parser verbatim. Decrypt here, before the isolate;
+    // an undecryptable profile aborts the backup honestly instead
+    // of exporting a file nothing can restore.
+    final profileEntries = <(String, String)>[];
+    final profilesDirForBackup = Directory(profilesPath);
+    if (await profilesDirForBackup.exists()) {
+      await for (final entity in profilesDirForBackup.list(recursive: false)) {
+        if (entity is! File) continue;
+        final fileName = basename(entity.path);
+        final profileId = fileName.replaceAll(RegExp(r'\.(yaml|yml)$'), '');
+        if (!validProfileIds.contains(profileId)) continue;
+        final relativePath = relative(
+          entity.path,
+          from: homeDirPath,
+        ).replaceAll('\\', '/');
+        profileEntries.add((
+          relativePath,
+          await profileFileStore.readProfileFile(entity.path),
+        ));
+      }
+    }
 
     return Isolate.run<List<int>>(() async {
       // Use ZipFileEncoder like FLClash - more reliable than ZipEncoder + Archive
@@ -3956,7 +3967,7 @@ class AppController {
       // Add marker file
       final markerData = json.encode({
         'app': 'AngelaMihomo',
-        'version': '1.0',
+        'version': '2.0',
         'timestamp': DateTime.now().millisecondsSinceEpoch,
       });
       final markerBytes = utf8.encode(markerData);
@@ -3982,35 +3993,27 @@ class AppController {
       await encoder.addFile(tempConfigFile, 'config.json');
       await tempConfigFile.delete();
 
-      // Add profiles dir (valid subscriptions only)
+      // Add profiles (valid subscriptions only, decrypted above)
       final profilesDir = Directory(profilesPath);
       if (await profilesDir.exists()) {
-        final files = await profilesDir
-            .list(recursive: false)
-            .toList(); // First level only
-
-        for (final file in files) {
-          if (file is File) {
-            // Check if valid subscription config
-            final fileName = basename(file.path);
-            final profileId = fileName.replaceAll(RegExp(r'\.(yaml|yml)$'), '');
-
-            if (validProfileIds.contains(profileId)) {
-              // Normalize path: use Unix-style / separator
-              final relativePath = relative(
-                file.path,
-                from: homeDirPath,
-              ).replaceAll('\\', '/');
-              await encoder.addFile(file, relativePath);
-            }
-          }
+        for (final (relativePath, content) in profileEntries) {
+          final tempProfileFile = File(
+            join(
+              tempDir.path,
+              'angelamihomo_profile_${DateTime.now().microsecondsSinceEpoch}.tmp',
+            ),
+          );
+          await tempProfileFile.writeAsString(content);
+          await encoder.addFile(tempProfileFile, relativePath);
+          await tempProfileFile.delete();
         }
 
-        // Add current active subscription Providers
-        if (currentProfileId != null &&
-            validProfileIds.contains(currentProfileId)) {
+        // Add every profile's Providers, not only the current
+        // one: other profiles' provider caches are part of
+        // their restored state too.
+        for (final profileId in validProfileIds) {
           final providersDir = Directory(
-            join(profilesPath, 'providers', currentProfileId),
+            join(profilesPath, 'providers', profileId),
           );
 
           if (await providersDir.exists()) {
@@ -4315,6 +4318,49 @@ class AppController {
     }
   }
 
+  /// Decode a backup's config.json, decrypting every ENC2~ field
+  /// (subscription URLs, age keys, node credentials, script
+  /// contents, WebDAV credentials) the export protected — not only
+  /// the WebDAV pair restore used to handle, which left the rest
+  /// as ciphertext in the restored config. Fields encrypted by
+  /// another install drop to empty (see unprotectConfigSecrets);
+  /// the WebDAV loss/legacy flags keep their user warnings.
+  Future<({Config config, bool davCredentialsLost, bool davLegacyObscured})>
+  _decodeBackupConfig(List<int> configContent) async {
+    final decoded = json.decode(utf8.decode(configContent));
+    if (decoded is! Map<String, dynamic>) {
+      throw 'invalid backup file';
+    }
+    var davLegacyObscured = false;
+    var davUserWasEncrypted = false;
+    var davPasswordWasEncrypted = false;
+    if (decoded['dav'] case final Map<String, dynamic> dav) {
+      final user = dav['user'];
+      final password = dav['password'];
+      // T602 (F-14): the legacy ENC~ form is only base64 plus a
+      // static public salt — anyone holding the backup file can
+      // recover these credentials.
+      davLegacyObscured =
+          (user is String && user.startsWith('ENC~')) ||
+          (password is String && password.startsWith('ENC~'));
+      davUserWasEncrypted = user is String && user.startsWith('ENC2~');
+      davPasswordWasEncrypted =
+          password is String && password.startsWith('ENC2~');
+    }
+    await unprotectConfigSecrets(decoded);
+    final config = Config.compatibleFromJson(decoded);
+    final davCredentialsLost =
+        (davUserWasEncrypted &&
+            (config.dav == null || config.dav!.user.isEmpty)) ||
+        (davPasswordWasEncrypted &&
+            (config.dav == null || config.dav!.password.isEmpty));
+    return (
+      config: config,
+      davCredentialsLost: davCredentialsLost,
+      davLegacyObscured: davLegacyObscured,
+    );
+  }
+
   /// Restore a current-format backup
   Future<void> _recoveryCurrentBackup(
     Archive archive,
@@ -4344,29 +4390,10 @@ class AppController {
     if (configContent.isEmpty) {
       throw 'Config file is empty or corrupted';
     }
-    var tempConfig = Config.compatibleFromJson(
-      json.decode(utf8.decode(configContent)),
-    );
-    var davCredentialsLost = false;
-    var davLegacyObscured = false;
-    if (tempConfig.dav != null) {
-      // T602 (F-14): the legacy ENC~ form is only base64 plus a
-      // static public salt — anyone holding the backup file can
-      // recover these credentials. Remember that this restore used
-      // it so the user can be told once the restore completes.
-      davLegacyObscured =
-          tempConfig.dav!.user.startsWith('ENC~') ||
-          tempConfig.dav!.password.startsWith('ENC~');
-      final davUser = await utils.decryptSecret(tempConfig.dav!.user);
-      final davPassword = await utils.decryptSecret(tempConfig.dav!.password);
-      davCredentialsLost = davUser == null || davPassword == null;
-      tempConfig = tempConfig.copyWith(
-        dav: tempConfig.dav!.copyWith(
-          user: davUser ?? '',
-          password: davPassword ?? '',
-        ),
-      );
-    }
+    final decoded = await _decodeBackupConfig(configContent);
+    var tempConfig = decoded.config;
+    final davCredentialsLost = decoded.davCredentialsLost;
+    final davLegacyObscured = decoded.davLegacyObscured;
 
     if (recoveryOption != RecoveryOption.onlyProfiles) {
       tempConfig = tempConfig.copyWith(
@@ -4374,7 +4401,22 @@ class AppController {
       );
     }
 
-    await _restoreArchiveProfiles(tempConfig.profiles, profiles, homeDirPath);
+    tempConfig = tempConfig.copyWith(
+      profiles: salvageProfileMetadata(
+        tempConfig.profiles,
+        globalState.config.profiles,
+      ),
+    );
+    await _restoreArchiveProfiles(
+      tempConfig.profiles,
+      profiles,
+      homeDirPath,
+      replaceExisting:
+          _ref.read(
+            appSettingProvider.select((state) => state.recoveryStrategy),
+          ) ==
+          RecoveryStrategy.override,
+    );
 
     if (recoveryOption != RecoveryOption.onlyProfiles) {
       tempConfig = tempConfig.copyWith(
@@ -4404,8 +4446,9 @@ class AppController {
   Future<void> _restoreArchiveProfiles(
     List<Profile> profiles,
     Iterable<ArchiveFile> files,
-    String homeDirPath,
-  ) async {
+    String homeDirPath, {
+    bool replaceExisting = false,
+  }) async {
     final fileMap = <String, ArchiveFile>{};
     final otherFiles = <ArchiveFile>[];
     for (final file in files) {
@@ -4417,11 +4460,15 @@ class AppController {
         otherFiles.add(file);
       }
     }
-    await restoreBackupFiles(otherFiles, homeDirPath);
+    await restoreBackupFiles(
+      otherFiles,
+      homeDirPath,
+      replaceExisting: replaceExisting,
+    );
     for (final profile in profiles) {
       final file = fileMap[profile.id];
       if (file != null) {
-        await profile.saveFile(file.content);
+        await profile.saveFile(Uint8List.fromList(readBackupFile(file)));
       }
     }
   }
@@ -4473,9 +4520,7 @@ class AppController {
     if (configContent.isEmpty) {
       throw 'Config file is empty or corrupted';
     }
-    final backupConfig = Config.compatibleFromJson(
-      json.decode(utf8.decode(configContent)),
-    );
+    final backupConfig = (await _decodeBackupConfig(configContent)).config;
 
     final recoveryStrategy = _ref.read(
       appSettingProvider.select((state) => state.recoveryStrategy),
@@ -4758,6 +4803,25 @@ class AppController {
         _ref.read(appSettingProvider).recoveryStrategy ==
             RecoveryStrategy.override,
       );
+
+      // 12. Remaining config sections (override toggles,
+      // traffic stats, managed props, node filter, health
+      // check timeout) — backed up in config.json and must
+      // come back too, not silently keep local values.
+      _ref.read(overrideDnsProvider.notifier).value = config.overrideDns;
+      _ref.read(overrideNtpProvider.notifier).value = config.overrideNtp;
+      _ref.read(overrideSnifferProvider.notifier).value =
+          config.overrideSniffer;
+      _ref.read(overrideTunnelProvider.notifier).value = config.overrideTunnel;
+      _ref.read(overrideExperimentalProvider.notifier).value =
+          config.overrideExperimental;
+      _ref.read(trafficStatsSettingProvider.notifier).value =
+          config.trafficStatsProps;
+      _ref.read(managedSettingProvider.notifier).value = config.managedProps;
+      _ref.read(nodeExcludeFilterProvider.notifier).value =
+          config.nodeExcludeFilter;
+      _ref.read(healthCheckTimeoutProvider.notifier).value =
+          config.healthCheckTimeout;
     }
 
     // Ensure current profile exists
