@@ -2003,9 +2003,8 @@ class _BlockPainter extends CustomPainter {
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = strokeW
-            ..color = const Color(
-              0xFFFFFFFF,
-            ).withValues(alpha: palette.strokeOp * 0.6),
+            ..color = const Color(0xFFFFFFFF)
+                .withValues(alpha: palette.strokeOp * 0.6),
         );
       } else {
         _paintSurface(canvas, shell.asPiece(), strokeW, rimW);
@@ -4430,9 +4429,8 @@ class _PieceContent extends StatelessWidget {
     return _bodyTap(
       _net(
         Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 0,
-          ).copyWith(left: u(18), right: u(18)),
+          padding: const EdgeInsets.symmetric(horizontal: 0)
+              .copyWith(left: u(18), right: u(18)),
           child: Row(
             children: [
               Expanded(
@@ -5958,9 +5956,8 @@ extension _PieceContentBlocks on _PieceContent {
     double? maxWidth,
     int? maxLines,
   }) {
-    final effective = DefaultTextStyle.of(
-      context,
-    ).style.merge(ink.style(design, color, weight: weight));
+    final effective = DefaultTextStyle.of(context).style
+        .merge(ink.style(design, color, weight: weight));
     final painter = TextPainter(
       text: TextSpan(text: value, style: effective),
       textDirection: Directionality.of(context),
@@ -6245,9 +6242,7 @@ extension _PieceContentBlocks on _PieceContent {
             testing: data.wheelUpdating,
             builder: (held) => _HelmWheel(
               spinning: held,
-              size: u(
-                desktop ? 48 : 19,
-              ), // T605 v6: helm glyph inside its round button; T649 seats the desktop button at 64
+              size: u(desktop ? 48 : 19), // T605 v6: helm glyph inside its round button; T649 seats the desktop button at 64
               color: data.wheelEnabled
                   ? ink.icon
                   : ink.off.withValues(alpha: 0.5),
@@ -6329,13 +6324,13 @@ extension _PieceContentBlocks on _PieceContent {
                 _subBadge(data.subscriptionBadge!, 9.5),
               ],
               const Spacer(),
-              _fit(data.updatedLabel, 12.5, ink.aux, weight: FontWeight.w600),
+              _fit(data.updatedLabel, 14, ink.aux, weight: FontWeight.w600),
               SizedBox(width: u(5)),
               Flexible(
                 child: _liveFit(
                   (live) => live.updatedAgo,
                   data.updatedAgo,
-                  13.5,
+                  15,
                   ink.title,
                   weight: FontWeight.w600,
                   align: TextAlign.end,
@@ -6537,13 +6532,13 @@ extension _PieceContentBlocks on _PieceContent {
                 _subBadge(data.subscriptionBadge!, 24),
               ],
               const Spacer(),
-              _fit(data.updatedLabel, 31, ink.aux, weight: FontWeight.w600),
+              _fit(data.updatedLabel, 36, ink.aux, weight: FontWeight.w600),
               SizedBox(width: u(12)),
               Flexible(
                 child: _liveFit(
                   (live) => live.updatedAgo,
                   data.updatedAgo,
-                  34,
+                  40,
                   ink.title,
                   weight: FontWeight.w600,
                   align: TextAlign.end,
@@ -6563,7 +6558,7 @@ extension _PieceContentBlocks on _PieceContent {
             style: ink.style(nameSize, ink.title, weight: FontWeight.w800),
           ),
           SizedBox(
-            height: u((nameLines > 1 || data.fontScale > 1.05) ? 8 : 18),
+            height: u((nameLines > 1 || data.fontScale > 1.05) ? 4 : 12),
           ),
           if (hasUsage) ...[
             Row(
@@ -6616,7 +6611,7 @@ extension _PieceContentBlocks on _PieceContent {
             ),
             if (data.usageRemainingFraction != null) ...[
               SizedBox(
-                height: u((nameLines > 1 || data.fontScale > 1.05) ? 8 : 18),
+                height: u((nameLines > 1 || data.fontScale > 1.05) ? 4 : 12),
               ),
               _usageBar(height: 13),
             ],
