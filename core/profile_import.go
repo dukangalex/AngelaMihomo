@@ -5,6 +5,8 @@ import (
 	"compress/flate"
 	"compress/gzip"
 	"compress/zlib"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -29,6 +31,13 @@ type ImportProfileParams struct {
 	AgeSecretKey string       `json:"age-secret-key"`
 	Validate     bool         `json:"validate"`
 	Setup        *SetupParams `json:"setup"`
+	// PreviousContentSHA256 is the hex SHA-256 of the plaintext
+	// already stored for this profile, when the app could read
+	// it. The stored file itself is encrypted at rest, so the
+	// byte comparison against params.Output below can never
+	// match a plaintext download; this hash is how an unchanged
+	// sync is recognized.
+	PreviousContentSHA256 string `json:"previous-content-sha256"`
 }
 
 const maxDecompressedProfileBytes = 64 << 20
@@ -472,6 +481,22 @@ func handleImportProfile(params *ImportProfileParams) string {
 		}
 	}
 	data = patchYamlTabs(data)
+	// Unchanged sync: the normalized download is byte-identical
+	// to the plaintext already stored, which was validated when
+	// it was stored. Re-running the full config parse here cost
+	// seconds per profile and serialized every parallel sync
+	// behind the parse lock, and rewriting the file made its
+	// mtime move so unchanged auto-updates re-applied the whole
+	// configuration. Skip both; the app still stamps the check
+	// time from this success.
+	if params.PreviousContentSHA256 != "" {
+		sum := sha256.Sum256(data)
+		if hex.EncodeToString(sum[:]) == params.PreviousContentSHA256 {
+			if _, err := os.Stat(params.Output); err == nil {
+				return ""
+			}
+		}
+	}
 	if existing, err := os.ReadFile(params.Output); err == nil && bytes.Equal(existing, data) {
 		return ""
 	}

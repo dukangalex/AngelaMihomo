@@ -1,4 +1,5 @@
 export 'android.dart';
+export 'bounded_parallel.dart';
 export 'accessibility.dart';
 export 'app_localizations.dart';
 export 'color.dart';

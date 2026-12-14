@@ -215,6 +215,7 @@ class ClashCore {
     required String ageSecretKey,
     required bool validate,
     SetupParams? setup,
+    String? previousContentHash,
   }) async {
     final message = await clashInterface.importProfile(
       json.encode({
@@ -225,6 +226,7 @@ class ClashCore {
         'age-secret-key': ageSecretKey,
         'validate': validate,
         'setup': ?setup,
+        'previous-content-sha256': ?previousContentHash,
       }),
     );
     if (message.isEmpty) {

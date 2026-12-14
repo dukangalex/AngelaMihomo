@@ -9,6 +9,7 @@ import 'package:angelamihomo/common/import_normalize.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/core.dart';
 import 'package:angelamihomo/state.dart';
+import 'package:crypto/crypto.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'clash_config.dart';
@@ -314,6 +315,23 @@ extension ProfileExtension on Profile {
     return checked.difference(updated).abs() > const Duration(minutes: 1);
   }
 
+  /// The card's age text: content-update age, plus the checked
+  /// age when the last successful check is not the moment the
+  /// content last changed, so a verified-unchanged sync visibly
+  /// moves the checked age instead of leaving a stale update
+  /// age as the only timestamp. Every surface that shows a
+  /// profile's age uses this one text; showing the update age
+  /// alone after an "already latest" sync read as the sync not
+  /// having happened.
+  String get agesText {
+    final updated = lastUpdateDate?.lastUpdateTimeDesc ?? '';
+    if (!hasDistinctCheckedDate) return updated;
+    final checked = appLocalizations.checkedAgo(
+      lastCheckedDate!.lastUpdateTimeDesc,
+    );
+    return updated.isEmpty ? checked : '$updated · $checked';
+  }
+
   bool get runsManagedScript => bundle == null && managed;
 
   List<MapEntry<String, SubscriptionInfo>> get subscriptionUsages {
@@ -581,6 +599,7 @@ extension ProfileExtension on Profile {
     String source, {
     required bool validate,
     List<String>? encodings,
+    String? previousContentHash,
   }) async {
     final setup = validate ? await globalState.buildValidateParams(this) : null;
     final message = await clashCore.importProfile(
@@ -590,6 +609,7 @@ extension ProfileExtension on Profile {
       ageSecretKey: ageSecretKey ?? '',
       validate: validate,
       setup: setup,
+      previousContentHash: previousContentHash,
     );
     if (message.isNotEmpty) {
       throw message;
@@ -642,6 +662,17 @@ extension ProfileExtension on Profile {
         source.path,
         validate: validate,
         encodings: source.remote ? encodings : null,
+        // The stored profile is encrypted at rest, so the core
+        // cannot byte-compare the download against it and used
+        // to run a full config parse (serialized behind the
+        // core's parse lock) on every sync, changed or not.
+        // Handing it the stored plaintext's hash lets it skip
+        // validation and the rewrite when the normalized
+        // download is byte-identical to what is already stored
+        // and was validated when stored.
+        previousContentHash: previousContent == null
+            ? null
+            : sha256.convert(utf8.encode(previousContent)).toString(),
       );
       final changed = profileContentChanged(
         previousContent,
