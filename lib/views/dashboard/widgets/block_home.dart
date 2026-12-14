@@ -6558,7 +6558,7 @@ extension _PieceContentBlocks on _PieceContent {
             style: ink.style(nameSize, ink.title, weight: FontWeight.w800),
           ),
           SizedBox(
-            height: u((nameLines > 1 || data.fontScale > 1.05) ? 8 : 18),
+            height: u((nameLines > 1 || data.fontScale > 1.05) ? 4 : 12),
           ),
           if (hasUsage) ...[
             Row(
@@ -6611,7 +6611,7 @@ extension _PieceContentBlocks on _PieceContent {
             ),
             if (data.usageRemainingFraction != null) ...[
               SizedBox(
-                height: u((nameLines > 1 || data.fontScale > 1.05) ? 8 : 18),
+                height: u((nameLines > 1 || data.fontScale > 1.05) ? 4 : 12),
               ),
               _usageBar(height: 13),
             ],
