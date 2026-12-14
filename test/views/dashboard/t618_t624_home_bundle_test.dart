@@ -344,27 +344,29 @@ void main() {
       expect(tester.takeException(), isNull);
       final palette = BlockPalette.of(brightness);
       if (brightness == Brightness.dark) {
+        // Representative-colour fallback: sagittarius royal
+        // purple module/inset shades, matte glaze.
         expect(palette.moduleGradient, (
-          const Color(0xFF0A437C),
-          const Color(0xFF042A52),
+          const Color(0xFF35323D),
+          const Color(0xFF1C1823),
         ));
         expect(palette.moduleInsetGradient, (
-          const Color(0xFF083A6E),
-          const Color(0xFF04264A),
+          const Color(0xFF413B4C),
+          const Color(0xFF282132),
         ));
         expect(palette.moduleInsetAlpha, 0.50);
-        expect(palette.glazeOp, 0.16);
+        expect(palette.glazeOp, 0.07);
       } else {
         expect(palette.moduleGradient, (
-          const Color(0xFFB4E5E6),
-          const Color(0xFF93CCCB),
+          const Color(0xFFFAFAFA),
+          const Color(0xFFE0E0E0),
         ));
         expect(palette.moduleInsetGradient, (
-          const Color(0xFF86C6C9),
-          const Color(0xFF5EA9B0),
+          const Color(0xFFECEBF0),
+          const Color(0xFFD4D3D6),
         ));
         expect(palette.moduleInsetAlpha, 0.46);
-        expect(palette.glazeOp, 0.34);
+        expect(palette.glazeOp, 0.12);
       }
       double dyOf(String text) => tester.getTopLeft(find.text(text).first).dy;
       final subDy = dyOf('当前订阅');

@@ -77,8 +77,9 @@ void main() {
 
   group('PorcelainSurface token (D12 single source)', () {
     test('定版 values at the default setting match the band', () {
-      expect(PorcelainSurface.alphaFor(Brightness.dark), closeTo(0.25, 1e-9));
-      expect(PorcelainSurface.alphaFor(Brightness.light), closeTo(0.51, 1e-9));
+      // Default opacity setting is 0 (most transparent, chain.35).
+      expect(PorcelainSurface.alphaFor(Brightness.dark), closeTo(0.08, 1e-9));
+      expect(PorcelainSurface.alphaFor(Brightness.light), closeTo(0.26, 1e-9));
       expect(
         PorcelainSurface.colorFor(Brightness.dark),
         const Color(0xFFF5F2EA),
@@ -123,9 +124,13 @@ void main() {
           ),
         );
         final context = tester.element(find.byType(CommonCard));
+        // Representative-colour edition: the card face is the
+        // sign's own module shade held translucent.
         expect(
           card.getBackgroundColor(context, const {}),
-          PorcelainSurface.fillFor(brightness),
+          variant.surface.withValues(
+            alpha: brightness == Brightness.dark ? 0.80 : 0.88,
+          ),
         );
         // Selected: the primary tint rides ON the token fill and
         // the result stays translucent and distinguishable.
@@ -303,7 +308,9 @@ void main() {
     }
 
     for (final brightness in Brightness.values) {
-      testWidgets('proxies page (${brightness.name})', tags: ['golden'], (tester) async {
+      testWidgets('proxies page (${brightness.name})', tags: ['golden'], (
+        tester,
+      ) async {
         await _loadFonts(tester);
         seedGlobalState(brightness);
         final def = resolveZodiacTheme('sagittarius');
@@ -346,7 +353,9 @@ void main() {
         );
       });
 
-      testWidgets('profiles item (${brightness.name})', tags: ['golden'], (tester) async {
+      testWidgets('profiles item (${brightness.name})', tags: ['golden'], (
+        tester,
+      ) async {
         await _loadFonts(tester);
         seedGlobalState(brightness);
         final def = resolveZodiacTheme('sagittarius');

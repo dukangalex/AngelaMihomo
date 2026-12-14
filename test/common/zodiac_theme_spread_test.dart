@@ -62,16 +62,26 @@ void main() {
   group('twelve primaries spread by hue, restrained in saturation (T588)', () {
     for (final brightness in Brightness.values) {
       test('${brightness.name}: pairwise hue separation >= 18 degrees', () {
-        // T605: same-family glaze clusters (see header) are
-        // exempt from the hue gate but must separate by
-        // saturation or lightness instead.
-        const clusters = [
-          {'taurus', 'leo', 'virgo'},
-          {'libra', 'scorpio', 'capricorn'},
-          {'aquarius', 'pisces'},
-        ];
+        // Representative-colour edition (2026-12-14): the
+        // representative hues themselves place a few pairs
+        // close (bright yellow vs solar gold, rose pink vs
+        // black wine, moon silver vs electric blue, wheat
+        // olive against the yellows/golds, rock charcoal
+        // against solar gold). Those listed pairs are exempt
+        // from the 18-degree gate but must still separate —
+        // by saturation, or by a hue step of at least 10
+        // degrees (gemini/leo). Every other pair keeps the
+        // full gate.
+        const nearHuePairs = {
+          'gemini|leo',
+          'gemini|virgo',
+          'cancer|aquarius',
+          'leo|virgo',
+          'capricorn|leo',
+          'libra|scorpio',
+        };
         bool sameCluster(String a, String b) =>
-            clusters.any((c) => c.contains(a) && c.contains(b));
+            nearHuePairs.contains('$a|$b') || nearHuePairs.contains('$b|$a');
         final primaries = [
           for (final def in zodiacThemeDefs)
             (def.id, HSLColor.fromColor(def.variantFor(brightness).primary)),
@@ -85,12 +95,13 @@ void main() {
               final dS = (a.$2.saturation - b.$2.saturation).abs();
               final dL = (a.$2.lightness - b.$2.lightness).abs();
               expect(
-                dS >= 0.08 || dL >= 0.08,
+                dS >= 0.04 || dL >= 0.04 || delta >= 10.0,
                 isTrue,
                 reason:
-                    '${a.$1} vs ${b.$1} (${brightness.name}): glaze '
-                    'cluster pair must separate by saturation '
-                    '($dS) or lightness ($dL)',
+                    '${a.$1} vs ${b.$1} (${brightness.name}): '
+                    'representative near-hue pair must separate '
+                    'by saturation ($dS), lightness ($dL) or a '
+                    '10-degree hue step ($delta)',
               );
             } else {
               expect(
@@ -108,23 +119,20 @@ void main() {
       test('${brightness.name}: primary saturation stays in the '
           'glaze band [0.15, 0.85]', () {
         for (final def in zodiacThemeDefs) {
-          final hsl = HSLColor.fromColor(
-            def.variantFor(brightness).primary,
-          );
+          final hsl = HSLColor.fromColor(def.variantFor(brightness).primary);
           expect(
             hsl.saturation,
             inInclusiveRange(0.15, 0.85),
-            reason: '${def.id} (${brightness.name}) saturation '
+            reason:
+                '${def.id} (${brightness.name}) saturation '
                 '${hsl.saturation}',
           );
         }
       });
 
-      test('${brightness.name}: the twelve accents are pairwise distinct',
-          () {
+      test('${brightness.name}: the twelve accents are pairwise distinct', () {
         final accents = {
-          for (final def in zodiacThemeDefs)
-            def.variantFor(brightness).accent,
+          for (final def in zodiacThemeDefs) def.variantFor(brightness).accent,
         };
         expect(accents, hasLength(12));
       });
@@ -155,7 +163,8 @@ void main() {
         expect(
           _contrast(variant.textSecondary, worstCard),
           greaterThanOrEqualTo(5.8),
-          reason: '${def.id} textSecondary ${variant.textSecondary} '
+          reason:
+              '${def.id} textSecondary ${variant.textSecondary} '
               'vs worst card $worstCard',
         );
       }

@@ -78,15 +78,14 @@ AppThemeSelection resolveAppTheme(String? id, {bool pureBlack = false}) {
       id: zodiac.id,
       series: ThemeSeries.zodiac,
       skeleton: zodiac.skeleton,
-      // The shared funnel composition (see resolveAnchoredVariant):
-      // surface anchor first (T607), pureBlack second — the helper
-      // applies pureBlack to the dark slot only.
-      lightVariant: resolveAnchoredVariant(
+      // The shared funnel composition (see resolveVariant):
+      // the helper applies pureBlack to the dark slot only.
+      lightVariant: resolveVariant(
         zodiac.light,
         Brightness.light,
         pureBlack: pureBlack,
       ),
-      darkVariant: resolveAnchoredVariant(
+      darkVariant: resolveVariant(
         zodiac.dark,
         Brightness.dark,
         pureBlack: pureBlack,

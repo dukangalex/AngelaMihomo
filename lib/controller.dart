@@ -2699,26 +2699,25 @@ class AppController {
   }
 
   Future<void> autoCheckUpdate() async {
-    final prefs = await preferences.sharedPreferencesCompleter.future;
-    final lastCheckTime = prefs?.getInt('last_check_update_time') ?? 0;
-    final now = DateTime.now().millisecondsSinceEpoch;
     final isAutoCheck = _ref.read(appSettingProvider).autoCheckUpdate;
-
-    final forceCheck =
-        (now - lastCheckTime) > const Duration(days: 28).inMilliseconds;
-
-    if (!isAutoCheck && !forceCheck) return;
+    // T651: the setting is the whole gate. The old 28-day
+    // force-check nagged with the setting off, while the
+    // dialog itself was suppressed on every non-stable build
+    // (checkUpdateResultHandle's isPre gate) — so with the
+    // setting on, no popup ever appeared. Now: on means check
+    // at startup and show the dialog once per version; off
+    // means no startup check and no dialog.
+    if (!isAutoCheck) return;
+    final prefs = await preferences.sharedPreferencesCompleter.future;
+    final now = DateTime.now().millisecondsSinceEpoch;
 
     final res = await request.checkForUpdate();
-    if (res.status == UpdateCheckStatus.updateAvailable) {
-      checkUpdateResultHandle(data: res.release);
-    }
     if (res.status == UpdateCheckStatus.failed) {
       // T545: a failed check is silent here, but it must not
-      // masquerade as a successful one — the 28-day clock below only
+      // masquerade as a successful one — the clock below only
       // advances on a definitive answer, and a failure suffered
-      /// before the core was up earns one retry once it is (see
-      /// [_updateRecheckAfterCoreStart]).
+      // before the core was up earns one retry once it is (see
+      // [_updateRecheckAfterCoreStart]).
       if (globalState.appState.runTime == null) {
         _updateRecheckAfterCoreStart = true;
       }
@@ -2727,6 +2726,31 @@ class AppController {
 
     _updateRecheckAfterCoreStart = false;
     await prefs?.setInt('last_check_update_time', now);
+
+    if (res.status == UpdateCheckStatus.updateAvailable) {
+      final tag = res.release?['tag_name'];
+      final dismissedTag = prefs?.getString(autoUpdateDismissedTagKey);
+      if (!shouldShowAutoUpdateDialog(
+        enabled: isAutoCheck,
+        tag: tag is String ? tag : null,
+        dismissedTag: dismissedTag,
+      )) {
+        return;
+      }
+      // No navigator yet means the dialog cannot be shown;
+      // leave the version unrecorded so a later startup (or
+      // the post-core-start retry) can still present it.
+      if (globalState.navigatorKey.currentState == null) {
+        _updateRecheckAfterCoreStart = true;
+        return;
+      }
+      await checkUpdateResultHandle(data: res.release);
+      // Shown once for this version: dismissing, cancelling or
+      // going to download all count — the next startup stays
+      // quiet until a newer version lands. The manual check
+      // is unaffected and always shows its result.
+      await prefs?.setString(autoUpdateDismissedTagKey, tag as String);
+    }
   }
 
   /// T194: manual geo data refresh from the About page. The outcome
@@ -2745,9 +2769,9 @@ class AppController {
     Map<String, dynamic>? data,
     bool handleError = false,
   }) async {
-    if (globalState.isPre && !handleError) {
-      return;
-    }
+    // T651: no isPre suppression — the startup dialog is gated
+    // by the autoCheckUpdate setting and the once-per-version
+    // record in autoCheckUpdate, on every build flavour.
     if (data != null) {
       final tagName = data['tag_name'];
       final body = data['body'];
@@ -3282,10 +3306,11 @@ class AppController {
     await _handlerDisclaimer();
     if (system.isWindows) {
       unawaited(
-        setProcessPriority(_ref.read(appSettingProvider).enableHighPriority)
-            .catchError((e) {
-              commonPrint.warn('Failed to set initial process priority: $e');
-            }),
+        setProcessPriority(
+          _ref.read(appSettingProvider).enableHighPriority,
+        ).catchError((e) {
+          commonPrint.warn('Failed to set initial process priority: $e');
+        }),
       );
     }
     _ref.read(initProvider.notifier).value = true;
@@ -3565,8 +3590,9 @@ class AppController {
             skippedCount++;
             continue;
           }
-          final profile = await Profile.normal(label: platformFile.name)
-              .saveFile(bytes);
+          final profile = await Profile.normal(
+            label: platformFile.name,
+          ).saveFile(bytes);
           await addProfile(profile);
           successCount++;
         } on Object catch (e) {
@@ -3901,9 +3927,13 @@ class AppController {
         (script) async => script.copyWith(content: await script.readContent()),
       ),
     );
-    final configJson = json.decode(
-      json.encode(globalState.config.copyWith.scriptProps(scripts: scripts)),
-    ) as Map<String, dynamic>;
+    final configJson =
+        json.decode(
+              json.encode(
+                globalState.config.copyWith.scriptProps(scripts: scripts),
+              ),
+            )
+            as Map<String, dynamic>;
     // The archive is the protection boundary: profile YAML in it
     // is plaintext (node credentials included), so config.json
     // secrets stay plaintext inside the archive too — the zip

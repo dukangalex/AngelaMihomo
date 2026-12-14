@@ -18,6 +18,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import 'design_tokens.dart';
+import 'zodiac_themes.dart';
 
 /// The factory default of the home layout opacity (版面设置),
 /// pinned to the AppSettingProps default in models/config.dart;
@@ -57,19 +58,29 @@ double homeLayoutOpacityFirstDefault() =>
 bool systemHighContrastRequested(BuildContext context) =>
     MediaQuery.maybeOf(context)?.highContrast ?? false;
 
-/// The page-content fill for [context]: the single-source
-/// porcelain content tier normally, thickened toward solid
-/// ([PorcelainSurface.highContrastFillFor]) while the system
-/// asks for higher contrast. Drop-in replacement for
-/// `PorcelainSurface.fillFor(brightness)` at call sites that
-/// have a context — outside a high-contrast request it returns
-/// exactly that fill, so nothing changes pixel-wise until the
-/// user turns the system setting on.
+/// The page-content fill for [context]. Representative-colour
+/// edition (user 2026-12-14): with a zodiac theme in scope the
+/// module face is the active sign's own surface shade —
+/// background hue stepped down in dark, near-porcelain lift in
+/// light — held translucent (dark 0.80 / light 0.88) and
+/// thickened toward solid (0.94) while the system asks for
+/// higher contrast. Without a zodiac theme (isolated tests)
+/// the porcelain content tier stands in.
 Color contentFillFor(BuildContext context) {
   final brightness = Theme.of(context).colorScheme.brightness;
-  return systemHighContrastRequested(context)
-      ? PorcelainSurface.highContrastFillFor(brightness)
-      : PorcelainSurface.fillFor(brightness);
+  final surface = context.zodiac?.variant.surface;
+  if (surface == null) {
+    return systemHighContrastRequested(context)
+        ? PorcelainSurface.highContrastFillFor(brightness)
+        : PorcelainSurface.fillFor(brightness);
+  }
+  return surface.withValues(
+    alpha: systemHighContrastRequested(context)
+        ? 0.94
+        : brightness == Brightness.dark
+        ? 0.80
+        : 0.88,
+  );
 }
 
 /// The floating-layer fill for [context]: the sheet tier

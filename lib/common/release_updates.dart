@@ -91,8 +91,7 @@ class ReleaseUpdates {
         final release = Map<String, dynamic>.from(item);
         final tag = release['tag_name'];
         if (tag is! String || tag.trim().isEmpty) continue;
-        release['html_url'] =
-            '$releasesUrl/tag/${Uri.encodeComponent(tag)}';
+        release['html_url'] = '$releasesUrl/tag/${Uri.encodeComponent(tag)}';
         if (assetByName(release, name: name) != null) return release;
       }
       return null;
@@ -243,3 +242,23 @@ class UpdateCheckResult {
     return UpdateCheckResult(UpdateCheckStatus.updateAvailable, release);
   }
 }
+
+/// T651: whether the startup (automatic) update check may show
+/// the new-version dialog. The setting is the whole gate: on
+/// means the dialog shows once per version — a version the user
+/// already dismissed (or acted on) stays quiet until a newer
+/// one lands; off means no startup dialog at all, however long
+/// since the last check. The manual check never consults this.
+bool shouldShowAutoUpdateDialog({
+  required bool enabled,
+  required String? tag,
+  required String? dismissedTag,
+}) {
+  if (!enabled) return false;
+  if (tag == null || tag.isEmpty) return false;
+  return tag != dismissedTag;
+}
+
+/// T651: preference key remembering the newest version whose
+/// startup dialog has already been shown.
+const autoUpdateDismissedTagKey = 'auto_update_dismissed_tag';

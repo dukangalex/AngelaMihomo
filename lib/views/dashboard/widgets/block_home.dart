@@ -449,15 +449,17 @@ class BlockPalette {
   final double subAlpha;
   final double zodiacAlpha;
 
-  /// T620: the ONE homepage module-surface token set.
+  /// The ONE homepage module-surface token set.
   /// Every outer module (subscription chain, status
   /// hub, meter/tool tiles and dock, theme card)
   /// reads [moduleGradient]; nested surfaces (the
   /// status hub's control cabin and the refresh
-  /// wheel's disc) step to [moduleInsetGradient],
-  /// the same hue family one shade deeper. No
-  /// module carries a private surface hue; only
-  /// accents follow the selected constellation.
+  /// wheel's disc) step to [moduleInsetGradient].
+  /// Representative-colour edition (2026-12-14): both
+  /// shades derive from the active sign's surface /
+  /// surfaceVariant tokens — the background's own hue
+  /// stepped down, matte, borderless — resolved in
+  /// [BlockHomePanel] through [withThemeColors].
   final (Color, Color) moduleGradient;
   final (Color, Color) moduleInsetGradient;
   final double moduleInsetAlpha;
@@ -519,10 +521,6 @@ class BlockPalette {
   /// white, the const palettes' value.
   final Color switchThumb;
   final double glowOp;
-  final double strokeOp;
-  final double rimTopOp;
-  final Color rimBotColor;
-  final double rimBotOp;
   final Color divider;
   final Color chipFill;
   final Color track;
@@ -549,10 +547,6 @@ class BlockPalette {
     required this.switchTrack,
     required this.switchThumb,
     required this.glowOp,
-    required this.strokeOp,
-    required this.rimTopOp,
-    required this.rimBotColor,
-    required this.rimBotOp,
     required this.divider,
     required this.chipFill,
     required this.track,
@@ -587,31 +581,28 @@ class BlockPalette {
     mainAlpha: 0.66,
     subAlpha: 0.57,
     zodiacAlpha: 0.53,
-    // T623 refinement round 2: 祭蓝 pushed one step
-    // further — hue 207->210, saturation .80->.92 —
-    // so it reads BLUE, not blue-grey; darkened in
-    // step so primary-text contrast does not drop
-    // (11.43/13.99 -> 11.53/14.09, bench-measured).
-    // The inset is the same blue one shade deeper.
-    moduleGradient: (Color(0xFF0A437C), Color(0xFF042A52)),
-    moduleInsetGradient: (Color(0xFF083A6E), Color(0xFF04264A)),
+    // Representative-colour edition: the no-zodiac
+    // fallback is the default sign's (sagittarius royal
+    // purple) module shade — surface 1F1B27 stepped
+    // lighter at the crown, darker at the foot; inset
+    // likewise from surfaceVariant 2C2538. Production
+    // always resolves the active sign's own shades
+    // through withThemeColors.
+    moduleGradient: (Color(0xFF35323D), Color(0xFF1C1823)),
+    moduleInsetGradient: (Color(0xFF413B4C), Color(0xFF282132)),
     moduleInsetAlpha: 0.50,
-    glazeOp: 0.16,
-    title: Color(0xFFF5F7FA),
-    aux: Color(0xFF96A3BC),
-    off: Color(0xFF8494B0),
-    icon: Color(0xFFD9E1EF),
-    accent: Color(0xFF84B4DC),
-    plumpSheenOp: 0.24,
+    glazeOp: 0.07,
+    title: Color(0xFFF4F3F6),
+    aux: Color(0xFFDDDBE1),
+    off: Color(0xFF9A94A8),
+    icon: Color(0xFFDDDBE1),
+    accent: Color(0xFFA28CCF),
+    plumpSheenOp: 0.14,
     plumpShadeOp: 0.20,
-    valueColor: Color(0xFF84B4DC),
-    switchTrack: Color(0xFF84B4DC),
+    valueColor: Color(0xFFA28CCF),
+    switchTrack: Color(0xFFA28CCF),
     switchThumb: Color(0xFFFFFFFF),
     glowOp: 0.16,
-    strokeOp: 0.20,
-    rimTopOp: 0.40,
-    rimBotColor: Color(0xFF000000),
-    rimBotOp: 0.30,
     divider: Color(0x21C8D7EB),
     chipFill: Color(0x0DFFFFFF),
     track: Color(0x24FFFFFF),
@@ -624,30 +615,24 @@ class BlockPalette {
     mainAlpha: 0.68,
     subAlpha: 0.61,
     zodiacAlpha: 0.57,
-    // T623 refinement round 2: 雨过天青 leans
-    // cyan-green (hue 199/203 -> 181/179; round 1
-    // read sky-blue — 天青 is cyan-tinged), title/
-    // aux contrast held or risen (13.01/11.12 ->
-    // 13.16/11.22 primary, bench-measured).
-    moduleGradient: (Color(0xFFB4E5E6), Color(0xFF93CCCB)),
-    moduleInsetGradient: (Color(0xFF86C6C9), Color(0xFF5EA9B0)),
+    // Representative-colour edition: sagittarius light
+    // module F9F9F9 (near-porcelain lift) and inner
+    // EBEAEE, crown/foot stepped as the dark pair.
+    moduleGradient: (Color(0xFFFAFAFA), Color(0xFFE0E0E0)),
+    moduleInsetGradient: (Color(0xFFECEBF0), Color(0xFFD4D3D6)),
     moduleInsetAlpha: 0.46,
-    glazeOp: 0.34,
-    title: Color(0xFF14202E),
-    aux: Color(0xFF4E6074),
-    off: Color(0xFF71849A),
-    icon: Color(0xFF33536F),
-    accent: Color(0xFF2F6DB3),
-    plumpSheenOp: 0.80,
+    glazeOp: 0.12,
+    title: Color(0xFF262130),
+    aux: Color(0xFF464054),
+    off: Color(0xFF7A7388),
+    icon: Color(0xFF464054),
+    accent: Color(0xFF4F3681),
+    plumpSheenOp: 0.35,
     plumpShadeOp: 0.10,
-    valueColor: Color(0xFF2F6DB3),
-    switchTrack: Color(0xFF2F6DB3),
+    valueColor: Color(0xFF4F3681),
+    switchTrack: Color(0xFF4F3681),
     switchThumb: Color(0xFFFFFFFF),
     glowOp: 0.38,
-    strokeOp: 0.55,
-    rimTopOp: 0.72,
-    rimBotColor: Color(0xFF17375C),
-    rimBotOp: 0.14,
     divider: Color(0x21172B42),
     chipFill: Color(0x0D172B42),
     track: Color(0x1F172B42),
@@ -656,11 +641,12 @@ class BlockPalette {
   static BlockPalette of(Brightness brightness) =>
       brightness == Brightness.dark ? dark : light;
 
-  /// The theme-resolved copy (T532): every structural
-  /// value stays the const palette's; only the
-  /// theme-derived colours — the dynamic-value colour,
-  /// the icon accent and the switch track/thumb — are
-  /// swapped in. The accent rides the same
+  /// The theme-resolved copy (T532; representative-
+  /// colour edition 2026-12-14): every structural value
+  /// stays the const palette's; the theme-derived
+  /// colours — dynamic values, switch track/thumb, the
+  /// module/inset surface shades and the title/aux/icon
+  /// inks — are swapped in from the active sign. The accent rides the same
   /// constellation slot as [valueColor]; the const
   /// palettes' blue is only the no-zodiac fallback, so
   /// the group/intranet/node-line icons repaint with
@@ -669,6 +655,11 @@ class BlockPalette {
     required Color valueColor,
     required Color switchTrack,
     required Color switchThumb,
+    (Color, Color)? moduleGradient,
+    (Color, Color)? moduleInsetGradient,
+    Color? title,
+    Color? aux,
+    Color? icon,
   }) {
     return BlockPalette._(
       brightness: brightness,
@@ -677,14 +668,14 @@ class BlockPalette {
       mainAlpha: mainAlpha,
       subAlpha: subAlpha,
       zodiacAlpha: zodiacAlpha,
-      moduleGradient: moduleGradient,
-      moduleInsetGradient: moduleInsetGradient,
+      moduleGradient: moduleGradient ?? this.moduleGradient,
+      moduleInsetGradient: moduleInsetGradient ?? this.moduleInsetGradient,
       moduleInsetAlpha: moduleInsetAlpha,
       glazeOp: glazeOp,
-      title: title,
-      aux: aux,
+      title: title ?? this.title,
+      aux: aux ?? this.aux,
       off: off,
-      icon: icon,
+      icon: icon ?? this.icon,
       accent: valueColor,
       plumpSheenOp: plumpSheenOp,
       plumpShadeOp: plumpShadeOp,
@@ -692,10 +683,6 @@ class BlockPalette {
       switchTrack: switchTrack,
       switchThumb: switchThumb,
       glowOp: glowOp,
-      strokeOp: strokeOp,
-      rimTopOp: rimTopOp,
-      rimBotColor: rimBotColor,
-      rimBotOp: rimBotOp,
       divider: divider,
       chipFill: chipFill,
       track: track,
@@ -1055,15 +1042,13 @@ _PanelLayout _phoneLayout(
   gapScale = gapScale.clamp(0.2, 1.75);
   const marginX = 12.0;
   const innerW = 411 - 2 * marginX;
-  // Apple-system pass (user 2026-12-12): panel
-  // radius steps down from the sealed 36 to a
-  // calmer 28, inset 20, and the six row cards
-  // take a clean 16 — the old block radius 33 on
-  // a 48-high row read as a pointed pill with
-  // rough edges.
-  const r = 28.0;
-  const rInner = 20.0;
-  const rBlock = 16.0;
+  // Representative-colour edition (user 2026-12-14):
+  // plump rounded modules — panel 34, inset 26, the
+  // six row cards 22 (sample 40/30/26 at sample
+  // pixels, scaled to the 411-wide phone design).
+  const r = 34.0;
+  const rInner = 26.0;
+  const rBlock = 22.0;
   const knobH = 10.5;
   const kwCap = 23.0;
   // T623: inter-module air 8 -> 11 (funded by the
@@ -1943,8 +1928,6 @@ class _BlockPainter extends CustomPainter {
     // canvas arrives at the panel's logical size.
     final s = size.width / designWidth;
     canvas.scale(s, s);
-    final strokeW = desktop ? 2.0 : 0.625;
-    final rimW = desktop ? 2.5 : 1.0;
     // T620 (user sample review): every drop shadow
     // paints BEFORE every surface. The old order —
     // shells, then pieces, each body carrying its own
@@ -1998,21 +1981,13 @@ class _BlockPainter extends CustomPainter {
           shell.rect,
           strength: 0.65,
         );
-        canvas.drawRRect(
-          rrect,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = strokeW
-            ..color = const Color(0xFFFFFFFF)
-                .withValues(alpha: palette.strokeOp * 0.6),
-        );
       } else {
-        _paintSurface(canvas, shell.asPiece(), strokeW, rimW);
+        _paintSurface(canvas, shell.asPiece());
       }
     }
     for (final piece in pieces) {
       if (piece.bare) continue;
-      _paintSurface(canvas, piece, strokeW, rimW);
+      _paintSurface(canvas, piece);
     }
     for (final d in dividers) {
       canvas.drawLine(
@@ -2150,12 +2125,7 @@ class _BlockPainter extends CustomPainter {
     canvas.restore();
   }
 
-  void _paintSurface(
-    Canvas canvas,
-    _PieceLayout piece,
-    double strokeW,
-    double rimW,
-  ) {
+  void _paintSurface(Canvas canvas, _PieceLayout piece) {
     final path = _piecePath(piece);
     final rect = piece.rect;
     // Backing, then the tier gradient. T532: the
@@ -2220,49 +2190,11 @@ class _BlockPainter extends CustomPainter {
           ).createShader(rect),
       );
     }
-    // Outline stroke.
-    canvas.drawPath(
-      path,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeW
-        ..color = const Color(0xFFFFFFFF).withValues(alpha: palette.strokeOp),
-    );
-    // Rim light: the same outline stroked through
-    // a top window and a bottom window.
-    canvas.save();
-    canvas.clipPath(path);
-    final rimTop = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = rimW
-      ..color = const Color(0xFFFFFFFF).withValues(alpha: palette.rimTopOp);
-    canvas.save();
-    canvas.clipRect(
-      Rect.fromLTWH(
-        rect.left - rimW,
-        rect.top - rimW,
-        rect.width + 2 * rimW,
-        rect.height * 0.30 + rimW,
-      ),
-    );
-    canvas.drawPath(path, rimTop);
-    canvas.restore();
-    final rimBot = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = rimW
-      ..color = palette.rimBotColor.withValues(alpha: palette.rimBotOp);
-    canvas.save();
-    canvas.clipRect(
-      Rect.fromLTWH(
-        rect.left - rimW,
-        rect.top + rect.height * 0.76,
-        rect.width + 2 * rimW,
-        rect.height * 0.24 + rimW,
-      ),
-    );
-    canvas.drawPath(path, rimBot);
-    canvas.restore();
-    canvas.restore();
+    // Representative-colour edition: matte, borderless —
+    // no outline stroke and no rim highlight line; the
+    // module reads by its same-hue shade step against
+    // the background, the crown/foot gradient and the
+    // soft shadow alone.
   }
 
   @override
@@ -3372,10 +3304,24 @@ class BlockHomePanel extends StatelessWidget {
       final thumb = switchTheme.thumbColor?.resolve(<WidgetState>{
         WidgetState.selected,
       });
+      // Representative-colour edition: module shades are
+      // the active sign's surface tokens with a matte
+      // crown/foot step (sample volume: top lerped 10%
+      // toward white, foot 10% toward black), and the
+      // inks are the sign's own text tokens.
+      (Color, Color) matteStep(Color face) => (
+        Color.lerp(face, const Color(0xFFFFFFFF), 0.10)!,
+        Color.lerp(face, const Color(0xFF000000), 0.10)!,
+      );
       palette = palette.withThemeColors(
         valueColor: zodiac.accent,
         switchTrack: track ?? zodiac.accent,
         switchThumb: thumb ?? const Color(0xFFFFFFFF),
+        moduleGradient: matteStep(zodiac.variant.surface),
+        moduleInsetGradient: matteStep(zodiac.variant.surfaceVariant),
+        title: zodiac.variant.textPrimary,
+        aux: zodiac.variant.textSecondary,
+        icon: zodiac.variant.textSecondary,
       );
     }
     final ratio =
@@ -3806,7 +3752,7 @@ class _PieceContent extends StatelessWidget {
           (data.statusLit ? PowerButtonState.connected : PowerButtonState.idle),
       accent: palette.valueColor,
       fill: palette.backFill.withValues(alpha: 0.35),
-      stroke: const Color(0xFFFFFFFF).withValues(alpha: palette.strokeOp),
+      stroke: const Color(0x00000000),
       glyphColor: ink.icon,
     );
   }
@@ -5142,10 +5088,7 @@ extension _PieceContentBlocks on _PieceContent {
     return Semantics(
       button: true,
       selected: selected,
-      label: zodiacGuardianSignName(
-        id,
-        Localizations.localeOf(context),
-      ),
+      label: zodiacGuardianSignName(id, Localizations.localeOf(context)),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => data.onZodiacTap(id),
@@ -5632,13 +5575,9 @@ extension _PieceContentBlocks on _PieceContent {
               height: u(34),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: selected
-                    ? color
-                    : ink.title.withValues(alpha: 0.05),
+                color: selected ? color : ink.title.withValues(alpha: 0.05),
                 border: Border.all(
-                  color: selected
-                      ? color
-                      : ink.title.withValues(alpha: 0.09),
+                  color: selected ? color : ink.title.withValues(alpha: 0.09),
                   width: u(1),
                 ),
                 boxShadow: selected
@@ -5671,12 +5610,7 @@ extension _PieceContentBlocks on _PieceContent {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _fit(
-            data.zodiacLabel,
-            12.5,
-            ink.aux,
-            weight: FontWeight.w600,
-          ),
+          _fit(data.zodiacLabel, 12.5, ink.aux, weight: FontWeight.w600),
           SizedBox(height: u(4)),
           Row(
             children: [
@@ -5703,10 +5637,7 @@ extension _PieceContentBlocks on _PieceContent {
             alignment: Alignment.centerLeft,
             child: Container(
               key: const Key('t649-zodiac-capsule'),
-              padding: EdgeInsets.symmetric(
-                horizontal: u(9),
-                vertical: u(3),
-              ),
+              padding: EdgeInsets.symmetric(horizontal: u(9), vertical: u(3)),
               decoration: BoxDecoration(
                 color: ink.aux.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(u(999)),
@@ -5924,10 +5855,7 @@ extension _PieceContentBlocks on _PieceContent {
           key: const Key('t605-zodiac-card'),
           children: [
             Expanded(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: info,
-              ),
+              child: Align(alignment: Alignment.centerLeft, child: info),
             ),
             SizedBox(width: u(32)),
             ring,
@@ -5941,10 +5869,7 @@ extension _PieceContentBlocks on _PieceContent {
         key: const Key('t605-zodiac-card'),
         children: [
           Expanded(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: info,
-            ),
+            child: Align(alignment: Alignment.centerLeft, child: info),
           ),
           SizedBox(width: u(8)),
           ring,
@@ -5978,8 +5903,9 @@ extension _PieceContentBlocks on _PieceContent {
     double? maxWidth,
     int? maxLines,
   }) {
-    final effective = DefaultTextStyle.of(context).style
-        .merge(ink.style(design, color, weight: weight));
+    final effective = DefaultTextStyle.of(
+      context,
+    ).style.merge(ink.style(design, color, weight: weight));
     final painter = TextPainter(
       text: TextSpan(text: value, style: effective),
       textDirection: Directionality.of(context),
@@ -6248,9 +6174,6 @@ extension _PieceContentBlocks on _PieceContent {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: c1.withValues(alpha: 0.92),
-          border: Border.all(
-            color: const Color(0xFFFFFFFF).withValues(alpha: palette.strokeOp),
-          ),
         ),
         child: Center(
           // T565: the helm turns on the T561 held
@@ -6264,7 +6187,9 @@ extension _PieceContentBlocks on _PieceContent {
             testing: data.wheelUpdating,
             builder: (held) => _HelmWheel(
               spinning: held,
-              size: u(desktop ? 48 : 19), // T605 v6: helm glyph inside its round button; T649 seats the desktop button at 64
+              size: u(
+                desktop ? 48 : 19,
+              ), // T605 v6: helm glyph inside its round button; T649 seats the desktop button at 64
               color: data.wheelEnabled
                   ? ink.icon
                   : ink.off.withValues(alpha: 0.5),

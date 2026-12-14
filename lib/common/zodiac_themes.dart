@@ -111,51 +111,18 @@ class ZodiacVariant {
     required this.glows,
   });
 
-  /// T607 (user ruling 2026-12-09): the surface anchor. Module and
-  /// card SURFACES no longer follow the selected constellation —
-  /// light surfaces come from one fixed family, dark surfaces from
-  /// another (see [surfaceAnchorFor]) — while the page background
-  /// and every accent keep following the selection. This variant
-  /// takes its surface set (surface, surfaceVariant, navBar and the
-  /// surface ink set textPrimary / textSecondary / outline, which
-  /// must stay same-source with the surfaces or contrast is
-  /// unprovable) from [anchor]; every other token stays its own.
-  ZodiacVariant withSurfaceAnchor(ZodiacVariant anchor) {
-    return ZodiacVariant(
-      background: background,
-      surface: anchor.surface,
-      surfaceVariant: anchor.surfaceVariant,
-      primary: primary,
-      secondary: secondary,
-      accent: accent,
-      onPrimary: onPrimary,
-      textPrimary: anchor.textPrimary,
-      textSecondary: anchor.textSecondary,
-      outline: anchor.outline,
-      success: success,
-      warning: warning,
-      error: error,
-      navBar: anchor.navBar,
-      selected: selected,
-      hero: hero,
-      glow: glow,
-      glows: glows,
-    );
-  }
-
   /// T610: the pure-black background transform. Only the background
   /// layer changes: the background becomes a pure-black solid and
   /// the glow layer is cleared (glow spots are background-layer
   /// artwork — coloured patches floating on black would defeat the
   /// "pure black" the switch promises). Every other token — the
-  /// anchored surface set (surface / surfaceVariant / navBar /
+  /// surface set (surface / surfaceVariant / navBar /
   /// textPrimary / textSecondary / outline) and every accent
   /// (primary / secondary / accent / selected / hero / semantic
   /// colours) — stays byte-identical. Callers gate this on dark
   /// brightness plus the user's pureBlack switch; the transform
-  /// itself is unconditional so the composition order stays in one
-  /// place ([resolveAnchoredVariant]: surface anchor first, this
-  /// transform second).
+  /// itself is unconditional so the composition stays in one
+  /// place ([resolveVariant]).
   ZodiacVariant withPureBlackBackground() {
     return ZodiacVariant(
       background: const ZodiacPaint.solid(Color(0xFF000000)),
@@ -341,47 +308,29 @@ const zodiacSeriesNameEn = 'Starry Sea · The Twelve Constellations';
 ZodiacThemeDef get zodiacDefaultTheme =>
     zodiacThemeDefs.firstWhere((theme) => theme.id == zodiacDefaultThemeId);
 
-/// The surface-anchor source for a brightness (T607, user ruling
-/// 2026-12-09, in the user's own words: 「主题的意思是屏幕底色，
-/// 模块是：浅态时，模块色调用雨过天青。深态时，模块色调用祭蓝
-/// 深沉」): light module surfaces are anchored to gemini
-/// （雨过天青）, dark module surfaces to pisces （祭蓝深沉）. The
-/// theme selection governs the screen background only — the page
-/// background is NOT anchored, it keeps following the selected
-/// constellation. (A same-day detour that anchored both modes to
-/// sagittarius 茶叶末 was a misreading and was reverted before
-/// merge; the default theme stays sagittarius, permanently.)
-ZodiacVariant surfaceAnchorFor(Brightness brightness) =>
-    brightness == Brightness.light
-    ? resolveZodiacTheme('gemini').light
-    : resolveZodiacTheme('pisces').dark;
-
-/// The one shared variant-resolution helper (T607+T610): every
-/// funnel that turns a theme definition into the variant the app
-/// actually paints — the production [resolveAppTheme] path and the
+/// The one shared variant-resolution helper: every funnel that
+/// turns a theme definition into the variant the app actually
+/// paints — the production [resolveAppTheme] path and the
 /// bench/test [ZodiacThemeExtension.of] path — composes its
-/// transforms here, in a fixed order, so the two paths can never
-/// drift apart again:
+/// transforms here so the two paths can never drift apart.
 ///
-/// 1. the surface anchor (T607: light surfaces from gemini
-///    雨过天青， dark surfaces from pisces 祭蓝深沉 — the theme
-///    governs the screen background, module surfaces are anchored);
-/// 2. the pure-black background (T610), dark brightness only and
-///    only when the user's pureBlack switch is on.
-///
-/// Callers that need a theme's OWN surfaces (the theme picker's
-/// per-theme preview cards) read def.variantFor directly and stay
-/// un-anchored.
-ZodiacVariant resolveAnchoredVariant(
+/// Representative-colour edition (user ruling 2026-12-14): a
+/// theme's own surfaces paint as authored — module surfaces are
+/// each sign's background hue stepped down (see
+/// zodiac_themes_data.dart), so the T607 surface anchor (light
+/// surfaces from gemini, dark from pisces) is retired. The only
+/// remaining transform is the pure-black background (T610), dark
+/// brightness only and only when the user's pureBlack switch is
+/// on.
+ZodiacVariant resolveVariant(
   ZodiacVariant variant,
   Brightness brightness, {
   bool pureBlack = false,
 }) {
-  final anchored = variant.withSurfaceAnchor(surfaceAnchorFor(brightness));
   if (pureBlack && brightness == Brightness.dark) {
-    return anchored.withPureBlackBackground();
+    return variant.withPureBlackBackground();
   }
-  return anchored;
+  return variant;
 }
 
 /// Resolves a stored selection; unknown or missing ids fall back to the
@@ -427,11 +376,10 @@ class ZodiacThemeExtension extends ThemeExtension<ZodiacThemeExtension> {
     return ZodiacThemeExtension(
       themeId: def.id,
       skeleton: def.skeleton,
-      // T610: the same shared composition the production funnel
-      // (resolveAppTheme) runs — surface anchor first (T607),
-      // pureBlack second — via [resolveAnchoredVariant], so bench
+      // The same shared composition the production funnel
+      // (resolveAppTheme) runs via [resolveVariant], so bench
       // and test paths paint exactly what the app paints.
-      variant: resolveAnchoredVariant(
+      variant: resolveVariant(
         def.variantFor(brightness),
         brightness,
         pureBlack: pureBlack,

@@ -260,38 +260,32 @@ void main() {
 
   // (4) The three-layer colour ruling, on the
   // production funnel and the extension factory.
-  test('T607 anchor: surfaces anchored, background and accents follow', () {
+  test('representative colours: surfaces are the sign own shades', () {
+    // 2026-12-14: the T607 surface anchor is retired — module
+    // surfaces derive from the selected sign background hue.
     final aries = resolveAppTheme('aries');
-    final gemini = resolveZodiacTheme('gemini');
-    final pisces = resolveZodiacTheme('pisces');
     final ariesDef = resolveZodiacTheme('aries');
-    // Dark: surfaces + surface ink + navBar from pisces
-    // （祭蓝深沉）.
-    expect(aries.darkVariant.surface, pisces.dark.surface);
-    expect(aries.darkVariant.surfaceVariant, pisces.dark.surfaceVariant);
-    expect(aries.darkVariant.navBar, pisces.dark.navBar);
-    expect(aries.darkVariant.textPrimary, pisces.dark.textPrimary);
-    expect(aries.darkVariant.textSecondary, pisces.dark.textSecondary);
-    expect(aries.darkVariant.outline, pisces.dark.outline);
-    // Light: surfaces from gemini （雨过天青）.
-    expect(aries.lightVariant.surface, gemini.light.surface);
-    expect(aries.lightVariant.surfaceVariant, gemini.light.surfaceVariant);
-    expect(aries.lightVariant.navBar, gemini.light.navBar);
-    expect(aries.lightVariant.textPrimary, gemini.light.textPrimary);
-    // Background and accents still aries' own.
-    expect(aries.darkVariant.background.firstColor, ariesDef.dark.background.firstColor);
+    expect(aries.darkVariant.surface, ariesDef.dark.surface);
+    expect(aries.darkVariant.surfaceVariant, ariesDef.dark.surfaceVariant);
+    expect(aries.darkVariant.navBar, ariesDef.dark.navBar);
+    expect(aries.darkVariant.textPrimary, ariesDef.dark.textPrimary);
+    expect(aries.darkVariant.textSecondary, ariesDef.dark.textSecondary);
+    expect(aries.darkVariant.outline, ariesDef.dark.outline);
+    expect(aries.lightVariant.surface, ariesDef.light.surface);
+    expect(aries.lightVariant.surfaceVariant, ariesDef.light.surfaceVariant);
+    expect(
+      aries.darkVariant.background.firstColor,
+      ariesDef.dark.background.firstColor,
+    );
     expect(aries.darkVariant.primary, ariesDef.dark.primary);
     expect(aries.darkVariant.accent, ariesDef.dark.accent);
-    expect(aries.darkVariant.selected.firstColor, ariesDef.dark.selected.firstColor);
-    expect(aries.lightVariant.background.firstColor, ariesDef.light.background.firstColor);
-    // The extension factory applies the same anchor.
+    expect(
+      aries.darkVariant.selected.firstColor,
+      ariesDef.dark.selected.firstColor,
+    );
     final ext = ZodiacThemeExtension.of(ariesDef, Brightness.dark);
-    expect(ext.variant.surface, pisces.dark.surface);
+    expect(ext.variant.surface, ariesDef.dark.surface);
     expect(ext.variant.primary, ariesDef.dark.primary);
-    // The anchor sources themselves are unchanged by anchoring.
-    final piscesSel = resolveAppTheme('pisces');
-    expect(piscesSel.darkVariant.surface, pisces.dark.surface);
-    expect(piscesSel.darkVariant.textPrimary, pisces.dark.textPrimary);
   });
 
   // Bench frames: two desktop sizes x dark/light.
@@ -314,7 +308,10 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         await _capture(tester, key, 't607-desktop-$kind-$tag');
-        expect(File('$_outDir/t607-desktop-$kind-$tag.png').existsSync(), isTrue);
+        expect(
+          File('$_outDir/t607-desktop-$kind-$tag.png').existsSync(),
+          isTrue,
+        );
       });
     }
   }
@@ -347,7 +344,10 @@ void main() {
       tester,
       size: const Size(1920, 1080),
       brightness: Brightness.dark,
-      data: _data(zodiacLabel: 'Theme · Twelve Constellations', fontScale: 1.25),
+      data: _data(
+        zodiacLabel: 'Theme · Twelve Constellations',
+        fontScale: 1.25,
+      ),
       key: key,
       themeId: 'aquarius',
     );
@@ -372,7 +372,9 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         final card = tester.getRect(find.byKey(const Key('t605-zodiac-card')));
-        final track = tester.getRect(find.byKey(const Key('t607-zodiac-track')));
+        final track = tester.getRect(
+          find.byKey(const Key('t607-zodiac-track')),
+        );
         final titleRect = tester.getRect(find.text(title));
         // The track (through the orb centres) never
         // enters the title's rect.
@@ -391,7 +393,9 @@ void main() {
         // geometrically impossible without touching
         // the title, so that case asserts the feasible
         // bound (measured 0.637) with margin.
-        final fillFloor = title == 'Theme · Twelve Constellations' ? 0.58 : 0.80;
+        final fillFloor = title == 'Theme · Twelve Constellations'
+            ? 0.58
+            : 0.80;
         final wheel = _wheelCircle(tester);
         expect(
           2 * wheel.outerR >= fillFloor * card.height,
@@ -469,12 +473,38 @@ void main() {
       // Zero overlap, real gaps, reading order kept:
       // name/latency left of the word, word left of
       // the button.
-      expect(latency.overlaps(button), isFalse, reason: 'latency $latency vs button $button ($kind)');
-      expect(word.overlaps(button), isFalse, reason: 'word $word vs button $button ($kind)');
-      expect(latency.overlaps(word), isFalse, reason: 'latency $latency vs word $word ($kind)');
-      expect(button.left - latency.right >= 8, isTrue, reason: 'gap latency->button too small: ${button.left - latency.right} ($kind)');
-      expect(latency.left - name.right >= 8, isTrue, reason: 'gap name->latency too small: ${latency.left - name.right} ($kind)');
-      expect(word.right <= name.left + 1, isTrue, reason: 'label left of name ($kind)');
+      expect(
+        latency.overlaps(button),
+        isFalse,
+        reason: 'latency $latency vs button $button ($kind)',
+      );
+      expect(
+        word.overlaps(button),
+        isFalse,
+        reason: 'word $word vs button $button ($kind)',
+      );
+      expect(
+        latency.overlaps(word),
+        isFalse,
+        reason: 'latency $latency vs word $word ($kind)',
+      );
+      expect(
+        button.left - latency.right >= 8,
+        isTrue,
+        reason:
+            'gap latency->button too small: ${button.left - latency.right} ($kind)',
+      );
+      expect(
+        latency.left - name.right >= 8,
+        isTrue,
+        reason:
+            'gap name->latency too small: ${latency.left - name.right} ($kind)',
+      );
+      expect(
+        word.right <= name.left + 1,
+        isTrue,
+        reason: 'label left of name ($kind)',
+      );
       // Full display: the name Text carries the whole
       // string and never ellipsises.
       final nameWidget = tester.widget<Text>(find.text('🇺🇸 US grpc-reality'));
@@ -510,10 +540,26 @@ void main() {
     final button = tester.getRect(find.byKey(const Key('t607-speed-button')));
     final latency = tester.getRect(find.text('168 ms'));
     final word = tester.getRect(find.text('当前节点'));
-    expect(latency.overlaps(button), isFalse, reason: 'latency $latency vs button $button at 1.25');
-    expect(word.overlaps(button), isFalse, reason: 'word $word vs button $button at 1.25');
-    expect(latency.overlaps(word), isFalse, reason: 'latency $latency vs word $word at 1.25');
-    expect(button.left - latency.right >= 4, isTrue, reason: 'gap latency->button at 1.25: ${button.left - latency.right}');
+    expect(
+      latency.overlaps(button),
+      isFalse,
+      reason: 'latency $latency vs button $button at 1.25',
+    );
+    expect(
+      word.overlaps(button),
+      isFalse,
+      reason: 'word $word vs button $button at 1.25',
+    );
+    expect(
+      latency.overlaps(word),
+      isFalse,
+      reason: 'latency $latency vs word $word at 1.25',
+    );
+    expect(
+      button.left - latency.right >= 4,
+      isTrue,
+      reason: 'gap latency->button at 1.25: ${button.left - latency.right}',
+    );
     await _capture(tester, key, 't607-desktop-fullscreen-noderow-bigfont-dark');
   });
 
@@ -555,14 +601,26 @@ void main() {
     // Uncapped, the 2880 card would be 1.5x the 1920
     // card; capped at the design scale it is ~1.17x,
     // and identical between 2400 and 2880.
-    expect((at2880.width - at2400.width).abs() <= 1.0, isTrue,
-        reason: 'card width grew past the design width: 2400=${at2400.width}, 2880=${at2880.width}');
-    expect(at2880.width / at1920.width < 1.25, isTrue,
-        reason: 'card width ratio 2880/1920 = ${at2880.width / at1920.width} (uncapped would be 1.5)');
+    expect(
+      (at2880.width - at2400.width).abs() <= 1.0,
+      isTrue,
+      reason:
+          'card width grew past the design width: 2400=${at2400.width}, 2880=${at2880.width}',
+    );
+    expect(
+      at2880.width / at1920.width < 1.25,
+      isTrue,
+      reason:
+          'card width ratio 2880/1920 = ${at2880.width / at1920.width} (uncapped would be 1.5)',
+    );
     // Centred surplus: the extra 480 of window width
     // splits evenly, so the card moves right by 240.
-    expect((at2880.left - at2400.left - 240).abs() <= 1.5, isTrue,
-        reason: 'surplus not centred: card left 2400=${at2400.left}, 2880=${at2880.left}');
+    expect(
+      (at2880.left - at2400.left - 240).abs() <= 1.5,
+      isTrue,
+      reason:
+          'surplus not centred: card left 2400=${at2400.left}, 2880=${at2880.left}',
+    );
     await _capture(tester, key, 't607-desktop-ultrawide-capped-dark');
   });
 
@@ -575,7 +633,10 @@ void main() {
       tester,
       size: const Size(1920, 1080),
       brightness: Brightness.dark,
-      data: _data(zodiacLabel: 'Theme · Twelve Constellations', fontScale: 1.25),
+      data: _data(
+        zodiacLabel: 'Theme · Twelve Constellations',
+        fontScale: 1.25,
+      ),
       themeId: 'aquarius',
     );
     expect(tester.takeException(), isNull);

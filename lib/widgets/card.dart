@@ -88,7 +88,7 @@ class InfoHeader extends StatelessWidget {
 /// this token as well; inner panels float inside their card rather
 /// than hugging its edge, so the concentric outer-minus-inset value
 /// does not apply to them.
-const double commonCardRadius = 24.0;
+const double commonCardRadius = 28.0;
 
 // Dark cards are glass across the whole zodiac family (surface token
 // at 7% white): any black shadow stack paints a dark blob directly
@@ -164,14 +164,13 @@ class CommonCard extends StatelessWidget {
         strokeAlign: BorderSide.strokeAlignInside,
       );
     }
-    // Zodiac panels are translucent layers over the light field: the
-    // 1px token outline is what defines them (design doc 3.4.2), so they
-    // never render borderless.
+    // Representative-colour edition (user 2026-12-14): module
+    // surfaces are matte and borderless — the same-hue shade
+    // step against the background defines the panel. Only the
+    // selected state (and hover/focus/press above) draws a
+    // border, as a state signal, not as module chrome.
     if (glass && !isSelected) {
-      return BorderSide(
-        color: zodiac.variant.outline,
-        strokeAlign: BorderSide.strokeAlignInside,
-      );
+      return BorderSide.none;
     }
     if (elevated && !isSelected && !subtle) return BorderSide.none;
     final isLight = colorScheme.brightness == Brightness.light;
@@ -218,11 +217,13 @@ class CommonCard extends StatelessWidget {
     // request thickens every card toward solid (contentFillFor),
     // the one emphasis card takes the thick tier, and everything
     // else keeps the content tier exactly as T539+T542 left it.
-    final fill = systemHighContrastRequested(context)
-        ? PorcelainSurface.highContrastFillFor(colorScheme.brightness)
-        : emphasis
-        ? PorcelainSurface.emphasisFillFor(colorScheme.brightness)
-        : PorcelainSurface.fillFor(colorScheme.brightness);
+    // Representative-colour edition: the module face is the
+    // active sign's own surface shade via contentFillFor; the
+    // emphasis tier thickens the same shade.
+    final zodiac = context.zodiac;
+    final fill = emphasis && zodiac != null
+        ? zodiac.variant.surface.withValues(alpha: 0.94)
+        : contentFillFor(context);
     var base = isSelected
         ? Color.alphaBlend(colorScheme.primary.withValues(alpha: 0.10), fill)
         : fill;

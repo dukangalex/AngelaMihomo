@@ -229,10 +229,11 @@ abstract final class PorcelainSurface {
   }
 }
 
-/// Corner radii. The card radius is the family token T328 already
-/// established (commonCardRadius in widgets/card.dart, 24); the test
-/// suite pins the two equal so the design table and the shipped
-/// cards can never drift apart.
+/// Corner radii. The card radius is the family token
+/// (commonCardRadius in widgets/card.dart, 28 since the
+/// representative-colour plump-module edition 2026-12-14); the
+/// test suite pins the two equal so the design table and the
+/// shipped cards can never drift apart.
 ///
 /// T523 (Apple-design batch 1): the ladder now covers every
 /// component the theme layer shapes — each new rung is pinned to
@@ -242,7 +243,7 @@ abstract final class PorcelainSurface {
 /// concentric rule (research item 5): nested surfaces step down,
 /// never sideways.
 abstract final class StarRailRadius {
-  static const card = 24.0;
+  static const card = 28.0;
   static const button = 24.0;
   static const sheetRow = 24.0;
 
@@ -285,20 +286,21 @@ abstract final class StarRailRadius {
   static const miniControl = 6.0;
 }
 
-/// T605 (batch 5, absorbing T596): the v6 sample spec's unified
-/// continuous-corner radius family for the homepage, tiered by
-/// surface size. Every homepage card resolves its radius from
-/// this one scale — no ad-hoc per-card radii. Values are the
-/// sealed sample numbers (t600-samples-v6 README): large tier
-/// (desktop/tablet) panel 40 / inner 27 / block 38 / seam 17;
-/// phone tier panel 36 / inner 25 / block 33 / seam 15.
+/// The unified continuous-corner radius family for the
+/// homepage, tiered by surface size. Every homepage card
+/// resolves its radius from this one scale. Representative-
+/// colour edition (user 2026-12-14, plump rounded modules,
+/// sample 40/30/26): large tier (desktop/tablet) panel 40 /
+/// inner 30 / block 38 / seam 17; phone tier panel 40 /
+/// inner 26 / block 33 / seam 15 (the phone stack layout
+/// seats its shells at 34/26/22 in the 411-wide design).
 abstract final class HomeRadius {
   static const panelLarge = 40.0;
-  static const innerLarge = 27.0;
+  static const innerLarge = 30.0;
   static const blockLarge = 38.0;
   static const seamLarge = 17.0;
-  static const panelPhone = 36.0;
-  static const innerPhone = 25.0;
+  static const panelPhone = 40.0;
+  static const innerPhone = 26.0;
   static const blockPhone = 33.0;
   static const seamPhone = 15.0;
 
@@ -361,18 +363,10 @@ abstract final class HomeBodyMetrics {
 /// at .15).
 abstract final class HomePanelShadow {
   static const dark = [
-    BoxShadow(
-      color: Color(0x6B000000),
-      offset: Offset(0, 18),
-      blurRadius: 38,
-    ),
+    BoxShadow(color: Color(0x6B000000), offset: Offset(0, 18), blurRadius: 38),
   ];
   static const light = [
-    BoxShadow(
-      color: Color(0x26000000),
-      offset: Offset(0, 18),
-      blurRadius: 36,
-    ),
+    BoxShadow(color: Color(0x26000000), offset: Offset(0, 18), blurRadius: 36),
   ];
 
   /// The 1px top highlight's colour per brightness.
@@ -581,7 +575,11 @@ abstract final class StarRailShadow {
   ];
 
   static const darkSubtle = [
-    BoxShadow(color: Color(0x30000000), offset: Offset(0, 1.5), blurRadius: 3.5),
+    BoxShadow(
+      color: Color(0x30000000),
+      offset: Offset(0, 1.5),
+      blurRadius: 3.5,
+    ),
   ];
 
   /// The floating capsule tab bar's lift (T549 D2):

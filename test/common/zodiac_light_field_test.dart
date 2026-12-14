@@ -48,21 +48,18 @@ void main() {
       }
     });
 
-    test('backgrounds are gradients except the Gemini exception', () {
+    test('backgrounds are gentle two-stop gradients', () {
+      // Representative-colour edition: every sign, gemini
+      // included, sits on the gentled representative hue
+      // (top stop one step lighter than the base).
       for (final def in zodiacThemes) {
-        final background = def.dark.background;
-        if (def.id == 'gemini') {
+        for (final variant in [def.light, def.dark]) {
           expect(
-            background.isGradient,
-            isFalse,
-            reason: 'gemini keeps its solid block bg (doc 7.4)',
-          );
-        } else {
-          expect(
-            background.isGradient,
+            variant.background.isGradient,
             isTrue,
-            reason: '${def.id} bg must be an imagery gradient',
+            reason: '${def.id} bg must be a gentle gradient',
           );
+          expect(variant.background.stops, hasLength(2));
         }
       }
     });

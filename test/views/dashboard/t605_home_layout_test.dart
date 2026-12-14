@@ -203,11 +203,11 @@ void main() {
 
   test('T605 tokens carry the sealed v6 sample numbers', () {
     expect(HomeRadius.panelLarge, 40);
-    expect(HomeRadius.innerLarge, 27);
+    expect(HomeRadius.innerLarge, 30);
     expect(HomeRadius.blockLarge, 38);
     expect(HomeRadius.seamLarge, 17);
-    expect(HomeRadius.panelPhone, 36);
-    expect(HomeRadius.innerPhone, 25);
+    expect(HomeRadius.panelPhone, 40);
+    expect(HomeRadius.innerPhone, 26);
     expect(HomeRadius.blockPhone, 33);
     expect(HomeRadius.seamPhone, 15);
     expect(HomeRadius.segmented, 999);

@@ -382,7 +382,7 @@ void main() {
           '128 ms',
           '射手座',
           '11月22日 – 12月21日',
-          '茶叶末青绿',
+          '皇家紫',
         ]) {
           expect(find.text(text), findsWidgets, reason: text);
         }
