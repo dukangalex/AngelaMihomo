@@ -3305,11 +3305,10 @@ class AppController {
     await _handlerDisclaimer();
     if (system.isWindows) {
       unawaited(
-        setProcessPriority(
-          _ref.read(appSettingProvider).enableHighPriority,
-        ).catchError((e) {
-          commonPrint.warn('Failed to set initial process priority: $e');
-        }),
+        setProcessPriority(_ref.read(appSettingProvider).enableHighPriority)
+            .catchError((e) {
+              commonPrint.warn('Failed to set initial process priority: $e');
+            }),
       );
     }
     _ref.read(initProvider.notifier).value = true;
@@ -3589,9 +3588,8 @@ class AppController {
             skippedCount++;
             continue;
           }
-          final profile = await Profile.normal(
-            label: platformFile.name,
-          ).saveFile(bytes);
+          final profile = await Profile.normal(label: platformFile.name)
+              .saveFile(bytes);
           await addProfile(profile);
           successCount++;
         } on Object catch (e) {
@@ -3926,30 +3924,17 @@ class AppController {
         (script) async => script.copyWith(content: await script.readContent()),
       ),
     );
-    final configJson =
-        json.decode(
-              json.encode(
-                globalState.config.copyWith.scriptProps(scripts: scripts),
-              ),
-            )
-            as Map<String, dynamic>;
-    // T647 batch 5 (M8): the exported config.json carries the
-    // same ENC2~ protection as the config at rest — subscription
-    // URLs, age private keys, controller secret, node
-    // credentials and script contents included, not only the
-    // WebDAV credentials the export used to encrypt. A field
-    // that cannot be encrypted aborts the backup instead of
-    // shipping plaintext (T602 contract). Restoring on this
-    // install decrypts transparently; restoring elsewhere drops
-    // the protected fields with a warning, exactly like the
-    // WebDAV credentials before. The zip password remains the
-    // protection for the profile YAML files in the archive.
-    if (!await protectConfigSecrets(configJson)) {
-      throw StateError(
-        'Backup aborted: a credential could not be encrypted; '
-        'refusing to export it in plaintext.',
-      );
-    }
+    final configJson = json.decode(
+      json.encode(globalState.config.copyWith.scriptProps(scripts: scripts)),
+    ) as Map<String, dynamic>;
+    // The archive is the protection boundary: profile YAML in it
+    // is plaintext (node credentials included), so config.json
+    // secrets stay plaintext inside the archive too — the zip
+    // password encrypts the whole archive, and an unencrypted
+    // backup is explicitly warned about before it leaves the
+    // device. Per-install ENC2 here made cloud backups restore
+    // on another device/install with every subscription URL
+    // dropped, turning URL profiles into local files.
     if (configJson['appSetting'] case final Map<String, dynamic> appSetting) {
       appSetting.remove('backupPassword');
     }
@@ -4005,7 +3990,7 @@ class AppController {
       // Add marker file
       final markerData = json.encode({
         'app': 'AngelaMihomo',
-        'version': '1.0',
+        'version': '2.0',
         'timestamp': DateTime.now().millisecondsSinceEpoch,
       });
       final markerBytes = utf8.encode(markerData);
@@ -4046,11 +4031,12 @@ class AppController {
           await tempProfileFile.delete();
         }
 
-        // Add current active subscription Providers
-        if (currentProfileId != null &&
-            validProfileIds.contains(currentProfileId)) {
+        // Add every profile's Providers, not only the current
+        // one: other profiles' provider caches are part of
+        // their restored state too.
+        for (final profileId in validProfileIds) {
           final providersDir = Directory(
-            join(profilesPath, 'providers', currentProfileId),
+            join(profilesPath, 'providers', profileId),
           );
 
           if (await providersDir.exists()) {
@@ -4438,7 +4424,22 @@ class AppController {
       );
     }
 
-    await _restoreArchiveProfiles(tempConfig.profiles, profiles, homeDirPath);
+    tempConfig = tempConfig.copyWith(
+      profiles: salvageProfileMetadata(
+        tempConfig.profiles,
+        globalState.config.profiles,
+      ),
+    );
+    await _restoreArchiveProfiles(
+      tempConfig.profiles,
+      profiles,
+      homeDirPath,
+      replaceExisting:
+          _ref.read(
+            appSettingProvider.select((state) => state.recoveryStrategy),
+          ) ==
+          RecoveryStrategy.override,
+    );
 
     if (recoveryOption != RecoveryOption.onlyProfiles) {
       tempConfig = tempConfig.copyWith(
@@ -4468,8 +4469,9 @@ class AppController {
   Future<void> _restoreArchiveProfiles(
     List<Profile> profiles,
     Iterable<ArchiveFile> files,
-    String homeDirPath,
-  ) async {
+    String homeDirPath, {
+    bool replaceExisting = false,
+  }) async {
     final fileMap = <String, ArchiveFile>{};
     final otherFiles = <ArchiveFile>[];
     for (final file in files) {
@@ -4481,7 +4483,11 @@ class AppController {
         otherFiles.add(file);
       }
     }
-    await restoreBackupFiles(otherFiles, homeDirPath);
+    await restoreBackupFiles(
+      otherFiles,
+      homeDirPath,
+      replaceExisting: replaceExisting,
+    );
     for (final profile in profiles) {
       final file = fileMap[profile.id];
       if (file != null) {
@@ -4820,6 +4826,25 @@ class AppController {
         _ref.read(appSettingProvider).recoveryStrategy ==
             RecoveryStrategy.override,
       );
+
+      // 12. Remaining config sections (override toggles,
+      // traffic stats, managed props, node filter, health
+      // check timeout) — backed up in config.json and must
+      // come back too, not silently keep local values.
+      _ref.read(overrideDnsProvider.notifier).value = config.overrideDns;
+      _ref.read(overrideNtpProvider.notifier).value = config.overrideNtp;
+      _ref.read(overrideSnifferProvider.notifier).value =
+          config.overrideSniffer;
+      _ref.read(overrideTunnelProvider.notifier).value = config.overrideTunnel;
+      _ref.read(overrideExperimentalProvider.notifier).value =
+          config.overrideExperimental;
+      _ref.read(trafficStatsSettingProvider.notifier).value =
+          config.trafficStatsProps;
+      _ref.read(managedSettingProvider.notifier).value = config.managedProps;
+      _ref.read(nodeExcludeFilterProvider.notifier).value =
+          config.nodeExcludeFilter;
+      _ref.read(healthCheckTimeoutProvider.notifier).value =
+          config.healthCheckTimeout;
     }
 
     // Ensure current profile exists
