@@ -1417,7 +1417,7 @@ HomeWidgetSnapshot homeWidgetSnapshot(Ref ref) {
   final expireText = profile.usageExpireText(usage);
   final expireAt = usage?.expireAt;
   final segments = usage?.segments ?? const <double>[];
-  final updated = profile.lastUpdateDate;
+  final updated = profile.displayUpdateDate;
   return HomeWidgetSnapshot(
     hasProfile: true,
     name: profile.label ?? profile.id,

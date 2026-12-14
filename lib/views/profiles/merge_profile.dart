@@ -384,7 +384,7 @@ class _MergeProfileViewState extends ConsumerState<MergeProfileView> {
               appLocalizations.bundleReportDesc(
                 report.proxies,
                 report.duplicates,
-                profile.lastUpdateDate?.lastUpdateTimeDesc ?? '',
+                profile.displayUpdateDate?.lastUpdateTimeDesc ?? '',
               ),
             ),
             // T406: dropped nodes are a visible fact, not a silent

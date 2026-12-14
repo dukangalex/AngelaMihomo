@@ -173,6 +173,7 @@ void main() {
       expect(checked.lastUpdateDate, old);
       expect(checked.lastCheckedDate, isNot(old));
       expect(checked.hasDistinctCheckedDate, isTrue);
+      expect(checked.displayUpdateDate, checked.lastCheckedDate);
       // Changed check: both ages move.
       final changed = await checked.saveFile(
         utf8.encode('proxies: []\nrules: []\n'),

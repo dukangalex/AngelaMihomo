@@ -340,6 +340,17 @@ extension ProfileExtension on Profile {
 
   bool get isManaged => bundle != null || managed;
 
+  /// Displayed update time: the latest successful sync check,
+  /// so an unchanged-but-verified profile does not keep showing
+  /// the age of its last content change.
+  DateTime? get displayUpdateDate {
+    final checked = lastCheckedDate;
+    final updated = lastUpdateDate;
+    if (checked == null) return updated;
+    if (updated == null) return checked;
+    return checked.isAfter(updated) ? checked : updated;
+  }
+
   /// T647 m7: the checked age is worth showing separately only
   /// when it is not the same moment as the content update.
   bool get hasDistinctCheckedDate {

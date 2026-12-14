@@ -31,14 +31,8 @@ import 'nodes.dart';
 /// there is no update age to separate from (second-pass audit:
 /// a checked-only profile rendered " · Checked: ..." and the
 /// bottom-text join added another separator before it).
-String profileAgesText(Profile profile) {
-  final updated = profile.lastUpdateDate?.lastUpdateTimeDesc ?? '';
-  if (!profile.hasDistinctCheckedDate) return updated;
-  final checked = appLocalizations.checkedAgo(
-    profile.lastCheckedDate!.lastUpdateTimeDesc,
-  );
-  return updated.isEmpty ? checked : '$updated · $checked';
-}
+String profileAgesText(Profile profile) =>
+    profile.displayUpdateDate?.lastUpdateTimeDesc ?? '';
 
 class ProfilesView extends ConsumerStatefulWidget {
   const ProfilesView({super.key});
@@ -1040,7 +1034,7 @@ class _ProfileItemState extends State<ProfileItem> {
               : TextSpan(
                   text: appLocalizations.bundleProxies(bundle.report.proxies),
                 ),
-          if (profile.lastUpdateDate != null)
+          if (profile.displayUpdateDate != null)
             TextSpan(text: ' · ${profileAgesText(profile)}'),
         ],
       ),
@@ -1815,7 +1809,7 @@ class _ProfileItemState extends State<ProfileItem> {
                         text: expiry.text,
                         color: expiry.color,
                       ),
-                    if (profile.lastUpdateDate case final updated?)
+                    if (profile.displayUpdateDate case final updated?)
                       ChartReadoutRow(
                         icon: Icons.update_rounded,
                         text: updated.lastUpdateTimeDesc,
@@ -1974,7 +1968,7 @@ class _ProfileItemState extends State<ProfileItem> {
               ? singleInfoExpiryPresentation(context, singleInfo)
               : null);
     final expiryText =
-        expiry?.text ?? profile.lastUpdateDate?.lastUpdateTimeDesc ?? '';
+        expiry?.text ?? profile.displayUpdateDate?.lastUpdateTimeDesc ?? '';
     final bundle = profile.bundle;
     final failures = bundle?.failures.length ?? 0;
     final subline = [
