@@ -48,11 +48,100 @@ List<int> readBackupFile(ArchiveFile file) {
 // Serialize restores so two attempts cannot swap the same directory concurrently.
 final _restoreLock = Lock();
 
-/// Stage every profile before replacing the live directory. Decode errors,
+/// Windows refuses to rename (or delete) a directory while any handle
+/// inside it is open — the running core, a file watcher, or Explorer
+/// holding `profiles` is enough (errno 5, access denied). Restore
+/// therefore never renames the live directory: it copies the staged
+/// tree into place file by file, retrying transient sharing/lock
+/// errors, and rolls back from a snapshot copy on failure.
+Future<T> _retryTransient<T>(Future<T> Function() operation) async {
+  var delay = const Duration(milliseconds: 100);
+  for (var attempt = 0; ; attempt++) {
+    try {
+      return await operation();
+    } on FileSystemException catch (e) {
+      final code = e.osError?.errorCode;
+      // 5 access denied, 32 sharing violation, 33 lock violation.
+      if (attempt >= 4 || (code != 5 && code != 32 && code != 33)) rethrow;
+      await Future<void>.delayed(delay);
+      delay *= 2;
+    }
+  }
+}
+
+Future<Set<String>> _relativeFiles(Directory dir) async {
+  final files = <String>{};
+  if (!await dir.exists()) return files;
+  await for (final entity in dir.list(recursive: true, followLinks: false)) {
+    if (entity is File) {
+      files.add(relative(entity.path, from: dir.path).toLowerCase());
+    }
+  }
+  return files;
+}
+
+/// Copy [source] into the live [target] directory in place. With
+/// [deleteExtraneous], target files absent from [source] are removed
+/// (override restore / rollback), deepest first, with retries.
+Future<void> _copyTreeInto(
+  Directory source,
+  Directory target, {
+  required bool deleteExtraneous,
+}) async {
+  await target.create(recursive: true);
+  final sourceFiles = await _relativeFiles(source);
+  await for (final entity in source.list(recursive: true, followLinks: false)) {
+    final destination = join(
+      target.path,
+      relative(entity.path, from: source.path),
+    );
+    if (entity is Directory) {
+      await Directory(destination).create(recursive: true);
+    } else if (entity is File) {
+      await File(destination).parent.create(recursive: true);
+      final bytes = await entity.readAsBytes();
+      await _retryTransient(
+        () => File(destination).writeAsBytes(bytes, flush: true),
+      );
+    } else {
+      throw FileSystemException(
+        'Cannot restore over a symbolic link',
+        entity.path,
+      );
+    }
+  }
+  if (!deleteExtraneous) return;
+  final entities = await target
+      .list(recursive: true, followLinks: false)
+      .toList();
+  entities.sort((a, b) => b.path.length.compareTo(a.path.length));
+  for (final entity in entities) {
+    final rel = relative(entity.path, from: target.path).toLowerCase();
+    if (entity is File && sourceFiles.contains(rel)) continue;
+    if (entity is Directory &&
+        sourceFiles.any((f) => f.startsWith('$rel$separator'))) {
+      continue;
+    }
+    await _retryTransient(() async {
+      if (entity is Directory) {
+        if (await entity.list(followLinks: false).isEmpty) {
+          await entity.delete();
+        }
+      } else {
+        await entity.delete();
+      }
+    });
+  }
+}
+
+/// Stage every profile before touching the live directory. Decode errors,
 /// invalid paths and staging failures leave the original files untouched.
-/// This is an in-process transaction, not a crash-consistent transaction with
-/// config.json. A killed process can leave the previous directory in the
-/// .profile-restore-* directory; never treat that as an expendable temp file.
+/// Installation copies into the live directory in place (Windows denies
+/// renaming a directory with open handles inside) and rolls back from a
+/// snapshot copy on failure. This is an in-process transaction, not a
+/// crash-consistent transaction with config.json. A killed process can
+/// leave the snapshot in the .profile-restore-* directory; never treat
+/// that as an expendable temp file.
 Future<void> restoreBackupFiles(
   Iterable<ArchiveFile> profiles,
   String homeDirPath, {
@@ -129,18 +218,31 @@ Future<void> restoreBackupFiles(
       await file.writeAsBytes(readBackupFile(profile), flush: true);
     }
 
-    // Both renames are on the same filesystem. Keep the old directory until
-    // installation succeeds, and restore it if the second rename fails.
-    if (targetType == FileSystemEntityType.directory) {
-      await target.rename(previous.path);
+    // Snapshot the live tree by copying (never renaming it: Windows
+    // denies renaming a directory with open handles inside, which is
+    // exactly the running-core case). Install by copying the staged
+    // tree into the live directory in place; on failure copy the
+    // snapshot back, and only discard it once install succeeds.
+    final hadTarget = targetType == FileSystemEntityType.directory;
+    if (hadTarget) {
+      await _copyTreeInto(target, previous, deleteExtraneous: false);
       keepPrevious = true;
     }
     try {
-      await staged.rename(target.path);
+      await _copyTreeInto(staged, target, deleteExtraneous: replaceExisting);
     } catch (_) {
-      if (keepPrevious) {
-        await previous.rename(target.path);
+      try {
+        if (hadTarget) {
+          await _copyTreeInto(previous, target, deleteExtraneous: true);
+        } else if (await target.exists()) {
+          final empty = Directory(join(transaction.path, 'empty'));
+          await empty.create(recursive: true);
+          await _copyTreeInto(empty, target, deleteExtraneous: true);
+        }
         keepPrevious = false;
+      } catch (_) {
+        // Rollback failed: keep the snapshot (finally block) as the
+        // only intact copy of the original data.
       }
       rethrow;
     }
