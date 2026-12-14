@@ -830,10 +830,19 @@ class _ProfileItemState extends State<ProfileItem> {
     );
   }
 
-  Widget _buildTitleRow(BuildContext context) {
+  Widget _buildTitleRow(
+    BuildContext context, {
+    bool showExpirySubtitle = true,
+  }) {
     final usages = profile.subscriptionUsages;
     final usage = usages.length > 1 ? ProfileUsage.of(profile) : null;
-    final subtitleText = usages.length > 1
+    // The expanded chart card already shows the expiry date in its
+    // readout rows; repeating it in the title row is the duplicate
+    // the user flagged (2026-12-13). Keep exactly one clear expiry
+    // there; other layouts keep the title subtitle.
+    final subtitleText = !showExpirySubtitle && profile.type != ProfileType.file
+        ? null
+        : usages.length > 1
         ? profile.usageExpireText(usage)
         : profile.type == ProfileType.file
         ? appLocalizations.localFile
@@ -1760,7 +1769,7 @@ class _ProfileItemState extends State<ProfileItem> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          _buildTitleRow(context),
+          _buildTitleRow(context, showExpirySubtitle: false),
           if (mergedInto != null) ...[
             const SizedBox(height: 2),
             Text(

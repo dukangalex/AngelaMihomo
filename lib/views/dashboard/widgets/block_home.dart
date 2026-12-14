@@ -2003,8 +2003,9 @@ class _BlockPainter extends CustomPainter {
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = strokeW
-            ..color = const Color(0xFFFFFFFF)
-                .withValues(alpha: palette.strokeOp * 0.6),
+            ..color = const Color(
+              0xFFFFFFFF,
+            ).withValues(alpha: palette.strokeOp * 0.6),
         );
       } else {
         _paintSurface(canvas, shell.asPiece(), strokeW, rimW);
@@ -5142,10 +5143,7 @@ extension _PieceContentBlocks on _PieceContent {
     return Semantics(
       button: true,
       selected: selected,
-      label: zodiacGuardianSignName(
-        id,
-        Localizations.localeOf(context),
-      ),
+      label: zodiacGuardianSignName(id, Localizations.localeOf(context)),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => data.onZodiacTap(id),
@@ -5632,13 +5630,9 @@ extension _PieceContentBlocks on _PieceContent {
               height: u(34),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: selected
-                    ? color
-                    : ink.title.withValues(alpha: 0.05),
+                color: selected ? color : ink.title.withValues(alpha: 0.05),
                 border: Border.all(
-                  color: selected
-                      ? color
-                      : ink.title.withValues(alpha: 0.09),
+                  color: selected ? color : ink.title.withValues(alpha: 0.09),
                   width: u(1),
                 ),
                 boxShadow: selected
@@ -5671,12 +5665,7 @@ extension _PieceContentBlocks on _PieceContent {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _fit(
-            data.zodiacLabel,
-            12.5,
-            ink.aux,
-            weight: FontWeight.w600,
-          ),
+          _fit(data.zodiacLabel, 12.5, ink.aux, weight: FontWeight.w600),
           SizedBox(height: u(4)),
           Row(
             children: [
@@ -5703,10 +5692,7 @@ extension _PieceContentBlocks on _PieceContent {
             alignment: Alignment.centerLeft,
             child: Container(
               key: const Key('t649-zodiac-capsule'),
-              padding: EdgeInsets.symmetric(
-                horizontal: u(9),
-                vertical: u(3),
-              ),
+              padding: EdgeInsets.symmetric(horizontal: u(9), vertical: u(3)),
               decoration: BoxDecoration(
                 color: ink.aux.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(u(999)),
@@ -5924,10 +5910,7 @@ extension _PieceContentBlocks on _PieceContent {
           key: const Key('t605-zodiac-card'),
           children: [
             Expanded(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: info,
-              ),
+              child: Align(alignment: Alignment.centerLeft, child: info),
             ),
             SizedBox(width: u(32)),
             ring,
@@ -5941,10 +5924,7 @@ extension _PieceContentBlocks on _PieceContent {
         key: const Key('t605-zodiac-card'),
         children: [
           Expanded(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: info,
-            ),
+            child: Align(alignment: Alignment.centerLeft, child: info),
           ),
           SizedBox(width: u(8)),
           ring,
@@ -5978,8 +5958,9 @@ extension _PieceContentBlocks on _PieceContent {
     double? maxWidth,
     int? maxLines,
   }) {
-    final effective = DefaultTextStyle.of(context).style
-        .merge(ink.style(design, color, weight: weight));
+    final effective = DefaultTextStyle.of(
+      context,
+    ).style.merge(ink.style(design, color, weight: weight));
     final painter = TextPainter(
       text: TextSpan(text: value, style: effective),
       textDirection: Directionality.of(context),
@@ -6264,7 +6245,9 @@ extension _PieceContentBlocks on _PieceContent {
             testing: data.wheelUpdating,
             builder: (held) => _HelmWheel(
               spinning: held,
-              size: u(desktop ? 48 : 19), // T605 v6: helm glyph inside its round button; T649 seats the desktop button at 64
+              size: u(
+                desktop ? 48 : 19,
+              ), // T605 v6: helm glyph inside its round button; T649 seats the desktop button at 64
               color: data.wheelEnabled
                   ? ink.icon
                   : ink.off.withValues(alpha: 0.5),
@@ -6346,15 +6329,15 @@ extension _PieceContentBlocks on _PieceContent {
                 _subBadge(data.subscriptionBadge!, 9.5),
               ],
               const Spacer(),
-              _fit(data.updatedLabel, 10.5, ink.off, weight: FontWeight.w500),
+              _fit(data.updatedLabel, 12.5, ink.aux, weight: FontWeight.w600),
               SizedBox(width: u(5)),
               Flexible(
                 child: _liveFit(
                   (live) => live.updatedAgo,
                   data.updatedAgo,
-                  11.5,
-                  ink.aux,
-                  weight: FontWeight.w500,
+                  13.5,
+                  ink.title,
+                  weight: FontWeight.w600,
                   align: TextAlign.end,
                 ),
               ),
@@ -6554,15 +6537,15 @@ extension _PieceContentBlocks on _PieceContent {
                 _subBadge(data.subscriptionBadge!, 24),
               ],
               const Spacer(),
-              _fit(data.updatedLabel, 27, ink.off, weight: FontWeight.w500),
+              _fit(data.updatedLabel, 31, ink.aux, weight: FontWeight.w600),
               SizedBox(width: u(12)),
               Flexible(
                 child: _liveFit(
                   (live) => live.updatedAgo,
                   data.updatedAgo,
-                  30,
-                  ink.aux,
-                  weight: FontWeight.w500,
+                  34,
+                  ink.title,
+                  weight: FontWeight.w600,
                   align: TextAlign.end,
                 ),
               ),
