@@ -1834,6 +1834,7 @@
   "geoUnsignedCustomSource": "自訂來源 · 未簽名（無專案簽名）",
   "scriptFileEmpty": "所選腳本檔案為空，未匯入任何內容。",
   "checkedAgo": "檢查於：{age}",
+  "updatedAtAgo": "更新於{age}",
   "nodeSwitchFailedRestored": "節點切換失敗，已恢復原來的節點。怎麼辦：先更新訂閱再切換；仍失敗，請把這條提示截圖發給我們排查。",
   "changeRoutingModeTitle": "切換模式？",
   "changeRoutingModeDesc": "全域或直連模式會暫停系統顯式的直連例外（中國直連、公共 DNS 直連、區域網路直連）。攔截類選項（防隱私、阻斷 WebRTC、廣告攔截）在新模式下繼續生效。選項會保留，切回規則模式時例外恢復。",

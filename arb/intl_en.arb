@@ -1834,6 +1834,7 @@
   "geoUnsignedCustomSource": "Custom source · unsigned (no project signature)",
   "scriptFileEmpty": "The selected script file is empty; nothing was imported.",
   "checkedAgo": "Checked: {age}",
+  "updatedAtAgo": "Updated {age}",
   "nodeSwitchFailedRestored": "Node switch failed; the previous node was restored. Update the subscription, then switch again.",
   "changeRoutingModeTitle": "Change routing mode?",
   "changeRoutingModeDesc": "Global or direct mode pauses the system explicit direct exceptions (China direct, public DNS direct, LAN direct). Interception options (privacy, WebRTC block, ad block) keep working in the new mode. Choices are kept and the exceptions resume in rule mode.",

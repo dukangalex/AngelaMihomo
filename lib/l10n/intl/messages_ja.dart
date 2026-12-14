@@ -273,9 +273,11 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m112(changed, verified, failed) =>
       "更新完了：更新 ${changed} 件、最新確認 ${verified} 件、失敗 ${failed} 件";
 
-  static String m113(label) => "${label} は有効なURLである必要があります";
+  static String m113(age) => "${age}に更新";
 
-  static String m114(count) => "${Intl.plural(count, other: '年')}";
+  static String m114(label) => "${label} は有効なURLである必要があります";
+
+  static String m115(count) => "${Intl.plural(count, other: '年')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -3009,15 +3011,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "tight": MessageLookupByLibrary.simpleMessage("タイト"),
     "time": MessageLookupByLibrary.simpleMessage("時間"),
     "timeoutLabel": MessageLookupByLibrary.simpleMessage("タイムアウト"),
-    "xhttpStreamModeHint": MessageLookupByLibrary.simpleMessage("XHTTP ストリームモードは Cloudflare 経由の長時間アップロードで止まることがあります。packet-up を推奨します。"),
-    "xhttpStreamFixedMark": MessageLookupByLibrary.simpleMessage("packet-up に修正済み"),
-    "xhttpStreamAsk": MessageLookupByLibrary.simpleMessage("毎回確認"),
-    "xhttpStreamSetting": MessageLookupByLibrary.simpleMessage("XHTTP ストリームモードの処理"),
-    "xhttpStreamRemember": MessageLookupByLibrary.simpleMessage("選択を記憶"),
-    "xhttpStreamKeep": MessageLookupByLibrary.simpleMessage("ストリームを保持"),
-    "xhttpStreamFix": MessageLookupByLibrary.simpleMessage("packet-up に変更"),
-    "xhttpStreamDialogBody": MessageLookupByLibrary.simpleMessage("一部のノードが XHTTP stream-up/stream-one を使用しています。Cloudflare 経由の長時間アップロードで止まることがあります。packet-up に変更しますか？"),
-    "xhttpStreamDialogTitle": MessageLookupByLibrary.simpleMessage("XHTTP ストリームモードを検出"),
     "tip": MessageLookupByLibrary.simpleMessage("ヒント"),
     "titleTooLong": MessageLookupByLibrary.simpleMessage("長すぎます（最大20文字）"),
     "tlsPortSniffer": MessageLookupByLibrary.simpleMessage("TLSポート解析"),
@@ -3236,11 +3229,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "ダウンロードしたファイルが検証に失敗したため削除しました。もう一度ダウンロードしてください。繰り返し失敗する場合は、GitHub のリリースページからパッケージを取得してください。",
     ),
     "updateVerifying": MessageLookupByLibrary.simpleMessage("ダウンロードしたファイルを検証中"),
+    "updatedAtAgo": m113,
     "upload": MessageLookupByLibrary.simpleMessage("送信"),
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("アップロード速度"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("URLから設定を取得"),
-    "urlTip": m113,
+    "urlTip": m114,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("期限"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("残り"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("使用量の表示"),
@@ -3311,7 +3305,26 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "ファイルシステムがファイルケーパビリティ（xattr）に対応していないため、setuid にフォールバックしました",
     ),
-    "years": m114,
+    "xhttpStreamAsk": MessageLookupByLibrary.simpleMessage("毎回確認"),
+    "xhttpStreamDialogBody": MessageLookupByLibrary.simpleMessage(
+      "一部のノードが XHTTP stream-up/stream-one を使用しています。Cloudflare 経由の長時間アップロードで止まることがあります。packet-up に変更しますか？",
+    ),
+    "xhttpStreamDialogTitle": MessageLookupByLibrary.simpleMessage(
+      "XHTTP ストリームモードを検出",
+    ),
+    "xhttpStreamFix": MessageLookupByLibrary.simpleMessage("packet-up に変更"),
+    "xhttpStreamFixedMark": MessageLookupByLibrary.simpleMessage(
+      "packet-up に修正済み",
+    ),
+    "xhttpStreamKeep": MessageLookupByLibrary.simpleMessage("ストリームを保持"),
+    "xhttpStreamModeHint": MessageLookupByLibrary.simpleMessage(
+      "XHTTP ストリームモードは Cloudflare 経由の長時間アップロードで止まることがあります。packet-up を推奨します。",
+    ),
+    "xhttpStreamRemember": MessageLookupByLibrary.simpleMessage("選択を記憶"),
+    "xhttpStreamSetting": MessageLookupByLibrary.simpleMessage(
+      "XHTTP ストリームモードの処理",
+    ),
+    "years": m115,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage("Zygisk DNS 拡張"),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
       "システム DNS をアプリごとに振り分け、リゾルバのキャッシュを分離します。ルートと、拡張モジュールをインストールした Zygisk Next（または Magisk 内蔵 Zygisk）が必要です。",

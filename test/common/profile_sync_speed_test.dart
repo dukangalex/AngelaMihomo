@@ -82,4 +82,33 @@ void main() {
       expect(profile().agesText, isEmpty);
     });
   });
+
+  group('Profile.homeUpdatedText', () {
+    Profile profile({DateTime? updated, DateTime? checked}) => Profile(
+      id: 'generic',
+      autoUpdateDuration: const Duration(hours: 12),
+      lastUpdateDate: updated,
+      lastCheckedDate: checked,
+    );
+
+    test('one line, latest sync moment wins', () {
+      final now = DateTime.now();
+      final text = profile(
+        updated: now.subtract(const Duration(hours: 7)),
+        checked: now.subtract(const Duration(minutes: 2)),
+      ).homeUpdatedText;
+      expect(text, startsWith('Updated '));
+      expect(text, contains('2'));
+      expect(text, isNot(contains('Checked')));
+      expect(text, isNot(contains('·')));
+    });
+
+    test('update-only and empty', () {
+      expect(
+        profile(updated: DateTime.now()).homeUpdatedText,
+        startsWith('Updated '),
+      );
+      expect(profile().homeUpdatedText, isEmpty);
+    });
+  });
 }

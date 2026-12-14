@@ -285,9 +285,11 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m112(changed, verified, failed) =>
       "به‌روزرسانی تمام شد: ${changed} به‌روز، ${verified} بررسی‌شده به‌روز، ${failed} ناموفق";
 
-  static String m113(label) => "${label} باید یک URL معتبر باشد";
+  static String m113(age) => "به‌روزرسانی: ${age}";
 
-  static String m114(count) => "${Intl.plural(count, other: 'سال')}";
+  static String m114(label) => "${label} باید یک URL معتبر باشد";
+
+  static String m115(count) => "${Intl.plural(count, other: 'سال')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -3529,15 +3531,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "tight": MessageLookupByLibrary.simpleMessage("فشرده"),
     "time": MessageLookupByLibrary.simpleMessage("زمان"),
     "timeoutLabel": MessageLookupByLibrary.simpleMessage("پایان مهلت"),
-    "xhttpStreamModeHint": MessageLookupByLibrary.simpleMessage("حالت جریانی XHTTP ممکن است در بارگذاری طولانی از طریق Cloudflare متوقف شود؛ packet-up توصیه می‌شود."),
-    "xhttpStreamFixedMark": MessageLookupByLibrary.simpleMessage("به packet-up اصلاح شد"),
-    "xhttpStreamAsk": MessageLookupByLibrary.simpleMessage("هر بار بپرس"),
-    "xhttpStreamSetting": MessageLookupByLibrary.simpleMessage("مدیریت حالت جریانی XHTTP"),
-    "xhttpStreamRemember": MessageLookupByLibrary.simpleMessage("انتخابم را به خاطر بسپار"),
-    "xhttpStreamKeep": MessageLookupByLibrary.simpleMessage("حفظ حالت جریانی"),
-    "xhttpStreamFix": MessageLookupByLibrary.simpleMessage("تبدیل به packet-up"),
-    "xhttpStreamDialogBody": MessageLookupByLibrary.simpleMessage("برخی گره‌ها از XHTTP stream-up/stream-one استفاده می‌کنند و بارگذاری طولانی از طریق Cloudflare ممکن است متوقف شود. به packet-up تبدیل شوند؟"),
-    "xhttpStreamDialogTitle": MessageLookupByLibrary.simpleMessage("حالت جریانی XHTTP شناسایی شد"),
     "tip": MessageLookupByLibrary.simpleMessage("راهنما"),
     "titleTooLong": MessageLookupByLibrary.simpleMessage(
       "عنوان بیش از حد طولانی است (حداکثر ۲۰ کاراکتر)",
@@ -3790,13 +3783,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateVerifying": MessageLookupByLibrary.simpleMessage(
       "در حال بررسی فایل دانلودشده",
     ),
+    "updatedAtAgo": m113,
     "upload": MessageLookupByLibrary.simpleMessage("سرعت آپلود"),
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("سرعت آپلود"),
     "url": MessageLookupByLibrary.simpleMessage("آدرس URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage(
       "دریافت پروفایل از طریق آدرس URL",
     ),
-    "urlTip": m113,
+    "urlTip": m114,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("انقضا"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("باقی‌مانده"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("سبک نمایش مصرف"),
@@ -3879,7 +3873,30 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "سیستم فایل از قابلیت‌های فایل (xattr) پشتیبانی نمی‌کند؛ به setuid بازگشت داده شد",
     ),
-    "years": m114,
+    "xhttpStreamAsk": MessageLookupByLibrary.simpleMessage("هر بار بپرس"),
+    "xhttpStreamDialogBody": MessageLookupByLibrary.simpleMessage(
+      "برخی گره‌ها از XHTTP stream-up/stream-one استفاده می‌کنند و بارگذاری طولانی از طریق Cloudflare ممکن است متوقف شود. به packet-up تبدیل شوند؟",
+    ),
+    "xhttpStreamDialogTitle": MessageLookupByLibrary.simpleMessage(
+      "حالت جریانی XHTTP شناسایی شد",
+    ),
+    "xhttpStreamFix": MessageLookupByLibrary.simpleMessage(
+      "تبدیل به packet-up",
+    ),
+    "xhttpStreamFixedMark": MessageLookupByLibrary.simpleMessage(
+      "به packet-up اصلاح شد",
+    ),
+    "xhttpStreamKeep": MessageLookupByLibrary.simpleMessage("حفظ حالت جریانی"),
+    "xhttpStreamModeHint": MessageLookupByLibrary.simpleMessage(
+      "حالت جریانی XHTTP ممکن است در بارگذاری طولانی از طریق Cloudflare متوقف شود؛ packet-up توصیه می‌شود.",
+    ),
+    "xhttpStreamRemember": MessageLookupByLibrary.simpleMessage(
+      "انتخابم را به خاطر بسپار",
+    ),
+    "xhttpStreamSetting": MessageLookupByLibrary.simpleMessage(
+      "مدیریت حالت جریانی XHTTP",
+    ),
+    "years": m115,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage("تقویت DNS زیگیسک"),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
       "DNS سیستمی را بر پایه برنامه تقسیم کنید و حافظه‌های نهان حل‌کننده را جدا کنید. به روت و Zygisk Next (یا Zygisk توکار Magisk) با ماژول تقویت نصب‌شده نیاز دارد.",

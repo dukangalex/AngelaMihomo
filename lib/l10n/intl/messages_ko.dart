@@ -275,9 +275,11 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m112(changed, verified, failed) =>
       "업데이트 완료: 업데이트 ${changed}개, 최신 확인 ${verified}개, 실패 ${failed}개";
 
-  static String m113(label) => "${label} 항목은 올바른 URL이어야 합니다";
+  static String m113(age) => "${age} 업데이트";
 
-  static String m114(count) => "${Intl.plural(count, other: '년')}";
+  static String m114(label) => "${label} 항목은 올바른 URL이어야 합니다";
+
+  static String m115(count) => "${Intl.plural(count, other: '년')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -2991,15 +2993,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "tight": MessageLookupByLibrary.simpleMessage("조밀하게"),
     "time": MessageLookupByLibrary.simpleMessage("시간"),
     "timeoutLabel": MessageLookupByLibrary.simpleMessage("시간 초과"),
-    "xhttpStreamModeHint": MessageLookupByLibrary.simpleMessage("XHTTP 스트림 모드는 Cloudflare를 통한 긴 업로드에서 멈출 수 있습니다. packet-up 사용을 권장합니다."),
-    "xhttpStreamFixedMark": MessageLookupByLibrary.simpleMessage("packet-up으로 수정됨"),
-    "xhttpStreamAsk": MessageLookupByLibrary.simpleMessage("매번 묻기"),
-    "xhttpStreamSetting": MessageLookupByLibrary.simpleMessage("XHTTP 스트림 모드 처리"),
-    "xhttpStreamRemember": MessageLookupByLibrary.simpleMessage("선택 기억"),
-    "xhttpStreamKeep": MessageLookupByLibrary.simpleMessage("스트림 모드 유지"),
-    "xhttpStreamFix": MessageLookupByLibrary.simpleMessage("packet-up으로 변경"),
-    "xhttpStreamDialogBody": MessageLookupByLibrary.simpleMessage("일부 노드가 XHTTP stream-up/stream-one을 사용합니다. Cloudflare를 통한 긴 업로드에서 멈출 수 있습니다. packet-up으로 바꿀까요?"),
-    "xhttpStreamDialogTitle": MessageLookupByLibrary.simpleMessage("XHTTP 스트림 모드 감지"),
     "tip": MessageLookupByLibrary.simpleMessage("알림"),
     "titleTooLong": MessageLookupByLibrary.simpleMessage("제목이 너무 깁니다 (최대 20자)"),
     "tlsPortSniffer": MessageLookupByLibrary.simpleMessage("TLS 포트 스니핑"),
@@ -3218,11 +3211,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "다운로드한 파일이 검증에 실패하여 삭제했습니다. 다시 다운로드하세요. 계속 실패하면 GitHub 릴리스 페이지에서 패키지를 받으세요.",
     ),
     "updateVerifying": MessageLookupByLibrary.simpleMessage("다운로드한 파일 검증 중"),
+    "updatedAtAgo": m113,
     "upload": MessageLookupByLibrary.simpleMessage("상향 속도"),
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("업로드 속도"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("URL 주소로 프로필 가져오기"),
-    "urlTip": m113,
+    "urlTip": m114,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("만료"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("잔여"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("사용량 스타일"),
@@ -3293,7 +3287,26 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "파일 시스템이 파일 capability(xattr)를 지원하지 않아 setuid로 대체했습니다",
     ),
-    "years": m114,
+    "xhttpStreamAsk": MessageLookupByLibrary.simpleMessage("매번 묻기"),
+    "xhttpStreamDialogBody": MessageLookupByLibrary.simpleMessage(
+      "일부 노드가 XHTTP stream-up/stream-one을 사용합니다. Cloudflare를 통한 긴 업로드에서 멈출 수 있습니다. packet-up으로 바꿀까요?",
+    ),
+    "xhttpStreamDialogTitle": MessageLookupByLibrary.simpleMessage(
+      "XHTTP 스트림 모드 감지",
+    ),
+    "xhttpStreamFix": MessageLookupByLibrary.simpleMessage("packet-up으로 변경"),
+    "xhttpStreamFixedMark": MessageLookupByLibrary.simpleMessage(
+      "packet-up으로 수정됨",
+    ),
+    "xhttpStreamKeep": MessageLookupByLibrary.simpleMessage("스트림 모드 유지"),
+    "xhttpStreamModeHint": MessageLookupByLibrary.simpleMessage(
+      "XHTTP 스트림 모드는 Cloudflare를 통한 긴 업로드에서 멈출 수 있습니다. packet-up 사용을 권장합니다.",
+    ),
+    "xhttpStreamRemember": MessageLookupByLibrary.simpleMessage("선택 기억"),
+    "xhttpStreamSetting": MessageLookupByLibrary.simpleMessage(
+      "XHTTP 스트림 모드 처리",
+    ),
+    "years": m115,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage("Zygisk DNS 강화"),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
       "시스템 DNS를 앱별로 나누고 리졸버 캐시를 분리합니다. 루트와 강화 모듈이 설치된 Zygisk Next(또는 Magisk 내장 Zygisk)가 필요합니다.",

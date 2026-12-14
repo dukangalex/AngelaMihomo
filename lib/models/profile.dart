@@ -66,8 +66,9 @@ extension SubscriptionInfoExtension on SubscriptionInfo {
 
   bool get isExpiringSoon {
     if (expire <= 0 || isExpired) return false;
-    final left = DateTime.fromMillisecondsSinceEpoch(expire * 1000)
-        .difference(DateTime.now());
+    final left = DateTime.fromMillisecondsSinceEpoch(
+      expire * 1000,
+    ).difference(DateTime.now());
     return left <= const Duration(days: 7);
   }
 
@@ -80,8 +81,9 @@ extension SubscriptionInfoExtension on SubscriptionInfo {
 
   String? get expireDesc {
     if (expire > 0) {
-      final expireDate = DateTime.fromMillisecondsSinceEpoch(expire * 1000)
-          .show;
+      final expireDate = DateTime.fromMillisecondsSinceEpoch(
+        expire * 1000,
+      ).show;
       final isExpired = expire * 1000 < DateTime.now().millisecondsSinceEpoch;
       return isExpired
           ? '${appLocalizations.expired} · $expireDate'
@@ -366,6 +368,23 @@ extension ProfileExtension on Profile {
       lastCheckedDate!.lastUpdateTimeDesc,
     );
     return updated.isEmpty ? checked : '$updated · $checked';
+  }
+
+  /// Homepage one-liner (Bettbox-style wording only): a single
+  /// "updated {age}" using the most recent successful sync
+  /// moment — content change or verified-unchanged check,
+  /// whichever is later — so the line always moves on sync
+  /// without the verbose two-timestamp form.
+  String get homeUpdatedText {
+    final updated = lastUpdateDate;
+    final checked = lastCheckedDate;
+    final latest = updated == null
+        ? checked
+        : checked == null || updated.isAfter(checked)
+        ? updated
+        : checked;
+    if (latest == null) return '';
+    return appLocalizations.updatedAtAgo(latest.lastUpdateTimeDesc);
   }
 
   bool get runsManagedScript => bundle == null && managed;

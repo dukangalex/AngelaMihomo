@@ -1834,6 +1834,7 @@
   "geoUnsignedCustomSource": "사용자 지정 소스 · 서명 없음(프로젝트 서명 없음)",
   "scriptFileEmpty": "선택한 스크립트 파일이 비어 있어 아무것도 가져오지 않았습니다.",
   "checkedAgo": "확인: {age}",
+  "updatedAtAgo": "{age} 업데이트",
   "nodeSwitchFailedRestored": "노드 전환에 실패하여 이전 노드로 복원했습니다. 구독을 업데이트한 뒤 다시 전환하세요.",
   "changeRoutingModeTitle": "라우팅 모드를 변경하시겠습니까?",
   "changeRoutingModeDesc": "글로벌 또는 직접 연결 모드에서는 시스템 명시 직접 예외(중국 직접, 공용 DNS 직접, LAN 직접)가 일시 중지됩니다. 차단 옵션(개인정보 보호, WebRTC 차단, 광고 차단)은 새 모드에서도 계속 적용됩니다. 선택은 유지되며 규칙 모드로 돌아오면 예외가 재개됩니다.",
