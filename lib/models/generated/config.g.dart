@@ -125,7 +125,7 @@ _AppSettingProps _$AppSettingPropsFromJson(
         (k, e) => MapEntry(k, e as String),
       ) ??
       const <String, String>{},
-  homeLayoutOpacity: (json['homeLayoutOpacity'] as num?)?.toDouble() ?? 0.5,
+  homeLayoutOpacity: (json['homeLayoutOpacity'] as num?)?.toDouble() ?? 0.0,
   homeModuleGap: (json['homeModuleGap'] as num?)?.toDouble() ?? 1.0,
   homeFontScale: (json['homeFontScale'] as num?)?.toDouble() ?? 1.0,
   homeLabelColorId: json['homeLabelColorId'] as String?,

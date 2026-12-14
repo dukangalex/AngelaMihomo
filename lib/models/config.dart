@@ -401,7 +401,7 @@ abstract class AppSettingProps with _$AppSettingProps {
     // brightness (T528: the ribbon's band fill became
     // the blocks' tier alphas; the mapping's shape is
     // unchanged).
-    @Default(0.5) double homeLayoutOpacity,
+    @Default(0.0) double homeLayoutOpacity,
     // T528: module-gap factor for the block panel —
     // scales the gaps between blocks (widths
     // redistribute, the panel's total never moves);

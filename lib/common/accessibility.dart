@@ -22,7 +22,7 @@ import 'design_tokens.dart';
 /// The factory default of the home layout opacity (版面设置),
 /// pinned to the AppSettingProps default in models/config.dart;
 /// the test suite keeps the two equal.
-const double homeLayoutOpacityFactoryDefault = 0.5;
+const double homeLayoutOpacityFactoryDefault = 0.0;
 
 /// Whether the system currently asks for reduced transparency.
 ///

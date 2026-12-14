@@ -59,7 +59,7 @@ abstract final class StarRailColors {
 /// band painter and every card, panel and group container in the
 /// app resolve their fill here, so the homepage and every other
 /// page read as one material. [setting] is the stored home-layout
-/// opacity (0..1, default 0.5); surfaces that are not the home
+/// opacity (0..1, default 0, most transparent); surfaces that are not the home
 /// band take [defaultSetting].
 ///
 /// T539+T542 recalibration (2026-12-05, bench-measured — see
@@ -78,7 +78,7 @@ abstract final class StarRailColors {
 abstract final class PorcelainSurface {
   /// The 定版 home-layout opacity the app-wide surfaces resolve
   /// at (the band itself follows the live setting instead).
-  static const double defaultSetting = 0.5;
+  static const double defaultSetting = 0.0;
 
   static const Color darkColor = Color(0xFFF5F2EA);
   static const Color lightColor = Color(0xFFFAF7F0);
