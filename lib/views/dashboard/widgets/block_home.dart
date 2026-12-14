@@ -7259,8 +7259,7 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
     final canRefresh =
         profile != null &&
         !profile.isUpdating &&
-        !(profile.type == ProfileType.file &&
-            profile.providerSubscriptions.isEmpty);
+        (profile.canRefresh || profile.providerSubscriptions.isNotEmpty);
     final double? usageRatio = (usage == null || usage.unlimited)
         ? null
         : usage.ratio;

@@ -137,10 +137,12 @@ class Proxy extends ProxyPlatform {
           "org.kde.KIO.kioslave.reparseConfiguration"
         ]);
       }
+      var ok = true;
       for (final cmd in cmdList) {
-        await Process.run(cmd[0], cmd.sublist(1), runInShell: true);
+        final res = await Process.run(cmd[0], cmd.sublist(1), runInShell: true);
+        if (res.exitCode != 0) ok = false;
       }
-      return true;
+      return ok;
     } catch (_) {
       return false;
     }
@@ -198,10 +200,12 @@ class Proxy extends ProxyPlatform {
           ["gsettings", "set", "org.gnome.system.proxy", "mode", "none"],
         );
       }
+      var ok = true;
       for (final cmd in cmdList) {
-        await Process.run(cmd[0], cmd.sublist(1), runInShell: true);
+        final res = await Process.run(cmd[0], cmd.sublist(1), runInShell: true);
+        if (res.exitCode != 0) ok = false;
       }
-      return true;
+      return ok;
     } catch (_) {
       return false;
     }
@@ -210,8 +214,9 @@ class Proxy extends ProxyPlatform {
   Future<bool> _startProxyWithMacos(int port, List<String> bypassDomain) async {
     try {
       final devices = await _getNetworkDeviceListWithMacos();
+      var ok = devices.isNotEmpty;
       for (final dev in devices) {
-        await Future.wait([
+        final results = await Future.wait([
           Process.run(
             "/usr/sbin/networksetup",
             ["-setwebproxystate", dev, "on"],
@@ -245,8 +250,9 @@ class Proxy extends ProxyPlatform {
             ],
           ),
         ]);
+        if (results.any((res) => res.exitCode != 0)) ok = false;
       }
-      return true;
+      return ok;
     } catch (e) {
       return false;
     }
@@ -255,8 +261,9 @@ class Proxy extends ProxyPlatform {
   Future<bool> _stopProxyWithMacos() async {
     try {
       final devices = await _getNetworkDeviceListWithMacos();
+      var ok = devices.isNotEmpty;
       for (final dev in devices) {
-        await Future.wait([
+        final results = await Future.wait([
           Process.run(
             "/usr/sbin/networksetup",
             ["-setautoproxystate", dev, "off"],
@@ -278,8 +285,9 @@ class Proxy extends ProxyPlatform {
             ["-setproxybypassdomains", dev, "Empty"],
           ),
         ]);
+        if (results.any((res) => res.exitCode != 0)) ok = false;
       }
-      return true;
+      return ok;
     } catch (e) {
       return false;
     }

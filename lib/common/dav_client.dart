@@ -201,7 +201,34 @@ class DAVClient {
         'WebDAV backup: uploading ${data.length} bytes to $targetPath',
       );
 
-      await client.write(targetPath, data);
+      // Atomic upload: write beside the target under a
+      // temporary name, then MOVE it into place. A dropped
+      // connection mid-write leaves a stray temp file, never
+      // a truncated archive wearing the real backup name.
+      final tempPath =
+          '$targetPath.uploading-'
+          '${DateTime.now().microsecondsSinceEpoch}';
+      try {
+        await client.write(tempPath, data);
+        try {
+          await client.rename(tempPath, targetPath, true);
+        } catch (e) {
+          // A server without working MOVE still gets its
+          // backup, just without the atomicity guarantee.
+          commonPrint.warn(
+            'WebDAV MOVE failed ($e); falling back to direct write',
+          );
+          await client.write(targetPath, data);
+          try {
+            await client.remove(tempPath);
+          } catch (_) {}
+        }
+      } catch (_) {
+        try {
+          await client.remove(tempPath);
+        } catch (_) {}
+        rethrow;
+      }
       commonPrint.log('WebDAV backup successful');
 
       try {

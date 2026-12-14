@@ -1453,9 +1453,7 @@ HomeWidgetSnapshot homeWidgetSnapshot(Ref ref) {
         ? ''
         : (delay > 0 ? '$delay ms' : appLocalizations.timeoutLabel),
     delayColor: utils.getDelayColor(delay)?.toARGB32() ?? 0,
-    canRefresh:
-        profile.type != ProfileType.file ||
-        profile.providerSubscriptions.isNotEmpty,
+    canRefresh: profile.canRefresh || profile.providerSubscriptions.isNotEmpty,
     refreshing: profile.isUpdating || providerUpdating,
     onLabel: onLabel,
     offLabel: offLabel,

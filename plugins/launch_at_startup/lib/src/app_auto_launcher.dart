@@ -13,6 +13,11 @@ class AppAutoLauncher {
     throw UnimplementedError();
   }
 
+  /// Whether the registered definition still points at this
+  /// executable. Platforms whose registration cannot drift
+  /// (or is checked elsewhere) report enabled as current.
+  Future<bool> isCurrent() => isEnabled();
+
   Future<bool> enable() {
     throw UnimplementedError();
   }

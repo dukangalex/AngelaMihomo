@@ -57,6 +57,8 @@ class LaunchAtStartup {
   Future<bool> disable() => _appAutoLauncher.disable();
 
   Future<bool> isEnabled() => _appAutoLauncher.isEnabled();
+
+  Future<bool> isCurrent() => _appAutoLauncher.isCurrent();
 }
 
 final launchAtStartup = LaunchAtStartup.instance;

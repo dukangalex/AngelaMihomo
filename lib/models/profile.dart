@@ -38,24 +38,49 @@ abstract class SubscriptionInfo with _$SubscriptionInfo {
 
   factory SubscriptionInfo.formHString(String? info) {
     if (info == null) return const SubscriptionInfo();
-    final list = info.split(';');
-    Map<String, int?> map = {};
-    for (final i in list) {
-      final keyValue = i.trim().split('=');
-      if (keyValue.length < 2) continue;
-      map[keyValue[0]] = _parseValue(keyValue[1]);
+    final map = <String, int?>{};
+    for (final part in info.split(';')) {
+      final eq = part.indexOf('=');
+      if (eq <= 0) continue;
+      // Providers vary the casing and spacing freely
+      // (" Upload = 1024 ; EXPIRE=..."); both must parse.
+      final key = part.substring(0, eq).trim().toLowerCase();
+      map[key] = _parseValue(part.substring(eq + 1).trim());
     }
+    int nonNegative(String key) {
+      final value = map[key] ?? 0;
+      return value < 0 ? 0 : value;
+    }
+
     return SubscriptionInfo(
-      upload: map['upload'] ?? 0,
-      download: map['download'] ?? 0,
-      total: map['total'] ?? 0,
-      expire: map['expire'] ?? 0,
+      upload: nonNegative('upload'),
+      download: nonNegative('download'),
+      total: nonNegative('total'),
+      expire: normalizeExpireSeconds(nonNegative('expire')),
     );
+  }
+
+  /// Expire stamps arrive in seconds from most providers but in
+  /// milliseconds (occasionally microseconds) from some; every
+  /// stored/displayed value is seconds. Anything past the year
+  /// 2100 in seconds cannot be a real expiry, so it is scaled
+  /// down until it can be.
+  static int normalizeExpireSeconds(int expire) {
+    var value = expire;
+    while (value > 4102444800) {
+      value ~/= 1000;
+    }
+    return value;
   }
 }
 
 extension SubscriptionInfoExtension on SubscriptionInfo {
   bool get hasUsage => upload + download + total > 0;
+
+  /// Usage figures or a bare expiry: an expire-only header still
+  /// carries a fact the card must show, even with no traffic
+  /// numbers at all.
+  bool get hasInfo => hasUsage || expire > 0;
 
   // T57 carryback (T141): warning state for the profile card — expired,
   // expiring within seven days, or less than a tenth of the traffic
@@ -328,6 +353,38 @@ extension SubscriptionUsagesExtension
 bool profileContentChanged(String? previous, String next) =>
     previous == null || previous != next;
 
+/// Merge a finished update into the profile as it stands now.
+/// The download ran against a snapshot; edits made meanwhile
+/// (label, URL, selections, overrides, bundle membership) are
+/// the user's latest word and must not roll back, and a profile
+/// deleted meanwhile must not resurrect — that returns null.
+/// Only what the update itself produced is carried over: the
+/// content/check stamps, the usage figures, and a label the
+/// download supplied for a profile that still has none.
+Profile? mergeUpdatedProfile({
+  required Profile? latest,
+  required Profile updated,
+}) {
+  if (latest == null) return null;
+  return latest.copyWith(
+    label: latest.label ?? updated.label,
+    lastUpdateDate: updated.lastUpdateDate,
+    lastCheckedDate: updated.lastCheckedDate,
+    subscriptionInfo: updated.subscriptionInfo,
+    isUpdating: false,
+  );
+}
+
+/// How long automatic update waits after [failures]
+/// consecutive failures: five minutes doubling to a six-hour
+/// ceiling, so a dead subscription is not retried every
+/// scheduler tick forever.
+Duration autoUpdateBackoffDelay(int failures) {
+  if (failures <= 0) return Duration.zero;
+  final minutes = 5 << (failures - 1).clamp(0, 7);
+  return Duration(minutes: minutes > 360 ? 360 : minutes);
+}
+
 extension ProfileExtension on Profile {
   ProfileType get type => bundle != null
       ? ProfileType.bundle
@@ -338,8 +395,18 @@ extension ProfileExtension on Profile {
   bool get hasConverterSources =>
       converterItems != null && converterItems!.trim().isNotEmpty;
 
-  bool get realAutoUpdate =>
-      (url.isEmpty && !hasConverterSources) ? false : autoUpdate;
+  /// The one refresh-eligibility rule every surface reads:
+  /// automatic update, update-all, the single card, the
+  /// broadcast action, bundle members and the home widget.
+  /// A converter profile has no URL (its type reads as file)
+  /// but re-runs its stored sources, and a bundle refreshes
+  /// through its members; only a plain local file cannot
+  /// refresh. Gating on `type == ProfileType.url` anywhere
+  /// silently excludes converter subscriptions.
+  bool get canRefresh =>
+      bundle != null || url.isNotEmpty || hasConverterSources;
+
+  bool get realAutoUpdate => canRefresh ? autoUpdate : false;
 
   bool get isManaged => bundle != null || managed;
 
@@ -391,11 +458,11 @@ extension ProfileExtension on Profile {
 
   List<MapEntry<String, SubscriptionInfo>> get subscriptionUsages {
     final info = subscriptionInfo;
-    if (info != null && info.hasUsage) return [MapEntry(label ?? id, info)];
+    if (info != null && info.hasInfo) return [MapEntry(label ?? id, info)];
     final seen = <SubscriptionInfo>{};
     return [
       for (final entry in providerSubscriptions.entries)
-        if (entry.value.hasUsage && seen.add(entry.value)) entry,
+        if (entry.value.hasInfo && seen.add(entry.value)) entry,
     ];
   }
 
@@ -684,15 +751,23 @@ extension ProfileExtension on Profile {
         used: converterUsed,
         expire: converterExpire,
       );
+      if (result.failedSourceCount > 0) {
+        commonPrint.warn(
+          'Converter refresh: ${result.failedSourceCount} source(s) '
+          'could not be fetched; the profile holds the rest',
+        );
+      }
       final usage = result.usage;
       final withInfo = copyWith(
+        // No usage reported this run keeps the last known
+        // figures instead of blanking the card.
         subscriptionInfo: usage == null
-            ? const SubscriptionInfo()
+            ? subscriptionInfo
             : SubscriptionInfo(
                 upload: usage.upload,
                 download: usage.download,
                 total: usage.total,
-                expire: usage.expire,
+                expire: SubscriptionInfo.normalizeExpireSeconds(usage.expire),
               ),
       );
       return withInfo.saveFileWithString(result.yaml, isCheck: true);
@@ -709,7 +784,9 @@ extension ProfileExtension on Profile {
       final userinfo = headers?['subscription-userinfo']?.firstOrNull;
       final profile = copyWith(
         label: label ?? utils.getFileNameForDisposition(disposition) ?? id,
-        subscriptionInfo: SubscriptionInfo.formHString(userinfo),
+        subscriptionInfo: userinfo == null
+            ? subscriptionInfo
+            : SubscriptionInfo.formHString(userinfo),
       );
       final encodings = headers?['content-encoding'] ?? const <String>[];
       final previousContent = await _existingContent();

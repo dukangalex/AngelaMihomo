@@ -29,7 +29,7 @@ import 'package:material_ui/material_ui.dart';
 Future<void> _updateProfile(Profile profile) async {
   final appController = globalState.appController;
   try {
-    appController.setProfile(profile.copyWith(isUpdating: true));
+    appController.setProfileUpdating(profile.id, true);
     final changed = await appController.updateProfile(
       profile,
       applyUnchanged: false,
@@ -45,7 +45,7 @@ Future<void> _updateProfile(Profile profile) async {
       );
     }
   } on Object catch (e) {
-    appController.setProfile(profile.copyWith(isUpdating: false));
+    appController.setProfileUpdating(profile.id, false);
     globalState.showMessage(
       title: appLocalizations.tip,
       message: TextSpan(
@@ -85,8 +85,8 @@ Future<void> refreshProfileSubscription(
   if (profile.providerSubscriptions.isNotEmpty) {
     await updateExternalProviders(ref, context, type: 'Proxy');
   }
-  if (profile.type != ProfileType.url || !context.mounted) return;
-  await _updateProfile(ref.read(currentProfileProvider) ?? profile);
+  if (!profile.canRefresh || !context.mounted) return;
+  await _updateProfile(profile);
 }
 
 void showGroupProxySheet(BuildContext context, String groupName) {

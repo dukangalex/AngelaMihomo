@@ -288,13 +288,22 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
     // behind each other, without launching the whole list at
     // once into the core's serialized config validation.
     await runBoundedParallel(profiles, profileSyncConcurrency, (profile) async {
-      if (profile.type != ProfileType.url) {
+      if (!profile.canRefresh) {
         skipped++;
         return;
       }
-      globalState.appController.setProfile(profile.copyWith(isUpdating: true));
+      globalState.appController.setProfileUpdating(profile.id, true);
       try {
-        final result = await globalState.appController.updateProfile(profile);
+        final bool? result;
+        if (profile.bundle != null) {
+          await globalState.appController.generateBundle(
+            profile.id,
+            refresh: true,
+          );
+          result = true;
+        } else {
+          result = await globalState.appController.updateProfile(profile);
+        }
         if (result == null) {
           skipped++;
         } else if (result) {
@@ -306,9 +315,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
         messages.add(
           '${profileUpdateFailureNotice(profile.label ?? profile.id, e, automatic: false)}\n',
         );
-        globalState.appController.setProfile(
-          profile.copyWith(isUpdating: false),
-        );
+        globalState.appController.setProfileUpdating(profile.id, false);
       }
     });
     if (messages.isNotEmpty) {
@@ -738,7 +745,7 @@ class _ProfileItemState extends State<ProfileItem> {
 
   Future updateProfile() async {
     final appController = globalState.appController;
-    if (profile.type == ProfileType.file) return;
+    if (!profile.canRefresh) return;
     if (profile.type == ProfileType.bundle) {
       // Batch B: bundle sync success gets the same morph +
       // toast as a URL profile. safeRun<void> returns null on
@@ -760,7 +767,7 @@ class _ProfileItemState extends State<ProfileItem> {
       return;
     }
     try {
-      appController.setProfile(profile.copyWith(isUpdating: true));
+      appController.setProfileUpdating(profile.id, true);
       final changed = await appController.updateProfile(profile);
       if (changed != null) _showSyncResult(SyncActionState.success);
       if (changed != null) {
@@ -775,7 +782,7 @@ class _ProfileItemState extends State<ProfileItem> {
       }
     } on Object catch (e) {
       _showSyncResult(SyncActionState.failure);
-      appController.setProfile(profile.copyWith(isUpdating: false));
+      appController.setProfileUpdating(profile.id, false);
       globalState.showMessage(
         title: appLocalizations.tip,
         message: TextSpan(
@@ -840,11 +847,11 @@ class _ProfileItemState extends State<ProfileItem> {
     // readout rows; repeating it in the title row is the duplicate
     // the user flagged (2026-12-13). Keep exactly one clear expiry
     // there; other layouts keep the title subtitle.
-    final subtitleText = !showExpirySubtitle && profile.type != ProfileType.file
+    final subtitleText = !showExpirySubtitle && profile.canRefresh
         ? null
         : usages.length > 1
         ? profile.usageExpireText(usage)
-        : profile.type == ProfileType.file
+        : !profile.canRefresh
         ? appLocalizations.localFile
         : (usages.firstOrNull?.value ?? profile.subscriptionInfo)?.expireDesc;
     // T57 carryback (T141): an expire date within seven days (or one
@@ -1417,7 +1424,7 @@ class _ProfileItemState extends State<ProfileItem> {
     String bottomText;
     if (hasUsageBar) {
       bottomText = '${_getTrafficText(subscriptionInfo)} · $updateTimeText';
-    } else if (profile.type == ProfileType.url) {
+    } else if (profile.canRefresh) {
       final trafficText = subscriptionInfo != null
           ? _getTrafficText(subscriptionInfo)
           : 'Unlimited';
@@ -1603,7 +1610,7 @@ class _ProfileItemState extends State<ProfileItem> {
           _handleShowEditExtendPage(context);
         },
       ),
-      if (profile.type != ProfileType.file) ...[
+      if (profile.canRefresh) ...[
         PopupMenuItemData(
           icon: Icons.sync_alt_sharp,
           label: appLocalizations.sync,
@@ -1901,7 +1908,7 @@ class _ProfileItemState extends State<ProfileItem> {
           const SizedBox(height: 14),
           Row(
             children: [
-              if (profile.type != ProfileType.file) ...[
+              if (profile.canRefresh) ...[
                 Expanded(
                   child: FilledButton.icon(
                     onPressed: profile.isUpdating ? null : updateProfile,
@@ -1984,8 +1991,7 @@ class _ProfileItemState extends State<ProfileItem> {
       if (bundle != null)
         '${appLocalizations.bundleSummary(bundle.members.length)} · ${appLocalizations.bundleProxies(bundle.report.proxies)}',
       if (mergedInto != null) appLocalizations.merged,
-      if (bundle == null && profile.type == ProfileType.file)
-        appLocalizations.localFile,
+      if (bundle == null && !profile.canRefresh) appLocalizations.localFile,
     ].join(' · ');
     final name = profile.label ?? profile.id;
     final nameStyle = context.textTheme.titleSmall?.copyWith(

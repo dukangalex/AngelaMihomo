@@ -119,6 +119,14 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
                       style: context.textTheme.bodyMedium,
                     ),
                   ],
+                  if (result.failedSourceCount > 0) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      '${l10n.converterErrFetchFailed} '
+                      '(${result.failedSourceCount})',
+                      style: context.textTheme.bodyMedium,
+                    ),
+                  ],
                   const SizedBox(height: 8),
                   Text(
                     '${l10n.converterPreviewGroupsLabel}: '

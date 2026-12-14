@@ -126,12 +126,19 @@ class ConverterResult {
   /// config over them (batch B snell guard). Counted, never
   /// silent: the hub preview shows the number when non-zero.
   final int droppedNodeCount;
+
+  /// Sources that could not be fetched at all while others
+  /// succeeded. The result is usable but incomplete, and
+  /// that must be said out loud instead of presenting a
+  /// partial conversion as the whole subscription.
+  final int failedSourceCount;
   const ConverterResult(
     this.yaml,
     this.usage, {
     this.nodeCount = 0,
     this.groupNames = const [],
     this.droppedNodeCount = 0,
+    this.failedSourceCount = 0,
   });
 }
 
@@ -147,11 +154,14 @@ Map<String, int>? _parseUserinfo(String? h) {
   if (h == null) return null;
   final out = {'upload': 0, 'download': 0, 'total': 0, 'expire': 0};
   var any = false;
-  final re = RegExp(r'^\s*(upload|download|total|expire)\s*=\s*(\d+)\s*$');
+  final re = RegExp(
+    r'^\s*(upload|download|total|expire)\s*=\s*(\d+)\s*$',
+    caseSensitive: false,
+  );
   for (final part in h.split(';')) {
     final m = re.firstMatch(part);
     if (m != null) {
-      out[m.group(1)!] = int.tryParse(m.group(2)!) ?? 0;
+      out[m.group(1)!.toLowerCase()] = int.tryParse(m.group(2)!) ?? 0;
       any = true;
     }
   }
@@ -164,7 +174,10 @@ void _uiAccumulate(_UiSink sink, String? h) {
   sink.upload += ui['upload']!;
   sink.download += ui['download']!;
   sink.total += ui['total']!;
-  final expire = ui['expire']!;
+  var expire = ui['expire']!;
+  while (expire > 4102444800) {
+    expire ~/= 1000;
+  }
   if (expire != 0 && (sink.expire == 0 || expire < sink.expire)) {
     sink.expire = expire;
   }
@@ -215,7 +228,15 @@ double _parseFloat(String s) {
 int cleanExpire(String? raw) {
   final s = (raw ?? '').trim();
   if (s.isEmpty) return 0;
-  if (RegExp(r'^\d{9,10}$').hasMatch(s)) return int.parse(s);
+  if (RegExp(r'^\d{9,13}$').hasMatch(s)) {
+    // Epoch seconds, or milliseconds from providers that
+    // stamp expire that way; stored values are seconds.
+    var value = int.parse(s);
+    while (value > 4102444800) {
+      value ~/= 1000;
+    }
+    return value;
+  }
   final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(s);
   if (m == null) return 0;
   final t =
@@ -450,6 +471,7 @@ class LocalConverter {
   // opened", not the reference's bare "no usable nodes".
   int _fetchAttempts = 0;
   int _fetchFailures = 0;
+  int _failedSourceCount = 0;
 
   // Set when any classified content parsed as a structured
   // document (JSON or YAML, map or list) even if it yielded
@@ -617,7 +639,15 @@ class LocalConverter {
         found = await _classifyText(item, 0);
       } else if (item.startsWith('http://') || item.startsWith('https://')) {
         final pn = parseUri(item);
-        found = pn != null ? [pn] : await _nodesFromUrl(item, 0, sink);
+        if (pn != null) {
+          found = [pn];
+        } else {
+          final failuresBefore = _fetchFailures;
+          found = await _nodesFromUrl(item, 0, sink);
+          if (found.isEmpty && _fetchFailures > failuresBefore) {
+            _failedSourceCount++;
+          }
+        }
       } else {
         final n = parseUri(item);
         if (n != null) {
@@ -679,6 +709,7 @@ class LocalConverter {
     final sink = _UiSink();
     _fetchAttempts = 0;
     _fetchFailures = 0;
+    _failedSourceCount = 0;
     _sawStructuredDoc = false;
     _droppedNodeCount = 0;
     final nodes = await _gather(items, sink);
@@ -693,6 +724,7 @@ class LocalConverter {
       fetchFailures: _fetchFailures,
       sawStructuredDoc: _sawStructuredDoc,
       droppedNodeCount: _droppedNodeCount,
+      failedSourceCount: _failedSourceCount,
     );
   }
 
@@ -732,6 +764,7 @@ class ConverterGathered {
   final int fetchFailures;
   final bool sawStructuredDoc;
   final int droppedNodeCount;
+  final int failedSourceCount;
   const ConverterGathered({
     required this.nodes,
     required this.usageUpload,
@@ -743,6 +776,7 @@ class ConverterGathered {
     required this.fetchFailures,
     required this.sawStructuredDoc,
     this.droppedNodeCount = 0,
+    this.failedSourceCount = 0,
   });
 }
 
@@ -951,5 +985,6 @@ ConverterResult buildFromGathered(
     nodeCount: proxies.length,
     groupNames: [for (final g in groups) jsStr(g['name'])],
     droppedNodeCount: gathered.droppedNodeCount,
+    failedSourceCount: gathered.failedSourceCount,
   );
 }

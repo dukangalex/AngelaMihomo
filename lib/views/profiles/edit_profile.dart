@@ -425,6 +425,11 @@ class EditProfileViewState extends State<EditProfileView> {
             },
           ),
         ),
+      ],
+      // Converter subscriptions have no URL field, but they
+      // refresh from their stored sources, so the auto-update
+      // switch belongs to every refreshable profile.
+      if (widget.profile.canRefresh || widget.isNew) ...[
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: CommonCard(
