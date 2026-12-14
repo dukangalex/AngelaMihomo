@@ -384,8 +384,12 @@ class ApplicationState extends ConsumerState<Application>
   }
 
   void _autoUpdateProfilesTask() {
+    // Tick often, download only when due: each profile carries
+    // its own auto-update interval (often an hour), and a
+    // daily tick silently stretched every interval to a day.
+    // The due check itself is a timestamp comparison.
     _autoUpdateProfilesTaskTimer = Timer.periodic(
-      const Duration(hours: 24),
+      const Duration(minutes: 15),
       (_) => unawaited(globalState.appController.autoUpdateProfiles()),
     );
   }

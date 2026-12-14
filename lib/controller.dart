@@ -34,8 +34,12 @@ import 'common/archive.dart'
     show
         BackupPasswordException,
         decodeBackupArchive,
+        isSafeProfileId,
         readBackupFile,
-        restoreBackupFiles;
+        restoreBackupFiles,
+        validateBackupProfilePath,
+        withPrivateTempDir;
+import 'common/backup_recovery.dart' show withBackupRecovery;
 import 'common/common.dart';
 import 'common/dav_client.dart';
 import 'common/release_updates.dart';
@@ -975,17 +979,34 @@ class AppController {
     }
     _updatingProfileIds.add(profile.id);
     try {
+      // Update the profile as it stands now, not the caller's
+      // snapshot: an edit made since the snapshot (new URL,
+      // new converter sources) is what must be fetched, and a
+      // profile deleted since must not come back.
+      final current = _ref.read(profilesProvider).getProfile(profile.id);
+      if (current == null) return null;
       final modified = applyUnchanged
           ? null
-          : await profile.profileLastModified;
-      final newProfile = await profile.update(validate: validate);
+          : await current.profileLastModified;
+      final newProfile = await current.update(validate: validate);
       // The stored file is re-encrypted on every write, so its
       // bytes always differ; the updated stamp is the honest
       // changed signal (it moves only on a plaintext change).
-      final changed = newProfile.lastUpdateDate != profile.lastUpdateDate;
-      _ref
-          .read(profilesProvider.notifier)
-          .setProfile(newProfile.copyWith(isUpdating: false));
+      final changed = newProfile.lastUpdateDate != current.lastUpdateDate;
+      final merged = mergeUpdatedProfile(
+        latest: _ref.read(profilesProvider).getProfile(profile.id),
+        updated: newProfile,
+      );
+      if (merged == null) {
+        // Deleted while downloading: drop the file the update
+        // just wrote instead of resurrecting the profile.
+        try {
+          final orphan = File(await appPath.getProfilePath(profile.id));
+          if (await orphan.exists()) await orphan.delete();
+        } catch (_) {}
+        return null;
+      }
+      _ref.read(profilesProvider.notifier).setProfile(merged);
       if (profile.id != _ref.read(currentProfileIdProvider)) return changed;
       if (modified != null && modified == await profile.profileLastModified) {
         return changed;
@@ -1021,6 +1042,18 @@ class AppController {
 
   void setProfile(Profile profile) {
     _ref.read(profilesProvider.notifier).setProfile(profile);
+  }
+
+  /// Flip the updating flag on the profile as it stands now.
+  /// Writing a captured snapshot back for this would roll back
+  /// edits made meanwhile and resurrect a deleted profile.
+  void setProfileUpdating(String id, bool isUpdating) {
+    _ref
+        .read(profilesProvider.notifier)
+        .updateProfile(
+          id,
+          (profile) => profile.copyWith(isUpdating: isUpdating),
+        );
   }
 
   void setProfileAndAutoApply(Profile profile) {
@@ -1059,7 +1092,7 @@ class AppController {
       final profile = _ref.read(profilesProvider).getProfile(id);
       if (profile == null || profile.bundle == null) return;
       if (refresh) _refreshingBundleIds.add(id);
-      setProfile(profile.copyWith(isUpdating: true));
+      setProfileUpdating(id, true);
       try {
         final file = File(await appPath.getProfilePath(id));
         final modified = await file.exists()
@@ -1354,7 +1387,8 @@ class AppController {
       final targets = <(BundleMember, Profile)>[
         for (final member in members)
           if (_ref.read(profilesProvider).getProfile(member.id)
-              case final target? when target.type == ProfileType.url)
+              case final target?
+              when target.canRefresh && target.bundle == null)
             (member, target),
       ];
       await runBoundedParallel(targets, profileSyncConcurrency, (entry) async {
@@ -2127,10 +2161,32 @@ class AppController {
         WidgetsBinding.instance.platformDispatcher.platformBrightness;
   }
 
+  /// Consecutive automatic-update failures per profile and
+  /// when the next attempt is allowed (see
+  /// [autoUpdateBackoffDelay]).
+  final Map<String, ({int failures, DateTime nextAttempt})>
+  _autoUpdateBackoff = {};
+
+  void _recordAutoUpdateOutcome(String id, {required bool success}) {
+    if (success) {
+      _autoUpdateBackoff.remove(id);
+      return;
+    }
+    final failures = (_autoUpdateBackoff[id]?.failures ?? 0) + 1;
+    _autoUpdateBackoff[id] = (
+      failures: failures,
+      nextAttempt: DateTime.now().add(autoUpdateBackoffDelay(failures)),
+    );
+  }
+
   bool _isProfileUpdateNeeded(Profile profile) {
     if (!profile.autoUpdate) return false;
-    if (profile.type != ProfileType.url) return false;
+    if (!profile.canRefresh) return false;
     if (profile.isUpdating) return false;
+    final backoff = _autoUpdateBackoff[profile.id];
+    if (backoff != null && DateTime.now().isBefore(backoff.nextAttempt)) {
+      return false;
+    }
     // T647 m7: schedule from the last successful check, not the
     // last content change — otherwise an unchanged subscription
     // would be due again immediately after every check.
@@ -2149,8 +2205,14 @@ class AppController {
     ];
     await runBoundedParallel(due, profileSyncConcurrency, (profile) async {
       try {
-        await updateProfile(profile, validate: false, applyUnchanged: false);
+        if (profile.bundle != null) {
+          await generateBundle(profile.id, refresh: true);
+        } else {
+          await updateProfile(profile, validate: false, applyUnchanged: false);
+        }
+        _recordAutoUpdateOutcome(profile.id, success: true);
       } catch (e) {
+        _recordAutoUpdateOutcome(profile.id, success: false);
         commonPrint.error(
           '[AutoUpdate] Failed to update ${profile.label ?? profile.id}: ${e.formatErrorLog}',
         );
@@ -2197,8 +2259,7 @@ class AppController {
     var skipped = 0;
     final targets = <Profile>[];
     for (final profile in _ref.read(profilesProvider)) {
-      if (profile.type != ProfileType.url ||
-          _updatingProfileIds.contains(profile.id)) {
+      if (!profile.canRefresh || _updatingProfileIds.contains(profile.id)) {
         skipped++;
         continue;
       }
@@ -2206,7 +2267,13 @@ class AppController {
     }
     await runBoundedParallel(targets, profileSyncConcurrency, (profile) async {
       try {
-        final changed = await updateProfile(profile);
+        final bool? changed;
+        if (profile.bundle != null) {
+          await generateBundle(profile.id, refresh: true);
+          changed = true;
+        } else {
+          changed = await updateProfile(profile);
+        }
         if (changed == null) {
           skipped++;
         } else if (changed) {
@@ -2248,9 +2315,19 @@ class AppController {
         profile,
       ) async {
         try {
-          await updateProfile(profile, validate: false, applyUnchanged: false);
+          if (profile.bundle != null) {
+            await generateBundle(profile.id, refresh: true);
+          } else {
+            await updateProfile(
+              profile,
+              validate: false,
+              applyUnchanged: false,
+            );
+          }
           updated = true;
+          _recordAutoUpdateOutcome(profile.id, success: true);
         } catch (e) {
+          _recordAutoUpdateOutcome(profile.id, success: false);
           commonPrint.error(
             '[MissedUpdate] Failed to update ${profile.label ?? profile.id}: ${e.formatErrorLog}',
           );
@@ -2481,11 +2558,15 @@ class AppController {
   Future<void> updateProfiles() async {
     final targets = [
       for (final profile in _ref.read(profilesProvider))
-        if (profile.type == ProfileType.url) profile,
+        if (profile.canRefresh) profile,
     ];
     await runBoundedParallel(targets, profileSyncConcurrency, (profile) async {
       try {
-        await updateProfile(profile);
+        if (profile.bundle != null) {
+          await generateBundle(profile.id, refresh: true);
+        } else {
+          await updateProfile(profile);
+        }
       } catch (e) {
         commonPrint.error(
           '[UpdateProfiles] Failed to update ${profile.label ?? profile.id}: ${e.formatErrorLog}',
@@ -2494,9 +2575,16 @@ class AppController {
     });
   }
 
-  Future<void> savePreferences() async {
+  /// Persist the config now. Returns whether it actually
+  /// landed; callers that must not proceed on a failed save
+  /// (backup restore) check this instead of assuming.
+  Future<bool> savePreferences() async {
     debouncer.cancel(FunctionTag.savePreferences);
-    await preferences.saveConfig(globalState.config);
+    final saved = await preferences.saveConfig(globalState.config);
+    if (!saved) {
+      commonPrint.warn('Config save failed; on-disk config is unchanged');
+    }
+    return saved;
   }
 
   /// T647 C7: optimistic selection writes awaiting core
@@ -3524,6 +3612,17 @@ class AppController {
   }
 
   Future<void> addProfileFormURL(String url, {String? ageSecretKey}) async {
+    final duplicate = _ref
+        .read(profilesProvider)
+        .where((profile) => profile.url.trim() == url.trim())
+        .firstOrNull;
+    if (duplicate != null) {
+      globalState.showNotifier(
+        appLocalizations.existsTip(duplicate.label ?? duplicate.id),
+      );
+      toProfiles();
+      return;
+    }
     _ref.read(loadingProvider.notifier).value = true;
     try {
       final profile = await Profile.normal(
@@ -3975,118 +4074,146 @@ class AppController {
       }
     }
 
-    return Isolate.run<List<int>>(() async {
-      // Use ZipFileEncoder like FLClash - more reliable than ZipEncoder + Archive
-      final tempDir = Directory.systemTemp;
-      final tempZipPath = join(
-        tempDir.path,
-        'angelamihomo_backup_${DateTime.now().millisecondsSinceEpoch}.zip',
-      );
-      final encoder = ZipFileEncoder(
-        password: password.isEmpty ? null : password,
-      );
-      encoder.create(tempZipPath);
+    // Plaintext staging (decrypted profiles, config with
+    // credentials) lives in the app's private temp area
+    // under a random directory that is always removed,
+    // never in the shared system temp under a predictable
+    // timestamp name.
+    final tempBasePath = await appPath.tempPath;
+    return Isolate.run<List<int>>(
+      () => withPrivateTempDir(tempBasePath, (tempDir) async {
+        // Use ZipFileEncoder like FLClash - more reliable than
+        // ZipEncoder + Archive.
+        final tempZipPath = join(tempDir.path, 'backup.zip');
+        final encoder = ZipFileEncoder(
+          password: password.isEmpty ? null : password,
+        );
+        encoder.create(tempZipPath);
+        var encoderClosed = false;
+        try {
+          var stagingIndex = 0;
+          Future<void> addStaged(String entryName, List<int> bytes) async {
+            final staged = File(
+              join(tempDir.path, 'staged-${stagingIndex++}.tmp'),
+            );
+            await staged.writeAsBytes(bytes, flush: true);
+            await encoder.addFile(staged, entryName);
+          }
 
-      // Add marker file
-      final markerData = json.encode({
-        'app': 'AngelaMihomo',
-        'version': '2.0',
-        'timestamp': DateTime.now().millisecondsSinceEpoch,
-      });
-      final markerBytes = utf8.encode(markerData);
-      final tempMarkerFile = File(
-        join(
-          tempDir.path,
-          'angelamihomo_marker_${DateTime.now().millisecondsSinceEpoch}.tmp',
-        ),
-      );
-      await tempMarkerFile.writeAsBytes(markerBytes);
-      await encoder.addFile(tempMarkerFile, '.angelamihomo_marker');
-      await tempMarkerFile.delete();
-
-      // Add config file
-      final configStr = json.encode(configJson);
-      final tempConfigFile = File(
-        join(
-          tempDir.path,
-          'angelamihomo_config_${DateTime.now().millisecondsSinceEpoch}.tmp',
-        ),
-      );
-      await tempConfigFile.writeAsString(configStr);
-      await encoder.addFile(tempConfigFile, 'config.json');
-      await tempConfigFile.delete();
-
-      // Add profiles (valid subscriptions only, decrypted above)
-      final profilesDir = Directory(profilesPath);
-      if (await profilesDir.exists()) {
-        for (final (relativePath, content) in profileEntries) {
-          final tempProfileFile = File(
-            join(
-              tempDir.path,
-              'angelamihomo_profile_${DateTime.now().microsecondsSinceEpoch}.tmp',
+          await addStaged(
+            '.angelamihomo_marker',
+            utf8.encode(
+              json.encode({
+                'app': 'AngelaMihomo',
+                'version': '2.0',
+                'timestamp': DateTime.now().millisecondsSinceEpoch,
+              }),
             ),
           );
-          await tempProfileFile.writeAsString(content);
-          await encoder.addFile(tempProfileFile, relativePath);
-          await tempProfileFile.delete();
-        }
+          await addStaged('config.json', utf8.encode(json.encode(configJson)));
 
-        // Add every profile's Providers, not only the current
-        // one: other profiles' provider caches are part of
-        // their restored state too.
-        for (final profileId in validProfileIds) {
-          final providersDir = Directory(
-            join(profilesPath, 'providers', profileId),
-          );
+          // Profiles (valid subscriptions only, decrypted above)
+          final profilesDir = Directory(profilesPath);
+          if (await profilesDir.exists()) {
+            for (final (relativePath, content) in profileEntries) {
+              await addStaged(relativePath, utf8.encode(content));
+            }
 
-          if (await providersDir.exists()) {
-            final providerFiles = await providersDir
-                .list(recursive: true)
-                .toList();
-
-            for (final providerFile in providerFiles) {
-              if (providerFile is File) {
-                final relativePath = relative(
-                  providerFile.path,
-                  from: homeDirPath,
-                ).replaceAll('\\', '/');
-                await encoder.addFile(providerFile, relativePath);
+            // Add every profile's Providers, not only the
+            // current one: other profiles' provider caches
+            // are part of their restored state too.
+            for (final profileId in validProfileIds) {
+              final providersDir = Directory(
+                join(profilesPath, 'providers', profileId),
+              );
+              if (await providersDir.exists()) {
+                final providerFiles = await providersDir
+                    .list(recursive: true)
+                    .toList();
+                for (final providerFile in providerFiles) {
+                  if (providerFile is File) {
+                    final relativePath = relative(
+                      providerFile.path,
+                      from: homeDirPath,
+                    ).replaceAll('\\', '/');
+                    await encoder.addFile(providerFile, relativePath);
+                  }
+                }
               }
             }
           }
+          encoder.close();
+          encoderClosed = true;
+          return await File(tempZipPath).readAsBytes();
+        } finally {
+          if (!encoderClosed) {
+            try {
+              encoder.close();
+            } catch (_) {}
+          }
         }
-      }
-
-      encoder.close();
-
-      // Read the zip file and return bytes
-      final zipFile = File(tempZipPath);
-      final bytes = await zipFile.readAsBytes();
-      await zipFile.delete();
-      return bytes;
-    });
+      }),
+    );
   }
 
   Future<String> _webDAVBackupFingerprint(DAV dav) async {
-    final profiles = _ref.read(profilesProvider);
+    // Cover everything the archive carries, not just profile
+    // metadata/files: settings, scripts (content inlined the
+    // same way backupData inlines it), nodes, provider caches
+    // and the backup password itself (rotating it must
+    // re-upload under the new password). Only the hash is
+    // stored, so hashing the password here leaks nothing.
     final profilesPath = await appPath.profilesPath;
+    final scripts = await Future.wait(
+      globalState.config.scriptProps.scripts.map(
+        (script) async => script.copyWith(content: await script.readContent()),
+      ),
+    );
+    final config = globalState.config.copyWith(
+      profiles: [
+        for (final profile in globalState.config.profiles)
+          profile.backupView.copyWith(lastUpdateDate: null),
+      ],
+      scriptProps: globalState.config.scriptProps.copyWith(scripts: scripts),
+    );
     final meta = json.encode([
       dav.uri,
       dav.fileName,
-      ...profiles.map(
-        (profile) => profile.backupView.copyWith(lastUpdateDate: null),
-      ),
+      sha256
+          .convert(
+            utf8.encode(
+              _ref.read(
+                appSettingProvider.select((state) => state.backupPassword),
+              ),
+            ),
+          )
+          .toString(),
+      config,
     ]);
-    final ids = profiles.map((profile) => profile.id).toList();
+    final ids = config.profiles.map((profile) => profile.id).toList();
     return Isolate.run(() {
       final builder = BytesBuilder(copy: false)..add(utf8.encode(meta));
-      for (final id in ids) {
-        final file = File(join(profilesPath, '$id.yaml'));
-        if (!file.existsSync()) continue;
+      void addFile(String label, File file) {
+        if (!file.existsSync()) return;
         final bytes = file.readAsBytesSync();
         builder
-          ..add(utf8.encode('\n$id:${bytes.length}\n'))
+          ..add(utf8.encode('\n$label:${bytes.length}\n'))
           ..add(bytes);
+      }
+
+      for (final id in ids) {
+        addFile(id, File(join(profilesPath, '$id.yaml')));
+        final providersDir = Directory(join(profilesPath, 'providers', id));
+        if (!providersDir.existsSync()) continue;
+        final files =
+            providersDir
+                .listSync(recursive: true, followLinks: false)
+                .whereType<File>()
+                .toList()
+              ..sort((a, b) => a.path.compareTo(b.path));
+        for (final file in files) {
+          addFile(relative(file.path, from: profilesPath), file);
+        }
       }
       return sha256.convert(builder.takeBytes()).toString();
     });
@@ -4313,7 +4440,14 @@ class AppController {
     );
   }
 
-  /// Unified recovery entry: check marker and dispatch to recovery logic
+  /// Unified recovery entry: validate, then restore inside
+  /// the backup-recovery transaction. The journal snapshots
+  /// profiles/, scripts/, config.json and the preference
+  /// mirror before anything changes; a failure anywhere in
+  /// the import (including the final config save) keeps the
+  /// journal so the next start rolls the files back, and the
+  /// in-memory providers are rolled back here so the running
+  /// app keeps serving the previous state meanwhile.
   Future<List<Profile>?> _recoveryFromArchive(
     Archive archive,
     RecoveryOption recoveryOption,
@@ -4331,14 +4465,87 @@ class AppController {
           file.name == '.angelamihomo_marker' || file.name == '.bettbox_marker',
     );
 
-    if (hasCurrentMarker) {
-      // Current backup format
-      await _recoveryCurrentBackup(archive, recoveryOption, homeDirPath);
-      return null;
-    } else {
-      // Legacy backup
-      return _recoveryLegacyBackup(archive, recoveryOption, homeDirPath);
+    // Pre-validate before opening the transaction: a plainly
+    // invalid archive must fail here, not leave a pending
+    // journal that forces a restart to clear.
+    final configFile = archive.files
+        .where((item) => item.name == 'config.json')
+        .firstOrNull;
+    if (configFile == null) throw 'invalid backup file';
+    final configContent = readBackupFile(configFile);
+    if (configContent.isEmpty) {
+      throw 'Config file is empty or corrupted';
     }
+    final decoded = await _decodeBackupConfig(configContent);
+    for (final profile in decoded.config.profiles) {
+      if (!isSafeProfileId(profile.id)) {
+        throw FormatException('Invalid profile id in backup: ${profile.id}');
+      }
+    }
+    for (final file in archive.files) {
+      if (file.name == 'config.json' ||
+          file.name == '.angelamihomo_marker' ||
+          file.name == '.bettbox_marker' ||
+          file.name.endsWith('.sqlite')) {
+        continue;
+      }
+      if (!file.isFile) continue;
+      // Profile YAML at the archive root (legacy layout) is
+      // matched by id in _restoreArchiveProfiles; anything
+      // under profiles/ must stay inside that tree.
+      final normalized = file.name.replaceAll('\\', '/');
+      if (normalized.startsWith('profiles/')) {
+        validateBackupProfilePath(file.name);
+      }
+    }
+
+    final prefs = await preferences.sharedPreferencesCompleter.future;
+    final previousConfig = globalState.config;
+    List<Profile>? result;
+    try {
+      await withBackupRecovery(
+        homePath: homeDirPath,
+        configMirror: prefs?.getString(configKey),
+        importBackup: () async {
+          if (hasCurrentMarker) {
+            await _recoveryCurrentBackup(
+              archive,
+              recoveryOption,
+              homeDirPath,
+              decoded,
+            );
+          } else {
+            result = await _recoveryLegacyBackup(
+              archive,
+              recoveryOption,
+              homeDirPath,
+              decoded.config,
+              configFile,
+            );
+          }
+        },
+      );
+    } catch (error) {
+      // Roll the in-memory state back to match the files the
+      // journal will restore on the next start. Profiles and
+      // nodes are reset wholesale first so a merge-strategy
+      // restore cannot leave restored-only entries behind.
+      try {
+        _ref.read(profilesProvider.notifier).value = previousConfig.profiles;
+        _ref.read(nodesProvider.notifier).value = previousConfig.nodes;
+        await _recovery(previousConfig, RecoveryOption.all);
+      } catch (rollbackError) {
+        commonPrint.error(
+          'In-memory rollback after failed restore also failed: '
+          '$rollbackError',
+        );
+      }
+      rethrow;
+    }
+    if (globalState.isStart) {
+      await applyProfile(silence: true);
+    }
+    return result;
   }
 
   /// Decode a backup's config.json, decrypting every ENC2~ field
@@ -4389,6 +4596,7 @@ class AppController {
     Archive archive,
     RecoveryOption recoveryOption,
     String homeDirPath,
+    ({Config config, bool davCredentialsLost, bool davLegacyObscured}) decoded,
   ) async {
     // Provider caches can be JSON too; only the root config is metadata.
     final configs = archive.files
@@ -4401,19 +4609,7 @@ class AppController {
           item.name != '.bettbox_marker',
     );
 
-    // Find config.json
-    final configIndex = configs.indexWhere(
-      (config) => config.name == 'config.json',
-    );
-    if (configIndex == -1) throw 'invalid backup file';
-
-    // Parse config
-    final configFile = configs[configIndex];
-    final configContent = readBackupFile(configFile);
-    if (configContent.isEmpty) {
-      throw 'Config file is empty or corrupted';
-    }
-    final decoded = await _decodeBackupConfig(configContent);
+    if (configs.isEmpty) throw 'invalid backup file';
     var tempConfig = decoded.config;
     final davCredentialsLost = decoded.davCredentialsLost;
     final davLegacyObscured = decoded.davLegacyObscured;
@@ -4447,8 +4643,13 @@ class AppController {
       );
     }
 
-    _recovery(tempConfig, recoveryOption);
-    await savePreferences();
+    await _recovery(tempConfig, recoveryOption);
+    if (!await savePreferences()) {
+      throw StateError(
+        'Config save failed; restart the app to recover the '
+        'previous state',
+      );
+    }
     if (davCredentialsLost) {
       // The backup's DAV section was encrypted with another install's
       // key (T168): say so plainly instead of storing ciphertext or
@@ -4460,9 +4661,6 @@ class AppController {
       // file were effectively plaintext, so the user treats any
       // surviving copies of the file accordingly.
       globalState.showNotifier(appLocalizations.legacyBackupCredentialsWarning);
-    }
-    if (globalState.isStart) {
-      await applyProfile(silence: true);
     }
   }
 
@@ -4519,6 +4717,8 @@ class AppController {
     Archive archive,
     RecoveryOption recoveryOption,
     String homeDirPath,
+    Config backupConfig,
+    ArchiveFile configFile,
   ) async {
     // Separate config and profile files
     final configs = archive.files
@@ -4531,19 +4731,7 @@ class AppController {
         )
         .toList();
 
-    // Find config.json
-    final configIndex = configs.indexWhere(
-      (config) => config.name == 'config.json',
-    );
-    if (configIndex == -1) throw 'invalid backup file';
-
-    // Parse backup config
-    final configFile = configs[configIndex];
-    final configContent = readBackupFile(configFile);
-    if (configContent.isEmpty) {
-      throw 'Config file is empty or corrupted';
-    }
-    final backupConfig = (await _decodeBackupConfig(configContent)).config;
+    if (configs.isEmpty) throw 'invalid backup file';
 
     final recoveryStrategy = _ref.read(
       appSettingProvider.select((state) => state.recoveryStrategy),
@@ -4563,6 +4751,7 @@ class AppController {
           final id = fileName.replaceAll(RegExp(r'\.(yaml|yml)$'), '');
           final label = await _extractLabelFromYaml(profileFile) ?? id;
 
+          if (!isSafeProfileId(id)) continue;
           profiles.add(
             Profile(
               id: id,

@@ -461,15 +461,15 @@ class Preferences {
       selected = await _parseConfig(await _readText('$path.bak'), 'backup');
     }
 
-    if (selected == null || selected.profiles.isEmpty) {
-      final legacy = await _parseConfig(
-        preferences?.getString(configKey),
-        'preferences',
-      );
-      if (legacy != null && (selected == null || legacy.profiles.isNotEmpty)) {
-        selected = legacy;
-      }
-    }
+    // The legacy preference mirror is only a fallback for a
+    // missing/unreadable config file. A readable config with
+    // zero profiles is a real state (the user deleted them
+    // all); resurrecting the mirror's stale profiles over it
+    // undoes that deletion.
+    selected ??= await _parseConfig(
+      preferences?.getString(configKey),
+      'preferences',
+    );
 
     // AngelaMihomo (chain.26, T165): the IP risk alert used to default to
     // on, and while on it sends the current exit IP to a third-party

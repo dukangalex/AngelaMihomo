@@ -35,8 +35,67 @@ class _LimitedByteSink extends ByteConversionSinkBase {
   void close() {}
 }
 
+int _effectivePort(Uri uri) =>
+    uri.hasPort ? uri.port : (uri.scheme == 'https' ? 443 : 80);
+
+/// Whether following a redirect from [from] to [to] must drop
+/// the Authorization header: any origin change (scheme, host
+/// or effective port), which includes an https-to-http
+/// downgrade on the same host. Credentials minted for one
+/// origin must never ride to another because a subscription
+/// URL happened to redirect there.
+bool redirectStripsAuthorization(Uri from, Uri to) =>
+    from.scheme.toLowerCase() != to.scheme.toLowerCase() ||
+    from.host.toLowerCase() != to.host.toLowerCase() ||
+    _effectivePort(from) != _effectivePort(to);
+
+/// Decode the userinfo of a subscription URL for the Basic
+/// header. Usernames and passwords in URLs are percent-encoded
+/// (`user%40example.com:p%40ss`); sending the raw form makes
+/// the server see the escapes as part of the credential. A
+/// malformed escape keeps the raw text rather than failing
+/// the whole download.
+String decodeBasicUserInfo(String raw) {
+  String decode(String part) {
+    try {
+      return Uri.decodeComponent(part);
+    } on ArgumentError {
+      return part;
+    }
+  }
+
+  final colon = raw.indexOf(':');
+  if (colon < 0) return decode(raw);
+  return '${decode(raw.substring(0, colon))}:'
+      '${decode(raw.substring(colon + 1))}';
+}
+
+/// [headers] without any Authorization entry, whatever its
+/// casing.
+Map<String, dynamic> headersWithoutAuthorization(
+  Map<String, dynamic> headers,
+) => {
+  for (final entry in headers.entries)
+    if (entry.key.toLowerCase() != 'authorization') entry.key: entry.value,
+};
+
 class Request {
   static const _maxDecompressedBytes = 64 * 1024 * 1024;
+
+  /// Subscription/converter downloads are capped at the same
+  /// ceiling as decompression: a hostile or broken endpoint
+  /// must not fill the disk (or memory) before validation
+  /// ever sees the body.
+  static const maxDownloadBytes = 64 * 1024 * 1024;
+
+  void Function(int, int) _capProgress(CancelToken token) =>
+      (received, total) {
+        if (received > maxDownloadBytes || total > maxDownloadBytes) {
+          token.cancel(
+            'Download exceeds the ${maxDownloadBytes ~/ (1024 * 1024)} MiB limit',
+          );
+        }
+      };
 
   late final Dio _dio;
   late final Dio _clashDio;
@@ -174,9 +233,13 @@ class Request {
   /// default of 5.
   Future<Response> _sendFollowingRedirects(
     String url,
-    Future<Response> Function(String url) send,
+    Future<Response> Function(String url, bool stripAuthorization) send,
   ) async {
     var current = url;
+    // Latched: once a hop leaves the original origin the
+    // credential is gone for the rest of the chain, even if a
+    // later hop redirects back.
+    var stripAuthorization = false;
     final redirects = <RedirectRecord>[];
     while (true) {
       final uri = Uri.parse(current);
@@ -184,7 +247,7 @@ class Request {
       if (reason != null) {
         throw _blockedTargetException(uri, reason);
       }
-      final response = await send(current);
+      final response = await send(current, stripAuthorization);
       final location = response.headers.value(HttpHeaders.locationHeader);
       if (!_isRedirectStatus(response.statusCode) || location == null) {
         response.isRedirect = redirects.isNotEmpty;
@@ -199,7 +262,16 @@ class Request {
           message: 'Too many redirects for $url',
         );
       }
-      final next = uri.resolve(location);
+      var next = uri.resolve(location);
+      if (redirectStripsAuthorization(uri, next) ||
+          next.userInfo.isNotEmpty) {
+        stripAuthorization = true;
+      }
+      if (next.userInfo.isNotEmpty) {
+        // Credentials embedded in a redirect target are not
+        // ours to forward; drop them from the request URL.
+        next = next.replace(userInfo: '');
+      }
       redirects.add(
         RedirectRecord(
           response.statusCode!,
@@ -376,7 +448,7 @@ class Request {
 
     final headers = <String, dynamic>{'Connection': 'close'};
     if (userInfo != null && userInfo.isNotEmpty) {
-      final auth = base64Encode(utf8.encode(userInfo));
+      final auth = base64Encode(utf8.encode(decodeBasicUserInfo(userInfo)));
       headers['Authorization'] = 'Basic $auth';
     }
 
@@ -415,18 +487,25 @@ class Request {
     final (requestUrl, headers) = _authorizedRequest(url);
     final response = await _withPlainEncodingRetry(
       headers,
-      (requestHeaders) => _sendFollowingRedirects(
-        requestUrl,
-        (target) => _clashDio.download(
+      (requestHeaders) => _sendFollowingRedirects(requestUrl, (
+        target,
+        stripAuthorization,
+      ) {
+        final token = CancelToken();
+        return _clashDio.download(
           target,
           downloadPath,
+          cancelToken: token,
+          onReceiveProgress: _capProgress(token),
           options: Options(
-            headers: requestHeaders,
+            headers: stripAuthorization
+                ? headersWithoutAuthorization(requestHeaders)
+                : requestHeaders,
             followRedirects: false,
             validateStatus: _acceptRedirectResponses,
           ),
-        ),
-      ),
+        );
+      }),
     );
     return (path: downloadPath, headers: response.headers, remote: true);
   }
@@ -442,18 +521,25 @@ class Request {
     final (requestUrl, headers) = _authorizedRequest(url);
     final response = await _withPlainEncodingRetry(
       headers,
-      (requestHeaders) => _sendFollowingRedirects(
-        requestUrl,
-        (target) => _clashDio.get(
+      (requestHeaders) => _sendFollowingRedirects(requestUrl, (
+        target,
+        stripAuthorization,
+      ) {
+        final token = CancelToken();
+        return _clashDio.get(
           target,
+          cancelToken: token,
+          onReceiveProgress: _capProgress(token),
           options: Options(
             responseType: ResponseType.bytes,
-            headers: requestHeaders,
+            headers: stripAuthorization
+                ? headersWithoutAuthorization(requestHeaders)
+                : requestHeaders,
             followRedirects: false,
             validateStatus: _acceptRedirectResponses,
           ),
-        ),
-      ),
+        );
+      }),
     );
 
     final rawBytes = _bytesFromResponse(response);
@@ -505,19 +591,26 @@ class Request {
     final headers = {...baseHeaders, 'User-Agent': userAgent};
     final response = await _withPlainEncodingRetry(
       headers,
-      (requestHeaders) => _sendFollowingRedirects(
-        requestUrl,
-        (target) => _clashDio.get(
+      (requestHeaders) => _sendFollowingRedirects(requestUrl, (
+        target,
+        stripAuthorization,
+      ) {
+        final token = CancelToken();
+        return _clashDio.get(
           target,
+          cancelToken: token,
+          onReceiveProgress: _capProgress(token),
           options: Options(
             responseType: ResponseType.bytes,
-            headers: requestHeaders,
+            headers: stripAuthorization
+                ? headersWithoutAuthorization(requestHeaders)
+                : requestHeaders,
             followRedirects: false,
             validateStatus: _acceptRedirectResponses,
             receiveTimeout: const Duration(seconds: 20),
           ),
-        ),
-      ),
+        );
+      }),
     );
     final status = response.statusCode ?? 0;
     if (status < 200 || status >= 300) {
