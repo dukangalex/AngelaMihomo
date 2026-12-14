@@ -6333,7 +6333,7 @@ extension _PieceContentBlocks on _PieceContent {
                 child: _liveFit(
                   (live) => live.updatedAgo,
                   data.updatedAgo,
-                  25,
+                  22,
                   ink.title,
                   weight: FontWeight.w600,
                   align: TextAlign.end,
