@@ -6306,7 +6306,7 @@ extension _PieceContentBlocks on _PieceContent {
       ],
     );
     return Padding(
-      padding: EdgeInsets.fromLTRB(u(18), u(8), u(18), u(7)),
+      padding: EdgeInsets.fromLTRB(u(18), u(4), u(18), u(4)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -6512,7 +6512,7 @@ extension _PieceContentBlocks on _PieceContent {
       ],
     );
     return Padding(
-      padding: EdgeInsets.fromLTRB(u(52), u(26), u(52), u(24)),
+      padding: EdgeInsets.fromLTRB(u(52), u(18), u(52), u(18)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
