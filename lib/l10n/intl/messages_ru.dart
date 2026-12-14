@@ -295,9 +295,11 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m112(changed, verified, failed) =>
       "Обновление завершено: обновлено ${changed}, проверено актуальных ${verified}, ошибок ${failed}";
 
-  static String m113(label) => "${label} должен быть URL";
+  static String m113(age) => "Обновлено: ${age}";
 
-  static String m114(count) =>
+  static String m114(label) => "${label} должен быть URL";
+
+  static String m115(count) =>
       "${Intl.plural(count, one: 'год', few: 'года', many: 'лет', other: 'лет')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -3668,15 +3670,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "tight": MessageLookupByLibrary.simpleMessage("Минимальная"),
     "time": MessageLookupByLibrary.simpleMessage("Время"),
     "timeoutLabel": MessageLookupByLibrary.simpleMessage("Тайм-аут"),
-    "xhttpStreamModeHint": MessageLookupByLibrary.simpleMessage("Потоковый режим XHTTP может зависать при долгой загрузке через Cloudflare; рекомендуется packet-up."),
-    "xhttpStreamFixedMark": MessageLookupByLibrary.simpleMessage("исправлено на packet-up"),
-    "xhttpStreamAsk": MessageLookupByLibrary.simpleMessage("Спрашивать каждый раз"),
-    "xhttpStreamSetting": MessageLookupByLibrary.simpleMessage("Обработка потокового режима XHTTP"),
-    "xhttpStreamRemember": MessageLookupByLibrary.simpleMessage("Запомнить выбор"),
-    "xhttpStreamKeep": MessageLookupByLibrary.simpleMessage("Оставить потоковый режим"),
-    "xhttpStreamFix": MessageLookupByLibrary.simpleMessage("Перевести на packet-up"),
-    "xhttpStreamDialogBody": MessageLookupByLibrary.simpleMessage("Есть узлы с XHTTP stream-up/stream-one. Долгая загрузка через Cloudflare может зависать. Перевести их на packet-up?"),
-    "xhttpStreamDialogTitle": MessageLookupByLibrary.simpleMessage("Обнаружен потоковый режим XHTTP"),
     "tip": MessageLookupByLibrary.simpleMessage("Подсказка"),
     "titleTooLong": MessageLookupByLibrary.simpleMessage(
       "Слишком длинный, максимум 20 символов",
@@ -3943,11 +3936,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateVerifying": MessageLookupByLibrary.simpleMessage(
       "Проверка загруженного файла",
     ),
+    "updatedAtAgo": m113,
     "upload": MessageLookupByLibrary.simpleMessage("Отправка"),
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("Скорость отдачи"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("Получить профиль по URL"),
-    "urlTip": m113,
+    "urlTip": m114,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("До"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("Осталось"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("Стиль трафика"),
@@ -4034,7 +4028,34 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "Файловая система не поддерживает file capabilities (xattr), выполнен откат на setuid",
     ),
-    "years": m114,
+    "xhttpStreamAsk": MessageLookupByLibrary.simpleMessage(
+      "Спрашивать каждый раз",
+    ),
+    "xhttpStreamDialogBody": MessageLookupByLibrary.simpleMessage(
+      "Есть узлы с XHTTP stream-up/stream-one. Долгая загрузка через Cloudflare может зависать. Перевести их на packet-up?",
+    ),
+    "xhttpStreamDialogTitle": MessageLookupByLibrary.simpleMessage(
+      "Обнаружен потоковый режим XHTTP",
+    ),
+    "xhttpStreamFix": MessageLookupByLibrary.simpleMessage(
+      "Перевести на packet-up",
+    ),
+    "xhttpStreamFixedMark": MessageLookupByLibrary.simpleMessage(
+      "исправлено на packet-up",
+    ),
+    "xhttpStreamKeep": MessageLookupByLibrary.simpleMessage(
+      "Оставить потоковый режим",
+    ),
+    "xhttpStreamModeHint": MessageLookupByLibrary.simpleMessage(
+      "Потоковый режим XHTTP может зависать при долгой загрузке через Cloudflare; рекомендуется packet-up.",
+    ),
+    "xhttpStreamRemember": MessageLookupByLibrary.simpleMessage(
+      "Запомнить выбор",
+    ),
+    "xhttpStreamSetting": MessageLookupByLibrary.simpleMessage(
+      "Обработка потокового режима XHTTP",
+    ),
+    "years": m115,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage(
       "Улучшение DNS Zygisk",
     ),

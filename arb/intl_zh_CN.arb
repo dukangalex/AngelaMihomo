@@ -1834,6 +1834,7 @@
   "geoUnsignedCustomSource": "自定义源 · 未签名（无项目签名）",
   "scriptFileEmpty": "所选脚本文件为空，未导入任何内容。",
   "checkedAgo": "检查于：{age}",
+  "updatedAtAgo": "更新于{age}",
   "nodeSwitchFailedRestored": "节点切换失败，已恢复原来的节点。怎么办：先更新订阅再切换；仍失败，请把这条提示截图发给我们排查。",
   "changeRoutingModeTitle": "切换模式？",
   "changeRoutingModeDesc": "全局或直连模式会暂停系统显式的直连例外（中国直连、公共 DNS 直连、局域直连）。拦截类选项（防隐私、阻断 WebRTC、广告拦截）在新模式下继续生效。选项会保留，切回规则模式时例外恢复。",

@@ -2003,8 +2003,9 @@ class _BlockPainter extends CustomPainter {
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = strokeW
-            ..color = const Color(0xFFFFFFFF)
-                .withValues(alpha: palette.strokeOp * 0.6),
+            ..color = const Color(
+              0xFFFFFFFF,
+            ).withValues(alpha: palette.strokeOp * 0.6),
         );
       } else {
         _paintSurface(canvas, shell.asPiece(), strokeW, rimW);
@@ -4429,8 +4430,9 @@ class _PieceContent extends StatelessWidget {
     return _bodyTap(
       _net(
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 0)
-              .copyWith(left: u(18), right: u(18)),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 0,
+          ).copyWith(left: u(18), right: u(18)),
           child: Row(
             children: [
               Expanded(
@@ -5956,8 +5958,9 @@ extension _PieceContentBlocks on _PieceContent {
     double? maxWidth,
     int? maxLines,
   }) {
-    final effective = DefaultTextStyle.of(context).style
-        .merge(ink.style(design, color, weight: weight));
+    final effective = DefaultTextStyle.of(
+      context,
+    ).style.merge(ink.style(design, color, weight: weight));
     final painter = TextPainter(
       text: TextSpan(text: value, style: effective),
       textDirection: Directionality.of(context),
@@ -6242,7 +6245,9 @@ extension _PieceContentBlocks on _PieceContent {
             testing: data.wheelUpdating,
             builder: (held) => _HelmWheel(
               spinning: held,
-              size: u(desktop ? 48 : 19), // T605 v6: helm glyph inside its round button; T649 seats the desktop button at 64
+              size: u(
+                desktop ? 48 : 19,
+              ), // T605 v6: helm glyph inside its round button; T649 seats the desktop button at 64
               color: data.wheelEnabled
                   ? ink.icon
                   : ink.off.withValues(alpha: 0.5),
@@ -6301,7 +6306,7 @@ extension _PieceContentBlocks on _PieceContent {
       ],
     );
     return Padding(
-      padding: EdgeInsets.fromLTRB(u(18), u(8), u(18), u(7)),
+      padding: EdgeInsets.fromLTRB(u(18), u(4), u(18), u(4)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -6324,13 +6329,11 @@ extension _PieceContentBlocks on _PieceContent {
                 _subBadge(data.subscriptionBadge!, 9.5),
               ],
               const Spacer(),
-              _fit(data.updatedLabel, 14, ink.aux, weight: FontWeight.w600),
-              SizedBox(width: u(5)),
               Flexible(
                 child: _liveFit(
                   (live) => live.updatedAgo,
                   data.updatedAgo,
-                  15,
+                  22,
                   ink.title,
                   weight: FontWeight.w600,
                   align: TextAlign.end,
@@ -6509,7 +6512,7 @@ extension _PieceContentBlocks on _PieceContent {
       ],
     );
     return Padding(
-      padding: EdgeInsets.fromLTRB(u(52), u(26), u(52), u(24)),
+      padding: EdgeInsets.fromLTRB(u(52), u(18), u(52), u(18)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -6532,13 +6535,11 @@ extension _PieceContentBlocks on _PieceContent {
                 _subBadge(data.subscriptionBadge!, 24),
               ],
               const Spacer(),
-              _fit(data.updatedLabel, 36, ink.aux, weight: FontWeight.w600),
-              SizedBox(width: u(12)),
               Flexible(
                 child: _liveFit(
                   (live) => live.updatedAgo,
                   data.updatedAgo,
-                  40,
+                  44,
                   ink.title,
                   weight: FontWeight.w600,
                   align: TextAlign.end,
@@ -6960,7 +6961,7 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
       durationText: displayStart && !busy ? _formatRunTime(runTime) : null,
       downRate: '${traffic.down.show}/s',
       upRate: '${traffic.up.show}/s',
-      updatedAgo: profile?.agesText ?? '',
+      updatedAgo: profile?.homeUpdatedText ?? '',
       connectionsValue: current.connectionsValue,
       connectionsFootnote: current.connectionsFootnote,
       memoryValue: current.memoryValue,
@@ -7005,7 +7006,7 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
       durationText: displayStart && !busy ? _formatRunTime(runTime) : null,
       downRate: '${traffic.down.show}/s',
       upRate: '${traffic.up.show}/s',
-      updatedAgo: profile?.agesText ?? '',
+      updatedAgo: profile?.homeUpdatedText ?? '',
       connectionsValue: current.connectionsValue,
       connectionsFootnote: current.connectionsFootnote,
       memoryValue: current.memoryValue,
@@ -7347,7 +7348,7 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
           ? l10n.profile
           : (profile.label ?? profile.id),
       updatedLabel: l10n.updateTime,
-      updatedAgo: profile?.agesText ?? '',
+      updatedAgo: profile?.homeUpdatedText ?? '',
       remainingLabel: remainingBytes != null ? l10n.usageRemainingLabel : null,
       remainingValue: remainingBytes != null
           ? TrafficValue(value: remainingBytes).show

@@ -267,9 +267,11 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m112(changed, verified, failed) =>
       "更新完成：已更新 ${changed} 個，校驗為最新 ${verified} 個，失敗 ${failed} 個";
 
-  static String m113(label) => "${label}必須為 URL";
+  static String m113(age) => "更新於${age}";
 
-  static String m114(count) => "${Intl.plural(count, other: '年')}";
+  static String m114(label) => "${label}必須為 URL";
+
+  static String m115(count) => "${Intl.plural(count, other: '年')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -2709,15 +2711,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "tight": MessageLookupByLibrary.simpleMessage("緊湊"),
     "time": MessageLookupByLibrary.simpleMessage("時間"),
     "timeoutLabel": MessageLookupByLibrary.simpleMessage("逾時"),
-    "xhttpStreamModeHint": MessageLookupByLibrary.simpleMessage("XHTTP 串流模式經 Cloudflare 邊緣長上傳可能卡住，建議改用 packet-up。"),
-    "xhttpStreamFixedMark": MessageLookupByLibrary.simpleMessage("已修正為packet-up"),
-    "xhttpStreamAsk": MessageLookupByLibrary.simpleMessage("每次詢問"),
-    "xhttpStreamSetting": MessageLookupByLibrary.simpleMessage("XHTTP 串流模式處理"),
-    "xhttpStreamRemember": MessageLookupByLibrary.simpleMessage("記住我的選擇"),
-    "xhttpStreamKeep": MessageLookupByLibrary.simpleMessage("保留串流模式"),
-    "xhttpStreamFix": MessageLookupByLibrary.simpleMessage("改為 packet-up"),
-    "xhttpStreamDialogBody": MessageLookupByLibrary.simpleMessage("有節點使用 XHTTP stream-up/stream-one，經 Cloudflare 邊緣長上傳可能卡住。是否批量改為 packet-up？"),
-    "xhttpStreamDialogTitle": MessageLookupByLibrary.simpleMessage("偵測到 XHTTP 串流模式"),
     "tip": MessageLookupByLibrary.simpleMessage("提示"),
     "titleTooLong": MessageLookupByLibrary.simpleMessage("太長了，最多支援 20 個字元"),
     "tlsPortSniffer": MessageLookupByLibrary.simpleMessage("TLS 連接埠嗅探"),
@@ -2910,11 +2903,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "下載檔案校驗未通過，已刪除。請重新下載；若一直失敗，改從 GitHub 發布頁取得安裝包。",
     ),
     "updateVerifying": MessageLookupByLibrary.simpleMessage("正在校驗下載檔案"),
+    "updatedAtAgo": m113,
     "upload": MessageLookupByLibrary.simpleMessage("上傳"),
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("上行速度"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("透過 URL 獲取設定檔"),
-    "urlTip": m113,
+    "urlTip": m114,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("到期"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("剩餘"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("用量樣式"),
@@ -2977,7 +2971,24 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "檔案系統不支援檔案能力（xattr），已回退到 setuid",
     ),
-    "years": m114,
+    "xhttpStreamAsk": MessageLookupByLibrary.simpleMessage("每次詢問"),
+    "xhttpStreamDialogBody": MessageLookupByLibrary.simpleMessage(
+      "有節點使用 XHTTP stream-up/stream-one，經 Cloudflare 邊緣長上傳可能卡住。是否批量改為 packet-up？",
+    ),
+    "xhttpStreamDialogTitle": MessageLookupByLibrary.simpleMessage(
+      "偵測到 XHTTP 串流模式",
+    ),
+    "xhttpStreamFix": MessageLookupByLibrary.simpleMessage("改為 packet-up"),
+    "xhttpStreamFixedMark": MessageLookupByLibrary.simpleMessage(
+      "已修正為packet-up",
+    ),
+    "xhttpStreamKeep": MessageLookupByLibrary.simpleMessage("保留串流模式"),
+    "xhttpStreamModeHint": MessageLookupByLibrary.simpleMessage(
+      "XHTTP 串流模式經 Cloudflare 邊緣長上傳可能卡住，建議改用 packet-up。",
+    ),
+    "xhttpStreamRemember": MessageLookupByLibrary.simpleMessage("記住我的選擇"),
+    "xhttpStreamSetting": MessageLookupByLibrary.simpleMessage("XHTTP 串流模式處理"),
+    "years": m115,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage("Zygisk DNS 增強"),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
       "按應用分流系統 DNS 並隔離解析快取。需要 Root 與 Zygisk Next（或 Magisk 自帶 Zygisk），並裝好增強模組。",

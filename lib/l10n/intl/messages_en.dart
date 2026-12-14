@@ -289,9 +289,11 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m112(changed, verified, failed) =>
       "Update finished: ${changed} updated, ${verified} verified up to date, ${failed} failed";
 
-  static String m113(label) => "${label} must be a URL";
+  static String m113(age) => "Updated ${age}";
 
-  static String m114(count) =>
+  static String m114(label) => "${label} must be a URL";
+
+  static String m115(count) =>
       "${Intl.plural(count, one: 'year', other: 'years')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -3490,15 +3492,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "tight": MessageLookupByLibrary.simpleMessage("Compact"),
     "time": MessageLookupByLibrary.simpleMessage("Time"),
     "timeoutLabel": MessageLookupByLibrary.simpleMessage("Timeout"),
-    "xhttpStreamModeHint": MessageLookupByLibrary.simpleMessage("XHTTP stream mode may stall on long uploads behind Cloudflare; packet-up is recommended."),
-    "xhttpStreamFixedMark": MessageLookupByLibrary.simpleMessage("fixed to packet-up"),
-    "xhttpStreamAsk": MessageLookupByLibrary.simpleMessage("Ask each time"),
-    "xhttpStreamSetting": MessageLookupByLibrary.simpleMessage("XHTTP stream mode handling"),
-    "xhttpStreamRemember": MessageLookupByLibrary.simpleMessage("Remember my choice"),
-    "xhttpStreamKeep": MessageLookupByLibrary.simpleMessage("Keep stream mode"),
-    "xhttpStreamFix": MessageLookupByLibrary.simpleMessage("Convert to packet-up"),
-    "xhttpStreamDialogBody": MessageLookupByLibrary.simpleMessage("Some nodes use XHTTP stream-up/stream-one, which may stall on long uploads behind Cloudflare. Convert them to packet-up?"),
-    "xhttpStreamDialogTitle": MessageLookupByLibrary.simpleMessage("XHTTP stream mode detected"),
     "tip": MessageLookupByLibrary.simpleMessage("Tip"),
     "titleTooLong": MessageLookupByLibrary.simpleMessage(
       "Title is too long, maximum 20 characters supported",
@@ -3749,11 +3742,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "updateVerifying": MessageLookupByLibrary.simpleMessage(
       "Verifying the downloaded file",
     ),
+    "updatedAtAgo": m113,
     "upload": MessageLookupByLibrary.simpleMessage("Uplink"),
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("Upload speed"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("Get profile via URL"),
-    "urlTip": m113,
+    "urlTip": m114,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("Expires"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("Remaining"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("Usage Style"),
@@ -3834,7 +3828,30 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "The filesystem does not support file capabilities, falling back to setuid",
     ),
-    "years": m114,
+    "xhttpStreamAsk": MessageLookupByLibrary.simpleMessage("Ask each time"),
+    "xhttpStreamDialogBody": MessageLookupByLibrary.simpleMessage(
+      "Some nodes use XHTTP stream-up/stream-one, which may stall on long uploads behind Cloudflare. Convert them to packet-up?",
+    ),
+    "xhttpStreamDialogTitle": MessageLookupByLibrary.simpleMessage(
+      "XHTTP stream mode detected",
+    ),
+    "xhttpStreamFix": MessageLookupByLibrary.simpleMessage(
+      "Convert to packet-up",
+    ),
+    "xhttpStreamFixedMark": MessageLookupByLibrary.simpleMessage(
+      "fixed to packet-up",
+    ),
+    "xhttpStreamKeep": MessageLookupByLibrary.simpleMessage("Keep stream mode"),
+    "xhttpStreamModeHint": MessageLookupByLibrary.simpleMessage(
+      "XHTTP stream mode may stall on long uploads behind Cloudflare; packet-up is recommended.",
+    ),
+    "xhttpStreamRemember": MessageLookupByLibrary.simpleMessage(
+      "Remember my choice",
+    ),
+    "xhttpStreamSetting": MessageLookupByLibrary.simpleMessage(
+      "XHTTP stream mode handling",
+    ),
+    "years": m115,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage(
       "Zygisk DNS Enhancement",
     ),
