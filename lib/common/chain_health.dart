@@ -127,6 +127,11 @@ enum ChainComboWarning {
   /// whichever member ends up selected decides, silently.
   wgEntryMixedGroup,
 
+  /// WG exit endpoint on UDP 443/8443: many entry servers ACL-block
+  /// QUIC ports, so handshakes blackhole while other WG exits on
+  /// ordinary ports (e.g. WARP 2408) work through the same chain.
+  wgExitQuicPortEndpoint,
+
   /// IPv6-only exit while the global IPv6 switch is off: the exit
   /// server hostname (AAAA-only) cannot even resolve, and no IPv6
   /// destination is reachable.
@@ -342,6 +347,11 @@ List<ChainComboWarning> chainComboWarnings({
     } else if (summary.udpCount < summary.leafCount) {
       warnings.add(ChainComboWarning.wgEntryMixedGroup);
     }
+  }
+  if (exits.any(
+    (e) => _isWireGuard(e) && const {443, 8443}.contains(e['port']),
+  )) {
+    warnings.add(ChainComboWarning.wgExitQuicPortEndpoint);
   }
   if (!globalIpv6Enabled && exits.any(_isIpv6OnlyExit)) {
     warnings.add(ChainComboWarning.ipv6OnlyExitIpv6Off);

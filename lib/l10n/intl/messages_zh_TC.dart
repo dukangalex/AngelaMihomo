@@ -871,6 +871,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainWarnWgMixedGroup": MessageLookupByLibrary.simpleMessage(
       "注意：出口是 WireGuard，但入口組裡只有部分成員支援 UDP 轉發。選中不支援的成員時出口會靜默逾時。請改選單個支援 UDP 的入口節點（入口列表裡標 UDP 的）。",
     ),
+    "chainWarnWgQuicPort": MessageLookupByLibrary.simpleMessage(
+      "注意：這個 WireGuard 出口的伺服器端點在 UDP 443/8443。很多入口伺服器會攔截 QUIC 連接埠，握手會被黑洞，哪怕另一個普通連接埠的 WireGuard 出口經同一鏈式能通。試試那個能通的入口、改選單個入口節點，或讓服務商換一個端點連接埠。",
+    ),
     "chainWarnIpv6OnlyOff": MessageLookupByLibrary.simpleMessage(
       "這個組合現在用不了：出口是純 IPv6 隧道，但全域 IPv6 開關關著，它的伺服器位址都解析不出來。請先在設定裡開啟 IPv6。注意它只能通 IPv6 目的地，IPv4 流量和 IPv4 測速仍會逾時。",
     ),

@@ -359,6 +359,24 @@ void chainComboWarningTests() {
       expect(summary.badge, 'UDP 2/2');
       expect(summary.isAutoGroup, isTrue);
     });
+    test('WG exit on UDP 443 endpoint warns QUIC-port ACL', () {
+      expect(
+        warn(
+          cfg([
+            {'name': 'e', 'type': 'hysteria2'},
+          ]),
+          exit: cfg([
+            {
+              'name': 'wg',
+              'type': 'wireguard',
+              'ipv6': 'fd00::2/128',
+              'port': 443,
+            },
+          ]),
+        ),
+        [ChainComboWarning.wgExitQuicPortEndpoint],
+      );
+    });
     test('entry UDP summary badges and rank', () {
       final c = cfg([
         {'name': 'hy', 'type': 'hysteria2'},

@@ -1094,6 +1094,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainWarnWgMixedGroup": MessageLookupByLibrary.simpleMessage(
       "Note: the exit is WireGuard, but only some members of the entry group relay UDP. If the selected member does not, the exit times out silently. Pick a single UDP-capable entry node (marked UDP in the entry list).",
     ),
+    "chainWarnWgQuicPort": MessageLookupByLibrary.simpleMessage(
+      "Note: this WireGuard exit's server endpoint is on UDP 443/8443. Many entry servers block QUIC ports, so the handshake can blackhole even when another WireGuard exit on an ordinary port works through the same chain. Try the entry that worked for the other exit, pin a single entry node, or use an endpoint on a different port if the provider offers one.",
+    ),
     "chainWarnIpv6OnlyOff": MessageLookupByLibrary.simpleMessage(
       "This combination cannot work yet: the exit is an IPv6-only tunnel, but the global IPv6 switch is off, so its server address cannot even resolve. Turn IPv6 on in settings first. Note it only carries IPv6 destinations; IPv4 traffic and IPv4 speed tests will still time out.",
     ),

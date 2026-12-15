@@ -178,6 +178,8 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
     ChainComboWarning.wgEntryAutoGroup => appLocalizations.chainWarnWgAutoGroup,
     ChainComboWarning.wgEntryMixedGroup =>
       appLocalizations.chainWarnWgMixedGroup,
+    ChainComboWarning.wgExitQuicPortEndpoint =>
+      appLocalizations.chainWarnWgQuicPort,
     ChainComboWarning.ipv6OnlyExitIpv6Off =>
       appLocalizations.chainWarnIpv6OnlyOff,
   };
