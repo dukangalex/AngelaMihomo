@@ -825,6 +825,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "coreLostStopped": MessageLookupByLibrary.simpleMessage(
       "代理核心已停止，自动重启未能执行，当前流量不受代理保护。请手动重启核心或应用。",
     ),
+    "coreMasqueTunnelClosed": MessageLookupByLibrary.simpleMessage(
+      "连接失败：MASQUE（WARP）隧道连接已断开，数据未能送出。请稍后重试；若反复出现，请换一个入口或出口节点。",
+    ),
     "coreMountNosuid": MessageLookupByLibrary.simpleMessage(
       "内核所在文件系统以 nosuid 挂载，文件能力与 setuid 均无法生效",
     ),

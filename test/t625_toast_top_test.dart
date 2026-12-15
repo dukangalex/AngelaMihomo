@@ -174,6 +174,16 @@ void main() {
       );
     });
 
+    test('MASQUE tunnel closed mid-write gets plain wording', () {
+      final parts = coreErrorNoticeParts(
+        '(WARP MASQUE) connection closed while writing to IP '
+        'connection: use of closed network connection',
+      );
+      expect(parts.summary, contains('MASQUE（WARP）隧道连接已断开'));
+      expect(parts.summary, isNot(contains('原因未能识别')));
+      expect(parts.detail, contains('use of closed network connection'));
+    });
+
     test('unknown cause says so plainly, detail attached', () {
       final parts = coreErrorNoticeParts('something entirely new broke');
       expect(parts.summary, contains('原因未能识别'));

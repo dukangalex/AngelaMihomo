@@ -15603,6 +15603,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Connection failed: the MASQUE (WARP) tunnel connection was closed and data could not be sent. Try again in a moment; if it keeps happening, try another entry or exit node.`
+  String get coreMasqueTunnelClosed {
+    return Intl.message(
+      'Connection failed: the MASQUE (WARP) tunnel connection was closed and data could not be sent. Try again in a moment; if it keeps happening, try another entry or exit node.',
+      name: 'coreMasqueTunnelClosed',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `The core reported an error whose cause could not be identified. Expand the original message below to view or copy it.`
   String get coreErrorUnknown {
     return Intl.message(

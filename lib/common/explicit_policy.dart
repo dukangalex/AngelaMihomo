@@ -97,6 +97,11 @@ bool applyChainPolicy(
   }
   if (hasEntry && target != null) {
     target['dialer-proxy'] = entryName;
+    // Chained MASQUE must ride h2 (mirrors core patchProxies): the
+    // default QUIC transport needs UDP the entry cannot carry.
+    if (target['type']?.toString().toLowerCase() == 'masque') {
+      target['network'] = 'h2';
+    }
     return true;
   }
 

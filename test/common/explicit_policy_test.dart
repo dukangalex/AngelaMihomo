@@ -2,6 +2,35 @@ import 'package:angelamihomo/common/explicit_policy.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  group('applyChainPolicy chained MASQUE (h2)', () {
+    test('inline masque landing switches to h2, direct stays QUIC', () {
+      final raw = <String, dynamic>{
+        'proxies': [
+          {'name': 'Entry', 'type': 'ss'},
+          {'name': 'WarpExit', 'type': 'masque'},
+          {'name': 'WarpDirect', 'type': 'masque'},
+        ],
+        'proxy-groups': [
+          {
+            'name': 'Manual',
+            'type': 'select',
+            'proxies': ['Entry', 'WarpExit'],
+          },
+        ],
+      };
+      expect(
+        applyChainPolicy(raw, entry: 'Entry', landing: 'WarpExit'),
+        isTrue,
+      );
+      final proxies = raw['proxies'] as List;
+      final exit = proxies.firstWhere((p) => p['name'] == 'WarpExit');
+      final direct = proxies.firstWhere((p) => p['name'] == 'WarpDirect');
+      expect(exit['dialer-proxy'], 'Entry');
+      expect(exit['network'], 'h2');
+      expect(direct.containsKey('network'), isFalse);
+    });
+  });
+
   group('applyChainPolicy region groups (T40)', () {
     Map<String, dynamic> profile() => {
       'proxies': [

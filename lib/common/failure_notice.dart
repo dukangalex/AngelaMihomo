@@ -281,6 +281,16 @@ FailureNoticeParts coreErrorNoticeParts(String payload) {
   if (isTunStartFailure(payload)) {
     // T630 C7: TUN creation failure from the core log stream.
     return FailureNoticeParts(appLocalizations.tunStartFailed, detail);
+  } else if (lower.contains(
+        'connection closed while writing to ip connection',
+      ) ||
+      lower.contains('error writing to ip connection') ||
+      (lower.contains('masque') &&
+          lower.contains('use of closed network connection'))) {
+    // MASQUE (WARP) tunnel dropped mid-write; chained exits are
+    // switched to h2 by the chain assembly, so the remedy is a
+    // retry or a different entry/exit node.
+    summary = appLocalizations.coreMasqueTunnelClosed;
   } else if (lower.contains('dns resolve failed') ||
       lower.contains('dns resolution') ||
       lower.contains('no such host') ||

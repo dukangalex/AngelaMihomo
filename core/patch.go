@@ -2423,6 +2423,9 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 		case nil:
 		case []any:
 			for _, value := range old {
+				if expression, ok := value.(string); ok && expression == `(select(.type == "masque") | .network) = "h2"` {
+					continue // re-added below; never stack duplicates.
+				}
 				if expression, ok := value.(string); ok && strings.Contains(expression, ".dialer-proxy") {
 					if strings.HasPrefix(strings.TrimSpace(expression), ".dialer-proxy =") {
 						continue // replace the same chain setting only.
@@ -2433,6 +2436,9 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 			}
 		case []string:
 			for _, value := range old {
+				if value == `(select(.type == "masque") | .network) = "h2"` {
+					continue
+				}
 				if strings.Contains(value, ".dialer-proxy") {
 					if strings.HasPrefix(strings.TrimSpace(value), ".dialer-proxy =") {
 						continue
@@ -2446,6 +2452,10 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 		}
 		buf, _ := json.Marshal(entry)
 		expressions = append(expressions, ".dialer-proxy = "+string(buf))
+		// Every node from this provider is a chained exit, so a
+		// MASQUE member must switch from QUIC to h2 (see
+		// patchProxies); other types are untouched by the select.
+		expressions = append(expressions, `(select(.type == "masque") | .network) = "h2"`)
 		override["override-expr"] = expressions
 		provider["override"] = override
 		return nil
@@ -2755,6 +2765,7 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 	}
 	quote := func(value string) string { buf, _ := json.Marshal(value); return string(buf) }
 	expr := "(select(.name == " + quote(landing) + ") | .dialer-proxy) = " + quote(entry)
+	masqueExpr := "(select(.name == " + quote(landing) + ` and .type == "masque") | .network) = "h2"`
 	for name, provider := range raw.ProxyProvider {
 		overrides := make(map[string]any)
 		if value := provider["override"]; value != nil {
@@ -2778,7 +2789,7 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 		default:
 			return fmt.Errorf("provider %q override-expr must be a list", name)
 		}
-		overrides["override-expr"] = append(expressions, expr)
+		overrides["override-expr"] = append(expressions, expr, masqueExpr)
 		provider["override"] = overrides
 	}
 	return nil
@@ -2859,6 +2870,7 @@ func patchLegacyChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) err
 		return string(buf)
 	}
 	expr := "(select(.name == " + quote(landing) + ") | .dialer-proxy) = " + quote(dialer)
+	masqueExpr := "(select(.name == " + quote(landing) + ` and .type == "masque") | .network) = "h2"`
 	for name, provider := range raw.ProxyProvider {
 		// Copy maps/lists to avoid modifying shared YAML anchors.
 		overrides := make(map[string]any)
@@ -2883,7 +2895,7 @@ func patchLegacyChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) err
 		default:
 			return fmt.Errorf("provider %q override-expr must be a list", name)
 		}
-		overrides["override-expr"] = append(expressions, expr)
+		overrides["override-expr"] = append(expressions, expr, masqueExpr)
 		provider["override"] = overrides
 	}
 	chainGroup := uniqueName(explicitChainGroup)
@@ -3177,6 +3189,19 @@ func patchProxies(raw *config.RawConfig) {
 		proxyType := ""
 		if value, exist := proxy["type"]; exist && value != nil {
 			proxyType = strings.ToLower(fmt.Sprint(value))
+		}
+		// Chained MASQUE must ride h2: the default QUIC transport
+		// needs UDP to the endpoint, which a dialer-proxy entry
+		// cannot carry, so the tunnel dies as "connection closed
+		// while writing to IP connection". Direct (unchained)
+		// MASQUE keeps QUIC untouched. This runs after the chain
+		// policy and node-library injection, so every app-built
+		// chain — and any profile-native dialer-proxy chain — is
+		// covered in one place.
+		if proxyType == "masque" {
+			if dialer, ok := proxy["dialer-proxy"].(string); ok && strings.TrimSpace(dialer) != "" {
+				proxy["network"] = "h2"
+			}
 		}
 		isTls := proxy["tls"] == true
 		supportFingerprint := proxyType == "trojan" || proxyType == "anytls" ||
