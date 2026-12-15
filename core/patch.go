@@ -2423,7 +2423,7 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 		case nil:
 		case []any:
 			for _, value := range old {
-				if expression, ok := value.(string); ok && (expression == `(select(.type == "masque") | .network) = "h2"` || expression == `(select(.type == "wireguard" and (.ip // "") == "" and (.ipv6 // "") != "") | .["ip-version"]) = "ipv6"`) {
+				if expression, ok := value.(string); ok && (expression == `(select(.type == "masque") | .network) = "h2"` || expression == `(select(.type == "wireguard" and (.ip // "") == "" and (.ipv6 // "") != "") | .["ip-version"]) = "ipv6-prefer"`) {
 					continue // re-added below; never stack duplicates.
 				}
 				if expression, ok := value.(string); ok && strings.Contains(expression, ".dialer-proxy") {
@@ -2436,7 +2436,7 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 			}
 		case []string:
 			for _, value := range old {
-				if value == `(select(.type == "masque") | .network) = "h2"` || value == `(select(.type == "wireguard" and (.ip // "") == "" and (.ipv6 // "") != "") | .["ip-version"]) = "ipv6"` {
+				if value == `(select(.type == "masque") | .network) = "h2"` || value == `(select(.type == "wireguard" and (.ip // "") == "" and (.ipv6 // "") != "") | .["ip-version"]) = "ipv6-prefer"` {
 					continue
 				}
 				if strings.Contains(value, ".dialer-proxy") {
@@ -2455,7 +2455,7 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 		// Every node from this provider is a chained exit, so a
 		// MASQUE member must switch from QUIC to h2 (see
 		// patchProxies); other types are untouched by the select.
-		expressions = append(expressions, `(select(.type == "masque") | .network) = "h2"`, `(select(.type == "wireguard" and (.ip // "") == "" and (.ipv6 // "") != "") | .["ip-version"]) = "ipv6"`)
+		expressions = append(expressions, `(select(.type == "masque") | .network) = "h2"`, `(select(.type == "wireguard" and (.ip // "") == "" and (.ipv6 // "") != "") | .["ip-version"]) = "ipv6-prefer"`)
 		override["override-expr"] = expressions
 		provider["override"] = override
 		return nil
@@ -2766,7 +2766,7 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 	quote := func(value string) string { buf, _ := json.Marshal(value); return string(buf) }
 	expr := "(select(.name == " + quote(landing) + ") | .dialer-proxy) = " + quote(entry)
 	masqueExpr := "(select(.name == " + quote(landing) + ` and .type == "masque") | .network) = "h2"`
-	wgExpr := "(select(.name == " + quote(landing) + ` and .type == "wireguard" and (.ip // "") == "" and (.ipv6 // "") != "") | .["ip-version"]) = "ipv6"`
+	wgExpr := "(select(.name == " + quote(landing) + ` and .type == "wireguard" and (.ip // "") == "" and (.ipv6 // "") != "") | .["ip-version"]) = "ipv6-prefer"`
 	for name, provider := range raw.ProxyProvider {
 		overrides := make(map[string]any)
 		if value := provider["override"]; value != nil {
@@ -2872,7 +2872,7 @@ func patchLegacyChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) err
 	}
 	expr := "(select(.name == " + quote(landing) + ") | .dialer-proxy) = " + quote(dialer)
 	masqueExpr := "(select(.name == " + quote(landing) + ` and .type == "masque") | .network) = "h2"`
-	wgExpr := "(select(.name == " + quote(landing) + ` and .type == "wireguard" and (.ip // "") == "" and (.ipv6 // "") != "") | .["ip-version"]) = "ipv6"`
+	wgExpr := "(select(.name == " + quote(landing) + ` and .type == "wireguard" and (.ip // "") == "" and (.ipv6 // "") != "") | .["ip-version"]) = "ipv6-prefer"`
 	for name, provider := range raw.ProxyProvider {
 		// Copy maps/lists to avoid modifying shared YAML anchors.
 		overrides := make(map[string]any)
@@ -3210,14 +3210,48 @@ func patchProxies(raw *config.RawConfig) {
 		// Without ip-version the dialer resolves the test/traffic
 		// host dual-stack and happily picks IPv4, which the
 		// tunnel has no route for — speed tests and IPv4 flows
-		// time out even when the handshake is fine. Pin IPv6
+		// time out even when the handshake is fine. Prefer IPv6
 		// resolution unless the profile already chose a version.
+		// NOT ipv6-only: ip-version also governs resolving the WG
+		// *endpoint* itself (adapter resolve() uses the same
+		// prefer), and a tunnelbroker endpoint is commonly an
+		// IPv4 literal or A-only hostname — ipv6-only made the
+		// handshake die at "couldn't find ip" before any packet
+		// left, and with the global IPv6 switch off it could
+		// never resolve at all. ipv6-prefer picks AAAA for
+		// destinations when present and still falls back to A
+		// for the endpoint.
 		if proxyType == "wireguard" {
+			// A bracketed IPv6-literal endpoint ("[2001:db8::1]",
+			// as some converters emit from wireguard:// links)
+			// is parsed by the kernel as a hostname and never
+			// resolves; strip the brackets.
+			if server, ok := proxy["server"].(string); ok {
+				trimmed := strings.TrimSpace(server)
+				if strings.HasPrefix(trimmed, "[") && strings.HasSuffix(trimmed, "]") {
+					proxy["server"] = strings.TrimSuffix(strings.TrimPrefix(trimmed, "["), "]")
+				}
+			}
 			ipv6, _ := proxy["ipv6"].(string)
 			ip, _ := proxy["ip"].(string)
 			if strings.TrimSpace(ipv6) != "" && strings.TrimSpace(ip) == "" {
 				if value, exist := proxy["ip-version"]; !exist || value == nil || fmt.Sprint(value) == "" {
-					proxy["ip-version"] = "ipv6"
+					proxy["ip-version"] = "ipv6-prefer"
+				}
+			}
+			// Chained WG rides the entry's UDP relay: the kernel
+			// default MTU 1408 plus WG and entry encapsulation
+			// can exceed the relay datagram/path MTU (handshake
+			// ok, bulk traffic blackholes), and without
+			// keepalive the entry's UDP NAT mapping expires and
+			// the return path dies silently. Default both only
+			// when the profile left them unset.
+			if dialer, ok := proxy["dialer-proxy"].(string); ok && strings.TrimSpace(dialer) != "" {
+				if value, exist := proxy["mtu"]; !exist || value == nil || fmt.Sprint(value) == "" || fmt.Sprint(value) == "0" {
+					proxy["mtu"] = 1280
+				}
+				if value, exist := proxy["persistent-keepalive"]; !exist || value == nil || fmt.Sprint(value) == "" || fmt.Sprint(value) == "0" {
+					proxy["persistent-keepalive"] = 25
 				}
 			}
 		}

@@ -1080,7 +1080,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "coreStatus": MessageLookupByLibrary.simpleMessage("Core Status"),
     "coreSuspended": MessageLookupByLibrary.simpleMessage("Suspended"),
     "coreWireGuardHandshakeFailed": MessageLookupByLibrary.simpleMessage(
-      "Connection failed: the WireGuard exit handshake did not complete. A chained WireGuard exit needs an entry that relays UDP (TCP-only entries such as Reality or AnyTLS cannot carry it), so try a UDP-capable entry node. An IPv6-only tunnel exit only carries IPv6 destinations; speed tests and IPv4 traffic will time out, and IPv6 must be enabled.",
+      "Connection failed: the WireGuard exit handshake did not complete. A chained WireGuard exit needs an entry that relays UDP (TCP-only entries such as Reality or AnyTLS cannot carry it), so try a UDP-capable entry node. An IPv6-only tunnel exit only carries IPv6 destinations; speed tests and IPv4 traffic will time out, and IPv6 must be enabled. If the exit is a tunnelbroker service such as Route64, also check it is not pinned to a fixed remote-endpoint IP: a pinned tunnel only accepts handshakes from the registered public IP, so relaying through an entry changes the source IP and the handshake is silently dropped — switch it to no fixed endpoint / roaming, or make the entry egress IP match the registered one.",
     ),
     "chainWarnWgNoUdp": MessageLookupByLibrary.simpleMessage(
       "This combination cannot work: the exit is WireGuard, which needs the entry to relay UDP, but the selected entry is TCP-only (such as Reality, AnyTLS, or a ws/xhttp transport). Pick a UDP-capable entry (Hysteria2, TUIC, or a node with UDP enabled).",

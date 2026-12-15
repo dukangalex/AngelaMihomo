@@ -855,7 +855,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "coreStatus": MessageLookupByLibrary.simpleMessage("内核负载详情"),
     "coreSuspended": MessageLookupByLibrary.simpleMessage("已挂起"),
     "coreWireGuardHandshakeFailed": MessageLookupByLibrary.simpleMessage(
-      "连接失败：WireGuard 出口握手未完成。链式 WireGuard 需要入口支持 UDP 转发（Reality、AnyTLS 等纯 TCP 入口带不动），请换支持 UDP 的入口节点；若出口是纯 IPv6 隧道，它只能通 IPv6 目的地，测速与 IPv4 流量会超时，还需开启 IPv6。",
+      "连接失败：WireGuard 出口握手未完成。链式 WireGuard 需要入口支持 UDP 转发（Reality、AnyTLS 等纯 TCP 入口带不动），请换支持 UDP 的入口节点；若出口是纯 IPv6 隧道，它只能通 IPv6 目的地，测速与 IPv4 流量会超时，还需开启 IPv6。若出口是 Route64 这类隧道服务，还要确认它没有绑定固定的远程端点 IP：绑定时握手只认登记的那个公网 IP，经入口转发后来源 IP 变了会被静默丢弃，需改成无固定端点/允许漫游，或让入口出口 IP 与登记一致。",
     ),
     "chainWarnWgNoUdp": MessageLookupByLibrary.simpleMessage(
       "这个组合用不了：出口是 WireGuard，需要入口转发 UDP，但所选入口是纯 TCP（如 Reality、AnyTLS 或 ws/xhttp 传输）。请换支持 UDP 的入口（Hysteria2、TUIC 或开启了 UDP 的节点）。",

@@ -109,7 +109,7 @@ bool applyChainPolicy(
         (target['ipv6']?.toString().trim().isNotEmpty ?? false) &&
         (target['ip']?.toString().trim().isEmpty ?? true) &&
         target['ip-version'] == null) {
-      target['ip-version'] = 'ipv6';
+      target['ip-version'] = 'ipv6-prefer';
     }
     return true;
   }
