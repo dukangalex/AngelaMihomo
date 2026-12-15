@@ -69,6 +69,7 @@ export 'proxy.dart';
 export 'qr_reader.dart';
 export 'render.dart';
 export 'request.dart';
+export 'region_flag.dart';
 export 'route_icon.dart';
 export 'scroll.dart';
 export 'string.dart';

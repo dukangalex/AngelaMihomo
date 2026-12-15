@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
+<title>链式落地</title>
+<defs>
+<linearGradient id="chain-board" x1="0" y1="0" x2="144" y2="144" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#454B59"/>
+<stop offset="1" stop-color="#23272F"/>
+</linearGradient>
+</defs>
+<rect x="2" y="2" width="140" height="140" rx="16" fill="url(#chain-board)"/>
+<g fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round">
+<rect x="60" y="34" width="62" height="34" rx="17" transform="rotate(-45 91 51)"/>
+<rect x="22" y="76" width="62" height="34" rx="17" transform="rotate(-45 53 93)"/>
+</g>
+<path d="M62 82 L82 62" stroke="#2C313B" stroke-width="13" stroke-linecap="round"/>
+<path d="M62 82 L82 62" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" stroke-dasharray="0 26 14 100"/>
+</svg>

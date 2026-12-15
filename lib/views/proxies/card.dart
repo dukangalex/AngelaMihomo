@@ -42,9 +42,22 @@ final proxyIconProvider = Provider.autoDispose.family<String, String>((
     }
   }
 
-  return ref.watch(
+  final groupIcon = ref.watch(
     groupsProvider.select((groups) => groups.getGroup(proxyName)?.icon ?? ''),
   );
+  // Region groups get the bundled local flag (chain landing gets
+  // the chain mark) in the same slot the 直连 group's flag uses.
+  // A user icon-map entry above still wins, as does a group icon
+  // that already resolves locally (bundled route icon / base64);
+  // a remote group icon is replaced by the local flag so showing
+  // the proxies page never fetches an icon over the network.
+  final regionAsset = regionFlagAssetForName(proxyName);
+  if (regionAsset != null &&
+      routeIconAsset(groupIcon) == null &&
+      groupIcon.getBase64 == null) {
+    return routeIconUrl('flag/$regionAsset') ?? groupIcon;
+  }
+  return groupIcon;
 });
 
 class ProxyDelayText extends StatelessWidget {

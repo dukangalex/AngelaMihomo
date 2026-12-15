@@ -152,6 +152,7 @@ const defaultRouteAliases = <String, String>{
   '美团': 'Meituan.svg',
   '饿了么': 'Eleme.svg',
   '直连': 'flag/China.svg',
+  '链式落地': 'Chain.svg',
   '自建': 'Server.svg',
   '自建节点': 'Server.svg',
   '自动': 'Auto.svg',
