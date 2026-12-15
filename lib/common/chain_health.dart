@@ -102,3 +102,147 @@ ChainCardHealth chainCardHealth({
   );
   return issue == null ? ChainCardHealth.healthy : ChainCardHealth.stale;
 }
+
+/// UDP relay capability of an entry node, as far as its config proves.
+enum EntryUdpCapability { yes, no, unknown }
+
+/// A plain-language chain combination warning, shown on the chain
+/// settings page before the user saves/tests a combination that
+/// cannot work (Route64 feedback: WG exit silently timed out).
+enum ChainComboWarning {
+  /// WG exit + entry proven TCP-only (Reality/AnyTLS/ws/xhttp...).
+  wgEntryNoUdp,
+
+  /// WG exit + entry UDP capability not provable from config.
+  wgEntryUdpUnknown,
+
+  /// IPv6-only exit while the global IPv6 switch is off: the exit
+  /// server hostname (AAAA-only) cannot even resolve, and no IPv6
+  /// destination is reachable.
+  ipv6OnlyExitIpv6Off,
+}
+
+Map<String, Map<String, dynamic>> _proxiesByName(Map<String, dynamic> config) {
+  final out = <String, Map<String, dynamic>>{};
+  final proxies = config['proxies'];
+  if (proxies is List) {
+    for (final p in proxies) {
+      if (p is Map && p['name'] != null) {
+        out[p['name'].toString()] = p.cast<String, dynamic>();
+      }
+    }
+  }
+  return out;
+}
+
+/// Leaf proxy configs a chain target resolves to: itself for a proxy,
+/// group members (recursively, cycle-safe) for a group.
+List<Map<String, dynamic>> chainLeafProxies(
+  Map<String, dynamic> config,
+  ChainTargetKind kind,
+  String name,
+) {
+  final proxies = _proxiesByName(config);
+  if (kind == ChainTargetKind.proxy) {
+    final p = proxies[name];
+    return p == null ? const [] : [p];
+  }
+  final groups = <String, List<String>>{};
+  final raw = config['proxy-groups'];
+  if (raw is List) {
+    for (final g in raw) {
+      if (g is Map && g['name'] != null) {
+        final members = g['proxies'];
+        groups[g['name'].toString()] = [
+          if (members is List)
+            for (final m in members) m.toString(),
+        ];
+      }
+    }
+  }
+  final out = <Map<String, dynamic>>[];
+  final seen = <String>{};
+  void walk(String n) {
+    if (!seen.add(n)) return;
+    final p = proxies[n];
+    if (p != null) {
+      out.add(p);
+      return;
+    }
+    for (final m in groups[n] ?? const <String>[]) {
+      walk(m);
+    }
+  }
+
+  walk(name);
+  return out;
+}
+
+EntryUdpCapability entryUdpCapabilityOf(Map<String, dynamic> proxy) {
+  final type = (proxy['type'] ?? '').toString().toLowerCase();
+  final network = (proxy['network'] ?? '').toString().toLowerCase();
+  final udp = proxy['udp'];
+  if (udp == false) return EntryUdpCapability.no;
+  const udpNative = {'hysteria', 'hysteria2', 'tuic', 'wireguard'};
+  if (udpNative.contains(type)) return EntryUdpCapability.yes;
+  if (type == 'masque') {
+    // Chained MASQUE rides h2; as an entry its UDP relay is unproven.
+    return EntryUdpCapability.unknown;
+  }
+  const tcpOnlyTypes = {'anytls', 'http', 'https', 'ssh'};
+  if (tcpOnlyTypes.contains(type)) return EntryUdpCapability.no;
+  // Reality and stream transports (ws/xhttp/grpc/httpupgrade) are TCP.
+  if (proxy['reality-opts'] != null) return EntryUdpCapability.no;
+  const tcpTransports = {'ws', 'xhttp', 'grpc', 'httpupgrade', 'h2'};
+  if (tcpTransports.contains(network)) return EntryUdpCapability.no;
+  if (udp == true) return EntryUdpCapability.yes;
+  // ss/snell/socks5/vless/vmess/trojan without an explicit udp flag:
+  // server-side support cannot be proven from the client config.
+  return EntryUdpCapability.unknown;
+}
+
+bool _isWireGuard(Map<String, dynamic> p) =>
+    (p['type'] ?? '').toString().toLowerCase() == 'wireguard';
+
+bool _isIpv6OnlyExit(Map<String, dynamic> p) {
+  if (!_isWireGuard(p)) return false;
+  final hasV6 = (p['ipv6'] ?? '').toString().trim().isNotEmpty;
+  final hasV4 = (p['ip'] ?? '').toString().trim().isNotEmpty;
+  if (hasV6 && !hasV4) return true;
+  final allowed = p['allowed-ips'];
+  if (allowed is List && allowed.isNotEmpty) {
+    return allowed.every((a) => a.toString().contains(':'));
+  }
+  return false;
+}
+
+/// Combination warnings for the current chain selection. Pure/total.
+List<ChainComboWarning> chainComboWarnings({
+  required Map<String, dynamic>? entryConfig,
+  required ChainTargetKind entryKind,
+  required String entry,
+  required Map<String, dynamic>? exitConfig,
+  required ChainTargetKind exitKind,
+  required String exit,
+  required bool globalIpv6Enabled,
+}) {
+  if (entryConfig == null || exitConfig == null) return const [];
+  final exits = chainLeafProxies(exitConfig, exitKind, exit);
+  if (!exits.any(_isWireGuard)) return const [];
+  final warnings = <ChainComboWarning>[];
+  final entries = chainLeafProxies(entryConfig, entryKind, entry);
+  if (entries.isNotEmpty) {
+    final caps = entries.map(entryUdpCapabilityOf).toSet();
+    if (!caps.contains(EntryUdpCapability.yes)) {
+      warnings.add(
+        caps.contains(EntryUdpCapability.unknown)
+            ? ChainComboWarning.wgEntryUdpUnknown
+            : ChainComboWarning.wgEntryNoUdp,
+      );
+    }
+  }
+  if (!globalIpv6Enabled && exits.any(_isIpv6OnlyExit)) {
+    warnings.add(ChainComboWarning.ipv6OnlyExitIpv6Off);
+  }
+  return warnings;
+}

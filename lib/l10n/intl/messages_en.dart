@@ -1082,6 +1082,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "coreWireGuardHandshakeFailed": MessageLookupByLibrary.simpleMessage(
       "Connection failed: the WireGuard exit handshake did not complete. A chained WireGuard exit needs an entry that relays UDP (TCP-only entries such as Reality or AnyTLS cannot carry it), so try a UDP-capable entry node. An IPv6-only tunnel exit only carries IPv6 destinations; speed tests and IPv4 traffic will time out, and IPv6 must be enabled.",
     ),
+    "chainWarnWgNoUdp": MessageLookupByLibrary.simpleMessage(
+      "This combination cannot work: the exit is WireGuard, which needs the entry to relay UDP, but the selected entry is TCP-only (such as Reality, AnyTLS, or a ws/xhttp transport). Pick a UDP-capable entry (Hysteria2, TUIC, or a node with UDP enabled).",
+    ),
+    "chainWarnWgUdpUnknown": MessageLookupByLibrary.simpleMessage(
+      "Note: the exit is WireGuard, which needs the entry to relay UDP. Whether the selected entry relays UDP cannot be told from its config; if the exit times out, switch to a Hysteria2/TUIC entry or one with UDP enabled.",
+    ),
+    "chainWarnIpv6OnlyOff": MessageLookupByLibrary.simpleMessage(
+      "This combination cannot work yet: the exit is an IPv6-only tunnel, but the global IPv6 switch is off, so its server address cannot even resolve. Turn IPv6 on in settings first. Note it only carries IPv6 destinations; IPv4 traffic and IPv4 speed tests will still time out.",
+    ),
+    "coreWireGuardServerDnsFailed": MessageLookupByLibrary.simpleMessage(
+      "Connection failed: the WireGuard exit server address could not be resolved. If it is an IPv6-only tunnel, turn the global IPv6 switch on first; also make sure the entry relays UDP (Hysteria2/TUIC), since TCP-only entries such as Reality or AnyTLS cannot carry WireGuard.",
+    ),
     "country": MessageLookupByLibrary.simpleMessage("Country"),
     "countryOrRegion": MessageLookupByLibrary.simpleMessage("Country / Region"),
     "crashTest": MessageLookupByLibrary.simpleMessage("Crash Test"),

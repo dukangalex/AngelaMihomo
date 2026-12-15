@@ -173,14 +173,8 @@ void main() {
 
     test('exit pointing at the own profile is stale', () {
       // Legacy default: empty landing profile id resolves to the owner.
-      expect(
-        health(chain(landingProfileId: '')),
-        ChainCardHealth.stale,
-      );
-      expect(
-        health(chain(landingProfileId: currentId)),
-        ChainCardHealth.stale,
-      );
+      expect(health(chain(landingProfileId: '')), ChainCardHealth.stale);
+      expect(health(chain(landingProfileId: currentId)), ChainCardHealth.stale);
     });
 
     test('incomplete selections are stale', () {
@@ -199,6 +193,140 @@ void main() {
           landingTargetsByProfile: const {},
         ),
         ChainCardHealth.stale,
+      );
+    });
+  });
+  chainComboWarningTests();
+}
+
+void chainComboWarningTests() {
+  Map<String, dynamic> cfg(
+    List<Map<String, dynamic>> proxies, [
+    List<Map<String, dynamic>> groups = const [],
+  ]) => {'proxies': proxies, 'proxy-groups': groups};
+  final wgV6 = cfg([
+    {'name': 'wg', 'type': 'wireguard', 'ipv6': 'fd00::2/128'},
+  ]);
+  List<ChainComboWarning> warn(
+    Map<String, dynamic> entry, {
+    bool ipv6 = true,
+    Map<String, dynamic>? exit,
+  }) => chainComboWarnings(
+    entryConfig: entry,
+    entryKind: ChainTargetKind.proxy,
+    entry: 'e',
+    exitConfig: exit ?? wgV6,
+    exitKind: ChainTargetKind.proxy,
+    exit: 'wg',
+    globalIpv6Enabled: ipv6,
+  );
+  group('chainComboWarnings', () {
+    test('reality entry + WG exit warns no-UDP', () {
+      expect(
+        warn(
+          cfg([
+            {'name': 'e', 'type': 'vless', 'reality-opts': {}},
+          ]),
+        ),
+        [ChainComboWarning.wgEntryNoUdp],
+      );
+    });
+    test('anytls/ws entries warn no-UDP', () {
+      expect(
+        warn(
+          cfg([
+            {'name': 'e', 'type': 'anytls'},
+          ]),
+        ),
+        [ChainComboWarning.wgEntryNoUdp],
+      );
+      expect(
+        warn(
+          cfg([
+            {'name': 'e', 'type': 'vless', 'network': 'ws'},
+          ]),
+        ),
+        [ChainComboWarning.wgEntryNoUdp],
+      );
+    });
+    test('hysteria2 entry + ipv6 on: no warning', () {
+      expect(
+        warn(
+          cfg([
+            {'name': 'e', 'type': 'hysteria2'},
+          ]),
+        ),
+        isEmpty,
+      );
+    });
+    test('ss without udp flag: unknown warning', () {
+      expect(
+        warn(
+          cfg([
+            {'name': 'e', 'type': 'ss'},
+          ]),
+        ),
+        [ChainComboWarning.wgEntryUdpUnknown],
+      );
+      expect(
+        warn(
+          cfg([
+            {'name': 'e', 'type': 'ss', 'udp': true},
+          ]),
+        ),
+        isEmpty,
+      );
+    });
+    test('ipv6-only exit + global ipv6 off warns', () {
+      expect(
+        warn(
+          cfg([
+            {'name': 'e', 'type': 'tuic'},
+          ]),
+          ipv6: false,
+        ),
+        [ChainComboWarning.ipv6OnlyExitIpv6Off],
+      );
+    });
+    test('non-WG exit: no warnings', () {
+      expect(
+        warn(
+          cfg([
+            {'name': 'e', 'type': 'anytls'},
+          ]),
+          ipv6: false,
+          exit: cfg([
+            {'name': 'wg', 'type': 'masque', 'network': 'h2'},
+          ]),
+        ),
+        isEmpty,
+      );
+    });
+    test('group entry with one UDP member: no warning', () {
+      final entry = cfg(
+        [
+          {'name': 'a', 'type': 'anytls'},
+          {'name': 'b', 'type': 'hysteria2'},
+        ],
+        [
+          {
+            'name': 'e',
+            'type': 'select',
+            'proxies': ['a', 'b'],
+          },
+        ],
+      );
+      expect(
+        chainComboWarnings(
+          entryConfig: entry,
+          entryKind: ChainTargetKind.group,
+          entry: 'e',
+          exitConfig: wgV6,
+          exitKind: ChainTargetKind.proxy,
+          exit: 'wg',
+          globalIpv6Enabled: true,
+        ),
+        isEmpty,
       );
     });
   });

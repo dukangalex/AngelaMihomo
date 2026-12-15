@@ -291,6 +291,12 @@ FailureNoticeParts coreErrorNoticeParts(String payload) {
     // switched to h2 by the chain assembly, so the remedy is a
     // retry or a different entry/exit node.
     summary = appLocalizations.coreMasqueTunnelClosed;
+  } else if (payload.contains('(⛓') &&
+      lower.contains('connect to server') &&
+      lower.contains('dns resolve failed')) {
+    // Chained WireGuard exit whose server hostname did not resolve
+    // (Route64: AAAA-only endpoint while global IPv6 was off).
+    summary = appLocalizations.coreWireGuardServerDnsFailed;
   } else if (lower.contains('failed to send handshake') ||
       (lower.contains('wireguard') && lower.contains('connect')) ||
       lower.contains('wg]') ||

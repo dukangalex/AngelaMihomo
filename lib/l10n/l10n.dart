@@ -15623,6 +15623,46 @@ class AppLocalizations {
     );
   }
 
+  /// `This combination cannot work: the exit is WireGuard, which needs the entry to relay UDP, but the selected entry is TCP-only (such as Reality, AnyTLS, or a ws/xhttp transport). Pick a UDP-capable entry (Hysteria2, TUIC, or a node with UDP enabled).`
+  String get chainWarnWgNoUdp {
+    return Intl.message(
+      "This combination cannot work: the exit is WireGuard, which needs the entry to relay UDP, but the selected entry is TCP-only (such as Reality, AnyTLS, or a ws/xhttp transport). Pick a UDP-capable entry (Hysteria2, TUIC, or a node with UDP enabled).",
+      name: 'chainWarnWgNoUdp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Note: the exit is WireGuard, which needs the entry to relay UDP. Whether the selected entry relays UDP cannot be told from its config; if the exit times out, switch to a Hysteria2/TUIC entry or one with UDP enabled.`
+  String get chainWarnWgUdpUnknown {
+    return Intl.message(
+      "Note: the exit is WireGuard, which needs the entry to relay UDP. Whether the selected entry relays UDP cannot be told from its config; if the exit times out, switch to a Hysteria2/TUIC entry or one with UDP enabled.",
+      name: 'chainWarnWgUdpUnknown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This combination cannot work yet: the exit is an IPv6-only tunnel, but the global IPv6 switch is off, so its server address cannot even resolve. Turn IPv6 on in settings first. Note it only carries IPv6 destinations; IPv4 traffic and IPv4 speed tests will still time out.`
+  String get chainWarnIpv6OnlyOff {
+    return Intl.message(
+      "This combination cannot work yet: the exit is an IPv6-only tunnel, but the global IPv6 switch is off, so its server address cannot even resolve. Turn IPv6 on in settings first. Note it only carries IPv6 destinations; IPv4 traffic and IPv4 speed tests will still time out.",
+      name: 'chainWarnIpv6OnlyOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection failed: the WireGuard exit server address could not be resolved. If it is an IPv6-only tunnel, turn the global IPv6 switch on first; also make sure the entry relays UDP (Hysteria2/TUIC), since TCP-only entries such as Reality or AnyTLS cannot carry WireGuard.`
+  String get coreWireGuardServerDnsFailed {
+    return Intl.message(
+      "Connection failed: the WireGuard exit server address could not be resolved. If it is an IPv6-only tunnel, turn the global IPv6 switch on first; also make sure the entry relays UDP (Hysteria2/TUIC), since TCP-only entries such as Reality or AnyTLS cannot carry WireGuard.",
+      name: 'coreWireGuardServerDnsFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `The core reported an error whose cause could not be identified. Expand the original message below to view or copy it.`
   String get coreErrorUnknown {
     return Intl.message(

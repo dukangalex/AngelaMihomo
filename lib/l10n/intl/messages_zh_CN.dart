@@ -857,6 +857,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "coreWireGuardHandshakeFailed": MessageLookupByLibrary.simpleMessage(
       "连接失败：WireGuard 出口握手未完成。链式 WireGuard 需要入口支持 UDP 转发（Reality、AnyTLS 等纯 TCP 入口带不动），请换支持 UDP 的入口节点；若出口是纯 IPv6 隧道，它只能通 IPv6 目的地，测速与 IPv4 流量会超时，还需开启 IPv6。",
     ),
+    "chainWarnWgNoUdp": MessageLookupByLibrary.simpleMessage(
+      "这个组合用不了：出口是 WireGuard，需要入口转发 UDP，但所选入口是纯 TCP（如 Reality、AnyTLS 或 ws/xhttp 传输）。请换支持 UDP 的入口（Hysteria2、TUIC 或开启了 UDP 的节点）。",
+    ),
+    "chainWarnWgUdpUnknown": MessageLookupByLibrary.simpleMessage(
+      "注意：出口是 WireGuard，需要入口转发 UDP。所选入口是否支持 UDP 从配置里看不出来；若出口超时，请换 Hysteria2/TUIC 入口或开启了 UDP 的节点。",
+    ),
+    "chainWarnIpv6OnlyOff": MessageLookupByLibrary.simpleMessage(
+      "这个组合现在用不了：出口是纯 IPv6 隧道，但全局 IPv6 开关关着，它的服务器地址都解析不出来。请先在设置里开启 IPv6。注意它只能通 IPv6 目的地，IPv4 流量和 IPv4 测速仍会超时。",
+    ),
+    "coreWireGuardServerDnsFailed": MessageLookupByLibrary.simpleMessage(
+      "连接失败：WireGuard 出口的服务器地址解析不出来。若它是纯 IPv6 隧道，请先开启全局 IPv6 开关；同时确认入口支持 UDP 转发（Hysteria2/TUIC），Reality、AnyTLS 等纯 TCP 入口带不动 WireGuard。",
+    ),
     "country": MessageLookupByLibrary.simpleMessage("区域"),
     "countryOrRegion": MessageLookupByLibrary.simpleMessage("国家 / 地区"),
     "crashTest": MessageLookupByLibrary.simpleMessage("崩溃测试"),

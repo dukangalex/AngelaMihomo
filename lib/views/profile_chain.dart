@@ -31,8 +31,9 @@ class _ChainChoice {
 class _ChainProfileChoices {
   final Profile profile;
   final List<_ChainChoice> choices;
+  final Map<String, dynamic>? config;
 
-  const _ChainProfileChoices(this.profile, this.choices);
+  const _ChainProfileChoices(this.profile, this.choices, [this.config]);
 }
 
 class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
@@ -87,6 +88,7 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
         options[profile.id] = _ChainProfileChoices(
           profile,
           _choicesFromConfig(raw),
+          raw,
         );
       } on Object catch (e) {
         // An unavailable profile remains visible as a source choice, but has
@@ -116,7 +118,11 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
             }
           }
         }
-        options[widget.profile.id] = _ChainProfileChoices(widget.profile, all);
+        options[widget.profile.id] = _ChainProfileChoices(
+          widget.profile,
+          all,
+          options[widget.profile.id]?.config,
+        );
       } on Object catch (e) {
         commonPrint.warn('chain live groups load failed: $e');
       }
@@ -164,6 +170,14 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
         entryTargets: _entryKeys,
         landingTargetsByProfile: _landingTargetsByProfile,
       );
+
+  String _comboWarningMessage(ChainComboWarning warning) => switch (warning) {
+    ChainComboWarning.wgEntryNoUdp => appLocalizations.chainWarnWgNoUdp,
+    ChainComboWarning.wgEntryUdpUnknown =>
+      appLocalizations.chainWarnWgUdpUnknown,
+    ChainComboWarning.ipv6OnlyExitIpv6Off =>
+      appLocalizations.chainWarnIpv6OnlyOff,
+  };
 
   String _issueMessage(ProfileChainIssue issue) => switch (issue) {
     ProfileChainIssue.incomplete => appLocalizations.chainIssueIncomplete,
@@ -286,6 +300,17 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
         : _byProfile[selectedExitProfileId];
     final landingChoices = landingProfile?.choices ?? const [];
     final issue = _currentIssue;
+    final comboWarnings = chain.enabled && editing != null
+        ? chainComboWarnings(
+            entryConfig: _byProfile[widget.profile.id]?.config,
+            entryKind: chain.entryKind,
+            entry: chain.entry,
+            exitConfig: landingProfile?.config,
+            exitKind: editing.kind,
+            exit: editing.name,
+            globalIpv6Enabled: globalState.config.patchClashConfig.ipv6,
+          )
+        : const <ChainComboWarning>[];
     return CommonScaffold(
       title: appLocalizations.chainTitle,
       body: !_ready
@@ -319,6 +344,14 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
                           // extension, which resolves the fork's theme.
                           color: context.colorScheme.error,
                         ),
+                      ),
+                    ),
+                  for (final warning in comboWarnings)
+                    ListItem(
+                      title: Text(appLocalizations.chainAttention),
+                      subtitle: Text(
+                        _comboWarningMessage(warning),
+                        style: TextStyle(color: context.colorScheme.error),
                       ),
                     ),
                   ListItem(
