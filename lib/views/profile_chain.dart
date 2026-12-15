@@ -175,6 +175,9 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
     ChainComboWarning.wgEntryNoUdp => appLocalizations.chainWarnWgNoUdp,
     ChainComboWarning.wgEntryUdpUnknown =>
       appLocalizations.chainWarnWgUdpUnknown,
+    ChainComboWarning.wgEntryAutoGroup => appLocalizations.chainWarnWgAutoGroup,
+    ChainComboWarning.wgEntryMixedGroup =>
+      appLocalizations.chainWarnWgMixedGroup,
     ChainComboWarning.ipv6OnlyExitIpv6Off =>
       appLocalizations.chainWarnIpv6OnlyOff,
   };
@@ -249,6 +252,7 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
     required List<_ChainChoice> choices,
     required void Function(_ChainChoice choice) onChanged,
     required String unavailableHint,
+    Map<String, String> labelSuffixes = const {},
   }) {
     final keys = [for (final choice in choices) choice.key];
     final currentKey = chainTargetKey(selectedKind, selectedName);
@@ -256,7 +260,8 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
     final options = List<String>.unmodifiable(keys);
     final value = valid ? currentKey : (options.isEmpty ? '' : options.first);
     final labels = {
-      for (final choice in choices) choice.key: _choiceLabel(choice),
+      for (final choice in choices)
+        choice.key: '${_choiceLabel(choice)}${labelSuffixes[choice.key] ?? ''}',
     };
     return ListItem<String>.options(
       title: Text(title),
@@ -311,6 +316,47 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
             globalIpv6Enabled: globalState.config.patchClashConfig.ipv6,
           )
         : const <ChainComboWarning>[];
+    // When the exit needs UDP relay (WireGuard), the entry picker
+    // shows each target's UDP badge and lists proven UDP entries
+    // first, so a working entry is the easy pick.
+    final entryConfig = _byProfile[widget.profile.id]?.config;
+    final exitLeaves = editing == null
+        ? const <Map<String, dynamic>>[]
+        : chainLeafProxies(
+            landingProfile?.config ?? const {},
+            editing.kind,
+            editing.name,
+          );
+    final exitNeedsUdp = exitLeaves.any(
+      (leaf) => (leaf['type'] ?? '').toString().toLowerCase() == 'wireguard',
+    );
+    final entrySuffixes = <String, String>{};
+    var sortedEntryChoices = entryChoices;
+    if (exitNeedsUdp && entryConfig != null) {
+      final summaries = {
+        for (final choice in entryChoices)
+          choice.key: chainEntryUdpSummary(
+            entryConfig,
+            choice.kind,
+            choice.name,
+          ),
+      };
+      for (final choice in entryChoices) {
+        final summary = summaries[choice.key]!;
+        entrySuffixes[choice.key] =
+            ' · ${summary.badge}${summary.isAutoGroup ? ' · auto' : ''}';
+      }
+      final order = {
+        for (var i = 0; i < entryChoices.length; i++) entryChoices[i].key: i,
+      };
+      sortedEntryChoices = [...entryChoices]
+        ..sort((a, b) {
+          final byRank = summaries[a.key]!.rank.compareTo(
+            summaries[b.key]!.rank,
+          );
+          return byRank != 0 ? byRank : order[a.key]!.compareTo(order[b.key]!);
+        });
+    }
     return CommonScaffold(
       title: appLocalizations.chainTitle,
       body: !_ready
@@ -368,7 +414,8 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
                       title: appLocalizations.chainEntry,
                       selectedKind: chain.entryKind,
                       selectedName: chain.entry,
-                      choices: entryChoices,
+                      choices: sortedEntryChoices,
+                      labelSuffixes: entrySuffixes,
                       unavailableHint: appLocalizations.chainNotInProfile,
                       onChanged: (choice) {
                         _commit(

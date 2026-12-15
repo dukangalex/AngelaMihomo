@@ -865,6 +865,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainWarnWgUdpUnknown": MessageLookupByLibrary.simpleMessage(
       "注意：出口是 WireGuard，需要入口轉發 UDP。所選入口是否支援 UDP 從設定裡看不出來；若出口逾時，請換 Hysteria2/TUIC 入口或開啟了 UDP 的節點。",
     ),
+    "chainWarnWgAutoGroup": MessageLookupByLibrary.simpleMessage(
+      "注意：出口是 WireGuard，但入口是自動選擇組。組成員按測速挑選，測速快不證明它能把 UDP 轉發到 WireGuard 伺服器，出口可能一直逾時。請改選單個支援 UDP 的入口節點（入口列表裡標 UDP 的）；還逾時就換一個入口，說明這個入口的 UDP 轉發被黑洞了。",
+    ),
+    "chainWarnWgMixedGroup": MessageLookupByLibrary.simpleMessage(
+      "注意：出口是 WireGuard，但入口組裡只有部分成員支援 UDP 轉發。選中不支援的成員時出口會靜默逾時。請改選單個支援 UDP 的入口節點（入口列表裡標 UDP 的）。",
+    ),
     "chainWarnIpv6OnlyOff": MessageLookupByLibrary.simpleMessage(
       "這個組合現在用不了：出口是純 IPv6 隧道，但全域 IPv6 開關關著，它的伺服器位址都解析不出來。請先在設定裡開啟 IPv6。注意它只能通 IPv6 目的地，IPv4 流量和 IPv4 測速仍會逾時。",
     ),

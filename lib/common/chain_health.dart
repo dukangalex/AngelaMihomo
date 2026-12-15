@@ -116,6 +116,17 @@ enum ChainComboWarning {
   /// WG exit + entry UDP capability not provable from config.
   wgEntryUdpUnknown,
 
+  /// WG exit + auto entry group (url-test/fallback/load-balance): the
+  /// member is picked by TCP speed tests, which do not prove UDP
+  /// relay to the WG endpoint, and the long-lived WG packet conn
+  /// stays pinned to the member chosen when it was created. Direct
+  /// WG works but chained times out in exactly this shape.
+  wgEntryAutoGroup,
+
+  /// WG exit + entry group mixing UDP-capable and other members:
+  /// whichever member ends up selected decides, silently.
+  wgEntryMixedGroup,
+
   /// IPv6-only exit while the global IPv6 switch is off: the exit
   /// server hostname (AAAA-only) cannot even resolve, and no IPv6
   /// destination is reachable.
@@ -201,6 +212,93 @@ EntryUdpCapability entryUdpCapabilityOf(Map<String, dynamic> proxy) {
   return EntryUdpCapability.unknown;
 }
 
+/// UDP summary of one selectable entry target, for picker labels:
+/// a single node is its own capability; a group reports how many
+/// leaf members prove UDP relay, and whether it auto-picks members.
+class ChainEntryUdpSummary {
+  final int leafCount;
+  final int udpCount;
+  final int unknownCount;
+  final bool isAutoGroup;
+  final String groupType;
+
+  const ChainEntryUdpSummary({
+    required this.leafCount,
+    required this.udpCount,
+    required this.unknownCount,
+    required this.isAutoGroup,
+    required this.groupType,
+  });
+
+  /// Picker badge: `UDP` proven, `UDP?` unprovable, `no UDP` proven
+  /// TCP-only; groups show the proven share, e.g. `UDP 2/4`.
+  String get badge {
+    if (leafCount == 0) return 'UDP?';
+    if (leafCount == 1) {
+      if (udpCount == 1) return 'UDP';
+      return unknownCount == 1 ? 'UDP?' : 'no UDP';
+    }
+    return 'UDP $udpCount/$leafCount';
+  }
+
+  /// Sort rank when the exit needs UDP: proven first.
+  int get rank {
+    if (leafCount > 0 && udpCount == leafCount && !isAutoGroup) return 0;
+    if (udpCount > 0 && !isAutoGroup) return 1;
+    if (udpCount > 0) return 2;
+    if (unknownCount > 0) return 3;
+    return 4;
+  }
+}
+
+const _autoGroupTypes = {'url-test', 'fallback', 'load-balance'};
+
+ChainEntryUdpSummary chainEntryUdpSummary(
+  Map<String, dynamic>? config,
+  ChainTargetKind kind,
+  String name,
+) {
+  if (config == null) {
+    return const ChainEntryUdpSummary(
+      leafCount: 0,
+      udpCount: 0,
+      unknownCount: 0,
+      isAutoGroup: false,
+      groupType: '',
+    );
+  }
+  var groupType = '';
+  if (kind == ChainTargetKind.group) {
+    final raw = config['proxy-groups'];
+    if (raw is List) {
+      for (final g in raw) {
+        if (g is Map && g['name']?.toString() == name) {
+          groupType = (g['type'] ?? '').toString().toLowerCase();
+        }
+      }
+    }
+  }
+  final leaves = chainLeafProxies(config, kind, name);
+  var udp = 0, unknown = 0;
+  for (final leaf in leaves) {
+    switch (entryUdpCapabilityOf(leaf)) {
+      case EntryUdpCapability.yes:
+        udp++;
+      case EntryUdpCapability.unknown:
+        unknown++;
+      case EntryUdpCapability.no:
+        break;
+    }
+  }
+  return ChainEntryUdpSummary(
+    leafCount: leaves.length,
+    udpCount: udp,
+    unknownCount: unknown,
+    isAutoGroup: _autoGroupTypes.contains(groupType),
+    groupType: groupType,
+  );
+}
+
 bool _isWireGuard(Map<String, dynamic> p) =>
     (p['type'] ?? '').toString().toLowerCase() == 'wireguard';
 
@@ -232,13 +330,17 @@ List<ChainComboWarning> chainComboWarnings({
   final warnings = <ChainComboWarning>[];
   final entries = chainLeafProxies(entryConfig, entryKind, entry);
   if (entries.isNotEmpty) {
-    final caps = entries.map(entryUdpCapabilityOf).toSet();
-    if (!caps.contains(EntryUdpCapability.yes)) {
+    final summary = chainEntryUdpSummary(entryConfig, entryKind, entry);
+    if (summary.udpCount == 0) {
       warnings.add(
-        caps.contains(EntryUdpCapability.unknown)
+        summary.unknownCount > 0
             ? ChainComboWarning.wgEntryUdpUnknown
             : ChainComboWarning.wgEntryNoUdp,
       );
+    } else if (summary.isAutoGroup) {
+      warnings.add(ChainComboWarning.wgEntryAutoGroup);
+    } else if (summary.udpCount < summary.leafCount) {
+      warnings.add(ChainComboWarning.wgEntryMixedGroup);
     }
   }
   if (!globalIpv6Enabled && exits.any(_isIpv6OnlyExit)) {

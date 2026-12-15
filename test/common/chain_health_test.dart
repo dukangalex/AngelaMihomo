@@ -302,7 +302,7 @@ void chainComboWarningTests() {
         isEmpty,
       );
     });
-    test('group entry with one UDP member: no warning', () {
+    test('select group mixing UDP and TCP-only members warns', () {
       final entry = cfg(
         [
           {'name': 'a', 'type': 'anytls'},
@@ -326,7 +326,58 @@ void chainComboWarningTests() {
           exit: 'wg',
           globalIpv6Enabled: true,
         ),
-        isEmpty,
+        [ChainComboWarning.wgEntryMixedGroup],
+      );
+    });
+    test('url-test entry group of hysteria2 warns auto-group', () {
+      final entry = cfg(
+        [
+          {'name': 'a', 'type': 'hysteria2'},
+          {'name': 'b', 'type': 'hysteria2'},
+        ],
+        [
+          {
+            'name': 'e',
+            'type': 'url-test',
+            'proxies': ['a', 'b'],
+          },
+        ],
+      );
+      expect(
+        chainComboWarnings(
+          entryConfig: entry,
+          entryKind: ChainTargetKind.group,
+          entry: 'e',
+          exitConfig: wgV6,
+          exitKind: ChainTargetKind.proxy,
+          exit: 'wg',
+          globalIpv6Enabled: true,
+        ),
+        [ChainComboWarning.wgEntryAutoGroup],
+      );
+      final summary = chainEntryUdpSummary(entry, ChainTargetKind.group, 'e');
+      expect(summary.badge, 'UDP 2/2');
+      expect(summary.isAutoGroup, isTrue);
+    });
+    test('entry UDP summary badges and rank', () {
+      final c = cfg([
+        {'name': 'hy', 'type': 'hysteria2'},
+        {'name': 'ss', 'type': 'ss'},
+        {'name': 'at', 'type': 'anytls'},
+      ]);
+      expect(chainEntryUdpSummary(c, ChainTargetKind.proxy, 'hy').badge, 'UDP');
+      expect(
+        chainEntryUdpSummary(c, ChainTargetKind.proxy, 'ss').badge,
+        'UDP?',
+      );
+      expect(
+        chainEntryUdpSummary(c, ChainTargetKind.proxy, 'at').badge,
+        'no UDP',
+      );
+      expect(
+        chainEntryUdpSummary(c, ChainTargetKind.proxy, 'hy').rank <
+            chainEntryUdpSummary(c, ChainTargetKind.proxy, 'at').rank,
+        isTrue,
       );
     });
   });

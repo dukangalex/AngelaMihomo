@@ -15643,6 +15643,26 @@ class AppLocalizations {
     );
   }
 
+  /// `Note: the exit is WireGuard, but the entry is an auto-select group. Its member is picked by speed tests, which do not prove UDP relay to the WireGuard server, so the exit can time out even though the nodes look fast. Pin a single UDP-capable entry node instead; if it still times out, try another entry — that entry's UDP relay is being blackholed.`
+  String get chainWarnWgAutoGroup {
+    return Intl.message(
+      "Note: the exit is WireGuard, but the entry is an auto-select group. Its member is picked by speed tests, which do not prove UDP relay to the WireGuard server, so the exit can time out even though the nodes look fast. Pin a single UDP-capable entry node instead; if it still times out, try another entry — that entry's UDP relay is being blackholed.",
+      name: 'chainWarnWgAutoGroup',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Note: the exit is WireGuard, but only some members of the entry group relay UDP. If the selected member does not, the exit times out silently. Pick a single UDP-capable entry node (marked UDP in the entry list).`
+  String get chainWarnWgMixedGroup {
+    return Intl.message(
+      "Note: the exit is WireGuard, but only some members of the entry group relay UDP. If the selected member does not, the exit times out silently. Pick a single UDP-capable entry node (marked UDP in the entry list).",
+      name: 'chainWarnWgMixedGroup',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `This combination cannot work yet: the exit is an IPv6-only tunnel, but the global IPv6 switch is off, so its server address cannot even resolve. Turn IPv6 on in settings first. Note it only carries IPv6 destinations; IPv4 traffic and IPv4 speed tests will still time out.`
   String get chainWarnIpv6OnlyOff {
     return Intl.message(
