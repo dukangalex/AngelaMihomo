@@ -149,4 +149,25 @@ void main() {
       expect(log.payload, startsWith('fetch'));
     });
   });
+
+  group('redactLogForExport 导出脱敏', () {
+    test('域名/IP/包名打码，时间与错误形状保留', () {
+      const raw =
+          '2026-12-14T19:04:08.602 warning core TCP '
+          '198.18.0.1:45150(com.example.app) --> www.example.com:443 '
+          'match RuleSet/google using Main[NodeA] '
+          'dial DIRECT mihomo --> [2001:db8::1]:443 error: ip version error '
+          'https://sub.example.net/path?token=<redacted>';
+      final out = redactLogForExport(raw);
+      expect(out, isNot(contains('example.com')));
+      expect(out, isNot(contains('example.net')));
+      expect(out, isNot(contains('198.18.0.1')));
+      expect(out, isNot(contains('2001:db8')));
+      expect(out, isNot(contains('com.example.app')));
+      expect(out, contains('19:04:08'));
+      expect(out, contains('ip version error'));
+      expect(out, contains('RuleSet/google'));
+      expect(redactLogForExport(out), out);
+    });
+  });
 }

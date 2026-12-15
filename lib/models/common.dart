@@ -191,6 +191,59 @@ String redactDialTargets(String input) {
   return text;
 }
 
+/// Export-only log scrub (2026-12-15 log review).
+///
+/// [redactSensitiveText] already strips credentials at write time,
+/// but deliberately preserves target hosts so the on-device log
+/// stays diagnosable. An exported file leaves the device, and the
+/// retained window names every visited domain, node endpoint IP,
+/// and source app package — a browsing history. The export path
+/// therefore masks IPv4/IPv6 literals and domain/package names
+/// while keeping timestamps, levels, group names, rule names, and
+/// error shapes, so counts and root causes survive scrubbing.
+String redactLogForExport(String input) {
+  var text = redactSensitiveText(input);
+  // URL authorities first (scheme survives, host does not).
+  text = text.replaceAllMapped(
+    RegExp(r'(https?://)[^/\s"<>\]\)}]+', caseSensitive: false),
+    (m) => '${m[1]}***',
+  );
+  // Bracketed IPv6 with optional port.
+  text = text.replaceAll(RegExp(r'\[[0-9A-Fa-f:]+\](:\d{1,5})?'), '***');
+  // Bare IPv6 (at least two colons; times like 19:04:08 have no
+  // hex-letter groups and are excluded by requiring a letter or
+  // a leading/trailing :: form).
+  text = text.replaceAllMapped(
+    RegExp(r'\b(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}\b'),
+    (m) {
+      final v = m[0]!;
+      // Clock times (19:04:08, or the :04:08 tail of one) carry
+      // no hex letters and no :: compression — keep them.
+      final looksV6 = v.contains('::') ||
+          RegExp(r'[A-Fa-f]').hasMatch(v) ||
+          v.split(':').length > 3;
+      return looksV6 ? '***' : v;
+    },
+  );
+  // IPv4 with optional port.
+  text = text.replaceAll(
+    RegExp(r'\b(?:\d{1,3}\.){3}\d{1,3}(:\d{1,5})?\b'),
+    '***',
+  );
+  // Domain / package names: dotted labels ending in a known-ish
+  // TLD or a package-style suffix. Rule-set names (geosite:cn),
+  // file names (config.yaml), and version strings survive because
+  // their final label is not in the TLD set.
+  text = text.replaceAll(
+    RegExp(
+      r'\b(?:[A-Za-z0-9-]+\.)+(?:com|net|org|io|cc|cn|me|tv|app|dev|xyz|top|site|online|info|biz|co|ai|gg|sh|fr|de|jp|kr|sg|hk|tw|us|uk|ru|in|br|au|ca|nl|se|no|fi|dk|es|it|pl|tr|id|my|th|vn|ph|nz|za|mx|ar|cl|pe|ve|ua|cz|at|ch|be|ie|pt|gr|hu|ro|bg|hr|sk|si|lt|lv|ee|is|lu|mt|cy|angelamihomo|bettbox|android|google|example)\b',
+      caseSensitive: false,
+    ),
+    '***',
+  );
+  return text;
+}
+
 final _proxyShareLinkRegExp = RegExp(
   r'(vmess|vless|ss|ssr|trojan|hysteria2|hysteria|hy2|tuic|wireguard|snell|anytls)://[^\s"<>\]\)\}]+',
   caseSensitive: false,

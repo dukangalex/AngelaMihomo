@@ -3913,7 +3913,10 @@ class AppController {
         logsRawString =
             '$logsRawString\n\n===== Runtime log (3 days) =====\n$runtimeLogRaw';
       }
-      return utf8.encode(logsRawString);
+      // Export scrub: the file leaves the device, so visited
+      // domains, node endpoint IPs, and app packages are masked
+      // (credentials were already stripped at write time).
+      return utf8.encode(redactLogForExport(logsRawString));
     });
     return await picker.saveFile(utils.logFile, Uint8List.fromList(data)) !=
         null;

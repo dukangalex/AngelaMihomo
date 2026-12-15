@@ -1200,7 +1200,101 @@ func enforceDnsProxyPosture(raw *config.RawConfig, params *PatchParams, subscrip
 		dns.DefaultNameserver = append([]string{}, dnsBootstrapDefaults...)
 	}
 	ensureCnNameserverPolicy(dns, domestic, raw)
+	if !raw.IPv6 {
+		// Log evidence 2026-12-12..15: with general IPv6 off the
+		// kernel sets DisableIPv6, yet the dual-stack DNS lists
+		// still carried IPv6-literal DoH endpoints. Every DNS
+		// exchange then dialed them via DIRECT and failed with
+		// "ip version error" (7516 warnings in three days) —
+		// pure log spam and wasted dials; the v4 entries answered.
+		// Respect the user's IPv6-off choice: drop IPv6-literal
+		// DNS servers everywhere, refilling emptied slots with
+		// their v4 forms so no slot the kernel requires is empty.
+		// Named hosts stay (they resolve to A records only).
+		dns.NameServer = filterIPv6LiteralServers(dns.NameServer)
+		if len(dns.NameServer) == 0 {
+			dns.NameServer = []string{dnsProxiedReplacement + "#" + tag}
+		}
+		dns.Fallback = filterIPv6LiteralServers(dns.Fallback)
+		dns.DefaultNameserver = filterIPv6LiteralServers(dns.DefaultNameserver)
+		if len(dns.DefaultNameserver) == 0 {
+			dns.DefaultNameserver = filterIPv6LiteralServers(dnsBootstrapDefaults)
+		}
+		dns.ProxyServerNameserver = filterIPv6LiteralServers(dns.ProxyServerNameserver)
+		if len(dns.ProxyServerNameserver) == 0 {
+			dns.ProxyServerNameserver = filterIPv6LiteralServers(dnsBootstrapProxyServers)
+		}
+		if len(dns.DirectNameServer) > 0 {
+			dns.DirectNameServer = filterIPv6LiteralServers(dns.DirectNameServer)
+			if len(dns.DirectNameServer) == 0 {
+				dns.DirectNameServer = filterIPv6LiteralServers(dnsCnPolicyFallback)
+			}
+		}
+		if dns.NameServerPolicy != nil {
+			for pair := dns.NameServerPolicy.Oldest(); pair != nil; pair = pair.Next() {
+				replacement := dnsProxiedReplacement + "#" + tag
+				if dnsPolicyKeyChinaFacing(pair.Key, raw) {
+					replacement = dnsCnPolicyFallback[0]
+				}
+				dns.NameServerPolicy.Set(pair.Key,
+					filterIPv6LiteralPolicyValue(pair.Value, replacement))
+			}
+		}
+		if dns.ProxyServerNameserverPolicy != nil {
+			for pair := dns.ProxyServerNameserverPolicy.Oldest(); pair != nil; pair = pair.Next() {
+				dns.ProxyServerNameserverPolicy.Set(pair.Key,
+					filterIPv6LiteralPolicyValue(pair.Value, dnsBootstrapProxyServers[0]))
+			}
+		}
+	}
 	dns.RespectRules = true
+}
+
+// dnsServerIsIPv6Literal reports whether a nameserver entry's host
+// is a literal IPv6 address (bare or bracketed in a URL).
+func dnsServerIsIPv6Literal(server string) bool {
+	ip, err := netip.ParseAddr(dnsServerHost(server))
+	return err == nil && ip.Unmap().Is6()
+}
+
+func filterIPv6LiteralServers(servers []string) []string {
+	out := make([]string, 0, len(servers))
+	for _, server := range servers {
+		if !dnsServerIsIPv6Literal(server) {
+			out = append(out, server)
+		}
+	}
+	return out
+}
+
+func filterIPv6LiteralPolicyValue(value any, replacement string) any {
+	switch v := value.(type) {
+	case string:
+		if dnsServerIsIPv6Literal(v) {
+			return replacement
+		}
+		return v
+	case []string:
+		out := filterIPv6LiteralServers(v)
+		if len(out) == 0 {
+			return []string{replacement}
+		}
+		return out
+	case []any:
+		out := make([]any, 0, len(v))
+		for _, item := range v {
+			if s, ok := item.(string); ok && dnsServerIsIPv6Literal(s) {
+				continue
+			}
+			out = append(out, item)
+		}
+		if len(out) == 0 {
+			return []any{replacement}
+		}
+		return out
+	default:
+		return value
+	}
 }
 
 // sanitizeBootstrapServers keeps only recognised domestic
