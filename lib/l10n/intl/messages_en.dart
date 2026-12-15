@@ -1079,6 +1079,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "coreStatus": MessageLookupByLibrary.simpleMessage("Core Status"),
     "coreSuspended": MessageLookupByLibrary.simpleMessage("Suspended"),
+    "coreWireGuardHandshakeFailed": MessageLookupByLibrary.simpleMessage(
+      "Connection failed: the WireGuard exit handshake did not complete. A chained WireGuard exit needs an entry that relays UDP (TCP-only entries such as Reality or AnyTLS cannot carry it), so try a UDP-capable entry node. An IPv6-only tunnel exit only carries IPv6 destinations; speed tests and IPv4 traffic will time out, and IPv6 must be enabled.",
+    ),
     "country": MessageLookupByLibrary.simpleMessage("Country"),
     "countryOrRegion": MessageLookupByLibrary.simpleMessage("Country / Region"),
     "crashTest": MessageLookupByLibrary.simpleMessage("Crash Test"),

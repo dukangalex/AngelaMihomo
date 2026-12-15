@@ -1795,6 +1795,7 @@
   "coreNodeTlsFailed": "Connection failed: the secure connection (TLS) to the server could not be established. The node configuration may be wrong; check it or try another node.",
   "coreNodeConnectFailed": "Connection failed: could not reach the server. Check your network, or try another node.",
   "coreMasqueTunnelClosed": "Connection failed: the MASQUE (WARP) tunnel connection was closed and data could not be sent. Try again in a moment; if it keeps happening, try another entry or exit node.",
+  "coreWireGuardHandshakeFailed": "Connection failed: the WireGuard exit handshake did not complete. A chained WireGuard exit needs an entry that relays UDP (TCP-only entries such as Reality or AnyTLS cannot carry it), so try a UDP-capable entry node. An IPv6-only tunnel exit only carries IPv6 destinations; speed tests and IPv4 traffic will time out, and IPv6 must be enabled.",
   "coreErrorUnknown": "The core reported an error whose cause could not be identified. Expand the original message below to view or copy it.",
   "coreSocketError": "The local connection to the core ran into a problem. Expand the original message below to view or copy it; if it keeps happening, restart the app.",
   "vpnStartFailed": "VPN failed to start. Try again in a moment; if it keeps happening, restart the app.",

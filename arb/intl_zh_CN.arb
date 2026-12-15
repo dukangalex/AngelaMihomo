@@ -1795,6 +1795,7 @@
   "coreNodeTlsFailed": "连接失败：与服务器的安全连接（TLS）未能建立。节点配置可能有误，请检查或换一个节点。",
   "coreNodeConnectFailed": "连接失败：无法连上服务器。请检查网络，或换一个节点再试。",
   "coreMasqueTunnelClosed": "连接失败：MASQUE（WARP）隧道连接已断开，数据未能送出。请稍后重试；若反复出现，请换一个入口或出口节点。",
+  "coreWireGuardHandshakeFailed": "连接失败：WireGuard 出口握手未完成。链式 WireGuard 需要入口支持 UDP 转发（Reality、AnyTLS 等纯 TCP 入口带不动），请换支持 UDP 的入口节点；若出口是纯 IPv6 隧道，它只能通 IPv6 目的地，测速与 IPv4 流量会超时，还需开启 IPv6。",
   "coreErrorUnknown": "核心报告了一个错误，原因未能识别。展开下方原始信息可查看或复制。",
   "coreSocketError": "与核心的本地连接出现问题。展开下方原始信息可查看或复制；若反复出现，请重启应用。",
   "vpnStartFailed": "VPN 启动失败。请稍后再试；若反复出现，请重启应用。",

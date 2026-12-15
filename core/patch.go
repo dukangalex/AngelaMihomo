@@ -2423,7 +2423,7 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 		case nil:
 		case []any:
 			for _, value := range old {
-				if expression, ok := value.(string); ok && expression == `(select(.type == "masque") | .network) = "h2"` {
+				if expression, ok := value.(string); ok && (expression == `(select(.type == "masque") | .network) = "h2"` || expression == `(select(.type == "wireguard" and (.ip // "") == "" and (.ipv6 // "") != "") | .["ip-version"]) = "ipv6"`) {
 					continue // re-added below; never stack duplicates.
 				}
 				if expression, ok := value.(string); ok && strings.Contains(expression, ".dialer-proxy") {
@@ -2436,7 +2436,7 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 			}
 		case []string:
 			for _, value := range old {
-				if value == `(select(.type == "masque") | .network) = "h2"` {
+				if value == `(select(.type == "masque") | .network) = "h2"` || value == `(select(.type == "wireguard" and (.ip // "") == "" and (.ipv6 // "") != "") | .["ip-version"]) = "ipv6"` {
 					continue
 				}
 				if strings.Contains(value, ".dialer-proxy") {
@@ -2455,7 +2455,7 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 		// Every node from this provider is a chained exit, so a
 		// MASQUE member must switch from QUIC to h2 (see
 		// patchProxies); other types are untouched by the select.
-		expressions = append(expressions, `(select(.type == "masque") | .network) = "h2"`)
+		expressions = append(expressions, `(select(.type == "masque") | .network) = "h2"`, `(select(.type == "wireguard" and (.ip // "") == "" and (.ipv6 // "") != "") | .["ip-version"]) = "ipv6"`)
 		override["override-expr"] = expressions
 		provider["override"] = override
 		return nil
@@ -2766,6 +2766,7 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 	quote := func(value string) string { buf, _ := json.Marshal(value); return string(buf) }
 	expr := "(select(.name == " + quote(landing) + ") | .dialer-proxy) = " + quote(entry)
 	masqueExpr := "(select(.name == " + quote(landing) + ` and .type == "masque") | .network) = "h2"`
+	wgExpr := "(select(.name == " + quote(landing) + ` and .type == "wireguard" and (.ip // "") == "" and (.ipv6 // "") != "") | .["ip-version"]) = "ipv6"`
 	for name, provider := range raw.ProxyProvider {
 		overrides := make(map[string]any)
 		if value := provider["override"]; value != nil {
@@ -2789,7 +2790,7 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 		default:
 			return fmt.Errorf("provider %q override-expr must be a list", name)
 		}
-		overrides["override-expr"] = append(expressions, expr, masqueExpr)
+		overrides["override-expr"] = append(expressions, expr, masqueExpr, wgExpr)
 		provider["override"] = overrides
 	}
 	return nil
@@ -2871,6 +2872,7 @@ func patchLegacyChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) err
 	}
 	expr := "(select(.name == " + quote(landing) + ") | .dialer-proxy) = " + quote(dialer)
 	masqueExpr := "(select(.name == " + quote(landing) + ` and .type == "masque") | .network) = "h2"`
+	wgExpr := "(select(.name == " + quote(landing) + ` and .type == "wireguard" and (.ip // "") == "" and (.ipv6 // "") != "") | .["ip-version"]) = "ipv6"`
 	for name, provider := range raw.ProxyProvider {
 		// Copy maps/lists to avoid modifying shared YAML anchors.
 		overrides := make(map[string]any)
@@ -2895,7 +2897,7 @@ func patchLegacyChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) err
 		default:
 			return fmt.Errorf("provider %q override-expr must be a list", name)
 		}
-		overrides["override-expr"] = append(expressions, expr, masqueExpr)
+		overrides["override-expr"] = append(expressions, expr, masqueExpr, wgExpr)
 		provider["override"] = overrides
 	}
 	chainGroup := uniqueName(explicitChainGroup)
@@ -3201,6 +3203,22 @@ func patchProxies(raw *config.RawConfig) {
 		if proxyType == "masque" {
 			if dialer, ok := proxy["dialer-proxy"].(string); ok && strings.TrimSpace(dialer) != "" {
 				proxy["network"] = "h2"
+			}
+		}
+		// IPv6-only WireGuard (e.g. a Route64 tunnelbroker exit:
+		// ipv6 address, no ip) can only carry IPv6 destinations.
+		// Without ip-version the dialer resolves the test/traffic
+		// host dual-stack and happily picks IPv4, which the
+		// tunnel has no route for — speed tests and IPv4 flows
+		// time out even when the handshake is fine. Pin IPv6
+		// resolution unless the profile already chose a version.
+		if proxyType == "wireguard" {
+			ipv6, _ := proxy["ipv6"].(string)
+			ip, _ := proxy["ip"].(string)
+			if strings.TrimSpace(ipv6) != "" && strings.TrimSpace(ip) == "" {
+				if value, exist := proxy["ip-version"]; !exist || value == nil || fmt.Sprint(value) == "" {
+					proxy["ip-version"] = "ipv6"
+				}
 			}
 		}
 		isTls := proxy["tls"] == true

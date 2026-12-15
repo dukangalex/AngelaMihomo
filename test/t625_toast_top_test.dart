@@ -184,6 +184,16 @@ void main() {
       expect(parts.detail, contains('use of closed network connection'));
     });
 
+    test('WireGuard handshake failure gets UDP entry wording', () {
+      final parts = coreErrorNoticeParts(
+        '(WgExit) peer(abcd) - Failed to send handshake initiation: '
+        'x:443 connect error: dial tcp x: tun lifecycle is transitioning',
+      );
+      expect(parts.summary, contains('WireGuard 出口握手未完成'));
+      expect(parts.summary, contains('UDP'));
+      expect(parts.summary, isNot(contains('原因未能识别')));
+    });
+
     test('unknown cause says so plainly, detail attached', () {
       final parts = coreErrorNoticeParts('something entirely new broke');
       expect(parts.summary, contains('原因未能识别'));

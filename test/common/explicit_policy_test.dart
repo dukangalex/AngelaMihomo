@@ -31,6 +31,36 @@ void main() {
     });
   });
 
+  group('applyChainPolicy IPv6-only WireGuard exit', () {
+    test('inline v6-only wg landing pins ip-version ipv6', () {
+      final raw = <String, dynamic>{
+        'proxies': [
+          {'name': 'Entry', 'type': 'ss'},
+          {
+            'name': 'WgExit',
+            'type': 'wireguard',
+            'ipv6': '2001:db8::2',
+          },
+        ],
+        'proxy-groups': [
+          {
+            'name': 'Manual',
+            'type': 'select',
+            'proxies': ['Entry', 'WgExit'],
+          },
+        ],
+      };
+      expect(
+        applyChainPolicy(raw, entry: 'Entry', landing: 'WgExit'),
+        isTrue,
+      );
+      final proxies = raw['proxies'] as List;
+      final exit = proxies.firstWhere((p) => p['name'] == 'WgExit');
+      expect(exit['dialer-proxy'], 'Entry');
+      expect(exit['ip-version'], 'ipv6');
+    });
+  });
+
   group('applyChainPolicy region groups (T40)', () {
     Map<String, dynamic> profile() => {
       'proxies': [

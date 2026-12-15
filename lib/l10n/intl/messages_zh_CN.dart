@@ -854,6 +854,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "coreStatus": MessageLookupByLibrary.simpleMessage("内核负载详情"),
     "coreSuspended": MessageLookupByLibrary.simpleMessage("已挂起"),
+    "coreWireGuardHandshakeFailed": MessageLookupByLibrary.simpleMessage(
+      "连接失败：WireGuard 出口握手未完成。链式 WireGuard 需要入口支持 UDP 转发（Reality、AnyTLS 等纯 TCP 入口带不动），请换支持 UDP 的入口节点；若出口是纯 IPv6 隧道，它只能通 IPv6 目的地，测速与 IPv4 流量会超时，还需开启 IPv6。",
+    ),
     "country": MessageLookupByLibrary.simpleMessage("区域"),
     "countryOrRegion": MessageLookupByLibrary.simpleMessage("国家 / 地区"),
     "crashTest": MessageLookupByLibrary.simpleMessage("崩溃测试"),

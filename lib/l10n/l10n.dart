@@ -15613,6 +15613,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Connection failed: the WireGuard exit handshake did not complete. A chained WireGuard exit needs an entry that relays UDP (TCP-only entries such as Reality or AnyTLS cannot carry it), so try a UDP-capable entry node. An IPv6-only tunnel exit only carries IPv6 destinations; speed tests and IPv4 traffic will time out, and IPv6 must be enabled.`
+  String get coreWireGuardHandshakeFailed {
+    return Intl.message(
+      'Connection failed: the WireGuard exit handshake did not complete. A chained WireGuard exit needs an entry that relays UDP (TCP-only entries such as Reality or AnyTLS cannot carry it), so try a UDP-capable entry node. An IPv6-only tunnel exit only carries IPv6 destinations; speed tests and IPv4 traffic will time out, and IPv6 must be enabled.',
+      name: 'coreWireGuardHandshakeFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `The core reported an error whose cause could not be identified. Expand the original message below to view or copy it.`
   String get coreErrorUnknown {
     return Intl.message(

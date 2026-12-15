@@ -291,6 +291,15 @@ FailureNoticeParts coreErrorNoticeParts(String payload) {
     // switched to h2 by the chain assembly, so the remedy is a
     // retry or a different entry/exit node.
     summary = appLocalizations.coreMasqueTunnelClosed;
+  } else if (lower.contains('failed to send handshake') ||
+      (lower.contains('wireguard') && lower.contains('connect')) ||
+      lower.contains('wg]') ||
+      payload.contains('(⛓') && lower.contains('handshake')) {
+    // WireGuard exit handshake never completed. Chained WG needs
+    // the entry to relay UDP (TCP-only entries such as
+    // Reality/AnyTLS cannot), and an IPv6-only tunnelbroker exit
+    // only carries IPv6 destinations.
+    summary = appLocalizations.coreWireGuardHandshakeFailed;
   } else if (lower.contains('dns resolve failed') ||
       lower.contains('dns resolution') ||
       lower.contains('no such host') ||
