@@ -814,7 +814,72 @@ func (w *WireGuard) Close() error {
 	return nil
 }
 
+// entryFallback reports whether this chained WireGuard exit cannot
+// carry the destination at all and the connection must fall back to
+// the entry proxy (dialer-proxy) instead. A single-family tunnel
+// (e.g. a pure-IPv6 exit such as Route64) has no route for the other
+// family: dialing an IPv4 destination through it blackholes, which
+// is why the chain delay test passed while the browser failed.
+// Destinations in the tunnel's own family keep the chain exit;
+// everything else goes via the entry proxy — never direct, so the
+// selected-proxy invariant holds. Domain destinations are resolved
+// first: any address in the tunnel family keeps the exit (the stack
+// dialer races families), only-other-family or unresolvable names
+// fall back so the entry proxy resolves remotely.
+func (w *WireGuard) entryFallback(ctx context.Context, metadata *C.Metadata) bool {
+	if w.option.DialerProxy == "" {
+		return false
+	}
+	var has4, has6 bool
+	for _, prefix := range w.localPrefixes {
+		if prefix.Addr().Unmap().Is4() {
+			has4 = true
+		} else {
+			has6 = true
+		}
+	}
+	if has4 == has6 {
+		return false
+	}
+	carries := func(ip netip.Addr) bool {
+		if ip.Unmap().Is4() {
+			return has4
+		}
+		return has6
+	}
+	if metadata.Host == "" && metadata.DstIP.IsValid() {
+		return !carries(metadata.DstIP)
+	}
+	if metadata.Host != "" {
+		r := resolver.DefaultResolver
+		if w.resolver != nil {
+			r = w.resolver
+		}
+		ips, err := r.LookupIP(ctx, metadata.Host)
+		if err != nil || len(ips) == 0 {
+			return true
+		}
+		for _, ip := range ips {
+			if carries(ip) {
+				return false
+			}
+		}
+		return true
+	}
+	if metadata.DstIP.IsValid() {
+		return !carries(metadata.DstIP)
+	}
+	return false
+}
+
 func (w *WireGuard) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.Conn, err error) {
+	if w.entryFallback(ctx, metadata) {
+		conn, err := w.dialer.DialContext(ctx, "tcp", metadata.RemoteAddress())
+		if err != nil {
+			return nil, err
+		}
+		return NewConn(conn, w), nil
+	}
 	var conn net.Conn
 	if err = w.init(ctx); err != nil {
 		return nil, err
@@ -841,6 +906,13 @@ func (w *WireGuard) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.
 }
 
 func (w *WireGuard) ListenPacketContext(ctx context.Context, metadata *C.Metadata) (_ C.PacketConn, err error) {
+	if w.entryFallback(ctx, metadata) {
+		pc, err := w.dialer.ListenPacket(ctx, "udp", metadata.RemoteAddress(), metadata.AddrPort())
+		if err != nil {
+			return nil, err
+		}
+		return NewPacketConn(pc, w), nil
+	}
 	var pc net.PacketConn
 	if err = w.init(ctx); err != nil {
 		return nil, err

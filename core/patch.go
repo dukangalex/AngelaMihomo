@@ -3579,6 +3579,7 @@ var chinaRuleSetBundlePaths = map[string]string{
 	"geolocation-cn": "geo/geosite/geolocation-cn.mrs",
 	"private":        "geo/geosite/private.mrs",
 	"private_ip":     "geo/geoip/private.mrs",
+	"cn_ip":          "geo/geoip/cn.mrs",
 }
 
 // seededChinaRuleSet reports whether the named rule provider in

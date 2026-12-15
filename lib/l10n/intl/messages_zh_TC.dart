@@ -857,7 +857,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "coreStatus": MessageLookupByLibrary.simpleMessage("核心負載詳情"),
     "coreSuspended": MessageLookupByLibrary.simpleMessage("已掛起"),
     "coreWireGuardHandshakeFailed": MessageLookupByLibrary.simpleMessage(
-      "連線失敗：WireGuard 出口握手未完成。鏈式 WireGuard 需要入口支援 UDP 轉發（Reality、AnyTLS 等純 TCP 入口帶不動），請換支援 UDP 的入口節點；若出口是純 IPv6 隧道，它只能通 IPv6 目的地，測速與 IPv4 流量會逾時，還需開啟 IPv6。若出口是 Route64 這類隧道服務，還要確認它沒有綁定固定的遠端端點 IP：綁定時握手只認登記的那個公網 IP，經入口轉發後來源 IP 變了會被靜默丟棄，需改成無固定端點/允許漫遊，或讓入口出口 IP 與登記一致。",
+      "連線失敗：WireGuard 出口握手未完成。鏈式 WireGuard 需要入口支援 UDP 轉發（Reality、AnyTLS 等純 TCP 入口帶不動），請換支援 UDP 的入口節點；若出口是純 IPv6 隧道，它只承載 IPv6 目的地，IPv4 流量會自動改走入口節點，還需開啟 IPv6。若出口是 Route64 這類隧道服務，還要確認它沒有綁定固定的遠端端點 IP：綁定時握手只認登記的那個公網 IP，經入口轉發後來源 IP 變了會被靜默丟棄，需改成無固定端點/允許漫遊，或讓入口出口 IP 與登記一致。",
     ),
     "chainWarnWgNoUdp": MessageLookupByLibrary.simpleMessage(
       "這個組合用不了：出口是 WireGuard，需要入口轉發 UDP，但所選入口是純 TCP（如 Reality、AnyTLS 或 ws/xhttp 傳輸）。請換支援 UDP 的入口（Hysteria2、TUIC 或開啟了 UDP 的節點）。",
@@ -875,7 +875,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "注意：這個 WireGuard 出口的伺服器端點在 UDP 443/8443。很多入口伺服器會攔截 QUIC 連接埠，握手會被黑洞，哪怕另一個普通連接埠的 WireGuard 出口經同一鏈式能通。試試那個能通的入口、改選單個入口節點，或讓服務商換一個端點連接埠。",
     ),
     "chainWarnIpv6OnlyOff": MessageLookupByLibrary.simpleMessage(
-      "這個組合現在用不了：出口是純 IPv6 隧道，但全域 IPv6 開關關著，它的伺服器位址都解析不出來。請先在設定裡開啟 IPv6。注意它只能通 IPv6 目的地，IPv4 流量和 IPv4 測速仍會逾時。",
+      "這個組合現在用不了：出口是純 IPv6 隧道，但全域 IPv6 開關關著，它的伺服器位址都解析不出來。請先在設定裡開啟 IPv6。開啟後 IPv6 流量走出口，IPv4 流量自動改走入口節點。",
     ),
     "coreWireGuardServerDnsFailed": MessageLookupByLibrary.simpleMessage(
       "連線失敗：WireGuard 出口的伺服器位址解析不出來。若它是純 IPv6 隧道，請先開啟全域 IPv6 開關；同時確認入口支援 UDP 轉發（Hysteria2/TUIC），Reality、AnyTLS 等純 TCP 入口帶不動 WireGuard。",
