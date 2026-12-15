@@ -2455,7 +2455,7 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 		// Every node from this provider is a chained exit, so a
 		// MASQUE member must switch from QUIC to h2 (see
 		// patchProxies); other types are untouched by the select.
-		expressions = append(expressions, `(select(.type == "masque") | .network) = "h2"`, `(select(.type == "wireguard" and (.ip // "") == "" and (.ipv6 // "") != "") | .["ip-version"]) = "ipv6-prefer"`)
+		expressions = append(expressions, `(select(.type == "masque") | .network) = "h2"`)
 		override["override-expr"] = expressions
 		provider["override"] = override
 		return nil
@@ -2766,7 +2766,6 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 	quote := func(value string) string { buf, _ := json.Marshal(value); return string(buf) }
 	expr := "(select(.name == " + quote(landing) + ") | .dialer-proxy) = " + quote(entry)
 	masqueExpr := "(select(.name == " + quote(landing) + ` and .type == "masque") | .network) = "h2"`
-	wgExpr := "(select(.name == " + quote(landing) + ` and .type == "wireguard" and (.ip // "") == "" and (.ipv6 // "") != "") | .["ip-version"]) = "ipv6-prefer"`
 	for name, provider := range raw.ProxyProvider {
 		overrides := make(map[string]any)
 		if value := provider["override"]; value != nil {
@@ -2790,7 +2789,7 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 		default:
 			return fmt.Errorf("provider %q override-expr must be a list", name)
 		}
-		overrides["override-expr"] = append(expressions, expr, masqueExpr, wgExpr)
+		overrides["override-expr"] = append(expressions, expr, masqueExpr)
 		provider["override"] = overrides
 	}
 	return nil
@@ -2872,7 +2871,6 @@ func patchLegacyChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) err
 	}
 	expr := "(select(.name == " + quote(landing) + ") | .dialer-proxy) = " + quote(dialer)
 	masqueExpr := "(select(.name == " + quote(landing) + ` and .type == "masque") | .network) = "h2"`
-	wgExpr := "(select(.name == " + quote(landing) + ` and .type == "wireguard" and (.ip // "") == "" and (.ipv6 // "") != "") | .["ip-version"]) = "ipv6-prefer"`
 	for name, provider := range raw.ProxyProvider {
 		// Copy maps/lists to avoid modifying shared YAML anchors.
 		overrides := make(map[string]any)
@@ -2897,7 +2895,7 @@ func patchLegacyChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) err
 		default:
 			return fmt.Errorf("provider %q override-expr must be a list", name)
 		}
-		overrides["override-expr"] = append(expressions, expr, masqueExpr, wgExpr)
+		overrides["override-expr"] = append(expressions, expr, masqueExpr)
 		provider["override"] = overrides
 	}
 	chainGroup := uniqueName(explicitChainGroup)
@@ -3205,53 +3203,22 @@ func patchProxies(raw *config.RawConfig) {
 				proxy["network"] = "h2"
 			}
 		}
-		// IPv6-only WireGuard (e.g. a Route64 tunnelbroker exit:
-		// ipv6 address, no ip) can only carry IPv6 destinations.
-		// Without ip-version the dialer resolves the test/traffic
-		// host dual-stack and happily picks IPv4, which the
-		// tunnel has no route for — speed tests and IPv4 flows
-		// time out even when the handshake is fine. Prefer IPv6
-		// resolution unless the profile already chose a version.
-		// NOT ipv6-only: ip-version also governs resolving the WG
-		// *endpoint* itself (adapter resolve() uses the same
-		// prefer), and a tunnelbroker endpoint is commonly an
-		// IPv4 literal or A-only hostname — ipv6-only made the
-		// handshake die at "couldn't find ip" before any packet
-		// left, and with the global IPv6 switch off it could
-		// never resolve at all. ipv6-prefer picks AAAA for
-		// destinations when present and still falls back to A
-		// for the endpoint.
+		// WireGuard nodes pass through untouched (Bettbox parity,
+		// Route64 evidence 2026-12-15: same converter subscription
+		// chains fine there, timed out here). Do NOT pin
+		// ip-version on IPv6-only WG: it also governs resolving
+		// the WG endpoint, and ipv6-prefer sends the handshake to
+		// the AAAA endpoint through the entry, where UDP to an
+		// IPv6 endpoint commonly blackholes; the kernel dual-stack
+		// default picks the reachable endpoint. Likewise no
+		// invented mtu/keepalive defaults. Only fix a bracketed
+		// IPv6-literal endpoint, which the kernel parses as a
+		// hostname and never resolves.
 		if proxyType == "wireguard" {
-			// A bracketed IPv6-literal endpoint ("[2001:db8::1]",
-			// as some converters emit from wireguard:// links)
-			// is parsed by the kernel as a hostname and never
-			// resolves; strip the brackets.
 			if server, ok := proxy["server"].(string); ok {
 				trimmed := strings.TrimSpace(server)
 				if strings.HasPrefix(trimmed, "[") && strings.HasSuffix(trimmed, "]") {
 					proxy["server"] = strings.TrimSuffix(strings.TrimPrefix(trimmed, "["), "]")
-				}
-			}
-			ipv6, _ := proxy["ipv6"].(string)
-			ip, _ := proxy["ip"].(string)
-			if strings.TrimSpace(ipv6) != "" && strings.TrimSpace(ip) == "" {
-				if value, exist := proxy["ip-version"]; !exist || value == nil || fmt.Sprint(value) == "" {
-					proxy["ip-version"] = "ipv6-prefer"
-				}
-			}
-			// Chained WG rides the entry's UDP relay: the kernel
-			// default MTU 1408 plus WG and entry encapsulation
-			// can exceed the relay datagram/path MTU (handshake
-			// ok, bulk traffic blackholes), and without
-			// keepalive the entry's UDP NAT mapping expires and
-			// the return path dies silently. Default both only
-			// when the profile left them unset.
-			if dialer, ok := proxy["dialer-proxy"].(string); ok && strings.TrimSpace(dialer) != "" {
-				if value, exist := proxy["mtu"]; !exist || value == nil || fmt.Sprint(value) == "" || fmt.Sprint(value) == "0" {
-					proxy["mtu"] = 1280
-				}
-				if value, exist := proxy["persistent-keepalive"]; !exist || value == nil || fmt.Sprint(value) == "" || fmt.Sprint(value) == "0" {
-					proxy["persistent-keepalive"] = 25
 				}
 			}
 		}

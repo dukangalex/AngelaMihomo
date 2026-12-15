@@ -32,7 +32,7 @@ void main() {
   });
 
   group('applyChainPolicy IPv6-only WireGuard exit', () {
-    test('inline v6-only wg landing pins ip-version ipv6-prefer', () {
+    test('inline v6-only wg landing left untouched but dialer', () {
       final raw = <String, dynamic>{
         'proxies': [
           {'name': 'Entry', 'type': 'ss'},
@@ -57,7 +57,7 @@ void main() {
       final proxies = raw['proxies'] as List;
       final exit = proxies.firstWhere((p) => p['name'] == 'WgExit');
       expect(exit['dialer-proxy'], 'Entry');
-      expect(exit['ip-version'], 'ipv6-prefer');
+      expect(exit.containsKey('ip-version'), isFalse);
     });
   });
 

@@ -102,15 +102,6 @@ bool applyChainPolicy(
     if (target['type']?.toString().toLowerCase() == 'masque') {
       target['network'] = 'h2';
     }
-    // IPv6-only WireGuard exit (mirrors core patchProxies): pin
-    // IPv6 resolution so tests/traffic do not pick an IPv4
-    // destination the tunnel cannot carry.
-    if (target['type']?.toString().toLowerCase() == 'wireguard' &&
-        (target['ipv6']?.toString().trim().isNotEmpty ?? false) &&
-        (target['ip']?.toString().trim().isEmpty ?? true) &&
-        target['ip-version'] == null) {
-      target['ip-version'] = 'ipv6-prefer';
-    }
     return true;
   }
 

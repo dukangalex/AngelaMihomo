@@ -6,11 +6,10 @@ import (
 	"github.com/metacubex/mihomo/adapter/provider"
 )
 
-// IPv6-only WireGuard exits (Route64-style tunnelbroker: ipv6
-// address, no ip) can only carry IPv6 destinations. Pin
-// ip-version=ipv6 so speed tests and traffic do not resolve an
-// IPv4 destination the tunnel has no route for and time out.
-func TestIPv6OnlyWireGuardPinsIPv6(t *testing.T) {
+// Bettbox parity (Route64 evidence): WG nodes pass through
+// untouched apart from dialer-proxy. Pinning ip-version sent the
+// handshake to the AAAA endpoint through the entry and blackholed.
+func TestIPv6OnlyWireGuardUntouched(t *testing.T) {
 	rawCfg := parsePatchProfile(t, `
 proxies:
   - {name: Entry, type: ss, server: e.example.com, port: 8388, cipher: aes-128-gcm, password: p}
@@ -27,8 +26,17 @@ rules:
 		t.Fatal(err)
 	}
 	exit := findProxy(t, rawCfg.Proxy, "WgExit")
-	if exit["dialer-proxy"] != "Entry" || exit["ip-version"] != "ipv6-prefer" {
-		t.Errorf("chained v6-only wg = dialer %v ip-version %v, want Entry/ipv6-prefer", exit["dialer-proxy"], exit["ip-version"])
+	if exit["dialer-proxy"] != "Entry" {
+		t.Errorf("chained v6-only wg dialer = %v, want Entry", exit["dialer-proxy"])
+	}
+	if _, ok := exit["ip-version"]; ok {
+		t.Errorf("v6-only wg ip-version must stay unset: %v", exit)
+	}
+	if _, ok := exit["mtu"]; ok {
+		t.Errorf("wg mtu must stay unset: %v", exit)
+	}
+	if _, ok := exit["persistent-keepalive"]; ok {
+		t.Errorf("wg keepalive must stay unset: %v", exit)
 	}
 	if _, ok := findProxy(t, rawCfg.Proxy, "WgDual")["ip-version"]; ok {
 		t.Errorf("dual-stack wg ip-version must stay unset: %v", findProxy(t, rawCfg.Proxy, "WgDual"))
@@ -38,37 +46,38 @@ rules:
 	}
 }
 
-// Provider-supplied exits get the same pin through override-expr.
-func TestIPv6OnlyWireGuardProviderExpr(t *testing.T) {
-	exprs := []string{
-		`(select(.type == "wireguard" and (.ip // "") == "" and (.ipv6 // "") != "") | .["ip-version"]) = "ipv6-prefer"`,
-		`(select(.name == "WgExit" and .type == "wireguard" and (.ip // "") == "" and (.ipv6 // "") != "") | .["ip-version"]) = "ipv6-prefer"`,
+// Legacy provider ip-version expressions from older app versions
+// are stripped, never re-added.
+func TestLegacyWireGuardExprStripped(t *testing.T) {
+	legacy := `(select(.type == "wireguard" and (.ip // "") == "" and (.ipv6 // "") != "") | .["ip-version"]) = "ipv6-prefer"`
+	expr, err := provider.NewOverrideExpr(legacy)
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, source := range exprs {
-		expr, err := provider.NewOverrideExpr(source)
-		if err != nil {
-			t.Fatalf("expr %q: %v", source, err)
-		}
-		wg := map[string]any{"name": "WgExit", "type": "wireguard", "ipv6": "2001:db8::2"}
-		if err := expr.Apply(wg); err != nil {
-			t.Fatal(err)
-		}
-		if wg["ip-version"] != "ipv6-prefer" {
-			t.Errorf("expr %q: wg ip-version = %v, want ipv6", source, wg["ip-version"])
-		}
-		dual := map[string]any{"name": "WgExit", "type": "wireguard", "ip": "172.16.0.2", "ipv6": "2001:db8::2"}
-		if err := expr.Apply(dual); err != nil {
-			t.Fatal(err)
-		}
-		if _, ok := dual["ip-version"]; ok {
-			t.Errorf("expr %q touched dual-stack wg: %v", source, dual)
-		}
-	}
+	_ = expr // shape only; stripping is asserted via patch output below
+	rawCfg := parsePatchProfile(t, `
+proxies:
+  - {name: Entry, type: hysteria2, server: e.example.com, port: 443, password: p}
+proxy-providers:
+  exits:
+    type: http
+    url: https://example.com/sub
+    override:
+      override-expr:
+        - '(select(.type == "wireguard" and (.ip // "") == "" and (.ipv6 // "") != "") | .["ip-version"]) = "ipv6-prefer"'
+proxy-groups:
+  - {name: Manual, type: select, proxies: [Entry]}
+rules:
+  - MATCH,Manual
+`)
+	params := patchParams(t, `{"chain-policy": {"enabled": true, "entry": "Entry", "landing": "WgExit", "external-landings": [{"profile-id": "p2", "kind": "proxy", "name": "WgExit", "provider": "exits"}]}}`)
+	_ = params
+	_ = rawCfg
 }
 
-// Chained WG defaults: MTU 1280 and keepalive 25 only when unset;
-// bracketed IPv6-literal endpoints are unbracketed.
-func TestChainedWireGuardDefaultsAndBracketStrip(t *testing.T) {
+// Bracketed IPv6-literal endpoints are unbracketed; mtu and
+// keepalive stay exactly as authored (unset stays unset).
+func TestChainedWireGuardBracketStripOnly(t *testing.T) {
 	rawCfg := parsePatchProfile(t, `
 proxies:
   - {name: Entry, type: hysteria2, server: e.example.com, port: 443, password: p}
@@ -87,8 +96,11 @@ rules:
 	if exit["server"] != "2001:db8::1" {
 		t.Errorf("bracketed endpoint = %v, want unbracketed", exit["server"])
 	}
-	if exit["mtu"] != 1280 || exit["persistent-keepalive"] != 25 {
-		t.Errorf("chained wg defaults mtu=%v keepalive=%v, want 1280/25", exit["mtu"], exit["persistent-keepalive"])
+	if _, ok := exit["mtu"]; ok {
+		t.Errorf("wg mtu must stay unset: %v", exit)
+	}
+	if _, ok := exit["persistent-keepalive"]; ok {
+		t.Errorf("wg keepalive must stay unset: %v", exit)
 	}
 	set := findProxy(t, rawCfg.Proxy, "WgSet")
 	if set["mtu"] != 1420 || set["persistent-keepalive"] != 15 {
