@@ -1,14 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-<title>老挝</title>
-
-<defs><mask id="la-board" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="144" height="144" mask-type="alpha"><path d="M 116.6452 21.4745 c 8.96084 0 13.44126 0 16.86385 1.7439 a 16 16 0 0 1 6.99226 6.99226 c 1.7439 3.42259 1.7439 7.90301 1.7439 16.86385 L 142.2452 96.4526 c 0 8.96084 0 13.44126 -1.7439 16.86385 a 16 16 0 0 1 -6.99226 6.99226 c -3.42259 1.7439 -7.90301 1.7439 -16.86385 1.7439 L 26.929 122.0526 c -8.96084 0 -13.44126 0 -16.86385 -1.7439 a 16 16 0 0 1 -6.99226 -6.99226 c -1.7439 -3.42259 -1.7439 -7.90301 -1.7439 -16.86385 L 1.329 47.0745 c 0 -8.96084 0 -13.44126 1.7439 -16.86385 a 16 16 0 0 1 6.99226 -6.99226 c 3.42259 -1.7439 7.90301 -1.7439 16.86385 -1.7439 Z" fill="#FFFFFF" /></mask>
-<linearGradient id="la-white" x1="72" y1="21.47450" x2="72" y2="122.05260" gradientUnits="userSpaceOnUse"><stop stop-color="#F5F5F5" /><stop offset="1" stop-color="#E6E6E6" /></linearGradient>
-<linearGradient id="la-red" x1="72" y1="21.47450" x2="72" y2="122.05260" gradientUnits="userSpaceOnUse"><stop stop-color="#FF3F3E" /><stop offset="1" stop-color="#C00405" /></linearGradient>
-<linearGradient id="la-blue" x1="72" y1="46.47235" x2="72" y2="97.05475" gradientUnits="userSpaceOnUse"><stop stop-color="#3B7FE4" /><stop offset="1" stop-color="#1A359E" /></linearGradient></defs>
-<g mask="url(#la-board)">
-<path d="M1.329 21.4745h140.9162v100.5781h-140.9162Z" fill="url(#la-white)" stroke="url(#la-white)" stroke-width=".5" stroke-linejoin="round" />
-<path d="M -7.47826,21.4745 l 158.53072,0 l 0,100.5781 L -7.47826,122.0526 z" fill="url(#la-red)" fill-rule="evenodd" stroke="url(#la-red)" stroke-width=".5" stroke-linejoin="round" />
-<path d="M -7.47826,46.47235 l 158.53072,0 l 0,50.5824 L -7.47826,97.05475 z" fill="url(#la-blue)" fill-rule="evenodd" />
-<path d="M 94.55387,71.76355 a 22.7668,21.6662 0 0,1 -45.53355,0 a 22.7668,21.6662 0 0,1 45.53355,0" fill="url(#la-white)" fill-rule="evenodd" />
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 144 144" width="144" height="144">
+<title>Laos</title>
+<!-- Authentic flag artwork: flag-icons by Panayiotis Lipiridis, MIT License (see assets/route_svg/FLAG_ICONS_LICENSE.txt). Cropped to a rounded 4:3 board; details unaltered. -->
+<defs><clipPath id="board"><rect x="2" y="19.5" width="140" height="105" rx="14"/></clipPath></defs>
+<g clip-path="url(#board)"><g transform="translate(2 19.5) scale(0.21875)"><defs>
+    <clipPath id="la-a">
+      <path fill-opacity=".7" d="M0 0h640v480H0z" />
+    </clipPath>
+  </defs>
+  <g fill-rule="evenodd" clip-path="url(#la-a)">
+    <path fill="#ce1126" d="M-40 0h720v480H-40z" />
+    <path fill="#002868" d="M-40 119.3h720v241.4H-40z" />
+    <path fill="#fff" d="M423.4 240a103.4 103.4 0 1 1-206.8 0 103.4 103.4 0 1 1 206.8 0" />
+  </g>
+</g></g>
+<rect x="2.75" y="20.25" width="138.5" height="103.5" rx="13.25" fill="none" stroke="#000000" stroke-opacity="0.18" stroke-width="1.5"/>
 </svg>

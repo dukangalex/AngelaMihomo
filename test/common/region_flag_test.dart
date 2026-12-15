@@ -66,5 +66,20 @@ void main() {
         );
       }
     });
+
+    test('flag artwork is authentic and flutter_svg-safe', () {
+      // Real flags, not simplified glyphs: the US flag carries all
+      // 50 stars as explicit paths (flutter_svg has no marker-mid),
+      // and no bundled flag relies on <use> or markers.
+      final us = File('assets/route_svg/United_States.svg').readAsStringSync();
+      expect('transform="translate('.allMatches(us).length, 51);
+      for (final f in Directory('assets/route_svg').listSync()) {
+        if (f is! File || !f.path.endsWith('.svg')) continue;
+        final body = f.readAsStringSync();
+        if (!body.contains('flag-icons')) continue;
+        expect(body.contains('<use'), isFalse, reason: f.path);
+        expect(body.contains('marker-mid'), isFalse, reason: f.path);
+      }
+    });
   });
 }

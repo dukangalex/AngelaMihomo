@@ -1,21 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144">
-<title>斯洛伐克</title>
-<defs>
-<mask id="sk-board" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="144" height="144" mask-type="alpha"><path d="M 116.6452 21.4745 c 8.9608 0 13.4413 0 16.8638 1.7439 a 16 16 0 0 1 6.9923 6.9923 c 1.7439 3.4226 1.7439 7.903 1.7439 16.8638 L 142.2452 96.4526 c 0 8.9608 0 13.4413 -1.7439 16.8638 a 16 16 0 0 1 -6.9923 6.9923 c -3.4226 1.7439 -7.903 1.7439 -16.8638 1.7439 L 26.929 122.0526 c -8.9608 0 -13.4413 0 -16.8638 -1.7439 a 16 16 0 0 1 -6.9923 -6.9923 c -1.7439 -3.4226 -1.7439 -7.903 -1.7439 -16.8638 L 1.329 47.0745 c 0 -8.9608 0 -13.4413 1.7439 -16.8638 a 16 16 0 0 1 6.9923 -6.9923 c 3.4226 -1.7439 7.903 -1.7439 16.8638 -1.7439 Z" fill="#FFFFFF" /></mask>
-<linearGradient id="sk-white" x1="72" y1="21.4745" x2="72" y2="55.0005" gradientUnits="userSpaceOnUse"><stop stop-color="#F5F5F5" /><stop offset="1" stop-color="#E6E6E6" /></linearGradient>
-<linearGradient id="sk-blue" x1="72" y1="55.0005" x2="72" y2="88.5266" gradientUnits="userSpaceOnUse"><stop stop-color="#3B7FE4" /><stop offset="1" stop-color="#1A359E" /></linearGradient>
-<linearGradient id="sk-red" x1="72" y1="88.5266" x2="72" y2="122.0526" gradientUnits="userSpaceOnUse"><stop stop-color="#FF3F3E" /><stop offset="1" stop-color="#C00405" /></linearGradient>
-<linearGradient id="sk-emblem-white" x1="72" y1="21.4745" x2="72" y2="122.0526" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF" /><stop offset="1" stop-color="#E8E8E8" /></linearGradient>
-<linearGradient id="sk-emblem-red" x1="72" y1="21.4745" x2="72" y2="122.0526" gradientUnits="userSpaceOnUse"><stop stop-color="#FF3F3E" /><stop offset="1" stop-color="#C00405" /></linearGradient>
-<linearGradient id="sk-emblem-blue" x1="72" y1="21.4745" x2="72" y2="122.0526" gradientUnits="userSpaceOnUse"><stop stop-color="#3B7FE4" /><stop offset="1" stop-color="#1A359E" /></linearGradient>
-</defs>
-<g mask="url(#sk-board)">
-<path d="M 1.329 21.4745 h 140.9162 v 33.8 h -140.9162 Z" fill="url(#sk-white)" stroke="url(#sk-white)" stroke-width="0.6" stroke-linejoin="round" />
-<path d="M 1.329 54.8 h 140.9162 v 34.0 h -140.9162 Z" fill="url(#sk-blue)" stroke="url(#sk-blue)" stroke-width="0.6" stroke-linejoin="round" />
-<path d="M 1.329 88.3 h 140.9162 v 33.7526 h -140.9162 Z" fill="url(#sk-red)" stroke="url(#sk-red)" stroke-width="0.6" stroke-linejoin="round" />
-<path d="M 15.969,36.2336 l 0,41.23 c 0,19.76 27.36,26.03 27.36,26.03 s 27.36,-6.27 27.36,-26.03 L 70.689,36.2336 z" fill="url(#sk-emblem-white)" />
-<path d="M 22.049,42.3135 l 0,35.15 a 15.77,14.82 0 0,0 1.71,6.46 l 39.14,0 a 15.77,14.63 0 0,0 1.71,-6.46 L 64.609,42.3135 z" fill="url(#sk-emblem-red)" />
-<path d="M 32.689,92.4736 a 46.93,43.89 0 0,0 10.64,4.56 c 2.28,-0.57 6.46,-2.09 10.64,-4.56 a 23.37,21.85 0 0,0 8.93,-8.55 a 11.4,10.64 0 0,0 -6.46,-1.9 l -2.66,0.38 a 11.4,10.64 0 0,0 -20.9,0 a 11.4,10.64 0 0,0 -2.66,-0.38 c -2.28,0 -4.56,0.76 -6.46,1.9 a 23.37,21.85 0 0,0 8.93,8.55 z" fill="url(#sk-emblem-blue)" />
-<path d="M 58.529,66.8235 l -12.16,0 l 0,-6.08 l 6.08,0 l 0,-6.08 l -6.08,0 l 0,-6.08 l -6.08,0 l 0,6.08 l -6.08,0 l 0,6.08 l 6.08,0 l 0,6.08 l -12.16,0 l 0,6.08 l 12.16,0 l 0,6.08 l 6.08,0 l 0,-6.08 l 12.16,0 z" fill="url(#sk-emblem-white)" />
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 144 144" width="144" height="144">
+<title>Slovakia</title>
+<!-- Authentic flag artwork: flag-icons by Panayiotis Lipiridis, MIT License (see assets/route_svg/FLAG_ICONS_LICENSE.txt). Cropped to a rounded 4:3 board; details unaltered. -->
+<defs><clipPath id="board"><rect x="2" y="19.5" width="140" height="105" rx="14"/></clipPath></defs>
+<g clip-path="url(#board)"><g transform="translate(2 19.5) scale(0.21875)"><path fill="#ee1c25" d="M0 0h640v480H0z" />
+  <path fill="#0b4ea2" d="M0 0h640v320H0z" />
+  <path fill="#fff" d="M0 0h640v160H0z" />
+  <path fill="#fff" d="M233 370.8c-43-20.7-104.6-61.9-104.6-143.2 0-81.4 4-118.4 4-118.4h201.3s3.9 37 3.9 118.4S276 350 233 370.8" />
+  <path fill="#ee1c25" d="M233 360c-39.5-19-96-56.8-96-131.4s3.6-108.6 3.6-108.6h184.8s3.5 34 3.5 108.6C329 303.3 272.5 341 233 360" />
+  <path fill="#fff" d="M241.4 209c10.7.2 31.6.6 50.1-5.6 0 0-.4 6.7-.4 14.4s.5 14.4.5 14.4c-17-5.7-38.1-5.8-50.2-5.7v41.2h-16.8v-41.2c-12-.1-33.1 0-50.1 5.7 0 0 .5-6.7.5-14.4s-.5-14.4-.5-14.4c18.5 6.2 39.4 5.8 50 5.6v-25.9c-9.7 0-23.7.4-39.6 5.7 0 0 .5-6.6.5-14.4 0-7.7-.5-14.4-.5-14.4 15.9 5.3 29.9 5.8 39.6 5.7-.5-16.4-5.3-37-5.3-37s9.9.7 13.8.7 13.8-.7 13.8-.7-4.8 20.6-5.3 37c9.7.1 23.7-.4 39.6-5.7 0 0-.5 6.7-.5 14.4s.5 14.4.5 14.4a119 119 0 0 0-39.7-5.7v26z" />
+  <path fill="#0b4ea2" d="M233 263.3c-19.9 0-30.5 27.5-30.5 27.5s-6-13-22.2-13c-11 0-19 9.7-24.2 18.8 20 31.7 51.9 51.3 76.9 63.4 25-12 57-31.7 76.9-63.4-5.2-9-13.2-18.8-24.2-18.8-16.2 0-22.2 13-22.2 13S253 263.3 233 263.3" />
+</g></g>
+<rect x="2.75" y="20.25" width="138.5" height="103.5" rx="13.25" fill="none" stroke="#000000" stroke-opacity="0.18" stroke-width="1.5"/>
 </svg>
