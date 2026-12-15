@@ -208,18 +208,35 @@ String redactLogForExport(String input) {
     RegExp(r'(https?://)[^/\s"<>\]\)}]+', caseSensitive: false),
     (m) => '${m[1]}***',
   );
+  // Source-app package names ride in parentheses after the source
+  // address, e.g. 198.18.0.1:45150(com.example.messenger). Mask the
+  // whole parenthesised dotted name whatever its final segment is;
+  // package suffixes are arbitrary (...mm, ...messenger), so no
+  // suffix list can cover them.
+  text = text.replaceAll(
+    RegExp(r'\([A-Za-z][A-Za-z0-9_-]*(?:\.[A-Za-z][A-Za-z0-9_-]*)+\)'),
+    '(***)',
+  );
   // Bracketed IPv6 with optional port.
   text = text.replaceAll(RegExp(r'\[[0-9A-Fa-f:]+\](:\d{1,5})?'), '***');
-  // Bare IPv6 (at least two colons; times like 19:04:08 have no
-  // hex-letter groups and are excluded by requiring a letter or
-  // a leading/trailing :: form).
+  // Bare IPv6, including ::-compressed forms that end or start
+  // with the compression (2001:db8:1::, fe80::, ::1). A trailing
+  // \b cannot anchor after '::' (colon is a non-word character),
+  // which is exactly how the ::-ending form used to leak; use
+  // explicit lookarounds instead. Clock times (19:04:08) carry
+  // no hex letters, no :: and at most three groups — keep them.
   text = text.replaceAllMapped(
-    RegExp(r'\b(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}\b'),
+    RegExp(
+      r'(?<![0-9A-Fa-f:.])(?:'
+      r'(?:[0-9A-Fa-f]{1,4}:){2,7}[0-9A-Fa-f]{1,4}'
+      r'|(?:[0-9A-Fa-f]{1,4}:){1,7}:'
+      r'|:(?::[0-9A-Fa-f]{1,4}){1,7}'
+      r')(?![0-9A-Fa-f:.])',
+    ),
     (m) {
       final v = m[0]!;
-      // Clock times (19:04:08, or the :04:08 tail of one) carry
-      // no hex letters and no :: compression — keep them.
-      final looksV6 = v.contains('::') ||
+      final looksV6 =
+          v.contains('::') ||
           RegExp(r'[A-Fa-f]').hasMatch(v) ||
           v.split(':').length > 3;
       return looksV6 ? '***' : v;
@@ -230,19 +247,82 @@ String redactLogForExport(String input) {
     RegExp(r'\b(?:\d{1,3}\.){3}\d{1,3}(:\d{1,5})?\b'),
     '***',
   );
-  // Domain / package names: dotted labels ending in a known-ish
-  // TLD or a package-style suffix. Rule-set names (geosite:cn),
-  // file names (config.yaml), and version strings survive because
-  // their final label is not in the TLD set.
-  text = text.replaceAll(
-    RegExp(
-      r'\b(?:[A-Za-z0-9-]+\.)+(?:com|net|org|io|cc|cn|me|tv|app|dev|xyz|top|site|online|info|biz|co|ai|gg|sh|fr|de|jp|kr|sg|hk|tw|us|uk|ru|in|br|au|ca|nl|se|no|fi|dk|es|it|pl|tr|id|my|th|vn|ph|nz|za|mx|ar|cl|pe|ve|ua|cz|at|ch|be|ie|pt|gr|hu|ro|bg|hr|sk|si|lt|lv|ee|is|lu|mt|cy|angelamihomo|bettbox|android|google|example)\b',
-      caseSensitive: false,
-    ),
-    '***',
+  // Domain / package names, TLD-independent: any dotted label
+  // sequence whose final label starts with a letter is masked,
+  // whatever the suffix (.sb, .zzz, .messenger all count — a TLD
+  // whitelist is what leaked). File names survive via an extension
+  // denylist (config.yaml, libmeta.so), version strings survive
+  // because their final label is numeric, and rule-set names
+  // (geosite:cn, RuleSet/google) carry no dotted labels.
+  text = text.replaceAllMapped(
+    RegExp(r'\b(?:[A-Za-z0-9_-]+\.)+[A-Za-z][A-Za-z0-9]*\b'),
+    (m) {
+      final v = m[0]!;
+      final ext = v.substring(v.lastIndexOf('.') + 1).toLowerCase();
+      return _logExportPreservedExtensions.contains(ext) ? v : '***';
+    },
   );
   return text;
 }
+
+/// Final labels that mark a dotted token as a file name rather
+/// than a host/package name in exported logs.
+const _logExportPreservedExtensions = {
+  'yaml',
+  'yml',
+  'json',
+  'toml',
+  'ini',
+  'conf',
+  'txt',
+  'log',
+  'md',
+  'html',
+  'htm',
+  'css',
+  'js',
+  'ts',
+  'dart',
+  'go',
+  'py',
+  'sh',
+  'bat',
+  'ps1',
+  'so',
+  'dll',
+  'dylib',
+  'exe',
+  'apk',
+  'ipa',
+  'zip',
+  'gz',
+  'xz',
+  '7z',
+  'tar',
+  'png',
+  'jpg',
+  'jpeg',
+  'gif',
+  'svg',
+  'webp',
+  'ico',
+  'mrs',
+  'dat',
+  'db',
+  'sqlite',
+  'pem',
+  'crt',
+  'cer',
+  'der',
+  'p12',
+  'keystore',
+  'properties',
+  'xml',
+  'csv',
+  'pdf',
+  'mp3',
+  'mp4',
+};
 
 final _proxyShareLinkRegExp = RegExp(
   r'(vmess|vless|ss|ssr|trojan|hysteria2|hysteria|hy2|tuic|wireguard|snell|anytls)://[^\s"<>\]\)\}]+',

@@ -169,5 +169,55 @@ void main() {
       expect(out, contains('RuleSet/google'));
       expect(redactLogForExport(out), out);
     });
+
+    test('非常见后缀主机打码（与 TLD 无关）', () {
+      const raw =
+          'TCP ***(***) --> api.example.zzz:443 match RuleSet/geolocation-!cn '
+          'dial tcp: lookup host.example.qqq: no such host '
+          'https://node.example.sb/path';
+      final out = redactLogForExport(raw);
+      expect(out, isNot(contains('example.zzz')));
+      expect(out, isNot(contains('example.qqq')));
+      expect(out, isNot(contains('example.sb')));
+      expect(out, contains('no such host'));
+      expect(redactLogForExport(out), out);
+    });
+
+    test('括号内来源包名整段打码（任意结尾段）', () {
+      const raw =
+          '198.18.0.1:45150(org.example.messenger) --> ***:443 '
+          '198.18.0.2:45151(com.example.mm) --> ***:443';
+      final out = redactLogForExport(raw);
+      expect(out, isNot(contains('messenger')));
+      expect(out, isNot(contains('com.example')));
+      expect(out, contains('(***)'));
+      expect(redactLogForExport(out), out);
+    });
+
+    test('IPv6 双冒号结尾/开头形态打码，时钟保留', () {
+      const raw =
+          '2026-12-15T00:39:25 warning dial DIRECT mihomo --> '
+          '2001:db8:1:: error: ip version error: 2001:db8:: '
+          'does not match, peer fe80:: and ::1 unreachable';
+      final out = redactLogForExport(raw);
+      expect(out, isNot(contains('2001:db8')));
+      expect(out, isNot(contains('fe80')));
+      expect(out, isNot(contains('::1')));
+      expect(out, contains('00:39:25'));
+      expect(out, contains('ip version error'));
+      expect(redactLogForExport(out), out);
+    });
+
+    test('文件名/版本/规则名保留', () {
+      const raw =
+          'load config.yaml libmeta.so version 1.19.8-chain.36 '
+          'match RuleSet/google geosite:cn using Main[NodeA]';
+      final out = redactLogForExport(raw);
+      expect(out, contains('config.yaml'));
+      expect(out, contains('libmeta.so'));
+      expect(out, contains('1.19.8-chain.36'));
+      expect(out, contains('RuleSet/google'));
+      expect(out, contains('geosite:cn'));
+    });
   });
 }
