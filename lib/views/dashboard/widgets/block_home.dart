@@ -6003,7 +6003,7 @@ extension _PieceContentBlocks on _PieceContent {
     var nameLines = 1;
     var tier2 = false;
     if (desktop) {
-      final (sz, ln) = _nameLadder(context, availW - 104, const [
+      final (sz, ln) = _nameLadder(context, availW - 152, const [
         58,
         54,
         50,
@@ -6014,7 +6014,7 @@ extension _PieceContentBlocks on _PieceContent {
       nameSize = sz;
       nameLines = ln;
       if (ln > 2) {
-        final (sz3, ln3) = _nameLadder(context, availW - 104, const [
+        final (sz3, ln3) = _nameLadder(context, availW - 152, const [
           58,
           54,
           50,
@@ -6035,9 +6035,9 @@ extension _PieceContentBlocks on _PieceContent {
             weight: FontWeight.w800,
           ).width /
           ink.scale;
-      if (nameW + 10 + ratesW > availW) {
+      if (nameW + 10 + ratesW > availW - 58) {
         tier2 = true;
-        final (sz, ln) = _nameLadder(context, availW, const [
+        final (sz, ln) = _nameLadder(context, availW - 58, const [
           20,
           19,
           18,
@@ -6050,7 +6050,7 @@ extension _PieceContentBlocks on _PieceContent {
         if (ln == 2 && nameSize > 18) nameSize = 18;
       }
     } else {
-      final (sz, ln) = _nameLadder(context, availW, const [
+      final (sz, ln) = _nameLadder(context, availW - 58, const [
         20,
         19,
         18,
@@ -6141,17 +6141,14 @@ extension _PieceContentBlocks on _PieceContent {
               child: SizedBox(width: u(size.width - 36), height: u(26)),
             ),
           ),
-        // T614 H: the refresh wheel seats at the card's
-        // standard 18-unit right inset (was 14); with
-        // the tier-1 rates at top 44 its tap box (right
-        // 18..50, top 4..36) keeps an 8-unit clear gap
-        // above both the rates text and the rates tap
-        // layer. The header row's right: u(58)
-        // reservation still covers the seat
-        // (18 + 32 + 8 = 58).
+        // 2026-12-15 user: the helm was too small and
+        // too close to the edge. Phone seat: 44 button
+        // at right 24 / top 6 (header reservation
+        // 18 + 58 = 76 = 24 + 44 + 8 gap); desktop:
+        // 72 button at right 52 / top 24.
         Positioned(
-          right: u(desktop ? 44 : 18),
-          top: u(desktop ? 20 : 4),
+          right: u(desktop ? 52 : 24),
+          top: u(desktop ? 24 : 6),
           child: _updateButton(),
         ),
       ],
@@ -6164,7 +6161,7 @@ extension _PieceContentBlocks on _PieceContent {
     // header row's right end now (it opened the
     // block at its left end before the merge); phone
     // diameter from the body-metrics token.
-    final d = desktop ? 64.0 : HomeBodyMetrics.roundButtonPhoneRefresh;
+    final d = desktop ? 72.0 : HomeBodyMetrics.roundButtonPhoneRefresh;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: data.onWheelTap,
@@ -6188,8 +6185,8 @@ extension _PieceContentBlocks on _PieceContent {
             builder: (held) => _HelmWheel(
               spinning: held,
               size: u(
-                desktop ? 48 : 19,
-              ), // T605 v6: helm glyph inside its round button; T649 seats the desktop button at 64
+                desktop ? 54 : 30,
+              ), // helm glyph fills most of its round button (2026-12-15 enlarged)
               color: data.wheelEnabled
                   ? ink.icon
                   : ink.off.withValues(alpha: 0.5),
@@ -6283,17 +6280,24 @@ extension _PieceContentBlocks on _PieceContent {
                   align: TextAlign.end,
                 ),
               ),
-              // Reserve the refresh wheel's seat.
-              SizedBox(width: u(40)),
+              // Reserve the refresh wheel's seat
+              // (24 inset + 44 button + 8 gap, less the
+              // row's own 18 right padding).
+              SizedBox(width: u(58)),
             ],
           ),
           SizedBox(height: u(4)),
-          Text(
-            data.subscriptionName,
-            maxLines: nameLines,
-            softWrap: true,
-            overflow: TextOverflow.clip,
-            style: ink.style(nameSize, ink.title, weight: FontWeight.w800),
+          Padding(
+            // Keep the name clear of the enlarged helm
+            // seat; the ladder measures the same width.
+            padding: EdgeInsets.only(right: u(58)),
+            child: Text(
+              data.subscriptionName,
+              maxLines: nameLines,
+              softWrap: true,
+              overflow: TextOverflow.clip,
+              style: ink.style(nameSize, ink.title, weight: FontWeight.w800),
+            ),
           ),
           SizedBox(height: u(tier2 ? 5 : 10)),
           if (hasUsage) ...[
@@ -6497,12 +6501,15 @@ extension _PieceContentBlocks on _PieceContent {
           SizedBox(
             height: u((nameLines > 1 || data.fontScale > 1.05) ? 4 : 10),
           ),
-          Text(
-            data.subscriptionName,
-            maxLines: nameLines,
-            softWrap: true,
-            overflow: TextOverflow.clip,
-            style: ink.style(nameSize, ink.title, weight: FontWeight.w800),
+          Padding(
+            padding: EdgeInsets.only(right: u(84)),
+            child: Text(
+              data.subscriptionName,
+              maxLines: nameLines,
+              softWrap: true,
+              overflow: TextOverflow.clip,
+              style: ink.style(nameSize, ink.title, weight: FontWeight.w800),
+            ),
           ),
           SizedBox(
             height: u((nameLines > 1 || data.fontScale > 1.05) ? 8 : 18),

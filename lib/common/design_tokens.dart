@@ -336,9 +336,10 @@ abstract final class HomeBodyMetrics {
   static const powerWellPhone = 84.0;
 
   /// Round buttons (subscription refresh / node test): 36 large
-  /// tier; phone refresh 32, phone node 34.
+  /// tier; phone refresh 44 (2026-12-15 user: helm too small,
+  /// too close to the card edge), phone node 34.
   static const roundButtonLarge = 36.0;
-  static const roundButtonPhoneRefresh = 32.0;
+  static const roundButtonPhoneRefresh = 44.0;
   static const roundButtonPhoneNode = 34.0;
 
   /// Tool-dock icon buttons: 52 large tier, 36 phone, in a row

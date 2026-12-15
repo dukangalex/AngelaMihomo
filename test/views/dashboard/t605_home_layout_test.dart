@@ -229,6 +229,8 @@ void main() {
     expect(HomeBodyMetrics.powerWellLarge, 132);
     expect(HomeBodyMetrics.powerWellPhone, 84);
     expect(HomeBodyMetrics.roundButtonPhoneNode, 34);
+    // 2026-12-15: helm enlarged, inset from card edge.
+    expect(HomeBodyMetrics.roundButtonPhoneRefresh, 44);
     expect(HomeBodyMetrics.toolButtonPhone, 36);
     expect(HomeBodyMetrics.toolRowMinHeight, 44);
     expect(HomeBodyMetrics.meterBarLarge, 9);
