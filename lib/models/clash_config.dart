@@ -491,9 +491,39 @@ List<_Cidr> _subtractCidr(_Cidr route, _Cidr exclude) {
   return [..._subtractCidr(half, exclude), ..._subtractCidr(other, exclude)];
 }
 
+/// The Android route-into-VPN list for the given toggles.
+///
+/// LAN-direct ([lanDirect]) promises private destinations are
+/// reachable direct. Leaving private space out of the VPN routes
+/// (the bypass-private list) breaks that promise under Android
+/// lockdown ("Block connections without VPN"): traffic outside
+/// the VPN is dropped by the system, so the router page dies
+/// with ERR_NETWORK_ACCESS_DENIED even though the direct rule
+/// exists. With LAN-direct on, private space is therefore
+/// pulled INTO the tunnel and the core's DIRECT rules dial it
+/// out through protected sockets (the VPN app itself is exempt
+/// from lockdown). Intranet (tailnet) space stays carved out
+/// either way (T633).
+List<String> androidTunRoutes({
+  required bool bypassPrivateRoute,
+  required bool lanDirect,
+  List<String>? bypassPrivateRouteAddress,
+}) {
+  var routes = bypassPrivateRoute && !lanDirect
+      ? List<String>.from(
+          bypassPrivateRouteAddress ?? defaultBypassPrivateRouteAddress,
+        )
+      : <String>['0.0.0.0/0', '::/0'];
+  for (final intranet in intranetRouteExcludeAddress) {
+    routes = subtractRoutePrefix(routes, intranet);
+  }
+  return routes;
+}
+
 extension TunExt on Tun {
   Tun getRealTun(
     bool bypassPrivateRoute, {
+    bool lanDirect = false,
     String? fakeIpRange,
     String? fakeIpRangeV6,
     List<String>? bypassPrivateRouteAddress,
@@ -520,19 +550,16 @@ extension TunExt on Tun {
       );
     }
 
-    // Android routes are the list pulled INTO the VPN. Intranet
-    // (tailnet) space is carved out of whatever list applies —
-    // default, custom, or the everything list when bypass is off —
-    // so tailnet traffic stays on the overlay interface (T633).
-    var routes = bypassPrivateRoute
-        ? List<String>.from(
-            bypassPrivateRouteAddress ?? defaultBypassPrivateRouteAddress,
-          )
-        : <String>['0.0.0.0/0', '::/0'];
-    for (final intranet in intranetRouteExcludeAddress) {
-      routes = subtractRoutePrefix(routes, intranet);
-    }
-    return copyWith(autoRoute: true, routeAddress: routes);
+    // Android routes are the list pulled INTO the VPN; see
+    // [androidTunRoutes] for the LAN-direct / lockdown rule.
+    return copyWith(
+      autoRoute: true,
+      routeAddress: androidTunRoutes(
+        bypassPrivateRoute: bypassPrivateRoute,
+        lanDirect: lanDirect,
+        bypassPrivateRouteAddress: bypassPrivateRouteAddress,
+      ),
+    );
   }
 }
 

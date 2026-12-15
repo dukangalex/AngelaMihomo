@@ -1358,6 +1358,7 @@ class GlobalState {
     final dns = patchConfig.dns.copyWith(fakeIpRangeV6: fakeIpRangeV6);
     final tun = patchConfig.tun.getRealTun(
       config.networkProps.bypassPrivateRoute,
+      lanDirect: SystemExplicitStore.instance.value.lanDirect,
       fakeIpRange: patchConfig.dns.fakeIpRange,
       fakeIpRangeV6: fakeIpRangeV6,
       bypassPrivateRouteAddress:

@@ -73,4 +73,64 @@ void main() {
     final off = tun.getRealTun(false);
     expect(off.routeExcludeAddress, containsAll(intranetRouteExcludeAddress));
   });
+
+  group('androidTunRoutes LAN-direct vs lockdown', () {
+    // A range is pulled into the VPN when subtracting it from
+    // the route list changes the list and no piece of the range
+    // survives outside: equivalently, subtracting every route
+    // from the range leaves nothing.
+    bool covered(List<String> routes, String range) {
+      var rest = [range];
+      for (final route in routes) {
+        rest = subtractRoutePrefix(rest, route);
+        if (rest.isEmpty) return true;
+      }
+      return rest.isEmpty;
+    }
+
+    test('LAN-direct on pulls private space into the TUN', () {
+      // Bypass-private stays on (the default): LAN-direct must
+      // win, or Android lockdown drops router traffic outside
+      // the VPN (ERR_NETWORK_ACCESS_DENIED).
+      final routes = androidTunRoutes(
+        bypassPrivateRoute: true,
+        lanDirect: true,
+      );
+      for (final range in [
+        '10.0.0.0/8',
+        '172.16.0.0/12',
+        '192.168.0.0/16',
+        '169.254.0.0/16',
+        // fc00::/7 minus the carved-out tailnet /48 (below).
+        'fc00::/8',
+        'fe80::/10',
+      ]) {
+        expect(covered(routes, range), isTrue, reason: '$range not in TUN');
+      }
+      // Tailnet space stays out even then (T633).
+      expect(covered(routes, '100.64.0.0/10'), isFalse);
+      expect(covered(routes, 'fd7a:115c:a1e0::/48'), isFalse);
+    });
+
+    test('LAN-direct off keeps the bypass-private list', () {
+      final routes = androidTunRoutes(
+        bypassPrivateRoute: true,
+        lanDirect: false,
+      );
+      expect(covered(routes, '192.168.0.0/16'), isFalse);
+      expect(covered(routes, '10.0.0.0/8'), isFalse);
+      expect(covered(routes, '8.8.8.0/24'), isTrue);
+    });
+
+    test('bypass off routes everything but intranet either way', () {
+      for (final lanDirect in [true, false]) {
+        final routes = androidTunRoutes(
+          bypassPrivateRoute: false,
+          lanDirect: lanDirect,
+        );
+        expect(covered(routes, '192.168.0.0/16'), isTrue);
+        expect(covered(routes, '100.64.0.0/10'), isFalse);
+      }
+    });
+  });
 }

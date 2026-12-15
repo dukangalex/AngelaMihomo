@@ -198,6 +198,11 @@ UpdateParams updateParams(Ref ref) {
       (state) => UpdateParams(
         tun: state.tun.getRealTun(
           bypassPrivateRoute,
+          // LAN-direct pulls private space into the Android TUN
+          // so lockdown cannot drop it outside the VPN; the
+          // store is loaded at startup and the toggle reloads
+          // the profile, which rebuilds the VPN on route change.
+          lanDirect: SystemExplicitStore.instance.value.lanDirect,
           fakeIpRange: state.dns.fakeIpRange,
           fakeIpRangeV6: state.dns.effectiveFakeIpRangeV6(
             ipv6Enabled: state.ipv6,
