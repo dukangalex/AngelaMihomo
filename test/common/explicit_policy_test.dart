@@ -118,6 +118,19 @@ void main() {
       // trailing option only.
       expect(membersOf(raw, 'Front'), ['Entry', 'Other', explicitChainGroup]);
     });
+
+    test('chain group sits immediately below 默认代理, rest unchanged', () {
+      final raw = profile();
+      applyChainPolicy(raw, entry: 'Entry', landing: 'ProviderLanding');
+      final names = [for (final g in raw['proxy-groups'] as List) g['name']];
+      expect(names, [
+        'Singapore',
+        'Singapore-自动选择',
+        'Front',
+        '默认代理',
+        explicitChainGroup,
+      ]);
+    });
   });
 
   group('applyChainPolicy traffic attribute match (T85)', () {

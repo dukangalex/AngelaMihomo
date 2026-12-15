@@ -1953,6 +1953,44 @@ const explicitChainGroup = "链式落地"
 // selector) carries the chain landing as its default.
 const defaultProxyGroup = "默认代理"
 
+// Group order: the chain-landing group sits immediately below the
+// default proxy group in the proxies list; every other group keeps
+// its relative order. Without a default proxy group (or when the
+// chain group is already there) the order is unchanged. Mirrors
+// orderChainLandingAfterDefault in the app display layer.
+func moveChainGroupAfterDefault(groups []map[string]any, chainName string) []map[string]any {
+	chainIndex, defaultIndex := -1, -1
+	for i, group := range groups {
+		name, _ := group["name"].(string)
+		if name == chainName {
+			chainIndex = i
+		}
+		if name == defaultProxyGroup {
+			defaultIndex = i
+		}
+	}
+	if chainIndex < 0 || defaultIndex < 0 || chainIndex == defaultIndex+1 {
+		return groups
+	}
+	chain := groups[chainIndex]
+	rest := append([]map[string]any(nil), groups[:chainIndex]...)
+	rest = append(rest, groups[chainIndex+1:]...)
+	insertAt := -1
+	for i, group := range rest {
+		if name, _ := group["name"].(string); name == defaultProxyGroup {
+			insertAt = i + 1
+			break
+		}
+	}
+	if insertAt < 0 {
+		return groups
+	}
+	out := append([]map[string]any(nil), rest[:insertAt]...)
+	out = append(out, chain)
+	out = append(out, rest[insertAt:]...)
+	return out
+}
+
 // proxyChoiceIndex answers whether a group carries a proxy choice
 // (T85): at least one reachable member must be able to route traffic
 // through a real proxy — a proxy node whose type is not direct-capable,
@@ -2505,6 +2543,7 @@ func patchChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) error {
 				"empty-fallback": "REJECT",
 			})
 		}
+		raw.ProxyGroup = moveChainGroupAfterDefault(raw.ProxyGroup, chainGroup)
 		// The chain must not be inserted into its own entry group or any
 		// nested entry group: doing so would create a dialer cycle.
 		entryGroups := make(map[string]bool)
@@ -2755,6 +2794,7 @@ func patchLegacyChainPolicy(raw *config.RawConfig, policy *PatchChainPolicy) err
 	}
 	chainGroup := uniqueName(explicitChainGroup)
 	raw.ProxyGroup = append(raw.ProxyGroup, providerGroup(chainGroup, landing, false))
+	raw.ProxyGroup = moveChainGroupAfterDefault(raw.ProxyGroup, chainGroup)
 	choice := newProxyChoiceIndex(raw, raw.ProxyGroup)
 	// T85: same traffic-attribute match as the cross-profile path —
 	// direct-only and action-only selectors never receive the chain

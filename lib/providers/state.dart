@@ -29,10 +29,34 @@ List<Group> getVisibleGroups({
     Mode.rule =>
       groups.where((group) => group.name != GroupName.GLOBAL.name).toList(),
   };
-  if (showHiddenItems) {
-    return modeGroups.toList();
-  }
-  return modeGroups.where((group) => group.hidden != true).toList();
+  final visible = showHiddenItems
+      ? modeGroups.toList()
+      : modeGroups.where((group) => group.hidden != true).toList();
+  return orderChainLandingAfterDefault(visible);
+}
+
+/// Display order: the chain-landing group sits immediately below
+/// the default proxy group, every other group keeps its relative
+/// order. Applies to the app display only — the stored profile is
+/// untouched, so local conversion and imported profiles show the
+/// same order. No default proxy group (or no chain group) leaves
+/// the order unchanged.
+List<Group> orderChainLandingAfterDefault(List<Group> groups) {
+  bool isChain(Group group) =>
+      group.name == explicitChainGroup ||
+      group.name.startsWith('$explicitChainGroup ');
+  final chainIndex = groups.indexWhere(isChain);
+  final defaultIndex = groups.indexWhere(
+    (group) => group.name == defaultProxyGroup,
+  );
+  if (chainIndex < 0 || defaultIndex < 0) return groups;
+  if (chainIndex == defaultIndex + 1) return groups;
+  final result = [...groups];
+  final chain = result.removeAt(chainIndex);
+  final insertAt =
+      result.indexWhere((group) => group.name == defaultProxyGroup) + 1;
+  result.insert(insertAt, chain);
+  return result;
 }
 
 @riverpod
