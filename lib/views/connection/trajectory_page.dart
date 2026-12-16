@@ -64,7 +64,7 @@ class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this)
+    _tabController = TabController(length: 3, vsync: this)
       ..addListener(_handleTabChanged);
     _tabChainAdapter = TabControllerChainPagerAdapter(_tabController);
     pageChain.registerPager(PageLabel.connections, _tabChainAdapter);
@@ -453,6 +453,7 @@ class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
             tabs: [
               Tab(text: appLocalizations.connections),
               Tab(text: appLocalizations.logs),
+              Tab(text: appLocalizations.chainPath),
             ],
           ),
           Expanded(
@@ -483,12 +484,78 @@ class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
                   ),
                 ),
                 const _KeepAliveTab(child: LogsView(embedded: true)),
+                const _KeepAliveTab(child: _ChainPathTab()),
               ],
             ),
           ),
           if (_onConnectionsTab) _buildFooterFilter(),
         ],
       ),
+    );
+  }
+}
+
+/// Chain path tab: entry -> exit as currently selected, resolved
+/// through group selections to leaf nodes. Read-only presentation
+/// over groupsProvider/selectedMapProvider.
+class _ChainPathTab extends ConsumerWidget {
+  const _ChainPathTab();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final groups = ref.watch(groupsProvider);
+    final selected = ref.watch(selectedMapProvider);
+    String resolve(String name, [int depth = 0]) {
+      if (depth > 8) return name;
+      final group = groups.getGroup(name);
+      if (group == null) return name;
+      final now = group.getCurrentSelectedName(selected[name] ?? '');
+      if (now.isEmpty || now == name) return name;
+      return resolve(now, depth + 1);
+    }
+
+    String? sel(String name) =>
+        groups.getGroup(name) == null ? null : resolve(name);
+    final entry = sel('链式入口');
+    final landing = sel('链式落地');
+    final def = sel('默认代理');
+    final rows = <(String, String?)>[
+      ('默认代理', def),
+      ('链式入口', entry),
+      ('链式落地', landing),
+    ];
+    final path = [
+      '本机',
+      ?entry,
+      ?landing,
+      '目标',
+    ].join('  →  ');
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        CommonCard(
+          type: CommonCardType.filled,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              landing == null ? '未配置链式落地' : path,
+              style: context.textTheme.titleMedium,
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        for (final (label, value) in rows)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: CommonCard(
+              type: CommonCardType.filled,
+              child: ListTile(
+                title: Text(label),
+                subtitle: Text(value ?? '—'),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

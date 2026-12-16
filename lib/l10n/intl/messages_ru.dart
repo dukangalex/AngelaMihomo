@@ -770,6 +770,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainNotInSelectedProfile": MessageLookupByLibrary.simpleMessage(
       "не найдено в выбранном профиле",
     ),
+    "chainPath": MessageLookupByLibrary.simpleMessage("Цепочка"),
     "chainSettingsLoadFailed": MessageLookupByLibrary.simpleMessage(
       "Сохранённые настройки цепочки не удалось прочитать (сохранённые данные могут быть повреждены), поэтому цепная посадка сейчас НЕ действует. Что делать: выберите вход и выход заново в настройках цепочки или очистите настройки цепочки и попробуйте снова.",
     ),

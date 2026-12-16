@@ -1839,5 +1839,6 @@
   "modeExplicitApplyUncertain": "模式与系统显式设置的实际应用状态不确定：{error}",
   "modeExplicitNotApplied": "模式和系统显式设置未应用：没有当前配置或 TUN 准备失败。",
   "updatePaused": "已暂停",
-  "backupPasswordTooShort": "备份密码至少 12 位；留空则不加密。"
+  "backupPasswordTooShort": "备份密码至少 12 位；留空则不加密。",
+  "chainPath": "链路"
 }

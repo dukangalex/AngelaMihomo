@@ -1831,5 +1831,6 @@
   "modeExplicitApplyUncertain": "규칙 모드/시스템 명시 설정의 적용 상태가 불확실합니다: {error}",
   "modeExplicitNotApplied": "규칙 모드/시스템 명시 규칙이 적용되지 않았습니다: 활성 프로필이 없거나 TUN 준비를 사용할 수 없습니다.",
   "updatePaused": "일시 정지됨",
-  "backupPasswordTooShort": "백업 비밀번호는 12자 이상으로 설정하세요. 비워 두면 암호화되지 않습니다."
+  "backupPasswordTooShort": "백업 비밀번호는 12자 이상으로 설정하세요. 비워 두면 암호화되지 않습니다.",
+  "chainPath": "체인 경로"
 }

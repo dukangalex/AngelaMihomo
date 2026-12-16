@@ -1839,5 +1839,6 @@
   "modeExplicitApplyUncertain": "Rule mode / system explicit application state is uncertain: {error}",
   "modeExplicitNotApplied": "Rule mode / system explicit rules not applied: no active profile or TUN setup unavailable",
   "updatePaused": "Paused",
-  "backupPasswordTooShort": "Use at least 12 characters for the backup password, or leave it blank for no encryption."
+  "backupPasswordTooShort": "Use at least 12 characters for the backup password, or leave it blank for no encryption.",
+  "chainPath": "Chain Path"
 }

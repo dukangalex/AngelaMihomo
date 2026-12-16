@@ -739,6 +739,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainNotInSelectedProfile": MessageLookupByLibrary.simpleMessage(
       "در پروفایل انتخاب‌شده یافت نشد",
     ),
+    "chainPath": MessageLookupByLibrary.simpleMessage("مسیر زنجیره"),
     "chainSettingsLoadFailed": MessageLookupByLibrary.simpleMessage(
       "تنظیمات ذخیره‌شده زنجیره خوانده نشد (ممکن است داده‌های ذخیره‌شده خراب شده باشد)، بنابراین فرود زنجیره‌ای در حال حاضر فعال نیست. راه‌حل: ورودی و خروجی را در تنظیمات زنجیره دوباره انتخاب کنید، یا تنظیمات زنجیره را پاک کرده و دوباره تلاش کنید.",
     ),

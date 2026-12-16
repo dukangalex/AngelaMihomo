@@ -1831,5 +1831,6 @@
   "modeExplicitApplyUncertain": "ルールモード／システム明示設定の適用状態が不明です：{error}",
   "modeExplicitNotApplied": "ルールモード／システム明示ルールは適用されませんでした：有効なプロファイルがないか、TUN の準備ができません。",
   "updatePaused": "一時停止中",
-  "backupPasswordTooShort": "バックアップパスワードは12文字以上にしてください。空欄の場合は暗号化されません。"
+  "backupPasswordTooShort": "バックアップパスワードは12文字以上にしてください。空欄の場合は暗号化されません。",
+  "chainPath": "チェーン経路"
 }

@@ -653,6 +653,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainNotInSelectedProfile": MessageLookupByLibrary.simpleMessage(
       "선택한 프로필에서 찾을 수 없음",
     ),
+    "chainPath": MessageLookupByLibrary.simpleMessage("체인 경로"),
     "chainSettingsLoadFailed": MessageLookupByLibrary.simpleMessage(
       "저장된 체인 설정을 읽을 수 없습니다(저장된 데이터가 손상되었을 수 있음). 따라서 체인 랜딩이 현재 적용되지 않았습니다. 해결 방법: 체인 설정에서 입구와 출구를 다시 선택하거나, 체인 설정을 지우고 다시 시도하세요.",
     ),

@@ -651,6 +651,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainNotInSelectedProfile": MessageLookupByLibrary.simpleMessage(
       "選択したプロファイルに見つかりません",
     ),
+    "chainPath": MessageLookupByLibrary.simpleMessage("チェーン経路"),
     "chainSettingsLoadFailed": MessageLookupByLibrary.simpleMessage(
       "保存されたチェーン設定を読み取れませんでした（保存データが破損している可能性があります）。そのためチェーンランディングは現在有効になっていません。対処法：チェーン設定で入口と出口を選び直すか、チェーン設定をクリアしてから再試行してください。",
     ),

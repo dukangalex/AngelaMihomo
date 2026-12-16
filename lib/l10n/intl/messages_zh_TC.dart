@@ -603,6 +603,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainNotInSelectedProfile": MessageLookupByLibrary.simpleMessage(
       "所选配置中已不存在",
     ),
+    "chainPath": MessageLookupByLibrary.simpleMessage("鏈路"),
     "chainPublicNat64": MessageLookupByLibrary.simpleMessage(
       "IPv4 經公共 NAT64 閘道",
     ),

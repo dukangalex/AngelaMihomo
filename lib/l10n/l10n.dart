@@ -16042,6 +16042,11 @@ class AppLocalizations {
       args: [],
     );
   }
+
+  /// `Chain Path`
+  String get chainPath {
+    return Intl.message('Chain Path', name: 'chainPath', desc: '', args: []);
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {
