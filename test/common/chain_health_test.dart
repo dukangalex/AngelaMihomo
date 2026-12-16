@@ -221,14 +221,14 @@ void chainComboWarningTests() {
     globalIpv6Enabled: ipv6,
   );
   group('chainComboWarnings', () {
-    test('reality entry + WG exit warns no-UDP', () {
+    test('reality entry + WG exit no UDP warning (Bettbox parity)', () {
       expect(
         warn(
           cfg([
             {'name': 'e', 'type': 'vless', 'reality-opts': {}},
           ]),
         ),
-        [ChainComboWarning.wgEntryNoUdp],
+        isEmpty,
       );
     });
     test('anytls/ws entries warn no-UDP', () {
@@ -238,7 +238,7 @@ void chainComboWarningTests() {
             {'name': 'e', 'type': 'anytls'},
           ]),
         ),
-        [ChainComboWarning.wgEntryNoUdp],
+        isEmpty,
       );
       expect(
         warn(
@@ -246,7 +246,7 @@ void chainComboWarningTests() {
             {'name': 'e', 'type': 'vless', 'network': 'ws'},
           ]),
         ),
-        [ChainComboWarning.wgEntryNoUdp],
+        isEmpty,
       );
     });
     test('hysteria2 entry + ipv6 on: no warning', () {
@@ -259,14 +259,14 @@ void chainComboWarningTests() {
         isEmpty,
       );
     });
-    test('ss without udp flag: unknown warning', () {
+    test('ss without udp flag: no UDP warning', () {
       expect(
         warn(
           cfg([
             {'name': 'e', 'type': 'ss'},
           ]),
         ),
-        [ChainComboWarning.wgEntryUdpUnknown],
+        isEmpty,
       );
       expect(
         warn(
@@ -302,7 +302,7 @@ void chainComboWarningTests() {
         isEmpty,
       );
     });
-    test('select group mixing UDP and TCP-only members warns', () {
+    test('select group mixing UDP and TCP-only members: no warning', () {
       final entry = cfg(
         [
           {'name': 'a', 'type': 'anytls'},
@@ -326,10 +326,10 @@ void chainComboWarningTests() {
           exit: 'wg',
           globalIpv6Enabled: true,
         ),
-        [ChainComboWarning.wgEntryMixedGroup],
+        isEmpty,
       );
     });
-    test('url-test entry group of hysteria2 warns auto-group', () {
+    test('url-test entry group of hysteria2 no warning', () {
       final entry = cfg(
         [
           {'name': 'a', 'type': 'hysteria2'},
@@ -353,13 +353,10 @@ void chainComboWarningTests() {
           exit: 'wg',
           globalIpv6Enabled: true,
         ),
-        [ChainComboWarning.wgEntryAutoGroup],
+        isEmpty,
       );
-      final summary = chainEntryUdpSummary(entry, ChainTargetKind.group, 'e');
-      expect(summary.badge, 'UDP 2/2');
-      expect(summary.isAutoGroup, isTrue);
     });
-    test('WG exit on UDP 443 endpoint warns QUIC-port ACL', () {
+    test('WG exit on UDP 443 endpoint: no warning', () {
       expect(
         warn(
           cfg([
@@ -374,28 +371,7 @@ void chainComboWarningTests() {
             },
           ]),
         ),
-        [ChainComboWarning.wgExitQuicPortEndpoint],
-      );
-    });
-    test('entry UDP summary badges and rank', () {
-      final c = cfg([
-        {'name': 'hy', 'type': 'hysteria2'},
-        {'name': 'ss', 'type': 'ss'},
-        {'name': 'at', 'type': 'anytls'},
-      ]);
-      expect(chainEntryUdpSummary(c, ChainTargetKind.proxy, 'hy').badge, 'UDP');
-      expect(
-        chainEntryUdpSummary(c, ChainTargetKind.proxy, 'ss').badge,
-        'UDP?',
-      );
-      expect(
-        chainEntryUdpSummary(c, ChainTargetKind.proxy, 'at').badge,
-        'no UDP',
-      );
-      expect(
-        chainEntryUdpSummary(c, ChainTargetKind.proxy, 'hy').rank <
-            chainEntryUdpSummary(c, ChainTargetKind.proxy, 'at').rank,
-        isTrue,
+        isEmpty,
       );
     });
   });

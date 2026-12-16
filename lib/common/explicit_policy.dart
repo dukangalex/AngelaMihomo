@@ -1,5 +1,6 @@
 /// Runtime config changes. The saved subscription is not touched.
 const explicitChainGroup = '链式落地';
+const explicitChainEntryGroup = '链式入口';
 
 /// T556: the default proxy group's name — the group the
 /// default-alignment rules single out (same name as

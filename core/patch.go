@@ -331,6 +331,7 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 	if err := patchChainPolicy(raw, params.ChainPolicy); err != nil {
 		return "", nil, fmt.Errorf("patch chain: %w", err)
 	}
+	ensureVisibleChainEntryGroup(raw, params.ChainPolicy)
 
 	rules := raw.Rule
 	if params.OverrideRules != nil {
@@ -2081,6 +2082,205 @@ func moveChainGroupAfterDefault(groups []map[string]any, chainName string) []map
 	}
 	out := append([]map[string]any(nil), rest[:insertAt]...)
 	out = append(out, chain)
+	out = append(out, rest[insertAt:]...)
+	return out
+}
+
+const explicitChainEntryGroup = "链式入口"
+
+// ensureVisibleChainEntryGroup makes the chain entry selectable
+// from the proxies page, aligned with the subscription converters:
+// a visible select group 链式入口 (manual choice plus the hidden
+// url-test subgroup 链式入口-自动选择), ordered 默认代理 ->
+// 链式落地 -> 链式入口. Converter subscriptions already carry the
+// group but marked hidden; unhide and reorder it. App-local chains
+// dial the chosen entry directly; wrap that entry in the same
+// visible group (chosen entry first, so current behaviour is the
+// default) with every other leaf node as a manual alternative and
+// the auto subgroup over the same candidates. Exit nodes (dialer-
+// proxy carriers) and direct-capable leaves never become entry
+// candidates, so no loop and no direct hop can be selected.
+func ensureVisibleChainEntryGroup(raw *config.RawConfig, policy *PatchChainPolicy) {
+	groupByName := map[string]map[string]any{}
+	for _, group := range raw.ProxyGroup {
+		if name, _ := group["name"].(string); name != "" {
+			groupByName[name] = group
+		}
+	}
+	dialerTargets := map[string]bool{}
+	for _, proxy := range raw.Proxy {
+		if target, _ := proxy["dialer-proxy"].(string); target != "" {
+			dialerTargets[target] = true
+		}
+	}
+	// Provider-supplied exits carry the dialer in override-expr.
+	providerDialer := regexp.MustCompile(`(\.dialer-proxy\)? = )"((?:[^"\\]|\\.)*)"`)
+	for _, provider := range raw.ProxyProvider {
+		override, _ := provider["override"].(map[string]any)
+		for _, expr := range anyStrings(override["override-expr"]) {
+			if text, ok := expr.(string); ok {
+				for _, match := range providerDialer.FindAllStringSubmatch(text, -1) {
+					var target string
+					if json.Unmarshal([]byte(`"`+match[2]+`"`), &target) == nil && target != "" {
+						dialerTargets[target] = true
+					}
+				}
+			}
+		}
+	}
+	if entry, ok := groupByName[explicitChainEntryGroup]; ok {
+		delete(entry, "hidden")
+		raw.ProxyGroup = moveGroupAfterChainLanding(raw.ProxyGroup, explicitChainEntryGroup)
+		return
+	}
+	if policy == nil || !policy.Enabled || len(dialerTargets) == 0 {
+		return
+	}
+	// Only the app-configured chain entry is wrapped; unrelated
+	// authored chains in the same profile keep their dialer.
+	for target := range dialerTargets {
+		if target != policy.Entry {
+			delete(dialerTargets, target)
+		}
+	}
+	if len(dialerTargets) == 0 {
+		return
+	}
+	// Only wrap app-local chains: a landing group or a single
+	// dialer target. Converter configs without an entry group but
+	// many dialer targets keep their authored shape.
+	_, hasLanding := groupByName[explicitChainGroup]
+	if !hasLanding && len(dialerTargets) != 1 {
+		return
+	}
+	var candidates []any
+	seen := map[string]bool{}
+	for _, proxy := range raw.Proxy {
+		name, _ := proxy["name"].(string)
+		if name == "" || seen[name] {
+			continue
+		}
+		if _, chained := proxy["dialer-proxy"]; chained {
+			continue
+		}
+		switch strings.ToLower(fmt.Sprint(proxy["type"])) {
+		case "direct", "pass", "compatible", "reject", "reject-drop":
+			continue
+		}
+		seen[name] = true
+		candidates = append(candidates, name)
+	}
+	// A chosen entry that itself dials through another proxy is a
+	// pre-existing chain (or a cycle); wrapping it would hide the
+	// kernel's circular-dialer validation. Leave it untouched.
+	for _, proxy := range raw.Proxy {
+		if name, _ := proxy["name"].(string); dialerTargets[name] {
+			if _, chained := proxy["dialer-proxy"]; chained {
+				return
+			}
+		}
+	}
+	var chosen []any
+	for target := range dialerTargets {
+		if target != explicitChainEntryGroup && !seen[target] {
+			// Chosen entry may be a group; keep it selectable first.
+			chosen = append(chosen, target)
+			seen[target] = true
+		}
+	}
+	sort.Slice(chosen, func(i, j int) bool { return chosen[i].(string) < chosen[j].(string) })
+	autoName := explicitChainEntryGroup + "-自动选择"
+	if _, exists := groupByName[autoName]; exists {
+		autoName = explicitChainEntryGroup + "-自动选择 2"
+	}
+	autoMembers := candidates
+	if len(autoMembers) == 0 {
+		autoMembers = chosen
+	}
+	if len(autoMembers) == 0 {
+		return
+	}
+	// Chosen entry first: wrapping must not change the current
+	// first hop to the auto subgroup.
+	members := []any{policy.Entry}
+	members = append(members, chosen...)
+	members = append(members, autoName)
+	for _, candidate := range candidates {
+		if candidate != policy.Entry {
+			members = append(members, candidate)
+		}
+	}
+	auto := map[string]any{
+		"name": autoName, "type": "url-test", "hidden": true,
+		"url":      "https://www.gstatic.com/generate_204",
+		"interval": 180, "tolerance": 200,
+		"empty-fallback": "REJECT", "proxies": autoMembers,
+	}
+	entry := map[string]any{
+		"name": explicitChainEntryGroup, "type": "select",
+		"empty-fallback": "REJECT", "proxies": members,
+	}
+	raw.ProxyGroup = append(raw.ProxyGroup, auto, entry)
+	for _, proxy := range raw.Proxy {
+		if target, _ := proxy["dialer-proxy"].(string); dialerTargets[target] {
+			proxy["dialer-proxy"] = explicitChainEntryGroup
+		}
+	}
+	for _, provider := range raw.ProxyProvider {
+		override, _ := provider["override"].(map[string]any)
+		if exprs, ok := override["override-expr"].([]string); ok {
+			converted := make([]any, len(exprs))
+			for i, expr := range exprs {
+				converted[i] = expr
+			}
+			override["override-expr"] = converted
+		}
+		exprs, _ := override["override-expr"].([]any)
+		for i, expr := range exprs {
+			if text, ok := expr.(string); ok {
+				exprs[i] = providerDialer.ReplaceAllStringFunc(text, func(match string) string {
+					parts := providerDialer.FindStringSubmatch(match)
+					var target string
+					if json.Unmarshal([]byte(`"`+parts[2]+`"`), &target) == nil && dialerTargets[target] {
+						return parts[1] + `"` + explicitChainEntryGroup + `"`
+					}
+					return match
+				})
+			}
+		}
+	}
+	raw.ProxyGroup = moveGroupAfterChainLanding(raw.ProxyGroup, explicitChainEntryGroup)
+}
+
+// moveGroupAfterChainLanding orders 默认代理 -> 链式落地 -> name.
+func moveGroupAfterChainLanding(groups []map[string]any, name string) []map[string]any {
+	groups = moveChainGroupAfterDefault(groups, explicitChainGroup)
+	idx, anchor := -1, -1
+	for i, group := range groups {
+		switch group["name"] {
+		case name:
+			idx = i
+		case explicitChainGroup, defaultProxyGroup:
+			anchor = i // landing wins when it follows default
+		}
+	}
+	if idx < 0 || anchor < 0 || idx == anchor+1 {
+		return groups
+	}
+	moved := groups[idx]
+	rest := append([]map[string]any(nil), groups[:idx]...)
+	rest = append(rest, groups[idx+1:]...)
+	insertAt := -1
+	for i, group := range rest {
+		if group["name"] == explicitChainGroup || group["name"] == defaultProxyGroup {
+			insertAt = i + 1
+		}
+	}
+	if insertAt < 0 {
+		return groups
+	}
+	out := append([]map[string]any(nil), rest[:insertAt]...)
+	out = append(out, moved)
 	out = append(out, rest[insertAt:]...)
 	return out
 }

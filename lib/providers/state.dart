@@ -42,20 +42,35 @@ List<Group> getVisibleGroups({
 /// same order. No default proxy group (or no chain group) leaves
 /// the order unchanged.
 List<Group> orderChainLandingAfterDefault(List<Group> groups) {
-  bool isChain(Group group) =>
+  bool isLanding(Group group) =>
       group.name == explicitChainGroup ||
       group.name.startsWith('$explicitChainGroup ');
-  final chainIndex = groups.indexWhere(isChain);
+  bool isEntry(Group group) => group.name == explicitChainEntryGroup;
   final defaultIndex = groups.indexWhere(
     (group) => group.name == defaultProxyGroup,
   );
-  if (chainIndex < 0 || defaultIndex < 0) return groups;
-  if (chainIndex == defaultIndex + 1) return groups;
+  if (defaultIndex < 0) return groups;
   final result = [...groups];
-  final chain = result.removeAt(chainIndex);
-  final insertAt =
-      result.indexWhere((group) => group.name == defaultProxyGroup) + 1;
-  result.insert(insertAt, chain);
+  // Entry directly below landing (or default when no landing).
+  final entryIndex = result.indexWhere(isEntry);
+  if (entryIndex >= 0) {
+    final entry = result.removeAt(entryIndex);
+    var anchor = result.indexWhere(isLanding);
+    if (anchor < 0) {
+      anchor = result.indexWhere((g) => g.name == defaultProxyGroup);
+    }
+    result.insert(anchor + 1, entry);
+  }
+  final chainIndex = result.indexWhere(isLanding);
+  final newDefaultIndex = result.indexWhere(
+    (group) => group.name == defaultProxyGroup,
+  );
+  if (chainIndex >= 0 && chainIndex != newDefaultIndex + 1) {
+    final chain = result.removeAt(chainIndex);
+    final insertAt =
+        result.indexWhere((group) => group.name == defaultProxyGroup) + 1;
+    result.insert(insertAt, chain);
+  }
   return result;
 }
 

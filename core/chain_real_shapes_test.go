@@ -64,7 +64,7 @@ rules: ['MATCH,Main']
 		}
 	}
 	for _, p := range proxies {
-		if p["dialer-proxy"] != "自动选择" {
+		if p["dialer-proxy"] != "链式入口" {
 			t.Fatalf("exit proxy %v dialer-proxy = %v", p["name"], p["dialer-proxy"])
 		}
 	}
@@ -287,7 +287,7 @@ rules: ['MATCH,Main']
 		if proxy == nil {
 			t.Fatalf("imported proxy %q missing", name)
 		}
-		if proxy["dialer-proxy"] != "entry-1" {
+		if proxy["dialer-proxy"] != "链式入口" {
 			t.Fatalf("proxy %q dialer-proxy = %v", name, proxy["dialer-proxy"])
 		}
 	}
@@ -389,7 +389,7 @@ rules: ['MATCH,Main']
 	exprs := anyStrings(override["override-expr"])
 	found := false
 	for _, expr := range exprs {
-		if text, ok := expr.(string); ok && strings.Contains(text, `.dialer-proxy = "entry-1"`) {
+		if text, ok := expr.(string); ok && strings.Contains(text, `.dialer-proxy = "链式入口"`) {
 			found = true
 		}
 	}
@@ -495,7 +495,7 @@ rules: ['MATCH,Main']
 			if proxy == nil {
 				t.Fatalf("imported proxy %q missing", name)
 			}
-			if proxy["dialer-proxy"] != "entry-1" {
+			if proxy["dialer-proxy"] != "链式入口" {
 				t.Fatalf("proxy %q dialer-proxy = %v", name, proxy["dialer-proxy"])
 			}
 		}
@@ -607,8 +607,8 @@ rules: ['MATCH,Main']
 	if _, err := applyPatch(raw, params); err != nil {
 		t.Fatalf("applyPatch: %v", err)
 	}
-	if len(raw.ProxyGroup) != 3 {
-		t.Fatalf("expected exactly Main + landing group + paired auto group, got %d groups", len(raw.ProxyGroup))
+	if len(raw.ProxyGroup) != 5 {
+		t.Fatalf("expected Main + landing pair + entry pair, got %d groups", len(raw.ProxyGroup))
 	}
 	landing := findGroup(raw.ProxyGroup, "链式落地")
 	if landing == nil {
@@ -626,7 +626,7 @@ rules: ['MATCH,Main']
 		if proxy == nil {
 			t.Fatalf("imported proxy %q missing", name)
 		}
-		if proxy["dialer-proxy"] != "entry-1" {
+		if proxy["dialer-proxy"] != "链式入口" {
 			t.Fatalf("proxy %q dialer-proxy = %v", name, proxy["dialer-proxy"])
 		}
 	}

@@ -103,38 +103,11 @@ ChainCardHealth chainCardHealth({
   return issue == null ? ChainCardHealth.healthy : ChainCardHealth.stale;
 }
 
-/// UDP relay capability of an entry node, as far as its config proves.
-enum EntryUdpCapability { yes, no, unknown }
-
-/// A plain-language chain combination warning, shown on the chain
-/// settings page before the user saves/tests a combination that
-/// cannot work (Route64 feedback: WG exit silently timed out).
+/// Combination warnings for the current chain selection. UDP
+/// combination warnings were removed 2026-12-15 (Bettbox parity:
+/// entries need not prove UDP relay; the red block misled users).
 enum ChainComboWarning {
-  /// WG exit + entry proven TCP-only (Reality/AnyTLS/ws/xhttp...).
-  wgEntryNoUdp,
-
-  /// WG exit + entry UDP capability not provable from config.
-  wgEntryUdpUnknown,
-
-  /// WG exit + auto entry group (url-test/fallback/load-balance): the
-  /// member is picked by TCP speed tests, which do not prove UDP
-  /// relay to the WG endpoint, and the long-lived WG packet conn
-  /// stays pinned to the member chosen when it was created. Direct
-  /// WG works but chained times out in exactly this shape.
-  wgEntryAutoGroup,
-
-  /// WG exit + entry group mixing UDP-capable and other members:
-  /// whichever member ends up selected decides, silently.
-  wgEntryMixedGroup,
-
-  /// WG exit endpoint on UDP 443/8443: many entry servers ACL-block
-  /// QUIC ports, so handshakes blackhole while other WG exits on
-  /// ordinary ports (e.g. WARP 2408) work through the same chain.
-  wgExitQuicPortEndpoint,
-
-  /// IPv6-only exit while the global IPv6 switch is off: the exit
-  /// server hostname (AAAA-only) cannot even resolve, and no IPv6
-  /// destination is reachable.
+  /// IPv6-only exit while the global IPv6 switch is off.
   ipv6OnlyExitIpv6Off,
 }
 
@@ -194,115 +167,6 @@ List<Map<String, dynamic>> chainLeafProxies(
   return out;
 }
 
-EntryUdpCapability entryUdpCapabilityOf(Map<String, dynamic> proxy) {
-  final type = (proxy['type'] ?? '').toString().toLowerCase();
-  final network = (proxy['network'] ?? '').toString().toLowerCase();
-  final udp = proxy['udp'];
-  if (udp == false) return EntryUdpCapability.no;
-  const udpNative = {'hysteria', 'hysteria2', 'tuic', 'wireguard'};
-  if (udpNative.contains(type)) return EntryUdpCapability.yes;
-  if (type == 'masque') {
-    // Chained MASQUE rides h2; as an entry its UDP relay is unproven.
-    return EntryUdpCapability.unknown;
-  }
-  const tcpOnlyTypes = {'anytls', 'http', 'https', 'ssh'};
-  if (tcpOnlyTypes.contains(type)) return EntryUdpCapability.no;
-  // Reality and stream transports (ws/xhttp/grpc/httpupgrade) are TCP.
-  if (proxy['reality-opts'] != null) return EntryUdpCapability.no;
-  const tcpTransports = {'ws', 'xhttp', 'grpc', 'httpupgrade', 'h2'};
-  if (tcpTransports.contains(network)) return EntryUdpCapability.no;
-  if (udp == true) return EntryUdpCapability.yes;
-  // ss/snell/socks5/vless/vmess/trojan without an explicit udp flag:
-  // server-side support cannot be proven from the client config.
-  return EntryUdpCapability.unknown;
-}
-
-/// UDP summary of one selectable entry target, for picker labels:
-/// a single node is its own capability; a group reports how many
-/// leaf members prove UDP relay, and whether it auto-picks members.
-class ChainEntryUdpSummary {
-  final int leafCount;
-  final int udpCount;
-  final int unknownCount;
-  final bool isAutoGroup;
-  final String groupType;
-
-  const ChainEntryUdpSummary({
-    required this.leafCount,
-    required this.udpCount,
-    required this.unknownCount,
-    required this.isAutoGroup,
-    required this.groupType,
-  });
-
-  /// Picker badge: `UDP` proven, `UDP?` unprovable, `no UDP` proven
-  /// TCP-only; groups show the proven share, e.g. `UDP 2/4`.
-  String get badge {
-    if (leafCount == 0) return 'UDP?';
-    if (leafCount == 1) {
-      if (udpCount == 1) return 'UDP';
-      return unknownCount == 1 ? 'UDP?' : 'no UDP';
-    }
-    return 'UDP $udpCount/$leafCount';
-  }
-
-  /// Sort rank when the exit needs UDP: proven first.
-  int get rank {
-    if (leafCount > 0 && udpCount == leafCount && !isAutoGroup) return 0;
-    if (udpCount > 0 && !isAutoGroup) return 1;
-    if (udpCount > 0) return 2;
-    if (unknownCount > 0) return 3;
-    return 4;
-  }
-}
-
-const _autoGroupTypes = {'url-test', 'fallback', 'load-balance'};
-
-ChainEntryUdpSummary chainEntryUdpSummary(
-  Map<String, dynamic>? config,
-  ChainTargetKind kind,
-  String name,
-) {
-  if (config == null) {
-    return const ChainEntryUdpSummary(
-      leafCount: 0,
-      udpCount: 0,
-      unknownCount: 0,
-      isAutoGroup: false,
-      groupType: '',
-    );
-  }
-  var groupType = '';
-  if (kind == ChainTargetKind.group) {
-    final raw = config['proxy-groups'];
-    if (raw is List) {
-      for (final g in raw) {
-        if (g is Map && g['name']?.toString() == name) {
-          groupType = (g['type'] ?? '').toString().toLowerCase();
-        }
-      }
-    }
-  }
-  final leaves = chainLeafProxies(config, kind, name);
-  var udp = 0, unknown = 0;
-  for (final leaf in leaves) {
-    switch (entryUdpCapabilityOf(leaf)) {
-      case EntryUdpCapability.yes:
-        udp++;
-      case EntryUdpCapability.unknown:
-        unknown++;
-      case EntryUdpCapability.no:
-        break;
-    }
-  }
-  return ChainEntryUdpSummary(
-    leafCount: leaves.length,
-    udpCount: udp,
-    unknownCount: unknown,
-    isAutoGroup: _autoGroupTypes.contains(groupType),
-    groupType: groupType,
-  );
-}
 
 bool _isWireGuard(Map<String, dynamic> p) =>
     (p['type'] ?? '').toString().toLowerCase() == 'wireguard';
@@ -333,26 +197,6 @@ List<ChainComboWarning> chainComboWarnings({
   final exits = chainLeafProxies(exitConfig, exitKind, exit);
   if (!exits.any(_isWireGuard)) return const [];
   final warnings = <ChainComboWarning>[];
-  final entries = chainLeafProxies(entryConfig, entryKind, entry);
-  if (entries.isNotEmpty) {
-    final summary = chainEntryUdpSummary(entryConfig, entryKind, entry);
-    if (summary.udpCount == 0) {
-      warnings.add(
-        summary.unknownCount > 0
-            ? ChainComboWarning.wgEntryUdpUnknown
-            : ChainComboWarning.wgEntryNoUdp,
-      );
-    } else if (summary.isAutoGroup) {
-      warnings.add(ChainComboWarning.wgEntryAutoGroup);
-    } else if (summary.udpCount < summary.leafCount) {
-      warnings.add(ChainComboWarning.wgEntryMixedGroup);
-    }
-  }
-  if (exits.any(
-    (e) => _isWireGuard(e) && const {443, 8443}.contains(e['port']),
-  )) {
-    warnings.add(ChainComboWarning.wgExitQuicPortEndpoint);
-  }
   if (!globalIpv6Enabled && exits.any(_isIpv6OnlyExit)) {
     warnings.add(ChainComboWarning.ipv6OnlyExitIpv6Off);
   }

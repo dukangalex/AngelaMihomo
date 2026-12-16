@@ -172,14 +172,6 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
       );
 
   String _comboWarningMessage(ChainComboWarning warning) => switch (warning) {
-    ChainComboWarning.wgEntryNoUdp => appLocalizations.chainWarnWgNoUdp,
-    ChainComboWarning.wgEntryUdpUnknown =>
-      appLocalizations.chainWarnWgUdpUnknown,
-    ChainComboWarning.wgEntryAutoGroup => appLocalizations.chainWarnWgAutoGroup,
-    ChainComboWarning.wgEntryMixedGroup =>
-      appLocalizations.chainWarnWgMixedGroup,
-    ChainComboWarning.wgExitQuicPortEndpoint =>
-      appLocalizations.chainWarnWgQuicPort,
     ChainComboWarning.ipv6OnlyExitIpv6Off =>
       appLocalizations.chainWarnIpv6OnlyOff,
   };
@@ -318,47 +310,6 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
             globalIpv6Enabled: globalState.config.patchClashConfig.ipv6,
           )
         : const <ChainComboWarning>[];
-    // When the exit needs UDP relay (WireGuard), the entry picker
-    // shows each target's UDP badge and lists proven UDP entries
-    // first, so a working entry is the easy pick.
-    final entryConfig = _byProfile[widget.profile.id]?.config;
-    final exitLeaves = editing == null
-        ? const <Map<String, dynamic>>[]
-        : chainLeafProxies(
-            landingProfile?.config ?? const {},
-            editing.kind,
-            editing.name,
-          );
-    final exitNeedsUdp = exitLeaves.any(
-      (leaf) => (leaf['type'] ?? '').toString().toLowerCase() == 'wireguard',
-    );
-    final entrySuffixes = <String, String>{};
-    var sortedEntryChoices = entryChoices;
-    if (exitNeedsUdp && entryConfig != null) {
-      final summaries = {
-        for (final choice in entryChoices)
-          choice.key: chainEntryUdpSummary(
-            entryConfig,
-            choice.kind,
-            choice.name,
-          ),
-      };
-      for (final choice in entryChoices) {
-        final summary = summaries[choice.key]!;
-        entrySuffixes[choice.key] =
-            ' · ${summary.badge}${summary.isAutoGroup ? ' · auto' : ''}';
-      }
-      final order = {
-        for (var i = 0; i < entryChoices.length; i++) entryChoices[i].key: i,
-      };
-      sortedEntryChoices = [...entryChoices]
-        ..sort((a, b) {
-          final byRank = summaries[a.key]!.rank.compareTo(
-            summaries[b.key]!.rank,
-          );
-          return byRank != 0 ? byRank : order[a.key]!.compareTo(order[b.key]!);
-        });
-    }
     return CommonScaffold(
       title: appLocalizations.chainTitle,
       body: !_ready
@@ -416,8 +367,7 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
                       title: appLocalizations.chainEntry,
                       selectedKind: chain.entryKind,
                       selectedName: chain.entry,
-                      choices: sortedEntryChoices,
-                      labelSuffixes: entrySuffixes,
+                      choices: entryChoices,
                       unavailableHint: appLocalizations.chainNotInProfile,
                       onChanged: (choice) {
                         _commit(

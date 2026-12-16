@@ -785,8 +785,8 @@ func TestApplyPatchChainInline(t *testing.T) {
 	if _, err := applyPatch(rawCfg, params); err != nil {
 		t.Fatal(err)
 	}
-	if got := findProxy(t, rawCfg.Proxy, "Landing")["dialer-proxy"]; got != "Entry" {
-		t.Errorf("Landing dialer-proxy = %v, want Entry", got)
+	if got := findProxy(t, rawCfg.Proxy, "Landing")["dialer-proxy"]; got != "链式入口" {
+		t.Errorf("Landing dialer-proxy = %v, want 链式入口", got)
 	}
 	if findGroup(rawCfg.ProxyGroup, "链式落地") != nil {
 		t.Errorf("relay group should not be created when both nodes are inline")
@@ -843,7 +843,7 @@ rules:
 					t.Fatal(err)
 				}
 				parsed := parseChainConfig(t, raw)
-				dialer := "[S] Entry!"
+				dialer := "链式入口"
 				if !entryInline {
 					dialer = "链式入口"
 					entryGroup := parsed.Proxies[dialer].Adapter().(outboundgroup.ProxyGroup)
@@ -1493,8 +1493,8 @@ rules:
 	if _, err := applyPatch(raw, params); err != nil {
 		t.Fatal(err)
 	}
-	if got := findProxy(t, raw.Proxy, "Landing")["dialer-proxy"]; got != "Entry" {
-		t.Fatalf("selected exit dialer = %v, want explicit app chain Entry", got)
+	if got := findProxy(t, raw.Proxy, "Landing")["dialer-proxy"]; got != "链式入口" {
+		t.Fatalf("selected exit dialer = %v, want explicit app chain 链式入口", got)
 	}
 	if got := findProxy(t, raw.Proxy, "Other")["dialer-proxy"]; got != "Native Entry" {
 		t.Fatalf("unrelated native chain changed: %v", got)
@@ -1545,10 +1545,10 @@ rules:
 	if _, err := applyPatch(raw, params); err != nil {
 		t.Fatal(err)
 	}
-	if got := findProxy(t, raw.Proxy, "[external] Exit")["dialer-proxy"]; got != "Entry" {
+	if got := findProxy(t, raw.Proxy, "[external] Exit")["dialer-proxy"]; got != "链式入口" {
 		t.Fatalf("app chain did not replace selected external chain: %v", got)
 	}
-	if got := findProxy(t, raw.Proxy, "[external] Other")["dialer-proxy"]; got != "Entry" {
+	if got := findProxy(t, raw.Proxy, "[external] Other")["dialer-proxy"]; got != "链式入口" {
 		t.Fatalf("app chain did not apply to selected external group member: %v", got)
 	}
 	if got := findProxy(t, raw.Proxy, "Unrelated")["dialer-proxy"]; got != "Native Entry" {

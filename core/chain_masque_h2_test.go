@@ -28,8 +28,8 @@ rules:
 		t.Fatal(err)
 	}
 	exit := findProxy(t, rawCfg.Proxy, "WarpExit")
-	if exit["dialer-proxy"] != "Entry" || exit["network"] != "h2" {
-		t.Errorf("chained masque = dialer %v network %v, want Entry/h2", exit["dialer-proxy"], exit["network"])
+	if exit["dialer-proxy"] != "链式入口" || exit["network"] != "h2" {
+		t.Errorf("chained masque = dialer %v network %v, want 链式入口/h2", exit["dialer-proxy"], exit["network"])
 	}
 	if _, ok := findProxy(t, rawCfg.Proxy, "WarpDirect")["network"]; ok {
 		t.Errorf("direct masque network must stay unset (QUIC): %v", findProxy(t, rawCfg.Proxy, "WarpDirect"))
