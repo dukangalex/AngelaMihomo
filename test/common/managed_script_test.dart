@@ -80,6 +80,21 @@ void main() {
     expect(routeIconValue('${legacy}flag/Japan.svg'), 'flag/Japan.svg');
   });
 
+  test('converter skeleton icon URLs resolve to bundled assets', () async {
+    await loadBundledRouteIcons();
+    const mirror = 'https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/';
+    expect(routeIconAsset('${mirror}GitHub.svg'),
+        'assets/route_svg/GitHub.svg');
+    expect(routeIconAsset('${mirror}Fcm.svg'), 'assets/route_svg/FCM.svg');
+    expect(routeIconAsset('${mirror}Pikpak.svg'),
+        'assets/route_svg/PikPak.svg');
+    expect(isRouteIconUrl('${mirror}GitHub.svg'), isTrue);
+    final index = await ManagedScript.catalog(const ManagedProps());
+    expect(index.autoIcon('链式入口', const []), 'Chain.svg');
+    expect(index.autoIcon('链式落地', const []), 'Chain.svg');
+    expect(index.autoIcon('GitHub', const []), 'GitHub.svg');
+  });
+
   test('route catalog entries point to the bundled rule sets', () async {
     final index = await ManagedScript.catalog(const ManagedProps());
     final catalog = index.catalog;

@@ -123,10 +123,25 @@ Future<void> loadBundledRouteIcons() => _bundledRouteIconsLoad ??= () async {
 }();
 
 String? routeIconAsset(String? url) {
-  if (url == null || _routeIconBaseOf(url) == null) return null;
-  final icon = Uri.tryParse(url)?.pathSegments.lastOrNull;
-  if (icon == null || !_bundledRouteIcons.contains(icon)) return null;
-  return '$_routeIconAssetDir$icon';
+  if (url == null) return null;
+  final segments = Uri.tryParse(url)?.pathSegments;
+  final icon = segments?.lastOrNull;
+  if (icon == null || icon.isEmpty) return null;
+  // Own icon-library URLs (angelamihomo-icons raw, legacy Qure base,
+  // HiClash jsdelivr mirror used by the converter skeletons) all
+  // resolve to the bundled copy: never fetch over the network.
+  final ownLibrary = _routeIconBaseOf(url) != null ||
+      url.contains('/Icons/svg/') ||
+      url.contains('/icon/svg/');
+  if (!ownLibrary) return null;
+  if (_bundledRouteIcons.contains(icon)) return '$_routeIconAssetDir$icon';
+  // Skeleton filenames differ in case for a few icons (Fcm.svg vs
+  // bundled FCM.svg); resolve case-insensitively.
+  final lower = icon.toLowerCase();
+  for (final bundled in _bundledRouteIcons) {
+    if (bundled.toLowerCase() == lower) return '$_routeIconAssetDir$bundled';
+  }
+  return null;
 }
 
 /// Whether [url] addresses the built-in route icon set. Since chain.26
@@ -134,7 +149,10 @@ String? routeIconAsset(String? url) {
 /// locally via [routeIconAsset] and must never be fetched over the
 /// network; an unbundled one renders the default icon instead.
 bool isRouteIconUrl(String? url) =>
-    url != null && _routeIconBaseOf(url) != null;
+    url != null &&
+    (_routeIconBaseOf(url) != null ||
+        url.contains('/Icons/svg/') ||
+        url.contains('/icon/svg/'));
 
 final _prefixStart = RegExp(r'[\p{L}\p{N}]', unicode: true);
 final _prefixPattern = RegExp(
