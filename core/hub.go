@@ -1363,7 +1363,10 @@ func handleGetRuntimeConfig(params *SetupParams) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return string(out), nil
+	// The preview is a shareable surface: mask Tailscale keys
+	// (injected entry or profile-authored) before it leaves
+	// the core.
+	return redactTailscaleKeys(string(out)), nil
 }
 
 func walkYamlScalars(node *yamlv3.Node, visit func(*yamlv3.Node)) {

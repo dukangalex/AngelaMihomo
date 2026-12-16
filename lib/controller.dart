@@ -3947,6 +3947,17 @@ class AppController {
     // dropped, turning URL profiles into local files.
     if (configJson['appSetting'] case final Map<String, dynamic> appSetting) {
       appSetting.remove('backupPassword');
+      // The Tailscale auth key never enters a backup, in any
+      // form: it is a live credential for the user's tailnet,
+      // and the node state it created is device-local anyway.
+      // The rest of the entry (device name, exit node choice)
+      // is harmless to carry, but `enabled` is forced off so a
+      // restored config cannot claim to be connected without a
+      // key; the user pastes a key and turns it on explicitly.
+      if (appSetting['tailscale'] case final Map<String, dynamic> tailscale) {
+        tailscale.remove('authKey');
+        tailscale['enabled'] = false;
+      }
     }
 
     // Get valid profile IDs
@@ -4750,6 +4761,11 @@ class AppController {
 
       _ref.read(appSettingProvider.notifier).value = backupAppSetting.copyWith(
         backupPassword: currentAppSetting.backupPassword,
+        // Tailscale entry is device-local: a backup never
+        // carries the auth key, and restoring one must neither
+        // wipe this device's key nor import another device's
+        // entry state. Keep the local setting whole.
+        tailscale: currentAppSetting.tailscale,
         recoveryStrategy: currentAppSetting.recoveryStrategy,
         mobileDashboardWidgets: backupAppSetting.mobileDashboardWidgets,
         desktopDashboardWidgets: backupAppSetting.desktopDashboardWidgets,

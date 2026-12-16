@@ -309,6 +309,40 @@ Map<String, Object?> _dropUnknownEnumValues(
   return result;
 }
 
+/// Built-in Tailscale entry (next-line feature, default off).
+///
+/// The foolproof surface is only [enabled] + [authKey]: device
+/// name, routing rules, TUN inclusion and MagicDNS are automatic
+/// (see common/tailscale_entry.dart and core/patch.go). The rest
+/// is the folded advanced section. [authKey] is a credential: it
+/// is encrypted at rest by preferences.protectConfigSecrets,
+/// stripped from backups, never restored from a backup, and
+/// masked in logs. The node state lives in the core home
+/// directory under `tailscale/` and never leaves the device.
+@freezed
+abstract class TailscaleProps with _$TailscaleProps {
+  const factory TailscaleProps({
+    @Default(false) bool enabled,
+    @Default('') String authKey,
+
+    /// Empty = automatic device name (platform-derived).
+    @Default('') String hostname,
+
+    /// Empty = Tailscale's own control plane. A custom URL is
+    /// for self-hosted control servers (e.g. Headscale).
+    @Default('') String controlUrl,
+    @Default(false) bool acceptRoutes,
+
+    /// Empty = no exit node (tailnet access only). Otherwise a
+    /// peer name or tailnet IP chosen from the live list, or
+    /// typed manually in the advanced section.
+    @Default('') String exitNode,
+  }) = _TailscaleProps;
+
+  factory TailscaleProps.fromJson(Map<String, Object?> json) =>
+      _$TailscalePropsFromJson(json);
+}
+
 @freezed
 abstract class AppSettingProps with _$AppSettingProps {
   const factory AppSettingProps({
@@ -427,6 +461,7 @@ abstract class AppSettingProps with _$AppSettingProps {
     // The image is copied on pick, deleted on clear,
     // and never leaves the device.
     String? homeBackgroundName,
+    @Default(TailscaleProps()) TailscaleProps tailscale,
   }) = _AppSettingProps;
 
   factory AppSettingProps.fromJson(Map<String, Object?> json) =>

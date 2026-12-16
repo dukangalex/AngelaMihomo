@@ -1,0 +1,193 @@
+package main
+
+import (
+	"net/netip"
+	"strings"
+	"testing"
+)
+
+// Built-in Tailscale entry: when Dart sends the tailscale patch
+// section, the core injects the outbound and flips the T633
+// intranet surface (rules, TUN exclude, ts.net DNS) from the
+// external-client form (DIRECT / excluded / system) to the
+// in-core form (outbound / included / tailscale resolver).
+// Fixtures are generic; the key below is a made-up shape.
+
+const tailscalePatchParamsJSON = `{"tailscale": {
+	"enabled": true,
+	"name": "Tailscale",
+	"auth-key": "tskey-auth-example0000000000000000000000000000000000000",
+	"hostname": "angelamihomo-test",
+	"state-dir": "tailscale",
+	"accept-routes": true,
+	"exit-node": "exit.example.ts.net"
+}}`
+
+func TestTailscaleEntryInjectsProxyAndRules(t *testing.T) {
+	raw := parsePatchProfile(t, intranetProfileHead+`
+rules:
+  - DOMAIN-SUFFIX,ts.net,DIRECT
+  - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
+  - DOMAIN-SUFFIX,example.com,MainSelect
+  - MATCH,MainSelect
+`)
+	if _, err := applyPatch(raw, patchParams(t, tailscalePatchParamsJSON)); err != nil {
+		t.Fatal(err)
+	}
+
+	var injected map[string]any
+	for _, proxy := range raw.Proxy {
+		if proxy["name"] == "Tailscale" {
+			injected = proxy
+		}
+	}
+	if injected == nil {
+		t.Fatalf("tailscale proxy not injected: %v", raw.Proxy)
+	}
+	for key, want := range map[string]any{
+		"type":                       "tailscale",
+		"hostname":                   "angelamihomo-test",
+		"state-dir":                  "tailscale",
+		"udp":                        true,
+		"ephemeral":                  false,
+		"accept-routes":              true,
+		"exit-node":                  "exit.example.ts.net",
+		"exit-node-allow-lan-access": true,
+	} {
+		if injected[key] != want {
+			t.Errorf("injected[%q] = %v, want %v", key, injected[key], want)
+		}
+	}
+	if key, _ := injected["auth-key"].(string); !strings.HasPrefix(key, "tskey-auth-") {
+		t.Errorf("auth-key not carried into the outbound")
+	}
+
+	for i, want := range intranetRulesFor("Tailscale") {
+		if raw.Rule[i] != want {
+			t.Fatalf("rule[%d] = %q, want %q: %v", i, raw.Rule[i], want, raw.Rule)
+		}
+	}
+	for _, banned := range intranetDirectRules {
+		if ruleIndex(raw.Rule, banned) != -1 {
+			t.Errorf("DIRECT intranet rule %q survived with the entry on: %v", banned, raw.Rule)
+		}
+	}
+}
+
+func TestTailscaleEntryOffKeepsExternalBehaviour(t *testing.T) {
+	raw := parsePatchProfile(t, intranetProfileHead+`
+rules:
+  - MATCH,MainSelect
+`)
+	if _, err := applyPatch(raw, patchParams(t, `{}`)); err != nil {
+		t.Fatal(err)
+	}
+	for _, proxy := range raw.Proxy {
+		if proxy["type"] == "tailscale" {
+			t.Fatalf("tailscale proxy injected while off: %v", proxy)
+		}
+	}
+	for i, want := range intranetDirectRules {
+		if raw.Rule[i] != want {
+			t.Fatalf("rule[%d] = %q, want %q", i, raw.Rule[i], want)
+		}
+	}
+}
+
+func TestTailscaleEntryEnabledWithoutKeyFailsPlainly(t *testing.T) {
+	raw := parsePatchProfile(t, intranetProfileHead+`
+rules:
+  - MATCH,MainSelect
+`)
+	_, err := applyPatch(raw, patchParams(t, `{"tailscale": {"enabled": true, "name": "Tailscale"}}`))
+	if err == nil {
+		t.Fatal("enabled without auth key must fail, not fall back to DIRECT")
+	}
+	if !strings.Contains(err.Error(), "auth key") {
+		t.Errorf("error should name the missing auth key in plain language: %v", err)
+	}
+}
+
+func TestTailscaleEntryNameCollisionSuffixes(t *testing.T) {
+	raw := parsePatchProfile(t, `
+proxies:
+  - {name: Tailscale, type: ss, server: a.example, port: 8388, cipher: aes-128-gcm, password: p}
+  - {name: NodeA, type: ss, server: b.example, port: 8388, cipher: aes-128-gcm, password: p}
+proxy-groups:
+  - {name: MainSelect, type: select, proxies: [NodeA]}
+rules:
+  - MATCH,MainSelect
+`)
+	if _, err := applyPatch(raw, patchParams(t, tailscalePatchParamsJSON)); err != nil {
+		t.Fatal(err)
+	}
+	if ruleIndex(raw.Rule, "DOMAIN-SUFFIX,ts.net,Tailscale (2)") != 0 {
+		t.Errorf("rules must target the suffixed name: %v", raw.Rule)
+	}
+	// The profile's own Tailscale node is untouched.
+	for _, proxy := range raw.Proxy {
+		if proxy["name"] == "Tailscale" && proxy["type"] != "ss" {
+			t.Errorf("profile node hijacked: %v", proxy)
+		}
+	}
+}
+
+func TestTailscaleEntryTunAndDnsFlip(t *testing.T) {
+	raw := parsePatchProfile(t, intranetProfileHead+`
+tun:
+  enable: true
+  route-exclude-address: ['100.64.0.0/10', 'fd7a:115c:a1e0::/48', '192.168.0.0/16']
+dns:
+  enable: true
+  enhanced-mode: fake-ip
+  fake-ip-filter-mode: blacklist
+  nameserver: ['https://cloudflare-dns.com/dns-query']
+rules:
+  - MATCH,MainSelect
+`)
+	if _, err := applyPatch(raw, patchParams(t, tailscalePatchParamsJSON)); err != nil {
+		t.Fatal(err)
+	}
+	for _, prefix := range raw.Tun.RouteExcludeAddress {
+		for _, intranet := range intranetPrefixes {
+			if prefix.Masked() == intranet {
+				t.Errorf("tailnet prefix %v still route-excluded with the entry on", prefix)
+			}
+		}
+	}
+	lan := netip.MustParsePrefix("192.168.0.0/16")
+	found := false
+	for _, prefix := range raw.Tun.RouteExcludeAddress {
+		if prefix.Masked() == lan {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("unrelated route-exclude %v was dropped: %v", lan, raw.Tun.RouteExcludeAddress)
+	}
+
+	policy, ok := raw.DNS.NameServerPolicy.Get("+.ts.net")
+	if !ok {
+		t.Fatal("nameserver-policy has no +.ts.net entry")
+	}
+	servers, _ := policy.([]string)
+	if len(servers) != 1 || servers[0] != "tailscale://Tailscale" {
+		t.Errorf("+.ts.net policy = %v, want [tailscale://Tailscale]", policy)
+	}
+	found = false
+	for _, entry := range raw.DNS.FakeIPFilter {
+		if entry == "DOMAIN-SUFFIX,ts.net" {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("fake-ip-filter missing DOMAIN-SUFFIX,ts.net: %v", raw.DNS.FakeIPFilter)
+	}
+}
+
+func TestTailscaleStatusAbsentIsPlain(t *testing.T) {
+	got := handleGetTailscaleStatus()
+	if !strings.Contains(got, `"present":false`) {
+		t.Errorf("status without a running outbound = %s, want present:false", got)
+	}
+}

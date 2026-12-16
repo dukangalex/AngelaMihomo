@@ -108,6 +108,9 @@ type PatchParams struct {
 	// mutate the Dart-assembled full config before the Go patch pipeline
 	// existed.
 	ChainPolicy *PatchChainPolicy `json:"chain-policy"`
+	// Built-in Tailscale entry (tailscale_patch.go). Nil keeps
+	// the standing external-Tailscale behaviour.
+	Tailscale *PatchTailscale `json:"tailscale"`
 }
 
 const defaultHealthCheckTimeout = 5000
@@ -162,27 +165,7 @@ var intranetPrefixes = []netip.Prefix{
 // route-exclude below is the mechanism that keeps tailnet traffic
 // out of the tunnel.
 func ensureIntranetDirectRules(rules []string) []string {
-	present := make(map[string]bool, len(rules))
-	for _, rule := range rules {
-		present[strings.TrimSpace(rule)] = true
-	}
-	missing := make([]string, 0, len(intranetDirectRules))
-	for _, rule := range intranetDirectRules {
-		if !present[rule] {
-			missing = append(missing, rule)
-		}
-	}
-	if len(missing) == 0 {
-		return rules
-	}
-	insert := 0
-	for insert < len(rules) && explicitSafetyBlockRule(rules[insert]) {
-		insert++
-	}
-	result := make([]string, 0, len(rules)+len(missing))
-	result = append(result, rules[:insert]...)
-	result = append(result, missing...)
-	return append(result, rules[insert:]...)
+	return ensureIntranetRules(rules, "DIRECT")
 }
 
 // ensureIntranetTunExclude unions the intranet prefixes into the TUN
@@ -273,7 +256,18 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 		}
 	}
 	restrictProfileServices(raw, defaults)
-	ensureIntranetTunExclude(raw)
+	// Built-in Tailscale entry: resolve the outbound name and
+	// inject it before DNS/group patching so every later stage
+	// sees an ordinary proxy. The TUN exclude flips with it.
+	tailscaleName := tailscaleEntryName(raw, params.Tailscale)
+	if err := injectTailscaleProxy(raw, params.Tailscale, tailscaleName); err != nil {
+		return "", nil, err
+	}
+	if tailscaleName != "" {
+		removeIntranetTunExclude(raw)
+	} else {
+		ensureIntranetTunExclude(raw)
+	}
 	patchTunRouteExclude(raw)
 	if hasPatchValue(params.GeoXUrl) {
 		raw.GeoXUrl = defaults.GeoXUrl
@@ -284,7 +278,7 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 	patchProviderPaths(raw.ProxyProvider, params.ProvidersPath, "proxies")
 	patchProviderPaths(raw.RuleProvider, params.ProvidersPath, "rules")
 	hostOrder := patchHosts(raw, params.Hosts)
-	if err := patchDns(raw, params, defaults, hostOrder); err != nil {
+	if err := patchDns(raw, params, defaults, hostOrder, tailscaleName); err != nil {
 		return "", nil, err
 	}
 	if !raw.AllowLan {
@@ -354,9 +348,14 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 		prepend := removeGeneratedExplicitRuleCategories(params.PrependRules, params.SystemExplicitRules)
 		rules = append(prepend, rules...)
 	}
-	// T633: built-in intranet (tailnet) direct, ahead of every
-	// assembled rule — see intranetDirectRules.
-	rules = ensureIntranetDirectRules(rules)
+	// T633: built-in intranet (tailnet) rules, ahead of every
+	// assembled rule — DIRECT for an external Tailscale
+	// client, the injected outbound for the built-in entry.
+	intranetTarget := "DIRECT"
+	if tailscaleName != "" {
+		intranetTarget = tailscaleName
+	}
+	rules = ensureIntranetRules(rules, intranetTarget)
 
 	patchProxies(raw)
 
@@ -785,7 +784,7 @@ func patchHosts(raw *config.RawConfig, hosts []PatchHost) []string {
 	return order
 }
 
-func patchDns(raw *config.RawConfig, params *PatchParams, defaults *config.RawConfig, hostOrder []string) error {
+func patchDns(raw *config.RawConfig, params *PatchParams, defaults *config.RawConfig, hostOrder []string, tailscaleName string) error {
 	enabled := raw.DNS.Enable
 	if params.OverrideDns || !enabled {
 		original := raw.DNS
@@ -808,7 +807,7 @@ func patchDns(raw *config.RawConfig, params *PatchParams, defaults *config.RawCo
 	}
 	raw.DNS.FallbackFilter.GeoSite = []string{}
 	sanitizeDnsRuleSetRefs(raw)
-	ensureIntranetDns(raw)
+	ensureIntranetDns(raw, tailscaleName)
 	// Subscription-authored DNS (the profile's own dns section,
 	// not the user's override settings) gets the strict
 	// treatment in enforceDnsProxyPosture: system/dhcp/loopback
@@ -1118,6 +1117,12 @@ func enforceDnsProxyPosture(raw *config.RawConfig, params *PatchParams, subscrip
 		if trimmed == "" {
 			return server
 		}
+		// The built-in Tailscale entry's MagicDNS resolver is
+		// already bound to its outbound; a #tag suffix would
+		// corrupt the tailscale://<name> form.
+		if strings.HasPrefix(strings.ToLower(trimmed), "tailscale://") {
+			return server
+		}
 		if dnsLocalResolverForm(trimmed) {
 			if !subscriptionAuthored {
 				// The user's own override settings: an
@@ -1338,7 +1343,7 @@ func sanitizeBootstrapServers(servers, defaults []string) []string {
 // added in blacklist mode, where listed domains get real IPs; in
 // whitelist mode listing would do the opposite, and in rule mode
 // the filter holds rules, not domain patterns.
-func ensureIntranetDns(raw *config.RawConfig) {
+func ensureIntranetDns(raw *config.RawConfig, tailscaleName string) {
 	dns := &raw.DNS
 	if !dns.Enable {
 		return
@@ -1346,7 +1351,15 @@ func ensureIntranetDns(raw *config.RawConfig) {
 	if dns.NameServerPolicy == nil {
 		dns.NameServerPolicy = orderedmap.New[string, any]()
 	}
-	dns.NameServerPolicy.Set("+.ts.net", []string{"system"})
+	// Built-in entry: MagicDNS answers come from the outbound
+	// itself (tailscale://<name>); the system resolver has no
+	// tailnet registered when no external client is installed.
+	// External client: system, as before.
+	resolver := "system"
+	if tailscaleName != "" {
+		resolver = "tailscale://" + tailscaleName
+	}
+	dns.NameServerPolicy.Set("+.ts.net", []string{resolver})
 	if dns.FakeIPFilterMode != C.FilterBlackList {
 		return
 	}

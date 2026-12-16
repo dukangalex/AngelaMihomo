@@ -146,6 +146,7 @@ const (
 	decryptAgeConfigMethod               Method = "decryptAgeConfig"
 	updateConfigMethod                   Method = "updateConfig"
 	getProxiesMethod                     Method = "getProxies"
+	getTailscaleStatusMethod             Method = "getTailscaleStatus"
 	changeProxyMethod                    Method = "changeProxy"
 	getTrafficMethod                     Method = "getTraffic"
 	getTrafficSnapshotMethod             Method = "getTrafficSnapshot"

@@ -508,12 +508,30 @@ List<String> androidTunRoutes({
   required bool bypassPrivateRoute,
   required bool lanDirect,
   List<String>? bypassPrivateRouteAddress,
+  bool tailscaleEnabled = false,
 }) {
   var routes = bypassPrivateRoute && !lanDirect
       ? List<String>.from(
           bypassPrivateRouteAddress ?? defaultBypassPrivateRouteAddress,
         )
       : <String>['0.0.0.0/0', '::/0'];
+  if (tailscaleEnabled) {
+    // Built-in Tailscale entry: tailnet space must enter the
+    // tunnel so the core's tailscale outbound can carry it.
+    // The bypass complement list has it carved out, so add the
+    // two prefixes back explicitly (harmless duplicates when
+    // the route set is already 0.0.0.0/0 + ::/0 are skipped).
+    for (final intranet in intranetRouteExcludeAddress) {
+      final intranetIsV6 = intranet.contains(':');
+      final covered = routes.any(
+        (route) =>
+            route == intranet ||
+            (route.endsWith('/0') && route.contains(':') == intranetIsV6),
+      );
+      if (!covered) routes.add(intranet);
+    }
+    return routes;
+  }
   for (final intranet in intranetRouteExcludeAddress) {
     routes = subtractRoutePrefix(routes, intranet);
   }
@@ -527,20 +545,30 @@ extension TunExt on Tun {
     String? fakeIpRange,
     String? fakeIpRangeV6,
     List<String>? bypassPrivateRouteAddress,
+    bool tailscaleEnabled = false,
   }) {
     if (system.isDesktop) {
       final dnsMode = dnsHijack.isNotEmpty
           ? TunDnsMode.hijack
           : TunDnsMode.disabled;
-      // T633: intranet (tailnet) space is always route-excluded,
-      // whatever the bypass-private toggle or a custom list says —
-      // it is only reachable through the user's own overlay.
-      final exclude = <String>{
+      // T633: intranet (tailnet) space is route-excluded while
+      // it belongs to an external Tailscale client — it is only
+      // reachable through the user's own overlay. With the
+      // built-in entry on, the overlay lives inside the core,
+      // so the exclusion is removed (including broader bypass
+      // entries that cover it, e.g. fd00::/8) and tailnet
+      // traffic enters the tunnel to reach the outbound.
+      var exclude = <String>{
         if (bypassPrivateRoute)
           ...(bypassPrivateRouteAddress ??
               defaultDesktopBypassPrivateRouteAddress),
-        ...intranetRouteExcludeAddress,
+        if (!tailscaleEnabled) ...intranetRouteExcludeAddress,
       }.toList();
+      if (tailscaleEnabled) {
+        for (final intranet in intranetRouteExcludeAddress) {
+          exclude = subtractRoutePrefix(exclude, intranet);
+        }
+      }
       return copyWith(
         autoRoute: true,
         autoRedirect: system.isLinux,
@@ -558,6 +586,7 @@ extension TunExt on Tun {
         bypassPrivateRoute: bypassPrivateRoute,
         lanDirect: lanDirect,
         bypassPrivateRouteAddress: bypassPrivateRouteAddress,
+        tailscaleEnabled: tailscaleEnabled,
       ),
     );
   }

@@ -2,7 +2,10 @@
 
 package outbound
 
-import "fmt"
+import (
+	"context"
+	"fmt"
+)
 
 type Tailscale struct {
 	*Base
@@ -25,4 +28,18 @@ type TailscaleOption struct {
 
 func NewTailscale(option TailscaleOption) (*Tailscale, error) {
 	return nil, fmt.Errorf("tailscale support is disabled by \"no_tailscale\" build tag or not include \"with_gvisor\" build tag")
+}
+
+// TailscaleStatus mirrors the full build's status surface so
+// callers compile unchanged in lite builds.
+type TailscaleStatus struct {
+	State           string
+	SelfIPs         []string
+	MagicDNSSuffix  string
+	ExitNodes       []string
+	CurrentExitNode string
+}
+
+func (t *Tailscale) Status(ctx context.Context) (*TailscaleStatus, error) {
+	return nil, fmt.Errorf("tailscale support is disabled in this build")
 }

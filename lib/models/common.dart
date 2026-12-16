@@ -158,6 +158,7 @@ String redactSensitiveText(String input) {
     return '${m[1]}${m[2]}***';
   });
   text = text.replaceAllMapped(_bearerCredentialRegExp, (m) => '${m[1]} ***');
+  text = text.replaceAll(_tailscaleKeyRegExp, 'tskey-***');
   text = text.replaceAll(_uuidRegExp, '***');
   return text;
 }
@@ -346,6 +347,16 @@ final _bearerCredentialRegExp = RegExp(
 
 final _uuidRegExp = RegExp(
   r'\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b',
+);
+
+/// Tailscale keys (auth keys `tskey-auth-...`, API keys
+/// `tskey-api-...`, client secrets `tskey-client-...`) are
+/// credentials wherever they appear, including bare in a core
+/// error line with no `auth-key=` prefix for the key/value
+/// pass above to catch.
+final _tailscaleKeyRegExp = RegExp(
+  r'\btskey-[A-Za-z0-9][A-Za-z0-9_-]*',
+  caseSensitive: false,
 );
 
 String _redactHttpUrlMatch(Match match) {

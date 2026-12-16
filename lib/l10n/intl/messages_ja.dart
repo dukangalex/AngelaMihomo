@@ -262,20 +262,29 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m108(error) => "これらの設定が現在のプロファイルに適用されたか確認できませんでした：${error}";
 
-  static String m109(reason) =>
+  static String m109(error) =>
+      "Could not apply the Tailscale settings: ${error}";
+
+  static String m110(name) => "Empty = automatic (${name})";
+
+  static String m111(suffix) => "MagicDNS names end with .${suffix}";
+
+  static String m112(ip) => "This device: ${ip}";
+
+  static String m113(reason) =>
       "アップデートのダウンロードに失敗しました。理由：${reason}。対処：ネットワークを確認し、「アップデートを確認」から再試行してください。繰り返し失敗する場合は、GitHub のリリースページからパッケージをダウンロードしてください。";
 
-  static String m110(reason) =>
+  static String m114(reason) =>
       "インストーラーを起動できませんでした。理由：${reason}。対処：アプリのキャッシュフォルダーからダウンロードしたファイルを自分で開くか、GitHub のリリースページからパッケージをダウンロードして手動でインストールしてください。";
 
-  static String m111(success, failed) => "更新完了：成功 ${success} 件、失敗 ${failed} 件";
+  static String m115(success, failed) => "更新完了：成功 ${success} 件、失敗 ${failed} 件";
 
-  static String m112(changed, verified, failed) =>
+  static String m116(changed, verified, failed) =>
       "更新完了：更新 ${changed} 件、最新確認 ${verified} 件、失敗 ${failed} 件";
 
-  static String m113(label) => "${label} は有効なURLである必要があります";
+  static String m117(label) => "${label} は有効なURLである必要があります";
 
-  static String m114(count) => "${Intl.plural(count, other: '年')}";
+  static String m118(count) => "${Intl.plural(count, other: '年')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -2990,6 +2999,120 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemProxy": MessageLookupByLibrary.simpleMessage("システムプロキシ"),
     "systemProxyDesc": MessageLookupByLibrary.simpleMessage("システムプロキシの設定"),
     "tab": MessageLookupByLibrary.simpleMessage("タブ"),
+    "tailscale": MessageLookupByLibrary.simpleMessage("Tailscale"),
+    "tailscaleAcceptRoutes": MessageLookupByLibrary.simpleMessage(
+      "Accept Subnet Routes",
+    ),
+    "tailscaleAcceptRoutesDesc": MessageLookupByLibrary.simpleMessage(
+      "Reach LANs that other tailnet devices advertise as subnet routes",
+    ),
+    "tailscaleAdvanced": MessageLookupByLibrary.simpleMessage("Advanced"),
+    "tailscaleApplyFailed": m109,
+    "tailscaleAuthKey": MessageLookupByLibrary.simpleMessage("Auth Key"),
+    "tailscaleAuthKeyDesc": MessageLookupByLibrary.simpleMessage(
+      "Stored encrypted on this device only; never in backups or logs",
+    ),
+    "tailscaleAuthKeyEmpty": MessageLookupByLibrary.simpleMessage(
+      "Paste an auth key first, then turn the switch on. The guide (i) shows where to create one.",
+    ),
+    "tailscaleAuthKeyFormatWarn": MessageLookupByLibrary.simpleMessage(
+      "This does not look like a Tailscale auth key (tskey-auth-...). It was saved as-is; if connecting fails, check the key.",
+    ),
+    "tailscaleAuthKeyHint": MessageLookupByLibrary.simpleMessage(
+      "Paste the auth key (tskey-auth-...)",
+    ),
+    "tailscaleControlUrl": MessageLookupByLibrary.simpleMessage(
+      "Control Server URL",
+    ),
+    "tailscaleControlUrlDesc": MessageLookupByLibrary.simpleMessage(
+      "Empty = Tailscale. Only for self-hosted control servers such as Headscale",
+    ),
+    "tailscaleDesc": MessageLookupByLibrary.simpleMessage(
+      "Join your tailnet from inside the app: paste an auth key, turn it on",
+    ),
+    "tailscaleEnable": MessageLookupByLibrary.simpleMessage(
+      "Connect to Tailscale",
+    ),
+    "tailscaleEnableDesc": MessageLookupByLibrary.simpleMessage(
+      "Tailnet devices and *.ts.net names become reachable; everything else keeps its current routing",
+    ),
+    "tailscaleExitNode": MessageLookupByLibrary.simpleMessage("Exit Node"),
+    "tailscaleExitNodeDesc": MessageLookupByLibrary.simpleMessage(
+      "Optional. Send internet traffic out through one of your tailnet devices instead of the proxy",
+    ),
+    "tailscaleExitNodeNone": MessageLookupByLibrary.simpleMessage(
+      "None (tailnet access only)",
+    ),
+    "tailscaleGuideCreateKeyBody": MessageLookupByLibrary.simpleMessage(
+      "1. On any device, open the Tailscale admin console (login.tailscale.com) and sign in.\n2. Go to Settings -> Keys (or open login.tailscale.com/admin/settings/keys).\n3. Choose Generate auth key.\n4. Recommended settings: Reusable ON (so reinstalling or a second device does not need a new key), Ephemeral OFF (this device stays in your device list while offline, like a normal device), and an expiry you are comfortable with (90 days is the usual maximum; the key only matters for the first login, after that this device stays signed in). If your tailnet uses tags or device approval, add the tag your ACLs expect, or approve the device after it appears.\n5. Generate, then copy the key. It starts with tskey-auth- and is shown only once.",
+    ),
+    "tailscaleGuideCreateKeyTitle": MessageLookupByLibrary.simpleMessage(
+      "Step 1: create an auth key",
+    ),
+    "tailscaleGuideExitNodeBody": MessageLookupByLibrary.simpleMessage(
+      "An exit node sends your internet traffic out through one of your own devices (for example a home computer), instead of through the proxy. To use one: first enable it on that device (in the Tailscale app on that device: Exit Node -> Run as exit node), then approve it in the admin console (Machines -> the device -> Edit route settings -> Use as exit node). Back here, connected exit nodes appear in the Exit Node list; pick one, or leave None for tailnet access only. Note: with an exit node picked, internet traffic uses it instead of your proxy nodes, so pick None again to return to normal proxy routing.",
+    ),
+    "tailscaleGuideExitNodeTitle": MessageLookupByLibrary.simpleMessage(
+      "Optional: exit node",
+    ),
+    "tailscaleGuideMagicDnsBody": MessageLookupByLibrary.simpleMessage(
+      "With MagicDNS on in your tailnet (admin console -> DNS -> MagicDNS), every device gets a name like my-pc.example.ts.net. This app resolves *.ts.net names through Tailscale itself, so those names work here even without the Tailscale app installed. The Status line shows your tailnet\'s suffix once connected. If a name does not resolve, check MagicDNS is enabled in the admin console, and that the device is online there.",
+    ),
+    "tailscaleGuideMagicDnsTitle": MessageLookupByLibrary.simpleMessage(
+      "MagicDNS names",
+    ),
+    "tailscaleGuidePasteBody": MessageLookupByLibrary.simpleMessage(
+      "1. Back in this app, open Config -> Tailscale.\n2. Tap Auth Key and paste the key.\n3. Turn on Connect to Tailscale.\nThe first connection can take a few seconds; the Status line then shows Connected with this device\'s tailnet address. The device name is automatic (you can change it under Advanced). Routing is automatic too: tailnet addresses and *.ts.net names go through Tailscale, everything else is unchanged. No rules to write.",
+    ),
+    "tailscaleGuidePasteTitle": MessageLookupByLibrary.simpleMessage(
+      "Step 2: paste it here and turn on",
+    ),
+    "tailscaleGuideTitle": MessageLookupByLibrary.simpleMessage(
+      "Tailscale Guide",
+    ),
+    "tailscaleGuideTroubleBody": MessageLookupByLibrary.simpleMessage(
+      "Auth key rejected: the key is wrong, expired, revoked, or single-use and already used. Generate a fresh reusable key and paste it again.\nWaiting for approval: your tailnet requires device approval; approve this device in the admin console (Machines).\nTimed out: the control plane could not be reached. Check the network (a working proxy connection helps), then tap Check now.\nConnected but a device does not answer: check that device is online in the admin console and that your ACLs allow this device to reach it.\nTurning the switch off disconnects this device from the tailnet; the key stays saved (encrypted) for next time. Clearing the key and turning off removes the credential from this device.",
+    ),
+    "tailscaleGuideTroubleTitle": MessageLookupByLibrary.simpleMessage(
+      "If it does not connect",
+    ),
+    "tailscaleGuideWhatBody": MessageLookupByLibrary.simpleMessage(
+      "This app can join your Tailscale network (tailnet) itself, with no separate Tailscale app. Turn the switch on and paste an auth key: your other devices become reachable by their tailnet addresses (100.x.x.x) and MagicDNS names (something.ts.net), while all other traffic keeps following your current proxy rules. It is off by default and nothing is sent anywhere until you turn it on. The auth key is stored encrypted on this device only, is never written into backups, and is masked in logs. If you already run the Tailscale app on this device, you do not need this: tailnet traffic already goes direct. Use one or the other, not both at once.",
+    ),
+    "tailscaleGuideWhatTitle": MessageLookupByLibrary.simpleMessage(
+      "What this does",
+    ),
+    "tailscaleHostname": MessageLookupByLibrary.simpleMessage("Device Name"),
+    "tailscaleHostnameDesc": m110,
+    "tailscaleInvalidControlUrl": MessageLookupByLibrary.simpleMessage(
+      "Enter a full http(s) URL, or leave it empty for Tailscale.",
+    ),
+    "tailscaleInvalidHostname": MessageLookupByLibrary.simpleMessage(
+      "Device names use letters, digits and hyphens, and cannot start or end with a hyphen.",
+    ),
+    "tailscaleMagicDnsSuffix": m111,
+    "tailscaleSelfIp": m112,
+    "tailscaleStatus": MessageLookupByLibrary.simpleMessage("Status"),
+    "tailscaleStatusCheck": MessageLookupByLibrary.simpleMessage("Check now"),
+    "tailscaleStatusConnected": MessageLookupByLibrary.simpleMessage(
+      "Connected",
+    ),
+    "tailscaleStatusConnecting": MessageLookupByLibrary.simpleMessage(
+      "Connecting...",
+    ),
+    "tailscaleStatusNeedsApproval": MessageLookupByLibrary.simpleMessage(
+      "Waiting for approval: an admin must approve this device in the Tailscale admin console.",
+    ),
+    "tailscaleStatusNeedsLogin": MessageLookupByLibrary.simpleMessage(
+      "Not connected: the auth key was rejected (invalid, expired or revoked). Create a new key and paste it here.",
+    ),
+    "tailscaleStatusNotRunning": MessageLookupByLibrary.simpleMessage(
+      "Not running yet: start the proxy, then check again.",
+    ),
+    "tailscaleStatusOff": MessageLookupByLibrary.simpleMessage("Off"),
+    "tailscaleStatusUnreachable": MessageLookupByLibrary.simpleMessage(
+      "Could not confirm the connection (timed out). Check the network and the auth key, then check again.",
+    ),
     "tcpConcurrent": MessageLookupByLibrary.simpleMessage("TCP並列接続"),
     "tcpConcurrentDesc": MessageLookupByLibrary.simpleMessage("TCPの同時並列接続を許可"),
     "testUrl": MessageLookupByLibrary.simpleMessage("テストURL"),
@@ -3205,11 +3328,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("無題"),
     "unpin": MessageLookupByLibrary.simpleMessage("固定解除"),
     "update": MessageLookupByLibrary.simpleMessage("更新"),
-    "updateDownloadFailedReason": m109,
+    "updateDownloadFailedReason": m113,
     "updateDownloading": MessageLookupByLibrary.simpleMessage("アップデートをダウンロード中"),
-    "updateInstallLaunchFailed": m110,
-    "updatePartialSummary": m111,
-    "updatePartialSummaryDetailed": m112,
+    "updateInstallLaunchFailed": m114,
+    "updatePartialSummary": m115,
+    "updatePartialSummaryDetailed": m116,
     "updatePaused": MessageLookupByLibrary.simpleMessage("一時停止中"),
     "updateTime": MessageLookupByLibrary.simpleMessage("更新日時"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
@@ -3232,7 +3355,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("アップロード速度"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("URLから設定を取得"),
-    "urlTip": m113,
+    "urlTip": m117,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("期限"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("残り"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("使用量の表示"),
@@ -3303,7 +3426,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "ファイルシステムがファイルケーパビリティ（xattr）に対応していないため、setuid にフォールバックしました",
     ),
-    "years": m114,
+    "years": m118,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage("Zygisk DNS 拡張"),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
       "システム DNS をアプリごとに振り分け、リゾルバのキャッシュを分離します。ルートと、拡張モジュールをインストールした Zygisk Next（または Magisk 内蔵 Zygisk）が必要です。",

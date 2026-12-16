@@ -26,6 +26,8 @@ import 'utils.dart';
 ///
 /// - `dav.user` / `dav.password`
 /// - `appSetting.backupPassword` (removed from backups instead)
+/// - `appSetting.tailscale.authKey` (also removed from backups;
+///   a backup never carries it, encrypted or not)
 /// - `profiles[].url` (subscription URLs carry access tokens)
 /// - `profiles[].ageSecretKey` (the age private key; leaking it
 ///   voids the subscription encryption it protects)
@@ -152,6 +154,10 @@ Future<bool> protectConfigSecrets(Map<String, dynamic> json) async {
   final appSetting = json['appSetting'];
   if (appSetting is Map<String, dynamic>) {
     await protectMap(appSetting, ['backupPassword']);
+    final tailscale = appSetting['tailscale'];
+    if (tailscale is Map<String, dynamic>) {
+      await protectMap(tailscale, ['authKey']);
+    }
   }
   final profiles = json['profiles'];
   if (profiles is List) {
@@ -250,6 +256,10 @@ Future<void> unprotectConfigSecrets(Map<String, dynamic> json) async {
   final appSetting = json['appSetting'];
   if (appSetting is Map<String, dynamic>) {
     await unprotectMap(appSetting, {'backupPassword': 'backup password'});
+    final tailscale = appSetting['tailscale'];
+    if (tailscale is Map<String, dynamic>) {
+      await unprotectMap(tailscale, {'authKey': 'Tailscale auth key'});
+    }
   }
   final profiles = json['profiles'];
   if (profiles is List) {

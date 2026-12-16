@@ -16047,6 +16047,451 @@ class AppLocalizations {
   String get chainPath {
     return Intl.message('Chain Path', name: 'chainPath', desc: '', args: []);
   }
+
+  /// `Tailscale`
+  String get tailscale {
+    return Intl.message('Tailscale', name: 'tailscale', desc: '', args: []);
+  }
+
+  /// `Join your tailnet from inside the app: paste an auth key, turn it on`
+  String get tailscaleDesc {
+    return Intl.message(
+      'Join your tailnet from inside the app: paste an auth key, turn it on',
+      name: 'tailscaleDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connect to Tailscale`
+  String get tailscaleEnable {
+    return Intl.message(
+      'Connect to Tailscale',
+      name: 'tailscaleEnable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tailnet devices and *.ts.net names become reachable; everything else keeps its current routing`
+  String get tailscaleEnableDesc {
+    return Intl.message(
+      'Tailnet devices and *.ts.net names become reachable; everything else keeps its current routing',
+      name: 'tailscaleEnableDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Auth Key`
+  String get tailscaleAuthKey {
+    return Intl.message(
+      'Auth Key',
+      name: 'tailscaleAuthKey',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Stored encrypted on this device only; never in backups or logs`
+  String get tailscaleAuthKeyDesc {
+    return Intl.message(
+      'Stored encrypted on this device only; never in backups or logs',
+      name: 'tailscaleAuthKeyDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Paste the auth key (tskey-auth-...)`
+  String get tailscaleAuthKeyHint {
+    return Intl.message(
+      'Paste the auth key (tskey-auth-...)',
+      name: 'tailscaleAuthKeyHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Paste an auth key first, then turn the switch on. The guide (i) shows where to create one.`
+  String get tailscaleAuthKeyEmpty {
+    return Intl.message(
+      'Paste an auth key first, then turn the switch on. The guide (i) shows where to create one.',
+      name: 'tailscaleAuthKeyEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This does not look like a Tailscale auth key (tskey-auth-...). It was saved as-is; if connecting fails, check the key.`
+  String get tailscaleAuthKeyFormatWarn {
+    return Intl.message(
+      'This does not look like a Tailscale auth key (tskey-auth-...). It was saved as-is; if connecting fails, check the key.',
+      name: 'tailscaleAuthKeyFormatWarn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Status`
+  String get tailscaleStatus {
+    return Intl.message('Status', name: 'tailscaleStatus', desc: '', args: []);
+  }
+
+  /// `Off`
+  String get tailscaleStatusOff {
+    return Intl.message('Off', name: 'tailscaleStatusOff', desc: '', args: []);
+  }
+
+  /// `Connecting...`
+  String get tailscaleStatusConnecting {
+    return Intl.message(
+      'Connecting...',
+      name: 'tailscaleStatusConnecting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connected`
+  String get tailscaleStatusConnected {
+    return Intl.message(
+      'Connected',
+      name: 'tailscaleStatusConnected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not connected: the auth key was rejected (invalid, expired or revoked). Create a new key and paste it here.`
+  String get tailscaleStatusNeedsLogin {
+    return Intl.message(
+      'Not connected: the auth key was rejected (invalid, expired or revoked). Create a new key and paste it here.',
+      name: 'tailscaleStatusNeedsLogin',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Waiting for approval: an admin must approve this device in the Tailscale admin console.`
+  String get tailscaleStatusNeedsApproval {
+    return Intl.message(
+      'Waiting for approval: an admin must approve this device in the Tailscale admin console.',
+      name: 'tailscaleStatusNeedsApproval',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not confirm the connection (timed out). Check the network and the auth key, then check again.`
+  String get tailscaleStatusUnreachable {
+    return Intl.message(
+      'Could not confirm the connection (timed out). Check the network and the auth key, then check again.',
+      name: 'tailscaleStatusUnreachable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not running yet: start the proxy, then check again.`
+  String get tailscaleStatusNotRunning {
+    return Intl.message(
+      'Not running yet: start the proxy, then check again.',
+      name: 'tailscaleStatusNotRunning',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Check now`
+  String get tailscaleStatusCheck {
+    return Intl.message(
+      'Check now',
+      name: 'tailscaleStatusCheck',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This device: {ip}`
+  String tailscaleSelfIp(Object ip) {
+    return Intl.message(
+      'This device: $ip',
+      name: 'tailscaleSelfIp',
+      desc: '',
+      args: [ip],
+    );
+  }
+
+  /// `MagicDNS names end with .{suffix}`
+  String tailscaleMagicDnsSuffix(Object suffix) {
+    return Intl.message(
+      'MagicDNS names end with .$suffix',
+      name: 'tailscaleMagicDnsSuffix',
+      desc: '',
+      args: [suffix],
+    );
+  }
+
+  /// `Exit Node`
+  String get tailscaleExitNode {
+    return Intl.message(
+      'Exit Node',
+      name: 'tailscaleExitNode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Optional. Send internet traffic out through one of your tailnet devices instead of the proxy`
+  String get tailscaleExitNodeDesc {
+    return Intl.message(
+      'Optional. Send internet traffic out through one of your tailnet devices instead of the proxy',
+      name: 'tailscaleExitNodeDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `None (tailnet access only)`
+  String get tailscaleExitNodeNone {
+    return Intl.message(
+      'None (tailnet access only)',
+      name: 'tailscaleExitNodeNone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Advanced`
+  String get tailscaleAdvanced {
+    return Intl.message(
+      'Advanced',
+      name: 'tailscaleAdvanced',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Device Name`
+  String get tailscaleHostname {
+    return Intl.message(
+      'Device Name',
+      name: 'tailscaleHostname',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Empty = automatic ({name})`
+  String tailscaleHostnameDesc(Object name) {
+    return Intl.message(
+      'Empty = automatic ($name)',
+      name: 'tailscaleHostnameDesc',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Control Server URL`
+  String get tailscaleControlUrl {
+    return Intl.message(
+      'Control Server URL',
+      name: 'tailscaleControlUrl',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Empty = Tailscale. Only for self-hosted control servers such as Headscale`
+  String get tailscaleControlUrlDesc {
+    return Intl.message(
+      'Empty = Tailscale. Only for self-hosted control servers such as Headscale',
+      name: 'tailscaleControlUrlDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Accept Subnet Routes`
+  String get tailscaleAcceptRoutes {
+    return Intl.message(
+      'Accept Subnet Routes',
+      name: 'tailscaleAcceptRoutes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reach LANs that other tailnet devices advertise as subnet routes`
+  String get tailscaleAcceptRoutesDesc {
+    return Intl.message(
+      'Reach LANs that other tailnet devices advertise as subnet routes',
+      name: 'tailscaleAcceptRoutesDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Device names use letters, digits and hyphens, and cannot start or end with a hyphen.`
+  String get tailscaleInvalidHostname {
+    return Intl.message(
+      'Device names use letters, digits and hyphens, and cannot start or end with a hyphen.',
+      name: 'tailscaleInvalidHostname',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enter a full http(s) URL, or leave it empty for Tailscale.`
+  String get tailscaleInvalidControlUrl {
+    return Intl.message(
+      'Enter a full http(s) URL, or leave it empty for Tailscale.',
+      name: 'tailscaleInvalidControlUrl',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not apply the Tailscale settings: {error}`
+  String tailscaleApplyFailed(Object error) {
+    return Intl.message(
+      'Could not apply the Tailscale settings: $error',
+      name: 'tailscaleApplyFailed',
+      desc: '',
+      args: [error],
+    );
+  }
+
+  /// `Tailscale Guide`
+  String get tailscaleGuideTitle {
+    return Intl.message(
+      'Tailscale Guide',
+      name: 'tailscaleGuideTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What this does`
+  String get tailscaleGuideWhatTitle {
+    return Intl.message(
+      'What this does',
+      name: 'tailscaleGuideWhatTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This app can join your Tailscale network (tailnet) itself, with no separate Tailscale app. Turn the switch on and paste an auth key: your other devices become reachable by their tailnet addresses (100.x.x.x) and MagicDNS names (something.ts.net), while all other traffic keeps following your current proxy rules. It is off by default and nothing is sent anywhere until you turn it on. The auth key is stored encrypted on this device only, is never written into backups, and is masked in logs. If you already run the Tailscale app on this device, you do not need this: tailnet traffic already goes direct. Use one or the other, not both at once.`
+  String get tailscaleGuideWhatBody {
+    return Intl.message(
+      'This app can join your Tailscale network (tailnet) itself, with no separate Tailscale app. Turn the switch on and paste an auth key: your other devices become reachable by their tailnet addresses (100.x.x.x) and MagicDNS names (something.ts.net), while all other traffic keeps following your current proxy rules. It is off by default and nothing is sent anywhere until you turn it on. The auth key is stored encrypted on this device only, is never written into backups, and is masked in logs. If you already run the Tailscale app on this device, you do not need this: tailnet traffic already goes direct. Use one or the other, not both at once.',
+      name: 'tailscaleGuideWhatBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Step 1: create an auth key`
+  String get tailscaleGuideCreateKeyTitle {
+    return Intl.message(
+      'Step 1: create an auth key',
+      name: 'tailscaleGuideCreateKeyTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `1. On any device, open the Tailscale admin console (login.tailscale.com) and sign in.\n2. Go to Settings -> Keys (or open login.tailscale.com/admin/settings/keys).\n3. Choose Generate auth key.\n4. Recommended settings: Reusable ON (so reinstalling or a second device does not need a new key), Ephemeral OFF (this device stays in your device list while offline, like a normal device), and an expiry you are comfortable with (90 days is the usual maximum; the key only matters for the first login, after that this device stays signed in). If your tailnet uses tags or device approval, add the tag your ACLs expect, or approve the device after it appears.\n5. Generate, then copy the key. It starts with tskey-auth- and is shown only once.`
+  String get tailscaleGuideCreateKeyBody {
+    return Intl.message(
+      '1. On any device, open the Tailscale admin console (login.tailscale.com) and sign in.\n2. Go to Settings -> Keys (or open login.tailscale.com/admin/settings/keys).\n3. Choose Generate auth key.\n4. Recommended settings: Reusable ON (so reinstalling or a second device does not need a new key), Ephemeral OFF (this device stays in your device list while offline, like a normal device), and an expiry you are comfortable with (90 days is the usual maximum; the key only matters for the first login, after that this device stays signed in). If your tailnet uses tags or device approval, add the tag your ACLs expect, or approve the device after it appears.\n5. Generate, then copy the key. It starts with tskey-auth- and is shown only once.',
+      name: 'tailscaleGuideCreateKeyBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Step 2: paste it here and turn on`
+  String get tailscaleGuidePasteTitle {
+    return Intl.message(
+      'Step 2: paste it here and turn on',
+      name: 'tailscaleGuidePasteTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `1. Back in this app, open Config -> Tailscale.\n2. Tap Auth Key and paste the key.\n3. Turn on Connect to Tailscale.\nThe first connection can take a few seconds; the Status line then shows Connected with this device's tailnet address. The device name is automatic (you can change it under Advanced). Routing is automatic too: tailnet addresses and *.ts.net names go through Tailscale, everything else is unchanged. No rules to write.`
+  String get tailscaleGuidePasteBody {
+    return Intl.message(
+      '1. Back in this app, open Config -> Tailscale.\n2. Tap Auth Key and paste the key.\n3. Turn on Connect to Tailscale.\nThe first connection can take a few seconds; the Status line then shows Connected with this device\'s tailnet address. The device name is automatic (you can change it under Advanced). Routing is automatic too: tailnet addresses and *.ts.net names go through Tailscale, everything else is unchanged. No rules to write.',
+      name: 'tailscaleGuidePasteBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Optional: exit node`
+  String get tailscaleGuideExitNodeTitle {
+    return Intl.message(
+      'Optional: exit node',
+      name: 'tailscaleGuideExitNodeTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `An exit node sends your internet traffic out through one of your own devices (for example a home computer), instead of through the proxy. To use one: first enable it on that device (in the Tailscale app on that device: Exit Node -> Run as exit node), then approve it in the admin console (Machines -> the device -> Edit route settings -> Use as exit node). Back here, connected exit nodes appear in the Exit Node list; pick one, or leave None for tailnet access only. Note: with an exit node picked, internet traffic uses it instead of your proxy nodes, so pick None again to return to normal proxy routing.`
+  String get tailscaleGuideExitNodeBody {
+    return Intl.message(
+      'An exit node sends your internet traffic out through one of your own devices (for example a home computer), instead of through the proxy. To use one: first enable it on that device (in the Tailscale app on that device: Exit Node -> Run as exit node), then approve it in the admin console (Machines -> the device -> Edit route settings -> Use as exit node). Back here, connected exit nodes appear in the Exit Node list; pick one, or leave None for tailnet access only. Note: with an exit node picked, internet traffic uses it instead of your proxy nodes, so pick None again to return to normal proxy routing.',
+      name: 'tailscaleGuideExitNodeBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `MagicDNS names`
+  String get tailscaleGuideMagicDnsTitle {
+    return Intl.message(
+      'MagicDNS names',
+      name: 'tailscaleGuideMagicDnsTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `With MagicDNS on in your tailnet (admin console -> DNS -> MagicDNS), every device gets a name like my-pc.example.ts.net. This app resolves *.ts.net names through Tailscale itself, so those names work here even without the Tailscale app installed. The Status line shows your tailnet's suffix once connected. If a name does not resolve, check MagicDNS is enabled in the admin console, and that the device is online there.`
+  String get tailscaleGuideMagicDnsBody {
+    return Intl.message(
+      'With MagicDNS on in your tailnet (admin console -> DNS -> MagicDNS), every device gets a name like my-pc.example.ts.net. This app resolves *.ts.net names through Tailscale itself, so those names work here even without the Tailscale app installed. The Status line shows your tailnet\'s suffix once connected. If a name does not resolve, check MagicDNS is enabled in the admin console, and that the device is online there.',
+      name: 'tailscaleGuideMagicDnsBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `If it does not connect`
+  String get tailscaleGuideTroubleTitle {
+    return Intl.message(
+      'If it does not connect',
+      name: 'tailscaleGuideTroubleTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Auth key rejected: the key is wrong, expired, revoked, or single-use and already used. Generate a fresh reusable key and paste it again.\nWaiting for approval: your tailnet requires device approval; approve this device in the admin console (Machines).\nTimed out: the control plane could not be reached. Check the network (a working proxy connection helps), then tap Check now.\nConnected but a device does not answer: check that device is online in the admin console and that your ACLs allow this device to reach it.\nTurning the switch off disconnects this device from the tailnet; the key stays saved (encrypted) for next time. Clearing the key and turning off removes the credential from this device.`
+  String get tailscaleGuideTroubleBody {
+    return Intl.message(
+      'Auth key rejected: the key is wrong, expired, revoked, or single-use and already used. Generate a fresh reusable key and paste it again.\nWaiting for approval: your tailnet requires device approval; approve this device in the admin console (Machines).\nTimed out: the control plane could not be reached. Check the network (a working proxy connection helps), then tap Check now.\nConnected but a device does not answer: check that device is online in the admin console and that your ACLs allow this device to reach it.\nTurning the switch off disconnects this device from the tailnet; the key stays saved (encrypted) for next time. Clearing the key and turning off removes the credential from this device.',
+      name: 'tailscaleGuideTroubleBody',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<AppLocalizations> {

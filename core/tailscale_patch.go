@@ -1,0 +1,221 @@
+package main
+
+import (
+	"fmt"
+	"regexp"
+	"strings"
+
+	"github.com/metacubex/mihomo/config"
+)
+
+// Tailscale keys are credentials wherever they appear. The
+// runtime-config preview is a shareable surface, so keys are
+// masked there (the injected outbound's auth key, and any
+// profile-authored one alike). Dart-side log redaction does
+// the same for log text.
+var tailscaleKeyPattern = regexp.MustCompile(`(?i)\btskey-[A-Za-z0-9][A-Za-z0-9_-]*`)
+
+func redactTailscaleKeys(text string) string {
+	return tailscaleKeyPattern.ReplaceAllString(text, "tskey-***")
+}
+
+// Built-in Tailscale entry (next-line feature, default off).
+//
+// Dart sends PatchParams.Tailscale only when the user turned
+// the entry on and pasted an auth key (see
+// lib/common/tailscale_entry.dart). When it is absent the
+// standing external-Tailscale behaviour is untouched: tailnet
+// rules DIRECT, TUN route-exclude, *.ts.net via system DNS
+// (T633). When present, this file flips all three to the
+// in-core tailscale outbound:
+//
+//   - a `tailscale` proxy is injected (auth key, device name,
+//     state dir under the core home, optional control URL /
+//     accept-routes / exit node);
+//   - the tailnet rules point at it instead of DIRECT;
+//   - tailnet prefixes leave the TUN route-exclude list so
+//     the traffic enters the tunnel and reaches the outbound;
+//   - *.ts.net resolves through the outbound's MagicDNS
+//     resolver (tailscale://<name>) instead of the system
+//     resolver, which cannot know tailnet names when no
+//     external Tailscale client is installed.
+//
+// The auth key is a credential: it is never logged here, and
+// errors never echo it.
+type PatchTailscale struct {
+	Enabled      bool   `json:"enabled"`
+	Name         string `json:"name"`
+	AuthKey      string `json:"auth-key"`
+	Hostname     string `json:"hostname"`
+	ControlURL   string `json:"control-url"`
+	StateDir     string `json:"state-dir"`
+	AcceptRoutes *bool  `json:"accept-routes"`
+	ExitNode     string `json:"exit-node"`
+}
+
+// tailscaleEntryName resolves the injected outbound's name:
+// the requested name unless the profile already owns it (a
+// proxy or group with that name), in which case a numeric
+// suffix keeps both usable instead of hijacking the profile's
+// node or failing setup. Returns "" when the entry is off.
+func tailscaleEntryName(raw *config.RawConfig, ts *PatchTailscale) string {
+	if ts == nil || !ts.Enabled {
+		return ""
+	}
+	base := strings.TrimSpace(ts.Name)
+	if base == "" {
+		base = "Tailscale"
+	}
+	taken := make(map[string]bool)
+	for _, proxy := range raw.Proxy {
+		if name, ok := proxy["name"].(string); ok {
+			taken[name] = true
+		}
+	}
+	for _, group := range raw.ProxyGroup {
+		if name, ok := groupName(group); ok {
+			taken[name] = true
+		}
+	}
+	for _, protected := range protectedProxyNames {
+		taken[protected] = true
+	}
+	if !taken[base] {
+		return base
+	}
+	for i := 2; ; i++ {
+		candidate := fmt.Sprintf("%s (%d)", base, i)
+		if !taken[candidate] {
+			return candidate
+		}
+	}
+}
+
+// injectTailscaleProxy adds the tailscale outbound. Enabled
+// without an auth key is a plain setup error, never a silent
+// fall-back to DIRECT: the user asked for the tailnet through
+// this device, and quietly routing it elsewhere would break
+// the promise the switch makes.
+func injectTailscaleProxy(raw *config.RawConfig, ts *PatchTailscale, name string) error {
+	if name == "" {
+		return nil
+	}
+	if strings.TrimSpace(ts.AuthKey) == "" {
+		return fmt.Errorf("tailscale entry is on but no auth key is set; paste an auth key in the Tailscale settings or turn the entry off")
+	}
+	proxy := map[string]any{
+		"name":     name,
+		"type":     "tailscale",
+		"auth-key": strings.TrimSpace(ts.AuthKey),
+		"udp":      true,
+		// Persistent device: the state dir keeps the node
+		// identity across restarts, so the auth key is only
+		// needed for the first login. Ephemeral would drop
+		// the device from the tailnet on every stop.
+		"ephemeral": false,
+	}
+	if hostname := strings.TrimSpace(ts.Hostname); hostname != "" {
+		proxy["hostname"] = hostname
+	}
+	if controlURL := strings.TrimSpace(ts.ControlURL); controlURL != "" {
+		proxy["control-url"] = controlURL
+	}
+	stateDir := strings.TrimSpace(ts.StateDir)
+	if stateDir == "" {
+		stateDir = "tailscale"
+	}
+	proxy["state-dir"] = stateDir
+	if ts.AcceptRoutes != nil {
+		proxy["accept-routes"] = *ts.AcceptRoutes
+	}
+	if exitNode := strings.TrimSpace(ts.ExitNode); exitNode != "" {
+		proxy["exit-node"] = exitNode
+		// With an exit node chosen, LAN destinations must stay
+		// reachable direct (the router page, printers) instead
+		// of being swallowed by the exit node.
+		proxy["exit-node-allow-lan-access"] = true
+	}
+	raw.Proxy = append(raw.Proxy, proxy)
+	return nil
+}
+
+// intranetRulesFor builds the three tailnet rules pointing at
+// target (DIRECT for an external client, the injected
+// outbound for the built-in entry).
+func intranetRulesFor(target string) []string {
+	return []string{
+		"DOMAIN-SUFFIX,ts.net," + target,
+		"IP-CIDR,100.64.0.0/10," + target + ",no-resolve",
+		"IP-CIDR6,fd7a:115c:a1e0::/48," + target + ",no-resolve",
+	}
+}
+
+// ensureIntranetRules is ensureIntranetDirectRules generalised
+// to a target. When the built-in entry is on, the DIRECT
+// forms (built-in or system-explicit LAN-direct) are removed
+// first so no earlier direct rule can shadow the outbound.
+func ensureIntranetRules(rules []string, target string) []string {
+	if target != "DIRECT" {
+		direct := make(map[string]bool, len(intranetDirectRules))
+		for _, rule := range intranetDirectRules {
+			direct[rule] = true
+		}
+		kept := rules[:0]
+		for _, rule := range rules {
+			if !direct[strings.TrimSpace(rule)] {
+				kept = append(kept, rule)
+			}
+		}
+		rules = kept
+	}
+	wanted := intranetRulesFor(target)
+	present := make(map[string]bool, len(rules))
+	for _, rule := range rules {
+		present[strings.TrimSpace(rule)] = true
+	}
+	missing := make([]string, 0, len(wanted))
+	for _, rule := range wanted {
+		if !present[rule] {
+			missing = append(missing, rule)
+		}
+	}
+	if len(missing) == 0 {
+		return rules
+	}
+	insert := 0
+	for insert < len(rules) && explicitSafetyBlockRule(rules[insert]) {
+		insert++
+	}
+	result := make([]string, 0, len(rules)+len(missing))
+	result = append(result, rules[:insert]...)
+	result = append(result, missing...)
+	return append(result, rules[insert:]...)
+}
+
+// removeIntranetTunExclude is the built-in entry's mirror of
+// ensureIntranetTunExclude: tailnet prefixes must enter the
+// tunnel. Exact prefixes are removed here; broader bypass
+// entries covering them (fd00::/8) are split Dart-side when
+// the route-exclude list is assembled, and the general patch
+// section owns that list, so no broader entry reaches here
+// from the app. A profile-authored broader exclude is left
+// alone — it is the author's explicit choice.
+func removeIntranetTunExclude(raw *config.RawConfig) {
+	if !raw.Tun.Enable || len(raw.Tun.RouteExcludeAddress) == 0 {
+		return
+	}
+	kept := raw.Tun.RouteExcludeAddress[:0]
+	for _, prefix := range raw.Tun.RouteExcludeAddress {
+		intranet := false
+		for _, p := range intranetPrefixes {
+			if prefix.Masked() == p {
+				intranet = true
+				break
+			}
+		}
+		if !intranet {
+			kept = append(kept, prefix)
+		}
+	}
+	raw.Tun.RouteExcludeAddress = kept
+}

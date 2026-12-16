@@ -1363,6 +1363,9 @@ class GlobalState {
       fakeIpRangeV6: fakeIpRangeV6,
       bypassPrivateRouteAddress:
           config.networkProps.realBypassPrivateRouteAddress,
+      // Built-in Tailscale entry: tailnet space enters the TUN
+      // so the core outbound can carry it (see tailscale_entry).
+      tailscaleEnabled: tailscaleEntryActive(config.appSetting.tailscale),
     );
     final externalController = patchConfig.externalController;
     final secret = patchConfig.secret;
@@ -1524,6 +1527,9 @@ class GlobalState {
           .buildRuntimeRulesForMode(patchConfig.mode),
       'nodes': nodesPatch,
       'region-names': regionNames,
+      // Built-in Tailscale entry; null (off / lite / keyless)
+      // keeps the standing external-Tailscale behaviour.
+      'tailscale': tailscalePatchParams(config.appSetting.tailscale),
       'chain-policy': await buildChainPolicyParams(
         profile,
         // F6-1: without an explicit override this consults the store,

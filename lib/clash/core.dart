@@ -831,6 +831,12 @@ class ClashCore {
   Future<Map<String, Object?>> registerWarp() =>
       _toolboxJson(ActionMethod.registerWarp);
 
+  /// Built-in Tailscale entry status (core/tailscale_status.go).
+  /// The core bounds the wait itself (first login included);
+  /// the toolbox timeout above it is only a backstop.
+  Future<Map<String, Object?>> getTailscaleStatus() =>
+      _toolboxJson(ActionMethod.getTailscaleStatus);
+
   Future<RouteTraceResult> routeTrace({
     required String target,
     required String network,

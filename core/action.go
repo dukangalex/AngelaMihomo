@@ -176,6 +176,9 @@ func handleAction(action *Action, result ActionResult) {
 	case getProxiesMethod:
 		result.success(handleGetProxies())
 		return
+	case getTailscaleStatusMethod:
+		result.success(handleGetTailscaleStatus())
+		return
 	case changeProxyMethod:
 		data, ok := stringData()
 		if !ok {

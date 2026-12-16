@@ -74,6 +74,7 @@ export 'route_icon.dart';
 export 'scroll.dart';
 export 'string.dart';
 export 'system_explicit.dart';
+export 'tailscale_entry.dart';
 export 'system.dart';
 export 'windows_task.dart';
 export 'text.dart';

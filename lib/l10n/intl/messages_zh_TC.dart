@@ -256,20 +256,28 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m108(error) => "无法确认设置已应用到当前配置：${error}";
 
-  static String m109(reason) =>
+  static String m109(error) => "Tailscale 设置未能生效：${error}";
+
+  static String m110(name) => "留空 = 自動（${name}）";
+
+  static String m111(suffix) => "MagicDNS 名稱後綴：.${suffix}";
+
+  static String m112(ip) => "本機位址：${ip}";
+
+  static String m113(reason) =>
       "更新下載失敗。原因：${reason}。怎麼辦：檢查網路後，在檢查更新裡重試；若一直失敗，改從 GitHub 發布頁下載安裝包。";
 
-  static String m110(reason) =>
+  static String m114(reason) =>
       "安裝程式未能啟動。原因：${reason}。怎麼辦：到應用程式快取目錄裡手動打開已下載的檔案，或從 GitHub 發布頁下載安裝包手動安裝。";
 
-  static String m111(success, failed) => "更新完成：成功 ${success} 個，失敗 ${failed} 個";
+  static String m115(success, failed) => "更新完成：成功 ${success} 個，失敗 ${failed} 個";
 
-  static String m112(changed, verified, failed) =>
+  static String m116(changed, verified, failed) =>
       "更新完成：已更新 ${changed} 個，校驗為最新 ${verified} 個，失敗 ${failed} 個";
 
-  static String m113(label) => "${label}必須為 URL";
+  static String m117(label) => "${label}必須為 URL";
 
-  static String m114(count) => "${Intl.plural(count, other: '年')}";
+  static String m118(count) => "${Intl.plural(count, other: '年')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -2714,6 +2722,106 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemProxy": MessageLookupByLibrary.simpleMessage("系統代理"),
     "systemProxyDesc": MessageLookupByLibrary.simpleMessage("設定系統代理"),
     "tab": MessageLookupByLibrary.simpleMessage("分頁"),
+    "tailscale": MessageLookupByLibrary.simpleMessage("Tailscale"),
+    "tailscaleAcceptRoutes": MessageLookupByLibrary.simpleMessage("接受子网路由"),
+    "tailscaleAcceptRoutesDesc": MessageLookupByLibrary.simpleMessage(
+      "访问其他 tailnet 设备广播的子网（局域网）",
+    ),
+    "tailscaleAdvanced": MessageLookupByLibrary.simpleMessage("進階"),
+    "tailscaleApplyFailed": m109,
+    "tailscaleAuthKey": MessageLookupByLibrary.simpleMessage("Auth Key"),
+    "tailscaleAuthKeyDesc": MessageLookupByLibrary.simpleMessage(
+      "僅加密保存在本機；不進備份、不進日誌",
+    ),
+    "tailscaleAuthKeyEmpty": MessageLookupByLibrary.simpleMessage(
+      "先貼上 auth key，再打開開關。點 ⓘ 指引看在哪裡建立。",
+    ),
+    "tailscaleAuthKeyFormatWarn": MessageLookupByLibrary.simpleMessage(
+      "这看起来不像 Tailscale auth key（tskey-auth-...）。已按原样保存；若连接失败，请核对密钥。",
+    ),
+    "tailscaleAuthKeyHint": MessageLookupByLibrary.simpleMessage(
+      "貼上 auth key（tskey-auth-...）",
+    ),
+    "tailscaleControlUrl": MessageLookupByLibrary.simpleMessage("控制伺服器位址"),
+    "tailscaleControlUrlDesc": MessageLookupByLibrary.simpleMessage(
+      "留空 = Tailscale 官方。仅自建控制服务器（如 Headscale）才填",
+    ),
+    "tailscaleDesc": MessageLookupByLibrary.simpleMessage(
+      "在應用程式內加入你的 tailnet：貼上 auth key，打開開關即可",
+    ),
+    "tailscaleEnable": MessageLookupByLibrary.simpleMessage("連接 Tailscale"),
+    "tailscaleEnableDesc": MessageLookupByLibrary.simpleMessage(
+      "tailnet 裝置與 *.ts.net 名稱可達；其餘流量保持現有分流不變",
+    ),
+    "tailscaleExitNode": MessageLookupByLibrary.simpleMessage("出口節點"),
+    "tailscaleExitNodeDesc": MessageLookupByLibrary.simpleMessage(
+      "可选。让上网流量经你 tailnet 里的一台设备出去，而不是走代理",
+    ),
+    "tailscaleExitNodeNone": MessageLookupByLibrary.simpleMessage(
+      "無（僅存取 tailnet）",
+    ),
+    "tailscaleGuideCreateKeyBody": MessageLookupByLibrary.simpleMessage(
+      "1. 在任意设备打开 Tailscale 管理后台（login.tailscale.com）并登录。\n2. 进入 Settings -> Keys（或直接打开 login.tailscale.com/admin/settings/keys）。\n3. 点 Generate auth key。\n4. 推荐设置：Reusable（可复用）开——重装或第二台设备不用再建新密钥；Ephemeral（临时设备）关——这台设备离线时也留在设备列表里，和普通设备一样；过期时间按你放心程度选（通常最长 90 天；密钥只在首次登录时用，之后本机保持登录状态）。如果你的 tailnet 用了 tags 或设备批准，按 ACL 要求加上对应 tag，或等设备出现后手动批准。\n5. 点生成，复制密钥。它以 tskey-auth- 开头，只显示一次。",
+    ),
+    "tailscaleGuideCreateKeyTitle": MessageLookupByLibrary.simpleMessage(
+      "第一步：创建 auth key",
+    ),
+    "tailscaleGuideExitNodeBody": MessageLookupByLibrary.simpleMessage(
+      "出口节点让你的上网流量经你自己的一台设备（比如家里的电脑）出去，而不是走代理。使用方法：先在那台设备上启用（那台设备的 Tailscale 应用里：Exit Node -> Run as exit node），再到管理后台批准（Machines -> 该设备 -> Edit route settings -> Use as exit node）。回到这里，已连接的出口节点会出现在「出口节点」列表里，选一个即可；保持「无」则仅访问 tailnet。注意：选了出口节点后，上网流量走它、不再走你的代理节点；想恢复正常代理分流，选回「无」。",
+    ),
+    "tailscaleGuideExitNodeTitle": MessageLookupByLibrary.simpleMessage(
+      "可选：出口节点",
+    ),
+    "tailscaleGuideMagicDnsBody": MessageLookupByLibrary.simpleMessage(
+      "tailnet 里开了 MagicDNS（管理后台 -> DNS -> MagicDNS）后，每台设备都有一个像 my-pc.example.ts.net 的名称。本应用通过 Tailscale 本身解析 *.ts.net 名称，所以没装 Tailscale 应用也能用这些名称。连接后状态行会显示你 tailnet 的后缀。名称解析不了时，检查管理后台里 MagicDNS 是否开启、那台设备是否在线。",
+    ),
+    "tailscaleGuideMagicDnsTitle": MessageLookupByLibrary.simpleMessage(
+      "MagicDNS 名称",
+    ),
+    "tailscaleGuidePasteBody": MessageLookupByLibrary.simpleMessage(
+      "1. 回到本应用，打开 配置 -> Tailscale。\n2. 点 Auth Key，粘贴密钥。\n3. 打开「连接 Tailscale」开关。\n首次连接可能要几秒；状态行随后会显示已连接和本机的 tailnet 地址。设备名是自动的（可在高级里改）。分流也是自动的：tailnet 地址和 *.ts.net 名称走 Tailscale，其余不变。不用写任何规则。",
+    ),
+    "tailscaleGuidePasteTitle": MessageLookupByLibrary.simpleMessage(
+      "第二步：粘贴到这里并打开",
+    ),
+    "tailscaleGuideTitle": MessageLookupByLibrary.simpleMessage("Tailscale 指引"),
+    "tailscaleGuideTroubleBody": MessageLookupByLibrary.simpleMessage(
+      "auth key 被拒绝：密钥填错、过期、被撤销，或是一次性密钥已被用过。新建一个可复用密钥重新粘贴。\n等待批准：你的 tailnet 开了设备批准，到管理后台 Machines 里批准这台设备。\n超时：连不上控制服务器。检查网络（代理先连通会有帮助），再点「立即检查」。\n已连接但某台设备没回应：到管理后台确认那台设备在线，且你的 ACL 允许本机访问它。\n关掉开关即断开与 tailnet 的连接；密钥仍加密保存着，下次开不用重填。清空密钥并关闭，则把凭据从本机删除。",
+    ),
+    "tailscaleGuideTroubleTitle": MessageLookupByLibrary.simpleMessage(
+      "连不上时怎么办",
+    ),
+    "tailscaleGuideWhatBody": MessageLookupByLibrary.simpleMessage(
+      "本应用可以直接加入你的 Tailscale 网络（tailnet），不需要另装 Tailscale 应用。打开开关、粘贴 auth key 后，你的其他设备就能用 tailnet 地址（100.x.x.x）和 MagicDNS 名称（something.ts.net）访问；其余流量照旧走你现在的代理规则。默认关闭，你不开就什么都不会发出去。auth key 只加密保存在本机，不写进备份，日志里也会打码。如果你这台设备已经装了 Tailscale 应用，就不需要这个功能：tailnet 流量本来就直连。两者选一，不要同时开。",
+    ),
+    "tailscaleGuideWhatTitle": MessageLookupByLibrary.simpleMessage("这是做什么的"),
+    "tailscaleHostname": MessageLookupByLibrary.simpleMessage("裝置名"),
+    "tailscaleHostnameDesc": m110,
+    "tailscaleInvalidControlUrl": MessageLookupByLibrary.simpleMessage(
+      "请输入完整的 http(s) 地址，或留空使用 Tailscale 官方。",
+    ),
+    "tailscaleInvalidHostname": MessageLookupByLibrary.simpleMessage(
+      "设备名只能用字母、数字和连字符，且不能以连字符开头或结尾。",
+    ),
+    "tailscaleMagicDnsSuffix": m111,
+    "tailscaleSelfIp": m112,
+    "tailscaleStatus": MessageLookupByLibrary.simpleMessage("狀態"),
+    "tailscaleStatusCheck": MessageLookupByLibrary.simpleMessage("立即檢查"),
+    "tailscaleStatusConnected": MessageLookupByLibrary.simpleMessage("已連接"),
+    "tailscaleStatusConnecting": MessageLookupByLibrary.simpleMessage("連接中…"),
+    "tailscaleStatusNeedsApproval": MessageLookupByLibrary.simpleMessage(
+      "等待批准：需要在 Tailscale 管理后台批准这台设备。",
+    ),
+    "tailscaleStatusNeedsLogin": MessageLookupByLibrary.simpleMessage(
+      "未连接：auth key 被拒绝（无效、过期或已撤销）。请新建一个密钥粘贴到这里。",
+    ),
+    "tailscaleStatusNotRunning": MessageLookupByLibrary.simpleMessage(
+      "尚未运行：先启动代理，再查一次。",
+    ),
+    "tailscaleStatusOff": MessageLookupByLibrary.simpleMessage("未開啟"),
+    "tailscaleStatusUnreachable": MessageLookupByLibrary.simpleMessage(
+      "未能确认连接（超时）。请检查网络与 auth key 后再查一次。",
+    ),
     "tcpConcurrent": MessageLookupByLibrary.simpleMessage("TCP 並發"),
     "tcpConcurrentDesc": MessageLookupByLibrary.simpleMessage("開啟後允許 TCP 併發連接"),
     "testUrl": MessageLookupByLibrary.simpleMessage("測試連結"),
@@ -2903,11 +3011,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("未命名"),
     "unpin": MessageLookupByLibrary.simpleMessage("取消置頂"),
     "update": MessageLookupByLibrary.simpleMessage("更新"),
-    "updateDownloadFailedReason": m109,
+    "updateDownloadFailedReason": m113,
     "updateDownloading": MessageLookupByLibrary.simpleMessage("正在下載更新"),
-    "updateInstallLaunchFailed": m110,
-    "updatePartialSummary": m111,
-    "updatePartialSummaryDetailed": m112,
+    "updateInstallLaunchFailed": m114,
+    "updatePartialSummary": m115,
+    "updatePartialSummaryDetailed": m116,
     "updatePaused": MessageLookupByLibrary.simpleMessage("已暫停"),
     "updateTime": MessageLookupByLibrary.simpleMessage("更新時間"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
@@ -2930,7 +3038,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("上行速度"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("透過 URL 獲取設定檔"),
-    "urlTip": m113,
+    "urlTip": m117,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("到期"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("剩餘"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("用量樣式"),
@@ -2993,7 +3101,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "檔案系統不支援檔案能力（xattr），已回退到 setuid",
     ),
-    "years": m114,
+    "years": m118,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage("Zygisk DNS 增強"),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
       "按應用分流系統 DNS 並隔離解析快取。需要 Root 與 Zygisk Next（或 Magisk 自帶 Zygisk），並裝好增強模組。",

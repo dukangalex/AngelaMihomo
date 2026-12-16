@@ -208,6 +208,11 @@ UpdateParams updateParams(Ref ref) {
       ),
     ),
   );
+  // Built-in Tailscale entry: TUN inclusion follows the entry
+  // switch, so toggling it rebuilds the VPN route set.
+  final tailscaleEnabled = ref.watch(
+    appSettingProvider.select((state) => tailscaleEntryActive(state.tailscale)),
+  );
   return ref.watch(
     patchClashConfigProvider.select(
       (state) => UpdateParams(
@@ -223,6 +228,7 @@ UpdateParams updateParams(Ref ref) {
             ipv6Enabled: state.ipv6,
           ),
           bypassPrivateRouteAddress: realBypassPrivateRouteAddress,
+          tailscaleEnabled: tailscaleEnabled,
         ),
         allowLan: state.allowLan,
         findProcessMode: state.findProcessMode,

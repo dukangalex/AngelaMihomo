@@ -6,6 +6,26 @@ part of '../config.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
+_TailscaleProps _$TailscalePropsFromJson(Map<String, dynamic> json) =>
+    _TailscaleProps(
+      enabled: json['enabled'] as bool? ?? false,
+      authKey: json['authKey'] as String? ?? '',
+      hostname: json['hostname'] as String? ?? '',
+      controlUrl: json['controlUrl'] as String? ?? '',
+      acceptRoutes: json['acceptRoutes'] as bool? ?? false,
+      exitNode: json['exitNode'] as String? ?? '',
+    );
+
+Map<String, dynamic> _$TailscalePropsToJson(_TailscaleProps instance) =>
+    <String, dynamic>{
+      'enabled': instance.enabled,
+      'authKey': instance.authKey,
+      'hostname': instance.hostname,
+      'controlUrl': instance.controlUrl,
+      'acceptRoutes': instance.acceptRoutes,
+      'exitNode': instance.exitNode,
+    };
+
 _AppSettingProps _$AppSettingPropsFromJson(
   Map<String, dynamic> json,
 ) => _AppSettingProps(
@@ -130,6 +150,9 @@ _AppSettingProps _$AppSettingPropsFromJson(
   homeFontScale: (json['homeFontScale'] as num?)?.toDouble() ?? 1.0,
   homeLabelColorId: json['homeLabelColorId'] as String?,
   homeBackgroundName: json['homeBackgroundName'] as String?,
+  tailscale: json['tailscale'] == null
+      ? const TailscaleProps()
+      : TailscaleProps.fromJson(json['tailscale'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
@@ -203,6 +226,7 @@ Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
       'homeFontScale': instance.homeFontScale,
       'homeLabelColorId': instance.homeLabelColorId,
       'homeBackgroundName': instance.homeBackgroundName,
+      'tailscale': instance.tailscale,
     };
 
 const _$StartSwitchStyleEnumMap = {

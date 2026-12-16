@@ -267,6 +267,7 @@ enum ActionMethod {
   exportConfig,
   mergeProfiles,
   getProxies,
+  getTailscaleStatus,
   changeProxy,
   getTraffic,
   getTrafficSnapshot,

@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/netip"
 	"runtime"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -458,6 +459,65 @@ func (t tailscaleDNSTransport) ExchangeContext(ctx context.Context, msg *D.Msg) 
 	}
 	responseMsg.Id = msg.Id
 	return &responseMsg, nil
+}
+
+// TailscaleStatus is the plain status surface for the app's
+// built-in Tailscale entry: backend state verbatim, this
+// device's tailnet addresses, the MagicDNS suffix, and the
+// peers that can serve as exit node right now. It carries no
+// credentials and no peer details beyond exit-node names the
+// user can pick in settings.
+type TailscaleStatus struct {
+	State           string
+	SelfIPs         []string
+	MagicDNSSuffix  string
+	ExitNodes       []string
+	CurrentExitNode string
+}
+
+// Status starts the backend if needed (first login happens
+// here, bounded by ctx) and reports where it stands. A bad or
+// expired auth key surfaces as State "NeedsLogin", not an
+// error, so the app can say so in plain language.
+func (t *Tailscale) Status(ctx context.Context) (*TailscaleStatus, error) {
+	if err := t.ensureStarted(ctx); err != nil {
+		return nil, err
+	}
+	lc, err := t.server.LocalClient()
+	if err != nil {
+		return nil, err
+	}
+	status, err := lc.Status(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := &TailscaleStatus{State: status.BackendState}
+	for _, ip := range status.TailscaleIPs {
+		out.SelfIPs = append(out.SelfIPs, ip.String())
+	}
+	if status.CurrentTailnet != nil {
+		out.MagicDNSSuffix = status.CurrentTailnet.MagicDNSSuffix
+	}
+	if out.MagicDNSSuffix == "" {
+		out.MagicDNSSuffix = status.MagicDNSSuffix
+	}
+	for _, peer := range status.Peer {
+		if peer == nil || !peer.ExitNodeOption {
+			continue
+		}
+		name := strings.TrimSuffix(peer.DNSName, ".")
+		if name == "" {
+			name = peer.HostName
+		}
+		if name != "" {
+			out.ExitNodes = append(out.ExitNodes, name)
+		}
+		if peer.ExitNode && name != "" {
+			out.CurrentExitNode = name
+		}
+	}
+	sort.Strings(out.ExitNodes)
+	return out, nil
 }
 
 func (t *Tailscale) ProxyInfo() C.ProxyInfo {
