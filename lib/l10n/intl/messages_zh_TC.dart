@@ -857,7 +857,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "coreStatus": MessageLookupByLibrary.simpleMessage("核心負載詳情"),
     "coreSuspended": MessageLookupByLibrary.simpleMessage("已掛起"),
     "coreWireGuardHandshakeFailed": MessageLookupByLibrary.simpleMessage(
-      "連線失敗：WireGuard 出口握手未完成。鏈式 WireGuard 需要入口支援 UDP 轉發（Reality、AnyTLS 等純 TCP 入口帶不動），請換支援 UDP 的入口節點；若出口是純 IPv6 隧道，它只承載 IPv6 目的地，IPv4 流量經出口側 NAT64 翻譯、全程走鏈式出口，還需開啟 IPv6；出口網路沒有 NAT64 時 IPv4 目的地將無法存取。若出口是 Route64 這類隧道服務，還要確認它沒有綁定固定的遠端端點 IP：綁定時握手只認登記的那個公網 IP，經入口轉發後來源 IP 變了會被靜默丟棄，需改成無固定端點/允許漫遊，或讓入口出口 IP 與登記一致。",
+      "連線失敗：WireGuard 出口握手未完成，請稍後重試或換一個入口/出口節點。",
     ),
     "chainWarnWgNoUdp": MessageLookupByLibrary.simpleMessage(
       "這個組合用不了：出口是 WireGuard，需要入口轉發 UDP，但所選入口是純 TCP（如 Reality、AnyTLS 或 ws/xhttp 傳輸）。請換支援 UDP 的入口（Hysteria2、TUIC 或開啟了 UDP 的節點）。",
@@ -878,7 +878,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "這個組合現在用不了：出口是純 IPv6 隧道，但全域 IPv6 開關關著，它的伺服器位址都解析不出來。請先在設定裡開啟 IPv6。開啟後 IPv6 流量走出口，IPv4 流量經出口側 NAT64 翻譯、全程走鏈式出口；出口網路沒有 NAT64 時 IPv4 目的地將無法存取。",
     ),
     "coreWireGuardServerDnsFailed": MessageLookupByLibrary.simpleMessage(
-      "連線失敗：WireGuard 出口的伺服器位址解析不出來。若它是純 IPv6 隧道，請先開啟全域 IPv6 開關；同時確認入口支援 UDP 轉發（Hysteria2/TUIC），Reality、AnyTLS 等純 TCP 入口帶不動 WireGuard。",
+      "連線失敗：WireGuard 出口的伺服器位址解析不出來，請檢查出口設定或稍後重試。",
     ),
     "country": MessageLookupByLibrary.simpleMessage("區域"),
     "countryOrRegion": MessageLookupByLibrary.simpleMessage("國家 / 地區"),

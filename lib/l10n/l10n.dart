@@ -15613,10 +15613,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Connection failed: the WireGuard exit handshake did not complete. A chained WireGuard exit needs an entry that relays UDP (TCP-only entries such as Reality or AnyTLS cannot carry it), so try a UDP-capable entry node. An IPv6-only tunnel exit only carries IPv6 destinations; speed tests and IPv4 traffic will time out, and IPv6 must be enabled.`
+  /// `Connection failed: the WireGuard exit handshake did not complete. Try again later, or switch the entry/exit node.`
   String get coreWireGuardHandshakeFailed {
     return Intl.message(
-      'Connection failed: the WireGuard exit handshake did not complete. A chained WireGuard exit needs an entry that relays UDP (TCP-only entries such as Reality or AnyTLS cannot carry it), so try a UDP-capable entry node. An IPv6-only tunnel exit only carries IPv6 destinations; speed tests and IPv4 traffic will time out, and IPv6 must be enabled.',
+      'Connection failed: the WireGuard exit handshake did not complete. Try again later, or switch the entry/exit node.',
       name: 'coreWireGuardHandshakeFailed',
       desc: '',
       args: [],
@@ -15683,10 +15683,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Connection failed: the WireGuard exit server address could not be resolved. If it is an IPv6-only tunnel, turn the global IPv6 switch on first; also make sure the entry relays UDP (Hysteria2/TUIC), since TCP-only entries such as Reality or AnyTLS cannot carry WireGuard.`
+  /// `Connection failed: the WireGuard exit server address could not be resolved. Check the exit configuration or try again later.`
   String get coreWireGuardServerDnsFailed {
     return Intl.message(
-      "Connection failed: the WireGuard exit server address could not be resolved. If it is an IPv6-only tunnel, turn the global IPv6 switch on first; also make sure the entry relays UDP (Hysteria2/TUIC), since TCP-only entries such as Reality or AnyTLS cannot carry WireGuard.",
+      "Connection failed: the WireGuard exit server address could not be resolved. Check the exit configuration or try again later.",
       name: 'coreWireGuardServerDnsFailed',
       desc: '',
       args: [],

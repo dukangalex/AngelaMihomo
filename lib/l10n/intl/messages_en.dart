@@ -1080,7 +1080,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "coreStatus": MessageLookupByLibrary.simpleMessage("Core Status"),
     "coreSuspended": MessageLookupByLibrary.simpleMessage("Suspended"),
     "coreWireGuardHandshakeFailed": MessageLookupByLibrary.simpleMessage(
-      "Connection failed: the WireGuard exit handshake did not complete. A chained WireGuard exit needs an entry that relays UDP (TCP-only entries such as Reality or AnyTLS cannot carry it), so try a UDP-capable entry node. An IPv6-only tunnel exit carries IPv6 destinations; IPv4 traffic is translated by NAT64 on the exit side and stays on the chain exit, and IPv6 must be enabled; if the exit network offers no NAT64, IPv4 destinations will be unreachable. If the exit is a tunnelbroker service such as Route64, also check it is not pinned to a fixed remote-endpoint IP: a pinned tunnel only accepts handshakes from the registered public IP, so relaying through an entry changes the source IP and the handshake is silently dropped — switch it to no fixed endpoint / roaming, or make the entry egress IP match the registered one.",
+      "Connection failed: the WireGuard exit handshake did not complete. Try again later, or switch the entry/exit node.",
     ),
     "chainWarnWgNoUdp": MessageLookupByLibrary.simpleMessage(
       "This combination cannot work: the exit is WireGuard, which needs the entry to relay UDP, but the selected entry is TCP-only (such as Reality, AnyTLS, or a ws/xhttp transport). Pick a UDP-capable entry (Hysteria2, TUIC, or a node with UDP enabled).",
@@ -1101,7 +1101,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "This combination cannot work yet: the exit is an IPv6-only tunnel, but the global IPv6 switch is off, so its server address cannot even resolve. Turn IPv6 on in settings first. Once on, IPv6 traffic uses the exit and IPv4 traffic is translated by NAT64 on the exit side, staying on the chain exit; if the exit network offers no NAT64, IPv4 destinations will be unreachable.",
     ),
     "coreWireGuardServerDnsFailed": MessageLookupByLibrary.simpleMessage(
-      "Connection failed: the WireGuard exit server address could not be resolved. If it is an IPv6-only tunnel, turn the global IPv6 switch on first; also make sure the entry relays UDP (Hysteria2/TUIC), since TCP-only entries such as Reality or AnyTLS cannot carry WireGuard.",
+      "Connection failed: the WireGuard exit server address could not be resolved. Check the exit configuration or try again later.",
     ),
     "country": MessageLookupByLibrary.simpleMessage("Country"),
     "countryOrRegion": MessageLookupByLibrary.simpleMessage("Country / Region"),
