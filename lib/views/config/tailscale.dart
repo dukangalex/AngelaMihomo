@@ -81,7 +81,7 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
     }
     if (mounted) setState(() => _applyError = '');
     if (next.enabled && next.authKey.trim().isNotEmpty) {
-      await _checkStatus();
+      await _checkStatus(reapplyIfNotRunning: true);
     } else if (mounted) {
       setState(() => _status = null);
     }
@@ -116,13 +116,29 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
     await _commit(props.copyWith(authKey: key));
   }
 
-  Future<void> _checkStatus() async {
+  Future<void> _checkStatus({bool reapplyIfNotRunning = false}) async {
     if (_checking) return;
     setState(() => _checking = true);
     try {
-      final json = await clashCore.getTailscaleStatus();
+      var json = await clashCore.getTailscaleStatus();
       if (!mounted) return;
-      setState(() => _status = TailscaleStatus.fromCoreJson(json));
+      var status = TailscaleStatus.fromCoreJson(json);
+      // Enabled + key but the running core has no tailscale
+      // outbound: the toggle's apply can land before the proxy
+      // (re)starts, or a core restart can drop the setup, and a
+      // plain status refresh then repeats "not running"
+      // forever. Re-apply the profile once and ask again —
+      // refresh must be able to heal, not just re-read.
+      if (reapplyIfNotRunning &&
+          status.kind == TailscaleStatusKind.notRunning &&
+          _props.enabled &&
+          _props.authKey.trim().isNotEmpty) {
+        await globalState.appController.applyProfileChecked();
+        json = await clashCore.getTailscaleStatus();
+        if (!mounted) return;
+        status = TailscaleStatus.fromCoreJson(json);
+      }
+      setState(() => _status = status);
     } on Object {
       if (!mounted) return;
       setState(
@@ -207,7 +223,11 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
                       )
                     : const Icon(Icons.refresh, size: 20),
                 tooltip: l10n.tailscaleStatusCheck,
-                onPressed: _checking ? null : () => unawaited(_checkStatus()),
+                onPressed: _checking
+                    ? null
+                    : () => unawaited(
+                        _checkStatus(reapplyIfNotRunning: true),
+                      ),
               )
             : null,
       ),

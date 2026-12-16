@@ -36,13 +36,34 @@ func handleGetTailscaleStatus() string {
 	}
 
 	var ts *outbound.Tailscale
-	for _, proxy := range tunnel.Proxies() {
+	find := func(proxy C.Proxy) bool {
 		if proxy.Type() != C.Tailscale {
-			continue
+			return false
 		}
-		if adapter, ok := proxy.Adapter().(*outbound.Tailscale); ok {
+		adapter, ok := proxy.Adapter().(*outbound.Tailscale)
+		if ok {
 			ts = adapter
+		}
+		return ok
+	}
+	for _, proxy := range tunnel.Proxies() {
+		if find(proxy) {
 			break
+		}
+	}
+	if ts == nil {
+		// A profile-authored tailscale node can also arrive
+		// through a proxy provider; it is the same tailnet
+		// connection and must not read as "not running".
+		for _, provider := range tunnel.Providers() {
+			for _, proxy := range provider.Proxies() {
+				if find(proxy) {
+					break
+				}
+			}
+			if ts != nil {
+				break
+			}
 		}
 	}
 	if ts == nil {
