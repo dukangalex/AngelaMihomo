@@ -330,7 +330,7 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
     return Padding(
       key: ValueKey('row_${group.name}_$rowIndex'),
       padding: const EdgeInsets.only(bottom: 8),
-      child: SizedBox(height: itemHeight, child: content),
+      child: SizedBox(height: itemHeight, child: ClipRect(child: RepaintBoundary(child: content))),
     );
   }
 
@@ -557,11 +557,17 @@ class _GroupHeader extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    isExpand
-                        ? '${group.type.name} · ${appLocalizations.groupNodeCount(group.all.length)}'
-                        : group.type.name,
-                    style: labelLightStyle,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      isExpand
+                          ? '${group.type.name} · ${appLocalizations.groupNodeCount(group.all.length)}'
+                          : group.type.name,
+                      style: labelLightStyle,
+                      maxLines: 1,
+                      softWrap: false,
+                    ),
                   ),
                   if (selectedProxyName.isNotEmpty) ...[
                     const SizedBox(height: 4),
@@ -582,7 +588,10 @@ class _GroupHeader extends ConsumerWidget {
                           const SizedBox(width: 4),
                         ],
                         Flexible(
-                          child: Tooltip(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Tooltip(
                             message: selectedProxyName,
                             child: EmojiText(
                               // T362: beside the header's own flag
@@ -595,7 +604,8 @@ class _GroupHeader extends ConsumerWidget {
                                   : selectedProxyName,
                               style: labelLightStyle,
                               maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                              overflow: TextOverflow.visible,
+                            ),
                             ),
                           ),
                         ),
