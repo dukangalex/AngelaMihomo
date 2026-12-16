@@ -3674,6 +3674,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleAuthKeyHint": MessageLookupByLibrary.simpleMessage(
       "Paste the auth key (tskey-auth-...)",
     ),
+    "tailscaleControlCustom": MessageLookupByLibrary.simpleMessage(
+      "Custom (set URL below)",
+    ),
+    "tailscaleControlOfficial": MessageLookupByLibrary.simpleMessage(
+      "Official (Tailscale)",
+    ),
+    "tailscaleControlServer": MessageLookupByLibrary.simpleMessage(
+      "Control Server",
+    ),
     "tailscaleControlUrl": MessageLookupByLibrary.simpleMessage(
       "Control Server URL",
     ),
@@ -3681,7 +3690,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Empty = Tailscale. Only for self-hosted control servers such as Headscale",
     ),
     "tailscaleDesc": MessageLookupByLibrary.simpleMessage(
-      "Join your tailnet from inside the app: paste an auth key, turn it on",
+      "Join your tailnet from inside the app: turn it on and sign in in the browser",
     ),
     "tailscaleEnable": MessageLookupByLibrary.simpleMessage(
       "Connect to Tailscale",
@@ -3689,12 +3698,31 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleEnableDesc": MessageLookupByLibrary.simpleMessage(
       "Tailnet devices and *.ts.net names become reachable; everything else keeps its current routing",
     ),
+    "tailscaleEphemeral": MessageLookupByLibrary.simpleMessage(
+      "Ephemeral Device",
+    ),
+    "tailscaleEphemeralDesc": MessageLookupByLibrary.simpleMessage(
+      "Device is removed from the tailnet when it goes offline",
+    ),
     "tailscaleExitNode": MessageLookupByLibrary.simpleMessage("Exit Node"),
+    "tailscaleExitNodeAllowLan": MessageLookupByLibrary.simpleMessage(
+      "Exit Node: Allow LAN Access",
+    ),
+    "tailscaleExitNodeAllowLanDesc": MessageLookupByLibrary.simpleMessage(
+      "Keep local network reachable while using an exit node",
+    ),
     "tailscaleExitNodeDesc": MessageLookupByLibrary.simpleMessage(
       "Optional. Send internet traffic out through one of your tailnet devices instead of the proxy",
     ),
     "tailscaleExitNodeNone": MessageLookupByLibrary.simpleMessage(
       "None (tailnet access only)",
+    ),
+    "tailscaleFrontProxy": MessageLookupByLibrary.simpleMessage("Front Proxy"),
+    "tailscaleFrontProxyDesc": MessageLookupByLibrary.simpleMessage(
+      "Tailscale\'s own connection rides through this proxy or group",
+    ),
+    "tailscaleFrontProxyDirect": MessageLookupByLibrary.simpleMessage(
+      "Direct (no front proxy)",
     ),
     "tailscaleGuideCreateKeyBody": MessageLookupByLibrary.simpleMessage(
       "1. On any device, open the Tailscale admin console (login.tailscale.com) and sign in.\n2. Go to Settings -> Keys (or open login.tailscale.com/admin/settings/keys).\n3. Choose Generate auth key.\n4. Recommended settings: Reusable ON (so reinstalling or a second device does not need a new key), Ephemeral OFF (this device stays in your device list while offline, like a normal device), and an expiry you are comfortable with (90 days is the usual maximum; the key only matters for the first login, after that this device stays signed in). If your tailnet uses tags or device approval, add the tag your ACLs expect, or approve the device after it appears.\n5. Generate, then copy the key. It starts with tskey-auth- and is shown only once.",
@@ -3743,6 +3771,24 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleInvalidHostname": MessageLookupByLibrary.simpleMessage(
       "Device names use letters, digits and hyphens, and cannot start or end with a hyphen.",
     ),
+    "tailscaleLoginLink": MessageLookupByLibrary.simpleMessage(
+      "Browser Login Link",
+    ),
+    "tailscaleLoginLinkCopied": MessageLookupByLibrary.simpleMessage(
+      "Login link copied",
+    ),
+    "tailscaleLoginLinkCopy": MessageLookupByLibrary.simpleMessage(
+      "Copy login link",
+    ),
+    "tailscaleLoginLinkDesc": MessageLookupByLibrary.simpleMessage(
+      "Tap refresh to get a login link, then open it and sign in",
+    ),
+    "tailscaleLoginLinkGet": MessageLookupByLibrary.simpleMessage(
+      "Get / re-get login link",
+    ),
+    "tailscaleLoginLinkOpen": MessageLookupByLibrary.simpleMessage(
+      "Open in browser and sign in",
+    ),
     "tailscaleMagicDnsSuffix": m111,
     "tailscaleSelfIp": m112,
     "tailscaleStatus": MessageLookupByLibrary.simpleMessage("Status"),
@@ -3757,7 +3803,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Waiting for approval: an admin must approve this device in the Tailscale admin console.",
     ),
     "tailscaleStatusNeedsLogin": MessageLookupByLibrary.simpleMessage(
-      "Not connected: the auth key was rejected (invalid, expired or revoked). Create a new key and paste it here.",
+      "Needs login: open the login link below and sign in; this page connects automatically afterwards.",
     ),
     "tailscaleStatusNotRunning": MessageLookupByLibrary.simpleMessage(
       "Not running yet: start the proxy, then check again.",

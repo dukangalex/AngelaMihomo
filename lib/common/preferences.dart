@@ -158,6 +158,14 @@ Future<bool> protectConfigSecrets(Map<String, dynamic> json) async {
     if (tailscale is Map<String, dynamic>) {
       await protectMap(tailscale, ['authKey']);
     }
+    final byProfile = appSetting['tailscaleByProfile'];
+    if (byProfile is Map<String, dynamic>) {
+      for (final entry in byProfile.values) {
+        if (entry is Map<String, dynamic>) {
+          await protectMap(entry, ['authKey']);
+        }
+      }
+    }
   }
   final profiles = json['profiles'];
   if (profiles is List) {
@@ -259,6 +267,14 @@ Future<void> unprotectConfigSecrets(Map<String, dynamic> json) async {
     final tailscale = appSetting['tailscale'];
     if (tailscale is Map<String, dynamic>) {
       await unprotectMap(tailscale, {'authKey': 'Tailscale auth key'});
+    }
+    final byProfile = appSetting['tailscaleByProfile'];
+    if (byProfile is Map<String, dynamic>) {
+      for (final entry in byProfile.values) {
+        if (entry is Map<String, dynamic>) {
+          await unprotectMap(entry, {'authKey': 'Tailscale auth key'});
+        }
+      }
     }
   }
   final profiles = json['profiles'];

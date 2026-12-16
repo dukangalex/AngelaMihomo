@@ -16053,10 +16053,10 @@ class AppLocalizations {
     return Intl.message('Tailscale', name: 'tailscale', desc: '', args: []);
   }
 
-  /// `Join your tailnet from inside the app: paste an auth key, turn it on`
+  /// `Join your tailnet from inside the app: turn it on and sign in in the browser`
   String get tailscaleDesc {
     return Intl.message(
-      'Join your tailnet from inside the app: paste an auth key, turn it on',
+      'Join your tailnet from inside the app: turn it on and sign in in the browser',
       name: 'tailscaleDesc',
       desc: '',
       args: [],
@@ -16163,10 +16163,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Not connected: the auth key was rejected (invalid, expired or revoked). Create a new key and paste it here.`
+  /// `Needs login: open the login link below and sign in; this page connects automatically afterwards.`
   String get tailscaleStatusNeedsLogin {
     return Intl.message(
-      'Not connected: the auth key was rejected (invalid, expired or revoked). Create a new key and paste it here.',
+      'Needs login: open the login link below and sign in; this page connects automatically afterwards.',
       name: 'tailscaleStatusNeedsLogin',
       desc: '',
       args: [],
@@ -16488,6 +16488,166 @@ class AppLocalizations {
     return Intl.message(
       'Auth key rejected: the key is wrong, expired, revoked, or single-use and already used. Generate a fresh reusable key and paste it again.\nWaiting for approval: your tailnet requires device approval; approve this device in the admin console (Machines).\nTimed out: the control plane could not be reached. Check the network (a working proxy connection helps), then tap Check now.\nConnected but a device does not answer: check that device is online in the admin console and that your ACLs allow this device to reach it.\nTurning the switch off disconnects this device from the tailnet; the key stays saved (encrypted) for next time. Clearing the key and turning off removes the credential from this device.',
       name: 'tailscaleGuideTroubleBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Browser Login Link`
+  String get tailscaleLoginLink {
+    return Intl.message(
+      'Browser Login Link',
+      name: 'tailscaleLoginLink',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tap refresh to get a login link, then open it and sign in`
+  String get tailscaleLoginLinkDesc {
+    return Intl.message(
+      'Tap refresh to get a login link, then open it and sign in',
+      name: 'tailscaleLoginLinkDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Get / re-get login link`
+  String get tailscaleLoginLinkGet {
+    return Intl.message(
+      'Get / re-get login link',
+      name: 'tailscaleLoginLinkGet',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Copy login link`
+  String get tailscaleLoginLinkCopy {
+    return Intl.message(
+      'Copy login link',
+      name: 'tailscaleLoginLinkCopy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open in browser and sign in`
+  String get tailscaleLoginLinkOpen {
+    return Intl.message(
+      'Open in browser and sign in',
+      name: 'tailscaleLoginLinkOpen',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Login link copied`
+  String get tailscaleLoginLinkCopied {
+    return Intl.message(
+      'Login link copied',
+      name: 'tailscaleLoginLinkCopied',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Front Proxy`
+  String get tailscaleFrontProxy {
+    return Intl.message(
+      'Front Proxy',
+      name: 'tailscaleFrontProxy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tailscale's own connection rides through this proxy or group`
+  String get tailscaleFrontProxyDesc {
+    return Intl.message(
+      'Tailscale\'s own connection rides through this proxy or group',
+      name: 'tailscaleFrontProxyDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Direct (no front proxy)`
+  String get tailscaleFrontProxyDirect {
+    return Intl.message(
+      'Direct (no front proxy)',
+      name: 'tailscaleFrontProxyDirect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ephemeral Device`
+  String get tailscaleEphemeral {
+    return Intl.message(
+      'Ephemeral Device',
+      name: 'tailscaleEphemeral',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Device is removed from the tailnet when it goes offline`
+  String get tailscaleEphemeralDesc {
+    return Intl.message(
+      'Device is removed from the tailnet when it goes offline',
+      name: 'tailscaleEphemeralDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exit Node: Allow LAN Access`
+  String get tailscaleExitNodeAllowLan {
+    return Intl.message(
+      'Exit Node: Allow LAN Access',
+      name: 'tailscaleExitNodeAllowLan',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Keep local network reachable while using an exit node`
+  String get tailscaleExitNodeAllowLanDesc {
+    return Intl.message(
+      'Keep local network reachable while using an exit node',
+      name: 'tailscaleExitNodeAllowLanDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Control Server`
+  String get tailscaleControlServer {
+    return Intl.message(
+      'Control Server',
+      name: 'tailscaleControlServer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Official (Tailscale)`
+  String get tailscaleControlOfficial {
+    return Intl.message(
+      'Official (Tailscale)',
+      name: 'tailscaleControlOfficial',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Custom (set URL below)`
+  String get tailscaleControlCustom {
+    return Intl.message(
+      'Custom (set URL below)',
+      name: 'tailscaleControlCustom',
       desc: '',
       args: [],
     );

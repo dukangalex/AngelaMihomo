@@ -9,7 +9,9 @@ import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/tailscale_guide.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// The built-in Tailscale entry's settings page.
 ///
@@ -33,15 +35,34 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
   var _advancedOpen = false;
   var _applyError = '';
 
+  String? get _profileId => ref.read(currentProfileIdProvider);
+
   TailscaleProps get _props =>
-      ref.read(appSettingProvider.select((state) => state.tailscale));
+      tailscalePropsForProfile(ref.read(appSettingProvider), _profileId);
+
+  Timer? _poll;
 
   @override
   void initState() {
     super.initState();
-    if (_props.enabled && _props.authKey.trim().isNotEmpty) {
+    if (_props.enabled) {
       unawaited(_checkStatus());
     }
+    // Browser login completes outside the app: while enabled
+    // and not connected, keep re-reading status so the page
+    // flips to Connected by itself after login.
+    _poll = Timer.periodic(const Duration(seconds: 3), (_) {
+      if (!mounted || !_props.enabled || _checking) return;
+      final kind = _status?.kind;
+      if (kind == TailscaleStatusKind.connected) return;
+      unawaited(_checkStatus());
+    });
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
   }
 
   void _openGuide(TailscaleGuideSection section) {
@@ -61,9 +82,13 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
   /// status line. A failed apply keeps the saved choice and
   /// says so, like the system-explicit switches.
   Future<void> _commit(TailscaleProps next) async {
-    ref
-        .read(appSettingProvider.notifier)
-        .updateState((state) => state.copyWith(tailscale: next));
+    final profileId = _profileId;
+    ref.read(appSettingProvider.notifier).updateState((state) {
+      if (profileId == null) return state.copyWith(tailscale: next);
+      return state.copyWith(
+        tailscaleByProfile: {...state.tailscaleByProfile, profileId: next},
+      );
+    });
     // Persist before applying: an Android VPN rebuild / tile /
     // boot start runs in the service isolate, which re-reads the
     // config from disk. If the debounced save had not landed,
@@ -86,7 +111,7 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
       return;
     }
     if (mounted) setState(() => _applyError = '');
-    if (next.enabled && next.authKey.trim().isNotEmpty) {
+    if (next.enabled) {
       await _checkStatus(reapplyIfNotRunning: true);
     } else if (mounted) {
       setState(() => _status = null);
@@ -94,13 +119,25 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
   }
 
   Future<void> _setEnabled(bool on) async {
-    final props = _props;
-    if (on && props.authKey.trim().isEmpty) {
-      globalState.showNotifier(appLocalizations.tailscaleAuthKeyEmpty);
-      _openGuide(TailscaleGuideSection.createKey);
+    // No key needed: browser login is the primary flow. The
+    // status check after enabling fetches the login link.
+    await _commit(_props.copyWith(enabled: on));
+  }
+
+  Future<void> _openLoginLink() async {
+    final url = _status?.authUrl ?? '';
+    if (url.isEmpty) {
+      await _checkStatus(reapplyIfNotRunning: true);
       return;
     }
-    await _commit(props.copyWith(enabled: on));
+    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+  }
+
+  Future<void> _copyLoginLink() async {
+    final url = _status?.authUrl ?? '';
+    if (url.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: url));
+    globalState.showNotifier(appLocalizations.tailscaleLoginLinkCopied);
   }
 
   Future<void> _editAuthKey() async {
@@ -137,8 +174,7 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
       // refresh must be able to heal, not just re-read.
       if (reapplyIfNotRunning &&
           status.kind == TailscaleStatusKind.notRunning &&
-          _props.enabled &&
-          _props.authKey.trim().isNotEmpty) {
+          _props.enabled) {
         await globalState.appController.applyProfileChecked();
         json = await clashCore.getTailscaleStatus();
         if (!mounted) return;
@@ -176,9 +212,24 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
 
   @override
   Widget build(BuildContext context) {
-    final props = ref.watch(
-      appSettingProvider.select((state) => state.tailscale),
+    final profileId = ref.watch(currentProfileIdProvider);
+    final props = tailscalePropsForProfile(
+      ref.watch(appSettingProvider),
+      profileId,
     );
+    final groups = ref.watch(groupsProvider);
+    final frontOptions = <String>{
+      '',
+      if (props.frontProxy.trim().isNotEmpty) props.frontProxy.trim(),
+      for (final group in groups)
+        if (group.name != tailscaleProxyName) group.name,
+      for (final group in groups)
+        for (final proxy in group.all)
+          if (proxy.name != tailscaleProxyName &&
+              proxy.name != 'DIRECT' &&
+              proxy.name != 'REJECT')
+            proxy.name,
+    }.toList();
     final l10n = appLocalizations;
     final status = _status;
     final exitOptions = <String>{
@@ -234,6 +285,59 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
                     : () => unawaited(_checkStatus(reapplyIfNotRunning: true)),
               )
             : null,
+      ),
+      if (props.enabled &&
+          status != null &&
+          status.kind != TailscaleStatusKind.connected)
+        ListItem(
+          title: Text(l10n.tailscaleLoginLink),
+          subtitle: Text(
+            status.authUrl.isEmpty
+                ? l10n.tailscaleLoginLinkDesc
+                : status.authUrl,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.refresh, size: 20),
+                tooltip: l10n.tailscaleLoginLinkGet,
+                onPressed: _checking
+                    ? null
+                    : () => unawaited(_checkStatus(reapplyIfNotRunning: true)),
+              ),
+              IconButton(
+                icon: const Icon(Icons.copy, size: 20),
+                tooltip: l10n.tailscaleLoginLinkCopy,
+                onPressed: status.authUrl.isEmpty
+                    ? null
+                    : () => unawaited(_copyLoginLink()),
+              ),
+              IconButton(
+                icon: const Icon(Icons.open_in_browser, size: 20),
+                tooltip: l10n.tailscaleLoginLinkOpen,
+                onPressed: () => unawaited(_openLoginLink()),
+              ),
+            ],
+          ),
+          onTap: () => unawaited(_openLoginLink()),
+        ),
+      ListItem.options(
+        title: Text(l10n.tailscaleFrontProxy),
+        subtitle: Text(l10n.tailscaleFrontProxyDesc),
+        delegate: OptionsDelegate<String>(
+          title: l10n.tailscaleFrontProxy,
+          options: frontOptions,
+          value: props.frontProxy.trim(),
+          textBuilder: (value) =>
+              value.isEmpty ? l10n.tailscaleFrontProxyDirect : value,
+          onChanged: (value) {
+            if (value == null) return;
+            unawaited(_commit(_props.copyWith(frontProxy: value)));
+          },
+        ),
       ),
       ListItem.options(
         title: Text(l10n.tailscaleExitNode),
@@ -293,6 +397,42 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
           value: props.acceptRoutes,
           onChanged: (value) =>
               unawaited(_commit(_props.copyWith(acceptRoutes: value))),
+        ),
+      ),
+      ListItem.switchItem(
+        title: Text(l10n.tailscaleEphemeral),
+        subtitle: Text(l10n.tailscaleEphemeralDesc),
+        delegate: SwitchDelegate(
+          value: props.ephemeral,
+          onChanged: (value) =>
+              unawaited(_commit(_props.copyWith(ephemeral: value))),
+        ),
+      ),
+      ListItem.switchItem(
+        title: Text(l10n.tailscaleExitNodeAllowLan),
+        subtitle: Text(l10n.tailscaleExitNodeAllowLanDesc),
+        delegate: SwitchDelegate(
+          value: props.exitNodeAllowLan,
+          onChanged: (value) =>
+              unawaited(_commit(_props.copyWith(exitNodeAllowLan: value))),
+        ),
+      ),
+      ListItem.options(
+        title: Text(l10n.tailscaleControlServer),
+        subtitle: Text(l10n.tailscaleControlUrlDesc),
+        delegate: OptionsDelegate<String>(
+          title: l10n.tailscaleControlServer,
+          options: const ['', 'custom'],
+          value: props.controlUrl.trim().isEmpty ? '' : 'custom',
+          textBuilder: (value) => value.isEmpty
+              ? l10n.tailscaleControlOfficial
+              : l10n.tailscaleControlCustom,
+          onChanged: (value) {
+            if (value == null) return;
+            if (value.isEmpty) {
+              unawaited(_commit(_props.copyWith(controlUrl: '')));
+            }
+          },
         ),
       ),
       // Manual exit node for when the live list is empty (not

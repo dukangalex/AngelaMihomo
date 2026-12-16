@@ -51,6 +51,11 @@ type PatchTailscale struct {
 	StateDir     string `json:"state-dir"`
 	AcceptRoutes *bool  `json:"accept-routes"`
 	ExitNode     string `json:"exit-node"`
+	// FrontProxy is the dialer-proxy Tailscale's own control /
+	// DERP connection rides through; empty or DIRECT = direct.
+	FrontProxy       string `json:"front-proxy"`
+	Ephemeral        bool   `json:"ephemeral"`
+	ExitNodeAllowLAN *bool  `json:"exit-node-allow-lan-access"`
 }
 
 // tailscaleEntryName resolves the injected outbound's name:
@@ -100,19 +105,20 @@ func injectTailscaleProxy(raw *config.RawConfig, ts *PatchTailscale, name string
 	if name == "" {
 		return nil
 	}
-	if strings.TrimSpace(ts.AuthKey) == "" {
-		return fmt.Errorf("tailscale entry is on but no auth key is set; paste an auth key in the Tailscale settings or turn the entry off")
-	}
+	// No auth key is fine: browser login is the primary flow
+	// (the status bridge returns the control plane's login
+	// link); a pasted key is the alternative.
 	proxy := map[string]any{
-		"name":     name,
-		"type":     "tailscale",
-		"auth-key": strings.TrimSpace(ts.AuthKey),
-		"udp":      true,
-		// Persistent device: the state dir keeps the node
-		// identity across restarts, so the auth key is only
-		// needed for the first login. Ephemeral would drop
-		// the device from the tailnet on every stop.
-		"ephemeral": false,
+		"name":      name,
+		"type":      "tailscale",
+		"udp":       true,
+		"ephemeral": ts.Ephemeral,
+	}
+	if key := strings.TrimSpace(ts.AuthKey); key != "" {
+		proxy["auth-key"] = key
+	}
+	if front := strings.TrimSpace(ts.FrontProxy); front != "" && front != "DIRECT" {
+		proxy["dialer-proxy"] = front
 	}
 	if hostname := strings.TrimSpace(ts.Hostname); hostname != "" {
 		proxy["hostname"] = hostname
@@ -133,7 +139,11 @@ func injectTailscaleProxy(raw *config.RawConfig, ts *PatchTailscale, name string
 		// With an exit node chosen, LAN destinations must stay
 		// reachable direct (the router page, printers) instead
 		// of being swallowed by the exit node.
-		proxy["exit-node-allow-lan-access"] = true
+		allowLAN := true
+		if ts.ExitNodeAllowLAN != nil {
+			allowLAN = *ts.ExitNodeAllowLAN
+		}
+		proxy["exit-node-allow-lan-access"] = allowLAN
 	}
 	raw.Proxy = append(raw.Proxy, proxy)
 	return nil

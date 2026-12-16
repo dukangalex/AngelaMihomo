@@ -210,8 +210,13 @@ UpdateParams updateParams(Ref ref) {
   );
   // Built-in Tailscale entry: TUN inclusion follows the entry
   // switch, so toggling it rebuilds the VPN route set.
+  final currentProfileId = ref.watch(currentProfileIdProvider);
   final tailscaleEnabled = ref.watch(
-    appSettingProvider.select((state) => tailscaleEntryActive(state.tailscale)),
+    appSettingProvider.select(
+      (state) => tailscaleEntryActive(
+        tailscalePropsForProfile(state, currentProfileId),
+      ),
+    ),
   );
   return ref.watch(
     patchClashConfigProvider.select(

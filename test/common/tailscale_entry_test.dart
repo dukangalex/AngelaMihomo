@@ -32,8 +32,24 @@ void main() {
       expect(const AppSettingProps().tailscale.enabled, isFalse);
     });
 
-    test('enabled without a key sends nothing to the core', () {
-      expect(tailscalePatchParams(const TailscaleProps(enabled: true)), isNull);
+    test('enabled without a key uses browser login (no auth-key sent)', () {
+      final params = tailscalePatchParams(
+        const TailscaleProps(enabled: true),
+        profileId: 'p1',
+      )!;
+      expect(params.containsKey('auth-key'), isFalse);
+      expect(params['state-dir'], 'tailscale/p1');
+    });
+
+    test('per-profile scope overrides legacy global', () {
+      const setting = AppSettingProps(
+        tailscale: TailscaleProps(enabled: true, hostname: 'legacy'),
+        tailscaleByProfile: {
+          'p1': TailscaleProps(enabled: false, hostname: 'own'),
+        },
+      );
+      expect(tailscalePropsForProfile(setting, 'p1').hostname, 'own');
+      expect(tailscalePropsForProfile(setting, 'p2').hostname, 'legacy');
     });
   });
 
@@ -62,8 +78,14 @@ void main() {
           controlUrl: 'https://control.example.com',
           acceptRoutes: true,
           exitNode: 'exit.example.ts.net',
+          frontProxy: 'MainSelect',
+          ephemeral: true,
+          exitNodeAllowLan: false,
         ),
       )!;
+      expect(params['front-proxy'], 'MainSelect');
+      expect(params['ephemeral'], isTrue);
+      expect(params['exit-node-allow-lan-access'], isFalse);
       expect(params['hostname'], 'my-device');
       expect(params['control-url'], 'https://control.example.com');
       expect(params['accept-routes'], isTrue);

@@ -28,6 +28,7 @@ func handleGetTailscaleStatus() string {
 		MagicDNSSuffix  string   `json:"magic-dns-suffix,omitempty"`
 		ExitNodes       []string `json:"exit-nodes,omitempty"`
 		CurrentExitNode string   `json:"current-exit-node,omitempty"`
+		AuthURL         string   `json:"auth-url,omitempty"`
 		Error           string   `json:"error,omitempty"`
 	}
 	encode := func(p payload) string {
@@ -60,6 +61,7 @@ func handleGetTailscaleStatus() string {
 		MagicDNSSuffix:  status.MagicDNSSuffix,
 		ExitNodes:       status.ExitNodes,
 		CurrentExitNode: status.CurrentExitNode,
+		AuthURL:         status.AuthURL,
 	})
 }
 

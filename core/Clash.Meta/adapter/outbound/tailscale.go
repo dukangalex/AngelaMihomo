@@ -50,6 +50,12 @@ type Tailscale struct {
 	serverStarted bool
 
 	unregisterDNSResolver func()
+
+	// Browser-login surface (FlClash flow): the control plane's
+	// BrowseToURL from the IPN bus, kept until login finishes.
+	// It is a one-time login link for this device; never logged.
+	authMu  sync.Mutex
+	authURL string
 }
 
 type TailscaleOption struct {
@@ -238,6 +244,16 @@ func (t *Tailscale) watchBackendState() {
 			t.setBackendInitialized(err)
 			return
 		}
+		if n.BrowseToURL != nil && *n.BrowseToURL != "" {
+			t.authMu.Lock()
+			t.authURL = *n.BrowseToURL
+			t.authMu.Unlock()
+		}
+		if n.LoginFinished != nil {
+			t.authMu.Lock()
+			t.authURL = ""
+			t.authMu.Unlock()
+		}
 		if n.State == nil {
 			continue
 		}
@@ -245,15 +261,12 @@ func (t *Tailscale) watchBackendState() {
 		if *n.State != ipn.NoState && !backendInitialized {
 			t.setBackendInitialized(nil)
 			backendInitialized = true
-			if !exitNodeNeedsStatus {
-				return
-			}
 		}
 		if exitNodeNeedsStatus && *n.State == ipn.Running {
 			if err := t.applyExitNodePrefs(t.ctx); err != nil {
 				log.Warnln("[Tailscale](%s) set exit node failed: %v", t.Name(), err)
 			}
-			return
+			exitNodeNeedsStatus = false
 		}
 	}
 }
@@ -473,6 +486,7 @@ type TailscaleStatus struct {
 	MagicDNSSuffix  string
 	ExitNodes       []string
 	CurrentExitNode string
+	AuthURL         string
 }
 
 // Status starts the backend if needed (first login happens
@@ -491,7 +505,40 @@ func (t *Tailscale) Status(ctx context.Context) (*TailscaleStatus, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Browser login is the primary flow: when the backend needs
+	// login and no auth key signed it in, ask the control plane
+	// for an interactive login link. It arrives asynchronously
+	// as BrowseToURL on the IPN bus (captured by the watcher);
+	// the next status read returns it. Re-asking is how the UI
+	// re-gets a fresh link.
+	if status.BackendState == "NeedsLogin" && t.option.AuthKey == "" {
+		_ = lc.StartLoginInteractive(ctx)
+		// Give the bus a brief moment to deliver the link so a
+		// single status read usually carries it.
+		for i := 0; i < 20; i++ {
+			t.authMu.Lock()
+			got := t.authURL != ""
+			t.authMu.Unlock()
+			if got {
+				break
+			}
+			select {
+			case <-ctx.Done():
+				i = 20
+			case <-time.After(100 * time.Millisecond):
+			}
+		}
+		if refreshed, err := lc.Status(ctx); err == nil {
+			status = refreshed
+		}
+	}
 	out := &TailscaleStatus{State: status.BackendState}
+	t.authMu.Lock()
+	out.AuthURL = t.authURL
+	t.authMu.Unlock()
+	if status.BackendState == "Running" {
+		out.AuthURL = ""
+	}
 	for _, ip := range status.TailscaleIPs {
 		out.SelfIPs = append(out.SelfIPs, ip.String())
 	}

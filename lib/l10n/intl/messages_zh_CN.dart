@@ -2730,23 +2730,47 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleAuthKeyHint": MessageLookupByLibrary.simpleMessage(
       "粘贴 auth key（tskey-auth-...）",
     ),
+    "tailscaleControlCustom": MessageLookupByLibrary.simpleMessage(
+      "自定义（在下面填地址）",
+    ),
+    "tailscaleControlOfficial": MessageLookupByLibrary.simpleMessage(
+      "官方（Tailscale）",
+    ),
+    "tailscaleControlServer": MessageLookupByLibrary.simpleMessage("控制服务器"),
     "tailscaleControlUrl": MessageLookupByLibrary.simpleMessage("控制服务器地址"),
     "tailscaleControlUrlDesc": MessageLookupByLibrary.simpleMessage(
       "留空 = Tailscale 官方。仅自建控制服务器（如 Headscale）才填",
     ),
     "tailscaleDesc": MessageLookupByLibrary.simpleMessage(
-      "在应用内加入你的 tailnet：粘贴 auth key，打开开关即可",
+      "在应用内加入你的 tailnet：打开开关，在浏览器登录即可",
     ),
     "tailscaleEnable": MessageLookupByLibrary.simpleMessage("连接 Tailscale"),
     "tailscaleEnableDesc": MessageLookupByLibrary.simpleMessage(
       "tailnet 设备与 *.ts.net 名称可达；其余流量保持现有分流不变",
     ),
+    "tailscaleEphemeral": MessageLookupByLibrary.simpleMessage("临时设备"),
+    "tailscaleEphemeralDesc": MessageLookupByLibrary.simpleMessage(
+      "设备离线后自动从 tailnet 移除",
+    ),
     "tailscaleExitNode": MessageLookupByLibrary.simpleMessage("出口节点"),
+    "tailscaleExitNodeAllowLan": MessageLookupByLibrary.simpleMessage(
+      "出口节点：允许局域网访问",
+    ),
+    "tailscaleExitNodeAllowLanDesc": MessageLookupByLibrary.simpleMessage(
+      "使用出口节点时仍可访问本地网络",
+    ),
     "tailscaleExitNodeDesc": MessageLookupByLibrary.simpleMessage(
       "可选。让上网流量经你 tailnet 里的一台设备出去，而不是走代理",
     ),
     "tailscaleExitNodeNone": MessageLookupByLibrary.simpleMessage(
       "无（仅访问 tailnet）",
+    ),
+    "tailscaleFrontProxy": MessageLookupByLibrary.simpleMessage("前置代理"),
+    "tailscaleFrontProxyDesc": MessageLookupByLibrary.simpleMessage(
+      "Tailscale 自身连接经此代理或分组出去",
+    ),
+    "tailscaleFrontProxyDirect": MessageLookupByLibrary.simpleMessage(
+      "直连（无前置代理）",
     ),
     "tailscaleGuideCreateKeyBody": MessageLookupByLibrary.simpleMessage(
       "1. 在任意设备打开 Tailscale 管理后台（login.tailscale.com）并登录。\n2. 进入 Settings -> Keys（或直接打开 login.tailscale.com/admin/settings/keys）。\n3. 点 Generate auth key。\n4. 推荐设置：Reusable（可复用）开——重装或第二台设备不用再建新密钥；Ephemeral（临时设备）关——这台设备离线时也留在设备列表里，和普通设备一样；过期时间按你放心程度选（通常最长 90 天；密钥只在首次登录时用，之后本机保持登录状态）。如果你的 tailnet 用了 tags 或设备批准，按 ACL 要求加上对应 tag，或等设备出现后手动批准。\n5. 点生成，复制密钥。它以 tskey-auth- 开头，只显示一次。",
@@ -2791,6 +2815,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleInvalidHostname": MessageLookupByLibrary.simpleMessage(
       "设备名只能用字母、数字和连字符，且不能以连字符开头或结尾。",
     ),
+    "tailscaleLoginLink": MessageLookupByLibrary.simpleMessage("浏览器登录链接"),
+    "tailscaleLoginLinkCopied": MessageLookupByLibrary.simpleMessage("登录链接已复制"),
+    "tailscaleLoginLinkCopy": MessageLookupByLibrary.simpleMessage("复制登录链接"),
+    "tailscaleLoginLinkDesc": MessageLookupByLibrary.simpleMessage(
+      "点刷新获取登录链接，再打开登录",
+    ),
+    "tailscaleLoginLinkGet": MessageLookupByLibrary.simpleMessage(
+      "获取 / 重新获取登录链接",
+    ),
+    "tailscaleLoginLinkOpen": MessageLookupByLibrary.simpleMessage("在浏览器打开并登录"),
     "tailscaleMagicDnsSuffix": m111,
     "tailscaleSelfIp": m112,
     "tailscaleStatus": MessageLookupByLibrary.simpleMessage("状态"),
@@ -2801,7 +2835,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "等待批准：需要在 Tailscale 管理后台批准这台设备。",
     ),
     "tailscaleStatusNeedsLogin": MessageLookupByLibrary.simpleMessage(
-      "未连接：auth key 被拒绝（无效、过期或已撤销）。请新建一个密钥粘贴到这里。",
+      "需要登录：打开下面的登录链接完成登录，登录后本页自动连上。",
     ),
     "tailscaleStatusNotRunning": MessageLookupByLibrary.simpleMessage(
       "尚未运行：先启动代理，再查一次。",

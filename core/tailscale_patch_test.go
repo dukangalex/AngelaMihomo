@@ -101,17 +101,31 @@ rules:
 	}
 }
 
-func TestTailscaleEntryEnabledWithoutKeyFailsPlainly(t *testing.T) {
+func TestTailscaleEntryEnabledWithoutKeyBrowserLogin(t *testing.T) {
 	raw := parsePatchProfile(t, intranetProfileHead+`
 rules:
   - MATCH,MainSelect
 `)
-	_, err := applyPatch(raw, patchParams(t, `{"tailscale": {"enabled": true, "name": "Tailscale"}}`))
-	if err == nil {
-		t.Fatal("enabled without auth key must fail, not fall back to DIRECT")
+	if _, err := applyPatch(raw, patchParams(t, `{"tailscale": {"enabled": true, "name": "Tailscale", "front-proxy": "MainSelect", "ephemeral": true}}`)); err != nil {
+		t.Fatalf("browser-login form must inject: %v", err)
 	}
-	if !strings.Contains(err.Error(), "auth key") {
-		t.Errorf("error should name the missing auth key in plain language: %v", err)
+	var injected map[string]any
+	for _, proxy := range raw.Proxy {
+		if proxy["name"] == "Tailscale" {
+			injected = proxy
+		}
+	}
+	if injected == nil {
+		t.Fatal("tailscale outbound not injected")
+	}
+	if _, ok := injected["auth-key"]; ok {
+		t.Error("no auth-key may be injected in browser-login form")
+	}
+	if injected["dialer-proxy"] != "MainSelect" {
+		t.Errorf("front proxy = %v, want MainSelect", injected["dialer-proxy"])
+	}
+	if injected["ephemeral"] != true {
+		t.Errorf("ephemeral = %v, want true", injected["ephemeral"])
 	}
 }
 

@@ -40,7 +40,28 @@ bool get tailscaleEntrySupported => !AppIdentity.isLite;
 
 /// The effective on/off the runtime must honour.
 bool tailscaleEntryActive(TailscaleProps props) =>
-    tailscaleEntrySupported && props.enabled && props.authKey.trim().isNotEmpty;
+    tailscaleEntrySupported && props.enabled;
+
+/// Per-profile scope: the profile's own entry when present,
+/// otherwise the legacy global setting (pre-per-profile
+/// installs keep working on their current profile).
+TailscaleProps tailscalePropsForProfile(
+  AppSettingProps setting,
+  String? profileId,
+) {
+  if (profileId != null) {
+    final own = setting.tailscaleByProfile[profileId];
+    if (own != null) return own;
+  }
+  return setting.tailscale;
+}
+
+/// State dir per profile so switching profiles never mixes
+/// node identities / login state.
+String tailscaleStateDirForProfile(String? profileId) {
+  final id = (profileId ?? '').replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+  return id.isEmpty ? tailscaleStateDir : '$tailscaleStateDir/$id';
+}
 
 /// Automatic device name when the user leaves it blank: stable
 /// per platform so the device list in the admin console stays
@@ -97,18 +118,27 @@ bool tailscaleControlUrlValid(String value) {
 /// The patch-params payload for the core, or null when the
 /// entry is off / unsupported / keyless — null keeps the
 /// standing external-Tailscale behaviour byte-identical.
-Map<String, dynamic>? tailscalePatchParams(TailscaleProps props) {
+Map<String, dynamic>? tailscalePatchParams(
+  TailscaleProps props, {
+  String? profileId,
+}) {
   if (!tailscaleEntryActive(props)) return null;
   return {
     'enabled': true,
     'name': tailscaleProxyName,
-    'auth-key': props.authKey.trim(),
+    // Browser login is primary; key only when pasted.
+    if (props.authKey.trim().isNotEmpty) 'auth-key': props.authKey.trim(),
     'hostname': tailscaleEffectiveHostname(props),
     if (props.controlUrl.trim().isNotEmpty)
       'control-url': props.controlUrl.trim(),
-    'state-dir': tailscaleStateDir,
+    'state-dir': tailscaleStateDirForProfile(profileId),
     'accept-routes': props.acceptRoutes,
     if (props.exitNode.trim().isNotEmpty) 'exit-node': props.exitNode.trim(),
+    if (props.frontProxy.trim().isNotEmpty &&
+        props.frontProxy.trim() != 'DIRECT')
+      'front-proxy': props.frontProxy.trim(),
+    'ephemeral': props.ephemeral,
+    'exit-node-allow-lan-access': props.exitNodeAllowLan,
   };
 }
 
@@ -157,12 +187,17 @@ class TailscaleStatus {
   /// The exit node currently in use, empty when none.
   final String currentExitNode;
 
+  /// Browser-login link from the control plane, when the
+  /// backend needs login. One-time link for this device.
+  final String authUrl;
+
   const TailscaleStatus({
     required this.kind,
     this.selfIps = const [],
     this.magicDnsSuffix = '',
     this.exitNodes = const [],
     this.currentExitNode = '',
+    this.authUrl = '',
   });
 
   /// Parse the core bridge payload (core/tailscale_status.go).
@@ -192,6 +227,7 @@ class TailscaleStatus {
       magicDnsSuffix: json['magic-dns-suffix'] as String? ?? '',
       exitNodes: strings(json['exit-nodes']),
       currentExitNode: json['current-exit-node'] as String? ?? '',
+      authUrl: json['auth-url'] as String? ?? '',
     );
   }
 }

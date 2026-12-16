@@ -3958,6 +3958,15 @@ class AppController {
         tailscale.remove('authKey');
         tailscale['enabled'] = false;
       }
+      if (appSetting['tailscaleByProfile']
+          case final Map<String, dynamic> byProfile) {
+        for (final entry in byProfile.values) {
+          if (entry is Map<String, dynamic>) {
+            entry.remove('authKey');
+            entry['enabled'] = false;
+          }
+        }
+      }
     }
 
     // Get valid profile IDs
@@ -4766,6 +4775,7 @@ class AppController {
         // wipe this device's key nor import another device's
         // entry state. Keep the local setting whole.
         tailscale: currentAppSetting.tailscale,
+        tailscaleByProfile: currentAppSetting.tailscaleByProfile,
         recoveryStrategy: currentAppSetting.recoveryStrategy,
         mobileDashboardWidgets: backupAppSetting.mobileDashboardWidgets,
         desktopDashboardWidgets: backupAppSetting.desktopDashboardWidgets,

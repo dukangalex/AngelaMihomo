@@ -14,6 +14,9 @@ _TailscaleProps _$TailscalePropsFromJson(Map<String, dynamic> json) =>
       controlUrl: json['controlUrl'] as String? ?? '',
       acceptRoutes: json['acceptRoutes'] as bool? ?? false,
       exitNode: json['exitNode'] as String? ?? '',
+      frontProxy: json['frontProxy'] as String? ?? '',
+      ephemeral: json['ephemeral'] as bool? ?? false,
+      exitNodeAllowLan: json['exitNodeAllowLan'] as bool? ?? true,
     );
 
 Map<String, dynamic> _$TailscalePropsToJson(_TailscaleProps instance) =>
@@ -24,6 +27,9 @@ Map<String, dynamic> _$TailscalePropsToJson(_TailscaleProps instance) =>
       'controlUrl': instance.controlUrl,
       'acceptRoutes': instance.acceptRoutes,
       'exitNode': instance.exitNode,
+      'frontProxy': instance.frontProxy,
+      'ephemeral': instance.ephemeral,
+      'exitNodeAllowLan': instance.exitNodeAllowLan,
     };
 
 _AppSettingProps _$AppSettingPropsFromJson(
@@ -153,6 +159,12 @@ _AppSettingProps _$AppSettingPropsFromJson(
   tailscale: json['tailscale'] == null
       ? const TailscaleProps()
       : TailscaleProps.fromJson(json['tailscale'] as Map<String, dynamic>),
+  tailscaleByProfile:
+      (json['tailscaleByProfile'] as Map<String, dynamic>?)?.map(
+        (k, e) =>
+            MapEntry(k, TailscaleProps.fromJson(e as Map<String, dynamic>)),
+      ) ??
+      const {},
 );
 
 Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
@@ -227,6 +239,7 @@ Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
       'homeLabelColorId': instance.homeLabelColorId,
       'homeBackgroundName': instance.homeBackgroundName,
       'tailscale': instance.tailscale,
+      'tailscaleByProfile': instance.tailscaleByProfile,
     };
 
 const _$StartSwitchStyleEnumMap = {

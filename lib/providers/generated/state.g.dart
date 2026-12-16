@@ -269,7 +269,7 @@ final class UpdateParamsProvider
   }
 }
 
-String _$updateParamsHash() => r'b8f29f135c32ce73f1541d8c6b8e94b2c254d666';
+String _$updateParamsHash() => r'44fa3a5887774d11e92ae185a523f165a2d39bf5';
 
 @ProviderFor(proxyState)
 final proxyStateProvider = ProxyStateProvider._();
@@ -2812,4 +2812,4 @@ final class HomeWidgetSnapshotProvider
 }
 
 String _$homeWidgetSnapshotHash() =>
-    r'd88d6f0a3f36366a4c63fd52acdb09331ccf1aa8';
+    r'e61e00af3a363601a40b27b16d1ef177f0ce3927';

@@ -337,6 +337,12 @@ abstract class TailscaleProps with _$TailscaleProps {
     /// peer name or tailnet IP chosen from the live list, or
     /// typed manually in the advanced section.
     @Default('') String exitNode,
+
+    /// Front proxy for Tailscale's own control/DERP connection
+    /// (dialer-proxy). Empty or DIRECT = direct (default).
+    @Default('') String frontProxy,
+    @Default(false) bool ephemeral,
+    @Default(true) bool exitNodeAllowLan,
   }) = _TailscaleProps;
 
   factory TailscaleProps.fromJson(Map<String, Object?> json) =>
@@ -462,6 +468,14 @@ abstract class AppSettingProps with _$AppSettingProps {
     // and never leaves the device.
     String? homeBackgroundName,
     @Default(TailscaleProps()) TailscaleProps tailscale,
+
+    /// Per-profile Tailscale settings (FlClash scope): keyed by
+    /// profile id. A profile with no entry falls back to the
+    /// legacy global [tailscale] only until it is first edited,
+    /// then its own entry governs. Auth keys inside are
+    /// encrypted at rest and stripped from backups like the
+    /// legacy one.
+    @Default({}) Map<String, TailscaleProps> tailscaleByProfile,
   }) = _AppSettingProps;
 
   factory AppSettingProps.fromJson(Map<String, Object?> json) =>

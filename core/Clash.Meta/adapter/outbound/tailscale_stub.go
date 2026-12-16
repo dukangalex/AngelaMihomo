@@ -38,6 +38,7 @@ type TailscaleStatus struct {
 	MagicDNSSuffix  string
 	ExitNodes       []string
 	CurrentExitNode string
+	AuthURL         string
 }
 
 func (t *Tailscale) Status(ctx context.Context) (*TailscaleStatus, error) {
