@@ -71,8 +71,7 @@ func findTailscaleOutbound() *outbound.Tailscale {
 		if proxy.Type() != C.Tailscale {
 			return nil
 		}
-		adapter, _ := proxy.Adapter().(*outbound.Tailscale)
-		return adapter
+		return outbound.AsTailscale(proxy.Adapter())
 	}
 	for _, proxy := range tunnel.Proxies() {
 		if ts := find(proxy); ts != nil {

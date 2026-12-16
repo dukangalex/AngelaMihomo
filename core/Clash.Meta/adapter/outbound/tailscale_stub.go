@@ -43,3 +43,18 @@ type TailscaleStatus struct {
 func (t *Tailscale) Status(ctx context.Context) (*TailscaleStatus, error) {
 	return nil, fmt.Errorf("tailscale support is disabled in this build")
 }
+
+// AsTailscale mirrors the full build's unwrap helper.
+func AsTailscale(adapter any) *Tailscale {
+	for adapter != nil {
+		if ts, ok := adapter.(*Tailscale); ok {
+			return ts
+		}
+		wrapper, ok := adapter.(*autoCloseProxyAdapter)
+		if !ok {
+			return nil
+		}
+		adapter = wrapper.ProxyAdapter
+	}
+	return nil
+}

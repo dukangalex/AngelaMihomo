@@ -543,3 +543,22 @@ func (t *Tailscale) Close() error {
 	}
 	return nil
 }
+
+// AsTailscale unwraps adapter wrappers (the auto-close wrapper
+// every parsed proxy carries) to the tailscale outbound, or
+// returns nil. A plain type assertion on Adapter() never
+// matches in the running core, which made the app's status
+// line report not-running while the outbound was present.
+func AsTailscale(adapter any) *Tailscale {
+	for adapter != nil {
+		if ts, ok := adapter.(*Tailscale); ok {
+			return ts
+		}
+		wrapper, ok := adapter.(*autoCloseProxyAdapter)
+		if !ok {
+			return nil
+		}
+		adapter = wrapper.ProxyAdapter
+	}
+	return nil
+}
