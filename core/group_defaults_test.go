@@ -21,3 +21,11 @@ func TestAlignGroupDefaults(t *testing.T) {
 		t.Fatalf("defaults = %q %q %q", first(0), first(2), first(4))
 	}
 }
+
+func TestDropRulesWithUnknownTarget(t *testing.T) {
+	raw := &config.RawConfig{ProxyGroup: []map[string]any{{"name": "默认代理", "type": "select"}}}
+	got := dropRulesWithUnknownTarget(raw, []string{"DOMAIN,a.com,默认代理", "DOMAIN,b.com,不存在组", "MATCH,默认代理"})
+	if len(got) != 2 {
+		t.Fatalf("got %v", got)
+	}
+}

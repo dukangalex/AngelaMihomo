@@ -337,6 +337,7 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 
 	rules := raw.Rule
 	if params.OverrideRules != nil {
+		params.OverrideRules.Rules = dropRulesWithUnknownTarget(raw, params.OverrideRules.Rules)
 		if params.OverrideRules.Override {
 			rules = append([]string{}, params.OverrideRules.Rules...)
 		} else {
@@ -3293,6 +3294,32 @@ func alignGroupDefaults(raw *config.RawConfig, policy *PatchChainPolicy) {
 			}
 		}
 	}
+}
+
+// dropRulesWithUnknownTarget tolerates override rules pointing at a
+// group that no longer exists: drop that rule instead of failing
+// the whole profile load (Bettbox config-tolerance).
+func dropRulesWithUnknownTarget(raw *config.RawConfig, rules []string) []string {
+	known := map[string]bool{"DIRECT": true, "REJECT": true, "REJECT-DROP": true, "COMPATIBLE": true, "PASS": true, "GLOBAL": true}
+	for _, g := range raw.ProxyGroup {
+		if n, _ := g["name"].(string); n != "" {
+			known[n] = true
+		}
+	}
+	for _, px := range raw.Proxy {
+		if n, _ := px["name"].(string); n != "" {
+			known[n] = true
+		}
+	}
+	out := rules[:0]
+	for _, r := range rules {
+		parsed := parseRule(r)
+		if parsed.hasTarget && !known[parsed.target] {
+			continue
+		}
+		out = append(out, r)
+	}
+	return out
 }
 
 func anyStrings(value any) []any {
