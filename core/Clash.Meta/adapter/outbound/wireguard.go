@@ -815,41 +815,52 @@ func (w *WireGuard) Close() error {
 }
 
 // Chained single-family WireGuard exit routing (e.g. a pure-IPv6
-// exit such as Route64 behind an entry proxy):
+// exit such as Route64 behind an entry proxy).
 //
-//   - destination only in the other family: dial via the entry
-//     proxy — the tunnel has no route for it and would blackhole.
-//   - destination in the tunnel family (or dual-stack domain):
-//     try the chain exit first, but cap the attempt. AAAA-first
-//     Happy Eyeballs previously pinned dual-stack sites to the
-//     IPv6 exit even when that path was slow or broken (MTU /
-//     fragmentation / geo), so some sites loaded and others hung
-//     until the browser gave up. On exit dial error or timeout,
-//     fall back to the entry proxy for the same destination.
-//   - UDP (QUIC) to a dual-stack domain goes via the entry proxy
-//     directly: ListenPacket cannot observe handshake failure, so
-//     a blackholed QUIC path over the tunnel is invisible here and
-//     browsers stall before retrying TCP. IPv6-only UDP keeps the
-//     chain exit.
+// True-chain rule (user ruling 2026-12-15): once a chain exit is
+// selected, every destination must leave through the exit. No
+// protocol family may bypass the exit via the entry proxy or a
+// direct dial — that is split routing wearing a chain's name.
 //
-// Fallback always goes through the entry proxy, never direct, so
-// the selected-proxy invariant holds. Domain classification uses a
-// short lookup timeout; unresolvable names fall back so the entry
-// proxy resolves remotely (direct DNS DoH timeouts in user logs
-// made an unbounded lookup stall every connection).
+//   - Pure-IPv6 exit, IPv6 destination: native through the tunnel.
+//   - Pure-IPv6 exit, IPv4 destination: wrapped into the NAT64
+//     well-known prefix 64:ff9b::/96 (RFC 6052) and dialed through
+//     the tunnel, so translation happens on the exit side. If the
+//     exit network offers no NAT64 gateway the dial simply fails;
+//     it never falls back to the entry.
+//   - Dual-stack domain behind a pure-IPv6 exit: native AAAA first
+//     with a short cap (a slow/broken IPv6 path previously pinned
+//     some sites until the browser gave up), then the NAT64-wrapped
+//     A record. Both attempts stay inside the chain.
+//   - Pure-IPv4 exit, IPv6 destination: no reverse translation
+//     exists, so the dial fails explicitly instead of leaking via
+//     the entry. Dual-stack domains use their A record.
+//
+// Domain classification uses a short lookup timeout; if the lookup
+// itself fails, the original in-tunnel resolver path is used, which
+// still leaves through the exit only.
 const (
 	wgExitDialTimeout = 4 * time.Second
 	wgClassifyTimeout = 1500 * time.Millisecond
 )
 
-type wgRoute int
+// nat64Wrap embeds an IPv4 address in 64:ff9b::/96.
+func nat64Wrap(ip netip.Addr) netip.Addr {
+	v4 := ip.Unmap().As4()
+	var b [16]byte
+	b[1] = 0x64
+	b[2] = 0xff
+	b[3] = 0x9b
+	copy(b[12:], v4[:])
+	return netip.AddrFrom16(b)
+}
 
-const (
-	wgRouteExit          wgRoute = iota // exit only, no fallback (unchained/dual-stack tunnel)
-	wgRouteEntry                        // entry only (other-family destination)
-	wgRouteExitThenEntry                // exit first with cap, entry on failure
-	wgRouteDualUDPEntry                 // dual-stack domain UDP: entry (QUIC blackhole guard)
-)
+func isNAT64Wrapped(ip netip.Addr) bool {
+	b := ip.As16()
+	return b[0] == 0 && b[1] == 0x64 && b[2] == 0xff && b[3] == 0x9b &&
+		b[4] == 0 && b[5] == 0 && b[6] == 0 && b[7] == 0 &&
+		b[8] == 0 && b[9] == 0 && b[10] == 0 && b[11] == 0
+}
 
 func (w *WireGuard) singleFamily() (has4, has6, single bool) {
 	for _, prefix := range w.localPrefixes {
@@ -862,86 +873,120 @@ func (w *WireGuard) singleFamily() (has4, has6, single bool) {
 	return has4, has6, has4 != has6
 }
 
-func (w *WireGuard) classify(ctx context.Context, metadata *C.Metadata, udp bool) wgRoute {
+// chainedSingleFamily reports whether this exit is chained behind an
+// entry proxy and its tunnel carries exactly one address family.
+func (w *WireGuard) chainedSingleFamily() (has4, has6, ok bool) {
 	if w.option.DialerProxy == "" {
-		return wgRouteExit
+		return false, false, false
 	}
 	has4, has6, single := w.singleFamily()
-	if !single {
-		return wgRouteExit
-	}
-	carries := func(ip netip.Addr) bool {
-		if ip.Unmap().Is4() {
-			return has4
-		}
-		return has6
-	}
-	if metadata.Host == "" {
-		if metadata.DstIP.IsValid() && !carries(metadata.DstIP) {
-			return wgRouteEntry
-		}
-		return wgRouteExitThenEntry
-	}
+	return has4, has6, single
+}
+
+func (w *WireGuard) lookupHost(ctx context.Context, host string) ([]netip.Addr, error) {
 	r := resolver.DefaultResolver
 	if w.resolver != nil {
 		r = w.resolver
 	}
 	lookupCtx, cancel := context.WithTimeout(ctx, wgClassifyTimeout)
 	defer cancel()
-	ips, err := r.LookupIP(lookupCtx, metadata.Host)
-	if err != nil || len(ips) == 0 {
-		return wgRouteEntry
+	return r.LookupIP(lookupCtx, host)
+}
+
+// planTargets returns the ordered in-tunnel dial targets for a
+// chained single-family exit. handled=false means the original
+// dial path applies (unchained, dual-stack tunnel, or the domain
+// lookup failed and the in-tunnel resolver should take over).
+func (w *WireGuard) planTargets(ctx context.Context, metadata *C.Metadata) (targets []netip.Addr, handled bool, err error) {
+	has4, has6, ok := w.chainedSingleFamily()
+	if !ok {
+		return nil, false, nil
 	}
-	var inFamily, otherFamily bool
-	for _, ip := range ips {
-		if carries(ip) {
-			inFamily = true
-		} else {
-			otherFamily = true
+	_ = has4
+	if metadata.Host == "" {
+		if !metadata.DstIP.IsValid() {
+			return nil, false, nil
+		}
+		dst := metadata.DstIP.Unmap()
+		switch {
+		case has6 && dst.Is4():
+			return []netip.Addr{nat64Wrap(dst)}, true, nil
+		case has6:
+			return []netip.Addr{dst}, true, nil
+		case dst.Is4():
+			return []netip.Addr{dst}, true, nil
+		default:
+			return nil, true, E.New("pure IPv4 chain exit cannot carry an IPv6 destination")
 		}
 	}
-	switch {
-	case !inFamily:
-		return wgRouteEntry
-	case udp && otherFamily:
-		return wgRouteDualUDPEntry
-	default:
-		return wgRouteExitThenEntry
+	ips, lookupErr := w.lookupHost(ctx, metadata.Host)
+	if lookupErr != nil || len(ips) == 0 {
+		return nil, false, nil
 	}
-}
-
-// entryFallback kept for tests/callers: true when the entry proxy
-// must dial immediately.
-func (w *WireGuard) entryFallback(ctx context.Context, metadata *C.Metadata) bool {
-	return w.classify(ctx, metadata, false) == wgRouteEntry
-}
-
-func (w *WireGuard) dialEntry(ctx context.Context, metadata *C.Metadata) (C.Conn, error) {
-	conn, err := w.dialer.DialContext(ctx, "tcp", metadata.RemoteAddress())
-	if err != nil {
-		return nil, err
+	var first4, first6 netip.Addr
+	for _, ip := range ips {
+		ip = ip.Unmap()
+		if ip.Is4() {
+			if !first4.IsValid() {
+				first4 = ip
+			}
+		} else if !first6.IsValid() {
+			first6 = ip
+		}
 	}
-	return NewConn(conn, w), nil
+	if has6 {
+		if first6.IsValid() {
+			targets = append(targets, first6)
+		}
+		if first4.IsValid() {
+			targets = append(targets, nat64Wrap(first4))
+		}
+		return targets, true, nil
+	}
+	if first4.IsValid() {
+		return []netip.Addr{first4}, true, nil
+	}
+	return nil, true, E.New("pure IPv4 chain exit cannot carry an IPv6-only destination")
 }
 
 func (w *WireGuard) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.Conn, err error) {
-	route := w.classify(ctx, metadata, false)
-	if route == wgRouteEntry {
-		return w.dialEntry(ctx, metadata)
+	targets, handled, planErr := w.planTargets(ctx, metadata)
+	if planErr != nil {
+		return nil, planErr
 	}
-	dialCtx := ctx
-	var cancel context.CancelFunc
-	if route == wgRouteExitThenEntry {
-		dialCtx, cancel = context.WithTimeout(ctx, wgExitDialTimeout)
-		defer cancel()
-	}
-	var conn net.Conn
-	if err = w.init(dialCtx); err != nil {
-		if route == wgRouteExitThenEntry && ctx.Err() == nil {
-			return w.dialEntry(ctx, metadata)
-		}
+	if err = w.init(ctx); err != nil {
 		return nil, err
 	}
+	if handled {
+		var lastErr error
+		for i, target := range targets {
+			dialCtx := ctx
+			var cancel context.CancelFunc
+			if i < len(targets)-1 {
+				dialCtx, cancel = context.WithTimeout(ctx, wgExitDialTimeout)
+			}
+			conn, dialErr := w.tunDevice.DialTCP(dialCtx, "tcp", netip.AddrPort{},
+				netip.AddrPortFrom(target, metadata.DstPort))
+			if cancel != nil {
+				cancel()
+			}
+			if dialErr == nil && conn != nil {
+				return NewConn(conn, w), nil
+			}
+			if dialErr == nil {
+				dialErr = E.New("conn is nil")
+			}
+			if isNAT64Wrapped(target) {
+				dialErr = fmt.Errorf("NAT64 (64:ff9b::/96) via chain exit failed, exit network may offer no NAT64 gateway: %w", dialErr)
+			}
+			lastErr = dialErr
+			if ctx.Err() != nil {
+				break
+			}
+		}
+		return nil, lastErr
+	}
+	var conn net.Conn
 	if !metadata.Resolved() || w.resolver != nil {
 		r := resolver.DefaultResolver
 		if w.resolver != nil {
@@ -950,14 +995,11 @@ func (w *WireGuard) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.
 		options := w.DialOptions()
 		options = append(options, dialer.WithResolver(r))
 		options = append(options, dialer.WithNetDialer(ipStackNetDialer{stack: w.tunDevice}))
-		conn, err = dialer.NewDialer(options...).DialContext(dialCtx, "tcp", metadata.RemoteAddress())
+		conn, err = dialer.NewDialer(options...).DialContext(ctx, "tcp", metadata.RemoteAddress())
 	} else {
-		conn, err = w.tunDevice.DialTCP(dialCtx, "tcp", netip.AddrPort{}, metadata.AddrPort())
+		conn, err = w.tunDevice.DialTCP(ctx, "tcp", netip.AddrPort{}, metadata.AddrPort())
 	}
 	if err != nil {
-		if route == wgRouteExitThenEntry && ctx.Err() == nil {
-			return w.dialEntry(ctx, metadata)
-		}
 		return nil, err
 	}
 	if conn == nil {
@@ -967,30 +1009,66 @@ func (w *WireGuard) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.
 }
 
 func (w *WireGuard) ListenPacketContext(ctx context.Context, metadata *C.Metadata) (_ C.PacketConn, err error) {
-	route := w.classify(ctx, metadata, true)
-	if route == wgRouteEntry || route == wgRouteDualUDPEntry {
-		pc, err := w.dialer.ListenPacket(ctx, "udp", metadata.RemoteAddress(), metadata.AddrPort())
-		if err != nil {
-			return nil, err
-		}
-		return NewPacketConn(pc, w), nil
-	}
-	var pc net.PacketConn
-	if err = w.init(ctx); err != nil {
-		if route == wgRouteExitThenEntry && ctx.Err() == nil {
-			pc, ferr := w.dialer.ListenPacket(ctx, "udp", metadata.RemoteAddress(), metadata.AddrPort())
-			if ferr != nil {
-				return nil, ferr
+	if _, has6, ok := w.chainedSingleFamily(); ok {
+		// Pin the packet destination inside the tunnel family:
+		// pure-IPv6 exit wraps IPv4 destinations for NAT64, pure-IPv4
+		// exit refuses IPv6 destinations. Mutating DstIP is safe —
+		// the tunnel layer maps replies from the dial address back
+		// to the original destination.
+		if metadata.Host != "" {
+			if ips, lookupErr := w.lookupHost(ctx, metadata.Host); lookupErr == nil && len(ips) > 0 {
+				var first4, first6 netip.Addr
+				for _, ip := range ips {
+					ip = ip.Unmap()
+					if ip.Is4() {
+						if !first4.IsValid() {
+							first4 = ip
+						}
+					} else if !first6.IsValid() {
+						first6 = ip
+					}
+				}
+				switch {
+				case has6 && first6.IsValid():
+					metadata.DstIP = first6
+				case has6 && first4.IsValid():
+					metadata.DstIP = nat64Wrap(first4)
+				case !has6 && first4.IsValid():
+					metadata.DstIP = first4
+				case !has6:
+					return nil, E.New("pure IPv4 chain exit cannot carry an IPv6-only destination")
+				}
 			}
-			return NewPacketConn(pc, w), nil
 		}
+		if metadata.DstIP.IsValid() {
+			dst := metadata.DstIP.Unmap()
+			switch {
+			case has6 && dst.Is4() && metadata.Host == "":
+				metadata.DstIP = nat64Wrap(dst)
+			case !has6 && !dst.Is4() && metadata.Host == "":
+				return nil, E.New("pure IPv4 chain exit cannot carry an IPv6 destination")
+			}
+		}
+	}
+	if err = w.init(ctx); err != nil {
 		return nil, err
 	}
 	if err = w.ResolveUDP(ctx, metadata); err != nil {
 		return nil, err
 	}
+	// ResolveUDP may have filled an other-family address when the
+	// classification lookup failed; wrap/refuse it the same way.
+	if _, has6, ok := w.chainedSingleFamily(); ok && metadata.DstIP.IsValid() {
+		dst := metadata.DstIP.Unmap()
+		switch {
+		case has6 && dst.Is4():
+			metadata.DstIP = nat64Wrap(dst)
+		case !has6 && !dst.Is4():
+			return nil, E.New("pure IPv4 chain exit cannot carry an IPv6 destination")
+		}
+	}
 	// The ipStack contract guarantees that a generic UDP wildcard supports both address families.
-	pc, err = w.tunDevice.ListenUDP(ctx, "udp", netip.AddrPort{})
+	pc, err := w.tunDevice.ListenUDP(ctx, "udp", netip.AddrPort{})
 	if err != nil {
 		return nil, err
 	}
