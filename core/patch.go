@@ -332,6 +332,7 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 		return "", nil, fmt.Errorf("patch chain: %w", err)
 	}
 	ensureVisibleChainEntryGroup(raw, params.ChainPolicy)
+	alignGroupDefaults(raw, params.ChainPolicy)
 	stripPublicNat64(raw)
 
 	rules := raw.Rule
@@ -2238,6 +2239,11 @@ func ensureVisibleChainEntryGroup(raw *config.RawConfig, policy *PatchChainPolic
 	if len(autoMembers) == 0 {
 		autoMembers = chosen
 	}
+	if len(autoMembers) == 0 && policy.Entry != "" {
+		// Provider-backed entry group: no leaf candidates are
+		// visible, so the auto subgroup rides the chosen group.
+		autoMembers = []any{policy.Entry}
+	}
 	if len(autoMembers) == 0 {
 		return
 	}
@@ -3241,6 +3247,52 @@ func isRegionSelectGroup(group map[string]any, groups []map[string]any) bool {
 		}
 	}
 	return false
+}
+
+// alignGroupDefaults orders each select group's default member first:
+// chain configured -> 默认代理 defaults to 链式落地; strategy groups
+// default to 默认代理 (never a direct group); region groups default
+// to their paired auto-optimal subgroup. Reordering only sets the
+// default; a stored manual selection is untouched.
+func alignGroupDefaults(raw *config.RawConfig, policy *PatchChainPolicy) {
+	groups := raw.ProxyGroup
+	has := map[string]bool{}
+	for _, g := range groups {
+		if n, _ := g["name"].(string); n != "" {
+			has[n] = true
+		}
+	}
+	chain := has[explicitChainGroup] || (policy != nil && policy.Enabled)
+	moveFirst := func(g map[string]any, name string) {
+		members := anyStrings(g["proxies"])
+		out := []any{name}
+		for _, m := range members {
+			if m != name {
+				out = append(out, m)
+			}
+		}
+		g["proxies"] = out
+	}
+	for _, g := range groups {
+		name, _ := g["name"].(string)
+		if t, _ := g["type"].(string); t != "select" {
+			continue
+		}
+		switch {
+		case name == defaultProxyGroup:
+			if chain && has[explicitChainGroup] {
+				moveFirst(g, explicitChainGroup)
+			}
+		case name == explicitChainGroup || name == explicitChainEntryGroup:
+		case isRegionSelectGroup(g, groups):
+			moveFirst(g, name+"-自动选择")
+		case name == "直连" || name == "DIRECT":
+		default:
+			if has[defaultProxyGroup] {
+				moveFirst(g, defaultProxyGroup)
+			}
+		}
+	}
 }
 
 func anyStrings(value any) []any {
