@@ -473,7 +473,16 @@ class _GroupHeader extends ConsumerWidget {
         .watch(getSelectedProxyNameProvider(group.name))
         .getSafeValue('');
 
-    final selectedProxyIcon = ref.watch(proxyIconProvider(selectedProxyName));
+    // Inside a chain entry/landing group the selected member row
+    // carries the chain mark too: a plain 自动选择 member would
+    // otherwise show the subscription's lightning icon.
+    final memberIcon = ref.watch(proxyIconProvider(selectedProxyName));
+    final selectedProxyIcon =
+        isChainGroupName(group.name) &&
+            selectedProxyName.isNotEmpty &&
+            iconStyle != ProxiesIconStyle.none
+        ? (routeIconUrl('Chain.svg') ?? memberIcon)
+        : memberIcon;
 
     final showFilled = iconStyle == ProxiesIconStyle.none;
     final expandIcon = CommonExpandIcon(

@@ -21,7 +21,6 @@
 // Longest alias wins, so 印度尼西亚 beats 印度 and 中国台湾 beats
 // 中国.
 
-
 class _Region {
   final String asset;
   final String codes;
@@ -284,17 +283,30 @@ String _fold(String value) {
 final _tokenPattern = RegExp(r'[A-Za-z]+|[\p{Script=Han}]+', unicode: true);
 final _hanPattern = RegExp(r'[\p{Script=Han}]', unicode: true);
 
+/// Whether [name] is a chain entry/landing group (including its
+/// auto-select subgroup). These groups always render the bundled
+/// chain mark, whatever icon the subscription declares.
+bool isChainGroupName(String name) {
+  final trimmed = name.trim();
+  final lower = trimmed.toLowerCase();
+  return trimmed.contains('链式落地') ||
+      trimmed.contains('鏈式落地') ||
+      trimmed.contains('链式入口') ||
+      trimmed.contains('鏈式入口') ||
+      lower.contains('chain landing') ||
+      lower.contains('chain entry');
+}
+
 /// The bundled flag asset file name for a region group [name]
-/// (e.g. `Hong_Kong.svg`), the chain mark for the chain-landing
-/// group, or null when the name carries no region.
+/// (e.g. `Hong_Kong.svg`), the chain mark for the chain
+/// entry/landing groups, or null when the name carries no region.
 String? regionFlagAssetForName(String name) {
   final trimmed = name.trim();
   if (trimmed.isEmpty) return null;
 
-  // Chain landing: locally drawn chain mark, same slot as a flag.
-  if (trimmed.contains('链式落地') ||
-      trimmed.contains('鏈式落地') ||
-      trimmed.toLowerCase().contains('chain landing')) {
+  // Chain entry/landing: locally drawn chain mark, same slot
+  // as a flag.
+  if (isChainGroupName(trimmed)) {
     return 'Chain.svg';
   }
 

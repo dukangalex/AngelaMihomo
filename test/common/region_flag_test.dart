@@ -40,8 +40,15 @@ void main() {
       expect(regionFlagAssetForName('南非'), 'South_Africa.svg');
     });
 
-    test('chain landing gets the chain mark', () {
+    test('chain entry and landing get the chain mark', () {
       expect(regionFlagAssetForName('链式落地'), 'Chain.svg');
+      expect(regionFlagAssetForName('链式入口'), 'Chain.svg');
+      expect(regionFlagAssetForName('链式入口-自动选择'), 'Chain.svg');
+      expect(regionFlagAssetForName('鏈式入口'), 'Chain.svg');
+      expect(isChainGroupName('链式入口'), isTrue);
+      expect(isChainGroupName('链式落地-自动选择'), isTrue);
+      expect(isChainGroupName('自动选择'), isFalse);
+      expect(isChainGroupName('默认代理'), isFalse);
     });
 
     test('non-region names keep the current icon', () {
@@ -56,7 +63,7 @@ void main() {
     });
 
     test('every returned asset is bundled locally', () {
-      for (final name in ['香港', '美国', '链式落地', '德国', '巴西']) {
+      for (final name in ['香港', '美国', '链式落地', '链式入口', '德国', '巴西']) {
         final asset = regionFlagAssetForName(name);
         expect(asset, isNotNull);
         expect(

@@ -36,6 +36,14 @@ final proxyIconProvider = Provider.autoDispose.family<String, String>((
   );
   if (style == ProxiesIconStyle.none) return '';
 
+  // Chain entry/landing groups always render the bundled chain
+  // mark, overriding any subscription icon field (and icon-map
+  // pattern): the converter skeleton ships a generic target icon
+  // for 链式入口, which must never reach the screen.
+  if (isChainGroupName(proxyName)) {
+    return routeIconUrl('Chain.svg') ?? '';
+  }
+
   for (final (pattern, icon) in ref.watch(_proxyIconMatchersProvider)) {
     if (pattern.hasMatch(proxyName)) {
       return icon;
@@ -55,7 +63,7 @@ final proxyIconProvider = Provider.autoDispose.family<String, String>((
   if (regionAsset != null &&
       routeIconAsset(groupIcon) == null &&
       groupIcon.getBase64 == null) {
-    return routeIconUrl('flag/$regionAsset') ?? groupIcon;
+    return routeIconUrl(regionAsset) ?? groupIcon;
   }
   return groupIcon;
 });
