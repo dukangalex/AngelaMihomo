@@ -485,14 +485,38 @@ class LocalConverter {
         final doc = jsonDecode(text);
         if (doc is Map) {
           _sawStructuredDoc = true;
-          if (doc['outbounds'] is List) {
-            return _sbOutbounds(doc['outbounds'] as List);
+          // Single pasted node JSON (converter v1.1.38): all
+          // fields retained as-is.
+          if (jsTruthy(doc['type']) && jsTruthy(doc['server'])) {
+            return [doc.cast<String, dynamic>()];
+          }
+          if (doc['outbounds'] is List || doc['endpoints'] is List) {
+            final nodes = _sbOutbounds(
+              doc['outbounds'] is List ? doc['outbounds'] as List : const [],
+            );
+            if (doc['endpoints'] is List) {
+              for (final e in doc['endpoints'] as List) {
+                if (e is Map && e['type'] == 'wireguard') {
+                  nodes.add(sbToNode(e.cast<String, dynamic>()));
+                }
+              }
+            }
+            if (nodes.isNotEmpty) return nodes;
           }
         } else if (doc is List) {
           // A bare sing-box outbound array (T587): the
           // reference's document form wraps these in an
           // object; the array alone carries the same nodes.
           _sawStructuredDoc = true;
+          final raw = [
+            for (final o in doc)
+              if (o is Map &&
+                  jsTruthy(o['type']) &&
+                  jsTruthy(o['server']) &&
+                  jsTruthy(o['name']))
+                o.cast<String, dynamic>(),
+          ];
+          if (raw.isNotEmpty) return raw;
           return _sbOutbounds(doc);
         }
       } catch (_) {
@@ -509,12 +533,20 @@ class LocalConverter {
         _sawStructuredDoc = true;
         final fragment = [
           for (final p in doc)
-            if (p is Map<String, dynamic>) p,
+            if (p is Map<String, dynamic> &&
+                jsTruthy(p['type']) &&
+                jsTruthy(p['server']))
+              p,
         ];
         if (fragment.isNotEmpty) return fragment;
       }
       if (doc is Map<String, dynamic>) {
         _sawStructuredDoc = true;
+        // Single pasted node YAML, no proxies: wrapper
+        // (converter v1.1.38): all fields retained.
+        if (jsTruthy(doc['type']) && jsTruthy(doc['server'])) {
+          return [doc];
+        }
         final proxies = doc['proxies'];
         if (proxies is List && proxies.isNotEmpty) {
           return [

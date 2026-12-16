@@ -52,6 +52,31 @@ void main() {
 ''';
   final sbDoc = jsonEncode({'outbounds': jsonDecode(sbArray)});
 
+  group('single node recognition (converter v1.1.38 align)', () {
+    test('single YAML node, fields retained', () async {
+      final r = await converter().convert(
+        'name: solo\ntype: wireguard\nserver: wg.example.com\nport: 51820\nprivate-key: k\npublic-key: p\ndns: [1.1.1.1]\nremote-dns-resolve: true\nudp: true\n',
+      );
+      expect(r.nodeCount, 1);
+      expect(r.yaml, contains('remote-dns-resolve: true'));
+      expect(r.yaml, contains('dns:'));
+    });
+    test('single JSON node, fields retained', () async {
+      final r = await converter().convert(
+        '{"name":"solo","type":"trojan","server":"t.example.com","port":443,"password":"pw","sni":"t.example.com","udp":true}',
+      );
+      expect(r.nodeCount, 1);
+      expect(r.yaml, contains('sni: t.example.com'));
+    });
+    test('JSON list of Mihomo nodes retained raw', () async {
+      final r = await converter().convert(
+        '[{"name":"a","type":"ss","server":"a.example.com","port":8388,"cipher":"aes-256-gcm","password":"pw","udp":true}]',
+      );
+      expect(r.nodeCount, 1);
+      expect(r.yaml, contains('cipher: aes-256-gcm'));
+    });
+  });
+
   group('format tolerance', () {
     test('YAML fragment converts like the full document', () async {
       final fromFragment = await converter().convert(fragment);
