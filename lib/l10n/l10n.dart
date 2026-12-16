@@ -13283,6 +13283,26 @@ class AppLocalizations {
     );
   }
 
+  /// `IPv4 via public NAT64 gateways`
+  String get chainPublicNat64 {
+    return Intl.message(
+      'IPv4 via public NAT64 gateways',
+      name: 'chainPublicNat64',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Off by default. When a pure-IPv6 chain exit has no NAT64 of its own, turning this on sends IPv4 destinations through third-party public NAT64 gateways (nat64.net and others), still entirely via the chain exit; the gateway can see the destination IPv4 address and the exit IPv6 address and may keep logs. Leave it off if that matters; IPv4 destinations then stay unreachable.`
+  String get chainPublicNat64Desc {
+    return Intl.message(
+      'Off by default. When a pure-IPv6 chain exit has no NAT64 of its own, turning this on sends IPv4 destinations through third-party public NAT64 gateways (nat64.net and others), still entirely via the chain exit; the gateway can see the destination IPv4 address and the exit IPv6 address and may keep logs. Leave it off if that matters; IPv4 destinations then stay unreachable.',
+      name: 'chainPublicNat64Desc',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Entry`
   String get chainEntry {
     return Intl.message('Entry', name: 'chainEntry', desc: '', args: []);
@@ -15626,7 +15646,7 @@ class AppLocalizations {
   /// `This combination cannot work: the exit is WireGuard, which needs the entry to relay UDP, but the selected entry is TCP-only (such as Reality, AnyTLS, or a ws/xhttp transport). Pick a UDP-capable entry (Hysteria2, TUIC, or a node with UDP enabled).`
   String get chainWarnWgNoUdp {
     return Intl.message(
-      "This combination cannot work: the exit is WireGuard, which needs the entry to relay UDP, but the selected entry is TCP-only (such as Reality, AnyTLS, or a ws/xhttp transport). Pick a UDP-capable entry (Hysteria2, TUIC, or a node with UDP enabled).",
+      'This combination cannot work: the exit is WireGuard, which needs the entry to relay UDP, but the selected entry is TCP-only (such as Reality, AnyTLS, or a ws/xhttp transport). Pick a UDP-capable entry (Hysteria2, TUIC, or a node with UDP enabled).',
       name: 'chainWarnWgNoUdp',
       desc: '',
       args: [],
@@ -15636,47 +15656,17 @@ class AppLocalizations {
   /// `Note: the exit is WireGuard, which needs the entry to relay UDP. Whether the selected entry relays UDP cannot be told from its config; if the exit times out, switch to a Hysteria2/TUIC entry or one with UDP enabled.`
   String get chainWarnWgUdpUnknown {
     return Intl.message(
-      "Note: the exit is WireGuard, which needs the entry to relay UDP. Whether the selected entry relays UDP cannot be told from its config; if the exit times out, switch to a Hysteria2/TUIC entry or one with UDP enabled.",
+      'Note: the exit is WireGuard, which needs the entry to relay UDP. Whether the selected entry relays UDP cannot be told from its config; if the exit times out, switch to a Hysteria2/TUIC entry or one with UDP enabled.',
       name: 'chainWarnWgUdpUnknown',
       desc: '',
       args: [],
     );
   }
 
-  /// `Note: the exit is WireGuard, but the entry is an auto-select group. Its member is picked by speed tests, which do not prove UDP relay to the WireGuard server, so the exit can time out even though the nodes look fast. Pin a single UDP-capable entry node instead; if it still times out, try another entry — that entry's UDP relay is being blackholed.`
-  String get chainWarnWgAutoGroup {
-    return Intl.message(
-      "Note: the exit is WireGuard, but the entry is an auto-select group. Its member is picked by speed tests, which do not prove UDP relay to the WireGuard server, so the exit can time out even though the nodes look fast. Pin a single UDP-capable entry node instead; if it still times out, try another entry — that entry's UDP relay is being blackholed.",
-      name: 'chainWarnWgAutoGroup',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Note: the exit is WireGuard, but only some members of the entry group relay UDP. If the selected member does not, the exit times out silently. Pick a single UDP-capable entry node (marked UDP in the entry list).`
-  String get chainWarnWgMixedGroup {
-    return Intl.message(
-      "Note: the exit is WireGuard, but only some members of the entry group relay UDP. If the selected member does not, the exit times out silently. Pick a single UDP-capable entry node (marked UDP in the entry list).",
-      name: 'chainWarnWgMixedGroup',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Note: this WireGuard exit's server endpoint is on UDP 443/8443. Many entry servers block QUIC ports, so the handshake can blackhole even when another WireGuard exit on an ordinary port works through the same chain. Try the entry that worked for the other exit, pin a single entry node, or use an endpoint on a different port if the provider offers one.`
-  String get chainWarnWgQuicPort {
-    return Intl.message(
-      "Note: this WireGuard exit's server endpoint is on UDP 443/8443. Many entry servers block QUIC ports, so the handshake can blackhole even when another WireGuard exit on an ordinary port works through the same chain. Try the entry that worked for the other exit, pin a single entry node, or use an endpoint on a different port if the provider offers one.",
-      name: 'chainWarnWgQuicPort',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `This combination cannot work yet: the exit is an IPv6-only tunnel, but the global IPv6 switch is off, so its server address cannot even resolve. Turn IPv6 on in settings first. Note it only carries IPv6 destinations; IPv4 traffic and IPv4 speed tests will still time out.`
+  /// `This combination cannot work yet: the exit is an IPv6-only tunnel, but the global IPv6 switch is off, so its server address cannot even resolve. Turn IPv6 on in settings first. Once on, IPv6 traffic uses the exit and IPv4 traffic is translated by NAT64 on the exit side, staying on the chain exit; if the exit network offers no NAT64, IPv4 destinations will be unreachable.`
   String get chainWarnIpv6OnlyOff {
     return Intl.message(
-      "This combination cannot work yet: the exit is an IPv6-only tunnel, but the global IPv6 switch is off, so its server address cannot even resolve. Turn IPv6 on in settings first. Note it only carries IPv6 destinations; IPv4 traffic and IPv4 speed tests will still time out.",
+      'This combination cannot work yet: the exit is an IPv6-only tunnel, but the global IPv6 switch is off, so its server address cannot even resolve. Turn IPv6 on in settings first. Once on, IPv6 traffic uses the exit and IPv4 traffic is translated by NAT64 on the exit side, staying on the chain exit; if the exit network offers no NAT64, IPv4 destinations will be unreachable.',
       name: 'chainWarnIpv6OnlyOff',
       desc: '',
       args: [],
@@ -15686,7 +15676,7 @@ class AppLocalizations {
   /// `Connection failed: the WireGuard exit server address could not be resolved. Check the exit configuration or try again later.`
   String get coreWireGuardServerDnsFailed {
     return Intl.message(
-      "Connection failed: the WireGuard exit server address could not be resolved. Check the exit configuration or try again later.",
+      'Connection failed: the WireGuard exit server address could not be resolved. Check the exit configuration or try again later.',
       name: 'coreWireGuardServerDnsFailed',
       desc: '',
       args: [],

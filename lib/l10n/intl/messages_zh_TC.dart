@@ -603,6 +603,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainNotInSelectedProfile": MessageLookupByLibrary.simpleMessage(
       "所选配置中已不存在",
     ),
+    "chainPublicNat64": MessageLookupByLibrary.simpleMessage(
+      "IPv4 經公共 NAT64 閘道",
+    ),
+    "chainPublicNat64Desc": MessageLookupByLibrary.simpleMessage(
+      "預設關閉。純 IPv6 鏈式出口沒有自帶 NAT64 時，開啟後 IPv4 目的地會經第三方公共 NAT64 閘道（nat64.net 等）翻譯，仍全程走鏈式出口；閘道能看到目的地 IPv4 位址與出口 IPv6 位址，可能留日誌。介意就保持關閉，此時 IPv4 目的地無法存取。",
+    ),
     "chainSettingsLoadFailed": MessageLookupByLibrary.simpleMessage(
       "儲存的鏈式設定無法讀取（儲存資料可能已損壞），鏈式落地目前未生效。怎麼辦：到鏈式設定重新選擇入口和出口，或清除鏈式設定後重試。",
     ),
@@ -621,6 +627,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainTargetGroup": MessageLookupByLibrary.simpleMessage("策略组"),
     "chainTargetProxy": MessageLookupByLibrary.simpleMessage("节点"),
     "chainTitle": MessageLookupByLibrary.simpleMessage("链式代理"),
+    "chainWarnIpv6OnlyOff": MessageLookupByLibrary.simpleMessage(
+      "這個組合現在用不了：出口是純 IPv6 隧道，但全域 IPv6 開關關著，它的伺服器位址都解析不出來。請先在設定裡開啟 IPv6。開啟後 IPv6 流量走出口，IPv4 流量經出口側 NAT64 翻譯、全程走鏈式出口；出口網路沒有 NAT64 時 IPv4 目的地將無法存取。",
+    ),
+    "chainWarnWgNoUdp": MessageLookupByLibrary.simpleMessage(
+      "這個組合用不了：出口是 WireGuard，需要入口轉發 UDP，但所選入口是純 TCP（如 Reality、AnyTLS 或 ws/xhttp 傳輸）。請換支援 UDP 的入口（Hysteria2、TUIC 或開啟了 UDP 的節點）。",
+    ),
+    "chainWarnWgUdpUnknown": MessageLookupByLibrary.simpleMessage(
+      "注意：出口是 WireGuard，需要入口轉發 UDP。所選入口是否支援 UDP 從設定裡看不出來；若出口逾時，請換 Hysteria2/TUIC 入口或開啟了 UDP 的節點。",
+    ),
     "changeRoutingModeDesc": MessageLookupByLibrary.simpleMessage(
       "全域或直連模式會暫停系統顯式的直連例外（中國直連、公共 DNS 直連、區域網路直連）。攔截類選項（防隱私、阻斷 WebRTC、廣告攔截）在新模式下繼續生效。選項會保留，切回規則模式時例外恢復。",
     ),
@@ -858,24 +873,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "coreSuspended": MessageLookupByLibrary.simpleMessage("已掛起"),
     "coreWireGuardHandshakeFailed": MessageLookupByLibrary.simpleMessage(
       "連線失敗：WireGuard 出口握手未完成，請稍後重試或換一個入口/出口節點。",
-    ),
-    "chainWarnWgNoUdp": MessageLookupByLibrary.simpleMessage(
-      "這個組合用不了：出口是 WireGuard，需要入口轉發 UDP，但所選入口是純 TCP（如 Reality、AnyTLS 或 ws/xhttp 傳輸）。請換支援 UDP 的入口（Hysteria2、TUIC 或開啟了 UDP 的節點）。",
-    ),
-    "chainWarnWgUdpUnknown": MessageLookupByLibrary.simpleMessage(
-      "注意：出口是 WireGuard，需要入口轉發 UDP。所選入口是否支援 UDP 從設定裡看不出來；若出口逾時，請換 Hysteria2/TUIC 入口或開啟了 UDP 的節點。",
-    ),
-    "chainWarnWgAutoGroup": MessageLookupByLibrary.simpleMessage(
-      "注意：出口是 WireGuard，但入口是自動選擇組。組成員按測速挑選，測速快不證明它能把 UDP 轉發到 WireGuard 伺服器，出口可能一直逾時。請改選單個支援 UDP 的入口節點（入口列表裡標 UDP 的）；還逾時就換一個入口，說明這個入口的 UDP 轉發被黑洞了。",
-    ),
-    "chainWarnWgMixedGroup": MessageLookupByLibrary.simpleMessage(
-      "注意：出口是 WireGuard，但入口組裡只有部分成員支援 UDP 轉發。選中不支援的成員時出口會靜默逾時。請改選單個支援 UDP 的入口節點（入口列表裡標 UDP 的）。",
-    ),
-    "chainWarnWgQuicPort": MessageLookupByLibrary.simpleMessage(
-      "注意：這個 WireGuard 出口的伺服器端點在 UDP 443/8443。很多入口伺服器會攔截 QUIC 連接埠，握手會被黑洞，哪怕另一個普通連接埠的 WireGuard 出口經同一鏈式能通。試試那個能通的入口、改選單個入口節點，或讓服務商換一個端點連接埠。",
-    ),
-    "chainWarnIpv6OnlyOff": MessageLookupByLibrary.simpleMessage(
-      "這個組合現在用不了：出口是純 IPv6 隧道，但全域 IPv6 開關關著，它的伺服器位址都解析不出來。請先在設定裡開啟 IPv6。開啟後 IPv6 流量走出口，IPv4 流量經出口側 NAT64 翻譯、全程走鏈式出口；出口網路沒有 NAT64 時 IPv4 目的地將無法存取。",
     ),
     "coreWireGuardServerDnsFailed": MessageLookupByLibrary.simpleMessage(
       "連線失敗：WireGuard 出口的伺服器位址解析不出來，請檢查出口設定或稍後重試。",

@@ -353,6 +353,17 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
                         style: TextStyle(color: context.colorScheme.error),
                       ),
                     ),
+                  ListItem.switchItem(
+                    title: Text(appLocalizations.chainPublicNat64),
+                    subtitle: Text(appLocalizations.chainPublicNat64Desc),
+                    delegate: SwitchDelegate(
+                      value: chain.publicNat64,
+                      onChanged: _saving
+                          ? null
+                          : (on) =>
+                                _commit(chain.copyWith(publicNat64: on)),
+                    ),
+                  ),
                   ListItem(
                     title: Text(appLocalizations.tip),
                     subtitle: Text(appLocalizations.chainExitScriptHint),

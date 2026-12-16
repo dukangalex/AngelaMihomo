@@ -1549,6 +1549,8 @@
   "chainChooseTarget": "Choose a proxy or group",
   "chainEnable": "Enable",
   "chainEnableDesc": "Choose an entry from this profile and an exit proxy or group from another. After enabling, select the generated chain in a manual group; only traffic using it follows the chain. Source configs stay unchanged.",
+  "chainPublicNat64": "IPv4 via public NAT64 gateways",
+  "chainPublicNat64Desc": "Off by default. When a pure-IPv6 chain exit has no NAT64 of its own, turning this on sends IPv4 destinations through third-party public NAT64 gateways (nat64.net and others), still entirely via the chain exit; the gateway can see the destination IPv4 address and the exit IPv6 address and may keep logs. Leave it off if that matters; IPv4 destinations then stay unreachable.",
   "chainEntry": "Entry",
   "chainExit": "Exit",
   "chainAddExit": "Add exit",

@@ -107,3 +107,31 @@ rules:
 		t.Errorf("profile-set mtu/keepalive overwritten: %v %v", set["mtu"], set["persistent-keepalive"])
 	}
 }
+
+func TestPublicNat64OptInStamp(t *testing.T) {
+	cfg := `
+proxies:
+  - {name: Entry, type: ss, server: e.example.com, port: 8388, cipher: aes-128-gcm, password: p}
+  - {name: WgExit, type: wireguard, server: w.example.com, port: 51820, private-key: a, public-key: b, ipv6: 2001:db8::3, dialer-proxy: Entry, nat64-public: true}
+proxy-groups:
+  - {name: G, type: select, proxies: [WgExit]}
+rules:
+  - MATCH,G
+`
+	// No opt-in: subscription-stamped field must be stripped.
+	raw := parsePatchProfile(t, cfg)
+	if _, err := applyPatch(raw, patchParams(t, `{"chain-policy":{"enabled":false}}`)); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := findProxy(t, raw.Proxy, "WgExit")["nat64-public"]; ok {
+		t.Error("nat64-public survived without user opt-in")
+	}
+	// Opt-in: stamped on chained WG exit.
+	raw = parsePatchProfile(t, cfg)
+	if _, err := applyPatch(raw, patchParams(t, `{"chain-policy":{"enabled":false,"public-nat64":true}}`)); err != nil {
+		t.Fatal(err)
+	}
+	if got := findProxy(t, raw.Proxy, "WgExit")["nat64-public"]; got != true {
+		t.Errorf("nat64-public=%v want true", got)
+	}
+}

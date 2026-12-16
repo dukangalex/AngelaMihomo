@@ -91,6 +91,12 @@ type WireGuardOption struct {
 	Dns              []string `proxy:"dns,omitempty"`
 
 	RefreshServerIPInterval int `proxy:"refresh-server-ip-interval,omitempty"`
+
+	// Nat64Public is an explicit user opt-in (privacy gate): only when
+	// true may IPv4 destinations of a pure-IPv6 chained exit be sent
+	// through third-party public NAT64 gateways. Default false keeps
+	// translation on the exit network's own 64:ff9b::/96 only.
+	Nat64Public bool `proxy:"nat64-public,omitempty"`
 }
 
 type WireGuardPeerOption struct {
@@ -840,26 +846,290 @@ func (w *WireGuard) Close() error {
 // itself fails, the original in-tunnel resolver path is used, which
 // still leaves through the exit only.
 const (
-	wgExitDialTimeout = 4 * time.Second
-	wgClassifyTimeout = 1500 * time.Millisecond
+	wgExitDialTimeout  = 4 * time.Second
+	wgClassifyTimeout  = 1500 * time.Millisecond
+	wgNAT64DialTimeout = 1500 * time.Millisecond
 )
 
-// nat64Wrap embeds an IPv4 address in 64:ff9b::/96.
-func nat64Wrap(ip netip.Addr) netip.Addr {
+// nat64Prefix is a /96 NAT64 prefix; the IPv4 destination occupies
+// the last 32 bits (RFC 6052).
+type nat64Prefix struct {
+	name string
+	base [12]byte
+}
+
+func prefixOf(name, addr string) nat64Prefix {
+	b := netip.MustParseAddr(addr).As16()
+	var base [12]byte
+	copy(base[:], b[:12])
+	return nat64Prefix{name: name, base: base}
+}
+
+// Exit-network own gateway (well-known prefix). Always tried; it
+// reveals nothing to any third party beyond the exit itself.
+var nat64OwnPrefix = prefixOf("exit", "64:ff9b::")
+
+// Third-party public gateways, used ONLY under explicit opt-in
+// (option.Nat64Public). Order: US gateways first (closest to typical
+// exits), then nat64.net multi-site, level66, Trex.
+var nat64PublicPrefixes = []nat64Prefix{
+	prefixOf("ztvi-chicago", "2602:fc59:11:64::"),
+	prefixOf("ztvi-fremont", "2602:fc59:b0:64::"),
+	prefixOf("nat64.net-ashburn", "2a01:4ff:f0:9876::"),
+	prefixOf("nat64.net-amsterdam", "2a00:1098:2b:0:0:1::"),
+	prefixOf("nat64.net-london", "2a00:1098:2c:0:0:5::"),
+	prefixOf("nat64.net-nuremberg", "2a01:4f8:c2c:123f:64:5::"),
+	prefixOf("level66", "2001:67c:2960:6464::"),
+	prefixOf("trex", "2001:67c:2b0:db32:0:1::"),
+}
+
+// DNS64 servers (nat64.net) queried through the tunnel under opt-in;
+// their synthesized AAAA records carry the gateway assignment.
+var nat64DNS64Servers = []netip.Addr{
+	netip.MustParseAddr("2a01:4ff:f0:9876::1"), // Ashburn
+	netip.MustParseAddr("2a00:1098:2b::1"),     // Amsterdam
+	netip.MustParseAddr("2a00:1098:2c::1"),     // London
+	netip.MustParseAddr("2a01:4f8:c2c:123f::1"),
+}
+
+func (p nat64Prefix) wrap(ip netip.Addr) netip.Addr {
 	v4 := ip.Unmap().As4()
 	var b [16]byte
-	b[1] = 0x64
-	b[2] = 0xff
-	b[3] = 0x9b
+	copy(b[:12], p.base[:])
 	copy(b[12:], v4[:])
 	return netip.AddrFrom16(b)
 }
 
-func isNAT64Wrapped(ip netip.Addr) bool {
+func (p nat64Prefix) contains(ip netip.Addr) bool {
 	b := ip.As16()
-	return b[0] == 0 && b[1] == 0x64 && b[2] == 0xff && b[3] == 0x9b &&
-		b[4] == 0 && b[5] == 0 && b[6] == 0 && b[7] == 0 &&
-		b[8] == 0 && b[9] == 0 && b[10] == 0 && b[11] == 0
+	for i := 0; i < 12; i++ {
+		if b[i] != p.base[i] {
+			return false
+		}
+	}
+	return true
+}
+
+// nat64Wrap embeds an IPv4 address in 64:ff9b::/96.
+func nat64Wrap(ip netip.Addr) netip.Addr { return nat64OwnPrefix.wrap(ip) }
+
+func isNAT64Wrapped(ip netip.Addr) bool {
+	if nat64OwnPrefix.contains(ip) {
+		return true
+	}
+	for _, p := range nat64PublicPrefixes {
+		if p.contains(ip) {
+			return true
+		}
+	}
+	return false
+}
+
+// publicIPv4 reports whether ip may be sent to a third-party public
+// NAT64 gateway: only globally routable unicast. Private, loopback,
+// link-local, multicast, CGNAT and documentation/reserved space stay
+// on the exit's own prefix only.
+func publicIPv4(ip netip.Addr) bool {
+	ip = ip.Unmap()
+	if !ip.Is4() || ip.IsPrivate() || ip.IsLoopback() ||
+		ip.IsLinkLocalUnicast() || ip.IsMulticast() || ip.IsUnspecified() {
+		return false
+	}
+	b := ip.As4()
+	switch {
+	case b[0] == 100 && b[1]&0xc0 == 64: // 100.64.0.0/10 CGNAT
+		return false
+	case b[0] == 192 && b[1] == 0 && b[2] == 0: // 192.0.0.0/24
+		return false
+	case b[0] == 192 && b[1] == 0 && b[2] == 2: // TEST-NET-1
+		return false
+	case b[0] == 198 && b[1] == 51 && b[2] == 100: // TEST-NET-2
+		return false
+	case b[0] == 203 && b[1] == 0 && b[2] == 113: // TEST-NET-3
+		return false
+	case b[0] == 198 && b[1]&0xfe == 18: // 198.18.0.0/15 benchmarking
+		return false
+	case b[0] >= 240: // reserved / broadcast
+		return false
+	}
+	return true
+}
+
+// Winner cache: the first gateway prefix that carried a connection
+// for this exit, tried first next time (efficiency + stability).
+var nat64Winner sync.Map // exit name -> nat64Prefix
+
+func (w *WireGuard) nat64Candidates(v4 netip.Addr) []netip.Addr {
+	candidates := []netip.Addr{nat64OwnPrefix.wrap(v4)}
+	if !w.option.Nat64Public || !publicIPv4(v4) {
+		return candidates
+	}
+	ordered := nat64PublicPrefixes
+	if cached, ok := nat64Winner.Load(w.option.Name); ok {
+		if winner, ok := cached.(nat64Prefix); ok {
+			ordered = append([]nat64Prefix{winner}, nat64PublicPrefixes...)
+		}
+	}
+	seen := map[netip.Addr]bool{candidates[0]: true}
+	for _, p := range ordered {
+		addr := p.wrap(v4)
+		if !seen[addr] {
+			seen[addr] = true
+			candidates = append(candidates, addr)
+		}
+	}
+	return candidates
+}
+
+func (w *WireGuard) rememberNAT64Winner(target netip.Addr) {
+	for _, p := range nat64PublicPrefixes {
+		if p.contains(target) {
+			nat64Winner.Store(w.option.Name, p)
+			return
+		}
+	}
+}
+
+// nat64UDPAddr picks the UDP destination: cached winner under
+// opt-in, otherwise the exit's own prefix. UDP has no handshake to
+// race, so it never sprays datagrams at every gateway.
+func (w *WireGuard) nat64UDPAddr(v4 netip.Addr) netip.Addr {
+	if w.option.Nat64Public && publicIPv4(v4) {
+		if cached, ok := nat64Winner.Load(w.option.Name); ok {
+			if winner, ok := cached.(nat64Prefix); ok {
+				return winner.wrap(v4)
+			}
+		}
+	}
+	return nat64Wrap(v4)
+}
+
+// dns64Synthesized queries public DNS64 servers through the tunnel
+// (opt-in only) and returns synthesized AAAA addresses for host
+// whose embedded IPv4 equals v4. Minimal data: only the hostname
+// the user is already connecting to, only via the chain exit.
+func (w *WireGuard) dns64Synthesized(ctx context.Context, host string, v4 netip.Addr) []netip.Addr {
+	if !w.option.Nat64Public || host == "" || !publicIPv4(v4) || w.tunDevice == nil {
+		return nil
+	}
+	query, err := buildDNS64Query(host)
+	if err != nil {
+		return nil
+	}
+	type result struct{ addrs []netip.Addr }
+	results := make(chan result, len(nat64DNS64Servers))
+	qctx, cancel := context.WithTimeout(ctx, wgClassifyTimeout)
+	defer cancel()
+	for _, server := range nat64DNS64Servers {
+		go func(server netip.Addr) {
+			pc, err := w.tunDevice.ListenUDP(qctx, "udp", netip.AddrPort{})
+			if err != nil {
+				results <- result{}
+				return
+			}
+			defer pc.Close()
+			dst := &net.UDPAddr{IP: server.AsSlice(), Port: 53}
+			if _, err := pc.WriteTo(query, dst); err != nil {
+				results <- result{}
+				return
+			}
+			buf := make([]byte, 2048)
+			for {
+				_ = pc.SetReadDeadline(time.Now().Add(wgClassifyTimeout))
+				n, _, err := pc.ReadFrom(buf)
+				if err != nil {
+					results <- result{}
+					return
+				}
+				if addrs := parseDNS64AAAA(buf[:n], v4); len(addrs) > 0 {
+					results <- result{addrs}
+					return
+				}
+			}
+		}(server)
+	}
+	for range nat64DNS64Servers {
+		select {
+		case r := <-results:
+			if len(r.addrs) > 0 {
+				return r.addrs
+			}
+		case <-qctx.Done():
+			return nil
+		}
+	}
+	return nil
+}
+
+func buildDNS64Query(host string) ([]byte, error) {
+	host = strings.TrimSuffix(host, ".")
+	if host == "" || len(host) > 253 {
+		return nil, E.New("invalid host")
+	}
+	msg := []byte{0x4e, 0x36, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00}
+	for _, label := range strings.Split(host, ".") {
+		if len(label) == 0 || len(label) > 63 {
+			return nil, E.New("invalid host label")
+		}
+		msg = append(msg, byte(len(label)))
+		msg = append(msg, label...)
+	}
+	msg = append(msg, 0x00, 0x00, 0x1c, 0x00, 0x01) // AAAA IN
+	return msg, nil
+}
+
+func parseDNS64AAAA(msg []byte, v4 netip.Addr) []netip.Addr {
+	if len(msg) < 12 {
+		return nil
+	}
+	qd := int(msg[4])<<8 | int(msg[5])
+	an := int(msg[6])<<8 | int(msg[7])
+	off := 12
+	skipName := func() bool {
+		for off < len(msg) {
+			l := int(msg[off])
+			if l == 0 {
+				off++
+				return true
+			}
+			if l&0xc0 == 0xc0 {
+				off += 2
+				return off <= len(msg)
+			}
+			off += 1 + l
+		}
+		return false
+	}
+	for i := 0; i < qd; i++ {
+		if !skipName() || off+4 > len(msg) {
+			return nil
+		}
+		off += 4
+	}
+	var out []netip.Addr
+	v4b := v4.Unmap().As4()
+	for i := 0; i < an; i++ {
+		if !skipName() || off+10 > len(msg) {
+			break
+		}
+		typ := int(msg[off])<<8 | int(msg[off+1])
+		rdlen := int(msg[off+8])<<8 | int(msg[off+9])
+		off += 10
+		if off+rdlen > len(msg) {
+			break
+		}
+		if typ == 28 && rdlen == 16 {
+			var b [16]byte
+			copy(b[:], msg[off:off+16])
+			addr := netip.AddrFrom16(b)
+			// Only synthesized records embedding our IPv4 target.
+			if b[12] == v4b[0] && b[13] == v4b[1] && b[14] == v4b[2] && b[15] == v4b[3] && isNAT64Wrapped(addr) {
+				out = append(out, addr)
+			}
+		}
+		off += rdlen
+	}
+	return out
 }
 
 func (w *WireGuard) singleFamily() (has4, has6, single bool) {
@@ -910,7 +1180,7 @@ func (w *WireGuard) planTargets(ctx context.Context, metadata *C.Metadata) (targ
 		dst := metadata.DstIP.Unmap()
 		switch {
 		case has6 && dst.Is4():
-			return []netip.Addr{nat64Wrap(dst)}, true, nil
+			return w.nat64Candidates(dst), true, nil
 		case has6:
 			return []netip.Addr{dst}, true, nil
 		case dst.Is4():
@@ -939,7 +1209,7 @@ func (w *WireGuard) planTargets(ctx context.Context, metadata *C.Metadata) (targ
 			targets = append(targets, first6)
 		}
 		if first4.IsValid() {
-			targets = append(targets, nat64Wrap(first4))
+			targets = append(targets, w.nat64Candidates(first4)...)
 		}
 		return targets, true, nil
 	}
@@ -957,13 +1227,43 @@ func (w *WireGuard) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.
 	if err = w.init(ctx); err != nil {
 		return nil, err
 	}
+	if handled && w.option.Nat64Public && metadata.Host != "" {
+		// DNS64 assignment first (through the tunnel), hardcoded
+		// prefixes remain as fallback candidates behind it.
+		for _, target := range targets {
+			if isNAT64Wrapped(target) {
+				b := target.As16()
+				v4 := netip.AddrFrom4([4]byte{b[12], b[13], b[14], b[15]})
+				if synth := w.dns64Synthesized(ctx, metadata.Host, v4); len(synth) > 0 {
+					merged := append([]netip.Addr{}, synth...)
+					for _, t := range targets {
+						dup := false
+						for _, m := range merged {
+							if m == t {
+								dup = true
+							}
+						}
+						if !dup {
+							merged = append(merged, t)
+						}
+					}
+					targets = merged
+				}
+				break
+			}
+		}
+	}
 	if handled {
 		var lastErr error
 		for i, target := range targets {
 			dialCtx := ctx
 			var cancel context.CancelFunc
 			if i < len(targets)-1 {
-				dialCtx, cancel = context.WithTimeout(ctx, wgExitDialTimeout)
+				cap := wgExitDialTimeout
+				if isNAT64Wrapped(target) {
+					cap = wgNAT64DialTimeout
+				}
+				dialCtx, cancel = context.WithTimeout(ctx, cap)
 			}
 			conn, dialErr := w.tunDevice.DialTCP(dialCtx, "tcp", netip.AddrPort{},
 				netip.AddrPortFrom(target, metadata.DstPort))
@@ -971,13 +1271,14 @@ func (w *WireGuard) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.
 				cancel()
 			}
 			if dialErr == nil && conn != nil {
+				w.rememberNAT64Winner(target)
 				return NewConn(conn, w), nil
 			}
 			if dialErr == nil {
 				dialErr = E.New("conn is nil")
 			}
 			if isNAT64Wrapped(target) {
-				dialErr = fmt.Errorf("NAT64 (64:ff9b::/96) via chain exit failed, exit network may offer no NAT64 gateway: %w", dialErr)
+				dialErr = fmt.Errorf("NAT64 via chain exit failed (%s): %w", target, dialErr)
 			}
 			lastErr = dialErr
 			if ctx.Err() != nil {
@@ -1032,7 +1333,7 @@ func (w *WireGuard) ListenPacketContext(ctx context.Context, metadata *C.Metadat
 				case has6 && first6.IsValid():
 					metadata.DstIP = first6
 				case has6 && first4.IsValid():
-					metadata.DstIP = nat64Wrap(first4)
+					metadata.DstIP = w.nat64UDPAddr(first4)
 				case !has6 && first4.IsValid():
 					metadata.DstIP = first4
 				case !has6:
@@ -1044,7 +1345,7 @@ func (w *WireGuard) ListenPacketContext(ctx context.Context, metadata *C.Metadat
 			dst := metadata.DstIP.Unmap()
 			switch {
 			case has6 && dst.Is4() && metadata.Host == "":
-				metadata.DstIP = nat64Wrap(dst)
+				metadata.DstIP = w.nat64UDPAddr(dst)
 			case !has6 && !dst.Is4() && metadata.Host == "":
 				return nil, E.New("pure IPv4 chain exit cannot carry an IPv6 destination")
 			}
@@ -1062,7 +1363,7 @@ func (w *WireGuard) ListenPacketContext(ctx context.Context, metadata *C.Metadat
 		dst := metadata.DstIP.Unmap()
 		switch {
 		case has6 && dst.Is4():
-			metadata.DstIP = nat64Wrap(dst)
+			metadata.DstIP = w.nat64UDPAddr(dst)
 		case !has6 && !dst.Is4():
 			return nil, E.New("pure IPv4 chain exit cannot carry an IPv6 destination")
 		}

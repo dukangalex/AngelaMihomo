@@ -734,6 +734,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainNotInSelectedProfile": MessageLookupByLibrary.simpleMessage(
       "not found in the selected profile",
     ),
+    "chainPublicNat64": MessageLookupByLibrary.simpleMessage(
+      "IPv4 via public NAT64 gateways",
+    ),
+    "chainPublicNat64Desc": MessageLookupByLibrary.simpleMessage(
+      "Off by default. When a pure-IPv6 chain exit has no NAT64 of its own, turning this on sends IPv4 destinations through third-party public NAT64 gateways (nat64.net and others), still entirely via the chain exit; the gateway can see the destination IPv4 address and the exit IPv6 address and may keep logs. Leave it off if that matters; IPv4 destinations then stay unreachable.",
+    ),
     "chainSettingsLoadFailed": MessageLookupByLibrary.simpleMessage(
       "The saved chain settings could not be read (the stored data may be corrupted), so chain landing is NOT in effect. What to do: reselect the entry and exit in the chain settings, or clear the chain settings and try again.",
     ),
@@ -752,6 +758,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainTargetGroup": MessageLookupByLibrary.simpleMessage("Group"),
     "chainTargetProxy": MessageLookupByLibrary.simpleMessage("Proxy"),
     "chainTitle": MessageLookupByLibrary.simpleMessage("Chain"),
+    "chainWarnIpv6OnlyOff": MessageLookupByLibrary.simpleMessage(
+      "This combination cannot work yet: the exit is an IPv6-only tunnel, but the global IPv6 switch is off, so its server address cannot even resolve. Turn IPv6 on in settings first. Once on, IPv6 traffic uses the exit and IPv4 traffic is translated by NAT64 on the exit side, staying on the chain exit; if the exit network offers no NAT64, IPv4 destinations will be unreachable.",
+    ),
+    "chainWarnWgNoUdp": MessageLookupByLibrary.simpleMessage(
+      "This combination cannot work: the exit is WireGuard, which needs the entry to relay UDP, but the selected entry is TCP-only (such as Reality, AnyTLS, or a ws/xhttp transport). Pick a UDP-capable entry (Hysteria2, TUIC, or a node with UDP enabled).",
+    ),
+    "chainWarnWgUdpUnknown": MessageLookupByLibrary.simpleMessage(
+      "Note: the exit is WireGuard, which needs the entry to relay UDP. Whether the selected entry relays UDP cannot be told from its config; if the exit times out, switch to a Hysteria2/TUIC entry or one with UDP enabled.",
+    ),
     "changeRoutingModeDesc": MessageLookupByLibrary.simpleMessage(
       "Global or direct mode pauses the system explicit direct exceptions (China direct, public DNS direct, LAN direct). Interception options (privacy, WebRTC block, ad block) keep working in the new mode. Choices are kept and the exceptions resume in rule mode.",
     ),
@@ -1081,24 +1096,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "coreSuspended": MessageLookupByLibrary.simpleMessage("Suspended"),
     "coreWireGuardHandshakeFailed": MessageLookupByLibrary.simpleMessage(
       "Connection failed: the WireGuard exit handshake did not complete. Try again later, or switch the entry/exit node.",
-    ),
-    "chainWarnWgNoUdp": MessageLookupByLibrary.simpleMessage(
-      "This combination cannot work: the exit is WireGuard, which needs the entry to relay UDP, but the selected entry is TCP-only (such as Reality, AnyTLS, or a ws/xhttp transport). Pick a UDP-capable entry (Hysteria2, TUIC, or a node with UDP enabled).",
-    ),
-    "chainWarnWgUdpUnknown": MessageLookupByLibrary.simpleMessage(
-      "Note: the exit is WireGuard, which needs the entry to relay UDP. Whether the selected entry relays UDP cannot be told from its config; if the exit times out, switch to a Hysteria2/TUIC entry or one with UDP enabled.",
-    ),
-    "chainWarnWgAutoGroup": MessageLookupByLibrary.simpleMessage(
-      "Note: the exit is WireGuard, but the entry is an auto-select group. Its member is picked by speed tests, which do not prove UDP relay to the WireGuard server, so the exit can time out even though the nodes look fast. Pin a single UDP-capable entry node instead; if it still times out, try another entry — that entry's UDP relay is being blackholed.",
-    ),
-    "chainWarnWgMixedGroup": MessageLookupByLibrary.simpleMessage(
-      "Note: the exit is WireGuard, but only some members of the entry group relay UDP. If the selected member does not, the exit times out silently. Pick a single UDP-capable entry node (marked UDP in the entry list).",
-    ),
-    "chainWarnWgQuicPort": MessageLookupByLibrary.simpleMessage(
-      "Note: this WireGuard exit's server endpoint is on UDP 443/8443. Many entry servers block QUIC ports, so the handshake can blackhole even when another WireGuard exit on an ordinary port works through the same chain. Try the entry that worked for the other exit, pin a single entry node, or use an endpoint on a different port if the provider offers one.",
-    ),
-    "chainWarnIpv6OnlyOff": MessageLookupByLibrary.simpleMessage(
-      "This combination cannot work yet: the exit is an IPv6-only tunnel, but the global IPv6 switch is off, so its server address cannot even resolve. Turn IPv6 on in settings first. Once on, IPv6 traffic uses the exit and IPv4 traffic is translated by NAT64 on the exit side, staying on the chain exit; if the exit network offers no NAT64, IPv4 destinations will be unreachable.",
     ),
     "coreWireGuardServerDnsFailed": MessageLookupByLibrary.simpleMessage(
       "Connection failed: the WireGuard exit server address could not be resolved. Check the exit configuration or try again later.",

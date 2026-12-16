@@ -132,3 +132,50 @@ func TestWireGuardPlanTargets(t *testing.T) {
 		}
 	}
 }
+
+func TestPublicNAT64OptIn(t *testing.T) {
+	off := wgForNAT64([]string{"2001:db8::2/128"}, "entry-group")
+	if got := off.nat64Candidates(netip.MustParseAddr("8.8.8.8")); len(got) != 1 {
+		t.Errorf("opt-in off candidates=%v, want only exit prefix", got)
+	}
+	on := wgForNAT64([]string{"2001:db8::2/128"}, "entry-group")
+	on.option.Nat64Public = true
+	on.option.Name = "exit-test"
+	got := on.nat64Candidates(netip.MustParseAddr("8.8.8.8"))
+	if len(got) < 5 || got[0] != nat64Wrap(netip.MustParseAddr("8.8.8.8")) {
+		t.Errorf("opt-in candidates=%v, want exit prefix first then public", got)
+	}
+	if priv := on.nat64Candidates(netip.MustParseAddr("192.168.1.1")); len(priv) != 1 {
+		t.Errorf("private v4 candidates=%v, want exit prefix only", priv)
+	}
+	if cgnat := on.nat64Candidates(netip.MustParseAddr("100.64.1.1")); len(cgnat) != 1 {
+		t.Errorf("cgnat candidates=%v, want exit prefix only", cgnat)
+	}
+	// Winner cache: remembered prefix is tried right after exit prefix.
+	on.rememberNAT64Winner(got[2])
+	again := on.nat64Candidates(netip.MustParseAddr("8.8.4.4"))
+	if again[1].As16()[12] != 8 || !isNAT64Wrapped(again[1]) {
+		t.Errorf("winner not cached first: %v", again)
+	}
+	if udp := on.nat64UDPAddr(netip.MustParseAddr("8.8.8.8")); udp == nat64Wrap(netip.MustParseAddr("8.8.8.8")) {
+		t.Errorf("udp should use cached winner, got %v", udp)
+	}
+}
+
+func TestParseDNS64AAAA(t *testing.T) {
+	// Minimal response: 1 question, 1 AAAA answer synthesized in a
+	// public prefix embedding 8.8.8.8.
+	msg := []byte{0x4e, 0x36, 0x81, 0x80, 0, 1, 0, 1, 0, 0, 0, 0}
+	msg = append(msg, 7, 'e', 'x', 'a', 'm', 'p', 'l', 'e', 3, 'c', 'o', 'm', 0, 0, 28, 0, 1)
+	msg = append(msg, 0xc0, 0x0c, 0, 28, 0, 1, 0, 0, 0, 60, 0, 16)
+	addr := nat64PublicPrefixes[0].wrap(netip.MustParseAddr("8.8.8.8"))
+	b := addr.As16()
+	msg = append(msg, b[:]...)
+	got := parseDNS64AAAA(msg, netip.MustParseAddr("8.8.8.8"))
+	if len(got) != 1 || got[0] != addr {
+		t.Errorf("parseDNS64AAAA=%v want [%v]", got, addr)
+	}
+	if other := parseDNS64AAAA(msg, netip.MustParseAddr("1.1.1.1")); len(other) != 0 {
+		t.Errorf("mismatched v4 accepted: %v", other)
+	}
+}

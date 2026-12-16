@@ -1549,6 +1549,8 @@
   "chainChooseTarget": "选择节点或策略组",
   "chainEnable": "启用",
   "chainEnableDesc": "入口来自当前配置；出口可选其他配置的节点或策略组。开启后请在策略组中选择“链式落地”，只有走该选项的流量才经过链路；不改订阅原文。",
+  "chainPublicNat64": "IPv4 经公共 NAT64 网关",
+  "chainPublicNat64Desc": "默认关闭。纯 IPv6 链式出口没有自带 NAT64 时，开启后 IPv4 目的地会经第三方公共 NAT64 网关（nat64.net 等）翻译，仍全程走链式出口；网关能看到目的地 IPv4 地址与出口 IPv6 地址，可能留日志。介意就保持关闭，此时 IPv4 目的地无法访问。",
   "chainEntry": "入口",
   "chainExit": "出口",
   "chainAddExit": "添加出口",
