@@ -378,7 +378,7 @@ class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
   /// same connectionsSearchProvider the app-bar search writes; the
   /// facet writes connectionsRouteFilterProvider, which the
   /// embedded connections view applies.
-  Widget _buildFooterFilter() {
+  Widget _buildFilterRow() {
     return Consumer(
       builder: (context, ref, _) {
         final query = ref.watch(connectionsSearchProvider);
@@ -393,45 +393,42 @@ class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
           });
         }
         final filter = ref.watch(connectionsRouteFilterProvider);
-        return SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _footerSearchController,
-                    focusNode: _footerSearchFocusNode,
-                    onChanged: (value) =>
-                        ref.read(connectionsSearchProvider.notifier).state =
-                            value,
-                    decoration: InputDecoration(
-                      isDense: true,
-                      hintText: appLocalizations.search,
-                      prefixIcon: const Icon(Icons.search, size: 18),
-                      border: const OutlineInputBorder(
-                        borderRadius: BorderRadius.all(Radius.circular(20)),
-                      ),
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _footerSearchController,
+                  focusNode: _footerSearchFocusNode,
+                  onChanged: (value) =>
+                      ref.read(connectionsSearchProvider.notifier).state =
+                          value,
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: appLocalizations.search,
+                    prefixIcon: const Icon(Icons.search, size: 18),
+                    border: const OutlineInputBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(20)),
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                SegmentButton(
-                  label: 'Proxy',
-                  selected: filter == ConnectionsRouteFilter.proxyOnly,
-                  onTap: () =>
-                      _toggleRouteFilter(ConnectionsRouteFilter.proxyOnly),
-                ),
-                const SizedBox(width: 2),
-                SegmentButton(
-                  label: appLocalizations.direct,
-                  selected: filter == ConnectionsRouteFilter.directOnly,
-                  onTap: () =>
-                      _toggleRouteFilter(ConnectionsRouteFilter.directOnly),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 8),
+              SegmentButton(
+                label: 'Proxy',
+                selected: filter == ConnectionsRouteFilter.proxyOnly,
+                onTap: () =>
+                    _toggleRouteFilter(ConnectionsRouteFilter.proxyOnly),
+              ),
+              const SizedBox(width: 2),
+              SegmentButton(
+                label: appLocalizations.direct,
+                selected: filter == ConnectionsRouteFilter.directOnly,
+                onTap: () =>
+                    _toggleRouteFilter(ConnectionsRouteFilter.directOnly),
+              ),
+            ],
           ),
         );
       },
@@ -457,46 +454,40 @@ class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
             ],
           ),
           Expanded(
-            child: Padding(
-              // Bottom items must clear the floating nav bar.
-              padding: EdgeInsets.only(
-                bottom: ref.watch(isMobileViewProvider)
-                    ? getFloatingBottomBarReserveHeight(context)
-                    : 0,
-              ),
+            child: ClipRect(
               child: TabBarView(
-              controller: _tabController,
-              // T537: on the mobile shell the face PageView owns
-              // horizontal drags (swipe anywhere switches faces);
-              // the connections/logs tabs keep their TabBar taps
-              // but stop eating body drags. Desktop/TV shells,
-              // whose faces cannot swipe, keep the tab drag.
-              physics:
-                  ref.watch(isMobileViewProvider) && !globalState.isAndroidTV
-                  ? const NeverScrollableScrollPhysics()
-                  : null,
-              children: [
-                _KeepAliveTab(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _buildLogPoint(),
-                      const Expanded(
-                        child: ConnectionsView(
-                          respectCurrentPage: true,
-                          embedded: true,
+                controller: _tabController,
+                // T537: on the mobile shell the face PageView owns
+                // horizontal drags (swipe anywhere switches faces);
+                // the connections/logs tabs keep their TabBar taps
+                // but stop eating body drags. Desktop/TV shells,
+                // whose faces cannot swipe, keep the tab drag.
+                physics:
+                    ref.watch(isMobileViewProvider) && !globalState.isAndroidTV
+                    ? const NeverScrollableScrollPhysics()
+                    : null,
+                children: [
+                  _KeepAliveTab(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildLogPoint(),
+                        Expanded(
+                          child: ConnectionsView(
+                            respectCurrentPage: true,
+                            embedded: true,
+                            headerBelowTabs: _buildFilterRow(),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                const _KeepAliveTab(child: LogsView(embedded: true)),
-                const _KeepAliveTab(child: _ChainPathTab()),
-              ],
+                  const _KeepAliveTab(child: LogsView(embedded: true)),
+                  const _KeepAliveTab(child: _ChainPathTab()),
+                ],
               ),
             ),
           ),
-          if (_onConnectionsTab) _buildFooterFilter(),
         ],
       ),
     );
@@ -532,19 +523,30 @@ class _ChainPathTab extends ConsumerWidget {
       ('链式入口', entry),
       ('链式落地', landing),
     ];
-    final path = [
-      '本机',
-      ?entry,
-      ?landing,
-      '目标',
-    ].join('  →  ');
+    final path = ['本机', ?entry, ?landing, '目标'].join('  →  ');
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        16 +
+            (ref.watch(isMobileViewProvider)
+                ? getFloatingBottomBarReserveHeight(context)
+                : 0),
+      ),
       children: [
         CommonCard(
           type: CommonCardType.filled,
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              16,
+              16,
+              16 +
+                  (ref.watch(isMobileViewProvider)
+                      ? getFloatingBottomBarReserveHeight(context)
+                      : 0),
+            ),
             child: Text(
               landing == null ? '未配置链式落地' : path,
               style: context.textTheme.titleMedium,
@@ -557,10 +559,7 @@ class _ChainPathTab extends ConsumerWidget {
             padding: const EdgeInsets.only(bottom: 10),
             child: CommonCard(
               type: CommonCardType.filled,
-              child: ListTile(
-                title: Text(label),
-                subtitle: Text(value ?? '—'),
-              ),
+              child: ListTile(title: Text(label), subtitle: Text(value ?? '—')),
             ),
           ),
       ],

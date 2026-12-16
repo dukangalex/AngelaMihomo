@@ -112,10 +112,15 @@ class ConnectionsView extends ConsumerStatefulWidget {
   /// filter facet applies only in this mode.
   final bool embedded;
 
+  /// Host-supplied row rendered directly under the
+  /// active/closed/all chips row (trajectory search + route facet).
+  final Widget? headerBelowTabs;
+
   const ConnectionsView({
     super.key,
     this.respectCurrentPage = true,
     this.embedded = false,
+    this.headerBelowTabs,
   });
 
   @override
@@ -128,6 +133,11 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
   Timer? _timer;
   ProviderSubscription? _pageLabelSubscription;
   var _isScrolling = false;
+
+  double get _bottomReserve =>
+      widget.embedded && ref.watch(isMobileViewProvider)
+      ? getFloatingBottomBarReserveHeight(context)
+      : 0;
   var _isTrackingRequests = false;
   var _isUpdating = false;
   var _needsUpdate = false;
@@ -633,7 +643,7 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
         scrollCacheExtent: cacheExtent,
         slivers: [
           SliverPadding(
-            padding: const EdgeInsets.only(top: 8, bottom: 16),
+            padding: EdgeInsets.only(top: 8, bottom: 16 + _bottomReserve),
             sliver: SliverFixedExtentList(
               itemExtent: TrackerInfoItem.height + 1,
               delegate: SliverChildBuilderDelegate(
@@ -873,7 +883,7 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
         scrollCacheExtent: cacheExtent,
         slivers: [
           SliverPadding(
-            padding: const EdgeInsets.only(top: 8, bottom: 16),
+            padding: EdgeInsets.only(top: 8, bottom: 16 + _bottomReserve),
             sliver: SliverList(
               delegate: SliverChildBuilderDelegate(
                 (context, index) {
@@ -1016,6 +1026,7 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
         // summary band; the stock band stays for standalone use.
         if (!widget.embedded) _buildSummary(),
         _buildTabs(),
+        ?widget.headerBelowTabs,
         Expanded(
           child: switch (_tab) {
             _ConnectionsTab.active => _buildActiveList(),

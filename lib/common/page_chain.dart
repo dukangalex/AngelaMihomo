@@ -411,6 +411,13 @@ final _connectionsStations = <ChainStation>[
     name: '日志',
     pagerIndex: 1,
   ),
+  const ChainStation(
+    id: 'connections.chain',
+    section: PageLabel.connections,
+    kind: ChainStationKind.pager,
+    name: '链路',
+    pagerIndex: 2,
+  ),
 ];
 
 final _toolsStations = <ChainStation>[_face(PageLabel.tools, '设置')];

@@ -433,6 +433,7 @@ class _LogsViewState extends ConsumerState<LogsView>
       onAdjustLevel: _handleLogLevelSettings,
       autoScroll: _autoScroll,
       onCancelAutoScroll: _cancelAutoScroll,
+      embedded: widget.embedded,
     );
     if (widget.embedded) {
       return Column(
@@ -462,12 +463,14 @@ class LogsConsole extends ConsumerStatefulWidget {
   final VoidCallback onAdjustLevel;
   final bool autoScroll;
   final VoidCallback? onCancelAutoScroll;
+  final bool embedded;
 
   const LogsConsole({
     super.key,
     required this.onAdjustLevel,
     this.autoScroll = false,
     this.onCancelAutoScroll,
+    this.embedded = false,
   });
 
   @override
@@ -826,7 +829,13 @@ class _LogsConsoleState extends ConsumerState<LogsConsole> {
                       child: _buildLevelHint(level, centered: false),
                     ),
                   )
-                : const SizedBox(height: 16),
+                : SizedBox(
+                    height:
+                        16 +
+                        (widget.embedded && ref.watch(isMobileViewProvider)
+                            ? getFloatingBottomBarReserveHeight(context)
+                            : 0),
+                  ),
           ),
         ];
         return Stack(

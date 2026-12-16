@@ -70,7 +70,7 @@ void main() {
   );
 
   group('production chain inventory', () {
-    test('station order is the seven-stop backbone', () {
+    test('station order is the eight-stop backbone', () {
       expect(pageChain.fullChain.map((station) => station.id).toList(), [
         'dashboard',
         'proxies',
@@ -78,6 +78,7 @@ void main() {
         'profiles.nodes',
         'connections',
         'connections.logs',
+        'connections.chain',
         'tools',
       ]);
       expect(pageChain.fullChain.map((station) => station.kind).toList(), [
@@ -86,6 +87,7 @@ void main() {
         ChainStationKind.face,
         ChainStationKind.pager,
         ChainStationKind.face,
+        ChainStationKind.pager,
         ChainStationKind.pager,
         ChainStationKind.face,
       ]);
