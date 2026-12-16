@@ -457,7 +457,14 @@ class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
             ],
           ),
           Expanded(
-            child: TabBarView(
+            child: Padding(
+              // Bottom items must clear the floating nav bar.
+              padding: EdgeInsets.only(
+                bottom: ref.watch(isMobileViewProvider)
+                    ? getFloatingBottomBarReserveHeight(context)
+                    : 0,
+              ),
+              child: TabBarView(
               controller: _tabController,
               // T537: on the mobile shell the face PageView owns
               // horizontal drags (swipe anywhere switches faces);
@@ -486,6 +493,7 @@ class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
                 const _KeepAliveTab(child: LogsView(embedded: true)),
                 const _KeepAliveTab(child: _ChainPathTab()),
               ],
+              ),
             ),
           ),
           if (_onConnectionsTab) _buildFooterFilter(),
