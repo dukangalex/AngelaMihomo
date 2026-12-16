@@ -353,7 +353,6 @@ class _ProfileChainPageState extends ConsumerState<ProfileChainPage> {
                         style: TextStyle(color: context.colorScheme.error),
                       ),
                     ),
-                    ),
                   ListItem(
                     title: Text(appLocalizations.tip),
                     subtitle: Text(appLocalizations.chainExitScriptHint),
