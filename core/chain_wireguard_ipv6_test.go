@@ -26,8 +26,8 @@ rules:
 		t.Fatal(err)
 	}
 	exit := findProxy(t, rawCfg.Proxy, "WgExit")
-	if exit["dialer-proxy"] != "Entry" {
-		t.Errorf("chained v6-only wg dialer = %v, want Entry", exit["dialer-proxy"])
+	if exit["dialer-proxy"] != "链式入口" {
+		t.Errorf("chained v6-only wg dialer = %v, want 链式入口", exit["dialer-proxy"])
 	}
 	if _, ok := exit["ip-version"]; ok {
 		t.Errorf("v6-only wg ip-version must stay unset: %v", exit)
@@ -108,7 +108,7 @@ rules:
 	}
 }
 
-func TestPublicNat64OptInStamp(t *testing.T) {
+func TestPublicNat64Stripped(t *testing.T) {
 	cfg := `
 proxies:
   - {name: Entry, type: ss, server: e.example.com, port: 8388, cipher: aes-128-gcm, password: p}
@@ -124,14 +124,6 @@ rules:
 		t.Fatal(err)
 	}
 	if _, ok := findProxy(t, raw.Proxy, "WgExit")["nat64-public"]; ok {
-		t.Error("nat64-public survived without user opt-in")
-	}
-	// Opt-in: stamped on chained WG exit.
-	raw = parsePatchProfile(t, cfg)
-	if _, err := applyPatch(raw, patchParams(t, `{"chain-policy":{"enabled":false,"public-nat64":true}}`)); err != nil {
-		t.Fatal(err)
-	}
-	if got := findProxy(t, raw.Proxy, "WgExit")["nat64-public"]; got != true {
-		t.Errorf("nat64-public=%v want true", got)
+		t.Error("nat64-public survived strip")
 	}
 }

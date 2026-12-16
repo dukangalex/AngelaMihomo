@@ -49,12 +49,7 @@ type PatchChainExternal struct {
 }
 
 type PatchChainPolicy struct {
-	Enabled bool `json:"enabled"`
-	// PublicNat64 is the user's explicit opt-in to third-party public
-	// NAT64 gateways for pure-IPv6 chain exits (privacy gate, default
-	// off). It applies to subscription-bundled chains too, so it is
-	// honoured even when the local chain policy is disabled.
-	PublicNat64 bool   `json:"public-nat64"`
+	Enabled     bool   `json:"enabled"`
 	Entry       string `json:"entry"`
 	EntryKind   string `json:"entry-kind"`
 	Landing     string `json:"landing"`
@@ -337,7 +332,7 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 		return "", nil, fmt.Errorf("patch chain: %w", err)
 	}
 	ensureVisibleChainEntryGroup(raw, params.ChainPolicy)
-	applyPublicNat64OptIn(raw, params.ChainPolicy)
+	stripPublicNat64(raw)
 
 	rules := raw.Rule
 	if params.OverrideRules != nil {
@@ -4262,20 +4257,15 @@ func (r parsedRule) String() string {
 	return strings.Join(parts, ",")
 }
 
-// applyPublicNat64OptIn stamps nat64-public on chained WireGuard
-// exits only when the user explicitly opted in. Without the opt-in
-// the field is stripped, so a subscription cannot silently enable
-// third-party NAT64 gateways on the user's behalf.
-func applyPublicNat64OptIn(raw *config.RawConfig, policy *PatchChainPolicy) {
-	optIn := policy != nil && policy.PublicNat64
+// stripPublicNat64 removes any subscription-stamped nat64-public:
+// public NAT64 gateways were removed by user ruling 2026-12-15
+// (they change exit geo/network consistency); only the exit
+// network's own 64:ff9b::/96 translation remains.
+func stripPublicNat64(raw *config.RawConfig) {
 	for _, proxy := range raw.Proxy {
 		if proxy["type"] != "wireguard" {
 			continue
 		}
-		if dialer, ok := proxy["dialer-proxy"].(string); ok && dialer != "" && optIn {
-			proxy["nat64-public"] = true
-		} else {
-			delete(proxy, "nat64-public")
-		}
+		delete(proxy, "nat64-public")
 	}
 }

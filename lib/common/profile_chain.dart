@@ -106,10 +106,6 @@ ChainTargetKind _parseChainTargetKind(Object? value) {
 class ProfileChain {
   bool enabled;
 
-  /// Explicit opt-in to third-party public NAT64 gateways for a
-  /// pure-IPv6 chain exit (privacy gate). Default false: IPv4
-  /// destinations then only use the exit network's own NAT64.
-  bool publicNat64;
   String entry;
   ChainTargetKind entryKind;
 
@@ -121,7 +117,6 @@ class ProfileChain {
 
   ProfileChain({
     this.enabled = false,
-    this.publicNat64 = false,
     this.entry = '',
     this.entryKind = ChainTargetKind.proxy,
     List<ChainLanding>? landings,
@@ -153,7 +148,6 @@ class ProfileChain {
 
   ProfileChain copyWith({
     bool? enabled,
-    bool? publicNat64,
     String? entry,
     ChainTargetKind? entryKind,
     List<ChainLanding>? landings,
@@ -177,7 +171,6 @@ class ProfileChain {
     }
     return ProfileChain(
       enabled: enabled ?? this.enabled,
-      publicNat64: publicNat64 ?? this.publicNat64,
       entry: entry ?? this.entry,
       entryKind: entryKind ?? this.entryKind,
       landings: nextLandings,
@@ -218,7 +211,6 @@ class ProfileChain {
 
   Map<String, dynamic> toJson() => {
     'enabled': enabled,
-    'public-nat64': publicNat64,
     'entry': entry,
     'entry-kind': entryKind.name,
     'landings': [for (final landing in landings) landing.toJson()],
@@ -235,19 +227,16 @@ class ProfileChain {
     if (rawLandings is List && rawLandings.isNotEmpty) {
       return ProfileChain(
         enabled: json['enabled'] == true,
-        publicNat64: json['public-nat64'] == true,
         entry: (json['entry'] ?? '').toString(),
         entryKind: _parseChainTargetKind(json['entry-kind']),
         landings: [
           for (final raw in rawLandings)
-            if (raw is Map)
-              ChainLanding.fromJson(raw.cast<String, dynamic>()),
+            if (raw is Map) ChainLanding.fromJson(raw.cast<String, dynamic>()),
         ],
       );
     }
     return ProfileChain(
       enabled: json['enabled'] == true,
-        publicNat64: json['public-nat64'] == true,
       entry: (json['entry'] ?? '').toString(),
       entryKind: _parseChainTargetKind(json['entry-kind']),
       landing: (json['landing'] ?? '').toString(),

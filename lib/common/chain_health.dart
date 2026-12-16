@@ -167,7 +167,6 @@ List<Map<String, dynamic>> chainLeafProxies(
   return out;
 }
 
-
 bool _isWireGuard(Map<String, dynamic> p) =>
     (p['type'] ?? '').toString().toLowerCase() == 'wireguard';
 
