@@ -814,23 +814,44 @@ func (w *WireGuard) Close() error {
 	return nil
 }
 
-// entryFallback reports whether this chained WireGuard exit cannot
-// carry the destination at all and the connection must fall back to
-// the entry proxy (dialer-proxy) instead. A single-family tunnel
-// (e.g. a pure-IPv6 exit such as Route64) has no route for the other
-// family: dialing an IPv4 destination through it blackholes, which
-// is why the chain delay test passed while the browser failed.
-// Destinations in the tunnel's own family keep the chain exit;
-// everything else goes via the entry proxy — never direct, so the
-// selected-proxy invariant holds. Domain destinations are resolved
-// first: any address in the tunnel family keeps the exit (the stack
-// dialer races families), only-other-family or unresolvable names
-// fall back so the entry proxy resolves remotely.
-func (w *WireGuard) entryFallback(ctx context.Context, metadata *C.Metadata) bool {
-	if w.option.DialerProxy == "" {
-		return false
-	}
-	var has4, has6 bool
+// Chained single-family WireGuard exit routing (e.g. a pure-IPv6
+// exit such as Route64 behind an entry proxy):
+//
+//   - destination only in the other family: dial via the entry
+//     proxy — the tunnel has no route for it and would blackhole.
+//   - destination in the tunnel family (or dual-stack domain):
+//     try the chain exit first, but cap the attempt. AAAA-first
+//     Happy Eyeballs previously pinned dual-stack sites to the
+//     IPv6 exit even when that path was slow or broken (MTU /
+//     fragmentation / geo), so some sites loaded and others hung
+//     until the browser gave up. On exit dial error or timeout,
+//     fall back to the entry proxy for the same destination.
+//   - UDP (QUIC) to a dual-stack domain goes via the entry proxy
+//     directly: ListenPacket cannot observe handshake failure, so
+//     a blackholed QUIC path over the tunnel is invisible here and
+//     browsers stall before retrying TCP. IPv6-only UDP keeps the
+//     chain exit.
+//
+// Fallback always goes through the entry proxy, never direct, so
+// the selected-proxy invariant holds. Domain classification uses a
+// short lookup timeout; unresolvable names fall back so the entry
+// proxy resolves remotely (direct DNS DoH timeouts in user logs
+// made an unbounded lookup stall every connection).
+const (
+	wgExitDialTimeout = 4 * time.Second
+	wgClassifyTimeout = 1500 * time.Millisecond
+)
+
+type wgRoute int
+
+const (
+	wgRouteExit          wgRoute = iota // exit only, no fallback (unchained/dual-stack tunnel)
+	wgRouteEntry                        // entry only (other-family destination)
+	wgRouteExitThenEntry                // exit first with cap, entry on failure
+	wgRouteDualUDPEntry                 // dual-stack domain UDP: entry (QUIC blackhole guard)
+)
+
+func (w *WireGuard) singleFamily() (has4, has6, single bool) {
 	for _, prefix := range w.localPrefixes {
 		if prefix.Addr().Unmap().Is4() {
 			has4 = true
@@ -838,8 +859,16 @@ func (w *WireGuard) entryFallback(ctx context.Context, metadata *C.Metadata) boo
 			has6 = true
 		}
 	}
-	if has4 == has6 {
-		return false
+	return has4, has6, has4 != has6
+}
+
+func (w *WireGuard) classify(ctx context.Context, metadata *C.Metadata, udp bool) wgRoute {
+	if w.option.DialerProxy == "" {
+		return wgRouteExit
+	}
+	has4, has6, single := w.singleFamily()
+	if !single {
+		return wgRouteExit
 	}
 	carries := func(ip netip.Addr) bool {
 		if ip.Unmap().Is4() {
@@ -847,41 +876,70 @@ func (w *WireGuard) entryFallback(ctx context.Context, metadata *C.Metadata) boo
 		}
 		return has6
 	}
-	if metadata.Host == "" && metadata.DstIP.IsValid() {
-		return !carries(metadata.DstIP)
-	}
-	if metadata.Host != "" {
-		r := resolver.DefaultResolver
-		if w.resolver != nil {
-			r = w.resolver
+	if metadata.Host == "" {
+		if metadata.DstIP.IsValid() && !carries(metadata.DstIP) {
+			return wgRouteEntry
 		}
-		ips, err := r.LookupIP(ctx, metadata.Host)
-		if err != nil || len(ips) == 0 {
-			return true
-		}
-		for _, ip := range ips {
-			if carries(ip) {
-				return false
-			}
-		}
-		return true
+		return wgRouteExitThenEntry
 	}
-	if metadata.DstIP.IsValid() {
-		return !carries(metadata.DstIP)
+	r := resolver.DefaultResolver
+	if w.resolver != nil {
+		r = w.resolver
 	}
-	return false
+	lookupCtx, cancel := context.WithTimeout(ctx, wgClassifyTimeout)
+	defer cancel()
+	ips, err := r.LookupIP(lookupCtx, metadata.Host)
+	if err != nil || len(ips) == 0 {
+		return wgRouteEntry
+	}
+	var inFamily, otherFamily bool
+	for _, ip := range ips {
+		if carries(ip) {
+			inFamily = true
+		} else {
+			otherFamily = true
+		}
+	}
+	switch {
+	case !inFamily:
+		return wgRouteEntry
+	case udp && otherFamily:
+		return wgRouteDualUDPEntry
+	default:
+		return wgRouteExitThenEntry
+	}
+}
+
+// entryFallback kept for tests/callers: true when the entry proxy
+// must dial immediately.
+func (w *WireGuard) entryFallback(ctx context.Context, metadata *C.Metadata) bool {
+	return w.classify(ctx, metadata, false) == wgRouteEntry
+}
+
+func (w *WireGuard) dialEntry(ctx context.Context, metadata *C.Metadata) (C.Conn, error) {
+	conn, err := w.dialer.DialContext(ctx, "tcp", metadata.RemoteAddress())
+	if err != nil {
+		return nil, err
+	}
+	return NewConn(conn, w), nil
 }
 
 func (w *WireGuard) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.Conn, err error) {
-	if w.entryFallback(ctx, metadata) {
-		conn, err := w.dialer.DialContext(ctx, "tcp", metadata.RemoteAddress())
-		if err != nil {
-			return nil, err
-		}
-		return NewConn(conn, w), nil
+	route := w.classify(ctx, metadata, false)
+	if route == wgRouteEntry {
+		return w.dialEntry(ctx, metadata)
+	}
+	dialCtx := ctx
+	var cancel context.CancelFunc
+	if route == wgRouteExitThenEntry {
+		dialCtx, cancel = context.WithTimeout(ctx, wgExitDialTimeout)
+		defer cancel()
 	}
 	var conn net.Conn
-	if err = w.init(ctx); err != nil {
+	if err = w.init(dialCtx); err != nil {
+		if route == wgRouteExitThenEntry && ctx.Err() == nil {
+			return w.dialEntry(ctx, metadata)
+		}
 		return nil, err
 	}
 	if !metadata.Resolved() || w.resolver != nil {
@@ -892,11 +950,14 @@ func (w *WireGuard) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.
 		options := w.DialOptions()
 		options = append(options, dialer.WithResolver(r))
 		options = append(options, dialer.WithNetDialer(ipStackNetDialer{stack: w.tunDevice}))
-		conn, err = dialer.NewDialer(options...).DialContext(ctx, "tcp", metadata.RemoteAddress())
+		conn, err = dialer.NewDialer(options...).DialContext(dialCtx, "tcp", metadata.RemoteAddress())
 	} else {
-		conn, err = w.tunDevice.DialTCP(ctx, "tcp", netip.AddrPort{}, metadata.AddrPort())
+		conn, err = w.tunDevice.DialTCP(dialCtx, "tcp", netip.AddrPort{}, metadata.AddrPort())
 	}
 	if err != nil {
+		if route == wgRouteExitThenEntry && ctx.Err() == nil {
+			return w.dialEntry(ctx, metadata)
+		}
 		return nil, err
 	}
 	if conn == nil {
@@ -906,7 +967,8 @@ func (w *WireGuard) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.
 }
 
 func (w *WireGuard) ListenPacketContext(ctx context.Context, metadata *C.Metadata) (_ C.PacketConn, err error) {
-	if w.entryFallback(ctx, metadata) {
+	route := w.classify(ctx, metadata, true)
+	if route == wgRouteEntry || route == wgRouteDualUDPEntry {
 		pc, err := w.dialer.ListenPacket(ctx, "udp", metadata.RemoteAddress(), metadata.AddrPort())
 		if err != nil {
 			return nil, err
@@ -915,6 +977,13 @@ func (w *WireGuard) ListenPacketContext(ctx context.Context, metadata *C.Metadat
 	}
 	var pc net.PacketConn
 	if err = w.init(ctx); err != nil {
+		if route == wgRouteExitThenEntry && ctx.Err() == nil {
+			pc, ferr := w.dialer.ListenPacket(ctx, "udp", metadata.RemoteAddress(), metadata.AddrPort())
+			if ferr != nil {
+				return nil, ferr
+			}
+			return NewPacketConn(pc, w), nil
+		}
 		return nil, err
 	}
 	if err = w.ResolveUDP(ctx, metadata); err != nil {
