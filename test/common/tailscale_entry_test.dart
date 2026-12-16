@@ -1,4 +1,8 @@
+import 'dart:convert';
+
 import 'package:angelamihomo/common/preferences.dart';
+import 'package:angelamihomo/enum/enum.dart';
+import 'package:angelamihomo/models/core.dart';
 import 'package:angelamihomo/common/tailscale_entry.dart';
 import 'package:angelamihomo/models/clash_config.dart';
 import 'package:angelamihomo/models/common.dart';
@@ -132,6 +136,40 @@ void main() {
         redactSensitiveText('api tskey-api-example123 done'),
         isNot(contains('tskey-api-example123')),
       );
+    });
+  });
+
+  group('core action routing', () {
+    // Regression: getTailscaleStatus was added to ActionMethod
+    // without regenerating the enum map, so encoding the action
+    // threw before it ever reached the core and the status line
+    // could never leave not-running/unreachable, however often
+    // the profile was re-applied. Every method must serialize.
+    test('every ActionMethod serializes to its wire name', () {
+      for (final method in ActionMethod.values) {
+        final encoded = json.encode(
+          Action(id: 'test', method: method, data: ''),
+        );
+        expect(json.decode(encoded)['method'], method.name, reason: '$method');
+      }
+    });
+
+    test('tailscale status action and result round-trip', () {
+      final encoded = json.encode(
+        const Action(
+          id: 'getTailscaleStatus#1',
+          method: ActionMethod.getTailscaleStatus,
+          data: '',
+        ),
+      );
+      expect(json.decode(encoded)['method'], 'getTailscaleStatus');
+      final result = ActionResult.fromJson({
+        'id': 'getTailscaleStatus#1',
+        'method': 'getTailscaleStatus',
+        'data': '{"present":true,"state":"Running"}',
+        'code': 0,
+      });
+      expect(result.method, ActionMethod.getTailscaleStatus);
     });
   });
 

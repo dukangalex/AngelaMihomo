@@ -353,6 +353,7 @@ const _$ActionMethodEnumMap = {
   ActionMethod.exportConfig: 'exportConfig',
   ActionMethod.mergeProfiles: 'mergeProfiles',
   ActionMethod.getProxies: 'getProxies',
+  ActionMethod.getTailscaleStatus: 'getTailscaleStatus',
   ActionMethod.changeProxy: 'changeProxy',
   ActionMethod.getTraffic: 'getTraffic',
   ActionMethod.getTrafficSnapshot: 'getTrafficSnapshot',

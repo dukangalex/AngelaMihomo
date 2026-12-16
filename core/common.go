@@ -683,8 +683,18 @@ var platformTunRunning func() bool
 // runtime reported applied=true into silent direct, so any
 // doubt re-runs the full setup, which re-seeds, re-applies and
 // re-creates listeners. Caller holds runLock.
-func setupSkipHealthy() bool {
+func setupSkipHealthy(params *SetupParams) bool {
 	if currentConfig == nil {
+		return false
+	}
+	// The built-in Tailscale entry is part of the setup inputs:
+	// if it is on but no tailscale outbound is in the running
+	// core (dropped by a restart path that rebuilt from stale
+	// state), an unchanged repeat must re-apply, not skip over
+	// the missing outbound and report success.
+	if params != nil && params.Patch != nil && params.Patch.Tailscale != nil &&
+		params.Patch.Tailscale.Enabled && !tailscaleOutboundPresent() {
+		log.Warnln("[APP] tailscale entry is on but no tailscale outbound is running; re-applying instead of skipping")
 		return false
 	}
 	// Seeded rule-set targets must still exist: the skip
@@ -760,7 +770,7 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, appli
 		lastAppliedSetupKey != "" && currentConfig != nil {
 		if buf, readErr := readFile(params.ProfilePath); readErr == nil &&
 			appliedSetupKey(params, buf) == lastAppliedSetupKey {
-			if setupSkipHealthy() {
+			if setupSkipHealthy(params) {
 				log.Infoln("[APP] setup config skipped (unchanged, reason: %s)", reason)
 				return lastAppliedSetupGlobal, nil, true, true, nil
 			}
@@ -835,6 +845,12 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, appli
 	} else {
 		lastAppliedSetupKey = ""
 		lastAppliedSetupGlobal = ""
+	}
+	if params.Patch != nil && params.Patch.Tailscale != nil && params.Patch.Tailscale.Enabled {
+		// Evidence line for the entry (never the auth key): the
+		// outbound is lazy, so without this a healthy apply and
+		// a silently dropped entry look identical in the log.
+		log.Infoln("[APP] tailscale entry applied (outbound present: %t)", tailscaleOutboundPresent())
 	}
 	log.Infoln(
 		"[APP] setup config: prepare %s (reused: %t), apply %s (reason: %s)",

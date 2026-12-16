@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
@@ -123,24 +122,27 @@ Future<void> _service(List<String> flags) async {
     final smartAutoStopLock = Lock();
     String? overrideNetwork;
 
-    Future<void> refreshVpnProps() async {
+    // The service isolate loaded its config once at engine
+    // start; the UI isolate owns every later change and
+    // persists it. Re-read the persisted config (auth keys and
+    // other secrets decrypted by preferences) before acting on
+    // it, or a tile/boot/quick start rebuilds the core from
+    // stale state — e.g. a Tailscale entry switched on in the
+    // UI silently disappears from the running core.
+    Future<void> refreshConfigFromDisk() async {
       try {
-        final configFile = File(await appPath.appConfigPath);
-        if (!await configFile.exists()) return;
-        final latestConfig = Config.compatibleFromJson(
-          json.decode(await configFile.readAsString()),
-        );
-        globalState.config = globalState.config.copyWith(
-          vpnProps: latestConfig.vpnProps,
-        );
+        final latestConfig = await preferences.reloadConfigFromDisk();
+        if (latestConfig != null) {
+          globalState.config = latestConfig;
+        }
       } catch (e) {
-        commonPrint.warn('Refresh vpn props failed: $e');
+        commonPrint.warn('Refresh config from disk failed: $e');
       }
     }
 
     Future<void> checkSmartAutoStop([bool defaultChanged = false]) async {
       try {
-        await refreshVpnProps();
+        await refreshConfigFromDisk();
         final vpnProps = globalState.config.vpnProps;
         final networks = vpnProps.smartAutoStop
             ? vpnProps.smartAutoStopNetworks
@@ -202,6 +204,7 @@ Future<void> _service(List<String> flags) async {
     var serviceGeneration = 0;
 
     Future<void> startCoreOnce(int generation) async {
+      await refreshConfigFromDisk();
       sweepStaleProviderCacheInAppData(
         currentProfileId: globalState.config.currentProfileId,
       );

@@ -4,6 +4,8 @@ import (
 	"net/netip"
 	"strings"
 	"testing"
+
+	"github.com/metacubex/mihomo/config"
 )
 
 // Built-in Tailscale entry: when Dart sends the tailscale patch
@@ -189,5 +191,31 @@ func TestTailscaleStatusAbsentIsPlain(t *testing.T) {
 	got := handleGetTailscaleStatus()
 	if !strings.Contains(got, `"present":false`) {
 		t.Errorf("status without a running outbound = %s, want present:false", got)
+	}
+}
+
+// An unchanged repeat setup must not skip over a missing
+// tailscale outbound: the entry being on is part of the setup
+// inputs, and skipping would report applied=true while the
+// status line reads not-running forever.
+func TestSetupSkipUnhealthyWhenTailscaleOutboundMissing(t *testing.T) {
+	runLock.Lock()
+	previous := currentConfig
+	previousRunning := isRunning
+	isRunning = false
+	currentConfig = &config.Config{General: &config.General{}}
+	runLock.Unlock()
+	defer func() {
+		runLock.Lock()
+		currentConfig = previous
+		isRunning = previousRunning
+		runLock.Unlock()
+	}()
+	params := &SetupParams{Patch: patchParams(t, tailscalePatchParamsJSON)}
+	if setupSkipHealthy(params) {
+		t.Fatal("skip judged healthy with the tailscale outbound missing")
+	}
+	if !setupSkipHealthy(&SetupParams{Patch: patchParams(t, `{}`)}) {
+		t.Fatal("skip judged unhealthy with the entry off and no other fault")
 	}
 }

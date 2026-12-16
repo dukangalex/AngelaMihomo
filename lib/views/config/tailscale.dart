@@ -64,6 +64,12 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
     ref
         .read(appSettingProvider.notifier)
         .updateState((state) => state.copyWith(tailscale: next));
+    // Persist before applying: an Android VPN rebuild / tile /
+    // boot start runs in the service isolate, which re-reads the
+    // config from disk. If the debounced save had not landed,
+    // that start would rebuild the core from the previous
+    // switch/key state and overwrite this apply.
+    await globalState.appController.savePreferences();
     try {
       final applied = await globalState.appController.applyProfileChecked();
       if (!applied) {
@@ -225,9 +231,7 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
                 tooltip: l10n.tailscaleStatusCheck,
                 onPressed: _checking
                     ? null
-                    : () => unawaited(
-                        _checkStatus(reapplyIfNotRunning: true),
-                      ),
+                    : () => unawaited(_checkStatus(reapplyIfNotRunning: true)),
               )
             : null,
       ),

@@ -640,6 +640,19 @@ class Preferences {
     return selected;
   }
 
+  /// Re-read the persisted config (secrets decrypted) without
+  /// the startup migrations [getConfig] performs. The Android
+  /// service isolate uses this before a tile/boot/quick start:
+  /// it loaded its config once at engine start, so a Tailscale
+  /// switch/key (or any setting) changed afterwards in the UI
+  /// isolate would otherwise be invisible to that start, which
+  /// would rebuild the core from the stale state.
+  Future<Config?> reloadConfigFromDisk() async {
+    final path = await appPath.appConfigPath;
+    return await _parseConfig(await _readText(path), 'file') ??
+        await _parseConfig(await _readText('$path.bak'), 'backup');
+  }
+
   Future<bool> saveConfig(Config config) {
     _pendingConfig = config;
     return _saving ??= _drainConfig();

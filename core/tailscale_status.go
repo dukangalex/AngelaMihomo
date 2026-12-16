@@ -35,37 +35,7 @@ func handleGetTailscaleStatus() string {
 		return string(data)
 	}
 
-	var ts *outbound.Tailscale
-	find := func(proxy C.Proxy) bool {
-		if proxy.Type() != C.Tailscale {
-			return false
-		}
-		adapter, ok := proxy.Adapter().(*outbound.Tailscale)
-		if ok {
-			ts = adapter
-		}
-		return ok
-	}
-	for _, proxy := range tunnel.Proxies() {
-		if find(proxy) {
-			break
-		}
-	}
-	if ts == nil {
-		// A profile-authored tailscale node can also arrive
-		// through a proxy provider; it is the same tailnet
-		// connection and must not read as "not running".
-		for _, provider := range tunnel.Providers() {
-			for _, proxy := range provider.Proxies() {
-				if find(proxy) {
-					break
-				}
-			}
-			if ts != nil {
-				break
-			}
-		}
-	}
+	ts := findTailscaleOutbound()
 	if ts == nil {
 		return encode(payload{Present: false})
 	}
@@ -91,4 +61,34 @@ func handleGetTailscaleStatus() string {
 		ExitNodes:       status.ExitNodes,
 		CurrentExitNode: status.CurrentExitNode,
 	})
+}
+
+// findTailscaleOutbound locates the running tailscale outbound,
+// whether the built-in entry injected it or a profile authored
+// it (including through a proxy provider).
+func findTailscaleOutbound() *outbound.Tailscale {
+	find := func(proxy C.Proxy) *outbound.Tailscale {
+		if proxy.Type() != C.Tailscale {
+			return nil
+		}
+		adapter, _ := proxy.Adapter().(*outbound.Tailscale)
+		return adapter
+	}
+	for _, proxy := range tunnel.Proxies() {
+		if ts := find(proxy); ts != nil {
+			return ts
+		}
+	}
+	for _, provider := range tunnel.Providers() {
+		for _, proxy := range provider.Proxies() {
+			if ts := find(proxy); ts != nil {
+				return ts
+			}
+		}
+	}
+	return nil
+}
+
+func tailscaleOutboundPresent() bool {
+	return findTailscaleOutbound() != nil
 }
