@@ -73,3 +73,41 @@ rules: ['MATCH,默认代理']
 	}
 	parseChainConfig(t, raw)
 }
+
+// App-local chain with a group entry (entry-kind group, e.g. 自动选择):
+// the chosen group must appear exactly once in 链式入口 members.
+func TestVisibleChainEntryGroupGroupEntryNoDuplicate(t *testing.T) {
+	raw := parsePatchProfile(t, `
+proxies:
+  - {name: Entry, type: ss, server: e.example.com, port: 8388, cipher: aes-128-gcm, password: p}
+  - {name: Alt, type: ss, server: a.example.com, port: 8388, cipher: aes-128-gcm, password: p}
+  - {name: Landing, type: ss, server: x.example.com, port: 8388, cipher: aes-128-gcm, password: p, dialer-proxy: 自动选择}
+proxy-groups:
+  - {name: 自动选择, type: url-test, url: 'https://example.com', interval: 180, proxies: [Entry, Alt]}
+  - {name: 链式落地, type: select, proxies: [Landing]}
+  - {name: 默认代理, type: select, proxies: [链式落地]}
+rules: ['MATCH,默认代理']
+`)
+	ensureVisibleChainEntryGroup(raw, &PatchChainPolicy{Enabled: true, Entry: "自动选择", EntryKind: "group"})
+	entry := findGroup(raw.ProxyGroup, "链式入口")
+	if entry == nil {
+		t.Fatal("entry group must exist")
+	}
+	members := anyStrings(entry["proxies"])
+	count := 0
+	seen := map[string]bool{}
+	for _, m := range members {
+		name := m.(string)
+		if seen[name] {
+			t.Fatalf("duplicate member %q in %v", name, members)
+		}
+		seen[name] = true
+		if name == "自动选择" {
+			count++
+		}
+	}
+	if count != 1 || members[0] != "自动选择" {
+		t.Fatalf("entry members = %v, want 自动选择 first and once", members)
+	}
+	parseChainConfig(t, raw)
+}

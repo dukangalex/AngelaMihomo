@@ -2094,6 +2094,20 @@ func moveChainGroupAfterDefault(groups []map[string]any, chainName string) []map
 
 const explicitChainEntryGroup = "链式入口"
 
+func dedupeAnyStrings(in []any) []any {
+	seen := map[string]bool{}
+	out := make([]any, 0, len(in))
+	for _, v := range in {
+		name, _ := v.(string)
+		if name == "" || seen[name] {
+			continue
+		}
+		seen[name] = true
+		out = append(out, v)
+	}
+	return out
+}
+
 // ensureVisibleChainEntryGroup makes the chain entry selectable
 // from the proxies page, aligned with the subscription converters:
 // a visible select group 链式入口 (manual choice plus the hidden
@@ -2136,6 +2150,7 @@ func ensureVisibleChainEntryGroup(raw *config.RawConfig, policy *PatchChainPolic
 	}
 	if entry, ok := groupByName[explicitChainEntryGroup]; ok {
 		delete(entry, "hidden")
+		entry["proxies"] = dedupeAnyStrings(anyStrings(entry["proxies"]))
 		raw.ProxyGroup = moveGroupAfterChainLanding(raw.ProxyGroup, explicitChainEntryGroup)
 		return
 	}
@@ -2188,7 +2203,7 @@ func ensureVisibleChainEntryGroup(raw *config.RawConfig, policy *PatchChainPolic
 	}
 	var chosen []any
 	for target := range dialerTargets {
-		if target != explicitChainEntryGroup && !seen[target] {
+		if target != explicitChainEntryGroup && target != policy.Entry && !seen[target] {
 			// Chosen entry may be a group; keep it selectable first.
 			chosen = append(chosen, target)
 			seen[target] = true
@@ -2208,14 +2223,7 @@ func ensureVisibleChainEntryGroup(raw *config.RawConfig, policy *PatchChainPolic
 	}
 	// Chosen entry first: wrapping must not change the current
 	// first hop to the auto subgroup.
-	members := []any{policy.Entry}
-	members = append(members, chosen...)
-	members = append(members, autoName)
-	for _, candidate := range candidates {
-		if candidate != policy.Entry {
-			members = append(members, candidate)
-		}
-	}
+	members := dedupeAnyStrings(append([]any{policy.Entry}, append(chosen, append([]any{autoName}, candidates...)...)...))
 	auto := map[string]any{
 		"name": autoName, "type": "url-test", "hidden": true,
 		"url":      "https://www.gstatic.com/generate_204",
