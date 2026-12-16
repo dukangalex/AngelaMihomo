@@ -547,7 +547,7 @@ class _GroupHeader extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      if (!isExpand) ...[
+                      ...[
                         const SizedBox(width: 8),
                         Text(
                           appLocalizations.groupNodeCount(group.all.length),
@@ -561,9 +561,7 @@ class _GroupHeader extends ConsumerWidget {
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      isExpand
-                          ? '${group.type.name} · ${appLocalizations.groupNodeCount(group.all.length)}'
-                          : group.type.name,
+group.type.name,
                       style: labelLightStyle,
                       maxLines: 1,
                       softWrap: false,
