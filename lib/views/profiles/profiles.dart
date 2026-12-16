@@ -64,6 +64,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
     value: 1,
   );
   String? _expandingId;
+  final ScrollController _listController = ScrollController();
 
   // T590: the subscriptions/nodes slide is a page-chain pager —
   // the view owns its controller so the chain's pager adapter can
@@ -120,6 +121,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
     pageChain.unregisterPager(PageLabel.profiles, _slideChainAdapter);
     _slideController.dispose();
     _expandController.dispose();
+    _listController.dispose();
     super.dispose();
   }
 
@@ -151,6 +153,17 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
         // a node switch does (spec 通则一/通则五).
         AppHaptics.selection();
         ref.read(currentProfileIdProvider.notifier).value = profileId;
+        // Current card is presented first; scroll back to top so
+        // the newly selected profile is in view.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (_listController.hasClients) {
+            _listController.animateTo(
+              0,
+              duration: const Duration(milliseconds: 350),
+              curve: Curves.easeOutCubic,
+            );
+          }
+        });
       },
     );
   }
@@ -531,6 +544,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
                     alignment: Alignment.topCenter,
                     child: columns == 1
                         ? ListView.separated(
+                            controller: _listController,
                             key: profilesStoreKey,
                             padding: padding,
                             itemCount: items.length,
@@ -542,6 +556,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
                                 const SizedBox(height: 14),
                           )
                         : SingleChildScrollView(
+                            controller: _listController,
                             key: profilesStoreKey,
                             padding: padding,
                             child: Grid(
@@ -2090,26 +2105,10 @@ class _ProfileItemState extends State<ProfileItem> {
               (expandButton != null ? 22 : 0);
           final fitsOneLine = oneLineNeed <= constraints.maxWidth;
 
-          final spineBar = Container(
-            width: 4,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  context.colorScheme.primary,
-                  context.colorScheme.secondary,
-                ],
-              ),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          );
 
           if (fitsOneLine) {
             return Row(
               children: [
-                SizedBox(height: 46, child: spineBar),
-                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -2180,8 +2179,6 @@ class _ProfileItemState extends State<ProfileItem> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                spineBar,
-                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
