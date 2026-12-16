@@ -2103,6 +2103,22 @@ func dedupeAnyStrings(in []any) []any {
 	return out
 }
 
+// isGlobalAutoGroup reports an auto-picking group that is not the
+// chain entry auto subgroup.
+func isGlobalAutoGroup(group map[string]any) bool {
+	if group == nil {
+		return false
+	}
+	if name, _ := group["name"].(string); name == explicitChainEntryGroup+"-自动选择" {
+		return false
+	}
+	switch strings.ToLower(fmt.Sprint(group["type"])) {
+	case "url-test", "fallback", "load-balance":
+		return true
+	}
+	return false
+}
+
 // ensureVisibleChainEntryGroup makes the chain entry selectable
 // from the proxies page, aligned with the subscription converters:
 // a visible select group 链式入口 (manual choice plus the hidden
@@ -2145,7 +2161,16 @@ func ensureVisibleChainEntryGroup(raw *config.RawConfig, policy *PatchChainPolic
 	}
 	if entry, ok := groupByName[explicitChainEntryGroup]; ok {
 		delete(entry, "hidden")
-		entry["proxies"] = dedupeAnyStrings(anyStrings(entry["proxies"]))
+		// Only the chain auto subgroup stays: a global auto group
+		// (自动选择) beside 链式入口-自动选择 is a duplicate.
+		var kept []any
+		for _, member := range anyStrings(entry["proxies"]) {
+			if name, _ := member.(string); isGlobalAutoGroup(groupByName[name]) {
+				continue
+			}
+			kept = append(kept, member)
+		}
+		entry["proxies"] = dedupeAnyStrings(kept)
 		raw.ProxyGroup = moveGroupAfterChainLanding(raw.ProxyGroup, explicitChainEntryGroup)
 		return
 	}
@@ -2216,9 +2241,14 @@ func ensureVisibleChainEntryGroup(raw *config.RawConfig, policy *PatchChainPolic
 	if len(autoMembers) == 0 {
 		return
 	}
-	// Chosen entry first: wrapping must not change the current
-	// first hop to the auto subgroup.
-	members := dedupeAnyStrings(append([]any{policy.Entry}, append(chosen, append([]any{autoName}, candidates...)...)...))
+	// Chosen entry first, unless it is itself a global auto group:
+	// then the chain auto subgroup is the default and the global
+	// one is dropped (duplicate auto choices confuse).
+	head := []any{policy.Entry, autoName}
+	if isGlobalAutoGroup(groupByName[policy.Entry]) {
+		head = []any{autoName}
+	}
+	members := dedupeAnyStrings(append(head, append(chosen, candidates...)...))
 	auto := map[string]any{
 		"name": autoName, "type": "url-test", "hidden": true,
 		"url":      "https://www.gstatic.com/generate_204",

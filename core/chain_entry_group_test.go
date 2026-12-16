@@ -75,7 +75,7 @@ rules: ['MATCH,默认代理']
 }
 
 // App-local chain with a group entry (entry-kind group, e.g. 自动选择):
-// the chosen group must appear exactly once in 链式入口 members.
+// the global auto group is dropped; only 链式入口-自动选择 remains.
 func TestVisibleChainEntryGroupGroupEntryNoDuplicate(t *testing.T) {
 	raw := parsePatchProfile(t, `
 proxies:
@@ -106,8 +106,8 @@ rules: ['MATCH,默认代理']
 			count++
 		}
 	}
-	if count != 1 || members[0] != "自动选择" {
-		t.Fatalf("entry members = %v, want 自动选择 first and once", members)
+	if count != 0 || members[0] != "链式入口-自动选择" {
+		t.Fatalf("entry members = %v, want global 自动选择 dropped, chain auto first", members)
 	}
 	parseChainConfig(t, raw)
 }

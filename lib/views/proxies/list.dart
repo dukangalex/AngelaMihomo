@@ -547,15 +547,22 @@ class _GroupHeader extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Text(
-                        appLocalizations.groupNodeCount(group.all.length),
-                        style: labelLightStyle,
-                      ),
+                      if (!isExpand) ...[
+                        const SizedBox(width: 8),
+                        Text(
+                          appLocalizations.groupNodeCount(group.all.length),
+                          style: labelLightStyle,
+                        ),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Text(group.type.name, style: labelLightStyle),
+                  Text(
+                    isExpand
+                        ? '${group.type.name} · ${appLocalizations.groupNodeCount(group.all.length)}'
+                        : group.type.name,
+                    style: labelLightStyle,
+                  ),
                   if (selectedProxyName.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     // T514 (three-row header): the selected name
