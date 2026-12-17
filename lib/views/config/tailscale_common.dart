@@ -40,6 +40,63 @@ Color? tailscalePhaseColor(BuildContext context, TailscalePhase phase) {
   };
 }
 
+/// The Tailscale nine-dot mark, drawn as a vector in the
+/// official form (3x3 dots fading along the diagonal) rather
+/// than shipping their asset file (user ruling 2026-12-17:
+/// Tailscale 直接用它自己的标). [color] carries the phase:
+/// muted when off, amber when login is needed, the theme
+/// primary / green when connected.
+class TailscaleMarkIcon extends StatelessWidget {
+  final double size;
+  final Color color;
+
+  const TailscaleMarkIcon({super.key, this.size = 20, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(painter: _TailscaleMarkPainter(color)),
+    );
+  }
+}
+
+class _TailscaleMarkPainter extends CustomPainter {
+  final Color color;
+
+  const _TailscaleMarkPainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Dot centres on a 3x3 grid; alpha fades from the
+    // top-left corner to the bottom-right, the mark's
+    // signature diagonal.
+    const alphas = [
+      [1.0, 0.72, 0.45],
+      [0.72, 0.45, 0.28],
+      [0.45, 0.28, 0.16],
+    ];
+    final step = size.width / 3;
+    final radius = step * 0.34;
+    final paint = Paint()..style = PaintingStyle.fill;
+    for (var row = 0; row < 3; row++) {
+      for (var col = 0; col < 3; col++) {
+        paint.color = color.withValues(alpha: alphas[row][col]);
+        canvas.drawCircle(
+          Offset(step * (col + 0.5), step * (row + 0.5)),
+          radius,
+          paint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TailscaleMarkPainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
 TailscaleProps tailscaleCurrentProps(WidgetRef ref) => tailscalePropsForProfile(
   ref.read(appSettingProvider),
   ref.read(currentProfileIdProvider),
@@ -353,12 +410,11 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
                     Stack(
                       clipBehavior: Clip.none,
                       children: [
-                        Icon(
-                          Icons.hub_outlined,
+                        TailscaleMarkIcon(
                           size: 20,
-                          color: props.enabled
-                              ? scheme.primary
-                              : scheme.outline,
+                          color: phase == TailscalePhase.off
+                              ? scheme.outline
+                              : dotColor,
                         ),
                         Positioned(
                           right: -2,

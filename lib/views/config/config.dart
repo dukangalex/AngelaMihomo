@@ -86,7 +86,10 @@ class _ConfigViewState extends State<ConfigView> {
         ListItem.next(
           title: Text(appLocalizations.tailscale),
           subtitle: const TailscaleEntrySubtitle(),
-          leading: const Icon(Icons.hub_outlined),
+          leading: TailscaleMarkIcon(
+            size: 24,
+            color: Theme.of(context).colorScheme.primary,
+          ),
           delegate: NextDelegate(
             title: appLocalizations.tailscale,
             builder: (_) => const TailscaleListView(),

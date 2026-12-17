@@ -314,13 +314,18 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
                   height: 72,
                   child: CircularProgressIndicator(strokeWidth: 6),
                 )
-              else
+              else if (phase == TailscalePhase.failed)
                 Icon(
-                  phase == TailscalePhase.failed
-                      ? Icons.error_outline_rounded
-                      : Icons.hub_outlined,
+                  Icons.error_outline_rounded,
                   size: 72,
                   color: tailscalePhaseColor(context, phase),
+                )
+              else
+                TailscaleMarkIcon(
+                  size: 72,
+                  color:
+                      tailscalePhaseColor(context, phase) ??
+                      Theme.of(context).colorScheme.primary,
                 ),
               const SizedBox(height: 24),
               Text(

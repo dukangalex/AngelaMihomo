@@ -151,11 +151,21 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
 
   List<Widget> _buildActions(ThemeMode themeMode, bool watermark) {
     return [
-      // Tailscale header switch (user ruling 2026-12-16):
-      // same per-profile state as the settings page; tap
-      // toggles, long-press opens the Tailscale page.
+      // Tailscale header switch (user rulings 2026-12-16/17):
+      // same per-profile state as the settings page; the
+      // switch toggles, tapping the icon/phase word goes
+      // straight to the Tailscale page itself — not through
+      // the settings hierarchy — and back returns home. The
+      // page needs its own scaffold here: TailscaleListView
+      // is a bare body (the settings entry wraps it via
+      // NextDelegate), and pushing it unwrapped left it
+      // floating transparent over the home page with no
+      // title or back button (double-page ghosting).
       TailscaleHomeSwitch(
-        onOpen: () => BaseNavigator.push(context, const TailscaleListView()),
+        onOpen: () => BaseNavigator.push(
+          context,
+          const CommonScaffold(title: 'Tailscale', body: TailscaleListView()),
+        ),
       ),
       // T521 (user ruling 2026-12-04 06:01): the
       // edit mode is retired — under the fixed home
