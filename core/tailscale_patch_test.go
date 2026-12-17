@@ -291,3 +291,49 @@ func TestSetupConfigTailscaleOutboundPresent(t *testing.T) {
 		t.Fatalf("repeat setup: skipped=%v err=%v", skipped, err)
 	}
 }
+
+// Selected exit node must carry internet traffic: MATCH lands on
+// the tailscale outbound right after the tailnet rules, LAN
+// stays direct, profile proxy rules are shadowed. Clearing the
+// exit node restores proxy routing (no exit block at all).
+func TestTailscaleExitNodeCarriesInternetTraffic(t *testing.T) {
+	raw := parsePatchProfile(t, intranetProfileHead+`
+rules:
+  - DOMAIN-SUFFIX,example.com,MainSelect
+  - MATCH,MainSelect
+`)
+	if _, err := applyPatch(raw, patchParams(t, tailscalePatchParamsJSON)); err != nil {
+		t.Fatal(err)
+	}
+	match := ruleIndex(raw.Rule, "MATCH,Tailscale")
+	if match == -1 {
+		t.Fatalf("no MATCH to tailscale outbound with exit node selected: %v", raw.Rule)
+	}
+	if lan := ruleIndex(raw.Rule, "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"); lan == -1 || lan > match {
+		t.Errorf("LAN direct exception must precede exit MATCH: %v", raw.Rule)
+	}
+	if example := ruleIndex(raw.Rule, "DOMAIN-SUFFIX,example.com,MainSelect"); example < match {
+		t.Errorf("profile proxy rule must be shadowed by exit MATCH: %v", raw.Rule)
+	}
+	for i, want := range intranetRulesFor("Tailscale") {
+		if raw.Rule[i] != want {
+			t.Fatalf("tailnet rule[%d] = %q, want %q", i, raw.Rule[i], want)
+		}
+	}
+
+	raw = parsePatchProfile(t, intranetProfileHead+`
+rules:
+  - DOMAIN-SUFFIX,example.com,MainSelect
+  - MATCH,MainSelect
+`)
+	noExit := `{"tailscale": {"enabled": true, "name": "Tailscale", "hostname": "angelamihomo-test", "state-dir": "tailscale"}}`
+	if _, err := applyPatch(raw, patchParams(t, noExit)); err != nil {
+		t.Fatal(err)
+	}
+	if ruleIndex(raw.Rule, "MATCH,Tailscale") != -1 {
+		t.Errorf("exit block present without exit node: %v", raw.Rule)
+	}
+	if ruleIndex(raw.Rule, "MATCH,MainSelect") == -1 {
+		t.Errorf("proxy MATCH must be restored without exit node: %v", raw.Rule)
+	}
+}

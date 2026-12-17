@@ -453,7 +453,11 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
         items: [
           ListItem(
             title: Text(l10n.tailscaleExitNode),
-            subtitle: Text(l10n.tailscaleExitNodeDesc),
+            subtitle: Text(
+              savedExit.isEmpty
+                  ? l10n.tailscaleExitNodeDesc
+                  : l10n.tailscaleExitActiveDesc(exitValue),
+            ),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [

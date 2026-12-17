@@ -229,3 +229,58 @@ func removeIntranetTunExclude(raw *config.RawConfig) {
 	}
 	raw.Tun.RouteExcludeAddress = kept
 }
+
+// applyTailscaleExitRouting makes a selected exit node actually
+// carry internet traffic. Setting the tsnet exit-node pref alone
+// changes nothing in the mihomo rule model: only the tailnet
+// rules dial the tailscale outbound, while MATCH and every
+// profile rule keep landing on the proxy groups — the exit node
+// was selected, shown as current, and carried no traffic
+// (measured on a real device, 2026-12-16). With an exit node
+// chosen, insert right after the tailnet rules: private/LAN
+// direct exceptions when LAN access is allowed (router page,
+// printers), then MATCH to the tailscale outbound, whose
+// netstack dials non-tailnet destinations through the exit
+// node. Profile proxy rules below are shadowed while the exit
+// node is selected — that is the exit-node promise the guide
+// makes ("traffic goes through it, no longer through your
+// proxy nodes"); clearing the exit node removes this block and
+// restores proxy routing untouched. Safety REJECT blocks ahead
+// of the tailnet rules keep their position.
+func applyTailscaleExitRouting(rules []string, ts *PatchTailscale, name string) []string {
+	if name == "" || ts == nil || strings.TrimSpace(ts.ExitNode) == "" {
+		return rules
+	}
+	allowLAN := true
+	if ts.ExitNodeAllowLAN != nil {
+		allowLAN = *ts.ExitNodeAllowLAN
+	}
+	block := []string{}
+	if allowLAN {
+		block = append(block,
+			"IP-CIDR,10.0.0.0/8,DIRECT,no-resolve",
+			"IP-CIDR,172.16.0.0/12,DIRECT,no-resolve",
+			"IP-CIDR,192.168.0.0/16,DIRECT,no-resolve",
+			"IP-CIDR,169.254.0.0/16,DIRECT,no-resolve",
+			"IP-CIDR6,fc00::/7,DIRECT,no-resolve",
+			"IP-CIDR6,fe80::/10,DIRECT,no-resolve",
+		)
+	}
+	block = append(block, "MATCH,"+name)
+	// Insert after the tailnet rules (they sit at the front,
+	// behind any safety blocks).
+	insert := 0
+	tailnet := make(map[string]bool)
+	for _, rule := range intranetRulesFor(name) {
+		tailnet[rule] = true
+	}
+	for i, rule := range rules {
+		if tailnet[strings.TrimSpace(rule)] {
+			insert = i + 1
+		}
+	}
+	result := make([]string, 0, len(rules)+len(block))
+	result = append(result, rules[:insert]...)
+	result = append(result, block...)
+	return append(result, rules[insert:]...)
+}

@@ -205,3 +205,155 @@ class _TailscaleEntrySubtitleState
     );
   }
 }
+
+/// Homepage header switch (user ruling 2026-12-16): the same
+/// per-profile enabled state the settings page owns, compact
+/// enough for the title row — hub icon + phase dot + switch.
+/// Tap toggles (turning off asks, like the settings page);
+/// long-press opens the Tailscale page via [onOpen]. The dot
+/// carries the phase colour: connected green, connecting /
+/// needs-login amber, failed red, off muted.
+class TailscaleHomeSwitch extends ConsumerStatefulWidget {
+  final VoidCallback onOpen;
+
+  const TailscaleHomeSwitch({super.key, required this.onOpen});
+
+  @override
+  ConsumerState<TailscaleHomeSwitch> createState() =>
+      _TailscaleHomeSwitchState();
+}
+
+class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
+  TailscaleStatus? _status;
+  var _checking = false;
+  var _busy = false;
+  Timer? _poll;
+
+  @override
+  void initState() {
+    super.initState();
+    _poll = Timer.periodic(const Duration(seconds: 3), (_) {
+      if (!mounted || _checking) return;
+      if (!tailscaleCurrentProps(ref).enabled) return;
+      if (_status?.kind == TailscaleStatusKind.connected) return;
+      unawaited(_check());
+    });
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _check() async {
+    if (_checking) return;
+    _checking = true;
+    final status = await tailscaleFetchStatus(enabled: true);
+    _checking = false;
+    if (mounted) setState(() => _status = status);
+  }
+
+  Future<void> _toggle(bool on) async {
+    if (_busy) return;
+    if (!on) {
+      final l10n = appLocalizations;
+      final res = await globalState.showMessage(
+        title: l10n.tailscaleDisableConfirmTitle,
+        message: TextSpan(text: l10n.tailscaleDisableConfirm),
+      );
+      if (res != true || !mounted) return;
+    }
+    _busy = true;
+    final props = tailscaleCurrentProps(ref);
+    final error = await tailscaleCommitProps(
+      ref,
+      props.copyWith(enabled: on),
+    );
+    _busy = false;
+    if (!mounted) return;
+    if (error != null) {
+      globalState.showNotifier(error);
+      return;
+    }
+    if (on) {
+      unawaited(_check());
+    } else {
+      setState(() => _status = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!tailscaleEntrySupported) return const SizedBox.shrink();
+    final props = tailscalePropsForProfile(
+      ref.watch(appSettingProvider),
+      ref.watch(currentProfileIdProvider),
+    );
+    if (props.enabled && _status == null && !_checking) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_check());
+      });
+    }
+    final phase = tailscalePhase(
+      enabled: props.enabled,
+      coreRunning: ref.watch(runTimeProvider) != null,
+      kind: _status?.kind,
+    );
+    final scheme = Theme.of(context).colorScheme;
+    final dotColor = switch (phase) {
+      TailscalePhase.connected => const Color(0xFF3E9B4F),
+      TailscalePhase.connecting ||
+      TailscalePhase.needsLogin ||
+      TailscalePhase.needsApproval ||
+      TailscalePhase.idle => const Color(0xFFE0A100),
+      TailscalePhase.failed => scheme.error,
+      TailscalePhase.off => scheme.outline,
+    };
+    return Tooltip(
+      message:
+          '${appLocalizations.tailscale}: ${tailscalePhaseText(phase)}',
+      child: GestureDetector(
+        onLongPress: widget.onOpen,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(
+                  Icons.hub_outlined,
+                  size: 20,
+                  color: props.enabled ? scheme.primary : scheme.outline,
+                ),
+                Positioned(
+                  right: -2,
+                  top: -2,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: dotColor,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Theme.of(context).scaffoldBackgroundColor,
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Transform.scale(
+              scale: 0.8,
+              child: Switch(
+                value: props.enabled,
+                onChanged: _busy ? null : (on) => unawaited(_toggle(on)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

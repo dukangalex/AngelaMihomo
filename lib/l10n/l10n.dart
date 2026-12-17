@@ -16253,6 +16253,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Exit active: internet traffic goes through {name}; proxy routing is paused, LAN stays direct. Pick None to restore proxy routing`
+  String tailscaleExitActiveDesc(Object name) {
+    return Intl.message(
+      'Exit active: internet traffic goes through $name; proxy routing is paused, LAN stays direct. Pick None to restore proxy routing',
+      name: 'tailscaleExitActiveDesc',
+      desc: '',
+      args: [name],
+    );
+  }
+
   /// `None (tailnet access only)`
   String get tailscaleExitNodeNone {
     return Intl.message(
@@ -16771,7 +16781,7 @@ class AppLocalizations {
   /// `Could not log out: {error}`
   String tailscaleLogoutFailed(Object error) {
     return Intl.message(
-      'Could not log out: \$error',
+      'Could not log out: $error',
       name: 'tailscaleLogoutFailed',
       desc: '',
       args: [error],
@@ -16961,7 +16971,7 @@ class AppLocalizations {
   /// `{count} subnet routes`
   String tailscaleSubnetRoutesCount(Object count) {
     return Intl.message(
-      '\$count subnet routes',
+      '$count subnet routes',
       name: 'tailscaleSubnetRoutesCount',
       desc: '',
       args: [count],
@@ -16971,7 +16981,7 @@ class AppLocalizations {
   /// `Online {count}`
   String tailscaleOnlineCount(Object count) {
     return Intl.message(
-      'Online \$count',
+      'Online $count',
       name: 'tailscaleOnlineCount',
       desc: '',
       args: [count],
@@ -16981,7 +16991,7 @@ class AppLocalizations {
   /// `Offline {count}`
   String tailscaleOfflineCount(Object count) {
     return Intl.message(
-      'Offline \$count',
+      'Offline $count',
       name: 'tailscaleOfflineCount',
       desc: '',
       args: [count],
@@ -17076,7 +17086,7 @@ class AppLocalizations {
   /// `Direct - {ms} ms`
   String tailscalePingDirect(Object ms) {
     return Intl.message(
-      'Direct - \$ms ms',
+      'Direct - $ms ms',
       name: 'tailscalePingDirect',
       desc: '',
       args: [ms],
@@ -17086,7 +17096,7 @@ class AppLocalizations {
   /// `Via DERP {region} - {ms} ms`
   String tailscalePingDerp(Object region, Object ms) {
     return Intl.message(
-      'Via DERP \$region - \$ms ms',
+      'Via DERP $region - $ms ms',
       name: 'tailscalePingDerp',
       desc: '',
       args: [region, ms],
@@ -17096,7 +17106,7 @@ class AppLocalizations {
   /// `Via peer relay - {ms} ms`
   String tailscalePingPeerRelay(Object ms) {
     return Intl.message(
-      'Via peer relay - \$ms ms',
+      'Via peer relay - $ms ms',
       name: 'tailscalePingPeerRelay',
       desc: '',
       args: [ms],

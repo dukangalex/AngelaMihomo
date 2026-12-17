@@ -20,19 +20,21 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'ko';
 
-  static String m119(error) => "Could not log out: \${error}";
+  static String m119(error) => "Could not log out: ${error}";
 
-  static String m120(count) => "\${count} subnet routes";
+  static String m120(count) => "${count} subnet routes";
 
-  static String m121(count) => "Online \${count}";
+  static String m121(count) => "Online ${count}";
 
-  static String m122(count) => "Offline \${count}";
+  static String m122(count) => "Offline ${count}";
 
-  static String m123(ms) => "Direct - \${ms} ms";
+  static String m123(ms) => "Direct - ${ms} ms";
 
-  static String m124(region, ms) => "Via DERP \${region} - \${ms} ms";
+  static String m124(region, ms) => "Via DERP ${region} - ${ms} ms";
 
-  static String m125(ms) => "Via peer relay - \${ms} ms";
+  static String m125(ms) => "Via peer relay - ${ms} ms";
+
+  static String m126(name) => "Exit active: internet traffic goes through ${name}; proxy routing is paused, LAN stays direct. Pick None to restore proxy routing";
 
   static String m0(log) => "Angela Mihomo(Mihomo) 로그 분석: ${log}";
 
@@ -3052,6 +3054,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleExitNodeAllowLanDesc": MessageLookupByLibrary.simpleMessage(
       "Keep local network reachable while using an exit node",
     ),
+    "tailscaleExitActiveDesc": m126,
     "tailscaleExitNodeDesc": MessageLookupByLibrary.simpleMessage(
       "Optional. Send internet traffic out through one of your tailnet devices instead of the proxy",
     ),

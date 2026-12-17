@@ -11,6 +11,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:angelamihomo/views/config/tailscale.dart';
+import 'package:angelamihomo/views/config/tailscale_common.dart';
+
 import 'widgets/widgets.dart';
 
 /// T354: where the dashboard menu's light/dark quick flip lands.
@@ -148,6 +151,12 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
 
   List<Widget> _buildActions(ThemeMode themeMode, bool watermark) {
     return [
+      // Tailscale header switch (user ruling 2026-12-16):
+      // same per-profile state as the settings page; tap
+      // toggles, long-press opens the Tailscale page.
+      TailscaleHomeSwitch(
+        onOpen: () => BaseNavigator.push(context, const TailscaleListView()),
+      ),
       // T521 (user ruling 2026-12-04 06:01): the
       // edit mode is retired — under the fixed home
       // layout there is nothing left for it to edit.

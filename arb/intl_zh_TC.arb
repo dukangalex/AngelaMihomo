@@ -1902,5 +1902,121 @@
   "tailscaleExitNodeAllowLanDesc": "使用出口节点时仍可访问本地网络",
   "tailscaleControlServer": "控制服务器",
   "tailscaleControlOfficial": "官方（Tailscale）",
-  "tailscaleControlCustom": "自定义（在下面填地址）"
+  "tailscaleControlCustom": "自定义（在下面填地址）",
+  "tailscaleLogoutFailed": "Could not log out: {error}",
+  "@tailscaleLogoutFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "tailscaleSubnetRoutesCount": "{count} subnet routes",
+  "@tailscaleSubnetRoutesCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "tailscaleOnlineCount": "Online {count}",
+  "@tailscaleOnlineCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "tailscaleOfflineCount": "Offline {count}",
+  "@tailscaleOfflineCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "tailscalePingDirect": "Direct - {ms} ms",
+  "@tailscalePingDirect": {
+    "placeholders": {
+      "ms": {
+        "type": "String"
+      }
+    }
+  },
+  "tailscalePingDerp": "Via DERP {region} - {ms} ms",
+  "@tailscalePingDerp": {
+    "placeholders": {
+      "region": {
+        "type": "String"
+      },
+      "ms": {
+        "type": "String"
+      }
+    }
+  },
+  "tailscalePingPeerRelay": "Via peer relay - {ms} ms",
+  "@tailscalePingPeerRelay": {
+    "placeholders": {
+      "ms": {
+        "type": "String"
+      }
+    }
+  },
+  "tailscaleExitActiveDesc": "Exit active: internet traffic goes through {name}; proxy routing is paused, LAN stays direct. Pick None to restore proxy routing",
+  "@tailscaleExitActiveDesc": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tailscaleGroupSelf": "本機",
+  "tailscaleGroupRouting": "路由",
+  "tailscaleGroupLogin": "登入",
+  "tailscalePhaseIdle": "未啟動",
+  "tailscalePhaseNeedsLogin": "需要登入",
+  "tailscalePhaseNeedsApproval": "等待批准",
+  "tailscalePhaseFailed": "連接失敗",
+  "tailscaleUseBrowserLogin": "使用瀏覽器登入",
+  "tailscaleHostnameAuto": "自動",
+  "tailscaleLogout": "登出",
+  "tailscaleLogoutConfirm": "登出後本機將離開 tailnet，需要重新登入才能連上。",
+  "tailscaleLogoutKeyWarn": "你是用認證金鑰登入的非臨時裝置：登出後該金鑰將失效。",
+  "tailscaleLogin": "登入",
+  "tailscaleLoginNewLink": "取得新連結",
+  "tailscaleLoginHint": "在瀏覽器完成登入後，本頁自動連上，無需填寫金鑰。",
+  "tailscaleLoginLinkExpiredHint": "連結失效時點「取得新連結」重新取得。",
+  "tailscaleIdleHint": "已啟用，但代理尚未啟動；啟動代理後本頁會自動連接。",
+  "tailscaleOffHint": "Tailscale 未開啟，在設定裡打開開關即可加入你的 tailnet。",
+  "tailscaleConnectingHint": "正在連接你的 tailnet…",
+  "tailscaleReceived": "接收",
+  "tailscaleSent": "傳送",
+  "tailscaleExitNodeNoDevice": "無可用裝置",
+  "tailscaleExitNodeNoneReason": "還沒有上線且已批准的出口裝置。在 Tailscale 管理後台批准一台（Machines -> Edit route settings -> Use as exit node）後回來再看。",
+  "tailscaleExitNodeNotConnected": "先連接上才能看到出口裝置",
+  "tailscaleExitNodeSwitching": "切換中…",
+  "tailscaleExitNodeMismatch": "已儲存的出口節點與目前實際使用的不一致。",
+  "tailscaleExitNodeClear": "清除已儲存的出口節點",
+  "tailscaleExitNodeManual": "手動輸入",
+  "tailscaleExitNodeManualHint": "裝置名稱或 tailnet 位址",
+  "tailscaleCurrentExitNode": "目前出口",
+  "tailscaleCanExitNode": "可作出口",
+  "tailscalePeerOnline": "上線",
+  "tailscalePeerOffline": "離線",
+  "tailscalePeerAddresses": "位址",
+  "tailscalePeerDnsName": "域名",
+  "tailscalePeerOs": "系統",
+  "tailscalePeerSubnetRoutes": "子網路由",
+  "tailscalePeerLastSeen": "最後上線",
+  "tailscalePeerKeyExpiry": "金鑰到期",
+  "tailscalePeerNotExit": "不能作出口",
+  "tailscalePingFailed": "Ping 失敗",
+  "tailscalePinging": "正在 Ping…",
+  "tailscaleChangeReconnectTitle": "重新連接？",
+  "tailscaleChangeReconnect": "修改此設定將重新連接 Tailscale。",
+  "tailscaleChangeRelogin": "修改此設定將重新連接 Tailscale，並需要重新登入。",
+  "tailscaleDisableConfirmTitle": "關閉 Tailscale？",
+  "tailscaleDisableConfirm": "本機將斷開與 tailnet 的連接；設定與登入狀態會保留，下次打開直接恢復。",
+  "tailscaleTunOffNote": "TUN 未開啟：開啟 TUN 前，其他應用可能無法存取 tailnet 位址。",
+  "tailscaleAcceptRoutesConflictNote": "已開啟「接受子網路由」，同時「繞過私有網路」也開著：私有子網路由可能被繞過而無法存取。"
 }

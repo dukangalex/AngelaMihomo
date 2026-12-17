@@ -1902,5 +1902,121 @@
   "tailscaleExitNodeAllowLanDesc": "Keep local network reachable while using an exit node",
   "tailscaleControlServer": "Control Server",
   "tailscaleControlOfficial": "Official (Tailscale)",
-  "tailscaleControlCustom": "Custom (set URL below)"
+  "tailscaleControlCustom": "Custom (set URL below)",
+  "tailscaleLogoutFailed": "Could not log out: {error}",
+  "@tailscaleLogoutFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "tailscaleSubnetRoutesCount": "{count} subnet routes",
+  "@tailscaleSubnetRoutesCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "tailscaleOnlineCount": "Online {count}",
+  "@tailscaleOnlineCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "tailscaleOfflineCount": "Offline {count}",
+  "@tailscaleOfflineCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "tailscalePingDirect": "Direct - {ms} ms",
+  "@tailscalePingDirect": {
+    "placeholders": {
+      "ms": {
+        "type": "String"
+      }
+    }
+  },
+  "tailscalePingDerp": "Via DERP {region} - {ms} ms",
+  "@tailscalePingDerp": {
+    "placeholders": {
+      "region": {
+        "type": "String"
+      },
+      "ms": {
+        "type": "String"
+      }
+    }
+  },
+  "tailscalePingPeerRelay": "Via peer relay - {ms} ms",
+  "@tailscalePingPeerRelay": {
+    "placeholders": {
+      "ms": {
+        "type": "String"
+      }
+    }
+  },
+  "tailscaleExitActiveDesc": "Exit active: internet traffic goes through {name}; proxy routing is paused, LAN stays direct. Pick None to restore proxy routing",
+  "@tailscaleExitActiveDesc": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tailscaleGroupSelf": "This Device",
+  "tailscaleGroupRouting": "Routing",
+  "tailscaleGroupLogin": "Login",
+  "tailscalePhaseIdle": "Not started",
+  "tailscalePhaseNeedsLogin": "Needs login",
+  "tailscalePhaseNeedsApproval": "Waiting for approval",
+  "tailscalePhaseFailed": "Connection failed",
+  "tailscaleUseBrowserLogin": "Use browser login",
+  "tailscaleHostnameAuto": "Automatic",
+  "tailscaleLogout": "Log Out",
+  "tailscaleLogoutConfirm": "This device will leave the tailnet and you will need to sign in again to reconnect.",
+  "tailscaleLogoutKeyWarn": "You signed in with an auth key on a non-ephemeral device: logging out will make that key stop working.",
+  "tailscaleLogin": "Log In",
+  "tailscaleLoginNewLink": "Get a new link",
+  "tailscaleLoginHint": "Finish signing in in the browser and this page connects automatically. No auth key needed.",
+  "tailscaleLoginLinkExpiredHint": "If the link has expired, tap Get a new link to fetch another one.",
+  "tailscaleIdleHint": "Tailscale is on but the proxy is not running yet. Start the proxy and this page will connect.",
+  "tailscaleOffHint": "Tailscale is off. Turn it on in settings to join your tailnet.",
+  "tailscaleConnectingHint": "Connecting to your tailnet...",
+  "tailscaleReceived": "Received",
+  "tailscaleSent": "Sent",
+  "tailscaleExitNodeNoDevice": "No available device",
+  "tailscaleExitNodeNoneReason": "No online device is approved as an exit node yet. Approve one in the Tailscale admin console (Machines, then Edit route settings, then Use as exit node), then check again.",
+  "tailscaleExitNodeNotConnected": "Connect first to see exit node devices",
+  "tailscaleExitNodeSwitching": "Switching...",
+  "tailscaleExitNodeMismatch": "The saved exit node is not the one currently in use.",
+  "tailscaleExitNodeClear": "Clear saved exit node",
+  "tailscaleExitNodeManual": "Enter manually",
+  "tailscaleExitNodeManualHint": "Device name or tailnet IP",
+  "tailscaleCurrentExitNode": "Current exit node",
+  "tailscaleCanExitNode": "Can be exit node",
+  "tailscalePeerOnline": "Online",
+  "tailscalePeerOffline": "Offline",
+  "tailscalePeerAddresses": "Addresses",
+  "tailscalePeerDnsName": "Domain",
+  "tailscalePeerOs": "System",
+  "tailscalePeerSubnetRoutes": "Subnet Routes",
+  "tailscalePeerLastSeen": "Last Seen",
+  "tailscalePeerKeyExpiry": "Key Expiry",
+  "tailscalePeerNotExit": "Not an exit node",
+  "tailscalePingFailed": "Ping failed",
+  "tailscalePinging": "Pinging...",
+  "tailscaleChangeReconnectTitle": "Reconnect?",
+  "tailscaleChangeReconnect": "Changing this setting will reconnect Tailscale.",
+  "tailscaleChangeRelogin": "Changing this setting will reconnect Tailscale and you will need to sign in again.",
+  "tailscaleDisableConfirmTitle": "Turn off Tailscale?",
+  "tailscaleDisableConfirm": "This device will disconnect from the tailnet. Your settings and sign-in are kept for next time.",
+  "tailscaleTunOffNote": "TUN is off: tailnet addresses may not be reachable from other apps until TUN is turned on.",
+  "tailscaleAcceptRoutesConflictNote": "Accept Subnet Routes is on while Bypass Private Routes is also on: private subnet routes may be bypassed and stay unreachable."
 }

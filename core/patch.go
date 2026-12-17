@@ -356,6 +356,7 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 		intranetTarget = tailscaleName
 	}
 	rules = ensureIntranetRules(rules, intranetTarget)
+	rules = applyTailscaleExitRouting(rules, params.Tailscale, tailscaleName)
 
 	patchProxies(raw)
 

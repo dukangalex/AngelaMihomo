@@ -20,19 +20,21 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'zh_TC';
 
-  static String m119(error) => "登出失敗：\${error}";
+  static String m119(error) => "登出失敗：${error}";
 
-  static String m120(count) => "\${count} 條子網路由";
+  static String m120(count) => "${count} 條子網路由";
 
-  static String m121(count) => "上線 \${count}";
+  static String m121(count) => "上線 ${count}";
 
-  static String m122(count) => "離線 \${count}";
+  static String m122(count) => "離線 ${count}";
 
-  static String m123(ms) => "直連 · \${ms} ms";
+  static String m123(ms) => "直連 · ${ms} ms";
 
-  static String m124(region, ms) => "經 DERP \${region} 中繼 · \${ms} ms";
+  static String m124(region, ms) => "經 DERP ${region} 中繼 · ${ms} ms";
 
-  static String m125(ms) => "經 peer 中繼 · \${ms} ms";
+  static String m125(ms) => "經 peer 中繼 · ${ms} ms";
+
+  static String m126(name) => "出口生效中：上網流量經 ${name} 出去，代理分流暫停，局域網直連；選「無」恢復代理分流";
 
   static String m0(log) => "分析Angela Mihomo(Mihomo)日誌:${log}";
 
@@ -2785,6 +2787,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleExitNodeAllowLanDesc": MessageLookupByLibrary.simpleMessage(
       "使用出口节点时仍可访问本地网络",
     ),
+    "tailscaleExitActiveDesc": m126,
     "tailscaleExitNodeDesc": MessageLookupByLibrary.simpleMessage(
       "可选。让上网流量经你 tailnet 里的一台设备出去，而不是走代理",
     ),
