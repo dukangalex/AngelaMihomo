@@ -1,0 +1,734 @@
+import 'dart:async';
+
+import 'package:angelamihomo/clash/clash.dart';
+import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/models/config.dart';
+import 'package:angelamihomo/providers/providers.dart';
+import 'package:angelamihomo/state.dart';
+import 'package:angelamihomo/views/config/tailscale_common.dart';
+import 'package:angelamihomo/widgets/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+/// The Tailscale status detail page (second layer under the
+/// settings page). Not connected: a whole-page state prompt
+/// (off / idle / connecting / needs login / waiting approval /
+/// failed). Connected: account + traffic hero, exit node,
+/// this device, and the online/offline peer lists.
+class TailscaleStatusView extends ConsumerStatefulWidget {
+  const TailscaleStatusView({super.key});
+
+  @override
+  ConsumerState<TailscaleStatusView> createState() =>
+      _TailscaleStatusViewState();
+}
+
+class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
+  TailscaleStatus? _status;
+  var _checking = false;
+  var _applyError = '';
+  var _exitPending = false;
+  var _loginBusy = false;
+  Timer? _poll;
+
+  TailscaleProps get _props => tailscaleCurrentProps(ref);
+
+  @override
+  void initState() {
+    super.initState();
+    if (_props.enabled) {
+      unawaited(_check());
+    }
+    // Browser login completes outside the app, and traffic /
+    // peer state move while connected: re-read every 3s so
+    // the page flips and stays current by itself.
+    _poll = Timer.periodic(const Duration(seconds: 3), (_) {
+      if (!mounted || _checking || _loginBusy) return;
+      if (!_props.enabled) return;
+      unawaited(_check());
+    });
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _check({bool reapplyIfNotRunning = false}) async {
+    if (_checking) return;
+    _checking = true;
+    final status = await tailscaleFetchStatus(
+      reapplyIfNotRunning: reapplyIfNotRunning,
+      enabled: _props.enabled,
+    );
+    _checking = false;
+    if (!mounted) return;
+    // A transient timeout while connected must not tear the
+    // whole page down to the failed prompt; keep the last
+    // good read and let the next poll settle it.
+    if (status.kind == TailscaleStatusKind.unreachable &&
+        _status?.kind == TailscaleStatusKind.connected) {
+      return;
+    }
+    setState(() => _status = status);
+  }
+
+  /// Log In: ask the core for the login link (waiting for it
+  /// to be ready, up to 30s), then open it in the browser.
+  Future<void> _login() async {
+    if (_loginBusy) return;
+    setState(() => _loginBusy = true);
+    try {
+      var url = _status?.authUrl ?? '';
+      final deadline = DateTime.now().add(const Duration(seconds: 30));
+      while (url.isEmpty && DateTime.now().isBefore(deadline)) {
+        final status = await tailscaleFetchStatus(
+          reapplyIfNotRunning: true,
+          enabled: _props.enabled,
+        );
+        if (!mounted) return;
+        setState(() => _status = status);
+        if (status.kind == TailscaleStatusKind.connected) return;
+        url = status.authUrl;
+        if (url.isEmpty) {
+          await Future<void>.delayed(const Duration(seconds: 1));
+        }
+      }
+      if (url.isNotEmpty) {
+        await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      }
+    } finally {
+      if (mounted) setState(() => _loginBusy = false);
+    }
+  }
+
+  Future<void> _newLoginLink() async {
+    if (_loginBusy) return;
+    setState(() => _loginBusy = true);
+    try {
+      final status = await tailscaleFetchStatus(
+        reapplyIfNotRunning: true,
+        enabled: _props.enabled,
+      );
+      if (mounted) setState(() => _status = status);
+    } finally {
+      if (mounted) setState(() => _loginBusy = false);
+    }
+  }
+
+  Future<void> _commitExitNode(String value) async {
+    if (_exitPending) return;
+    setState(() {
+      _exitPending = true;
+      _applyError = '';
+    });
+    final error = await tailscaleCommitProps(
+      ref,
+      _props.copyWith(exitNode: value),
+    );
+    if (!mounted) return;
+    if (error != null) {
+      setState(() {
+        _exitPending = false;
+        _applyError = error;
+      });
+      return;
+    }
+    await _check();
+    if (mounted) setState(() => _exitPending = false);
+  }
+
+  Future<void> _pickExitNode(TailscaleStatus status) async {
+    final l10n = appLocalizations;
+    final props = _props;
+    final saved = props.exitNode.trim();
+    // Candidates come from the peer list: online and approved
+    // as exit node (exit-node-option). The legacy exit-nodes
+    // name list is only a fallback for a core that does not
+    // report peers yet.
+    final candidates = tailscaleExitCandidates(status);
+    final fallbackNames = status.peers.isEmpty ? status.exitNodes : <String>[];
+    final phase = tailscalePhase(
+      enabled: props.enabled,
+      coreRunning: tailscaleCoreRunning(ref),
+      kind: status.kind,
+    );
+    final picked = await showExtend<(String, bool)>(
+      context,
+      builder: (sheetContext, type) => AdaptiveSheetScaffold(
+        type: type,
+        title: l10n.tailscaleExitNode,
+        body: generateListView([
+          ...generateSection(
+            items: [
+              ListItem(
+                title: Text(l10n.tailscaleExitNodeNone),
+                trailing: saved.isEmpty
+                    ? const Icon(Icons.check_rounded, size: 20)
+                    : null,
+                onTap: () => Navigator.of(sheetContext).pop(('', false)),
+              ),
+              for (final peer in candidates)
+                ListItem(
+                  title: Text(peer.displayName),
+                  subtitle: Text(peer.firstIp),
+                  trailing:
+                      saved == peer.name ||
+                          saved == peer.dnsName ||
+                          peer.ips.contains(saved)
+                      ? const Icon(Icons.check_rounded, size: 20)
+                      : null,
+                  onTap: () => Navigator.of(sheetContext).pop((
+                    peer.dnsName.isNotEmpty ? peer.dnsName : peer.name,
+                    false,
+                  )),
+                ),
+              for (final name in fallbackNames)
+                ListItem(
+                  title: Text(name),
+                  trailing: saved == name
+                      ? const Icon(Icons.check_rounded, size: 20)
+                      : null,
+                  onTap: () => Navigator.of(sheetContext).pop((name, false)),
+                ),
+              // Never an empty list: say why there is nothing
+              // to pick.
+              if (candidates.isEmpty && fallbackNames.isEmpty)
+                ListItem(
+                  title: Text(l10n.tailscaleExitNodeNoDevice),
+                  subtitle: Text(
+                    phase == TailscalePhase.connected
+                        ? l10n.tailscaleExitNodeNoneReason
+                        : l10n.tailscaleExitNodeNotConnected,
+                  ),
+                ),
+              ListItem(
+                title: Text(l10n.tailscaleExitNodeManual),
+                subtitle: saved.isEmpty ? null : Text(saved),
+                trailing: const Icon(Icons.edit_outlined, size: 20),
+                onTap: () => Navigator.of(sheetContext).pop(('', true)),
+              ),
+            ],
+          ),
+        ]),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    var (value, manual) = picked;
+    if (manual) {
+      final entered = await globalState.showCommonDialog<String>(
+        child: InputDialog(
+          title: l10n.tailscaleExitNode,
+          value: saved,
+          hintText: l10n.tailscaleExitNodeManualHint,
+          autofocus: true,
+        ),
+      );
+      if (entered == null || !mounted) return;
+      value = entered.trim();
+    }
+    if (value == saved) return;
+    await _commitExitNode(value);
+  }
+
+  void _showPeer(TailscalePeer peer) {
+    showExtend(
+      context,
+      builder: (_, type) => AdaptiveSheetScaffold(
+        type: type,
+        title: peer.displayName,
+        body: _TailscalePeerDetail(peer: peer),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final props = tailscalePropsForProfile(
+      ref.watch(appSettingProvider),
+      ref.watch(currentProfileIdProvider),
+    );
+    final status = _status;
+    final phase = tailscalePhase(
+      enabled: props.enabled,
+      coreRunning: ref.watch(runTimeProvider) != null,
+      kind: status?.kind,
+    );
+    if (phase != TailscalePhase.connected || status == null) {
+      return _buildPrompt(context, phase, status);
+    }
+    return _buildConnected(context, props, status);
+  }
+
+  Widget _buildPrompt(
+    BuildContext context,
+    TailscalePhase phase,
+    TailscaleStatus? status,
+  ) {
+    final l10n = appLocalizations;
+    final hint = switch (phase) {
+      TailscalePhase.off => l10n.tailscaleOffHint,
+      TailscalePhase.idle => l10n.tailscaleIdleHint,
+      TailscalePhase.connecting => l10n.tailscaleConnectingHint,
+      TailscalePhase.needsLogin => l10n.tailscaleLoginHint,
+      TailscalePhase.needsApproval => l10n.tailscaleStatusNeedsApproval,
+      TailscalePhase.failed => l10n.tailscaleStatusUnreachable,
+      TailscalePhase.connected => '',
+    };
+    final authUrl = status?.authUrl ?? '';
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (phase == TailscalePhase.connecting ||
+                  phase == TailscalePhase.needsLogin)
+                const SizedBox(
+                  width: 72,
+                  height: 72,
+                  child: CircularProgressIndicator(strokeWidth: 6),
+                )
+              else
+                Icon(
+                  phase == TailscalePhase.failed
+                      ? Icons.error_outline_rounded
+                      : Icons.hub_outlined,
+                  size: 72,
+                  color: tailscalePhaseColor(context, phase),
+                ),
+              const SizedBox(height: 24),
+              Text(
+                tailscalePhaseText(phase),
+                style: Theme.of(context).textTheme.headlineMedium,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              Text(hint, textAlign: TextAlign.center),
+              if (_applyError.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _applyError,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
+              if (phase == TailscalePhase.needsLogin) ...[
+                const SizedBox(height: 28),
+                FilledButton(
+                  onPressed: _loginBusy ? null : () => unawaited(_login()),
+                  child: _loginBusy
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(l10n.tailscaleLogin),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton(
+                  onPressed: authUrl.isEmpty
+                      ? null
+                      : () => unawaited(tailscaleCopyValue(authUrl)),
+                  child: Text(l10n.tailscaleLoginLinkCopy),
+                ),
+                if (authUrl.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  TextButton(
+                    onPressed: _loginBusy
+                        ? null
+                        : () => unawaited(_newLoginLink()),
+                    child: Text(l10n.tailscaleLoginNewLink),
+                  ),
+                  Text(
+                    l10n.tailscaleLoginLinkExpiredHint,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ],
+              if (phase == TailscalePhase.failed ||
+                  phase == TailscalePhase.idle) ...[
+                const SizedBox(height: 28),
+                FilledButton(
+                  onPressed: () => unawaited(_check(reapplyIfNotRunning: true)),
+                  child: Text(
+                    phase == TailscalePhase.failed
+                        ? l10n.retry
+                        : l10n.tailscaleStatusCheck,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildConnected(
+    BuildContext context,
+    TailscaleProps props,
+    TailscaleStatus status,
+  ) {
+    final l10n = appLocalizations;
+    final savedExit = props.exitNode.trim();
+    final candidates = tailscaleExitCandidates(status);
+    final mismatch = tailscaleExitMismatch(saved: savedExit, status: status);
+    final currentPeer = status.peers.where((peer) => peer.exitNode).firstOrNull;
+    final exitValue = _exitPending
+        ? l10n.tailscaleExitNodeSwitching
+        : savedExit.isEmpty
+        ? (candidates.isEmpty && status.exitNodes.isEmpty
+              ? l10n.tailscaleExitNodeNoDevice
+              : l10n.tailscaleExitNodeNone)
+        : (currentPeer?.displayName ?? savedExit);
+    final ipv4 = status.selfIps.where((ip) => !ip.contains(':')).firstOrNull;
+    final ipv6 = status.selfIps.where((ip) => ip.contains(':')).firstOrNull;
+    final selfName = status.selfName.isNotEmpty
+        ? status.selfName
+        : tailscaleEffectiveHostname(props);
+    final online = status.peers.where((peer) => peer.online).toList();
+    final offline = status.peers.where((peer) => !peer.online).toList();
+
+    Widget copyRow(String title, String value) => ListItem(
+      title: Text(title),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: Text(value)),
+          const SizedBox(width: 6),
+          const Icon(Icons.copy_outlined, size: 16),
+        ],
+      ),
+      onTap: () => unawaited(tailscaleCopyValue(value)),
+    );
+
+    return generateListView([
+      ...generateSection(
+        items: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+            child: Column(
+              children: [
+                Text(
+                  l10n.tailscaleStatusConnected,
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+                if (status.account.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    status.account,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ],
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _TrafficBox(
+                        label: l10n.tailscaleReceived,
+                        value: tailscaleFormatBytes(status.rxBytes),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _TrafficBox(
+                        label: l10n.tailscaleSent,
+                        value: tailscaleFormatBytes(status.txBytes),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      ...generateSection(
+        items: [
+          ListItem(
+            title: Text(l10n.tailscaleExitNode),
+            subtitle: Text(l10n.tailscaleExitNodeDesc),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_exitPending)
+                  const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                else
+                  Flexible(child: Text(exitValue)),
+                const SizedBox(width: 4),
+                const Icon(Icons.chevron_right_rounded, size: 20),
+              ],
+            ),
+            onTap: _exitPending ? null : () => unawaited(_pickExitNode(status)),
+          ),
+          if (mismatch)
+            ListItem(
+              title: Text(
+                l10n.tailscaleExitNodeMismatch,
+                style: TextStyle(
+                  color: tailscalePhaseColor(
+                    context,
+                    TailscalePhase.needsLogin,
+                  ),
+                ),
+              ),
+              trailing: TextButton(
+                onPressed: _exitPending
+                    ? null
+                    : () => unawaited(_commitExitNode('')),
+                child: Text(l10n.tailscaleExitNodeClear),
+              ),
+            ),
+          if (_applyError.isNotEmpty)
+            ListItem(
+              title: Text(
+                _applyError,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+        ],
+      ),
+      ...generateSection(
+        title: l10n.tailscaleGroupSelf,
+        items: [
+          copyRow(l10n.tailscaleHostname, selfName),
+          if (ipv4 != null) copyRow('IPv4', ipv4),
+          if (ipv6 != null) copyRow('IPv6', ipv6),
+          if (status.magicDnsSuffix.isNotEmpty)
+            copyRow('MagicDNS', status.magicDnsSuffix),
+        ],
+      ),
+      if (online.isNotEmpty)
+        ...generateSection(
+          title: l10n.tailscaleOnlineCount(online.length),
+          items: [for (final peer in online) _peerRow(context, peer)],
+        ),
+      if (offline.isNotEmpty)
+        ...generateSection(
+          title: l10n.tailscaleOfflineCount(offline.length),
+          items: [for (final peer in offline) _peerRow(context, peer)],
+        ),
+    ]);
+  }
+
+  Widget _peerRow(BuildContext context, TailscalePeer peer) {
+    final l10n = appLocalizations;
+    Widget badge(String text, {bool ok = false}) => Container(
+      margin: const EdgeInsets.only(left: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        color: ok
+            ? Theme.of(context).colorScheme.secondaryContainer
+            : Theme.of(context).colorScheme.surfaceContainerHighest,
+      ),
+      child: Text(text, style: Theme.of(context).textTheme.labelSmall),
+    );
+    return ListItem(
+      title: Row(
+        children: [
+          Flexible(child: Text(peer.displayName)),
+          if (peer.exitNode) badge(l10n.tailscaleCurrentExitNode, ok: true),
+          if (!peer.exitNode && peer.exitNodeOption)
+            badge(l10n.tailscaleCanExitNode),
+          if (peer.primaryRoutes.isNotEmpty)
+            badge(l10n.tailscaleSubnetRoutesCount(peer.primaryRoutes.length)),
+        ],
+      ),
+      subtitle: peer.firstIp.isEmpty ? null : Text(peer.firstIp),
+      trailing: const Icon(Icons.chevron_right_rounded, size: 20),
+      onTap: () => _showPeer(peer),
+    );
+  }
+}
+
+class _TrafficBox extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _TrafficBox({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 4),
+          Text(value, style: Theme.of(context).textTheme.titleLarge),
+        ],
+      ),
+    );
+  }
+}
+
+/// Peer detail sheet: identity, addresses, routes, key
+/// expiry, and a Ping for online peers.
+class _TailscalePeerDetail extends StatefulWidget {
+  final TailscalePeer peer;
+
+  const _TailscalePeerDetail({required this.peer});
+
+  @override
+  State<_TailscalePeerDetail> createState() => _TailscalePeerDetailState();
+}
+
+class _TailscalePeerDetailState extends State<_TailscalePeerDetail> {
+  var _pinging = false;
+  String _pingText = '';
+
+  String _stamp(String raw) {
+    final parsed = DateTime.tryParse(raw);
+    if (parsed == null || parsed.year < 2000) return '';
+    final local = parsed.toLocal();
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${local.year}-${two(local.month)}-${two(local.day)} '
+        '${two(local.hour)}:${two(local.minute)}';
+  }
+
+  Future<void> _ping() async {
+    final peer = widget.peer;
+    final ip =
+        peer.ips.where((ip) => !ip.contains(':')).firstOrNull ?? peer.firstIp;
+    if (ip.isEmpty || _pinging) return;
+    setState(() {
+      _pinging = true;
+      _pingText = appLocalizations.tailscalePinging;
+    });
+    TailscalePingResult result;
+    try {
+      result = TailscalePingResult.fromCoreJson(
+        await clashCore.pingTailscalePeer(ip),
+      );
+    } on Object {
+      result = const TailscalePingResult(ok: false);
+    }
+    if (!mounted) return;
+    final l10n = appLocalizations;
+    final ms = result.latencyMs;
+    final msText = ms == null ? '-' : ms.toStringAsFixed(ms < 10 ? 1 : 0);
+    setState(() {
+      _pinging = false;
+      _pingText = !result.ok
+          ? l10n.tailscalePingFailed
+          : switch (result.path) {
+              TailscalePingPath.direct => l10n.tailscalePingDirect(msText),
+              TailscalePingPath.derp => l10n.tailscalePingDerp(
+                result.derpRegion,
+                msText,
+              ),
+              TailscalePingPath.peerRelay => l10n.tailscalePingPeerRelay(
+                msText,
+              ),
+            };
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = appLocalizations;
+    final peer = widget.peer;
+    final lastSeen = _stamp(peer.lastSeen);
+    final keyExpiry = _stamp(peer.keyExpiry);
+
+    Widget valueRow(String title, String value, {bool copy = false}) =>
+        ListItem(
+          title: Text(title),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(child: Text(value)),
+              if (copy) ...[
+                const SizedBox(width: 6),
+                const Icon(Icons.copy_outlined, size: 16),
+              ],
+            ],
+          ),
+          onTap: copy ? () => unawaited(tailscaleCopyValue(value)) : null,
+        );
+
+    return generateListView([
+      ...generateSection(
+        items: [
+          valueRow(l10n.tailscaleHostname, peer.displayName, copy: true),
+          valueRow(
+            l10n.tailscaleStatus,
+            peer.online ? l10n.tailscalePeerOnline : l10n.tailscalePeerOffline,
+          ),
+          valueRow(
+            l10n.tailscaleExitNode,
+            peer.exitNode
+                ? l10n.tailscaleCurrentExitNode
+                : peer.exitNodeOption
+                ? l10n.tailscaleCanExitNode
+                : l10n.tailscalePeerNotExit,
+          ),
+          if (peer.dnsName.isNotEmpty)
+            valueRow(l10n.tailscalePeerDnsName, peer.dnsName, copy: true),
+          if (peer.os.isNotEmpty) valueRow(l10n.tailscalePeerOs, peer.os),
+          if (lastSeen.isNotEmpty)
+            valueRow(l10n.tailscalePeerLastSeen, lastSeen),
+          if (keyExpiry.isNotEmpty)
+            valueRow(l10n.tailscalePeerKeyExpiry, keyExpiry),
+        ],
+      ),
+      if (peer.ips.isNotEmpty)
+        ...generateSection(
+          title: l10n.tailscalePeerAddresses,
+          items: [
+            for (final ip in peer.ips)
+              ListItem(
+                title: Text(ip),
+                trailing: const Icon(Icons.copy_outlined, size: 16),
+                onTap: () => unawaited(tailscaleCopyValue(ip)),
+              ),
+          ],
+        ),
+      if (peer.primaryRoutes.isNotEmpty)
+        ...generateSection(
+          title: l10n.tailscalePeerSubnetRoutes,
+          items: [
+            for (final route in peer.primaryRoutes)
+              ListItem(
+                title: Text(route),
+                trailing: const Icon(Icons.copy_outlined, size: 16),
+                onTap: () => unawaited(tailscaleCopyValue(route)),
+              ),
+          ],
+        ),
+      if (peer.online && peer.ips.isNotEmpty)
+        ...generateSection(
+          items: [
+            ListItem(
+              title: const Text('Ping'),
+              subtitle: _pingText.isEmpty ? null : Text(_pingText),
+              trailing: _pinging
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.network_ping_outlined, size: 20),
+              onTap: _pinging ? null : () => unawaited(_ping()),
+            ),
+          ],
+        ),
+    ]);
+  }
+}

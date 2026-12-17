@@ -20,6 +20,20 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'ru';
 
+  static String m119(error) => "Could not log out: \${error}";
+
+  static String m120(count) => "\${count} subnet routes";
+
+  static String m121(count) => "Online \${count}";
+
+  static String m122(count) => "Offline \${count}";
+
+  static String m123(ms) => "Direct - \${ms} ms";
+
+  static String m124(region, ms) => "Via DERP \${region} - \${ms} ms";
+
+  static String m125(ms) => "Via peer relay - \${ms} ms";
+
   static String m0(log) => "Проанализируй лог Angela Mihomo (Mihomo): ${log}";
 
   static String m1(error) => "Ошибка автоматического резервирования: ${error}";
@@ -3675,7 +3689,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Paste the auth key (tskey-auth-...)",
     ),
     "tailscaleControlCustom": MessageLookupByLibrary.simpleMessage(
-      "Custom (set URL below)",
+      "Custom",
     ),
     "tailscaleControlOfficial": MessageLookupByLibrary.simpleMessage(
       "Official (Tailscale)",
@@ -3719,7 +3733,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tailscaleFrontProxy": MessageLookupByLibrary.simpleMessage("Front Proxy"),
     "tailscaleFrontProxyDesc": MessageLookupByLibrary.simpleMessage(
-      "Tailscale\'s own connection rides through this proxy or group",
+      "Tailscale's own connection rides through this proxy or group. Applies to the current profile only; each profile keeps its own setting",
     ),
     "tailscaleFrontProxyDirect": MessageLookupByLibrary.simpleMessage(
       "Direct (no front proxy)",
@@ -4221,5 +4235,61 @@ class MessageLookup extends MessageLookupByLibrary {
       "Zygisk не обнаружен",
     ),
     "zygiskStatusOk": MessageLookupByLibrary.simpleMessage("Zygisk обнаружен"),
+    "tailscaleGroupSelf": MessageLookupByLibrary.simpleMessage("This Device"),
+    "tailscaleGroupRouting": MessageLookupByLibrary.simpleMessage("Routing"),
+    "tailscaleGroupLogin": MessageLookupByLibrary.simpleMessage("Login"),
+    "tailscalePhaseIdle": MessageLookupByLibrary.simpleMessage("Not started"),
+    "tailscalePhaseNeedsLogin": MessageLookupByLibrary.simpleMessage("Needs login"),
+    "tailscalePhaseNeedsApproval": MessageLookupByLibrary.simpleMessage("Waiting for approval"),
+    "tailscalePhaseFailed": MessageLookupByLibrary.simpleMessage("Connection failed"),
+    "tailscaleUseBrowserLogin": MessageLookupByLibrary.simpleMessage("Use browser login"),
+    "tailscaleHostnameAuto": MessageLookupByLibrary.simpleMessage("Automatic"),
+    "tailscaleLogout": MessageLookupByLibrary.simpleMessage("Log Out"),
+    "tailscaleLogoutConfirm": MessageLookupByLibrary.simpleMessage("This device will leave the tailnet and you will need to sign in again to reconnect."),
+    "tailscaleLogoutKeyWarn": MessageLookupByLibrary.simpleMessage("You signed in with an auth key on a non-ephemeral device: logging out will make that key stop working."),
+    "tailscaleLogoutFailed": m119,
+    "tailscaleLogin": MessageLookupByLibrary.simpleMessage("Log In"),
+    "tailscaleLoginNewLink": MessageLookupByLibrary.simpleMessage("Get a new link"),
+    "tailscaleLoginHint": MessageLookupByLibrary.simpleMessage("Finish signing in in the browser and this page connects automatically. No auth key needed."),
+    "tailscaleLoginLinkExpiredHint": MessageLookupByLibrary.simpleMessage("If the link has expired, tap Get a new link to fetch another one."),
+    "tailscaleIdleHint": MessageLookupByLibrary.simpleMessage("Tailscale is on but the proxy is not running yet. Start the proxy and this page will connect."),
+    "tailscaleOffHint": MessageLookupByLibrary.simpleMessage("Tailscale is off. Turn it on in settings to join your tailnet."),
+    "tailscaleConnectingHint": MessageLookupByLibrary.simpleMessage("Connecting to your tailnet..."),
+    "tailscaleReceived": MessageLookupByLibrary.simpleMessage("Received"),
+    "tailscaleSent": MessageLookupByLibrary.simpleMessage("Sent"),
+    "tailscaleExitNodeNoDevice": MessageLookupByLibrary.simpleMessage("No available device"),
+    "tailscaleExitNodeNoneReason": MessageLookupByLibrary.simpleMessage("No online device is approved as an exit node yet. Approve one in the Tailscale admin console (Machines, then Edit route settings, then Use as exit node), then check again."),
+    "tailscaleExitNodeNotConnected": MessageLookupByLibrary.simpleMessage("Connect first to see exit node devices"),
+    "tailscaleExitNodeSwitching": MessageLookupByLibrary.simpleMessage("Switching..."),
+    "tailscaleExitNodeMismatch": MessageLookupByLibrary.simpleMessage("The saved exit node is not the one currently in use."),
+    "tailscaleExitNodeClear": MessageLookupByLibrary.simpleMessage("Clear saved exit node"),
+    "tailscaleExitNodeManual": MessageLookupByLibrary.simpleMessage("Enter manually"),
+    "tailscaleExitNodeManualHint": MessageLookupByLibrary.simpleMessage("Device name or tailnet IP"),
+    "tailscaleCurrentExitNode": MessageLookupByLibrary.simpleMessage("Current exit node"),
+    "tailscaleCanExitNode": MessageLookupByLibrary.simpleMessage("Can be exit node"),
+    "tailscaleSubnetRoutesCount": m120,
+    "tailscaleOnlineCount": m121,
+    "tailscaleOfflineCount": m122,
+    "tailscalePeerOnline": MessageLookupByLibrary.simpleMessage("Online"),
+    "tailscalePeerOffline": MessageLookupByLibrary.simpleMessage("Offline"),
+    "tailscalePeerAddresses": MessageLookupByLibrary.simpleMessage("Addresses"),
+    "tailscalePeerDnsName": MessageLookupByLibrary.simpleMessage("Domain"),
+    "tailscalePeerOs": MessageLookupByLibrary.simpleMessage("System"),
+    "tailscalePeerSubnetRoutes": MessageLookupByLibrary.simpleMessage("Subnet Routes"),
+    "tailscalePeerLastSeen": MessageLookupByLibrary.simpleMessage("Last Seen"),
+    "tailscalePeerKeyExpiry": MessageLookupByLibrary.simpleMessage("Key Expiry"),
+    "tailscalePeerNotExit": MessageLookupByLibrary.simpleMessage("Not an exit node"),
+    "tailscalePingDirect": m123,
+    "tailscalePingDerp": m124,
+    "tailscalePingPeerRelay": m125,
+    "tailscalePingFailed": MessageLookupByLibrary.simpleMessage("Ping failed"),
+    "tailscalePinging": MessageLookupByLibrary.simpleMessage("Pinging..."),
+    "tailscaleChangeReconnectTitle": MessageLookupByLibrary.simpleMessage("Reconnect?"),
+    "tailscaleChangeReconnect": MessageLookupByLibrary.simpleMessage("Changing this setting will reconnect Tailscale."),
+    "tailscaleChangeRelogin": MessageLookupByLibrary.simpleMessage("Changing this setting will reconnect Tailscale and you will need to sign in again."),
+    "tailscaleDisableConfirmTitle": MessageLookupByLibrary.simpleMessage("Turn off Tailscale?"),
+    "tailscaleDisableConfirm": MessageLookupByLibrary.simpleMessage("This device will disconnect from the tailnet. Your settings and sign-in are kept for next time."),
+    "tailscaleTunOffNote": MessageLookupByLibrary.simpleMessage("TUN is off: tailnet addresses may not be reachable from other apps until TUN is turned on."),
+    "tailscaleAcceptRoutesConflictNote": MessageLookupByLibrary.simpleMessage("Accept Subnet Routes is on while Bypass Private Routes is also on: private subnet routes may be bypassed and stay unreachable."),
   };
 }

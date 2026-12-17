@@ -179,6 +179,16 @@ func handleAction(action *Action, result ActionResult) {
 	case getTailscaleStatusMethod:
 		result.success(handleGetTailscaleStatus())
 		return
+	case logoutTailscaleMethod:
+		result.success(handleLogoutTailscale())
+		return
+	case pingTailscalePeerMethod:
+		data, ok := stringData()
+		if !ok {
+			return
+		}
+		result.success(handlePingTailscalePeer(data))
+		return
 	case changeProxyMethod:
 		data, ok := stringData()
 		if !ok {

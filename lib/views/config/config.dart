@@ -9,6 +9,7 @@ import 'package:angelamihomo/views/config/network.dart';
 import 'package:angelamihomo/views/config/ntp.dart';
 import 'package:angelamihomo/views/config/sniffer.dart';
 import 'package:angelamihomo/views/config/tailscale.dart';
+import 'package:angelamihomo/views/config/tailscale_common.dart';
 import 'package:angelamihomo/views/config/tunnel.dart';
 import 'package:angelamihomo/views/config/experimental.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
@@ -84,7 +85,7 @@ class _ConfigViewState extends State<ConfigView> {
       if (tailscaleEntrySupported)
         ListItem.next(
           title: Text(appLocalizations.tailscale),
-          subtitle: Text(appLocalizations.tailscaleDesc),
+          subtitle: const TailscaleEntrySubtitle(),
           leading: const Icon(Icons.hub_outlined),
           delegate: NextDelegate(
             title: appLocalizations.tailscale,

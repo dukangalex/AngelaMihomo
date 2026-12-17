@@ -20,6 +20,20 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'zh_TC';
 
+  static String m119(error) => "登出失敗：\${error}";
+
+  static String m120(count) => "\${count} 條子網路由";
+
+  static String m121(count) => "上線 \${count}";
+
+  static String m122(count) => "離線 \${count}";
+
+  static String m123(ms) => "直連 · \${ms} ms";
+
+  static String m124(region, ms) => "經 DERP \${region} 中繼 · \${ms} ms";
+
+  static String m125(ms) => "經 peer 中繼 · \${ms} ms";
+
   static String m0(log) => "分析Angela Mihomo(Mihomo)日誌:${log}";
 
   static String m1(error) => "自動備份失敗：${error}";
@@ -2743,7 +2757,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "貼上 auth key（tskey-auth-...）",
     ),
     "tailscaleControlCustom": MessageLookupByLibrary.simpleMessage(
-      "自定义（在下面填地址）",
+      "自訂",
     ),
     "tailscaleControlOfficial": MessageLookupByLibrary.simpleMessage(
       "官方（Tailscale）",
@@ -2779,7 +2793,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tailscaleFrontProxy": MessageLookupByLibrary.simpleMessage("前置代理"),
     "tailscaleFrontProxyDesc": MessageLookupByLibrary.simpleMessage(
-      "Tailscale 自身连接经此代理或分组出去",
+      "Tailscale 自身的連接經此代理，僅對目前配置生效，切換配置按各自的設定",
     ),
     "tailscaleFrontProxyDirect": MessageLookupByLibrary.simpleMessage(
       "直连（无前置代理）",
@@ -3157,5 +3171,61 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "zygiskStatusMissing": MessageLookupByLibrary.simpleMessage("未檢測到 Zygisk"),
     "zygiskStatusOk": MessageLookupByLibrary.simpleMessage("已檢測到 Zygisk"),
+    "tailscaleGroupSelf": MessageLookupByLibrary.simpleMessage("本機"),
+    "tailscaleGroupRouting": MessageLookupByLibrary.simpleMessage("路由"),
+    "tailscaleGroupLogin": MessageLookupByLibrary.simpleMessage("登入"),
+    "tailscalePhaseIdle": MessageLookupByLibrary.simpleMessage("未啟動"),
+    "tailscalePhaseNeedsLogin": MessageLookupByLibrary.simpleMessage("需要登入"),
+    "tailscalePhaseNeedsApproval": MessageLookupByLibrary.simpleMessage("等待批准"),
+    "tailscalePhaseFailed": MessageLookupByLibrary.simpleMessage("連接失敗"),
+    "tailscaleUseBrowserLogin": MessageLookupByLibrary.simpleMessage("使用瀏覽器登入"),
+    "tailscaleHostnameAuto": MessageLookupByLibrary.simpleMessage("自動"),
+    "tailscaleLogout": MessageLookupByLibrary.simpleMessage("登出"),
+    "tailscaleLogoutConfirm": MessageLookupByLibrary.simpleMessage("登出後本機將離開 tailnet，需要重新登入才能連上。"),
+    "tailscaleLogoutKeyWarn": MessageLookupByLibrary.simpleMessage("你是用認證金鑰登入的非臨時裝置：登出後該金鑰將失效。"),
+    "tailscaleLogoutFailed": m119,
+    "tailscaleLogin": MessageLookupByLibrary.simpleMessage("登入"),
+    "tailscaleLoginNewLink": MessageLookupByLibrary.simpleMessage("取得新連結"),
+    "tailscaleLoginHint": MessageLookupByLibrary.simpleMessage("在瀏覽器完成登入後，本頁自動連上，無需填寫金鑰。"),
+    "tailscaleLoginLinkExpiredHint": MessageLookupByLibrary.simpleMessage("連結失效時點「取得新連結」重新取得。"),
+    "tailscaleIdleHint": MessageLookupByLibrary.simpleMessage("已啟用，但代理尚未啟動；啟動代理後本頁會自動連接。"),
+    "tailscaleOffHint": MessageLookupByLibrary.simpleMessage("Tailscale 未開啟，在設定裡打開開關即可加入你的 tailnet。"),
+    "tailscaleConnectingHint": MessageLookupByLibrary.simpleMessage("正在連接你的 tailnet…"),
+    "tailscaleReceived": MessageLookupByLibrary.simpleMessage("接收"),
+    "tailscaleSent": MessageLookupByLibrary.simpleMessage("傳送"),
+    "tailscaleExitNodeNoDevice": MessageLookupByLibrary.simpleMessage("無可用裝置"),
+    "tailscaleExitNodeNoneReason": MessageLookupByLibrary.simpleMessage("還沒有上線且已批准的出口裝置。在 Tailscale 管理後台批准一台（Machines -> Edit route settings -> Use as exit node）後回來再看。"),
+    "tailscaleExitNodeNotConnected": MessageLookupByLibrary.simpleMessage("先連接上才能看到出口裝置"),
+    "tailscaleExitNodeSwitching": MessageLookupByLibrary.simpleMessage("切換中…"),
+    "tailscaleExitNodeMismatch": MessageLookupByLibrary.simpleMessage("已儲存的出口節點與目前實際使用的不一致。"),
+    "tailscaleExitNodeClear": MessageLookupByLibrary.simpleMessage("清除已儲存的出口節點"),
+    "tailscaleExitNodeManual": MessageLookupByLibrary.simpleMessage("手動輸入"),
+    "tailscaleExitNodeManualHint": MessageLookupByLibrary.simpleMessage("裝置名稱或 tailnet 位址"),
+    "tailscaleCurrentExitNode": MessageLookupByLibrary.simpleMessage("目前出口"),
+    "tailscaleCanExitNode": MessageLookupByLibrary.simpleMessage("可作出口"),
+    "tailscaleSubnetRoutesCount": m120,
+    "tailscaleOnlineCount": m121,
+    "tailscaleOfflineCount": m122,
+    "tailscalePeerOnline": MessageLookupByLibrary.simpleMessage("上線"),
+    "tailscalePeerOffline": MessageLookupByLibrary.simpleMessage("離線"),
+    "tailscalePeerAddresses": MessageLookupByLibrary.simpleMessage("位址"),
+    "tailscalePeerDnsName": MessageLookupByLibrary.simpleMessage("域名"),
+    "tailscalePeerOs": MessageLookupByLibrary.simpleMessage("系統"),
+    "tailscalePeerSubnetRoutes": MessageLookupByLibrary.simpleMessage("子網路由"),
+    "tailscalePeerLastSeen": MessageLookupByLibrary.simpleMessage("最後上線"),
+    "tailscalePeerKeyExpiry": MessageLookupByLibrary.simpleMessage("金鑰到期"),
+    "tailscalePeerNotExit": MessageLookupByLibrary.simpleMessage("不能作出口"),
+    "tailscalePingDirect": m123,
+    "tailscalePingDerp": m124,
+    "tailscalePingPeerRelay": m125,
+    "tailscalePingFailed": MessageLookupByLibrary.simpleMessage("Ping 失敗"),
+    "tailscalePinging": MessageLookupByLibrary.simpleMessage("正在 Ping…"),
+    "tailscaleChangeReconnectTitle": MessageLookupByLibrary.simpleMessage("重新連接？"),
+    "tailscaleChangeReconnect": MessageLookupByLibrary.simpleMessage("修改此設定將重新連接 Tailscale。"),
+    "tailscaleChangeRelogin": MessageLookupByLibrary.simpleMessage("修改此設定將重新連接 Tailscale，並需要重新登入。"),
+    "tailscaleDisableConfirmTitle": MessageLookupByLibrary.simpleMessage("關閉 Tailscale？"),
+    "tailscaleDisableConfirm": MessageLookupByLibrary.simpleMessage("本機將斷開與 tailnet 的連接；設定與登入狀態會保留，下次打開直接恢復。"),
+    "tailscaleTunOffNote": MessageLookupByLibrary.simpleMessage("TUN 未開啟：開啟 TUN 前，其他應用可能無法存取 tailnet 位址。"),
+    "tailscaleAcceptRoutesConflictNote": MessageLookupByLibrary.simpleMessage("已開啟「接受子網路由」，同時「繞過私有網路」也開著：私有子網路由可能被繞過而無法存取。"),
   };
 }

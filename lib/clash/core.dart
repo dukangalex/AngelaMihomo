@@ -837,6 +837,19 @@ class ClashCore {
   Future<Map<String, Object?>> getTailscaleStatus() =>
       _toolboxJson(ActionMethod.getTailscaleStatus);
 
+  /// Log this device out of the tailnet (core bridge).
+  /// Returns `{ok, error}`; the caller re-reads status after.
+  Future<Map<String, Object?>> logoutTailscale() =>
+      _toolboxJson(ActionMethod.logoutTailscale);
+
+  /// Ping one tailnet peer by address. Returns
+  /// `{ok, latency-ms, endpoint, derp-region, peer-relay, error}`
+  /// with fields possibly absent.
+  Future<Map<String, Object?>> pingTailscalePeer(String ip) => _toolboxJson(
+    ActionMethod.pingTailscalePeer,
+    data: json.encode({'ip': ip}),
+  );
+
   Future<RouteTraceResult> routeTrace({
     required String target,
     required String network,

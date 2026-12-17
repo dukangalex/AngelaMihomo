@@ -30,18 +30,60 @@ func NewTailscale(option TailscaleOption) (*Tailscale, error) {
 	return nil, fmt.Errorf("tailscale support is disabled by \"no_tailscale\" build tag or not include \"with_gvisor\" build tag")
 }
 
+// TailscalePeer mirrors the full build's peer surface so callers
+// compile unchanged in lite builds.
+type TailscalePeer struct {
+	ID             string
+	Name           string
+	DNSName        string
+	IPs            []string
+	OS             string
+	Online         bool
+	ExitNodeOption bool
+	ExitNode       bool
+	PrimaryRoutes  []string
+	LastSeen       string
+	KeyExpiry      string
+	RxBytes        int64
+	TxBytes        int64
+}
+
 // TailscaleStatus mirrors the full build's status surface so
 // callers compile unchanged in lite builds.
 type TailscaleStatus struct {
 	State           string
+	Account         string
+	SelfName        string
+	SelfDNSName     string
 	SelfIPs         []string
 	MagicDNSSuffix  string
 	ExitNodes       []string
 	CurrentExitNode string
+	Peers           []TailscalePeer
+	RxBytes         int64
+	TxBytes         int64
 	AuthURL         string
 }
 
+// TailscalePingResult mirrors the full build's ping surface.
+type TailscalePingResult struct {
+	LatencyMs      float64
+	Endpoint       string
+	DERPRegionID   int
+	DERPRegionCode string
+	PeerRelay      string
+	Error          string
+}
+
 func (t *Tailscale) Status(ctx context.Context) (*TailscaleStatus, error) {
+	return nil, fmt.Errorf("tailscale support is disabled in this build")
+}
+
+func (t *Tailscale) Logout(ctx context.Context) error {
+	return fmt.Errorf("tailscale support is disabled in this build")
+}
+
+func (t *Tailscale) Ping(ctx context.Context, ip string) (*TailscalePingResult, error) {
 	return nil, fmt.Errorf("tailscale support is disabled in this build")
 }
 

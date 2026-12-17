@@ -26,7 +26,9 @@ import (
 	"github.com/metacubex/tailscale/envknob"
 	"github.com/metacubex/tailscale/hostinfo"
 	"github.com/metacubex/tailscale/ipn"
+	"github.com/metacubex/tailscale/ipn/ipnstate"
 	"github.com/metacubex/tailscale/net/netmon"
+	"github.com/metacubex/tailscale/net/tsaddr"
 	"github.com/metacubex/tailscale/tailcfg"
 	"github.com/metacubex/tailscale/tsnet"
 	D "github.com/miekg/dns"
@@ -325,10 +327,43 @@ func (t *Tailscale) applyExitNodePrefs(ctx context.Context) error {
 		mp.ExitNodeAllowLANAccessSet = true
 	}
 	if err = mp.SetExitNodeIP(t.option.ExitNode, status); err != nil {
-		return err
+		// SetExitNodeIP validates against PeerStatus.ExitNodeOption,
+		// which requires a dual-stack /0 pair (see peerCanExitNode);
+		// a single-family approved exit node fails that check even
+		// though it can serve. Select it by stable ID instead, the
+		// preferred expression of the chosen node in prefs.
+		id, ok := resolveExitNodeID(status, t.option.ExitNode)
+		if !ok {
+			return err
+		}
+		mp.ExitNodeIP = netip.Addr{}
+		mp.ExitNodeID = id
+		mp.ExitNodeIDSet = true
 	}
 	_, err = lc.EditPrefs(ctx, mp)
 	return err
+}
+
+// resolveExitNodeID finds the stable ID of the peer named by the
+// exit-node setting (MagicDNS name, host name, or tailnet IP)
+// when that peer can serve as exit node.
+func resolveExitNodeID(status *ipnstate.Status, want string) (tailcfg.StableNodeID, bool) {
+	want = strings.TrimSuffix(strings.TrimSpace(want), ".")
+	for _, peer := range status.Peer {
+		if peer == nil || peer.ID == "" || !peerCanExitNode(peer) {
+			continue
+		}
+		if strings.EqualFold(want, strings.TrimSuffix(peer.DNSName, ".")) ||
+			strings.EqualFold(want, peer.HostName) {
+			return peer.ID, true
+		}
+		for _, ip := range peer.TailscaleIPs {
+			if want == ip.String() {
+				return peer.ID, true
+			}
+		}
+	}
+	return "", false
 }
 
 func buildTailscaleMaskedPrefs(option TailscaleOption) (*ipn.MaskedPrefs, error) {
@@ -474,19 +509,58 @@ func (t tailscaleDNSTransport) ExchangeContext(ctx context.Context, msg *D.Msg) 
 	return &responseMsg, nil
 }
 
+// TailscalePeer is one tailnet peer as the app's device list
+// shows it: identity, addresses, reachability, exit-node role,
+// subnet routes it serves, and traffic counters. It carries no
+// keys and no endpoint addresses.
+type TailscalePeer struct {
+	ID             string
+	Name           string // HostName
+	DNSName        string // MagicDNS FQDN, no trailing dot
+	IPs            []string
+	OS             string
+	Online         bool
+	ExitNodeOption bool
+	ExitNode       bool // currently selected exit node
+	PrimaryRoutes  []string
+	LastSeen       string // RFC3339, empty when unset
+	KeyExpiry      string // RFC3339, empty when unset
+	RxBytes        int64
+	TxBytes        int64
+}
+
 // TailscaleStatus is the plain status surface for the app's
-// built-in Tailscale entry: backend state verbatim, this
-// device's tailnet addresses, the MagicDNS suffix, and the
-// peers that can serve as exit node right now. It carries no
-// credentials and no peer details beyond exit-node names the
-// user can pick in settings.
+// built-in Tailscale entry: backend state verbatim, the signed-in
+// account, this device's name and tailnet addresses, the
+// MagicDNS suffix, the peers that can serve as exit node right
+// now, the full peer list, and total traffic across all peers.
+// It carries no credentials.
 type TailscaleStatus struct {
 	State           string
+	Account         string // login name, empty when unknown
+	SelfName        string // this device's HostName
+	SelfDNSName     string // this device's MagicDNS FQDN, no trailing dot
 	SelfIPs         []string
 	MagicDNSSuffix  string
 	ExitNodes       []string
 	CurrentExitNode string
+	Peers           []TailscalePeer
+	RxBytes         int64 // summed over all peers
+	TxBytes         int64 // summed over all peers
 	AuthURL         string
+}
+
+// TailscalePingResult is one disco ping's outcome for the peer
+// detail page: latency plus how the peer was reached (direct
+// endpoint, DERP region, or peer relay). Error carries the
+// backend's plain failure text when the ping did not land.
+type TailscalePingResult struct {
+	LatencyMs      float64
+	Endpoint       string // direct UDP ip:port, empty when relayed
+	DERPRegionID   int
+	DERPRegionCode string
+	PeerRelay      string
+	Error          string
 }
 
 // Status starts the backend if needed (first login happens
@@ -532,13 +606,21 @@ func (t *Tailscale) Status(ctx context.Context) (*TailscaleStatus, error) {
 			status = refreshed
 		}
 	}
-	out := &TailscaleStatus{State: status.BackendState}
+	out := mapTailscaleStatus(status)
 	t.authMu.Lock()
 	out.AuthURL = t.authURL
 	t.authMu.Unlock()
 	if status.BackendState == "Running" {
 		out.AuthURL = ""
 	}
+	return out, nil
+}
+
+// mapTailscaleStatus is the pure ipnstate.Status → TailscaleStatus
+// mapping (AuthURL is filled by Status, it lives on the IPN bus,
+// not in the status snapshot).
+func mapTailscaleStatus(status *ipnstate.Status) *TailscaleStatus {
+	out := &TailscaleStatus{State: status.BackendState}
 	for _, ip := range status.TailscaleIPs {
 		out.SelfIPs = append(out.SelfIPs, ip.String())
 	}
@@ -548,23 +630,143 @@ func (t *Tailscale) Status(ctx context.Context) (*TailscaleStatus, error) {
 	if out.MagicDNSSuffix == "" {
 		out.MagicDNSSuffix = status.MagicDNSSuffix
 	}
+	if status.Self != nil {
+		out.SelfName = status.Self.HostName
+		out.SelfDNSName = strings.TrimSuffix(status.Self.DNSName, ".")
+		if profile, ok := status.User[status.Self.UserID]; ok {
+			out.Account = profile.LoginName
+		}
+	}
 	for _, peer := range status.Peer {
-		if peer == nil || !peer.ExitNodeOption {
+		if peer == nil {
 			continue
 		}
-		name := strings.TrimSuffix(peer.DNSName, ".")
+		mapped := mapTailscalePeer(peer)
+		out.Peers = append(out.Peers, mapped)
+		out.RxBytes += peer.RxBytes
+		out.TxBytes += peer.TxBytes
+		name := mapped.DNSName
 		if name == "" {
-			name = peer.HostName
+			name = mapped.Name
 		}
-		if name != "" {
+		// ExitNodes is derived from the same peer list the app
+		// renders, with the same candidate rule (online, can
+		// serve as exit node, has an address), so the legacy
+		// name list and the peer list can never disagree.
+		if mapped.Online && mapped.ExitNodeOption && len(mapped.IPs) > 0 && name != "" {
 			out.ExitNodes = append(out.ExitNodes, name)
 		}
-		if peer.ExitNode && name != "" {
+		if mapped.ExitNode && name != "" {
 			out.CurrentExitNode = name
 		}
 	}
 	sort.Strings(out.ExitNodes)
-	return out, nil
+	sort.Slice(out.Peers, func(i, j int) bool {
+		a, b := out.Peers[i], out.Peers[j]
+		if a.Name != b.Name {
+			return a.Name < b.Name
+		}
+		if a.DNSName != b.DNSName {
+			return a.DNSName < b.DNSName
+		}
+		return a.ID < b.ID
+	})
+	return out
+}
+
+// peerCanExitNode reports whether a peer can serve as exit node.
+// PeerStatus.ExitNodeOption alone is not "approved in the admin
+// console": ipnlocal sets it only when AllowedIPs contains BOTH
+// 0.0.0.0/0 and ::/0 (tsaddr.ContainsExitRoutes), so an approved
+// exit node that offers a single family (v4-only advertisement or
+// approval) reads false and vanished from the picker while the
+// console showed it approved and online. An approved /0 of either
+// family in AllowedIPs is the actual capability.
+func peerCanExitNode(peer *ipnstate.PeerStatus) bool {
+	if peer.ExitNodeOption {
+		return true
+	}
+	return peer.AllowedIPs != nil && tsaddr.ContainsExitRoute(*peer.AllowedIPs)
+}
+
+func mapTailscalePeer(peer *ipnstate.PeerStatus) TailscalePeer {
+	out := TailscalePeer{
+		ID:             string(peer.ID),
+		Name:           peer.HostName,
+		DNSName:        strings.TrimSuffix(peer.DNSName, "."),
+		OS:             peer.OS,
+		Online:         peer.Online,
+		ExitNodeOption: peerCanExitNode(peer),
+		ExitNode:       peer.ExitNode,
+		RxBytes:        peer.RxBytes,
+		TxBytes:        peer.TxBytes,
+	}
+	for _, ip := range peer.TailscaleIPs {
+		out.IPs = append(out.IPs, ip.String())
+	}
+	if peer.PrimaryRoutes != nil {
+		for i := 0; i < peer.PrimaryRoutes.Len(); i++ {
+			out.PrimaryRoutes = append(out.PrimaryRoutes, peer.PrimaryRoutes.At(i).String())
+		}
+	}
+	if !peer.LastSeen.IsZero() {
+		out.LastSeen = peer.LastSeen.UTC().Format(time.RFC3339)
+	}
+	if peer.KeyExpiry != nil && !peer.KeyExpiry.IsZero() {
+		out.KeyExpiry = peer.KeyExpiry.UTC().Format(time.RFC3339)
+	}
+	return out
+}
+
+// Logout signs this device out of the tailnet. The captured
+// browser-login link is dropped either way: after a logout (or a
+// failed one) it no longer leads anywhere useful, and the next
+// status read asks for a fresh one.
+func (t *Tailscale) Logout(ctx context.Context) error {
+	defer func() {
+		t.authMu.Lock()
+		t.authURL = ""
+		t.authMu.Unlock()
+	}()
+	if err := t.ensureStarted(ctx); err != nil {
+		return err
+	}
+	lc, err := t.server.LocalClient()
+	if err != nil {
+		return err
+	}
+	return lc.Logout(ctx)
+}
+
+// Ping sends one disco ping to a peer's tailnet IP. Disco is the
+// type that reports how the peer was reached (direct endpoint,
+// DERP region, peer relay); TSMP leaves those fields unset. A
+// ping that does not land comes back as a result with Error set,
+// not a Go error; only a bad address or a dead backend errors.
+func (t *Tailscale) Ping(ctx context.Context, ip string) (*TailscalePingResult, error) {
+	addr, err := netip.ParseAddr(strings.TrimSpace(ip))
+	if err != nil {
+		return nil, fmt.Errorf("invalid tailscale IP: %w", err)
+	}
+	if err := t.ensureStarted(ctx); err != nil {
+		return nil, err
+	}
+	lc, err := t.server.LocalClient()
+	if err != nil {
+		return nil, err
+	}
+	result, err := lc.Ping(ctx, addr, tailcfg.PingDisco)
+	if err != nil {
+		return nil, err
+	}
+	return &TailscalePingResult{
+		LatencyMs:      result.LatencySeconds * 1000,
+		Endpoint:       result.Endpoint,
+		DERPRegionID:   result.DERPRegionID,
+		DERPRegionCode: result.DERPRegionCode,
+		PeerRelay:      result.PeerRelay,
+		Error:          result.Err,
+	}, nil
 }
 
 func (t *Tailscale) ProxyInfo() C.ProxyInfo {

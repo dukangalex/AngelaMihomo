@@ -225,6 +225,212 @@ void main() {
     });
   });
 
+  group('phase derivation', () {
+    TailscalePhase phase({
+      bool enabled = true,
+      bool coreRunning = true,
+      TailscaleStatusKind? kind,
+    }) =>
+        tailscalePhase(enabled: enabled, coreRunning: coreRunning, kind: kind);
+
+    test('off wins over everything', () {
+      expect(
+        phase(enabled: false, kind: TailscaleStatusKind.connected),
+        TailscalePhase.off,
+      );
+    });
+
+    test('enabled but not running is idle', () {
+      expect(phase(kind: TailscaleStatusKind.notRunning), TailscalePhase.idle);
+      expect(phase(coreRunning: false), TailscalePhase.idle);
+      expect(phase(), TailscalePhase.connecting);
+    });
+
+    test('backend kinds map to phases, unreachable is failed', () {
+      expect(
+        phase(kind: TailscaleStatusKind.connected),
+        TailscalePhase.connected,
+      );
+      expect(
+        phase(kind: TailscaleStatusKind.connecting),
+        TailscalePhase.connecting,
+      );
+      expect(
+        phase(kind: TailscaleStatusKind.needsLogin),
+        TailscalePhase.needsLogin,
+      );
+      expect(
+        phase(kind: TailscaleStatusKind.needsApproval),
+        TailscalePhase.needsApproval,
+      );
+      expect(
+        phase(kind: TailscaleStatusKind.unreachable),
+        TailscalePhase.failed,
+      );
+    });
+  });
+
+  group('peer payload', () {
+    final status = TailscaleStatus.fromCoreJson({
+      'present': true,
+      'state': 'Running',
+      'account': 'user@example.com',
+      'self-name': 'my-device',
+      'self-dns-name': 'my-device.example.ts.net',
+      'self-ips': ['100.64.0.2', 'fd7a:115c:a1e0::2'],
+      'rx-bytes': 1234567,
+      'tx-bytes': 765432,
+      'peers': [
+        {
+          'id': 'n1',
+          'name': 'home-pc',
+          'dns-name': 'home-pc.example.ts.net',
+          'ips': ['100.64.0.3'],
+          'os': 'windows',
+          'online': true,
+          'exit-node-option': true,
+          'exit-node': true,
+          'primary-routes': ['192.168.1.0/24'],
+          'last-seen': '2026-12-16T10:00:00Z',
+          'key-expiry': '2027-06-16T10:00:00Z',
+          'rx-bytes': 100,
+          'tx-bytes': 200,
+        },
+        {
+          'id': 'n2',
+          'name': 'old-phone',
+          'ips': ['100.64.0.4'],
+          'online': false,
+          'exit-node-option': true,
+        },
+        {'id': 'n3', 'online': true},
+        'garbage',
+      ],
+    });
+
+    test('account, self and traffic parse', () {
+      expect(status.account, 'user@example.com');
+      expect(status.selfName, 'my-device');
+      expect(status.selfDnsName, 'my-device.example.ts.net');
+      expect(status.rxBytes, 1234567);
+      expect(status.txBytes, 765432);
+    });
+
+    test('peers parse tolerantly, garbage entries drop', () {
+      expect(status.peers.length, 3);
+      final home = status.peers.first;
+      expect(home.displayName, 'home-pc');
+      expect(home.firstIp, '100.64.0.3');
+      expect(home.exitNodeOption, isTrue);
+      expect(home.exitNode, isTrue);
+      expect(home.primaryRoutes, ['192.168.1.0/24']);
+      expect(home.rxBytes, 100);
+      final bare = status.peers.last;
+      expect(bare.displayName, 'n3');
+      expect(bare.ips, isEmpty);
+      expect(bare.online, isTrue);
+    });
+
+    test('exit candidates are online approved peers with addresses', () {
+      final candidates = tailscaleExitCandidates(status);
+      expect(candidates.map((peer) => peer.id), ['n1']);
+    });
+
+    test('saved exit mismatch reads the peer list', () {
+      expect(tailscaleExitMismatch(saved: 'home-pc', status: status), isFalse);
+      expect(
+        tailscaleExitMismatch(saved: 'home-pc.example.ts.net', status: status),
+        isFalse,
+      );
+      expect(
+        tailscaleExitMismatch(saved: '100.64.0.3', status: status),
+        isFalse,
+      );
+      expect(tailscaleExitMismatch(saved: 'old-phone', status: status), isTrue);
+      expect(tailscaleExitMismatch(saved: '', status: status), isTrue);
+    });
+
+    test('missing new keys degrade to defaults', () {
+      final bare = TailscaleStatus.fromCoreJson({
+        'present': true,
+        'state': 'NeedsLogin',
+        'auth-url': 'https://login.example.com/a/example',
+      });
+      expect(bare.account, isEmpty);
+      expect(bare.peers, isEmpty);
+      expect(bare.rxBytes, 0);
+      expect(bare.authUrl, contains('login.example.com'));
+    });
+  });
+
+  group('byte formatting', () {
+    test('human sizes', () {
+      expect(tailscaleFormatBytes(0), '0 B');
+      expect(tailscaleFormatBytes(-5), '0 B');
+      expect(tailscaleFormatBytes(512), '512 B');
+      expect(tailscaleFormatBytes(1024), '1 KB');
+      expect(tailscaleFormatBytes(1536), '1.5 KB');
+      expect(tailscaleFormatBytes(1258291), '1.2 MB');
+      expect(tailscaleFormatBytes(1073741824), '1 GB');
+    });
+  });
+
+  group('action bridges', () {
+    test('logout result parses', () {
+      expect(TailscaleActionResult.fromCoreJson({'ok': true}).ok, isTrue);
+      final failed = TailscaleActionResult.fromCoreJson({
+        'ok': false,
+        'error': 'not logged in',
+      });
+      expect(failed.ok, isFalse);
+      expect(failed.error, 'not logged in');
+      expect(TailscaleActionResult.fromCoreJson({}).ok, isFalse);
+    });
+
+    test('ping result paths parse tolerantly', () {
+      final direct = TailscalePingResult.fromCoreJson({
+        'ok': true,
+        'latency-ms': 12.4,
+        'endpoint': '203.0.113.1:41641',
+      });
+      expect(direct.path, TailscalePingPath.direct);
+      expect(direct.latencyMs, 12.4);
+      final derp = TailscalePingResult.fromCoreJson({
+        'ok': true,
+        'latency-ms': 40,
+        'derp-region': 'Example City',
+      });
+      expect(derp.path, TailscalePingPath.derp);
+      // The core reports the relay peer name as a string.
+      final relay = TailscalePingResult.fromCoreJson({
+        'ok': true,
+        'peer-relay': 'home-pc',
+      });
+      expect(relay.path, TailscalePingPath.peerRelay);
+      expect(relay.latencyMs, isNull);
+      expect(TailscalePingResult.fromCoreJson({}).ok, isFalse);
+    });
+
+    test('new action methods round-trip by wire name', () {
+      for (final method in [
+        ActionMethod.logoutTailscale,
+        ActionMethod.pingTailscalePeer,
+      ]) {
+        final encoded = json.encode(
+          Action(id: 'test', method: method, data: ''),
+        );
+        expect(json.decode(encoded)['method'], method.name);
+        final result = ActionResult.fromJson({
+          'id': 'test',
+          'method': method.name,
+          'data': '{"ok":true}',
+          'code': 0,
+        });
+        expect(result.method, method);
+      }
+    });
+  });
+
   group('TUN inclusion', () {
     test('Android routes carve tailnet out while off, include while on', () {
       final off = androidTunRoutes(bypassPrivateRoute: true, lanDirect: false);

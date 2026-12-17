@@ -16566,7 +16566,7 @@ class AppLocalizations {
   /// `Tailscale's own connection rides through this proxy or group`
   String get tailscaleFrontProxyDesc {
     return Intl.message(
-      'Tailscale\'s own connection rides through this proxy or group',
+      'Tailscale\'s own connection rides through this proxy or group. Applies to the current profile only; each profile keeps its own setting',
       name: 'tailscaleFrontProxyDesc',
       desc: '',
       args: [],
@@ -16646,8 +16646,548 @@ class AppLocalizations {
   /// `Custom (set URL below)`
   String get tailscaleControlCustom {
     return Intl.message(
-      'Custom (set URL below)',
+      'Custom',
       name: 'tailscaleControlCustom',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This Device`
+  String get tailscaleGroupSelf {
+    return Intl.message(
+      'This Device',
+      name: 'tailscaleGroupSelf',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Routing`
+  String get tailscaleGroupRouting {
+    return Intl.message(
+      'Routing',
+      name: 'tailscaleGroupRouting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Login`
+  String get tailscaleGroupLogin {
+    return Intl.message(
+      'Login',
+      name: 'tailscaleGroupLogin',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not started`
+  String get tailscalePhaseIdle {
+    return Intl.message(
+      'Not started',
+      name: 'tailscalePhaseIdle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Needs login`
+  String get tailscalePhaseNeedsLogin {
+    return Intl.message(
+      'Needs login',
+      name: 'tailscalePhaseNeedsLogin',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Waiting for approval`
+  String get tailscalePhaseNeedsApproval {
+    return Intl.message(
+      'Waiting for approval',
+      name: 'tailscalePhaseNeedsApproval',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connection failed`
+  String get tailscalePhaseFailed {
+    return Intl.message(
+      'Connection failed',
+      name: 'tailscalePhaseFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Use browser login`
+  String get tailscaleUseBrowserLogin {
+    return Intl.message(
+      'Use browser login',
+      name: 'tailscaleUseBrowserLogin',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Automatic`
+  String get tailscaleHostnameAuto {
+    return Intl.message(
+      'Automatic',
+      name: 'tailscaleHostnameAuto',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Log Out`
+  String get tailscaleLogout {
+    return Intl.message('Log Out', name: 'tailscaleLogout', desc: '', args: []);
+  }
+
+  /// `This device will leave the tailnet and you will need to sign in again to reconnect.`
+  String get tailscaleLogoutConfirm {
+    return Intl.message(
+      'This device will leave the tailnet and you will need to sign in again to reconnect.',
+      name: 'tailscaleLogoutConfirm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You signed in with an auth key on a non-ephemeral device: logging out will make that key stop working.`
+  String get tailscaleLogoutKeyWarn {
+    return Intl.message(
+      'You signed in with an auth key on a non-ephemeral device: logging out will make that key stop working.',
+      name: 'tailscaleLogoutKeyWarn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not log out: {error}`
+  String tailscaleLogoutFailed(Object error) {
+    return Intl.message(
+      'Could not log out: \$error',
+      name: 'tailscaleLogoutFailed',
+      desc: '',
+      args: [error],
+    );
+  }
+
+  /// `Log In`
+  String get tailscaleLogin {
+    return Intl.message('Log In', name: 'tailscaleLogin', desc: '', args: []);
+  }
+
+  /// `Get a new link`
+  String get tailscaleLoginNewLink {
+    return Intl.message(
+      'Get a new link',
+      name: 'tailscaleLoginNewLink',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Finish signing in in the browser and this page connects automatically. No auth key needed.`
+  String get tailscaleLoginHint {
+    return Intl.message(
+      'Finish signing in in the browser and this page connects automatically. No auth key needed.',
+      name: 'tailscaleLoginHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `If the link has expired, tap Get a new link to fetch another one.`
+  String get tailscaleLoginLinkExpiredHint {
+    return Intl.message(
+      'If the link has expired, tap Get a new link to fetch another one.',
+      name: 'tailscaleLoginLinkExpiredHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tailscale is on but the proxy is not running yet. Start the proxy and this page will connect.`
+  String get tailscaleIdleHint {
+    return Intl.message(
+      'Tailscale is on but the proxy is not running yet. Start the proxy and this page will connect.',
+      name: 'tailscaleIdleHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tailscale is off. Turn it on in settings to join your tailnet.`
+  String get tailscaleOffHint {
+    return Intl.message(
+      'Tailscale is off. Turn it on in settings to join your tailnet.',
+      name: 'tailscaleOffHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connecting to your tailnet...`
+  String get tailscaleConnectingHint {
+    return Intl.message(
+      'Connecting to your tailnet...',
+      name: 'tailscaleConnectingHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Received`
+  String get tailscaleReceived {
+    return Intl.message(
+      'Received',
+      name: 'tailscaleReceived',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sent`
+  String get tailscaleSent {
+    return Intl.message('Sent', name: 'tailscaleSent', desc: '', args: []);
+  }
+
+  /// `No available device`
+  String get tailscaleExitNodeNoDevice {
+    return Intl.message(
+      'No available device',
+      name: 'tailscaleExitNodeNoDevice',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No online device is approved as an exit node yet. Approve one in the Tailscale admin console (Machines, then Edit route settings, then Use as exit node), then check again.`
+  String get tailscaleExitNodeNoneReason {
+    return Intl.message(
+      'No online device is approved as an exit node yet. Approve one in the Tailscale admin console (Machines, then Edit route settings, then Use as exit node), then check again.',
+      name: 'tailscaleExitNodeNoneReason',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connect first to see exit node devices`
+  String get tailscaleExitNodeNotConnected {
+    return Intl.message(
+      'Connect first to see exit node devices',
+      name: 'tailscaleExitNodeNotConnected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Switching...`
+  String get tailscaleExitNodeSwitching {
+    return Intl.message(
+      'Switching...',
+      name: 'tailscaleExitNodeSwitching',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The saved exit node is not the one currently in use.`
+  String get tailscaleExitNodeMismatch {
+    return Intl.message(
+      'The saved exit node is not the one currently in use.',
+      name: 'tailscaleExitNodeMismatch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Clear saved exit node`
+  String get tailscaleExitNodeClear {
+    return Intl.message(
+      'Clear saved exit node',
+      name: 'tailscaleExitNodeClear',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enter manually`
+  String get tailscaleExitNodeManual {
+    return Intl.message(
+      'Enter manually',
+      name: 'tailscaleExitNodeManual',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Device name or tailnet IP`
+  String get tailscaleExitNodeManualHint {
+    return Intl.message(
+      'Device name or tailnet IP',
+      name: 'tailscaleExitNodeManualHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Current exit node`
+  String get tailscaleCurrentExitNode {
+    return Intl.message(
+      'Current exit node',
+      name: 'tailscaleCurrentExitNode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Can be exit node`
+  String get tailscaleCanExitNode {
+    return Intl.message(
+      'Can be exit node',
+      name: 'tailscaleCanExitNode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count} subnet routes`
+  String tailscaleSubnetRoutesCount(Object count) {
+    return Intl.message(
+      '\$count subnet routes',
+      name: 'tailscaleSubnetRoutesCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Online {count}`
+  String tailscaleOnlineCount(Object count) {
+    return Intl.message(
+      'Online \$count',
+      name: 'tailscaleOnlineCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Offline {count}`
+  String tailscaleOfflineCount(Object count) {
+    return Intl.message(
+      'Offline \$count',
+      name: 'tailscaleOfflineCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Online`
+  String get tailscalePeerOnline {
+    return Intl.message(
+      'Online',
+      name: 'tailscalePeerOnline',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Offline`
+  String get tailscalePeerOffline {
+    return Intl.message(
+      'Offline',
+      name: 'tailscalePeerOffline',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Addresses`
+  String get tailscalePeerAddresses {
+    return Intl.message(
+      'Addresses',
+      name: 'tailscalePeerAddresses',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Domain`
+  String get tailscalePeerDnsName {
+    return Intl.message(
+      'Domain',
+      name: 'tailscalePeerDnsName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `System`
+  String get tailscalePeerOs {
+    return Intl.message('System', name: 'tailscalePeerOs', desc: '', args: []);
+  }
+
+  /// `Subnet Routes`
+  String get tailscalePeerSubnetRoutes {
+    return Intl.message(
+      'Subnet Routes',
+      name: 'tailscalePeerSubnetRoutes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Last Seen`
+  String get tailscalePeerLastSeen {
+    return Intl.message(
+      'Last Seen',
+      name: 'tailscalePeerLastSeen',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Key Expiry`
+  String get tailscalePeerKeyExpiry {
+    return Intl.message(
+      'Key Expiry',
+      name: 'tailscalePeerKeyExpiry',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not an exit node`
+  String get tailscalePeerNotExit {
+    return Intl.message(
+      'Not an exit node',
+      name: 'tailscalePeerNotExit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Direct - {ms} ms`
+  String tailscalePingDirect(Object ms) {
+    return Intl.message(
+      'Direct - \$ms ms',
+      name: 'tailscalePingDirect',
+      desc: '',
+      args: [ms],
+    );
+  }
+
+  /// `Via DERP {region} - {ms} ms`
+  String tailscalePingDerp(Object region, Object ms) {
+    return Intl.message(
+      'Via DERP \$region - \$ms ms',
+      name: 'tailscalePingDerp',
+      desc: '',
+      args: [region, ms],
+    );
+  }
+
+  /// `Via peer relay - {ms} ms`
+  String tailscalePingPeerRelay(Object ms) {
+    return Intl.message(
+      'Via peer relay - \$ms ms',
+      name: 'tailscalePingPeerRelay',
+      desc: '',
+      args: [ms],
+    );
+  }
+
+  /// `Ping failed`
+  String get tailscalePingFailed {
+    return Intl.message(
+      'Ping failed',
+      name: 'tailscalePingFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pinging...`
+  String get tailscalePinging {
+    return Intl.message(
+      'Pinging...',
+      name: 'tailscalePinging',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reconnect?`
+  String get tailscaleChangeReconnectTitle {
+    return Intl.message(
+      'Reconnect?',
+      name: 'tailscaleChangeReconnectTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Changing this setting will reconnect Tailscale.`
+  String get tailscaleChangeReconnect {
+    return Intl.message(
+      'Changing this setting will reconnect Tailscale.',
+      name: 'tailscaleChangeReconnect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Changing this setting will reconnect Tailscale and you will need to sign in again.`
+  String get tailscaleChangeRelogin {
+    return Intl.message(
+      'Changing this setting will reconnect Tailscale and you will need to sign in again.',
+      name: 'tailscaleChangeRelogin',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Turn off Tailscale?`
+  String get tailscaleDisableConfirmTitle {
+    return Intl.message(
+      'Turn off Tailscale?',
+      name: 'tailscaleDisableConfirmTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This device will disconnect from the tailnet. Your settings and sign-in are kept for next time.`
+  String get tailscaleDisableConfirm {
+    return Intl.message(
+      'This device will disconnect from the tailnet. Your settings and sign-in are kept for next time.',
+      name: 'tailscaleDisableConfirm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `TUN is off: tailnet addresses may not be reachable from other apps until TUN is turned on.`
+  String get tailscaleTunOffNote {
+    return Intl.message(
+      'TUN is off: tailnet addresses may not be reachable from other apps until TUN is turned on.',
+      name: 'tailscaleTunOffNote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Accept Subnet Routes is on while Bypass Private Routes is also on: private subnet routes may be bypassed and stay unreachable.`
+  String get tailscaleAcceptRoutesConflictNote {
+    return Intl.message(
+      'Accept Subnet Routes is on while Bypass Private Routes is also on: private subnet routes may be bypassed and stay unreachable.',
+      name: 'tailscaleAcceptRoutesConflictNote',
       desc: '',
       args: [],
     );

@@ -354,6 +354,8 @@ const _$ActionMethodEnumMap = {
   ActionMethod.mergeProfiles: 'mergeProfiles',
   ActionMethod.getProxies: 'getProxies',
   ActionMethod.getTailscaleStatus: 'getTailscaleStatus',
+  ActionMethod.logoutTailscale: 'logoutTailscale',
+  ActionMethod.pingTailscalePeer: 'pingTailscalePeer',
   ActionMethod.changeProxy: 'changeProxy',
   ActionMethod.getTraffic: 'getTraffic',
   ActionMethod.getTrafficSnapshot: 'getTrafficSnapshot',

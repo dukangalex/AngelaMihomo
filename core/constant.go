@@ -147,6 +147,8 @@ const (
 	updateConfigMethod                   Method = "updateConfig"
 	getProxiesMethod                     Method = "getProxies"
 	getTailscaleStatusMethod             Method = "getTailscaleStatus"
+	logoutTailscaleMethod                Method = "logoutTailscale"
+	pingTailscalePeerMethod              Method = "pingTailscalePeer"
 	changeProxyMethod                    Method = "changeProxy"
 	getTrafficMethod                     Method = "getTraffic"
 	getTrafficSnapshotMethod             Method = "getTrafficSnapshot"

@@ -268,6 +268,8 @@ enum ActionMethod {
   mergeProfiles,
   getProxies,
   getTailscaleStatus,
+  logoutTailscale,
+  pingTailscalePeer,
   changeProxy,
   getTraffic,
   getTrafficSnapshot,

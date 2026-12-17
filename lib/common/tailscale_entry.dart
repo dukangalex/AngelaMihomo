@@ -170,6 +170,95 @@ enum TailscaleStatusKind {
   notRunning,
 }
 
+/// One tailnet peer as reported by the core status payload.
+/// Addresses and names are display-only: they never enter logs.
+class TailscalePeer {
+  final String id;
+  final String name;
+  final String dnsName;
+  final List<String> ips;
+  final String os;
+  final bool online;
+
+  /// Approved to serve as exit node (whether or not it is the
+  /// one currently in use).
+  final bool exitNodeOption;
+
+  /// The exit node currently in use.
+  final bool exitNode;
+
+  /// Advertised subnet routes (primary routes), CIDR strings.
+  final List<String> primaryRoutes;
+
+  /// RFC3339 timestamps as reported, empty when unknown.
+  final String lastSeen;
+  final String keyExpiry;
+  final int rxBytes;
+  final int txBytes;
+
+  const TailscalePeer({
+    this.id = '',
+    this.name = '',
+    this.dnsName = '',
+    this.ips = const [],
+    this.os = '',
+    this.online = false,
+    this.exitNodeOption = false,
+    this.exitNode = false,
+    this.primaryRoutes = const [],
+    this.lastSeen = '',
+    this.keyExpiry = '',
+    this.rxBytes = 0,
+    this.txBytes = 0,
+  });
+
+  String get displayName =>
+      name.isNotEmpty ? name : (dnsName.isNotEmpty ? dnsName : id);
+
+  String get firstIp => ips.isEmpty ? '' : ips.first;
+
+  /// Tolerant parse: missing or mistyped fields degrade to
+  /// defaults instead of throwing into the status page.
+  factory TailscalePeer.fromCoreJson(Map<String, Object?> json) {
+    List<String> strings(Object? value) => value is List
+        ? [
+            for (final item in value)
+              if (item is String && item.isNotEmpty) item,
+          ]
+        : const [];
+    String text(Object? value) => value is String ? value : '';
+    int count(Object? value) => value is num ? value.toInt() : 0;
+    String stamp(Object? value) {
+      if (value is String) return value;
+      if (value is num && value > 0) {
+        // Epoch seconds (or milliseconds) from older cores.
+        final ms = value > 100000000000 ? value.toInt() : value.toInt() * 1000;
+        return DateTime.fromMillisecondsSinceEpoch(
+          ms,
+          isUtc: true,
+        ).toIso8601String();
+      }
+      return '';
+    }
+
+    return TailscalePeer(
+      id: text(json['id']),
+      name: text(json['name']),
+      dnsName: text(json['dns-name']),
+      ips: strings(json['ips']),
+      os: text(json['os']),
+      online: json['online'] == true,
+      exitNodeOption: json['exit-node-option'] == true,
+      exitNode: json['exit-node'] == true,
+      primaryRoutes: strings(json['primary-routes']),
+      lastSeen: stamp(json['last-seen']),
+      keyExpiry: stamp(json['key-expiry']),
+      rxBytes: count(json['rx-bytes']),
+      txBytes: count(json['tx-bytes']),
+    );
+  }
+}
+
 class TailscaleStatus {
   final TailscaleStatusKind kind;
 
@@ -191,6 +280,20 @@ class TailscaleStatus {
   /// backend needs login. One-time link for this device.
   final String authUrl;
 
+  /// Signed-in account login name, when connected.
+  final String account;
+
+  /// This device's name / full MagicDNS name, when connected.
+  final String selfName;
+  final String selfDnsName;
+
+  /// Session traffic totals across all peers, in bytes.
+  final int rxBytes;
+  final int txBytes;
+
+  /// All tailnet peers (online and offline), when connected.
+  final List<TailscalePeer> peers;
+
   const TailscaleStatus({
     required this.kind,
     this.selfIps = const [],
@@ -198,6 +301,12 @@ class TailscaleStatus {
     this.exitNodes = const [],
     this.currentExitNode = '',
     this.authUrl = '',
+    this.account = '',
+    this.selfName = '',
+    this.selfDnsName = '',
+    this.rxBytes = 0,
+    this.txBytes = 0,
+    this.peers = const [],
   });
 
   /// Parse the core bridge payload (core/tailscale_status.go).
@@ -210,6 +319,8 @@ class TailscaleStatus {
               if (item is String) item,
           ]
         : const [];
+    String text(Object? value) => value is String ? value : '';
+    int count(Object? value) => value is num ? value.toInt() : 0;
     if (json['present'] != true) {
       return const TailscaleStatus(kind: TailscaleStatusKind.notRunning);
     }
@@ -221,13 +332,170 @@ class TailscaleStatus {
       'Stopped' => TailscaleStatusKind.notRunning,
       _ => TailscaleStatusKind.unreachable,
     };
+    final rawPeers = json['peers'];
     return TailscaleStatus(
       kind: kind,
       selfIps: strings(json['self-ips']),
-      magicDnsSuffix: json['magic-dns-suffix'] as String? ?? '',
+      magicDnsSuffix: text(json['magic-dns-suffix']),
       exitNodes: strings(json['exit-nodes']),
-      currentExitNode: json['current-exit-node'] as String? ?? '',
-      authUrl: json['auth-url'] as String? ?? '',
+      currentExitNode: text(json['current-exit-node']),
+      authUrl: text(json['auth-url']),
+      account: text(json['account']),
+      selfName: text(json['self-name']),
+      selfDnsName: text(json['self-dns-name']),
+      rxBytes: count(json['rx-bytes']),
+      txBytes: count(json['tx-bytes']),
+      peers: rawPeers is List
+          ? [
+              for (final item in rawPeers)
+                if (item is Map)
+                  TailscalePeer.fromCoreJson(Map<String, Object?>.from(item)),
+            ]
+          : const [],
     );
   }
+}
+
+/// The seven display phases of the entry, derived from the
+/// switch, whether the core is running, and the backend kind.
+/// [idle] is enabled-but-not-running; [failed] is a status
+/// call that could not confirm anything.
+enum TailscalePhase {
+  off,
+  idle,
+  connecting,
+  needsLogin,
+  needsApproval,
+  connected,
+  failed,
+}
+
+TailscalePhase tailscalePhase({
+  required bool enabled,
+  required bool coreRunning,
+  TailscaleStatusKind? kind,
+}) {
+  if (!enabled) return TailscalePhase.off;
+  return switch (kind) {
+    null => coreRunning ? TailscalePhase.connecting : TailscalePhase.idle,
+    TailscaleStatusKind.off ||
+    TailscaleStatusKind.notRunning => TailscalePhase.idle,
+    TailscaleStatusKind.connecting => TailscalePhase.connecting,
+    TailscaleStatusKind.needsLogin => TailscalePhase.needsLogin,
+    TailscaleStatusKind.needsApproval => TailscalePhase.needsApproval,
+    TailscaleStatusKind.connected => TailscalePhase.connected,
+    TailscaleStatusKind.unreachable => TailscalePhase.failed,
+  };
+}
+
+/// Human byte count for the traffic hero: 512 B, 1.2 KB,
+/// 3.4 MB. Binary units, one decimal, trailing .0 dropped.
+String tailscaleFormatBytes(int bytes) {
+  if (bytes <= 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  var value = bytes.toDouble();
+  var unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit++;
+  }
+  final text = unit == 0
+      ? '$bytes'
+      : value.toStringAsFixed(1).replaceFirst(RegExp(r'\.0$'), '');
+  return '$text ${units[unit]}';
+}
+
+/// Peers the exit-node picker may offer: online, approved as
+/// exit node, and actually addressable.
+List<TailscalePeer> tailscaleExitCandidates(TailscaleStatus status) => [
+  for (final peer in status.peers)
+    if (peer.online && peer.exitNodeOption && peer.ips.isNotEmpty) peer,
+];
+
+/// Whether the saved exit-node setting disagrees with what the
+/// core is actually using. The peer list is authoritative when
+/// present (a saved name/IP matches its peer); with no peer
+/// list, fall back to comparing against the reported current
+/// exit node string.
+bool tailscaleExitMismatch({
+  required String saved,
+  required TailscaleStatus status,
+}) {
+  final want = saved.trim();
+  if (want.isEmpty) {
+    return status.currentExitNode.trim().isNotEmpty ||
+        status.peers.any((peer) => peer.exitNode);
+  }
+  if (status.peers.isNotEmpty) {
+    return !status.peers.any(
+      (peer) =>
+          peer.exitNode &&
+          (peer.name == want ||
+              peer.dnsName == want ||
+              peer.ips.contains(want)),
+    );
+  }
+  final current = status.currentExitNode.trim();
+  return current.isNotEmpty && current != want;
+}
+
+/// Result of a core action bridge call (logout): `{ok, error}`.
+class TailscaleActionResult {
+  final bool ok;
+  final String error;
+
+  const TailscaleActionResult({required this.ok, this.error = ''});
+
+  factory TailscaleActionResult.fromCoreJson(Map<String, Object?> json) =>
+      TailscaleActionResult(
+        ok: json['ok'] == true,
+        error: json['error'] is String ? json['error'] as String : '',
+      );
+}
+
+enum TailscalePingPath { direct, derp, peerRelay }
+
+/// Result of pinging one peer through the core. Every field
+/// may be absent; [path] reads what did arrive.
+class TailscalePingResult {
+  final bool ok;
+  final double? latencyMs;
+  final String endpoint;
+  final String derpRegion;
+  final bool peerRelay;
+  final String error;
+
+  const TailscalePingResult({
+    required this.ok,
+    this.latencyMs,
+    this.endpoint = '',
+    this.derpRegion = '',
+    this.peerRelay = false,
+    this.error = '',
+  });
+
+  TailscalePingPath get path => peerRelay
+      ? TailscalePingPath.peerRelay
+      : (derpRegion.isNotEmpty
+            ? TailscalePingPath.derp
+            : TailscalePingPath.direct);
+
+  factory TailscalePingResult.fromCoreJson(Map<String, Object?> json) =>
+      TailscalePingResult(
+        ok: json['ok'] == true,
+        latencyMs: json['latency-ms'] is num
+            ? (json['latency-ms'] as num).toDouble()
+            : null,
+        endpoint: json['endpoint'] is String ? json['endpoint'] as String : '',
+        derpRegion: json['derp-region'] is String
+            ? json['derp-region'] as String
+            : '',
+        // The core reports the relay peer's name (string);
+        // accept a plain bool too.
+        peerRelay:
+            json['peer-relay'] == true ||
+            (json['peer-relay'] is String &&
+                (json['peer-relay'] as String).isNotEmpty),
+        error: json['error'] is String ? json['error'] as String : '',
+      );
 }
