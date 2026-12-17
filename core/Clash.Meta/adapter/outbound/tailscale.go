@@ -620,8 +620,8 @@ func (t *Tailscale) Status(ctx context.Context) (*TailscaleStatus, error) {
 			exitCapable++
 		}
 	}
-	log.Infoln("[Tailscale](%s) status state=%s peers=%d online=%d exit-capable=%d exit-nodes=%d",
-		t.Name(), out.State, len(out.Peers), online, exitCapable, len(out.ExitNodes))
+	log.Infoln("[Tailscale](%s) status state=%s peers=%d online=%d exit-capable=%d exit-nodes=%d rx=%d tx=%d",
+		t.Name(), out.State, len(out.Peers), online, exitCapable, len(out.ExitNodes), out.RxBytes, out.TxBytes)
 	t.authMu.Lock()
 	out.AuthURL = t.authURL
 	t.authMu.Unlock()
