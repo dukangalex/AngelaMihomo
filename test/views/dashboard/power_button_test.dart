@@ -1,11 +1,13 @@
-// Power button enlargement + motion (2026-12-12 user
-// ruling: 启动键做大点，加点动效设计): the well's five
-// honest states render at the enlarged size, the
-// starting/stopping arc shows only in flight, failed
-// shakes, and reduced motion collapses every loop to
-// a static ring. Bench strips (light + dark, all five
-// states) are written as PNG evidence to
-// <systemTemp>/power_button_bench/.
+// Power button four-colour cross mark (2026-12-16
+// user ruling, replacing the power ring): the well's
+// five honest states render at the enlarged size;
+// connected wears the mark's full colours, idle and
+// stopping the monochrome pale face, starting hops
+// the four blocks in turn (the only loop), failed
+// shakes, and reduced motion collapses the hop to a
+// static full-colour mark. Bench strips (light +
+// dark, all five states) are written as PNG evidence
+// to <systemTemp>/power_button_bench/.
 
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -55,56 +57,104 @@ void main() {
     expect(HomeBodyMetrics.powerWellLarge, 132);
   });
 
+  FourColorCrossPainter painterOf(WidgetTester tester) {
+    final paint = tester.widget<CustomPaint>(
+      find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is FourColorCrossPainter,
+      ),
+    );
+    return paint.painter! as FourColorCrossPainter;
+  }
+
   for (final state in PowerButtonState.values) {
     testWidgets('renders enlarged well: ${state.name}', (tester) async {
       await tester.pumpWidget(_well(state));
       await tester.pump(const Duration(milliseconds: 300));
       final size = tester.getSize(find.byType(PowerButtonWell));
       expect(size, const Size(84, 84));
-      expect(find.byIcon(Icons.power_settings_new), findsOneWidget);
-      final arc = find.byWidgetPredicate(
-        (w) => w is CustomPaint && w.painter != null,
-      );
-      if (state == PowerButtonState.starting ||
-          state == PowerButtonState.stopping) {
-        expect(arc, findsOneWidget);
-      } else {
-        expect(arc, findsNothing);
+      expect(find.byIcon(Icons.power_settings_new), findsNothing);
+      final painter = painterOf(tester);
+      switch (state) {
+        case PowerButtonState.connected:
+          expect(painter.colors, FourColorCrossMark.colors);
+          expect(painter.lifts, everyElement(0));
+        case PowerButtonState.idle:
+        case PowerButtonState.failed:
+          expect(painter.colors, everyElement(FourColorCrossMark.pale));
+          expect(painter.lifts, everyElement(0));
+        case PowerButtonState.stopping:
+          expect(painter.colors, everyElement(FourColorCrossMark.paleDim));
+          expect(painter.lifts, everyElement(0));
+        case PowerButtonState.starting:
+          // Mid-hop: blocks are tinted toward full
+          // colour, never past it, and at most the
+          // neighbouring pair is lifted.
+          expect(
+            painter.lifts.where((lift) => lift > 0).length,
+            lessThanOrEqualTo(2),
+          );
       }
     });
   }
 
-  testWidgets('failed shakes then settles', (tester) async {
+  testWidgets('starting hops the blocks clockwise in turn', (tester) async {
+    await tester.pumpWidget(_well(PowerButtonState.starting));
+    // Beat centres at 150/450/750/1050ms of the
+    // 1200ms cycle; each block peaks on its beat in
+    // clockwise order (TL, TR, BR, BL) at full colour.
+    for (var beat = 0; beat < 4; beat++) {
+      await tester.pump(const Duration(milliseconds: 150));
+      if (beat > 0) {
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+      final painter = painterOf(tester);
+      expect(
+        painter.lifts[beat],
+        closeTo(1, 0.05),
+        reason: 'beat $beat lifts block $beat',
+      );
+      expect(painter.colors[beat], FourColorCrossMark.colors[beat]);
+      final others = [
+        for (var i = 0; i < 4; i++)
+          if (i != beat) painter.lifts[i],
+      ];
+      expect(others, everyElement(lessThan(0.55)));
+    }
+    // Leaving starting stops the loop: the resting
+    // face settles with no ticker left running.
     await tester.pumpWidget(_well(PowerButtonState.connected));
-    final resting = tester.getTopLeft(find.byIcon(Icons.power_settings_new));
-    await tester.pumpWidget(_well(PowerButtonState.failed));
-    await tester.pump(const Duration(milliseconds: 80));
-    final shaken = tester.getTopLeft(find.byIcon(Icons.power_settings_new));
-    expect(shaken.dx, isNot(resting.dx));
-    await tester.pump(const Duration(milliseconds: 600));
-    expect(
-      tester.getTopLeft(find.byIcon(Icons.power_settings_new)).dx,
-      resting.dx,
-    );
+    await tester.pumpAndSettle();
+    expect(painterOf(tester).colors, FourColorCrossMark.colors);
   });
 
-  testWidgets('reduced motion: no loop, no shake, still arc', (
-    tester,
-  ) async {
+  testWidgets('failed shakes then settles', (tester) async {
+    final mark = find.byWidgetPredicate(
+      (w) => w is CustomPaint && w.painter is FourColorCrossPainter,
+    );
+    await tester.pumpWidget(_well(PowerButtonState.connected));
+    final resting = tester.getTopLeft(mark);
+    await tester.pumpWidget(_well(PowerButtonState.failed));
+    await tester.pump(const Duration(milliseconds: 80));
+    final shaken = tester.getTopLeft(mark);
+    expect(shaken.dx, isNot(resting.dx));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(tester.getTopLeft(mark).dx, resting.dx);
+  });
+
+  testWidgets('reduced motion: no loop, no shake, static mark', (tester) async {
     await tester.pumpWidget(
       _well(PowerButtonState.starting, reducedMotion: true),
     );
     // pumpAndSettle only returns when no ticker runs.
     await tester.pumpAndSettle();
-    expect(
-      find.byWidgetPredicate((w) => w is CustomPaint && w.painter != null),
-      findsOneWidget,
-    );
+    // Starting rests at the full-colour mark.
+    expect(painterOf(tester).colors, FourColorCrossMark.colors);
+    expect(painterOf(tester).lifts, everyElement(0));
     await tester.pumpWidget(
       _well(PowerButtonState.failed, reducedMotion: true),
     );
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.power_settings_new), findsOneWidget);
+    expect(painterOf(tester).colors, everyElement(FourColorCrossMark.pale));
   });
 
   for (final brightness in Brightness.values) {

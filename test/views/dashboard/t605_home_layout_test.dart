@@ -202,14 +202,16 @@ void main() {
   });
 
   test('T605 tokens carry the sealed v6 sample numbers', () {
-    expect(HomeRadius.panelLarge, 40);
-    expect(HomeRadius.innerLarge, 30);
-    expect(HomeRadius.blockLarge, 38);
-    expect(HomeRadius.seamLarge, 17);
-    expect(HomeRadius.panelPhone, 40);
-    expect(HomeRadius.innerPhone, 26);
-    expect(HomeRadius.blockPhone, 33);
-    expect(HomeRadius.seamPhone, 15);
+    // 2026-12-16 （厚实、圆润、悬浮）: radii stepped
+    // up one rung from the sealed sample numbers.
+    expect(HomeRadius.panelLarge, 44);
+    expect(HomeRadius.innerLarge, 33);
+    expect(HomeRadius.blockLarge, 42);
+    expect(HomeRadius.seamLarge, 19);
+    expect(HomeRadius.panelPhone, 44);
+    expect(HomeRadius.innerPhone, 29);
+    expect(HomeRadius.blockPhone, 36);
+    expect(HomeRadius.seamPhone, 17);
     expect(HomeRadius.segmented, 999);
     expect(HomeBodyMetrics.switchWidthLarge, 58);
     expect(HomeBodyMetrics.switchHeightLarge, 34);

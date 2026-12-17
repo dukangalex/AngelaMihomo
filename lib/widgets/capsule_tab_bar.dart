@@ -12,12 +12,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'google_bottom_nav_bar.dart';
 
 /// T526 (Apple-design batch 2): the bottom bar as a
-/// floating glass capsule — the orbit rail (T371) is
+/// floating capsule — the orbit rail (T371) is
 /// retired by user ruling (2026-12-04, "五项全做，底栏
-/// 也换胶囊"). The capsule floats over the content with
-/// side insets, carries icon + full name per face (the
-/// name is never dropped to icon-only guessing), and
-/// the selected face rides its own highlight pill.
+/// 也换胶囊"). It carries icon + full name per face
+/// (the name is never dropped to icon-only guessing),
+/// and the selected face rides its own highlight pill.
+/// 2026-12-16 (user: 导航这里也去掉其大外框） the
+/// outer glass frame is gone — no container tint,
+/// border or bar-wide shadow; the faces sit directly
+/// on the background and only the selected pill
+/// carries the thick, round, floating treatment
+/// (denser fill, hairline, soft shadow), matching
+/// the homepage modules' texture.
 ///
 /// After five seconds with no user interaction the
 /// capsule minimises to a small pill carrying only the
@@ -143,12 +149,10 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
     final colorScheme = context.colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final selectedColor = context.zodiac?.navSelected ?? colorScheme.primary;
-    final navColor =
-        context.zodiac?.variant.navBar ?? navBarBodyColor(colorScheme);
-    final borderColor = (context.starRail?.glowLine ?? colorScheme.outline)
-        .withValues(alpha: dark ? 0.22 : 0.5);
     final ink = colorScheme.onSurface;
-    final idle = ink.withValues(alpha: 0.55);
+    // Faces read directly on the background now, so
+    // the idle ink steps up from the glass era's 0.55.
+    final idle = ink.withValues(alpha: 0.66);
     final viewBottom = MediaQuery.viewPaddingOf(context).bottom;
     final bottomPad = viewBottom > CapsuleTabBar.bottomGap
         ? viewBottom
@@ -198,73 +202,94 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
               return Align(
                 alignment: Alignment.topCenter,
                 heightFactor: 1,
-                child: Container(
+                child: SizedBox(
                   width: width,
                   height: height,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(StarRailRadius.pill),
-                    boxShadow: StarRailShadow.capsuleBar(dark: dark),
-                  ),
-                  child: GlassSurface(
-                    borderRadius: BorderRadius.circular(StarRailRadius.pill),
-                    sigma: 16,
-                    tint: navColor.withValues(alpha: dark ? 0.5 : 0.6),
-                    borderColor: borderColor,
-                    child: Stack(
-                      children: [
-                        // Full row of faces. It keeps
-                        // its full 62 height while the
-                        // bar shrinks around it (the
-                        // glass clip trims the
-                        // overflow), so the face
-                        // columns never reflow
-                        // mid-morph.
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          top: 0,
-                          height: CapsuleTabBar.barHeight,
-                          child: Opacity(
-                            opacity: 1 - t,
-                            child: IgnorePointer(
-                              ignoring: t > 0.5,
-                              child: Padding(
-                                padding: const EdgeInsets.all(5),
-                                child: Row(
-                                  children: [
-                                    for (var i = 0; i < items.length; i++)
-                                      Expanded(
-                                        child: _CapsuleFace(
-                                          icon:
-                                              items[i].icon.icon ??
-                                              Icons.circle_outlined,
-                                          label: items[i].label.localizedName,
-                                          selected: i == widget.selectedIndex,
-                                          selectedColor: selectedColor,
-                                          ink: ink,
-                                          idle: idle,
-                                          dark: dark,
-                                          onTap: () => tapFace(i),
-                                        ),
+                  // No frame to clip to: the selected
+                  // pill's soft shadow must spill past
+                  // the bar's own height, and the morph
+                  // cross-fades the two faces anyway.
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      // Full row of faces. It keeps
+                      // its full 62 height while the
+                      // bar shrinks around it (the
+                      // cross-fade covers the
+                      // overflow), so the face
+                      // columns never reflow
+                      // mid-morph.
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: 0,
+                        height: CapsuleTabBar.barHeight,
+                        child: Opacity(
+                          opacity: 1 - t,
+                          child: IgnorePointer(
+                            ignoring: t > 0.5,
+                            child: Padding(
+                              padding: const EdgeInsets.all(5),
+                              child: Row(
+                                children: [
+                                  for (var i = 0; i < items.length; i++)
+                                    Expanded(
+                                      child: _CapsuleFace(
+                                        icon:
+                                            items[i].icon.icon ??
+                                            Icons.circle_outlined,
+                                        label: items[i].label.localizedName,
+                                        selected: i == widget.selectedIndex,
+                                        selectedColor: selectedColor,
+                                        ink: ink,
+                                        idle: idle,
+                                        dark: dark,
+                                        onTap: () => tapFace(i),
                                       ),
-                                  ],
-                                ),
+                                    ),
+                                ],
                               ),
                             ),
                           ),
                         ),
-                        // Minimised pill: the current
-                        // face only, seated in the
-                        // shrunken bar's 44.
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 0,
-                          height: 44,
-                          child: Opacity(
-                            opacity: t,
-                            child: IgnorePointer(
-                              ignoring: t <= 0.5,
+                      ),
+                      // Minimised pill: the current
+                      // face only, seated in the
+                      // shrunken bar's 44.
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        height: 44,
+                        child: Opacity(
+                          opacity: t,
+                          child: IgnorePointer(
+                            ignoring: t <= 0.5,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: selectedColor.withValues(
+                                  alpha: dark ? 0.38 : 0.22,
+                                ),
+                                borderRadius: BorderRadius.circular(
+                                  StarRailRadius.pill,
+                                ),
+                                border: Border.all(
+                                  color:
+                                      (context.starRail?.glowLine ??
+                                              Colors.white)
+                                          .withValues(alpha: dark ? 0.28 : 0.6),
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: selectedColor.withValues(
+                                      alpha: dark ? 0.35 : 0.28,
+                                    ),
+                                    blurRadius: 16,
+                                    offset: const Offset(0, 5),
+                                    spreadRadius: -4,
+                                  ),
+                                ],
+                              ),
                               child: InkWell(
                                 onTap: widget.onRestore,
                                 borderRadius: BorderRadius.circular(
@@ -308,8 +333,8 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
                             ),
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               );
@@ -349,15 +374,30 @@ class _CapsuleFace extends StatelessWidget {
       borderRadius: BorderRadius.circular(StarRailRadius.pill),
       child: Container(
         decoration: BoxDecoration(
+          // The selected pill sits directly on the
+          // background (no bar frame since 2026-12-16),
+          // so it carries the whole thick/round/floating
+          // treatment: denser fill, hairline, soft
+          // shadow in its own tint.
           color: selected
-              ? selectedColor.withValues(alpha: dark ? 0.32 : 0.16)
+              ? selectedColor.withValues(alpha: dark ? 0.38 : 0.22)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(StarRailRadius.pill),
           border: selected
               ? Border.all(
                   color: (context.starRail?.glowLine ?? Colors.white)
-                      .withValues(alpha: dark ? 0.25 : 0.6),
+                      .withValues(alpha: dark ? 0.28 : 0.6),
                 )
+              : null,
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: selectedColor.withValues(alpha: dark ? 0.35 : 0.28),
+                    blurRadius: 16,
+                    offset: const Offset(0, 5),
+                    spreadRadius: -4,
+                  ),
+                ]
               : null,
         ),
         child: Column(

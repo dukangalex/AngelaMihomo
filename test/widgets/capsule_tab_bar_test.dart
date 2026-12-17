@@ -83,6 +83,33 @@ void main() {
     expect(tapped, 2);
   });
 
+  testWidgets('no outer frame: selected pill floats on the background', (
+    tester,
+  ) async {
+    await pumpBar(tester, currentIndex: 0, onTap: (_) {});
+    // 2026-12-16 (user: 导航这里也去掉其大外框）: the
+    // glass container is gone entirely.
+    expect(
+      find.byWidgetPredicate((w) => w.runtimeType.toString() == 'GlassSurface'),
+      findsNothing,
+    );
+    // The selected face's pill carries fill + soft
+    // shadow; an idle face carries neither.
+    BoxDecoration faceDecoration(String name) => tester
+        .widgetList<Container>(
+          find.ancestor(of: itemLabel(name), matching: find.byType(Container)),
+        )
+        .map((c) => c.decoration)
+        .whereType<BoxDecoration>()
+        .first;
+    final selected = faceDecoration(PageLabel.dashboard.localizedName);
+    expect(selected.color, isNot(Colors.transparent));
+    expect(selected.boxShadow, isNotEmpty);
+    final idle = faceDecoration(PageLabel.proxies.localizedName);
+    expect(idle.color, Colors.transparent);
+    expect(idle.boxShadow, isNull);
+  });
+
   testWidgets('minimised scope shows only the current face pill', (
     tester,
   ) async {

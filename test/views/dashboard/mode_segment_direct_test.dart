@@ -246,6 +246,25 @@ void main() {
         .map((d) => d.color)
         .toList();
     expect(faces, contains(accent), reason: 'selected segment wears accent');
+    // 2026-12-16 (user ruling): the capsule track is
+    // gone — no ancestor of a segment paints the old
+    // aux-alpha-0.16 container face; the selected
+    // capsule sits directly on the card.
+    for (final label in ['规则', '全局', '直连']) {
+      final trackFaces = tester
+          .widgetList<Container>(
+            find.ancestor(
+              of: find.text(label).last,
+              matching: find.byType(Container),
+            ),
+          )
+          .map((c) => c.decoration)
+          .whereType<BoxDecoration>()
+          .map((d) => d.color)
+          .whereType<Color>()
+          .where((c) => (c.a - 0.16).abs() < 0.01);
+      expect(trackFaces, isEmpty, reason: '$label has no capsule track face');
+    }
     expect(tester.takeException(), isNull);
   });
 

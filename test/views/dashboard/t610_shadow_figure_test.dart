@@ -26,29 +26,29 @@ void main() {
     test('token values are the shipped palette/painter values', () {
       final dark = HomeBlockShadow.dark;
       expect(dark.e2.color, const Color(0xFF02060C));
-      expect(dark.e2.alpha, 0.47);
-      expect(dark.e2.offsetY, 11);
-      expect(dark.e2.blur, 19);
+      expect(dark.e2.alpha, 0.50);
+      expect(dark.e2.offsetY, 13);
+      expect(dark.e2.blur, 26);
       expect(dark.e2Plump.color, const Color(0xFF02060C));
-      expect(dark.e2Plump.alpha, 0.47);
-      expect(dark.e2Plump.offsetY, 14);
-      expect(dark.e2Plump.blur, 32);
+      expect(dark.e2Plump.alpha, 0.50);
+      expect(dark.e2Plump.offsetY, 16);
+      expect(dark.e2Plump.blur, 40);
       expect(dark.e1.color, const Color(0xFF02060C));
-      expect(dark.e1.alpha, 0.54);
+      expect(dark.e1.alpha, 0.56);
       expect(dark.e1.offsetY, 1);
-      expect(dark.e1.blur, 1.5);
+      expect(dark.e1.blur, 2);
 
       final light = HomeBlockShadow.light;
       expect(light.e2.color, const Color(0xFF172B42));
-      expect(light.e2.alpha, 0.21);
-      expect(light.e2.offsetY, 11);
-      expect(light.e2.blur, 19);
-      expect(light.e2Plump.alpha, 0.21);
-      expect(light.e2Plump.offsetY, 14);
-      expect(light.e2Plump.blur, 32);
-      expect(light.e1.alpha, 0.22);
+      expect(light.e2.alpha, 0.24);
+      expect(light.e2.offsetY, 13);
+      expect(light.e2.blur, 26);
+      expect(light.e2Plump.alpha, 0.24);
+      expect(light.e2Plump.offsetY, 16);
+      expect(light.e2Plump.blur, 40);
+      expect(light.e1.alpha, 0.25);
       expect(light.e1.offsetY, 1);
-      expect(light.e1.blur, 1.5);
+      expect(light.e1.blur, 2);
 
       expect(HomeBlockShadow.of(Brightness.dark), same(HomeBlockShadow.dark));
       expect(

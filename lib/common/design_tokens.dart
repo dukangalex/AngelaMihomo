@@ -290,19 +290,21 @@ abstract final class StarRailRadius {
 /// homepage, tiered by surface size. Every homepage card
 /// resolves its radius from this one scale. Representative-
 /// colour edition (user 2026-12-14, plump rounded modules,
-/// sample 40/30/26): large tier (desktop/tablet) panel 40 /
-/// inner 30 / block 38 / seam 17; phone tier panel 40 /
-/// inner 26 / block 33 / seam 15 (the phone stack layout
-/// seats its shells at 34/26/22 in the 411-wide design).
+/// sample 40/30/26), stepped up one rung 2026-12-16
+/// (user: 模块要厚实、圆润、悬浮): large tier
+/// (desktop/tablet) panel 44 / inner 33 / block 42 /
+/// seam 19; phone tier panel 44 / inner 29 / block 36 /
+/// seam 17 (the phone stack layout seats its shells at
+/// 38/29/25 in the 411-wide design).
 abstract final class HomeRadius {
-  static const panelLarge = 40.0;
-  static const innerLarge = 30.0;
-  static const blockLarge = 38.0;
-  static const seamLarge = 17.0;
-  static const panelPhone = 40.0;
-  static const innerPhone = 26.0;
-  static const blockPhone = 33.0;
-  static const seamPhone = 15.0;
+  static const panelLarge = 44.0;
+  static const innerLarge = 33.0;
+  static const blockLarge = 42.0;
+  static const seamLarge = 19.0;
+  static const panelPhone = 44.0;
+  static const innerPhone = 29.0;
+  static const blockPhone = 36.0;
+  static const seamPhone = 17.0;
 
   /// The full-capsule segmented control (rule/global/direct):
   /// fully rounded at every tier.
@@ -417,10 +419,12 @@ class HomeBlockShadowSet {
 /// T610 item 2: the home blocks' two-layer drop shadow as a
 /// token set. Until T610 the offsets and blurs were literals
 /// inside the block painter and the colour/alphas lived in
-/// BlockPalette; the values below are those shipped values
-/// moved unchanged (far 11/19, plump 14/32, near 1/0.75 in
-/// phone design units — the painter's desktop literals were
-/// exactly double), so the tokenisation restyles nothing.
+/// BlockPalette. 2026-12-16 (user: 模块要厚实、圆润、
+/// 悬浮) the stack deepens and softens a step — far drop
+/// 11->13 with blur 19->26, plump 14->16 / 32->40, alphas
+/// a touch stronger in both brightnesses — so the modules
+/// float higher off the field; hues unchanged, layout and
+/// readings untouched.
 ///
 /// The blur conversion is FlClash's (lib/views/dashboard/
 /// style.dart, DashboardShadows): "A CSS blur is twice its
@@ -436,42 +440,42 @@ abstract final class HomeBlockShadow {
   static const dark = HomeBlockShadowSet(
     e2: HomeBlockShadowTier(
       color: Color(0xFF02060C),
-      alpha: 0.47,
-      offsetY: 11,
-      blur: 19,
+      alpha: 0.50,
+      offsetY: 13,
+      blur: 26,
     ),
     e2Plump: HomeBlockShadowTier(
       color: Color(0xFF02060C),
-      alpha: 0.47,
-      offsetY: 14,
-      blur: 32,
+      alpha: 0.50,
+      offsetY: 16,
+      blur: 40,
     ),
     e1: HomeBlockShadowTier(
       color: Color(0xFF02060C),
-      alpha: 0.54,
+      alpha: 0.56,
       offsetY: 1,
-      blur: 1.5,
+      blur: 2,
     ),
   );
 
   static const light = HomeBlockShadowSet(
     e2: HomeBlockShadowTier(
       color: Color(0xFF172B42),
-      alpha: 0.21,
-      offsetY: 11,
-      blur: 19,
+      alpha: 0.24,
+      offsetY: 13,
+      blur: 26,
     ),
     e2Plump: HomeBlockShadowTier(
       color: Color(0xFF172B42),
-      alpha: 0.21,
-      offsetY: 14,
-      blur: 32,
+      alpha: 0.24,
+      offsetY: 16,
+      blur: 40,
     ),
     e1: HomeBlockShadowTier(
       color: Color(0xFF172B42),
-      alpha: 0.22,
+      alpha: 0.25,
       offsetY: 1,
-      blur: 1.5,
+      blur: 2,
     ),
   );
 
@@ -580,18 +584,6 @@ abstract final class StarRailShadow {
       color: Color(0x30000000),
       offset: Offset(0, 1.5),
       blurRadius: 3.5,
-    ),
-  ];
-
-  /// The floating capsule tab bar's lift (T549 D2):
-  /// one soft black stack whose strength follows the
-  /// field. The geometry lives here like every other
-  /// stack — the bar's own file used to hand-write it.
-  static List<BoxShadow> capsuleBar({required bool dark}) => [
-    BoxShadow(
-      color: Colors.black.withValues(alpha: dark ? 0.42 : 0.18),
-      blurRadius: 22,
-      offset: const Offset(0, 8),
     ),
   ];
 

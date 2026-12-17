@@ -208,11 +208,15 @@ class _TailscaleEntrySubtitleState
 
 /// Homepage header switch (user ruling 2026-12-16): the same
 /// per-profile enabled state the settings page owns, compact
-/// enough for the title row — hub icon + phase dot + switch.
-/// Tap toggles (turning off asks, like the settings page);
-/// long-press opens the Tailscale page via [onOpen]. The dot
-/// carries the phase colour: connected green, connecting /
-/// needs-login amber, failed red, off muted.
+/// enough for the title row — hub icon + phase dot + phase
+/// word + switch. Tap toggles (turning off asks, like the
+/// settings page); long-press opens the Tailscale page via
+/// [onOpen]. The dot carries the phase colour: connected
+/// green, connecting / needs-login amber, failed red, off
+/// muted. While enabled the status is re-read every three
+/// seconds — the settings page's own cadence, connected
+/// included — so a dropped connection shows here too, not
+/// just a stale green.
 class TailscaleHomeSwitch extends ConsumerStatefulWidget {
   final VoidCallback onOpen;
 
@@ -225,6 +229,7 @@ class TailscaleHomeSwitch extends ConsumerStatefulWidget {
 
 class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
   TailscaleStatus? _status;
+  String? _statusProfileId;
   var _checking = false;
   var _busy = false;
   Timer? _poll;
@@ -235,7 +240,6 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
     _poll = Timer.periodic(const Duration(seconds: 3), (_) {
       if (!mounted || _checking) return;
       if (!tailscaleCurrentProps(ref).enabled) return;
-      if (_status?.kind == TailscaleStatusKind.connected) return;
       unawaited(_check());
     });
   }
@@ -249,9 +253,18 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
   Future<void> _check() async {
     if (_checking) return;
     _checking = true;
+    final profileId = ref.read(currentProfileIdProvider);
     final status = await tailscaleFetchStatus(enabled: true);
     _checking = false;
-    if (mounted) setState(() => _status = status);
+    // A profile switch mid-read makes the result the
+    // old profile's; drop it and let the next poll
+    // read the new profile's own status.
+    if (mounted && ref.read(currentProfileIdProvider) == profileId) {
+      setState(() {
+        _status = status;
+        _statusProfileId = profileId;
+      });
+    }
   }
 
   Future<void> _toggle(bool on) async {
@@ -264,13 +277,10 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
       );
       if (res != true || !mounted) return;
     }
-    _busy = true;
+    setState(() => _busy = true);
     final props = tailscaleCurrentProps(ref);
-    final error = await tailscaleCommitProps(
-      ref,
-      props.copyWith(enabled: on),
-    );
-    _busy = false;
+    final error = await tailscaleCommitProps(ref, props.copyWith(enabled: on));
+    if (mounted) setState(() => _busy = false);
     if (!mounted) return;
     if (error != null) {
       globalState.showNotifier(error);
@@ -286,11 +296,15 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
   @override
   Widget build(BuildContext context) {
     if (!tailscaleEntrySupported) return const SizedBox.shrink();
+    final profileId = ref.watch(currentProfileIdProvider);
     final props = tailscalePropsForProfile(
       ref.watch(appSettingProvider),
-      ref.watch(currentProfileIdProvider),
+      profileId,
     );
-    if (props.enabled && _status == null && !_checking) {
+    // The status on hand belongs to another profile:
+    // never show it under this profile's switch.
+    final status = _statusProfileId == profileId ? _status : null;
+    if (props.enabled && status == null && !_checking) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) unawaited(_check());
       });
@@ -298,7 +312,7 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
     final phase = tailscalePhase(
       enabled: props.enabled,
       coreRunning: ref.watch(runTimeProvider) != null,
-      kind: _status?.kind,
+      kind: status?.kind,
     );
     final scheme = Theme.of(context).colorScheme;
     final dotColor = switch (phase) {
@@ -311,8 +325,7 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
       TailscalePhase.off => scheme.outline,
     };
     return Tooltip(
-      message:
-          '${appLocalizations.tailscale}: ${tailscalePhaseText(phase)}',
+      message: '${appLocalizations.tailscale}: ${tailscalePhaseText(phase)}',
       child: GestureDetector(
         onLongPress: widget.onOpen,
         child: Row(
@@ -343,6 +356,17 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(width: 6),
+            Text(
+              tailscalePhaseText(phase),
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: phase == TailscalePhase.off ? scheme.outline : dotColor,
+              ),
             ),
             Transform.scale(
               scale: 0.8,

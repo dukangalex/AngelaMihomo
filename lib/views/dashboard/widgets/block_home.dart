@@ -573,14 +573,18 @@ class BlockPalette {
   // top rim and the soft shadows a step stronger.
   // Presence, not decoration: the fills stay
   // translucent (the T532 show-through ranges hold)
-  // and no colour is added.
+  // and no colour is added. 2026-12-16 (user:
+  // 模块要厚实、圆润、悬浮） one more step the same
+  // way in both brightnesses — tier/inset fills
+  // denser, glaze and foot shade stronger; every hue
+  // and the layout stay exactly as they were.
   static const BlockPalette dark = BlockPalette._(
     brightness: Brightness.dark,
     backFill: Color(0xFF03050A),
     backAlpha: 0.20,
-    mainAlpha: 0.66,
-    subAlpha: 0.57,
-    zodiacAlpha: 0.53,
+    mainAlpha: 0.72,
+    subAlpha: 0.63,
+    zodiacAlpha: 0.59,
     // Representative-colour edition: the no-zodiac
     // fallback is the default sign's (sagittarius royal
     // purple) module shade — surface 1F1B27 stepped
@@ -590,15 +594,15 @@ class BlockPalette {
     // through withThemeColors.
     moduleGradient: (Color(0xFF35323D), Color(0xFF1C1823)),
     moduleInsetGradient: (Color(0xFF413B4C), Color(0xFF282132)),
-    moduleInsetAlpha: 0.50,
-    glazeOp: 0.07,
+    moduleInsetAlpha: 0.56,
+    glazeOp: 0.09,
     title: Color(0xFFF4F3F6),
     aux: Color(0xFFDDDBE1),
     off: Color(0xFF9A94A8),
     icon: Color(0xFFDDDBE1),
     accent: Color(0xFFA28CCF),
-    plumpSheenOp: 0.14,
-    plumpShadeOp: 0.20,
+    plumpSheenOp: 0.17,
+    plumpShadeOp: 0.23,
     valueColor: Color(0xFFA28CCF),
     switchTrack: Color(0xFFA28CCF),
     switchThumb: Color(0xFFFFFFFF),
@@ -612,23 +616,23 @@ class BlockPalette {
     brightness: Brightness.light,
     backFill: Color(0xFFFFFFFF),
     backAlpha: 0.18,
-    mainAlpha: 0.68,
-    subAlpha: 0.61,
-    zodiacAlpha: 0.57,
+    mainAlpha: 0.74,
+    subAlpha: 0.67,
+    zodiacAlpha: 0.63,
     // Representative-colour edition: sagittarius light
     // module F9F9F9 (near-porcelain lift) and inner
     // EBEAEE, crown/foot stepped as the dark pair.
     moduleGradient: (Color(0xFFFAFAFA), Color(0xFFE0E0E0)),
     moduleInsetGradient: (Color(0xFFECEBF0), Color(0xFFD4D3D6)),
-    moduleInsetAlpha: 0.46,
-    glazeOp: 0.12,
+    moduleInsetAlpha: 0.52,
+    glazeOp: 0.14,
     title: Color(0xFF262130),
     aux: Color(0xFF464054),
     off: Color(0xFF7A7388),
     icon: Color(0xFF464054),
     accent: Color(0xFF4F3681),
-    plumpSheenOp: 0.35,
-    plumpShadeOp: 0.10,
+    plumpSheenOp: 0.38,
+    plumpShadeOp: 0.12,
     valueColor: Color(0xFF4F3681),
     switchTrack: Color(0xFF4F3681),
     switchThumb: Color(0xFFFFFFFF),
@@ -1045,10 +1049,12 @@ _PanelLayout _phoneLayout(
   // Representative-colour edition (user 2026-12-14):
   // plump rounded modules — panel 34, inset 26, the
   // six row cards 22 (sample 40/30/26 at sample
-  // pixels, scaled to the 411-wide phone design).
-  const r = 34.0;
-  const rInner = 26.0;
-  const rBlock = 22.0;
+  // pixels, scaled to the 411-wide phone design);
+  // stepped up 2026-12-16 （厚实、圆润、悬浮） to
+  // 38/29/25 with the HomeRadius family.
+  const r = 38.0;
+  const rInner = 29.0;
+  const rBlock = 25.0;
   const knobH = 10.5;
   const kwCap = 23.0;
   // T623: inter-module air 8 -> 11 (funded by the
@@ -2078,7 +2084,7 @@ class _BlockPainter extends CustomPainter {
     // the shadow has faded to nothing.
     final shadowClip = Path.combine(
       PathOperation.difference,
-      Path()..addRect(rect.inflate(desktop ? 144 : 72)),
+      Path()..addRect(rect.inflate(desktop ? 168 : 84)),
       path,
     );
     canvas.save();
@@ -4291,11 +4297,11 @@ class _PieceContent extends StatelessWidget {
       // selected segment itself.
       width: desktop || narrow ? null : u(176),
       height: u(segH),
+      // 2026-12-16 (user ruling): no capsule track of
+      // its own — the selected segment's capsule sits
+      // directly on the card face. The 4-unit inset
+      // stays so the geometry is unchanged.
       padding: EdgeInsets.all(u(4)),
-      decoration: BoxDecoration(
-        color: ink.aux.withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(u(HomeRadius.segmented)),
-      ),
       child: Row(
         children: [
           for (var i = 0; i < 3; i++)
