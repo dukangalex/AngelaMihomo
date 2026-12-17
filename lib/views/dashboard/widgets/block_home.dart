@@ -4176,8 +4176,9 @@ class _PieceContent extends StatelessWidget {
         ),
       );
     }
-    // Six vertical narrow cards (2026-12-17): disc
-    // over label, centred, chevron at the foot.
+    // Six vertical narrow cards (2026-12-17): same
+    // seat grid as _verticalTile — disc, title seat,
+    // chevron centred in the value+footnote seat.
     if (!desktop && size.width < 130) {
       return _net(
         Padding(
@@ -4193,19 +4194,29 @@ class _PieceContent extends StatelessWidget {
                   color: palette.valueColor.withValues(alpha: 0.15),
                 ),
                 child: Center(
-                  child: ink.iconWidget(iconData, 18, palette.valueColor),
+                  child: ink.iconWidget(iconData, 18, palette.accent),
                 ),
               ),
               SizedBox(height: u(6)),
-              _fit(
-                label,
-                11.5,
-                ink.title,
-                weight: FontWeight.w600,
-                align: TextAlign.center,
+              SizedBox(
+                height: u(28),
+                child: Center(
+                  child: _fit(
+                    label,
+                    11.5,
+                    ink.title,
+                    weight: FontWeight.w600,
+                    align: TextAlign.center,
+                  ),
+                ),
               ),
               SizedBox(height: u(4)),
-              ink.iconWidget(Icons.chevron_right, 14, ink.off),
+              SizedBox(
+                height: u(47),
+                child: Center(
+                  child: ink.iconWidget(Icons.chevron_right, 16, ink.off),
+                ),
+              ),
             ],
           ),
         ),
@@ -4544,6 +4555,14 @@ class _PieceContent extends StatelessWidget {
   /// shrink-fits — full display, never truncated
   /// (the intranet value arrives half-masked, the one
   /// sanctioned exception).
+  // Six vertical narrow cards, one shared seat grid
+  // (user ruling 2026-12-17 "不协调"): every card —
+  // data or tool — stands on the same seats: 34 disc
+  // with 18 glyph, two-line 11.5 title seat, 15 value
+  // seat, two-line 9.5 footnote seat always reserved
+  // (empty or not) so baselines line up across the
+  // row and no footnote is clipped. Tool cards put
+  // their chevron in the value+footnote seat.
   Widget _verticalTile({
     required IconData iconData,
     required String label,
@@ -4557,28 +4576,53 @@ class _PieceContent extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            ink.iconWidget(iconData, 20, palette.accent),
+            Container(
+              width: u(34),
+              height: u(34),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: palette.valueColor.withValues(alpha: 0.15),
+              ),
+              child: Center(
+                child: ink.iconWidget(iconData, 18, palette.accent),
+              ),
+            ),
             SizedBox(height: u(6)),
-            _fit(
-              label,
-              11.5,
-              ink.title,
-              weight: FontWeight.w600,
-              align: TextAlign.center,
+            SizedBox(
+              height: u(28),
+              child: Center(
+                child: _fit(
+                  label,
+                  11.5,
+                  ink.title,
+                  weight: FontWeight.w600,
+                  align: TextAlign.center,
+                ),
+              ),
             ),
             SizedBox(height: u(4)),
-            _fit(
-              value,
-              valueSize,
-              palette.valueColor,
-              weight: FontWeight.w800,
-              figure: true,
-              align: TextAlign.center,
+            SizedBox(
+              height: u(20),
+              child: Center(
+                child: _fit(
+                  value,
+                  15,
+                  palette.valueColor,
+                  weight: FontWeight.w800,
+                  figure: true,
+                  align: TextAlign.center,
+                ),
+              ),
             ),
-            if (footnote.isNotEmpty) ...[
-              SizedBox(height: u(3)),
-              _fit(footnote, 9.5, ink.off, align: TextAlign.center),
-            ],
+            SizedBox(height: u(3)),
+            SizedBox(
+              height: u(24),
+              child: Center(
+                child: footnote.isEmpty
+                    ? const SizedBox.shrink()
+                    : _fit(footnote, 9.5, ink.off, align: TextAlign.center),
+              ),
+            ),
           ],
         ),
       ),
@@ -5913,7 +5957,11 @@ extension _PieceContentBlocks on _PieceContent {
     }
     if (kind != HomeLayoutKind.stack) return _zodiacBand(context);
     if (size.width < 250) return _zodiacElevator(context);
-    return _zodiacArc(context);
+    // Reference form (user ruling 2026-12-17 "换成这样"):
+    // compact full-width theme band at the bottom —
+    // sign name + date capsule + twelve symbols —
+    // instead of the tall arc.
+    return _zodiacBand(context);
   }
 
   /// Measures [value] in the effective ambient
