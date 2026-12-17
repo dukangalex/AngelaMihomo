@@ -7,10 +7,10 @@ History: the baseline started at 45 reachable findings whose
 fixes required Go 1.26 while the matrix pinned EOL Go 1.25.1.
 The second-pass audit (2026-12-11) upgraded every workflow pin
 to Go 1.26.12 (compatible legs differ only by GOAMD64=v1), which
-cleared the 31 standard-library findings. The remaining 14 are
-dependency-version findings in the vendored kernel's 2025-era
-pins; Dependabot proposes the bumps and each needs its own
-verification round for the version jump.
+cleared the 31 standard-library findings. T654 (2026-12-17)
+raised the vendored kernel's 2025-era dependency pins (x/net,
+x/crypto, x/text, compress, brotli, ws) and cleared the last 14
+reachable findings; the baseline is now empty.
 
 The ratchet still bites: a newly disclosed vulnerability in any
 pinned dependency turns the gate red until it is fixed or
