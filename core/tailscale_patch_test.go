@@ -357,3 +357,53 @@ rules:
 		t.Errorf("proxy MATCH must be restored without exit node: %v", raw.Rule)
 	}
 }
+
+// Front proxy default (2026-12-17): automatic means the
+// profile's MATCH target group, so the control plane rides
+// the default proxy path instead of a direct dial that is
+// routinely unreachable from inside China. Explicit DIRECT
+// stays direct, and a front path that could loop back into
+// the tailscale outbound is refused.
+func TestTailscaleFrontProxyResolution(t *testing.T) {
+	injectedFront := func(t *testing.T, params string) any {
+		t.Helper()
+		raw := parsePatchProfile(t, intranetProfileHead+`
+rules:
+  - MATCH,MainSelect
+`)
+		if _, err := applyPatch(raw, patchParams(t, params)); err != nil {
+			t.Fatal(err)
+		}
+		for _, proxy := range raw.Proxy {
+			if proxy["name"] == "Tailscale" {
+				return proxy["dialer-proxy"]
+			}
+		}
+		t.Fatal("tailscale outbound not injected")
+		return nil
+	}
+	if got := injectedFront(t, `{"tailscale": {"enabled": true, "name": "Tailscale"}}`); got != "MainSelect" {
+		t.Errorf("automatic front = %v, want MATCH target MainSelect", got)
+	}
+	if got := injectedFront(t, `{"tailscale": {"enabled": true, "name": "Tailscale", "front-proxy": "DIRECT"}}`); got != nil {
+		t.Errorf("explicit DIRECT front = %v, want none", got)
+	}
+	if got := injectedFront(t, `{"tailscale": {"enabled": true, "name": "Tailscale", "front-proxy": "Tailscale"}}`); got != nil {
+		t.Errorf("self front = %v, want refused", got)
+	}
+
+	raw := &config.RawConfig{
+		ProxyGroup: []map[string]any{
+			{"name": "ExitFallback", "type": "fallback", "proxies": []any{"Tailscale", "MainSelect"}},
+			{"name": "MainSelect", "type": "select", "proxies": []any{"NodeA"}},
+		},
+		Rule: []string{"MATCH,ExitFallback"},
+	}
+	if got := resolveTailscaleFrontProxy(raw, &PatchTailscale{}, "Tailscale"); got != "" {
+		t.Errorf("looping MATCH target front = %q, want direct fallback", got)
+	}
+	raw.Rule = []string{"MATCH,MainSelect"}
+	if got := resolveTailscaleFrontProxy(raw, &PatchTailscale{}, "Tailscale"); got != "MainSelect" {
+		t.Errorf("automatic front = %q, want MainSelect", got)
+	}
+}

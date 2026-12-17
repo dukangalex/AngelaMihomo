@@ -63,6 +63,9 @@ type TailscaleStatus struct {
 	RxBytes         int64
 	TxBytes         int64
 	AuthURL         string
+	AuthKeyPresent  bool
+	FrontProxy      string
+	Health          []string
 }
 
 // TailscalePingResult mirrors the full build's ping surface.

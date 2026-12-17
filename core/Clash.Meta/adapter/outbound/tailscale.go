@@ -4,6 +4,7 @@ package outbound
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -11,6 +12,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"sort"
 	"strings"
@@ -61,6 +63,22 @@ type Tailscale struct {
 	// It is a one-time login link for this device; never logged.
 	authMu  sync.Mutex
 	authURL string
+
+	// Login-request discipline (2026-12-17 real-device
+	// livelock): every status poll used to call
+	// StartLoginInteractive, and each call cancels the
+	// in-flight control-plane registration
+	// (controlclient.Auto.Login cancels the auth context).
+	// Polls arrive every 1-3s from several pages, so a
+	// registration slower than the poll interval — the norm
+	// from inside China, direct or via a front proxy — was
+	// cancelled and restarted forever: no login link, and
+	// the saved auth key never finished signing in either.
+	// Requests are therefore throttled, and a saved auth
+	// key gets the first window to itself.
+	loginMu          sync.Mutex
+	startedAt        time.Time
+	lastLoginRequest time.Time
 }
 
 type TailscaleOption struct {
@@ -164,9 +182,17 @@ func NewTailscale(option TailscaleOption) (*Tailscale, error) {
 		ControlURL: option.ControlURL,
 		Ephemeral:  option.Ephemeral,
 		SystemDialer: func(ctx context.Context, network, address string) (net.Conn, error) {
-			log.Debugln("[Tailscale](%s) SystemDialer: start dial %s %s", option.Name, network, address)
+			// Shape only: which class of infrastructure, which
+			// port, via which front path, and whether it
+			// landed. The address itself never enters the log;
+			// the class is what tells the next real-device
+			// report whether the control plane is reachable
+			// at all (2026-12-17: a full failure log carried
+			// zero control-plane lines).
 			conn, err := outbound.dialer.DialContext(ctx, network, address)
-			log.Debugln("[Tailscale](%s) SystemDialer: finish dial %s %s, err: %v", option.Name, network, address, err)
+			log.Infoln("[Tailscale](%s) system dial class=%s network=%s port=%s front=%s ok=%v err=%s",
+				option.Name, tailscaleDialClass(address), network, tailscaleDialPort(address),
+				tailscaleFrontLabel(option.DialerProxy), err == nil, tailscaleErrClass(err))
 			return conn, err
 		},
 		SystemPacketListener: func(ctx context.Context, network, address string) (net.PacketConn, error) {
@@ -183,16 +209,30 @@ func NewTailscale(option TailscaleOption) (*Tailscale, error) {
 		},
 		ExtraRootCAs: ca.GetCertPool(),
 		LookupHook: func(ctx context.Context, host string) ([]netip.Addr, error) {
-			log.Debugln("[Tailscale](%s) LookupHook: start lookup %s", option.Name, host)
 			ips, err := resolver.LookupIPWithResolver(ctx, host, resolver.ProxyServerHostResolver)
-			log.Debugln("[Tailscale](%s) LookupHook: finish lookup %s, ips: %v, err: %v", option.Name, host, ips, err)
+			log.Infoln("[Tailscale](%s) lookup class=%s answers=%d ok=%v err=%s",
+				option.Name, tailscaleDialClass(host), len(ips), err == nil, tailscaleErrClass(err))
 			return ips, err
 		},
 		UserLogf: func(format string, args ...any) {
-			log.Infoln("[Tailscale](%s) %s", option.Name, fmt.Sprintf(format, args...))
+			log.Infoln("[Tailscale](%s) %s", option.Name, redactTailscaleLogLine(fmt.Sprintf(format, args...)))
 		},
 		Logf: func(format string, args ...any) {
-			log.Debugln("[Tailscale](%s) %s", option.Name, fmt.Sprintf(format, args...))
+			// tsnet's internal log is the only place control
+			// plane / registration failures are named, and it
+			// used to land at debug level where the shipped
+			// log never shows it — a full real-device failure
+			// log carried no control-plane line at all
+			// (2026-12-17). Surface the login/control/health
+			// lines at info, redacted; the rest (magicsock,
+			// netstack chatter) stays debug so the log does
+			// not flood.
+			line := fmt.Sprintf(format, args...)
+			if tailscaleLogLineWorthSurfacing(line) {
+				log.Infoln("[Tailscale](%s) %s", option.Name, redactTailscaleLogLine(line))
+			} else {
+				log.Debugln("[Tailscale](%s) %s", option.Name, redactTailscaleLogLine(line))
+			}
 		},
 	}
 	dnsTransport := tailscaleDNSTransport{tailscale: outbound}
@@ -225,38 +265,83 @@ func (t *Tailscale) releaseStateDir() {
 	tailscaleLiveByStateDir.CompareAndDelete(t.option.StateDir, t)
 }
 
+// tailscaleStateEnrolled reports whether a tailscaled.state
+// file holds an enrolled node identity, by key shape only:
+// tsnet writes the state file on first start even when logged
+// out (machine key, prefs), so "file exists and is non-empty"
+// — the old migration trigger — is true for a device that has
+// never logged in. That is exactly how the state heal failed
+// on a real device (2026-12-17): earlier builds had already
+// started tsnet in the new per-profile dir and written a
+// logged-out state, so the migration saw a non-empty file and
+// never copied the enrolled legacy state in. Enrolled means
+// a current-profile pointer or a profile record is present.
+// Values are never logged or returned.
+func tailscaleStateEnrolled(stateFile string) bool {
+	data, err := os.ReadFile(stateFile)
+	if err != nil || len(data) == 0 {
+		return false
+	}
+	var store map[string]json.RawMessage
+	if err := json.Unmarshal(data, &store); err != nil {
+		return false
+	}
+	for key, value := range store {
+		text := strings.Trim(string(value), `"`)
+		if key == "_current-profile" && len(text) > 0 {
+			return true
+		}
+		if strings.HasPrefix(key, "profile-") && len(text) > 32 {
+			return true
+		}
+	}
+	return false
+}
+
 // migrateTailscaleStateDir heals a state-dir move: when the
-// configured dir has no enrolled state yet but a neighbouring
-// dir does (the legacy global `tailscale/` from before
-// per-profile dirs, or a sibling per-profile dir after the
-// profile id changed), copy the newest enrolled state in
-// before tsnet starts, so an upgrade / profile change never
-// drops a logged-in device back to NeedsLogin. Only a missing
-// or empty tailscaled.state triggers it; an enrolled current
-// dir is never touched. Counts only in the log — the state
-// holds node keys.
+// configured dir is not enrolled yet but a neighbouring dir
+// is (the legacy global `tailscale/`, a per-profile subdir of
+// it after the profile id drifted, or a sibling per-profile
+// dir), copy the newest enrolled state in before tsnet
+// starts, so an upgrade / profile change never drops a
+// logged-in device back to NeedsLogin. Measured on a real
+// device (2026-12-17): six different per-profile state dirs
+// in one log, because the profile id is a creation timestamp
+// that changes on re-import — node identity must not be
+// keyed to it, and the heal must recognise enrolled state
+// wherever earlier builds left it. An enrolled current dir
+// is never touched; a logged-out current state is replaced
+// only by an enrolled one. Counts only in the log — the
+// state holds node keys.
 func migrateTailscaleStateDir(dir string) {
-	stateFile := filepath.Join(dir, "tailscaled.state")
-	if info, err := os.Stat(stateFile); err == nil && info.Size() > 0 {
+	if tailscaleStateEnrolled(filepath.Join(dir, "tailscaled.state")) {
 		return
 	}
 	parent := filepath.Dir(dir)
-	candidates := []string{parent}
-	if entries, err := os.ReadDir(parent); err == nil {
-		for _, entry := range entries {
-			if entry.IsDir() {
-				candidates = append(candidates, filepath.Join(parent, entry.Name()))
+	candidateSet := map[string]bool{parent: true}
+	for _, base := range []string{parent, dir} {
+		if entries, err := os.ReadDir(base); err == nil {
+			for _, entry := range entries {
+				if entry.IsDir() {
+					candidateSet[filepath.Join(base, entry.Name())] = true
+				}
 			}
 		}
 	}
 	best := ""
 	var bestTime time.Time
-	for _, candidate := range candidates {
+	enrolled := 0
+	for candidate := range candidateSet {
 		if candidate == dir {
 			continue
 		}
-		info, err := os.Stat(filepath.Join(candidate, "tailscaled.state"))
-		if err != nil || info.Size() == 0 {
+		stateFile := filepath.Join(candidate, "tailscaled.state")
+		if !tailscaleStateEnrolled(stateFile) {
+			continue
+		}
+		enrolled++
+		info, err := os.Stat(stateFile)
+		if err != nil {
 			continue
 		}
 		if best == "" || info.ModTime().After(bestTime) {
@@ -264,6 +349,11 @@ func migrateTailscaleStateDir(dir string) {
 		}
 	}
 	if best == "" {
+		log.Infoln("[Tailscale] state heal: current dir not enrolled, no enrolled neighbour among %d candidates", len(candidateSet))
+		return
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		log.Warnln("[Tailscale] state migration failed: %v", err)
 		return
 	}
 	copied := 0
@@ -275,18 +365,20 @@ func migrateTailscaleStateDir(dir string) {
 		if err != nil || rel == "." {
 			return err
 		}
-		// Sibling per-profile dirs live under the legacy dir;
-		// copying the legacy state must not drag them along.
-		if best == parent && entry.IsDir() {
-			return filepath.SkipDir
-		}
-		target := filepath.Join(dir, rel)
+		// Per-profile dirs live under the legacy dir; copying
+		// the legacy state must not drag them along. The same
+		// holds when the enrolled state sits in a subdir of
+		// the current dir: only its own files move up.
 		if entry.IsDir() {
-			return os.MkdirAll(target, 0o700)
+			if path != best {
+				return filepath.SkipDir
+			}
+			return nil
 		}
 		if !entry.Type().IsRegular() {
 			return nil
 		}
+		target := filepath.Join(dir, rel)
 		if err := os.MkdirAll(filepath.Dir(target), 0o700); err != nil {
 			return err
 		}
@@ -300,7 +392,7 @@ func migrateTailscaleStateDir(dir string) {
 		log.Warnln("[Tailscale] state migration failed: %v", err)
 		return
 	}
-	log.Infoln("[Tailscale] migrated enrolled state into current state dir (%d files)", copied)
+	log.Infoln("[Tailscale] state heal: migrated enrolled state into current state dir (%d files, %d enrolled candidates)", copied, enrolled)
 }
 
 func copyTailscaleStateFile(src, dst string) error {
@@ -322,6 +414,9 @@ func copyTailscaleStateFile(src, dst string) error {
 
 func (t *Tailscale) start() error {
 	t.startOnce.Do(func() {
+		t.loginMu.Lock()
+		t.startedAt = time.Now()
+		t.loginMu.Unlock()
 		t.claimStateDir()
 		migrateTailscaleStateDir(t.option.StateDir)
 		if err := t.server.Start(); err != nil {
@@ -757,6 +852,15 @@ type TailscaleStatus struct {
 	RxBytes         int64 // summed over all peers
 	TxBytes         int64 // summed over all peers
 	AuthURL         string
+	// AuthKeyPresent: a key is saved and being offered to the
+	// control plane, so the UI can say "key saved but not
+	// signed in" instead of a bare NeedsLogin.
+	AuthKeyPresent bool
+	// FrontProxy is the effective front path for tsnet's own
+	// control/DERP dials: a proxy/group name, or "DIRECT".
+	FrontProxy string
+	// Health carries the backend's health warnings, redacted.
+	Health []string
 }
 
 // TailscalePingResult is one disco ping's outcome for the peer
@@ -788,38 +892,41 @@ func (t *Tailscale) Status(ctx context.Context) (*TailscaleStatus, error) {
 	if err != nil {
 		return nil, err
 	}
-	// Browser login is the primary flow: when the backend needs
-	// login, ask the control plane for an interactive login
-	// link. It arrives asynchronously as BrowseToURL on the IPN
-	// bus (captured by the watcher); the next status read
-	// returns it. Re-asking is how the UI re-gets a fresh link.
-	// This must not be gated on an empty auth key: a saved key
-	// that no longer signs the device in (revoked, expired,
-	// already used) leaves the backend in NeedsLogin with the
-	// key still present, and gating on it meant no link was
-	// ever requested and the login button spun forever
-	// (measured on a real device, 2026-12-17).
-	if status.BackendState == "NeedsLogin" {
-		if err := lc.StartLoginInteractive(ctx); err != nil {
-			log.Warnln("[Tailscale](%s) start login failed: %v", t.Name(), err)
-		}
-		// Give the bus a brief moment to deliver the link so a
-		// single status read usually carries it.
-		for i := 0; i < 20; i++ {
-			t.authMu.Lock()
-			got := t.authURL != ""
-			t.authMu.Unlock()
-			if got {
-				break
+	// Browser login is the primary flow, but requesting the
+	// link is not free: StartLoginInteractive cancels the
+	// in-flight registration (see loginMu), so it is
+	// throttled, and a saved auth key gets the first window
+	// after start to sign in on its own — tsnet already
+	// offered it at Start. Only when that window passes with
+	// the backend still in NeedsLogin (key rejected, or the
+	// control plane unreachable) is an interactive link
+	// requested, at most once per throttle window, however
+	// often the UI polls. The link itself is read from the
+	// status snapshot (AuthURL) as well as the IPN bus, so a
+	// missed bus notification cannot strand the login button.
+	if status.BackendState == "NeedsLogin" && status.AuthURL == "" {
+		if t.shouldRequestLogin(time.Now()) {
+			if err := lc.StartLoginInteractive(ctx); err != nil {
+				log.Warnln("[Tailscale](%s) start login failed: %v", t.Name(), err)
 			}
-			select {
-			case <-ctx.Done():
-				i = 20
-			case <-time.After(100 * time.Millisecond):
+			// Give the bus a brief moment to deliver the link
+			// so a single status read usually carries it.
+			for i := 0; i < 20; i++ {
+				t.authMu.Lock()
+				got := t.authURL != ""
+				t.authMu.Unlock()
+				if got {
+					break
+				}
+				select {
+				case <-ctx.Done():
+					i = 20
+				case <-time.After(100 * time.Millisecond):
+				}
 			}
-		}
-		if refreshed, err := lc.Status(ctx); err == nil {
-			status = refreshed
+			if refreshed, err := lc.Status(ctx); err == nil {
+				status = refreshed
+			}
 		}
 	}
 	// Self-heal the exit-node pref: if one is configured but
@@ -863,8 +970,16 @@ func (t *Tailscale) Status(ctx context.Context) (*TailscaleStatus, error) {
 	t.authMu.Lock()
 	out.AuthURL = t.authURL
 	t.authMu.Unlock()
+	if out.AuthURL == "" {
+		out.AuthURL = status.AuthURL
+	}
 	if status.BackendState == "Running" {
 		out.AuthURL = ""
+	}
+	out.AuthKeyPresent = strings.TrimSpace(t.option.AuthKey) != ""
+	out.FrontProxy = tailscaleFrontLabel(t.option.DialerProxy)
+	for _, warning := range status.Health {
+		out.Health = append(out.Health, redactTailscaleLogLine(warning))
 	}
 	return out, nil
 }
@@ -979,6 +1094,137 @@ func mapTailscalePeer(peer *ipnstate.PeerStatus) TailscalePeer {
 		out.KeyExpiry = peer.KeyExpiry.UTC().Format(time.RFC3339)
 	}
 	return out
+}
+
+// Login-request windows: a saved auth key signs in during
+// the first window after backend start with no interactive
+// request cancelling it; after that, interactive link
+// requests are throttled so status polls cannot livelock
+// the registration they are waiting for.
+const (
+	tailscaleAuthKeyWindow = 60 * time.Second
+	tailscaleLoginThrottle = 30 * time.Second
+)
+
+// shouldRequestLogin decides, and records, whether this
+// status read may ask the control plane for an interactive
+// login link.
+func (t *Tailscale) shouldRequestLogin(now time.Time) bool {
+	t.loginMu.Lock()
+	defer t.loginMu.Unlock()
+	if strings.TrimSpace(t.option.AuthKey) != "" && !t.startedAt.IsZero() &&
+		now.Sub(t.startedAt) < tailscaleAuthKeyWindow && t.lastLoginRequest.IsZero() {
+		return false
+	}
+	if !t.lastLoginRequest.IsZero() && now.Sub(t.lastLoginRequest) < tailscaleLoginThrottle {
+		return false
+	}
+	t.lastLoginRequest = now
+	return true
+}
+
+// tailscaleFrontLabel names the effective front path for
+// display and shape logs: the dialer-proxy name, or DIRECT.
+func tailscaleFrontLabel(dialerProxy string) string {
+	if strings.TrimSpace(dialerProxy) == "" {
+		return "DIRECT"
+	}
+	return dialerProxy
+}
+
+// tailscaleDialClass buckets an infrastructure dial/lookup
+// target without naming it: control plane, DERP, logtail, or
+// other. Hostnames and IPs both arrive here.
+func tailscaleDialClass(address string) string {
+	host := address
+	if h, _, err := net.SplitHostPort(address); err == nil {
+		host = h
+	}
+	host = strings.ToLower(strings.TrimSuffix(host, "."))
+	switch {
+	case strings.Contains(host, "controlplane") || strings.HasSuffix(host, "tailscale.com") && !strings.Contains(host, "derp") && !strings.Contains(host, "log"):
+		return "control"
+	case strings.Contains(host, "derp"):
+		return "derp"
+	case strings.Contains(host, "log.tailscale") || strings.Contains(host, "logtail"):
+		return "logtail"
+	case net.ParseIP(host) != nil:
+		return "ip"
+	default:
+		return "other"
+	}
+}
+
+func tailscaleDialPort(address string) string {
+	if _, port, err := net.SplitHostPort(address); err == nil {
+		return port
+	}
+	return ""
+}
+
+// tailscaleErrClass buckets a dial/lookup error for shape
+// logs: timeout, refused, DNS, proxy-not-found, other, none.
+func tailscaleErrClass(err error) string {
+	if err == nil {
+		return "none"
+	}
+	text := strings.ToLower(err.Error())
+	switch {
+	case strings.Contains(text, "deadline") || strings.Contains(text, "timeout") || strings.Contains(text, "timed out"):
+		return "timeout"
+	case strings.Contains(text, "refused"):
+		return "refused"
+	case strings.Contains(text, "no such host") || strings.Contains(text, "resolve") || strings.Contains(text, "dns"):
+		return "dns"
+	case strings.Contains(text, "not found"):
+		return "not-found"
+	case strings.Contains(text, "context canceled") || strings.Contains(text, "context cancelled"):
+		return "canceled"
+	default:
+		return "other"
+	}
+}
+
+var (
+	tailscaleKeyLogPattern   = regexp.MustCompile(`(?i)\btskey-[A-Za-z0-9][A-Za-z0-9_-]*`)
+	tailscaleMailPattern     = regexp.MustCompile(`[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}`)
+	tailscaleMagicDNSPattern = regexp.MustCompile(`(?i)\b[a-z0-9-]+(\.[a-z0-9-]+)*\.ts\.net\b`)
+	tailscaleIPv4Pattern     = regexp.MustCompile(`\b(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?\b`)
+	tailscaleURLPattern      = regexp.MustCompile(`https?://[^\s"']+`)
+	tailscaleLongHexPattern  = regexp.MustCompile(`\b[0-9a-fA-F]{32,}\b`)
+)
+
+// redactTailscaleLogLine makes a tsnet log line safe for the
+// shipped log: auth keys, account names, MagicDNS names,
+// addresses, URLs (login links) and long key material are
+// masked; the failure wording around them stays, which is
+// the part that layers the next real-device report.
+func redactTailscaleLogLine(line string) string {
+	line = tailscaleKeyLogPattern.ReplaceAllString(line, "tskey-***")
+	line = tailscaleURLPattern.ReplaceAllString(line, "<url>")
+	line = tailscaleMailPattern.ReplaceAllString(line, "<account>")
+	line = tailscaleMagicDNSPattern.ReplaceAllString(line, "<magicdns>")
+	line = tailscaleIPv4Pattern.ReplaceAllString(line, "<ip>")
+	line = tailscaleLongHexPattern.ReplaceAllString(line, "<key>")
+	return line
+}
+
+// tailscaleLogLineWorthSurfacing picks the tsnet internal
+// lines that name control-plane / login / health state for
+// the info log; everything else stays debug.
+func tailscaleLogLineWorthSurfacing(line string) bool {
+	lower := strings.ToLower(line)
+	for _, keyword := range []string{
+		"control", "login", "register", "auth", "health",
+		"map response", "netmap", "derp", "noise", "ts2021",
+		"backend state", "needslogin", "needs machine",
+		"key expired", "logout", "state is",
+	} {
+		if strings.Contains(lower, keyword) {
+			return true
+		}
+	}
+	return false
 }
 
 // Logout signs this device out of the tailnet. The captured

@@ -56,12 +56,14 @@ TailscaleProps tailscalePropsForProfile(
   return setting.tailscale;
 }
 
-/// State dir per profile so switching profiles never mixes
-/// node identities / login state.
-String tailscaleStateDirForProfile(String? profileId) {
-  final id = (profileId ?? '').replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
-  return id.isEmpty ? tailscaleStateDir : '$tailscaleStateDir/$id';
-}
+/// Node identity is the device's, not the profile's: one
+/// global state dir for every profile. The per-profile dir
+/// keyed identity to the profile id — a creation timestamp
+/// that changes on re-import — and a real-device log showed
+/// six different state dirs, each a fresh logged-out device
+/// (2026-12-17). The core heals enrolled state out of the
+/// old per-profile subdirs into this dir on start.
+String tailscaleStateDirForProfile(String? profileId) => tailscaleStateDir;
 
 /// Automatic device name when the user leaves it blank: stable
 /// per platform so the device list in the admin console stays
@@ -134,9 +136,12 @@ Map<String, dynamic>? tailscalePatchParams(
     'state-dir': tailscaleStateDirForProfile(profileId),
     'accept-routes': props.acceptRoutes,
     if (props.exitNode.trim().isNotEmpty) 'exit-node': props.exitNode.trim(),
-    if (props.frontProxy.trim().isNotEmpty &&
-        props.frontProxy.trim() != 'DIRECT')
-      'front-proxy': props.frontProxy.trim(),
+    // Front path tri-state for the core: '' = automatic
+    // (the profile's MATCH target group), 'DIRECT' =
+    // explicit direct, anything else names a proxy/group.
+    // Automatic is the default because the control plane is
+    // routinely unreachable direct from inside China.
+    'front-proxy': props.frontProxy.trim(),
     'ephemeral': props.ephemeral,
     'exit-node-allow-lan-access': props.exitNodeAllowLan,
   };
@@ -291,6 +296,16 @@ class TailscaleStatus {
   final int rxBytes;
   final int txBytes;
 
+  /// A saved auth key is being offered to the control plane.
+  final bool authKeyPresent;
+
+  /// Effective front path for Tailscale's own dials: a
+  /// proxy/group name, or 'DIRECT'.
+  final String frontProxy;
+
+  /// Backend health warnings, already redacted by the core.
+  final List<String> health;
+
   /// All tailnet peers (online and offline), when connected.
   final List<TailscalePeer> peers;
 
@@ -306,6 +321,9 @@ class TailscaleStatus {
     this.selfDnsName = '',
     this.rxBytes = 0,
     this.txBytes = 0,
+    this.authKeyPresent = false,
+    this.frontProxy = '',
+    this.health = const [],
     this.peers = const [],
   });
 
@@ -345,6 +363,9 @@ class TailscaleStatus {
       selfDnsName: text(json['self-dns-name']),
       rxBytes: count(json['rx-bytes']),
       txBytes: count(json['tx-bytes']),
+      authKeyPresent: json['auth-key-present'] == true,
+      frontProxy: text(json['front-proxy']),
+      health: strings(json['health']),
       peers: rawPeers is List
           ? [
               for (final item in rawPeers)

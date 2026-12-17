@@ -16593,6 +16593,36 @@ class AppLocalizations {
     );
   }
 
+  /// `Automatic (default proxy group)`
+  String get tailscaleFrontProxyAuto {
+    return Intl.message(
+      'Automatic (default proxy group)',
+      name: 'tailscaleFrontProxyAuto',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A saved Auth Key is being used to sign in. If this stays on Needs Login, the key may be expired or revoked — sign in with the browser, or paste a new key.`
+  String get tailscaleLoginKeyHint {
+    return Intl.message(
+      'A saved Auth Key is being used to sign in. If this stays on Needs Login, the key may be expired or revoked — sign in with the browser, or paste a new key.',
+      name: 'tailscaleLoginKeyHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tailscale's own connection currently goes via: {front}`
+  String tailscaleLoginFrontPath(Object front) {
+    return Intl.message(
+      "Tailscale's own connection currently goes via: $front",
+      name: 'tailscaleLoginFrontPath',
+      desc: '',
+      args: [front],
+    );
+  }
+
   /// `Ephemeral Device`
   String get tailscaleEphemeral {
     return Intl.message(

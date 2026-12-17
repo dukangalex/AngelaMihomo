@@ -325,6 +325,8 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m118(count) =>
       "${Intl.plural(count, one: 'год', few: 'года', many: 'лет', other: 'лет')}";
 
+  static String m127(front) => "Собственное соединение Tailscale сейчас идёт через: ${front}";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "about": MessageLookupByLibrary.simpleMessage("О программе"),
@@ -4264,6 +4266,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleLoginHint": MessageLookupByLibrary.simpleMessage("Finish signing in in the browser and this page connects automatically. No auth key needed."),
     "tailscaleLoginFailed": MessageLookupByLibrary.simpleMessage("Could not get a login link. Check the network and try again, or copy the link into a browser."),
     "tailscaleExitPausedDesc": MessageLookupByLibrary.simpleMessage("Exit node selected but Tailscale is not connected: internet traffic uses proxy routing for now and will go through the exit node once connected."),
+    "tailscaleFrontProxyAuto": MessageLookupByLibrary.simpleMessage("Автоматически (группа прокси по умолчанию)"),
+    "tailscaleLoginKeyHint": MessageLookupByLibrary.simpleMessage("Вход выполняется по сохранённому Auth Key. Если состояние «нужен вход» не меняется, ключ мог истечь или быть отозван — войдите через браузер или вставьте новый ключ."),
+    "tailscaleLoginFrontPath": m127,
     "tailscaleLoginLinkExpiredHint": MessageLookupByLibrary.simpleMessage("If the link has expired, tap Get a new link to fetch another one."),
     "tailscaleIdleHint": MessageLookupByLibrary.simpleMessage("Tailscale is on but the proxy is not running yet. Start the proxy and this page will connect."),
     "tailscaleOffHint": MessageLookupByLibrary.simpleMessage("Tailscale is off. Turn it on in settings to join your tailnet."),

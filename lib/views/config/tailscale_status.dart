@@ -77,7 +77,10 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
   }
 
   /// Log In: ask the core for the login link (waiting for it
-  /// to be ready, up to 15s), then open it in the browser
+  /// to be ready, up to 30s — the core throttles link
+  /// requests so polling cannot cancel the registration, and
+  /// a saved auth key gets its window first), then open it
+  /// in the browser
   /// immediately. A link that never arrives — or a browser
   /// that refuses to open — is said out loud with a retry
   /// path; a silent spinner is a bug (measured on a real
@@ -91,7 +94,7 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
     });
     try {
       var url = _status?.authUrl ?? '';
-      final deadline = DateTime.now().add(const Duration(seconds: 15));
+      final deadline = DateTime.now().add(const Duration(seconds: 30));
       while (url.isEmpty && DateTime.now().isBefore(deadline)) {
         final status = await tailscaleFetchStatus(
           reapplyIfNotRunning: true,
@@ -346,9 +349,29 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
                 Text(
                   l10n.tailscaleExitPausedDesc,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: tailscalePhaseColor(context, phase),
+                  style: TextStyle(color: tailscalePhaseColor(context, phase)),
+                ),
+              ],
+              if (phase == TailscalePhase.needsLogin &&
+                  status?.authKeyPresent == true) ...[
+                const SizedBox(height: 12),
+                Text(
+                  l10n.tailscaleLoginKeyHint,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+              if (phase == TailscalePhase.needsLogin &&
+                  (status?.frontProxy.isNotEmpty ?? false)) ...[
+                const SizedBox(height: 8),
+                Text(
+                  l10n.tailscaleLoginFrontPath(
+                    status!.frontProxy == 'DIRECT'
+                        ? l10n.tailscaleFrontProxyDirect
+                        : status.frontProxy,
                   ),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
               if (_loginError.isNotEmpty) ...[

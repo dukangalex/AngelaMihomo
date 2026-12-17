@@ -2020,5 +2020,8 @@
   "tailscaleTunOffNote": "TUN is off: tailnet addresses may not be reachable from other apps until TUN is turned on.",
   "tailscaleAcceptRoutesConflictNote": "Accept Subnet Routes is on while Bypass Private Routes is also on: private subnet routes may be bypassed and stay unreachable.",
   "tailscaleLoginFailed": "Could not get a login link. Check the network and try again, or copy the link into a browser.",
-  "tailscaleExitPausedDesc": "Exit node selected but Tailscale is not connected: internet traffic uses proxy routing for now and will go through the exit node once connected."
+  "tailscaleExitPausedDesc": "Exit node selected but Tailscale is not connected: internet traffic uses proxy routing for now and will go through the exit node once connected.",
+  "tailscaleFrontProxyAuto": "Automatic (default proxy group)",
+  "tailscaleLoginKeyHint": "A saved Auth Key is being used to sign in. If this stays on Needs Login, the key may be expired or revoked — sign in with the browser, or paste a new key.",
+  "tailscaleLoginFrontPath": "Tailscale's own connection currently goes via: {front}"
 }

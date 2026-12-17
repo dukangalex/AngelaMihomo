@@ -38,7 +38,11 @@ void main() {
         profileId: 'p1',
       )!;
       expect(params.containsKey('auth-key'), isFalse);
-      expect(params['state-dir'], 'tailscale/p1');
+      // Node identity is global: the profile id (a creation
+      // timestamp) must not key the state dir, or every
+      // re-import is a fresh logged-out device.
+      expect(params['state-dir'], tailscaleStateDir);
+      expect(params['front-proxy'], '');
     });
 
     test('per-profile scope overrides legacy global', () {
@@ -84,6 +88,33 @@ void main() {
         ),
       )!;
       expect(params['front-proxy'], 'MainSelect');
+    });
+
+    test('front proxy tri-state travels verbatim', () {
+      // '' = automatic (core picks the MATCH target group),
+      // 'DIRECT' = explicit direct.
+      final auto = tailscalePatchParams(const TailscaleProps(enabled: true))!;
+      expect(auto['front-proxy'], '');
+      final direct = tailscalePatchParams(
+        const TailscaleProps(enabled: true, frontProxy: 'DIRECT'),
+      )!;
+      expect(direct['front-proxy'], 'DIRECT');
+    });
+
+    test('advanced fields travel when set (continued)', () {
+      final params = tailscalePatchParams(
+        const TailscaleProps(
+          enabled: true,
+          authKey: _exampleKey,
+          hostname: 'my-device',
+          controlUrl: 'https://control.example.com',
+          acceptRoutes: true,
+          exitNode: 'exit.example.ts.net',
+          frontProxy: 'MainSelect',
+          ephemeral: true,
+          exitNodeAllowLan: false,
+        ),
+      )!;
       expect(params['ephemeral'], isTrue);
       expect(params['exit-node-allow-lan-access'], isFalse);
       expect(params['hostname'], 'my-device');

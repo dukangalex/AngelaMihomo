@@ -2020,5 +2020,8 @@
   "tailscaleTunOffNote": "TUN 未開啟：開啟 TUN 前，其他應用可能無法存取 tailnet 位址。",
   "tailscaleAcceptRoutesConflictNote": "已開啟「接受子網路由」，同時「繞過私有網路」也開著：私有子網路由可能被繞過而無法存取。",
   "tailscaleLoginFailed": "沒拿到登入連結，請檢查網絡後重試；也可以複製連結到瀏覽器開啟。",
-  "tailscaleExitPausedDesc": "出口已選但 Tailscale 未連接：上網流量先走代理分流，連上後自動經出口出去。"
+  "tailscaleExitPausedDesc": "出口已選但 Tailscale 未連接：上網流量先走代理分流，連上後自動經出口出去。",
+  "tailscaleFrontProxyAuto": "自動（預設代理群組）",
+  "tailscaleLoginKeyHint": "已儲存 Auth Key，正在用它登入。若長時間停在需要登入，密鑰可能已過期或被撤銷——請用瀏覽器登入，或換一個新密鑰。",
+  "tailscaleLoginFrontPath": "Tailscale 自身連線目前經：{front}"
 }

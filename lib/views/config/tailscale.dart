@@ -246,6 +246,7 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
     );
     final frontOptions = <String>{
       '',
+      'DIRECT',
       if (props.frontProxy.trim().isNotEmpty) props.frontProxy.trim(),
       for (final group in groups)
         if (group.name != tailscaleProxyName) group.name,
@@ -324,6 +325,8 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
             subtitle: Text(l10n.tailscaleFrontProxyDesc),
             trailing: valueTrailing(
               props.frontProxy.trim().isEmpty
+                  ? l10n.tailscaleFrontProxyAuto
+                  : props.frontProxy.trim() == 'DIRECT'
                   ? l10n.tailscaleFrontProxyDirect
                   : props.frontProxy.trim(),
             ),
@@ -331,8 +334,11 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
               title: l10n.tailscaleFrontProxy,
               options: frontOptions,
               value: props.frontProxy.trim(),
-              textBuilder: (value) =>
-                  value.isEmpty ? l10n.tailscaleFrontProxyDirect : value,
+              textBuilder: (value) => value.isEmpty
+                  ? l10n.tailscaleFrontProxyAuto
+                  : value == 'DIRECT'
+                  ? l10n.tailscaleFrontProxyDirect
+                  : value,
               onChanged: (value) {
                 if (value == null || value == props.frontProxy.trim()) {
                   return;

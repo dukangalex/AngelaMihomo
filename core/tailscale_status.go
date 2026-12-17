@@ -44,6 +44,9 @@ type tailscaleStatusPayload struct {
 	RxBytes         int64                  `json:"rx-bytes,omitempty"`
 	TxBytes         int64                  `json:"tx-bytes,omitempty"`
 	AuthURL         string                 `json:"auth-url,omitempty"`
+	AuthKeyPresent  bool                   `json:"auth-key-present"`
+	FrontProxy      string                 `json:"front-proxy,omitempty"`
+	Health          []string               `json:"health,omitempty"`
 	Error           string                 `json:"error,omitempty"`
 }
 
@@ -68,6 +71,9 @@ func tailscalePayloadFromStatus(status *outbound.TailscaleStatus) tailscaleStatu
 		RxBytes:         status.RxBytes,
 		TxBytes:         status.TxBytes,
 		AuthURL:         status.AuthURL,
+		AuthKeyPresent:  status.AuthKeyPresent,
+		FrontProxy:      status.FrontProxy,
+		Health:          status.Health,
 	}
 	for _, peer := range status.Peers {
 		payload.Peers = append(payload.Peers, tailscalePeerPayload{

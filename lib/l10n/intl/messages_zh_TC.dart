@@ -295,6 +295,8 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m118(count) => "${Intl.plural(count, other: '年')}";
 
+  static String m127(front) => "Tailscale 自身連線目前經：${front}";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "about": MessageLookupByLibrary.simpleMessage("關於"),
@@ -3192,6 +3194,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleLoginHint": MessageLookupByLibrary.simpleMessage("在瀏覽器完成登入後，本頁自動連上，無需填寫金鑰。"),
     "tailscaleLoginFailed": MessageLookupByLibrary.simpleMessage("沒拿到登入連結，請檢查網絡後重試；也可以複製連結到瀏覽器開啟。"),
     "tailscaleExitPausedDesc": MessageLookupByLibrary.simpleMessage("出口已選但 Tailscale 未連接：上網流量先走代理分流，連上後自動經出口出去。"),
+    "tailscaleFrontProxyAuto": MessageLookupByLibrary.simpleMessage("自動（預設代理群組）"),
+    "tailscaleLoginKeyHint": MessageLookupByLibrary.simpleMessage("已儲存 Auth Key，正在用它登入。若長時間停在需要登入，密鑰可能已過期或被撤銷——請用瀏覽器登入，或換一個新密鑰。"),
+    "tailscaleLoginFrontPath": m127,
     "tailscaleLoginLinkExpiredHint": MessageLookupByLibrary.simpleMessage("連結失效時點「取得新連結」重新取得。"),
     "tailscaleIdleHint": MessageLookupByLibrary.simpleMessage("已啟用，但代理尚未啟動；啟動代理後本頁會自動連接。"),
     "tailscaleOffHint": MessageLookupByLibrary.simpleMessage("Tailscale 未開啟，在設定裡打開開關即可加入你的 tailnet。"),

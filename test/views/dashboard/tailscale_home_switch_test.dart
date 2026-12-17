@@ -92,7 +92,7 @@ void main() {
     await _pumpSwitch(tester, enabled: false, onOpen: () => opened++);
     await tester.tap(find.text('未开启'));
     expect(opened, 1);
-    await tester.tap(find.byIcon(Icons.hub_outlined));
+    await tester.tap(find.byType(TailscaleMarkIcon));
     expect(opened, 2);
     // The switch itself is outside the doorway's
     // tap area: it only ever toggles.
@@ -112,7 +112,7 @@ void main() {
   testWidgets('long-press opens the Tailscale page', (tester) async {
     var opened = 0;
     await _pumpSwitch(tester, enabled: false, onOpen: () => opened++);
-    await tester.longPress(find.byIcon(Icons.hub_outlined));
+    await tester.longPress(find.byType(TailscaleMarkIcon));
     expect(opened, 1);
   });
 }

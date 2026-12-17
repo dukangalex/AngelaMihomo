@@ -52,7 +52,14 @@ type PatchTailscale struct {
 	AcceptRoutes *bool  `json:"accept-routes"`
 	ExitNode     string `json:"exit-node"`
 	// FrontProxy is the dialer-proxy Tailscale's own control /
-	// DERP connection rides through; empty or DIRECT = direct.
+	// DERP connection rides through. Empty = automatic: the
+	// profile's own MATCH target group (the default proxy
+	// path), because the control plane is routinely
+	// unreachable direct from inside China and a direct
+	// default stranded login with no link and the saved auth
+	// key never landing (measured 2026-12-17). "DIRECT" is
+	// the explicit direct choice; any other value names a
+	// proxy or group.
 	FrontProxy       string `json:"front-proxy"`
 	Ephemeral        bool   `json:"ephemeral"`
 	ExitNodeAllowLAN *bool  `json:"exit-node-allow-lan-access"`
@@ -117,7 +124,7 @@ func injectTailscaleProxy(raw *config.RawConfig, ts *PatchTailscale, name string
 	if key := strings.TrimSpace(ts.AuthKey); key != "" {
 		proxy["auth-key"] = key
 	}
-	if front := strings.TrimSpace(ts.FrontProxy); front != "" && front != "DIRECT" {
+	if front := resolveTailscaleFrontProxy(raw, ts, name); front != "" {
 		proxy["dialer-proxy"] = front
 	}
 	if hostname := strings.TrimSpace(ts.Hostname); hostname != "" {
@@ -147,6 +154,96 @@ func injectTailscaleProxy(raw *config.RawConfig, ts *PatchTailscale, name string
 	}
 	raw.Proxy = append(raw.Proxy, proxy)
 	return nil
+}
+
+// resolveTailscaleFrontProxy picks the dialer-proxy for
+// tsnet's own control/DERP dials. An explicit name wins, an
+// explicit DIRECT means direct, and the automatic default is
+// the profile's MATCH target — the same default proxy path
+// ordinary traffic takes — so login works out of the box
+// where the control plane is not directly reachable. The
+// pick is loop-guarded: the tailscale outbound itself, and
+// any group that (transitively) contains it — above all the
+// hidden exit fallback group — can never be the front path,
+// or tsnet's own dials would re-enter the exit takeover.
+// With no usable target the result is direct, exactly the
+// old behaviour, never a setup failure.
+func resolveTailscaleFrontProxy(raw *config.RawConfig, ts *PatchTailscale, name string) string {
+	front := strings.TrimSpace(ts.FrontProxy)
+	if front == "DIRECT" {
+		return ""
+	}
+	if front != "" {
+		if tailscaleFrontLoops(raw, front, name) {
+			return ""
+		}
+		return front
+	}
+	target := ""
+	for _, rule := range raw.Rule {
+		parsed := parseRule(rule)
+		if parsed.action == "MATCH" && parsed.hasTarget {
+			target = strings.TrimSpace(parsed.target)
+		}
+	}
+	if target == "" || target == "DIRECT" || target == "REJECT" || target == "PASS" {
+		return ""
+	}
+	if !tailscaleFrontExists(raw, target) || tailscaleFrontLoops(raw, target, name) {
+		return ""
+	}
+	return target
+}
+
+func tailscaleFrontExists(raw *config.RawConfig, target string) bool {
+	for _, proxy := range raw.Proxy {
+		if proxyName, ok := proxy["name"].(string); ok && proxyName == target {
+			return true
+		}
+	}
+	for _, group := range raw.ProxyGroup {
+		if groupNameValue, ok := groupName(group); ok && groupNameValue == target {
+			return true
+		}
+	}
+	return false
+}
+
+// tailscaleFrontLoops reports whether dialing through front
+// could reach the tailscale outbound itself: front is the
+// outbound, or a group containing it at any depth.
+func tailscaleFrontLoops(raw *config.RawConfig, front, name string) bool {
+	groups := map[string][]string{}
+	for _, group := range raw.ProxyGroup {
+		groupNameValue, ok := groupName(group)
+		if !ok {
+			continue
+		}
+		members := []string{}
+		if proxies, ok := group["proxies"].([]any); ok {
+			for _, item := range proxies {
+				if member, ok := item.(string); ok {
+					members = append(members, member)
+				}
+			}
+		}
+		groups[groupNameValue] = members
+	}
+	seen := map[string]bool{}
+	stack := []string{front}
+	for len(stack) > 0 {
+		current := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		if current == name {
+			return true
+		}
+		if seen[current] {
+			continue
+		}
+		seen[current] = true
+		stack = append(stack, groups[current]...)
+	}
+	return false
 }
 
 // intranetRulesFor builds the three tailnet rules pointing at

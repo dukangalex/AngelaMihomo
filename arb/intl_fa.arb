@@ -2020,5 +2020,8 @@
   "coreWireGuardHandshakeFailed": "Connection failed: the WireGuard exit handshake did not complete. Try again later, or switch the entry/exit node.",
   "coreWireGuardServerDnsFailed": "Connection failed: the WireGuard exit server address could not be resolved. Check the exit configuration or try again later.",
   "tailscaleLoginFailed": "Could not get a login link. Check the network and try again, or copy the link into a browser.",
-  "tailscaleExitPausedDesc": "Exit node selected but Tailscale is not connected: internet traffic uses proxy routing for now and will go through the exit node once connected."
+  "tailscaleExitPausedDesc": "Exit node selected but Tailscale is not connected: internet traffic uses proxy routing for now and will go through the exit node once connected.",
+  "tailscaleFrontProxyAuto": "خودکار (گروه پروکسی پیش‌فرض)",
+  "tailscaleLoginKeyHint": "ورود با Auth Key ذخیره‌شده در حال انجام است. اگر وضعیت «نیاز به ورود» ادامه داشت، کلید ممکن است منقضی یا لغو شده باشد — با مرورگر وارد شوید یا کلید جدیدی بچسبانید.",
+  "tailscaleLoginFrontPath": "اتصال خود Tailscale در حال حاضر از این مسیر می‌رود: {front}"
 }
