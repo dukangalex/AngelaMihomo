@@ -3727,6 +3727,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleExitNodeAllowLanDesc": MessageLookupByLibrary.simpleMessage(
       "Keep local network reachable while using an exit node",
     ),
+    "chainPublicNat64": MessageLookupByLibrary.simpleMessage("IPv4 via public NAT64 gateways"),
+    "chainPublicNat64Desc": MessageLookupByLibrary.simpleMessage("Off by default. When a pure-IPv6 chain exit has no NAT64 of its own, turning this on sends IPv4 destinations through third-party public NAT64 gateways (nat64.net and others), still entirely via the chain exit; the gateway can see the destination IPv4 address and the exit IPv6 address and may keep logs. Leave it off if that matters; IPv4 destinations then stay unreachable."),
+    "chainWarnIpv6OnlyOff": MessageLookupByLibrary.simpleMessage("This combination cannot work yet: the exit is an IPv6-only tunnel, but the global IPv6 switch is off, so its server address cannot even resolve. Turn IPv6 on in settings first. Once on, IPv6 traffic uses the exit and IPv4 traffic is translated by NAT64 on the exit side, staying on the chain exit; if the exit network offers no NAT64, IPv4 destinations will be unreachable."),
+    "chainWarnWgNoUdp": MessageLookupByLibrary.simpleMessage("This combination cannot work: the exit is WireGuard, which needs the entry to relay UDP, but the selected entry is TCP-only (such as Reality, AnyTLS, or a ws/xhttp transport). Pick a UDP-capable entry (Hysteria2, TUIC, or a node with UDP enabled)."),
+    "chainWarnWgUdpUnknown": MessageLookupByLibrary.simpleMessage("Note: the exit is WireGuard, which needs the entry to relay UDP. Whether the selected entry relays UDP cannot be told from its config; if the exit times out, switch to a Hysteria2/TUIC entry or one with UDP enabled."),
+    "coreMasqueTunnelClosed": MessageLookupByLibrary.simpleMessage("Connection failed: the MASQUE (WARP) tunnel connection was closed and data could not be sent. Try again in a moment; if it keeps happening, try another entry or exit node."),
+    "coreWireGuardHandshakeFailed": MessageLookupByLibrary.simpleMessage("Connection failed: the WireGuard exit handshake did not complete. Try again later, or switch the entry/exit node."),
+    "coreWireGuardServerDnsFailed": MessageLookupByLibrary.simpleMessage("Connection failed: the WireGuard exit server address could not be resolved. Check the exit configuration or try again later."),
     "tailscaleExitActiveDesc": m126,
     "tailscaleExitNodeDesc": MessageLookupByLibrary.simpleMessage(
       "Optional. Send internet traffic out through one of your tailnet devices instead of the proxy",
