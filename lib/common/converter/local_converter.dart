@@ -18,12 +18,16 @@ import 'converter_yaml.dart';
 /// the golden fixtures under test/fixtures/converter pin
 /// the equivalence.
 ///
-/// The one deliberate difference is the rule-file origin:
-/// the hosted converter rewrites the skeleton's
-/// __PUBLIC_ORIGIN__ to its own mirror of the official
-/// rule files; locally there is no mirror, so the URLs
-/// point at the official upstream sources the mirror
-/// itself serves (converter_rule_urls.g.dart).
+/// The deliberate differences from the reference are all in
+/// the skeleton's self-owned surface (T656): the hosted
+/// converter rewrites the skeleton's __PUBLIC_ORIGIN__ to its
+/// own mirror of the rule files; locally there is no mirror,
+/// so the URLs point at the project's own data repository
+/// (dukangalex/angelamihomo-geo, converter_rule_urls.g.dart),
+/// the external-ui URL likewise points at the own repository,
+/// and the STUN rule provider is named category-stun for what
+/// it is instead of the reference's fakeip_filter. A generated
+/// config therefore carries no upstream source.
 
 const kLocalConverterVersion = '1.1.16';
 

@@ -345,7 +345,7 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 		}
 	}
 	if len(params.SystemExplicitRules) > 0 {
-		rules = replaceExplicitRuleCategories(rules, params.SystemExplicitRules)
+		rules = replaceExplicitRuleCategories(rules, params.SystemExplicitRules, raw)
 	}
 	if len(params.PrependRules) > 0 {
 		// These are app-generated rules, not profile-authored rules. An
@@ -438,8 +438,8 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 // expanding geosite/rule-set data, a narrower deny cannot be assumed disjoint
 // from a broad DIRECT rule. All other surviving profile rules keep their
 // relative order after the explicit additions.
-func replaceExplicitRuleCategories(rules, additions []string) []string {
-	survivors := removeExplicitRuleCategories(rules, additions)
+func replaceExplicitRuleCategories(rules, additions []string, raw *config.RawConfig) []string {
+	survivors := removeExplicitRuleCategories(rules, additions, raw)
 	blocks := make([]string, 0, len(survivors))
 	remaining := make([]string, 0, len(survivors))
 	for _, rule := range survivors {
@@ -456,7 +456,7 @@ func replaceExplicitRuleCategories(rules, additions []string) []string {
 	return append(result, remaining...)
 }
 
-func removeExplicitRuleCategories(rules, additions []string) []string {
+func removeExplicitRuleCategories(rules, additions []string, raw *config.RawConfig) []string {
 	categories := make(map[string]bool)
 	for _, addition := range additions {
 		if category := explicitRuleCategory(addition); category != "" {
@@ -465,7 +465,7 @@ func removeExplicitRuleCategories(rules, additions []string) []string {
 	}
 	result := make([]string, 0, len(rules))
 	for _, rule := range rules {
-		category := explicitRuleCategory(rule)
+		category := explicitProfileRuleCategory(rule, raw)
 		if category != "" && categories[category] && !explicitSafetyBlockRule(rule) {
 			continue
 		}
@@ -516,7 +516,7 @@ func explicitRuleCategory(rule string) string {
 	switch typ {
 	case "GEOSITE":
 		switch strings.ToLower(arg) {
-		case "geolocation-cn":
+		case "geolocation-cn", "cn":
 			return "china-domain"
 		case "private":
 			return "lan-domain"
@@ -587,6 +587,52 @@ func explicitRuleCategory(rule string) string {
 		}
 	}
 	return ""
+}
+
+// T656: the RULE-SET spellings of the explicit categories. A
+// locally converted (or managed-script) profile carries the
+// China/LAN/ads classes as bundle-seeded rule providers
+// (RULE-SET,geolocation-cn,...) instead of GEOSITE/GEOIP rules,
+// so category replacement that only recognised the GEOSITE/GEOIP
+// spellings left both copies in the assembled config — the
+// explicit addition and the profile's own rule for the same
+// traffic class. The name alone is not trusted (the T647 batch A
+// rule): the provider must be seeded from the signed bundle with
+// exactly the catalogue entry for that name, so a subscription
+// set that merely wears a catalogue name with arbitrary content
+// is never deleted by an explicit switch.
+var explicitRuleSetCategories = map[string]struct {
+	category   string
+	bundlePath string
+}{
+	"geolocation-cn":    {"china-domain", "geo/geosite/geolocation-cn.mrs"},
+	"cn":                {"china-domain", "geo/geosite/cn.mrs"},
+	"cn-domain":         {"china-domain", "geo/geosite/cn.mrs"},
+	"cn_ip":             {"china-ip", "geo/geoip/cn.mrs"},
+	"private":           {"lan-domain", "geo/geosite/private.mrs"},
+	"private_ip":        {"lan-ip", "geo/geoip/private.mrs"},
+	"category-ads-all":  {"ads", "geo/geosite/category-ads-all.mrs"},
+	"adblockmihomolite": {"ads", "geo/geosite/category-ads-all.mrs"},
+}
+
+// explicitProfileRuleCategory is explicitRuleCategory plus the
+// bundle-seeded RULE-SET spellings above. raw supplies the
+// rule-provider table for the seeded-source check; a nil raw
+// recognises no rule set.
+func explicitProfileRuleCategory(rule string, raw *config.RawConfig) string {
+	if category := explicitRuleCategory(rule); category != "" {
+		return category
+	}
+	parts := strings.Split(rule, ",")
+	if len(parts) < 2 || !strings.EqualFold(strings.TrimSpace(parts[0]), "RULE-SET") {
+		return ""
+	}
+	name := strings.TrimSpace(parts[1])
+	entry, ok := explicitRuleSetCategories[strings.ToLower(name)]
+	if !ok || !seededRuleSetBundle(name, raw, entry.bundlePath) {
+		return ""
+	}
+	return entry.category
 }
 
 func explicitChinaDnsCIDR(value string) bool {
@@ -3906,7 +3952,17 @@ var chinaRuleSetBundlePaths = map[string]string{
 // exact name the rule references, as the kernel resolves it.
 func seededChinaRuleSet(name string, raw *config.RawConfig) bool {
 	expected, ok := chinaRuleSetBundlePaths[strings.ToLower(strings.TrimSpace(name))]
-	if !ok || raw == nil {
+	if !ok {
+		return false
+	}
+	return seededRuleSetBundle(name, raw, expected)
+}
+
+// seededRuleSetBundle reports whether the named rule provider in
+// raw is seeded from the signed bundle with exactly the expected
+// catalogue entry (see chinaRuleSetBundlePaths).
+func seededRuleSetBundle(name string, raw *config.RawConfig, expected string) bool {
+	if raw == nil {
 		return false
 	}
 	provider, ok := raw.RuleProvider[strings.TrimSpace(name)]

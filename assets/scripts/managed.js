@@ -1,4 +1,4 @@
-// @version 2026121001
+// @version 2026121701
 /**
  * AngelaMihomo 内置托管脚本（managed.js）——改写范围自述（T234）
  *
@@ -1197,7 +1197,9 @@ const baseRuleProviders = {
 
   // --- 其他规则集 ---
 
-  fakeip_filter: {
+  // T656: named for what it is — the category-stun set that
+  // fake-ip-filter references so STUN/TURN endpoints get real IPs.
+  'category-stun': {
     ...ruleProviderCommonDomain,
     url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-category-stun.mrs',
     path: './ruleset/category-stun.mrs',
@@ -2846,7 +2848,7 @@ function buildDnsAndHostsConfig(config, filteredProxies) {
     'fake-ip-range6': '2001:2::1/48',
     'fake-ip-filter': [
       'rule-set:private',
-      'rule-set:fakeip_filter',
+      'rule-set:category-stun',
       'rule-set:cn',
       // T325 补齐：三集未覆盖的三类 real-ip 小批——连通性检测域名拿
       // fake-ip 会让个别 ROM 误判无网络；品牌路由器后台按域名绑定

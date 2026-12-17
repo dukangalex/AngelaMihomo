@@ -15,12 +15,15 @@ import 'package:flutter_test/flutter_test.dart';
 /// (t562-tools/gen_golden.mjs).
 ///
 /// Comparison is structural (both YAML documents parsed
-/// and deep-compared), with the single deliberate
-/// difference normalized away: the reference rewrites
+/// and deep-compared), with the deliberate self-owned
+/// differences (T656) normalized away: the reference rewrites
 /// rule-file URLs to its own mirror origin
-/// (https://golden.test/rules/`dst`); the local port
-/// points them at the official upstream sources, which
-/// the test maps back to the mirror form.
+/// (https://golden.test/rules/`dst`) and carries an upstream
+/// external-ui URL plus a STUN provider named fakeip_filter;
+/// the local port points rule files and external-ui at the
+/// project's own data repository and names the provider
+/// category-stun. The test maps those back to the reference
+/// form; everything else must match exactly.
 
 Object? _normalize(Object? v) {
   if (v is String) {
@@ -28,6 +31,12 @@ Object? _normalize(Object? v) {
     for (final e in kConverterRuleUrls.entries) {
       out = out.replaceAll(e.value, 'https://golden.test/rules/${e.key}');
     }
+    out = out.replaceAll(
+      'https://github.com/dukangalex/angelamihomo-geo/releases/download/core-bundle-2026.12/zash.zip',
+      'https://github.com/Zephyruso/zashboard/releases/download/v3.29.1/dist.zip',
+    );
+    if (out == 'category-stun') return 'fakeip_filter';
+    if (out == 'rule-set:category-stun') return 'rule-set:fakeip_filter';
     return out;
   }
   if (v is Map) {
@@ -300,5 +309,80 @@ void main() {
       r'__PUBLIC_ORIGIN__/rules/([^"]+)',
     ).allMatches(skeleton).map((m) => m.group(1)!).toSet();
     expect(all.difference(kConverterRuleUrls.keys.toSet()), isEmpty);
+  });
+
+  // T656: a generated config is textually closed over the
+  // project's own data repository — no upstream rule source, the
+  // STUN provider named for what it is, and the four fake-ip
+  // filter entries intact.
+  group('T656 rules self-owned', () {
+    test('every rule-file URL points at the own geo repository', () {
+      expect(kConverterRuleUrls, isNotEmpty);
+      for (final e in kConverterRuleUrls.entries) {
+        expect(
+          e.value,
+          startsWith(
+            'https://github.com/dukangalex/angelamihomo-geo/releases/download/',
+          ),
+          reason: e.key,
+        );
+      }
+      final values = kConverterRuleUrls.values.toList();
+      expect(values.toSet().length, values.length, reason: 'duplicate URL');
+      // The '!cn' sets must not collapse onto the cn sets.
+      expect(
+        kConverterRuleUrls['clash/geolocation-!cn.mrs'],
+        endsWith('/geosite-geolocation-.cn.mrs'),
+      );
+      expect(
+        kConverterRuleUrls['clash/category-ai-!cn.mrs'],
+        endsWith('/geosite-category-ai-.cn.mrs'),
+      );
+    });
+
+    test('generated config carries no upstream residue', () async {
+      final converter = LocalConverter(
+        fetcher: (_, _) async => throw Exception('unused'),
+        skeletonJson: skeleton,
+      );
+      final result = await converter.convert(
+        'ss://YWVzLTI1Ni1nY206cHc=@hk1.example.com:8388#香港 01',
+      );
+      for (final residue in [
+        'MetaCubeX',
+        'meta-rules-dat',
+        'Zephyruso',
+        'zashboard',
+        'fakeip_filter',
+        '__PUBLIC_ORIGIN__',
+      ]) {
+        expect(result.yaml.contains(residue), isFalse, reason: residue);
+      }
+      final parsed = yamlLoadPlain(result.yaml) as Map;
+      final dns = parsed['dns'] as Map;
+      expect(dns['fake-ip-filter'], [
+        'rule-set:private',
+        'rule-set:category-stun',
+        'rule-set:geolocation-cn',
+        'rule-set:googlefcm',
+      ]);
+      final providers = parsed['rule-providers'] as Map;
+      expect(providers.containsKey('category-stun'), isTrue);
+      expect(providers.containsKey('fakeip_filter'), isFalse);
+      for (final provider in providers.values) {
+        final url = (provider as Map)['url'] as String;
+        expect(
+          url,
+          startsWith(
+            'https://github.com/dukangalex/angelamihomo-geo/releases/download/',
+          ),
+          reason: url,
+        );
+      }
+      expect(
+        parsed['external-ui-url'],
+        'https://github.com/dukangalex/angelamihomo-geo/releases/download/core-bundle-2026.12/zash.zip',
+      );
+    });
   });
 }

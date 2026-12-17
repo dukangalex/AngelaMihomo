@@ -12,7 +12,7 @@
     "fake-ip-disable-mapping": false,
     "fake-ip-filter": [
       "rule-set:private",
-      "rule-set:fakeip_filter",
+      "rule-set:category-stun",
       "rule-set:geolocation-cn",
       "rule-set:googlefcm"
     ],
@@ -105,7 +105,7 @@
   "etag-support": true,
   "external-controller": "127.0.0.1:9090",
   "external-ui": "ui",
-  "external-ui-url": "https://github.com/Zephyruso/zashboard/releases/download/v3.29.1/dist.zip",
+  "external-ui-url": "https://github.com/dukangalex/angelamihomo-geo/releases/download/core-bundle-2026.12/zash.zip",
   "geodata-mode": false,
   "geodata-loader": "memconservative",
   "geosite-matcher": "succinct",
@@ -1087,7 +1087,7 @@
       "path": "./ruleset/geolocation-!cn.mrs",
       "path-in-bundle": "geo/geosite/geolocation-!cn.mrs"
     },
-    "fakeip_filter": {
+    "category-stun": {
       "type": "http",
       "behavior": "domain",
       "format": "mrs",

@@ -1343,7 +1343,7 @@ func TestSystemExplicitOverridesOnlyHomologousRuleCategories(t *testing.T) {
 		"DOMAIN-SUFFIX,lan,DIRECT",
 		"AND,((NETWORK,UDP),(DST-PORT,3478)),REJECT",
 	}
-	got := replaceExplicitRuleCategories(rules, additions)
+	got := replaceExplicitRuleCategories(rules, additions, nil)
 	want := []string{
 		// Matching source safety blocks stay ahead of generated direct routes.
 		"GEOIP,CN,REJECT,no-resolve",
@@ -1453,7 +1453,7 @@ func TestSystemExplicitNewCategoriesReplaceHomologousRules(t *testing.T) {
 		"IP-CIDR,114.114.114.114/32,DIRECT,no-resolve",
 		"DOMAIN-SUFFIX,alidns.com,DIRECT",
 	}
-	got := replaceExplicitRuleCategories(rules, additions)
+	got := replaceExplicitRuleCategories(rules, additions, nil)
 	want := append(append([]string{}, additions...),
 		"DOMAIN-SUFFIX,service.example,Proxy",
 		"MATCH,Proxy",

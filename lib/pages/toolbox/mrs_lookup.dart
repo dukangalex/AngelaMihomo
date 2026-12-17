@@ -307,10 +307,11 @@ class _MatchList extends ConsumerWidget {
     // 'geo/geosite/cn.mrs'); kind/name come from the Go lookup
     // (core/toolbox/mrs_lookup.go listMrsFiles: kind from the geoip/
     // path segment, name = file base name without the .mrs suffix).
-    // GitHub strips '!' from release asset names, so the flat asset name
-    // drops it as well (name 'category-ai-!cn' is served as
-    // 'geosite-category-ai-.cn.mrs').
-    final assetName = '${match.kind}-${match.name.replaceAll('!', '')}.mrs';
+    // GitHub rewrites '!' in release asset names to '.', so the flat
+    // asset name does the same (name 'category-ai-!cn' is served as
+    // 'geosite-category-ai-.cn.mrs'; dropping the '!' would collide
+    // with the unrelated 'geolocation-cn' set).
+    final assetName = '${match.kind}-${match.name.replaceAll('!', '.')}.mrs';
     await Clipboard.setData(ClipboardData(text: '$bundleMRSRawUrl$assetName'));
     if (context.mounted) {
       context.showNotifier(appLocalizations.copySuccess);
