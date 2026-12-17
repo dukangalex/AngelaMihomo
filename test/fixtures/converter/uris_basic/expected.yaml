@@ -86,8 +86,6 @@ disable-keep-alive: false
 find-process-mode: strict
 etag-support: true
 external-controller: 127.0.0.1:9090
-external-ui: ui
-external-ui-url: https://github.com/Zephyruso/zashboard/releases/download/v3.29.1/dist.zip
 geodata-mode: false
 geodata-loader: memconservative
 geosite-matcher: succinct
@@ -276,6 +274,7 @@ tun:
   auto-detect-interface: true
   dns-hijack:
     - 0.0.0.0:53
+    - '[::]:53'
   udp-timeout: 300
   route-exclude-address:
     - 127.0.0.0/8
@@ -330,106 +329,21 @@ proxies:
     type: direct
     ip-version: ipv6
 proxy-groups:
-  - name: 香港-自动选择
-    type: url-test
-    interval: 600
+  - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
     lazy: true
     max-failed-times: 3
     empty-fallback: REJECT
-    tolerance: 50
-    exclude-type: DIRECT
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
-    hidden: true
-    proxies:
-      - 🇭🇰 香港 01
-  - name: 香港
     type: select
-    interval: 600
-    timeout: 3000
-    url: https://www.apple.com/library/test/success.html
-    lazy: true
-    max-failed-times: 3
-    empty-fallback: REJECT
+    name: 默认代理
     proxies:
-      - 香港-自动选择
-      - 🇭🇰 香港 01
-  - name: 日本-自动选择
-    type: url-test
-    interval: 600
-    timeout: 3000
-    url: https://www.apple.com/library/test/success.html
-    lazy: true
-    max-failed-times: 3
-    empty-fallback: REJECT
-    tolerance: 50
-    exclude-type: DIRECT
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
-    hidden: true
-    proxies:
-      - 🇯🇵 日本 02
-  - name: 日本
-    type: select
-    interval: 600
-    timeout: 3000
-    url: https://www.apple.com/library/test/success.html
-    lazy: true
-    max-failed-times: 3
-    empty-fallback: REJECT
-    proxies:
-      - 日本-自动选择
-      - 🇯🇵 日本 02
-  - name: 新加坡-自动选择
-    type: url-test
-    interval: 600
-    timeout: 3000
-    url: https://www.apple.com/library/test/success.html
-    lazy: true
-    max-failed-times: 3
-    empty-fallback: REJECT
-    tolerance: 50
-    exclude-type: DIRECT
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
-    hidden: true
-    proxies:
-      - 🇸🇬 新加坡 04
-  - name: 新加坡
-    type: select
-    interval: 600
-    timeout: 3000
-    url: https://www.apple.com/library/test/success.html
-    lazy: true
-    max-failed-times: 3
-    empty-fallback: REJECT
-    proxies:
-      - 新加坡-自动选择
-      - 🇸🇬 新加坡 04
-  - name: 美国-自动选择
-    type: url-test
-    interval: 600
-    timeout: 3000
-    url: https://www.apple.com/library/test/success.html
-    lazy: true
-    max-failed-times: 3
-    empty-fallback: REJECT
-    tolerance: 50
-    exclude-type: DIRECT
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
-    hidden: true
-    proxies:
-      - 🇺🇸 美国 03
-  - name: 美国
-    type: select
-    interval: 600
-    timeout: 3000
-    url: https://www.apple.com/library/test/success.html
-    lazy: true
-    max-failed-times: 3
-    empty-fallback: REJECT
-    proxies:
-      - 美国-自动选择
-      - 🇺🇸 美国 03
+      - 自动选择
+      - 香港
+      - 日本
+      - 新加坡
+      - 美国
+    icon: https://golden.test/rules/icons/Proxy.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -440,10 +354,7 @@ proxy-groups:
     name: GLOBAL
     proxies:
       - 默认代理
-      - 手动选择
       - 自动选择
-      - 负载均衡
-      - 故障转移
       - FCM
       - YouTube
       - Google
@@ -475,39 +386,7 @@ proxy-groups:
       - 新加坡
       - 美国-自动选择
       - 美国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Global.svg
-  - interval: 600
-    timeout: 3000
-    url: https://www.apple.com/library/test/success.html
-    lazy: true
-    max-failed-times: 3
-    empty-fallback: REJECT
-    type: select
-    name: 默认代理
-    proxies:
-      - 自动选择
-      - 香港
-      - 日本
-      - 新加坡
-      - 美国
-      - 手动选择
-      - 负载均衡
-      - 故障转移
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Proxy.svg
-  - interval: 600
-    timeout: 3000
-    url: https://www.apple.com/library/test/success.html
-    lazy: true
-    max-failed-times: 3
-    empty-fallback: REJECT
-    type: select
-    name: 手动选择
-    proxies:
-      - 🇭🇰 香港 01
-      - 🇯🇵 日本 02
-      - 🇺🇸 美国 03
-      - 🇸🇬 新加坡 04
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Static.svg
+    icon: https://golden.test/rules/icons/Global.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -524,39 +403,7 @@ proxy-groups:
       - 🇯🇵 日本 02
       - 🇺🇸 美国 03
       - 🇸🇬 新加坡 04
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
-  - interval: 600
-    timeout: 3000
-    url: https://www.apple.com/library/test/success.html
-    lazy: true
-    max-failed-times: 3
-    empty-fallback: REJECT
-    type: load-balance
-    strategy: sticky-sessions
-    exclude-type: DIRECT
-    hidden: true
-    name: 负载均衡
-    proxies:
-      - 🇭🇰 香港 01
-      - 🇯🇵 日本 02
-      - 🇺🇸 美国 03
-      - 🇸🇬 新加坡 04
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/RoundRobin.svg
-  - interval: 600
-    timeout: 3000
-    url: https://www.apple.com/library/test/success.html
-    lazy: true
-    max-failed-times: 3
-    empty-fallback: REJECT
-    type: fallback
-    exclude-type: DIRECT
-    name: 故障转移
-    proxies:
-      - 🇭🇰 香港 01
-      - 🇯🇵 日本 02
-      - 🇺🇸 美国 03
-      - 🇸🇬 新加坡 04
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    icon: https://golden.test/rules/icons/Auto.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -567,15 +414,12 @@ proxy-groups:
     name: FCM
     proxies:
       - 默认代理
-      - 手动选择
       - 自动选择
-      - 负载均衡
-      - 故障转移
       - 香港
       - 日本
       - 新加坡
       - 美国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Fcm.svg
+    icon: https://golden.test/rules/icons/Fcm.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -586,15 +430,12 @@ proxy-groups:
     name: YouTube
     proxies:
       - 默认代理
-      - 手动选择
       - 自动选择
-      - 负载均衡
-      - 故障转移
       - 香港
       - 日本
       - 新加坡
       - 美国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/YouTube.svg
+    icon: https://golden.test/rules/icons/YouTube.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -605,15 +446,12 @@ proxy-groups:
     name: Google
     proxies:
       - 默认代理
-      - 手动选择
       - 自动选择
-      - 负载均衡
-      - 故障转移
       - 香港
       - 日本
       - 新加坡
       - 美国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Google.svg
+    icon: https://golden.test/rules/icons/Google.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -624,16 +462,13 @@ proxy-groups:
     name: Claude
     proxies:
       - 默认代理
-      - 手动选择
       - 自动选择
-      - 负载均衡
-      - 故障转移
       - 香港
       - 日本
       - 新加坡
       - 美国
     default-selected: 美国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Proxy.svg
+    icon: https://golden.test/rules/icons/Proxy.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -644,16 +479,13 @@ proxy-groups:
     name: AI
     proxies:
       - 默认代理
-      - 手动选择
       - 自动选择
-      - 负载均衡
-      - 故障转移
       - 香港
       - 日本
       - 新加坡
       - 美国
     default-selected: 美国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/ChatGPT.svg
+    icon: https://golden.test/rules/icons/ChatGPT.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -664,15 +496,12 @@ proxy-groups:
     name: GitHub
     proxies:
       - 默认代理
-      - 手动选择
       - 自动选择
-      - 负载均衡
-      - 故障转移
       - 香港
       - 日本
       - 新加坡
       - 美国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/GitHub.svg
+    icon: https://golden.test/rules/icons/Proxy.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -683,15 +512,12 @@ proxy-groups:
     name: Microsoft
     proxies:
       - 默认代理
-      - 手动选择
       - 自动选择
-      - 负载均衡
-      - 故障转移
       - 香港
       - 日本
       - 新加坡
       - 美国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Microsoft.svg
+    icon: https://golden.test/rules/icons/Microsoft.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -702,15 +528,12 @@ proxy-groups:
     name: Apple
     proxies:
       - 默认代理
-      - 手动选择
       - 自动选择
-      - 负载均衡
-      - 故障转移
       - 香港
       - 日本
       - 新加坡
       - 美国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Apple.svg
+    icon: https://golden.test/rules/icons/Apple.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -721,15 +544,12 @@ proxy-groups:
     name: Telegram
     proxies:
       - 默认代理
-      - 手动选择
       - 自动选择
-      - 负载均衡
-      - 故障转移
       - 香港
       - 日本
       - 新加坡
       - 美国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Telegram.svg
+    icon: https://golden.test/rules/icons/Telegram.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -740,15 +560,12 @@ proxy-groups:
     name: Steam
     proxies:
       - 默认代理
-      - 手动选择
       - 自动选择
-      - 负载均衡
-      - 故障转移
       - 香港
       - 日本
       - 新加坡
       - 美国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Steam.svg
+    icon: https://golden.test/rules/icons/Steam.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -759,16 +576,13 @@ proxy-groups:
     name: TikTok
     proxies:
       - 默认代理
-      - 手动选择
       - 自动选择
-      - 负载均衡
-      - 故障转移
       - 香港
       - 日本
       - 新加坡
       - 美国
     default-selected: 日本
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/TikTok.svg
+    icon: https://golden.test/rules/icons/TikTok.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -779,15 +593,12 @@ proxy-groups:
     name: Twitter
     proxies:
       - 默认代理
-      - 手动选择
       - 自动选择
-      - 负载均衡
-      - 故障转移
       - 香港
       - 日本
       - 新加坡
       - 美国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Twitter.svg
+    icon: https://golden.test/rules/icons/Twitter.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -798,15 +609,12 @@ proxy-groups:
     name: Meta
     proxies:
       - 默认代理
-      - 手动选择
       - 自动选择
-      - 负载均衡
-      - 故障转移
       - 香港
       - 日本
       - 新加坡
       - 美国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Meta.svg
+    icon: https://golden.test/rules/icons/Meta.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -817,15 +625,12 @@ proxy-groups:
     name: Line
     proxies:
       - 默认代理
-      - 手动选择
       - 自动选择
-      - 负载均衡
-      - 故障转移
       - 香港
       - 日本
       - 新加坡
       - 美国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Line.svg
+    icon: https://golden.test/rules/icons/Line.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -836,15 +641,12 @@ proxy-groups:
     name: Netflix
     proxies:
       - 默认代理
-      - 手动选择
       - 自动选择
-      - 负载均衡
-      - 故障转移
       - 香港
       - 日本
       - 新加坡
       - 美国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Netflix.svg
+    icon: https://golden.test/rules/icons/Netflix.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -855,15 +657,12 @@ proxy-groups:
     name: Emby
     proxies:
       - 默认代理
-      - 手动选择
       - 自动选择
-      - 负载均衡
-      - 故障转移
       - 香港
       - 日本
       - 新加坡
       - 美国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Emby.svg
+    icon: https://golden.test/rules/icons/Emby.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -874,15 +673,12 @@ proxy-groups:
     name: PikPak
     proxies:
       - 默认代理
-      - 手动选择
       - 自动选择
-      - 负载均衡
-      - 故障转移
       - 香港
       - 日本
       - 新加坡
       - 美国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Pikpak.svg
+    icon: https://golden.test/rules/icons/Pikpak.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -893,15 +689,12 @@ proxy-groups:
     name: Spotify
     proxies:
       - 默认代理
-      - 手动选择
       - 自动选择
-      - 负载均衡
-      - 故障转移
       - 香港
       - 日本
       - 新加坡
       - 美国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Spotify.svg
+    icon: https://golden.test/rules/icons/Spotify.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -912,16 +705,13 @@ proxy-groups:
     name: Crypto
     proxies:
       - 默认代理
-      - 手动选择
       - 自动选择
-      - 负载均衡
-      - 故障转移
       - 香港
       - 日本
       - 新加坡
       - 美国
     default-selected: 日本
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Bitcoin.svg
+    icon: https://golden.test/rules/icons/Bitcoin.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -932,16 +722,13 @@ proxy-groups:
     name: EHentai
     proxies:
       - 默认代理
-      - 手动选择
       - 自动选择
-      - 负载均衡
-      - 故障转移
       - 香港
       - 日本
       - 新加坡
       - 美国
     default-selected: 美国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Ehentai.svg
+    icon: https://golden.test/rules/icons/Ehentai.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -954,7 +741,8 @@ proxy-groups:
       - 默认代理
       - DIRECT
       - REJECT-DROP
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Remote.svg
+    default-selected: DIRECT
+    icon: https://golden.test/rules/icons/Remote.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -967,7 +755,7 @@ proxy-groups:
       - REJECT
       - REJECT-DROP
       - PASS
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/AdBlock.svg
+    icon: https://golden.test/rules/icons/AdBlock.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -983,7 +771,7 @@ proxy-groups:
       - 新加坡
       - 美国
     default-selected: 默认代理
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Stack.svg
+    icon: https://golden.test/rules/icons/Stack.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -999,7 +787,175 @@ proxy-groups:
       - 🇨🇳 直连 | 仅IPv4
       - 🇨🇳 直连 | 仅IPv6
     hidden: false
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/China.svg
+    icon: https://golden.test/rules/icons/China.svg
+  - name: 香港-自动选择
+    type: url-test
+    url: https://www.apple.com/library/test/success.html
+    interval: 600
+    timeout: 3000
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    tolerance: 200
+    exclude-type: DIRECT
+    icon: https://golden.test/rules/icons/Auto.svg
+    hidden: true
+    proxies:
+      - 🇭🇰 香港 01
+  - name: 香港
+    type: select
+    url: https://www.apple.com/library/test/success.html
+    interval: 600
+    timeout: 3000
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    icon: https://golden.test/rules/icons/WorldMap.svg
+    proxies:
+      - 香港-自动选择
+      - 🇭🇰 香港 01
+      - 香港-负载均衡
+  - name: 香港-负载均衡
+    type: load-balance
+    strategy: sticky-sessions
+    url: https://www.apple.com/library/test/success.html
+    interval: 600
+    timeout: 3000
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    tolerance: 200
+    exclude-type: DIRECT
+    icon: https://golden.test/rules/icons/Auto.svg
+    hidden: true
+    proxies:
+      - 🇭🇰 香港 01
+  - name: 日本-自动选择
+    type: url-test
+    url: https://www.apple.com/library/test/success.html
+    interval: 600
+    timeout: 3000
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    tolerance: 200
+    exclude-type: DIRECT
+    icon: https://golden.test/rules/icons/Auto.svg
+    hidden: true
+    proxies:
+      - 🇯🇵 日本 02
+  - name: 日本
+    type: select
+    url: https://www.apple.com/library/test/success.html
+    interval: 600
+    timeout: 3000
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    icon: https://golden.test/rules/icons/WorldMap.svg
+    proxies:
+      - 日本-自动选择
+      - 🇯🇵 日本 02
+      - 日本-负载均衡
+  - name: 日本-负载均衡
+    type: load-balance
+    strategy: sticky-sessions
+    url: https://www.apple.com/library/test/success.html
+    interval: 600
+    timeout: 3000
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    tolerance: 200
+    exclude-type: DIRECT
+    icon: https://golden.test/rules/icons/Auto.svg
+    hidden: true
+    proxies:
+      - 🇯🇵 日本 02
+  - name: 新加坡-自动选择
+    type: url-test
+    url: https://www.apple.com/library/test/success.html
+    interval: 600
+    timeout: 3000
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    tolerance: 200
+    exclude-type: DIRECT
+    icon: https://golden.test/rules/icons/Auto.svg
+    hidden: true
+    proxies:
+      - 🇸🇬 新加坡 04
+  - name: 新加坡
+    type: select
+    url: https://www.apple.com/library/test/success.html
+    interval: 600
+    timeout: 3000
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    icon: https://golden.test/rules/icons/WorldMap.svg
+    proxies:
+      - 新加坡-自动选择
+      - 🇸🇬 新加坡 04
+      - 新加坡-负载均衡
+  - name: 新加坡-负载均衡
+    type: load-balance
+    strategy: sticky-sessions
+    url: https://www.apple.com/library/test/success.html
+    interval: 600
+    timeout: 3000
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    tolerance: 200
+    exclude-type: DIRECT
+    icon: https://golden.test/rules/icons/Auto.svg
+    hidden: true
+    proxies:
+      - 🇸🇬 新加坡 04
+  - name: 美国-自动选择
+    type: url-test
+    url: https://www.apple.com/library/test/success.html
+    interval: 600
+    timeout: 3000
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    tolerance: 200
+    exclude-type: DIRECT
+    icon: https://golden.test/rules/icons/Auto.svg
+    hidden: true
+    proxies:
+      - 🇺🇸 美国 03
+  - name: 美国
+    type: select
+    url: https://www.apple.com/library/test/success.html
+    interval: 600
+    timeout: 3000
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    icon: https://golden.test/rules/icons/WorldMap.svg
+    proxies:
+      - 美国-自动选择
+      - 🇺🇸 美国 03
+      - 美国-负载均衡
+  - name: 美国-负载均衡
+    type: load-balance
+    strategy: sticky-sessions
+    url: https://www.apple.com/library/test/success.html
+    interval: 600
+    timeout: 3000
+    lazy: true
+    max-failed-times: 3
+    empty-fallback: REJECT
+    tolerance: 200
+    exclude-type: DIRECT
+    icon: https://golden.test/rules/icons/Auto.svg
+    hidden: true
+    proxies:
+      - 🇺🇸 美国 03
 rule-providers:
   private:
     type: http

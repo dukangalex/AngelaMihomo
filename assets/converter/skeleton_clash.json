@@ -105,7 +105,6 @@
   "etag-support": true,
   "external-controller": "127.0.0.1:9090",
   "external-ui": "ui",
-  "external-ui-url": "https://github.com/Zephyruso/zashboard/releases/download/v3.29.1/dist.zip",
   "geodata-mode": false,
   "geodata-loader": "memconservative",
   "geosite-matcher": "succinct",
@@ -310,7 +309,8 @@
     "auto-redirect": true,
     "auto-detect-interface": true,
     "dns-hijack": [
-      "0.0.0.0:53"
+      "0.0.0.0:53",
+      "[::]:53"
     ],
     "udp-timeout": 300,
     "route-exclude-address": [
@@ -347,29 +347,49 @@
   ],
   "proxy-groups": [
     {
-      "name": "⛓ 出口优选",
+      "name": "链式落地",
+      "type": "select",
+      "empty-fallback": "REJECT",
+      "proxies": [
+        "链式落地-自动选择",
+        "@EXITS@"
+      ]
+    },
+    {
+      "name": "链式落地-自动选择",
       "type": "url-test",
       "url": "https://www.gstatic.com/generate_204",
-      "interval": 20,
-      "tolerance": 100,
+      "interval": 180,
+      "tolerance": 200,
       "lazy": false,
       "timeout": 5000,
       "max-failed-times": 3,
       "empty-fallback": "REJECT",
+      "hidden": true,
       "proxies": [
         "@EXITS@"
       ]
     },
     {
-      "name": "⛓ 入口优选",
+      "name": "链式入口",
+      "type": "select",
+      "empty-fallback": "REJECT",
+      "proxies": [
+        "链式入口-自动选择",
+        "@ENTRIES@"
+      ]
+    },
+    {
+      "name": "链式入口-自动选择",
       "type": "url-test",
       "url": "https://www.gstatic.com/generate_204",
-      "interval": 20,
-      "tolerance": 50,
+      "interval": 180,
+      "tolerance": 200,
       "lazy": false,
       "timeout": 5000,
       "max-failed-times": 3,
       "empty-fallback": "REJECT",
+      "hidden": true,
       "proxies": [
         "@ENTRIES@"
       ]
@@ -385,10 +405,7 @@
       "name": "GLOBAL",
       "proxies": [
         "默认代理",
-        "手动选择",
         "自动选择",
-        "负载均衡",
-        "故障转移",
         "FCM",
         "YouTube",
         "Google",
@@ -412,9 +429,9 @@
         "远控工具",
         "AdBlock",
         "漏网之鱼",
-        "⛓ 出口优选"
+        "链式落地"
       ],
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Global.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Global.svg"
     },
     {
       "interval": 600,
@@ -426,28 +443,10 @@
       "type": "select",
       "name": "默认代理",
       "proxies": [
-        "⛓ 出口优选",
-        "⛓ 入口优选",
-        "手动选择",
-        "自动选择",
-        "负载均衡",
-        "故障转移"
+        "链式落地",
+        "自动选择"
       ],
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Proxy.svg"
-    },
-    {
-      "interval": 600,
-      "timeout": 3000,
-      "url": "https://www.apple.com/library/test/success.html",
-      "lazy": true,
-      "max-failed-times": 3,
-      "empty-fallback": "REJECT",
-      "type": "select",
-      "name": "手动选择",
-      "proxies": [
-        "@ALL@"
-      ],
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Static.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Proxy.svg"
     },
     {
       "interval": 600,
@@ -462,41 +461,9 @@
       "hidden": true,
       "name": "自动选择",
       "proxies": [
-        "@EXITS@"
+        "@POOL@"
       ],
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg"
-    },
-    {
-      "interval": 600,
-      "timeout": 3000,
-      "url": "https://www.apple.com/library/test/success.html",
-      "lazy": true,
-      "max-failed-times": 3,
-      "empty-fallback": "REJECT",
-      "type": "load-balance",
-      "strategy": "sticky-sessions",
-      "exclude-type": "DIRECT",
-      "hidden": true,
-      "name": "负载均衡",
-      "proxies": [
-        "@EXITS@"
-      ],
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/RoundRobin.svg"
-    },
-    {
-      "interval": 600,
-      "timeout": 3000,
-      "url": "https://www.apple.com/library/test/success.html",
-      "lazy": true,
-      "max-failed-times": 3,
-      "empty-fallback": "REJECT",
-      "type": "fallback",
-      "exclude-type": "DIRECT",
-      "name": "故障转移",
-      "proxies": [
-        "@EXITS@"
-      ],
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg"
     },
     {
       "interval": 600,
@@ -509,13 +476,10 @@
       "name": "FCM",
       "proxies": [
         "默认代理",
-        "手动选择",
         "自动选择",
-        "负载均衡",
-        "故障转移",
-        "⛓ 出口优选"
+        "链式落地"
       ],
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Fcm.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/FCM.svg"
     },
     {
       "interval": 600,
@@ -528,13 +492,10 @@
       "name": "YouTube",
       "proxies": [
         "默认代理",
-        "手动选择",
         "自动选择",
-        "负载均衡",
-        "故障转移",
-        "⛓ 出口优选"
+        "链式落地"
       ],
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/YouTube.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/YouTube.svg"
     },
     {
       "interval": 600,
@@ -547,13 +508,10 @@
       "name": "Google",
       "proxies": [
         "默认代理",
-        "手动选择",
         "自动选择",
-        "负载均衡",
-        "故障转移",
-        "⛓ 出口优选"
+        "链式落地"
       ],
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Google.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Google.svg"
     },
     {
       "interval": 600,
@@ -566,14 +524,11 @@
       "name": "Claude",
       "proxies": [
         "默认代理",
-        "手动选择",
         "自动选择",
-        "负载均衡",
-        "故障转移",
-        "⛓ 出口优选"
+        "链式落地"
       ],
       "default-selected": "美国",
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Proxy.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Proxy.svg"
     },
     {
       "interval": 600,
@@ -586,14 +541,11 @@
       "name": "AI",
       "proxies": [
         "默认代理",
-        "手动选择",
         "自动选择",
-        "负载均衡",
-        "故障转移",
-        "⛓ 出口优选"
+        "链式落地"
       ],
       "default-selected": "美国",
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/ChatGPT.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/ChatGPT.svg"
     },
     {
       "interval": 600,
@@ -606,13 +558,10 @@
       "name": "GitHub",
       "proxies": [
         "默认代理",
-        "手动选择",
         "自动选择",
-        "负载均衡",
-        "故障转移",
-        "⛓ 出口优选"
+        "链式落地"
       ],
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/GitHub.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Proxy.svg"
     },
     {
       "interval": 600,
@@ -625,13 +574,10 @@
       "name": "Microsoft",
       "proxies": [
         "默认代理",
-        "手动选择",
         "自动选择",
-        "负载均衡",
-        "故障转移",
-        "⛓ 出口优选"
+        "链式落地"
       ],
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Microsoft.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Microsoft.svg"
     },
     {
       "interval": 600,
@@ -644,13 +590,10 @@
       "name": "Apple",
       "proxies": [
         "默认代理",
-        "手动选择",
         "自动选择",
-        "负载均衡",
-        "故障转移",
-        "⛓ 出口优选"
+        "链式落地"
       ],
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Apple.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Apple.svg"
     },
     {
       "interval": 600,
@@ -663,13 +606,10 @@
       "name": "Telegram",
       "proxies": [
         "默认代理",
-        "手动选择",
         "自动选择",
-        "负载均衡",
-        "故障转移",
-        "⛓ 出口优选"
+        "链式落地"
       ],
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Telegram.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Telegram.svg"
     },
     {
       "interval": 600,
@@ -682,13 +622,10 @@
       "name": "Steam",
       "proxies": [
         "默认代理",
-        "手动选择",
         "自动选择",
-        "负载均衡",
-        "故障转移",
-        "⛓ 出口优选"
+        "链式落地"
       ],
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Steam.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Steam.svg"
     },
     {
       "interval": 600,
@@ -701,14 +638,11 @@
       "name": "TikTok",
       "proxies": [
         "默认代理",
-        "手动选择",
         "自动选择",
-        "负载均衡",
-        "故障转移",
-        "⛓ 出口优选"
+        "链式落地"
       ],
       "default-selected": "日本",
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/TikTok.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/TikTok.svg"
     },
     {
       "interval": 600,
@@ -721,13 +655,10 @@
       "name": "Twitter",
       "proxies": [
         "默认代理",
-        "手动选择",
         "自动选择",
-        "负载均衡",
-        "故障转移",
-        "⛓ 出口优选"
+        "链式落地"
       ],
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Twitter.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Twitter.svg"
     },
     {
       "interval": 600,
@@ -740,13 +671,10 @@
       "name": "Meta",
       "proxies": [
         "默认代理",
-        "手动选择",
         "自动选择",
-        "负载均衡",
-        "故障转移",
-        "⛓ 出口优选"
+        "链式落地"
       ],
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Meta.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Meta.svg"
     },
     {
       "interval": 600,
@@ -759,13 +687,10 @@
       "name": "Line",
       "proxies": [
         "默认代理",
-        "手动选择",
         "自动选择",
-        "负载均衡",
-        "故障转移",
-        "⛓ 出口优选"
+        "链式落地"
       ],
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Line.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Line.svg"
     },
     {
       "interval": 600,
@@ -778,13 +703,10 @@
       "name": "Netflix",
       "proxies": [
         "默认代理",
-        "手动选择",
         "自动选择",
-        "负载均衡",
-        "故障转移",
-        "⛓ 出口优选"
+        "链式落地"
       ],
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Netflix.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Netflix.svg"
     },
     {
       "interval": 600,
@@ -797,13 +719,10 @@
       "name": "Emby",
       "proxies": [
         "默认代理",
-        "手动选择",
         "自动选择",
-        "负载均衡",
-        "故障转移",
-        "⛓ 出口优选"
+        "链式落地"
       ],
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Emby.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Emby.svg"
     },
     {
       "interval": 600,
@@ -816,13 +735,10 @@
       "name": "PikPak",
       "proxies": [
         "默认代理",
-        "手动选择",
         "自动选择",
-        "负载均衡",
-        "故障转移",
-        "⛓ 出口优选"
+        "链式落地"
       ],
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Pikpak.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/PikPak.svg"
     },
     {
       "interval": 600,
@@ -835,13 +751,10 @@
       "name": "Spotify",
       "proxies": [
         "默认代理",
-        "手动选择",
         "自动选择",
-        "负载均衡",
-        "故障转移",
-        "⛓ 出口优选"
+        "链式落地"
       ],
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Spotify.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Spotify.svg"
     },
     {
       "interval": 600,
@@ -854,14 +767,11 @@
       "name": "Crypto",
       "proxies": [
         "默认代理",
-        "手动选择",
         "自动选择",
-        "负载均衡",
-        "故障转移",
-        "⛓ 出口优选"
+        "链式落地"
       ],
       "default-selected": "日本",
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Bitcoin.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Bitcoin.svg"
     },
     {
       "interval": 600,
@@ -874,14 +784,11 @@
       "name": "EHentai",
       "proxies": [
         "默认代理",
-        "手动选择",
         "自动选择",
-        "负载均衡",
-        "故障转移",
-        "⛓ 出口优选"
+        "链式落地"
       ],
       "default-selected": "美国",
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Ehentai.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/EHentai.svg"
     },
     {
       "interval": 600,
@@ -897,7 +804,8 @@
         "DIRECT",
         "REJECT-DROP"
       ],
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Remote.svg"
+      "default-selected": "DIRECT",
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Remote.svg"
     },
     {
       "interval": 600,
@@ -913,7 +821,7 @@
         "REJECT-DROP",
         "PASS"
       ],
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/AdBlock.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/AdBlock.svg"
     },
     {
       "interval": 600,
@@ -926,10 +834,10 @@
       "name": "漏网之鱼",
       "proxies": [
         "默认代理",
-        "⛓ 出口优选"
+        "链式落地"
       ],
       "default-selected": "默认代理",
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Stack.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Stack.svg"
     },
     {
       "interval": 600,
@@ -948,7 +856,7 @@
         "🇨🇳 直连 | 仅IPv6"
       ],
       "hidden": false,
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/China.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/flag/China.svg"
     }
   ],
   "rule-providers": {

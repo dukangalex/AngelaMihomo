@@ -9,8 +9,9 @@ import 'converter_yaml.dart';
 /// Local subscription conversion (T562): a faithful Dart
 /// port of the reference converter
 /// (subscription-chain-converter-cf, src/worker.js,
-/// VERSION 1.1.16), restricted to the plain-conversion
-/// clash product the app consumes. Same input, same
+/// VERSION 1.1.41, T662 alignment), restricted to the
+/// plain-conversion clash product the app consumes.
+/// Same input, same
 /// output: node parsing, multi-source gathering, plain
 /// node preparation (info filtering, name normalization,
 /// region planning), skeleton groups/rules and the
@@ -18,14 +19,20 @@ import 'converter_yaml.dart';
 /// the golden fixtures under test/fixtures/converter pin
 /// the equivalence.
 ///
-/// The one deliberate difference is the rule-file origin:
-/// the hosted converter rewrites the skeleton's
+/// Deliberate differences are origins and one pending
+/// caliber: the hosted converter rewrites the skeleton's
 /// __PUBLIC_ORIGIN__ to its own mirror of the official
-/// rule files; locally there is no mirror, so the URLs
-/// point at the official upstream sources the mirror
-/// itself serves (converter_rule_urls.g.dart).
+/// rule files and group icons; locally there is no
+/// mirror, so rule URLs point at the official upstream
+/// sources the mirror itself serves
+/// (converter_rule_urls.g.dart) and group icons at the
+/// project's own icons repository (angelamihomo-icons,
+/// the same origin the managed script uses). Region
+/// subgroup tolerance stays 50 (the app's standing
+/// speed-test caliber) where the reference uses 200,
+/// pending the user's ruling (T662).
 
-const kLocalConverterVersion = '1.1.16';
+const kLocalConverterVersion = '1.1.41';
 
 /// Input guardrails (T562): conversion runs on-device, so
 /// pathological inputs are refused with a plain-language
@@ -253,14 +260,18 @@ ConverterUsage? _usageFromSink(
   final total = manualTotal != 0 ? manualTotal : used;
   final expire = manualExpire;
   if (total == 0 && used == 0 && expire == 0) return null;
-  return ConverterUsage(upload: 0, download: used, total: total, expire: expire);
+  return ConverterUsage(
+    upload: 0,
+    download: used,
+    total: total,
+    expire: expire,
+  );
 }
 
 // ------------------------------------------------------------ regions
 
 final _regionRes = [
-  for (final d in kConverterRegions)
-    RegExp(d.pattern, caseSensitive: false),
+  for (final d in kConverterRegions) RegExp(d.pattern, caseSensitive: false),
 ];
 final _extraRes = [
   for (final d in kConverterExtras) RegExp(d.pattern, caseSensitive: false),
@@ -311,12 +322,23 @@ void clearConverterCaches() => _matchedRegionsCache.clear();
   for (var i = 0; i < _regionRes.length; i++) {
     final m = _regionRes[i].firstMatch(text);
     if (m != null) {
-      final len = m.group(0)!.length;
+      // Two-letter codes match with boundary delimiters
+      // included (" US "); those delimiters are not region
+      // evidence and must not outrank a real region word
+      // (香港) in the name. Length is UTF-16 code units,
+      // matching the reference's JS string length.
+      final len = m
+          .group(0)!
+          .replaceAll(RegExp(r'^[\s\-_|\[\]()]+|[\s\-_|\[\]()]+$'), '')
+          .length;
       hits.add((i, len));
       if (len > best) best = len;
     }
   }
-  final geo = [for (final (i, len) in hits) if (len == best) i];
+  final geo = [
+    for (final (i, len) in hits)
+      if (len == best) i,
+  ];
   final extras = [
     for (var i = 0; i < _extraRes.length; i++)
       if (_extraRes[i].hasMatch(text)) i,
@@ -385,24 +407,66 @@ String _normalizePlainName(String name) {
   var rest = flag != null ? clean.replaceFirst(flag, '') : clean;
   rest = rest.replaceAll(RegExp(r'\s+'), ' ').trim();
   final geo = _matchedRegions(clean).geo;
-  final regionFlag = flag ?? (geo.isNotEmpty ? kConverterRegions[geo[0]].flag : null);
+  final regionFlag =
+      flag ?? (geo.isNotEmpty ? kConverterRegions[geo[0]].flag : null);
   return regionFlag != null ? '$regionFlag $rest' : rest;
 }
 
 final _reservedNames = <String>{
-  '默认代理', 'GLOBAL', '手动选择', '自动选择', '负载均衡', '故障转移',
-  '直连', '漏网之鱼', '远控工具', 'AdBlock', 'FCM', 'YouTube', 'Google',
-  'Claude', 'ClaudeAI', 'GitHub', 'AI', 'Microsoft', 'Apple', 'Telegram',
-  'Steam', 'TikTok', 'Twitter', 'Meta', 'Line', 'Netflix', 'Emby',
-  'PikPak', 'Spotify', 'Crypto', 'EHentai', '链式中转', '其他节点',
-  'REJECT', 'REJECT-DROP', 'PASS', 'DIRECT',
-  '🇨🇳 直连 | 双栈', '🇨🇳 直连 | IPv4优先', '🇨🇳 直连 | IPv6优先',
-  '🇨🇳 直连 | 仅IPv4', '🇨🇳 直连 | 仅IPv6',
+  '默认代理',
+  'GLOBAL',
+  '手动选择',
+  '自动选择',
+  '负载均衡',
+  '故障转移',
+  '直连',
+  '漏网之鱼',
+  '远控工具',
+  'AdBlock',
+  'FCM',
+  'YouTube',
+  'Google',
+  'Claude',
+  'ClaudeAI',
+  'GitHub',
+  'AI',
+  'Microsoft',
+  'Apple',
+  'Telegram',
+  'Steam',
+  'TikTok',
+  'Twitter',
+  'Meta',
+  'Line',
+  'Netflix',
+  'Emby',
+  'PikPak',
+  'Spotify',
+  'Crypto',
+  'EHentai',
+  '链式中转',
+  '其他节点',
+  'REJECT',
+  'REJECT-DROP',
+  'PASS',
+  'DIRECT',
+  '🇨🇳 直连 | 双栈',
+  '🇨🇳 直连 | IPv4优先',
+  '🇨🇳 直连 | IPv6优先',
+  '🇨🇳 直连 | 仅IPv4',
+  '🇨🇳 直连 | 仅IPv6',
   for (final d in kConverterRegions) d.name,
   for (final d in kConverterRegions) '${d.name}-自动选择',
+  for (final d in kConverterRegions) '${d.name}-负载均衡',
   for (final d in kConverterExtras) d.name,
   for (final d in kConverterExtras) '${d.name}-自动选择',
+  for (final d in kConverterExtras) '${d.name}-负载均衡',
   '其他节点-自动选择',
+  '其他节点-负载均衡',
+  '链式落地',
+  '链式落地-自动选择',
+  '链式入口',
+  '链式入口-自动选择',
 };
 
 ({List<ConvNode> nodes, Map<String, String> renameMap}) _preparePlainNodes(
@@ -786,22 +850,74 @@ Map<String, dynamic> _materializeSkeleton(String skeletonJson) {
   return (jsonDecode(text) as Map).cast<String, dynamic>();
 }
 
+/// Chain tier groups exist only in the skeleton (the chain
+/// product); plain conversion drops both tiers and every
+/// reference to them (reference buildConfig, T662).
+const _chainGroups = {'链式落地', '链式落地-自动选择', '链式入口', '链式入口-自动选择'};
+
 Object? _fillMembers(
   Object? mem,
   List<String> entryNames,
   List<String> exitNames,
 ) {
-  if (mem is List && mem.length == 1 && mem.first is String) {
-    switch (mem.first) {
+  if (mem is! List) return mem;
+  final out = <Object?>[];
+  for (final m in mem) {
+    switch (m) {
       case '@ENTRIES@':
-        return [...entryNames];
+        out.addAll(entryNames);
       case '@EXITS@':
-        return [...exitNames];
+        out.addAll(exitNames);
+      // @POOL@ is the entry-side node pool (自动选择): entry
+      // nodes in chain mode, and in plain mode (no entry
+      // tier) all nodes, which arrive as exits.
+      case '@POOL@':
+        out.addAll(entryNames.isNotEmpty ? entryNames : exitNames);
       case '@ALL@':
-        return [...entryNames, ...exitNames];
+        out.addAll([...entryNames, ...exitNames]);
+      default:
+        out.add(m);
     }
   }
-  return mem;
+  return out;
+}
+
+/// A group's default-selected must name one of its members
+/// (reference fixDefaultSelected, T662): the skeleton
+/// preselects a region (美国 / 日本) for some policy
+/// groups; when that region has no nodes in this
+/// subscription the preselection is corrected to 默认代理
+/// (or the first member), never left pointing outside
+/// the group.
+void _fixDefaultSelected(List<Map<String, dynamic>> groups) {
+  for (final g in groups) {
+    final selected = g['default-selected'];
+    final members = g['proxies'];
+    if (!jsTruthy(selected) || members is! List) continue;
+    if (members.contains(selected)) continue;
+    if (members.contains('默认代理')) {
+      g['default-selected'] = '默认代理';
+    } else if (members.isNotEmpty) {
+      g['default-selected'] = members.first;
+    } else {
+      g.remove('default-selected');
+    }
+  }
+}
+
+/// Region selectors enter 默认代理 right after 自动选择
+/// (reference insertRegionsAfterAuto, T662).
+List<Object?> _insertRegionsAfterAuto(
+  List<dynamic> members,
+  List<String> regionNames,
+) {
+  final add = [
+    for (final n in regionNames)
+      if (!members.contains(n)) n,
+  ];
+  final at = members.indexOf('自动选择');
+  if (at < 0) return [...members, ...add];
+  return [...members.sublist(0, at + 1), ...add, ...members.sublist(at + 1)];
 }
 
 /// The build phase: gathered nodes -> the finished Clash
@@ -869,71 +985,88 @@ ConverterResult buildFromGathered(
     for (final g in skGroups) {
       if (g is! Map) continue;
       final group = g.cast<String, dynamic>();
-      if (group['name'] == '⛓ 入口优选' || group['name'] == '⛓ 出口优选') {
-        continue;
-      }
+      // Plain mode has no chain tiers: both tier groups are
+      // dropped and references stripped.
+      if (_chainGroups.contains(group['name'])) continue;
       group['proxies'] = _fillMembers(group['proxies'], const [], names);
       final members = group['proxies'];
       if (members is List) {
         group['proxies'] = [
           for (final m in members)
-            if (m != '⛓ 入口优选' && m != '⛓ 出口优选') m,
+            if (!_chainGroups.contains(m)) m,
         ];
       }
       groups.add(group);
     }
   }
+  // Region groups (geographic + rate / home + catch-all) in
+  // the reference's clashRegionGroups shape (T662): the
+  // auto / load-balance subgroups share every field
+  // (balance adds only its strategy); the visible select
+  // carries the same test fields and an icon (the extras'
+  // own, else the world-map icon — geographic regions
+  // included), minus the url-test-only tolerance /
+  // exclude-type / hidden. The select's members are
+  // [auto, ...nodes, balance]. Region groups rank last in
+  // the group list; region selectors enter 默认代理 after
+  // 自动选择, join every service group and 漏网之鱼, and
+  // join GLOBAL as auto+select pairs only — GLOBAL never
+  // carries a region load-balance subgroup.
+  //
+  // Deliberate divergence, pending the user's ruling
+  // (T662): tolerance stays 50 and the test URL stays the
+  // Apple success page (the app's standing speed-test
+  // caliber), where the reference template uses 200.
   final plan = _regionPlan(names);
   final regionGroups = <Map<String, dynamic>>[];
   for (final p in plan.pairs) {
     final autoName = '${p.name}-自动选择';
-    regionGroups.add({
-      'name': autoName,
-      'type': 'url-test',
+    final balanceName = '${p.name}-负载均衡';
+    final base = <String, dynamic>{
+      'url': 'https://www.apple.com/library/test/success.html',
       'interval': 600,
       'timeout': 3000,
-      'url': 'https://www.apple.com/library/test/success.html',
       'lazy': true,
       'max-failed-times': 3,
       'empty-fallback': 'REJECT',
+    };
+    regionGroups.add({
+      'name': autoName,
+      'type': 'url-test',
+      ...base,
       'tolerance': 50,
       'exclude-type': 'DIRECT',
       'icon': kConverterAutoIcon,
       'hidden': true,
       'proxies': p.members,
     });
-    final sel = <String, dynamic>{
+    regionGroups.add({
       'name': p.name,
       'type': 'select',
-      'interval': 600,
-      'timeout': 3000,
-      'url': 'https://www.apple.com/library/test/success.html',
-      'lazy': true,
-      'max-failed-times': 3,
-      'empty-fallback': 'REJECT',
-      'proxies': [autoName, ...p.members],
-    };
-    if (jsTruthy(p.icon)) sel['icon'] = p.icon;
-    regionGroups.add(sel);
+      ...base,
+      'icon': jsTruthy(p.icon) ? p.icon : kConverterOtherIcon,
+      'proxies': [autoName, ...p.members, balanceName],
+    });
+    regionGroups.add({
+      'name': balanceName,
+      'type': 'load-balance',
+      'strategy': 'sticky-sessions',
+      ...base,
+      'tolerance': 50,
+      'exclude-type': 'DIRECT',
+      'icon': kConverterAutoIcon,
+      'hidden': true,
+      'proxies': p.members,
+    });
   }
   if (regionGroups.isNotEmpty) {
-    groups.insertAll(0, regionGroups);
-    const noAppend = {
-      'GLOBAL',
-      '默认代理',
-      '手动选择',
-      '自动选择',
-      '负载均衡',
-      '故障转移',
-      '直连',
-      'AdBlock',
-      '远控工具',
-    };
+    groups.addAll(regionGroups);
+    const noAppend = {'GLOBAL', '默认代理', '自动选择', '远控工具', '直连', 'AdBlock'};
     for (final g in groups) {
       final members = g['proxies'];
       if (members is! List) continue;
       if (g['name'] == '默认代理') {
-        g['proxies'] = [...plan.selectNames, ...members];
+        g['proxies'] = _insertRegionsAfterAuto(members, plan.selectNames);
       } else if (g['name'] == 'GLOBAL') {
         g['proxies'] = [
           ...members,
@@ -941,7 +1074,8 @@ ConverterResult buildFromGathered(
             if (!members.contains(n)) n,
         ];
       } else if (!noAppend.contains(g['name']) &&
-          !plan.pairNames.contains(g['name'])) {
+          !plan.pairNames.contains(g['name']) &&
+          !jsStr(g['name']).endsWith('-负载均衡')) {
         g['proxies'] = [
           ...members,
           for (final n in plan.selectNames)
@@ -952,15 +1086,22 @@ ConverterResult buildFromGathered(
   }
   for (final g in groups) {
     final members = g['proxies'];
-    if (g['name'] == '默认代理' &&
-        members is List &&
-        members.contains('自动选择')) {
+    if (g['name'] == '默认代理' && members is List && members.contains('自动选择')) {
+      // Plain (non-chain) default of 默认代理 is the
+      // auto-pick group; it leads the member list.
       g['proxies'] = [
         '自动选择',
         for (final m in members)
           if (m != '自动选择') m,
       ];
     }
+  }
+  _fixDefaultSelected(groups);
+  // Group list order: 默认代理 first, the other functional /
+  // policy groups in the middle, region groups last.
+  final defaultAt = groups.indexWhere((g) => g['name'] == '默认代理');
+  if (defaultAt > 0) {
+    groups.insert(0, groups.removeAt(defaultAt));
   }
   sk['proxy-groups'] = groups;
   final sink = _UiSink()

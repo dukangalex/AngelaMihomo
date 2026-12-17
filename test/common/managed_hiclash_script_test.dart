@@ -107,7 +107,7 @@ void main() {
     final options = decoded['options'] as Map;
     expect(options.keys, containsAll(['手动选择', '自动选择', 'AdBlock', 'GitHub']));
     final icons = decoded['icons'] as Map;
-    expect(icons['GitHub'], contains('icon/svg/common/GitHub.svg'));
+    expect(icons['GitHub'], contains('icon/svg/common/Proxy.svg'));
   });
 
   test('the bundled script transforms a minimal profile end to end', () async {

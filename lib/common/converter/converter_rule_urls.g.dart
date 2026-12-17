@@ -1,5 +1,5 @@
 // GENERATED from the reference converter's rules_manifest.json
-// (subscription-chain-converter-cf, VERSION 1.1.16): maps each
+// (subscription-chain-converter-cf, VERSION 1.1.41 (T662 alignment)): maps each
 // rule file the clash skeleton references under the converter's
 // own /rules/ mirror to the official upstream source the mirror
 // itself serves. Local conversion substitutes these official

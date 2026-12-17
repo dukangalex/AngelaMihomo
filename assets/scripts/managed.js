@@ -1,4 +1,4 @@
-// @version 2026121001
+// @version 2026121701
 /**
  * AngelaMihomo 内置托管脚本（managed.js）——改写范围自述（T234）
  *
@@ -34,8 +34,9 @@
  *
  * 【安全基线】securityBaseline 整体写入：mixed-port 7890、
  * allow-lan 关闭、bind-address 127.0.0.1、rule 模式、
- * external-controller 127.0.0.1:19090、external-ui 指向本项目
- * 数据仓的 zash.zip、geox-url 指向本项目数据仓等。
+ * external-controller 127.0.0.1:19090、external-ui 为本地 ui
+ * 目录（不下发 external-ui-url，不自动下载面板包，T662）、
+ * geox-url 指向本项目数据仓等。
  *
  * 【嗅探与 TUN】sniffer 固定为脚本版本；「强制TUN」开启时 TUN
  * 整组由脚本接管（栈 mips、auto-route、strict-route、
@@ -671,7 +672,7 @@ const regionDefinitions = [
   {
     name: '中非共和国',
     flag: '🇨🇫',
-    regex: new RegExp('🇨🇫|中非共和国|中非|(?:^|[^A-Za-z])CF(?:$|[^A-Za-z])|central[\\s_-]*african', 'i'),
+    regex: new RegExp('🇨🇫|中非共和国|中非|central[\\s_-]*african', 'i'),
     icon: '',
   },
   { name: '乍得', flag: '🇹🇩', regex: new RegExp('🇹🇩|乍得|(?:^|[^A-Za-z])TD(?:$|[^A-Za-z])|\\bchad\\b', 'i'), icon: '' },
@@ -874,7 +875,7 @@ const regionDefinitions = [
   {
     name: '南苏丹',
     flag: '🇸🇸',
-    regex: new RegExp('🇸🇸|南苏丹|(?:^|[^A-Za-z])SS(?:$|[^A-Za-z])|south[\\s_-]*sudan', 'i'),
+    regex: new RegExp('🇸🇸|南苏丹|south[\\s_-]*sudan', 'i'),
     icon: '',
   },
   {
@@ -1267,7 +1268,10 @@ const loadBalanceBaseOption = {
   type: 'load-balance',
   strategy: 'sticky-sessions',
   'exclude-type': 'DIRECT',
-  icon: 'https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/RoundRobin.svg',
+  // Same icon as the auto subgroup (dual-repo region
+  // template, T662); the top-level 负载均衡 group keeps
+  // RoundRobin through its own icon field.
+  icon: 'https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg',
   hidden: true,
 };
 
@@ -1412,7 +1416,7 @@ const serviceConfigs = [
         'path-in-bundle': 'geo/geosite/github.mrs',
       },
     },
-    icon: 'https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/GitHub.svg',
+    icon: 'https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Proxy.svg',
     rules: ['RULE-SET,github,GitHub'],
   },
   {
@@ -1851,7 +1855,13 @@ function getMatchedRegions(proxyName) {
   if (geoMatches.length > 1) {
     const matchLength = (region) => {
       const match = text.match(region.regex);
-      return match ? match[0].length : 0;
+      // Two-letter codes match with boundary delimiters
+      // included (" US "); those delimiters are not region
+      // evidence and must not outrank a real region word
+      // (香港) in the name (T662, same as the converters).
+      return match
+        ? match[0].replace(/^[\s\-_|\[\]()]+|[\s\-_|\[\]()]+$/g, '').length
+        : 0;
     };
     const bestLen = Math.max(...geoMatches.map(matchLength));
     selectedGeo = geoMatches.filter((region) => matchLength(region) === bestLen);
@@ -2115,12 +2125,21 @@ function filterProviderVisibleProxies(config) {
  * 构建地区策略组，可附带自动选择组
  */
 function createRegionGroup(name, icon, proxies) {
+  // Geographic regions carry no icon of their own; the
+  // visible select falls back to the world-map icon,
+  // same as the dual-repo converters (T662).
+  const selectIcon =
+    icon ||
+    'https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/WorldMap.svg';
   const generateRegionAutoSelectEnabled = activeRuleOptions.生成地区自动选择组;
   const hideManualSelectGroupEnabled = activeRuleOptions.隐藏地区手动选择组;
 
   if (generateRegionAutoSelectEnabled) {
     const urlTestName = `${name}-自动选择`;
     const loadBalanceName = `${name}-负载均衡`;
+    // Triple order matches the dual-repo converters
+    // (T662): auto subgroup, visible select, balance
+    // subgroup.
     return [
       {
         ...urlTestBaseOption,
@@ -2128,14 +2147,9 @@ function createRegionGroup(name, icon, proxies) {
         proxies,
       },
       {
-        ...loadBalanceBaseOption,
-        name: loadBalanceName,
-        proxies,
-      },
-      {
         ...selectBaseOption,
         name,
-        icon,
+        icon: selectIcon,
         // T556: a region group's default is its paired
         // auto-select group — the paired url-test leads
         // the member list, the region's own nodes and
@@ -2143,13 +2157,18 @@ function createRegionGroup(name, icon, proxies) {
         proxies: [urlTestName, ...proxies, loadBalanceName],
         hidden: hideManualSelectGroupEnabled,
       },
+      {
+        ...loadBalanceBaseOption,
+        name: loadBalanceName,
+        proxies,
+      },
     ];
   }
   return [
     {
       ...selectBaseOption,
       name,
-      icon,
+      icon: selectIcon,
       proxies,
       hidden: hideManualSelectGroupEnabled,
     },
@@ -2325,7 +2344,12 @@ function buildFunctionalGroups(filteredProxies, generatedRegionGroups) {
     name: 'GLOBAL',
     proxies: [
       ...functionalGroups.map((g) => g.name),
-      ...generatedRegionGroups.map((g) => g.name),
+      // GLOBAL carries region auto+select pairs only —
+      // never a region load-balance subgroup (T662, same
+      // as the dual-repo converters).
+      ...generatedRegionGroups
+        .map((g) => g.name)
+        .filter((name) => !name.endsWith('-负载均衡')),
     ],
     icon: 'https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Global.svg',
   };
@@ -2952,7 +2976,6 @@ const securityBaseline = {
   'etag-support': true,
   'external-controller': '127.0.0.1:19090',
   'external-ui': 'ui',
-  'external-ui-url': 'https://github.com/dukangalex/angelamihomo-geo/releases/download/core-bundle-2026.12/zash.zip',
   'geodata-mode': false,
   'geodata-loader': 'memconservative',
   'geosite-matcher': 'succinct',
@@ -3357,6 +3380,23 @@ function main(config, context) {
     directGroup,
     ...generatedRegionGroups,
   ];
+  // A group's default-selected must name one of its
+  // members (T662, same validation as the dual-repo
+  // converters): a preselection pointing outside the
+  // group (e.g. a toggled-off base group) is corrected
+  // to 默认代理, else the first member, else dropped.
+  for (const group of newConfig['proxy-groups']) {
+    const selected = group['default-selected'];
+    if (!selected || !Array.isArray(group.proxies)) continue;
+    if (group.proxies.includes(selected)) continue;
+    if (group.proxies.includes('默认代理')) {
+      group['default-selected'] = '默认代理';
+    } else if (group.proxies.length > 0) {
+      group['default-selected'] = group.proxies[0];
+    } else {
+      delete group['default-selected'];
+    }
+  }
   newConfig['rule-providers'] = finalRuleProviders;
 
   newConfig['rules'] = [

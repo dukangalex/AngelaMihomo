@@ -4,7 +4,7 @@ import 'converter_js.dart';
 
 /// Node-level port of the reference converter
 /// (subscription-chain-converter-cf src/worker.js, VERSION
-/// 1.1.16): URI parsing, sing-box outbound conversion,
+/// 1.1.41, T662): URI parsing, sing-box outbound conversion,
 /// transport/TLS parameter mapping, the XHTTP emission
 /// policy and the Clash emitter. The intermediate node
 /// representation is an insertion-ordered string map,
@@ -152,19 +152,35 @@ void applyTransport(ConvNode node, Map<String, List<String>> q) {
   }
 }
 
-/// applyXhttpPolicy(): with the native opt-in off (the
-/// converter's default and the app's), xhttp nodes degrade
-/// to WebSocket carrying the same path/host.
+/// applyXhttpPolicy() (reference v1.1.41, T662): Mihomo
+/// consumes xhttp natively, so the clash product keeps
+/// xhttp by default with mode/host/path exactly as the
+/// link stated them. Stream modes hang behind the
+/// Cloudflare edge, so a kept-native stream-mode node
+/// carries the warning in its name — visible, never
+/// silently rewritten (the app has no packet-up consent
+/// surface). Only an explicit native opt-out degrades
+/// to WebSocket with the same path/host, marked in the
+/// name as well.
+const kXhttpDowngradeMark = '（xhttp降级WS）';
+const kXhttpStreamMark = '（stream模式，CF后需packet-up）';
+
 List<ConvNode> applyXhttpPolicy(
   List<ConvNode> nodes, {
-  bool xhttpNative = false,
+  bool xhttpNative = true,
 }) {
   if (xhttpNative) {
     for (final n in nodes) {
       if (jsStr(n['network'] ?? '').toLowerCase() != 'xhttp') continue;
-      final xh = (n['xhttp-opts'] as Map<String, dynamic>?) ?? {};
+      final xh =
+          (n['xhttp-opts'] as Map<String, dynamic>?) ?? <String, dynamic>{};
       n['xhttp-opts'] = xh;
-      xh['mode'] = 'packet-up';
+      final mode = jsStr(xh['mode'] ?? '').toLowerCase();
+      if (mode != 'stream-up' && mode != 'stream-one') continue;
+      final name = jsStr(n['name'] ?? '');
+      if (name.isNotEmpty && !name.endsWith(kXhttpStreamMark)) {
+        n['name'] = '$name$kXhttpStreamMark';
+      }
     }
     return nodes;
   }
@@ -182,6 +198,10 @@ List<ConvNode> applyXhttpPolicy(
     }
     n.remove('xhttp-opts');
     n.remove('alpn');
+    final name = jsStr(n['name'] ?? '');
+    if (name.isNotEmpty && !name.endsWith(kXhttpDowngradeMark)) {
+      n['name'] = '$name$kXhttpDowngradeMark';
+    }
   }
   return nodes;
 }

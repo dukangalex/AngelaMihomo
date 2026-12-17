@@ -4,7 +4,7 @@ import 'dart:convert';
 /// converter (T562). The converter is a faithful Dart port of
 /// the reference implementation
 /// (subscription-chain-converter-cf, src/worker.js, VERSION
-/// 1.1.16); these helpers reproduce the exact JS behaviours
+/// 1.1.41, T662); these helpers reproduce the exact JS behaviours
 /// the original relies on (truthiness, Number(), string
 /// conversions, base64, URL parsing) so the port's output
 /// matches the reference bit for bit at the structure level.

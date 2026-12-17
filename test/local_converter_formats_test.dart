@@ -355,8 +355,8 @@ proxies:
       expect(dl['path'], '/dl-example');
       expect(dl['host'], 'dl.example.com');
       expect((dl['headers'] as Map)['X-Example'], '1');
-      // Native opt-in emission keeps both fields; the
-      // default policy still degrades to ws (opt-in not flipped).
+      // Native emission (the default since T662) keeps
+      // both fields exactly as the link stated them.
       final native = applyXhttpPolicy([node], xhttpNative: true).first;
       expect(
         (native['xhttp-opts'] as Map)['max-receive-buffer-per-stream'],
