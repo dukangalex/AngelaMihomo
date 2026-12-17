@@ -4,6 +4,8 @@ package outbound
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -79,6 +81,40 @@ type Tailscale struct {
 	loginMu          sync.Mutex
 	startedAt        time.Time
 	lastLoginRequest time.Time
+
+	// Last system-dial failure, shape only (class / error
+	// class / time): the diagnostic that tells a fake
+	// Running (cached netmap, control plane never reached)
+	// apart from a real connection in the status payload
+	// and the log, without naming any address.
+	dialMu            sync.Mutex
+	lastDialFailClass string
+	lastDialFailErr   string
+	lastDialFailAt    time.Time
+
+	// Auth-key retirement (FlClash form): once a key has
+	// signed in, failed, or the user logs out, its hash is
+	// recorded in the state dir and the key is never offered
+	// again, so a revoked key cannot block browser login and
+	// logout cannot be undone by the saved key re-registering.
+	keyMu          sync.Mutex
+	authKeyRetired bool
+
+	// Last non-empty status digest, for empty-frame
+	// protection: a Running read with zero peers must not
+	// blank a peer list that was real seconds ago.
+	digestMu     sync.Mutex
+	lastDigest   *TailscaleStatus
+	lastDigestAt time.Time
+
+	// Reuse refcount: a config re-apply with identical
+	// identity returns this same instance (same-identity
+	// no-restart); each returned wrapper's Close drops one
+	// ref and only the last really closes the backend.
+	refsMu      sync.Mutex
+	refs        int
+	closed      bool
+	fingerprint string
 }
 
 type TailscaleOption struct {
@@ -94,6 +130,10 @@ type TailscaleOption struct {
 	AcceptRoutes           *bool  `proxy:"accept-routes,omitempty"`
 	ExitNode               string `proxy:"exit-node,omitempty"`
 	ExitNodeAllowLANAccess *bool  `proxy:"exit-node-allow-lan-access,omitempty"`
+	// AuthKeySavedAt is when the user last saved the key
+	// (unix ms, app-side). A save newer than a retirement
+	// un-retires the key: re-pasting is an explicit act.
+	AuthKeySavedAt int64 `proxy:"auth-key-saved-at,omitempty"`
 }
 
 func init() {
@@ -153,6 +193,24 @@ func NewTailscale(option TailscaleOption) (*Tailscale, error) {
 		return nil, C.Path.ErrNotSafePath(option.StateDir)
 	}
 
+	// Same-identity no-restart: a re-apply whose tailscale
+	// parameters are unchanged reuses the live backend
+	// instead of rebuilding tsnet (which dropped the
+	// connection and re-ran login on every unrelated
+	// settings change). Identity is every field that shapes
+	// the node; the auth key enters by hash only.
+	fingerprint := tailscaleFingerprint(option)
+	if existing := tailscaleLiveInstance(option.StateDir); existing != nil && existing.fingerprint == fingerprint {
+		existing.refsMu.Lock()
+		if !existing.closed {
+			existing.refs++
+			existing.refsMu.Unlock()
+			log.Infoln("[Tailscale](%s) reusing live backend (same identity)", option.Name)
+			return existing, nil
+		}
+		existing.refsMu.Unlock()
+	}
+
 	addr := option.ControlURL
 	if addr == "" {
 		addr = "tailscale"
@@ -173,6 +231,8 @@ func NewTailscale(option TailscaleOption) (*Tailscale, error) {
 		ctx:           ctx,
 		cancel:        cancel,
 		backendInitCh: make(chan struct{}),
+		refs:          1,
+		fingerprint:   fingerprint,
 	}
 	outbound.dialer = option.NewDialer(outbound.DialOptions())
 	outbound.server = &tsnet.Server{
@@ -190,6 +250,9 @@ func NewTailscale(option TailscaleOption) (*Tailscale, error) {
 			// at all (2026-12-17: a full failure log carried
 			// zero control-plane lines).
 			conn, err := outbound.dialer.DialContext(ctx, network, address)
+			if err != nil {
+				outbound.recordDialFailure(tailscaleDialClass(address), tailscaleErrClass(err), time.Now())
+			}
 			log.Infoln("[Tailscale](%s) system dial class=%s network=%s port=%s front=%s ok=%v err=%s",
 				option.Name, tailscaleDialClass(address), network, tailscaleDialPort(address),
 				tailscaleFrontLabel(option.DialerProxy), err == nil, tailscaleErrClass(err))
@@ -241,6 +304,137 @@ func NewTailscale(option TailscaleOption) (*Tailscale, error) {
 	return outbound, nil
 }
 
+func tailscaleLiveInstance(dir string) *Tailscale {
+	if v, ok := tailscaleLiveByStateDir.Load(dir); ok {
+		if ts, ok := v.(*Tailscale); ok {
+			return ts
+		}
+	}
+	return nil
+}
+
+func tailscaleFingerprint(option TailscaleOption) string {
+	boolPtr := func(b *bool) string {
+		if b == nil {
+			return "-"
+		}
+		if *b {
+			return "1"
+		}
+		return "0"
+	}
+	keyHash := ""
+	if k := strings.TrimSpace(option.AuthKey); k != "" {
+		sum := sha256.Sum256([]byte(k))
+		keyHash = hex.EncodeToString(sum[:])
+	}
+	parts := []string{
+		option.Name, option.Hostname, keyHash, option.ControlURL,
+		option.StateDir, fmt.Sprint(option.Ephemeral), fmt.Sprint(option.UDP),
+		boolPtr(option.AcceptRoutes), option.ExitNode,
+		boolPtr(option.ExitNodeAllowLANAccess),
+		fmt.Sprint(option.AuthKeySavedAt),
+		option.DialerProxy, option.Interface,
+		fmt.Sprint(option.RoutingMark), fmt.Sprint(option.IPVersion),
+	}
+	sum := sha256.Sum256([]byte(strings.Join(parts, "\x00")))
+	return hex.EncodeToString(sum[:])
+}
+
+// --- auth-key retirement ---
+
+const tailscaleRetiredKeyFile = "angela-retired-auth-key.json"
+
+type tailscaleRetiredKey struct {
+	Hash      string `json:"hash"`
+	RetiredAt int64  `json:"retired-at"` // unix ms
+}
+
+func tailscaleAuthKeyHash(key string) string {
+	sum := sha256.Sum256([]byte(strings.TrimSpace(key)))
+	return hex.EncodeToString(sum[:])
+}
+
+func readTailscaleRetiredKey(dir string) *tailscaleRetiredKey {
+	data, err := os.ReadFile(filepath.Join(dir, tailscaleRetiredKeyFile))
+	if err != nil {
+		return nil
+	}
+	var rec tailscaleRetiredKey
+	if json.Unmarshal(data, &rec) != nil || rec.Hash == "" {
+		return nil
+	}
+	return &rec
+}
+
+// retireAuthKey records the saved key as spent. Idempotent;
+// a no-op without a key. The key itself is never written,
+// only its hash.
+func (t *Tailscale) retireAuthKey(reason string) {
+	key := strings.TrimSpace(t.option.AuthKey)
+	if key == "" {
+		return
+	}
+	t.keyMu.Lock()
+	defer t.keyMu.Unlock()
+	if t.authKeyRetired {
+		return
+	}
+	rec := tailscaleRetiredKey{Hash: tailscaleAuthKeyHash(key), RetiredAt: time.Now().UnixMilli()}
+	data, err := json.Marshal(rec)
+	if err == nil {
+		_ = os.MkdirAll(t.option.StateDir, 0o700)
+		err = os.WriteFile(filepath.Join(t.option.StateDir, tailscaleRetiredKeyFile), data, 0o600)
+	}
+	if err != nil {
+		log.Warnln("[Tailscale](%s) retire auth key failed: %v", t.option.Name, err)
+		return
+	}
+	t.authKeyRetired = true
+	log.Infoln("[Tailscale](%s) auth key retired (%s); it will not be offered again", t.option.Name, reason)
+}
+
+func (t *Tailscale) isAuthKeyRetired() bool {
+	t.keyMu.Lock()
+	defer t.keyMu.Unlock()
+	return t.authKeyRetired
+}
+
+// applyAuthKeyRetirement runs before server.Start: a retired
+// key is withheld from tsnet entirely. A user re-save newer
+// than the retirement clears the record and the key is used.
+func (t *Tailscale) applyAuthKeyRetirement() {
+	key := strings.TrimSpace(t.option.AuthKey)
+	if key == "" {
+		return
+	}
+	rec := readTailscaleRetiredKey(t.option.StateDir)
+	if rec == nil || rec.Hash != tailscaleAuthKeyHash(key) {
+		return
+	}
+	if t.option.AuthKeySavedAt > rec.RetiredAt {
+		_ = os.Remove(filepath.Join(t.option.StateDir, tailscaleRetiredKeyFile))
+		log.Infoln("[Tailscale](%s) auth key re-saved after retirement; using it again", t.option.Name)
+		return
+	}
+	t.keyMu.Lock()
+	t.authKeyRetired = true
+	t.keyMu.Unlock()
+	t.server.AuthKey = ""
+	log.Infoln("[Tailscale](%s) saved auth key is retired; withholding it, browser login remains available", t.option.Name)
+}
+
+// tailscaleStateDirLocks serialises backend start per state
+// dir: the old owner is closed (drained) and the new one
+// started under the same lock, so two tsnet servers never
+// share a dir at once.
+var tailscaleStateDirLocks sync.Map // string -> *sync.Mutex
+
+func tailscaleStateDirLock(dir string) *sync.Mutex {
+	m, _ := tailscaleStateDirLocks.LoadOrStore(dir, &sync.Mutex{})
+	return m.(*sync.Mutex)
+}
+
 // tailscaleLiveByStateDir tracks the one live outbound per
 // state directory. A profile re-apply builds a fresh outbound
 // while the previous one may still be running (the core keeps
@@ -256,9 +450,19 @@ var tailscaleLiveByStateDir sync.Map // string -> *Tailscale
 func (t *Tailscale) claimStateDir() {
 	if previous, loaded := tailscaleLiveByStateDir.Swap(t.option.StateDir, t); loaded {
 		if old, ok := previous.(*Tailscale); ok && old != t {
-			_ = old.Close()
+			// A different identity takes the dir: drain
+			// the old backend fully (not one ref) before
+			// the new one starts under the dir lock.
+			old.forceClose()
 		}
 	}
+}
+
+func (t *Tailscale) forceClose() {
+	t.refsMu.Lock()
+	t.refs = 0
+	t.refsMu.Unlock()
+	_ = t.Close()
 }
 
 func (t *Tailscale) releaseStateDir() {
@@ -417,8 +621,17 @@ func (t *Tailscale) start() error {
 		t.loginMu.Lock()
 		t.startedAt = time.Now()
 		t.loginMu.Unlock()
+		// Same-dir mutual exclusion with drain: hold the
+		// dir lock across closing the previous owner,
+		// migrating state, withholding a retired key and
+		// starting tsnet, so no two backends ever write
+		// the same state dir concurrently.
+		dirLock := tailscaleStateDirLock(t.option.StateDir)
+		dirLock.Lock()
+		defer dirLock.Unlock()
 		t.claimStateDir()
 		migrateTailscaleStateDir(t.option.StateDir)
+		t.applyAuthKeyRetirement()
 		if err := t.server.Start(); err != nil {
 			t.startErr = err
 			t.setBackendInitialized(err)
@@ -474,6 +687,11 @@ func (t *Tailscale) watchBackendState() {
 			t.authMu.Lock()
 			t.authURL = ""
 			t.authMu.Unlock()
+			// Signed in (browser or key): the saved key
+			// has done its job and is retired so it can
+			// never re-register this device after a
+			// logout or block a later browser login.
+			t.retireAuthKey("signed in")
 		}
 		if n.State == nil {
 			continue
@@ -861,6 +1079,44 @@ type TailscaleStatus struct {
 	FrontProxy string
 	// Health carries the backend's health warnings, redacted.
 	Health []string
+	// SelfOnline is ipnstate Self.Online: true only while the
+	// control-plane netmap poll is really established. A
+	// cached netmap can report BackendState Running with a
+	// self IP while this is false — that is not connected,
+	// and the UI must not say it is (measured 2026-12-17:
+	// app showed connected + exit active, admin console
+	// showed the device offline, peers=0, traffic 0).
+	SelfOnline bool
+	// Last system-dial failure shape (class / error class /
+	// RFC3339 time), empty when no dial has failed.
+	LastDialFailClass string
+	LastDialFailErr   string
+	LastDialFailAt    string
+	// AuthKeyRetired: a saved key exists but is spent
+	// (signed in / failed / logged out) and withheld.
+	AuthKeyRetired bool
+	// PeersStale: the peer list is the last real digest,
+	// kept because this read came back Running with zero
+	// peers (empty frame). Never a connected claim.
+	PeersStale bool
+}
+
+// recordDialFailure keeps the newest system-dial failure shape.
+func (t *Tailscale) recordDialFailure(class, errClass string, at time.Time) {
+	t.dialMu.Lock()
+	defer t.dialMu.Unlock()
+	t.lastDialFailClass = class
+	t.lastDialFailErr = errClass
+	t.lastDialFailAt = at
+}
+
+func (t *Tailscale) lastDialFailure() (class, errClass, at string) {
+	t.dialMu.Lock()
+	defer t.dialMu.Unlock()
+	if !t.lastDialFailAt.IsZero() {
+		at = t.lastDialFailAt.UTC().Format(time.RFC3339)
+	}
+	return t.lastDialFailClass, t.lastDialFailErr, at
 }
 
 // TailscalePingResult is one disco ping's outcome for the peer
@@ -951,7 +1207,50 @@ func (t *Tailscale) Status(ctx context.Context) (*TailscaleStatus, error) {
 			}
 		}
 	}
+	// Key-failure retirement: still NeedsLogin after the
+	// key's exclusive window means the key did not sign in
+	// (revoked / expired / rejected). Retire it so it stops
+	// being offered and cannot fight the browser login.
+	// A merely unreachable control plane also lands here;
+	// the page says the key is retired and re-pasting it
+	// (a fresh save) un-retires it, so nothing is bricked.
+	if status.BackendState == "NeedsLogin" && strings.TrimSpace(t.option.AuthKey) != "" && !t.isAuthKeyRetired() {
+		t.loginMu.Lock()
+		startedAt := t.startedAt
+		t.loginMu.Unlock()
+		if !startedAt.IsZero() && time.Since(startedAt) > tailscaleAuthKeyWindow {
+			t.retireAuthKey("did not sign in")
+		}
+	}
 	out := mapTailscaleStatus(status)
+	// Signed-in retirement, for a backend that was already
+	// Running before this instance watched it (no
+	// LoginFinished will arrive): real connection evidence
+	// retires the saved key the same way.
+	if out.State == "Running" && out.SelfOnline && len(out.Peers) > 0 {
+		t.retireAuthKey("signed in")
+	}
+	out.AuthKeyRetired = t.isAuthKeyRetired()
+	// Digest same-source + empty-frame protection: every
+	// field above came from this one lc.Status read. A
+	// Running read with zero peers does not blank a peer
+	// list that was real moments ago; the kept list is
+	// marked stale and the state/self-online of THIS read
+	// still govern the connected claim.
+	t.digestMu.Lock()
+	if len(out.Peers) > 0 {
+		snapshot := *out
+		t.lastDigest = &snapshot
+		t.lastDigestAt = time.Now()
+	} else if out.State == "Running" && t.lastDigest != nil && time.Since(t.lastDigestAt) < 5*time.Minute {
+		out.Peers = t.lastDigest.Peers
+		out.ExitNodes = t.lastDigest.ExitNodes
+		out.CurrentExitNode = t.lastDigest.CurrentExitNode
+		out.RxBytes = t.lastDigest.RxBytes
+		out.TxBytes = t.lastDigest.TxBytes
+		out.PeersStale = true
+	}
+	t.digestMu.Unlock()
 	// Diagnostic counts only (no names, addresses, or account):
 	// the exit picker twice read empty on a real device while
 	// the console showed approved exits online, and counts are
@@ -965,18 +1264,20 @@ func (t *Tailscale) Status(ctx context.Context) (*TailscaleStatus, error) {
 			exitCapable++
 		}
 	}
-	log.Infoln("[Tailscale](%s) status state=%s peers=%d online=%d exit-capable=%d exit-nodes=%d rx=%d tx=%d",
-		t.Name(), out.State, len(out.Peers), online, exitCapable, len(out.ExitNodes), out.RxBytes, out.TxBytes)
+	out.LastDialFailClass, out.LastDialFailErr, out.LastDialFailAt = t.lastDialFailure()
+	log.Infoln("[Tailscale](%s) status state=%s self-online=%v peers=%d online=%d exit-capable=%d exit-nodes=%d rx=%d tx=%d health=%d last-dial-fail=%s/%s@%s",
+		t.Name(), out.State, out.SelfOnline, len(out.Peers), online, exitCapable, len(out.ExitNodes), out.RxBytes, out.TxBytes,
+		len(status.Health), out.LastDialFailClass, out.LastDialFailErr, out.LastDialFailAt)
 	t.authMu.Lock()
 	out.AuthURL = t.authURL
 	t.authMu.Unlock()
 	if out.AuthURL == "" {
 		out.AuthURL = status.AuthURL
 	}
-	if status.BackendState == "Running" {
+	if status.BackendState == "Running" && out.SelfOnline {
 		out.AuthURL = ""
 	}
-	out.AuthKeyPresent = strings.TrimSpace(t.option.AuthKey) != ""
+	out.AuthKeyPresent = strings.TrimSpace(t.option.AuthKey) != "" && !out.AuthKeyRetired
 	out.FrontProxy = tailscaleFrontLabel(t.option.DialerProxy)
 	for _, warning := range status.Health {
 		out.Health = append(out.Health, redactTailscaleLogLine(warning))
@@ -999,6 +1300,7 @@ func mapTailscaleStatus(status *ipnstate.Status) *TailscaleStatus {
 		out.MagicDNSSuffix = status.MagicDNSSuffix
 	}
 	if status.Self != nil {
+		out.SelfOnline = status.Self.Online
 		out.SelfName = status.Self.HostName
 		out.SelfDNSName = strings.TrimSuffix(status.Self.DNSName, ".")
 		if profile, ok := status.User[status.Self.UserID]; ok {
@@ -1237,6 +1539,10 @@ func (t *Tailscale) Logout(ctx context.Context) error {
 		t.authURL = ""
 		t.authMu.Unlock()
 	}()
+	// Retire before logout (FlClash order): even if the
+	// backend dies mid-logout, the saved key cannot pull
+	// the device straight back in on next start.
+	t.retireAuthKey("logout")
 	if err := t.ensureStarted(ctx); err != nil {
 		return err
 	}
@@ -1278,6 +1584,36 @@ func (t *Tailscale) Ping(ctx context.Context, ip string) (*TailscalePingResult, 
 	}, nil
 }
 
+// ExitEvidence is the raw, side-effect-free read the exit
+// selector driver flips on: the backend is Running, the
+// control-plane poll is really established, peers synced,
+// and the current exit peer is online. Anything less and
+// internet traffic must stay on proxy routing. It reads
+// lc.Status directly — never the stale-digest cache — so
+// an empty frame cannot keep the exit selected.
+func (t *Tailscale) ExitEvidence(ctx context.Context) bool {
+	if err := t.ensureStarted(ctx); err != nil {
+		return false
+	}
+	lc, err := t.server.LocalClient()
+	if err != nil {
+		return false
+	}
+	status, err := lc.Status(ctx)
+	if err != nil || status.BackendState != "Running" {
+		return false
+	}
+	if status.Self == nil || !status.Self.Online || len(status.Peer) == 0 {
+		return false
+	}
+	for _, peer := range status.Peer {
+		if peer != nil && peer.ExitNode && peer.Online {
+			return true
+		}
+	}
+	return false
+}
+
 func (t *Tailscale) ProxyInfo() C.ProxyInfo {
 	info := t.Base.ProxyInfo()
 	info.DialerProxy = t.option.DialerProxy
@@ -1289,8 +1625,24 @@ func (t *Tailscale) IsL3Protocol(metadata *C.Metadata) bool {
 }
 
 func (t *Tailscale) Close() error {
+	// Reuse refcount: a replaced wrapper closing must not
+	// kill the backend the new config is still using.
+	t.refsMu.Lock()
+	if t.closed {
+		t.refsMu.Unlock()
+		return nil
+	}
+	t.refs--
+	if t.refs > 0 {
+		t.refsMu.Unlock()
+		return nil
+	}
+	t.closed = true
+	t.refsMu.Unlock()
 	t.releaseStateDir()
-	t.cancel()
+	if t.cancel != nil {
+		t.cancel()
+	}
 	if t.unregisterDNSResolver != nil {
 		t.unregisterDNSResolver()
 	}

@@ -10,6 +10,7 @@ _TailscaleProps _$TailscalePropsFromJson(Map<String, dynamic> json) =>
     _TailscaleProps(
       enabled: json['enabled'] as bool? ?? false,
       authKey: json['authKey'] as String? ?? '',
+      authKeySavedAt: (json['authKeySavedAt'] as num?)?.toInt() ?? 0,
       hostname: json['hostname'] as String? ?? '',
       controlUrl: json['controlUrl'] as String? ?? '',
       acceptRoutes: json['acceptRoutes'] as bool? ?? false,
@@ -23,6 +24,7 @@ Map<String, dynamic> _$TailscalePropsToJson(_TailscaleProps instance) =>
     <String, dynamic>{
       'enabled': instance.enabled,
       'authKey': instance.authKey,
+      'authKeySavedAt': instance.authKeySavedAt,
       'hostname': instance.hostname,
       'controlUrl': instance.controlUrl,
       'acceptRoutes': instance.acceptRoutes,

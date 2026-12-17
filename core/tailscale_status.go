@@ -4,10 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"strings"
+	"sync"
 	"time"
 
+	"github.com/metacubex/mihomo/adapter"
 	"github.com/metacubex/mihomo/adapter/outbound"
+	"github.com/metacubex/mihomo/adapter/outboundgroup"
 	C "github.com/metacubex/mihomo/constant"
+	"github.com/metacubex/mihomo/log"
 	"github.com/metacubex/mihomo/tunnel"
 )
 
@@ -47,7 +51,22 @@ type tailscaleStatusPayload struct {
 	AuthKeyPresent  bool                   `json:"auth-key-present"`
 	FrontProxy      string                 `json:"front-proxy,omitempty"`
 	Health          []string               `json:"health,omitempty"`
-	Error           string                 `json:"error,omitempty"`
+	// SelfOnline always serializes: false is the signal that
+	// Running is only a cached netmap, not a connection.
+	SelfOnline bool `json:"self-online"`
+	// AuthKeyRetired: saved key is spent and withheld.
+	AuthKeyRetired bool `json:"auth-key-retired"`
+	// PeersStale: peer list is the last real digest.
+	PeersStale bool `json:"peers-stale"`
+	// ExitCarrying: the hidden exit selector currently
+	// points at the tailscale outbound itself, so MATCH
+	// traffic really rides the exit node. This — not the
+	// saved setting — is what "exit active" may claim.
+	ExitCarrying      bool   `json:"exit-carrying"`
+	LastDialFailClass string `json:"last-dial-fail-class,omitempty"`
+	LastDialFailErr   string `json:"last-dial-fail-error,omitempty"`
+	LastDialFailAt    string `json:"last-dial-fail-at,omitempty"`
+	Error             string `json:"error,omitempty"`
 }
 
 func encodeTailscalePayload(payload any) string {
@@ -59,21 +78,27 @@ func encodeTailscalePayload(payload any) string {
 // shape mapping; the handler only adds present/error framing.
 func tailscalePayloadFromStatus(status *outbound.TailscaleStatus) tailscaleStatusPayload {
 	payload := tailscaleStatusPayload{
-		Present:         true,
-		State:           status.State,
-		Account:         status.Account,
-		SelfName:        status.SelfName,
-		SelfDNSName:     status.SelfDNSName,
-		SelfIPs:         status.SelfIPs,
-		MagicDNSSuffix:  status.MagicDNSSuffix,
-		ExitNodes:       status.ExitNodes,
-		CurrentExitNode: status.CurrentExitNode,
-		RxBytes:         status.RxBytes,
-		TxBytes:         status.TxBytes,
-		AuthURL:         status.AuthURL,
-		AuthKeyPresent:  status.AuthKeyPresent,
-		FrontProxy:      status.FrontProxy,
-		Health:          status.Health,
+		Present:           true,
+		State:             status.State,
+		Account:           status.Account,
+		SelfName:          status.SelfName,
+		SelfDNSName:       status.SelfDNSName,
+		SelfIPs:           status.SelfIPs,
+		MagicDNSSuffix:    status.MagicDNSSuffix,
+		ExitNodes:         status.ExitNodes,
+		CurrentExitNode:   status.CurrentExitNode,
+		RxBytes:           status.RxBytes,
+		TxBytes:           status.TxBytes,
+		AuthURL:           status.AuthURL,
+		AuthKeyPresent:    status.AuthKeyPresent,
+		FrontProxy:        status.FrontProxy,
+		Health:            status.Health,
+		SelfOnline:        status.SelfOnline,
+		AuthKeyRetired:    status.AuthKeyRetired,
+		PeersStale:        status.PeersStale,
+		LastDialFailClass: status.LastDialFailClass,
+		LastDialFailErr:   status.LastDialFailErr,
+		LastDialFailAt:    status.LastDialFailAt,
 	}
 	for _, peer := range status.Peers {
 		payload.Peers = append(payload.Peers, tailscalePeerPayload{
@@ -107,6 +132,7 @@ func tailscalePayloadFromStatus(status *outbound.TailscaleStatus) tailscaleStatu
 // 25 seconds, then the answer is a plain timeout the UI can
 // show, never a hang. The payload carries no credentials.
 func handleGetTailscaleStatus() string {
+	ensureTailscaleExitDriver()
 	ts := findTailscaleOutbound()
 	if ts == nil {
 		return encodeTailscalePayload(tailscaleStatusPayload{Present: false})
@@ -125,7 +151,9 @@ func handleGetTailscaleStatus() string {
 		}
 		return encodeTailscalePayload(tailscaleStatusPayload{Present: true, State: "Error", Error: err.Error()})
 	}
-	return encodeTailscalePayload(tailscalePayloadFromStatus(status))
+	payload := tailscalePayloadFromStatus(status)
+	payload.ExitCarrying = tailscaleExitCarrying()
+	return encodeTailscalePayload(payload)
 }
 
 // handleLogoutTailscale signs this device out of the tailnet.
@@ -233,4 +261,99 @@ func findTailscaleOutbound() *outbound.Tailscale {
 
 func tailscaleOutboundPresent() bool {
 	return findTailscaleOutbound() != nil
+}
+
+// --- exit selector driver ---
+//
+// The hidden exit group is a plain selector; this driver is
+// its only writer. Every tick it reads raw backend evidence
+// (Running + self-online + peers synced + exit peer online)
+// and points the selector at the tailscale outbound while
+// that holds, at the profile MATCH target otherwise. This
+// replaces the old fallback health probe, which picked the
+// proxy while logged out and never flipped back after a
+// real login (2026-12-17). State evidence cannot strand
+// traffic on the wrong side: login, logout, peer loss and
+// exit-peer-offline all show up in the same read.
+
+var tailscaleExitDriverOnce sync.Once
+
+func ensureTailscaleExitDriver() {
+	tailscaleExitDriverOnce.Do(func() {
+		go func() {
+			ticker := time.NewTicker(2 * time.Second)
+			defer ticker.Stop()
+			for range ticker.C {
+				driveTailscaleExitSelector()
+			}
+		}()
+	})
+}
+
+// tailscaleExitGroup finds the hidden exit selector: a
+// hidden select group whose members include the tailscale
+// outbound. Returns the selector, the outbound name and
+// the fallback (proxy-side) member name.
+func tailscaleExitGroup() (*outboundgroup.Selector, string, string) {
+	ts := findTailscaleOutbound()
+	if ts == nil {
+		return nil, "", ""
+	}
+	for _, proxy := range tunnel.Proxies() {
+		adapterProxy, ok := proxy.(*adapter.Proxy)
+		if !ok {
+			continue
+		}
+		selector, ok := adapterProxy.ProxyAdapter.(*outboundgroup.Selector)
+		if !ok || !selector.Hidden() {
+			continue
+		}
+		members := selector.Proxies()
+		if len(members) != 2 {
+			continue
+		}
+		names := []string{members[0].Name(), members[1].Name()}
+		if names[0] == ts.Name() {
+			return selector, ts.Name(), names[1]
+		}
+		if names[1] == ts.Name() {
+			return selector, ts.Name(), names[0]
+		}
+	}
+	return nil, "", ""
+}
+
+func tailscaleExitCarrying() bool {
+	selector, outboundName, _ := tailscaleExitGroup()
+	return selector != nil && selector.Now() == outboundName
+}
+
+func driveTailscaleExitSelector() {
+	selector, outboundName, fallbackName := tailscaleExitGroup()
+	if selector == nil {
+		return
+	}
+	ts := findTailscaleOutbound()
+	if ts == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	evidence := ts.ExitEvidence(ctx)
+	cancel()
+	want := fallbackName
+	if evidence {
+		want = outboundName
+	}
+	if selector.Now() == want {
+		return
+	}
+	if err := selector.Set(want); err != nil {
+		log.Warnln("[Tailscale] exit selector flip failed: %v", err)
+		return
+	}
+	if evidence {
+		log.Infoln("[Tailscale] exit evidence holds; MATCH traffic now rides the exit node")
+	} else {
+		log.Infoln("[Tailscale] exit evidence gone; MATCH traffic back on proxy routing")
+	}
 }

@@ -321,6 +321,8 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m127(front) => "Tailscale's own connection currently goes via: ${front}";
 
+  static String m128(detail) => "Last connection attempt failed: ${detail}";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "about": MessageLookupByLibrary.simpleMessage("About"),
@@ -4086,6 +4088,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleLoginKeyHint": MessageLookupByLibrary.simpleMessage("A saved Auth Key is being used to sign in. If this stays on Needs Login, the key may be expired or revoked — sign in with the browser, or paste a new key."),
     "tailscaleLoginLinkNotReady": MessageLookupByLibrary.simpleMessage("No login link yet. Tap Log In first, wait for the link, then copy it."),
     "tailscaleLoginLinkReady": MessageLookupByLibrary.simpleMessage("Login link ready — copy it or tap Log In to open it."),
+    "tailscaleControlOfflineHint": MessageLookupByLibrary.simpleMessage("The control plane has not been reached yet, so this device is not really connected and the exit node is not in effect. Internet traffic keeps using proxy routing meanwhile. If this does not clear, sign in again."),
+    "tailscaleRelogin": MessageLookupByLibrary.simpleMessage("Sign In Again"),
+    "tailscaleReloginConfirm": MessageLookupByLibrary.simpleMessage("This signs this device out and starts a fresh browser sign-in. Use it when the saved sign-in no longer works (for example a revoked key)."),
+    "tailscaleHealthWarning": MessageLookupByLibrary.simpleMessage("Health warning"),
+    "tailscaleAuthKeyRetired": MessageLookupByLibrary.simpleMessage("The saved Auth Key is retired (spent after sign-in, failure, or logout) and will not be sent again. Sign in with the browser, or save a key again to use one."),
+    "tailscaleLastDialFailure": m128,
     "tailscaleLoginFrontPath": m127,
     "tailscaleLoginLinkExpiredHint": MessageLookupByLibrary.simpleMessage("If the link has expired, tap Get a new link to fetch another one."),
     "tailscaleIdleHint": MessageLookupByLibrary.simpleMessage("Tailscale is on but the proxy is not running yet. Start the proxy and this page will connect."),

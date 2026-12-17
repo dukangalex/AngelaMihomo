@@ -16604,6 +16604,16 @@ class AppLocalizations {
   }
 
   /// `A saved Auth Key is being used to sign in. If this stays on Needs Login, the key may be expired or revoked — sign in with the browser, or paste a new key.`
+  /// `The saved Auth Key is retired (spent after sign-in, failure, or logout) and will not be sent again. Sign in with the browser, or save a key again to use one.`
+  String get tailscaleAuthKeyRetired {
+    return Intl.message(
+      'The saved Auth Key is retired (spent after sign-in, failure, or logout) and will not be sent again. Sign in with the browser, or save a key again to use one.',
+      name: 'tailscaleAuthKeyRetired',
+      desc: '',
+      args: [],
+    );
+  }
+
   String get tailscaleLoginKeyHint {
     return Intl.message(
       'A saved Auth Key is being used to sign in. If this stays on Needs Login, the key may be expired or revoked — sign in with the browser, or paste a new key.',
@@ -16630,6 +16640,56 @@ class AppLocalizations {
       name: 'tailscaleLoginLinkReady',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `The control plane has not been reached yet, so this device is not really connected and the exit node is not in effect. Internet traffic keeps using proxy routing meanwhile. If this does not clear, sign in again.`
+  String get tailscaleControlOfflineHint {
+    return Intl.message(
+      'The control plane has not been reached yet, so this device is not really connected and the exit node is not in effect. Internet traffic keeps using proxy routing meanwhile. If this does not clear, sign in again.',
+      name: 'tailscaleControlOfflineHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sign In Again`
+  String get tailscaleRelogin {
+    return Intl.message(
+      'Sign In Again',
+      name: 'tailscaleRelogin',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This signs this device out and starts a fresh browser sign-in. Use it when the saved sign-in no longer works (for example a revoked key).`
+  String get tailscaleReloginConfirm {
+    return Intl.message(
+      'This signs this device out and starts a fresh browser sign-in. Use it when the saved sign-in no longer works (for example a revoked key).',
+      name: 'tailscaleReloginConfirm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Health warning`
+  String get tailscaleHealthWarning {
+    return Intl.message(
+      'Health warning',
+      name: 'tailscaleHealthWarning',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Last connection attempt failed: {detail}`
+  String tailscaleLastDialFailure(Object detail) {
+    return Intl.message(
+      'Last connection attempt failed: $detail',
+      name: 'tailscaleLastDialFailure',
+      desc: '',
+      args: [detail],
     );
   }
 

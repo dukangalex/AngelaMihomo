@@ -32,6 +32,7 @@ func TestMapTailscaleStatus(t *testing.T) {
 			MagicDNSSuffix: "example.ts.net",
 		},
 		Self: &ipnstate.PeerStatus{
+			Online:   true,
 			HostName: "phone",
 			DNSName:  "phone.example.ts.net.",
 			UserID:   42,
@@ -73,6 +74,9 @@ func TestMapTailscaleStatus(t *testing.T) {
 
 	if out.State != "Running" || out.Account != "user@example.com" {
 		t.Errorf("state/account = %q/%q", out.State, out.Account)
+	}
+	if !out.SelfOnline {
+		t.Error("self-online must map from Self.Online")
 	}
 	if out.SelfName != "phone" || out.SelfDNSName != "phone.example.ts.net" {
 		t.Errorf("self = %q/%q", out.SelfName, out.SelfDNSName)
@@ -254,6 +258,16 @@ func TestMapTailscaleStatusSparse(t *testing.T) {
 	}
 	if len(out.Peers) != 0 || out.RxBytes != 0 || out.TxBytes != 0 {
 		t.Errorf("sparse peers/totals = %v %d/%d", out.Peers, out.RxBytes, out.TxBytes)
+	}
+
+	// Fake-connected shape: Running on a cached netmap with
+	// Self offline and no peers must stay visibly offline.
+	out = mapTailscaleStatus(&ipnstate.Status{
+		BackendState: "Running",
+		Self:         &ipnstate.PeerStatus{HostName: "phone", Online: false},
+	})
+	if out.SelfOnline || len(out.Peers) != 0 {
+		t.Errorf("cached-netmap Running must map self-online=false, peers=0: %+v", out)
 	}
 
 	out = mapTailscaleStatus(&ipnstate.Status{BackendState: "NoState"})

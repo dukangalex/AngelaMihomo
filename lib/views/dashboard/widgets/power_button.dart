@@ -35,15 +35,17 @@ abstract final class FourColorCrossMark {
 }
 
 /// Paints the four-colour cross mark filling [size]
-/// (a square) as four full quadrant sectors of one
-/// circle (user ruling 2026-12-17, from the group
-/// avatar: the four colours fill the whole disc,
-/// split by a black cross, no inset round base and
-/// no white gap). [colors] are the four sector
-/// colours clockwise from the top-left; [lifts]
-/// (0..1 each) nudge a sector diagonally outward —
-/// the starting state's sequential hop, clipped to
-/// the disc so the rim never breaks.
+/// (a square) in the group-avatar form (user ruling
+/// 2026-12-17, two-image comparison: the sector disc
+/// was "不一样"): four rounded quadrant blocks, each
+/// rounded on its own corners, separated by a thick
+/// black cross with a white interval between block
+/// and cross, on a white rounded-square backing —
+/// the mark as the avatar shows it, not sectors of a
+/// circle. [colors] are the four block colours
+/// clockwise from the top-left; [lifts] (0..1 each)
+/// nudge a block diagonally outward — the starting
+/// state's sequential hop, clipped to the backing.
 class FourColorCrossPainter extends CustomPainter {
   final List<Color> colors;
   final List<double> lifts;
@@ -54,38 +56,46 @@ class FourColorCrossPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final s = size.shortestSide;
     final origin = Offset((size.width - s) / 2, (size.height - s) / 2);
-    final center = origin + Offset(s / 2, s / 2);
-    final radius = s / 2;
-    final rect = Rect.fromCircle(center: center, radius: radius);
-    // Sector start angles (radians, 0 = east, clockwise):
-    // top-left, top-right, bottom-right, bottom-left.
-    const starts = [math.pi, -math.pi / 2, 0.0, math.pi / 2];
-    const dirs = [Offset(-1, -1), Offset(1, -1), Offset(1, 1), Offset(-1, 1)];
+    final bounds = Rect.fromLTWH(origin.dx, origin.dy, s, s);
+    final backing = RRect.fromRectAndRadius(bounds, Radius.circular(s * 0.18));
     canvas.save();
-    canvas.clipPath(Path()..addOval(rect));
-    // Black underlay: the cross separator and any
-    // hairline a lifted sector leaves behind.
-    canvas.drawCircle(center, radius, Paint()..color = FourColorCrossMark.cross);
-    for (var i = 0; i < 4; i++) {
-      final lift = lifts[i].clamp(0.0, 1.0);
-      final shift = dirs[i] * (s * 0.022 * lift);
-      final path = Path()
-        ..moveTo(center.dx + shift.dx, center.dy + shift.dy)
-        ..arcTo(rect.shift(shift), starts[i], math.pi / 2, false)
-        ..close();
-      canvas.drawPath(path, Paint()..color = colors[i]);
-    }
-    // Black cross over the sector seams, full diameter.
-    final bar = s * 0.055;
+    canvas.clipRRect(backing);
+    // White backing: the interval around the blocks.
+    canvas.drawRRect(backing, Paint()..color = FourColorCrossMark.gap);
+    // Thick black cross, full width/height.
+    final bar = s * 0.085;
     final crossPaint = Paint()..color = FourColorCrossMark.cross;
     canvas.drawRect(
-      Rect.fromLTWH(center.dx - bar / 2, origin.dy, bar, s),
+      Rect.fromLTWH(origin.dx + (s - bar) / 2, origin.dy, bar, s),
       crossPaint,
     );
     canvas.drawRect(
-      Rect.fromLTWH(origin.dx, center.dy - bar / 2, s, bar),
+      Rect.fromLTWH(origin.dx, origin.dy + (s - bar) / 2, s, bar),
       crossPaint,
     );
+    // Four rounded blocks. Each quadrant leaves a white
+    // interval beside the cross and a hairline at the
+    // outer edge so its own rounded corners read.
+    final white = s * 0.038;
+    final edge = s * 0.012;
+    final block = (s - bar) / 2 - white - edge;
+    final radius = Radius.circular(s * 0.055);
+    const dirs = [Offset(-1, -1), Offset(1, -1), Offset(1, 1), Offset(-1, 1)];
+    for (var i = 0; i < 4; i++) {
+      final lift = lifts[i].clamp(0.0, 1.0);
+      final shift = dirs[i] * (s * 0.018 * lift);
+      final left = dirs[i].dx < 0
+          ? origin.dx + edge
+          : origin.dx + s - edge - block;
+      final top = dirs[i].dy < 0
+          ? origin.dy + edge
+          : origin.dy + s - edge - block;
+      final rect = Rect.fromLTWH(left + shift.dx, top + shift.dy, block, block);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(rect, radius),
+        Paint()..color = colors[i],
+      );
+    }
     canvas.restore();
   }
 
@@ -272,8 +282,8 @@ class _PowerButtonWellState extends State<PowerButtonWell>
                   widget.diameter *
                   0.07;
         final (colors, lifts) = _markFace(reduced ? 0 : _loop.value, reduced);
-        // Full-quadrant disc (2026-12-17): the mark
-        // IS the button face, edge to edge.
+        // Group-avatar form (2026-12-17): four rounded
+        // blocks + thick black cross, edge to edge.
         final markSize = widget.diameter;
         return Transform.translate(
           offset: Offset(shakeX, 0),
@@ -287,7 +297,7 @@ class _PowerButtonWellState extends State<PowerButtonWell>
             // insetting it.
             foregroundDecoration: failed
                 ? BoxDecoration(
-                    shape: BoxShape.circle,
+                    borderRadius: BorderRadius.circular(widget.diameter * 0.18),
                     border: Border.all(
                       color: const Color(0xFFE5484D),
                       width: widget.diameter * 0.022,
@@ -295,7 +305,7 @@ class _PowerButtonWellState extends State<PowerButtonWell>
                   )
                 : null,
             decoration: BoxDecoration(
-              shape: BoxShape.circle,
+              borderRadius: BorderRadius.circular(widget.diameter * 0.18),
               boxShadow: [
                 if (glowAlpha > 0)
                   // The halo stays at the key's own rim:

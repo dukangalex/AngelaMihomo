@@ -24,6 +24,7 @@ type TailscaleOption struct {
 	AcceptRoutes           *bool  `proxy:"accept-routes,omitempty"`
 	ExitNode               string `proxy:"exit-node,omitempty"`
 	ExitNodeAllowLANAccess *bool  `proxy:"exit-node-allow-lan-access,omitempty"`
+	AuthKeySavedAt         int64  `proxy:"auth-key-saved-at,omitempty"`
 }
 
 func NewTailscale(option TailscaleOption) (*Tailscale, error) {
@@ -51,21 +52,27 @@ type TailscalePeer struct {
 // TailscaleStatus mirrors the full build's status surface so
 // callers compile unchanged in lite builds.
 type TailscaleStatus struct {
-	State           string
-	Account         string
-	SelfName        string
-	SelfDNSName     string
-	SelfIPs         []string
-	MagicDNSSuffix  string
-	ExitNodes       []string
-	CurrentExitNode string
-	Peers           []TailscalePeer
-	RxBytes         int64
-	TxBytes         int64
-	AuthURL         string
-	AuthKeyPresent  bool
-	FrontProxy      string
-	Health          []string
+	State             string
+	Account           string
+	SelfName          string
+	SelfDNSName       string
+	SelfIPs           []string
+	MagicDNSSuffix    string
+	ExitNodes         []string
+	CurrentExitNode   string
+	Peers             []TailscalePeer
+	RxBytes           int64
+	TxBytes           int64
+	AuthURL           string
+	AuthKeyPresent    bool
+	FrontProxy        string
+	Health            []string
+	SelfOnline        bool
+	LastDialFailClass string
+	LastDialFailErr   string
+	LastDialFailAt    string
+	AuthKeyRetired    bool
+	PeersStale        bool
 }
 
 // TailscalePingResult mirrors the full build's ping surface.
@@ -81,6 +88,8 @@ type TailscalePingResult struct {
 func (t *Tailscale) Status(ctx context.Context) (*TailscaleStatus, error) {
 	return nil, fmt.Errorf("tailscale support is disabled in this build")
 }
+
+func (t *Tailscale) ExitEvidence(ctx context.Context) bool { return false }
 
 func (t *Tailscale) Logout(ctx context.Context) error {
 	return fmt.Errorf("tailscale support is disabled in this build")

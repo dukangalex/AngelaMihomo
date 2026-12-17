@@ -12,16 +12,20 @@ import (
 // and counters serialize even when false/0.
 func TestTailscaleStatusPayloadShape(t *testing.T) {
 	payload := tailscalePayloadFromStatus(&outbound.TailscaleStatus{
-		State:           "Running",
-		Account:         "user@example.com",
-		SelfName:        "phone",
-		SelfDNSName:     "phone.example.ts.net",
-		SelfIPs:         []string{"100.64.0.1"},
-		MagicDNSSuffix:  "example.ts.net",
-		ExitNodes:       []string{"vps.example.ts.net"},
-		CurrentExitNode: "vps.example.ts.net",
-		RxBytes:         1300,
-		TxBytes:         2400,
+		State:             "Running",
+		Account:           "user@example.com",
+		SelfName:          "phone",
+		SelfDNSName:       "phone.example.ts.net",
+		SelfIPs:           []string{"100.64.0.1"},
+		MagicDNSSuffix:    "example.ts.net",
+		ExitNodes:         []string{"vps.example.ts.net"},
+		CurrentExitNode:   "vps.example.ts.net",
+		RxBytes:           1300,
+		TxBytes:           2400,
+		SelfOnline:        false,
+		LastDialFailClass: "control",
+		LastDialFailErr:   "timeout",
+		LastDialFailAt:    "2026-12-17T13:38:00Z",
 		Peers: []outbound.TailscalePeer{{
 			ID:            "node-laptop",
 			Name:          "laptop",
@@ -39,15 +43,19 @@ func TestTailscaleStatusPayloadShape(t *testing.T) {
 		t.Fatal(err)
 	}
 	for key, want := range map[string]any{
-		"present":           true,
-		"state":             "Running",
-		"account":           "user@example.com",
-		"self-name":         "phone",
-		"self-dns-name":     "phone.example.ts.net",
-		"magic-dns-suffix":  "example.ts.net",
-		"current-exit-node": "vps.example.ts.net",
-		"rx-bytes":          float64(1300),
-		"tx-bytes":          float64(2400),
+		"present":              true,
+		"state":                "Running",
+		"account":              "user@example.com",
+		"self-name":            "phone",
+		"self-dns-name":        "phone.example.ts.net",
+		"magic-dns-suffix":     "example.ts.net",
+		"current-exit-node":    "vps.example.ts.net",
+		"rx-bytes":             float64(1300),
+		"tx-bytes":             float64(2400),
+		"self-online":          false,
+		"last-dial-fail-class": "control",
+		"last-dial-fail-error": "timeout",
+		"last-dial-fail-at":    "2026-12-17T13:38:00Z",
 	} {
 		if got[key] != want {
 			t.Errorf("payload[%q] = %v, want %v", key, got[key], want)

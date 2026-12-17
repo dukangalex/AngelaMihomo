@@ -367,7 +367,7 @@ void main() {
           '856.20 GB',
           '1024.00 GB',
           '2027-06-30',
-          '连接状态',
+          '已连接',
           '00:59:47',
           '系统代理',
           '今日流量',
@@ -413,14 +413,16 @@ void main() {
         }
 
         if (tier.kind == HomeLayoutKind.wide) {
-          // Subscription first, status beside it,
-          // tiles under, theme band last — the 7:5
-          // grid's reading order in geometry.
+          // Start card first (2026-12-17), subscription
+          // beside it, six cards under, theme last.
+          // No status/duration labels.
+          expect(find.text('连接状态'), findsNothing);
+          expect(find.text('连接时长'), findsNothing);
           final sub = tester.getTopLeft(find.text('Example Network'));
-          final status = tester.getTopLeft(find.text('连接状态'));
+          final status = tester.getTopLeft(find.text('已连接'));
           final tiles = tester.getTopLeft(find.text('今日流量'));
           final theme = tester.getTopLeft(find.text('射手座').first);
-          expect(sub.dx, lessThan(status.dx));
+          expect(status.dx, lessThan(sub.dx));
           expect(tiles.dy, greaterThan(sub.dy));
           expect(theme.dy, greaterThan(tiles.dy));
           // Reference hierarchy: remaining is the hero

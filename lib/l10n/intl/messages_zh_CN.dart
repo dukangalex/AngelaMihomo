@@ -297,6 +297,8 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m127(front) => "Tailscale 自身连接当前经：${front}";
 
+  static String m128(detail) => "最近一次连接尝试失败：${detail}";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "about": MessageLookupByLibrary.simpleMessage("关于"),
@@ -3184,6 +3186,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleLoginKeyHint": MessageLookupByLibrary.simpleMessage("已保存 Auth Key，正在用它登录。若长时间停在需要登录，密钥可能已过期或被撤销——请用浏览器登录，或换一个新密钥。"),
     "tailscaleLoginLinkNotReady": MessageLookupByLibrary.simpleMessage("还没拿到登录链接。先点「登录」等链接出来，再复制。"),
     "tailscaleLoginLinkReady": MessageLookupByLibrary.simpleMessage("登录链接已就绪——可复制，或点「登录」直接打开。"),
+    "tailscaleControlOfflineHint": MessageLookupByLibrary.simpleMessage("还没连上 Tailscale 控制面，本机其实未真正连接，出口也未生效；上网流量先经代理回落。若长时间不恢复，请重新登录。"),
+    "tailscaleRelogin": MessageLookupByLibrary.simpleMessage("重新登录"),
+    "tailscaleReloginConfirm": MessageLookupByLibrary.simpleMessage("将退出当前登录并重新走浏览器登录。保存的登录已失效（例如密钥被撤销）时用它。"),
+    "tailscaleHealthWarning": MessageLookupByLibrary.simpleMessage("健康警告"),
+    "tailscaleAuthKeyRetired": MessageLookupByLibrary.simpleMessage("保存的 Auth Key 已退役（已登录、已失效或已退出后自动停用），不会再被发送。用浏览器登录即可；要再用密钥，重新保存一次。"),
+    "tailscaleLastDialFailure": m128,
     "tailscaleLoginFrontPath": m127,
     "tailscaleLoginLinkExpiredHint": MessageLookupByLibrary.simpleMessage("链接失效时点「获取新链接」重新获取。"),
     "tailscaleIdleHint": MessageLookupByLibrary.simpleMessage("已启用，但代理尚未启动；启动代理后本页会自动连接。"),

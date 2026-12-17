@@ -850,6 +850,7 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, appli
 		// Evidence line for the entry (never the auth key): the
 		// outbound is lazy, so without this a healthy apply and
 		// a silently dropped entry look identical in the log.
+		ensureTailscaleExitDriver()
 		log.Infoln("[APP] tailscale entry applied (outbound present: %t)", tailscaleOutboundPresent())
 	}
 	log.Infoln(

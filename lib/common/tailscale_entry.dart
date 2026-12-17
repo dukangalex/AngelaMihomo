@@ -130,6 +130,8 @@ Map<String, dynamic>? tailscalePatchParams(
     'name': tailscaleProxyName,
     // Browser login is primary; key only when pasted.
     if (props.authKey.trim().isNotEmpty) 'auth-key': props.authKey.trim(),
+    if (props.authKey.trim().isNotEmpty && props.authKeySavedAt > 0)
+      'auth-key-saved-at': props.authKeySavedAt,
     'hostname': tailscaleEffectiveHostname(props),
     if (props.controlUrl.trim().isNotEmpty)
       'control-url': props.controlUrl.trim(),
@@ -309,6 +311,52 @@ class TailscaleStatus {
   /// All tailnet peers (online and offline), when connected.
   final List<TailscalePeer> peers;
 
+  /// Backend state verbatim ('Running', 'NeedsLogin', ...).
+  final String state;
+
+  /// The control-plane netmap poll is really established
+  /// (core Self.Online). Running without this is only a
+  /// cached netmap: not connected, exit not carrying
+  /// traffic, peers unknown. Absent on old cores, where it
+  /// defaults true so their Running keeps its old meaning.
+  final bool selfOnline;
+
+  /// Last system-dial failure shape from the core
+  /// (class / error class / RFC3339 time), empty if none.
+  final String lastDialFailClass;
+  final String lastDialFailError;
+  final String lastDialFailAt;
+
+  /// A saved auth key exists but is spent (signed in,
+  /// failed, or logged out) and the core withholds it.
+  final bool authKeyRetired;
+
+  /// The peer list is the last real digest, kept through a
+  /// Running-with-zero-peers empty frame.
+  final bool peersStale;
+
+  /// The hidden exit selector currently points at the
+  /// tailscale outbound itself: MATCH traffic really rides
+  /// the exit node. The only basis for "exit active".
+  final bool exitCarrying;
+
+  /// Running without real connection evidence — cached
+  /// netmap (control plane not reached) or zero synced
+  /// peers. The fake-connected shape: show connection
+  /// abnormal and the sign-in-again entry, never connected.
+  bool get controlOffline =>
+      state == 'Running' && (!selfOnline || peers.isEmpty || peersStale);
+
+  /// An exit node is really carrying traffic: control plane
+  /// reached and the current exit peer is in the peer list.
+  /// Anything less must never be shown as "exit active"
+  /// (the core fallback group is carrying traffic through
+  /// the proxy meanwhile).
+  bool get exitEffective =>
+      selfOnline &&
+      exitCarrying &&
+      peers.any((peer) => peer.exitNode && peer.online);
+
   const TailscaleStatus({
     required this.kind,
     this.selfIps = const [],
@@ -325,6 +373,14 @@ class TailscaleStatus {
     this.frontProxy = '',
     this.health = const [],
     this.peers = const [],
+    this.state = '',
+    this.selfOnline = true,
+    this.lastDialFailClass = '',
+    this.lastDialFailError = '',
+    this.lastDialFailAt = '',
+    this.authKeyRetired = false,
+    this.peersStale = false,
+    this.exitCarrying = false,
   });
 
   /// Parse the core bridge payload (core/tailscale_status.go).
@@ -342,15 +398,30 @@ class TailscaleStatus {
     if (json['present'] != true) {
       return const TailscaleStatus(kind: TailscaleStatusKind.notRunning);
     }
+    // Running alone is not connected: a cached netmap
+    // reports Running + a self IP while the control plane
+    // was never reached (device offline in the admin
+    // console, zero peers). Only self-online counts.
+    final selfOnline = json['self-online'] != false;
+    final rawPeers = json['peers'];
+    final peerCount = json['peers-stale'] == true
+        ? 0
+        : (rawPeers is List ? rawPeers.length : 0);
+    // Connected is an evidence claim: Running + control
+    // plane really reached + peers actually synced.
+    // Running with zero peers is the fake-connected shape
+    // and reads as connecting/abnormal, with re-login.
     final kind = switch (json['state']) {
-      'Running' => TailscaleStatusKind.connected,
+      'Running' =>
+        selfOnline && peerCount > 0
+            ? TailscaleStatusKind.connected
+            : TailscaleStatusKind.connecting,
       'Starting' || 'NoState' => TailscaleStatusKind.connecting,
       'NeedsLogin' => TailscaleStatusKind.needsLogin,
       'NeedsMachineAuth' => TailscaleStatusKind.needsApproval,
       'Stopped' => TailscaleStatusKind.notRunning,
       _ => TailscaleStatusKind.unreachable,
     };
-    final rawPeers = json['peers'];
     return TailscaleStatus(
       kind: kind,
       selfIps: strings(json['self-ips']),
@@ -366,6 +437,14 @@ class TailscaleStatus {
       authKeyPresent: json['auth-key-present'] == true,
       frontProxy: text(json['front-proxy']),
       health: strings(json['health']),
+      state: text(json['state']),
+      selfOnline: selfOnline,
+      lastDialFailClass: text(json['last-dial-fail-class']),
+      lastDialFailError: text(json['last-dial-fail-error']),
+      lastDialFailAt: text(json['last-dial-fail-at']),
+      authKeyRetired: json['auth-key-retired'] == true,
+      peersStale: json['peers-stale'] == true,
+      exitCarrying: json['exit-carrying'] == true,
       peers: rawPeers is List
           ? [
               for (final item in rawPeers)

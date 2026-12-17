@@ -305,29 +305,37 @@ rules:
 	if _, err := applyPatch(raw, patchParams(t, tailscalePatchParamsJSON)); err != nil {
 		t.Fatal(err)
 	}
-	// MATCH lands on the hidden fallback group (tailscale first,
-	// the profile's own MATCH target second) so a not-logged-in
-	// backend falls back to proxy routing instead of black-holing
-	// all internet traffic.
+	// MATCH lands on the hidden selector group (profile MATCH
+	// target first and default-selected, tailscale second): the
+	// bridge driver flips it to the outbound only on backend
+	// evidence, so a not-logged-in backend stays on proxy
+	// routing and a real login really carries traffic. The old
+	// fallback health probe never flipped back after login.
 	match := ruleIndex(raw.Rule, "MATCH,Tailscale 出口")
 	if match == -1 {
-		t.Fatalf("no MATCH to tailscale exit fallback group: %v", raw.Rule)
+		t.Fatalf("no MATCH to tailscale exit selector group: %v", raw.Rule)
 	}
 	foundFallback := false
 	for _, group := range raw.ProxyGroup {
 		if name, _ := group["name"].(string); name == "Tailscale 出口" {
 			foundFallback = true
-			if group["type"] != "fallback" || group["hidden"] != true {
-				t.Errorf("exit group must be a hidden fallback: %v", group)
+			if group["type"] != "select" || group["hidden"] != true {
+				t.Errorf("exit group must be a hidden selector: %v", group)
+			}
+			if _, probed := group["url"]; probed {
+				t.Errorf("exit selector must not health-probe: %v", group)
+			}
+			if group["default-selected"] != "MainSelect" {
+				t.Errorf("exit selector default = %v, want proxy side MainSelect", group["default-selected"])
 			}
 			members, _ := group["proxies"].([]any)
-			if len(members) != 2 || members[0] != "Tailscale" || members[1] != "MainSelect" {
-				t.Errorf("exit fallback members = %v, want [Tailscale MainSelect]", members)
+			if len(members) != 2 || members[0] != "MainSelect" || members[1] != "Tailscale" {
+				t.Errorf("exit selector members = %v, want [MainSelect Tailscale]", members)
 			}
 		}
 	}
 	if !foundFallback {
-		t.Errorf("exit fallback group not injected: %v", raw.ProxyGroup)
+		t.Errorf("exit selector group not injected: %v", raw.ProxyGroup)
 	}
 	if lan := ruleIndex(raw.Rule, "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"); lan == -1 || lan > match {
 		t.Errorf("LAN direct exception must precede exit MATCH: %v", raw.Rule)

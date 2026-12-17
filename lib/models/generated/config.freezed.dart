@@ -16,14 +16,19 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$TailscaleProps {
 
- bool get enabled; String get authKey;/// Empty = automatic device name (platform-derived).
+ bool get enabled; String get authKey;/// When the auth key was last saved (unix ms). The core
+/// retires a spent key by hash; a save newer than the
+/// retirement is the explicit act that un-retires it.
+ int get authKeySavedAt;/// Empty = automatic device name (platform-derived).
  String get hostname;/// Empty = Tailscale's own control plane. A custom URL is
 /// for self-hosted control servers (e.g. Headscale).
  String get controlUrl; bool get acceptRoutes;/// Empty = no exit node (tailnet access only). Otherwise a
 /// peer name or tailnet IP chosen from the live list, or
 /// typed manually in the advanced section.
  String get exitNode;/// Front proxy for Tailscale's own control/DERP connection
-/// (dialer-proxy). Empty or DIRECT = direct (default).
+/// (dialer-proxy). Empty = automatic (the profile's
+/// default proxy group, the default); DIRECT = explicit
+/// direct; anything else names a proxy or group.
  String get frontProxy; bool get ephemeral; bool get exitNodeAllowLan;
 /// Create a copy of TailscaleProps
 /// with the given fields replaced by the non-null parameter values.
@@ -38,20 +43,20 @@ $TailscalePropsCopyWith<TailscaleProps> get copyWith => _$TailscalePropsCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as TailscaleProps;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TailscaleProps&&(identical(other.enabled, _this.enabled) || other.enabled == _this.enabled)&&(identical(other.authKey, _this.authKey) || other.authKey == _this.authKey)&&(identical(other.hostname, _this.hostname) || other.hostname == _this.hostname)&&(identical(other.controlUrl, _this.controlUrl) || other.controlUrl == _this.controlUrl)&&(identical(other.acceptRoutes, _this.acceptRoutes) || other.acceptRoutes == _this.acceptRoutes)&&(identical(other.exitNode, _this.exitNode) || other.exitNode == _this.exitNode)&&(identical(other.frontProxy, _this.frontProxy) || other.frontProxy == _this.frontProxy)&&(identical(other.ephemeral, _this.ephemeral) || other.ephemeral == _this.ephemeral)&&(identical(other.exitNodeAllowLan, _this.exitNodeAllowLan) || other.exitNodeAllowLan == _this.exitNodeAllowLan));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TailscaleProps&&(identical(other.enabled, _this.enabled) || other.enabled == _this.enabled)&&(identical(other.authKey, _this.authKey) || other.authKey == _this.authKey)&&(identical(other.authKeySavedAt, _this.authKeySavedAt) || other.authKeySavedAt == _this.authKeySavedAt)&&(identical(other.hostname, _this.hostname) || other.hostname == _this.hostname)&&(identical(other.controlUrl, _this.controlUrl) || other.controlUrl == _this.controlUrl)&&(identical(other.acceptRoutes, _this.acceptRoutes) || other.acceptRoutes == _this.acceptRoutes)&&(identical(other.exitNode, _this.exitNode) || other.exitNode == _this.exitNode)&&(identical(other.frontProxy, _this.frontProxy) || other.frontProxy == _this.frontProxy)&&(identical(other.ephemeral, _this.ephemeral) || other.ephemeral == _this.ephemeral)&&(identical(other.exitNodeAllowLan, _this.exitNodeAllowLan) || other.exitNodeAllowLan == _this.exitNodeAllowLan));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as TailscaleProps;
-  return Object.hash(runtimeType,_this.enabled,_this.authKey,_this.hostname,_this.controlUrl,_this.acceptRoutes,_this.exitNode,_this.frontProxy,_this.ephemeral,_this.exitNodeAllowLan);
+  return Object.hash(runtimeType,_this.enabled,_this.authKey,_this.authKeySavedAt,_this.hostname,_this.controlUrl,_this.acceptRoutes,_this.exitNode,_this.frontProxy,_this.ephemeral,_this.exitNodeAllowLan);
 }
 
 @override
 String toString() {
   final _this = this as TailscaleProps;
-  return 'TailscaleProps(enabled: ${_this.enabled}, authKey: ${_this.authKey}, hostname: ${_this.hostname}, controlUrl: ${_this.controlUrl}, acceptRoutes: ${_this.acceptRoutes}, exitNode: ${_this.exitNode}, frontProxy: ${_this.frontProxy}, ephemeral: ${_this.ephemeral}, exitNodeAllowLan: ${_this.exitNodeAllowLan})';
+  return 'TailscaleProps(enabled: ${_this.enabled}, authKey: ${_this.authKey}, authKeySavedAt: ${_this.authKeySavedAt}, hostname: ${_this.hostname}, controlUrl: ${_this.controlUrl}, acceptRoutes: ${_this.acceptRoutes}, exitNode: ${_this.exitNode}, frontProxy: ${_this.frontProxy}, ephemeral: ${_this.ephemeral}, exitNodeAllowLan: ${_this.exitNodeAllowLan})';
 }
 
 
@@ -62,7 +67,7 @@ abstract mixin class $TailscalePropsCopyWith<$Res>  {
   factory $TailscalePropsCopyWith(TailscaleProps value, $Res Function(TailscaleProps) _then) = _$TailscalePropsCopyWithImpl;
 @useResult
 $Res call({
- bool enabled, String authKey, String hostname, String controlUrl, bool acceptRoutes, String exitNode, String frontProxy, bool ephemeral, bool exitNodeAllowLan
+ bool enabled, String authKey, int authKeySavedAt, String hostname, String controlUrl, bool acceptRoutes, String exitNode, String frontProxy, bool ephemeral, bool exitNodeAllowLan
 });
 
 
@@ -79,11 +84,12 @@ class _$TailscalePropsCopyWithImpl<$Res>
 
 /// Create a copy of TailscaleProps
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? enabled = null,Object? authKey = null,Object? hostname = null,Object? controlUrl = null,Object? acceptRoutes = null,Object? exitNode = null,Object? frontProxy = null,Object? ephemeral = null,Object? exitNodeAllowLan = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? enabled = null,Object? authKey = null,Object? authKeySavedAt = null,Object? hostname = null,Object? controlUrl = null,Object? acceptRoutes = null,Object? exitNode = null,Object? frontProxy = null,Object? ephemeral = null,Object? exitNodeAllowLan = null,}) {
   return _then(TailscaleProps(
 enabled: null == enabled ? _self.enabled : enabled // ignore: cast_nullable_to_non_nullable
 as bool,authKey: null == authKey ? _self.authKey : authKey // ignore: cast_nullable_to_non_nullable
-as String,hostname: null == hostname ? _self.hostname : hostname // ignore: cast_nullable_to_non_nullable
+as String,authKeySavedAt: null == authKeySavedAt ? _self.authKeySavedAt : authKeySavedAt // ignore: cast_nullable_to_non_nullable
+as int,hostname: null == hostname ? _self.hostname : hostname // ignore: cast_nullable_to_non_nullable
 as String,controlUrl: null == controlUrl ? _self.controlUrl : controlUrl // ignore: cast_nullable_to_non_nullable
 as String,acceptRoutes: null == acceptRoutes ? _self.acceptRoutes : acceptRoutes // ignore: cast_nullable_to_non_nullable
 as bool,exitNode: null == exitNode ? _self.exitNode : exitNode // ignore: cast_nullable_to_non_nullable
@@ -175,10 +181,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool enabled,  String authKey,  String hostname,  String controlUrl,  bool acceptRoutes,  String exitNode,  String frontProxy,  bool ephemeral,  bool exitNodeAllowLan)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool enabled,  String authKey,  int authKeySavedAt,  String hostname,  String controlUrl,  bool acceptRoutes,  String exitNode,  String frontProxy,  bool ephemeral,  bool exitNodeAllowLan)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TailscaleProps() when $default != null:
-return $default(_that.enabled,_that.authKey,_that.hostname,_that.controlUrl,_that.acceptRoutes,_that.exitNode,_that.frontProxy,_that.ephemeral,_that.exitNodeAllowLan);case _:
+return $default(_that.enabled,_that.authKey,_that.authKeySavedAt,_that.hostname,_that.controlUrl,_that.acceptRoutes,_that.exitNode,_that.frontProxy,_that.ephemeral,_that.exitNodeAllowLan);case _:
   return orElse();
 
 }
@@ -196,10 +202,10 @@ return $default(_that.enabled,_that.authKey,_that.hostname,_that.controlUrl,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool enabled,  String authKey,  String hostname,  String controlUrl,  bool acceptRoutes,  String exitNode,  String frontProxy,  bool ephemeral,  bool exitNodeAllowLan)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool enabled,  String authKey,  int authKeySavedAt,  String hostname,  String controlUrl,  bool acceptRoutes,  String exitNode,  String frontProxy,  bool ephemeral,  bool exitNodeAllowLan)  $default,) {final _that = this;
 switch (_that) {
 case _TailscaleProps():
-return $default(_that.enabled,_that.authKey,_that.hostname,_that.controlUrl,_that.acceptRoutes,_that.exitNode,_that.frontProxy,_that.ephemeral,_that.exitNodeAllowLan);case _:
+return $default(_that.enabled,_that.authKey,_that.authKeySavedAt,_that.hostname,_that.controlUrl,_that.acceptRoutes,_that.exitNode,_that.frontProxy,_that.ephemeral,_that.exitNodeAllowLan);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -216,10 +222,10 @@ return $default(_that.enabled,_that.authKey,_that.hostname,_that.controlUrl,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool enabled,  String authKey,  String hostname,  String controlUrl,  bool acceptRoutes,  String exitNode,  String frontProxy,  bool ephemeral,  bool exitNodeAllowLan)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool enabled,  String authKey,  int authKeySavedAt,  String hostname,  String controlUrl,  bool acceptRoutes,  String exitNode,  String frontProxy,  bool ephemeral,  bool exitNodeAllowLan)?  $default,) {final _that = this;
 switch (_that) {
 case _TailscaleProps() when $default != null:
-return $default(_that.enabled,_that.authKey,_that.hostname,_that.controlUrl,_that.acceptRoutes,_that.exitNode,_that.frontProxy,_that.ephemeral,_that.exitNodeAllowLan);case _:
+return $default(_that.enabled,_that.authKey,_that.authKeySavedAt,_that.hostname,_that.controlUrl,_that.acceptRoutes,_that.exitNode,_that.frontProxy,_that.ephemeral,_that.exitNodeAllowLan);case _:
   return null;
 
 }
@@ -231,11 +237,15 @@ return $default(_that.enabled,_that.authKey,_that.hostname,_that.controlUrl,_tha
 @JsonSerializable()
 
 class _TailscaleProps implements TailscaleProps {
-  const _TailscaleProps({this.enabled = false, this.authKey = '', this.hostname = '', this.controlUrl = '', this.acceptRoutes = false, this.exitNode = '', this.frontProxy = '', this.ephemeral = false, this.exitNodeAllowLan = true});
+  const _TailscaleProps({this.enabled = false, this.authKey = '', this.authKeySavedAt = 0, this.hostname = '', this.controlUrl = '', this.acceptRoutes = false, this.exitNode = '', this.frontProxy = '', this.ephemeral = false, this.exitNodeAllowLan = true});
   factory _TailscaleProps.fromJson(Map<String, dynamic> json) => _$TailscalePropsFromJson(json);
 
 @override@JsonKey() final  bool enabled;
 @override@JsonKey() final  String authKey;
+/// When the auth key was last saved (unix ms). The core
+/// retires a spent key by hash; a save newer than the
+/// retirement is the explicit act that un-retires it.
+@override@JsonKey() final  int authKeySavedAt;
 /// Empty = automatic device name (platform-derived).
 @override@JsonKey() final  String hostname;
 /// Empty = Tailscale's own control plane. A custom URL is
@@ -247,7 +257,9 @@ class _TailscaleProps implements TailscaleProps {
 /// typed manually in the advanced section.
 @override@JsonKey() final  String exitNode;
 /// Front proxy for Tailscale's own control/DERP connection
-/// (dialer-proxy). Empty or DIRECT = direct (default).
+/// (dialer-proxy). Empty = automatic (the profile's
+/// default proxy group, the default); DIRECT = explicit
+/// direct; anything else names a proxy or group.
 @override@JsonKey() final  String frontProxy;
 @override@JsonKey() final  bool ephemeral;
 @override@JsonKey() final  bool exitNodeAllowLan;
@@ -265,18 +277,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TailscaleProps&&(identical(other.enabled, enabled) || other.enabled == enabled)&&(identical(other.authKey, authKey) || other.authKey == authKey)&&(identical(other.hostname, hostname) || other.hostname == hostname)&&(identical(other.controlUrl, controlUrl) || other.controlUrl == controlUrl)&&(identical(other.acceptRoutes, acceptRoutes) || other.acceptRoutes == acceptRoutes)&&(identical(other.exitNode, exitNode) || other.exitNode == exitNode)&&(identical(other.frontProxy, frontProxy) || other.frontProxy == frontProxy)&&(identical(other.ephemeral, ephemeral) || other.ephemeral == ephemeral)&&(identical(other.exitNodeAllowLan, exitNodeAllowLan) || other.exitNodeAllowLan == exitNodeAllowLan));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TailscaleProps&&(identical(other.enabled, enabled) || other.enabled == enabled)&&(identical(other.authKey, authKey) || other.authKey == authKey)&&(identical(other.authKeySavedAt, authKeySavedAt) || other.authKeySavedAt == authKeySavedAt)&&(identical(other.hostname, hostname) || other.hostname == hostname)&&(identical(other.controlUrl, controlUrl) || other.controlUrl == controlUrl)&&(identical(other.acceptRoutes, acceptRoutes) || other.acceptRoutes == acceptRoutes)&&(identical(other.exitNode, exitNode) || other.exitNode == exitNode)&&(identical(other.frontProxy, frontProxy) || other.frontProxy == frontProxy)&&(identical(other.ephemeral, ephemeral) || other.ephemeral == ephemeral)&&(identical(other.exitNodeAllowLan, exitNodeAllowLan) || other.exitNodeAllowLan == exitNodeAllowLan));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,enabled,authKey,hostname,controlUrl,acceptRoutes,exitNode,frontProxy,ephemeral,exitNodeAllowLan);
+    return Object.hash(runtimeType,enabled,authKey,authKeySavedAt,hostname,controlUrl,acceptRoutes,exitNode,frontProxy,ephemeral,exitNodeAllowLan);
 }
 
 @override
 String toString() {
-    return 'TailscaleProps(enabled: $enabled, authKey: $authKey, hostname: $hostname, controlUrl: $controlUrl, acceptRoutes: $acceptRoutes, exitNode: $exitNode, frontProxy: $frontProxy, ephemeral: $ephemeral, exitNodeAllowLan: $exitNodeAllowLan)';
+    return 'TailscaleProps(enabled: $enabled, authKey: $authKey, authKeySavedAt: $authKeySavedAt, hostname: $hostname, controlUrl: $controlUrl, acceptRoutes: $acceptRoutes, exitNode: $exitNode, frontProxy: $frontProxy, ephemeral: $ephemeral, exitNodeAllowLan: $exitNodeAllowLan)';
 }
 
 
@@ -287,7 +299,7 @@ abstract mixin class _$TailscalePropsCopyWith<$Res> implements $TailscalePropsCo
   factory _$TailscalePropsCopyWith(_TailscaleProps value, $Res Function(_TailscaleProps) _then) = __$TailscalePropsCopyWithImpl;
 @override @useResult
 $Res call({
- bool enabled, String authKey, String hostname, String controlUrl, bool acceptRoutes, String exitNode, String frontProxy, bool ephemeral, bool exitNodeAllowLan
+ bool enabled, String authKey, int authKeySavedAt, String hostname, String controlUrl, bool acceptRoutes, String exitNode, String frontProxy, bool ephemeral, bool exitNodeAllowLan
 });
 
 
@@ -304,11 +316,12 @@ class __$TailscalePropsCopyWithImpl<$Res>
 
 /// Create a copy of TailscaleProps
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? enabled = null,Object? authKey = null,Object? hostname = null,Object? controlUrl = null,Object? acceptRoutes = null,Object? exitNode = null,Object? frontProxy = null,Object? ephemeral = null,Object? exitNodeAllowLan = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? enabled = null,Object? authKey = null,Object? authKeySavedAt = null,Object? hostname = null,Object? controlUrl = null,Object? acceptRoutes = null,Object? exitNode = null,Object? frontProxy = null,Object? ephemeral = null,Object? exitNodeAllowLan = null,}) {
   return _then(_TailscaleProps(
 enabled: null == enabled ? _self.enabled : enabled // ignore: cast_nullable_to_non_nullable
 as bool,authKey: null == authKey ? _self.authKey : authKey // ignore: cast_nullable_to_non_nullable
-as String,hostname: null == hostname ? _self.hostname : hostname // ignore: cast_nullable_to_non_nullable
+as String,authKeySavedAt: null == authKeySavedAt ? _self.authKeySavedAt : authKeySavedAt // ignore: cast_nullable_to_non_nullable
+as int,hostname: null == hostname ? _self.hostname : hostname // ignore: cast_nullable_to_non_nullable
 as String,controlUrl: null == controlUrl ? _self.controlUrl : controlUrl // ignore: cast_nullable_to_non_nullable
 as String,acceptRoutes: null == acceptRoutes ? _self.acceptRoutes : acceptRoutes // ignore: cast_nullable_to_non_nullable
 as bool,exitNode: null == exitNode ? _self.exitNode : exitNode // ignore: cast_nullable_to_non_nullable

@@ -145,13 +145,18 @@ void main() {
       ));
       await tester.pump();
       expect(tester.takeException(), isNull);
-      // six rows: same left, tops strictly increasing
+      // Six vertical cards in one row (2026-12-17):
+      // lefts strictly increasing, tops aligned; theme
+      // card full width below them. Start card on top:
+      // no status/duration labels anywhere.
       const labels = ['今日流量','活跃连接','内存信息','内网 IP','解锁检测','工具箱'];
-      final tops = [for (final l in labels) tester.getTopLeft(find.text(l).first).dy];
-      for (var i = 1; i < 6; i++) { expect(tops[i], greaterThan(tops[i-1])); }
-      // theme card right of rows, twelve buttons present
+      final lefts = [for (final l in labels) tester.getTopLeft(find.text(l).first).dx];
+      for (var i = 1; i < 6; i++) { expect(lefts[i], greaterThan(lefts[i-1])); }
+      expect(find.text('连接状态'), findsNothing);
+      expect(find.text('连接时长'), findsNothing);
       final card = tester.getRect(find.byKey(const Key('t605-zodiac-card')));
-      expect(card.left, greaterThan(200));
+      expect(card.top, greaterThan(tester.getTopLeft(find.text(labels.first).first).dy));
+      expect(card.width, greaterThan(300));
       expect(find.byKey(const ValueKey('t605-zodiac-disc-sagittarius')), findsOneWidget);
       // Symbol-only buttons (2026-12-12): no sign-name
       // text inside buttons; names survive as semantics.

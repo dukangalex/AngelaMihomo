@@ -382,7 +382,10 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
       TailscalePhase.needsApproval ||
       TailscalePhase.idle => const Color(0xFFE0A100),
       TailscalePhase.failed => scheme.error,
-      TailscalePhase.off => scheme.outline,
+      // Off reads white (user ruling 2026-12-17):
+      // the outline grey was nearly invisible on the
+      // dark homepage. Other phases keep their colours.
+      TailscalePhase.off => const Color(0xFFFFFFFF),
     };
     return Tooltip(
       message: '${appLocalizations.tailscale}: ${tailscalePhaseText(phase)}',
@@ -412,9 +415,7 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
                       children: [
                         TailscaleMarkIcon(
                           size: 20,
-                          color: phase == TailscalePhase.off
-                              ? scheme.outline
-                              : dotColor,
+                          color: dotColor,
                         ),
                         Positioned(
                           right: -2,
@@ -444,9 +445,7 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: phase == TailscalePhase.off
-                            ? scheme.outline
-                            : dotColor,
+                        color: dotColor,
                       ),
                     ),
                   ],

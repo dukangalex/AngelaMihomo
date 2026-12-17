@@ -304,7 +304,7 @@ Future<void> _contract(
   expect(switches, findsNWidgets(2));
   await click(switches.first);
   await click(switches.last);
-  await click(find.byIcon(Icons.power_settings_new));
+  await click(find.byWidgetPredicate((w) => w.runtimeType.toString() == 'PowerButtonWell'));
   await click(
     find.byWidgetPredicate((w) => w.runtimeType.toString() == '_SpeedButton'),
   );

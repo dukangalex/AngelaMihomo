@@ -2025,5 +2025,11 @@
   "tailscaleLoginKeyHint": "已保存 Auth Key，正在用它登录。若长时间停在需要登录，密钥可能已过期或被撤销——请用浏览器登录，或换一个新密钥。",
   "tailscaleLoginFrontPath": "Tailscale 自身连接当前经：{front}",
   "tailscaleLoginLinkNotReady": "还没拿到登录链接。先点「登录」等链接出来，再复制。",
-  "tailscaleLoginLinkReady": "登录链接已就绪——可复制，或点「登录」直接打开。"
+  "tailscaleLoginLinkReady": "登录链接已就绪——可复制，或点「登录」直接打开。",
+  "tailscaleControlOfflineHint": "还没连上 Tailscale 控制面，本机其实未真正连接，出口也未生效；上网流量先经代理回落。若长时间不恢复，请重新登录。",
+  "tailscaleRelogin": "重新登录",
+  "tailscaleReloginConfirm": "将退出当前登录并重新走浏览器登录。保存的登录已失效（例如密钥被撤销）时用它。",
+  "tailscaleHealthWarning": "健康警告",
+  "tailscaleLastDialFailure": "最近一次连接尝试失败：{detail}",
+  "tailscaleAuthKeyRetired": "保存的 Auth Key 已退役（已登录、已失效或已退出后自动停用），不会再被发送。用浏览器登录即可；要再用密钥，重新保存一次。"
 }

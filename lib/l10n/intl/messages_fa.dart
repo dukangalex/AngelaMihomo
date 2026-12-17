@@ -316,6 +316,8 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m127(front) => "اتصال خود Tailscale در حال حاضر از این مسیر می‌رود: ${front}";
 
+  static String m128(detail) => "آخرین تلاش برای اتصال ناموفق بود: ${detail}";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "about": MessageLookupByLibrary.simpleMessage("درباره"),
@@ -4115,6 +4117,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleLoginKeyHint": MessageLookupByLibrary.simpleMessage("ورود با Auth Key ذخیره‌شده در حال انجام است. اگر وضعیت «نیاز به ورود» ادامه داشت، کلید ممکن است منقضی یا لغو شده باشد — با مرورگر وارد شوید یا کلید جدیدی بچسبانید."),
     "tailscaleLoginLinkNotReady": MessageLookupByLibrary.simpleMessage("هنوز پیوند ورود وجود ندارد. ابتدا روی ورود بزنید، منتظر پیوند بمانید و سپس کپی کنید."),
     "tailscaleLoginLinkReady": MessageLookupByLibrary.simpleMessage("پیوند ورود آماده است — آن را کپی کنید یا برای باز کردن روی ورود بزنید."),
+    "tailscaleControlOfflineHint": MessageLookupByLibrary.simpleMessage("هنوز به صفحه کنترل نرسیده‌ایم، پس این دستگاه واقعاً متصل نیست و گره خروجی فعال نیست. ترافیک اینترنت فعلاً از مسیر پروکسی می‌رود. اگر برطرف نشد، دوباره وارد شوید."),
+    "tailscaleRelogin": MessageLookupByLibrary.simpleMessage("ورود دوباره"),
+    "tailscaleReloginConfirm": MessageLookupByLibrary.simpleMessage("این دستگاه را خارج می‌کند و ورود تازه‌ای با مرورگر آغاز می‌کند. وقتی ورود ذخیره‌شده دیگر کار نمی‌کند (مثلاً کلید لغو شده) از آن استفاده کنید."),
+    "tailscaleHealthWarning": MessageLookupByLibrary.simpleMessage("هشدار سلامت"),
+    "tailscaleAuthKeyRetired": MessageLookupByLibrary.simpleMessage("کلید Auth ذخیره‌شده بازنشسته شده است و دوباره ارسال نمی‌شود. با مرورگر وارد شوید یا کلید را دوباره ذخیره کنید."),
+    "tailscaleLastDialFailure": m128,
     "tailscaleLoginFrontPath": m127,
     "tailscaleLoginLinkExpiredHint": MessageLookupByLibrary.simpleMessage("If the link has expired, tap Get a new link to fetch another one."),
     "tailscaleIdleHint": MessageLookupByLibrary.simpleMessage("Tailscale is on but the proxy is not running yet. Start the proxy and this page will connect."),

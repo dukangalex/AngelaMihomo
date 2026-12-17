@@ -180,6 +180,50 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
     });
   }
 
+  /// Sign in again from the fake-connected state (Running on
+  /// a cached netmap, control plane never reached — e.g. the
+  /// saved sign-in was revoked). The backend will not fall
+  /// back to NeedsLogin on its own, so without this the only
+  /// exit was toggling settings. Logout first, then the
+  /// normal browser-login flow; every outcome is visible.
+  Future<void> _relogin() async {
+    if (_loginBusy) return;
+    final l10n = appLocalizations;
+    final warnKey = _props.authKey.trim().isNotEmpty && !_props.ephemeral;
+    final res = await globalState.showMessage(
+      title: l10n.tailscaleRelogin,
+      message: TextSpan(
+        text: warnKey
+            ? '${l10n.tailscaleReloginConfirm}\n\n${l10n.tailscaleLogoutKeyWarn}'
+            : l10n.tailscaleReloginConfirm,
+      ),
+      confirmText: l10n.tailscaleRelogin,
+    );
+    if (res != true || !mounted) return;
+    setState(() {
+      _loginBusy = true;
+      _loginError = '';
+      _loginNotice = '';
+    });
+    TailscaleActionResult result;
+    try {
+      result = TailscaleActionResult.fromCoreJson(
+        await clashCore.logoutTailscale(),
+      );
+    } on Object catch (error) {
+      result = TailscaleActionResult(ok: false, error: '$error');
+    }
+    if (!mounted) return;
+    setState(() => _loginBusy = false);
+    if (!result.ok) {
+      setState(() => _loginError = l10n.tailscaleLogoutFailed(result.error));
+      await _check();
+      return;
+    }
+    await _check();
+    if (mounted) await _login();
+  }
+
   Future<void> _commitExitNode(String value) async {
     if (_exitPending) return;
     setState(() {
@@ -331,10 +375,14 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
     TailscaleProps props,
   ) {
     final l10n = appLocalizations;
+    final controlOffline = status?.controlOffline ?? false;
     final hint = switch (phase) {
       TailscalePhase.off => l10n.tailscaleOffHint,
       TailscalePhase.idle => l10n.tailscaleIdleHint,
-      TailscalePhase.connecting => l10n.tailscaleConnectingHint,
+      TailscalePhase.connecting =>
+        controlOffline
+            ? l10n.tailscaleControlOfflineHint
+            : l10n.tailscaleConnectingHint,
       TailscalePhase.needsLogin => l10n.tailscaleLoginHint,
       TailscalePhase.needsApproval => l10n.tailscaleStatusNeedsApproval,
       TailscalePhase.failed => l10n.tailscaleStatusUnreachable,
@@ -391,6 +439,14 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
                   style: TextStyle(color: tailscalePhaseColor(context, phase)),
                 ),
               ],
+              if (status?.authKeyRetired == true) ...[
+                const SizedBox(height: 12),
+                Text(
+                  l10n.tailscaleAuthKeyRetired,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
               if (phase == TailscalePhase.needsLogin &&
                   status?.authKeyPresent == true) ...[
                 const SizedBox(height: 12),
@@ -401,6 +457,43 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
                 ),
               ],
               if (phase == TailscalePhase.needsLogin &&
+                  (status?.frontProxy.isNotEmpty ?? false)) ...[
+                const SizedBox(height: 8),
+                Text(
+                  l10n.tailscaleLoginFrontPath(
+                    status!.frontProxy == 'DIRECT'
+                        ? l10n.tailscaleFrontProxyDirect
+                        : status.frontProxy,
+                  ),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+              if (status != null && status.health.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  '${l10n.tailscaleHealthWarning}: ${status.health.join('; ')}',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: tailscalePhaseColor(
+                      context,
+                      TailscalePhase.needsLogin,
+                    ),
+                  ),
+                ),
+              ],
+              if (controlOffline &&
+                  (status?.lastDialFailClass.isNotEmpty ?? false)) ...[
+                const SizedBox(height: 8),
+                Text(
+                  l10n.tailscaleLastDialFailure(
+                    '${status!.lastDialFailClass}/${status.lastDialFailError}',
+                  ),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+              if (controlOffline &&
                   (status?.frontProxy.isNotEmpty ?? false)) ...[
                 const SizedBox(height: 8),
                 Text(
@@ -471,6 +564,26 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
                     l10n.tailscaleLoginLinkExpiredHint,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ],
+              if (controlOffline) ...[
+                const SizedBox(height: 28),
+                FilledButton(
+                  onPressed: _loginBusy ? null : () => unawaited(_relogin()),
+                  child: _loginBusy
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(l10n.tailscaleRelogin),
+                ),
+                if (authUrl.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  OutlinedButton(
+                    onPressed: () => unawaited(_copyLoginLink(authUrl)),
+                    child: Text(l10n.tailscaleLoginLinkCopy),
                   ),
                 ],
               ],
@@ -657,7 +770,9 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
                   Text(
                     savedExit.isEmpty
                         ? l10n.tailscaleExitNodeDesc
-                        : l10n.tailscaleExitActiveDesc(exitValue),
+                        : status.exitEffective
+                        ? l10n.tailscaleExitActiveDesc(exitValue)
+                        : l10n.tailscaleExitPausedDesc,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       fontSize: 13,
                       color: zodiacSubtitleColor(
@@ -698,6 +813,24 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
             ),
         ],
       ),
+      if (status.health.isNotEmpty)
+        ...generateSection(
+          title: l10n.tailscaleHealthWarning,
+          items: [
+            for (final warning in status.health)
+              ListItem(
+                title: Text(
+                  warning,
+                  style: TextStyle(
+                    color: tailscalePhaseColor(
+                      context,
+                      TailscalePhase.needsLogin,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ...generateSection(
         title: l10n.tailscaleGroupSelf,
         items: [

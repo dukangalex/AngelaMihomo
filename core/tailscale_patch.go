@@ -60,9 +60,12 @@ type PatchTailscale struct {
 	// key never landing (measured 2026-12-17). "DIRECT" is
 	// the explicit direct choice; any other value names a
 	// proxy or group.
-	FrontProxy       string `json:"front-proxy"`
-	Ephemeral        bool   `json:"ephemeral"`
-	ExitNodeAllowLAN *bool  `json:"exit-node-allow-lan-access"`
+	FrontProxy string `json:"front-proxy"`
+	// AuthKeySavedAt (unix ms) lets a re-pasted key
+	// un-retire itself in the core.
+	AuthKeySavedAt   int64 `json:"auth-key-saved-at"`
+	Ephemeral        bool  `json:"ephemeral"`
+	ExitNodeAllowLAN *bool `json:"exit-node-allow-lan-access"`
 }
 
 // tailscaleEntryName resolves the injected outbound's name:
@@ -123,6 +126,9 @@ func injectTailscaleProxy(raw *config.RawConfig, ts *PatchTailscale, name string
 	}
 	if key := strings.TrimSpace(ts.AuthKey); key != "" {
 		proxy["auth-key"] = key
+		if ts.AuthKeySavedAt > 0 {
+			proxy["auth-key-saved-at"] = ts.AuthKeySavedAt
+		}
 	}
 	if front := resolveTailscaleFrontProxy(raw, ts, name); front != "" {
 		proxy["dialer-proxy"] = front
@@ -164,7 +170,7 @@ func injectTailscaleProxy(raw *config.RawConfig, ts *PatchTailscale, name string
 // where the control plane is not directly reachable. The
 // pick is loop-guarded: the tailscale outbound itself, and
 // any group that (transitively) contains it — above all the
-// hidden exit fallback group — can never be the front path,
+// hidden exit selector group — can never be the front path,
 // or tsnet's own dials would re-enter the exit takeover.
 // With no usable target the result is direct, exactly the
 // old behaviour, never a setup failure.
@@ -336,23 +342,28 @@ func removeIntranetTunExclude(raw *config.RawConfig) {
 // (measured on a real device, 2026-12-16). With an exit node
 // chosen, insert right after the tailnet rules: private/LAN
 // direct exceptions when LAN access is allowed (router page,
-// printers), then MATCH to a hidden fallback group whose first
-// member is the tailscale outbound and whose second is the
-// profile's own MATCH target. The fallback health check is the
-// guard against a silent black hole: while the backend is not
-// logged in / not running, dialing through the outbound fails,
-// the check marks it dead, and internet traffic falls back to
-// proxy routing (measured on a real device, 2026-12-17: a
-// NeedsLogin backend with MATCH pointed straight at the
-// outbound took all internet traffic down). Once login
-// completes the check passes again and the exit node resumes
-// carrying traffic; no config rebuild is needed either way.
-// Profile proxy rules below are shadowed while the exit node
-// is selected and healthy — that is the exit-node promise the
-// guide makes ("traffic goes through it, no longer through
-// your proxy nodes"); clearing the exit node removes this
-// block and restores proxy routing untouched. Safety REJECT
-// blocks ahead of the tailnet rules keep their position.
+// printers), then MATCH to a hidden selector group holding
+// [profile MATCH target, tailscale outbound].
+//
+// The selector is driven by backend-state evidence, not by a
+// health probe (measured on a real device, 2026-12-17: the
+// previous fallback group probed gstatic through the outbound;
+// while logged out the probe failed and picked the proxy, and
+// after browser login truly connected — Running, peers synced,
+// exit peer online — the probe never flipped it back, so all
+// traffic kept riding the proxy while the page said the exit
+// was active). The bridge driver (tailscale_status.go) polls
+// the outbound's ExitEvidence — Running + self-online + peers
+// synced + exit peer online, read raw from lc.Status — and
+// points the selector at the outbound only while that holds;
+// otherwise it points at the profile's MATCH target, which is
+// exactly the routing without an exit node. Default selection
+// is the proxy side, so a fresh apply never black-holes before
+// the first evidence read (a NeedsLogin backend with MATCH
+// pointed straight at the outbound took all internet traffic
+// down, measured 2026-12-17). Clearing the exit node removes
+// this block and restores proxy routing untouched. Safety
+// REJECT blocks ahead of the tailnet rules keep their position.
 func applyTailscaleExitRouting(raw *config.RawConfig, rules []string, ts *PatchTailscale, name string) []string {
 	if name == "" || ts == nil || strings.TrimSpace(ts.ExitNode) == "" {
 		return rules
@@ -372,7 +383,7 @@ func applyTailscaleExitRouting(raw *config.RawConfig, rules []string, ts *PatchT
 			"IP-CIDR6,fe80::/10,DIRECT,no-resolve",
 		)
 	}
-	block = append(block, "MATCH,"+tailscaleExitFallbackGroup(raw, rules, name))
+	block = append(block, "MATCH,"+tailscaleExitSelectorGroup(raw, rules, name))
 	// Insert after the tailnet rules (they sit at the front,
 	// behind any safety blocks).
 	insert := 0
@@ -391,14 +402,16 @@ func applyTailscaleExitRouting(raw *config.RawConfig, rules []string, ts *PatchT
 	return append(result, rules[insert:]...)
 }
 
-// tailscaleExitFallbackGroup injects the hidden fallback group
-// the exit MATCH points at and returns its name. The second
-// member is the profile's own MATCH target, so the fallback
-// path is exactly the routing the user had without an exit
-// node. With no usable MATCH target (none, or it already names
-// the outbound) there is nothing to fall back to and MATCH
-// keeps pointing at the outbound itself.
-func tailscaleExitFallbackGroup(raw *config.RawConfig, rules []string, name string) string {
+// tailscaleExitSelectorGroup injects the hidden selector
+// group the exit MATCH points at and returns its name.
+// Members are [fallback, outbound]: the fallback is the
+// profile's own MATCH target, so the not-connected path is
+// exactly the routing the user had without an exit node,
+// and it is also the default selection. With no usable
+// MATCH target (none, or it already names the outbound)
+// there is nothing to fall back to and MATCH keeps pointing
+// at the outbound itself.
+func tailscaleExitSelectorGroup(raw *config.RawConfig, rules []string, name string) string {
 	fallback := ""
 	for _, rule := range rules {
 		parsed := parseRule(rule)
@@ -425,18 +438,10 @@ func tailscaleExitFallbackGroup(raw *config.RawConfig, rules []string, name stri
 		group = fmt.Sprintf("%s 出口 (%d)", name, i)
 	}
 	raw.ProxyGroup = append(raw.ProxyGroup, map[string]any{
-		"name":    group,
-		"type":    "fallback",
-		"proxies": []any{name, fallback},
-		"url":     "https://www.gstatic.com/generate_204",
-		// Short interval: login completing (or dropping) must
-		// flip the path within half a minute, not strand the
-		// user on the wrong side of it. The probe itself rides
-		// the exit node while healthy, like all other traffic.
-		"interval":         30,
-		"timeout":          5000,
-		"lazy":             false,
-		"max-failed-times": 1,
+		"name":             group,
+		"type":             "select",
+		"proxies":          []any{fallback, name},
+		"default-selected": fallback,
 		"hidden":           true,
 	})
 	return group

@@ -140,11 +140,21 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
     );
     if (value == null || !mounted) return;
     final key = value.trim();
-    if (key == props.authKey.trim()) return;
+    // Re-saving the same key is meaningful when the core
+    // retired it: the fresh save stamp un-retires it.
+    if (key == props.authKey.trim() && _status?.authKeyRetired != true) {
+      return;
+    }
     if (key.isNotEmpty && !tailscaleAuthKeyLooksStandard(key)) {
       globalState.showNotifier(appLocalizations.tailscaleAuthKeyFormatWarn);
     }
-    await _commit(props.copyWith(authKey: key), identity: true);
+    await _commit(
+      props.copyWith(
+        authKey: key,
+        authKeySavedAt: DateTime.now().millisecondsSinceEpoch,
+      ),
+      identity: true,
+    );
   }
 
   Future<void> _editControlServer() async {
@@ -452,6 +462,12 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
           ),
         ],
       ),
+      if (_status?.authKeyRetired == true)
+        ...generateSection(
+          plain: true,
+          separated: false,
+          items: [footnote(l10n.tailscaleAuthKeyRetired)],
+        ),
       if (props.enabled && !tunEnable)
         ...generateSection(
           plain: true,

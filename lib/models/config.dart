@@ -325,6 +325,11 @@ abstract class TailscaleProps with _$TailscaleProps {
     @Default(false) bool enabled,
     @Default('') String authKey,
 
+    /// When the auth key was last saved (unix ms). The core
+    /// retires a spent key by hash; a save newer than the
+    /// retirement is the explicit act that un-retires it.
+    @Default(0) int authKeySavedAt,
+
     /// Empty = automatic device name (platform-derived).
     @Default('') String hostname,
 

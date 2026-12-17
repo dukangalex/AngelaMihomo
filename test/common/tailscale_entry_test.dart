@@ -235,10 +235,104 @@ void main() {
         'magic-dns-suffix': 'example.ts.net',
         'exit-nodes': ['exit.example.ts.net'],
         'current-exit-node': '',
+        'self-online': true,
+        'peers': [
+          {'id': 'n1', 'online': true},
+        ],
       });
       expect(status.kind, TailscaleStatusKind.connected);
       expect(status.selfIps, ['100.64.0.2']);
       expect(status.exitNodes, ['exit.example.ts.net']);
+    });
+
+    test('running but self offline is connecting, never connected', () {
+      final status = TailscaleStatus.fromCoreJson({
+        'present': true,
+        'state': 'Running',
+        'self-online': false,
+        'self-ips': ['100.64.0.2'],
+        'current-exit-node': 'exit.example.ts.net',
+        'health': ['control plane unreachable'],
+        'last-dial-fail-class': 'control',
+        'last-dial-fail-error': 'timeout',
+        'last-dial-fail-at': '2026-12-17T13:38:00Z',
+      });
+      expect(status.kind, TailscaleStatusKind.connecting);
+      expect(status.controlOffline, isTrue);
+      expect(status.exitEffective, isFalse);
+      expect(status.health, ['control plane unreachable']);
+      expect(status.lastDialFailClass, 'control');
+      expect(
+        tailscalePhase(enabled: true, coreRunning: true, kind: status.kind),
+        TailscalePhase.connecting,
+      );
+    });
+
+    test('running with zero peers is abnormal, never connected', () {
+      final status = TailscaleStatus.fromCoreJson({
+        'present': true,
+        'state': 'Running',
+        'self-online': true,
+        'self-ips': ['100.64.0.2'],
+        'peers': <Object?>[],
+      });
+      expect(status.kind, TailscaleStatusKind.connecting);
+      expect(status.controlOffline, isTrue);
+      expect(status.exitEffective, isFalse);
+    });
+
+    test('stale peer digest never counts as connected', () {
+      final status = TailscaleStatus.fromCoreJson({
+        'present': true,
+        'state': 'Running',
+        'self-online': true,
+        'peers-stale': true,
+        'peers': [
+          {'id': 'n1', 'online': true, 'exit-node': true},
+        ],
+        'exit-carrying': true,
+      });
+      expect(status.kind, TailscaleStatusKind.connecting);
+      expect(status.controlOffline, isTrue);
+    });
+
+    test('retired key parses and is not present', () {
+      final status = TailscaleStatus.fromCoreJson({
+        'present': true,
+        'state': 'NeedsLogin',
+        'auth-key-present': false,
+        'auth-key-retired': true,
+      });
+      expect(status.authKeyRetired, isTrue);
+      expect(status.authKeyPresent, isFalse);
+    });
+
+    test('exit effective needs evidence and selector carrying', () {
+      Map<String, Object?> payload(bool online, bool exitPeer) => {
+        'present': true,
+        'state': 'Running',
+        'self-online': online,
+        'exit-carrying': true,
+        'peers': [
+          {'id': 'n1', 'online': true, 'exit-node': exitPeer},
+        ],
+      };
+      expect(
+        TailscaleStatus.fromCoreJson(payload(true, true)).exitEffective,
+        isTrue,
+      );
+      expect(
+        TailscaleStatus.fromCoreJson(payload(true, false)).exitEffective,
+        isFalse,
+      );
+      expect(
+        TailscaleStatus.fromCoreJson(payload(false, true)).exitEffective,
+        isFalse,
+      );
+      // Exit peer online but selector still on proxy side:
+      // traffic is not riding the exit, never claim active.
+      final notCarrying = payload(true, true)..['exit-carrying'] = false;
+      expect(TailscaleStatus.fromCoreJson(notCarrying).exitEffective, isFalse);
     });
 
     test('backend states map to plain kinds', () {

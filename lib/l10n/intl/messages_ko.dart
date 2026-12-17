@@ -306,6 +306,8 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m127(front) => "Tailscale 자체 연결은 현재 다음을 거칩니다: ${front}";
 
+  static String m128(detail) => "최근 연결 시도가 실패했습니다: ${detail}";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "about": MessageLookupByLibrary.simpleMessage("정보"),
@@ -3527,6 +3529,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleLoginKeyHint": MessageLookupByLibrary.simpleMessage("저장된 Auth Key로 로그인 중입니다. 로그인이 필요한 상태가 계속되면 키가 만료되었거나 취소되었을 수 있습니다. 브라우저로 로그인하거나 새 키를 붙여넣으세요."),
     "tailscaleLoginLinkNotReady": MessageLookupByLibrary.simpleMessage("아직 로그인 링크가 없습니다. 먼저 로그인을 눌러 링크를 기다린 뒤 복사하세요."),
     "tailscaleLoginLinkReady": MessageLookupByLibrary.simpleMessage("로그인 링크가 준비되었습니다. 복사하거나 로그인을 눌러 여세요."),
+    "tailscaleControlOfflineHint": MessageLookupByLibrary.simpleMessage("제어 평면에 아직 도달하지 못해 이 기기는 실제로 연결되지 않았고 출구 노드도 적용되지 않았습니다. 인터넷 트래픽은 그동안 프록시 경로를 사용합니다. 회복되지 않으면 다시 로그인하세요."),
+    "tailscaleRelogin": MessageLookupByLibrary.simpleMessage("다시 로그인"),
+    "tailscaleReloginConfirm": MessageLookupByLibrary.simpleMessage("이 기기를 로그아웃하고 브라우저로 새로 로그인합니다. 저장된 로그인이 더 이상 작동하지 않을 때(예: 키 취소) 사용하세요."),
+    "tailscaleHealthWarning": MessageLookupByLibrary.simpleMessage("상태 경고"),
+    "tailscaleAuthKeyRetired": MessageLookupByLibrary.simpleMessage("저장된 Auth Key는 폐기되어 다시 전송되지 않습니다. 브라우저로 로그인하거나 키를 다시 저장하세요."),
+    "tailscaleLastDialFailure": m128,
     "tailscaleLoginFrontPath": m127,
     "tailscaleLoginLinkExpiredHint": MessageLookupByLibrary.simpleMessage("If the link has expired, tap Get a new link to fetch another one."),
     "tailscaleIdleHint": MessageLookupByLibrary.simpleMessage("Tailscale is on but the proxy is not running yet. Start the proxy and this page will connect."),
