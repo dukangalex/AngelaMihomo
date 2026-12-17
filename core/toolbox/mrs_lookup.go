@@ -153,43 +153,60 @@ func extractMrsBundle(bundle, dir, version string) (err error) {
 	return os.Rename(temp, dir)
 }
 
-func readMrsMatcher(reader io.Reader, kind string) (mrsMatcher, int, error) {
+// readMrsMatcher parses one .mrs payload. The behavior byte in
+// the file is authoritative for the strategy: bundle paths do
+// not reliably encode it (asn/*.mrs are IPCIDR payloads outside
+// any geoip/ directory), and feeding an IPCIDR payload to the
+// domain-trie reader panics with makeslice len out of range —
+// the MRS lookup crash. Returns the actual kind parsed.
+func readMrsMatcher(reader io.Reader, kind string) (matcher mrsMatcher, count int, actualKind string, err error) {
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			matcher, count, actualKind = nil, 0, ""
+			err = fmt.Errorf("invalid mrs payload: %v", recovered)
+		}
+	}()
 	var header [4]byte
 	if _, err := io.ReadFull(reader, header[:]); err != nil {
-		return nil, 0, err
+		return nil, 0, "", err
 	}
 	if header != provider.MrsMagicBytes {
-		return nil, 0, errors.New("invalid mrs magic")
+		return nil, 0, "", errors.New("invalid mrs magic")
 	}
 	var behavior [1]byte
 	if _, err := io.ReadFull(reader, behavior[:]); err != nil {
-		return nil, 0, err
+		return nil, 0, "", err
 	}
-	var count, length int64
-	if err := binary.Read(reader, binary.BigEndian, &count); err != nil {
-		return nil, 0, err
+	var count64, length int64
+	if err := binary.Read(reader, binary.BigEndian, &count64); err != nil {
+		return nil, 0, "", err
 	}
 	if err := binary.Read(reader, binary.BigEndian, &length); err != nil {
-		return nil, 0, err
+		return nil, 0, "", err
 	}
-	if length < 0 {
-		return nil, 0, errors.New("invalid mrs extra")
+	if length < 0 || length > 1<<20 || count64 < 0 || count64 > 1<<31 {
+		return nil, 0, "", errors.New("invalid mrs header")
 	}
+	count = int(count64)
 	if _, err := io.CopyN(io.Discard, reader, length); err != nil {
-		return nil, 0, err
+		return nil, 0, "", err
 	}
-	if kind == mrsKindGeoip {
+	switch behavior[0] {
+	case 1: // IPCIDR
 		strategy := provider.NewIPCidrStrategy()
-		if err := strategy.FromMrs(reader, int(count)); err != nil {
-			return nil, 0, err
+		if err := strategy.FromMrs(reader, count); err != nil {
+			return nil, 0, "", err
 		}
-		return strategy, int(count), nil
+		return strategy, count, mrsKindGeoip, nil
+	case 0: // Domain
+		strategy := provider.NewDomainStrategy()
+		if err := strategy.FromMrs(reader, count); err != nil {
+			return nil, 0, "", err
+		}
+		return strategy, count, mrsKindGeosite, nil
+	default:
+		return nil, 0, "", fmt.Errorf("unsupported mrs behavior %d", behavior[0])
 	}
-	strategy := provider.NewDomainStrategy()
-	if err := strategy.FromMrs(reader, int(count)); err != nil {
-		return nil, 0, err
-	}
-	return strategy, int(count), nil
 }
 
 func listMrsFiles(dir string) ([]mrsFile, error) {
@@ -246,16 +263,9 @@ func (target mrsScanTarget) match(file mrsFile, matcher mrsMatcher) string {
 }
 
 func scanMrsFiles(ctx context.Context, files []mrsFile, target mrsScanTarget, refs map[string]bool) []MrsMatch {
-	var candidates []mrsFile
-	for _, file := range files {
-		if file.kind == mrsKindGeosite && target.host == "" {
-			continue
-		}
-		if file.kind == mrsKindGeoip && len(target.addrs) == 0 {
-			continue
-		}
-		candidates = append(candidates, file)
-	}
+	// Path kind is only a hint (asn/ payloads are IPCIDR), so
+	// every file is a candidate; matching uses the parsed kind.
+	candidates := files
 	found := make([]*MrsMatch, len(candidates))
 	jobs := make(chan int)
 	var wg sync.WaitGroup
@@ -280,14 +290,16 @@ func scanMrsFiles(ctx context.Context, files []mrsFile, target mrsScanTarget, re
 					_ = handle.Close()
 					continue
 				}
-				matcher, count, err := readMrsMatcher(decoder, file.kind)
+				matcher, count, actualKind, err := readMrsMatcher(decoder, file.kind)
 				_ = handle.Close()
 				if err != nil {
 					continue
 				}
-				if via := target.match(file, matcher); via != "" {
+				actual := file
+				actual.kind = actualKind
+				if via := target.match(actual, matcher); via != "" {
 					found[index] = &MrsMatch{
-						Kind:       file.kind,
+						Kind:       actualKind,
 						Name:       file.name,
 						File:       file.file,
 						Count:      count,
@@ -473,7 +485,7 @@ func dumpMrs(dir, file string) (string, error) {
 		return "", err
 	}
 	defer decoder.Close()
-	matcher, _, err := readMrsMatcher(decoder, mrsKindOf(rel))
+	matcher, _, _, err := readMrsMatcher(decoder, mrsKindOf(rel))
 	if err != nil {
 		return "", err
 	}
