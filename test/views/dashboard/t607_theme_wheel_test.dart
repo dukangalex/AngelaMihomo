@@ -271,8 +271,8 @@ void main() {
     expect(aries.darkVariant.textPrimary, ariesDef.dark.textPrimary);
     expect(aries.darkVariant.textSecondary, ariesDef.dark.textSecondary);
     expect(aries.darkVariant.outline, ariesDef.dark.outline);
-    expect(aries.lightVariant.surface, ariesDef.light.surface);
-    expect(aries.lightVariant.surfaceVariant, ariesDef.light.surfaceVariant);
+    // Dark only: the light slot resolves to the dark variant.
+    expect(aries.variantFor(Brightness.light), same(aries.darkVariant));
     expect(
       aries.darkVariant.background.firstColor,
       ariesDef.dark.background.firstColor,

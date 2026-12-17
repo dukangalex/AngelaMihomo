@@ -299,11 +299,10 @@ class ZodiacThemeDef {
   final ZodiacSkeleton skeleton;
   final ZodiacConstellation constellation;
 
-  /// The theme's light variant (Material light slot).
-  final ZodiacVariant light;
-
-  /// The theme's dark variant (Material dark slot) — the canonical
-  /// set the family shipped as its only set between T151 and T298.
+  /// The theme's dark variant — the only variant (user ruling
+  /// 2026-12-17: 去掉浅态，只留深色). A stored light selection
+  /// migrates to the same sign's dark variant by construction:
+  /// the sign id is unchanged and there is nothing else to pick.
   final ZodiacVariant dark;
 
   const ZodiacThemeDef({
@@ -313,13 +312,12 @@ class ZodiacThemeDef {
     required this.nameEn,
     required this.skeleton,
     this.constellation = ZodiacConstellation.empty,
-    required this.light,
     required this.dark,
   });
 
-  /// The variant for a resolved [brightness].
-  ZodiacVariant variantFor(Brightness brightness) =>
-      brightness == Brightness.light ? light : dark;
+  /// The variant for a resolved [brightness]: dark only, the
+  /// parameter stays so callers need no special case.
+  ZodiacVariant variantFor(Brightness brightness) => dark;
 }
 
 /// All twelve themes in zodiac order (doc section 5.1).

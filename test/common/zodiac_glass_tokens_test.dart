@@ -12,7 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('every variant surface token is an opaque module shade', () {
     for (final def in zodiacThemeDefs) {
-      for (final variant in [def.light, def.dark]) {
+      for (final variant in [def.dark]) {
         expect(variant.surface.a, 1.0, reason: '${def.id} surface');
         expect(
           variant.surfaceVariant.a,
@@ -28,7 +28,7 @@ void main() {
     }
   });
 
-  test('dark module shades sit below their background, light above', () {
+  test('dark module shades sit below their background', () {
     for (final def in zodiacThemeDefs) {
       expect(
         def.dark.surface.computeLuminance(),
@@ -39,16 +39,6 @@ void main() {
         def.dark.surfaceVariant.computeLuminance(),
         greaterThan(def.dark.surface.computeLuminance()),
         reason: '${def.id} dark inner steps back up',
-      );
-      expect(
-        def.light.surface.computeLuminance(),
-        greaterThan(def.light.backgroundBase.computeLuminance()),
-        reason: '${def.id} light module is the near-porcelain lift',
-      );
-      expect(
-        def.light.surfaceVariant.computeLuminance(),
-        lessThan(def.light.surface.computeLuminance()),
-        reason: '${def.id} light inner falls back',
       );
     }
   });
@@ -61,15 +51,15 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: ThemeData(
-          brightness: Brightness.light,
-          extensions: [ZodiacThemeExtension.of(def, Brightness.light)],
+          brightness: Brightness.dark,
+          extensions: [ZodiacThemeExtension.of(def, Brightness.dark)],
         ),
         home: const Scaffold(body: card),
       ),
     );
     final context = tester.element(find.byType(CommonCard));
     final fill = card.getBackgroundColor(context, const {});
-    expect(fill, def.light.surface.withValues(alpha: 0.88));
+    expect(fill, def.dark.surface.withValues(alpha: 0.80));
     expect(card.getBorderSide(context, const {}), BorderSide.none);
   });
 }

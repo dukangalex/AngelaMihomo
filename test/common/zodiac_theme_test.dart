@@ -28,7 +28,7 @@ void main() {
 
   test('every variant carries the full token set with shared delay tiers', () {
     for (final theme in zodiacThemes) {
-      for (final variant in [theme.light, theme.dark]) {
+      for (final variant in [theme.dark]) {
         expect(variant.delayGood, variant.success, reason: theme.id);
         expect(variant.delayMid, variant.warning, reason: theme.id);
         expect(variant.delayBad, variant.error, reason: theme.id);
@@ -62,8 +62,6 @@ void main() {
     expect(sag.dark.glow, const Color(0x6AA28CCF));
     expect(sag.dark.glows, hasLength(2));
     expect(sag.dark.navBar, const Color(0xFF403554));
-    expect(sag.light.backgroundBase, const Color(0xFFE5E3EB));
-    expect(sag.light.surface, const Color(0xFFF9F8F9));
   });
 
   test('unknown or missing selections fall back to sagittarius', () {
@@ -81,14 +79,10 @@ void main() {
     expect(scheme.error, sag.dark.error);
     expect(scheme.onSurface, sag.dark.textPrimary);
     expect(scheme.onSurfaceVariant, sag.dark.textSecondary);
-    // Dual-set family (T298): each variant composes at its own
-    // brightness — the dark variant in the dark slot, the light
-    // variant in the light slot.
+    // Dark only (2026-12-17 ruling): whichever slot asks, the
+    // dark variant answers.
     expect(scheme.brightness, Brightness.dark);
-    final lightScheme = sag.light.toColorScheme(Brightness.light);
-    expect(lightScheme.brightness, Brightness.light);
-    expect(lightScheme.primary, sag.light.primary);
-    expect(lightScheme.onSurface, sag.light.textPrimary);
+    expect(sag.variantFor(Brightness.light), same(sag.dark));
     final leo = resolveZodiacTheme('leo');
     final leoScheme = leo.dark.toColorScheme(Brightness.dark);
     expect(leoScheme.primary, const Color(0xFFD5B986));

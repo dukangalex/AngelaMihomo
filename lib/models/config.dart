@@ -685,7 +685,10 @@ abstract class ThemeProps with _$ThemeProps {
   const factory ThemeProps({
     int? primaryColor,
     @Default(defaultPrimaryColors) List<int> primaryColors,
-    @Default(ThemeMode.system) ThemeMode themeMode,
+    // Dark only (2026-12-17 ruling). The field stays so stored
+    // configs keep parsing; a stored light/system value is
+    // ignored and reads as dark everywhere.
+    @Default(ThemeMode.dark) ThemeMode themeMode,
     @Default(DynamicSchemeVariant.content) DynamicSchemeVariant schemeVariant,
     @Default(TextScale()) TextScale textScale,
     @Default(false) bool useDarkIcon,

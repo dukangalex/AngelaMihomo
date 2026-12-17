@@ -45,14 +45,6 @@ double _luminance(Color c) {
   return 0.2126 * f(c.r * 255) + 0.7152 * f(c.g * 255) + 0.0722 * f(c.b * 255);
 }
 
-double _contrast(Color a, Color b) {
-  final l1 = _luminance(a);
-  final l2 = _luminance(b);
-  final hi = math.max(l1, l2);
-  final lo = math.min(l1, l2);
-  return (hi + 0.05) / (lo + 0.05);
-}
-
 double _hueDelta(double a, double b) {
   final d = (a - b).abs() % 360.0;
   return d > 180.0 ? 360.0 - d : d;
@@ -138,36 +130,5 @@ void main() {
       });
     }
 
-    test('light and dark of one theme share a hue family (delta <= 12)', () {
-      for (final def in zodiacThemeDefs) {
-        final lightHue = HSLColor.fromColor(def.light.primary).hue;
-        final darkHue = HSLColor.fromColor(def.dark.primary).hue;
-        expect(
-          _hueDelta(lightHue, darkHue),
-          lessThanOrEqualTo(12.0),
-          reason: '${def.id}: light hue $lightHue vs dark hue $darkHue',
-        );
-      }
-    });
-
-    test('light textSecondary keeps >= 5.8:1 on its worst-case card', () {
-      for (final def in zodiacThemeDefs) {
-        final variant = def.light;
-        final stops = variant.background.isGradient
-            ? variant.background.stops!
-            : [variant.background.firstColor];
-        final lightest = stops.reduce(
-          (a, b) => _luminance(a) >= _luminance(b) ? a : b,
-        );
-        final worstCard = Color.alphaBlend(variant.surfaceVariant, lightest);
-        expect(
-          _contrast(variant.textSecondary, worstCard),
-          greaterThanOrEqualTo(5.8),
-          reason:
-              '${def.id} textSecondary ${variant.textSecondary} '
-              'vs worst card $worstCard',
-        );
-      }
-    });
   });
 }

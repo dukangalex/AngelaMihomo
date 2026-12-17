@@ -35,18 +35,6 @@ void main() {
         final plain = resolveAppTheme(def.id);
         final pure = resolveAppTheme(def.id, pureBlack: true);
         expect(identical(plain, pure), isFalse, reason: def.id);
-        // The light slot is untouched by the transform: token-for-
-        // token equal to the plain selection's light variant (the
-        // T607 anchor constructs a fresh variant per selection, so
-        // identity is only promised at the selection level).
-        final l = plain.lightVariant;
-        final lp = pure.lightVariant;
-        expect(lp.backgroundBase, l.backgroundBase, reason: def.id);
-        expect(lp.background.isGradient, l.background.isGradient);
-        expect(lp.glows, l.glows, reason: def.id);
-        expect(lp.surface, l.surface, reason: def.id);
-        expect(lp.surfaceVariant, l.surfaceVariant, reason: def.id);
-        expect(lp.primary, l.primary, reason: def.id);
         final a = plain.darkVariant;
         final b = pure.darkVariant;
         expect(b.backgroundBase, const Color(0xFF000000), reason: def.id);

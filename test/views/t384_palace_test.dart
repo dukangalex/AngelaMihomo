@@ -107,16 +107,13 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('theme mode lives only in the ring tiles', (tester) async {
+  testWidgets('dark only: no theme-mode selector anywhere', (tester) async {
     tolerateTestFontOverflow();
     await pump(tester);
     expect(tester.takeException(), isNull);
-    expect(find.byType(ThemeModeOptions), findsOneWidget);
-    // Each mode label appears exactly once — in its tile. The
-    // deleted preview pair repeated dark and light.
-    expect(find.text(appLocalizations.dark), findsOneWidget);
-    expect(find.text(appLocalizations.light), findsOneWidget);
-    expect(find.text(appLocalizations.auto), findsOneWidget);
+    // 2026-12-17 ruling: light removed, no mode tiles.
+    expect(find.text(appLocalizations.light), findsNothing);
+    expect(find.text(appLocalizations.auto), findsNothing);
   });
 
   testWidgets(

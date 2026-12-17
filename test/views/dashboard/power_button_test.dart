@@ -72,14 +72,14 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       final size = tester.getSize(find.byType(PowerButtonWell));
       expect(size, const Size(84, 84));
-      // The round petal mark fills the base (one
-      // body with the circle): min(42*1.55, 84*0.88).
+      // Full-quadrant disc (2026-12-17): the mark
+      // is the whole button face, edge to edge.
       final mark = tester.getSize(
         find.byWidgetPredicate(
           (w) => w is CustomPaint && w.painter is FourColorCrossPainter,
         ),
       );
-      expect(mark.width, closeTo(65.1, 0.01));
+      expect(mark.width, closeTo(84, 0.01));
       expect(find.byIcon(Icons.power_settings_new), findsNothing);
       final painter = painterOf(tester);
       switch (state) {

@@ -19,7 +19,6 @@ class AppThemeSelection {
   final String id;
   final ThemeSeries series;
   final ZodiacSkeleton skeleton;
-  final ZodiacVariant lightVariant;
   final ZodiacVariant darkVariant;
   final ZodiacConstellation constellation;
   final bool showGuardian;
@@ -29,18 +28,15 @@ class AppThemeSelection {
     required this.id,
     required this.series,
     required this.skeleton,
-    required this.lightVariant,
     required this.darkVariant,
     required this.constellation,
     required this.showGuardian,
     required this.sign,
   });
 
-  /// The variant for a resolved [brightness]: the family follows
-  /// the app's theme mode (system / light / dark), one set of
-  /// themes with a presentation per brightness.
-  ZodiacVariant variantFor(Brightness brightness) =>
-      brightness == Brightness.light ? lightVariant : darkVariant;
+  /// The variant for a resolved [brightness]: dark only
+  /// (2026-12-17 ruling), whatever slot asks.
+  ZodiacVariant variantFor(Brightness brightness) => darkVariant;
 
   ZodiacThemeExtension toExtension(Brightness brightness) {
     return ZodiacThemeExtension(
@@ -80,11 +76,6 @@ AppThemeSelection resolveAppTheme(String? id, {bool pureBlack = false}) {
       skeleton: zodiac.skeleton,
       // The shared funnel composition (see resolveVariant):
       // the helper applies pureBlack to the dark slot only.
-      lightVariant: resolveVariant(
-        zodiac.light,
-        Brightness.light,
-        pureBlack: pureBlack,
-      ),
       darkVariant: resolveVariant(
         zodiac.dark,
         Brightness.dark,

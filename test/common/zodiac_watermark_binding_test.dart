@@ -90,7 +90,7 @@ void main() {
       Brightness brightness = Brightness.dark,
       bool dashboard = false,
     }) async {
-      final variant = brightness == Brightness.dark ? def.dark : def.light;
+      final variant = def.dark;
       await tester.pumpWidget(
         ProviderScope(
           overrides: [

@@ -69,7 +69,7 @@ Future<void> _loadFonts(WidgetTester tester) async {
 
 ThemeData _themeFor(Brightness brightness) {
   final def = resolveZodiacTheme('sagittarius');
-  final variant = brightness == Brightness.dark ? def.dark : def.light;
+  final variant = def.dark;
   final colorScheme = variant.toColorScheme(brightness);
   return ThemeData(
     colorScheme: colorScheme,

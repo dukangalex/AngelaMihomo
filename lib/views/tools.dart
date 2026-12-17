@@ -592,12 +592,6 @@ class _ToolViewState extends ConsumerState<ToolsView> {
 
     items.addAll([
       _SearchItem(
-        title: appLocalizations.themeMode,
-        category: themeCategory,
-        onTap: (context, _) =>
-            _pushPage(context, appLocalizations.theme, const ThemeView()),
-      ),
-      _SearchItem(
         title: appLocalizations.themeColor,
         category: themeCategory,
         onTap: (context, _) =>
@@ -1880,16 +1874,11 @@ class _HubHeader extends ConsumerWidget {
     final themeId = ref.watch(
       themeSettingProvider.select((state) => state.zodiacTheme),
     );
-    final themeMode = ref.watch(
-      themeSettingProvider.select((state) => state.themeMode),
-    );
     final def = resolveZodiacTheme(themeId);
     final locale = Localizations.localeOf(context);
-    final modeLabel = switch (themeMode) {
-      ThemeMode.dark => appLocalizations.dark,
-      ThemeMode.light => appLocalizations.light,
-      ThemeMode.system => appLocalizations.auto,
-    };
+    // Dark only (2026-12-17 ruling): the status line always
+    // reads dark, whatever mode was stored before.
+    final modeLabel = appLocalizations.dark;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
       child: CommonCard(

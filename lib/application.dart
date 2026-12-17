@@ -546,9 +546,6 @@ class ApplicationState extends ConsumerState<Application>
               themeProps.zodiacTheme,
               pureBlack: themeProps.pureBlack,
             );
-            final lightColorScheme = ref.read(
-              genColorSchemeProvider(Brightness.light),
-            );
             final darkColorScheme = ref.read(
               genColorSchemeProvider(Brightness.dark),
             );
@@ -601,17 +598,16 @@ class ApplicationState extends ConsumerState<Application>
               locale:
                   utils.getLocaleForString(locale) ?? utils.getSystemLocale(),
               supportedLocales: AppLocalizations.delegate.supportedLocales,
-              // The zodiac family is dual-set (T298): each slot
-              // carries its own brightness's presentation of the
-              // selected constellation theme, and the app's theme
-              // mode decides which slot is live — system follows
-              // the platform brightness, light and dark force
-              // their slot.
-              themeMode: themeProps.themeMode,
+              // Dark only (user ruling 2026-12-17: 去掉浅态，
+              // 只留深色): both slots carry the dark
+              // presentation and the mode is pinned dark, so a
+              // stored light/system selection migrates to the
+              // same sign's dark variant.
+              themeMode: ThemeMode.dark,
               theme: _themeOf(
-                lightColorScheme,
+                darkColorScheme,
                 fontFamily,
-                zodiac.toExtension(Brightness.light),
+                zodiac.toExtension(Brightness.dark),
                 pureBlack: themeProps.pureBlack,
               ),
               darkTheme: _themeOf(

@@ -1355,15 +1355,9 @@ VM6<String?, String?, String?, bool, String, String> needSetup(Ref ref) {
 
 @riverpod
 Brightness currentBrightness(Ref ref) {
-  final themeMode = ref.watch(
-    themeSettingProvider.select((state) => state.themeMode),
-  );
-  final systemBrightness = ref.watch(systemBrightnessProvider);
-  return switch (themeMode) {
-    ThemeMode.system => systemBrightness,
-    ThemeMode.light => Brightness.light,
-    ThemeMode.dark => Brightness.dark,
-  };
+  // Dark only (2026-12-17 ruling); a stored light/system
+  // selection reads as dark everywhere.
+  return Brightness.dark;
 }
 
 @riverpod

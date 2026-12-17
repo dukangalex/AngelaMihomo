@@ -29,7 +29,7 @@ void main() {
   group('light field data audit', () {
     test('every variant has a glow tone and both glow spots', () {
       for (final def in zodiacThemes) {
-        for (final variant in [def.light, def.dark]) {
+        for (final variant in [def.dark]) {
           expect(
             variant.glow,
             isNotNull,
@@ -53,7 +53,7 @@ void main() {
       // included, sits on the gentled representative hue
       // (top stop one step lighter than the base).
       for (final def in zodiacThemes) {
-        for (final variant in [def.light, def.dark]) {
+        for (final variant in [def.dark]) {
           expect(
             variant.background.isGradient,
             isTrue,

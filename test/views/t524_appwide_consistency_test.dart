@@ -112,7 +112,7 @@ void main() {
         tester,
       ) async {
         final def = resolveZodiacTheme('sagittarius');
-        final variant = brightness == Brightness.dark ? def.dark : def.light;
+        final variant = def.dark;
         const card = CommonCard(child: SizedBox(width: 10, height: 10));
         await tester.pumpWidget(
           MaterialApp(
@@ -162,7 +162,7 @@ void main() {
     final def = zodiacThemes.firstWhere((d) => d.id == zodiacDefaultThemeId);
 
     ThemeData themeFor(Brightness brightness) {
-      final variant = brightness == Brightness.dark ? def.dark : def.light;
+      final variant = def.dark;
       return ThemeData(
         colorScheme: variant.toColorScheme(brightness),
         extensions: [ZodiacThemeExtension.of(def, brightness)],
@@ -314,7 +314,7 @@ void main() {
         await _loadFonts(tester);
         seedGlobalState(brightness);
         final def = resolveZodiacTheme('sagittarius');
-        final variant = brightness == Brightness.dark ? def.dark : def.light;
+        final variant = def.dark;
         await tester.pumpWidget(
           ProviderScope(
             child: MaterialApp(
@@ -359,7 +359,7 @@ void main() {
         await _loadFonts(tester);
         seedGlobalState(brightness);
         final def = resolveZodiacTheme('sagittarius');
-        final variant = brightness == Brightness.dark ? def.dark : def.light;
+        final variant = def.dark;
         await tester.pumpWidget(
           MaterialApp(
             locale: const Locale('zh', 'CN'),
