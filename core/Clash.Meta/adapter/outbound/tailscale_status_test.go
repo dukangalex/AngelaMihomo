@@ -316,3 +316,29 @@ func TestHybridResolverFallback(t *testing.T) {
 		t.Fatal("MagicDNS name must not fall back to core resolver")
 	}
 }
+
+// A slow QueryDNS (tailnet without global DNS) must not hold
+// public-name resolution hostage: the core resolver races it
+// and the first answer wins.
+type slowStubResolver struct{ stubResolver }
+
+func (slowStubResolver) LookupIP(ctx context.Context, _ string) ([]netip.Addr, error) {
+	<-ctx.Done()
+	return nil, ctx.Err()
+}
+
+func TestHybridResolverSlowQueryDNS(t *testing.T) {
+	want := netip.MustParseAddr("203.0.113.8")
+	r := tailscaleHybridResolver{
+		ts:   slowStubResolver{},
+		core: func() resolver.Resolver { return stubResolver{ips: []netip.Addr{want}} },
+	}
+	start := time.Now()
+	ips, err := r.LookupIP(context.Background(), "example.com")
+	if err != nil || len(ips) != 1 || ips[0] != want {
+		t.Fatalf("slow QueryDNS must not block core answer: %v %v", ips, err)
+	}
+	if time.Since(start) > 900*time.Millisecond {
+		t.Fatalf("lookup took %v, want well under the QueryDNS cap", time.Since(start))
+	}
+}

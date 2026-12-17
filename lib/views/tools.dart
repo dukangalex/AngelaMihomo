@@ -1876,9 +1876,23 @@ class _HubHeader extends ConsumerWidget {
     );
     final def = resolveZodiacTheme(themeId);
     final locale = Localizations.localeOf(context);
-    // Dark only (2026-12-17 ruling): the status line always
-    // reads dark, whatever mode was stored before.
-    final modeLabel = appLocalizations.dark;
+    // Dark only (2026-12-17 rulings): "深色" carries no
+    // information any more, so the status line names the
+    // current theme colour instead — representative colour
+    // name plus its accent value, following the sign.
+    final colorName = (locale.languageCode == 'zh'
+            ? def.nameZh
+            : def.nameEn)
+        .split('·')
+        .last
+        .trim();
+    final accent = def.dark.accent;
+    final hex =
+        '#${(accent.r * 255).round().toRadixString(16).padLeft(2, '0')}'
+        '${(accent.g * 255).round().toRadixString(16).padLeft(2, '0')}'
+        '${(accent.b * 255).round().toRadixString(16).padLeft(2, '0')}'
+            .toUpperCase();
+    final modeLabel = '$colorName $hex';
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
       child: CommonCard(

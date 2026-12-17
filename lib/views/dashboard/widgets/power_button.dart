@@ -57,7 +57,10 @@ class FourColorCrossPainter extends CustomPainter {
     final s = size.shortestSide;
     final origin = Offset((size.width - s) / 2, (size.height - s) / 2);
     final bounds = Rect.fromLTWH(origin.dx, origin.dy, s, s);
-    final backing = RRect.fromRectAndRadius(bounds, Radius.circular(s * 0.18));
+    // Circular outer form (user ruling 2026-12-17 "做成圆的"):
+    // the whole mark is clipped to a circle like the group
+    // avatar; blocks and thick black cross unchanged.
+    final backing = RRect.fromRectAndRadius(bounds, Radius.circular(s / 2));
     canvas.save();
     canvas.clipRRect(backing);
     // White backing: the interval around the blocks.
@@ -297,7 +300,7 @@ class _PowerButtonWellState extends State<PowerButtonWell>
             // insetting it.
             foregroundDecoration: failed
                 ? BoxDecoration(
-                    borderRadius: BorderRadius.circular(widget.diameter * 0.18),
+                    borderRadius: BorderRadius.circular(widget.diameter / 2),
                     border: Border.all(
                       color: const Color(0xFFE5484D),
                       width: widget.diameter * 0.022,
@@ -305,7 +308,7 @@ class _PowerButtonWellState extends State<PowerButtonWell>
                   )
                 : null,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(widget.diameter * 0.18),
+              borderRadius: BorderRadius.circular(widget.diameter / 2),
               boxShadow: [
                 if (glowAlpha > 0)
                   // The halo stays at the key's own rim:

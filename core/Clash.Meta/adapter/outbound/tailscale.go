@@ -266,7 +266,14 @@ func NewTailscale(option TailscaleOption) (*Tailscale, error) {
 			} else {
 				rAddrPort = netip.AddrPortFrom(netip.IPv4Unspecified(), 0)
 			}
-			pc, err := outbound.dialer.ListenPacket(ctx, network, address, rAddrPort)
+			// magicsock UDP must ride a device socket, never the
+			// front proxy: a proxied packet listener cannot
+			// form direct peer paths and netcheck reports
+			// udp=false, forcing every exit flow onto DERP
+			// (FlClash keeps UDP on the device socket too).
+			// Control/DERP TCP still uses the front proxy via
+			// SystemDialer above.
+			pc, err := dialer.NewDialer(outbound.DialOptions()...).ListenPacket(ctx, network, address, rAddrPort)
 			log.Debugln("[Tailscale](%s) SystemPacketListener: finish listen %s %s, err: %v", option.Name, network, address, err)
 			return pc, err
 		},
@@ -843,6 +850,18 @@ func tailscaleExitNodeNeedsStatus(option TailscaleOption) bool {
 }
 
 func (t *Tailscale) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.Conn, err error) {
+	// The tunnel hands every outbound a 5s TCP budget, but a
+	// DERP-relayed exit path (front proxy + relay + exit peer)
+	// routinely needs longer for DNS + SYN; measured on a real
+	// device 2026-12-17 as mass "context deadline exceeded"
+	// while the exit peer was online. Give the exit dial its
+	// own floor budget; caller cancellation of the app side is
+	// still honoured by the tunnel closing the conn.
+	if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) < 15*time.Second {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(context.WithoutCancel(ctx), 20*time.Second)
+		defer cancel()
+	}
 	if err = t.ensureStarted(ctx); err != nil {
 		return nil, err
 	}
@@ -939,32 +958,51 @@ func isMagicDNSName(host string) bool {
 	return strings.HasSuffix(host, ".ts.net")
 }
 
-func (r tailscaleHybridResolver) lookup(ctx context.Context, host string, fn func(resolver.Resolver) ([]netip.Addr, error)) ([]netip.Addr, error) {
-	ips, err := fn(r.ts)
-	if len(ips) > 0 {
-		return ips, nil
-	}
+func (r tailscaleHybridResolver) lookup(ctx context.Context, host string, fn func(context.Context, resolver.Resolver) ([]netip.Addr, error)) ([]netip.Addr, error) {
 	if isMagicDNSName(host) {
-		return ips, err
+		return fn(ctx, r.ts)
 	}
-	if core := r.core(); core != nil {
-		if ips2, err2 := fn(core); len(ips2) > 0 {
-			return ips2, nil
-		} else if err == nil {
-			err = err2
+	core := r.core()
+	if core == nil {
+		return fn(ctx, r.ts)
+	}
+	// Public names race exit-side QueryDNS against the core
+	// resolver, first answer wins. Sequential try-first let a
+	// tailnet without global DNS burn the whole dial budget
+	// inside QueryDNS before the fallback even started
+	// (real device 2026-12-17: exit dials mass-deadlined
+	// while the exit peer was online). QueryDNS is capped so
+	// its goroutine cannot linger.
+	type result struct {
+		ips []netip.Addr
+		err error
+	}
+	results := make(chan result, 2)
+	tsCtx, cancel := context.WithTimeout(ctx, time.Second)
+	defer cancel()
+	go func() { ips, err := fn(tsCtx, r.ts); results <- result{ips, err} }()
+	go func() { ips, err := fn(ctx, core); results <- result{ips, err} }()
+	var firstErr error
+	for i := 0; i < 2; i++ {
+		res := <-results
+		if len(res.ips) > 0 {
+			return res.ips, nil
+		}
+		if firstErr == nil {
+			firstErr = res.err
 		}
 	}
-	return ips, err
+	return nil, firstErr
 }
 
 func (r tailscaleHybridResolver) LookupIP(ctx context.Context, host string) ([]netip.Addr, error) {
-	return r.lookup(ctx, host, func(x resolver.Resolver) ([]netip.Addr, error) { return x.LookupIP(ctx, host) })
+	return r.lookup(ctx, host, func(c context.Context, x resolver.Resolver) ([]netip.Addr, error) { return x.LookupIP(c, host) })
 }
 func (r tailscaleHybridResolver) LookupIPv4(ctx context.Context, host string) ([]netip.Addr, error) {
-	return r.lookup(ctx, host, func(x resolver.Resolver) ([]netip.Addr, error) { return x.LookupIPv4(ctx, host) })
+	return r.lookup(ctx, host, func(c context.Context, x resolver.Resolver) ([]netip.Addr, error) { return x.LookupIPv4(c, host) })
 }
 func (r tailscaleHybridResolver) LookupIPv6(ctx context.Context, host string) ([]netip.Addr, error) {
-	return r.lookup(ctx, host, func(x resolver.Resolver) ([]netip.Addr, error) { return x.LookupIPv6(ctx, host) })
+	return r.lookup(ctx, host, func(c context.Context, x resolver.Resolver) ([]netip.Addr, error) { return x.LookupIPv6(c, host) })
 }
 func (r tailscaleHybridResolver) ResolveECH(ctx context.Context, host string) ([]byte, error) {
 	if core := r.core(); core != nil && !isMagicDNSName(host) {
@@ -973,7 +1011,9 @@ func (r tailscaleHybridResolver) ResolveECH(ctx context.Context, host string) ([
 	return r.ts.ResolveECH(ctx, host)
 }
 func (r tailscaleHybridResolver) ExchangeContext(ctx context.Context, m *D.Msg) (*D.Msg, error) {
-	msg, err := r.ts.ExchangeContext(ctx, m)
+	tsCtx, cancel := context.WithTimeout(ctx, time.Second)
+	msg, err := r.ts.ExchangeContext(tsCtx, m)
+	cancel()
 	if err == nil && msg != nil && len(msg.Answer) > 0 {
 		return msg, nil
 	}
