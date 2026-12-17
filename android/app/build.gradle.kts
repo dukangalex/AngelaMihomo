@@ -101,7 +101,7 @@ flutter {
 dependencies {
     implementation(project(":core"))
     implementation("com.google.code.gson:gson:2.10.1")
-    implementation("com.android.tools.smali:smali-dexlib2:3.0.9") {
+    implementation("com.android.tools.smali:smali-dexlib2:3.0.10") {
         exclude(group = "com.google.guava", module = "guava")
     }
     implementation("androidx.core:core-splashscreen:1.0.1")
