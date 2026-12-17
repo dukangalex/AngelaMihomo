@@ -700,7 +700,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainTargetProxy": MessageLookupByLibrary.simpleMessage("プロキシ"),
     "chainTitle": MessageLookupByLibrary.simpleMessage("チェーン"),
     "changeRoutingModeDesc": MessageLookupByLibrary.simpleMessage(
-      "グローバルまたはダイレクトモードでは、システム明示のダイレクト例外（中国ダイレクト、公共 DNS ダイレクト、LAN ダイレクト）が一時停止します。インターセプト系オプション（プライバシー保護、WebRTC ブロック、広告ブロック）は新しいモードでも有効です。選択は保持され、ルールモードに戻ると例外が再開します。",
+      "グローバルまたはダイレクトモードでは、システム明示のダイレクト例外（中国ダイレクト、LAN ダイレクト）が一時停止します。インターセプト系オプション（プライバシー保護、WebRTC ブロック、広告ブロック）は新しいモードでも有効です。選択は保持され、ルールモードに戻ると例外が再開します。",
     ),
     "changeRoutingModeTitle": MessageLookupByLibrary.simpleMessage(
       "ルーティングモードを変更しますか？",
@@ -899,6 +899,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterPickExisting": MessageLookupByLibrary.simpleMessage("既存の購読を使う"),
     "converterPreviewDroppedLabel": MessageLookupByLibrary.simpleMessage(
       "除外された無効なノード",
+    ),
+    "converterPreviewFailClosedDialerLabel": MessageLookupByLibrary.simpleMessage(
+      "ブロックされたチェーン接続ノード（入口なし）",
     ),
     "converterPreviewGroupsLabel": MessageLookupByLibrary.simpleMessage(
       "プロキシグループ",
@@ -2935,22 +2938,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemExplicitChinaDirectDesc": MessageLookupByLibrary.simpleMessage(
       "Mihomo の GEOIP/GEOSITE 中国ルールを使います。プロファイル内の同カテゴリの中国 IP/ドメインルールだけを置き換え、無関係なルールは残ります。",
     ),
-    "systemExplicitChinaDnsDirect": MessageLookupByLibrary.simpleMessage(
-      "中国のパブリック DNS を直結（プライバシーの例外）",
-    ),
-    "systemExplicitChinaDnsDirectDesc": MessageLookupByLibrary.simpleMessage(
-      "既定ではオフです。リストにある中国の公共 DNS エンドポイントはプロキシを迂回し、クエリがローカルネットワークやプロバイダーに見えることがあります。このスイッチがオフでも、中国直結がこれらのエンドポイントに一致することがあります。",
-    ),
     "systemExplicitDirectExceptionModeDesc":
         MessageLookupByLibrary.simpleMessage(
-          "中国直結、公共 DNS 直結、LAN 直結はルールモードでのみ機能します。グローバル/直結ルーティングとは矛盾します。切り替えると保存済みの選択が復元されます。傍受オプションはすべてのモードで機能し、影響を受けません。",
+          "中国直結、LAN 直結はルールモードでのみ機能します。グローバル/直結ルーティングとは矛盾します。切り替えると保存済みの選択が復元されます。傍受オプションはすべてのモードで機能し、影響を受けません。",
         ),
     "systemExplicitExceptionsInactive": MessageLookupByLibrary.simpleMessage(
       "直結の例外はこのモードでは有効ではありません",
     ),
     "systemExplicitExceptionsInactiveDesc":
         MessageLookupByLibrary.simpleMessage(
-          "中国直結、公共 DNS 直結、LAN 直結はルールモードでのみ適用されます。傍受オプション（プライバシー、WebRTC、広告）はすべてのモードで有効なままです。",
+          "中国直結、LAN 直結はルールモードでのみ適用されます。傍受オプション（プライバシー、WebRTC、広告）はすべてのモードで有効なままです。",
         ),
     "systemExplicitInactive": MessageLookupByLibrary.simpleMessage(
       "ルーティングオプションは有効ではありません",

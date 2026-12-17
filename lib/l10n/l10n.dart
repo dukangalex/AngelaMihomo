@@ -13593,26 +13593,6 @@ class AppLocalizations {
     );
   }
 
-  /// `China public DNS direct (privacy exception)`
-  String get systemExplicitChinaDnsDirect {
-    return Intl.message(
-      'China public DNS direct (privacy exception)',
-      name: 'systemExplicitChinaDnsDirect',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Off by default. Listed Chinese public DNS endpoints bypass the proxy and may expose queries to the local network/provider. China-direct can also match these endpoints even if this switch is off.`
-  String get systemExplicitChinaDnsDirectDesc {
-    return Intl.message(
-      'Off by default. Listed Chinese public DNS endpoints bypass the proxy and may expose queries to the local network/provider. China-direct can also match these endpoints even if this switch is off.',
-      name: 'systemExplicitChinaDnsDirectDesc',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Routing options are not active`
   String get systemExplicitInactive {
     return Intl.message(
@@ -13833,10 +13813,10 @@ class AppLocalizations {
     );
   }
 
-  /// `China direct, public DNS direct and LAN direct only work in rule mode; they contradict global/direct routing. Switching restores your saved choices. Interception options work in every mode and are unaffected.`
+  /// `China direct and LAN direct only work in rule mode; they contradict global/direct routing. Switching restores your saved choices. Interception options work in every mode and are unaffected.`
   String get systemExplicitDirectExceptionModeDesc {
     return Intl.message(
-      'China direct, public DNS direct and LAN direct only work in rule mode; they contradict global/direct routing. Switching restores your saved choices. Interception options work in every mode and are unaffected.',
+      'China direct and LAN direct only work in rule mode; they contradict global/direct routing. Switching restores your saved choices. Interception options work in every mode and are unaffected.',
       name: 'systemExplicitDirectExceptionModeDesc',
       desc: '',
       args: [],
@@ -13853,10 +13833,10 @@ class AppLocalizations {
     );
   }
 
-  /// `China direct, public DNS direct and LAN direct only apply in rule mode. Interception options (privacy, WebRTC, ads) stay active in every mode.`
+  /// `China direct and LAN direct only apply in rule mode. Interception options (privacy, WebRTC, ads) stay active in every mode.`
   String get systemExplicitExceptionsInactiveDesc {
     return Intl.message(
-      'China direct, public DNS direct and LAN direct only apply in rule mode. Interception options (privacy, WebRTC, ads) stay active in every mode.',
+      'China direct and LAN direct only apply in rule mode. Interception options (privacy, WebRTC, ads) stay active in every mode.',
       name: 'systemExplicitExceptionsInactiveDesc',
       desc: '',
       args: [],
@@ -15533,6 +15513,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Chained nodes blocked (entry missing)`
+  String get converterPreviewFailClosedDialerLabel {
+    return Intl.message(
+      'Chained nodes blocked (entry missing)',
+      name: 'converterPreviewFailClosedDialerLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Proxy groups`
   String get converterPreviewGroupsLabel {
     return Intl.message(
@@ -15998,10 +15988,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Global or direct mode pauses the system explicit direct exceptions (China direct, public DNS direct, LAN direct). Interception options (privacy, WebRTC block, ad block) keep working in the new mode. Choices are kept and the exceptions resume in rule mode.`
+  /// `Global or direct mode pauses the system explicit direct exceptions (China direct, LAN direct). Interception options (privacy, WebRTC block, ad block) keep working in the new mode. Choices are kept and the exceptions resume in rule mode.`
   String get changeRoutingModeDesc {
     return Intl.message(
-      'Global or direct mode pauses the system explicit direct exceptions (China direct, public DNS direct, LAN direct). Interception options (privacy, WebRTC block, ad block) keep working in the new mode. Choices are kept and the exceptions resume in rule mode.',
+      'Global or direct mode pauses the system explicit direct exceptions (China direct, LAN direct). Interception options (privacy, WebRTC block, ad block) keep working in the new mode. Choices are kept and the exceptions resume in rule mode.',
       name: 'changeRoutingModeDesc',
       desc: '',
       args: [],

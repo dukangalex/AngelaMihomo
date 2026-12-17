@@ -119,6 +119,17 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
                       style: context.textTheme.bodyMedium,
                     ),
                   ],
+                  // Chained nodes whose entry vanished are
+                  // blocked (REJECT), never silently direct —
+                  // say so before the result is imported.
+                  if (result.failClosedDialerCount > 0) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      '${l10n.converterPreviewFailClosedDialerLabel}: '
+                      '${result.failClosedDialerCount}',
+                      style: context.textTheme.bodyMedium,
+                    ),
+                  ],
                   const SizedBox(height: 8),
                   Text(
                     '${l10n.converterPreviewGroupsLabel}: '

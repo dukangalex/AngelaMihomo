@@ -586,6 +586,67 @@ ConvNode sbToNode(Map<String, dynamic> o) {
       node['obfs-password'] = obfs['password'];
     }
   }
+  if (t == 'wireguard') {
+    // sing-box carries WireGuard as an endpoint (address /
+    // private_key / peers[]) or, in older documents, as an
+    // outbound (server / local_address / peer_public_key).
+    // Neither shape has the server/server_port pair the
+    // generic mapping above reads, so without this branch
+    // the node reached the gather funnel server-less and
+    // was silently dropped. Map onto mihomo's WG fields
+    // (core WireGuardOption / WireGuardPeerOption).
+    if (o['private_key'] != null) node['private-key'] = o['private_key'];
+    final addresses = o['address'] ?? o['local_address'];
+    if (addresses is List) {
+      for (final raw in addresses) {
+        final addr = jsStr(raw).split('/').first.trim();
+        if (addr.isEmpty) continue;
+        if (addr.contains(':')) {
+          node['ipv6'] ??= addr;
+        } else {
+          node['ip'] ??= addr;
+        }
+      }
+    }
+    if (o['mtu'] != null) node['mtu'] = o['mtu'];
+    Map<String, dynamic> peerOf(Map peer) => {
+      if (peer['address'] != null) 'server': peer['address'],
+      if (peer['port'] != null) 'port': peer['port'],
+      if (peer['public_key'] != null) 'public-key': peer['public_key'],
+      if (peer['pre_shared_key'] != null)
+        'pre-shared-key': peer['pre_shared_key'],
+      if (peer['allowed_ips'] is List) 'allowed-ips': peer['allowed_ips'],
+      if (peer['reserved'] is List) 'reserved': peer['reserved'],
+    };
+    final peersRaw = o['peers'];
+    final peers = [
+      if (peersRaw is List)
+        for (final peer in peersRaw)
+          if (peer is Map) peerOf(peer.cast<String, dynamic>()),
+    ];
+    if (peers.isNotEmpty) {
+      // The first peer also fills the flat fields: the gather
+      // funnel keys node survival on server/type, and mihomo
+      // reads the flat peer when no peers list is present.
+      node.addAll(peers.first);
+      if (peers.length > 1) node['peers'] = peers;
+      final keepalive = (peersRaw as List)
+          .whereType<Map>()
+          .firstOrNull?['persistent_keepalive_interval'];
+      if (keepalive != null) node['persistent-keepalive'] = keepalive;
+    } else if (o['peer_public_key'] != null) {
+      node['public-key'] = o['peer_public_key'];
+      if (o['pre_shared_key'] != null) {
+        node['pre-shared-key'] = o['pre_shared_key'];
+      }
+      if (o['reserved'] is List) node['reserved'] = o['reserved'];
+    }
+    node['udp'] = true;
+  }
+  // sing-box chain entry: detour names the outbound this one
+  // dials through — mihomo's dialer-proxy. Dropping it would
+  // silently un-chain the node.
+  if (jsTruthy(o['detour'])) node['dialer-proxy'] = o['detour'];
   return node;
 }
 

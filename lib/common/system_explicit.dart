@@ -25,8 +25,7 @@ Future<void> saveAndReloadSystemExplicit({
 ///   [SystemExplicitOptions.buildRuntimeRulesForMode] and
 ///   [effectiveRuntimeMode]). The user's selected mode and its UI
 ///   semantics never change.
-/// * Direct-exception options (China direct, China public DNS direct,
-///   LAN direct) contradict the whole point of global/direct mode —
+/// * Direct-exception options (China direct, LAN direct) contradict the whole point of global/direct mode —
 ///   they carve direct holes in a mode whose contract is "everything
 ///   goes one way" — so they stay rule-mode only.
 ///
@@ -38,7 +37,7 @@ bool systemExplicitModeCompatible(SystemExplicitOptions options, Mode mode) =>
 void requireSystemExplicitMode(SystemExplicitOptions options, Mode mode) {
   if (!systemExplicitModeCompatible(options, mode)) {
     throw StateError(
-      'System explicit direct exceptions require rule mode. Switch to rule mode or turn off the China direct / public DNS direct / LAN direct options.',
+      'System explicit direct exceptions require rule mode. Switch to rule mode or turn off the China direct / LAN direct options.',
     );
   }
 }
@@ -63,8 +62,7 @@ bool shouldAdoptCoreMode({
   required Mode userMode,
   required Mode coreMode,
   required SystemExplicitOptions options,
-}) =>
-    coreMode != effectiveRuntimeMode(options, userMode);
+}) => coreMode != effectiveRuntimeMode(options, userMode);
 
 /// The QUIC block (VpnProps.disableQuic) and the system-explicit China
 /// direct routing share one China determination: QUIC to China destinations
@@ -84,7 +82,6 @@ bool quicBlockExemptsChina({
 class SystemExplicitOptions {
   bool privacy;
   bool chinaDirect;
-  bool chinaPublicDnsDirect;
   bool lanDirect;
   bool blockCommonWebRtc;
   bool blockAds;
@@ -92,19 +89,13 @@ class SystemExplicitOptions {
   SystemExplicitOptions({
     this.privacy = false,
     this.chinaDirect = false,
-    this.chinaPublicDnsDirect = false,
     this.lanDirect = false,
     this.blockCommonWebRtc = false,
     this.blockAds = false,
   });
 
   bool get anyEnabled =>
-      privacy ||
-      chinaDirect ||
-      chinaPublicDnsDirect ||
-      lanDirect ||
-      blockCommonWebRtc ||
-      blockAds;
+      privacy || chinaDirect || lanDirect || blockCommonWebRtc || blockAds;
 
   /// Interception class (T54): REJECT-only options that work in every
   /// outbound mode.
@@ -112,23 +103,24 @@ class SystemExplicitOptions {
 
   /// Direct-exception class (T54): options that only make sense in
   /// rule mode.
-  bool get directExceptionsEnabled =>
-      chinaDirect || chinaPublicDnsDirect || lanDirect;
+  bool get directExceptionsEnabled => chinaDirect || lanDirect;
 
   Map<String, dynamic> toJson() => {
     'privacy': privacy,
     'chinaDirect': chinaDirect,
-    'chinaPublicDnsDirect': chinaPublicDnsDirect,
     'lanDirect': lanDirect,
     'blockCommonWebRtc': blockCommonWebRtc,
     'blockAds': blockAds,
   };
 
   factory SystemExplicitOptions.fromJson(Map<String, dynamic> json) {
+    // The removed China-public-DNS-direct switch's legacy key
+    // ('chinaPublicDnsDirect') is deliberately not read: a stored
+    // true must not resurrect the option, and toJson no longer
+    // writes it, so the next save purges it from persistence.
     return SystemExplicitOptions(
       privacy: json['privacy'] == true,
       chinaDirect: json['chinaDirect'] == true,
-      chinaPublicDnsDirect: json['chinaPublicDnsDirect'] == true,
       lanDirect: json['lanDirect'] == true,
       blockCommonWebRtc: json['blockCommonWebRtc'] == true,
       blockAds: json['blockAds'] == true,
@@ -136,7 +128,6 @@ class SystemExplicitOptions {
   }
 
   /// Runtime-only routing/security rules, applied ahead of profile-owned rules.
-  /// Public resolver direct routing is deliberately a separate opt-in.
   ///
   /// In rule mode this is the full rule set. In global/direct mode only
   /// the interception class applies (T54): the core is switched to rule
@@ -146,12 +137,14 @@ class SystemExplicitOptions {
   /// Direct exceptions are never emitted outside rule mode.
   List<String> buildRuntimeRulesForMode(Mode mode) => switch (mode) {
     Mode.rule => buildRuntimeRules(),
-    Mode.global => interceptionEnabled
-        ? [...buildInterceptionRules(), 'MATCH,GLOBAL']
-        : const [],
-    Mode.direct => interceptionEnabled
-        ? [...buildInterceptionRules(), 'MATCH,DIRECT']
-        : const [],
+    Mode.global =>
+      interceptionEnabled
+          ? [...buildInterceptionRules(), 'MATCH,GLOBAL']
+          : const [],
+    Mode.direct =>
+      interceptionEnabled
+          ? [...buildInterceptionRules(), 'MATCH,DIRECT']
+          : const [],
   };
 
   /// The interception class only (T54), in the canonical order.
@@ -177,16 +170,6 @@ class SystemExplicitOptions {
 
   List<String> buildRuntimeRules() => [
     ...buildInterceptionRules(),
-    // This opt-in precedes broad China routing so its exceptional intent is
-    // visible and independently replaces matching profile DNS routes.
-    if (chinaPublicDnsDirect) ...[
-      for (final address in SystemExplicitStore._chinaPublicDnsIpv4)
-        'IP-CIDR,$address/32,DIRECT,no-resolve',
-      for (final address in SystemExplicitStore._chinaPublicDnsIpv6)
-        'IP-CIDR6,$address/128,DIRECT,no-resolve',
-      for (final domain in SystemExplicitStore._chinaPublicDnsDomains)
-        'DOMAIN-SUFFIX,$domain,DIRECT',
-    ],
     if (chinaDirect) ...[
       'GEOSITE,geolocation-cn,DIRECT',
       'GEOIP,CN,DIRECT,no-resolve',
@@ -237,6 +220,11 @@ class SystemExplicitStore {
       final decoded = jsonDecode(raw);
       if (decoded is Map) {
         value = SystemExplicitOptions.fromJson(decoded.cast<String, dynamic>());
+        // Purge the removed switch's legacy key from persistence
+        // right away instead of waiting for the next user save.
+        if (decoded.containsKey('chinaPublicDnsDirect')) {
+          await save();
+        }
       }
     } catch (_) {}
   }
@@ -245,55 +233,6 @@ class SystemExplicitStore {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_key, jsonEncode(value.toJson()));
   }
-
-  static const _chinaPublicDnsIpv4 = [
-    '223.5.5.5',
-    '223.6.6.6',
-    '119.29.29.29',
-    '1.12.12.12',
-    '120.53.53.53',
-    '180.76.76.76',
-    '114.114.114.114',
-    '114.114.115.115',
-    '114.114.114.119',
-    '114.114.115.119',
-    '114.114.114.110',
-    '114.114.115.110',
-    '180.184.1.1',
-    '180.184.2.2',
-    '101.226.4.6',
-    '218.30.118.6',
-    '123.125.81.6',
-    '140.207.198.6',
-    '1.2.4.8',
-    '210.2.4.8',
-    '52.80.66.66',
-    '117.50.22.22',
-    '117.50.10.10',
-    '52.80.52.52',
-    '117.50.60.30',
-    '52.80.60.30',
-  ];
-
-  static const _chinaPublicDnsIpv6 = [
-    '2400:3200::1',
-    '2400:3200:baba::1',
-    '2402:4e00::',
-    '2402:4e00:1::',
-    '2400:da00::6666',
-    '2400:7fc0:849e:200::4',
-    '2404:c2c0:85d8:901::4',
-    '2400:7fc0:849e:200::8',
-    '2404:c2c0:85d8:901::8',
-  ];
-
-  static const _chinaPublicDnsDomains = [
-    'alidns.com',
-    'doh.pub',
-    'dot.pub',
-    '360.cn',
-    'onedns.net',
-  ];
 
   /// Note: the config mutations that used to live here are now applied
   /// Go-side in core/patch.go (see the system-explicit-rules path), because

@@ -666,7 +666,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "注意：出口是 WireGuard，需要入口轉發 UDP。所選入口是否支援 UDP 從設定裡看不出來；若出口逾時，請換 Hysteria2/TUIC 入口或開啟了 UDP 的節點。",
     ),
     "changeRoutingModeDesc": MessageLookupByLibrary.simpleMessage(
-      "全域或直連模式會暫停系統顯式的直連例外（中國直連、公共 DNS 直連、區域網路直連）。攔截類選項（防隱私、阻斷 WebRTC、廣告攔截）在新模式下繼續生效。選項會保留，切回規則模式時例外恢復。",
+      "全域或直連模式會暫停系統顯式的直連例外（中國直連、區域網路直連）。攔截類選項（防隱私、阻斷 WebRTC、廣告攔截）在新模式下繼續生效。選項會保留，切回規則模式時例外恢復。",
     ),
     "changeRoutingModeTitle": MessageLookupByLibrary.simpleMessage("切換模式？"),
     "chasingDots": MessageLookupByLibrary.simpleMessage("雙星追逐"),
@@ -833,6 +833,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterPickExisting": MessageLookupByLibrary.simpleMessage("選已有訂閱"),
     "converterPreviewDroppedLabel": MessageLookupByLibrary.simpleMessage(
       "已丟棄的無效節點",
+    ),
+    "converterPreviewFailClosedDialerLabel": MessageLookupByLibrary.simpleMessage(
+      "已阻斷的鏈式節點（入口缺失）",
     ),
     "converterPreviewGroupsLabel": MessageLookupByLibrary.simpleMessage("代理組"),
     "converterPreviewNodesLabel": MessageLookupByLibrary.simpleMessage("節點數"),
@@ -2662,22 +2665,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemExplicitChinaDirectDesc": MessageLookupByLibrary.simpleMessage(
       "按 Mihomo 的 GEOIP/GEOSITE 中国规则直连；仅替换配置中同类中国 IP/域名规则，其它规则保留。",
     ),
-    "systemExplicitChinaDnsDirect": MessageLookupByLibrary.simpleMessage(
-      "中国公共 DNS 直连（隐私例外）",
-    ),
-    "systemExplicitChinaDnsDirectDesc": MessageLookupByLibrary.simpleMessage(
-      "默认关闭。仅列出的中国公共 DNS IP/域名走直连，可能暴露 DNS 查询给本地网络/运营商；中国直连也可能覆盖这些地址，即使本项关闭。",
-    ),
     "systemExplicitDirectExceptionModeDesc":
         MessageLookupByLibrary.simpleMessage(
-          "中国直连、公共 DNS 直连、局域直连只在规则模式下生效，与全局/直连的路由方式冲突。切换后会恢复已保存的选择。拦截类选项在所有模式下都生效，不受影响。",
+          "中国直连、局域直连只在规则模式下生效，与全局/直连的路由方式冲突。切换后会恢复已保存的选择。拦截类选项在所有模式下都生效，不受影响。",
         ),
     "systemExplicitExceptionsInactive": MessageLookupByLibrary.simpleMessage(
       "直连例外在当前模式下未生效",
     ),
     "systemExplicitExceptionsInactiveDesc":
         MessageLookupByLibrary.simpleMessage(
-          "中国直连、公共 DNS 直连、局域直连只在规则模式下生效。拦截类选项（防隐私、WebRTC、广告）在所有模式下都保持生效。",
+          "中国直连、局域直连只在规则模式下生效。拦截类选项（防隐私、WebRTC、广告）在所有模式下都保持生效。",
         ),
     "systemExplicitInactive": MessageLookupByLibrary.simpleMessage("当前路由选项未生效"),
     "systemExplicitInactiveDesc": MessageLookupByLibrary.simpleMessage(

@@ -819,7 +819,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainTargetProxy": MessageLookupByLibrary.simpleMessage("Прокси"),
     "chainTitle": MessageLookupByLibrary.simpleMessage("Цепочка"),
     "changeRoutingModeDesc": MessageLookupByLibrary.simpleMessage(
-      "Режим «Глобально» или «Напрямую» приостанавливает системные явные прямые исключения (прямой доступ для Китая, публичного DNS и локальной сети). Опции перехвата (конфиденциальность, блокировка WebRTC, блокировка рекламы) продолжают работать в новом режиме. Выбор сохраняется, а исключения возобновляются в режиме правил.",
+      "Режим «Глобально» или «Напрямую» приостанавливает системные явные прямые исключения (прямой доступ для Китая и локальной сети). Опции перехвата (конфиденциальность, блокировка WebRTC, блокировка рекламы) продолжают работать в новом режиме. Выбор сохраняется, а исключения возобновляются в режиме правил.",
     ),
     "changeRoutingModeTitle": MessageLookupByLibrary.simpleMessage(
       "Изменить режим маршрутизации?",
@@ -1062,6 +1062,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "converterPreviewDroppedLabel": MessageLookupByLibrary.simpleMessage(
       "Отброшено недопустимых узлов",
+    ),
+    "converterPreviewFailClosedDialerLabel": MessageLookupByLibrary.simpleMessage(
+      "Заблокировано цепочечных узлов (нет входа)",
     ),
     "converterPreviewGroupsLabel": MessageLookupByLibrary.simpleMessage(
       "Группы прокси",
@@ -3578,22 +3581,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemExplicitChinaDirectDesc": MessageLookupByLibrary.simpleMessage(
       "Использует китайские правила Mihomo GEOIP/GEOSITE. Заменяет только китайские правила IP/доменов той же категории; несвязанные правила остаются.",
     ),
-    "systemExplicitChinaDnsDirect": MessageLookupByLibrary.simpleMessage(
-      "Китайские публичные DNS — напрямую (исключение приватности)",
-    ),
-    "systemExplicitChinaDnsDirectDesc": MessageLookupByLibrary.simpleMessage(
-      "По умолчанию выключено. Указанные китайские публичные DNS-адреса обходят прокси и могут раскрывать запросы локальной сети или провайдеру. Прямое подключение для Китая также может совпадать с этими адресами, даже если этот переключатель выключен.",
-    ),
     "systemExplicitDirectExceptionModeDesc":
         MessageLookupByLibrary.simpleMessage(
-          "Прямое подключение для Китая, публичных DNS и LAN работает только в режиме правил; оно противоречит глобальной/прямой маршрутизации. Переключение восстанавливает сохранённые выборы. Варианты перехвата работают в каждом режиме и не затрагиваются.",
+          "Прямое подключение для Китая и LAN работает только в режиме правил; оно противоречит глобальной/прямой маршрутизации. Переключение восстанавливает сохранённые выборы. Варианты перехвата работают в каждом режиме и не затрагиваются.",
         ),
     "systemExplicitExceptionsInactive": MessageLookupByLibrary.simpleMessage(
       "Исключения прямого подключения не активны в этом режиме",
     ),
     "systemExplicitExceptionsInactiveDesc":
         MessageLookupByLibrary.simpleMessage(
-          "Прямое подключение для Китая, публичных DNS и LAN применяется только в режиме правил. Варианты перехвата (приватность, WebRTC, реклама) остаются активными в каждом режиме.",
+          "Прямое подключение для Китая и LAN применяется только в режиме правил. Варианты перехвата (приватность, WebRTC, реклама) остаются активными в каждом режиме.",
         ),
     "systemExplicitInactive": MessageLookupByLibrary.simpleMessage(
       "Варианты маршрутизации не активны",

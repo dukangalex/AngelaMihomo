@@ -1169,10 +1169,12 @@ class GlobalState {
     });
   }
 
-  /// T426 (T420 D8): surface dialer-proxy references the managed
-  /// script dropped while generating the config, one log line per
-  /// drop in the generation report (the app log). Best effort: a
-  /// reporting failure never affects config generation.
+  /// Surface dialer-proxy references the managed script
+  /// fail-closed while generating the config (entry missing,
+  /// node pointed at REJECT instead of dialing directly), one
+  /// log line per block in the generation report (the app
+  /// log). Best effort: a reporting failure never affects
+  /// config generation.
   Future<void> _reportDroppedDialerProxies(
     String inputPath,
     String outputPath,
@@ -1186,14 +1188,15 @@ class GlobalState {
         return const [];
       }
 
-      final dropped = droppedDialerProxyRefs(
+      final dropped = failClosedDialerProxyRefs(
         proxiesOf(await File(inputPath).readAsString()),
         proxiesOf(await File(outputPath).readAsString()),
       );
       for (final line in dropped) {
         commonPrint.warn(
-          'Managed script dropped a dialer-proxy reference '
-          '(node now dials directly): $line',
+          'Managed script blocked a chained node whose '
+          'dialer-proxy entry is missing (pointed at REJECT, '
+          'not dialing directly): $line',
         );
       }
     } catch (_) {}

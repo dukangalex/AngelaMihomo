@@ -702,7 +702,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainTargetProxy": MessageLookupByLibrary.simpleMessage("프록시"),
     "chainTitle": MessageLookupByLibrary.simpleMessage("체인"),
     "changeRoutingModeDesc": MessageLookupByLibrary.simpleMessage(
-      "글로벌 또는 직접 연결 모드에서는 시스템 명시 직접 예외(중국 직접, 공용 DNS 직접, LAN 직접)가 일시 중지됩니다. 차단 옵션(개인정보 보호, WebRTC 차단, 광고 차단)은 새 모드에서도 계속 적용됩니다. 선택은 유지되며 규칙 모드로 돌아오면 예외가 재개됩니다.",
+      "글로벌 또는 직접 연결 모드에서는 시스템 명시 직접 예외(중국 직접, LAN 직접)가 일시 중지됩니다. 차단 옵션(개인정보 보호, WebRTC 차단, 광고 차단)은 새 모드에서도 계속 적용됩니다. 선택은 유지되며 규칙 모드로 돌아오면 예외가 재개됩니다.",
     ),
     "changeRoutingModeTitle": MessageLookupByLibrary.simpleMessage(
       "라우팅 모드를 변경하시겠습니까?",
@@ -901,6 +901,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterPickExisting": MessageLookupByLibrary.simpleMessage("기존 구독 사용"),
     "converterPreviewDroppedLabel": MessageLookupByLibrary.simpleMessage(
       "제외된 잘못된 노드",
+    ),
+    "converterPreviewFailClosedDialerLabel": MessageLookupByLibrary.simpleMessage(
+      "차단된 체인 노드(입구 없음)",
     ),
     "converterPreviewGroupsLabel": MessageLookupByLibrary.simpleMessage(
       "프록시 그룹",
@@ -2917,22 +2920,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemExplicitChinaDirectDesc": MessageLookupByLibrary.simpleMessage(
       "Mihomo의 GEOIP/GEOSITE 중국 규칙을 사용합니다. 프로필에서 같은 카테고리의 중국 IP/도메인 규칙만 교체하고, 관련 없는 규칙은 그대로 둡니다.",
     ),
-    "systemExplicitChinaDnsDirect": MessageLookupByLibrary.simpleMessage(
-      "중국 공용 DNS 직접 연결(개인정보 예외)",
-    ),
-    "systemExplicitChinaDnsDirectDesc": MessageLookupByLibrary.simpleMessage(
-      "기본적으로 꺼져 있습니다. 목록에 있는 중국 공용 DNS 엔드포인트는 프록시를 우회하며, 쿼리가 로컬 네트워크나 제공업체에 노출될 수 있습니다. 이 스위치가 꺼져 있어도 중국 직접 연결이 이 엔드포인트와 일치할 수 있습니다.",
-    ),
     "systemExplicitDirectExceptionModeDesc":
         MessageLookupByLibrary.simpleMessage(
-          "중국 직접 연결, 공용 DNS 직접 연결, LAN 직접 연결은 규칙 모드에서만 동작합니다. 전역/직접 라우팅과는 상충합니다. 전환하면 저장된 선택이 복원됩니다. 차단 옵션은 모든 모드에서 동작하며 영향을 받지 않습니다.",
+          "중국 직접 연결, LAN 직접 연결은 규칙 모드에서만 동작합니다. 전역/직접 라우팅과는 상충합니다. 전환하면 저장된 선택이 복원됩니다. 차단 옵션은 모든 모드에서 동작하며 영향을 받지 않습니다.",
         ),
     "systemExplicitExceptionsInactive": MessageLookupByLibrary.simpleMessage(
       "직접 연결 예외가 이 모드에서 활성화되지 않았습니다",
     ),
     "systemExplicitExceptionsInactiveDesc":
         MessageLookupByLibrary.simpleMessage(
-          "중국 직접 연결, 공용 DNS 직접 연결, LAN 직접 연결은 규칙 모드에서만 적용됩니다. 차단 옵션(개인정보, WebRTC, 광고)은 모든 모드에서 활성 상태를 유지합니다.",
+          "중국 직접 연결, LAN 직접 연결은 규칙 모드에서만 적용됩니다. 차단 옵션(개인정보, WebRTC, 광고)은 모든 모드에서 활성 상태를 유지합니다.",
         ),
     "systemExplicitInactive": MessageLookupByLibrary.simpleMessage(
       "라우팅 옵션이 활성화되지 않았습니다",

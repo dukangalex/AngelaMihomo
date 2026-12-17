@@ -8,7 +8,6 @@ void main() {
     () {
       for (final options in [
         SystemExplicitOptions(chinaDirect: true),
-        SystemExplicitOptions(chinaPublicDnsDirect: true),
         SystemExplicitOptions(lanDirect: true),
       ]) {
         expect(systemExplicitModeCompatible(options, Mode.rule), isTrue);
@@ -179,24 +178,18 @@ void main() {
     expect(reloaded, isFalse);
   });
 
-  test(
-    'options persist without changing unrelated choices',
-    () {
-      final opt = SystemExplicitOptions(
-        chinaPublicDnsDirect: true,
-        privacy: true,
-      );
-      final restored = SystemExplicitOptions.fromJson(opt.toJson());
-      expect(restored.chinaPublicDnsDirect, isTrue);
-      expect(restored.privacy, isTrue);
-      // T54: in global mode only the interception class (privacy here)
-      // is emitted, closed by the mode MATCH; the DNS exception is not.
-      final globalRules = restored.buildRuntimeRulesForMode(Mode.global);
-      expect(globalRules.last, 'MATCH,GLOBAL');
-      expect(globalRules, isNot(contains('DOMAIN-SUFFIX,doh.pub,DIRECT')));
-      expect(restored.buildRuntimeRulesForMode(Mode.rule), isNotEmpty);
-    },
-  );
+  test('options persist without changing unrelated choices', () {
+    final opt = SystemExplicitOptions(privacy: true, chinaDirect: true);
+    final restored = SystemExplicitOptions.fromJson(opt.toJson());
+    expect(restored.privacy, isTrue);
+    expect(restored.chinaDirect, isTrue);
+    // T54: in global mode only the interception class (privacy here)
+    // is emitted, closed by the mode MATCH; direct exceptions are not.
+    final globalRules = restored.buildRuntimeRulesForMode(Mode.global);
+    expect(globalRules.last, 'MATCH,GLOBAL');
+    expect(globalRules, isNot(contains('GEOSITE,geolocation-cn,DIRECT')));
+    expect(restored.buildRuntimeRulesForMode(Mode.rule), isNotEmpty);
+  });
   test('all routing exceptions and filters are opt-in', () {
     final options = SystemExplicitOptions();
     expect(options.anyEnabled, isFalse);
@@ -204,8 +197,15 @@ void main() {
     final legacy = SystemExplicitOptions.fromJson({
       'privacy': true,
       'adapt': true,
+      // Removed switch: a stored true is ignored, never resurrected,
+      // and toJson no longer writes the key back.
+      'chinaPublicDnsDirect': true,
     });
-    expect(legacy.chinaPublicDnsDirect, isFalse);
+    expect(legacy.toJson().containsKey('chinaPublicDnsDirect'), isFalse);
+    expect(
+      legacy.buildRuntimeRules(),
+      isNot(contains('DOMAIN-SUFFIX,doh.pub,DIRECT')),
+    );
     expect(legacy.lanDirect, isFalse);
     expect(legacy.blockCommonWebRtc, isFalse);
   });
@@ -216,27 +216,6 @@ void main() {
       'GEOSITE,geolocation-cn,DIRECT',
       'GEOIP,CN,DIRECT,no-resolve',
     ]);
-  });
-
-  test('public DNS exception explicitly matches v4/v6 IPs and domains', () {
-    final rules = SystemExplicitOptions(
-      chinaPublicDnsDirect: true,
-    ).buildRuntimeRules();
-    expect(rules, contains('IP-CIDR,223.5.5.5/32,DIRECT,no-resolve'));
-    expect(rules, contains('IP-CIDR6,2400:3200::1/128,DIRECT,no-resolve'));
-    expect(rules, contains('DOMAIN-SUFFIX,doh.pub,DIRECT'));
-    expect(rules, contains('DOMAIN-SUFFIX,alidns.com,DIRECT'));
-    expect(rules, contains('DOMAIN-SUFFIX,360.cn,DIRECT'));
-    expect(rules, contains('DOMAIN-SUFFIX,onedns.net,DIRECT'));
-    expect(rules, contains('IP-CIDR,114.114.114.114/32,DIRECT,no-resolve'));
-    expect(rules, contains('IP-CIDR,52.80.60.30/32,DIRECT,no-resolve'));
-    expect(
-      rules,
-      contains('IP-CIDR6,2404:c2c0:85d8:901::8/128,DIRECT,no-resolve'),
-    );
-    // 26 IPv4 + 9 IPv6 host routes + 5 domain suffixes.
-    expect(rules, hasLength(40));
-    expect(rules, isNot(contains('GEOSITE,geolocation-cn,DIRECT')));
   });
 
   test('LAN routing covers private address and local-domain classes', () {
@@ -312,12 +291,11 @@ void main() {
     final rules = SystemExplicitOptions(
       chinaDirect: true,
       lanDirect: true,
-      chinaPublicDnsDirect: true,
       blockCommonWebRtc: true,
     ).buildRuntimeRules();
     expect(
       rules.indexOf('DOMAIN-KEYWORD,stun,REJECT'),
-      lessThan(rules.indexOf('IP-CIDR,223.5.5.5/32,DIRECT,no-resolve')),
+      lessThan(rules.indexOf('GEOSITE,geolocation-cn,DIRECT')),
     );
     expect(
       rules.indexOf('AND,((NETWORK,UDP),(DST-PORT,3478-3480)),REJECT'),

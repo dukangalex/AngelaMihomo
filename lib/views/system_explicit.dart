@@ -282,17 +282,6 @@ class _SystemExplicitSectionState extends ConsumerState<SystemExplicitSection> {
             ),
           ),
           _optionItem(
-            id: 'chinaDnsDirect',
-            title: appLocalizations.systemExplicitChinaDnsDirect,
-            desc: appLocalizations.systemExplicitChinaDnsDirectDesc,
-            value: value.chinaPublicDnsDirect,
-            onChanged: (on) => _setRuleOption(
-              on,
-              (valueOn) => value.chinaPublicDnsDirect = valueOn,
-              directException: true,
-            ),
-          ),
-          _optionItem(
             id: 'lanDirect',
             title: appLocalizations.systemExplicitLanDirect,
             desc: appLocalizations.systemExplicitLanDirectDesc,

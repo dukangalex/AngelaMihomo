@@ -130,7 +130,8 @@ String? routeIconAsset(String? url) {
   // Own icon-library URLs (angelamihomo-icons raw, legacy Qure base,
   // HiClash jsdelivr mirror used by the converter skeletons) all
   // resolve to the bundled copy: never fetch over the network.
-  final ownLibrary = _routeIconBaseOf(url) != null ||
+  final ownLibrary =
+      _routeIconBaseOf(url) != null ||
       url.contains('/Icons/svg/') ||
       url.contains('/icon/svg/');
   if (!ownLibrary) return null;
@@ -636,17 +637,19 @@ class ManagedScript {
   }
 }
 
-/// T426 (T420 D8): dialer-proxy references the scripted-config pass
-/// dropped, as `proxyName → droppedTarget` lines.
+/// Dialer-proxy references the scripted-config pass
+/// fail-closed, as `proxyName → originalTarget` lines.
 ///
-/// The managed script's fixDialerProxy step silently removes a
-/// node's `dialer-proxy` when its target was filtered out of the
-/// generated config (inherited upstream behaviour; the node then
-/// dials directly). The script itself cannot report this, so the
-/// app compares the script's input and output proxy lists and logs
-/// every drop — a chained node must never degrade to a direct one
-/// without a trace in the generation report.
-List<String> droppedDialerProxyRefs(
+/// The managed script's fixDialerProxy step (and its final
+/// sweep in main) points a node's `dialer-proxy` at REJECT
+/// when the entry was filtered out of the generated config
+/// or names a group that was not generated — a chained node
+/// must never degrade to direct dialing. The script itself
+/// cannot report this, so the app compares the script's
+/// input and output proxy lists and logs every fail-close.
+/// A reference merely renamed alongside its entry node (the
+/// script normalizes node names) is not reported.
+List<String> failClosedDialerProxyRefs(
   List<dynamic> inputProxies,
   List<dynamic> outputProxies,
 ) {
@@ -656,17 +659,21 @@ List<String> droppedDialerProxyRefs(
       outputByName[proxy['name'] as String] = proxy;
     }
   }
-  final dropped = <String>[];
+  final blocked = <String>[];
   for (final proxy in inputProxies) {
     if (proxy is! Map) continue;
     final name = proxy['name'];
     final target = proxy['dialer-proxy'];
     if (name is! String || target is! String || target.isEmpty) continue;
+    if (target == 'REJECT' || target == 'REJECT-DROP') continue;
     final output = outputByName[name];
     if (output == null) continue; // node itself was dropped; not this report
-    if (output['dialer-proxy'] != target) {
-      dropped.add('$name → $target');
+    final outputTarget = output['dialer-proxy'];
+    if (outputTarget == null ||
+        outputTarget == 'REJECT' ||
+        outputTarget == 'REJECT-DROP') {
+      blocked.add('$name → $target');
     }
   }
-  return dropped;
+  return blocked;
 }

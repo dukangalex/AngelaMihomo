@@ -788,7 +788,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainTargetProxy": MessageLookupByLibrary.simpleMessage("پروکسی"),
     "chainTitle": MessageLookupByLibrary.simpleMessage("زنجیره"),
     "changeRoutingModeDesc": MessageLookupByLibrary.simpleMessage(
-      "حالت «سراسر جهان» یا «مستقیم»، استثناهای مستقیم صریح سیستم (مستقیم چین، DNS عمومی مستقیم، شبکه محلی مستقیم) را متوقف می‌کند. گزینه‌های رهگیری (حریم خصوصی، مسدودسازی WebRTC، مسدودسازی تبلیغات) در حالت جدید همچنان فعال‌اند. انتخاب‌ها حفظ می‌شوند و با بازگشت به حالت قوانین، استثناها از سر گرفته می‌شوند.",
+      "حالت «سراسر جهان» یا «مستقیم»، استثناهای مستقیم صریح سیستم (مستقیم چین، شبکه محلی مستقیم) را متوقف می‌کند. گزینه‌های رهگیری (حریم خصوصی، مسدودسازی WebRTC، مسدودسازی تبلیغات) در حالت جدید همچنان فعال‌اند. انتخاب‌ها حفظ می‌شوند و با بازگشت به حالت قوانین، استثناها از سر گرفته می‌شوند.",
     ),
     "changeRoutingModeTitle": MessageLookupByLibrary.simpleMessage(
       "حالت مسیریابی تغییر کند؟",
@@ -1029,6 +1029,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "converterPreviewDroppedLabel": MessageLookupByLibrary.simpleMessage(
       "گره‌های نامعتبر حذف‌شده",
+    ),
+    "converterPreviewFailClosedDialerLabel": MessageLookupByLibrary.simpleMessage(
+      "گره‌های زنجیره‌ای مسدودشده (ورودی موجود نیست)",
     ),
     "converterPreviewGroupsLabel": MessageLookupByLibrary.simpleMessage(
       "گروه‌های پروکسی",
@@ -3445,22 +3448,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "systemExplicitChinaDirectDesc": MessageLookupByLibrary.simpleMessage(
       "از قوانین GEOIP/GEOSITE چین در Mihomo استفاده می‌کند. فقط قوانین IP/دامنه چین هم‌دسته را جایگزین می‌کند؛ قوانین نامرتبط می‌مانند.",
     ),
-    "systemExplicitChinaDnsDirect": MessageLookupByLibrary.simpleMessage(
-      "DNS عمومی چین مستقیم (استثنای حریم خصوصی)",
-    ),
-    "systemExplicitChinaDnsDirectDesc": MessageLookupByLibrary.simpleMessage(
-      "به‌طور پیش‌فرض خاموش است. پایانه‌های DNS عمومی چینِ فهرست‌شده پروکسی را دور می‌زنند و ممکن است پرس‌وجوها را برای شبکه محلی/ارائه‌دهنده آشکار کنند. اتصال مستقیم چین حتی اگر این کلید خاموش باشد هم ممکن است با این پایانه‌ها تطبیق کند.",
-    ),
     "systemExplicitDirectExceptionModeDesc":
         MessageLookupByLibrary.simpleMessage(
-          "اتصال مستقیم چین، اتصال مستقیم DNS عمومی و اتصال مستقیم LAN فقط در حالت قانون کار می‌کنند؛ با مسیریابی سراسری/مستقیم در تضادند. جابه‌جایی، انتخاب‌های ذخیره‌شده شما را برمی‌گرداند. گزینه‌های رهگیری در هر حالتی کار می‌کنند و دست‌نخورده می‌مانند.",
+          "اتصال مستقیم چین و اتصال مستقیم LAN فقط در حالت قانون کار می‌کنند؛ با مسیریابی سراسری/مستقیم در تضادند. جابه‌جایی، انتخاب‌های ذخیره‌شده شما را برمی‌گرداند. گزینه‌های رهگیری در هر حالتی کار می‌کنند و دست‌نخورده می‌مانند.",
         ),
     "systemExplicitExceptionsInactive": MessageLookupByLibrary.simpleMessage(
       "استثناهای اتصال مستقیم در این حالت فعال نیستند",
     ),
     "systemExplicitExceptionsInactiveDesc":
         MessageLookupByLibrary.simpleMessage(
-          "اتصال مستقیم چین، اتصال مستقیم DNS عمومی و اتصال مستقیم LAN فقط در حالت قانون اعمال می‌شوند. گزینه‌های رهگیری (حریم خصوصی، WebRTC، تبلیغات) در هر حالتی فعال می‌مانند.",
+          "اتصال مستقیم چین و اتصال مستقیم LAN فقط در حالت قانون اعمال می‌شوند. گزینه‌های رهگیری (حریم خصوصی، WebRTC، تبلیغات) در هر حالتی فعال می‌مانند.",
         ),
     "systemExplicitInactive": MessageLookupByLibrary.simpleMessage(
       "گزینه‌های مسیریابی فعال نیستند",

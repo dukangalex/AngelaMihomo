@@ -126,12 +126,19 @@ class ConverterResult {
   /// config over them (batch B snell guard). Counted, never
   /// silent: the hub preview shows the number when non-zero.
   final int droppedNodeCount;
+
+  /// Chained nodes whose dialer-proxy target did not survive
+  /// conversion and was therefore pointed at REJECT
+  /// (fail-closed: a chained node must never degrade to
+  /// direct dialing). Counted for the hub preview.
+  final int failClosedDialerCount;
   const ConverterResult(
     this.yaml,
     this.usage, {
     this.nodeCount = 0,
     this.groupNames = const [],
     this.droppedNodeCount = 0,
+    this.failClosedDialerCount = 0,
   });
 }
 
@@ -854,6 +861,8 @@ ConverterResult buildFromGathered(
         return p;
       }(),
   ];
+  // Dialer validity is settled after the groups exist (below):
+  // a target may legitimately name a generated group.
   final names = [for (final p in proxies) jsStr(p['name'])];
   final sk = _materializeSkeleton(skeletonJson);
   final skProxies = sk['proxies'];
@@ -963,6 +972,39 @@ ConverterResult buildFromGathered(
     }
   }
   sk['proxy-groups'] = groups;
+  // Fail-closed dialer pass: a chained node whose entry did
+  // not survive conversion (filtered, renamed away, or never
+  // present) must not degrade to direct dialing and must not
+  // point at a name the kernel cannot resolve — it points at
+  // REJECT and is counted for the preview. Explicit DIRECT /
+  // REJECT targets and targets naming a surviving node or a
+  // generated group are kept as written.
+  final dialerTargets = <String>{
+    ...names,
+    for (final g in groups) jsStr(g['name']),
+    'REJECT',
+    'REJECT-DROP',
+    'DIRECT',
+    'PASS',
+  };
+  var failClosedDialers = 0;
+  for (final p in proxies) {
+    final dp = p['dialer-proxy'];
+    if (jsTruthy(dp) && !dialerTargets.contains(jsStr(dp))) {
+      p['dialer-proxy'] = 'REJECT';
+      failClosedDialers++;
+    }
+    // Chained MASQUE must run over HTTP/2: QUIC (h3) cannot
+    // ride a TCP entry, so the core chain pass forces h2 on
+    // chained masque landings (chain_masque_h2_test.go). The
+    // converter emits the same shape up front; an unchained
+    // masque node keeps its native QUIC transport.
+    if (jsStr(p['type'] ?? '').toLowerCase() == 'masque' &&
+        jsTruthy(p['dialer-proxy']) &&
+        p['dialer-proxy'] != 'REJECT') {
+      p['network'] = 'h2';
+    }
+  }
   final sink = _UiSink()
     ..upload = gathered.usageUpload
     ..download = gathered.usageDownload
@@ -980,5 +1022,6 @@ ConverterResult buildFromGathered(
     nodeCount: proxies.length,
     groupNames: [for (final g in groups) jsStr(g['name'])],
     droppedNodeCount: gathered.droppedNodeCount,
+    failClosedDialerCount: failClosedDialers,
   );
 }
