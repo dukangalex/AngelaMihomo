@@ -15,6 +15,22 @@ upstream commit noted in its place.
 
 ## Entries
 
+### T654 — dependency security floors in vendored go.mod (2026-12-17)
+
+govulncheck showed 14 reachable (symbol-level) findings against the
+2025-era pins (x/net v0.35.0, x/crypto v0.33.0, klauspost/compress
+v1.17.9, andybalholm/brotli v1.1.1, gobwas/ws v1.4.0, x/text v0.22.0).
+Both `core/go.mod` and `core/Clash.Meta/go.mod` were raised together
+(core-only override would leave the kernel module scan and standalone
+kernel builds exposed): x/net v0.64.0, x/crypto v0.60.0, x/text
+v0.44.0, x/sys v0.50.0, x/term v0.48.0, x/sync v0.25.0, x/mod
+v0.42.0, x/tools v0.52.0, klauspost/compress v1.20.2,
+andybalholm/brotli v1.2.7, gobwas/ws v1.6.0 (gobwas/pool dropped by
+tidy). x/net v0.64.0 requires go >= 1.26.0, so both go directives
+moved to 1.26.0 (CI already pins Go 1.26.12). No vendored source
+files changed. Re-sync: keep these floors or higher; only drop this
+entry when the upstream release pins at least these versions.
+
 ### T647 batch 5 — provider/UI/core-update downloads never fall back to direct (2026-12-10)
 
 Extends T614's `WithTunnelRequired` from geo downloads to every

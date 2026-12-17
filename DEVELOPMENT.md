@@ -6,7 +6,7 @@
 ## 环境与初始化
 
 - Flutter 3.47.7（与仓库工作流一致，包含 Dart 3.13.5）。
-- Go：本次使用 1.25.1，Mihomo 源码随仓库保存在 `core/Clash.Meta`，由 `core/go.mod` 的本地 replace 引用。
+- Go：本次使用 1.26.12（core 与 vendored 内核 go.mod 均要求 go >= 1.26.0，T654 依赖升级后），Mihomo 源码随仓库保存在 `core/Clash.Meta`，由 `core/go.mod` 的本地 replace 引用。
 - Rust / Cargo：本次使用 rustc 1.99.1，供 Code Forge 原生编辑器使用。
 - Linux 桌面编译需要 C/C++ 工具链及 GTK、托盘和快捷键开发库。
 
@@ -113,7 +113,7 @@ bash tools/check-regressions.sh flutter  # 锁定依赖、Rust 测试/动态库�
 bash tools/check-regressions.sh core     # Go 普通/race/vet/with_gvisor
 ```
 
-- Flutter 3.47.7、Rust 1.99.1、Go 1.25.1 与已验证工具链一致；更新工具链应另作独立变更并实际验证。锁文件不允许在检查中静默更新。
+- Flutter 3.47.7、Rust 1.99.1、Go 1.26.12 与已验证工具链一致；更新工具链应另作独立变更并实际验证。锁文件不允许在检查中静默更新。
 - 全套 Flutter 自动包含配置导入、更新来源/版本比较、备份预检、SIGKILL 后重启恢复和偏好镜像回滚；先构建 Code Forge Rust release 动态库，再运行编辑器测试，不跳过原生依赖测试。
 - Go 组覆盖链式配置与回环双 CONNECT 测试、竞态检测、静态检查及 `with_gvisor` 构建标签。Python 组包含签名工具的假 `gh` 夹具（不会上传 secret）与回归入口的失败传播/分组测试。
 - 任一步失败会使该组失败；PR 更新取消同一 PR 的旧检查。无路径过滤，因此只改工作流或文档也不会留下未触发的检查。
