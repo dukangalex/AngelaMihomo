@@ -607,6 +607,21 @@ func (t *Tailscale) Status(ctx context.Context) (*TailscaleStatus, error) {
 		}
 	}
 	out := mapTailscaleStatus(status)
+	// Diagnostic counts only (no names, addresses, or account):
+	// the exit picker twice read empty on a real device while
+	// the console showed approved exits online, and counts are
+	// what tells the next report which filter ate them.
+	online, exitCapable := 0, 0
+	for _, peer := range out.Peers {
+		if peer.Online {
+			online++
+		}
+		if peer.ExitNodeOption {
+			exitCapable++
+		}
+	}
+	log.Infoln("[Tailscale](%s) status state=%s peers=%d online=%d exit-capable=%d exit-nodes=%d",
+		t.Name(), out.State, len(out.Peers), online, exitCapable, len(out.ExitNodes))
 	t.authMu.Lock()
 	out.AuthURL = t.authURL
 	t.authMu.Unlock()
@@ -677,16 +692,26 @@ func mapTailscaleStatus(status *ipnstate.Status) *TailscaleStatus {
 // peerCanExitNode reports whether a peer can serve as exit node.
 // PeerStatus.ExitNodeOption alone is not "approved in the admin
 // console": ipnlocal sets it only when AllowedIPs contains BOTH
-// 0.0.0.0/0 and ::/0 (tsaddr.ContainsExitRoutes), so an approved
-// exit node that offers a single family (v4-only advertisement or
-// approval) reads false and vanished from the picker while the
-// console showed it approved and online. An approved /0 of either
-// family in AllowedIPs is the actual capability.
+// 0.0.0.0/0 and ::/0 (tsaddr.ContainsExitRoutes). Worse, measured
+// on a real tailnet (2026-12-16): approved, online exit nodes
+// carried NO /0 in AllowedIPs at all — only their own /32 and
+// /128 — while the control plane marked each of them with the
+// suggest-exit-node capability in CapMap. The exit routes are
+// apparently only materialised into AllowedIPs once this node
+// accepts routes or selects the exit node, so neither
+// ExitNodeOption nor AllowedIPs can be the capability signal.
+// Accept any of the three signals the control plane sends:
+// ExitNodeOption, an approved /0 of either family, or the
+// suggest-exit-node capability.
 func peerCanExitNode(peer *ipnstate.PeerStatus) bool {
 	if peer.ExitNodeOption {
 		return true
 	}
-	return peer.AllowedIPs != nil && tsaddr.ContainsExitRoute(*peer.AllowedIPs)
+	if peer.AllowedIPs != nil && tsaddr.ContainsExitRoute(*peer.AllowedIPs) {
+		return true
+	}
+	_, suggested := peer.CapMap[tailcfg.NodeAttrSuggestExitNode]
+	return suggested
 }
 
 func mapTailscalePeer(peer *ipnstate.PeerStatus) TailscalePeer {

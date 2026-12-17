@@ -184,6 +184,56 @@ func TestMapTailscaleStatusSingleFamilyExitNode(t *testing.T) {
 	}
 }
 
+// Regression (real tailnet evidence, 2026-12-16): approved,
+// online exit nodes carried no /0 in AllowedIPs at all — only
+// their own /32 and /128 — and ExitNodeOption was false; the
+// only capability signal was the suggest-exit-node entry in
+// CapMap. The picker read "no available device" twice. That
+// exact shape must enumerate and resolve.
+func TestMapTailscaleStatusSuggestedExitNode(t *testing.T) {
+	ownOnly := views.SliceOf([]netip.Prefix{
+		netip.MustParsePrefix("100.64.0.2/32"),
+		netip.MustParsePrefix("fd7a:115c:a1e0::2/128"),
+	})
+	status := &ipnstate.Status{
+		BackendState: "Running",
+		Peer: map[key.NodePublic]*ipnstate.PeerStatus{
+			key.NewNode().Public(): {
+				ID:           "node-suggested-exit",
+				HostName:     "suggested-exit",
+				DNSName:      "suggested-exit.example.ts.net.",
+				TailscaleIPs: []netip.Addr{netip.MustParseAddr("100.64.0.2")},
+				Online:       true,
+				// ExitNodeOption false, AllowedIPs has no /0:
+				// the measured real-device shape.
+				AllowedIPs: &ownOnly,
+				CapMap: tailcfg.NodeCapMap{
+					tailcfg.NodeAttrSuggestExitNode: nil,
+				},
+			},
+			key.NewNode().Public(): {
+				ID:           "node-plain",
+				HostName:     "plain",
+				DNSName:      "plain.example.ts.net.",
+				TailscaleIPs: []netip.Addr{netip.MustParseAddr("100.64.0.5")},
+				Online:       true,
+				AllowedIPs:   &ownOnly,
+			},
+		},
+	}
+
+	out := mapTailscaleStatus(status)
+	if len(out.ExitNodes) != 1 || out.ExitNodes[0] != "suggested-exit.example.ts.net" {
+		t.Errorf("exit nodes = %v, want only the suggested exit node", out.ExitNodes)
+	}
+	if id, ok := resolveExitNodeID(status, "suggested-exit"); !ok || id != "node-suggested-exit" {
+		t.Errorf("resolveExitNodeID(suggested-exit) = %q/%v", id, ok)
+	}
+	if _, ok := resolveExitNodeID(status, "plain"); ok {
+		t.Error("plain peer must not resolve as exit node")
+	}
+}
+
 // Logged-out / half-known snapshots must map to empty fields, not
 // panics: no self node, a user ID with no profile, legacy suffix.
 func TestMapTailscaleStatusSparse(t *testing.T) {
