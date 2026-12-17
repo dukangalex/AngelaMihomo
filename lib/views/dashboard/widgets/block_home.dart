@@ -5287,6 +5287,9 @@ extension _PieceContentBlocks on _PieceContent {
   /// fully above the floating bar's clearance), and
   /// the foot reserve line rises with it (H - 27 in
   /// place of H - 14.5).
+  // Retained for the tall-seat form; the phone stack
+  // now takes the compact band (2026-12-17).
+  // ignore: unused_element
   Widget _zodiacArc(BuildContext context) {
     final w = size.width;
     final h = size.height;
