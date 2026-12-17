@@ -972,7 +972,7 @@ _PanelLayout _phoneLayout(
       groupH: 51.0,
       nodeH: 47.0,
       tileH: 57.0,
-      themeH: 190.0,
+      themeH: 114.0,
     ),
     2 => (
       heroH: 132.0,
@@ -981,7 +981,7 @@ _PanelLayout _phoneLayout(
       groupH: 49.0,
       nodeH: 45.0,
       tileH: 54.0,
-      themeH: 184.0,
+      themeH: 110.0,
     ),
     _ => (
       heroH: 146.0,
@@ -990,7 +990,7 @@ _PanelLayout _phoneLayout(
       groupH: 54.0,
       nodeH: 50.0,
       tileH: 60.0,
-      themeH: 196.0,
+      themeH: 118.0,
     ),
   };
   // §6.1 font-scale isolation (T608 bench-proven):
@@ -4197,22 +4197,14 @@ class _PieceContent extends StatelessWidget {
                   child: ink.iconWidget(iconData, 18, palette.accent),
                 ),
               ),
+              SizedBox(height: u(8)),
+              SizedBox(
+                height: u(46),
+                child: Center(child: _verticalTitle(label)),
+              ),
               SizedBox(height: u(6)),
               SizedBox(
-                height: u(28),
-                child: Center(
-                  child: _fit(
-                    label,
-                    11.5,
-                    ink.title,
-                    weight: FontWeight.w600,
-                    align: TextAlign.center,
-                  ),
-                ),
-              ),
-              SizedBox(height: u(4)),
-              SizedBox(
-                height: u(47),
+                height: u(49),
                 child: Center(
                   child: ink.iconWidget(Icons.chevron_right, 16, ink.off),
                 ),
@@ -4563,6 +4555,37 @@ class _PieceContent extends StatelessWidget {
   // (empty or not) so baselines line up across the
   // row and no footnote is clipped. Tool cards put
   // their chevron in the value+footnote seat.
+  /// Reference form (2026-12-17): short CJK titles
+  /// stack two glyphs a line at display size; other
+  /// locales shrink-fit on one line, never truncated.
+  Widget _verticalTitle(String label) {
+    final runes = label.runes.toList();
+    final cjk = runes.every((r) => r >= 0x4E00 && r <= 0x9FFF);
+    if (cjk && runes.length >= 3 && runes.length <= 4) {
+      final half = (runes.length / 2).ceil();
+      final text =
+          '${String.fromCharCodes(runes.take(half))}\n'
+          '${String.fromCharCodes(runes.skip(half))}';
+      return Text(
+        text,
+        maxLines: 2,
+        textAlign: TextAlign.center,
+        style: ink.style(
+          16,
+          ink.title,
+          weight: FontWeight.w700,
+        ).copyWith(height: 1.2),
+      );
+    }
+    return _fit(
+      label,
+      12,
+      ink.title,
+      weight: FontWeight.w600,
+      align: TextAlign.center,
+    );
+  }
+
   Widget _verticalTile({
     required IconData iconData,
     required String label,
@@ -4587,22 +4610,14 @@ class _PieceContent extends StatelessWidget {
                 child: ink.iconWidget(iconData, 18, palette.accent),
               ),
             ),
+            SizedBox(height: u(8)),
+            SizedBox(
+              height: u(46),
+              child: Center(child: _verticalTitle(label)),
+            ),
             SizedBox(height: u(6)),
             SizedBox(
-              height: u(28),
-              child: Center(
-                child: _fit(
-                  label,
-                  11.5,
-                  ink.title,
-                  weight: FontWeight.w600,
-                  align: TextAlign.center,
-                ),
-              ),
-            ),
-            SizedBox(height: u(4)),
-            SizedBox(
-              height: u(20),
+              height: u(22),
               child: Center(
                 child: _fit(
                   value,
@@ -5605,6 +5620,124 @@ extension _PieceContentBlocks on _PieceContent {
     );
   }
 
+  /// Compact theme card (2026-12-17 sample): left
+  /// 主题 · colour / sign name + glyph / date
+  /// capsule (the one date seat); right twelve
+  /// symbol orbs in two rows of six, selected
+  /// filled; a right-edge band stays empty for the
+  /// guardian watermark figure.
+  Widget _zodiacCompact(BuildContext context) {
+    final locale = Localizations.localeOf(context);
+    final def = resolveZodiacTheme(data.activeZodiac);
+    final glaze = (locale.languageCode == 'zh' ? def.nameZh : def.nameEn)
+        .split('·')
+        .last
+        .trim();
+    final capsuleText = zodiacDateRangeLabel(
+      data.activeZodiac,
+      locale,
+    ).replaceAll(' - ', ' – ');
+    final left = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              data.zodiacLabel,
+              maxLines: 1,
+              softWrap: false,
+              style: ink.style(
+                11,
+                ink.aux,
+                weight: FontWeight.w600,
+                letterSpacing: u(2),
+              ),
+            ),
+            SizedBox(width: u(8)),
+            Flexible(
+              child: _fit('· $glaze', 11.5, ink.aux, weight: FontWeight.w500),
+            ),
+          ],
+        ),
+        SizedBox(height: u(4)),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: _fit(
+                zodiacGuardianSignName(data.activeZodiac, locale),
+                26,
+                ink.title,
+                weight: FontWeight.w800,
+              ),
+            ),
+            SizedBox(width: u(7)),
+            CustomPaint(
+              size: Size.square(u(26 * 1.35)),
+              painter: _ZodiacGlyphPainter(
+                signId: data.activeZodiac,
+                color: palette.valueColor,
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: u(6)),
+        Container(
+          key: const Key('t649-zodiac-capsule'),
+          padding: EdgeInsets.symmetric(
+            horizontal: u(11),
+            vertical: u(4),
+          ),
+          decoration: BoxDecoration(
+            color: ink.aux.withValues(alpha: 0.16),
+            borderRadius: BorderRadius.circular(u(999)),
+          ),
+          child: _fit(
+            capsuleText,
+            12,
+            ink.title,
+            weight: FontWeight.w700,
+            figure: true,
+          ),
+        ),
+      ],
+    );
+    Widget orbRow(int start) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = start; i < start + 6; i++)
+          _orb(
+            context,
+            i,
+            cellD: 29,
+            selD: 27,
+            halo: 3,
+            glyphD: 26,
+          ),
+      ],
+    );
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: u(18)),
+      child: Row(
+        key: const Key('t605-zodiac-card'),
+        children: [
+          Expanded(
+            child: Align(alignment: Alignment.centerLeft, child: left),
+          ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [orbRow(0), SizedBox(height: u(6)), orbRow(6)],
+          ),
+          // Watermark band: the guardian figure rides
+          // the card's right edge, clear of the orbs.
+          SizedBox(width: u(40)),
+        ],
+      ),
+    );
+  }
+
   /// 2026-12-12 phone vertical theme card: an
   /// elevator-button panel — header (label, active
   /// sign, date capsule), then twelve symbol-only sign buttons
@@ -5960,11 +6093,13 @@ extension _PieceContentBlocks on _PieceContent {
     }
     if (kind != HomeLayoutKind.stack) return _zodiacBand(context);
     if (size.width < 250) return _zodiacElevator(context);
-    // Reference form (user ruling 2026-12-17 "换成这样"):
-    // compact full-width theme band at the bottom —
-    // sign name + date capsule + twelve symbols —
-    // instead of the tall arc.
-    return _zodiacBand(context);
+    // Reference form (user ruling 2026-12-17
+    // "接这个做", sample approved, bottom nav
+    // unchanged): compact full-width theme card —
+    // info left, twelve symbols in two rows, the
+    // guardian watermark's right-edge band reserved
+    // so nothing overlaps it; date only in capsule.
+    return _zodiacCompact(context);
   }
 
   /// Measures [value] in the effective ambient
