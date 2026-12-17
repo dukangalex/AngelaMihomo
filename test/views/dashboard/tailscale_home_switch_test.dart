@@ -87,6 +87,28 @@ void main() {
     await tester.pump(const Duration(seconds: 6));
   });
 
+  testWidgets('tapping the phase word or icon opens the page', (tester) async {
+    var opened = 0;
+    await _pumpSwitch(tester, enabled: false, onOpen: () => opened++);
+    await tester.tap(find.text('未开启'));
+    expect(opened, 1);
+    await tester.tap(find.byIcon(Icons.hub_outlined));
+    expect(opened, 2);
+    // The switch itself is outside the doorway's
+    // tap area: it only ever toggles.
+    expect(
+      find.ancestor(
+        of: find.byType(Switch),
+        matching: find.byWidgetPredicate(
+          (w) => w is GestureDetector && w.onTap != null,
+        ),
+      ),
+      findsNothing,
+    );
+    // Tapping the word did not flip the switch.
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+  });
+
   testWidgets('long-press opens the Tailscale page', (tester) async {
     var opened = 0;
     await _pumpSwitch(tester, enabled: false, onOpen: () => opened++);

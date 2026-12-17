@@ -397,10 +397,24 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
 
     Widget copyRow(String title, String value) => ListItem(
       title: Text(title),
+      // No Flexible in the trailing row: a flex child
+      // makes the row claim half the tile even at
+      // mainAxisSize.min, squeezing the title into a
+      // narrow vertical column. Cap the value instead
+      // and let it ellipsise; the full value is what
+      // the tap copies.
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Flexible(child: Text(value)),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 220),
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.end,
+            ),
+          ),
           const SizedBox(width: 6),
           const Icon(Icons.copy_outlined, size: 16),
         ],
@@ -451,29 +465,80 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
       ),
       ...generateSection(
         items: [
-          ListItem(
-            title: Text(l10n.tailscaleExitNode),
-            subtitle: Text(
-              savedExit.isEmpty
-                  ? l10n.tailscaleExitNodeDesc
-                  : l10n.tailscaleExitActiveDesc(exitValue),
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (_exitPending)
-                  const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                else
-                  Flexible(child: Text(exitValue)),
-                const SizedBox(width: 4),
-                const Icon(Icons.chevron_right_rounded, size: 20),
-              ],
-            ),
+          // The exit row is not a ListItem: its
+          // description is a full sentence, and as a
+          // ListTile subtitle it shared the row with
+          // the trailing value — the trailing Row's
+          // Flexible claimed half the tile and squeezed
+          // the sentence into a narrow vertical column.
+          // Title + value share the first line; the
+          // description takes the whole row width
+          // below and wraps normally.
+          InkWell(
             onTap: _exitPending ? null : () => unawaited(_pickExitNode(status)),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: StarRailSpace.md,
+                vertical: 12,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        l10n.tailscaleExitNode,
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _exitPending
+                            ? const Align(
+                                alignment: Alignment.centerRight,
+                                child: SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                ),
+                              )
+                            : Text(
+                                exitValue,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.end,
+                                style: Theme.of(context).textTheme.bodyMedium,
+                              ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    savedExit.isEmpty
+                        ? l10n.tailscaleExitNodeDesc
+                        : l10n.tailscaleExitActiveDesc(exitValue),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontSize: 13,
+                      color: zodiacSubtitleColor(
+                        Theme.of(context).colorScheme,
+                        context.zodiac?.variant,
+                      ),
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
           if (mismatch)
             ListItem(
@@ -654,10 +719,21 @@ class _TailscalePeerDetailState extends State<_TailscalePeerDetail> {
     Widget valueRow(String title, String value, {bool copy = false}) =>
         ListItem(
           title: Text(title),
+          // Capped, not Flexible: a flex child in the
+          // trailing row claims half the tile and
+          // squeezes the title (see copyRow above).
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Flexible(child: Text(value)),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 220),
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                ),
+              ),
               if (copy) ...[
                 const SizedBox(width: 6),
                 const Icon(Icons.copy_outlined, size: 16),

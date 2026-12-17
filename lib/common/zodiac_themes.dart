@@ -13,6 +13,31 @@ part 'zodiac_themes_data.dart';
 /// for any missing or unknown selection.
 const zodiacDefaultThemeId = 'sagittarius';
 
+/// De-haze (user ruling 2026-12-16: 首页背景底色去雾，
+/// 提高通透与饱和、减灰雾，主题色调不变只更清透）:
+/// the same hue and (nearly) the same lightness,
+/// with the saturation lifted so the theme colour
+/// reads clear instead of grey-washed. Alpha is
+/// preserved; achromatic colours (pure black
+/// included) pass through unchanged. Applied at
+/// paint time to the backdrop's gradient/glows and
+/// the homepage module faces — the token tables
+/// themselves are untouched, so every contrast
+/// account taken against the tokens still holds
+/// (lightness moves by at most 1.5% of the distance
+/// from mid-grey, away from it).
+Color dehazedColor(Color color, {double saturationBoost = 1.3}) {
+  final hsl = HSLColor.fromColor(color);
+  if (hsl.saturation == 0) return color;
+  return hsl
+      .withSaturation((hsl.saturation * saturationBoost).clamp(0.0, 1.0))
+      .withLightness(
+        (hsl.lightness + (hsl.lightness - 0.5) * 0.03).clamp(0.0, 1.0),
+      )
+      .toColor()
+      .withValues(alpha: color.a);
+}
+
 enum ZodiacSkeleton { immersive, layered, eastern, vibrant, paper, console }
 
 enum ZodiacGlowPos { topRight, centerLeft }
@@ -648,8 +673,19 @@ class _ZodiacBackdropField extends StatelessWidget {
       children: [
         DecoratedBox(
           decoration: BoxDecoration(
-            color: background.isGradient ? null : variant.backgroundBase,
-            gradient: background.isGradient ? background.gradient : null,
+            color: background.isGradient
+                ? null
+                : dehazedColor(variant.backgroundBase, saturationBoost: 1.35),
+            gradient: background.isGradient
+                ? LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      for (final stop in background.stops!)
+                        dehazedColor(stop, saturationBoost: 1.35),
+                    ],
+                  )
+                : null,
           ),
         ),
         // T339 (light scheme, DESIGN-LANGUAGE section six): on
@@ -668,7 +704,10 @@ class _ZodiacBackdropField extends StatelessWidget {
                         ? const Alignment(0.85, -0.85)
                         : const Alignment(-0.9, 0.1),
                     radius: 0.9,
-                    colors: [spot.color, spot.color.withValues(alpha: 0)],
+                    colors: [
+                      dehazedColor(spot.color),
+                      spot.color.withValues(alpha: 0),
+                    ],
                   ),
                 ),
               ),

@@ -12,10 +12,11 @@ enum PowerButtonState { idle, starting, connected, stopping, failed }
 
 /// The four-colour cross mark (the app's true mark,
 /// assets/images/icon.png): blue / green / orange /
-/// red blocks clockwise from the top-left, white
-/// gaps, black cross. Colours and proportions are
-/// sampled from that file — block 0.40, white gap
-/// 0.058, black bar 0.084 of the mark's side.
+/// red clockwise from the top-left, white gaps,
+/// black cross. Colours are sampled from that
+/// file; the shape is the round petal form the
+/// user ruled on 2026-12-16 (see
+/// [FourColorCrossPainter]).
 abstract final class FourColorCrossMark {
   static const colors = <Color>[
     Color(0xFF3476C2), // top-left, blue
@@ -34,10 +35,19 @@ abstract final class FourColorCrossMark {
 }
 
 /// Paints the four-colour cross mark filling [size]
-/// (a square). [colors] are the four block colours
-/// clockwise from the top-left; [lifts] (0..1 each)
-/// bounce a block diagonally outward and grow it a
-/// touch — the starting state's sequential hop.
+/// (a square), as four rounded quadrant petals
+/// inside one circle (user ruling 2026-12-16: the
+/// square blocks read as a foreign object inside
+/// the round base — the mark itself is round now,
+/// one body with the base). The white cross gap
+/// and its black centre bar stay; each petal's
+/// outer arc follows the circle, its side corners
+/// are generously rounded and its inner corner
+/// (at the cross) is rounded too. [colors] are
+/// the four petal colours clockwise from the
+/// top-left; [lifts] (0..1 each) bounce a petal
+/// diagonally outward and grow it a touch — the
+/// starting state's sequential hop.
 class FourColorCrossPainter extends CustomPainter {
   final List<Color> colors;
   final List<double> lifts;
@@ -48,38 +58,65 @@ class FourColorCrossPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final s = size.shortestSide;
     final origin = Offset((size.width - s) / 2, (size.height - s) / 2);
-    // White gap layer, then the black cross over it.
-    canvas.drawRect(
-      origin & Size.square(s),
-      Paint()..color = FourColorCrossMark.gap,
-    );
-    final bar = s * 0.084;
+    final center = origin + Offset(s / 2, s / 2);
+    final radius = s / 2;
+    // White gap disc, then the black cross over it.
+    canvas.drawCircle(center, radius, Paint()..color = FourColorCrossMark.gap);
+    final bar = s * 0.05;
     final crossPaint = Paint()..color = FourColorCrossMark.cross;
     canvas.drawRect(
-      Rect.fromLTWH(origin.dx + (s - bar) / 2, origin.dy, bar, s),
+      Rect.fromLTWH(center.dx - bar / 2, origin.dy, bar, s),
       crossPaint,
     );
     canvas.drawRect(
-      Rect.fromLTWH(origin.dx, origin.dy + (s - bar) / 2, s, bar),
+      Rect.fromLTWH(origin.dx, center.dy - bar / 2, s, bar),
       crossPaint,
     );
-    // Four blocks in the corners, clear of the gap.
-    final block = s * 0.40;
+    // Four petals, clear of the cross gap. Each is
+    // its quadrant's rounded rect clipped to the
+    // mark's circle: the outer corner takes the
+    // circle's own radius, the two side corners a
+    // deep round, the inner corner a soft round.
+    final gapHalf = s * 0.042;
     const dirs = [Offset(-1, -1), Offset(1, -1), Offset(1, 1), Offset(-1, 1)];
+    canvas.save();
+    canvas.clipPath(
+      Path()..addOval(Rect.fromCircle(center: center, radius: radius)),
+    );
     for (var i = 0; i < 4; i++) {
       final lift = lifts[i].clamp(0.0, 1.0);
-      final grown = block * (1 + 0.07 * lift);
-      final corner = Offset(
-        origin.dx + (dirs[i].dx < 0 ? 0 : s - block),
-        origin.dy + (dirs[i].dy < 0 ? 0 : s - block),
+      final dir = dirs[i];
+      // The petal's quadrant rect, from the circle's
+      // edge to the cross gap, hopped outward and
+      // grown a touch with its lift.
+      var rect = Rect.fromLTRB(
+        dir.dx < 0 ? origin.dx : center.dx + gapHalf,
+        dir.dy < 0 ? origin.dy : center.dy + gapHalf,
+        dir.dx < 0 ? center.dx - gapHalf : origin.dx + s,
+        dir.dy < 0 ? center.dy - gapHalf : origin.dy + s,
       );
-      final center =
-          corner + Offset(block / 2, block / 2) + dirs[i] * (s * 0.022 * lift);
-      canvas.drawRect(
-        Rect.fromCenter(center: center, width: grown, height: grown),
-        Paint()..color = colors[i],
+      rect = rect.shift(dir * (s * 0.03 * lift)).inflate(s * 0.018 * lift);
+      // Corner roles by quadrant: the corner on the
+      // circle's diagonal is outer, the corner at
+      // the cross (diagonally opposite) is inner,
+      // the two rim corners are side.
+      Radius corner(Offset cornerDir) => Radius.circular(
+        cornerDir == dir
+            ? radius
+            : cornerDir == -dir
+            ? s * 0.11
+            : s * 0.30,
       );
+      final rrect = RRect.fromRectAndCorners(
+        rect,
+        topLeft: corner(const Offset(-1, -1)),
+        topRight: corner(const Offset(1, -1)),
+        bottomRight: corner(const Offset(1, 1)),
+        bottomLeft: corner(const Offset(-1, 1)),
+      );
+      canvas.drawRRect(rrect, Paint()..color = colors[i]);
     }
+    canvas.restore();
   }
 
   @override
@@ -268,9 +305,13 @@ class _PowerButtonWellState extends State<PowerButtonWell>
                   widget.diameter *
                   0.07;
         final (colors, lifts) = _markFace(reduced ? 0 : _loop.value, reduced);
+        // The round petal mark fills the base far
+        // more than the square blocks did — it is
+        // one body with the circle, leaving only a
+        // slim rim of base showing.
         final markSize = math.min(
-          widget.glyphSize * 1.35,
-          widget.diameter * 0.72,
+          widget.glyphSize * 1.55,
+          widget.diameter * 0.88,
         );
         return Transform.translate(
           offset: Offset(shakeX, 0),
@@ -292,11 +333,17 @@ class _PowerButtonWellState extends State<PowerButtonWell>
               ),
               boxShadow: [
                 if (glowAlpha > 0)
+                  // The halo stays at the key's own rim:
+                  // at the old 0.32-diameter blur it
+                  // spilled ~27 units past the circle,
+                  // across the gap and behind the
+                  // duration label/figure beside it,
+                  // which read as the key overlapping
+                  // the text. Half the blur, no spread.
                   BoxShadow(
                     color: (failed ? const Color(0xFFE5484D) : widget.accent)
                         .withValues(alpha: glowAlpha),
-                    blurRadius: widget.diameter * 0.32,
-                    spreadRadius: widget.diameter * 0.02,
+                    blurRadius: widget.diameter * 0.16,
                   ),
               ],
             ),

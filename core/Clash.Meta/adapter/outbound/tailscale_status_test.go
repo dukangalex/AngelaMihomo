@@ -3,14 +3,18 @@
 package outbound
 
 import (
+	"context"
+	"errors"
 	"net/netip"
 	"testing"
 	"time"
 
+	"github.com/metacubex/mihomo/component/resolver"
 	"github.com/metacubex/tailscale/ipn/ipnstate"
 	"github.com/metacubex/tailscale/tailcfg"
 	"github.com/metacubex/tailscale/types/key"
 	"github.com/metacubex/tailscale/types/views"
+	D "github.com/miekg/dns"
 )
 
 // The status detail page's data contract: account from the self
@@ -255,5 +259,46 @@ func TestMapTailscaleStatusSparse(t *testing.T) {
 	out = mapTailscaleStatus(&ipnstate.Status{BackendState: "NoState"})
 	if out.State != "NoState" || out.Account != "" {
 		t.Errorf("no-state = %+v", out)
+	}
+}
+
+type stubResolver struct {
+	ips []netip.Addr
+	err error
+}
+
+func (s stubResolver) LookupIP(context.Context, string) ([]netip.Addr, error) {
+	return s.ips, s.err
+}
+func (s stubResolver) LookupIPv4(ctx context.Context, h string) ([]netip.Addr, error) {
+	return s.LookupIP(ctx, h)
+}
+func (s stubResolver) LookupIPv6(ctx context.Context, h string) ([]netip.Addr, error) {
+	return s.LookupIP(ctx, h)
+}
+func (s stubResolver) ResolveECH(context.Context, string) ([]byte, error) { return nil, s.err }
+func (s stubResolver) ExchangeContext(context.Context, *D.Msg) (*D.Msg, error) {
+	return nil, s.err
+}
+func (s stubResolver) Invalid() bool    { return false }
+func (s stubResolver) ClearCache()      {}
+func (s stubResolver) ResetConnection() {}
+
+// A tailnet without global DNS answers nothing for public
+// names; dialing through a selected exit node must fall back
+// to the core resolver instead of failing every lookup, while
+// MagicDNS names never leak to the core resolver.
+func TestHybridResolverFallback(t *testing.T) {
+	want := netip.MustParseAddr("203.0.113.7")
+	r := tailscaleHybridResolver{
+		ts:   stubResolver{err: errors.New("no answer")},
+		core: func() resolver.Resolver { return stubResolver{ips: []netip.Addr{want}} },
+	}
+	ips, err := r.LookupIP(context.Background(), "example.com")
+	if err != nil || len(ips) != 1 || ips[0] != want {
+		t.Fatalf("public name must fall back to core resolver: %v %v", ips, err)
+	}
+	if _, err := r.LookupIP(context.Background(), "host.example.ts.net"); err == nil {
+		t.Fatal("MagicDNS name must not fall back to core resolver")
 	}
 }

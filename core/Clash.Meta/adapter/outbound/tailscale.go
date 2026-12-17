@@ -266,9 +266,13 @@ func (t *Tailscale) watchBackendState() {
 		}
 		if exitNodeNeedsStatus && *n.State == ipn.Running {
 			if err := t.applyExitNodePrefs(t.ctx); err != nil {
-				log.Warnln("[Tailscale](%s) set exit node failed: %v", t.Name(), err)
+				// Peers may not be in the first netmap yet; keep
+				// retrying on later bus notifications instead of
+				// leaving MATCH routed at an exit-less outbound.
+				log.Warnln("[Tailscale](%s) set exit node failed, will retry: %v", t.Name(), err)
+			} else {
+				exitNodeNeedsStatus = false
 			}
-			exitNodeNeedsStatus = false
 		}
 	}
 }
@@ -411,7 +415,7 @@ func (t *Tailscale) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.
 	}
 	v4, v6 := t.server.TailscaleIPs()
 	options := t.DialOptions()
-	options = append(options, dialer.WithResolver(t.dnsResolver))
+	options = append(options, dialer.WithResolver(t.hybridResolver()))
 	options = append(options, dialer.WithNetDialer(dialer.NetDialerFunc(func(ctx context.Context, network, address string) (net.Conn, error) {
 		dst, err := netip.ParseAddrPort(address) // the dialer will resolve the domain to ip
 		if err != nil {
@@ -462,13 +466,94 @@ func (t *Tailscale) ListenPacketContext(ctx context.Context, metadata *C.Metadat
 
 func (t *Tailscale) ResolveUDP(ctx context.Context, metadata *C.Metadata) error {
 	if metadata.Host != "" {
-		ip, err := resolveIPWithResolver(ctx, metadata.Host, t.prefer, t.dnsResolver)
+		ip, err := resolveIPWithResolver(ctx, metadata.Host, t.prefer, t.hybridResolver())
 		if err != nil {
 			return fmt.Errorf("can't resolve ip: %w", err)
 		}
 		metadata.DstIP = ip
 	}
 	return nil
+}
+
+// hybridResolver resolves names for dialing through this
+// outbound. tsnet QueryDNS only answers MagicDNS and whatever
+// split/global nameservers the tailnet is configured with; a
+// tailnet without global DNS returns nothing for public names,
+// so routing every lookup there made a selected exit node
+// black-hole all internet traffic with "couldn't find ip"
+// (measured on a real device, 2026-12-17: 1044 occurrences).
+// MagicDNS names stay on QueryDNS; public names try QueryDNS
+// first (exit-side resolution when the tailnet offers it) and
+// fall back to the core resolver, whose answer is then dialed
+// through the exit node like any other destination.
+type tailscaleHybridResolver struct {
+	ts   resolver.Resolver
+	core func() resolver.Resolver
+}
+
+func (t *Tailscale) hybridResolver() resolver.Resolver {
+	return tailscaleHybridResolver{ts: t.dnsResolver, core: func() resolver.Resolver {
+		return resolver.DefaultResolver
+	}}
+}
+
+func isMagicDNSName(host string) bool {
+	host = strings.ToLower(strings.TrimSuffix(host, "."))
+	return strings.HasSuffix(host, ".ts.net")
+}
+
+func (r tailscaleHybridResolver) lookup(ctx context.Context, host string, fn func(resolver.Resolver) ([]netip.Addr, error)) ([]netip.Addr, error) {
+	ips, err := fn(r.ts)
+	if len(ips) > 0 {
+		return ips, nil
+	}
+	if isMagicDNSName(host) {
+		return ips, err
+	}
+	if core := r.core(); core != nil {
+		if ips2, err2 := fn(core); len(ips2) > 0 {
+			return ips2, nil
+		} else if err == nil {
+			err = err2
+		}
+	}
+	return ips, err
+}
+
+func (r tailscaleHybridResolver) LookupIP(ctx context.Context, host string) ([]netip.Addr, error) {
+	return r.lookup(ctx, host, func(x resolver.Resolver) ([]netip.Addr, error) { return x.LookupIP(ctx, host) })
+}
+func (r tailscaleHybridResolver) LookupIPv4(ctx context.Context, host string) ([]netip.Addr, error) {
+	return r.lookup(ctx, host, func(x resolver.Resolver) ([]netip.Addr, error) { return x.LookupIPv4(ctx, host) })
+}
+func (r tailscaleHybridResolver) LookupIPv6(ctx context.Context, host string) ([]netip.Addr, error) {
+	return r.lookup(ctx, host, func(x resolver.Resolver) ([]netip.Addr, error) { return x.LookupIPv6(ctx, host) })
+}
+func (r tailscaleHybridResolver) ResolveECH(ctx context.Context, host string) ([]byte, error) {
+	if core := r.core(); core != nil && !isMagicDNSName(host) {
+		return core.ResolveECH(ctx, host)
+	}
+	return r.ts.ResolveECH(ctx, host)
+}
+func (r tailscaleHybridResolver) ExchangeContext(ctx context.Context, m *D.Msg) (*D.Msg, error) {
+	msg, err := r.ts.ExchangeContext(ctx, m)
+	if err == nil && msg != nil && len(msg.Answer) > 0 {
+		return msg, nil
+	}
+	if len(m.Question) > 0 && isMagicDNSName(m.Question[0].Name) {
+		return msg, err
+	}
+	if core := r.core(); core != nil {
+		if msg2, err2 := core.ExchangeContext(ctx, m); err2 == nil && msg2 != nil && len(msg2.Answer) > 0 {
+			return msg2, nil
+		}
+	}
+	return msg, err
+}
+func (r tailscaleHybridResolver) Invalid() bool { return r.ts.Invalid() }
+func (r tailscaleHybridResolver) ClearCache()   { r.ts.ClearCache() }
+func (r tailscaleHybridResolver) ResetConnection() {
+	r.ts.ResetConnection()
 }
 
 type tailscaleDNSTransport struct {
@@ -604,6 +689,28 @@ func (t *Tailscale) Status(ctx context.Context) (*TailscaleStatus, error) {
 		}
 		if refreshed, err := lc.Status(ctx); err == nil {
 			status = refreshed
+		}
+	}
+	// Self-heal the exit-node pref: if one is configured but
+	// the backend is not actually using any exit node (the
+	// one-shot apply at first Running can miss when peers are
+	// not in the netmap yet), re-apply now so saved and actual
+	// converge instead of warning forever while MATCH traffic
+	// dials an exit-less outbound.
+	if status.BackendState == "Running" && tailscaleExitNodeNeedsStatus(t.option) {
+		actual := false
+		for _, peer := range status.Peer {
+			if peer != nil && peer.ExitNode {
+				actual = true
+				break
+			}
+		}
+		if !actual {
+			if err := t.applyExitNodePrefs(ctx); err != nil {
+				log.Warnln("[Tailscale](%s) set exit node failed: %v", t.Name(), err)
+			} else if refreshed, err := lc.Status(ctx); err == nil {
+				status = refreshed
+			}
 		}
 	}
 	out := mapTailscaleStatus(status)

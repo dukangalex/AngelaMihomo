@@ -36,10 +36,12 @@ void main() {
     WidgetTester tester, {
     required int currentIndex,
     required ValueChanged<int> onTap,
+    Brightness brightness = Brightness.dark,
   }) async {
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
+          theme: ThemeData(brightness: brightness),
           locale: const Locale('zh'),
           localizationsDelegates: const [AppLocalizations.delegate],
           home: Scaffold(
@@ -83,16 +85,26 @@ void main() {
     expect(tapped, 2);
   });
 
-  testWidgets('no outer frame: selected pill floats on the background', (
-    tester,
-  ) async {
+  testWidgets('no outer frame: selected pill floats on frost', (tester) async {
     await pumpBar(tester, currentIndex: 0, onTap: (_) {});
-    // 2026-12-16 (user: 导航这里也去掉其大外框）: the
-    // glass container is gone entirely.
+    // 2026-12-16 (user: 导航这里也去掉其大外框）: no
+    // framed glass container; the follow-up
+    // calibration （太透明/不要太实） is a frameless
+    // frost layer under the faces — backdrop blur
+    // plus a half-strength theme tint, no border,
+    // no bar-wide shadow.
     expect(
       find.byWidgetPredicate((w) => w.runtimeType.toString() == 'GlassSurface'),
       findsNothing,
     );
+    expect(find.byType(BackdropFilter), findsOneWidget);
+    final frost = tester.widget<ColoredBox>(
+      find.descendant(
+        of: find.byType(BackdropFilter),
+        matching: find.byType(ColoredBox),
+      ),
+    );
+    expect(frost.color.a, closeTo(0.50, 0.001), reason: 'dark frost alpha');
     // The selected face's pill carries fill + soft
     // shadow; an idle face carries neither.
     BoxDecoration faceDecoration(String name) => tester
@@ -108,6 +120,28 @@ void main() {
     final idle = faceDecoration(PageLabel.proxies.localizedName);
     expect(idle.color, Colors.transparent);
     expect(idle.boxShadow, isNull);
+  });
+
+  testWidgets('frost tint is half-strength in light too', (tester) async {
+    await pumpBar(
+      tester,
+      currentIndex: 0,
+      onTap: (_) {},
+      brightness: Brightness.light,
+    );
+    final frost = tester.widget<ColoredBox>(
+      find.descendant(
+        of: find.byType(BackdropFilter),
+        matching: find.byType(ColoredBox),
+      ),
+    );
+    expect(frost.color.a, closeTo(0.58, 0.001), reason: 'light frost alpha');
+    // Idle labels keep the stepped-up ink so they win
+    // over blurred list text behind the frost.
+    final idleLabel = tester.widget<Text>(
+      itemLabel(PageLabel.proxies.localizedName),
+    );
+    expect(idleLabel.style?.color?.a, closeTo(0.66, 0.001));
   });
 
   testWidgets('minimised scope shows only the current face pill', (

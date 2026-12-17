@@ -18,9 +18,14 @@ import 'google_bottom_nav_bar.dart';
 /// (the name is never dropped to icon-only guessing),
 /// and the selected face rides its own highlight pill.
 /// 2026-12-16 (user: 导航这里也去掉其大外框） the
-/// outer glass frame is gone — no container tint,
-/// border or bar-wide shadow; the faces sit directly
-/// on the background and only the selected pill
+/// outer frame is gone — no border or bar-wide
+/// shadow. The same day's follow-up calibration
+/// (底栏太透明，列表字透上来；底色不要太实） puts a
+/// frosted ground back under the faces: the theme's
+/// nav colour at half strength over a backdrop blur,
+/// so list text passing underneath dissolves into
+/// tone instead of competing with the labels, while
+/// the bar still breathes. Only the selected pill
 /// carries the thick, round, floating treatment
 /// (denser fill, hairline, soft shadow), matching
 /// the homepage modules' texture.
@@ -149,9 +154,12 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
     final colorScheme = context.colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final selectedColor = context.zodiac?.navSelected ?? colorScheme.primary;
+    final navColor =
+        context.zodiac?.variant.navBar ?? navBarBodyColor(colorScheme);
     final ink = colorScheme.onSurface;
-    // Faces read directly on the background now, so
-    // the idle ink steps up from the glass era's 0.55.
+    // Faces read on the frosted ground, with blurred
+    // list text behind it: the idle ink keeps the
+    // stepped-up 0.66 so the labels always win.
     final idle = ink.withValues(alpha: 0.66);
     final viewBottom = MediaQuery.viewPaddingOf(context).bottom;
     final bottomPad = viewBottom > CapsuleTabBar.bottomGap
@@ -209,9 +217,32 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
                   // pill's soft shadow must spill past
                   // the bar's own height, and the morph
                   // cross-fades the two faces anyway.
+                  // The frost is a layer UNDER the faces
+                  // (its own pill clip), never a frame
+                  // around them.
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
+                      Positioned.fill(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(
+                            StarRailRadius.pill,
+                          ),
+                          child: BackdropFilter(
+                            filter: glassFilter(sigma: 20),
+                            child: ColoredBox(
+                              // Half-strength theme tint:
+                              // airy, never a solid slab,
+                              // but with the blur the list
+                              // text underneath loses its
+                              // letterforms entirely.
+                              color: navColor.withValues(
+                                alpha: dark ? 0.50 : 0.58,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                       // Full row of faces. It keeps
                       // its full 62 height while the
                       // bar shrinks around it (the

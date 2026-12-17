@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 
 import 'card.dart';
+import 'scroll.dart' show FloatingBottomBarScope;
 import 'input.dart';
 import 'scaffold.dart';
 import 'sheet.dart';
@@ -1046,7 +1047,16 @@ List<Widget> generateInfoSection({
 Widget generateListView(List<Widget> items, {bool shrinkWrap = false}) {
   return ScrollEdgeRise(
     builder: (context, rise) {
-      final bottomPadding = MediaQuery.paddingOf(context).bottom;
+      // Under the floating capsule bar the list runs
+      // beneath it, so the bottom inset must clear
+      // the bar itself (its reserve height), not
+      // just the safe area — otherwise the last item
+      // can never scroll out from behind the bar.
+      // Sheets and desktop have no such scope and
+      // keep the plain safe-area inset.
+      final bottomPadding = FloatingBottomBarScope.has(context)
+          ? getFloatingBottomBarReserveHeight(context)
+          : MediaQuery.paddingOf(context).bottom;
 
       final cleanItems = items.where((widget) => widget is! Divider).toList();
       if (cleanItems.isEmpty) return const SizedBox.shrink();

@@ -258,10 +258,7 @@ void main() {
           tester,
           size: size,
           brightness: brightness,
-          data: _worstCase(
-            activeZodiac: glaze,
-            zodiacLabel: '主题',
-          ),
+          data: _worstCase(activeZodiac: glaze, zodiacLabel: '主题'),
           key: key,
           themeId: glaze,
         );
@@ -415,4 +412,37 @@ void main() {
     // subscription total — two legitimate seats.
     expect(find.text('1024.00 GB'), findsNWidgets(2));
   });
+  // 2026-12-16: the power key and the duration
+  // column never overlap, small screens included —
+  // the key's rect stays clear of the duration
+  // label and figure, and nothing overflows.
+  for (final size in [
+    const Size(411, 914),
+    const Size(360, 640),
+    const Size(320, 568),
+  ]) {
+    testWidgets('hero key clear of duration at $size', (tester) async {
+      await _pumpPanel(
+        tester,
+        size: size,
+        brightness: Brightness.dark,
+        data: _worstCase(),
+      );
+      expect(tester.takeException(), isNull);
+      final well = tester.getRect(find.byType(PowerButtonWell));
+      final label = tester.getRect(find.text('连接时长'));
+      final figure = tester.getRect(find.text('02:17:23'));
+      expect(
+        well.overlaps(label),
+        isFalse,
+        reason: 'well $well vs label $label',
+      );
+      expect(
+        well.overlaps(figure),
+        isFalse,
+        reason: 'well $well vs figure $figure',
+      );
+      expect(figure.right, lessThanOrEqualTo(size.width));
+    });
+  }
 }

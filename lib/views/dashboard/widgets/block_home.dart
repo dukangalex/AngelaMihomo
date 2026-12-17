@@ -3312,13 +3312,22 @@ class BlockHomePanel extends StatelessWidget {
       });
       // Representative-colour edition: module shades are
       // the active sign's surface tokens with a matte
-      // crown/foot step (sample volume: top lerped 10%
-      // toward white, foot 10% toward black), and the
-      // inks are the sign's own text tokens.
-      (Color, Color) matteStep(Color face) => (
-        Color.lerp(face, const Color(0xFFFFFFFF), 0.10)!,
-        Color.lerp(face, const Color(0xFF000000), 0.10)!,
-      );
+      // crown/foot step, and the inks are the sign's
+      // own text tokens. De-hazed 2026-12-16 (user:
+      // 背景去雾、更清透）: the face's saturation is
+      // lifted and the crown/foot steps toward
+      // white/black — both desaturating, the fog
+      // source — are halved-ish (10% -> 5%/7%). The
+      // module alphas and inks are untouched, so the
+      // hierarchy and text contrast stand as before.
+      (Color, Color) matteStep(Color face) {
+        final clear = dehazedColor(face, saturationBoost: 1.25);
+        return (
+          Color.lerp(clear, const Color(0xFFFFFFFF), 0.05)!,
+          Color.lerp(clear, const Color(0xFF000000), 0.07)!,
+        );
+      }
+
       palette = palette.withThemeColors(
         valueColor: zodiac.accent,
         switchTrack: track ?? zodiac.accent,
@@ -3879,11 +3888,17 @@ class _PieceContent extends StatelessWidget {
       // the cabin pieces' own seats.
       return _net(
         Padding(
-          padding: EdgeInsets.fromLTRB(u(14), u(8), u(4), u(8)),
+          // The key-to-text gap is 12 (was 10): with
+          // the round petal mark filling the base and
+          // its halo at the rim, the duration column
+          // keeps clear air from the key at every
+          // scale; the right inset gives the 2 back
+          // so the text column's width is unchanged.
+          padding: EdgeInsets.fromLTRB(u(14), u(8), u(2), u(8)),
           child: Row(
             children: [
               _powerWell(HomeBodyMetrics.powerWellPhone, 42),
-              SizedBox(width: u(10)),
+              SizedBox(width: u(12)),
               Expanded(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

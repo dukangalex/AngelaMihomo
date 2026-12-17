@@ -209,9 +209,12 @@ class _TailscaleEntrySubtitleState
 /// Homepage header switch (user ruling 2026-12-16): the same
 /// per-profile enabled state the settings page owns, compact
 /// enough for the title row — hub icon + phase dot + phase
-/// word + switch. Tap toggles (turning off asks, like the
-/// settings page); long-press opens the Tailscale page via
-/// [onOpen]. The dot carries the phase colour: connected
+/// word + switch. The switch alone toggles (turning off
+/// asks, like the settings page); tapping the icon or the
+/// phase word opens the Tailscale page via [onOpen] (user
+/// ruling 2026-12-16: 这个点击字符可以跳转 — long-press
+/// there opens it too). The dot carries the phase colour:
+/// connected
 /// green, connecting / needs-login amber, failed red, off
 /// muted. While enabled the status is re-read every three
 /// seconds — the settings page's own cadence, connected
@@ -326,57 +329,83 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
     };
     return Tooltip(
       message: '${appLocalizations.tailscale}: ${tailscalePhaseText(phase)}',
-      child: GestureDetector(
-        onLongPress: widget.onOpen,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Icon(
-                  Icons.hub_outlined,
-                  size: 20,
-                  color: props.enabled ? scheme.primary : scheme.outline,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Icon + phase word are the doorway to the
+          // Tailscale page; the switch beside them
+          // only ever toggles.
+          Semantics(
+            button: true,
+            label: appLocalizations.tailscale,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: widget.onOpen,
+              onLongPress: widget.onOpen,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 4,
+                  vertical: 10,
                 ),
-                Positioned(
-                  right: -2,
-                  top: -2,
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: dotColor,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Theme.of(context).scaffoldBackgroundColor,
-                        width: 1.5,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Icon(
+                          Icons.hub_outlined,
+                          size: 20,
+                          color: props.enabled
+                              ? scheme.primary
+                              : scheme.outline,
+                        ),
+                        Positioned(
+                          right: -2,
+                          top: -2,
+                          child: Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: dotColor,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Theme.of(
+                                  context,
+                                ).scaffoldBackgroundColor,
+                                width: 1.5,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      tailscalePhaseText(phase),
+                      maxLines: 1,
+                      softWrap: false,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: phase == TailscalePhase.off
+                            ? scheme.outline
+                            : dotColor,
                       ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
-            ),
-            const SizedBox(width: 6),
-            Text(
-              tailscalePhaseText(phase),
-              maxLines: 1,
-              softWrap: false,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: phase == TailscalePhase.off ? scheme.outline : dotColor,
               ),
             ),
-            Transform.scale(
-              scale: 0.8,
-              child: Switch(
-                value: props.enabled,
-                onChanged: _busy ? null : (on) => unawaited(_toggle(on)),
-              ),
+          ),
+          Transform.scale(
+            scale: 0.8,
+            child: Switch(
+              value: props.enabled,
+              onChanged: _busy ? null : (on) => unawaited(_toggle(on)),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
