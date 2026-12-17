@@ -4107,6 +4107,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleLogin": MessageLookupByLibrary.simpleMessage("Log In"),
     "tailscaleLoginNewLink": MessageLookupByLibrary.simpleMessage("Get a new link"),
     "tailscaleLoginHint": MessageLookupByLibrary.simpleMessage("Finish signing in in the browser and this page connects automatically. No auth key needed."),
+    "tailscaleLoginFailed": MessageLookupByLibrary.simpleMessage("Could not get a login link. Check the network and try again, or copy the link into a browser."),
+    "tailscaleExitPausedDesc": MessageLookupByLibrary.simpleMessage("Exit node selected but Tailscale is not connected: internet traffic uses proxy routing for now and will go through the exit node once connected."),
     "tailscaleLoginLinkExpiredHint": MessageLookupByLibrary.simpleMessage("If the link has expired, tap Get a new link to fetch another one."),
     "tailscaleIdleHint": MessageLookupByLibrary.simpleMessage("Tailscale is on but the proxy is not running yet. Start the proxy and this page will connect."),
     "tailscaleOffHint": MessageLookupByLibrary.simpleMessage("Tailscale is off. Turn it on in settings to join your tailnet."),

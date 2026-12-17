@@ -2018,5 +2018,7 @@
   "tailscaleDisableConfirmTitle": "关闭 Tailscale？",
   "tailscaleDisableConfirm": "本机将断开与 tailnet 的连接；设置与登录状态会保留，下次打开直接恢复。",
   "tailscaleTunOffNote": "TUN 未开启：开启 TUN 前，其他应用可能无法访问 tailnet 地址。",
-  "tailscaleAcceptRoutesConflictNote": "已开启「接受子网路由」，同时「绕过私有网络」也开着：私有子网路由可能被绕过而无法访问。"
+  "tailscaleAcceptRoutesConflictNote": "已开启「接受子网路由」，同时「绕过私有网络」也开着：私有子网路由可能被绕过而无法访问。",
+  "tailscaleLoginFailed": "没拿到登录链接，请检查网络后重试；也可以复制链接到浏览器打开。",
+  "tailscaleExitPausedDesc": "出口已选但 Tailscale 未连接：上网流量先走代理分流，连上后自动经出口出去。"
 }

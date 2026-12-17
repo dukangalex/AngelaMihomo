@@ -30,6 +30,7 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
   var _applyError = '';
   var _exitPending = false;
   var _loginBusy = false;
+  var _loginError = '';
   Timer? _poll;
 
   TailscaleProps get _props => tailscaleCurrentProps(ref);
@@ -76,13 +77,21 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
   }
 
   /// Log In: ask the core for the login link (waiting for it
-  /// to be ready, up to 30s), then open it in the browser.
+  /// to be ready, up to 15s), then open it in the browser
+  /// immediately. A link that never arrives — or a browser
+  /// that refuses to open — is said out loud with a retry
+  /// path; a silent spinner is a bug (measured on a real
+  /// device, 2026-12-17: 20s+ of spinning, no browser, no
+  /// error).
   Future<void> _login() async {
     if (_loginBusy) return;
-    setState(() => _loginBusy = true);
+    setState(() {
+      _loginBusy = true;
+      _loginError = '';
+    });
     try {
       var url = _status?.authUrl ?? '';
-      final deadline = DateTime.now().add(const Duration(seconds: 30));
+      final deadline = DateTime.now().add(const Duration(seconds: 15));
       while (url.isEmpty && DateTime.now().isBefore(deadline)) {
         final status = await tailscaleFetchStatus(
           reapplyIfNotRunning: true,
@@ -96,8 +105,19 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
           await Future<void>.delayed(const Duration(seconds: 1));
         }
       }
+      var opened = false;
       if (url.isNotEmpty) {
-        await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+        opened = await launchUrl(
+          Uri.parse(url),
+          mode: LaunchMode.externalApplication,
+        );
+      }
+      if (!opened && mounted) {
+        setState(() => _loginError = appLocalizations.tailscaleLoginFailed);
+      }
+    } on Object {
+      if (mounted) {
+        setState(() => _loginError = appLocalizations.tailscaleLoginFailed);
       }
     } finally {
       if (mounted) setState(() => _loginBusy = false);
@@ -257,7 +277,7 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
       kind: status?.kind,
     );
     if (phase != TailscalePhase.connected || status == null) {
-      return _buildPrompt(context, phase, status);
+      return _buildPrompt(context, phase, status, props);
     }
     return _buildConnected(context, props, status);
   }
@@ -266,6 +286,7 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
     BuildContext context,
     TailscalePhase phase,
     TailscaleStatus? status,
+    TailscaleProps props,
   ) {
     final l10n = appLocalizations;
     final hint = switch (phase) {
@@ -309,6 +330,30 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
               ),
               const SizedBox(height: 12),
               Text(hint, textAlign: TextAlign.center),
+              // An exit node is chosen but the backend is not
+              // connected: say plainly that internet traffic is
+              // on proxy routing meanwhile (the core fallback
+              // group does this automatically) instead of
+              // leaving the user to discover a black hole.
+              if (props.exitNode.trim().isNotEmpty &&
+                  phase != TailscalePhase.off) ...[
+                const SizedBox(height: 12),
+                Text(
+                  l10n.tailscaleExitPausedDesc,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: tailscalePhaseColor(context, phase),
+                  ),
+                ),
+              ],
+              if (_loginError.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _loginError,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
               if (_applyError.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Text(

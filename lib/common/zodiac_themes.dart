@@ -665,7 +665,15 @@ class _ZodiacBackdropField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final zodiac = context.zodiac;
-    if (zodiac == null) return const SizedBox.expand();
+    // Opaque even without a zodiac variant: a transparent page
+    // backdrop lets the covered page's text ghost through
+    // during the slide transition.
+    if (zodiac == null) {
+      return ColoredBox(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        child: const SizedBox.expand(),
+      );
+    }
     final variant = zodiac.variant;
     final background = variant.background;
     return Stack(

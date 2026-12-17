@@ -2018,5 +2018,7 @@
   "chainWarnWgUdpUnknown": "Note: the exit is WireGuard, which needs the entry to relay UDP. Whether the selected entry relays UDP cannot be told from its config; if the exit times out, switch to a Hysteria2/TUIC entry or one with UDP enabled.",
   "coreMasqueTunnelClosed": "Connection failed: the MASQUE (WARP) tunnel connection was closed and data could not be sent. Try again in a moment; if it keeps happening, try another entry or exit node.",
   "coreWireGuardHandshakeFailed": "Connection failed: the WireGuard exit handshake did not complete. Try again later, or switch the entry/exit node.",
-  "coreWireGuardServerDnsFailed": "Connection failed: the WireGuard exit server address could not be resolved. Check the exit configuration or try again later."
+  "coreWireGuardServerDnsFailed": "Connection failed: the WireGuard exit server address could not be resolved. Check the exit configuration or try again later.",
+  "tailscaleLoginFailed": "Could not get a login link. Check the network and try again, or copy the link into a browser.",
+  "tailscaleExitPausedDesc": "Exit node selected but Tailscale is not connected: internet traffic uses proxy routing for now and will go through the exit node once connected."
 }

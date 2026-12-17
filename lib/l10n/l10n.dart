@@ -16813,6 +16813,24 @@ class AppLocalizations {
     );
   }
 
+  String get tailscaleLoginFailed {
+    return Intl.message(
+      'Could not get a login link. Check the network and try again, or copy the link into a browser.',
+      name: 'tailscaleLoginFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  String get tailscaleExitPausedDesc {
+    return Intl.message(
+      'Exit node selected but Tailscale is not connected: internet traffic uses proxy routing for now and will go through the exit node once connected.',
+      name: 'tailscaleExitPausedDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `If the link has expired, tap Get a new link to fetch another one.`
   String get tailscaleLoginLinkExpiredHint {
     return Intl.message(

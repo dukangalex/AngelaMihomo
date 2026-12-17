@@ -3176,6 +3176,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleLogin": MessageLookupByLibrary.simpleMessage("登录"),
     "tailscaleLoginNewLink": MessageLookupByLibrary.simpleMessage("获取新链接"),
     "tailscaleLoginHint": MessageLookupByLibrary.simpleMessage("在浏览器完成登录后，本页自动连上，无需填写密钥。"),
+    "tailscaleLoginFailed": MessageLookupByLibrary.simpleMessage("没拿到登录链接，请检查网络后重试；也可以复制链接到浏览器打开。"),
+    "tailscaleExitPausedDesc": MessageLookupByLibrary.simpleMessage("出口已选但 Tailscale 未连接：上网流量先走代理分流，连上后自动经出口出去。"),
     "tailscaleLoginLinkExpiredHint": MessageLookupByLibrary.simpleMessage("链接失效时点「获取新链接」重新获取。"),
     "tailscaleIdleHint": MessageLookupByLibrary.simpleMessage("已启用，但代理尚未启动；启动代理后本页会自动连接。"),
     "tailscaleOffHint": MessageLookupByLibrary.simpleMessage("Tailscale 未开启，在设置里打开开关即可加入你的 tailnet。"),

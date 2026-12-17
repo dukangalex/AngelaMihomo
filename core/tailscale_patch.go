@@ -239,15 +239,24 @@ func removeIntranetTunExclude(raw *config.RawConfig) {
 // (measured on a real device, 2026-12-16). With an exit node
 // chosen, insert right after the tailnet rules: private/LAN
 // direct exceptions when LAN access is allowed (router page,
-// printers), then MATCH to the tailscale outbound, whose
-// netstack dials non-tailnet destinations through the exit
-// node. Profile proxy rules below are shadowed while the exit
-// node is selected — that is the exit-node promise the guide
-// makes ("traffic goes through it, no longer through your
-// proxy nodes"); clearing the exit node removes this block and
-// restores proxy routing untouched. Safety REJECT blocks ahead
-// of the tailnet rules keep their position.
-func applyTailscaleExitRouting(rules []string, ts *PatchTailscale, name string) []string {
+// printers), then MATCH to a hidden fallback group whose first
+// member is the tailscale outbound and whose second is the
+// profile's own MATCH target. The fallback health check is the
+// guard against a silent black hole: while the backend is not
+// logged in / not running, dialing through the outbound fails,
+// the check marks it dead, and internet traffic falls back to
+// proxy routing (measured on a real device, 2026-12-17: a
+// NeedsLogin backend with MATCH pointed straight at the
+// outbound took all internet traffic down). Once login
+// completes the check passes again and the exit node resumes
+// carrying traffic; no config rebuild is needed either way.
+// Profile proxy rules below are shadowed while the exit node
+// is selected and healthy — that is the exit-node promise the
+// guide makes ("traffic goes through it, no longer through
+// your proxy nodes"); clearing the exit node removes this
+// block and restores proxy routing untouched. Safety REJECT
+// blocks ahead of the tailnet rules keep their position.
+func applyTailscaleExitRouting(raw *config.RawConfig, rules []string, ts *PatchTailscale, name string) []string {
 	if name == "" || ts == nil || strings.TrimSpace(ts.ExitNode) == "" {
 		return rules
 	}
@@ -266,7 +275,7 @@ func applyTailscaleExitRouting(rules []string, ts *PatchTailscale, name string) 
 			"IP-CIDR6,fe80::/10,DIRECT,no-resolve",
 		)
 	}
-	block = append(block, "MATCH,"+name)
+	block = append(block, "MATCH,"+tailscaleExitFallbackGroup(raw, rules, name))
 	// Insert after the tailnet rules (they sit at the front,
 	// behind any safety blocks).
 	insert := 0
@@ -283,4 +292,55 @@ func applyTailscaleExitRouting(rules []string, ts *PatchTailscale, name string) 
 	result = append(result, rules[:insert]...)
 	result = append(result, block...)
 	return append(result, rules[insert:]...)
+}
+
+// tailscaleExitFallbackGroup injects the hidden fallback group
+// the exit MATCH points at and returns its name. The second
+// member is the profile's own MATCH target, so the fallback
+// path is exactly the routing the user had without an exit
+// node. With no usable MATCH target (none, or it already names
+// the outbound) there is nothing to fall back to and MATCH
+// keeps pointing at the outbound itself.
+func tailscaleExitFallbackGroup(raw *config.RawConfig, rules []string, name string) string {
+	fallback := ""
+	for _, rule := range rules {
+		parsed := parseRule(rule)
+		if parsed.action == "MATCH" && parsed.hasTarget {
+			fallback = strings.TrimSpace(parsed.target)
+		}
+	}
+	if fallback == "" || fallback == name {
+		return name
+	}
+	taken := make(map[string]bool)
+	for _, proxy := range raw.Proxy {
+		if proxyName, ok := proxy["name"].(string); ok {
+			taken[proxyName] = true
+		}
+	}
+	for _, group := range raw.ProxyGroup {
+		if existing, ok := groupName(group); ok {
+			taken[existing] = true
+		}
+	}
+	group := name + " 出口"
+	for i := 2; taken[group]; i++ {
+		group = fmt.Sprintf("%s 出口 (%d)", name, i)
+	}
+	raw.ProxyGroup = append(raw.ProxyGroup, map[string]any{
+		"name":    group,
+		"type":    "fallback",
+		"proxies": []any{name, fallback},
+		"url":     "https://www.gstatic.com/generate_204",
+		// Short interval: login completing (or dropping) must
+		// flip the path within half a minute, not strand the
+		// user on the wrong side of it. The probe itself rides
+		// the exit node while healthy, like all other traffic.
+		"interval":         30,
+		"timeout":          5000,
+		"lazy":             false,
+		"max-failed-times": 1,
+		"hidden":           true,
+	})
+	return group
 }

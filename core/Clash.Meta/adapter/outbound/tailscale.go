@@ -6,8 +6,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/netip"
+	"os"
+	"path/filepath"
 	"runtime"
 	"sort"
 	"strings"
@@ -198,8 +201,129 @@ func NewTailscale(option TailscaleOption) (*Tailscale, error) {
 	return outbound, nil
 }
 
+// tailscaleLiveByStateDir tracks the one live outbound per
+// state directory. A profile re-apply builds a fresh outbound
+// while the previous one may still be running (the core keeps
+// replaced proxies alive for existing connections); two tsnet
+// servers sharing one state dir race on tailscaled.state and
+// the loser can write back a logged-out state. Starting a new
+// instance therefore closes the previous owner of the same dir
+// first — its connections are already draining to the new
+// config, and the node identity lives in the state dir, not
+// in the instance.
+var tailscaleLiveByStateDir sync.Map // string -> *Tailscale
+
+func (t *Tailscale) claimStateDir() {
+	if previous, loaded := tailscaleLiveByStateDir.Swap(t.option.StateDir, t); loaded {
+		if old, ok := previous.(*Tailscale); ok && old != t {
+			_ = old.Close()
+		}
+	}
+}
+
+func (t *Tailscale) releaseStateDir() {
+	tailscaleLiveByStateDir.CompareAndDelete(t.option.StateDir, t)
+}
+
+// migrateTailscaleStateDir heals a state-dir move: when the
+// configured dir has no enrolled state yet but a neighbouring
+// dir does (the legacy global `tailscale/` from before
+// per-profile dirs, or a sibling per-profile dir after the
+// profile id changed), copy the newest enrolled state in
+// before tsnet starts, so an upgrade / profile change never
+// drops a logged-in device back to NeedsLogin. Only a missing
+// or empty tailscaled.state triggers it; an enrolled current
+// dir is never touched. Counts only in the log — the state
+// holds node keys.
+func migrateTailscaleStateDir(dir string) {
+	stateFile := filepath.Join(dir, "tailscaled.state")
+	if info, err := os.Stat(stateFile); err == nil && info.Size() > 0 {
+		return
+	}
+	parent := filepath.Dir(dir)
+	candidates := []string{parent}
+	if entries, err := os.ReadDir(parent); err == nil {
+		for _, entry := range entries {
+			if entry.IsDir() {
+				candidates = append(candidates, filepath.Join(parent, entry.Name()))
+			}
+		}
+	}
+	best := ""
+	var bestTime time.Time
+	for _, candidate := range candidates {
+		if candidate == dir {
+			continue
+		}
+		info, err := os.Stat(filepath.Join(candidate, "tailscaled.state"))
+		if err != nil || info.Size() == 0 {
+			continue
+		}
+		if best == "" || info.ModTime().After(bestTime) {
+			best, bestTime = candidate, info.ModTime()
+		}
+	}
+	if best == "" {
+		return
+	}
+	copied := 0
+	err := filepath.WalkDir(best, func(path string, entry os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(best, path)
+		if err != nil || rel == "." {
+			return err
+		}
+		// Sibling per-profile dirs live under the legacy dir;
+		// copying the legacy state must not drag them along.
+		if best == parent && entry.IsDir() {
+			return filepath.SkipDir
+		}
+		target := filepath.Join(dir, rel)
+		if entry.IsDir() {
+			return os.MkdirAll(target, 0o700)
+		}
+		if !entry.Type().IsRegular() {
+			return nil
+		}
+		if err := os.MkdirAll(filepath.Dir(target), 0o700); err != nil {
+			return err
+		}
+		if err := copyTailscaleStateFile(path, target); err != nil {
+			return err
+		}
+		copied++
+		return nil
+	})
+	if err != nil {
+		log.Warnln("[Tailscale] state migration failed: %v", err)
+		return
+	}
+	log.Infoln("[Tailscale] migrated enrolled state into current state dir (%d files)", copied)
+}
+
+func copyTailscaleStateFile(src, dst string) error {
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	out, err := os.OpenFile(dst, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(out, in); err != nil {
+		out.Close()
+		return err
+	}
+	return out.Close()
+}
+
 func (t *Tailscale) start() error {
 	t.startOnce.Do(func() {
+		t.claimStateDir()
+		migrateTailscaleStateDir(t.option.StateDir)
 		if err := t.server.Start(); err != nil {
 			t.startErr = err
 			t.setBackendInitialized(err)
@@ -665,13 +789,20 @@ func (t *Tailscale) Status(ctx context.Context) (*TailscaleStatus, error) {
 		return nil, err
 	}
 	// Browser login is the primary flow: when the backend needs
-	// login and no auth key signed it in, ask the control plane
-	// for an interactive login link. It arrives asynchronously
-	// as BrowseToURL on the IPN bus (captured by the watcher);
-	// the next status read returns it. Re-asking is how the UI
-	// re-gets a fresh link.
-	if status.BackendState == "NeedsLogin" && t.option.AuthKey == "" {
-		_ = lc.StartLoginInteractive(ctx)
+	// login, ask the control plane for an interactive login
+	// link. It arrives asynchronously as BrowseToURL on the IPN
+	// bus (captured by the watcher); the next status read
+	// returns it. Re-asking is how the UI re-gets a fresh link.
+	// This must not be gated on an empty auth key: a saved key
+	// that no longer signs the device in (revoked, expired,
+	// already used) leaves the backend in NeedsLogin with the
+	// key still present, and gating on it meant no link was
+	// ever requested and the login button spun forever
+	// (measured on a real device, 2026-12-17).
+	if status.BackendState == "NeedsLogin" {
+		if err := lc.StartLoginInteractive(ctx); err != nil {
+			log.Warnln("[Tailscale](%s) start login failed: %v", t.Name(), err)
+		}
 		// Give the bus a brief moment to deliver the link so a
 		// single status read usually carries it.
 		for i := 0; i < 20; i++ {
@@ -912,6 +1043,7 @@ func (t *Tailscale) IsL3Protocol(metadata *C.Metadata) bool {
 }
 
 func (t *Tailscale) Close() error {
+	t.releaseStateDir()
 	t.cancel()
 	if t.unregisterDNSResolver != nil {
 		t.unregisterDNSResolver()

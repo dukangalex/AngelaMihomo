@@ -305,9 +305,29 @@ rules:
 	if _, err := applyPatch(raw, patchParams(t, tailscalePatchParamsJSON)); err != nil {
 		t.Fatal(err)
 	}
-	match := ruleIndex(raw.Rule, "MATCH,Tailscale")
+	// MATCH lands on the hidden fallback group (tailscale first,
+	// the profile's own MATCH target second) so a not-logged-in
+	// backend falls back to proxy routing instead of black-holing
+	// all internet traffic.
+	match := ruleIndex(raw.Rule, "MATCH,Tailscale 出口")
 	if match == -1 {
-		t.Fatalf("no MATCH to tailscale outbound with exit node selected: %v", raw.Rule)
+		t.Fatalf("no MATCH to tailscale exit fallback group: %v", raw.Rule)
+	}
+	foundFallback := false
+	for _, group := range raw.ProxyGroup {
+		if name, _ := group["name"].(string); name == "Tailscale 出口" {
+			foundFallback = true
+			if group["type"] != "fallback" || group["hidden"] != true {
+				t.Errorf("exit group must be a hidden fallback: %v", group)
+			}
+			members, _ := group["proxies"].([]any)
+			if len(members) != 2 || members[0] != "Tailscale" || members[1] != "MainSelect" {
+				t.Errorf("exit fallback members = %v, want [Tailscale MainSelect]", members)
+			}
+		}
+	}
+	if !foundFallback {
+		t.Errorf("exit fallback group not injected: %v", raw.ProxyGroup)
 	}
 	if lan := ruleIndex(raw.Rule, "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"); lan == -1 || lan > match {
 		t.Errorf("LAN direct exception must precede exit MATCH: %v", raw.Rule)
