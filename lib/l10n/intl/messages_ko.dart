@@ -3525,6 +3525,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleExitPausedDesc": MessageLookupByLibrary.simpleMessage("Exit node selected but Tailscale is not connected: internet traffic uses proxy routing for now and will go through the exit node once connected."),
     "tailscaleFrontProxyAuto": MessageLookupByLibrary.simpleMessage("자동(기본 프록시 그룹)"),
     "tailscaleLoginKeyHint": MessageLookupByLibrary.simpleMessage("저장된 Auth Key로 로그인 중입니다. 로그인이 필요한 상태가 계속되면 키가 만료되었거나 취소되었을 수 있습니다. 브라우저로 로그인하거나 새 키를 붙여넣으세요."),
+    "tailscaleLoginLinkNotReady": MessageLookupByLibrary.simpleMessage("아직 로그인 링크가 없습니다. 먼저 로그인을 눌러 링크를 기다린 뒤 복사하세요."),
+    "tailscaleLoginLinkReady": MessageLookupByLibrary.simpleMessage("로그인 링크가 준비되었습니다. 복사하거나 로그인을 눌러 여세요."),
     "tailscaleLoginFrontPath": m127,
     "tailscaleLoginLinkExpiredHint": MessageLookupByLibrary.simpleMessage("If the link has expired, tap Get a new link to fetch another one."),
     "tailscaleIdleHint": MessageLookupByLibrary.simpleMessage("Tailscale is on but the proxy is not running yet. Start the proxy and this page will connect."),

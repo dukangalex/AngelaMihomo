@@ -4268,6 +4268,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleExitPausedDesc": MessageLookupByLibrary.simpleMessage("Exit node selected but Tailscale is not connected: internet traffic uses proxy routing for now and will go through the exit node once connected."),
     "tailscaleFrontProxyAuto": MessageLookupByLibrary.simpleMessage("Автоматически (группа прокси по умолчанию)"),
     "tailscaleLoginKeyHint": MessageLookupByLibrary.simpleMessage("Вход выполняется по сохранённому Auth Key. Если состояние «нужен вход» не меняется, ключ мог истечь или быть отозван — войдите через браузер или вставьте новый ключ."),
+    "tailscaleLoginLinkNotReady": MessageLookupByLibrary.simpleMessage("Ссылки для входа пока нет. Сначала нажмите «Войти», дождитесь ссылки и затем копируйте."),
+    "tailscaleLoginLinkReady": MessageLookupByLibrary.simpleMessage("Ссылка для входа готова — скопируйте её или нажмите «Войти», чтобы открыть."),
     "tailscaleLoginFrontPath": m127,
     "tailscaleLoginLinkExpiredHint": MessageLookupByLibrary.simpleMessage("If the link has expired, tap Get a new link to fetch another one."),
     "tailscaleIdleHint": MessageLookupByLibrary.simpleMessage("Tailscale is on but the proxy is not running yet. Start the proxy and this page will connect."),

@@ -31,6 +31,7 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
   var _exitPending = false;
   var _loginBusy = false;
   var _loginError = '';
+  var _loginNotice = '';
   Timer? _poll;
 
   TailscaleProps get _props => tailscaleCurrentProps(ref);
@@ -60,12 +61,14 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
   Future<void> _check({bool reapplyIfNotRunning = false}) async {
     if (_checking) return;
     _checking = true;
+    if (mounted) setState(() {});
     final status = await tailscaleFetchStatus(
       reapplyIfNotRunning: reapplyIfNotRunning,
       enabled: _props.enabled,
     );
     _checking = false;
     if (!mounted) return;
+    setState(() {});
     // A transient timeout while connected must not tear the
     // whole page down to the failed prompt; keep the last
     // good read and let the next poll settle it.
@@ -129,16 +132,52 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
 
   Future<void> _newLoginLink() async {
     if (_loginBusy) return;
-    setState(() => _loginBusy = true);
+    setState(() {
+      _loginBusy = true;
+      _loginError = '';
+      _loginNotice = '';
+    });
     try {
       final status = await tailscaleFetchStatus(
         reapplyIfNotRunning: true,
         enabled: _props.enabled,
       );
-      if (mounted) setState(() => _status = status);
+      if (!mounted) return;
+      setState(() {
+        _status = status;
+        // Every tap answers visibly: a fresh link, or the
+        // plain fact that none has arrived yet.
+        if (status.authUrl.isEmpty &&
+            status.kind == TailscaleStatusKind.needsLogin) {
+          _loginError = appLocalizations.tailscaleLoginLinkNotReady;
+        } else if (status.authUrl.isNotEmpty) {
+          _loginNotice = appLocalizations.tailscaleLoginLinkReady;
+        }
+      });
     } finally {
       if (mounted) setState(() => _loginBusy = false);
     }
+  }
+
+  /// Copy the login link, or say plainly that there is none
+  /// yet. A disabled-looking button that swallows the tap
+  /// reads as broken (measured on a real device,
+  /// 2026-12-17: "点复制也没反应").
+  Future<void> _copyLoginLink(String authUrl) async {
+    if (authUrl.isEmpty) {
+      setState(() {
+        _loginError = appLocalizations.tailscaleLoginLinkNotReady;
+        _loginNotice = '';
+      });
+      globalState.showNotifier(appLocalizations.tailscaleLoginLinkNotReady);
+      return;
+    }
+    await tailscaleCopyValue(authUrl);
+    if (!mounted) return;
+    setState(() {
+      _loginError = '';
+      _loginNotice = appLocalizations.tailscaleLoginLinkCopied;
+    });
   }
 
   Future<void> _commitExitNode(String value) async {
@@ -382,6 +421,19 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ],
+              if (_loginNotice.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _loginNotice,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: tailscalePhaseColor(
+                      context,
+                      TailscalePhase.connected,
+                    ),
+                  ),
+                ),
+              ],
               if (_applyError.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Text(
@@ -404,9 +456,7 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
                 ),
                 const SizedBox(height: 12),
                 OutlinedButton(
-                  onPressed: authUrl.isEmpty
-                      ? null
-                      : () => unawaited(tailscaleCopyValue(authUrl)),
+                  onPressed: () => unawaited(_copyLoginLink(authUrl)),
                   child: Text(l10n.tailscaleLoginLinkCopy),
                 ),
                 if (authUrl.isNotEmpty) ...[
@@ -428,12 +478,20 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
                   phase == TailscalePhase.idle) ...[
                 const SizedBox(height: 28),
                 FilledButton(
-                  onPressed: () => unawaited(_check(reapplyIfNotRunning: true)),
-                  child: Text(
-                    phase == TailscalePhase.failed
-                        ? l10n.retry
-                        : l10n.tailscaleStatusCheck,
-                  ),
+                  onPressed: _checking
+                      ? null
+                      : () => unawaited(_check(reapplyIfNotRunning: true)),
+                  child: _checking
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(
+                          phase == TailscalePhase.failed
+                              ? l10n.retry
+                              : l10n.tailscaleStatusCheck,
+                        ),
                 ),
               ],
             ],

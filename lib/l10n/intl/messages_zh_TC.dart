@@ -3196,6 +3196,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleExitPausedDesc": MessageLookupByLibrary.simpleMessage("出口已選但 Tailscale 未連接：上網流量先走代理分流，連上後自動經出口出去。"),
     "tailscaleFrontProxyAuto": MessageLookupByLibrary.simpleMessage("自動（預設代理群組）"),
     "tailscaleLoginKeyHint": MessageLookupByLibrary.simpleMessage("已儲存 Auth Key，正在用它登入。若長時間停在需要登入，密鑰可能已過期或被撤銷——請用瀏覽器登入，或換一個新密鑰。"),
+    "tailscaleLoginLinkNotReady": MessageLookupByLibrary.simpleMessage("還沒拿到登入連結。先點「登入」等連結出來，再複製。"),
+    "tailscaleLoginLinkReady": MessageLookupByLibrary.simpleMessage("登入連結已就緒——可複製，或點「登入」直接開啟。"),
     "tailscaleLoginFrontPath": m127,
     "tailscaleLoginLinkExpiredHint": MessageLookupByLibrary.simpleMessage("連結失效時點「取得新連結」重新取得。"),
     "tailscaleIdleHint": MessageLookupByLibrary.simpleMessage("已啟用，但代理尚未啟動；啟動代理後本頁會自動連接。"),

@@ -16613,6 +16613,26 @@ class AppLocalizations {
     );
   }
 
+  /// `No login link yet. Tap Log In first, wait for the link, then copy it.`
+  String get tailscaleLoginLinkNotReady {
+    return Intl.message(
+      'No login link yet. Tap Log In first, wait for the link, then copy it.',
+      name: 'tailscaleLoginLinkNotReady',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Login link ready — copy it or tap Log In to open it.`
+  String get tailscaleLoginLinkReady {
+    return Intl.message(
+      'Login link ready — copy it or tap Log In to open it.',
+      name: 'tailscaleLoginLinkReady',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Tailscale's own connection currently goes via: {front}`
   String tailscaleLoginFrontPath(Object front) {
     return Intl.message(

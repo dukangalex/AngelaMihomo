@@ -2023,5 +2023,7 @@
   "tailscaleExitPausedDesc": "Exit node selected but Tailscale is not connected: internet traffic uses proxy routing for now and will go through the exit node once connected.",
   "tailscaleFrontProxyAuto": "Automatic (default proxy group)",
   "tailscaleLoginKeyHint": "A saved Auth Key is being used to sign in. If this stays on Needs Login, the key may be expired or revoked — sign in with the browser, or paste a new key.",
-  "tailscaleLoginFrontPath": "Tailscale's own connection currently goes via: {front}"
+  "tailscaleLoginFrontPath": "Tailscale's own connection currently goes via: {front}",
+  "tailscaleLoginLinkNotReady": "No login link yet. Tap Log In first, wait for the link, then copy it.",
+  "tailscaleLoginLinkReady": "Login link ready — copy it or tap Log In to open it."
 }
