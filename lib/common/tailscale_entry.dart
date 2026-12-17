@@ -337,8 +337,25 @@ class TailscaleStatus {
 
   /// The hidden exit selector currently points at the
   /// tailscale outbound itself: MATCH traffic really rides
-  /// the exit node. The only basis for "exit active".
+  /// the exit node. Necessary for "exit active", never
+  /// sufficient on its own (see [exitEffective]).
   final bool exitCarrying;
+
+  /// A health warning says the home relay (DERP) cannot be
+  /// reached. The exit must never be reported active while
+  /// this holds (real device 2026-12-17: "exit active",
+  /// received 0 B, Hong Kong relay unreachable).
+  final bool relayUnreachable;
+
+  /// Exit data-plane evidence from the core (this backend
+  /// instance): landed / failed internet dials through the
+  /// exit node. No attempts yet is the honest
+  /// selected-but-unverified state, not a failure.
+  final String lastExitDialOkAt;
+  final String lastExitDialFailAt;
+  final int exitDialFailStreak;
+  final int exitDialOkCount;
+  final int exitDialFailCount;
 
   /// Running without real connection evidence — cached
   /// netmap (control plane not reached) or zero synced
@@ -347,15 +364,31 @@ class TailscaleStatus {
   bool get controlOffline =>
       state == 'Running' && (!selfOnline || peers.isEmpty || peersStale);
 
+  /// The current exit peer, when the backend reports one.
+  TailscalePeer? get exitPeer =>
+      peers.where((peer) => peer.exitNode && peer.online).firstOrNull;
+
+  /// Data-plane evidence the exit really carries traffic:
+  /// an internet dial through it landed, or real bytes came
+  /// back from the exit peer (a handshake alone is a few
+  /// hundred bytes, so the bar is 1 KiB). Selector position
+  /// and peer-online proved nothing on a real device
+  /// (2026-12-17: both held, received 0 B, relay down).
+  bool get exitHasEvidence =>
+      exitDialOkCount > 0 || (exitPeer?.rxBytes ?? 0) >= 1024;
+
   /// An exit node is really carrying traffic: control plane
-  /// reached and the current exit peer is in the peer list.
-  /// Anything less must never be shown as "exit active"
-  /// (the core fallback group is carrying traffic through
-  /// the proxy meanwhile).
+  /// reached, selector on the outbound, exit peer online,
+  /// relay reachable, and data-plane evidence in hand with
+  /// no fresh failure streak. Anything less must never be
+  /// shown as "exit active".
   bool get exitEffective =>
       selfOnline &&
       exitCarrying &&
-      peers.any((peer) => peer.exitNode && peer.online);
+      exitPeer != null &&
+      !relayUnreachable &&
+      exitHasEvidence &&
+      exitDialFailStreak < 3;
 
   const TailscaleStatus({
     required this.kind,
@@ -381,6 +414,12 @@ class TailscaleStatus {
     this.authKeyRetired = false,
     this.peersStale = false,
     this.exitCarrying = false,
+    this.relayUnreachable = false,
+    this.lastExitDialOkAt = '',
+    this.lastExitDialFailAt = '',
+    this.exitDialFailStreak = 0,
+    this.exitDialOkCount = 0,
+    this.exitDialFailCount = 0,
   });
 
   /// Parse the core bridge payload (core/tailscale_status.go).
@@ -445,6 +484,16 @@ class TailscaleStatus {
       authKeyRetired: json['auth-key-retired'] == true,
       peersStale: json['peers-stale'] == true,
       exitCarrying: json['exit-carrying'] == true,
+      // The core computes this from the raw health warnings;
+      // deriving it here too keeps an older core honest.
+      relayUnreachable:
+          json['relay-unreachable'] == true ||
+          tailscaleRelayUnreachable(strings(json['health'])),
+      lastExitDialOkAt: text(json['last-exit-dial-ok-at']),
+      lastExitDialFailAt: text(json['last-exit-dial-fail-at']),
+      exitDialFailStreak: count(json['exit-dial-fail-streak']),
+      exitDialOkCount: count(json['exit-dial-ok-count']),
+      exitDialFailCount: count(json['exit-dial-fail-count']),
       peers: rawPeers is List
           ? [
               for (final item in rawPeers)
@@ -454,6 +503,66 @@ class TailscaleStatus {
           : const [],
     );
   }
+}
+
+/// Whether a backend health warning says the home relay
+/// (DERP) cannot be reached. Mirrors the core's rule; a
+/// relay merely reporting an issue does not count.
+bool tailscaleRelayUnreachable(List<String> health) {
+  for (final warning in health) {
+    final text = warning.toLowerCase();
+    if (!text.contains('relay') && !text.contains('derp')) continue;
+    if (text.contains('could not connect') ||
+        text.contains("hasn't heard") ||
+        text.contains('has not heard') ||
+        text.contains('timed out') ||
+        text.contains('unreachable') ||
+        text.contains('unavailable')) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/// The exit node's honest display state. "Active" is an
+/// evidence claim, never a selection claim:
+/// - [relayUnreachable]: relay health warning — not active,
+///   say so and what to check, whatever else holds.
+/// - [unverified]: selected and routed, but no traffic has
+///   proven the path yet (just picked, nothing attempted).
+///   Not an error; opening a page settles it.
+/// - [dialFailing]: traffic was attempted through the exit
+///   and keeps failing — not active, say what to check.
+/// - [paused]: backend not connected / selector on the
+///   proxy side; proxy routing meanwhile.
+/// - [active]: data-plane evidence in hand.
+enum TailscaleExitState {
+  none,
+  paused,
+  relayUnreachable,
+  unverified,
+  dialFailing,
+  active,
+}
+
+TailscaleExitState tailscaleExitState({
+  required String savedExit,
+  required TailscaleStatus status,
+}) {
+  if (savedExit.trim().isEmpty) return TailscaleExitState.none;
+  if (status.relayUnreachable) {
+    return TailscaleExitState.relayUnreachable;
+  }
+  if (!status.selfOnline || !status.exitCarrying || status.exitPeer == null) {
+    return TailscaleExitState.paused;
+  }
+  if (status.exitEffective) return TailscaleExitState.active;
+  // Attempts were made and keep failing (a single failed
+  // dial can be one dead site; a streak is the exit path).
+  if (status.exitDialFailStreak >= 2) {
+    return TailscaleExitState.dialFailing;
+  }
+  return TailscaleExitState.unverified;
 }
 
 /// The seven display phases of the entry, derived from the

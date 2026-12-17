@@ -307,32 +307,130 @@ void main() {
       expect(status.authKeyPresent, isFalse);
     });
 
-    test('exit effective needs evidence and selector carrying', () {
-      Map<String, Object?> payload(bool online, bool exitPeer) => {
+    test('exit effective needs data-plane evidence, not selection', () {
+      Map<String, Object?> payload({
+        bool online = true,
+        bool exitPeer = true,
+        bool carrying = true,
+        int rx = 0,
+        int dialOk = 0,
+        int streak = 0,
+        List<String> health = const [],
+      }) => {
         'present': true,
         'state': 'Running',
         'self-online': online,
-        'exit-carrying': true,
+        'exit-carrying': carrying,
+        'health': health,
+        'exit-dial-ok-count': dialOk,
+        'exit-dial-fail-streak': streak,
         'peers': [
-          {'id': 'n1', 'online': true, 'exit-node': exitPeer},
+          {'id': 'n1', 'online': true, 'exit-node': exitPeer, 'rx-bytes': rx},
         ],
       };
+      // The fake-active shape (real device 2026-12-17):
+      // selector carrying, exit peer online, received 0 B,
+      // relay unreachable — never effective.
+      final fakeActive = TailscaleStatus.fromCoreJson(
+        payload(
+          health: [
+            "Tailscale could not connect to the 'Hong Kong' relay server.",
+          ],
+        ),
+      );
+      expect(fakeActive.exitEffective, isFalse);
+      expect(fakeActive.relayUnreachable, isTrue);
       expect(
-        TailscaleStatus.fromCoreJson(payload(true, true)).exitEffective,
+        tailscaleExitState(savedExit: 'exit-a', status: fakeActive),
+        TailscaleExitState.relayUnreachable,
+      );
+      // Selected and routed but nothing attempted yet:
+      // unverified, not active and not an error.
+      final unverified = TailscaleStatus.fromCoreJson(payload());
+      expect(unverified.exitEffective, isFalse);
+      expect(
+        tailscaleExitState(savedExit: 'exit-a', status: unverified),
+        TailscaleExitState.unverified,
+      );
+      // A landed exit dial is evidence: active.
+      final landed = TailscaleStatus.fromCoreJson(payload(dialOk: 1));
+      expect(landed.exitEffective, isTrue);
+      expect(
+        tailscaleExitState(savedExit: 'exit-a', status: landed),
+        TailscaleExitState.active,
+      );
+      // Real bytes back from the exit peer are evidence too;
+      // a handshake-sized trickle is not.
+      expect(
+        TailscaleStatus.fromCoreJson(payload(rx: 4096)).exitEffective,
         isTrue,
       );
       expect(
-        TailscaleStatus.fromCoreJson(payload(true, false)).exitEffective,
+        TailscaleStatus.fromCoreJson(payload(rx: 128)).exitEffective,
+        isFalse,
+      );
+      // Attempts keep failing: not effective, said plainly.
+      final failing = TailscaleStatus.fromCoreJson(payload(streak: 3));
+      expect(failing.exitEffective, isFalse);
+      expect(
+        tailscaleExitState(savedExit: 'exit-a', status: failing),
+        TailscaleExitState.dialFailing,
+      );
+      // Relay warning overrides even real evidence for the
+      // claim (the warning must not sit under "active").
+      final relayDown = TailscaleStatus.fromCoreJson(
+        payload(
+          dialOk: 5,
+          rx: 99999,
+          health: ['Tailscale could not connect to any relay server.'],
+        ),
+      );
+      expect(relayDown.exitEffective, isFalse);
+      expect(
+        tailscaleExitState(savedExit: 'exit-a', status: relayDown),
+        TailscaleExitState.relayUnreachable,
+      );
+      expect(
+        TailscaleStatus.fromCoreJson(
+          payload(exitPeer: false, dialOk: 1),
+        ).exitEffective,
         isFalse,
       );
       expect(
-        TailscaleStatus.fromCoreJson(payload(false, true)).exitEffective,
+        TailscaleStatus.fromCoreJson(
+          payload(online: false, dialOk: 1),
+        ).exitEffective,
         isFalse,
       );
       // Exit peer online but selector still on proxy side:
       // traffic is not riding the exit, never claim active.
-      final notCarrying = payload(true, true)..['exit-carrying'] = false;
-      expect(TailscaleStatus.fromCoreJson(notCarrying).exitEffective, isFalse);
+      final notCarrying = TailscaleStatus.fromCoreJson(
+        payload(carrying: false, dialOk: 1),
+      );
+      expect(notCarrying.exitEffective, isFalse);
+      expect(
+        tailscaleExitState(savedExit: 'exit-a', status: notCarrying),
+        TailscaleExitState.paused,
+      );
+      expect(
+        tailscaleExitState(savedExit: '', status: landed),
+        TailscaleExitState.none,
+      );
+    });
+
+    test('relay unreachable derivation ignores relay-issue notes', () {
+      expect(
+        tailscaleRelayUnreachable([
+          'The relay server #20 is reporting an issue: degraded',
+        ]),
+        isFalse,
+      );
+      expect(
+        tailscaleRelayUnreachable([
+          "Tailscale hasn't heard from the 'Hong Kong' relay server in 2m0s.",
+        ]),
+        isTrue,
+      );
     });
 
     test('backend states map to plain kinds', () {

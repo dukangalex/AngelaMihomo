@@ -36,6 +36,8 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m126(name) => "Exit active: internet traffic goes through ${name}; proxy routing is paused, LAN stays direct. Pick None to restore proxy routing";
 
+  static String m129(name) => "Exit ${name} selected, unverified: open any web page; this line shows \"Exit active\" once traffic is proven to ride the exit.";
+
   static String m0(log) => "Analyze Angela Mihomo (Mihomo) log: ${log}";
 
   static String m1(error) => "Auto backup failed: ${error}";
@@ -3577,6 +3579,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "Keep local network reachable while using an exit node",
     ),
     "tailscaleExitActiveDesc": m126,
+    "tailscaleExitRelayUnreachableDesc":
+        MessageLookupByLibrary.simpleMessage("Relay unreachable, exit not in effect: check the front proxy and network (try another front node or network); traffic will go through the exit automatically once the relay recovers."),
+    "tailscaleExitUnverifiedDesc": m129,
+    "tailscaleExitDialFailingDesc":
+        MessageLookupByLibrary.simpleMessage("Exit not in effect: connections through the exit keep failing. Check the front proxy and network, or pick None to restore proxy routing."),
     "tailscaleExitNodeDesc": MessageLookupByLibrary.simpleMessage(
       "Optional. Send internet traffic out through one of your tailnet devices instead of the proxy",
     ),

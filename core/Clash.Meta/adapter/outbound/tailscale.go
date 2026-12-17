@@ -107,6 +107,19 @@ type Tailscale struct {
 	lastDigest   *TailscaleStatus
 	lastDigestAt time.Time
 
+	// Exit data-plane evidence: real internet dials through
+	// the netstack (exit node path) and how they landed.
+	// Selector/peer state alone proved nothing on a real
+	// device (2026-12-17: "exit active", rx 0 B, home relay
+	// unreachable) — only a landed dial or received bytes
+	// may back an "exit active" claim.
+	exitDialMu         sync.Mutex
+	lastExitDialOKAt   time.Time
+	lastExitDialFailAt time.Time
+	exitDialFailStreak int
+	exitDialOKCount    int64
+	exitDialFailCount  int64
+
 	// Reuse refcount: a config re-apply with identical
 	// identity returns this same instance (same-identity
 	// no-restart); each returned wrapper's Close drops one
@@ -249,13 +262,15 @@ func NewTailscale(option TailscaleOption) (*Tailscale, error) {
 			// report whether the control plane is reachable
 			// at all (2026-12-17: a full failure log carried
 			// zero control-plane lines).
-			conn, err := outbound.dialer.DialContext(ctx, network, address)
+			dialStart := time.Now()
+			conn, err := outbound.systemDial(ctx, network, address)
 			if err != nil {
 				outbound.recordDialFailure(tailscaleDialClass(address), tailscaleErrClass(err), time.Now())
 			}
-			log.Infoln("[Tailscale](%s) system dial class=%s network=%s port=%s front=%s ok=%v err=%s",
+			log.Infoln("[Tailscale](%s) system dial class=%s network=%s port=%s front=%s ok=%v err=%s ms=%d",
 				option.Name, tailscaleDialClass(address), network, tailscaleDialPort(address),
-				tailscaleFrontLabel(option.DialerProxy), err == nil, tailscaleErrClass(err))
+				tailscaleFrontLabel(option.DialerProxy), err == nil, tailscaleErrClass(err),
+				time.Since(dialStart).Milliseconds())
 			return conn, err
 		},
 		SystemPacketListener: func(ctx context.Context, network, address string) (net.PacketConn, error) {
@@ -882,6 +897,13 @@ func (t *Tailscale) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.
 			src = v6
 		}
 		tcpConn, err := netStack.DialContextTCPWithBind(ctx, src, dst)
+		// Internet destinations ride the exit node; a
+		// landed (or failed) dial there is the data-plane
+		// evidence the exit claim stands on. Tailnet
+		// destinations prove peer reachability only.
+		if !tailscaleIsTailnetAddr(dst.Addr()) {
+			t.recordExitDial(err == nil, time.Now())
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -1139,6 +1161,21 @@ type TailscaleStatus struct {
 	// kept because this read came back Running with zero
 	// peers (empty frame). Never a connected claim.
 	PeersStale bool
+	// RelayUnreachable: a health warning says the home
+	// relay (DERP) cannot be reached. With no direct peer
+	// path the exit dial then cannot land, so the exit
+	// must never be reported active while this holds.
+	RelayUnreachable bool
+	// Exit data-plane evidence (this backend instance):
+	// when an internet dial through the exit last landed /
+	// last failed, the current consecutive-failure streak,
+	// and totals. Empty times mean no attempt yet — the
+	// honest "selected, unverified" state.
+	LastExitDialOKAt   string
+	LastExitDialFailAt string
+	ExitDialFailStreak int
+	ExitDialOKCount    int64
+	ExitDialFailCount  int64
 }
 
 // recordDialFailure keeps the newest system-dial failure shape.
@@ -1322,6 +1359,8 @@ func (t *Tailscale) Status(ctx context.Context) (*TailscaleStatus, error) {
 	for _, warning := range status.Health {
 		out.Health = append(out.Health, redactTailscaleLogLine(warning))
 	}
+	out.RelayUnreachable = tailscaleRelayUnreachable(status.Health)
+	out.LastExitDialOKAt, out.LastExitDialFailAt, out.ExitDialFailStreak, out.ExitDialOKCount, out.ExitDialFailCount = t.exitDialEvidence()
 	return out, nil
 }
 
@@ -1648,6 +1687,37 @@ func (t *Tailscale) ExitEvidence(ctx context.Context) bool {
 	}
 	for _, peer := range status.Peer {
 		if peer != nil && peer.ExitNode && peer.Online {
+			// Home relay unreachable and no data-plane
+			// evidence (nothing ever received from the exit
+			// peer, no landed exit dial — or dials now
+			// failing in a streak): the exit cannot carry
+			// traffic, so MATCH stays on proxy routing
+			// instead of black-holing into a dead relay
+			// path (real device 2026-12-17: exit "active",
+			// rx 0 B, Hong Kong relay unreachable). The
+			// backend keeps trying the relay on its own;
+			// when the warning clears this flips back.
+			// With real evidence (direct peer path) the
+			// selector stays — working traffic is not torn
+			// down over a home-relay warning.
+			_, _, streak, okCount, _ := t.exitDialEvidence()
+			if tailscaleRelayUnreachable(status.Health) &&
+				((peer.RxBytes == 0 && okCount == 0) || streak >= 3) {
+				return false
+			}
+			// Exit dials failing in a long streak with no
+			// relay warning (exit peer up, forwarding dead):
+			// fall back to proxy routing instead of
+			// black-holing, then retry after a cooldown so
+			// a recovered exit is picked up again without
+			// the user touching anything.
+			if streak >= 5 {
+				if t.exitDialCooldownPassed(time.Now()) {
+					t.resetExitDialStreak()
+				} else {
+					return false
+				}
+			}
 			return true
 		}
 	}
@@ -1691,6 +1761,326 @@ func (t *Tailscale) Close() error {
 	})
 	if t.server != nil && t.serverStarted { // tsnet.Server.Close() must not be called before or concurrently with Start.
 		return t.server.Close()
+	}
+	return nil
+}
+
+// --- exit data-plane evidence ---
+
+func (t *Tailscale) recordExitDial(ok bool, at time.Time) {
+	t.exitDialMu.Lock()
+	defer t.exitDialMu.Unlock()
+	if ok {
+		t.lastExitDialOKAt = at
+		t.exitDialFailStreak = 0
+		t.exitDialOKCount++
+	} else {
+		t.lastExitDialFailAt = at
+		t.exitDialFailStreak++
+		t.exitDialFailCount++
+	}
+}
+
+func (t *Tailscale) exitDialEvidence() (okAt, failAt string, streak int, okCount, failCount int64) {
+	t.exitDialMu.Lock()
+	defer t.exitDialMu.Unlock()
+	if !t.lastExitDialOKAt.IsZero() {
+		okAt = t.lastExitDialOKAt.UTC().Format(time.RFC3339)
+	}
+	if !t.lastExitDialFailAt.IsZero() {
+		failAt = t.lastExitDialFailAt.UTC().Format(time.RFC3339)
+	}
+	return okAt, failAt, t.exitDialFailStreak, t.exitDialOKCount, t.exitDialFailCount
+}
+
+func (t *Tailscale) exitDialCooldownPassed(now time.Time) bool {
+	t.exitDialMu.Lock()
+	defer t.exitDialMu.Unlock()
+	return !t.lastExitDialFailAt.IsZero() && now.Sub(t.lastExitDialFailAt) > 2*time.Minute
+}
+
+func (t *Tailscale) resetExitDialStreak() {
+	t.exitDialMu.Lock()
+	defer t.exitDialMu.Unlock()
+	t.exitDialFailStreak = 0
+}
+
+var (
+	tailscaleTailnetV4 = netip.MustParsePrefix("100.64.0.0/10")
+	tailscaleTailnetV6 = netip.MustParsePrefix("fd7a:115c:a1e0::/48")
+)
+
+func tailscaleIsTailnetAddr(addr netip.Addr) bool {
+	addr = addr.Unmap()
+	return tailscaleTailnetV4.Contains(addr) || tailscaleTailnetV6.Contains(addr)
+}
+
+// tailscaleRelayUnreachable reports whether a backend health
+// warning says the home relay (DERP) cannot be reached: no
+// home relay at all, the home relay connection failing, or
+// the home relay gone silent. A relay merely reporting an
+// issue (low severity, connection up) does not count.
+func tailscaleRelayUnreachable(health []string) bool {
+	for _, warning := range health {
+		text := strings.ToLower(warning)
+		if !strings.Contains(text, "relay") && !strings.Contains(text, "derp") {
+			continue
+		}
+		if strings.Contains(text, "could not connect") ||
+			strings.Contains(text, "hasn't heard") ||
+			strings.Contains(text, "has not heard") ||
+			strings.Contains(text, "timed out") ||
+			strings.Contains(text, "unreachable") ||
+			strings.Contains(text, "unavailable") {
+			return true
+		}
+	}
+	return false
+}
+
+// --- DERP dial budget through a front proxy ---
+//
+// derphttp gives each DERP node 1.5s to TCP-connect
+// (dialNodeTimeout), an assumption baked in for direct
+// dials. Through a front proxy — phone to proxy node
+// (possibly a chained entry/landing pair) to the relay —
+// that budget routinely expires before the connection
+// lands, while the control plane (longer budgets) works
+// fine: login and peers sync, the home relay never
+// connects, and exit dials black-hole (real device
+// 2026-12-17: connected, exit "active", rx 0 B, Hong Kong
+// relay unreachable). The connect as a whole still has a
+// 10s budget in derphttp, so the fix is to let the TCP
+// dial keep running past the 1.5s node budget and hand
+// back a lazy conn: TLS handshake reads/writes wait for
+// the real connection, bounded by the caller's outer
+// connect budget closing the conn. Only the DERP node
+// shape gets this treatment — front proxy set, TCP,
+// relay port, and a caller deadline too short for a
+// proxied dial; every other system dial keeps its exact
+// semantics.
+
+func tailscaleDERPDialShape(frontProxy, network, address string, ctx context.Context, now time.Time) bool {
+	if strings.TrimSpace(frontProxy) == "" {
+		return false
+	}
+	if !strings.HasPrefix(network, "tcp") {
+		return false
+	}
+	if port := tailscaleDialPort(address); port != "443" && port != "3340" {
+		return false
+	}
+	deadline, ok := ctx.Deadline()
+	if !ok {
+		return false
+	}
+	remaining := deadline.Sub(now)
+	return remaining > 0 && remaining <= 2*time.Second
+}
+
+type tailscaleDialResult struct {
+	conn net.Conn
+	err  error
+}
+
+func (t *Tailscale) systemDial(ctx context.Context, network, address string) (net.Conn, error) {
+	if !tailscaleDERPDialShape(t.option.DialerProxy, network, address, ctx, time.Now()) {
+		return t.dialer.DialContext(ctx, network, address)
+	}
+	// Prefer IPv4 for relay dials through a front proxy.
+	// derphttp races the families with an IPv6 head start
+	// (the phone's own IPv6 works), but the proxy egress
+	// often has no IPv6: the proxy accepts the connection,
+	// the remote dial fails "network is unreachable", and
+	// the relay connect dies as EOF in the TLS handshake —
+	// repeatedly, because the race keeps picking IPv6
+	// first (real-device log 2026-12-17: home relay EOF /
+	// network-unreachable through the front group while
+	// control plane and peers were fine). Holding the IPv6
+	// dial back lets IPv4 land first; IPv6 remains the
+	// fallback when IPv4 does not.
+	if network == "tcp6" {
+		timer := time.NewTimer(600 * time.Millisecond)
+		select {
+		case <-timer.C:
+		case <-ctx.Done():
+			timer.Stop()
+			return nil, ctx.Err()
+		}
+	}
+	// The dial outlives the caller's node budget but not
+	// the connect budget around it (derphttp closes the
+	// conn at 10s); 9s keeps a stuck dial from lingering.
+	dialCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 9*time.Second)
+	results := make(chan tailscaleDialResult, 1)
+	go func() {
+		conn, err := t.dialer.DialContext(dialCtx, network, address)
+		results <- tailscaleDialResult{conn, err}
+	}()
+	select {
+	case result := <-results:
+		cancel()
+		return result.conn, result.err
+	case <-ctx.Done():
+		log.Infoln("[Tailscale](%s) relay dial past caller budget; continuing through front proxy", t.option.Name)
+		return newTailscaleLazyConn(results, cancel), nil
+	}
+}
+
+// tailscaleLazyConn is a net.Conn whose underlying
+// connection is still being dialed. Reads and writes wait
+// for it (honouring deadlines set meanwhile); a dial
+// failure surfaces on first use, which is where the TLS
+// handshake meets it.
+type tailscaleLazyConn struct {
+	done   chan struct{}
+	cancel context.CancelFunc
+
+	mu            sync.Mutex
+	conn          net.Conn
+	err           error
+	closed        bool
+	readDeadline  time.Time
+	writeDeadline time.Time
+}
+
+func newTailscaleLazyConn(results <-chan tailscaleDialResult, cancel context.CancelFunc) *tailscaleLazyConn {
+	lazy := &tailscaleLazyConn{done: make(chan struct{}), cancel: cancel}
+	go func() {
+		result := <-results
+		lazy.mu.Lock()
+		lazy.conn, lazy.err = result.conn, result.err
+		closed := lazy.closed
+		readDeadline, writeDeadline := lazy.readDeadline, lazy.writeDeadline
+		lazy.mu.Unlock()
+		if result.conn != nil {
+			if closed {
+				result.conn.Close()
+			} else {
+				if !readDeadline.IsZero() {
+					_ = result.conn.SetReadDeadline(readDeadline)
+				}
+				if !writeDeadline.IsZero() {
+					_ = result.conn.SetWriteDeadline(writeDeadline)
+				}
+			}
+		}
+		close(lazy.done)
+	}()
+	return lazy
+}
+
+func (c *tailscaleLazyConn) wait(deadline time.Time) (net.Conn, error) {
+	if !deadline.IsZero() {
+		timer := time.NewTimer(time.Until(deadline))
+		defer timer.Stop()
+		select {
+		case <-c.done:
+		case <-timer.C:
+			return nil, os.ErrDeadlineExceeded
+		}
+	} else {
+		<-c.done
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.closed {
+		return nil, net.ErrClosed
+	}
+	if c.err != nil {
+		return nil, c.err
+	}
+	if c.conn == nil {
+		return nil, net.ErrClosed
+	}
+	return c.conn, nil
+}
+
+func (c *tailscaleLazyConn) Read(b []byte) (int, error) {
+	c.mu.Lock()
+	deadline := c.readDeadline
+	c.mu.Unlock()
+	conn, err := c.wait(deadline)
+	if err != nil {
+		return 0, err
+	}
+	return conn.Read(b)
+}
+
+func (c *tailscaleLazyConn) Write(b []byte) (int, error) {
+	c.mu.Lock()
+	deadline := c.writeDeadline
+	c.mu.Unlock()
+	conn, err := c.wait(deadline)
+	if err != nil {
+		return 0, err
+	}
+	return conn.Write(b)
+}
+
+func (c *tailscaleLazyConn) Close() error {
+	c.mu.Lock()
+	already := c.closed
+	c.closed = true
+	conn := c.conn
+	c.mu.Unlock()
+	if c.cancel != nil {
+		c.cancel()
+	}
+	if already {
+		return nil
+	}
+	if conn != nil {
+		return conn.Close()
+	}
+	// Still dialing: the completion goroutine closes the
+	// connection when it lands.
+	return nil
+}
+
+func (c *tailscaleLazyConn) LocalAddr() net.Addr {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.conn != nil {
+		return c.conn.LocalAddr()
+	}
+	return &net.TCPAddr{}
+}
+
+func (c *tailscaleLazyConn) RemoteAddr() net.Addr {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.conn != nil {
+		return c.conn.RemoteAddr()
+	}
+	return &net.TCPAddr{}
+}
+
+func (c *tailscaleLazyConn) SetDeadline(deadline time.Time) error {
+	if err := c.SetReadDeadline(deadline); err != nil {
+		return err
+	}
+	return c.SetWriteDeadline(deadline)
+}
+
+func (c *tailscaleLazyConn) SetReadDeadline(deadline time.Time) error {
+	c.mu.Lock()
+	c.readDeadline = deadline
+	conn := c.conn
+	c.mu.Unlock()
+	if conn != nil {
+		return conn.SetReadDeadline(deadline)
+	}
+	return nil
+}
+
+func (c *tailscaleLazyConn) SetWriteDeadline(deadline time.Time) error {
+	c.mu.Lock()
+	c.writeDeadline = deadline
+	conn := c.conn
+	c.mu.Unlock()
+	if conn != nil {
+		return conn.SetWriteDeadline(deadline)
 	}
 	return nil
 }

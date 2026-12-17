@@ -36,6 +36,8 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m126(name) => "出口生效中：上網流量經 ${name} 出去，代理分流暫停，局域網直連；選「無」恢復代理分流";
 
+  static String m129(name) => "出口已選擇 ${name}，待驗證：開啟任意網頁，確認真經出口後這裡會顯示「出口生效中」。";
+
   static String m0(log) => "分析Angela Mihomo(Mihomo)日誌:${log}";
 
   static String m1(error) => "自動備份失敗：${error}";
@@ -2789,6 +2791,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "使用出口节点时仍可访问本地网络",
     ),
     "tailscaleExitActiveDesc": m126,
+    "tailscaleExitRelayUnreachableDesc":
+        MessageLookupByLibrary.simpleMessage("中繼不可達，出口未生效：請檢查前置代理與網路（換一個前置節點或網路後再看），中繼恢復後會自動經出口出去。"),
+    "tailscaleExitUnverifiedDesc": m129,
+    "tailscaleExitDialFailingDesc":
+        MessageLookupByLibrary.simpleMessage("出口未生效：經出口的連接連續失敗，請檢查前置代理與網路，或選「無」恢復代理分流。"),
     "tailscaleExitNodeDesc": MessageLookupByLibrary.simpleMessage(
       "可选。让上网流量经你 tailnet 里的一台设备出去，而不是走代理",
     ),

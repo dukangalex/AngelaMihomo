@@ -62,11 +62,21 @@ type tailscaleStatusPayload struct {
 	// points at the tailscale outbound itself, so MATCH
 	// traffic really rides the exit node. This — not the
 	// saved setting — is what "exit active" may claim.
-	ExitCarrying      bool   `json:"exit-carrying"`
-	LastDialFailClass string `json:"last-dial-fail-class,omitempty"`
-	LastDialFailErr   string `json:"last-dial-fail-error,omitempty"`
-	LastDialFailAt    string `json:"last-dial-fail-at,omitempty"`
-	Error             string `json:"error,omitempty"`
+	ExitCarrying bool `json:"exit-carrying"`
+	// RelayUnreachable: home relay (DERP) health warning —
+	// the exit must not be reported active while it holds.
+	RelayUnreachable bool `json:"relay-unreachable"`
+	// Exit data-plane evidence: last landed / failed
+	// internet dial through the exit, failure streak, totals.
+	LastExitDialOKAt   string `json:"last-exit-dial-ok-at,omitempty"`
+	LastExitDialFailAt string `json:"last-exit-dial-fail-at,omitempty"`
+	ExitDialFailStreak int    `json:"exit-dial-fail-streak"`
+	ExitDialOKCount    int64  `json:"exit-dial-ok-count"`
+	ExitDialFailCount  int64  `json:"exit-dial-fail-count"`
+	LastDialFailClass  string `json:"last-dial-fail-class,omitempty"`
+	LastDialFailErr    string `json:"last-dial-fail-error,omitempty"`
+	LastDialFailAt     string `json:"last-dial-fail-at,omitempty"`
+	Error              string `json:"error,omitempty"`
 }
 
 func encodeTailscalePayload(payload any) string {
@@ -78,27 +88,33 @@ func encodeTailscalePayload(payload any) string {
 // shape mapping; the handler only adds present/error framing.
 func tailscalePayloadFromStatus(status *outbound.TailscaleStatus) tailscaleStatusPayload {
 	payload := tailscaleStatusPayload{
-		Present:           true,
-		State:             status.State,
-		Account:           status.Account,
-		SelfName:          status.SelfName,
-		SelfDNSName:       status.SelfDNSName,
-		SelfIPs:           status.SelfIPs,
-		MagicDNSSuffix:    status.MagicDNSSuffix,
-		ExitNodes:         status.ExitNodes,
-		CurrentExitNode:   status.CurrentExitNode,
-		RxBytes:           status.RxBytes,
-		TxBytes:           status.TxBytes,
-		AuthURL:           status.AuthURL,
-		AuthKeyPresent:    status.AuthKeyPresent,
-		FrontProxy:        status.FrontProxy,
-		Health:            status.Health,
-		SelfOnline:        status.SelfOnline,
-		AuthKeyRetired:    status.AuthKeyRetired,
-		PeersStale:        status.PeersStale,
-		LastDialFailClass: status.LastDialFailClass,
-		LastDialFailErr:   status.LastDialFailErr,
-		LastDialFailAt:    status.LastDialFailAt,
+		Present:            true,
+		State:              status.State,
+		Account:            status.Account,
+		SelfName:           status.SelfName,
+		SelfDNSName:        status.SelfDNSName,
+		SelfIPs:            status.SelfIPs,
+		MagicDNSSuffix:     status.MagicDNSSuffix,
+		ExitNodes:          status.ExitNodes,
+		CurrentExitNode:    status.CurrentExitNode,
+		RxBytes:            status.RxBytes,
+		TxBytes:            status.TxBytes,
+		AuthURL:            status.AuthURL,
+		AuthKeyPresent:     status.AuthKeyPresent,
+		FrontProxy:         status.FrontProxy,
+		Health:             status.Health,
+		SelfOnline:         status.SelfOnline,
+		AuthKeyRetired:     status.AuthKeyRetired,
+		PeersStale:         status.PeersStale,
+		RelayUnreachable:   status.RelayUnreachable,
+		LastExitDialOKAt:   status.LastExitDialOKAt,
+		LastExitDialFailAt: status.LastExitDialFailAt,
+		ExitDialFailStreak: status.ExitDialFailStreak,
+		ExitDialOKCount:    status.ExitDialOKCount,
+		ExitDialFailCount:  status.ExitDialFailCount,
+		LastDialFailClass:  status.LastDialFailClass,
+		LastDialFailErr:    status.LastDialFailErr,
+		LastDialFailAt:     status.LastDialFailAt,
 	}
 	for _, peer := range status.Peers {
 		payload.Peers = append(payload.Peers, tailscalePeerPayload{

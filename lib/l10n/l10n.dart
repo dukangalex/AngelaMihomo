@@ -16253,6 +16253,36 @@ class AppLocalizations {
     );
   }
 
+  /// `Relay unreachable, exit not in effect: check the front proxy and network (try another front node or network); traffic will go through the exit automatically once the relay recovers.`
+  String get tailscaleExitRelayUnreachableDesc {
+    return Intl.message(
+      'Relay unreachable, exit not in effect: check the front proxy and network (try another front node or network); traffic will go through the exit automatically once the relay recovers.',
+      name: 'tailscaleExitRelayUnreachableDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exit {name} selected, unverified: open any web page; this line shows "Exit active" once traffic is proven to ride the exit.`
+  String tailscaleExitUnverifiedDesc(Object name) {
+    return Intl.message(
+      'Exit \$name selected, unverified: open any web page; this line shows "Exit active" once traffic is proven to ride the exit.',
+      name: 'tailscaleExitUnverifiedDesc',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Exit not in effect: connections through the exit keep failing. Check the front proxy and network, or pick None to restore proxy routing.`
+  String get tailscaleExitDialFailingDesc {
+    return Intl.message(
+      'Exit not in effect: connections through the exit keep failing. Check the front proxy and network, or pick None to restore proxy routing.',
+      name: 'tailscaleExitDialFailingDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `None (tailnet access only)`
   String get tailscaleExitNodeNone {
     return Intl.message(

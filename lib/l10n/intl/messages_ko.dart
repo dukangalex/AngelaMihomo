@@ -36,6 +36,8 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m126(name) => "Exit active: internet traffic goes through ${name}; proxy routing is paused, LAN stays direct. Pick None to restore proxy routing";
 
+  static String m129(name) => "출구 ${name} 선택됨, 미검증: 아무 웹페이지나 열어 보세요. 출구를 거치는 것이 확인되면 여기에 \"출구 적용 중\"으로 표시됩니다.";
+
   static String m0(log) => "Angela Mihomo(Mihomo) 로그 분석: ${log}";
 
   static String m1(error) => "자동 백업 실패: ${error}";
@@ -3064,6 +3066,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "coreWireGuardHandshakeFailed": MessageLookupByLibrary.simpleMessage("Connection failed: the WireGuard exit handshake did not complete. Try again later, or switch the entry/exit node."),
     "coreWireGuardServerDnsFailed": MessageLookupByLibrary.simpleMessage("Connection failed: the WireGuard exit server address could not be resolved. Check the exit configuration or try again later."),
     "tailscaleExitActiveDesc": m126,
+    "tailscaleExitRelayUnreachableDesc":
+        MessageLookupByLibrary.simpleMessage("릴레이에 연결할 수 없어 출구가 적용되지 않았습니다: 프런트 프록시와 네트워크를 확인하세요(다른 프런트 노드나 네트워크 시도). 릴레이가 복구되면 자동으로 출구를 거칩니다."),
+    "tailscaleExitUnverifiedDesc": m129,
+    "tailscaleExitDialFailingDesc":
+        MessageLookupByLibrary.simpleMessage("출구가 적용되지 않았습니다: 출구를 거치는 연결이 계속 실패합니다. 프런트 프록시와 네트워크를 확인하거나, 없음을 선택해 프록시 라우팅으로 돌아가세요."),
     "tailscaleExitNodeDesc": MessageLookupByLibrary.simpleMessage(
       "Optional. Send internet traffic out through one of your tailnet devices instead of the proxy",
     ),

@@ -1961,6 +1961,16 @@
       }
     }
   },
+  "tailscaleExitRelayUnreachableDesc": "رله در دسترس نیست و خروجی فعال نشده است: پروکسی جلویی و شبکه را بررسی کنید (گره یا شبکه دیگری را امتحان کنید)؛ پس از بازیابی رله، ترافیک به‌طور خودکار از خروجی عبور می‌کند.",
+  "tailscaleExitUnverifiedDesc": "خروجی {name} انتخاب شده و هنوز تأیید نشده است: هر صفحه وب را باز کنید؛ وقتی عبور ترافیک از خروجی تأیید شود، اینجا «خروجی فعال است» نمایش داده می‌شود.",
+  "@tailscaleExitUnverifiedDesc": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tailscaleExitDialFailingDesc": "خروجی فعال نشده است: اتصال‌ها از طریق خروجی پی‌درپی ناموفق‌اند. پروکسی جلویی و شبکه را بررسی کنید یا «هیچ‌کدام» را برای بازگشت به مسیریابی پروکسی انتخاب کنید.",
   "tailscaleGroupSelf": "This Device",
   "tailscaleGroupRouting": "Routing",
   "tailscaleGroupLogin": "Login",

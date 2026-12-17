@@ -36,6 +36,8 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m126(name) => "Exit active: internet traffic goes through ${name}; proxy routing is paused, LAN stays direct. Pick None to restore proxy routing";
 
+  static String m129(name) => "خروجی ${name} انتخاب شده و هنوز تأیید نشده است: هر صفحه وب را باز کنید؛ وقتی عبور ترافیک از خروجی تأیید شود، اینجا «خروجی فعال است» نمایش داده می‌شود.";
+
   static String m0(log) => "تحلیل گزارش Angela Mihomo (Mihomo): ${log}";
 
   static String m1(error) => "پشتیبان‌گیری خودکار ناموفق بود: ${error}";
@@ -3600,6 +3602,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "coreWireGuardHandshakeFailed": MessageLookupByLibrary.simpleMessage("Connection failed: the WireGuard exit handshake did not complete. Try again later, or switch the entry/exit node."),
     "coreWireGuardServerDnsFailed": MessageLookupByLibrary.simpleMessage("Connection failed: the WireGuard exit server address could not be resolved. Check the exit configuration or try again later."),
     "tailscaleExitActiveDesc": m126,
+    "tailscaleExitRelayUnreachableDesc":
+        MessageLookupByLibrary.simpleMessage("رله در دسترس نیست و خروجی فعال نشده است: پروکسی جلویی و شبکه را بررسی کنید (گره یا شبکه دیگری را امتحان کنید)؛ پس از بازیابی رله، ترافیک به‌طور خودکار از خروجی عبور می‌کند."),
+    "tailscaleExitUnverifiedDesc": m129,
+    "tailscaleExitDialFailingDesc":
+        MessageLookupByLibrary.simpleMessage("خروجی فعال نشده است: اتصال‌ها از طریق خروجی پی‌درپی ناموفق‌اند. پروکسی جلویی و شبکه را بررسی کنید یا «هیچ‌کدام» را برای بازگشت به مسیریابی پروکسی انتخاب کنید."),
     "tailscaleExitNodeDesc": MessageLookupByLibrary.simpleMessage(
       "Optional. Send internet traffic out through one of your tailnet devices instead of the proxy",
     ),

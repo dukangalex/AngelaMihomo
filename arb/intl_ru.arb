@@ -1961,6 +1961,16 @@
       }
     }
   },
+  "tailscaleExitRelayUnreachableDesc": "Ретранслятор недоступен, выход не действует: проверьте передний прокси и сеть (попробуйте другой узел или сеть); после восстановления ретранслятора трафик пойдёт через выход автоматически.",
+  "tailscaleExitUnverifiedDesc": "Выход {name} выбран, не проверен: откройте любую веб-страницу; когда подтвердится, что трафик идёт через выход, здесь появится «Выход активен».",
+  "@tailscaleExitUnverifiedDesc": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tailscaleExitDialFailingDesc": "Выход не действует: соединения через выход постоянно завершаются ошибкой. Проверьте передний прокси и сеть или выберите «Нет», чтобы вернуть прокси-маршрутизацию.",
   "tailscaleGroupSelf": "This Device",
   "tailscaleGroupRouting": "Routing",
   "tailscaleGroupLogin": "Login",

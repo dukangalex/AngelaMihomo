@@ -36,6 +36,8 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m126(name) => "Exit active: internet traffic goes through ${name}; proxy routing is paused, LAN stays direct. Pick None to restore proxy routing";
 
+  static String m129(name) => "出口 ${name} を選択済み、未検証：任意のウェブページを開いてください。出口経由が確認できるとここに「出口有効」と表示されます。";
+
   static String m0(log) => "Angela Mihomo(Mihomo)のログを分析:${log}";
 
   static String m1(error) => "自動バックアップに失敗しました：${error}";
@@ -3084,6 +3086,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "coreWireGuardHandshakeFailed": MessageLookupByLibrary.simpleMessage("Connection failed: the WireGuard exit handshake did not complete. Try again later, or switch the entry/exit node."),
     "coreWireGuardServerDnsFailed": MessageLookupByLibrary.simpleMessage("Connection failed: the WireGuard exit server address could not be resolved. Check the exit configuration or try again later."),
     "tailscaleExitActiveDesc": m126,
+    "tailscaleExitRelayUnreachableDesc":
+        MessageLookupByLibrary.simpleMessage("中継に接続できないため、出口は有効になっていません：前段プロキシとネットワークを確認してください（別の前段ノードやネットワークを試す）。中継が回復すれば自動的に出口経由になります。"),
+    "tailscaleExitUnverifiedDesc": m129,
+    "tailscaleExitDialFailingDesc":
+        MessageLookupByLibrary.simpleMessage("出口は有効になっていません：出口経由の接続が連続して失敗しています。前段プロキシとネットワークを確認するか、「なし」を選んでプロキシ振り分けに戻してください。"),
     "tailscaleExitNodeDesc": MessageLookupByLibrary.simpleMessage(
       "Optional. Send internet traffic out through one of your tailnet devices instead of the proxy",
     ),

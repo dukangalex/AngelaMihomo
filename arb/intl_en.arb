@@ -1969,6 +1969,16 @@
       }
     }
   },
+  "tailscaleExitRelayUnreachableDesc": "Relay unreachable, exit not in effect: check the front proxy and network (try another front node or network); traffic will go through the exit automatically once the relay recovers.",
+  "tailscaleExitUnverifiedDesc": "Exit {name} selected, unverified: open any web page; this line shows \"Exit active\" once traffic is proven to ride the exit.",
+  "@tailscaleExitUnverifiedDesc": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tailscaleExitDialFailingDesc": "Exit not in effect: connections through the exit keep failing. Check the front proxy and network, or pick None to restore proxy routing.",
   "tailscaleGroupSelf": "This Device",
   "tailscaleGroupRouting": "Routing",
   "tailscaleGroupLogin": "Login",

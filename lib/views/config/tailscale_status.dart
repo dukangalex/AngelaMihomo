@@ -767,20 +767,50 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    savedExit.isEmpty
-                        ? l10n.tailscaleExitNodeDesc
-                        : status.exitEffective
-                        ? l10n.tailscaleExitActiveDesc(exitValue)
-                        : l10n.tailscaleExitPausedDesc,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontSize: 13,
-                      color: zodiacSubtitleColor(
-                        Theme.of(context).colorScheme,
-                        context.zodiac?.variant,
-                      ),
-                      height: 1.35,
-                    ),
+                  Builder(
+                    builder: (context) {
+                      // "Exit active" is an evidence claim:
+                      // relay unreachable, unverified and
+                      // dial-failing each say plainly that
+                      // the exit is not in effect (or not
+                      // proven yet) and what to do, instead
+                      // of the old selection-based claim.
+                      final exitState = tailscaleExitState(
+                        savedExit: savedExit,
+                        status: status,
+                      );
+                      final alarming =
+                          exitState == TailscaleExitState.relayUnreachable ||
+                          exitState == TailscaleExitState.dialFailing;
+                      return Text(
+                        switch (exitState) {
+                          TailscaleExitState.none => l10n.tailscaleExitNodeDesc,
+                          TailscaleExitState.active =>
+                            l10n.tailscaleExitActiveDesc(exitValue),
+                          TailscaleExitState.relayUnreachable =>
+                            l10n.tailscaleExitRelayUnreachableDesc,
+                          TailscaleExitState.unverified =>
+                            l10n.tailscaleExitUnverifiedDesc(exitValue),
+                          TailscaleExitState.dialFailing =>
+                            l10n.tailscaleExitDialFailingDesc,
+                          TailscaleExitState.paused =>
+                            l10n.tailscaleExitPausedDesc,
+                        },
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontSize: 13,
+                          color: alarming
+                              ? tailscalePhaseColor(
+                                  context,
+                                  TailscalePhase.needsLogin,
+                                )
+                              : zodiacSubtitleColor(
+                                  Theme.of(context).colorScheme,
+                                  context.zodiac?.variant,
+                                ),
+                          height: 1.35,
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),

@@ -1969,6 +1969,16 @@
       }
     }
   },
+  "tailscaleExitRelayUnreachableDesc": "中继不可达，出口未生效：请检查前置代理与网络（换一个前置节点或网络后再看），中继恢复后会自动经出口出去。",
+  "tailscaleExitUnverifiedDesc": "出口已选择 {name}，待验证：打开任意网页，确认真经出口后这里会显示「出口生效中」。",
+  "@tailscaleExitUnverifiedDesc": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tailscaleExitDialFailingDesc": "出口未生效：经出口的连接连续失败，请检查前置代理与网络，或选「无」恢复代理分流。",
   "tailscaleGroupSelf": "本机",
   "tailscaleGroupRouting": "路由",
   "tailscaleGroupLogin": "登录",

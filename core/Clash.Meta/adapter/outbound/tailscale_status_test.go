@@ -5,6 +5,7 @@ package outbound
 import (
 	"context"
 	"errors"
+	"net"
 	"net/netip"
 	"testing"
 	"time"
@@ -341,4 +342,133 @@ func TestHybridResolverSlowQueryDNS(t *testing.T) {
 	if time.Since(start) > 900*time.Millisecond {
 		t.Fatalf("lookup took %v, want well under the QueryDNS cap", time.Since(start))
 	}
+}
+
+func TestTailscaleRelayUnreachable(t *testing.T) {
+	cases := []struct {
+		health []string
+		want   bool
+	}{
+		// The real-device shape (2026-12-17): home relay
+		// connection failing while exit claimed active.
+		{[]string{"Tailscale could not connect to the 'Hong Kong' relay server. Your Internet connection might be down, or the server might be temporarily unavailable."}, true},
+		{[]string{"Tailscale could not connect to any relay server. Check your Internet connection."}, true},
+		{[]string{"Tailscale hasn't heard from the 'Hong Kong' relay server in 2m0s."}, true},
+		// Relay connected but reporting an issue: not
+		// unreachable, exit may still carry.
+		{[]string{"The relay server #20 is reporting an issue: degraded"}, false},
+		{[]string{"Unable to connect to the Tailscale coordination server"}, false},
+		{nil, false},
+	}
+	for _, tc := range cases {
+		if got := tailscaleRelayUnreachable(tc.health); got != tc.want {
+			t.Errorf("tailscaleRelayUnreachable(%q) = %v, want %v", tc.health, got, tc.want)
+		}
+	}
+}
+
+func TestTailscaleDERPDialShape(t *testing.T) {
+	now := time.Now()
+	short, cancel := context.WithDeadline(context.Background(), now.Add(1500*time.Millisecond))
+	defer cancel()
+	long, cancelLong := context.WithDeadline(context.Background(), now.Add(30*time.Second))
+	defer cancelLong()
+	if !tailscaleDERPDialShape("默认代理", "tcp4", "203.0.113.7:443", short, now) {
+		t.Error("proxied DERP node dial must match")
+	}
+	if tailscaleDERPDialShape("", "tcp4", "203.0.113.7:443", short, now) {
+		t.Error("direct dial keeps exact semantics")
+	}
+	if tailscaleDERPDialShape("默认代理", "tcp4", "203.0.113.7:443", long, now) {
+		t.Error("long-budget dial (control plane) must not match")
+	}
+	if tailscaleDERPDialShape("默认代理", "udp4", "203.0.113.7:443", short, now) {
+		t.Error("UDP must not match")
+	}
+	if tailscaleDERPDialShape("默认代理", "tcp4", "203.0.113.7:853", short, now) {
+		t.Error("non-relay port must not match")
+	}
+	if tailscaleDERPDialShape("默认代理", "tcp4", "203.0.113.7:443", context.Background(), now) {
+		t.Error("no deadline must not match")
+	}
+}
+
+func TestTailscaleLazyConnSlowDial(t *testing.T) {
+	server, client := netPipe(t)
+	defer server.Close()
+	results := make(chan tailscaleDialResult, 1)
+	go func() {
+		time.Sleep(50 * time.Millisecond)
+		results <- tailscaleDialResult{conn: client}
+	}()
+	lazy := newTailscaleLazyConn(results, func() {})
+	defer lazy.Close()
+	go func() { _, _ = server.Write([]byte("hi")) }()
+	buf := make([]byte, 2)
+	if _, err := lazy.Read(buf); err != nil {
+		t.Fatalf("read through lazy conn: %v", err)
+	}
+	if string(buf) != "hi" {
+		t.Fatalf("read %q, want hi", buf)
+	}
+}
+
+func TestTailscaleLazyConnDialFailure(t *testing.T) {
+	results := make(chan tailscaleDialResult, 1)
+	results <- tailscaleDialResult{err: errors.New("proxy refused")}
+	lazy := newTailscaleLazyConn(results, func() {})
+	if _, err := lazy.Write([]byte("x")); err == nil {
+		t.Fatal("dial failure must surface on write")
+	}
+}
+
+func TestTailscaleLazyConnCloseWhileDialing(t *testing.T) {
+	server, client := netPipe(t)
+	defer server.Close()
+	results := make(chan tailscaleDialResult, 1)
+	lazy := newTailscaleLazyConn(results, func() {})
+	if err := lazy.Close(); err != nil {
+		t.Fatalf("close while dialing: %v", err)
+	}
+	results <- tailscaleDialResult{conn: client}
+	// The landed conn is closed by the completion goroutine;
+	// reading the other end sees EOF instead of hanging.
+	_ = server.SetReadDeadline(time.Now().Add(2 * time.Second))
+	if _, err := server.Read(make([]byte, 1)); err == nil {
+		t.Fatal("landed conn must be closed after lazy close")
+	}
+}
+
+func TestTailscaleExitDialEvidence(t *testing.T) {
+	ts := &Tailscale{}
+	now := time.Now()
+	ts.recordExitDial(false, now)
+	ts.recordExitDial(false, now)
+	okAt, failAt, streak, okCount, failCount := ts.exitDialEvidence()
+	if okAt != "" || failAt == "" || streak != 2 || okCount != 0 || failCount != 2 {
+		t.Fatalf("evidence = %q %q streak=%d ok=%d fail=%d", okAt, failAt, streak, okCount, failCount)
+	}
+	ts.recordExitDial(true, now)
+	okAt, _, streak, okCount, _ = ts.exitDialEvidence()
+	if okAt == "" || streak != 0 || okCount != 1 {
+		t.Fatalf("after success: okAt=%q streak=%d ok=%d", okAt, streak, okCount)
+	}
+}
+
+func TestTailscaleIsTailnetAddr(t *testing.T) {
+	if !tailscaleIsTailnetAddr(netip.MustParseAddr("100.64.0.2")) {
+		t.Error("100.64/10 is tailnet")
+	}
+	if !tailscaleIsTailnetAddr(netip.MustParseAddr("fd7a:115c:a1e0::1")) {
+		t.Error("fd7a:115c:a1e0::/48 is tailnet")
+	}
+	if tailscaleIsTailnetAddr(netip.MustParseAddr("203.0.113.7")) {
+		t.Error("public address is not tailnet")
+	}
+}
+
+func netPipe(t *testing.T) (net.Conn, net.Conn) {
+	t.Helper()
+	server, client := net.Pipe()
+	return server, client
 }

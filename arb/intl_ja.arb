@@ -1961,6 +1961,16 @@
       }
     }
   },
+  "tailscaleExitRelayUnreachableDesc": "中継に接続できないため、出口は有効になっていません：前段プロキシとネットワークを確認してください（別の前段ノードやネットワークを試す）。中継が回復すれば自動的に出口経由になります。",
+  "tailscaleExitUnverifiedDesc": "出口 {name} を選択済み、未検証：任意のウェブページを開いてください。出口経由が確認できるとここに「出口有効」と表示されます。",
+  "@tailscaleExitUnverifiedDesc": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tailscaleExitDialFailingDesc": "出口は有効になっていません：出口経由の接続が連続して失敗しています。前段プロキシとネットワークを確認するか、「なし」を選んでプロキシ振り分けに戻してください。",
   "tailscaleGroupSelf": "This Device",
   "tailscaleGroupRouting": "Routing",
   "tailscaleGroupLogin": "Login",
