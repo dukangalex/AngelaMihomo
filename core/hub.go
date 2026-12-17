@@ -1487,6 +1487,7 @@ func handleSetupConfig(bytes []byte) *SetupResult {
 	if report != nil {
 		result.DirectRulesRetargeted = report.directRulesRetargeted
 		result.RuleSetsRestored = report.ruleSetsRestored
+		result.UnknownTargetRulesDropped = report.unknownTargetRulesDropped
 	}
 	return result
 }

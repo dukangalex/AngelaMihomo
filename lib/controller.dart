@@ -752,6 +752,7 @@ class AppController {
     }
     _applyGlobalSelection(result.global);
     _recordDirectRulesRetargeted(result.directRulesRetargeted);
+    _recordUnknownTargetRulesDropped(result.unknownTargetRulesDropped);
     _recordRuleSetsRestored(result.ruleSetsRestored, currentProfile);
     _loadedProfileId = currentProfile.id;
     if (system.isDesktop) {
@@ -796,6 +797,16 @@ class AppController {
           'copies did not match BundleMRS and were not used',
     );
     globalState.showNotifier(ruleSetsRestoredNotice());
+  }
+
+  // T660: same surfacing for override rules dropped over a
+  // vanished target group (see Profile.unknownTargetRulesDropped).
+  void _recordUnknownTargetRulesDropped(int count) {
+    final profile = _ref.read(currentProfileProvider);
+    if (profile == null || profile.unknownTargetRulesDropped == count) {
+      return;
+    }
+    setProfile(profile.copyWith(unknownTargetRulesDropped: count));
   }
 
   void _recordDirectRulesRetargeted(int count) {

@@ -283,21 +283,24 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m108(error) =>
       "Не удалось подтвердить, что эти настройки применены к текущему профилю: ${error}";
 
-  static String m109(reason) =>
-      "Не удалось загрузить обновление. Причина: ${reason}. Что делать: проверьте сеть и повторите из раздела проверки обновлений; если снова не получится, скачайте пакет со страницы релизов GitHub.";
+  static String m109(count) =>
+      "Отброшено правил: ${count} (группа назначения отсутствует)";
 
   static String m110(reason) =>
+      "Не удалось загрузить обновление. Причина: ${reason}. Что делать: проверьте сеть и повторите из раздела проверки обновлений; если снова не получится, скачайте пакет со страницы релизов GitHub.";
+
+  static String m111(reason) =>
       "Не удалось запустить установщик. Причина: ${reason}. Что делать: откройте загруженный файл сами из папки кэша приложения или скачайте пакет со страницы релизов GitHub и установите вручную.";
 
-  static String m111(success, failed) =>
+  static String m112(success, failed) =>
       "Обновление завершено: успешно ${success}, с ошибкой ${failed}";
 
-  static String m112(changed, verified, failed) =>
+  static String m113(changed, verified, failed) =>
       "Обновление завершено: обновлено ${changed}, проверено актуальных ${verified}, ошибок ${failed}";
 
-  static String m113(label) => "${label} должен быть URL";
+  static String m114(label) => "${label} должен быть URL";
 
-  static String m114(count) =>
+  static String m115(count) =>
       "${Intl.plural(count, one: 'год', few: 'года', many: 'лет', other: 'лет')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -1033,6 +1036,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "converterPreviewDroppedLabel": MessageLookupByLibrary.simpleMessage(
       "Отброшено недопустимых узлов",
+    ),
+    "converterPreviewFilteredLabel": MessageLookupByLibrary.simpleMessage(
+      "Отфильтровано информационных/дублирующихся узлов",
     ),
     "converterPreviewGroupsLabel": MessageLookupByLibrary.simpleMessage(
       "Группы прокси",
@@ -3903,18 +3909,19 @@ class MessageLookup extends MessageLookupByLibrary {
       "Убрать задержку рукопожатия и разбора",
     ),
     "unknown": MessageLookupByLibrary.simpleMessage("Неизвестно"),
+    "unknownTargetRulesDropped": m109,
     "unlockProxy": MessageLookupByLibrary.simpleMessage("Открепить"),
     "unlocked": MessageLookupByLibrary.simpleMessage("Завершено"),
     "unnamed": MessageLookupByLibrary.simpleMessage("Без имени"),
     "unpin": MessageLookupByLibrary.simpleMessage("Открепить"),
     "update": MessageLookupByLibrary.simpleMessage("Обновить"),
-    "updateDownloadFailedReason": m109,
+    "updateDownloadFailedReason": m110,
     "updateDownloading": MessageLookupByLibrary.simpleMessage(
       "Загрузка обновления",
     ),
-    "updateInstallLaunchFailed": m110,
-    "updatePartialSummary": m111,
-    "updatePartialSummaryDetailed": m112,
+    "updateInstallLaunchFailed": m111,
+    "updatePartialSummary": m112,
+    "updatePartialSummaryDetailed": m113,
     "updatePaused": MessageLookupByLibrary.simpleMessage("Приостановлено"),
     "updateTime": MessageLookupByLibrary.simpleMessage("Время обновления"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
@@ -3939,7 +3946,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("Скорость отдачи"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("Получить профиль по URL"),
-    "urlTip": m113,
+    "urlTip": m114,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("До"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("Осталось"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("Стиль трафика"),
@@ -4026,7 +4033,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "Файловая система не поддерживает file capabilities (xattr), выполнен откат на setuid",
     ),
-    "years": m114,
+    "years": m115,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage(
       "Улучшение DNS Zygisk",
     ),

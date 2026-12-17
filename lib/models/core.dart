@@ -73,9 +73,12 @@ abstract class SetupResult with _$SetupResult {
     int directRulesRetargeted,
     // T609: bundled rule-set files the core found mismatched
     // against BundleMRS at setup and restored from the bundle.
-    @JsonKey(name: 'rule-sets-restored')
+    @JsonKey(name: 'rule-sets-restored') @Default(0) int ruleSetsRestored,
+    // T660: override rules dropped because their target
+    // group no longer exists. Counted, never silent.
+    @JsonKey(name: 'unknown-target-rules-dropped')
     @Default(0)
-    int ruleSetsRestored,
+    int unknownTargetRulesDropped,
   }) = _SetupResult;
 
   factory SetupResult.fromJson(Map<String, dynamic> json) =>

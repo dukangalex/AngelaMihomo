@@ -4020,6 +4020,16 @@ class AppLocalizations {
     );
   }
 
+  /// `{count} rules dropped (target group gone)`
+  String unknownTargetRulesDropped(Object count) {
+    return Intl.message(
+      '$count rules dropped (target group gone)',
+      name: 'unknownTargetRulesDropped',
+      desc: '',
+      args: [count],
+    );
+  }
+
   /// `Add Profile`
   String get addProfile {
     return Intl.message('Add Profile', name: 'addProfile', desc: '', args: []);
@@ -15528,6 +15538,16 @@ class AppLocalizations {
     return Intl.message(
       'Dropped invalid nodes',
       name: 'converterPreviewDroppedLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Filtered info/duplicate nodes`
+  String get converterPreviewFilteredLabel {
+    return Intl.message(
+      'Filtered info/duplicate nodes',
+      name: 'converterPreviewFilteredLabel',
       desc: '',
       args: [],
     );

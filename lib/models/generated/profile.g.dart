@@ -74,6 +74,8 @@ _Profile _$ProfileFromJson(Map<String, dynamic> json) => _Profile(
       ) ??
       const {},
   directRulesRetargeted: (json['directRulesRetargeted'] as num?)?.toInt() ?? 0,
+  unknownTargetRulesDropped:
+      (json['unknownTargetRulesDropped'] as num?)?.toInt() ?? 0,
   usageStyle:
       $enumDecodeNullable(_$ProfileUsageStyleEnumMap, json['usageStyle']) ??
       ProfileUsageStyle.bar,
@@ -107,6 +109,7 @@ Map<String, dynamic> _$ProfileToJson(_Profile instance) => <String, dynamic>{
   'converterExpire': instance.converterExpire,
   'group-switches': instance.groupSwitches,
   'directRulesRetargeted': instance.directRulesRetargeted,
+  'unknownTargetRulesDropped': instance.unknownTargetRulesDropped,
   'usageStyle': _$ProfileUsageStyleEnumMap[instance.usageStyle]!,
   'bundle': instance.bundle,
 };

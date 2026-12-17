@@ -24,7 +24,10 @@ func TestAlignGroupDefaults(t *testing.T) {
 
 func TestDropRulesWithUnknownTarget(t *testing.T) {
 	raw := &config.RawConfig{ProxyGroup: []map[string]any{{"name": "默认代理", "type": "select"}}}
-	got := dropRulesWithUnknownTarget(raw, []string{"DOMAIN,a.com,默认代理", "DOMAIN,b.com,不存在组", "MATCH,默认代理"})
+	got, dropped := dropRulesWithUnknownTarget(raw, []string{"DOMAIN,a.com,默认代理", "DOMAIN,b.com,不存在组", "MATCH,默认代理"})
+	if dropped != 1 {
+		t.Fatalf("dropped = %d, want 1 (T660 count)", dropped)
+	}
 	if len(got) != 2 {
 		t.Fatalf("got %v", got)
 	}

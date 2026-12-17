@@ -256,20 +256,22 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m108(error) => "无法确认设置已应用到当前配置：${error}";
 
-  static String m109(reason) =>
-      "更新下載失敗。原因：${reason}。怎麼辦：檢查網路後，在檢查更新裡重試；若一直失敗，改從 GitHub 發布頁下載安裝包。";
+  static String m109(count) => "已丟棄 ${count} 條規則（目標組不存在）";
 
   static String m110(reason) =>
+      "更新下載失敗。原因：${reason}。怎麼辦：檢查網路後，在檢查更新裡重試；若一直失敗，改從 GitHub 發布頁下載安裝包。";
+
+  static String m111(reason) =>
       "安裝程式未能啟動。原因：${reason}。怎麼辦：到應用程式快取目錄裡手動打開已下載的檔案，或從 GitHub 發布頁下載安裝包手動安裝。";
 
-  static String m111(success, failed) => "更新完成：成功 ${success} 個，失敗 ${failed} 個";
+  static String m112(success, failed) => "更新完成：成功 ${success} 個，失敗 ${failed} 個";
 
-  static String m112(changed, verified, failed) =>
+  static String m113(changed, verified, failed) =>
       "更新完成：已更新 ${changed} 個，校驗為最新 ${verified} 個，失敗 ${failed} 個";
 
-  static String m113(label) => "${label}必須為 URL";
+  static String m114(label) => "${label}必須為 URL";
 
-  static String m114(count) => "${Intl.plural(count, other: '年')}";
+  static String m115(count) => "${Intl.plural(count, other: '年')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -805,6 +807,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterPickExisting": MessageLookupByLibrary.simpleMessage("選已有訂閱"),
     "converterPreviewDroppedLabel": MessageLookupByLibrary.simpleMessage(
       "已丟棄的無效節點",
+    ),
+    "converterPreviewFilteredLabel": MessageLookupByLibrary.simpleMessage(
+      "已過濾的資訊/重複節點",
     ),
     "converterPreviewGroupsLabel": MessageLookupByLibrary.simpleMessage("代理組"),
     "converterPreviewNodesLabel": MessageLookupByLibrary.simpleMessage("節點數"),
@@ -2898,16 +2903,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "unifiedDelay": MessageLookupByLibrary.simpleMessage("統一延遲"),
     "unifiedDelayDesc": MessageLookupByLibrary.simpleMessage("去除交握解析等額外延遲"),
     "unknown": MessageLookupByLibrary.simpleMessage("未知"),
+    "unknownTargetRulesDropped": m109,
     "unlockProxy": MessageLookupByLibrary.simpleMessage("解除鎖定"),
     "unlocked": MessageLookupByLibrary.simpleMessage("已完成"),
     "unnamed": MessageLookupByLibrary.simpleMessage("未命名"),
     "unpin": MessageLookupByLibrary.simpleMessage("取消置頂"),
     "update": MessageLookupByLibrary.simpleMessage("更新"),
-    "updateDownloadFailedReason": m109,
+    "updateDownloadFailedReason": m110,
     "updateDownloading": MessageLookupByLibrary.simpleMessage("正在下載更新"),
-    "updateInstallLaunchFailed": m110,
-    "updatePartialSummary": m111,
-    "updatePartialSummaryDetailed": m112,
+    "updateInstallLaunchFailed": m111,
+    "updatePartialSummary": m112,
+    "updatePartialSummaryDetailed": m113,
     "updatePaused": MessageLookupByLibrary.simpleMessage("已暫停"),
     "updateTime": MessageLookupByLibrary.simpleMessage("更新時間"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
@@ -2930,7 +2936,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("上行速度"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("透過 URL 獲取設定檔"),
-    "urlTip": m113,
+    "urlTip": m114,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("到期"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("剩餘"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("用量樣式"),
@@ -2993,7 +2999,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "檔案系統不支援檔案能力（xattr），已回退到 setuid",
     ),
-    "years": m114,
+    "years": m115,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage("Zygisk DNS 增強"),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
       "按應用分流系統 DNS 並隔離解析快取。需要 Root 與 Zygisk Next（或 Magisk 自帶 Zygisk），並裝好增強模組。",

@@ -250,8 +250,9 @@ func hasPatchValue(data json.RawMessage) bool {
 // the user (T578: the profile page shows how many of the profile's
 // own direct rules the patch retargeted to the proxy path).
 type patchReport struct {
-	directRulesRetargeted int
-	ruleSetsRestored      int
+	directRulesRetargeted     int
+	ruleSetsRestored          int
+	unknownTargetRulesDropped int
 }
 
 func applyPatch(raw *config.RawConfig, params *PatchParams) (string, error) {
@@ -335,9 +336,15 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 	alignGroupDefaults(raw, params.ChainPolicy)
 	stripPublicNat64(raw)
 
+	report := &patchReport{}
 	rules := raw.Rule
 	if params.OverrideRules != nil {
-		params.OverrideRules.Rules = dropRulesWithUnknownTarget(raw, params.OverrideRules.Rules)
+		params.OverrideRules.Rules, report.unknownTargetRulesDropped = dropRulesWithUnknownTarget(raw, params.OverrideRules.Rules)
+		if report.unknownTargetRulesDropped > 0 {
+			// T660: counted and logged, never silent. Count only:
+			// rule text may carry user domains, so it stays out.
+			log.Warnln("[APP] dropped %d override rule(s) pointing at a group that no longer exists", report.unknownTargetRulesDropped)
+		}
 		if params.OverrideRules.Override {
 			rules = append([]string{}, params.OverrideRules.Rules...)
 		} else {
@@ -366,12 +373,17 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 	}
 	if len(disabled) > 0 {
 		raw.ProxyGroup = disableGroups(raw.ProxyGroup, disabled)
+		passRetargeted := 0
 		for i, rule := range rules {
 			parsed := parseRule(rule)
 			if parsed.hasTarget && disabled[parsed.target] {
 				parsed.target = "PASS"
 				rules[i] = parsed.String()
+				passRetargeted++
 			}
+		}
+		if passRetargeted > 0 {
+			log.Infoln("[APP] retargeted %d rule(s) to PASS: their target group is disabled", passRetargeted)
 		}
 	}
 
@@ -403,7 +415,6 @@ func applyPatchWithReport(raw *config.RawConfig, params *PatchParams) (string, *
 	// the tail guard's convention). China/private/intranet rules keep their
 	// direct target: that traffic is the standing exception. The
 	// retarget count is reported for the profile page.
-	report := &patchReport{}
 	rules, report.directRulesRetargeted = retargetDirectRules(rules, raw, disabled)
 
 	// T87: China-routing invariant (rule mode). The assembled rule
@@ -695,6 +706,7 @@ func patchProviderProxy(raw *config.RawConfig, disabled map[string]bool) {
 	if replacement == "" {
 		replacement = "REJECT"
 	}
+	rewritten := 0
 	for _, providers := range []map[string]map[string]any{raw.ProxyProvider, raw.RuleProvider} {
 		for _, provider := range providers {
 			if provider == nil {
@@ -706,8 +718,13 @@ func patchProviderProxy(raw *config.RawConfig, disabled map[string]bool) {
 			}
 			if disabled[proxy] || directOnlyTarget(proxy, idx) {
 				provider["proxy"] = replacement
+				rewritten++
 			}
 		}
+	}
+	if rewritten > 0 {
+		// T660: count only; provider names/URLs stay out.
+		log.Warnln("[APP] rewrote %d provider download route(s) off a direct/disabled target onto the proxy path", rewritten)
 	}
 }
 
@@ -726,10 +743,12 @@ func patchNtpPosture(raw *config.RawConfig, disabled map[string]bool) {
 	}
 	if tag := firstProxyGroupTag(raw, disabled); tag != "" {
 		raw.NTP.DialerProxy = tag
+		log.Infoln("[APP] NTP sync routed through the proxy path (no lawful direct dialer)")
 		return
 	}
 	raw.NTP.Enable = false
 	raw.NTP.DialerProxy = ""
+	log.Warnln("[APP] NTP sync disabled: no lawful proxy path for it")
 }
 
 func restrictProfileServices(raw *config.RawConfig, defaults *config.RawConfig) {
@@ -3299,7 +3318,7 @@ func alignGroupDefaults(raw *config.RawConfig, policy *PatchChainPolicy) {
 // dropRulesWithUnknownTarget tolerates override rules pointing at a
 // group that no longer exists: drop that rule instead of failing
 // the whole profile load (Bettbox config-tolerance).
-func dropRulesWithUnknownTarget(raw *config.RawConfig, rules []string) []string {
+func dropRulesWithUnknownTarget(raw *config.RawConfig, rules []string) ([]string, int) {
 	known := map[string]bool{"DIRECT": true, "REJECT": true, "REJECT-DROP": true, "COMPATIBLE": true, "PASS": true, "GLOBAL": true}
 	for _, g := range raw.ProxyGroup {
 		if n, _ := g["name"].(string); n != "" {
@@ -3312,14 +3331,16 @@ func dropRulesWithUnknownTarget(raw *config.RawConfig, rules []string) []string 
 		}
 	}
 	out := rules[:0]
+	dropped := 0
 	for _, r := range rules {
 		parsed := parseRule(r)
 		if parsed.hasTarget && !known[parsed.target] {
+			dropped++
 			continue
 		}
 		out = append(out, r)
 	}
-	return out
+	return out, dropped
 }
 
 func anyStrings(value any) []any {
@@ -4371,10 +4392,17 @@ func (r parsedRule) String() string {
 // (they change exit geo/network consistency); only the exit
 // network's own 64:ff9b::/96 translation remains.
 func stripPublicNat64(raw *config.RawConfig) {
+	stripped := 0
 	for _, proxy := range raw.Proxy {
 		if proxy["type"] != "wireguard" {
 			continue
 		}
+		if _, ok := proxy["nat64-public"]; ok {
+			stripped++
+		}
 		delete(proxy, "nat64-public")
+	}
+	if stripped > 0 {
+		log.Warnln("[APP] stripped public NAT64 gateway from %d wireguard node(s): exit consistency ruling", stripped)
 	}
 }

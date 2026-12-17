@@ -321,7 +321,7 @@ as String,
 /// @nodoc
 mixin _$SetupResult {
 
- String get message; String get global; bool get applied; bool get skipped;@JsonKey(name: 'direct-rules-retargeted') int get directRulesRetargeted;@JsonKey(name: 'rule-sets-restored') int get ruleSetsRestored;
+ String get message; String get global; bool get applied; bool get skipped;@JsonKey(name: 'direct-rules-retargeted') int get directRulesRetargeted;@JsonKey(name: 'rule-sets-restored') int get ruleSetsRestored;@JsonKey(name: 'unknown-target-rules-dropped') int get unknownTargetRulesDropped;
 /// Create a copy of SetupResult
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -335,20 +335,20 @@ $SetupResultCopyWith<SetupResult> get copyWith => _$SetupResultCopyWithImpl<Setu
 @override
 bool operator ==(Object other) {
   final _this = this as SetupResult;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SetupResult&&(identical(other.message, _this.message) || other.message == _this.message)&&(identical(other.global, _this.global) || other.global == _this.global)&&(identical(other.applied, _this.applied) || other.applied == _this.applied)&&(identical(other.skipped, _this.skipped) || other.skipped == _this.skipped)&&(identical(other.directRulesRetargeted, _this.directRulesRetargeted) || other.directRulesRetargeted == _this.directRulesRetargeted)&&(identical(other.ruleSetsRestored, _this.ruleSetsRestored) || other.ruleSetsRestored == _this.ruleSetsRestored));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SetupResult&&(identical(other.message, _this.message) || other.message == _this.message)&&(identical(other.global, _this.global) || other.global == _this.global)&&(identical(other.applied, _this.applied) || other.applied == _this.applied)&&(identical(other.skipped, _this.skipped) || other.skipped == _this.skipped)&&(identical(other.directRulesRetargeted, _this.directRulesRetargeted) || other.directRulesRetargeted == _this.directRulesRetargeted)&&(identical(other.ruleSetsRestored, _this.ruleSetsRestored) || other.ruleSetsRestored == _this.ruleSetsRestored)&&(identical(other.unknownTargetRulesDropped, _this.unknownTargetRulesDropped) || other.unknownTargetRulesDropped == _this.unknownTargetRulesDropped));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as SetupResult;
-  return Object.hash(runtimeType,_this.message,_this.global,_this.applied,_this.skipped,_this.directRulesRetargeted,_this.ruleSetsRestored);
+  return Object.hash(runtimeType,_this.message,_this.global,_this.applied,_this.skipped,_this.directRulesRetargeted,_this.ruleSetsRestored,_this.unknownTargetRulesDropped);
 }
 
 @override
 String toString() {
   final _this = this as SetupResult;
-  return 'SetupResult(message: ${_this.message}, global: ${_this.global}, applied: ${_this.applied}, skipped: ${_this.skipped}, directRulesRetargeted: ${_this.directRulesRetargeted}, ruleSetsRestored: ${_this.ruleSetsRestored})';
+  return 'SetupResult(message: ${_this.message}, global: ${_this.global}, applied: ${_this.applied}, skipped: ${_this.skipped}, directRulesRetargeted: ${_this.directRulesRetargeted}, ruleSetsRestored: ${_this.ruleSetsRestored}, unknownTargetRulesDropped: ${_this.unknownTargetRulesDropped})';
 }
 
 
@@ -359,7 +359,7 @@ abstract mixin class $SetupResultCopyWith<$Res>  {
   factory $SetupResultCopyWith(SetupResult value, $Res Function(SetupResult) _then) = _$SetupResultCopyWithImpl;
 @useResult
 $Res call({
- String message, String global, bool applied, bool skipped,@JsonKey(name: 'direct-rules-retargeted') int directRulesRetargeted,@JsonKey(name: 'rule-sets-restored') int ruleSetsRestored
+ String message, String global, bool applied, bool skipped,@JsonKey(name: 'direct-rules-retargeted') int directRulesRetargeted,@JsonKey(name: 'rule-sets-restored') int ruleSetsRestored,@JsonKey(name: 'unknown-target-rules-dropped') int unknownTargetRulesDropped
 });
 
 
@@ -376,7 +376,7 @@ class _$SetupResultCopyWithImpl<$Res>
 
 /// Create a copy of SetupResult
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? message = null,Object? global = null,Object? applied = null,Object? skipped = null,Object? directRulesRetargeted = null,Object? ruleSetsRestored = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? message = null,Object? global = null,Object? applied = null,Object? skipped = null,Object? directRulesRetargeted = null,Object? ruleSetsRestored = null,Object? unknownTargetRulesDropped = null,}) {
   return _then(SetupResult(
 message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
 as String,global: null == global ? _self.global : global // ignore: cast_nullable_to_non_nullable
@@ -384,6 +384,7 @@ as String,applied: null == applied ? _self.applied : applied // ignore: cast_nul
 as bool,skipped: null == skipped ? _self.skipped : skipped // ignore: cast_nullable_to_non_nullable
 as bool,directRulesRetargeted: null == directRulesRetargeted ? _self.directRulesRetargeted : directRulesRetargeted // ignore: cast_nullable_to_non_nullable
 as int,ruleSetsRestored: null == ruleSetsRestored ? _self.ruleSetsRestored : ruleSetsRestored // ignore: cast_nullable_to_non_nullable
+as int,unknownTargetRulesDropped: null == unknownTargetRulesDropped ? _self.unknownTargetRulesDropped : unknownTargetRulesDropped // ignore: cast_nullable_to_non_nullable
 as int,
   ));
 }
@@ -469,10 +470,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String message,  String global,  bool applied,  bool skipped, @JsonKey(name: 'direct-rules-retargeted')  int directRulesRetargeted, @JsonKey(name: 'rule-sets-restored')  int ruleSetsRestored)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String message,  String global,  bool applied,  bool skipped, @JsonKey(name: 'direct-rules-retargeted')  int directRulesRetargeted, @JsonKey(name: 'rule-sets-restored')  int ruleSetsRestored, @JsonKey(name: 'unknown-target-rules-dropped')  int unknownTargetRulesDropped)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SetupResult() when $default != null:
-return $default(_that.message,_that.global,_that.applied,_that.skipped,_that.directRulesRetargeted,_that.ruleSetsRestored);case _:
+return $default(_that.message,_that.global,_that.applied,_that.skipped,_that.directRulesRetargeted,_that.ruleSetsRestored,_that.unknownTargetRulesDropped);case _:
   return orElse();
 
 }
@@ -490,10 +491,10 @@ return $default(_that.message,_that.global,_that.applied,_that.skipped,_that.dir
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String message,  String global,  bool applied,  bool skipped, @JsonKey(name: 'direct-rules-retargeted')  int directRulesRetargeted, @JsonKey(name: 'rule-sets-restored')  int ruleSetsRestored)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String message,  String global,  bool applied,  bool skipped, @JsonKey(name: 'direct-rules-retargeted')  int directRulesRetargeted, @JsonKey(name: 'rule-sets-restored')  int ruleSetsRestored, @JsonKey(name: 'unknown-target-rules-dropped')  int unknownTargetRulesDropped)  $default,) {final _that = this;
 switch (_that) {
 case _SetupResult():
-return $default(_that.message,_that.global,_that.applied,_that.skipped,_that.directRulesRetargeted,_that.ruleSetsRestored);case _:
+return $default(_that.message,_that.global,_that.applied,_that.skipped,_that.directRulesRetargeted,_that.ruleSetsRestored,_that.unknownTargetRulesDropped);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -510,10 +511,10 @@ return $default(_that.message,_that.global,_that.applied,_that.skipped,_that.dir
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String message,  String global,  bool applied,  bool skipped, @JsonKey(name: 'direct-rules-retargeted')  int directRulesRetargeted, @JsonKey(name: 'rule-sets-restored')  int ruleSetsRestored)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String message,  String global,  bool applied,  bool skipped, @JsonKey(name: 'direct-rules-retargeted')  int directRulesRetargeted, @JsonKey(name: 'rule-sets-restored')  int ruleSetsRestored, @JsonKey(name: 'unknown-target-rules-dropped')  int unknownTargetRulesDropped)?  $default,) {final _that = this;
 switch (_that) {
 case _SetupResult() when $default != null:
-return $default(_that.message,_that.global,_that.applied,_that.skipped,_that.directRulesRetargeted,_that.ruleSetsRestored);case _:
+return $default(_that.message,_that.global,_that.applied,_that.skipped,_that.directRulesRetargeted,_that.ruleSetsRestored,_that.unknownTargetRulesDropped);case _:
   return null;
 
 }
@@ -525,7 +526,7 @@ return $default(_that.message,_that.global,_that.applied,_that.skipped,_that.dir
 @JsonSerializable()
 
 class _SetupResult implements SetupResult {
-  const _SetupResult({this.message = '', this.global = '', this.applied = false, this.skipped = false, @JsonKey(name: 'direct-rules-retargeted') this.directRulesRetargeted = 0, @JsonKey(name: 'rule-sets-restored') this.ruleSetsRestored = 0});
+  const _SetupResult({this.message = '', this.global = '', this.applied = false, this.skipped = false, @JsonKey(name: 'direct-rules-retargeted') this.directRulesRetargeted = 0, @JsonKey(name: 'rule-sets-restored') this.ruleSetsRestored = 0, @JsonKey(name: 'unknown-target-rules-dropped') this.unknownTargetRulesDropped = 0});
   factory _SetupResult.fromJson(Map<String, dynamic> json) => _$SetupResultFromJson(json);
 
 @override@JsonKey() final  String message;
@@ -534,6 +535,7 @@ class _SetupResult implements SetupResult {
 @override@JsonKey() final  bool skipped;
 @override@JsonKey(name: 'direct-rules-retargeted') final  int directRulesRetargeted;
 @override@JsonKey(name: 'rule-sets-restored') final  int ruleSetsRestored;
+@override@JsonKey(name: 'unknown-target-rules-dropped') final  int unknownTargetRulesDropped;
 
 /// Create a copy of SetupResult
 /// with the given fields replaced by the non-null parameter values.
@@ -548,18 +550,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SetupResult&&(identical(other.message, message) || other.message == message)&&(identical(other.global, global) || other.global == global)&&(identical(other.applied, applied) || other.applied == applied)&&(identical(other.skipped, skipped) || other.skipped == skipped)&&(identical(other.directRulesRetargeted, directRulesRetargeted) || other.directRulesRetargeted == directRulesRetargeted)&&(identical(other.ruleSetsRestored, ruleSetsRestored) || other.ruleSetsRestored == ruleSetsRestored));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SetupResult&&(identical(other.message, message) || other.message == message)&&(identical(other.global, global) || other.global == global)&&(identical(other.applied, applied) || other.applied == applied)&&(identical(other.skipped, skipped) || other.skipped == skipped)&&(identical(other.directRulesRetargeted, directRulesRetargeted) || other.directRulesRetargeted == directRulesRetargeted)&&(identical(other.ruleSetsRestored, ruleSetsRestored) || other.ruleSetsRestored == ruleSetsRestored)&&(identical(other.unknownTargetRulesDropped, unknownTargetRulesDropped) || other.unknownTargetRulesDropped == unknownTargetRulesDropped));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,message,global,applied,skipped,directRulesRetargeted,ruleSetsRestored);
+    return Object.hash(runtimeType,message,global,applied,skipped,directRulesRetargeted,ruleSetsRestored,unknownTargetRulesDropped);
 }
 
 @override
 String toString() {
-    return 'SetupResult(message: $message, global: $global, applied: $applied, skipped: $skipped, directRulesRetargeted: $directRulesRetargeted, ruleSetsRestored: $ruleSetsRestored)';
+    return 'SetupResult(message: $message, global: $global, applied: $applied, skipped: $skipped, directRulesRetargeted: $directRulesRetargeted, ruleSetsRestored: $ruleSetsRestored, unknownTargetRulesDropped: $unknownTargetRulesDropped)';
 }
 
 
@@ -570,7 +572,7 @@ abstract mixin class _$SetupResultCopyWith<$Res> implements $SetupResultCopyWith
   factory _$SetupResultCopyWith(_SetupResult value, $Res Function(_SetupResult) _then) = __$SetupResultCopyWithImpl;
 @override @useResult
 $Res call({
- String message, String global, bool applied, bool skipped,@JsonKey(name: 'direct-rules-retargeted') int directRulesRetargeted,@JsonKey(name: 'rule-sets-restored') int ruleSetsRestored
+ String message, String global, bool applied, bool skipped,@JsonKey(name: 'direct-rules-retargeted') int directRulesRetargeted,@JsonKey(name: 'rule-sets-restored') int ruleSetsRestored,@JsonKey(name: 'unknown-target-rules-dropped') int unknownTargetRulesDropped
 });
 
 
@@ -587,7 +589,7 @@ class __$SetupResultCopyWithImpl<$Res>
 
 /// Create a copy of SetupResult
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? message = null,Object? global = null,Object? applied = null,Object? skipped = null,Object? directRulesRetargeted = null,Object? ruleSetsRestored = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? message = null,Object? global = null,Object? applied = null,Object? skipped = null,Object? directRulesRetargeted = null,Object? ruleSetsRestored = null,Object? unknownTargetRulesDropped = null,}) {
   return _then(_SetupResult(
 message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
 as String,global: null == global ? _self.global : global // ignore: cast_nullable_to_non_nullable
@@ -595,6 +597,7 @@ as String,applied: null == applied ? _self.applied : applied // ignore: cast_nul
 as bool,skipped: null == skipped ? _self.skipped : skipped // ignore: cast_nullable_to_non_nullable
 as bool,directRulesRetargeted: null == directRulesRetargeted ? _self.directRulesRetargeted : directRulesRetargeted // ignore: cast_nullable_to_non_nullable
 as int,ruleSetsRestored: null == ruleSetsRestored ? _self.ruleSetsRestored : ruleSetsRestored // ignore: cast_nullable_to_non_nullable
+as int,unknownTargetRulesDropped: null == unknownTargetRulesDropped ? _self.unknownTargetRulesDropped : unknownTargetRulesDropped // ignore: cast_nullable_to_non_nullable
 as int,
   ));
 }

@@ -277,21 +277,23 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m108(error) =>
       "Could not confirm these settings were applied to the current profile: ${error}";
 
-  static String m109(reason) =>
-      "The update download failed. Reason: ${reason}. What to do: check the network, then try again from Check for updates; if it keeps failing, download the package from the GitHub release page instead.";
+  static String m109(count) => "${count} rules dropped (target group gone)";
 
   static String m110(reason) =>
+      "The update download failed. Reason: ${reason}. What to do: check the network, then try again from Check for updates; if it keeps failing, download the package from the GitHub release page instead.";
+
+  static String m111(reason) =>
       "The installer could not be started. Reason: ${reason}. What to do: open the downloaded file yourself from the app cache folder, or download the package from the GitHub release page and install it manually.";
 
-  static String m111(success, failed) =>
+  static String m112(success, failed) =>
       "Update finished: ${success} succeeded, ${failed} failed";
 
-  static String m112(changed, verified, failed) =>
+  static String m113(changed, verified, failed) =>
       "Update finished: ${changed} updated, ${verified} verified up to date, ${failed} failed";
 
-  static String m113(label) => "${label} must be a URL";
+  static String m114(label) => "${label} must be a URL";
 
-  static String m114(count) =>
+  static String m115(count) =>
       "${Intl.plural(count, one: 'year', other: 'years')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -1010,6 +1012,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "converterPreviewDroppedLabel": MessageLookupByLibrary.simpleMessage(
       "Dropped invalid nodes",
+    ),
+    "converterPreviewFilteredLabel": MessageLookupByLibrary.simpleMessage(
+      "Filtered info/duplicate nodes",
     ),
     "converterPreviewGroupsLabel": MessageLookupByLibrary.simpleMessage(
       "Proxy groups",
@@ -3733,18 +3738,19 @@ class MessageLookup extends MessageLookupByLibrary {
       "Exclude handshake delays from testing",
     ),
     "unknown": MessageLookupByLibrary.simpleMessage("Unknown"),
+    "unknownTargetRulesDropped": m109,
     "unlockProxy": MessageLookupByLibrary.simpleMessage("Unlock"),
     "unlocked": MessageLookupByLibrary.simpleMessage("Completed"),
     "unnamed": MessageLookupByLibrary.simpleMessage("Unnamed"),
     "unpin": MessageLookupByLibrary.simpleMessage("Unpin"),
     "update": MessageLookupByLibrary.simpleMessage("Update"),
-    "updateDownloadFailedReason": m109,
+    "updateDownloadFailedReason": m110,
     "updateDownloading": MessageLookupByLibrary.simpleMessage(
       "Downloading the update",
     ),
-    "updateInstallLaunchFailed": m110,
-    "updatePartialSummary": m111,
-    "updatePartialSummaryDetailed": m112,
+    "updateInstallLaunchFailed": m111,
+    "updatePartialSummary": m112,
+    "updatePartialSummaryDetailed": m113,
     "updatePaused": MessageLookupByLibrary.simpleMessage("Paused"),
     "updateTime": MessageLookupByLibrary.simpleMessage("Update Time"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
@@ -3769,7 +3775,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("Upload speed"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("Get profile via URL"),
-    "urlTip": m113,
+    "urlTip": m114,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("Expires"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("Remaining"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("Usage Style"),
@@ -3850,7 +3856,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "The filesystem does not support file capabilities, falling back to setuid",
     ),
-    "years": m114,
+    "years": m115,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage(
       "Zygisk DNS Enhancement",
     ),

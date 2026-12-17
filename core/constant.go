@@ -83,6 +83,10 @@ type SetupResult struct {
 	// rule set files failed their integrity check against the
 	// bundle during this setup and were restored from it.
 	RuleSetsRestored int `json:"rule-sets-restored"`
+	// UnknownTargetRulesDropped is the T660 count: override
+	// rules dropped because their target group no longer
+	// exists. Surfaced on the profile card, never silent.
+	UnknownTargetRulesDropped int `json:"unknown-target-rules-dropped"`
 }
 
 type UpdateParams struct {

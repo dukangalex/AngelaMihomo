@@ -119,6 +119,16 @@ class _ConverterHubPageState extends State<ConverterHubPage> {
                       style: context.textTheme.bodyMedium,
                     ),
                   ],
+                  // T660: info/duplicate nodes filtered before
+                  // emission are counted here too.
+                  if (result.filteredNodeCount > 0) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      '${l10n.converterPreviewFilteredLabel}: '
+                      '${result.filteredNodeCount}',
+                      style: context.textTheme.bodyMedium,
+                    ),
+                  ],
                   const SizedBox(height: 8),
                   Text(
                     '${l10n.converterPreviewGroupsLabel}: '

@@ -1357,9 +1357,17 @@ class _ProfileItemState extends State<ProfileItem> {
   // off DIRECT at the last setup, append the count to the
   // card's info line.
   String _withRetargetedNote(String text) {
-    final count = profile.directRulesRetargeted;
-    if (count <= 0) return text;
-    final note = appLocalizations.directRulesRetargeted(count);
+    final notes = [
+      if (profile.directRulesRetargeted > 0)
+        appLocalizations.directRulesRetargeted(profile.directRulesRetargeted),
+      // T660: dropped override rules are shown, not silent.
+      if (profile.unknownTargetRulesDropped > 0)
+        appLocalizations.unknownTargetRulesDropped(
+          profile.unknownTargetRulesDropped,
+        ),
+    ];
+    if (notes.isEmpty) return text;
+    final note = notes.join(' · ');
     return text.isEmpty ? note : '$text · $note';
   }
 
@@ -2104,7 +2112,6 @@ class _ProfileItemState extends State<ProfileItem> {
               36 +
               (expandButton != null ? 22 : 0);
           final fitsOneLine = oneLineNeed <= constraints.maxWidth;
-
 
           if (fitsOneLine) {
             return Row(

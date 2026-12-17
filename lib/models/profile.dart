@@ -136,6 +136,11 @@ abstract class Profile with _$Profile {
     // path (see SetupResult.directRulesRetargeted). Shown on
     // the profile card when greater than zero.
     @Default(0) int directRulesRetargeted,
+    // T660: override rules dropped at last setup because
+    // their target group no longer exists (see
+    // SetupResult.unknownTargetRulesDropped). Shown on the
+    // profile card when greater than zero.
+    @Default(0) int unknownTargetRulesDropped,
     @Default(ProfileUsageStyle.bar) ProfileUsageStyle usageStyle,
     ProfileBundle? bundle,
   }) = _Profile;

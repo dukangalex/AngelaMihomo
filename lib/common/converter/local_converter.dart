@@ -126,12 +126,20 @@ class ConverterResult {
   /// config over them (batch B snell guard). Counted, never
   /// silent: the hub preview shows the number when non-zero.
   final int droppedNodeCount;
+
+  /// T660: nodes filtered out before emission — subscription
+  /// info entries, exclude-filter matches and duplicate names.
+  /// Counted for the hub preview, never silently swallowed.
+  /// (Built-in direct/reject entries are not nodes and are
+  /// not counted here.)
+  final int filteredNodeCount;
   const ConverterResult(
     this.yaml,
     this.usage, {
     this.nodeCount = 0,
     this.groupNames = const [],
     this.droppedNodeCount = 0,
+    this.filteredNodeCount = 0,
   });
 }
 
@@ -253,14 +261,18 @@ ConverterUsage? _usageFromSink(
   final total = manualTotal != 0 ? manualTotal : used;
   final expire = manualExpire;
   if (total == 0 && used == 0 && expire == 0) return null;
-  return ConverterUsage(upload: 0, download: used, total: total, expire: expire);
+  return ConverterUsage(
+    upload: 0,
+    download: used,
+    total: total,
+    expire: expire,
+  );
 }
 
 // ------------------------------------------------------------ regions
 
 final _regionRes = [
-  for (final d in kConverterRegions)
-    RegExp(d.pattern, caseSensitive: false),
+  for (final d in kConverterRegions) RegExp(d.pattern, caseSensitive: false),
 ];
 final _extraRes = [
   for (final d in kConverterExtras) RegExp(d.pattern, caseSensitive: false),
@@ -316,7 +328,10 @@ void clearConverterCaches() => _matchedRegionsCache.clear();
       if (len > best) best = len;
     }
   }
-  final geo = [for (final (i, len) in hits) if (len == best) i];
+  final geo = [
+    for (final (i, len) in hits)
+      if (len == best) i,
+  ];
   final extras = [
     for (var i = 0; i < _extraRes.length; i++)
       if (_extraRes[i].hasMatch(text)) i,
@@ -385,19 +400,54 @@ String _normalizePlainName(String name) {
   var rest = flag != null ? clean.replaceFirst(flag, '') : clean;
   rest = rest.replaceAll(RegExp(r'\s+'), ' ').trim();
   final geo = _matchedRegions(clean).geo;
-  final regionFlag = flag ?? (geo.isNotEmpty ? kConverterRegions[geo[0]].flag : null);
+  final regionFlag =
+      flag ?? (geo.isNotEmpty ? kConverterRegions[geo[0]].flag : null);
   return regionFlag != null ? '$regionFlag $rest' : rest;
 }
 
 final _reservedNames = <String>{
-  '默认代理', 'GLOBAL', '手动选择', '自动选择', '负载均衡', '故障转移',
-  '直连', '漏网之鱼', '远控工具', 'AdBlock', 'FCM', 'YouTube', 'Google',
-  'Claude', 'ClaudeAI', 'GitHub', 'AI', 'Microsoft', 'Apple', 'Telegram',
-  'Steam', 'TikTok', 'Twitter', 'Meta', 'Line', 'Netflix', 'Emby',
-  'PikPak', 'Spotify', 'Crypto', 'EHentai', '链式中转', '其他节点',
-  'REJECT', 'REJECT-DROP', 'PASS', 'DIRECT',
-  '🇨🇳 直连 | 双栈', '🇨🇳 直连 | IPv4优先', '🇨🇳 直连 | IPv6优先',
-  '🇨🇳 直连 | 仅IPv4', '🇨🇳 直连 | 仅IPv6',
+  '默认代理',
+  'GLOBAL',
+  '手动选择',
+  '自动选择',
+  '负载均衡',
+  '故障转移',
+  '直连',
+  '漏网之鱼',
+  '远控工具',
+  'AdBlock',
+  'FCM',
+  'YouTube',
+  'Google',
+  'Claude',
+  'ClaudeAI',
+  'GitHub',
+  'AI',
+  'Microsoft',
+  'Apple',
+  'Telegram',
+  'Steam',
+  'TikTok',
+  'Twitter',
+  'Meta',
+  'Line',
+  'Netflix',
+  'Emby',
+  'PikPak',
+  'Spotify',
+  'Crypto',
+  'EHentai',
+  '链式中转',
+  '其他节点',
+  'REJECT',
+  'REJECT-DROP',
+  'PASS',
+  'DIRECT',
+  '🇨🇳 直连 | 双栈',
+  '🇨🇳 直连 | IPv4优先',
+  '🇨🇳 直连 | IPv6优先',
+  '🇨🇳 直连 | 仅IPv4',
+  '🇨🇳 直连 | 仅IPv6',
   for (final d in kConverterRegions) d.name,
   for (final d in kConverterRegions) '${d.name}-自动选择',
   for (final d in kConverterExtras) d.name,
@@ -405,17 +455,20 @@ final _reservedNames = <String>{
   '其他节点-自动选择',
 };
 
-({List<ConvNode> nodes, Map<String, String> renameMap}) _preparePlainNodes(
-  List<ConvNode> nodes,
-) {
+({List<ConvNode> nodes, Map<String, String> renameMap, int filteredCount})
+_preparePlainNodes(List<ConvNode> nodes) {
   final kept = <ConvNode>[];
   final renameMap = <String, String>{};
   final used = <String>{};
+  var filteredCount = 0;
   for (final node in nodes) {
     final raw = jsStr(node['name'] ?? '');
     final t = jsStr(node['type'] ?? '').toLowerCase();
     if (t == 'direct' || t == 'reject') continue;
-    if (!_keepPlainNode(raw)) continue;
+    if (!_keepPlainNode(raw)) {
+      filteredCount++;
+      continue;
+    }
     var nn = _normalizePlainName(raw);
     if (_reservedNames.contains(nn)) {
       var cand = '节点-$nn';
@@ -426,11 +479,14 @@ final _reservedNames = <String>{
       nn = cand;
     }
     renameMap.putIfAbsent(raw, () => nn);
-    if (used.contains(nn)) continue;
+    if (used.contains(nn)) {
+      filteredCount++;
+      continue;
+    }
     used.add(nn);
     kept.add(nn == raw ? node : (Map.of(node)..['name'] = nn));
   }
-  return (nodes: kept, renameMap: renameMap);
+  return (nodes: kept, renameMap: renameMap, filteredCount: filteredCount);
 }
 
 // ------------------------------------------------------------ gathering
@@ -952,9 +1008,7 @@ ConverterResult buildFromGathered(
   }
   for (final g in groups) {
     final members = g['proxies'];
-    if (g['name'] == '默认代理' &&
-        members is List &&
-        members.contains('自动选择')) {
+    if (g['name'] == '默认代理' && members is List && members.contains('自动选择')) {
       g['proxies'] = [
         '自动选择',
         for (final m in members)
@@ -980,5 +1034,6 @@ ConverterResult buildFromGathered(
     nodeCount: proxies.length,
     groupNames: [for (final g in groups) jsStr(g['name'])],
     droppedNodeCount: gathered.droppedNodeCount,
+    filteredNodeCount: plain.filteredCount,
   );
 }
