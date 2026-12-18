@@ -2846,22 +2846,49 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleExitUnverifiedDesc": m111,
     "tailscaleFrontProxy": MessageLookupByLibrary.simpleMessage("前置代理"),
     "tailscaleFrontProxyAuto": MessageLookupByLibrary.simpleMessage(
-      "自动（默认代理组）",
+      "自动（只走代理，默认代理组）",
     ),
     "tailscaleFrontProxyDesc": MessageLookupByLibrary.simpleMessage(
-      "Tailscale 自己连服务器时走哪条路。默认自动选能通的，不用动；改错会连不上。",
+      "Tailscale 自己连服务器时走哪条路。默认直连优先：先直连，连不上或太慢会自动改走代理，不用动；改错会连不上。",
     ),
     "tailscaleFrontProxyDirect": MessageLookupByLibrary.simpleMessage(
       "直连（无前置代理）",
     ),
+    "tailscaleFrontProxyDirectFirst": MessageLookupByLibrary.simpleMessage(
+      "直连优先，代理兜底（默认）",
+    ),
     "tailscaleGroupLogin": MessageLookupByLibrary.simpleMessage("登录"),
     "tailscaleGroupRouting": MessageLookupByLibrary.simpleMessage("路由"),
     "tailscaleGroupSelf": MessageLookupByLibrary.simpleMessage("本机"),
+    "tailscaleGuideAcceptRoutesBody": MessageLookupByLibrary.simpleMessage(
+      "是什么：能不能访问别的设备共享出来的整个局域网，比如经家里电脑访问家里所有设备。\n默认：关。只有你在别的设备上设置了子网共享才开。\n怎么操作：1. 在共享的那台设备上公布子网路由。2. 后台 Machines 里批准这条路由。3. 回这里打开开关。\n动了会怎样：共享子网里的地址从这台设备就能访问了。连接中改动会重连 Tailscale。\n常见问题：共享网络还是不通，先查路由批没批、共享设备在不在线。若同时开了「绕过私有路由」，私有子网可能被绕过而始终不通，页面会提示这个组合。",
+    ),
+    "tailscaleGuideAcceptRoutesTitle": MessageLookupByLibrary.simpleMessage(
+      "接受子网路由",
+    ),
+    "tailscaleGuideControlServerBody": MessageLookupByLibrary.simpleMessage(
+      "是什么：由哪台服务器协调你的设备网络——Tailscale 官方的，或你自建的（如 Headscale）。\n默认：官方（Tailscale）。绝大多数人不用动。\n怎么操作：点这一行选「官方」；或选「自定义」，按你的服务器给的地址原样填 https 地址。\n动了会怎样：换服务器会重连并要在新服务器重新登录；另一台服务器上的设备看不到。\n常见问题：地址填错会卡在登录之前，改回「官方」即可。自定义服务器只用自己建的或信得过的，它协调你的整个设备网络。",
+    ),
+    "tailscaleGuideControlServerTitle": MessageLookupByLibrary.simpleMessage(
+      "控制服务器",
+    ),
     "tailscaleGuideCreateKeyBody": MessageLookupByLibrary.simpleMessage(
-      "浏览器登录用不了时才用这个。1. 打开 login.tailscale.com 登录。2. Settings → Keys → Generate auth key。3. Reusable 开、Ephemeral 关，生成后复制（只显示一次）。4. 回本应用粘贴到 Auth Key。密钥只加密存本机。",
+      "是什么：不用浏览器、改用密钥登录的备选方式，一般人用不上。\n默认：留空，正常走浏览器登录。\n怎么操作：1. 打开 login.tailscale.com 登录。2. 进 Settings → Keys → Generate auth key。3. Reusable 开、Ephemeral 关，生成后复制（只显示一次）。4. 回本应用点 Auth Key，粘贴并确认。\n动了会怎样：保存密钥会重连并用它登录；登录成功后密钥即退役、不会再发送，想再用要重新粘贴保存。\n常见问题：密钥过期、被撤销或已用过，状态会停在「需要登录」——改用浏览器登录，或重新生成一把。密钥只加密存本机。",
     ),
     "tailscaleGuideCreateKeyTitle": MessageLookupByLibrary.simpleMessage(
       "备选：用密钥登录（一般不用）",
+    ),
+    "tailscaleGuideEphemeralBody": MessageLookupByLibrary.simpleMessage(
+      "是什么：这台设备在设备列表里是不是临时的。\n默认：关，保留设备。自己的手机电脑就该关，不用动。\n怎么操作：只有用完即弃、不想事后清理的设备才开；点开关并确认重连。\n动了会怎样：开着时设备离线就从列表消失，每次重连都是新设备、可能要重新批准。开关切换都会重连并需要重新登录。\n常见问题：这台设备老是变成新设备、反复要批准，多半是这个开关开着——关掉再登录一次。",
+    ),
+    "tailscaleGuideEphemeralTitle": MessageLookupByLibrary.simpleMessage(
+      "临时设备",
+    ),
+    "tailscaleGuideExitNodeAllowLanBody": MessageLookupByLibrary.simpleMessage(
+      "是什么：用出口节点上网时，这台设备还能不能直达本地局域网（路由器页面、打印机、NAS）。\n默认：开，不用动。\n怎么操作：只在状态详情页选了出口节点时才起作用。只有想让本地地址也全走出口节点时才关。\n动了会怎样：关掉后，出口节点生效期间本地设备可能打不开。连接中改动会重连 Tailscale。\n常见问题：选了出口节点后路由器页面打不开，把这个打开。没选出口节点时它不起任何作用。",
+    ),
+    "tailscaleGuideExitNodeAllowLanTitle": MessageLookupByLibrary.simpleMessage(
+      "出口节点：允许局域网访问",
     ),
     "tailscaleGuideExitNodeBody": MessageLookupByLibrary.simpleMessage(
       "想让上网流量经自己一台设备（比如家里电脑）出去：1. 那台设备开启「作为出口节点」。2. 后台 Machines 里批准它的 Use as exit node。3. 回这里在「出口节点」选它；选「无」恢复代理分流。\n若选了却提示未授权（你改过访问策略时才会）：后台 Access controls 里照抄加一条，只授权本设备：{\"src\": [\"本设备名\"], \"dst\": [\"autogroup:internet\"], \"ip\": [\"*\"]}，把「本设备名」换成本页显示的设备名，保存即可，不用改其他规则。",
@@ -2869,6 +2896,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleGuideExitNodeTitle": MessageLookupByLibrary.simpleMessage(
       "可选：出口节点",
     ),
+    "tailscaleGuideFrontProxyBody": MessageLookupByLibrary.simpleMessage(
+      "是什么：Tailscale 自己连服务器（登录和中继）走哪条路。不影响你平时上网流量走哪。\n默认：「直连优先，代理兜底」。先试直连；约一秒内连不上，自动改走默认代理组。哪条先通就用哪条，所以登录不会因为直连不通而卡住。\n怎么操作：保持默认即可。确有需要才改：「自动（只走代理）」永远走默认代理组；「直连」永远不用代理；选某个分组或节点就永远走它。点这一行选择；连接中改动会重连 Tailscale。\n动了会怎样：状态详情页会显示实际在走的路（直连，或代理名），不只是设置值。直连通时登录更快，Tailscale 自己的连接也不占代理。\n常见问题：改完卡在「需要登录」或「连接中」，说明选的路到不了服务器，改回「直连优先」。服务器直连不通的网络里选「直连」必然失败，兜底就是为这种情况准备的。",
+    ),
+    "tailscaleGuideFrontProxyTitle": MessageLookupByLibrary.simpleMessage(
+      "前置代理：Tailscale 自己怎么连服务器",
+    ),
+    "tailscaleGuideHostnameBody": MessageLookupByLibrary.simpleMessage(
+      "是什么：这台设备在设备列表里显示的名字，也是其他设备找它用的名字。\n默认：自动，按平台生成（如 angelamihomo-android）。想好认才改。\n怎么操作：点这一行，输入名字（字母、数字、连字符，不能以连字符开头或结尾），确认。清空即恢复自动。\n动了会怎样：改名会重连并需要重新登录，后台里可能多出一条新设备记录，旧的可在后台删掉。\n常见问题：名字和别的设备重了，服务器会自动加后缀。改完其他设备按名字找不到它时，去状态详情页核对新名字。",
+    ),
+    "tailscaleGuideHostnameTitle": MessageLookupByLibrary.simpleMessage("设备名"),
+    "tailscaleGuideLogoutBody": MessageLookupByLibrary.simpleMessage(
+      "是什么：让这台设备退出你的设备网络。只在已连接时出现这一行。\n默认：不用设置，重启也保持登录。\n怎么操作：点「退出登录」并确认。想回来时打开开关，重新用浏览器登录。\n动了会怎样：本设备断开，其他设备再也找不到它；这里的设置保留。已保存的密钥在退出时退役，不会悄悄把设备又登回去。\n常见问题：只是临时断开不用退出登录，用主开关即可，还保留登录。换账号或把设备给别人时才用退出登录。",
+    ),
+    "tailscaleGuideLogoutTitle": MessageLookupByLibrary.simpleMessage("退出登录"),
     "tailscaleGuideMagicDnsBody": MessageLookupByLibrary.simpleMessage(
       "连上后可用设备名字（如 my-pc.xxx.ts.net）访问，不用记地址。解析不了时检查后台 MagicDNS 是否开启、对方是否在线。",
     ),
@@ -2881,6 +2922,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleGuidePasteTitle": MessageLookupByLibrary.simpleMessage(
       "三步连上（推荐）",
     ),
+    "tailscaleGuideStatusBody": MessageLookupByLibrary.simpleMessage(
+      "是什么：这台设备现在到底有没有真正连上你的设备网络。\n默认：不用设置，每几秒自动刷新。\n怎么操作：点状态行进详情页，看账号、流量、本设备、出口节点和全部设备。在浏览器登录完回来盯着这一行，它会自己变成「已连接」。\n动了会怎样：「已连接」表示真的联系上了服务器、设备也同步到了；「连接中」是还在连；「需要登录」是没登录或登录被拒；「等待批准」要管理员在后台 Machines 里批准这台设备。\n常见问题：一直「连接中」，先确认代理本身是通的，再重进本页。这里说已连接、后台却显示离线时，以后台为准，去详情页重新登录。",
+    ),
+    "tailscaleGuideStatusTitle": MessageLookupByLibrary.simpleMessage(
+      "状态：每个词是什么意思",
+    ),
     "tailscaleGuideTitle": MessageLookupByLibrary.simpleMessage("Tailscale 指引"),
     "tailscaleGuideTroubleBody": MessageLookupByLibrary.simpleMessage(
       "登录没反应：重新获取登录链接再打开。\n等待批准：后台 Machines 里批准这台设备。\n超时：先让代理连通，再点「立即检查」。\n某台设备没回应：确认它在线。\n关开关即断开；下次开不用重新登录。",
@@ -2889,7 +2936,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "连不上时怎么办",
     ),
     "tailscaleGuideWhatBody": MessageLookupByLibrary.simpleMessage(
-      "不用另装 Tailscale 应用，这台设备就能加入你自己的设备网络，访问家里的电脑等设备。默认关闭，不开什么都不发。登录凭据只加密存在本机，不进备份、日志打码。已装 Tailscale 应用的设备二选一，不要同时开。",
+      "是什么：不用另装 Tailscale 应用，这台设备就能加入你自己的设备网络，访问家里的电脑等设备。\n默认：关闭。不开，什么都不发。\n怎么操作：1. 打开「连接 Tailscale」开关。2. 点状态行，打开浏览器登录链接并登录。3. 回到本应用，等状态变成「已连接」。\n动了会怎样：关开关即断开；设置和登录都保留，下次开不用重新登录。连接中改设置会先问你，因为 Tailscale 要重连。\n常见问题：这台设备已装 Tailscale 应用的，二选一，不要同时开。登录凭据只加密存在本机，不进备份、日志打码。",
     ),
     "tailscaleGuideWhatTitle": MessageLookupByLibrary.simpleMessage("这是做什么的"),
     "tailscaleHealthWarning": MessageLookupByLibrary.simpleMessage("健康警告"),

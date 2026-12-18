@@ -31,6 +31,54 @@ const tailscaleProxyName = 'Tailscale';
 /// directory outside the core home on desktop.
 const tailscaleStateDir = 'tailscale';
 
+/// Front-path mode sentinels stored in
+/// [TailscaleProps.frontProxy]. The empty string is the
+/// default: direct first, proxy fallback raced in after
+/// 800ms (or at once when direct fails). Stored settings
+/// from before this mode existed carry '' for what used to
+/// mean automatic, so reinterpreting '' migrates every
+/// stored user to the new default with no data rewrite;
+/// [tailscaleFrontProxyAuto] preserves the old
+/// automatic (proxy-only) behaviour as an explicit choice,
+/// 'DIRECT' is pure direct, and any other value names a
+/// proxy or group. [tailscaleFrontProxyDirectFirst] is the
+/// explicit spelling of the default; the UI stores ''.
+const tailscaleFrontProxyDirectFirst = 'DIRECT-FIRST';
+const tailscaleFrontProxyAuto = 'AUTO';
+const tailscaleFrontProxyDirect = 'DIRECT';
+
+/// How Tailscale's own control/DERP connection reaches its
+/// server, parsed from the stored front-proxy value.
+enum TailscaleFrontMode {
+  /// Direct first, MATCH-target proxy raced in as fallback.
+  directFirst,
+
+  /// Proxy only, through the profile's MATCH target group.
+  auto,
+
+  /// Direct only, no front proxy.
+  direct,
+
+  /// Proxy only, through the named proxy or group.
+  named,
+}
+
+TailscaleFrontMode tailscaleFrontModeOf(String frontProxy) =>
+    switch (frontProxy.trim()) {
+      '' || tailscaleFrontProxyDirectFirst => TailscaleFrontMode.directFirst,
+      tailscaleFrontProxyAuto => TailscaleFrontMode.auto,
+      tailscaleFrontProxyDirect => TailscaleFrontMode.direct,
+      _ => TailscaleFrontMode.named,
+    };
+
+/// The stored form the UI keeps for a front-proxy value:
+/// direct-first canonicalises to '' (the default), the
+/// other sentinels and names travel verbatim.
+String tailscaleFrontProxyCanonical(String frontProxy) =>
+    tailscaleFrontModeOf(frontProxy) == TailscaleFrontMode.directFirst
+    ? ''
+    : frontProxy.trim();
+
 /// Whether the entry can run at all in this build. The lite
 /// build compiles the core without tailscale support
 /// (setup.dart `no_tailscale`), so the entry is hidden there
@@ -92,8 +140,9 @@ String tailscaleEffectiveHostname(TailscaleProps props) {
 bool tailscaleHostnameValid(String value) {
   final name = value.trim();
   if (name.isEmpty) return true;
-  return RegExp(r'^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$')
-      .hasMatch(name);
+  return RegExp(
+    r'^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$',
+  ).hasMatch(name);
 }
 
 /// Auth-key shape check for the paste field. Tailscale auth
@@ -137,11 +186,15 @@ Map<String, dynamic>? tailscalePatchParams(
     'state-dir': tailscaleStateDirForProfile(profileId),
     'accept-routes': props.acceptRoutes,
     if (props.exitNode.trim().isNotEmpty) 'exit-node': props.exitNode.trim(),
-    // Front path tri-state for the core: '' = automatic
-    // (the profile's MATCH target group), 'DIRECT' =
-    // explicit direct, anything else names a proxy/group.
-    // Automatic is the default because the control plane is
-    // routinely unreachable direct from inside China.
+    // Front path for the core (see TailscaleFrontMode):
+    // '' / 'DIRECT-FIRST' = direct first with the MATCH
+    // target group raced in as fallback (the default),
+    // 'AUTO' = proxy only via the MATCH target, 'DIRECT'
+    // = explicit direct, anything else names a
+    // proxy/group. Direct-first is the default because it
+    // lands fast where direct works and still falls back
+    // to the proxy where the control plane is unreachable
+    // direct.
     'front-proxy': props.frontProxy.trim(),
     'ephemeral': props.ephemeral,
     'exit-node-allow-lan-access': props.exitNodeAllowLan,
@@ -310,9 +363,18 @@ class TailscaleStatus {
   /// A saved auth key is being offered to the control plane.
   final bool authKeyPresent;
 
-  /// Effective front path for Tailscale's own dials: a
-  /// proxy/group name, or 'DIRECT'.
+  /// Proxy leg for Tailscale's own dials: a proxy/group
+  /// name, or 'DIRECT' when no proxy leg is configured.
   final String frontProxy;
+
+  /// Configured front mode from the core: 'direct-first',
+  /// 'auto', 'direct', or 'proxy'. Empty on older cores.
+  final String frontMode;
+
+  /// Leg that last landed a system dial: 'direct' or
+  /// 'proxy'. Empty until one lands (or on older cores).
+  /// This — not the mode — is the path actually in use.
+  final String frontPath;
 
   /// Backend health warnings, already redacted by the core.
   final List<String> health;
@@ -447,6 +509,8 @@ class TailscaleStatus {
     this.txBytes = 0,
     this.authKeyPresent = false,
     this.frontProxy = '',
+    this.frontMode = '',
+    this.frontPath = '',
     this.health = const [],
     this.peers = const [],
     this.state = '',
@@ -523,6 +587,8 @@ class TailscaleStatus {
       txBytes: count(json['tx-bytes']),
       authKeyPresent: json['auth-key-present'] == true,
       frontProxy: text(json['front-proxy']),
+      frontMode: text(json['front-mode']),
+      frontPath: text(json['front-path']),
       health: strings(json['health']),
       state: text(json['state']),
       selfOnline: selfOnline,
@@ -556,6 +622,27 @@ class TailscaleStatus {
           : const [],
     );
   }
+}
+
+/// What the status page may claim about the front path in
+/// use, from the core's mode/path evidence. The landed leg
+/// wins; before any dial lands, direct-first reads as its
+/// mode label (never as a claimed direct or proxy path),
+/// and older cores without mode/path fall back to the
+/// configured proxy name.
+enum TailscaleFrontPathDisplay { direct, proxy, directFirst, unknown }
+
+TailscaleFrontPathDisplay tailscaleFrontPathDisplay(TailscaleStatus status) {
+  if (status.frontPath == 'direct') return TailscaleFrontPathDisplay.direct;
+  if (status.frontPath == 'proxy') return TailscaleFrontPathDisplay.proxy;
+  if (status.frontMode == 'direct-first') {
+    return TailscaleFrontPathDisplay.directFirst;
+  }
+  if (status.frontProxy == tailscaleFrontProxyDirect) {
+    return TailscaleFrontPathDisplay.direct;
+  }
+  if (status.frontProxy.isNotEmpty) return TailscaleFrontPathDisplay.proxy;
+  return TailscaleFrontPathDisplay.unknown;
 }
 
 /// Whether a backend health warning says the home relay

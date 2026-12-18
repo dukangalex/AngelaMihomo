@@ -344,9 +344,13 @@ abstract class TailscaleProps with _$TailscaleProps {
     @Default('') String exitNode,
 
     /// Front proxy for Tailscale's own control/DERP connection
-    /// (dialer-proxy). Empty = automatic (the profile's
-    /// default proxy group, the default); DIRECT = explicit
-    /// direct; anything else names a proxy or group.
+    /// (dialer-proxy). Empty (or DIRECT-FIRST) = direct first
+    /// with the profile's default proxy group raced in as
+    /// fallback, the default; AUTO = proxy only via that
+    /// group; DIRECT = explicit direct; anything else names
+    /// a proxy or group. Stored '' from older versions meant
+    /// automatic and now reads as direct-first (migration by
+    /// reinterpretation, no data rewrite).
     @Default('') String frontProxy,
     @Default(false) bool ephemeral,
     @Default(true) bool exitNodeAllowLan,

@@ -389,6 +389,18 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
       TailscalePhase.connected => '',
     };
     final authUrl = status?.authUrl ?? '';
+    // The road actually in use, from the core's landed-leg
+    // evidence; before any dial lands, direct-first shows
+    // as its mode, never as a claimed path.
+    final frontPathLabel = status == null
+        ? ''
+        : switch (tailscaleFrontPathDisplay(status)) {
+            TailscaleFrontPathDisplay.direct => l10n.tailscaleFrontProxyDirect,
+            TailscaleFrontPathDisplay.proxy => status.frontProxy,
+            TailscaleFrontPathDisplay.directFirst =>
+              l10n.tailscaleFrontProxyDirectFirst,
+            TailscaleFrontPathDisplay.unknown => status.frontProxy,
+          };
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
       child: Center(
@@ -460,11 +472,7 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
                   (status?.frontProxy.isNotEmpty ?? false)) ...[
                 const SizedBox(height: 8),
                 Text(
-                  l10n.tailscaleLoginFrontPath(
-                    status!.frontProxy == 'DIRECT'
-                        ? l10n.tailscaleFrontProxyDirect
-                        : status.frontProxy,
-                  ),
+                  l10n.tailscaleLoginFrontPath(frontPathLabel),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
@@ -497,11 +505,7 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
                   (status?.frontProxy.isNotEmpty ?? false)) ...[
                 const SizedBox(height: 8),
                 Text(
-                  l10n.tailscaleLoginFrontPath(
-                    status!.frontProxy == 'DIRECT'
-                        ? l10n.tailscaleFrontProxyDirect
-                        : status.frontProxy,
-                  ),
+                  l10n.tailscaleLoginFrontPath(frontPathLabel),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),

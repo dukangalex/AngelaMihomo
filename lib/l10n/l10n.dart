@@ -16383,10 +16383,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Join your own device network without installing the Tailscale app, and reach your other devices. Off by default; nothing is sent until you turn it on. Credentials stay encrypted on this device only, never in backups, masked in logs. If this device already runs the Tailscale app, use one or the other, not both.`
+  /// `What it is: without installing the Tailscale app, this device joins your own device network so you can reach your home computer and other devices.\nDefault: off. While off, nothing is sent.\nHow to use it: 1. Turn on the Connect to Tailscale switch. 2. Tap the status row, open the browser login link, and sign in. 3. Come back and wait until the status says Connected.\nWhat changes: turning it off disconnects this device; your settings and sign-in are kept, so next time it reconnects without signing in again. Changing settings while connected asks first, because Tailscale reconnects.\nCommon issues: if this device already runs the Tailscale app, use one or the other, not both. Credentials stay encrypted on this device only, never in backups, and are masked in logs.`
   String get tailscaleGuideWhatBody {
     return Intl.message(
-      'Join your own device network without installing the Tailscale app, and reach your other devices. Off by default; nothing is sent until you turn it on. Credentials stay encrypted on this device only, never in backups, masked in logs. If this device already runs the Tailscale app, use one or the other, not both.',
+      'What it is: without installing the Tailscale app, this device joins your own device network so you can reach your home computer and other devices.\nDefault: off. While off, nothing is sent.\nHow to use it: 1. Turn on the Connect to Tailscale switch. 2. Tap the status row, open the browser login link, and sign in. 3. Come back and wait until the status says Connected.\nWhat changes: turning it off disconnects this device; your settings and sign-in are kept, so next time it reconnects without signing in again. Changing settings while connected asks first, because Tailscale reconnects.\nCommon issues: if this device already runs the Tailscale app, use one or the other, not both. Credentials stay encrypted on this device only, never in backups, and are masked in logs.',
       name: 'tailscaleGuideWhatBody',
       desc: '',
       args: [],
@@ -16403,10 +16403,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Only if browser sign-in does not work. 1. Sign in at login.tailscale.com. 2. Settings → Keys → Generate auth key. 3. Reusable on, Ephemeral off, generate and copy (shown once). 4. Paste it into Auth Key here. Stored encrypted on this device only.`
+  /// `What it is: an alternative sign-in using a key instead of the browser. Most people never need it.\nDefault: empty — browser login is the normal way.\nHow to use it: 1. Sign in at login.tailscale.com. 2. Open Settings, then Keys, then Generate auth key. 3. Turn Reusable on and Ephemeral off, generate, and copy the key (shown once). 4. Come back here, tap Auth Key, paste it, and confirm.\nWhat changes: saving a key reconnects Tailscale and signs in with that key. After it signs in once, the key is retired and never sent again; paste it again only if you want to use it again.\nCommon issues: a key that is expired, revoked, or already spent leaves the status at Needs Login — sign in with the browser instead, or generate a fresh key. The key is stored encrypted on this device only.`
   String get tailscaleGuideCreateKeyBody {
     return Intl.message(
-      'Only if browser sign-in does not work. 1. Sign in at login.tailscale.com. 2. Settings → Keys → Generate auth key. 3. Reusable on, Ephemeral off, generate and copy (shown once). 4. Paste it into Auth Key here. Stored encrypted on this device only.',
+      'What it is: an alternative sign-in using a key instead of the browser. Most people never need it.\nDefault: empty — browser login is the normal way.\nHow to use it: 1. Sign in at login.tailscale.com. 2. Open Settings, then Keys, then Generate auth key. 3. Turn Reusable on and Ephemeral off, generate, and copy the key (shown once). 4. Come back here, tap Auth Key, paste it, and confirm.\nWhat changes: saving a key reconnects Tailscale and signs in with that key. After it signs in once, the key is retired and never sent again; paste it again only if you want to use it again.\nCommon issues: a key that is expired, revoked, or already spent leaves the status at Needs Login — sign in with the browser instead, or generate a fresh key. The key is stored encrypted on this device only.',
       name: 'tailscaleGuideCreateKeyBody',
       desc: '',
       args: [],
@@ -16493,6 +16493,166 @@ class AppLocalizations {
     );
   }
 
+  /// `What it is: signs this device out of your device network. The row only appears while connected.\nDefault: nothing to set; you stay signed in across restarts.\nHow to use it: tap Log Out and confirm. To come back, turn the switch on and sign in with the browser again.\nWhat changes: this device disconnects and other devices can no longer reach it. Your settings here are kept. A saved auth key is retired on logout, so it cannot silently sign the device back in.\nCommon issues: logging out is not needed to disconnect temporarily — the main switch does that and keeps the sign-in. Use Log Out when switching accounts or handing the device to someone else.`
+  String get tailscaleGuideLogoutBody {
+    return Intl.message(
+      'What it is: signs this device out of your device network. The row only appears while connected.\nDefault: nothing to set; you stay signed in across restarts.\nHow to use it: tap Log Out and confirm. To come back, turn the switch on and sign in with the browser again.\nWhat changes: this device disconnects and other devices can no longer reach it. Your settings here are kept. A saved auth key is retired on logout, so it cannot silently sign the device back in.\nCommon issues: logging out is not needed to disconnect temporarily — the main switch does that and keeps the sign-in. Use Log Out when switching accounts or handing the device to someone else.',
+      name: 'tailscaleGuideLogoutBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Log Out`
+  String get tailscaleGuideLogoutTitle {
+    return Intl.message(
+      'Log Out',
+      name: 'tailscaleGuideLogoutTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What it is: which server coordinates your device network — Tailscale's official one, or your own self-hosted server (for example Headscale).\nDefault: Official (Tailscale). Almost everyone leaves this alone.\nHow to use it: tap the row and pick Official, or Custom and enter your server's https address exactly as your server provides it.\nWhat changes: switching servers reconnects and needs a fresh sign-in on that server; devices from the other server will not be visible.\nCommon issues: a wrong address leaves the status stuck before sign-in — switch back to Official. Only use a custom server you run or trust; it coordinates your whole device network.`
+  String get tailscaleGuideControlServerBody {
+    return Intl.message(
+      'What it is: which server coordinates your device network — Tailscale\'s official one, or your own self-hosted server (for example Headscale).\nDefault: Official (Tailscale). Almost everyone leaves this alone.\nHow to use it: tap the row and pick Official, or Custom and enter your server\'s https address exactly as your server provides it.\nWhat changes: switching servers reconnects and needs a fresh sign-in on that server; devices from the other server will not be visible.\nCommon issues: a wrong address leaves the status stuck before sign-in — switch back to Official. Only use a custom server you run or trust; it coordinates your whole device network.',
+      name: 'tailscaleGuideControlServerBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Control Server`
+  String get tailscaleGuideControlServerTitle {
+    return Intl.message(
+      'Control Server',
+      name: 'tailscaleGuideControlServerTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What it is: while an exit node carries your internet traffic, whether this device can still reach your local network directly (router page, printer, NAS).\nDefault: on. Leave it on.\nHow to use it: it only matters when an exit node is selected on the status detail page. Turn it off only if you want even local addresses to go through the exit node.\nWhat changes: with it off, local devices may become unreachable while the exit node is active. Changing it while connected reconnects Tailscale.\nCommon issues: if the router page stops opening after picking an exit node, turn this back on. It has no effect when no exit node is selected.`
+  String get tailscaleGuideExitNodeAllowLanBody {
+    return Intl.message(
+      'What it is: while an exit node carries your internet traffic, whether this device can still reach your local network directly (router page, printer, NAS).\nDefault: on. Leave it on.\nHow to use it: it only matters when an exit node is selected on the status detail page. Turn it off only if you want even local addresses to go through the exit node.\nWhat changes: with it off, local devices may become unreachable while the exit node is active. Changing it while connected reconnects Tailscale.\nCommon issues: if the router page stops opening after picking an exit node, turn this back on. It has no effect when no exit node is selected.',
+      name: 'tailscaleGuideExitNodeAllowLanBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exit Node: Allow LAN Access`
+  String get tailscaleGuideExitNodeAllowLanTitle {
+    return Intl.message(
+      'Exit Node: Allow LAN Access',
+      name: 'tailscaleGuideExitNodeAllowLanTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What it is: whether this device can reach whole local networks that another device shares, for example your home LAN through a computer at home.\nDefault: off. Turn it on only if you set up subnet sharing on another device.\nHow to use it: 1. On the sharing device, advertise the subnet route. 2. Approve the route under Machines in the admin console. 3. Turn this switch on here.\nWhat changes: addresses in the shared subnet become reachable from this device. Changing it while connected reconnects Tailscale.\nCommon issues: if the shared network still does not respond, check the route is approved and the sharing device is online. If Bypass Private Routes is also on, private subnet routes may be bypassed and stay unreachable — the page warns about this combination.`
+  String get tailscaleGuideAcceptRoutesBody {
+    return Intl.message(
+      'What it is: whether this device can reach whole local networks that another device shares, for example your home LAN through a computer at home.\nDefault: off. Turn it on only if you set up subnet sharing on another device.\nHow to use it: 1. On the sharing device, advertise the subnet route. 2. Approve the route under Machines in the admin console. 3. Turn this switch on here.\nWhat changes: addresses in the shared subnet become reachable from this device. Changing it while connected reconnects Tailscale.\nCommon issues: if the shared network still does not respond, check the route is approved and the sharing device is online. If Bypass Private Routes is also on, private subnet routes may be bypassed and stay unreachable — the page warns about this combination.',
+      name: 'tailscaleGuideAcceptRoutesBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Accept Subnet Routes`
+  String get tailscaleGuideAcceptRoutesTitle {
+    return Intl.message(
+      'Accept Subnet Routes',
+      name: 'tailscaleGuideAcceptRoutesTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What it is: whether this device is temporary in your device list.\nDefault: off — the device is kept, which is what you want for your own phone or computer. Leave it off.\nHow to use it: only turn it on for a throwaway device you do not want to clean up later; tap the switch and confirm the reconnect.\nWhat changes: with it on, the device disappears from the list when it goes offline, and every reconnect is a brand-new device that may need approval again. Turning it on or off reconnects and needs a fresh sign-in.\nCommon issues: if this device keeps reappearing as new and asking for approval, this switch is probably on — turn it off and sign in once more.`
+  String get tailscaleGuideEphemeralBody {
+    return Intl.message(
+      'What it is: whether this device is temporary in your device list.\nDefault: off — the device is kept, which is what you want for your own phone or computer. Leave it off.\nHow to use it: only turn it on for a throwaway device you do not want to clean up later; tap the switch and confirm the reconnect.\nWhat changes: with it on, the device disappears from the list when it goes offline, and every reconnect is a brand-new device that may need approval again. Turning it on or off reconnects and needs a fresh sign-in.\nCommon issues: if this device keeps reappearing as new and asking for approval, this switch is probably on — turn it off and sign in once more.',
+      name: 'tailscaleGuideEphemeralBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ephemeral Device`
+  String get tailscaleGuideEphemeralTitle {
+    return Intl.message(
+      'Ephemeral Device',
+      name: 'tailscaleGuideEphemeralTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What it is: the name this device shows in your device list and the name other devices use to reach it.\nDefault: automatic, based on the platform (for example angelamihomo-android). Leave it unless you want a recognisable name.\nHow to use it: tap the row, type a name using letters, digits, and hyphens (not starting or ending with a hyphen), and confirm. Clear it to go back to automatic.\nWhat changes: renaming reconnects Tailscale and needs a fresh sign-in, and the device may appear as a new entry in the admin console; the old entry can be deleted there.\nCommon issues: a name already used by another device gets a suffix added by the server. If other devices cannot reach this one by name afterwards, check the new name on the status detail page.`
+  String get tailscaleGuideHostnameBody {
+    return Intl.message(
+      'What it is: the name this device shows in your device list and the name other devices use to reach it.\nDefault: automatic, based on the platform (for example angelamihomo-android). Leave it unless you want a recognisable name.\nHow to use it: tap the row, type a name using letters, digits, and hyphens (not starting or ending with a hyphen), and confirm. Clear it to go back to automatic.\nWhat changes: renaming reconnects Tailscale and needs a fresh sign-in, and the device may appear as a new entry in the admin console; the old entry can be deleted there.\nCommon issues: a name already used by another device gets a suffix added by the server. If other devices cannot reach this one by name afterwards, check the new name on the status detail page.',
+      name: 'tailscaleGuideHostnameBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Device Name`
+  String get tailscaleGuideHostnameTitle {
+    return Intl.message(
+      'Device Name',
+      name: 'tailscaleGuideHostnameTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What it is: the road Tailscale's own connection to its server (sign-in and relay) takes. It does not change where your normal traffic goes.\nDefault: Direct first, proxy fallback. It tries to connect directly; if direct does not land within about a second, your default proxy group takes over automatically. Whichever lands first is used, so sign-in works either way.\nHow to use it: leave the default. Only change it if you know why: Automatic (proxy only) always rides the default proxy group; Direct never uses a proxy; picking a group or node always rides that one. Tap the row and choose; changing it while connected reconnects Tailscale.\nWhat changes: the status detail page shows the road actually in use (direct, or the proxy name), not just the setting. Direct-first can sign in faster and keeps Tailscale's own connection off your proxy when direct works.\nCommon issues: stuck on Needs Login or Connecting after changing this means the chosen road cannot reach the server — go back to Direct first. Direct only fails where the server is unreachable directly; that is exactly what the fallback is for.`
+  String get tailscaleGuideFrontProxyBody {
+    return Intl.message(
+      'What it is: the road Tailscale\'s own connection to its server (sign-in and relay) takes. It does not change where your normal traffic goes.\nDefault: Direct first, proxy fallback. It tries to connect directly; if direct does not land within about a second, your default proxy group takes over automatically. Whichever lands first is used, so sign-in works either way.\nHow to use it: leave the default. Only change it if you know why: Automatic (proxy only) always rides the default proxy group; Direct never uses a proxy; picking a group or node always rides that one. Tap the row and choose; changing it while connected reconnects Tailscale.\nWhat changes: the status detail page shows the road actually in use (direct, or the proxy name), not just the setting. Direct-first can sign in faster and keeps Tailscale\'s own connection off your proxy when direct works.\nCommon issues: stuck on Needs Login or Connecting after changing this means the chosen road cannot reach the server — go back to Direct first. Direct only fails where the server is unreachable directly; that is exactly what the fallback is for.',
+      name: 'tailscaleGuideFrontProxyBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Front Proxy: how Tailscale itself connects`
+  String get tailscaleGuideFrontProxyTitle {
+    return Intl.message(
+      'Front Proxy: how Tailscale itself connects',
+      name: 'tailscaleGuideFrontProxyTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What it is: whether this device is really on your device network right now.\nDefault: nothing to set — it updates by itself every few seconds.\nHow to use it: tap the status row to open the detail page: account, traffic, this device, exit node, and every peer. After signing in in the browser, come back and watch this row; it flips to Connected by itself.\nWhat changes: Connected means the control plane was really reached and your devices synced. Connecting means it is still coming up. Needs Login means sign-in is missing or was rejected. Waiting for Approval means an admin must approve this device under Machines in the admin console.\nCommon issues: if it stays on Connecting, first make sure your proxy itself is connected, then reopen this page. If it says connected here but the device shows offline in the admin console, trust the console and sign in again from the detail page.`
+  String get tailscaleGuideStatusBody {
+    return Intl.message(
+      'What it is: whether this device is really on your device network right now.\nDefault: nothing to set — it updates by itself every few seconds.\nHow to use it: tap the status row to open the detail page: account, traffic, this device, exit node, and every peer. After signing in in the browser, come back and watch this row; it flips to Connected by itself.\nWhat changes: Connected means the control plane was really reached and your devices synced. Connecting means it is still coming up. Needs Login means sign-in is missing or was rejected. Waiting for Approval means an admin must approve this device under Machines in the admin console.\nCommon issues: if it stays on Connecting, first make sure your proxy itself is connected, then reopen this page. If it says connected here but the device shows offline in the admin console, trust the console and sign in again from the detail page.',
+      name: 'tailscaleGuideStatusBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Status: what it means`
+  String get tailscaleGuideStatusTitle {
+    return Intl.message(
+      'Status: what it means',
+      name: 'tailscaleGuideStatusTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Browser Login Link`
   String get tailscaleLoginLink {
     return Intl.message(
@@ -16563,10 +16723,10 @@ class AppLocalizations {
     );
   }
 
-  /// `How Tailscale itself reaches its server. Automatic by default — leave it; a wrong choice breaks connection.`
+  /// `How Tailscale itself reaches its server. Direct-first by default: it tries direct, and if that does not land quickly the proxy takes over automatically — leave it; a wrong choice breaks connection.`
   String get tailscaleFrontProxyDesc {
     return Intl.message(
-      'How Tailscale itself reaches its server. Automatic by default — leave it; a wrong choice breaks connection.',
+      'How Tailscale itself reaches its server. Direct-first by default: it tries direct, and if that does not land quickly the proxy takes over automatically — leave it; a wrong choice breaks connection.',
       name: 'tailscaleFrontProxyDesc',
       desc: '',
       args: [],
@@ -16578,6 +16738,16 @@ class AppLocalizations {
     return Intl.message(
       'Direct (no front proxy)',
       name: 'tailscaleFrontProxyDirect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Direct first, proxy fallback (default)`
+  String get tailscaleFrontProxyDirectFirst {
+    return Intl.message(
+      'Direct first, proxy fallback (default)',
+      name: 'tailscaleFrontProxyDirectFirst',
       desc: '',
       args: [],
     );
@@ -17263,10 +17433,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Automatic (default proxy group)`
+  /// `Automatic (proxy only, default proxy group)`
   String get tailscaleFrontProxyAuto {
     return Intl.message(
-      'Automatic (default proxy group)',
+      'Automatic (proxy only, default proxy group)',
       name: 'tailscaleFrontProxyAuto',
       desc: '',
       args: [],

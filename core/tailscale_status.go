@@ -51,7 +51,13 @@ type tailscaleStatusPayload struct {
 	AuthURL         string                 `json:"auth-url,omitempty"`
 	AuthKeyPresent  bool                   `json:"auth-key-present"`
 	FrontProxy      string                 `json:"front-proxy,omitempty"`
-	Health          []string               `json:"health,omitempty"`
+	// FrontMode is the configured front mode (direct-first
+	// / auto / direct / proxy); FrontPath is the leg that
+	// last landed a system dial (direct / proxy), empty
+	// until one lands.
+	FrontMode string   `json:"front-mode,omitempty"`
+	FrontPath string   `json:"front-path,omitempty"`
+	Health    []string `json:"health,omitempty"`
 	// SelfOnline always serializes: false is the signal that
 	// Running is only a cached netmap, not a connection.
 	SelfOnline bool `json:"self-online"`
@@ -108,6 +114,8 @@ func tailscalePayloadFromStatus(status *outbound.TailscaleStatus) tailscaleStatu
 		AuthURL:             status.AuthURL,
 		AuthKeyPresent:      status.AuthKeyPresent,
 		FrontProxy:          status.FrontProxy,
+		FrontMode:           status.FrontMode,
+		FrontPath:           status.FrontPath,
 		Health:              status.Health,
 		SelfOnline:          status.SelfOnline,
 		AuthKeyRetired:      status.AuthKeyRetired,
