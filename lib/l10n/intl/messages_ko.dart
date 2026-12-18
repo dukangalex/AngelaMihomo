@@ -3071,6 +3071,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleExitUnverifiedDesc": m129,
     "tailscaleExitDialFailingDesc":
         MessageLookupByLibrary.simpleMessage("출구가 적용되지 않았습니다: 출구를 거치는 연결이 계속 실패합니다. 프런트 프록시와 네트워크를 확인하거나, 없음을 선택해 프록시 라우팅으로 돌아가세요."),
+    "tailscaleExitNotGrantedDesc":
+        MessageLookupByLibrary.simpleMessage("출구가 적용되지 않았습니다: tailnet 정책이 이 기기에 출구를 통한 인터넷(autogroup:internet)을 허용하지 않아 출구 경로가 도달하지 않습니다. Tailscale 관리 콘솔에서 출구 기기의 Use as exit node가 켜져 있는지 확인하고, Access controls에 목적지가 autogroup:internet인 grant를 추가하세요. 허용되면 자동으로 적용되며, 그전까지는 프록시 라우팅입니다."),
     "tailscaleExitNodeDesc": MessageLookupByLibrary.simpleMessage(
       "Optional. Send internet traffic out through one of your tailnet devices instead of the proxy",
     ),
@@ -3091,7 +3093,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Step 1: create an auth key",
     ),
     "tailscaleGuideExitNodeBody": MessageLookupByLibrary.simpleMessage(
-      "An exit node sends your internet traffic out through one of your own devices (for example a home computer), instead of through the proxy. To use one: first enable it on that device (in the Tailscale app on that device: Exit Node -> Run as exit node), then approve it in the admin console (Machines -> the device -> Edit route settings -> Use as exit node). Back here, connected exit nodes appear in the Exit Node list; pick one, or leave None for tailnet access only. Note: with an exit node picked, internet traffic uses it instead of your proxy nodes, so pick None again to return to normal proxy routing.",
+      "An exit node sends your internet traffic out through one of your own devices (for example a home computer), instead of through the proxy. To use one: first enable it on that device (in the Tailscale app on that device: Exit Node -> Run as exit node), then approve it in the admin console (Machines -> the device -> Edit route settings -> Use as exit node). Back here, connected exit nodes appear in the Exit Node list; pick one, or leave None for tailnet access only. Note: with an exit node picked, internet traffic uses it instead of your proxy nodes, so pick None again to return to normal proxy routing. 액세스 정책을 맞춤 설정했다면 Access controls에서 이 기기에 autogroup:internet도 허용해야 합니다. 그렇지 않으면 출구 경로가 도달하지 않습니다.",
     ),
     "tailscaleGuideExitNodeTitle": MessageLookupByLibrary.simpleMessage(
       "Optional: exit node",

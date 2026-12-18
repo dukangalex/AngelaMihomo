@@ -232,6 +232,14 @@ func TestMapTailscaleStatusSuggestedExitNode(t *testing.T) {
 	}
 
 	out := mapTailscaleStatus(status)
+	// Candidate, but NOT granted: no /0 reached this device,
+	// so it cannot carry until the policy grant lands. The
+	// UI must be able to tell the two apart.
+	for _, peer := range out.Peers {
+		if peer.Name == "suggested-exit" && peer.ExitRoutesGranted {
+			t.Error("suggested-only exit must not read as routes-granted")
+		}
+	}
 	if len(out.ExitNodes) != 1 || out.ExitNodes[0] != "suggested-exit.example.ts.net" {
 		t.Errorf("exit nodes = %v, want only the suggested exit node", out.ExitNodes)
 	}

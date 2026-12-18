@@ -3607,6 +3607,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleExitUnverifiedDesc": m129,
     "tailscaleExitDialFailingDesc":
         MessageLookupByLibrary.simpleMessage("خروجی فعال نشده است: اتصال‌ها از طریق خروجی پی‌درپی ناموفق‌اند. پروکسی جلویی و شبکه را بررسی کنید یا «هیچ‌کدام» را برای بازگشت به مسیریابی پروکسی انتخاب کنید."),
+    "tailscaleExitNotGrantedDesc":
+        MessageLookupByLibrary.simpleMessage("خروجی فعال نشده است: سیاست tailnet اینترنت از طریق خروجی (autogroup:internet) را برای این دستگاه مجاز نکرده است، پس مسیر خروجی به آن نمی‌رسد. در کنسول مدیریت Tailscale بررسی کنید Use as exit node برای دستگاه خروجی روشن باشد و در Access controls یک grant با مقصد autogroup:internet اضافه کنید. پس از مجاز شدن خودکار فعال می‌شود؛ تا آن زمان مسیریابی پروکسی برقرار است."),
     "tailscaleExitNodeDesc": MessageLookupByLibrary.simpleMessage(
       "Optional. Send internet traffic out through one of your tailnet devices instead of the proxy",
     ),
@@ -3627,7 +3629,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Step 1: create an auth key",
     ),
     "tailscaleGuideExitNodeBody": MessageLookupByLibrary.simpleMessage(
-      "An exit node sends your internet traffic out through one of your own devices (for example a home computer), instead of through the proxy. To use one: first enable it on that device (in the Tailscale app on that device: Exit Node -> Run as exit node), then approve it in the admin console (Machines -> the device -> Edit route settings -> Use as exit node). Back here, connected exit nodes appear in the Exit Node list; pick one, or leave None for tailnet access only. Note: with an exit node picked, internet traffic uses it instead of your proxy nodes, so pick None again to return to normal proxy routing.",
+      "An exit node sends your internet traffic out through one of your own devices (for example a home computer), instead of through the proxy. To use one: first enable it on that device (in the Tailscale app on that device: Exit Node -> Run as exit node), then approve it in the admin console (Machines -> the device -> Edit route settings -> Use as exit node). Back here, connected exit nodes appear in the Exit Node list; pick one, or leave None for tailnet access only. Note: with an exit node picked, internet traffic uses it instead of your proxy nodes, so pick None again to return to normal proxy routing. اگر سیاست دسترسی را سفارشی کرده‌اید، در Access controls باید autogroup:internet را هم برای این دستگاه مجاز کنید، وگرنه مسیر خروجی به آن نمی‌رسد.",
     ),
     "tailscaleGuideExitNodeTitle": MessageLookupByLibrary.simpleMessage(
       "Optional: exit node",

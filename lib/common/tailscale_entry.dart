@@ -92,9 +92,8 @@ String tailscaleEffectiveHostname(TailscaleProps props) {
 bool tailscaleHostnameValid(String value) {
   final name = value.trim();
   if (name.isEmpty) return true;
-  return RegExp(
-    r'^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$',
-  ).hasMatch(name);
+  return RegExp(r'^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$')
+      .hasMatch(name);
 }
 
 /// Auth-key shape check for the paste field. Tailscale auth
@@ -187,9 +186,17 @@ class TailscalePeer {
   final String os;
   final bool online;
 
-  /// Approved to serve as exit node (whether or not it is the
-  /// one currently in use).
+  /// Exit-node candidate (approved/suggested by control).
   final bool exitNodeOption;
+
+  /// Control actually sent this peer's exit routes (/0) to
+  /// this device: the tailnet policy grants it internet
+  /// through an exit node (autogroup:internet). A candidate
+  /// without this can be selected but can never carry —
+  /// measured 2026-12-17: approved exit device, suggestion
+  /// present, no /0 to any client, official CLI reported
+  /// no exit nodes, exit forwarding counters stayed zero.
+  final bool exitRoutesGranted;
 
   /// The exit node currently in use.
   final bool exitNode;
@@ -211,6 +218,7 @@ class TailscalePeer {
     this.os = '',
     this.online = false,
     this.exitNodeOption = false,
+    this.exitRoutesGranted = false,
     this.exitNode = false,
     this.primaryRoutes = const [],
     this.lastSeen = '',
@@ -256,6 +264,7 @@ class TailscalePeer {
       os: text(json['os']),
       online: json['online'] == true,
       exitNodeOption: json['exit-node-option'] == true,
+      exitRoutesGranted: json['exit-routes-granted'] == true,
       exitNode: json['exit-node'] == true,
       primaryRoutes: strings(json['primary-routes']),
       lastSeen: stamp(json['last-seen']),
@@ -579,6 +588,12 @@ enum TailscaleExitState {
   none,
   paused,
   relayUnreachable,
+
+  /// Selected candidate, but control sent no exit routes:
+  /// the tailnet policy grants this device no
+  /// autogroup:internet. Not a front-proxy problem; the
+  /// fix is in the admin console, then it self-heals.
+  notGranted,
   unverified,
   dialFailing,
   active,
@@ -596,6 +611,17 @@ TailscaleExitState tailscaleExitState({
     return TailscaleExitState.paused;
   }
   if (status.exitEffective) return TailscaleExitState.active;
+  // Candidate selected and online, but no exit routes were
+  // granted to this device: dials cannot land by
+  // construction. Name the policy grant, not the network.
+  // (Older cores omit the field and report false for every
+  // peer; only claim this once the gate has actually
+  // tested and failed, so a working exit on an old core
+  // is never mislabelled.)
+  if (!status.exitPeer!.exitRoutesGranted &&
+      (status.exitDialFailStreak >= 2 || status.exitProbeFailing)) {
+    return TailscaleExitState.notGranted;
+  }
   // Tested and not carrying: dials keep failing (a single
   // failed dial can be one dead site; a streak is the
   // exit path), or the gate's probe failed with no proof

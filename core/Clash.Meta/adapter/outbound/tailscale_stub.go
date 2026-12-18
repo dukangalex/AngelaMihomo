@@ -34,19 +34,20 @@ func NewTailscale(option TailscaleOption) (*Tailscale, error) {
 // TailscalePeer mirrors the full build's peer surface so callers
 // compile unchanged in lite builds.
 type TailscalePeer struct {
-	ID             string
-	Name           string
-	DNSName        string
-	IPs            []string
-	OS             string
-	Online         bool
-	ExitNodeOption bool
-	ExitNode       bool
-	PrimaryRoutes  []string
-	LastSeen       string
-	KeyExpiry      string
-	RxBytes        int64
-	TxBytes        int64
+	ID                string
+	Name              string
+	DNSName           string
+	IPs               []string
+	OS                string
+	Online            bool
+	ExitNodeOption    bool
+	ExitRoutesGranted bool
+	ExitNode          bool
+	PrimaryRoutes     []string
+	LastSeen          string
+	KeyExpiry         string
+	RxBytes           int64
+	TxBytes           int64
 }
 
 // TailscaleStatus mirrors the full build's status surface so

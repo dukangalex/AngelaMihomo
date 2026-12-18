@@ -16283,6 +16283,16 @@ class AppLocalizations {
     );
   }
 
+  /// `Exit not in effect: the tailnet policy has not granted this device internet through an exit node (no autogroup:internet), so no exit route reaches it. In the Tailscale admin console, confirm the exit device has Use as exit node on, and add a grant with destination autogroup:internet in Access controls. It will take effect automatically once granted; proxy routing meanwhile.`
+  String get tailscaleExitNotGrantedDesc {
+    return Intl.message(
+      'Exit not in effect: the tailnet policy has not granted this device internet through an exit node (no autogroup:internet), so no exit route reaches it. In the Tailscale admin console, confirm the exit device has Use as exit node on, and add a grant with destination autogroup:internet in Access controls. It will take effect automatically once granted; proxy routing meanwhile.',
+      name: 'tailscaleExitNotGrantedDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `None (tailnet access only)`
   String get tailscaleExitNodeNone {
     return Intl.message(
@@ -16473,10 +16483,10 @@ class AppLocalizations {
     );
   }
 
-  /// `An exit node sends your internet traffic out through one of your own devices (for example a home computer), instead of through the proxy. To use one: first enable it on that device (in the Tailscale app on that device: Exit Node -> Run as exit node), then approve it in the admin console (Machines -> the device -> Edit route settings -> Use as exit node). Back here, connected exit nodes appear in the Exit Node list; pick one, or leave None for tailnet access only. Note: with an exit node picked, internet traffic uses it instead of your proxy nodes, so pick None again to return to normal proxy routing.`
+  /// `An exit node sends your internet traffic out through one of your own devices (for example a home computer), instead of through the proxy. To use one: first enable it on that device (in the Tailscale app on that device: Exit Node -> Run as exit node), then approve it in the admin console (Machines -> the device -> Edit route settings -> Use as exit node). Back here, connected exit nodes appear in the Exit Node list; pick one, or leave None for tailnet access only. Note: with an exit node picked, internet traffic uses it instead of your proxy nodes, so pick None again to return to normal proxy routing. If your access policy is customised, it must also grant this device autogroup:internet in Access controls, or the exit route never reaches it.`
   String get tailscaleGuideExitNodeBody {
     return Intl.message(
-      'An exit node sends your internet traffic out through one of your own devices (for example a home computer), instead of through the proxy. To use one: first enable it on that device (in the Tailscale app on that device: Exit Node -> Run as exit node), then approve it in the admin console (Machines -> the device -> Edit route settings -> Use as exit node). Back here, connected exit nodes appear in the Exit Node list; pick one, or leave None for tailnet access only. Note: with an exit node picked, internet traffic uses it instead of your proxy nodes, so pick None again to return to normal proxy routing.',
+      'An exit node sends your internet traffic out through one of your own devices (for example a home computer), instead of through the proxy. To use one: first enable it on that device (in the Tailscale app on that device: Exit Node -> Run as exit node), then approve it in the admin console (Machines -> the device -> Edit route settings -> Use as exit node). Back here, connected exit nodes appear in the Exit Node list; pick one, or leave None for tailnet access only. Note: with an exit node picked, internet traffic uses it instead of your proxy nodes, so pick None again to return to normal proxy routing. If your access policy is customised, it must also grant this device autogroup:internet in Access controls, or the exit route never reaches it.',
       name: 'tailscaleGuideExitNodeBody',
       desc: '',
       args: [],

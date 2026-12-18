@@ -1122,12 +1122,23 @@ type TailscalePeer struct {
 	OS             string
 	Online         bool
 	ExitNodeOption bool
-	ExitNode       bool // currently selected exit node
-	PrimaryRoutes  []string
-	LastSeen       string // RFC3339, empty when unset
-	KeyExpiry      string // RFC3339, empty when unset
-	RxBytes        int64
-	TxBytes        int64
+	// ExitRoutesGranted: control actually sent this peer's
+	// exit routes (/0) in AllowedIPs, i.e. this device is
+	// granted internet through it (autogroup:internet).
+	// Suggest-exit-node alone is only a candidate marker:
+	// measured 2026-12-17, an approved exit node carried
+	// the suggestion but no /0 to any client, selecting it
+	// by ID set the pref and showed "current exit", yet
+	// no internet packet ever reached it (forward counters
+	// on the exit device stayed zero) because the route
+	// manager had no default route to install.
+	ExitRoutesGranted bool
+	ExitNode          bool // currently selected exit node
+	PrimaryRoutes     []string
+	LastSeen          string // RFC3339, empty when unset
+	KeyExpiry         string // RFC3339, empty when unset
+	RxBytes           int64
+	TxBytes           int64
 }
 
 // TailscaleStatus is the plain status surface for the app's
@@ -1356,7 +1367,7 @@ func (t *Tailscale) Status(ctx context.Context) (*TailscaleStatus, error) {
 	// the exit picker twice read empty on a real device while
 	// the console showed approved exits online, and counts are
 	// what tells the next report which filter ate them.
-	online, exitCapable := 0, 0
+	online, exitCapable, exitGranted := 0, 0, 0
 	for _, peer := range out.Peers {
 		if peer.Online {
 			online++
@@ -1364,10 +1375,13 @@ func (t *Tailscale) Status(ctx context.Context) (*TailscaleStatus, error) {
 		if peer.ExitNodeOption {
 			exitCapable++
 		}
+		if peer.ExitRoutesGranted {
+			exitGranted++
+		}
 	}
 	out.LastDialFailClass, out.LastDialFailErr, out.LastDialFailAt = t.lastDialFailure()
-	log.Infoln("[Tailscale](%s) status state=%s self-online=%v peers=%d online=%d exit-capable=%d exit-nodes=%d rx=%d tx=%d health=%d last-dial-fail=%s/%s@%s",
-		t.Name(), out.State, out.SelfOnline, len(out.Peers), online, exitCapable, len(out.ExitNodes), out.RxBytes, out.TxBytes,
+	log.Infoln("[Tailscale](%s) status state=%s self-online=%v peers=%d online=%d exit-capable=%d exit-granted=%d exit-nodes=%d rx=%d tx=%d health=%d last-dial-fail=%s/%s@%s",
+		t.Name(), out.State, out.SelfOnline, len(out.Peers), online, exitCapable, exitGranted, len(out.ExitNodes), out.RxBytes, out.TxBytes,
 		len(status.Health), out.LastDialFailClass, out.LastDialFailErr, out.LastDialFailAt)
 	t.authMu.Lock()
 	out.AuthURL = t.authURL
@@ -1448,18 +1462,26 @@ func mapTailscaleStatus(status *ipnstate.Status) *TailscaleStatus {
 	return out
 }
 
-// peerCanExitNode reports whether a peer can serve as exit node.
-// PeerStatus.ExitNodeOption alone is not "approved in the admin
-// console": ipnlocal sets it only when AllowedIPs contains BOTH
-// 0.0.0.0/0 and ::/0 (tsaddr.ContainsExitRoutes). Worse, measured
-// on a real tailnet (2026-12-16): approved, online exit nodes
-// carried NO /0 in AllowedIPs at all — only their own /32 and
-// /128 — while the control plane marked each of them with the
-// suggest-exit-node capability in CapMap. The exit routes are
-// apparently only materialised into AllowedIPs once this node
-// accepts routes or selects the exit node, so neither
-// ExitNodeOption nor AllowedIPs can be the capability signal.
-// Accept any of the three signals the control plane sends:
+// peerCanExitNode reports whether a peer is an exit-node
+// candidate worth offering/selecting. PeerStatus.ExitNodeOption
+// is set only when AllowedIPs contains BOTH 0.0.0.0/0 and ::/0
+// (tsaddr.ContainsExitRoutes). Measured on a real tailnet
+// (2026-12-16/17): an approved, online exit node (its own
+// status carried both /0 routes, forwarding on) reached every
+// client with NO /0 in AllowedIPs — only its own /32 and /128 —
+// plus the suggest-exit-node capability, and the official CLI
+// on those clients reported "no exit nodes found". That is the
+// control plane withholding the exit routes from this device:
+// the tailnet policy grants it no autogroup:internet, so the
+// route manager installs no default route and internet dials
+// through the selected exit can never land, however healthy
+// the peer path (DERP/direct) is. The suggestion still marks a
+// real candidate, so it stays selectable — once the policy
+// grant lands, the /0 routes arrive and the same selection
+// starts carrying with no re-pick — but candidacy must never
+// be read as granted: peerExitRoutesGranted is that signal,
+// and the UI names the missing grant instead of blaming the
+// front proxy. Accept any of the three candidate signals:
 // ExitNodeOption, an approved /0 of either family, or the
 // suggest-exit-node capability.
 func peerCanExitNode(peer *ipnstate.PeerStatus) bool {
@@ -1473,17 +1495,27 @@ func peerCanExitNode(peer *ipnstate.PeerStatus) bool {
 	return suggested
 }
 
+// peerExitRoutesGranted reports whether control sent this
+// peer's exit routes to this device (see peerCanExitNode).
+func peerExitRoutesGranted(peer *ipnstate.PeerStatus) bool {
+	if peer.ExitNodeOption {
+		return true
+	}
+	return peer.AllowedIPs != nil && tsaddr.ContainsExitRoute(*peer.AllowedIPs)
+}
+
 func mapTailscalePeer(peer *ipnstate.PeerStatus) TailscalePeer {
 	out := TailscalePeer{
-		ID:             string(peer.ID),
-		Name:           peer.HostName,
-		DNSName:        strings.TrimSuffix(peer.DNSName, "."),
-		OS:             peer.OS,
-		Online:         peer.Online,
-		ExitNodeOption: peerCanExitNode(peer),
-		ExitNode:       peer.ExitNode,
-		RxBytes:        peer.RxBytes,
-		TxBytes:        peer.TxBytes,
+		ID:                string(peer.ID),
+		Name:              peer.HostName,
+		DNSName:           strings.TrimSuffix(peer.DNSName, "."),
+		OS:                peer.OS,
+		Online:            peer.Online,
+		ExitNodeOption:    peerCanExitNode(peer),
+		ExitRoutesGranted: peerExitRoutesGranted(peer),
+		ExitNode:          peer.ExitNode,
+		RxBytes:           peer.RxBytes,
+		TxBytes:           peer.TxBytes,
 	}
 	for _, ip := range peer.TailscaleIPs {
 		out.IPs = append(out.IPs, ip.String())

@@ -2784,6 +2784,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleExitUnverifiedDesc": m129,
     "tailscaleExitDialFailingDesc":
         MessageLookupByLibrary.simpleMessage("出口未生效：经出口的连接连续失败，请检查前置代理与网络，或选「无」恢复代理分流。"),
+    "tailscaleExitNotGrantedDesc":
+        MessageLookupByLibrary.simpleMessage("出口未生效：tailnet 策略还没授予本设备经出口上网（缺 autogroup:internet），出口路由到不了本机。请在 Tailscale 管理后台确认出口设备已开启 Use as exit node，并在 Access controls 加一条目的地为 autogroup:internet 的 grant。授予后会自动生效；期间走代理分流。"),
     "tailscaleExitNodeDesc": MessageLookupByLibrary.simpleMessage(
       "可选。让上网流量经你 tailnet 里的一台设备出去，而不是走代理",
     ),
@@ -2804,7 +2806,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "第一步：创建 auth key",
     ),
     "tailscaleGuideExitNodeBody": MessageLookupByLibrary.simpleMessage(
-      "出口节点让你的上网流量经你自己的一台设备（比如家里的电脑）出去，而不是走代理。使用方法：先在那台设备上启用（那台设备的 Tailscale 应用里：Exit Node -> Run as exit node），再到管理后台批准（Machines -> 该设备 -> Edit route settings -> Use as exit node）。回到这里，已连接的出口节点会出现在「出口节点」列表里，选一个即可；保持「无」则仅访问 tailnet。注意：选了出口节点后，上网流量走它、不再走你的代理节点；想恢复正常代理分流，选回「无」。",
+      "出口节点让你的上网流量经你自己的一台设备（比如家里的电脑）出去，而不是走代理。使用方法：先在那台设备上启用（那台设备的 Tailscale 应用里：Exit Node -> Run as exit node），再到管理后台批准（Machines -> 该设备 -> Edit route settings -> Use as exit node）。回到这里，已连接的出口节点会出现在「出口节点」列表里，选一个即可；保持「无」则仅访问 tailnet。注意：选了出口节点后，上网流量走它、不再走你的代理节点；想恢复正常代理分流，选回「无」。若你改过访问策略，还须在 Access controls 给本设备授予 autogroup:internet，否则出口路由到不了本机。",
     ),
     "tailscaleGuideExitNodeTitle": MessageLookupByLibrary.simpleMessage(
       "可选：出口节点",

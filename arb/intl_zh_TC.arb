@@ -1881,7 +1881,7 @@
   "tailscaleGuidePasteTitle": "第二步：粘贴到这里并打开",
   "tailscaleGuidePasteBody": "1. 回到本应用，打开 配置 -> Tailscale。\n2. 点 Auth Key，粘贴密钥。\n3. 打开「连接 Tailscale」开关。\n首次连接可能要几秒；状态行随后会显示已连接和本机的 tailnet 地址。设备名是自动的（可在高级里改）。分流也是自动的：tailnet 地址和 *.ts.net 名称走 Tailscale，其余不变。不用写任何规则。",
   "tailscaleGuideExitNodeTitle": "可选：出口节点",
-  "tailscaleGuideExitNodeBody": "出口节点让你的上网流量经你自己的一台设备（比如家里的电脑）出去，而不是走代理。使用方法：先在那台设备上启用（那台设备的 Tailscale 应用里：Exit Node -> Run as exit node），再到管理后台批准（Machines -> 该设备 -> Edit route settings -> Use as exit node）。回到这里，已连接的出口节点会出现在「出口节点」列表里，选一个即可；保持「无」则仅访问 tailnet。注意：选了出口节点后，上网流量走它、不再走你的代理节点；想恢复正常代理分流，选回「无」。",
+  "tailscaleGuideExitNodeBody": "出口节点让你的上网流量经你自己的一台设备（比如家里的电脑）出去，而不是走代理。使用方法：先在那台设备上启用（那台设备的 Tailscale 应用里：Exit Node -> Run as exit node），再到管理后台批准（Machines -> 该设备 -> Edit route settings -> Use as exit node）。回到这里，已连接的出口节点会出现在「出口节点」列表里，选一个即可；保持「无」则仅访问 tailnet。注意：选了出口节点后，上网流量走它、不再走你的代理节点；想恢复正常代理分流，选回「无」。若你改過存取策略，還須在 Access controls 給本裝置授予 autogroup:internet，否則出口路由到不了本機。",
   "tailscaleGuideMagicDnsTitle": "MagicDNS 名称",
   "tailscaleGuideMagicDnsBody": "tailnet 里开了 MagicDNS（管理后台 -> DNS -> MagicDNS）后，每台设备都有一个像 my-pc.example.ts.net 的名称。本应用通过 Tailscale 本身解析 *.ts.net 名称，所以没装 Tailscale 应用也能用这些名称。连接后状态行会显示你 tailnet 的后缀。名称解析不了时，检查管理后台里 MagicDNS 是否开启、那台设备是否在线。",
   "tailscaleGuideTroubleTitle": "连不上时怎么办",
@@ -1979,6 +1979,7 @@
     }
   },
   "tailscaleExitDialFailingDesc": "出口未生效：經出口的連接連續失敗，請檢查前置代理與網路，或選「無」恢復代理分流。",
+  "tailscaleExitNotGrantedDesc": "出口未生效：tailnet 策略還沒授予本裝置經出口上網（缺 autogroup:internet），出口路由到不了本機。請在 Tailscale 管理後台確認出口裝置已開啟 Use as exit node，並在 Access controls 加一條目的地為 autogroup:internet 的 grant。授予後會自動生效；期間走代理分流。",
   "tailscaleGroupSelf": "本機",
   "tailscaleGroupRouting": "路由",
   "tailscaleGroupLogin": "登入",

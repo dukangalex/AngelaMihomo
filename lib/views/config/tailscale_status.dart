@@ -781,6 +781,7 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
                       );
                       final alarming =
                           exitState == TailscaleExitState.relayUnreachable ||
+                          exitState == TailscaleExitState.notGranted ||
                           exitState == TailscaleExitState.dialFailing;
                       return Text(
                         switch (exitState) {
@@ -791,6 +792,8 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
                             l10n.tailscaleExitRelayUnreachableDesc,
                           TailscaleExitState.unverified =>
                             l10n.tailscaleExitUnverifiedDesc(exitValue),
+                          TailscaleExitState.notGranted =>
+                            l10n.tailscaleExitNotGrantedDesc,
                           TailscaleExitState.dialFailing =>
                             l10n.tailscaleExitDialFailingDesc,
                           TailscaleExitState.paused =>

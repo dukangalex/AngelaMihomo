@@ -19,19 +19,20 @@ import (
 // boolean and counter fields always serialize (false and 0 are
 // real answers the device list renders), the rest omit when empty.
 type tailscalePeerPayload struct {
-	ID             string   `json:"id,omitempty"`
-	Name           string   `json:"name,omitempty"`
-	DNSName        string   `json:"dns-name,omitempty"`
-	IPs            []string `json:"ips,omitempty"`
-	OS             string   `json:"os,omitempty"`
-	Online         bool     `json:"online"`
-	ExitNodeOption bool     `json:"exit-node-option"`
-	ExitNode       bool     `json:"exit-node"`
-	PrimaryRoutes  []string `json:"primary-routes,omitempty"`
-	LastSeen       string   `json:"last-seen,omitempty"`
-	KeyExpiry      string   `json:"key-expiry,omitempty"`
-	RxBytes        int64    `json:"rx-bytes"`
-	TxBytes        int64    `json:"tx-bytes"`
+	ID                string   `json:"id,omitempty"`
+	Name              string   `json:"name,omitempty"`
+	DNSName           string   `json:"dns-name,omitempty"`
+	IPs               []string `json:"ips,omitempty"`
+	OS                string   `json:"os,omitempty"`
+	Online            bool     `json:"online"`
+	ExitNodeOption    bool     `json:"exit-node-option"`
+	ExitRoutesGranted bool     `json:"exit-routes-granted"`
+	ExitNode          bool     `json:"exit-node"`
+	PrimaryRoutes     []string `json:"primary-routes,omitempty"`
+	LastSeen          string   `json:"last-seen,omitempty"`
+	KeyExpiry         string   `json:"key-expiry,omitempty"`
+	RxBytes           int64    `json:"rx-bytes"`
+	TxBytes           int64    `json:"tx-bytes"`
 }
 
 type tailscaleStatusPayload struct {
@@ -126,19 +127,20 @@ func tailscalePayloadFromStatus(status *outbound.TailscaleStatus) tailscaleStatu
 	}
 	for _, peer := range status.Peers {
 		payload.Peers = append(payload.Peers, tailscalePeerPayload{
-			ID:             peer.ID,
-			Name:           peer.Name,
-			DNSName:        peer.DNSName,
-			IPs:            peer.IPs,
-			OS:             peer.OS,
-			Online:         peer.Online,
-			ExitNodeOption: peer.ExitNodeOption,
-			ExitNode:       peer.ExitNode,
-			PrimaryRoutes:  peer.PrimaryRoutes,
-			LastSeen:       peer.LastSeen,
-			KeyExpiry:      peer.KeyExpiry,
-			RxBytes:        peer.RxBytes,
-			TxBytes:        peer.TxBytes,
+			ID:                peer.ID,
+			Name:              peer.Name,
+			DNSName:           peer.DNSName,
+			IPs:               peer.IPs,
+			OS:                peer.OS,
+			Online:            peer.Online,
+			ExitNodeOption:    peer.ExitNodeOption,
+			ExitRoutesGranted: peer.ExitRoutesGranted,
+			ExitNode:          peer.ExitNode,
+			PrimaryRoutes:     peer.PrimaryRoutes,
+			LastSeen:          peer.LastSeen,
+			KeyExpiry:         peer.KeyExpiry,
+			RxBytes:           peer.RxBytes,
+			TxBytes:           peer.TxBytes,
 		})
 	}
 	return payload

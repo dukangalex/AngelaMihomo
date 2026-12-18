@@ -312,6 +312,7 @@ void main() {
         bool online = true,
         bool exitPeer = true,
         bool carrying = true,
+        bool granted = true,
         int rx = 0,
         int dialOk = 0,
         int streak = 0,
@@ -331,7 +332,13 @@ void main() {
         'last-exit-probe-fail-at': probeFailAt,
         'exit-dial-fail-streak': streak,
         'peers': [
-          {'id': 'n1', 'online': true, 'exit-node': exitPeer, 'rx-bytes': rx},
+          {
+            'id': 'n1',
+            'online': true,
+            'exit-node': exitPeer,
+            'exit-routes-granted': granted,
+            'rx-bytes': rx,
+          },
         ],
       };
       // The fake-active shape (real device 2026-12-17):
@@ -450,6 +457,18 @@ void main() {
       expect(
         tailscaleExitState(savedExit: 'exit-a', status: probeFailed),
         TailscaleExitState.dialFailing,
+      );
+      // Candidate selected but control granted no exit
+      // routes (real tailnet 2026-12-17: approved exit
+      // device, suggest-exit-node only, no /0 to any
+      // client, CLI "no exit nodes found"): name the
+      // missing policy grant, not the front proxy.
+      final notGranted = TailscaleStatus.fromCoreJson(
+        payload(carrying: false, granted: false, probeFailAt: fresh),
+      );
+      expect(
+        tailscaleExitState(savedExit: 'exit-a', status: notGranted),
+        TailscaleExitState.notGranted,
       );
       // Backend offline is the paused shape.
       final offline = TailscaleStatus.fromCoreJson(
