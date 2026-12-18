@@ -29,15 +29,15 @@ import (
 	"github.com/metacubex/mihomo/dns"
 	"github.com/metacubex/mihomo/log"
 
-	ts "github.com/metacubex/tailscale"
-	"github.com/metacubex/tailscale/envknob"
-	"github.com/metacubex/tailscale/hostinfo"
-	"github.com/metacubex/tailscale/ipn"
-	"github.com/metacubex/tailscale/ipn/ipnstate"
-	"github.com/metacubex/tailscale/net/netmon"
-	"github.com/metacubex/tailscale/net/tsaddr"
-	"github.com/metacubex/tailscale/tailcfg"
-	"github.com/metacubex/tailscale/tsnet"
+	ts "tailscale.com"
+	"tailscale.com/envknob"
+	"tailscale.com/hostinfo"
+	"tailscale.com/ipn"
+	"tailscale.com/ipn/ipnstate"
+	"tailscale.com/net/netmon"
+	"tailscale.com/net/tsaddr"
+	"tailscale.com/tailcfg"
+	"tailscale.com/tsnet"
 	D "github.com/miekg/dns"
 	"github.com/samber/lo"
 )
@@ -1813,7 +1813,7 @@ func (t *Tailscale) Ping(ctx context.Context, ip string) (*TailscalePingResult, 
 	return &TailscalePingResult{
 		LatencyMs:      result.LatencySeconds * 1000,
 		Endpoint:       result.Endpoint,
-		DERPRegionID:   result.DERPRegionID,
+		DERPRegionID:   int(result.DERPRegionID),
 		DERPRegionCode: result.DERPRegionCode,
 		PeerRelay:      result.PeerRelay,
 		Error:          result.Err,

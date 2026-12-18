@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/metacubex/tailscale/tsnet"
+	"tailscale.com/tsnet"
 )
 
 // Auth-key retirement: a spent key is recorded by hash in
