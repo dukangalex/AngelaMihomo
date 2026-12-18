@@ -1,5 +1,7 @@
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The built-in Tailscale entry's guide sections. Follows the
@@ -22,9 +24,14 @@ enum TailscaleGuideSection {
 class TailscaleGuidePage extends StatefulWidget {
   final TailscaleGuideSection initialSection;
 
+  /// This device's effective name, filled into the copyable
+  /// exit-node grant so the user pastes it as-is.
+  final String deviceName;
+
   const TailscaleGuidePage({
     super.key,
     this.initialSection = TailscaleGuideSection.what,
+    this.deviceName = '',
   });
 
   @override
@@ -89,6 +96,46 @@ class _TailscaleGuidePageState extends State<TailscaleGuidePage> {
     };
   }
 
+  String get _grant {
+    final name = widget.deviceName.trim().isEmpty
+        ? tailscaleAutoHostname()
+        : widget.deviceName.trim();
+    return '{"src": ["$name"], "dst": ["autogroup:internet"], "ip": ["*"]}';
+  }
+
+  Widget _grantBlock(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+      decoration: BoxDecoration(
+        color: context.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: SelectableText(
+              _grant,
+              style: context.textTheme.bodyMedium?.copyWith(
+                fontFamily: 'monospace',
+                height: 1.5,
+              ),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.copy, size: 20),
+            tooltip: appLocalizations.copy,
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: _grant));
+              globalState.showNotifier(appLocalizations.copiedToClipboard);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return CommonScaffold(
@@ -118,6 +165,10 @@ class _TailscaleGuidePageState extends State<TailscaleGuidePage> {
                         height: 1.55,
                       ),
                     ),
+                    if (section == TailscaleGuideSection.exitNode) ...[
+                      const SizedBox(height: 12),
+                      _grantBlock(context),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 26),

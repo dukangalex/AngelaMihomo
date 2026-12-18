@@ -4184,6 +4184,48 @@ class _PieceContent extends StatelessWidget {
         ),
       );
     }
+    // Phone 3x2 horizontal cards (2026-12-18): icon
+    // and title on one line, larger type; the seat is
+    // wide and short (height < 115), unlike the tall
+    // vertical six-card seats elsewhere (height 130).
+    if (!desktop && size.width < 130 && size.height < 115) {
+      return _net(
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: u(12), vertical: u(10)),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: u(30),
+                    height: u(30),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: palette.valueColor.withValues(alpha: 0.15),
+                    ),
+                    child: Center(
+                      child: ink.iconWidget(iconData, 17, palette.accent),
+                    ),
+                  ),
+                  SizedBox(width: u(8)),
+                  Expanded(
+                    child: _fit(label, 16, ink.title, weight: FontWeight.w700),
+                  ),
+                ],
+              ),
+              SizedBox(height: u(10)),
+              Align(
+                alignment: Alignment.centerRight,
+                child: ink.iconWidget(Icons.chevron_right, 20, ink.off),
+              ),
+            ],
+          ),
+        ),
+        alignment: Alignment.center,
+      );
+    }
     // Six vertical narrow cards (2026-12-17): same
     // seat grid as _verticalTile — disc, title seat,
     // chevron centred in the value+footnote seat.
@@ -4578,11 +4620,9 @@ class _PieceContent extends StatelessWidget {
         text,
         maxLines: 2,
         textAlign: TextAlign.center,
-        style: ink.style(
-          16,
-          ink.title,
-          weight: FontWeight.w700,
-        ).copyWith(height: 1.2),
+        style: ink
+            .style(16, ink.title, weight: FontWeight.w700)
+            .copyWith(height: 1.2),
       );
     }
     return _fit(
@@ -4650,6 +4690,65 @@ class _PieceContent extends StatelessWidget {
         ),
       ),
       alignment: Alignment.center,
+    );
+  }
+
+  /// Phone 3x2 horizontal card (2026-12-18 user:
+  /// type too small, card is wide now, lay it out
+  /// horizontally and larger): icon + title on one
+  /// line at 16, value under it at 20, footnote 11.
+  /// Every line shrink-fits, never truncated.
+  Widget _horizontalTile({
+    required IconData iconData,
+    required String label,
+    required String value,
+    required String footnote,
+  }) {
+    return _net(
+      Padding(
+        padding: EdgeInsets.symmetric(horizontal: u(12), vertical: u(10)),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: u(30),
+                  height: u(30),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: palette.valueColor.withValues(alpha: 0.15),
+                  ),
+                  child: Center(
+                    child: ink.iconWidget(iconData, 17, palette.accent),
+                  ),
+                ),
+                SizedBox(width: u(8)),
+                Expanded(
+                  child: _fit(label, 16, ink.title, weight: FontWeight.w700),
+                ),
+              ],
+            ),
+            SizedBox(height: u(6)),
+            _fit(
+              value,
+              20,
+              palette.valueColor,
+              weight: FontWeight.w800,
+              figure: true,
+            ),
+            SizedBox(height: u(2)),
+            SizedBox(
+              height: u(15),
+              child: footnote.isEmpty
+                  ? const SizedBox.shrink()
+                  : _fit(footnote, 11, ink.off),
+            ),
+          ],
+        ),
+      ),
+      alignment: Alignment.centerLeft,
     );
   }
 
@@ -4841,6 +4940,14 @@ class _PieceContent extends StatelessWidget {
         ),
       );
     }
+    if (size.width < 130 && size.height < 115) {
+      return _horizontalTile(
+        iconData: Icons.share_outlined,
+        label: data.intranetLabel,
+        value: data.intranetValue,
+        footnote: data.intranetFootnote,
+      );
+    }
     if (size.width < 130) {
       return _verticalTile(
         iconData: Icons.share_outlined,
@@ -5013,6 +5120,15 @@ class _PieceContent extends StatelessWidget {
               ),
             ),
         ],
+      );
+    }
+    // Phone 3x2 horizontal cards (2026-12-18).
+    if (size.width < 130 && size.height < 115) {
+      return _horizontalTile(
+        iconData: iconData,
+        label: label,
+        value: value,
+        footnote: footnote,
       );
     }
     // Six vertical narrow cards (2026-12-17).
@@ -5726,10 +5842,7 @@ extension _PieceContentBlocks on _PieceContent {
         SizedBox(height: u(6)),
         Container(
           key: const Key('t649-zodiac-capsule'),
-          padding: EdgeInsets.symmetric(
-            horizontal: u(11),
-            vertical: u(4),
-          ),
+          padding: EdgeInsets.symmetric(horizontal: u(11), vertical: u(4)),
           decoration: BoxDecoration(
             color: ink.aux.withValues(alpha: 0.16),
             borderRadius: BorderRadius.circular(u(999)),
@@ -5771,7 +5884,11 @@ extension _PieceContentBlocks on _PieceContent {
           ),
           Column(
             mainAxisSize: MainAxisSize.min,
-            children: [orbRow(0), SizedBox(height: u(8)), orbRow(6)],
+            children: [
+              orbRow(0),
+              SizedBox(height: u(8)),
+              orbRow(6),
+            ],
           ),
           // Watermark band: the guardian figure rides
           // the card's right edge, clear of the orbs.

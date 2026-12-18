@@ -66,7 +66,13 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
   }
 
   void _openGuide(TailscaleGuideSection section) {
-    BaseNavigator.push(context, TailscaleGuidePage(initialSection: section));
+    BaseNavigator.push(
+      context,
+      TailscaleGuidePage(
+        initialSection: section,
+        deviceName: tailscaleEffectiveHostname(_props),
+      ),
+    );
   }
 
   Widget _infoButton(TailscaleGuideSection section) {
@@ -74,6 +80,28 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
       icon: const Icon(Icons.info_outline, size: 20),
       tooltip: appLocalizations.tailscaleGuideTitle,
       onPressed: () => _openGuide(section),
+    );
+  }
+
+  /// Per-item plain-language tip: every row carries its own
+  /// info icon so a first-time user never has to guess.
+  Widget _tipButton(String title, String body) {
+    return IconButton(
+      icon: const Icon(Icons.info_outline, size: 20),
+      tooltip: title,
+      onPressed: () => showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(title),
+          content: Text(body),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(appLocalizations.confirm),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -320,7 +348,7 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
                       color: tailscalePhaseColor(context, phase),
                     ),
                   ),
-                  const SizedBox(width: 4),
+                  _tipButton(l10n.tailscaleStatus, l10n.tailscaleGuideTroubleBody),
                   const Icon(Icons.chevron_right_rounded, size: 20),
                 ],
               ),
@@ -333,13 +361,16 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
           ListItem.options(
             title: Text(l10n.tailscaleFrontProxy),
             subtitle: Text(l10n.tailscaleFrontProxyDesc),
-            trailing: valueTrailing(
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              _tipButton(l10n.tailscaleFrontProxy, l10n.tailscaleFrontProxyDesc),
+              valueTrailing(
               props.frontProxy.trim().isEmpty
                   ? l10n.tailscaleFrontProxyAuto
                   : props.frontProxy.trim() == 'DIRECT'
                   ? l10n.tailscaleFrontProxyDirect
                   : props.frontProxy.trim(),
-            ),
+              ),
+            ]),
             delegate: OptionsDelegate<String>(
               title: l10n.tailscaleFrontProxy,
               options: frontOptions,
@@ -365,11 +396,14 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
           ListItem.input(
             title: Text(l10n.tailscaleHostname),
             subtitle: Text(l10n.tailscaleHostnameDesc(tailscaleAutoHostname())),
-            trailing: valueTrailing(
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              _tipButton(l10n.tailscaleHostname, l10n.tailscaleHostnameDesc(tailscaleAutoHostname())),
+              valueTrailing(
               props.hostname.trim().isEmpty
                   ? l10n.tailscaleHostnameAuto
                   : props.hostname.trim(),
-            ),
+              ),
+            ]),
             delegate: InputDelegate(
               title: l10n.tailscaleHostname,
               value: props.hostname,
@@ -393,6 +427,7 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
           ListItem.switchItem(
             title: Text(l10n.tailscaleEphemeral),
             subtitle: Text(l10n.tailscaleEphemeralDesc),
+            trailing: _tipButton(l10n.tailscaleEphemeral, l10n.tailscaleEphemeralDesc),
             delegate: SwitchDelegate(
               value: props.ephemeral,
               onChanged: (value) => unawaited(
@@ -408,6 +443,7 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
           ListItem.switchItem(
             title: Text(l10n.tailscaleAcceptRoutes),
             subtitle: Text(l10n.tailscaleAcceptRoutesDesc),
+            trailing: _tipButton(l10n.tailscaleAcceptRoutes, l10n.tailscaleAcceptRoutesDesc),
             delegate: SwitchDelegate(
               value: props.acceptRoutes,
               onChanged: (value) =>
@@ -417,6 +453,7 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
           ListItem.switchItem(
             title: Text(l10n.tailscaleExitNodeAllowLan),
             subtitle: Text(l10n.tailscaleExitNodeAllowLanDesc),
+            trailing: _tipButton(l10n.tailscaleExitNodeAllowLan, l10n.tailscaleExitNodeAllowLanDesc),
             delegate: SwitchDelegate(
               value: props.exitNodeAllowLan,
               onChanged: (value) =>
@@ -437,11 +474,14 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
           ListItem(
             title: Text(l10n.tailscaleControlServer),
             subtitle: Text(l10n.tailscaleControlUrlDesc),
-            trailing: valueTrailing(
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              _tipButton(l10n.tailscaleControlServer, l10n.tailscaleControlUrlDesc),
+              valueTrailing(
               props.controlUrl.trim().isEmpty
                   ? l10n.tailscaleControlOfficial
                   : l10n.tailscaleControlCustom,
-            ),
+              ),
+            ]),
             onTap: () => unawaited(_editControlServer()),
           ),
           ListItem(
@@ -482,13 +522,15 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
                 l10n.tailscaleLogout,
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
-              trailing: _loggingOut
-                  ? const SizedBox(
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                _tipButton(l10n.tailscaleLogout, l10n.tailscaleLogoutConfirm),
+                if (_loggingOut)
+                  const SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : null,
+                    ),
+              ]),
               onTap: _loggingOut ? null : () => unawaited(_logout()),
             ),
           ],
