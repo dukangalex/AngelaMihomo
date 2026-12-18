@@ -28,7 +28,13 @@ import (
 )
 
 func rustRuleShadowEnabled() bool {
-	return os.Getenv("ANGELA_RUST_RULE_SHADOW") == "1"
+	if os.Getenv("ANGELA_RUST_RULE_SHADOW") == "1" {
+		return true
+	}
+	// Device trial toggle: debug builds can `run-as <pkg> touch
+	// files/rust-rule-shadow.enable`; absence means off.
+	_, err := os.Stat(C.Path.HomeDir() + "/rust-rule-shadow.enable")
+	return err == nil
 }
 
 // rustShadowHandle is implemented by the FFI file (rustshadow
