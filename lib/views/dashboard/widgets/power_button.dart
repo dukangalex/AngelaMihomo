@@ -285,9 +285,16 @@ class _PowerButtonWellState extends State<PowerButtonWell>
                   widget.diameter *
                   0.07;
         final (colors, lifts) = _markFace(reduced ? 0 : _loop.value, reduced);
-        // Group-avatar form (2026-12-17): four rounded
-        // blocks + thick black cross, edge to edge.
-        final markSize = widget.diameter;
+        // Approved sample (2026-12-17): the mark
+        // shrinks to 68% centred inside a theme
+        // outer ring, gap between mark and ring.
+        final markSize = widget.diameter * 0.68;
+        final ringColor = failed
+            ? const Color(0xFFE5484D)
+            : (state == PowerButtonState.idle ||
+                  state == PowerButtonState.stopping)
+            ? widget.glyphColor.withValues(alpha: 0.55)
+            : widget.accent;
         return Transform.translate(
           offset: Offset(shakeX, 0),
           child: AnimatedContainer(
@@ -298,15 +305,13 @@ class _PowerButtonWellState extends State<PowerButtonWell>
             // Foreground ring: the failed outline
             // overlays the disc rim instead of
             // insetting it.
-            foregroundDecoration: failed
-                ? BoxDecoration(
-                    borderRadius: BorderRadius.circular(widget.diameter / 2),
-                    border: Border.all(
-                      color: const Color(0xFFE5484D),
-                      width: widget.diameter * 0.022,
-                    ),
-                  )
-                : null,
+            foregroundDecoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(widget.diameter / 2),
+              border: Border.all(
+                color: ringColor,
+                width: widget.diameter * 0.045,
+              ),
+            ),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(widget.diameter / 2),
               boxShadow: [

@@ -315,6 +315,9 @@ void main() {
         int rx = 0,
         int dialOk = 0,
         int streak = 0,
+        String dialOkAt = '',
+        String probeOkAt = '',
+        String probeFailAt = '',
         List<String> health = const [],
       }) => {
         'present': true,
@@ -323,6 +326,9 @@ void main() {
         'exit-carrying': carrying,
         'health': health,
         'exit-dial-ok-count': dialOk,
+        'last-exit-dial-ok-at': dialOkAt,
+        'last-exit-probe-ok-at': probeOkAt,
+        'last-exit-probe-fail-at': probeFailAt,
         'exit-dial-fail-streak': streak,
         'peers': [
           {'id': 'n1', 'online': true, 'exit-node': exitPeer, 'rx-bytes': rx},
@@ -352,21 +358,42 @@ void main() {
         tailscaleExitState(savedExit: 'exit-a', status: unverified),
         TailscaleExitState.unverified,
       );
-      // A landed exit dial is evidence: active.
-      final landed = TailscaleStatus.fromCoreJson(payload(dialOk: 1));
+      // A freshly landed exit dial is evidence: active.
+      final fresh = DateTime.now().toUtc().toIso8601String();
+      final landed = TailscaleStatus.fromCoreJson(
+        payload(dialOk: 1, dialOkAt: fresh),
+      );
       expect(landed.exitEffective, isTrue);
       expect(
         tailscaleExitState(savedExit: 'exit-a', status: landed),
         TailscaleExitState.active,
       );
-      // Real bytes back from the exit peer are evidence too;
-      // a handshake-sized trickle is not.
+      // A freshly landed gate probe is evidence too.
       expect(
-        TailscaleStatus.fromCoreJson(payload(rx: 4096)).exitEffective,
+        TailscaleStatus.fromCoreJson(payload(probeOkAt: fresh)).exitEffective,
         isTrue,
       );
+      // Cumulative counters are NOT evidence (real device
+      // 2026-12-17: rx trickling from control traffic and
+      // old dial totals read "active" between mass dial
+      // timeouts while the selector flapped). Evidence
+      // must be fresh.
       expect(
-        TailscaleStatus.fromCoreJson(payload(rx: 128)).exitEffective,
+        TailscaleStatus.fromCoreJson(payload(rx: 15080)).exitEffective,
+        isFalse,
+      );
+      expect(
+        TailscaleStatus.fromCoreJson(payload(dialOk: 9)).exitEffective,
+        isFalse,
+      );
+      final stale = DateTime.now()
+          .subtract(const Duration(minutes: 10))
+          .toUtc()
+          .toIso8601String();
+      expect(
+        TailscaleStatus.fromCoreJson(
+          payload(dialOk: 9, dialOkAt: stale, probeOkAt: stale),
+        ).exitEffective,
         isFalse,
       );
       // Attempts keep failing: not effective, said plainly.
@@ -381,6 +408,7 @@ void main() {
       final relayDown = TailscaleStatus.fromCoreJson(
         payload(
           dialOk: 5,
+          dialOkAt: fresh,
           rx: 99999,
           health: ['Tailscale could not connect to any relay server.'],
         ),
@@ -392,24 +420,43 @@ void main() {
       );
       expect(
         TailscaleStatus.fromCoreJson(
-          payload(exitPeer: false, dialOk: 1),
+          payload(exitPeer: false, dialOk: 1, dialOkAt: fresh),
         ).exitEffective,
         isFalse,
       );
       expect(
         TailscaleStatus.fromCoreJson(
-          payload(online: false, dialOk: 1),
+          payload(online: false, dialOk: 1, dialOkAt: fresh),
         ).exitEffective,
         isFalse,
       );
-      // Exit peer online but selector still on proxy side:
-      // traffic is not riding the exit, never claim active.
+      // Exit peer online but selector still on proxy side
+      // and no verdict yet (gate probing): never claim
+      // active, and not a pause either — unverified.
       final notCarrying = TailscaleStatus.fromCoreJson(
-        payload(carrying: false, dialOk: 1),
+        payload(carrying: false),
       );
       expect(notCarrying.exitEffective, isFalse);
       expect(
         tailscaleExitState(savedExit: 'exit-a', status: notCarrying),
+        TailscaleExitState.unverified,
+      );
+      // Selector on proxy side because the gate's probe
+      // failed: honestly not in effect (dialFailing), not
+      // paused — this is the stable fallback state.
+      final probeFailed = TailscaleStatus.fromCoreJson(
+        payload(carrying: false, probeFailAt: fresh),
+      );
+      expect(
+        tailscaleExitState(savedExit: 'exit-a', status: probeFailed),
+        TailscaleExitState.dialFailing,
+      );
+      // Backend offline is the paused shape.
+      final offline = TailscaleStatus.fromCoreJson(
+        payload(carrying: false, online: false),
+      );
+      expect(
+        tailscaleExitState(savedExit: 'exit-a', status: offline),
         TailscaleExitState.paused,
       );
       expect(

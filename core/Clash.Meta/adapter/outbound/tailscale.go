@@ -120,6 +120,18 @@ type Tailscale struct {
 	exitDialOKCount    int64
 	exitDialFailCount  int64
 
+	// Exit carrying gate: MATCH traffic may ride the exit
+	// only on fresh data-plane proof (a landed dial or a
+	// landed probe, see exitGate). Peer-online + relay
+	// health alone flipped the selector in, mass dial
+	// timeouts flipped it back out, and a blind 2-minute
+	// cooldown retry repeated the cycle with the user's
+	// real traffic as the probe (real device 2026-12-17:
+	// evidence holds/gone twice in five minutes, ~26 dial
+	// timeouts, rx trickling from control traffic only).
+	exitGateMu sync.Mutex
+	exitGate   exitGate
+
 	// Reuse refcount: a config re-apply with identical
 	// identity returns this same instance (same-identity
 	// no-restart); each returned wrapper's Close drops one
@@ -872,9 +884,14 @@ func (t *Tailscale) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.
 	// while the exit peer was online. Give the exit dial its
 	// own floor budget; caller cancellation of the app side is
 	// still honoured by the tunnel closing the conn.
-	if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) < 15*time.Second {
+	// 12s, matching the exit probe budget: a path that
+	// cannot land a SYN in 12s is not carrying, and a
+	// longer floor only stretches the black-hole window
+	// (and delays the failure streak that falls back)
+	// when the path dies mid-flight.
+	if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) < 10*time.Second {
 		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(context.WithoutCancel(ctx), 20*time.Second)
+		ctx, cancel = context.WithTimeout(context.WithoutCancel(ctx), 12*time.Second)
 		defer cancel()
 	}
 	if err = t.ensureStarted(ctx); err != nil {
@@ -1176,6 +1193,13 @@ type TailscaleStatus struct {
 	ExitDialFailStreak int
 	ExitDialOKCount    int64
 	ExitDialFailCount  int64
+	// Exit probe evidence: the gate's own single TCP
+	// connect through the exit (no payload), landed /
+	// failed times and totals.
+	LastExitProbeOKAt   string
+	LastExitProbeFailAt string
+	ExitProbeOKCount    int64
+	ExitProbeFailCount  int64
 }
 
 // recordDialFailure keeps the newest system-dial failure shape.
@@ -1361,6 +1385,7 @@ func (t *Tailscale) Status(ctx context.Context) (*TailscaleStatus, error) {
 	}
 	out.RelayUnreachable = tailscaleRelayUnreachable(status.Health)
 	out.LastExitDialOKAt, out.LastExitDialFailAt, out.ExitDialFailStreak, out.ExitDialOKCount, out.ExitDialFailCount = t.exitDialEvidence()
+	out.LastExitProbeOKAt, out.LastExitProbeFailAt, out.ExitProbeOKCount, out.ExitProbeFailCount = t.exitProbeEvidence()
 	return out, nil
 }
 
@@ -1663,13 +1688,30 @@ func (t *Tailscale) Ping(ctx context.Context, ip string) (*TailscalePingResult, 
 	}, nil
 }
 
-// ExitEvidence is the raw, side-effect-free read the exit
-// selector driver flips on: the backend is Running, the
-// control-plane poll is really established, peers synced,
-// and the current exit peer is online. Anything less and
-// internet traffic must stay on proxy routing. It reads
-// lc.Status directly — never the stale-digest cache — so
-// an empty frame cannot keep the exit selected.
+// ExitEvidence is the read the exit selector driver flips
+// on. Raw backend state (Running, self-online, peers
+// synced, exit peer online) is necessary but never
+// sufficient: on a real device (2026-12-17) all of it held
+// while every internet dial through the exit timed out —
+// DERP reconnecting in a churn, rx trickling in from
+// control traffic, no SYN ever answered. Flipping MATCH
+// in on state alone, out on the failure streak, and back
+// in after a blind cooldown made the user's traffic the
+// probe and the selector flap every few minutes.
+//
+// So carrying is gated on fresh data-plane proof: a real
+// dial through the exit landed within exitProofFresh, or
+// the gate's own probe (one payload-free TCP connect
+// through the exit) landed within the same window. With
+// no fresh proof the selector stays on proxy routing and
+// the gate probes on an exponential backoff (30s doubling
+// to 5m) — recovery is picked up automatically, but a
+// dead exit is re-tested by one probe, never by flipping
+// all MATCH traffic back into it. A failure streak while
+// carrying falls back immediately and enters the same
+// backoff. While carrying idle, proof is refreshed by a
+// background probe before it expires, so a healthy exit
+// does not flap out for lack of traffic.
 func (t *Tailscale) ExitEvidence(ctx context.Context) bool {
 	if err := t.ensureStarted(ctx); err != nil {
 		return false
@@ -1685,43 +1727,217 @@ func (t *Tailscale) ExitEvidence(ctx context.Context) bool {
 	if status.Self == nil || !status.Self.Online || len(status.Peer) == 0 {
 		return false
 	}
+	rawOK := false
 	for _, peer := range status.Peer {
 		if peer != nil && peer.ExitNode && peer.Online {
-			// Home relay unreachable and no data-plane
-			// evidence (nothing ever received from the exit
-			// peer, no landed exit dial — or dials now
-			// failing in a streak): the exit cannot carry
-			// traffic, so MATCH stays on proxy routing
-			// instead of black-holing into a dead relay
-			// path (real device 2026-12-17: exit "active",
-			// rx 0 B, Hong Kong relay unreachable). The
-			// backend keeps trying the relay on its own;
-			// when the warning clears this flips back.
-			// With real evidence (direct peer path) the
-			// selector stays — working traffic is not torn
-			// down over a home-relay warning.
-			_, _, streak, okCount, _ := t.exitDialEvidence()
-			if tailscaleRelayUnreachable(status.Health) &&
-				((peer.RxBytes == 0 && okCount == 0) || streak >= 3) {
-				return false
-			}
-			// Exit dials failing in a long streak with no
-			// relay warning (exit peer up, forwarding dead):
-			// fall back to proxy routing instead of
-			// black-holing, then retry after a cooldown so
-			// a recovered exit is picked up again without
-			// the user touching anything.
-			if streak >= 5 {
-				if t.exitDialCooldownPassed(time.Now()) {
-					t.resetExitDialStreak()
-				} else {
-					return false
-				}
-			}
+			rawOK = true
+			break
+		}
+	}
+	if !rawOK {
+		t.exitGateMu.Lock()
+		t.exitGate.carrying = false
+		t.exitGateMu.Unlock()
+		return false
+	}
+	_, _, streak, _, _ := t.exitDialEvidence()
+	lastDialOK, lastDialFail := t.exitDialTimes()
+	now := time.Now()
+	t.exitGateMu.Lock()
+	carrying, startProbe := t.exitGate.decide(now, tailscaleRelayUnreachable(status.Health), lastDialOK, lastDialFail, streak)
+	t.exitGateMu.Unlock()
+	if startProbe {
+		go t.runExitProbe()
+	}
+	return carrying
+}
+
+const (
+	// exitProofFresh: how long a landed dial/probe backs
+	// the carrying claim.
+	exitProofFresh = 90 * time.Second
+	// exitProofRefresh: idle carrying re-probes this long
+	// after the last proof, before it expires.
+	exitProofRefresh = 60 * time.Second
+	// exitProbeBudget: one probe connect, same budget a
+	// real exit dial gets.
+	exitProbeBudget = 12 * time.Second
+	exitBackoffMin  = 30 * time.Second
+	exitBackoffMax  = 5 * time.Minute
+)
+
+// exitGate is the carrying state machine. Pure decision
+// logic with an injected clock; the outbound owns locking
+// and actually running probes.
+type exitGate struct {
+	carrying      bool
+	probing       bool
+	backoff       time.Duration
+	nextProbeAt   time.Time
+	lastProbeOKAt time.Time
+	lastProbeFail time.Time
+	probeOKCount  int64
+	probeFailCnt  int64
+	// streakBackoffFor is the last-dial-fail time the
+	// current backoff was entered for, so one failure
+	// episode enters backoff once — the streak stays >= 5
+	// while on fallback (no exit dials happen there) and
+	// must not re-arm the backoff before the retry probe.
+	streakBackoffFor time.Time
+}
+
+// decide returns whether MATCH may ride the exit now, and
+// whether the caller should start a probe.
+func (g *exitGate) decide(now time.Time, relayUnreachable bool, lastDialOK, lastDialFail time.Time, streak int) (bool, bool) {
+	proofAt := lastDialOK
+	if g.lastProbeOKAt.After(proofAt) {
+		proofAt = g.lastProbeOKAt
+	}
+	freshProof := !proofAt.IsZero() && now.Sub(proofAt) <= exitProofFresh
+
+	// Real dials failing in a streak while carrying: the
+	// path died under traffic. Fall back now, retry by
+	// probe after backoff.
+	if streak >= 5 && !lastDialFail.Equal(g.streakBackoffFor) {
+		g.streakBackoffFor = lastDialFail
+		g.enterBackoff(now)
+		return false, false
+	}
+	if freshProof && streak < 5 {
+		// Proof in hand. A relay warning does not tear
+		// down a path that is demonstrably landing dials
+		// (direct peer path); the UI still names the
+		// relay problem instead of claiming plain active.
+		// A short failure streak (3-4, e.g. a burst of
+		// dead sites) does not flip traffic out either —
+		// it earns an immediate re-probe, and only a
+		// failed probe or a 5-streak falls back.
+		g.carrying = true
+		// A failed refresh probe does not override fresh
+		// real-dial proof (the probe target may be the
+		// blocked thing), but it does rate-limit the next
+		// refresh so probes cannot loop.
+		refresh := (now.Sub(proofAt) > exitProofRefresh || streak >= 3) &&
+			!g.probing && !now.Before(g.nextProbeAt)
+		if refresh {
+			g.backoff = 0
+			g.nextProbeAt = time.Time{}
+		}
+		if refresh {
+			g.probing = true
+		}
+		return true, refresh
+	}
+	// No fresh proof: stay on proxy routing. This covers
+	// just-selected, relay-unreachable with no direct
+	// path, and the dead-forwarding shape alike — the
+	// probe, not user traffic, settles which it is.
+	g.carrying = false
+	if g.probing || now.Before(g.nextProbeAt) {
+		return false, false
+	}
+	g.probing = true
+	return false, true
+}
+
+func (g *exitGate) enterBackoff(now time.Time) {
+	g.carrying = false
+	if g.backoff < exitBackoffMin {
+		g.backoff = exitBackoffMin
+	} else {
+		g.backoff *= 2
+		if g.backoff > exitBackoffMax {
+			g.backoff = exitBackoffMax
+		}
+	}
+	g.nextProbeAt = now.Add(g.backoff)
+}
+
+// probeDone records one probe outcome. A landed probe is
+// proof and clears the dial-failure streak's authority
+// (the caller resets the streak); a failed probe enters
+// backoff. Returns the retry delay for logging (0 on ok).
+func (g *exitGate) probeDone(now time.Time, ok bool) time.Duration {
+	g.probing = false
+	if ok {
+		g.lastProbeOKAt = now
+		g.probeOKCount++
+		g.backoff = 0
+		g.nextProbeAt = time.Time{}
+		return 0
+	}
+	g.lastProbeFail = now
+	g.probeFailCnt++
+	g.enterBackoff(now)
+	return g.backoff
+}
+
+// runExitProbe makes one payload-free TCP connect through
+// the exit node to a public anycast resolver address and
+// closes it. IP literals, so no DNS rides along; the only
+// thing revealed is the exit node's own address, which
+// carrying traffic reveals anyway. Runs only while an
+// exit is selected and the backend reports it online.
+func (t *Tailscale) runExitProbe() {
+	ok := t.probeExitOnce()
+	now := time.Now()
+	t.exitGateMu.Lock()
+	retry := t.exitGate.probeDone(now, ok)
+	t.exitGateMu.Unlock()
+	if ok {
+		// The path lands connects again; old dial failures
+		// no longer describe it.
+		t.resetExitDialStreak()
+		log.Infoln("[Tailscale](%s) exit probe landed; exit path proven", t.Name())
+	} else {
+		log.Infoln("[Tailscale](%s) exit probe failed; MATCH stays on proxy routing, next probe in %s", t.Name(), retry)
+	}
+}
+
+func (t *Tailscale) probeExitOnce() bool {
+	ctx, cancel := context.WithTimeout(context.Background(), exitProbeBudget)
+	defer cancel()
+	if err := t.ensureStarted(ctx); err != nil {
+		return false
+	}
+	netStack, err := t.server.Netstack(ctx)
+	if err != nil {
+		return false
+	}
+	v4, v6 := t.server.TailscaleIPs()
+	targets := []struct {
+		src netip.Addr
+		dst netip.AddrPort
+	}{
+		{v4, netip.MustParseAddrPort("1.1.1.1:443")},
+		{v6, netip.MustParseAddrPort("[2606:4700:4700::1111]:443")},
+	}
+	for _, target := range targets {
+		if !target.src.IsValid() {
+			continue
+		}
+		conn, err := netStack.DialContextTCPWithBind(ctx, target.src, target.dst)
+		if err == nil {
+			_ = conn.Close()
 			return true
+		}
+		if ctx.Err() != nil {
+			return false
 		}
 	}
 	return false
+}
+
+func (t *Tailscale) exitProbeEvidence() (okAt, failAt string, okCount, failCount int64) {
+	t.exitGateMu.Lock()
+	defer t.exitGateMu.Unlock()
+	if !t.exitGate.lastProbeOKAt.IsZero() {
+		okAt = t.exitGate.lastProbeOKAt.UTC().Format(time.RFC3339)
+	}
+	if !t.exitGate.lastProbeFail.IsZero() {
+		failAt = t.exitGate.lastProbeFail.UTC().Format(time.RFC3339)
+	}
+	return okAt, failAt, t.exitGate.probeOKCount, t.exitGate.probeFailCnt
 }
 
 func (t *Tailscale) ProxyInfo() C.ProxyInfo {
@@ -1793,10 +2009,10 @@ func (t *Tailscale) exitDialEvidence() (okAt, failAt string, streak int, okCount
 	return okAt, failAt, t.exitDialFailStreak, t.exitDialOKCount, t.exitDialFailCount
 }
 
-func (t *Tailscale) exitDialCooldownPassed(now time.Time) bool {
+func (t *Tailscale) exitDialTimes() (okAt, failAt time.Time) {
 	t.exitDialMu.Lock()
 	defer t.exitDialMu.Unlock()
-	return !t.lastExitDialFailAt.IsZero() && now.Sub(t.lastExitDialFailAt) > 2*time.Minute
+	return t.lastExitDialOKAt, t.lastExitDialFailAt
 }
 
 func (t *Tailscale) resetExitDialStreak() {

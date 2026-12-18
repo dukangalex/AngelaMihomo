@@ -52,33 +52,37 @@ type TailscalePeer struct {
 // TailscaleStatus mirrors the full build's status surface so
 // callers compile unchanged in lite builds.
 type TailscaleStatus struct {
-	State              string
-	Account            string
-	SelfName           string
-	SelfDNSName        string
-	SelfIPs            []string
-	MagicDNSSuffix     string
-	ExitNodes          []string
-	CurrentExitNode    string
-	Peers              []TailscalePeer
-	RxBytes            int64
-	TxBytes            int64
-	AuthURL            string
-	AuthKeyPresent     bool
-	FrontProxy         string
-	Health             []string
-	SelfOnline         bool
-	LastDialFailClass  string
-	LastDialFailErr    string
-	LastDialFailAt     string
-	AuthKeyRetired     bool
-	PeersStale         bool
-	RelayUnreachable   bool
-	LastExitDialOKAt   string
-	LastExitDialFailAt string
-	ExitDialFailStreak int
-	ExitDialOKCount    int64
-	ExitDialFailCount  int64
+	State               string
+	Account             string
+	SelfName            string
+	SelfDNSName         string
+	SelfIPs             []string
+	MagicDNSSuffix      string
+	ExitNodes           []string
+	CurrentExitNode     string
+	Peers               []TailscalePeer
+	RxBytes             int64
+	TxBytes             int64
+	AuthURL             string
+	AuthKeyPresent      bool
+	FrontProxy          string
+	Health              []string
+	SelfOnline          bool
+	LastDialFailClass   string
+	LastDialFailErr     string
+	LastDialFailAt      string
+	AuthKeyRetired      bool
+	PeersStale          bool
+	RelayUnreachable    bool
+	LastExitDialOKAt    string
+	LastExitDialFailAt  string
+	ExitDialFailStreak  int
+	ExitDialOKCount     int64
+	ExitDialFailCount   int64
+	LastExitProbeOKAt   string
+	LastExitProbeFailAt string
+	ExitProbeOKCount    int64
+	ExitProbeFailCount  int64
 }
 
 // TailscalePingResult mirrors the full build's ping surface.

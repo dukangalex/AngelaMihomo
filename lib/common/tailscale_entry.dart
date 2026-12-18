@@ -357,6 +357,17 @@ class TailscaleStatus {
   final int exitDialOkCount;
   final int exitDialFailCount;
 
+  /// Exit probe evidence from the core gate: its own
+  /// payload-free TCP connect through the exit, landed /
+  /// failed times and totals. The gate only routes MATCH
+  /// traffic into the exit on fresh proof (landed dial or
+  /// probe) and re-tests a dead exit by probe on a
+  /// backoff, never by flipping user traffic back in.
+  final String lastExitProbeOkAt;
+  final String lastExitProbeFailAt;
+  final int exitProbeOkCount;
+  final int exitProbeFailCount;
+
   /// Running without real connection evidence — cached
   /// netmap (control plane not reached) or zero synced
   /// peers. The fake-connected shape: show connection
@@ -368,14 +379,34 @@ class TailscaleStatus {
   TailscalePeer? get exitPeer =>
       peers.where((peer) => peer.exitNode && peer.online).firstOrNull;
 
-  /// Data-plane evidence the exit really carries traffic:
-  /// an internet dial through it landed, or real bytes came
-  /// back from the exit peer (a handshake alone is a few
-  /// hundred bytes, so the bar is 1 KiB). Selector position
-  /// and peer-online proved nothing on a real device
-  /// (2026-12-17: both held, received 0 B, relay down).
+  /// Fresh data-plane evidence the exit really carries
+  /// traffic: an internet dial or the gate's probe landed
+  /// through it within the last two minutes. Cumulative
+  /// counters proved nothing on a real device
+  /// (2026-12-17: rx kept trickling in from control
+  /// traffic and old dial totals never expired, so the
+  /// exit read "active" between mass dial timeouts while
+  /// the selector flapped in and out). Evidence expires.
   bool get exitHasEvidence =>
-      exitDialOkCount > 0 || (exitPeer?.rxBytes ?? 0) >= 1024;
+      _freshEvidence(lastExitDialOkAt) || _freshEvidence(lastExitProbeOkAt);
+
+  static bool _freshEvidence(String at) {
+    final parsed = DateTime.tryParse(at);
+    if (parsed == null) return false;
+    final age = DateTime.now().difference(parsed);
+    return !age.isNegative && age <= const Duration(minutes: 2);
+  }
+
+  /// The gate's latest probe failed and no proof landed
+  /// after it: the exit was tested and did not carry.
+  bool get exitProbeFailing {
+    final fail = DateTime.tryParse(lastExitProbeFailAt);
+    if (fail == null) return false;
+    final ok = DateTime.tryParse(lastExitProbeOkAt);
+    final dialOk = DateTime.tryParse(lastExitDialOkAt);
+    bool after(DateTime? t) => t != null && t.isAfter(fail);
+    return !after(ok) && !after(dialOk);
+  }
 
   /// An exit node is really carrying traffic: control plane
   /// reached, selector on the outbound, exit peer online,
@@ -420,6 +451,10 @@ class TailscaleStatus {
     this.exitDialFailStreak = 0,
     this.exitDialOkCount = 0,
     this.exitDialFailCount = 0,
+    this.lastExitProbeOkAt = '',
+    this.lastExitProbeFailAt = '',
+    this.exitProbeOkCount = 0,
+    this.exitProbeFailCount = 0,
   });
 
   /// Parse the core bridge payload (core/tailscale_status.go).
@@ -494,6 +529,10 @@ class TailscaleStatus {
       exitDialFailStreak: count(json['exit-dial-fail-streak']),
       exitDialOkCount: count(json['exit-dial-ok-count']),
       exitDialFailCount: count(json['exit-dial-fail-count']),
+      lastExitProbeOkAt: text(json['last-exit-probe-ok-at']),
+      lastExitProbeFailAt: text(json['last-exit-probe-fail-at']),
+      exitProbeOkCount: count(json['exit-probe-ok-count']),
+      exitProbeFailCount: count(json['exit-probe-fail-count']),
       peers: rawPeers is List
           ? [
               for (final item in rawPeers)
@@ -553,15 +592,23 @@ TailscaleExitState tailscaleExitState({
   if (status.relayUnreachable) {
     return TailscaleExitState.relayUnreachable;
   }
-  if (!status.selfOnline || !status.exitCarrying || status.exitPeer == null) {
+  if (!status.selfOnline || status.exitPeer == null) {
     return TailscaleExitState.paused;
   }
   if (status.exitEffective) return TailscaleExitState.active;
-  // Attempts were made and keep failing (a single failed
-  // dial can be one dead site; a streak is the exit path).
-  if (status.exitDialFailStreak >= 2) {
+  // Tested and not carrying: dials keep failing (a single
+  // failed dial can be one dead site; a streak is the
+  // exit path), or the gate's probe failed with no proof
+  // since. Said plainly whether or not the selector is
+  // currently on the exit — on fallback this is exactly
+  // the honest "not in effect, proxy routing meanwhile"
+  // state, not a pause.
+  if (status.exitDialFailStreak >= 2 || status.exitProbeFailing) {
     return TailscaleExitState.dialFailing;
   }
+  // Selected, backend up, no verdict yet: the gate is
+  // probing (or proof is fresh but the selector has not
+  // flipped in this tick).
   return TailscaleExitState.unverified;
 }
 

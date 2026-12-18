@@ -4617,11 +4617,11 @@ class _PieceContent extends StatelessWidget {
             ),
             SizedBox(height: u(6)),
             SizedBox(
-              height: u(22),
+              height: u(26),
               child: Center(
                 child: _fit(
                   value,
-                  15,
+                  18,
                   palette.valueColor,
                   weight: FontWeight.w800,
                   figure: true,
@@ -5711,7 +5711,10 @@ extension _PieceContentBlocks on _PieceContent {
           _orb(
             context,
             i,
-            cellD: 29,
+            // Wider tap cells around the same discs:
+            // key spacing grows, no mis-taps, card
+            // height unchanged (2026-12-17).
+            cellD: 36,
             selD: 27,
             halo: 3,
             glyphD: 26,
@@ -5728,11 +5731,11 @@ extension _PieceContentBlocks on _PieceContent {
           ),
           Column(
             mainAxisSize: MainAxisSize.min,
-            children: [orbRow(0), SizedBox(height: u(6)), orbRow(6)],
+            children: [orbRow(0), SizedBox(height: u(8)), orbRow(6)],
           ),
           // Watermark band: the guardian figure rides
           // the card's right edge, clear of the orbs.
-          SizedBox(width: u(40)),
+          SizedBox(width: u(28)),
         ],
       ),
     );
