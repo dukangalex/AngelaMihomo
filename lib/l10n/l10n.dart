@@ -16073,10 +16073,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Tailnet devices and *.ts.net names become reachable; everything else keeps its current routing`
+  /// `Turn on to join your device network. Off by default; then sign in via browser as guided.`
   String get tailscaleEnableDesc {
     return Intl.message(
-      'Tailnet devices and *.ts.net names become reachable; everything else keeps its current routing',
+      'Turn on to join your device network. Off by default; then sign in via browser as guided.',
       name: 'tailscaleEnableDesc',
       desc: '',
       args: [],
@@ -16093,10 +16093,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Stored encrypted on this device only; never in backups or logs`
+  /// `Alternative sign-in, rarely needed. Browser sign-in is enough; a key here takes priority.`
   String get tailscaleAuthKeyDesc {
     return Intl.message(
-      'Stored encrypted on this device only; never in backups or logs',
+      'Alternative sign-in, rarely needed. Browser sign-in is enough; a key here takes priority.',
       name: 'tailscaleAuthKeyDesc',
       desc: '',
       args: [],
@@ -16283,10 +16283,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Empty = automatic ({name})`
+  /// `Name shown in your device list. Empty = automatic ({name}) — leave it.`
   String tailscaleHostnameDesc(Object name) {
     return Intl.message(
-      'Empty = automatic ($name)',
+      'Name shown in your device list. Empty = automatic ($name) — leave it.',
       name: 'tailscaleHostnameDesc',
       desc: '',
       args: [name],
@@ -16303,10 +16303,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Empty = Tailscale. Only for self-hosted control servers such as Headscale`
+  /// `Sign-in server address. Official by default — leave it; change only for a self-hosted server.`
   String get tailscaleControlUrlDesc {
     return Intl.message(
-      'Empty = Tailscale. Only for self-hosted control servers such as Headscale',
+      'Sign-in server address. Official by default — leave it; change only for a self-hosted server.',
       name: 'tailscaleControlUrlDesc',
       desc: '',
       args: [],
@@ -16323,10 +16323,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Reach LANs that other tailnet devices advertise as subnet routes`
+  /// `Reach networks behind your other devices. Off by default — leave it; turn on only if you need a home subnet.`
   String get tailscaleAcceptRoutesDesc {
     return Intl.message(
-      'Reach LANs that other tailnet devices advertise as subnet routes',
+      'Reach networks behind your other devices. Off by default — leave it; turn on only if you need a home subnet.',
       name: 'tailscaleAcceptRoutesDesc',
       desc: '',
       args: [],
@@ -16563,10 +16563,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Tailscale's own connection rides through this proxy or group`
+  /// `How Tailscale itself reaches its server. Automatic by default — leave it; a wrong choice breaks connection.`
   String get tailscaleFrontProxyDesc {
     return Intl.message(
-      'Tailscale\'s own connection rides through this proxy or group',
+      'How Tailscale itself reaches its server. Automatic by default — leave it; a wrong choice breaks connection.',
       name: 'tailscaleFrontProxyDesc',
       desc: '',
       args: [],
@@ -16593,10 +16593,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Device is removed from the tailnet when it goes offline`
+  /// `Device disappears from the list when offline. Off by default (device kept) — leave it; on means a new device each time, needing re-approval.`
   String get tailscaleEphemeralDesc {
     return Intl.message(
-      'Device is removed from the tailnet when it goes offline',
+      'Device disappears from the list when offline. Off by default (device kept) — leave it; on means a new device each time, needing re-approval.',
       name: 'tailscaleEphemeralDesc',
       desc: '',
       args: [],
@@ -16613,10 +16613,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Keep local network reachable while using an exit node`
+  /// `Keep local network access (e.g. router) while using an exit node. On by default — leave it; off may make local devices unreachable.`
   String get tailscaleExitNodeAllowLanDesc {
     return Intl.message(
-      'Keep local network reachable while using an exit node',
+      'Keep local network access (e.g. router) while using an exit node. On by default — leave it; off may make local devices unreachable.',
       name: 'tailscaleExitNodeAllowLanDesc',
       desc: '',
       args: [],

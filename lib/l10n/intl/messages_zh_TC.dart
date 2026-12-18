@@ -263,7 +263,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m111(name) => "出口已選擇 ${name}，待驗證：開啟任意網頁，確認真經出口後這裡會顯示「出口生效中」。";
 
-  static String m112(name) => "留空 = 自動（${name}）";
+  static String m112(name) => "這台設備在列表裡的名字。留空自動（${name}），不用動。";
 
   static String m113(detail) => "最近一次連線嘗試失敗：${detail}";
 
@@ -2747,13 +2747,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "已開啟「接受子網路由」，同時「繞過私有網路」也開著：私有子網路由可能被繞過而無法存取。",
     ),
     "tailscaleAcceptRoutesDesc": MessageLookupByLibrary.simpleMessage(
-      "访问其他 tailnet 设备广播的子网（局域网）",
+      "访问其他设备背后的局域网。默认关，不用动；家里有网段要访问时才开。",
     ),
     "tailscaleAdvanced": MessageLookupByLibrary.simpleMessage("進階"),
     "tailscaleApplyFailed": m109,
     "tailscaleAuthKey": MessageLookupByLibrary.simpleMessage("Auth Key"),
     "tailscaleAuthKeyDesc": MessageLookupByLibrary.simpleMessage(
-      "僅加密保存在本機；不進備份、不進日誌",
+      "备选登录方式，一般不用。浏览器登录即可；填了密钥会优先用它。",
     ),
     "tailscaleAuthKeyEmpty": MessageLookupByLibrary.simpleMessage(
       "先貼上 auth key，再打開開關。點 ⓘ 指引看在哪裡建立。",
@@ -2792,7 +2792,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleControlServer": MessageLookupByLibrary.simpleMessage("控制服务器"),
     "tailscaleControlUrl": MessageLookupByLibrary.simpleMessage("控制伺服器位址"),
     "tailscaleControlUrlDesc": MessageLookupByLibrary.simpleMessage(
-      "留空 = Tailscale 官方。仅自建控制服务器（如 Headscale）才填",
+      "登录服务器地址。默认官方，不用动；自建服务器才改，改错登录不了。",
     ),
     "tailscaleCurrentExitNode": MessageLookupByLibrary.simpleMessage("目前出口"),
     "tailscaleDesc": MessageLookupByLibrary.simpleMessage(
@@ -2806,11 +2806,11 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tailscaleEnable": MessageLookupByLibrary.simpleMessage("連接 Tailscale"),
     "tailscaleEnableDesc": MessageLookupByLibrary.simpleMessage(
-      "tailnet 裝置與 *.ts.net 名稱可達；其餘流量保持現有分流不變",
+      "打开就加入你的设备网络。默认关；开后按指引浏览器登录即可。",
     ),
     "tailscaleEphemeral": MessageLookupByLibrary.simpleMessage("临时设备"),
     "tailscaleEphemeralDesc": MessageLookupByLibrary.simpleMessage(
-      "设备离线后自动从 tailnet 移除",
+      "关掉后设备从列表消失。默认关（保留设备），不用动；开则每次重连都是新设备、要重新批准。",
     ),
     "tailscaleExitActiveDesc": m110,
     "tailscaleExitDialFailingDesc": MessageLookupByLibrary.simpleMessage(
@@ -2821,7 +2821,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "出口节点：允许局域网访问",
     ),
     "tailscaleExitNodeAllowLanDesc": MessageLookupByLibrary.simpleMessage(
-      "使用出口节点时仍可访问本地网络",
+      "用出口节点时仍能访问本地局域网（如路由器）。默认开，不用动；关则本地设备也走出口、可能打不开。",
     ),
     "tailscaleExitNodeClear": MessageLookupByLibrary.simpleMessage(
       "清除已儲存的出口節點",
@@ -2862,7 +2862,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "自動（預設代理群組）",
     ),
     "tailscaleFrontProxyDesc": MessageLookupByLibrary.simpleMessage(
-      "Tailscale 自身连接经此代理或分组出去",
+      "Tailscale 自己连服务器时走哪条路。默认自动选能通的，不用动；改错会连不上。",
     ),
     "tailscaleFrontProxyDirect": MessageLookupByLibrary.simpleMessage(
       "直连（无前置代理）",
@@ -2950,7 +2950,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "登入連結已就緒——可複製，或點「登入」直接開啟。",
     ),
     "tailscaleLoginNewLink": MessageLookupByLibrary.simpleMessage("取得新連結"),
-    "tailscaleLogout": MessageLookupByLibrary.simpleMessage("登出"),
+    "tailscaleLogout": MessageLookupByLibrary.simpleMessage("退出登录"),
     "tailscaleLogoutConfirm": MessageLookupByLibrary.simpleMessage(
       "登出後本機將離開 tailnet，需要重新登入才能連上。",
     ),

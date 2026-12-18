@@ -282,7 +282,8 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m111(name) =>
       "خروجی ${name} انتخاب شده و هنوز تأیید نشده است: هر صفحه وب را باز کنید؛ وقتی عبور ترافیک از خروجی تأیید شود، اینجا «خروجی فعال است» نمایش داده می‌شود.";
 
-  static String m112(name) => "Empty = automatic (${name})";
+  static String m112(name) =>
+      "Name shown in your device list. Empty = automatic (${name}) — leave it.";
 
   static String m113(detail) => "آخرین تلاش برای اتصال ناموفق بود: ${detail}";
 
@@ -3570,13 +3571,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "Accept Subnet Routes is on while Bypass Private Routes is also on: private subnet routes may be bypassed and stay unreachable.",
     ),
     "tailscaleAcceptRoutesDesc": MessageLookupByLibrary.simpleMessage(
-      "Reach LANs that other tailnet devices advertise as subnet routes",
+      "Reach networks behind your other devices. Off by default — leave it; turn on only if you need a home subnet.",
     ),
     "tailscaleAdvanced": MessageLookupByLibrary.simpleMessage("Advanced"),
     "tailscaleApplyFailed": m109,
     "tailscaleAuthKey": MessageLookupByLibrary.simpleMessage("Auth Key"),
     "tailscaleAuthKeyDesc": MessageLookupByLibrary.simpleMessage(
-      "Stored encrypted on this device only; never in backups or logs",
+      "Alternative sign-in, rarely needed. Browser sign-in is enough; a key here takes priority.",
     ),
     "tailscaleAuthKeyEmpty": MessageLookupByLibrary.simpleMessage(
       "Paste an auth key first, then turn the switch on. The guide (i) shows where to create one.",
@@ -3621,7 +3622,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Control Server URL",
     ),
     "tailscaleControlUrlDesc": MessageLookupByLibrary.simpleMessage(
-      "Empty = Tailscale. Only for self-hosted control servers such as Headscale",
+      "Sign-in server address. Official by default — leave it; change only for a self-hosted server.",
     ),
     "tailscaleCurrentExitNode": MessageLookupByLibrary.simpleMessage(
       "Current exit node",
@@ -3639,13 +3640,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "Connect to Tailscale",
     ),
     "tailscaleEnableDesc": MessageLookupByLibrary.simpleMessage(
-      "Tailnet devices and *.ts.net names become reachable; everything else keeps its current routing",
+      "Turn on to join your device network. Off by default; then sign in via browser as guided.",
     ),
     "tailscaleEphemeral": MessageLookupByLibrary.simpleMessage(
       "Ephemeral Device",
     ),
     "tailscaleEphemeralDesc": MessageLookupByLibrary.simpleMessage(
-      "Device is removed from the tailnet when it goes offline",
+      "Device disappears from the list when offline. Off by default (device kept) — leave it; on means a new device each time, needing re-approval.",
     ),
     "tailscaleExitActiveDesc": m110,
     "tailscaleExitDialFailingDesc": MessageLookupByLibrary.simpleMessage(
@@ -3656,7 +3657,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Exit Node: Allow LAN Access",
     ),
     "tailscaleExitNodeAllowLanDesc": MessageLookupByLibrary.simpleMessage(
-      "Keep local network reachable while using an exit node",
+      "Keep local network access (e.g. router) while using an exit node. On by default — leave it; off may make local devices unreachable.",
     ),
     "tailscaleExitNodeClear": MessageLookupByLibrary.simpleMessage(
       "Clear saved exit node",
@@ -3703,7 +3704,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "خودکار (گروه پروکسی پیش‌فرض)",
     ),
     "tailscaleFrontProxyDesc": MessageLookupByLibrary.simpleMessage(
-      "Tailscale\'s own connection rides through this proxy or group",
+      "How Tailscale itself reaches its server. Automatic by default — leave it; a wrong choice breaks connection.",
     ),
     "tailscaleFrontProxyDirect": MessageLookupByLibrary.simpleMessage(
       "Direct (no front proxy)",

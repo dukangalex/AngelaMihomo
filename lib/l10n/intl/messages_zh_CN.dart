@@ -262,7 +262,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m111(name) => "出口已选择 ${name}，待验证：打开任意网页，确认真经出口后这里会显示「出口生效中」。";
 
-  static String m112(name) => "留空 = 自动（${name}）";
+  static String m112(name) => "这台设备在列表里的名字。留空自动（${name}），不用动；改名后其他设备按新名访问。";
 
   static String m113(detail) => "最近一次连接尝试失败：${detail}";
 
@@ -2734,13 +2734,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "已开启「接受子网路由」，同时「绕过私有网络」也开着：私有子网路由可能被绕过而无法访问。",
     ),
     "tailscaleAcceptRoutesDesc": MessageLookupByLibrary.simpleMessage(
-      "访问其他 tailnet 设备广播的子网（局域网）",
+      "访问其他设备背后的局域网。默认关，不用动；家里有网段要访问时才开。",
     ),
     "tailscaleAdvanced": MessageLookupByLibrary.simpleMessage("高级"),
     "tailscaleApplyFailed": m109,
     "tailscaleAuthKey": MessageLookupByLibrary.simpleMessage("Auth Key"),
     "tailscaleAuthKeyDesc": MessageLookupByLibrary.simpleMessage(
-      "仅加密保存在本机；不进备份、不进日志",
+      "备选登录方式，一般不用。浏览器登录即可；填了密钥会优先用它。",
     ),
     "tailscaleAuthKeyEmpty": MessageLookupByLibrary.simpleMessage(
       "先粘贴 auth key，再打开开关。点 ⓘ 指引看在哪里创建。",
@@ -2779,7 +2779,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleControlServer": MessageLookupByLibrary.simpleMessage("控制服务器"),
     "tailscaleControlUrl": MessageLookupByLibrary.simpleMessage("控制服务器地址"),
     "tailscaleControlUrlDesc": MessageLookupByLibrary.simpleMessage(
-      "留空 = Tailscale 官方。仅自建控制服务器（如 Headscale）才填",
+      "登录服务器地址。默认官方，不用动；自建服务器才改，改错登录不了。",
     ),
     "tailscaleCurrentExitNode": MessageLookupByLibrary.simpleMessage("当前出口"),
     "tailscaleDesc": MessageLookupByLibrary.simpleMessage(
@@ -2793,11 +2793,11 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tailscaleEnable": MessageLookupByLibrary.simpleMessage("连接 Tailscale"),
     "tailscaleEnableDesc": MessageLookupByLibrary.simpleMessage(
-      "tailnet 设备与 *.ts.net 名称可达；其余流量保持现有分流不变",
+      "打开就加入你的设备网络。默认关；开后按指引浏览器登录即可。",
     ),
     "tailscaleEphemeral": MessageLookupByLibrary.simpleMessage("临时设备"),
     "tailscaleEphemeralDesc": MessageLookupByLibrary.simpleMessage(
-      "设备离线后自动从 tailnet 移除",
+      "关掉后设备从列表消失。默认关（保留设备），不用动；开则每次重连都是新设备、要重新批准。",
     ),
     "tailscaleExitActiveDesc": m110,
     "tailscaleExitDialFailingDesc": MessageLookupByLibrary.simpleMessage(
@@ -2808,7 +2808,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "出口节点：允许局域网访问",
     ),
     "tailscaleExitNodeAllowLanDesc": MessageLookupByLibrary.simpleMessage(
-      "使用出口节点时仍可访问本地网络",
+      "用出口节点时仍能访问本地局域网（如路由器）。默认开，不用动；关则本地设备也走出口、可能打不开。",
     ),
     "tailscaleExitNodeClear": MessageLookupByLibrary.simpleMessage(
       "清除已保存的出口节点",
@@ -2849,7 +2849,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "自动（默认代理组）",
     ),
     "tailscaleFrontProxyDesc": MessageLookupByLibrary.simpleMessage(
-      "Tailscale 自身连接经此代理或分组出去",
+      "Tailscale 自己连服务器时走哪条路。默认自动选能通的，不用动；改错会连不上。",
     ),
     "tailscaleFrontProxyDirect": MessageLookupByLibrary.simpleMessage(
       "直连（无前置代理）",
