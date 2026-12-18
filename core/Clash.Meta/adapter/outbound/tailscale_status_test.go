@@ -5,12 +5,14 @@ package outbound
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"net/netip"
 	"testing"
 	"time"
 
 	"github.com/metacubex/mihomo/component/resolver"
+	"github.com/metacubex/tailscale/ipn"
 	"github.com/metacubex/tailscale/ipn/ipnstate"
 	"github.com/metacubex/tailscale/tailcfg"
 	"github.com/metacubex/tailscale/types/key"
@@ -600,5 +602,219 @@ func TestExitGateRelayUnreachableNeedsProof(t *testing.T) {
 	// Proof expires: carrying ends, back to probing.
 	if carrying, _ := g.decide(now.Add(200*time.Second), true, now.Add(6*time.Second), zero, 0); carrying {
 		t.Fatal("expired proof must not carry")
+	}
+}
+
+// The stable ID is the primary prefs expression even when
+// SetExitNodeIP would succeed (dual-stack approved exit):
+// the IP form goes stale and its validation rejects
+// single-family exits. Stale IP/auto expressions are
+// cleared so they cannot shadow the ID.
+func TestBuildExitNodeMaskedPrefsIDPrimary(t *testing.T) {
+	dual := views.SliceOf([]netip.Prefix{
+		netip.MustParsePrefix("0.0.0.0/0"),
+		netip.MustParsePrefix("::/0"),
+	})
+	status := &ipnstate.Status{
+		BackendState: "Running",
+		Peer: map[key.NodePublic]*ipnstate.PeerStatus{
+			key.NewNode().Public(): {
+				ID:             "node-exit",
+				HostName:       "exit",
+				DNSName:        "exit.example.ts.net.",
+				TailscaleIPs:   []netip.Addr{netip.MustParseAddr("100.64.0.2")},
+				Online:         true,
+				ExitNodeOption: true,
+				AllowedIPs:     &dual,
+			},
+		},
+	}
+	allowLAN := true
+	mp, err := buildExitNodeMaskedPrefs(status, TailscaleOption{
+		ExitNode:               "exit.example.ts.net",
+		ExitNodeAllowLANAccess: &allowLAN,
+	})
+	if err != nil {
+		t.Fatalf("build: %v", err)
+	}
+	if mp.ExitNodeID != "node-exit" || !mp.ExitNodeIDSet {
+		t.Errorf("ID must be the primary expression: %+v", mp)
+	}
+	if mp.ExitNodeIP.IsValid() || !mp.ExitNodeIPSet {
+		t.Errorf("stale IP expression must be cleared: %+v", mp)
+	}
+	if mp.AutoExitNode != "" || !mp.AutoExitNodeSet {
+		t.Errorf("stale auto expression must be cleared: %+v", mp)
+	}
+	if !mp.ExitNodeAllowLANAccess || !mp.ExitNodeAllowLANAccessSet {
+		t.Errorf("LAN access must ride along: %+v", mp)
+	}
+}
+
+// SetExitNodeIP is only the fallback, for a peer whose
+// stable ID is not known; it clears any stored ID so the
+// IP expression is the one that takes effect.
+func TestBuildExitNodeMaskedPrefsIPFallback(t *testing.T) {
+	status := &ipnstate.Status{
+		BackendState: "Running",
+		Peer: map[key.NodePublic]*ipnstate.PeerStatus{
+			key.NewNode().Public(): {
+				// No stable ID: resolveExitNodeID cannot
+				// match, so the IP fallback must serve.
+				HostName:       "exit",
+				DNSName:        "exit.example.ts.net.",
+				TailscaleIPs:   []netip.Addr{netip.MustParseAddr("100.64.0.2")},
+				Online:         true,
+				ExitNodeOption: true,
+			},
+		},
+	}
+	mp, err := buildExitNodeMaskedPrefs(status, TailscaleOption{ExitNode: "100.64.0.2"})
+	if err != nil {
+		t.Fatalf("build: %v", err)
+	}
+	if mp.ExitNodeIP.String() != "100.64.0.2" || !mp.ExitNodeIPSet {
+		t.Errorf("fallback must set the IP expression: %+v", mp)
+	}
+	if mp.ExitNodeID != "" || !mp.ExitNodeIDSet {
+		t.Errorf("stored ID must be cleared for the fallback: %+v", mp)
+	}
+	if _, err := buildExitNodeMaskedPrefs(status, TailscaleOption{ExitNode: "missing"}); err == nil {
+		t.Error("unknown exit node must error, not silently clear the selection")
+	}
+}
+
+func TestExitSelectionDigest(t *testing.T) {
+	status := &ipnstate.Status{Peer: map[key.NodePublic]*ipnstate.PeerStatus{
+		key.NewNode().Public(): {ExitNode: true},
+	}}
+	if idSet, selected := exitSelectionDigest(&ipn.Prefs{ExitNodeID: "node-exit"}, status); !idSet || !selected {
+		t.Errorf("digest = %v/%v, want true/true", idSet, selected)
+	}
+	if idSet, selected := exitSelectionDigest(&ipn.Prefs{}, &ipnstate.Status{}); idSet || selected {
+		t.Errorf("digest = %v/%v, want false/false", idSet, selected)
+	}
+	if idSet, selected := exitSelectionDigest(nil, nil); idSet || selected {
+		t.Errorf("nil digest = %v/%v, want false/false", idSet, selected)
+	}
+}
+
+// Probe shape: v4 first, two distinct anycast targets,
+// then v6; a family with no local address is skipped.
+func TestExitProbeTargets(t *testing.T) {
+	targets := exitProbeTargets(netip.MustParseAddr("100.64.0.1"), netip.MustParseAddr("fd7a:115c:a1e0::1"))
+	if len(targets) != 3 {
+		t.Fatalf("targets = %v, want 3", targets)
+	}
+	if targets[0].family != "v4" || targets[1].family != "v4" || targets[2].family != "v6" {
+		t.Errorf("order = %s,%s,%s, want v4,v4,v6", targets[0].family, targets[1].family, targets[2].family)
+	}
+	if targets[0].dst == targets[1].dst {
+		t.Error("v4 targets must be distinct anycast addresses")
+	}
+	for _, target := range targets {
+		if target.dst.Port() != 443 {
+			t.Errorf("target %v port = %d, want 443", target.dst, target.dst.Port())
+		}
+	}
+	if got := exitProbeTargets(netip.MustParseAddr("100.64.0.1"), netip.Addr{}); len(got) != 2 {
+		t.Errorf("v4-only targets = %v, want 2", got)
+	}
+	if got := exitProbeTargets(netip.Addr{}, netip.Addr{}); len(got) != 0 {
+		t.Errorf("no-address targets = %v, want none", got)
+	}
+}
+
+// One dropped v4 anycast target does not read as a dead
+// exit, and a landed v4 connect ends the probe: the v6
+// attempt (which an exit with no IPv6 route would fail)
+// never runs and cannot veto v4 proof.
+func TestRunExitProbeAttemptsMultiTarget(t *testing.T) {
+	targets := exitProbeTargets(netip.MustParseAddr("100.64.0.1"), netip.MustParseAddr("fd7a:115c:a1e0::1"))
+	calls := 0
+	result := runExitProbeAttempts(targets, time.Second, func(_ context.Context, target exitProbeTarget) error {
+		calls++
+		if target.family == "v6" {
+			t.Error("v6 must not be tried after v4 proof")
+		}
+		if calls == 1 {
+			return context.DeadlineExceeded
+		}
+		return nil
+	})
+	if !result.ok || result.family != "v4" {
+		t.Fatalf("result = %+v, want v4 proof", result)
+	}
+	if result.summary() != "v4:timeout,v4:ok" {
+		t.Errorf("summary = %q", result.summary())
+	}
+}
+
+// Each attempt gets its own fresh budget: a first target
+// that silently burns its whole budget (the no-return-path
+// shape) must not starve the next target or family.
+func TestRunExitProbeAttemptsIndependentBudget(t *testing.T) {
+	targets := exitProbeTargets(netip.MustParseAddr("100.64.0.1"), netip.Addr{})
+	budget := 60 * time.Millisecond
+	var deadlines []time.Time
+	result := runExitProbeAttempts(targets, budget, func(ctx context.Context, _ exitProbeTarget) error {
+		deadline, ok := ctx.Deadline()
+		if !ok {
+			t.Error("attempt context must carry a deadline")
+		}
+		deadlines = append(deadlines, deadline)
+		if len(deadlines) == 1 {
+			<-ctx.Done()
+			return ctx.Err()
+		}
+		return nil
+	})
+	if !result.ok {
+		t.Fatalf("second target must still land: %+v", result)
+	}
+	if len(deadlines) != 2 || !deadlines[1].After(deadlines[0]) {
+		t.Errorf("second attempt must get a fresh budget: %v", deadlines)
+	}
+}
+
+// All attempts failing keeps every error class in the
+// summary; nothing is swallowed.
+func TestRunExitProbeAttemptsAllFail(t *testing.T) {
+	targets := exitProbeTargets(netip.MustParseAddr("100.64.0.1"), netip.MustParseAddr("fd7a:115c:a1e0::1"))
+	result := runExitProbeAttempts(targets, time.Second, func(_ context.Context, target exitProbeTarget) error {
+		if target.family == "v6" {
+			return errors.New("dial tcp: connect: network is unreachable")
+		}
+		return fmt.Errorf("dial: %w", context.DeadlineExceeded)
+	})
+	if result.ok {
+		t.Fatal("all-fail probe must not report proof")
+	}
+	if result.summary() != "v4:timeout,v4:timeout,v6:no-route" {
+		t.Errorf("summary = %q", result.summary())
+	}
+}
+
+func TestClassifyExitProbeError(t *testing.T) {
+	cases := []struct {
+		err  error
+		want string
+	}{
+		{nil, "ok"},
+		{context.DeadlineExceeded, "timeout"},
+		{fmt.Errorf("dial: %w", context.DeadlineExceeded), "timeout"},
+		{context.Canceled, "canceled"},
+		{errors.New("dial tcp 203.0.113.7:443: i/o timeout"), "timeout"},
+		{errors.New("dial tcp: connect: connection refused"), "refused"},
+		{errors.New("dial tcp: connect: no route to host"), "no-route"},
+		{errors.New("dial tcp: connect: network is unreachable"), "no-route"},
+		{errors.New("read: connection reset by peer"), "reset"},
+		{errors.New("dial tcp: connect: operation not permitted"), "denied"},
+		{errors.New("something else entirely"), "other"},
+	}
+	for _, tc := range cases {
+		if got := classifyExitProbeError(tc.err); got != tc.want {
+			t.Errorf("classify(%v) = %q, want %q", tc.err, got, tc.want)
+		}
 	}
 }

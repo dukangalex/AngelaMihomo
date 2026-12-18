@@ -794,29 +794,67 @@ func (t *Tailscale) applyExitNodePrefs(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	mp := &ipn.MaskedPrefs{
-		ExitNodeIPSet: true,
-	}
-	if t.option.ExitNodeAllowLANAccess != nil {
-		mp.ExitNodeAllowLANAccess = *t.option.ExitNodeAllowLANAccess
-		mp.ExitNodeAllowLANAccessSet = true
-	}
-	if err = mp.SetExitNodeIP(t.option.ExitNode, status); err != nil {
-		// SetExitNodeIP validates against PeerStatus.ExitNodeOption,
-		// which requires a dual-stack /0 pair (see peerCanExitNode);
-		// a single-family approved exit node fails that check even
-		// though it can serve. Select it by stable ID instead, the
-		// preferred expression of the chosen node in prefs.
-		id, ok := resolveExitNodeID(status, t.option.ExitNode)
-		if !ok {
-			return err
-		}
-		mp.ExitNodeIP = netip.Addr{}
-		mp.ExitNodeID = id
-		mp.ExitNodeIDSet = true
+	mp, err := buildExitNodeMaskedPrefs(status, t.option)
+	if err != nil {
+		return err
 	}
 	_, err = lc.EditPrefs(ctx, mp)
 	return err
+}
+
+// buildExitNodeMaskedPrefs expresses the chosen exit node in
+// prefs. The stable ID is the primary expression: SetExitNodeIP
+// validates against PeerStatus.ExitNodeOption, which requires a
+// dual-stack /0 pair (see peerCanExitNode), so a single-family
+// approved exit node fails that check even though it can serve
+// — and an IP expression also goes stale when the peer's
+// tailnet address changes. SetExitNodeIP remains only as the
+// fallback for a peer whose stable ID is not (yet) known. The
+// losing expressions are explicitly cleared so a stale stored
+// value cannot shadow the chosen one (a stored AutoExitNode
+// takes precedence over both ID and IP).
+func buildExitNodeMaskedPrefs(status *ipnstate.Status, option TailscaleOption) (*ipn.MaskedPrefs, error) {
+	mp := &ipn.MaskedPrefs{
+		ExitNodeIPSet:   true,
+		ExitNodeIDSet:   true,
+		AutoExitNodeSet: true,
+	}
+	if option.ExitNodeAllowLANAccess != nil {
+		mp.ExitNodeAllowLANAccess = *option.ExitNodeAllowLANAccess
+		mp.ExitNodeAllowLANAccessSet = true
+	}
+	if id, ok := resolveExitNodeID(status, option.ExitNode); ok {
+		mp.ExitNodeID = id
+		mp.ExitNodeIP = netip.Addr{}
+		return mp, nil
+	}
+	if err := mp.SetExitNodeIP(option.ExitNode, status); err != nil {
+		return nil, err
+	}
+	mp.ExitNodeID = ""
+	return mp, nil
+}
+
+// exitSelectionDigest is the desensitized shape of the exit
+// selection for the status log: whether prefs carry an exit
+// node ID at all, and whether the backend currently reports a
+// peer as the selected exit node. Booleans only — no names, no
+// addresses. The pair tells "selection never landed in prefs"
+// apart from "landed but not carrying", which the probe log
+// alone cannot.
+func exitSelectionDigest(prefs *ipn.Prefs, status *ipnstate.Status) (prefsIDSet, selected bool) {
+	if prefs != nil && !prefs.ExitNodeID.IsZero() {
+		prefsIDSet = true
+	}
+	if status != nil {
+		for _, peer := range status.Peer {
+			if peer != nil && peer.ExitNode {
+				selected = true
+				break
+			}
+		}
+	}
+	return prefsIDSet, selected
 }
 
 // resolveExitNodeID finds the stable ID of the peer named by the
@@ -884,7 +922,7 @@ func (t *Tailscale) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.
 	// while the exit peer was online. Give the exit dial its
 	// own floor budget; caller cancellation of the app side is
 	// still honoured by the tunnel closing the conn.
-	// 12s, matching the exit probe budget: a path that
+	// 12s floor: a path that
 	// cannot land a SYN in 12s is not carrying, and a
 	// longer floor only stretches the black-hole window
 	// (and delays the failure streak that falls back)
@@ -1380,8 +1418,10 @@ func (t *Tailscale) Status(ctx context.Context) (*TailscaleStatus, error) {
 		}
 	}
 	out.LastDialFailClass, out.LastDialFailErr, out.LastDialFailAt = t.lastDialFailure()
-	log.Infoln("[Tailscale](%s) status state=%s self-online=%v peers=%d online=%d exit-capable=%d exit-granted=%d exit-nodes=%d rx=%d tx=%d health=%d last-dial-fail=%s/%s@%s",
-		t.Name(), out.State, out.SelfOnline, len(out.Peers), online, exitCapable, exitGranted, len(out.ExitNodes), out.RxBytes, out.TxBytes,
+	prefs, _ := lc.GetPrefs(ctx)
+	prefsExitIDSet, exitSelected := exitSelectionDigest(prefs, status)
+	log.Infoln("[Tailscale](%s) status state=%s self-online=%v peers=%d online=%d exit-capable=%d exit-granted=%d exit-nodes=%d prefs-exit-id-set=%v exit-selected=%v rx=%d tx=%d health=%d last-dial-fail=%s/%s@%s",
+		t.Name(), out.State, out.SelfOnline, len(out.Peers), online, exitCapable, exitGranted, len(out.ExitNodes), prefsExitIDSet, exitSelected, out.RxBytes, out.TxBytes,
 		len(status.Health), out.LastDialFailClass, out.LastDialFailErr, out.LastDialFailAt)
 	t.authMu.Lock()
 	out.AuthURL = t.authURL
@@ -1791,11 +1831,17 @@ const (
 	// exitProofRefresh: idle carrying re-probes this long
 	// after the last proof, before it expires.
 	exitProofRefresh = 60 * time.Second
-	// exitProbeBudget: one probe connect, same budget a
-	// real exit dial gets.
-	exitProbeBudget = 12 * time.Second
-	exitBackoffMin  = 30 * time.Second
-	exitBackoffMax  = 5 * time.Minute
+	// exitProbeTargetBudget: one probe connect to one
+	// target. Each target — and so each address family —
+	// gets its own fresh budget: under the old single
+	// shared 12s budget a v4 attempt that silently timed
+	// out (no route installed, or a route with no return
+	// path; the netstack dial looks the same) consumed
+	// everything and the v6 attempt never ran, and one
+	// dropped anycast target read as a dead exit.
+	exitProbeTargetBudget = 6 * time.Second
+	exitBackoffMin        = 30 * time.Second
+	exitBackoffMax        = 5 * time.Minute
 )
 
 // exitGate is the carrying state machine. Pure decision
@@ -1904,60 +1950,166 @@ func (g *exitGate) probeDone(now time.Time, ok bool) time.Duration {
 	return g.backoff
 }
 
-// runExitProbe makes one payload-free TCP connect through
-// the exit node to a public anycast resolver address and
-// closes it. IP literals, so no DNS rides along; the only
-// thing revealed is the exit node's own address, which
-// carrying traffic reveals anyway. Runs only while an
-// exit is selected and the backend reports it online.
+// runExitProbe makes payload-free TCP connects through the
+// exit node to public anycast resolver addresses and closes
+// them. IP literals, so no DNS rides along; the only thing
+// revealed is the exit node's own address, which carrying
+// traffic reveals anyway. Runs only while an exit is
+// selected and the backend reports it online. The gate is
+// unchanged: only a landed connect is proof, and without
+// proof MATCH stays on proxy routing — the probe never
+// black-holes user traffic to test itself.
 func (t *Tailscale) runExitProbe() {
-	ok := t.probeExitOnce()
+	result := t.probeExitOnce()
 	now := time.Now()
 	t.exitGateMu.Lock()
-	retry := t.exitGate.probeDone(now, ok)
+	retry := t.exitGate.probeDone(now, result.ok)
 	t.exitGateMu.Unlock()
-	if ok {
+	if result.ok {
 		// The path lands connects again; old dial failures
 		// no longer describe it.
 		t.resetExitDialStreak()
-		log.Infoln("[Tailscale](%s) exit probe landed; exit path proven", t.Name())
+		log.Infoln("[Tailscale](%s) exit probe landed family=%s attempts=%s; exit path proven", t.Name(), result.family, result.summary())
 	} else {
-		log.Infoln("[Tailscale](%s) exit probe failed; MATCH stays on proxy routing, next probe in %s", t.Name(), retry)
+		log.Infoln("[Tailscale](%s) exit probe failed attempts=%s; MATCH stays on proxy routing, next probe in %s", t.Name(), result.summary(), retry)
 	}
 }
 
-func (t *Tailscale) probeExitOnce() bool {
-	ctx, cancel := context.WithTimeout(context.Background(), exitProbeBudget)
+func (t *Tailscale) probeExitOnce() exitProbeResult {
+	setupCtx, cancel := context.WithTimeout(context.Background(), exitProbeTargetBudget)
 	defer cancel()
-	if err := t.ensureStarted(ctx); err != nil {
-		return false
+	if err := t.ensureStarted(setupCtx); err != nil {
+		return exitProbeResult{attempts: []exitProbeAttempt{{family: "setup", errClass: classifyExitProbeError(err)}}}
 	}
-	netStack, err := t.server.Netstack(ctx)
+	netStack, err := t.server.Netstack(setupCtx)
 	if err != nil {
-		return false
+		return exitProbeResult{attempts: []exitProbeAttempt{{family: "setup", errClass: classifyExitProbeError(err)}}}
 	}
 	v4, v6 := t.server.TailscaleIPs()
-	targets := []struct {
-		src netip.Addr
-		dst netip.AddrPort
-	}{
-		{v4, netip.MustParseAddrPort("1.1.1.1:443")},
-		{v6, netip.MustParseAddrPort("[2606:4700:4700::1111]:443")},
+	return runExitProbeAttempts(exitProbeTargets(v4, v6), exitProbeTargetBudget,
+		func(ctx context.Context, target exitProbeTarget) error {
+			conn, err := netStack.DialContextTCPWithBind(ctx, target.src, target.dst)
+			if err != nil {
+				return err
+			}
+			return conn.Close()
+		})
+}
+
+// exitProbeTarget is one probe connect: a source address of
+// one family to a public anycast address of the same family.
+type exitProbeTarget struct {
+	family string
+	src    netip.Addr
+	dst    netip.AddrPort
+}
+
+// exitProbeTargets orders the probe v4-first with two
+// distinct anycast operators, so one dropped target cannot
+// read as a dead exit, then one v6 target. A v6 failure
+// never decides alone: an exit device with no IPv6 default
+// route (measured 2026-12-17) still carries v4, and a landed
+// v4 connect ends the probe before v6 is even tried. A
+// family with no local address is skipped, not failed.
+func exitProbeTargets(v4, v6 netip.Addr) []exitProbeTarget {
+	var targets []exitProbeTarget
+	if v4.IsValid() {
+		targets = append(targets,
+			exitProbeTarget{"v4", v4, netip.MustParseAddrPort("1.1.1.1:443")},
+			exitProbeTarget{"v4", v4, netip.MustParseAddrPort("8.8.8.8:443")},
+		)
 	}
+	if v6.IsValid() {
+		targets = append(targets,
+			exitProbeTarget{"v6", v6, netip.MustParseAddrPort("[2606:4700:4700::1111]:443")},
+		)
+	}
+	return targets
+}
+
+type exitProbeAttempt struct {
+	family   string
+	errClass string
+}
+
+type exitProbeResult struct {
+	ok       bool
+	family   string
+	attempts []exitProbeAttempt
+}
+
+// summary is the desensitized attempt trace for the log:
+// family and error class per attempt, never an address.
+func (r exitProbeResult) summary() string {
+	if len(r.attempts) == 0 {
+		return "none"
+	}
+	parts := make([]string, len(r.attempts))
+	for i, attempt := range r.attempts {
+		parts[i] = attempt.family + ":" + attempt.errClass
+	}
+	return strings.Join(parts, ",")
+}
+
+// runExitProbeAttempts tries targets in order, each under
+// its own fresh budget, and stops at the first landed
+// connect. A failed attempt never eats the next target's
+// budget, so a silently timing-out family cannot starve
+// the other family or the second anycast target.
+func runExitProbeAttempts(targets []exitProbeTarget, budget time.Duration, dial func(context.Context, exitProbeTarget) error) exitProbeResult {
+	var result exitProbeResult
 	for _, target := range targets {
-		if !target.src.IsValid() {
-			continue
-		}
-		conn, err := netStack.DialContextTCPWithBind(ctx, target.src, target.dst)
+		ctx, cancel := context.WithTimeout(context.Background(), budget)
+		err := dial(ctx, target)
+		cancel()
 		if err == nil {
-			_ = conn.Close()
-			return true
+			result.attempts = append(result.attempts, exitProbeAttempt{target.family, "ok"})
+			result.ok = true
+			result.family = target.family
+			return result
 		}
-		if ctx.Err() != nil {
-			return false
-		}
+		result.attempts = append(result.attempts, exitProbeAttempt{target.family, classifyExitProbeError(err)})
 	}
-	return false
+	return result
+}
+
+// classifyExitProbeError reduces a probe dial error to a
+// desensitized class for the log. The raw error is never
+// logged (it can carry addresses); the class is what tells
+// a silent no-return-path timeout apart from an explicit
+// refusal or a missing route. Swallowing the error whole
+// is what made two full-budget probe failures undiagnosable
+// on a real device (2026-12-17).
+func classifyExitProbeError(err error) string {
+	if err == nil {
+		return "ok"
+	}
+	if errors.Is(err, context.DeadlineExceeded) || os.IsTimeout(err) {
+		return "timeout"
+	}
+	if errors.Is(err, context.Canceled) {
+		return "canceled"
+	}
+	var netErr net.Error
+	if errors.As(err, &netErr) && netErr.Timeout() {
+		return "timeout"
+	}
+	msg := strings.ToLower(err.Error())
+	switch {
+	case strings.Contains(msg, "connection refused"):
+		return "refused"
+	case strings.Contains(msg, "no route"), strings.Contains(msg, "unreachable"):
+		return "no-route"
+	case strings.Contains(msg, "i/o timeout"), strings.Contains(msg, "deadline exceeded"),
+		strings.Contains(msg, "timed out"), strings.Contains(msg, "timeout"):
+		return "timeout"
+	case strings.Contains(msg, "connection reset"):
+		return "reset"
+	case strings.Contains(msg, "permission denied"), strings.Contains(msg, "operation not permitted"):
+		return "denied"
+	default:
+		return "other"
+	}
 }
 
 func (t *Tailscale) exitProbeEvidence() (okAt, failAt string, okCount, failCount int64) {
