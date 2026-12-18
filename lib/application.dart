@@ -391,13 +391,15 @@ class ApplicationState extends ConsumerState<Application>
   }
 
   /// chain.28 (T199): the daily data-channel refresh — the city
-  /// database and the managed script — gated by the single
-  /// dataAutoUpdate switch. The first run lands shortly after start
-  /// (the app controller and the stored config need a moment to
-  /// settle), then the task repeats every 24 hours like the profile
-  /// task above. Both services record their own outcomes and never
-  /// throw; the guards here keep a not-yet-initialized controller
-  /// from turning the tick into an error.
+  /// database, the managed script, the kernel geo files and the
+  /// signed rule bundle — gated by the single dataAutoUpdate
+  /// switch. The first run lands shortly after start (the app
+  /// controller and the stored config need a moment to settle),
+  /// then the task repeats every 24 hours (geoUpdateInterval,
+  /// aligned with the official daily build) like the profile
+  /// task above. Every service records its own outcome and
+  /// never throws; the guards here keep a not-yet-initialized
+  /// controller from turning the tick into an error.
   Timer? _autoUpdateDataFirstRunTimer;
   bool _dataAutoUpdateInFlight = false;
 
@@ -412,7 +414,7 @@ class ApplicationState extends ConsumerState<Application>
       () => unawaited(_runDataAutoUpdate()),
     );
     _autoUpdateDataTaskTimer = Timer.periodic(
-      const Duration(hours: 24),
+      geoUpdateInterval,
       (_) => unawaited(_runDataAutoUpdate()),
     );
   }
@@ -442,6 +444,21 @@ class ApplicationState extends ConsumerState<Application>
     // retry immediately.
     if (!_dataUpdateBackoff.shouldRun(DateTime.now())) return;
     var failed = false;
+    // Resolve the newest dated geo-data / core-bundle releases
+    // first: every channel below pulls from that generation
+    // instead of the build-time pin. A failed resolution keeps
+    // the last resolved tags and counts as a failed pass, so
+    // the backoff above spaces the retries.
+    var geoState = const GeoReleaseState();
+    try {
+      final resolved = await GeoReleaseResolver().resolveLatest();
+      geoState = resolved.state;
+      if (!resolved.resolved) failed = true;
+    } catch (_) {
+      failed = true;
+    }
+    final geoBaseUrl = geoDataBaseUrl(geoState.geoDataTag);
+    final bundleBaseUrl = geoDataBaseUrl(geoState.coreBundleTag);
     try {
       final outcome = await globalState.appController.updateGeoData();
       if (outcome == GeoUpdateOutcome.failed ||
@@ -453,14 +470,52 @@ class ApplicationState extends ConsumerState<Application>
       // GeoDataService records/reports its own outcomes.
     }
     try {
-      final outcome = await ManagedScriptUpdateService().checkAndUpdate();
+      final outcome = await ManagedScriptUpdateService(baseUrl: geoBaseUrl)
+          .checkAndUpdate();
       if (outcome == ManagedScriptUpdateOutcome.failed) failed = true;
     } catch (_) {
       failed = true;
       // ManagedScriptUpdateService records its own outcomes.
     }
+    // Kernel geo files (GeoSite/MMDB/ASN): the embedded core
+    // never registers its own geo ticker, so this daily pass
+    // is their auto-update (see refreshKernelGeoData).
     try {
-      final status = await DataIntegrityService().runChecks();
+      final outcome = await globalState.appController.refreshKernelGeoData(
+        geoState.geoDataTag,
+      );
+      if (outcome == 'failed') failed = true;
+    } catch (_) {
+      failed = true;
+    }
+    // Signed rule bundle: refresh from the resolved core-bundle
+    // generation; a new bundle generation re-applies the
+    // config so seeded rule sets reload from it now.
+    try {
+      final outcome = await DataIntegrityService(
+        bundleBaseUrl: bundleBaseUrl,
+        geoBaseUrl: geoDataBaseUrl(
+          pairedGeoDataTag(geoState.coreBundleTag) ?? geoState.geoDataTag,
+        ),
+      ).refreshBundleMRS();
+      if (outcome == BundleRefreshOutcome.updated) {
+        await globalState.appController.setupClashConfig();
+      }
+    } catch (_) {
+      failed = true;
+      // DataIntegrityService records/reports its own outcomes
+      // through runChecks below.
+    }
+    try {
+      final status = await DataIntegrityService(
+        bundleBaseUrl: bundleBaseUrl,
+        // Ruleset files are seeded from the bundle, so verify
+        // them against the bundle generation's manifest, not
+        // a newer geo-data generation (see pairedGeoDataTag).
+        geoBaseUrl: geoDataBaseUrl(
+          pairedGeoDataTag(geoState.coreBundleTag) ?? geoState.geoDataTag,
+        ),
+      ).runChecks();
       if (status.bundleOk == false || status.rulesetError != null) {
         failed = true;
       }

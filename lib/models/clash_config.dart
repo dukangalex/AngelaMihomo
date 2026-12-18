@@ -923,15 +923,15 @@ abstract class Experimental with _$Experimental {
 abstract class GeoXUrl with _$GeoXUrl {
   const factory GeoXUrl({
     @Default(
-      'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geoip.metadb',
+      'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geoip.metadb',
     )
     String mmdb,
     @Default(
-      'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/ASN.mmdb',
+      'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/ASN.mmdb',
     )
     String asn,
     @Default(
-      'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite.dat',
+      'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite.dat',
     )
     String geosite,
   }) = _GeoXUrl;

@@ -408,7 +408,7 @@ void main() {
     expect(plain.content, contains("'disable-qtype-65': true"));
     expect(plain.content, contains("'dns.msftncsi.com'"));
     // T423（T420 D5）：geodata 更新间隔 168 小时。
-    expect(plain.content, contains("'geo-update-interval': 168"));
+    expect(plain.content, contains("'geo-update-interval': 24"));
     // T427（T420 D9）：脚本头自述明示进程直连包；dialer-proxy
     // 悬空改指 REJECT 阻断（fail-closed），自述与消费逻辑同账。
     expect(plain.content, contains('T420 D9 明示'));

@@ -28,7 +28,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///   hashed and compared with core-bundle-2026.12's signed
 ///   sha256sums.txt.
 /// - T233: the .mrs rule files the core has downloaded into its
-///   home ruleset/ directory are compared with geo-data-2026.11's
+///   home ruleset/ directory are compared with geo-data-2026.12's
 ///   signed sha256sums.txt, which covers every provider file the
 ///   bundled managed.js references. A file whose digest differs is
 ///   deleted, so the core fetches a fresh copy instead of running
@@ -310,11 +310,25 @@ class DataIntegrityService {
         if (expected == null) {
           throw StateError('manifest has no entry for $name');
         }
-        List<int> bytes;
-        try {
-          bytes = await _loadBundledAsset(name);
-        } catch (_) {
-          throw StateError('bundled asset missing: $name');
+        // The effective BundleMRS.7z is the home copy once the
+        // signed channel has refreshed it past the bundled
+        // generation (daily core-bundle releases); verifying
+        // the bundled asset against a newer generation's
+        // manifest would report a permanent false failure.
+        // zash.zip has no home refresh path and stays bundled.
+        List<int>? bytes;
+        if (name == bundleMRSFileName) {
+          final homeCopy = File(p.join(await _homeDir(), name));
+          if (await homeCopy.exists()) {
+            bytes = await homeCopy.readAsBytes();
+          }
+        }
+        if (bytes == null) {
+          try {
+            bytes = await _loadBundledAsset(name);
+          } catch (_) {
+            throw StateError('bundled asset missing: $name');
+          }
         }
         if (sha256.convert(bytes).toString() != expected) {
           throw StateError('$name digest mismatch');

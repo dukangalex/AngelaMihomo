@@ -311,7 +311,10 @@ class _MatchList extends ConsumerWidget {
     // drops it as well (name 'category-ai-!cn' is served as
     // 'geosite-category-ai-.cn.mrs').
     final assetName = '${match.kind}-${match.name.replaceAll('!', '')}.mrs';
-    await Clipboard.setData(ClipboardData(text: '$bundleMRSRawUrl$assetName'));
+    final tag = await GeoReleaseResolver().currentGeoDataTag();
+    await Clipboard.setData(
+      ClipboardData(text: geoDataAssetUrl(tag, assetName)),
+    );
     if (context.mounted) {
       context.showNotifier(appLocalizations.copySuccess);
     }

@@ -110,7 +110,7 @@
   "geodata-loader": "memconservative",
   "geosite-matcher": "succinct",
   "geo-auto-update": true,
-  "geo-update-interval": 168,
+  "geo-update-interval": 24,
   "geox-url": {
     "geoip": "__PUBLIC_ORIGIN__/rules/clash/geoip.dat",
     "geosite": "__PUBLIC_ORIGIN__/rules/clash/geosite.dat",

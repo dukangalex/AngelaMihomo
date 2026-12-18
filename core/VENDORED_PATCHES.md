@@ -275,6 +275,20 @@ app-side geo channel. Now:
   same tunnel-required transport.
 - Tests: `component/geodata/verify_patch_test.go`.
 
+### Geo daily channel — updater registration hardening (2026-12-17)
+
+- `config/config.go` — fallback GeoXUrl defaults moved to the
+  `geo-data-2026.12` dated release (runtime consumers resolve
+  the newest dated release app-side; see
+  `lib/common/geo_release.dart`).
+- `component/updater/update_geo.go` — `RegisterGeoUpdater` is
+  idempotent, defaults a non-positive interval to 24 hours
+  (`DefaultGeoUpdateIntervalHours`, the single interval every
+  surface uses), and no longer kills the ticker when no geo
+  file exists yet. The embedded app entry still does not
+  register it: the app daily data task is the embedded
+  scheduler and drives the same signed download paths.
+
 ### Second-pass audit — geo download status/truncation (2026-12-11)
 
 `downloadToPath` and the updater byte download accepted HTTP

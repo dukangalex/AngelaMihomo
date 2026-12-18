@@ -297,12 +297,11 @@ class CommonCard extends StatelessWidget {
               ? null
               : MaterialTapTargetSize.shrinkWrap,
         ),
-        onPressed: onPressed,
+        onPressed: onPressed == null ? null : () { AppHaptics.press(); onPressed!(); },
         child: childWidget,
       );
 
-      final glassDark = !isLight && context.zodiac != null;
-      final hasShadows = (elevated || subtle) && !glassDark;
+      final hasShadows = elevated || subtle; // emboss everywhere
       if (hasShadows) {
         final shadows = subtle
             ? (isLight ? StarRailShadow.lightSubtle : StarRailShadow.darkSubtle)

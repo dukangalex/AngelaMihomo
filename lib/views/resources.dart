@@ -432,15 +432,23 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
   // T647 M1/m6: memoized (not recreated in build) and a missing
   // file is an explicit 'not downloaded' state, not a throw
   // swallowed into a permanently blank subtitle.
-  Future<FileInfo?>? _geoInfoFuture;
+  Future<(FileInfo?, GeoReleaseState)>? _geoInfoFuture;
 
-  Future<FileInfo?> _getGeoFileLastModified(String fileName) async {
+  /// Size plus the data version / last-check state. The file
+  /// mtime is deliberately not shown: it records when bytes
+  /// were last written, so identical re-downloads look fresh
+  /// and verified-unchanged checks look stale. Version +
+  /// last check is the honest age signal.
+  Future<(FileInfo?, GeoReleaseState)> _getGeoFileInfo(String fileName) async {
+    final state = await GeoReleaseResolver().currentState();
     final homePath = await appPath.homeDirPath;
     final file = File(join(homePath, fileName));
-    if (!await file.exists()) return null;
-    final lastModified = await file.lastModified();
-    final size = await file.length();
-    return FileInfo(size: size, lastModified: lastModified);
+    if (!await file.exists()) return (null, state);
+    final info = FileInfo(
+      size: await file.length(),
+      lastModified: await file.lastModified(),
+    );
+    return (info, state);
   }
 
   Future<void> _handleUpdateGeoDataItem() async {
@@ -521,10 +529,9 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 6),
-                FutureBuilder<FileInfo?>(
-                  future: _geoInfoFuture ??= _getGeoFileLastModified(
-                    geoItem.fileName,
-                  ).withUiTimeout('geoFileInfo'),
+                FutureBuilder<(FileInfo?, GeoReleaseState)>(
+                  future: _geoInfoFuture ??= _getGeoFileInfo(geoItem.fileName)
+                      .withUiTimeout('geoFileInfo'),
                   builder: (_, snapshot) {
                     final height = globalState.measure.bodyMediumHeight;
                     if (snapshot.hasError) {
@@ -537,31 +544,53 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
                     if (snapshot.connectionState != ConnectionState.done) {
                       return SizedBox(width: height, height: height);
                     }
-                    final info = snapshot.data;
+                    final (info, geoState) = snapshot.data!;
+                    final checkedAt =
+                        geoState.kernelCheckedAt ?? geoState.checkedAt;
                     return SizedBox(
                       height: height,
                       child: Text(
                         info == null
                             ? appLocalizations.geoDataNotDownloaded
-                            : isBundleMRS
-                            ? '${TrafficValue(value: info.size).show}  ·  ${appLocalizations.resourceBundled}'
-                            : info.desc,
+                            : [
+                                TrafficValue(value: info.size).show,
+                                if (isBundleMRS)
+                                  geoState.coreBundleTag
+                                else
+                                  projectGeoTagOf(url) ?? geoState.geoDataTag,
+                                if (checkedAt != null)
+                                  appLocalizations.checkedAgo(
+                                    checkedAt.lastUpdateTimeDesc,
+                                  ),
+                              ].join('  ·  '),
                         style: context.textTheme.bodyMedium,
                       ),
                     );
                   },
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  isBundleMRS
-                      ? 'https://github.com/dukangalex/angelamihomo-geo/releases/download/core-bundle-2026.12/BundleMRS.7z'
-                      : url!,
-                  // T543: a source URL is data — full ink.
-                  style: context.textTheme.bodyMedium,
-                ),
+                if (isBundleMRS)
+                  FutureBuilder<(FileInfo?, GeoReleaseState)>(
+                    future: _geoInfoFuture,
+                    builder: (_, snapshot) => Text(
+                      geoDataAssetUrl(
+                        snapshot.data?.$2.coreBundleTag ??
+                            fallbackCoreBundleTag,
+                        bundleMRSFileName,
+                      ),
+                      style: context.textTheme.bodyMedium,
+                    ),
+                  )
+                else
+                  Text(
+                    url!,
+                    // T543: a source URL is data — full ink.
+                    style: context.textTheme.bodyMedium,
+                  ),
                 // T647 slice5-m4: a user-chosen geo source carries
                 // no project signature; say so on the row.
                 if (!isBundleMRS &&
+                    !isProjectGeoDataUrl(url) &&
                     isCustomGeoSource(url, switch (geoItem.key) {
                       'mmdb' => defaultGeoXUrl.mmdb,
                       'asn' => defaultGeoXUrl.asn,
@@ -639,7 +668,7 @@ class _CityDataListItemState extends ConsumerState<CityDataListItem> {
   /// request on each rebuild while the page was open — one of the
   /// re-issue paths behind the release-download retry cadence.
   /// Invalidated when a sync finishes, so the row still refreshes.
-  Future<(GeoDataMeta?, FileInfo?, String?, String?)>? _loadFuture;
+  Future<(GeoDataMeta?, FileInfo?, String?, String?, DateTime?)>? _loadFuture;
 
   @override
   void dispose() {
@@ -651,7 +680,7 @@ class _CityDataListItemState extends ConsumerState<CityDataListItem> {
   String _repoAssetUrl(String tag) =>
       'https://github.com/$geoDataRepository/releases/download/$tag/${GeoDataService.assetName}';
 
-  Future<(GeoDataMeta?, FileInfo?, String?, String?)> _load() async {
+  Future<(GeoDataMeta?, FileInfo?, String?, String?, DateTime?)> _load() async {
     final service = GeoDataService();
     final custom = await service.customSourceUrl();
     final meta = await service.currentMeta();
@@ -663,7 +692,8 @@ class _CityDataListItemState extends ConsumerState<CityDataListItem> {
     final latestUrl = meta == null && custom == null
         ? await service.latestDataAssetUrl()
         : null;
-    if (meta == null) return (null, null, custom, latestUrl);
+    final checkedAt = (await GeoReleaseResolver().currentState()).checkedAt;
+    if (meta == null) return (null, null, custom, latestUrl, checkedAt);
     try {
       final homePath = await appPath.homeDirPath;
       final file = File(join(homePath, GeoDataService.dataFileName));
@@ -671,9 +701,9 @@ class _CityDataListItemState extends ConsumerState<CityDataListItem> {
         size: await file.length(),
         lastModified: await file.lastModified(),
       );
-      return (meta, info, custom, latestUrl);
+      return (meta, info, custom, latestUrl, checkedAt);
     } catch (_) {
-      return (meta, null, custom, latestUrl);
+      return (meta, null, custom, latestUrl, checkedAt);
     }
   }
 
@@ -805,7 +835,7 @@ class _CityDataListItemState extends ConsumerState<CityDataListItem> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 6),
-          FutureBuilder<(GeoDataMeta?, FileInfo?, String?, String?)>(
+          FutureBuilder<(GeoDataMeta?, FileInfo?, String?, String?, DateTime?)>(
             future: _loadFuture ??= _load().withUiTimeout('cityGeoLoad'),
             builder: (_, snapshot) {
               final height = globalState.measure.bodyMediumHeight;
@@ -821,7 +851,7 @@ class _CityDataListItemState extends ConsumerState<CityDataListItem> {
                   data == null) {
                 return SizedBox(width: height, height: height);
               }
-              final (meta, info, custom, latestUrl) = data;
+              final (meta, info, custom, latestUrl, checkedAt) = data;
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -830,7 +860,15 @@ class _CityDataListItemState extends ConsumerState<CityDataListItem> {
                     child: Text(
                       meta == null
                           ? appLocalizations.geoDataNotDownloaded
-                          : info?.desc ?? meta.tag,
+                          : [
+                              if (info != null)
+                                TrafficValue(value: info.size).show,
+                              meta.tag,
+                              appLocalizations.checkedAgo(
+                                (checkedAt ?? meta.downloadedAt)
+                                    .lastUpdateTimeDesc,
+                              ),
+                            ].join('  ·  '),
                       style: context.textTheme.bodyMedium,
                     ),
                   ),
@@ -1062,6 +1100,8 @@ class _ManagedScriptChannelListItemState
   >?
   _loadFuture;
 
+  String? _geoTag;
+
   Future<
     ({
       ManagedScriptChannelStatus status,
@@ -1069,7 +1109,8 @@ class _ManagedScriptChannelListItemState
       String? effectiveVersion,
     })
   >
-  _load() {
+  _load() async {
+    _geoTag = await GeoReleaseResolver().currentGeoDataTag();
     final bundled = ManagedScript.bundledVersion;
     return ManagedScriptUpdateService().currentStatus(
       bundledVersion: bundled.isEmpty ? null : bundled,
@@ -1135,7 +1176,10 @@ class _ManagedScriptChannelListItemState
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${bundleMRSRawUrl}managed.js',
+                    geoDataAssetUrl(
+                      _geoTag ?? fallbackGeoDataTag,
+                      'managed.js',
+                    ),
                     // T543: a source URL is data — full ink.
                     style: context.textTheme.bodyMedium,
                   ),

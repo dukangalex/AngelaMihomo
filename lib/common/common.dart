@@ -41,6 +41,7 @@ export 'managed_script_update.dart';
 export 'media_unlock_checker.dart';
 export 'media_unlock_state.dart';
 export 'data_integrity.dart';
+export 'geo_release.dart';
 export 'design_tokens.dart';
 export 'haptics.dart';
 export 'motion.dart';

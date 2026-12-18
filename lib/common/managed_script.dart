@@ -6,6 +6,7 @@ import 'package:angelamihomo/models/models.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
+import 'geo_release.dart';
 import 'managed_script_update.dart';
 import 'path.dart';
 import 'route_icon.dart';
@@ -528,14 +529,31 @@ class ManagedScript {
     // plugin-less test environments) the bundled asset applies, and
     // awaiting the directory here could stall script loading.
     if (!appPath.dataDir.isCompleted) return bundled;
+    String effective;
     try {
       final channel = await ManagedScriptUpdateService().readChannelCopy();
-      return ManagedScriptUpdateService.resolveEffectiveContent(
+      effective = ManagedScriptUpdateService.resolveEffectiveContent(
         bundledContent: bundled,
         channelContent: channel,
       );
     } catch (_) {
-      return bundled;
+      effective = bundled;
+    }
+    // The script's rule-provider and geox-url entries name a
+    // dated geo-data release; re-point the project's own URLs
+    // at the newest resolved release so a daily data release
+    // takes effect without an app update. Only the effective
+    // (bundled/channel) script is rewritten — a user-customised
+    // script goes through read() and is never touched — and
+    // only project geo-data URLs move; custom sources inside
+    // the script stay exactly as written. Payloads from the
+    // new tag still pass the signed-manifest gate in the
+    // kernel before use.
+    try {
+      final tag = await GeoReleaseResolver().currentGeoDataTag();
+      return rewriteProjectGeoUrlsInText(effective, tag);
+    } catch (_) {
+      return effective;
     }
   }
 

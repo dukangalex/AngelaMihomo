@@ -92,7 +92,7 @@ geodata-mode: false
 geodata-loader: memconservative
 geosite-matcher: succinct
 geo-auto-update: true
-geo-update-interval: 168
+geo-update-interval: 24
 geox-url:
   geoip: https://golden.test/rules/clash/geoip.dat
   geosite: https://golden.test/rules/clash/geosite.dat

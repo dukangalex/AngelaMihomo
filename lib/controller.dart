@@ -2765,6 +2765,71 @@ class AppController {
     );
   }
 
+  /// Kernel geo refresh for the daily data task: GeoSite, MMDB
+  /// and ASN from the newest resolved dated geo-data release.
+  /// This is the embedded core's geo auto-update — the kernel
+  /// ticker (RegisterGeoUpdater) is only registered by the
+  /// standalone binary's main, never by the embedded entry, so
+  /// without this the kernel files only moved on a manual sync
+  /// while `geo-auto-update: true` claimed otherwise. Running
+  /// it here keeps one scheduler (the app daily task, with its
+  /// dataAutoUpdate switch and failure backoff) and one
+  /// interval (24 hours, aligned with the official daily
+  /// build).
+  ///
+  /// Stored GeoXUrl entries that still point at a project
+  /// dated release are first re-pointed at [tag] (custom
+  /// user-chosen URLs are never rewritten), the config is
+  /// re-applied so the kernel sees the new URLs, and each file
+  /// is then fetched through the kernel's own update path,
+  /// which verifies the signed manifest before installing.
+  /// Returns 'changed', 'unchanged' or 'failed' and records
+  /// the outcome for the resources page.
+  Future<String> refreshKernelGeoData(String tag) async {
+    var outcome = 'unchanged';
+    try {
+      final patchConfig = _ref.read(patchClashConfigProvider);
+      final current = patchConfig.geoXUrl;
+      final rewritten = current.copyWith(
+        mmdb: rewriteProjectGeoUrl(current.mmdb, tag),
+        asn: rewriteProjectGeoUrl(current.asn, tag),
+        geosite: rewriteProjectGeoUrl(current.geosite, tag),
+      );
+      if (rewritten != current) {
+        _ref.read(patchClashConfigProvider.notifier).value = patchConfig
+            .copyWith(geoXUrl: rewritten);
+        await savePreferences();
+        // Apply now (not via the debounced patch listener) so
+        // the kernel downloads from the new release below.
+        await setupClashConfig();
+      }
+      var changed = false;
+      for (final (label, fileName) in [
+        ('GeoSite', geoSiteFileName),
+        ('MMDB', mmdbFileName),
+        ('ASN', asnFileName),
+      ]) {
+        final message = await clashCore.updateGeoData(
+          UpdateGeoDataParams(geoName: fileName, geoType: label),
+        );
+        switch (coreUpdateOutcomeOf(message)) {
+          case CoreUpdateOutcome.changed:
+          case CoreUpdateOutcome.legacySuccess:
+            changed = true;
+          case CoreUpdateOutcome.unchanged:
+            break;
+          case CoreUpdateOutcome.error:
+            throw StateError('$label: $message');
+        }
+      }
+      outcome = changed ? 'changed' : 'unchanged';
+    } catch (_) {
+      outcome = 'failed';
+    }
+    await GeoReleaseResolver().recordKernelOutcome(outcome);
+    return outcome;
+  }
+
   Future<void> checkUpdateResultHandle({
     Map<String, dynamic>? data,
     bool handleError = false,

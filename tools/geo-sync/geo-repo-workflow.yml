@@ -1,0 +1,52 @@
+# Daily geo-data sync for dukangalex/angelamihomo-geo.
+#
+# Copy this file to .github/workflows/geo-daily-sync.yml in the
+# geo repository, together with sync_geo_data.py (same folder),
+# and add the repository secret ANGELA_DATA_SIGNING_KEY_B64
+# (base64 of the 32-byte Ed25519 data-manifest signing seed;
+# its public half must match the key embedded in the app).
+# Those are account writes for the maintainer's own logged-in
+# session — they are intentionally not performed by automation
+# outside the repository.
+#
+# The job mirrors the official MetaCubeX daily build into
+# dated, signed geo-data-YYYY.MM.DD / core-bundle-YYYY.MM.DD
+# releases within 24 hours of the official build. Unchanged
+# days publish nothing.
+name: geo-daily-sync
+
+on:
+  schedule:
+    # Daily, after the official build window (UTC).
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Publish even if payloads are unchanged"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: geo-daily-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+          python3 -m pip install --quiet cryptography
+      - name: Mirror official daily build and publish signed releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ANGELA_DATA_SIGNING_KEY_B64: ${{ secrets.ANGELA_DATA_SIGNING_KEY_B64 }}
+        run: |
+          python3 sync_geo_data.py --publish \
+            ${{ inputs.force && '--force' || '' }}

@@ -26,9 +26,9 @@ void main() {
         l10n.tailscaleOfflineCount(3),
         l10n.tailscaleSubnetRoutesCount(2),
         l10n.tailscaleLogoutFailed('boom'),
-        l10n.tailscalePingDirect(12),
-        l10n.tailscalePingDerp('iad', 34),
-        l10n.tailscalePingPeerRelay(56),
+        l10n.tailscalePingDirect('12'),
+        l10n.tailscalePingDerp('iad', '34'),
+        l10n.tailscalePingPeerRelay('56'),
         l10n.tailscaleExitActiveDesc('exit-a'),
       ];
       for (final text in rendered) {

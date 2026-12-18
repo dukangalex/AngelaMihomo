@@ -315,6 +315,18 @@ class _PowerButtonWellState extends State<PowerButtonWell>
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(widget.diameter / 2),
               boxShadow: [
+                // Emboss: contact + lift shadows so the
+                // mark sits raised off the card.
+                BoxShadow(
+                  color: const Color(0xFF02060C).withValues(alpha: 0.45),
+                  offset: Offset(0, widget.diameter * 0.03),
+                  blurRadius: widget.diameter * 0.06,
+                ),
+                BoxShadow(
+                  color: const Color(0xFF02060C).withValues(alpha: 0.35),
+                  offset: Offset(0, widget.diameter * 0.08),
+                  blurRadius: widget.diameter * 0.14,
+                ),
                 if (glowAlpha > 0)
                   // The halo stays at the key's own rim:
                   // at the old 0.32-diameter blur it

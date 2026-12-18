@@ -440,21 +440,21 @@ abstract final class HomeBlockShadow {
   static const dark = HomeBlockShadowSet(
     e2: HomeBlockShadowTier(
       color: Color(0xFF02060C),
-      alpha: 0.50,
-      offsetY: 13,
+      alpha: 0.58,
+      offsetY: 15,
       blur: 26,
     ),
     e2Plump: HomeBlockShadowTier(
       color: Color(0xFF02060C),
-      alpha: 0.50,
-      offsetY: 16,
+      alpha: 0.58,
+      offsetY: 18,
       blur: 40,
     ),
     e1: HomeBlockShadowTier(
       color: Color(0xFF02060C),
-      alpha: 0.56,
-      offsetY: 1,
-      blur: 2,
+      alpha: 0.62,
+      offsetY: 2,
+      blur: 3,
     ),
   );
 
@@ -581,9 +581,10 @@ abstract final class StarRailShadow {
 
   static const darkSubtle = [
     BoxShadow(
-      color: Color(0x30000000),
-      offset: Offset(0, 1.5),
-      blurRadius: 3.5,
+      color: Color(0x66000000),
+      offset: Offset(0, 6),
+      blurRadius: 14,
+      spreadRadius: -4,
     ),
   ];
 

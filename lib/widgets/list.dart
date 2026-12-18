@@ -386,7 +386,7 @@ class ListItem<T> extends StatelessWidget implements HasLeadingWidget {
       minTileHeight: 52,
       subtitle: subtitle,
       titleAlignment: tileTitleAlignment,
-      onTap: onTap,
+      onTap: onTap == null ? null : () { AppHaptics.press(); onTap(); },
       trailing: trailing ?? this.trailing,
       contentPadding: padding,
     );

@@ -1182,49 +1182,49 @@ const baseRuleProviders = {
 
   private: {
     ...ruleProviderCommonDomain,
-    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-private.mrs',
+    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-private.mrs',
     path: './ruleset/private.mrs',
     'path-in-bundle': 'geo/geosite/private.mrs',
   },
   private_ip: {
     ...ruleProviderCommonIpcidr,
-    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geoip-private.mrs',
+    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geoip-private.mrs',
     path: './ruleset/private_ip.mrs',
     'path-in-bundle': 'geo/geoip/private.mrs',
   },
   games_cn: {
     ...ruleProviderCommonDomain,
-    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-category-games@cn.mrs',
+    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-category-games@cn.mrs',
     path: './ruleset/category-games@cn.mrs',
     'path-in-bundle': 'geo/geosite/category-games@cn.mrs',
   },
   nvidia_cn: {
     ...ruleProviderCommonDomain,
-    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-nvidia@cn.mrs',
+    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-nvidia@cn.mrs',
     path: './ruleset/nvidia@cn.mrs',
     'path-in-bundle': 'geo/geosite/nvidia@cn.mrs',
   },
   apple_cn: {
     ...ruleProviderCommonDomain,
-    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-apple@cn.mrs',
+    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-apple@cn.mrs',
     path: './ruleset/apple@cn.mrs',
     'path-in-bundle': 'geo/geosite/apple@cn.mrs',
   },
   microsoft_cn: {
     ...ruleProviderCommonDomain,
-    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-microsoft@cn.mrs',
+    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-microsoft@cn.mrs',
     path: './ruleset/microsoft@cn.mrs',
     'path-in-bundle': 'geo/geosite/microsoft@cn.mrs',
   },
   'geolocation-cn': {
     ...ruleProviderCommonDomain,
-    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-geolocation-cn.mrs',
+    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-geolocation-cn.mrs',
     path: './ruleset/geolocation-cn.mrs',
     'path-in-bundle': 'geo/geosite/geolocation-cn.mrs',
   },
   cn_ip: {
     ...ruleProviderCommonIpcidr,
-    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geoip-cn.mrs',
+    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geoip-cn.mrs',
     path: './ruleset/cn_ip.mrs',
     'path-in-bundle': 'geo/geoip/cn.mrs',
   },
@@ -1233,7 +1233,7 @@ const baseRuleProviders = {
 
   'geolocation-!cn': {
     ...ruleProviderCommonDomain,
-    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-geolocation-.cn.mrs',
+    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-geolocation-.cn.mrs',
     path: './ruleset/geolocation-!cn.mrs',
     'path-in-bundle': 'geo/geosite/geolocation-!cn.mrs',
   },
@@ -1242,31 +1242,31 @@ const baseRuleProviders = {
 
   fakeip_filter: {
     ...ruleProviderCommonDomain,
-    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-category-stun.mrs',
+    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-category-stun.mrs',
     path: './ruleset/category-stun.mrs',
     'path-in-bundle': 'geo/geosite/category-stun.mrs',
   },
   cn: {
     ...ruleProviderCommonDomain,
-    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-cn.mrs',
+    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-cn.mrs',
     path: './ruleset/cn.mrs',
     'path-in-bundle': 'geo/geosite/cn.mrs',
   },
   bilibili: {
     ...ruleProviderCommonDomain,
-    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-bilibili.mrs',
+    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-bilibili.mrs',
     path: './ruleset/bilibili.mrs',
     'path-in-bundle': 'geo/geosite/bilibili.mrs',
   },
   biliintl: {
     ...ruleProviderCommonDomain,
-    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-biliintl.mrs',
+    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-biliintl.mrs',
     path: './ruleset/biliintl.mrs',
     'path-in-bundle': 'geo/geosite/biliintl.mrs',
   },
   disney: {
     ...ruleProviderCommonDomain,
-    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-disney.mrs',
+    url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-disney.mrs',
     path: './ruleset/disney.mrs',
     'path-in-bundle': 'geo/geosite/disney.mrs',
   },
@@ -1356,7 +1356,7 @@ const serviceConfigs = [
     providers: {
       googlefcm: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-googlefcm.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-googlefcm.mrs',
         path: './ruleset/googlefcm.mrs',
         'path-in-bundle': 'geo/geosite/googlefcm.mrs',
       },
@@ -1370,7 +1370,7 @@ const serviceConfigs = [
     providers: {
       youtube: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-youtube.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-youtube.mrs',
         path: './ruleset/youtube.mrs',
         'path-in-bundle': 'geo/geosite/youtube.mrs',
       },
@@ -1384,13 +1384,13 @@ const serviceConfigs = [
     providers: {
       google: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-google.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-google.mrs',
         path: './ruleset/google.mrs',
         'path-in-bundle': 'geo/geosite/google.mrs',
       },
       google_ip: {
         ...ruleProviderCommonIpcidr,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geoip-google.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geoip-google.mrs',
         path: './ruleset/google_ip.mrs',
         'path-in-bundle': 'geo/geoip/google.mrs',
       },
@@ -1404,7 +1404,7 @@ const serviceConfigs = [
     providers: {
       anthropic: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-anthropic.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-anthropic.mrs',
         path: './ruleset/anthropic.mrs',
         'path-in-bundle': 'geo/geosite/anthropic.mrs',
       },
@@ -1431,7 +1431,7 @@ const serviceConfigs = [
     providers: {
       ai: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-category-ai-.cn.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-category-ai-.cn.mrs',
         path: './ruleset/ai.mrs',
         'path-in-bundle': 'geo/geosite/category-ai-!cn.mrs',
       },
@@ -1450,7 +1450,7 @@ const serviceConfigs = [
     providers: {
       github: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-github.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-github.mrs',
         path: './ruleset/github.mrs',
         'path-in-bundle': 'geo/geosite/github.mrs',
       },
@@ -1464,7 +1464,7 @@ const serviceConfigs = [
     providers: {
       microsoft: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-microsoft.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-microsoft.mrs',
         path: './ruleset/microsoft.mrs',
         'path-in-bundle': 'geo/geosite/microsoft.mrs',
       },
@@ -1478,7 +1478,7 @@ const serviceConfigs = [
     providers: {
       apple: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-apple.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-apple.mrs',
         path: './ruleset/apple.mrs',
         'path-in-bundle': 'geo/geosite/apple.mrs',
       },
@@ -1492,13 +1492,13 @@ const serviceConfigs = [
     providers: {
       telegram: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-telegram.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-telegram.mrs',
         path: './ruleset/telegram.mrs',
         'path-in-bundle': 'geo/geosite/telegram.mrs',
       },
       telegram_ip: {
         ...ruleProviderCommonIpcidr,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geoip-telegram.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geoip-telegram.mrs',
         path: './ruleset/telegram_ip.mrs',
         'path-in-bundle': 'geo/geoip/telegram.mrs',
       },
@@ -1512,7 +1512,7 @@ const serviceConfigs = [
     providers: {
       steam: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-steam.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-steam.mrs',
         path: './ruleset/steam.mrs',
         'path-in-bundle': 'geo/geosite/steam.mrs',
       },
@@ -1526,7 +1526,7 @@ const serviceConfigs = [
     providers: {
       tiktok: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-tiktok.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-tiktok.mrs',
         path: './ruleset/tiktok.mrs',
         'path-in-bundle': 'geo/geosite/tiktok.mrs',
       },
@@ -1540,13 +1540,13 @@ const serviceConfigs = [
     providers: {
       twitter: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-twitter.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-twitter.mrs',
         path: './ruleset/twitter.mrs',
         'path-in-bundle': 'geo/geosite/twitter.mrs',
       },
       twitter_ip: {
         ...ruleProviderCommonIpcidr,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geoip-twitter.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geoip-twitter.mrs',
         path: './ruleset/twitter_ip.mrs',
         'path-in-bundle': 'geo/geoip/twitter.mrs',
       },
@@ -1560,13 +1560,13 @@ const serviceConfigs = [
     providers: {
       meta: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-meta.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-meta.mrs',
         path: './ruleset/meta.mrs',
         'path-in-bundle': 'geo/geosite/meta.mrs',
       },
       facebook_ip: {
         ...ruleProviderCommonIpcidr,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geoip-facebook.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geoip-facebook.mrs',
         path: './ruleset/facebook_ip.mrs',
         'path-in-bundle': 'geo/geoip/facebook.mrs',
       },
@@ -1580,7 +1580,7 @@ const serviceConfigs = [
     providers: {
       line: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-line.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-line.mrs',
         path: './ruleset/line.mrs',
         'path-in-bundle': 'geo/geosite/line.mrs',
       },
@@ -1594,13 +1594,13 @@ const serviceConfigs = [
     providers: {
       netflix: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-netflix.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-netflix.mrs',
         path: './ruleset/netflix.mrs',
         'path-in-bundle': 'geo/geosite/netflix.mrs',
       },
       netflix_ip: {
         ...ruleProviderCommonIpcidr,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geoip-netflix.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geoip-netflix.mrs',
         path: './ruleset/netflix_ip.mrs',
         'path-in-bundle': 'geo/geoip/netflix.mrs',
       },
@@ -1617,61 +1617,61 @@ const serviceConfigs = [
     providers: {
       hulu: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-hulu.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-hulu.mrs',
         path: './ruleset/hulu.mrs',
         'path-in-bundle': 'geo/geosite/hulu.mrs',
       },
       hbo: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-hbo.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-hbo.mrs',
         path: './ruleset/hbo.mrs',
         'path-in-bundle': 'geo/geosite/hbo.mrs',
       },
       amazon: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-amazon.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-amazon.mrs',
         path: './ruleset/amazon.mrs',
         'path-in-bundle': 'geo/geosite/amazon.mrs',
       },
       bahamut: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-bahamut.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-bahamut.mrs',
         path: './ruleset/bahamut.mrs',
         'path-in-bundle': 'geo/geosite/bahamut.mrs',
       },
       abema: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-abema.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-abema.mrs',
         path: './ruleset/abema.mrs',
         'path-in-bundle': 'geo/geosite/abema.mrs',
       },
       bbc: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-bbc.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-bbc.mrs',
         path: './ruleset/bbc.mrs',
         'path-in-bundle': 'geo/geosite/bbc.mrs',
       },
       gitlab: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-gitlab.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-gitlab.mrs',
         path: './ruleset/gitlab.mrs',
         'path-in-bundle': 'geo/geosite/gitlab.mrs',
       },
       instagram: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-instagram.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-instagram.mrs',
         path: './ruleset/instagram.mrs',
         'path-in-bundle': 'geo/geosite/instagram.mrs',
       },
       discord: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-discord.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-discord.mrs',
         path: './ruleset/discord.mrs',
         'path-in-bundle': 'geo/geosite/discord.mrs',
       },
       icloud: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-icloud.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-icloud.mrs',
         path: './ruleset/icloud.mrs',
         'path-in-bundle': 'geo/geosite/icloud.mrs',
       },
@@ -1696,7 +1696,7 @@ const serviceConfigs = [
     providers: {
       emby: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-category-emby.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-category-emby.mrs',
         path: './ruleset/category-emby.mrs',
         'path-in-bundle': 'geo/geosite/category-emby.mrs',
       },
@@ -1722,7 +1722,7 @@ const serviceConfigs = [
     providers: {
       pikpak: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-pikpak.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-pikpak.mrs',
         path: './ruleset/pikpak.mrs',
         'path-in-bundle': 'geo/geosite/pikpak.mrs',
       },
@@ -1736,7 +1736,7 @@ const serviceConfigs = [
     providers: {
       spotify: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-spotify.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-spotify.mrs',
         path: './ruleset/spotify.mrs',
         'path-in-bundle': 'geo/geosite/spotify.mrs',
       },
@@ -1750,7 +1750,7 @@ const serviceConfigs = [
     providers: {
       cryptocurrency: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-category-cryptocurrency.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-category-cryptocurrency.mrs',
         path: './ruleset/cryptocurrency.mrs',
         'path-in-bundle': 'geo/geosite/category-cryptocurrency.mrs',
       },
@@ -1764,7 +1764,7 @@ const serviceConfigs = [
     providers: {
       ehentai: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-ehentai.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-ehentai.mrs',
         path: './ruleset/ehentai.mrs',
         'path-in-bundle': 'geo/geosite/ehentai.mrs',
       },
@@ -1811,7 +1811,7 @@ const serviceConfigs = [
     providers: {
       adblockmihomolite: {
         ...ruleProviderCommonDomain,
-        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-category-ads-all.mrs',
+        url: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-category-ads-all.mrs',
         path: './ruleset/category-ads-all.mrs',
         'path-in-bundle': 'geo/geosite/category-ads-all.mrs',
       },
@@ -2821,7 +2821,7 @@ function simplifyDomainPolicy(policy) {
 // 案②）：本块是 App 侧 DNS 构造的唯一正本，HiClash 仓的同名函数
 // 是独立产品面、不反向覆盖本块；跨仓契约（禁 follow-policy、
 // nameserver-policy 国内九条、direct-nameserver 四条、
-// geo-update-interval 168）由 HiClash 仓
+// geo-update-interval 24）由 HiClash 仓
 // Script/tools/check-app-dns-drift.js 守护，App 侧由生成级测试
 // （managed_hiclash_script_test）同口径断言，任一侧漂移即红。
 /**
@@ -3026,12 +3026,12 @@ const securityBaseline = {
   'geodata-loader': 'memconservative',
   'geosite-matcher': 'succinct',
   'geo-auto-update': true,
-  'geo-update-interval': 168,
+  'geo-update-interval': 24,
   'geox-url': {
-    geoip: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geoip.dat',
-    geosite: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite.dat',
-    mmdb: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geoip.metadb',
-    asn: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/ASN.mmdb',
+    geoip: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geoip.dat',
+    geosite: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite.dat',
+    mmdb: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geoip.metadb',
+    asn: 'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/ASN.mmdb',
   },
   profile: {
     'store-selected': true,

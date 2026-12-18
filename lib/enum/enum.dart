@@ -820,14 +820,14 @@ enum DelayAnimationType {
 enum MrsRawSource {
   angelamihomoGeo(
     'angelamihomo-geo',
-    'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/',
+    'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/',
   ),
   // Legacy identifier retained so stored configs still parse; its
-  // URL points at the project's own mirror (geo-data-2026.11) so no
+  // URL points at the project's own mirror (geo-data-2026.12) so no
   // code path can ever fetch rule data from the third-party source.
   metaRulesDat(
     'meta-rules-dat',
-    'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/',
+    'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/',
   );
 
   const MrsRawSource(this.value, this.url);

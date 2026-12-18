@@ -27,7 +27,7 @@ void main() {
     expect(
       content,
       contains(
-        'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-geolocation-cn.mrs',
+        'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-geolocation-cn.mrs',
       ),
     );
     expect(content, isNot(contains('MetaCubeX')));
@@ -37,7 +37,7 @@ void main() {
     expect(
       content,
       contains(
-        'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite.dat',
+        'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite.dat',
       ),
     );
     // Group icons are served from the project's icons repo (T236);
@@ -151,7 +151,7 @@ void main() {
     expect(
       providers.values.map((p) => (p as Map)['url']).join(' '),
       contains(
-        'github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/',
+        'github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/',
       ),
     );
   });
@@ -369,7 +369,7 @@ void main() {
     });
     expect(policy['+.ts.net'], ['system']);
     // T423（T420 D5）：geodata 更新间隔与源仓对齐为 168 小时。
-    expect(result['geo-update-interval'], 168);
+    expect(result['geo-update-interval'], 24);
     // T422（T420 D3）：防泄漏六条（53/853×4、SSDP/mDNS×2）的
     // NOT 条件同时豁免 cn_ip 与 private_ip。
     final allRules = (result['rules'] as List).cast<String>();
@@ -487,7 +487,7 @@ void main() {
       final provider = providers[name] as Map;
       expect(
         provider['url'],
-        'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/geosite-$name.mrs',
+        'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/geosite-$name.mrs',
         reason: name,
       );
       expect(provider['path'], './ruleset/$name.mrs', reason: name);

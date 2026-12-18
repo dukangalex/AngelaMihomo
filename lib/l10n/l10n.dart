@@ -16664,7 +16664,7 @@ class AppLocalizations {
   }
 
   /// `{count} subnet routes`
-  String tailscaleSubnetRoutesCount(String count) {
+  String tailscaleSubnetRoutesCount(int count) {
     return Intl.message(
       '$count subnet routes',
       name: 'tailscaleSubnetRoutesCount',
@@ -16674,7 +16674,7 @@ class AppLocalizations {
   }
 
   /// `Online {count}`
-  String tailscaleOnlineCount(String count) {
+  String tailscaleOnlineCount(int count) {
     return Intl.message(
       'Online $count',
       name: 'tailscaleOnlineCount',
@@ -16684,7 +16684,7 @@ class AppLocalizations {
   }
 
   /// `Offline {count}`
-  String tailscaleOfflineCount(String count) {
+  String tailscaleOfflineCount(int count) {
     return Intl.message(
       'Offline $count',
       name: 'tailscaleOfflineCount',

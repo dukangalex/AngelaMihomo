@@ -1915,7 +1915,7 @@
   "@tailscaleSubnetRoutesCount": {
     "placeholders": {
       "count": {
-        "type": "String"
+        "type": "int"
       }
     }
   },
@@ -1923,7 +1923,7 @@
   "@tailscaleOnlineCount": {
     "placeholders": {
       "count": {
-        "type": "String"
+        "type": "int"
       }
     }
   },
@@ -1931,7 +1931,7 @@
   "@tailscaleOfflineCount": {
     "placeholders": {
       "count": {
-        "type": "String"
+        "type": "int"
       }
     }
   },

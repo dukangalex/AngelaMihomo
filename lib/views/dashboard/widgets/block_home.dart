@@ -1182,10 +1182,18 @@ _PanelLayout _phoneLayout(
   final rowH = step.tileH - 12; // 48 / 45 / 42
   final bandH = 6 * rowH + 5 * tileGap;
   final sixH = bandH - rowGap - step.themeH;
-  final tileW = (innerW - 5 * tileGap) / 6;
+  // User ruling 2026-12-17 late: six cards as 3 columns x 2 rows
+  // of horizontal cards, replacing the six vertical cards.
+  final tileW = (innerW - 2 * tileGap) / 3;
+  final tileH = (sixH - tileGap) / 2;
   _PieceLayout tile(BlockPiece piece, int i) => _PieceLayout(
     piece,
-    Rect.fromLTWH(marginX + i * (tileW + tileGap), y, tileW, sixH),
+    Rect.fromLTWH(
+      marginX + (i % 3) * (tileW + tileGap),
+      y + (i ~/ 3) * (tileH + tileGap),
+      tileW,
+      tileH,
+    ),
     radius: rBlock,
     knobH: knobH,
     kwCap: kwCap,
@@ -5198,11 +5206,27 @@ extension _PieceContentBlocks on _PieceContent {
             height: u(selD),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: color,
+              // Go-stone: radial highlight upper-left,
+              // deep edge, contact shadow.
+              gradient: RadialGradient(
+                center: const Alignment(-0.35, -0.45),
+                radius: 0.95,
+                colors: [
+                  Color.lerp(color, Colors.white, 0.45)!,
+                  color,
+                  Color.lerp(color, Colors.black, 0.35)!,
+                ],
+                stops: const [0, 0.55, 1],
+              ),
               boxShadow: [
                 BoxShadow(
                   color: color.withValues(alpha: 0.25),
                   spreadRadius: u(halo),
+                ),
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.45),
+                  offset: Offset(0, u(3)),
+                  blurRadius: u(5),
                 ),
               ],
             ),
@@ -5220,7 +5244,23 @@ extension _PieceContentBlocks on _PieceContent {
             height: u(glyphD),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: ink.title.withValues(alpha: 0.05),
+              gradient: RadialGradient(
+                center: const Alignment(-0.35, -0.45),
+                radius: 0.95,
+                colors: [
+                  ink.title.withValues(alpha: 0.16),
+                  ink.title.withValues(alpha: 0.06),
+                  ink.title.withValues(alpha: 0.02),
+                ],
+                stops: const [0, 0.55, 1],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.35),
+                  offset: Offset(0, u(2.5)),
+                  blurRadius: u(4),
+                ),
+              ],
               border: Border.all(
                 color: ink.title.withValues(alpha: 0.09),
                 width: u(1),
@@ -5714,10 +5754,10 @@ extension _PieceContentBlocks on _PieceContent {
             // Wider tap cells around the same discs:
             // key spacing grows, no mis-taps, card
             // height unchanged (2026-12-17).
-            cellD: 36,
-            selD: 27,
+            cellD: 40,
+            selD: 30,
             halo: 3,
-            glyphD: 26,
+            glyphD: 29,
           ),
       ],
     );
@@ -5735,7 +5775,7 @@ extension _PieceContentBlocks on _PieceContent {
           ),
           // Watermark band: the guardian figure rides
           // the card's right edge, clear of the orbs.
-          SizedBox(width: u(28)),
+          SizedBox(width: u(14)),
         ],
       ),
     );

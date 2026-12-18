@@ -77,26 +77,45 @@ class ReleaseUpdates {
   /// database the day the bundle release landed (T216). Falls back
   /// to [latest] when the list call itself fails, leaving the
   /// caller's own asset resolution to decide.
-  Future<Map<String, dynamic>?> latestWithAsset({required String name}) async {
+  Future<Map<String, dynamic>?> latestWithAsset({required String name}) =>
+      latestMatching(name: name);
+
+  /// The newest stable release whose tag starts with
+  /// [tagPrefix] (when given) and that ships an asset named
+  /// [name]. Dated data channels (geo-data-*, core-bundle-*)
+  /// share one repository with other release families, so the
+  /// asset name alone is not enough to pick the right family:
+  /// `geosite.dat` must come from a geo-data release, never
+  /// from an unrelated release that happens to carry the same
+  /// file name. A tag-prefix miss never falls back to
+  /// [latest] — that marker follows the newest release of any
+  /// family and would re-point the channel at the wrong one.
+  Future<Map<String, dynamic>?> latestMatching({
+    required String name,
+    String? tagPrefix,
+  }) async {
     try {
       final response = await client.get<Object?>(
-        'https://api.github.com/repos/$repository/releases?per_page=20',
+        'https://api.github.com/repos/$repository/releases?per_page=30',
         options: Options(headers: {'Accept': 'application/vnd.github+json'}),
       );
       final data = response.data;
-      if (data is! List) return await latest();
+      if (data is! List) {
+        return tagPrefix == null ? await latest() : null;
+      }
       for (final item in data) {
         if (item is! Map) continue;
         if (item['draft'] == true || item['prerelease'] == true) continue;
         final release = Map<String, dynamic>.from(item);
         final tag = release['tag_name'];
         if (tag is! String || tag.trim().isEmpty) continue;
+        if (tagPrefix != null && !tag.startsWith(tagPrefix)) continue;
         release['html_url'] = '$releasesUrl/tag/${Uri.encodeComponent(tag)}';
         if (assetByName(release, name: name) != null) return release;
       }
       return null;
     } on DioException {
-      return await latest();
+      return tagPrefix == null ? await latest() : null;
     }
   }
 

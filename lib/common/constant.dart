@@ -37,8 +37,12 @@ const mmdbFileName = 'geoip.metadb';
 const asnFileName = 'ASN.mmdb';
 const geoSiteFileName = 'GeoSite.dat';
 const bundleMRSFileName = 'BundleMRS.7z';
+/// Build-time fallback base of the dated geo-data channel.
+/// Runtime consumers resolve the newest dated release through
+/// GeoReleaseResolver (geo_release.dart); this pin only serves
+/// before the first successful resolution.
 const bundleMRSRawUrl =
-    'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.11/';
+    'https://github.com/dukangalex/angelamihomo-geo/releases/download/geo-data-2026.12/';
 const coreBundleRawUrl =
     'https://github.com/dukangalex/angelamihomo-geo/releases/download/core-bundle-2026.12/';
 final double kHeaderHeight = system.isDesktop ? 40 : 0;
