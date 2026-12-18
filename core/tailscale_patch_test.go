@@ -366,14 +366,17 @@ rules:
 	}
 }
 
-// Front proxy default (2026-12-17): automatic means the
-// profile's MATCH target group, so the control plane rides
-// the default proxy path instead of a direct dial that is
-// routinely unreachable from inside China. Explicit DIRECT
-// stays direct, and a front path that could loop back into
-// the tailscale outbound is refused.
+// Front proxy modes: the default (stored "") is
+// direct-first — direct dial raced against the profile's
+// MATCH target group as fallback, so login lands fast
+// where direct works and still lands via proxy where the
+// control plane is unreachable direct. AUTO preserves the
+// previous automatic (proxy only), explicit DIRECT stays
+// direct, a named group rides that group only, and a
+// front path that could loop back into the tailscale
+// outbound is refused.
 func TestTailscaleFrontProxyResolution(t *testing.T) {
-	injectedFront := func(t *testing.T, params string) any {
+	injected := func(t *testing.T, params string) map[string]any {
 		t.Helper()
 		raw := parsePatchProfile(t, intranetProfileHead+`
 rules:
@@ -384,20 +387,34 @@ rules:
 		}
 		for _, proxy := range raw.Proxy {
 			if proxy["name"] == "Tailscale" {
-				return proxy["dialer-proxy"]
+				return proxy
 			}
 		}
 		t.Fatal("tailscale outbound not injected")
 		return nil
 	}
-	if got := injectedFront(t, `{"tailscale": {"enabled": true, "name": "Tailscale"}}`); got != "MainSelect" {
-		t.Errorf("automatic front = %v, want MATCH target MainSelect", got)
-	}
-	if got := injectedFront(t, `{"tailscale": {"enabled": true, "name": "Tailscale", "front-proxy": "DIRECT"}}`); got != nil {
-		t.Errorf("explicit DIRECT front = %v, want none", got)
-	}
-	if got := injectedFront(t, `{"tailscale": {"enabled": true, "name": "Tailscale", "front-proxy": "Tailscale"}}`); got != nil {
-		t.Errorf("self front = %v, want refused", got)
+	for _, tc := range []struct {
+		params string
+		mode   string
+		front  any
+	}{
+		// Stored default migrates to direct-first, MATCH
+		// target as the fallback leg.
+		{`{"tailscale": {"enabled": true, "name": "Tailscale"}}`, "direct-first", "MainSelect"},
+		{`{"tailscale": {"enabled": true, "name": "Tailscale", "front-proxy": ""}}`, "direct-first", "MainSelect"},
+		{`{"tailscale": {"enabled": true, "name": "Tailscale", "front-proxy": "DIRECT-FIRST"}}`, "direct-first", "MainSelect"},
+		{`{"tailscale": {"enabled": true, "name": "Tailscale", "front-proxy": "AUTO"}}`, "auto", "MainSelect"},
+		{`{"tailscale": {"enabled": true, "name": "Tailscale", "front-proxy": "DIRECT"}}`, "direct", nil},
+		{`{"tailscale": {"enabled": true, "name": "Tailscale", "front-proxy": "MainSelect"}}`, "proxy", "MainSelect"},
+		{`{"tailscale": {"enabled": true, "name": "Tailscale", "front-proxy": "Tailscale"}}`, "proxy", nil},
+	} {
+		got := injected(t, tc.params)
+		if got["front-mode"] != tc.mode {
+			t.Errorf("%s: front-mode = %v, want %v", tc.params, got["front-mode"], tc.mode)
+		}
+		if got["dialer-proxy"] != tc.front {
+			t.Errorf("%s: dialer-proxy = %v, want %v", tc.params, got["dialer-proxy"], tc.front)
+		}
 	}
 
 	raw := &config.RawConfig{
@@ -412,6 +429,6 @@ rules:
 	}
 	raw.Rule = []string{"MATCH,MainSelect"}
 	if got := resolveTailscaleFrontProxy(raw, &PatchTailscale{}, "Tailscale"); got != "MainSelect" {
-		t.Errorf("automatic front = %q, want MainSelect", got)
+		t.Errorf("direct-first fallback = %q, want MainSelect", got)
 	}
 }

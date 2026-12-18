@@ -24,6 +24,7 @@ type TailscaleOption struct {
 	AcceptRoutes           *bool  `proxy:"accept-routes,omitempty"`
 	ExitNode               string `proxy:"exit-node,omitempty"`
 	ExitNodeAllowLANAccess *bool  `proxy:"exit-node-allow-lan-access,omitempty"`
+	FrontMode              string `proxy:"front-mode,omitempty"`
 	AuthKeySavedAt         int64  `proxy:"auth-key-saved-at,omitempty"`
 }
 
@@ -67,6 +68,8 @@ type TailscaleStatus struct {
 	AuthURL             string
 	AuthKeyPresent      bool
 	FrontProxy          string
+	FrontMode           string
+	FrontPath           string
 	Health              []string
 	SelfOnline          bool
 	LastDialFailClass   string
@@ -81,6 +84,7 @@ type TailscaleStatus struct {
 	ExitDialOKCount     int64
 	ExitDialFailCount   int64
 	LastExitProbeOKAt   string
+	LastExitRxGrowthAt  string
 	LastExitProbeFailAt string
 	ExitProbeOKCount    int64
 	ExitProbeFailCount  int64

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
+	"strings"
 	"testing"
 	"time"
 
@@ -411,7 +412,7 @@ func TestTailscaleLazyConnSlowDial(t *testing.T) {
 		time.Sleep(50 * time.Millisecond)
 		results <- tailscaleDialResult{conn: client}
 	}()
-	lazy := newTailscaleLazyConn(results, func() {})
+	lazy := newTailscaleLazyConn(results, func() {}, nil)
 	defer lazy.Close()
 	go func() { _, _ = server.Write([]byte("hi")) }()
 	buf := make([]byte, 2)
@@ -426,7 +427,7 @@ func TestTailscaleLazyConnSlowDial(t *testing.T) {
 func TestTailscaleLazyConnDialFailure(t *testing.T) {
 	results := make(chan tailscaleDialResult, 1)
 	results <- tailscaleDialResult{err: errors.New("proxy refused")}
-	lazy := newTailscaleLazyConn(results, func() {})
+	lazy := newTailscaleLazyConn(results, func() {}, nil)
 	if _, err := lazy.Write([]byte("x")); err == nil {
 		t.Fatal("dial failure must surface on write")
 	}
@@ -436,7 +437,7 @@ func TestTailscaleLazyConnCloseWhileDialing(t *testing.T) {
 	server, client := netPipe(t)
 	defer server.Close()
 	results := make(chan tailscaleDialResult, 1)
-	lazy := newTailscaleLazyConn(results, func() {})
+	lazy := newTailscaleLazyConn(results, func() {}, nil)
 	if err := lazy.Close(); err != nil {
 		t.Fatalf("close while dialing: %v", err)
 	}
@@ -847,5 +848,194 @@ func TestExitGateRxGrowthMaintainsCarrying(t *testing.T) {
 	}
 	if carrying, _ := g2.decide(now.Add(time.Second), false, time.Time{}, time.Time{}, 0, 900000); carrying {
 		t.Fatal("rx growth on fallback must not start carrying")
+	}
+}
+
+// --- direct-first front race ---
+
+func TestRaceDirectFirstDirectWinsProxyNeverStarts(t *testing.T) {
+	_, client := netPipe(t)
+	defer client.Close()
+	proxyStarted := make(chan struct{}, 1)
+	conn, path, err := raceTailscaleDirectFirst(context.Background(),
+		func(ctx context.Context) (net.Conn, error) { return client, nil },
+		func(ctx context.Context) (net.Conn, error) {
+			proxyStarted <- struct{}{}
+			return nil, errors.New("proxy must not start")
+		}, time.Hour)
+	if err != nil || path != "direct" || conn != client {
+		t.Fatalf("race = %v %q %v, want direct win", conn, path, err)
+	}
+	select {
+	case <-proxyStarted:
+		t.Fatal("proxy leg started despite fast direct win")
+	default:
+	}
+}
+
+func TestRaceDirectFirstDirectFailureFallsBackAtOnce(t *testing.T) {
+	_, client := netPipe(t)
+	defer client.Close()
+	start := time.Now()
+	conn, path, err := raceTailscaleDirectFirst(context.Background(),
+		func(ctx context.Context) (net.Conn, error) {
+			return nil, errors.New("direct refused")
+		},
+		func(ctx context.Context) (net.Conn, error) { return client, nil },
+		time.Hour)
+	if err != nil || path != "proxy" || conn != client {
+		t.Fatalf("race = %v %q %v, want proxy fallback", conn, path, err)
+	}
+	if elapsed := time.Since(start); elapsed > 5*time.Second {
+		t.Fatalf("fallback waited %v; direct failure must start proxy at once", elapsed)
+	}
+}
+
+func TestRaceDirectFirstSlowDirectProxyWinsAfterDelay(t *testing.T) {
+	_, client := netPipe(t)
+	defer client.Close()
+	directCancelled := make(chan struct{}, 1)
+	start := time.Now()
+	conn, path, err := raceTailscaleDirectFirst(context.Background(),
+		func(ctx context.Context) (net.Conn, error) {
+			<-ctx.Done()
+			directCancelled <- struct{}{}
+			return nil, ctx.Err()
+		},
+		func(ctx context.Context) (net.Conn, error) { return client, nil },
+		50*time.Millisecond)
+	if err != nil || path != "proxy" || conn != client {
+		t.Fatalf("race = %v %q %v, want proxy after delay", conn, path, err)
+	}
+	if elapsed := time.Since(start); elapsed < 50*time.Millisecond {
+		t.Fatalf("proxy started after %v, before the direct head start", elapsed)
+	}
+	select {
+	case <-directCancelled:
+	case <-time.After(2 * time.Second):
+		t.Fatal("losing direct leg was not cancelled")
+	}
+}
+
+func TestRaceDirectFirstBothFail(t *testing.T) {
+	_, _, err := raceTailscaleDirectFirst(context.Background(),
+		func(ctx context.Context) (net.Conn, error) {
+			return nil, errors.New("direct refused")
+		},
+		func(ctx context.Context) (net.Conn, error) {
+			return nil, errors.New("proxy timeout")
+		}, 10*time.Millisecond)
+	if err == nil {
+		t.Fatal("both legs failing must error")
+	}
+	for _, want := range []string{"direct refused", "proxy timeout"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error %q must name %q", err, want)
+		}
+	}
+}
+
+func TestRaceDirectFirstCallerCancel(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	go func() {
+		time.Sleep(30 * time.Millisecond)
+		cancel()
+	}()
+	block := func(ctx context.Context) (net.Conn, error) {
+		<-ctx.Done()
+		return nil, ctx.Err()
+	}
+	_, _, err := raceTailscaleDirectFirst(ctx, block, block, 10*time.Millisecond)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v, want context canceled", err)
+	}
+}
+
+func TestTailscaleFrontModeParsing(t *testing.T) {
+	for _, tc := range []struct {
+		frontMode   string
+		dialerProxy string
+		want        string
+	}{
+		{"direct-first", "MainSelect", "direct-first"},
+		{"auto", "MainSelect", "auto"},
+		{"direct", "", "direct"},
+		{"proxy", "MainSelect", "proxy"},
+		// Legacy profile-authored: no front-mode keeps the
+		// old single-path reading.
+		{"", "MainSelect", "proxy"},
+		{"", "", "direct"},
+		{"bogus", "MainSelect", "proxy"},
+		{"bogus", "", "direct"},
+	} {
+		ts := &Tailscale{option: TailscaleOption{FrontMode: tc.frontMode}}
+		ts.option.DialerProxy = tc.dialerProxy
+		if got := ts.frontMode(); got != tc.want {
+			t.Errorf("frontMode(%q, %q) = %q, want %q", tc.frontMode, tc.dialerProxy, got, tc.want)
+		}
+	}
+}
+
+type fakeSystemDialer struct {
+	dial func(ctx context.Context, network, address string) (net.Conn, error)
+}
+
+func (f fakeSystemDialer) DialContext(ctx context.Context, network, address string) (net.Conn, error) {
+	return f.dial(ctx, network, address)
+}
+
+func (f fakeSystemDialer) ListenPacket(ctx context.Context, network, address string, rAddrPort netip.AddrPort) (net.PacketConn, error) {
+	return nil, errors.New("not implemented")
+}
+
+// DERP node shape in direct-first mode keeps the lazy-conn
+// semantics: the caller's 1.5s budget expires, the race
+// keeps dialing, and the landing leg is recorded as the
+// front path evidence.
+func TestSystemDialDirectFirstDERPLazyRecordsPath(t *testing.T) {
+	server, client := netPipe(t)
+	defer server.Close()
+	ts := &Tailscale{Base: &Base{}, option: TailscaleOption{FrontMode: "direct-first"}}
+	ts.option.DialerProxy = "MainSelect"
+	ts.directDialer = fakeSystemDialer{dial: func(ctx context.Context, network, address string) (net.Conn, error) {
+		<-ctx.Done()
+		return nil, ctx.Err()
+	}}
+	ts.dialer = fakeSystemDialer{dial: func(ctx context.Context, network, address string) (net.Conn, error) {
+		select {
+		case <-time.After(300 * time.Millisecond):
+			return client, nil
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}}
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	conn, path, err := ts.systemDial(ctx, "tcp4", "203.0.113.7:443")
+	if err != nil || conn == nil {
+		t.Fatalf("systemDial = %v %v, want lazy conn past caller budget", conn, err)
+	}
+	if path != "" {
+		t.Fatalf("path = %q, want pending (empty) for lazy conn", path)
+	}
+	defer conn.Close()
+	go func() { _, _ = server.Write([]byte("hi")) }()
+	buf := make([]byte, 2)
+	_ = conn.SetReadDeadline(time.Now().Add(5 * time.Second))
+	if _, err := conn.Read(buf); err != nil {
+		t.Fatalf("read through lazy race conn: %v", err)
+	}
+	if string(buf) != "hi" {
+		t.Fatalf("read %q, want hi", buf)
+	}
+	// The race delay is 800ms, so the proxy leg lands after
+	// the read unblocks only once it has landed; poll the
+	// recorded path briefly.
+	deadline := time.Now().Add(3 * time.Second)
+	for ts.frontPath() != "proxy" && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	if got := ts.frontPath(); got != "proxy" {
+		t.Fatalf("frontPath = %q, want proxy (fallback leg landed)", got)
 	}
 }

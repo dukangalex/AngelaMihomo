@@ -5,6 +5,7 @@ export 'color.dart';
 export 'constant.dart';
 export 'context.dart';
 export 'dashboard_metrics.dart';
+export 'delay_history.dart';
 export 'data_signature.dart';
 export 'converter.dart';
 export 'converter/local_converter.dart';

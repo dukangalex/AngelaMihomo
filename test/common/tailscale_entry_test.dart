@@ -90,15 +90,105 @@ void main() {
       expect(params['front-proxy'], 'MainSelect');
     });
 
-    test('front proxy tri-state travels verbatim', () {
-      // '' = automatic (core picks the MATCH target group),
-      // 'DIRECT' = explicit direct.
-      final auto = tailscalePatchParams(const TailscaleProps(enabled: true))!;
-      expect(auto['front-proxy'], '');
-      final direct = tailscalePatchParams(
-        const TailscaleProps(enabled: true, frontProxy: 'DIRECT'),
+    test('front proxy modes travel verbatim', () {
+      // '' = direct-first default (stored settings migrate
+      // by reinterpretation), 'AUTO' = proxy only via the
+      // MATCH target, 'DIRECT' = explicit direct.
+      final directFirst = tailscalePatchParams(
+        const TailscaleProps(enabled: true),
       )!;
-      expect(direct['front-proxy'], 'DIRECT');
+      expect(directFirst['front-proxy'], '');
+      for (final value in ['DIRECT-FIRST', 'AUTO', 'DIRECT', 'MainSelect']) {
+        final params = tailscalePatchParams(
+          TailscaleProps(enabled: true, frontProxy: value),
+        )!;
+        expect(params['front-proxy'], value);
+      }
+    });
+
+    test('front mode parsing and canonical form', () {
+      expect(tailscaleFrontModeOf(''), TailscaleFrontMode.directFirst);
+      expect(
+        tailscaleFrontModeOf('DIRECT-FIRST'),
+        TailscaleFrontMode.directFirst,
+      );
+      expect(tailscaleFrontModeOf(' AUTO '), TailscaleFrontMode.auto);
+      expect(tailscaleFrontModeOf('DIRECT'), TailscaleFrontMode.direct);
+      expect(tailscaleFrontModeOf('MainSelect'), TailscaleFrontMode.named);
+      expect(tailscaleFrontProxyCanonical('DIRECT-FIRST'), '');
+      expect(tailscaleFrontProxyCanonical(''), '');
+      expect(tailscaleFrontProxyCanonical(' AUTO '), 'AUTO');
+      expect(tailscaleFrontProxyCanonical('MainSelect'), 'MainSelect');
+    });
+
+    test('front path display claims only landed evidence', () {
+      TailscaleStatus status({
+        String frontProxy = '',
+        String frontMode = '',
+        String frontPath = '',
+      }) => TailscaleStatus(
+        kind: TailscaleStatusKind.connected,
+        frontProxy: frontProxy,
+        frontMode: frontMode,
+        frontPath: frontPath,
+      );
+      expect(
+        tailscaleFrontPathDisplay(
+          status(
+            frontProxy: 'MainSelect',
+            frontMode: 'direct-first',
+            frontPath: 'direct',
+          ),
+        ),
+        TailscaleFrontPathDisplay.direct,
+      );
+      expect(
+        tailscaleFrontPathDisplay(
+          status(
+            frontProxy: 'MainSelect',
+            frontMode: 'direct-first',
+            frontPath: 'proxy',
+          ),
+        ),
+        TailscaleFrontPathDisplay.proxy,
+      );
+      // No landed dial yet: mode label, never a claimed path.
+      expect(
+        tailscaleFrontPathDisplay(
+          status(frontProxy: 'MainSelect', frontMode: 'direct-first'),
+        ),
+        TailscaleFrontPathDisplay.directFirst,
+      );
+      // Older core: configured name only.
+      expect(
+        tailscaleFrontPathDisplay(status(frontProxy: 'DIRECT')),
+        TailscaleFrontPathDisplay.direct,
+      );
+      expect(
+        tailscaleFrontPathDisplay(status(frontProxy: 'MainSelect')),
+        TailscaleFrontPathDisplay.proxy,
+      );
+      expect(
+        tailscaleFrontPathDisplay(status()),
+        TailscaleFrontPathDisplay.unknown,
+      );
+    });
+
+    test('status parses front mode and path from core json', () {
+      final status = TailscaleStatus.fromCoreJson({
+        'present': true,
+        'state': 'Running',
+        'self-online': true,
+        'front-proxy': 'MainSelect',
+        'front-mode': 'direct-first',
+        'front-path': 'proxy',
+        'peers': [
+          {'id': 'peer-1', 'name': 'peer-a', 'online': true},
+        ],
+      });
+      expect(status.frontMode, 'direct-first');
+      expect(status.frontPath, 'proxy');
+      expect(status.frontProxy, 'MainSelect');
     });
 
     test('advanced fields travel when set (continued)', () {

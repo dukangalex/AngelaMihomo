@@ -70,24 +70,32 @@ type PatchChainPolicy struct {
 }
 
 type PatchParams struct {
-	General             json.RawMessage `json:"general"`
-	GeoXUrl             json.RawMessage `json:"geox-url"`
-	Hosts               []PatchHost     `json:"hosts"`
-	OverrideDns         bool            `json:"override-dns"`
-	DnsNodeOverride     bool            `json:"dns-node-override"`
-	Dns                 json.RawMessage `json:"dns"`
-	Ntp                 json.RawMessage `json:"ntp"`
-	Sniffer             json.RawMessage `json:"sniffer"`
-	Experimental        json.RawMessage `json:"experimental"`
-	Tunnels             json.RawMessage `json:"tunnels"`
-	ProvidersPath       string          `json:"providers-path"`
-	NodeExcludeFilter   string          `json:"node-exclude-filter"`
-	HealthCheckTimeout  int             `json:"health-check-timeout"`
-	OverrideRules       *PatchRules     `json:"override-rules"`
-	PrependRules        []string        `json:"prepend-rules"`
-	SystemExplicitRules []string        `json:"system-explicit-rules"`
-	DisabledGroups      []string        `json:"disabled-groups"`
-	SelectGlobal        bool            `json:"select-global"`
+	General            json.RawMessage `json:"general"`
+	GeoXUrl            json.RawMessage `json:"geox-url"`
+	Hosts              []PatchHost     `json:"hosts"`
+	OverrideDns        bool            `json:"override-dns"`
+	DnsNodeOverride    bool            `json:"dns-node-override"`
+	Dns                json.RawMessage `json:"dns"`
+	Ntp                json.RawMessage `json:"ntp"`
+	Sniffer            json.RawMessage `json:"sniffer"`
+	Experimental       json.RawMessage `json:"experimental"`
+	Tunnels            json.RawMessage `json:"tunnels"`
+	ProvidersPath      string          `json:"providers-path"`
+	NodeExcludeFilter  string          `json:"node-exclude-filter"`
+	HealthCheckTimeout int             `json:"health-check-timeout"`
+	// Advanced-settings test interval / tolerance (upstream
+	// Bettbox v1.20.5 parity). Nil keeps each auto group's own
+	// values — the standing defaults (generated interval,
+	// tolerance 200) stand until the user picks a value.
+	// Chain-hop groups keep their anti-flap floors regardless
+	// (floorChainHopHealthCheck runs later in the pipeline).
+	TestInterval        *int        `json:"test-interval"`
+	TestTolerance       *int        `json:"test-tolerance"`
+	OverrideRules       *PatchRules `json:"override-rules"`
+	PrependRules        []string    `json:"prepend-rules"`
+	SystemExplicitRules []string    `json:"system-explicit-rules"`
+	DisabledGroups      []string    `json:"disabled-groups"`
+	SelectGlobal        bool        `json:"select-global"`
 	// Node library injection (upstream Bettbox parity):
 	// library nodes bound to this profile, assembled Dart-side
 	// by ProxyNode.patchOf. Injected by patchNodes right after
@@ -1885,6 +1893,17 @@ func patchProxyGroups(raw *config.RawConfig, params *PatchParams) {
 		case string:
 			if value, err := strconv.Atoi(strings.TrimSpace(tolerance)); err == nil {
 				group["tolerance"] = value
+			}
+		}
+		switch group["type"] {
+		case "url-test":
+			if params.TestTolerance != nil {
+				group["tolerance"] = *params.TestTolerance
+			}
+			fallthrough
+		case "fallback", "load-balance":
+			if params.TestInterval != nil {
+				group["interval"] = *params.TestInterval
 			}
 		}
 	}

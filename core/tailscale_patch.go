@@ -51,15 +51,29 @@ type PatchTailscale struct {
 	StateDir     string `json:"state-dir"`
 	AcceptRoutes *bool  `json:"accept-routes"`
 	ExitNode     string `json:"exit-node"`
-	// FrontProxy is the dialer-proxy Tailscale's own control /
-	// DERP connection rides through. Empty = automatic: the
-	// profile's own MATCH target group (the default proxy
-	// path), because the control plane is routinely
-	// unreachable direct from inside China and a direct
-	// default stranded login with no link and the saved auth
-	// key never landing (measured 2026-12-17). "DIRECT" is
-	// the explicit direct choice; any other value names a
-	// proxy or group.
+	// FrontProxy selects how Tailscale's own control / DERP
+	// connection reaches its server:
+	//
+	//   - "" or "DIRECT-FIRST" (the default): direct first,
+	//     with the profile's MATCH target group as a raced
+	//     fallback (direct starts at once, the proxy joins
+	//     after 800ms or on direct failure, first to land
+	//     wins). Where direct works it is faster and keeps
+	//     the control plane off the proxy; where it does not
+	//     (routinely unreachable direct from inside China,
+	//     measured 2026-12-17) the proxy still lands login.
+	//   - "AUTO": the previous automatic default — proxy
+	//     only, through the MATCH target group.
+	//   - "DIRECT": direct only, no front proxy.
+	//   - anything else names a proxy or group, proxy only.
+	//
+	// Migration: stored settings carry "" for what used to
+	// mean automatic. Reinterpreting "" as direct-first
+	// moves every stored user to the new default with no
+	// data rewrite; "AUTO" preserves the old behaviour as
+	// an explicit choice. The sentinel names shadow any
+	// proxy/group literally named AUTO / DIRECT-FIRST, the
+	// same way DIRECT already did.
 	FrontProxy string `json:"front-proxy"`
 	// AuthKeySavedAt (unix ms) lets a re-pasted key
 	// un-retire itself in the core.
@@ -130,6 +144,7 @@ func injectTailscaleProxy(raw *config.RawConfig, ts *PatchTailscale, name string
 			proxy["auth-key-saved-at"] = ts.AuthKeySavedAt
 		}
 	}
+	proxy["front-mode"] = tailscaleFrontMode(ts)
 	if front := resolveTailscaleFrontProxy(raw, ts, name); front != "" {
 		proxy["dialer-proxy"] = front
 	}
@@ -162,24 +177,55 @@ func injectTailscaleProxy(raw *config.RawConfig, ts *PatchTailscale, name string
 	return nil
 }
 
+// Front modes carried into the outbound as front-mode. The
+// outbound races direct against the dialer-proxy only in
+// direct-first; every other mode keeps its single-path
+// semantics exactly.
+const (
+	tailscaleFrontDirectFirst = "direct-first"
+	tailscaleFrontAuto        = "auto"
+	tailscaleFrontDirect      = "direct"
+	tailscaleFrontProxy       = "proxy"
+)
+
+// tailscaleFrontMode parses the stored front-proxy value
+// into a mode. "" is direct-first (see PatchTailscale: the
+// stored-default migration), "DIRECT-FIRST" its explicit
+// spelling.
+func tailscaleFrontMode(ts *PatchTailscale) string {
+	switch strings.TrimSpace(ts.FrontProxy) {
+	case "", "DIRECT-FIRST":
+		return tailscaleFrontDirectFirst
+	case "AUTO":
+		return tailscaleFrontAuto
+	case "DIRECT":
+		return tailscaleFrontDirect
+	default:
+		return tailscaleFrontProxy
+	}
+}
+
 // resolveTailscaleFrontProxy picks the dialer-proxy for
-// tsnet's own control/DERP dials. An explicit name wins, an
-// explicit DIRECT means direct, and the automatic default is
-// the profile's MATCH target — the same default proxy path
-// ordinary traffic takes — so login works out of the box
-// where the control plane is not directly reachable. The
-// pick is loop-guarded: the tailscale outbound itself, and
-// any group that (transitively) contains it — above all the
+// tsnet's own control/DERP dials: the proxy leg of the
+// direct-first race, the whole path in auto / named modes,
+// and nothing in direct mode. An explicit name wins; the
+// sentinel modes (direct-first and auto) use the profile's
+// MATCH target — the same default proxy path ordinary
+// traffic takes — so login works out of the box where the
+// control plane is not directly reachable. The pick is
+// loop-guarded: the tailscale outbound itself, and any
+// group that (transitively) contains it — above all the
 // hidden exit selector group — can never be the front path,
 // or tsnet's own dials would re-enter the exit takeover.
-// With no usable target the result is direct, exactly the
-// old behaviour, never a setup failure.
+// With no usable target the result is direct (in
+// direct-first, direct with no fallback to race), never a
+// setup failure.
 func resolveTailscaleFrontProxy(raw *config.RawConfig, ts *PatchTailscale, name string) string {
 	front := strings.TrimSpace(ts.FrontProxy)
 	if front == "DIRECT" {
 		return ""
 	}
-	if front != "" {
+	if tailscaleFrontMode(ts) == tailscaleFrontProxy {
 		if tailscaleFrontLoops(raw, front, name) {
 			return ""
 		}

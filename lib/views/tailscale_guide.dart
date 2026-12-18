@@ -6,14 +6,31 @@ import 'package:material_ui/material_ui.dart';
 
 /// The built-in Tailscale entry's guide sections. Follows the
 /// app-wide guide entry rule: the info icon beside a settings
-/// item jumps to the matching section — the auth-key item
-/// lands on [createKey], the exit-node item on [exitNode].
+/// item jumps to the matching section — every one of the ten
+/// settings items has its own chapter (enable lands on
+/// [what], status on [status], front proxy on [frontProxy],
+/// device name on [hostname], ephemeral on [ephemeral],
+/// accept-routes on [acceptRoutes], LAN access on
+/// [exitNodeAllowLan], control server on [controlServer],
+/// auth key on [createKey], log out on [logout]). The
+/// remaining chapters ([paste], [exitNode], [magicDns],
+/// [trouble]) are read in flow. Each item chapter covers
+/// what it is, the default, how to operate it, what
+/// changing it does, and common issues.
 enum TailscaleGuideSection {
   what,
-  createKey,
   paste,
+  status,
+  frontProxy,
+  hostname,
+  ephemeral,
+  acceptRoutes,
+  exitNodeAllowLan,
   exitNode,
   magicDns,
+  controlServer,
+  createKey,
+  logout,
   trouble,
 }
 
@@ -72,6 +89,38 @@ class _TailscaleGuidePageState extends State<TailscaleGuidePage> {
       TailscaleGuideSection.what => (
         l10n.tailscaleGuideWhatTitle,
         l10n.tailscaleGuideWhatBody,
+      ),
+      TailscaleGuideSection.status => (
+        l10n.tailscaleGuideStatusTitle,
+        l10n.tailscaleGuideStatusBody,
+      ),
+      TailscaleGuideSection.frontProxy => (
+        l10n.tailscaleGuideFrontProxyTitle,
+        l10n.tailscaleGuideFrontProxyBody,
+      ),
+      TailscaleGuideSection.hostname => (
+        l10n.tailscaleGuideHostnameTitle,
+        l10n.tailscaleGuideHostnameBody,
+      ),
+      TailscaleGuideSection.ephemeral => (
+        l10n.tailscaleGuideEphemeralTitle,
+        l10n.tailscaleGuideEphemeralBody,
+      ),
+      TailscaleGuideSection.acceptRoutes => (
+        l10n.tailscaleGuideAcceptRoutesTitle,
+        l10n.tailscaleGuideAcceptRoutesBody,
+      ),
+      TailscaleGuideSection.exitNodeAllowLan => (
+        l10n.tailscaleGuideExitNodeAllowLanTitle,
+        l10n.tailscaleGuideExitNodeAllowLanBody,
+      ),
+      TailscaleGuideSection.controlServer => (
+        l10n.tailscaleGuideControlServerTitle,
+        l10n.tailscaleGuideControlServerBody,
+      ),
+      TailscaleGuideSection.logout => (
+        l10n.tailscaleGuideLogoutTitle,
+        l10n.tailscaleGuideLogoutBody,
       ),
       TailscaleGuideSection.createKey => (
         l10n.tailscaleGuideCreateKeyTitle,

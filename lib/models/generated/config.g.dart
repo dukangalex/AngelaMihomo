@@ -843,6 +843,9 @@ _Config _$ConfigFromJson(Map<String, dynamic> json) => _Config(
       const [],
   nodeExcludeFilter: json['nodeExcludeFilter'] as String? ?? '',
   healthCheckTimeout: (json['healthCheckTimeout'] as num?)?.toInt() ?? 5000,
+  testInterval: (json['testInterval'] as num?)?.toInt(),
+  testTolerance: (json['testTolerance'] as num?)?.toInt(),
+  delayHistoryEnabled: json['delayHistoryEnabled'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$ConfigToJson(_Config instance) => <String, dynamic>{
@@ -868,4 +871,7 @@ Map<String, dynamic> _$ConfigToJson(_Config instance) => <String, dynamic>{
   'nodes': instance.nodes,
   'nodeExcludeFilter': instance.nodeExcludeFilter,
   'healthCheckTimeout': instance.healthCheckTimeout,
+  'testInterval': instance.testInterval,
+  'testTolerance': instance.testTolerance,
+  'delayHistoryEnabled': instance.delayHistoryEnabled,
 };

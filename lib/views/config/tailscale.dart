@@ -83,28 +83,6 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
     );
   }
 
-  /// Per-item plain-language tip: every row carries its own
-  /// info icon so a first-time user never has to guess.
-  Widget _tipButton(String title, String body) {
-    return IconButton(
-      icon: const Icon(Icons.info_outline, size: 20),
-      tooltip: title,
-      onPressed: () => showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(title),
-          content: Text(body),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(appLocalizations.confirm),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Future<void> _checkStatus({bool reapplyIfNotRunning = false}) async {
     if (_checking) return;
     _checking = true;
@@ -282,17 +260,31 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
     final bypassPrivateRoute = ref.watch(
       networkSettingProvider.select((state) => state.bypassPrivateRoute),
     );
+    // Front-path modes first ('' = direct-first default,
+    // AUTO = proxy only, DIRECT = direct only), then every
+    // group and node as a named proxy-only choice. Groups
+    // or nodes literally named like a sentinel are shadowed
+    // by it, the same way DIRECT already was.
+    const frontSentinels = {
+      tailscaleFrontProxyDirectFirst,
+      tailscaleFrontProxyAuto,
+      tailscaleFrontProxyDirect,
+      'REJECT',
+    };
+    final frontValue = tailscaleFrontProxyCanonical(props.frontProxy);
     final frontOptions = <String>{
       '',
-      'DIRECT',
-      if (props.frontProxy.trim().isNotEmpty) props.frontProxy.trim(),
+      tailscaleFrontProxyAuto,
+      tailscaleFrontProxyDirect,
+      if (frontValue.isNotEmpty) frontValue,
       for (final group in groups)
-        if (group.name != tailscaleProxyName) group.name,
+        if (group.name != tailscaleProxyName &&
+            !frontSentinels.contains(group.name))
+          group.name,
       for (final group in groups)
         for (final proxy in group.all)
           if (proxy.name != tailscaleProxyName &&
-              proxy.name != 'DIRECT' &&
-              proxy.name != 'REJECT')
+              !frontSentinels.contains(proxy.name))
             proxy.name,
     }.toList();
     final l10n = appLocalizations;
@@ -348,7 +340,7 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
                       color: tailscalePhaseColor(context, phase),
                     ),
                   ),
-                  _tipButton(l10n.tailscaleStatus, l10n.tailscaleGuideTroubleBody),
+                  _infoButton(TailscaleGuideSection.status),
                   const Icon(Icons.chevron_right_rounded, size: 20),
                 ],
               ),
@@ -361,27 +353,32 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
           ListItem.options(
             title: Text(l10n.tailscaleFrontProxy),
             subtitle: Text(l10n.tailscaleFrontProxyDesc),
-            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-              _tipButton(l10n.tailscaleFrontProxy, l10n.tailscaleFrontProxyDesc),
-              valueTrailing(
-              props.frontProxy.trim().isEmpty
-                  ? l10n.tailscaleFrontProxyAuto
-                  : props.frontProxy.trim() == 'DIRECT'
-                  ? l10n.tailscaleFrontProxyDirect
-                  : props.frontProxy.trim(),
-              ),
-            ]),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _infoButton(TailscaleGuideSection.frontProxy),
+                valueTrailing(switch (tailscaleFrontModeOf(props.frontProxy)) {
+                  TailscaleFrontMode.directFirst =>
+                    l10n.tailscaleFrontProxyDirectFirst,
+                  TailscaleFrontMode.auto => l10n.tailscaleFrontProxyAuto,
+                  TailscaleFrontMode.direct => l10n.tailscaleFrontProxyDirect,
+                  TailscaleFrontMode.named => props.frontProxy.trim(),
+                }),
+              ],
+            ),
             delegate: OptionsDelegate<String>(
               title: l10n.tailscaleFrontProxy,
               options: frontOptions,
-              value: props.frontProxy.trim(),
-              textBuilder: (value) => value.isEmpty
-                  ? l10n.tailscaleFrontProxyAuto
-                  : value == 'DIRECT'
-                  ? l10n.tailscaleFrontProxyDirect
-                  : value,
+              value: frontValue,
+              textBuilder: (value) => switch (tailscaleFrontModeOf(value)) {
+                TailscaleFrontMode.directFirst =>
+                  l10n.tailscaleFrontProxyDirectFirst,
+                TailscaleFrontMode.auto => l10n.tailscaleFrontProxyAuto,
+                TailscaleFrontMode.direct => l10n.tailscaleFrontProxyDirect,
+                TailscaleFrontMode.named => value,
+              },
               onChanged: (value) {
-                if (value == null || value == props.frontProxy.trim()) {
+                if (value == null || value == frontValue) {
                   return;
                 }
                 unawaited(_commit(_props.copyWith(frontProxy: value)));
@@ -396,14 +393,17 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
           ListItem.input(
             title: Text(l10n.tailscaleHostname),
             subtitle: Text(l10n.tailscaleHostnameDesc(tailscaleAutoHostname())),
-            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-              _tipButton(l10n.tailscaleHostname, l10n.tailscaleHostnameDesc(tailscaleAutoHostname())),
-              valueTrailing(
-              props.hostname.trim().isEmpty
-                  ? l10n.tailscaleHostnameAuto
-                  : props.hostname.trim(),
-              ),
-            ]),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _infoButton(TailscaleGuideSection.hostname),
+                valueTrailing(
+                  props.hostname.trim().isEmpty
+                      ? l10n.tailscaleHostnameAuto
+                      : props.hostname.trim(),
+                ),
+              ],
+            ),
             delegate: InputDelegate(
               title: l10n.tailscaleHostname,
               value: props.hostname,
@@ -427,7 +427,7 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
           ListItem.switchItem(
             title: Text(l10n.tailscaleEphemeral),
             subtitle: Text(l10n.tailscaleEphemeralDesc),
-            trailing: _tipButton(l10n.tailscaleEphemeral, l10n.tailscaleEphemeralDesc),
+            trailing: _infoButton(TailscaleGuideSection.ephemeral),
             delegate: SwitchDelegate(
               value: props.ephemeral,
               onChanged: (value) => unawaited(
@@ -443,7 +443,7 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
           ListItem.switchItem(
             title: Text(l10n.tailscaleAcceptRoutes),
             subtitle: Text(l10n.tailscaleAcceptRoutesDesc),
-            trailing: _tipButton(l10n.tailscaleAcceptRoutes, l10n.tailscaleAcceptRoutesDesc),
+            trailing: _infoButton(TailscaleGuideSection.acceptRoutes),
             delegate: SwitchDelegate(
               value: props.acceptRoutes,
               onChanged: (value) =>
@@ -453,7 +453,7 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
           ListItem.switchItem(
             title: Text(l10n.tailscaleExitNodeAllowLan),
             subtitle: Text(l10n.tailscaleExitNodeAllowLanDesc),
-            trailing: _tipButton(l10n.tailscaleExitNodeAllowLan, l10n.tailscaleExitNodeAllowLanDesc),
+            trailing: _infoButton(TailscaleGuideSection.exitNodeAllowLan),
             delegate: SwitchDelegate(
               value: props.exitNodeAllowLan,
               onChanged: (value) =>
@@ -474,14 +474,17 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
           ListItem(
             title: Text(l10n.tailscaleControlServer),
             subtitle: Text(l10n.tailscaleControlUrlDesc),
-            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-              _tipButton(l10n.tailscaleControlServer, l10n.tailscaleControlUrlDesc),
-              valueTrailing(
-              props.controlUrl.trim().isEmpty
-                  ? l10n.tailscaleControlOfficial
-                  : l10n.tailscaleControlCustom,
-              ),
-            ]),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _infoButton(TailscaleGuideSection.controlServer),
+                valueTrailing(
+                  props.controlUrl.trim().isEmpty
+                      ? l10n.tailscaleControlOfficial
+                      : l10n.tailscaleControlCustom,
+                ),
+              ],
+            ),
             onTap: () => unawaited(_editControlServer()),
           ),
           ListItem(
@@ -522,15 +525,18 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
                 l10n.tailscaleLogout,
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
-              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                _tipButton(l10n.tailscaleLogout, l10n.tailscaleLogoutConfirm),
-                if (_loggingOut)
-                  const SizedBox(
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _infoButton(TailscaleGuideSection.logout),
+                  if (_loggingOut)
+                    const SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
-              ]),
+                ],
+              ),
               onTap: _loggingOut ? null : () => unawaited(_logout()),
             ),
           ],

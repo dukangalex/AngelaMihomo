@@ -479,3 +479,45 @@ class HealthCheckTimeout extends _$HealthCheckTimeout
     state = builder(state);
   }
 }
+
+@riverpod
+class TestInterval extends _$TestInterval with AutoDisposeNotifierMixin {
+  @override
+  int? build() {
+    return globalState.config.testInterval;
+  }
+
+  @override
+  onUpdate(value) {
+    globalState.config = globalState.config.copyWith(testInterval: value);
+  }
+}
+
+@riverpod
+class TestTolerance extends _$TestTolerance with AutoDisposeNotifierMixin {
+  @override
+  int? build() {
+    return globalState.config.testTolerance;
+  }
+
+  @override
+  onUpdate(value) {
+    globalState.config = globalState.config.copyWith(testTolerance: value);
+  }
+}
+
+@riverpod
+class DelayHistoryEnabled extends _$DelayHistoryEnabled
+    with AutoDisposeNotifierMixin {
+  @override
+  bool build() {
+    return globalState.config.delayHistoryEnabled;
+  }
+
+  @override
+  onUpdate(value) {
+    globalState.config = globalState.config.copyWith(
+      delayHistoryEnabled: value,
+    );
+  }
+}

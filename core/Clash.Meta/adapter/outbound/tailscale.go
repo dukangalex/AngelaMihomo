@@ -92,6 +92,21 @@ type Tailscale struct {
 	lastDialFailErr   string
 	lastDialFailAt    time.Time
 
+	// Front path evidence: which leg ("direct" or "proxy")
+	// last landed a system dial. In direct-first mode this
+	// is the only honest answer to "which way is the
+	// control plane actually going"; the configured mode
+	// alone cannot say. Empty until a dial lands.
+	lastFrontPath   string
+	lastFrontPathAt time.Time
+
+	// directDialer is the plain device-socket dialer for
+	// the direct leg (interface / routing-mark / IP-version
+	// options applied, no dialer-proxy). The embedded
+	// Base dialer remains the configured path: the proxy
+	// leg when a dialer-proxy is set, plain otherwise.
+	directDialer C.Dialer
+
 	// Auth-key retirement (FlClash form): once a key has
 	// signed in, failed, or the user logs out, its hash is
 	// recorded in the state dir and the key is never offered
@@ -155,6 +170,17 @@ type TailscaleOption struct {
 	AcceptRoutes           *bool  `proxy:"accept-routes,omitempty"`
 	ExitNode               string `proxy:"exit-node,omitempty"`
 	ExitNodeAllowLANAccess *bool  `proxy:"exit-node-allow-lan-access,omitempty"`
+	// FrontMode is how tsnet's own control/DERP dials reach
+	// their server: "direct-first" races a direct dial
+	// against the dialer-proxy (direct starts at once, the
+	// proxy joins after 800ms or on direct failure, first
+	// to land wins); "auto" and "proxy" ride the
+	// dialer-proxy only; "direct" dials direct only.
+	// Empty keeps the legacy profile-authored semantics
+	// exactly: dialer-proxy set means proxy only, unset
+	// means direct only. The app's built-in entry always
+	// sets it (core/tailscale_patch.go).
+	FrontMode string `proxy:"front-mode,omitempty"`
 	// AuthKeySavedAt is when the user last saved the key
 	// (unix ms, app-side). A save newer than a retirement
 	// un-retires the key: re-pasting is an explicit act.
@@ -260,6 +286,11 @@ func NewTailscale(option TailscaleOption) (*Tailscale, error) {
 		fingerprint:   fingerprint,
 	}
 	outbound.dialer = option.NewDialer(outbound.DialOptions())
+	if option.DialerForAPI != nil {
+		outbound.directDialer = option.DialerForAPI
+	} else {
+		outbound.directDialer = dialer.NewDialer(outbound.DialOptions()...)
+	}
 	outbound.server = &tsnet.Server{
 		Dir:        option.StateDir,
 		Hostname:   option.Hostname,
@@ -275,13 +306,24 @@ func NewTailscale(option TailscaleOption) (*Tailscale, error) {
 			// at all (2026-12-17: a full failure log carried
 			// zero control-plane lines).
 			dialStart := time.Now()
-			conn, err := outbound.systemDial(ctx, network, address)
+			conn, path, err := outbound.systemDial(ctx, network, address)
 			if err != nil {
 				outbound.recordDialFailure(tailscaleDialClass(address), tailscaleErrClass(err), time.Now())
+			} else if path != "" {
+				// A lazy DERP conn reports path "" here; its
+				// landing callback records the real leg.
+				outbound.recordFrontPath(path, time.Now())
 			}
-			log.Infoln("[Tailscale](%s) system dial class=%s network=%s port=%s front=%s ok=%v err=%s ms=%d",
+			// front= is the configured proxy leg (or DIRECT);
+			// path= is the leg that actually landed this
+			// dial — direct, proxy, or pending for a lazy
+			// relay conn still dialing past the caller's
+			// budget. In direct-first mode the two differ
+			// exactly when the race fell back.
+			log.Infoln("[Tailscale](%s) system dial class=%s network=%s port=%s front=%s mode=%s path=%s ok=%v err=%s ms=%d",
 				option.Name, tailscaleDialClass(address), network, tailscaleDialPort(address),
-				tailscaleFrontLabel(option.DialerProxy), err == nil, tailscaleErrClass(err),
+				tailscaleFrontLabel(option.DialerProxy), outbound.frontMode(),
+				tailscaleFrontPathLabel(path, err), err == nil, tailscaleErrClass(err),
 				time.Since(dialStart).Milliseconds())
 			return conn, err
 		},
@@ -368,7 +410,7 @@ func tailscaleFingerprint(option TailscaleOption) string {
 		boolPtr(option.AcceptRoutes), option.ExitNode,
 		boolPtr(option.ExitNodeAllowLANAccess),
 		fmt.Sprint(option.AuthKeySavedAt),
-		option.DialerProxy, option.Interface,
+		option.DialerProxy, option.FrontMode, option.Interface,
 		fmt.Sprint(option.RoutingMark), fmt.Sprint(option.IPVersion),
 	}
 	sum := sha256.Sum256([]byte(strings.Join(parts, "\x00")))
@@ -1202,9 +1244,19 @@ type TailscaleStatus struct {
 	// control plane, so the UI can say "key saved but not
 	// signed in" instead of a bare NeedsLogin.
 	AuthKeyPresent bool
-	// FrontProxy is the effective front path for tsnet's own
-	// control/DERP dials: a proxy/group name, or "DIRECT".
+	// FrontProxy is the proxy leg for tsnet's own
+	// control/DERP dials: a proxy/group name, or "DIRECT"
+	// when no proxy leg is configured.
 	FrontProxy string
+	// FrontMode is the effective front mode: direct-first,
+	// auto, direct, or proxy (legacy profile-authored
+	// outbounds report proxy/direct by their dialer-proxy).
+	FrontMode string
+	// FrontPath is the leg that last landed a system dial,
+	// "direct" or "proxy"; empty until one lands. This —
+	// not the mode — is what the UI may claim about the
+	// path in use.
+	FrontPath string
 	// Health carries the backend's health warnings, redacted.
 	Health []string
 	// SelfOnline is ipnstate Self.Online: true only while the
@@ -1435,6 +1487,8 @@ func (t *Tailscale) Status(ctx context.Context) (*TailscaleStatus, error) {
 	}
 	out.AuthKeyPresent = strings.TrimSpace(t.option.AuthKey) != "" && !out.AuthKeyRetired
 	out.FrontProxy = tailscaleFrontLabel(t.option.DialerProxy)
+	out.FrontMode = t.frontMode()
+	out.FrontPath = t.frontPath()
 	for _, warning := range status.Health {
 		out.Health = append(out.Health, redactTailscaleLogLine(warning))
 	}
@@ -2269,6 +2323,186 @@ func tailscaleRelayUnreachable(health []string) bool {
 	return false
 }
 
+// --- front path: direct-first race ---
+//
+// Direct-first is the built-in entry's default front mode:
+// tsnet's own control/DERP TCP dials start direct, and the
+// front proxy joins as a fallback after a short head start
+// (or at once when direct fails outright). First leg to
+// land wins; the loser is cancelled and closed if it lands
+// late. Where direct works, login and relay traffic stay
+// off the proxy and land faster; where the control plane
+// is unreachable direct, the proxy leg still lands it, so
+// login never depends on direct working. The other modes
+// keep their single-path semantics exactly, and a
+// profile-authored outbound with no front-mode keeps the
+// legacy reading (dialer-proxy = proxy only, none =
+// direct only).
+
+const (
+	tailscaleFrontDirectFirst = "direct-first"
+	tailscaleFrontAuto        = "auto"
+	tailscaleFrontDirect      = "direct"
+	tailscaleFrontProxy       = "proxy"
+
+	// tailscaleDirectFirstDelay is direct's head start
+	// before the proxy leg joins the race. Long enough for
+	// a healthy direct path to win outright (no proxy
+	// connection opened at all), short enough that a
+	// black-holed direct path costs login well under a
+	// second before the fallback is dialing.
+	tailscaleDirectFirstDelay = 800 * time.Millisecond
+)
+
+// frontMode resolves the effective front mode, applying
+// the legacy reading when front-mode is unset or unknown.
+func (t *Tailscale) frontMode() string {
+	switch strings.TrimSpace(t.option.FrontMode) {
+	case tailscaleFrontDirectFirst, tailscaleFrontAuto,
+		tailscaleFrontDirect, tailscaleFrontProxy:
+		return strings.TrimSpace(t.option.FrontMode)
+	default:
+		if strings.TrimSpace(t.option.DialerProxy) != "" {
+			return tailscaleFrontProxy
+		}
+		return tailscaleFrontDirect
+	}
+}
+
+func (t *Tailscale) recordFrontPath(path string, at time.Time) {
+	t.dialMu.Lock()
+	defer t.dialMu.Unlock()
+	t.lastFrontPath = path
+	t.lastFrontPathAt = at
+}
+
+func (t *Tailscale) frontPath() string {
+	t.dialMu.Lock()
+	defer t.dialMu.Unlock()
+	return t.lastFrontPath
+}
+
+// tailscaleFrontPathLabel names a dial outcome's leg for
+// shape logs: the landed leg, pending for a lazy relay
+// conn still dialing, none for a failure.
+func tailscaleFrontPathLabel(path string, err error) string {
+	if path != "" {
+		return path
+	}
+	if err == nil {
+		return "pending"
+	}
+	return "none"
+}
+
+type tailscaleDialFunc func(ctx context.Context) (net.Conn, error)
+
+type tailscaleRaceResult struct {
+	path string
+	conn net.Conn
+	err  error
+}
+
+// raceTailscaleDirectFirst dials direct at once and proxy
+// after delay (immediately if direct fails first), and
+// returns the first leg to land. The losing leg is
+// cancelled; if it still lands, its conn is closed by a
+// drain goroutine. Both legs failing returns an error
+// naming both, so the failure shape survives. Caller
+// cancellation cancels both legs and returns ctx.Err.
+func raceTailscaleDirectFirst(ctx context.Context, direct, proxy tailscaleDialFunc, delay time.Duration) (net.Conn, string, error) {
+	results := make(chan tailscaleRaceResult, 2)
+	directCtx, directCancel := context.WithCancel(ctx)
+	defer directCancel()
+	proxyCtx, proxyCancel := context.WithCancel(ctx)
+	defer proxyCancel()
+	start := func(path string, dialCtx context.Context, dial tailscaleDialFunc) {
+		go func() {
+			conn, err := dial(dialCtx)
+			results <- tailscaleRaceResult{path: path, conn: conn, err: err}
+		}()
+	}
+	start("direct", directCtx, direct)
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	proxyStarted := false
+	startProxy := func() {
+		if proxyStarted {
+			return
+		}
+		proxyStarted = true
+		start("proxy", proxyCtx, proxy)
+	}
+	var directErr, proxyErr error
+	directDone, proxyDone := false, false
+	// drain closes conns from legs still in flight after
+	// the race is decided, so a late landing never leaks.
+	drain := func(remaining int) {
+		if remaining <= 0 {
+			return
+		}
+		go func() {
+			for i := 0; i < remaining; i++ {
+				if result := <-results; result.conn != nil {
+					result.conn.Close()
+				}
+			}
+		}()
+	}
+	for {
+		select {
+		case <-timer.C:
+			startProxy()
+		case <-ctx.Done():
+			directCancel()
+			proxyCancel()
+			remaining := 0
+			if !directDone {
+				remaining++
+			}
+			if proxyStarted && !proxyDone {
+				remaining++
+			}
+			drain(remaining)
+			return nil, "", ctx.Err()
+		case result := <-results:
+			if result.path == "direct" {
+				directDone = true
+			} else {
+				proxyDone = true
+			}
+			if result.err == nil && result.conn != nil {
+				if result.path == "direct" {
+					proxyCancel()
+					if proxyStarted && !proxyDone {
+						drain(1)
+					}
+				} else {
+					directCancel()
+					if !directDone {
+						drain(1)
+					}
+				}
+				return result.conn, result.path, nil
+			}
+			if result.conn != nil {
+				result.conn.Close()
+			}
+			if result.path == "direct" {
+				directErr = result.err
+				// Direct failed outright: the fallback
+				// starts now, not after the head start.
+				startProxy()
+			} else {
+				proxyErr = result.err
+			}
+			if directDone && proxyDone {
+				return nil, "", fmt.Errorf("direct-first dial failed: direct: %v; proxy: %v", directErr, proxyErr)
+			}
+		}
+	}
+}
+
 // --- DERP dial budget through a front proxy ---
 //
 // derphttp gives each DERP node 1.5s to TCP-connect
@@ -2286,10 +2520,14 @@ func tailscaleRelayUnreachable(health []string) bool {
 // back a lazy conn: TLS handshake reads/writes wait for
 // the real connection, bounded by the caller's outer
 // connect budget closing the conn. Only the DERP node
-// shape gets this treatment — front proxy set, TCP,
-// relay port, and a caller deadline too short for a
+// shape gets this treatment — a proxy leg configured
+// (proxy-only modes, or direct-first with its fallback),
+// TCP, relay port, and a caller deadline too short for a
 // proxied dial; every other system dial keeps its exact
-// semantics.
+// semantics. In direct-first the whole race rides inside
+// the lazy conn: direct may land past the node budget, or
+// the proxy fallback (joining at 800ms) may, and the
+// landing callback records which leg actually carried it.
 
 func tailscaleDERPDialShape(frontProxy, network, address string, ctx context.Context, now time.Time) bool {
 	if strings.TrimSpace(frontProxy) == "" {
@@ -2311,12 +2549,28 @@ func tailscaleDERPDialShape(frontProxy, network, address string, ctx context.Con
 
 type tailscaleDialResult struct {
 	conn net.Conn
+	path string
 	err  error
 }
 
-func (t *Tailscale) systemDial(ctx context.Context, network, address string) (net.Conn, error) {
-	if !tailscaleDERPDialShape(t.option.DialerProxy, network, address, ctx, time.Now()) {
-		return t.dialer.DialContext(ctx, network, address)
+// systemDial is tsnet's SystemDialer body: one control /
+// DERP / logtail dial on the configured front path,
+// returning the leg that landed it ("direct" or "proxy";
+// "" while a lazy relay conn is still dialing). Control
+// dials get the race in direct-first mode exactly like
+// DERP dials; only the DERP node shape additionally gets
+// the lazy-conn budget treatment below.
+func (t *Tailscale) systemDial(ctx context.Context, network, address string) (net.Conn, string, error) {
+	mode := t.frontMode()
+	hasProxy := strings.TrimSpace(t.option.DialerProxy) != ""
+	derpShape := tailscaleDERPDialShape(t.option.DialerProxy, network, address, ctx, time.Now())
+	directDialer := t.directDialer
+	if directDialer == nil {
+		directDialer = t.dialer
+	}
+	proxyDialer := t.dialer
+	if proxyDialer == nil {
+		proxyDialer = directDialer
 	}
 	// Prefer IPv4 for relay dials through a front proxy.
 	// derphttp races the families with an IPv6 head start
@@ -2327,17 +2581,62 @@ func (t *Tailscale) systemDial(ctx context.Context, network, address string) (ne
 	// repeatedly, because the race keeps picking IPv6
 	// first (real-device log 2026-12-17: home relay EOF /
 	// network-unreachable through the front group while
-	// control plane and peers were fine). Holding the IPv6
-	// dial back lets IPv4 land first; IPv6 remains the
-	// fallback when IPv4 does not.
-	if network == "tcp6" {
+	// control plane and peers were fine). Holding the
+	// proxy leg's IPv6 dial back lets IPv4 land first;
+	// IPv6 remains the fallback when IPv4 does not. The
+	// direct leg is never held: the device's own IPv6 is
+	// exactly what direct-first is trying first.
+	holdProxyIPv6 := func(dialCtx context.Context) error {
+		if !derpShape || network != "tcp6" {
+			return nil
+		}
 		timer := time.NewTimer(600 * time.Millisecond)
+		defer timer.Stop()
 		select {
 		case <-timer.C:
-		case <-ctx.Done():
-			timer.Stop()
-			return nil, ctx.Err()
+			return nil
+		case <-dialCtx.Done():
+			return dialCtx.Err()
 		}
+	}
+	dialOnce := func(dialCtx context.Context) (net.Conn, string, error) {
+		switch {
+		case mode == tailscaleFrontDirectFirst && hasProxy && strings.HasPrefix(network, "tcp"):
+			return raceTailscaleDirectFirst(dialCtx,
+				func(legCtx context.Context) (net.Conn, error) {
+					return directDialer.DialContext(legCtx, network, address)
+				},
+				func(legCtx context.Context) (net.Conn, error) {
+					if err := holdProxyIPv6(legCtx); err != nil {
+						return nil, err
+					}
+					return proxyDialer.DialContext(legCtx, network, address)
+				},
+				tailscaleDirectFirstDelay)
+		case mode == tailscaleFrontDirect || mode == tailscaleFrontDirectFirst:
+			// Pure direct, direct-first with no usable
+			// proxy fallback, or a non-TCP dial (the race
+			// is a TCP shape; UDP stays on the device
+			// socket like magicsock).
+			conn, err := directDialer.DialContext(dialCtx, network, address)
+			return conn, "direct", err
+		default:
+			// Auto / named proxy: the configured dialer
+			// only, exactly as before. With no proxy leg
+			// (loop-guarded pick refused) that dialer is
+			// plain, and the path honestly reads direct.
+			if err := holdProxyIPv6(dialCtx); err != nil {
+				return nil, "", err
+			}
+			conn, err := proxyDialer.DialContext(dialCtx, network, address)
+			if hasProxy {
+				return conn, "proxy", err
+			}
+			return conn, "direct", err
+		}
+	}
+	if !derpShape {
+		return dialOnce(ctx)
 	}
 	// The dial outlives the caller's node budget but not
 	// the connect budget around it (derphttp closes the
@@ -2345,16 +2644,27 @@ func (t *Tailscale) systemDial(ctx context.Context, network, address string) (ne
 	dialCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 9*time.Second)
 	results := make(chan tailscaleDialResult, 1)
 	go func() {
-		conn, err := t.dialer.DialContext(dialCtx, network, address)
-		results <- tailscaleDialResult{conn, err}
+		conn, path, err := dialOnce(dialCtx)
+		results <- tailscaleDialResult{conn: conn, path: path, err: err}
 	}()
 	select {
 	case result := <-results:
 		cancel()
-		return result.conn, result.err
+		return result.conn, result.path, result.err
 	case <-ctx.Done():
-		log.Infoln("[Tailscale](%s) relay dial past caller budget; continuing through front proxy", t.option.Name)
-		return newTailscaleLazyConn(results, cancel), nil
+		log.Infoln("[Tailscale](%s) relay dial past caller budget; continuing mode=%s", t.option.Name, mode)
+		return newTailscaleLazyConn(results, cancel, func(result tailscaleDialResult, closed bool) {
+			if closed {
+				return
+			}
+			if result.err == nil && result.path != "" {
+				t.recordFrontPath(result.path, time.Now())
+				log.Infoln("[Tailscale](%s) relay dial landed path=%s mode=%s", t.option.Name, result.path, mode)
+			} else if result.err != nil {
+				t.recordDialFailure(tailscaleDialClass(address), tailscaleErrClass(result.err), time.Now())
+				log.Infoln("[Tailscale](%s) relay dial failed mode=%s err=%s", t.option.Name, mode, tailscaleErrClass(result.err))
+			}
+		}), "", nil
 	}
 }
 
@@ -2375,7 +2685,12 @@ type tailscaleLazyConn struct {
 	writeDeadline time.Time
 }
 
-func newTailscaleLazyConn(results <-chan tailscaleDialResult, cancel context.CancelFunc) *tailscaleLazyConn {
+// newTailscaleLazyConn wraps a still-dialing relay conn.
+// onResolve (may be nil) fires once the dial lands or
+// fails, with closed reporting whether the caller had
+// already given up — the front-path evidence hook, so a
+// lazy landing still records which leg carried it.
+func newTailscaleLazyConn(results <-chan tailscaleDialResult, cancel context.CancelFunc, onResolve func(result tailscaleDialResult, closed bool)) *tailscaleLazyConn {
 	lazy := &tailscaleLazyConn{done: make(chan struct{}), cancel: cancel}
 	go func() {
 		result := <-results
@@ -2395,6 +2710,9 @@ func newTailscaleLazyConn(results <-chan tailscaleDialResult, cancel context.Can
 					_ = result.conn.SetWriteDeadline(writeDeadline)
 				}
 			}
+		}
+		if onResolve != nil {
+			onResolve(result, closed)
 		}
 		close(lazy.done)
 	}()
