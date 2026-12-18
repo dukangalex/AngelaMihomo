@@ -137,7 +137,12 @@ class Build {
     if (lite) {
       return 'no_easytier,no_tailscale,no_zerotier,no_fake_tcp,with_low_memory';
     }
-    final baseTags = 'with_gvisor';
+    // Rust rule-match shadow trial builds opt in via env; the
+    // static library must be prebuilt (core/rust-rule-match).
+    final rustShadow = Platform.environment['ANGELA_RUST_SHADOW_BUILD'] == '1'
+        ? ',rustshadow'
+        : '';
+    final baseTags = 'with_gvisor$rustShadow';
     if (buildItem.target == Target.android &&
         buildItem.archName == 'armeabi-v7a') {
       return '$baseTags,with_low_memory';
