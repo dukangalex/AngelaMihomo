@@ -8,8 +8,6 @@ import 'package:angelamihomo/views/config/general.dart';
 import 'package:angelamihomo/views/config/network.dart';
 import 'package:angelamihomo/views/config/ntp.dart';
 import 'package:angelamihomo/views/config/sniffer.dart';
-import 'package:angelamihomo/views/config/tailscale.dart';
-import 'package:angelamihomo/views/config/tailscale_common.dart';
 import 'package:angelamihomo/views/config/tunnel.dart';
 import 'package:angelamihomo/views/config/experimental.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
@@ -80,22 +78,6 @@ class _ConfigViewState extends State<ConfigView> {
           builder: (_) => const NetworkListView(),
         ),
       ),
-      // Built-in Tailscale entry; hidden in the lite build,
-      // whose core is compiled without tailscale support.
-      if (tailscaleEntrySupported)
-        ListItem.next(
-          title: Text(appLocalizations.tailscale),
-          subtitle: const TailscaleEntrySubtitle(),
-          leading: TailscaleMarkIcon(
-            size: 24,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-          delegate: NextDelegate(
-            title: appLocalizations.tailscale,
-            builder: (_) => const TailscaleListView(),
-            blur: false,
-          ),
-        ),
       ListItem.next(
         title: const Text('DNS'),
         subtitle: Text(appLocalizations.dnsDesc),

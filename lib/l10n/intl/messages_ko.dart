@@ -20,24 +20,6 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'ko';
 
-  static String m119(error) => "Could not log out: ${error}";
-
-  static String m120(count) => "${count} subnet routes";
-
-  static String m121(count) => "Online ${count}";
-
-  static String m122(count) => "Offline ${count}";
-
-  static String m123(ms) => "Direct - ${ms} ms";
-
-  static String m124(region, ms) => "Via DERP ${region} - ${ms} ms";
-
-  static String m125(ms) => "Via peer relay - ${ms} ms";
-
-  static String m126(name) => "Exit active: internet traffic goes through ${name}; proxy routing is paused, LAN stays direct. Pick None to restore proxy routing";
-
-  static String m129(name) => "출구 ${name} 선택됨, 미검증: 아무 웹페이지나 열어 보세요. 출구를 거치는 것이 확인되면 여기에 \"출구 적용 중\"으로 표시됩니다.";
-
   static String m0(log) => "Angela Mihomo(Mihomo) 로그 분석: ${log}";
 
   static String m1(error) => "자동 백업 실패: ${error}";
@@ -284,31 +266,51 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m109(error) =>
       "Could not apply the Tailscale settings: ${error}";
 
-  static String m110(name) => "Empty = automatic (${name})";
+  static String m110(name) =>
+      "Exit active: internet traffic goes through ${name}; proxy routing is paused, LAN stays direct. Pick None to restore proxy routing";
 
-  static String m111(suffix) => "MagicDNS names end with .${suffix}";
+  static String m111(name) =>
+      "출구 ${name} 선택됨, 미검증: 아무 웹페이지나 열어 보세요. 출구를 거치는 것이 확인되면 여기에 \"출구 적용 중\"으로 표시됩니다.";
 
-  static String m112(ip) => "This device: ${ip}";
+  static String m112(name) => "Empty = automatic (${name})";
 
-  static String m113(reason) =>
+  static String m113(detail) => "최근 연결 시도가 실패했습니다: ${detail}";
+
+  static String m114(front) => "Tailscale 자체 연결은 현재 다음을 거칩니다: ${front}";
+
+  static String m115(error) => "Could not log out: ${error}";
+
+  static String m116(suffix) => "MagicDNS names end with .${suffix}";
+
+  static String m117(count) => "Offline ${count}";
+
+  static String m118(count) => "Online ${count}";
+
+  static String m119(region, ms) => "Via DERP ${region} - ${ms} ms";
+
+  static String m120(ms) => "Direct - ${ms} ms";
+
+  static String m121(ms) => "Via peer relay - ${ms} ms";
+
+  static String m122(ip) => "This device: ${ip}";
+
+  static String m123(count) => "${count} subnet routes";
+
+  static String m124(reason) =>
       "업데이트 다운로드에 실패했습니다. 이유: ${reason}. 해결 방법: 네트워크를 확인한 뒤 업데이트 확인에서 다시 시도하세요. 계속 실패하면 GitHub 릴리스 페이지에서 패키지를 다운로드하세요.";
 
-  static String m114(reason) =>
+  static String m125(reason) =>
       "설치 프로그램을 시작할 수 없습니다. 이유: ${reason}. 해결 방법: 앱 캐시 폴더에서 다운로드한 파일을 직접 열거나, GitHub 릴리스 페이지에서 패키지를 다운로드해 수동으로 설치하세요.";
 
-  static String m115(success, failed) =>
+  static String m126(success, failed) =>
       "업데이트 완료: 성공 ${success}개, 실패 ${failed}개";
 
-  static String m116(changed, verified, failed) =>
+  static String m127(changed, verified, failed) =>
       "업데이트 완료: 업데이트 ${changed}개, 최신 확인 ${verified}개, 실패 ${failed}개";
 
-  static String m117(label) => "${label} 항목은 올바른 URL이어야 합니다";
+  static String m128(label) => "${label} 항목은 올바른 URL이어야 합니다";
 
-  static String m118(count) => "${Intl.plural(count, other: '년')}";
-
-  static String m127(front) => "Tailscale 자체 연결은 현재 다음을 거칩니다: ${front}";
-
-  static String m128(detail) => "최근 연결 시도가 실패했습니다: ${detail}";
+  static String m129(count) => "${Intl.plural(count, other: '년')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -685,6 +687,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "선택한 프로필에서 찾을 수 없음",
     ),
     "chainPath": MessageLookupByLibrary.simpleMessage("체인 경로"),
+    "chainPublicNat64": MessageLookupByLibrary.simpleMessage(
+      "IPv4 via public NAT64 gateways",
+    ),
+    "chainPublicNat64Desc": MessageLookupByLibrary.simpleMessage(
+      "Off by default. When a pure-IPv6 chain exit has no NAT64 of its own, turning this on sends IPv4 destinations through third-party public NAT64 gateways (nat64.net and others), still entirely via the chain exit; the gateway can see the destination IPv4 address and the exit IPv6 address and may keep logs. Leave it off if that matters; IPv4 destinations then stay unreachable.",
+    ),
     "chainSettingsLoadFailed": MessageLookupByLibrary.simpleMessage(
       "저장된 체인 설정을 읽을 수 없습니다(저장된 데이터가 손상되었을 수 있음). 따라서 체인 랜딩이 현재 적용되지 않았습니다. 해결 방법: 체인 설정에서 입구와 출구를 다시 선택하거나, 체인 설정을 지우고 다시 시도하세요.",
     ),
@@ -703,6 +711,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainTargetGroup": MessageLookupByLibrary.simpleMessage("그룹"),
     "chainTargetProxy": MessageLookupByLibrary.simpleMessage("프록시"),
     "chainTitle": MessageLookupByLibrary.simpleMessage("체인"),
+    "chainWarnIpv6OnlyOff": MessageLookupByLibrary.simpleMessage(
+      "This combination cannot work yet: the exit is an IPv6-only tunnel, but the global IPv6 switch is off, so its server address cannot even resolve. Turn IPv6 on in settings first. Once on, IPv6 traffic uses the exit and IPv4 traffic is translated by NAT64 on the exit side, staying on the chain exit; if the exit network offers no NAT64, IPv4 destinations will be unreachable.",
+    ),
+    "chainWarnWgNoUdp": MessageLookupByLibrary.simpleMessage(
+      "This combination cannot work: the exit is WireGuard, which needs the entry to relay UDP, but the selected entry is TCP-only (such as Reality, AnyTLS, or a ws/xhttp transport). Pick a UDP-capable entry (Hysteria2, TUIC, or a node with UDP enabled).",
+    ),
+    "chainWarnWgUdpUnknown": MessageLookupByLibrary.simpleMessage(
+      "Note: the exit is WireGuard, which needs the entry to relay UDP. Whether the selected entry relays UDP cannot be told from its config; if the exit times out, switch to a Hysteria2/TUIC entry or one with UDP enabled.",
+    ),
     "changeRoutingModeDesc": MessageLookupByLibrary.simpleMessage(
       "글로벌 또는 직접 연결 모드에서는 시스템 명시 직접 예외(중국 직접, LAN 직접)가 일시 중지됩니다. 차단 옵션(개인정보 보호, WebRTC 차단, 광고 차단)은 새 모드에서도 계속 적용됩니다. 선택은 유지되며 규칙 모드로 돌아오면 예외가 재개됩니다.",
     ),
@@ -904,9 +921,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterPreviewDroppedLabel": MessageLookupByLibrary.simpleMessage(
       "제외된 잘못된 노드",
     ),
-    "converterPreviewFailClosedDialerLabel": MessageLookupByLibrary.simpleMessage(
-      "차단된 체인 노드(입구 없음)",
-    ),
+    "converterPreviewFailClosedDialerLabel":
+        MessageLookupByLibrary.simpleMessage("차단된 체인 노드(입구 없음)"),
     "converterPreviewGroupsLabel": MessageLookupByLibrary.simpleMessage(
       "프록시 그룹",
     ),
@@ -948,6 +964,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "coreLostStopped": MessageLookupByLibrary.simpleMessage(
       "프록시 코어가 중지되었고 자동 재시작을 실행할 수 없어 현재 트래픽이 프록시로 보호되지 않습니다. 코어 또는 앱을 수동으로 다시 시작하세요.",
     ),
+    "coreMasqueTunnelClosed": MessageLookupByLibrary.simpleMessage(
+      "Connection failed: the MASQUE (WARP) tunnel connection was closed and data could not be sent. Try again in a moment; if it keeps happening, try another entry or exit node.",
+    ),
     "coreMountNosuid": MessageLookupByLibrary.simpleMessage(
       "코어가 nosuid로 마운트된 파일 시스템에 있어 파일 capability와 setuid가 적용되지 않습니다",
     ),
@@ -974,6 +993,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "coreStatus": MessageLookupByLibrary.simpleMessage("코어 부하 상세"),
     "coreSuspended": MessageLookupByLibrary.simpleMessage("일시 중지됨"),
+    "coreWireGuardHandshakeFailed": MessageLookupByLibrary.simpleMessage(
+      "Connection failed: the WireGuard exit handshake did not complete. Try again later, or switch the entry/exit node.",
+    ),
+    "coreWireGuardServerDnsFailed": MessageLookupByLibrary.simpleMessage(
+      "Connection failed: the WireGuard exit server address could not be resolved. Check the exit configuration or try again later.",
+    ),
     "country": MessageLookupByLibrary.simpleMessage("지역"),
     "countryOrRegion": MessageLookupByLibrary.simpleMessage("국가 / 지역"),
     "crashTest": MessageLookupByLibrary.simpleMessage("크래시 테스트"),
@@ -3002,6 +3027,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleAcceptRoutes": MessageLookupByLibrary.simpleMessage(
       "Accept Subnet Routes",
     ),
+    "tailscaleAcceptRoutesConflictNote": MessageLookupByLibrary.simpleMessage(
+      "Accept Subnet Routes is on while Bypass Private Routes is also on: private subnet routes may be bypassed and stay unreachable.",
+    ),
     "tailscaleAcceptRoutesDesc": MessageLookupByLibrary.simpleMessage(
       "Reach LANs that other tailnet devices advertise as subnet routes",
     ),
@@ -3020,11 +3048,32 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleAuthKeyHint": MessageLookupByLibrary.simpleMessage(
       "Paste the auth key (tskey-auth-...)",
     ),
+    "tailscaleAuthKeyRetired": MessageLookupByLibrary.simpleMessage(
+      "저장된 Auth Key는 폐기되어 다시 전송되지 않습니다. 브라우저로 로그인하거나 키를 다시 저장하세요.",
+    ),
+    "tailscaleCanExitNode": MessageLookupByLibrary.simpleMessage(
+      "Can be exit node",
+    ),
+    "tailscaleChangeReconnect": MessageLookupByLibrary.simpleMessage(
+      "Changing this setting will reconnect Tailscale.",
+    ),
+    "tailscaleChangeReconnectTitle": MessageLookupByLibrary.simpleMessage(
+      "Reconnect?",
+    ),
+    "tailscaleChangeRelogin": MessageLookupByLibrary.simpleMessage(
+      "Changing this setting will reconnect Tailscale and you will need to sign in again.",
+    ),
+    "tailscaleConnectingHint": MessageLookupByLibrary.simpleMessage(
+      "Connecting to your tailnet...",
+    ),
     "tailscaleControlCustom": MessageLookupByLibrary.simpleMessage(
-      "Custom",
+      "Custom (set URL below)",
     ),
     "tailscaleControlOfficial": MessageLookupByLibrary.simpleMessage(
       "Official (Tailscale)",
+    ),
+    "tailscaleControlOfflineHint": MessageLookupByLibrary.simpleMessage(
+      "제어 평면에 아직 도달하지 못해 이 기기는 실제로 연결되지 않았고 출구 노드도 적용되지 않았습니다. 인터넷 트래픽은 그동안 프록시 경로를 사용합니다. 회복되지 않으면 다시 로그인하세요.",
     ),
     "tailscaleControlServer": MessageLookupByLibrary.simpleMessage(
       "Control Server",
@@ -3035,8 +3084,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleControlUrlDesc": MessageLookupByLibrary.simpleMessage(
       "Empty = Tailscale. Only for self-hosted control servers such as Headscale",
     ),
+    "tailscaleCurrentExitNode": MessageLookupByLibrary.simpleMessage(
+      "Current exit node",
+    ),
     "tailscaleDesc": MessageLookupByLibrary.simpleMessage(
       "Join your tailnet from inside the app: turn it on and sign in in the browser",
+    ),
+    "tailscaleDisableConfirm": MessageLookupByLibrary.simpleMessage(
+      "This device will disconnect from the tailnet. Your settings and sign-in are kept for next time.",
+    ),
+    "tailscaleDisableConfirmTitle": MessageLookupByLibrary.simpleMessage(
+      "Turn off Tailscale?",
     ),
     "tailscaleEnable": MessageLookupByLibrary.simpleMessage(
       "Connect to Tailscale",
@@ -3050,6 +3108,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleEphemeralDesc": MessageLookupByLibrary.simpleMessage(
       "Device is removed from the tailnet when it goes offline",
     ),
+    "tailscaleExitActiveDesc": m110,
+    "tailscaleExitDialFailingDesc": MessageLookupByLibrary.simpleMessage(
+      "출구가 적용되지 않았습니다: 출구를 거치는 연결이 계속 실패합니다. 프런트 프록시와 네트워크를 확인하거나, 없음을 선택해 프록시 라우팅으로 돌아가세요.",
+    ),
     "tailscaleExitNode": MessageLookupByLibrary.simpleMessage("Exit Node"),
     "tailscaleExitNodeAllowLan": MessageLookupByLibrary.simpleMessage(
       "Exit Node: Allow LAN Access",
@@ -3057,81 +3119,122 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleExitNodeAllowLanDesc": MessageLookupByLibrary.simpleMessage(
       "Keep local network reachable while using an exit node",
     ),
-    "chainPublicNat64": MessageLookupByLibrary.simpleMessage("IPv4 via public NAT64 gateways"),
-    "chainPublicNat64Desc": MessageLookupByLibrary.simpleMessage("Off by default. When a pure-IPv6 chain exit has no NAT64 of its own, turning this on sends IPv4 destinations through third-party public NAT64 gateways (nat64.net and others), still entirely via the chain exit; the gateway can see the destination IPv4 address and the exit IPv6 address and may keep logs. Leave it off if that matters; IPv4 destinations then stay unreachable."),
-    "chainWarnIpv6OnlyOff": MessageLookupByLibrary.simpleMessage("This combination cannot work yet: the exit is an IPv6-only tunnel, but the global IPv6 switch is off, so its server address cannot even resolve. Turn IPv6 on in settings first. Once on, IPv6 traffic uses the exit and IPv4 traffic is translated by NAT64 on the exit side, staying on the chain exit; if the exit network offers no NAT64, IPv4 destinations will be unreachable."),
-    "chainWarnWgNoUdp": MessageLookupByLibrary.simpleMessage("This combination cannot work: the exit is WireGuard, which needs the entry to relay UDP, but the selected entry is TCP-only (such as Reality, AnyTLS, or a ws/xhttp transport). Pick a UDP-capable entry (Hysteria2, TUIC, or a node with UDP enabled)."),
-    "chainWarnWgUdpUnknown": MessageLookupByLibrary.simpleMessage("Note: the exit is WireGuard, which needs the entry to relay UDP. Whether the selected entry relays UDP cannot be told from its config; if the exit times out, switch to a Hysteria2/TUIC entry or one with UDP enabled."),
-    "coreMasqueTunnelClosed": MessageLookupByLibrary.simpleMessage("Connection failed: the MASQUE (WARP) tunnel connection was closed and data could not be sent. Try again in a moment; if it keeps happening, try another entry or exit node."),
-    "coreWireGuardHandshakeFailed": MessageLookupByLibrary.simpleMessage("Connection failed: the WireGuard exit handshake did not complete. Try again later, or switch the entry/exit node."),
-    "coreWireGuardServerDnsFailed": MessageLookupByLibrary.simpleMessage("Connection failed: the WireGuard exit server address could not be resolved. Check the exit configuration or try again later."),
-    "tailscaleExitActiveDesc": m126,
-    "tailscaleExitRelayUnreachableDesc":
-        MessageLookupByLibrary.simpleMessage("릴레이에 연결할 수 없어 출구가 적용되지 않았습니다: 프런트 프록시와 네트워크를 확인하세요(다른 프런트 노드나 네트워크 시도). 릴레이가 복구되면 자동으로 출구를 거칩니다."),
-    "tailscaleExitUnverifiedDesc": m129,
-    "tailscaleExitDialFailingDesc":
-        MessageLookupByLibrary.simpleMessage("출구가 적용되지 않았습니다: 출구를 거치는 연결이 계속 실패합니다. 프런트 프록시와 네트워크를 확인하거나, 없음을 선택해 프록시 라우팅으로 돌아가세요."),
-    "tailscaleExitNotGrantedDesc":
-        MessageLookupByLibrary.simpleMessage("출구가 적용되지 않았습니다: tailnet 정책이 이 기기에 출구를 통한 인터넷(autogroup:internet)을 허용하지 않아 출구 경로가 도달하지 않습니다. Tailscale 관리 콘솔에서 출구 기기의 Use as exit node가 켜져 있는지 확인하고, Access controls에 목적지가 autogroup:internet인 grant를 추가하세요. 허용되면 자동으로 적용되며, 그전까지는 프록시 라우팅입니다."),
+    "tailscaleExitNodeClear": MessageLookupByLibrary.simpleMessage(
+      "Clear saved exit node",
+    ),
     "tailscaleExitNodeDesc": MessageLookupByLibrary.simpleMessage(
       "Optional. Send internet traffic out through one of your tailnet devices instead of the proxy",
+    ),
+    "tailscaleExitNodeManual": MessageLookupByLibrary.simpleMessage(
+      "Enter manually",
+    ),
+    "tailscaleExitNodeManualHint": MessageLookupByLibrary.simpleMessage(
+      "Device name or tailnet IP",
+    ),
+    "tailscaleExitNodeMismatch": MessageLookupByLibrary.simpleMessage(
+      "The saved exit node is not the one currently in use.",
+    ),
+    "tailscaleExitNodeNoDevice": MessageLookupByLibrary.simpleMessage(
+      "No available device",
     ),
     "tailscaleExitNodeNone": MessageLookupByLibrary.simpleMessage(
       "None (tailnet access only)",
     ),
+    "tailscaleExitNodeNoneReason": MessageLookupByLibrary.simpleMessage(
+      "No online device is approved as an exit node yet. Approve one in the Tailscale admin console (Machines, then Edit route settings, then Use as exit node), then check again.",
+    ),
+    "tailscaleExitNodeNotConnected": MessageLookupByLibrary.simpleMessage(
+      "Connect first to see exit node devices",
+    ),
+    "tailscaleExitNodeSwitching": MessageLookupByLibrary.simpleMessage(
+      "Switching...",
+    ),
+    "tailscaleExitNotGrantedDesc": MessageLookupByLibrary.simpleMessage(
+      "출구가 적용되지 않았습니다: tailnet 정책이 이 기기에 출구를 통한 인터넷(autogroup:internet)을 허용하지 않아 출구 경로가 도달하지 않습니다. Tailscale 관리 콘솔에서 출구 기기의 Use as exit node가 켜져 있는지 확인하고, Access controls에 목적지가 autogroup:internet인 grant를 추가하세요. 허용되면 자동으로 적용되며, 그전까지는 프록시 라우팅입니다.",
+    ),
+    "tailscaleExitPausedDesc": MessageLookupByLibrary.simpleMessage(
+      "Exit node selected but Tailscale is not connected: internet traffic uses proxy routing for now and will go through the exit node once connected.",
+    ),
+    "tailscaleExitRelayUnreachableDesc": MessageLookupByLibrary.simpleMessage(
+      "릴레이에 연결할 수 없어 출구가 적용되지 않았습니다: 프런트 프록시와 네트워크를 확인하세요(다른 프런트 노드나 네트워크 시도). 릴레이가 복구되면 자동으로 출구를 거칩니다.",
+    ),
+    "tailscaleExitUnverifiedDesc": m111,
     "tailscaleFrontProxy": MessageLookupByLibrary.simpleMessage("Front Proxy"),
+    "tailscaleFrontProxyAuto": MessageLookupByLibrary.simpleMessage(
+      "자동(기본 프록시 그룹)",
+    ),
     "tailscaleFrontProxyDesc": MessageLookupByLibrary.simpleMessage(
-      "Tailscale's own connection rides through this proxy or group. Applies to the current profile only; each profile keeps its own setting",
+      "Tailscale\'s own connection rides through this proxy or group",
     ),
     "tailscaleFrontProxyDirect": MessageLookupByLibrary.simpleMessage(
       "Direct (no front proxy)",
     ),
+    "tailscaleGroupLogin": MessageLookupByLibrary.simpleMessage("Login"),
+    "tailscaleGroupRouting": MessageLookupByLibrary.simpleMessage("Routing"),
+    "tailscaleGroupSelf": MessageLookupByLibrary.simpleMessage("This Device"),
     "tailscaleGuideCreateKeyBody": MessageLookupByLibrary.simpleMessage(
-      "1. On any device, open the Tailscale admin console (login.tailscale.com) and sign in.\n2. Go to Settings -> Keys (or open login.tailscale.com/admin/settings/keys).\n3. Choose Generate auth key.\n4. Recommended settings: Reusable ON (so reinstalling or a second device does not need a new key), Ephemeral OFF (this device stays in your device list while offline, like a normal device), and an expiry you are comfortable with (90 days is the usual maximum; the key only matters for the first login, after that this device stays signed in). If your tailnet uses tags or device approval, add the tag your ACLs expect, or approve the device after it appears.\n5. Generate, then copy the key. It starts with tskey-auth- and is shown only once.",
+      "Only if browser sign-in does not work. 1. Sign in at login.tailscale.com. 2. Settings → Keys → Generate auth key. 3. Reusable on, Ephemeral off, generate and copy (shown once). 4. Paste it into Auth Key here. Stored encrypted on this device only.",
     ),
     "tailscaleGuideCreateKeyTitle": MessageLookupByLibrary.simpleMessage(
-      "Step 1: create an auth key",
+      "Alternative: sign in with a key (rarely needed)",
     ),
     "tailscaleGuideExitNodeBody": MessageLookupByLibrary.simpleMessage(
-      "An exit node sends your internet traffic out through one of your own devices (for example a home computer), instead of through the proxy. To use one: first enable it on that device (in the Tailscale app on that device: Exit Node -> Run as exit node), then approve it in the admin console (Machines -> the device -> Edit route settings -> Use as exit node). Back here, connected exit nodes appear in the Exit Node list; pick one, or leave None for tailnet access only. Note: with an exit node picked, internet traffic uses it instead of your proxy nodes, so pick None again to return to normal proxy routing. 액세스 정책을 맞춤 설정했다면 Access controls에서 이 기기에 autogroup:internet도 허용해야 합니다. 그렇지 않으면 출구 경로가 도달하지 않습니다.",
+      "To send internet traffic out through one of your own devices: 1. Enable \"Run as exit node\" on that device. 2. Approve Use as exit node for it under Machines in the admin console. 3. Pick it under Exit Node here; pick None to return to proxy routing.\nIf it says not authorized (only when you customized access policy): in Access controls add exactly this, authorizing only this device: {\"src\": [\"this-device-name\"], \"dst\": [\"autogroup:internet\"], \"ip\": [\"*\"]} — replace the name with the device name shown on this page and save. Nothing else changes.",
     ),
     "tailscaleGuideExitNodeTitle": MessageLookupByLibrary.simpleMessage(
       "Optional: exit node",
     ),
     "tailscaleGuideMagicDnsBody": MessageLookupByLibrary.simpleMessage(
-      "With MagicDNS on in your tailnet (admin console -> DNS -> MagicDNS), every device gets a name like my-pc.example.ts.net. This app resolves *.ts.net names through Tailscale itself, so those names work here even without the Tailscale app installed. The Status line shows your tailnet\'s suffix once connected. If a name does not resolve, check MagicDNS is enabled in the admin console, and that the device is online there.",
+      "Once connected, use device names (like my-pc.xxx.ts.net) instead of addresses. If a name does not resolve, check MagicDNS is on in the admin console and the device is online.",
     ),
     "tailscaleGuideMagicDnsTitle": MessageLookupByLibrary.simpleMessage(
-      "MagicDNS names",
+      "Reach devices by name",
     ),
     "tailscaleGuidePasteBody": MessageLookupByLibrary.simpleMessage(
-      "1. Back in this app, open Config -> Tailscale.\n2. Tap Auth Key and paste the key.\n3. Turn on Connect to Tailscale.\nThe first connection can take a few seconds; the Status line then shows Connected with this device\'s tailnet address. The device name is automatic (you can change it under Advanced). Routing is automatic too: tailnet addresses and *.ts.net names go through Tailscale, everything else is unchanged. No rules to write.",
+      "1. Turn on the Tailscale switch. 2. Tap \"Open in browser and sign in\", sign in with your Tailscale account and confirm. 3. Come back and wait for \"Connected\". Device name and routing are automatic; no rules to write. Your own devices go via Tailscale, everything else keeps using your proxy.",
     ),
     "tailscaleGuidePasteTitle": MessageLookupByLibrary.simpleMessage(
-      "Step 2: paste it here and turn on",
+      "Connect in three steps (recommended)",
     ),
     "tailscaleGuideTitle": MessageLookupByLibrary.simpleMessage(
       "Tailscale Guide",
     ),
     "tailscaleGuideTroubleBody": MessageLookupByLibrary.simpleMessage(
-      "Auth key rejected: the key is wrong, expired, revoked, or single-use and already used. Generate a fresh reusable key and paste it again.\nWaiting for approval: your tailnet requires device approval; approve this device in the admin console (Machines).\nTimed out: the control plane could not be reached. Check the network (a working proxy connection helps), then tap Check now.\nConnected but a device does not answer: check that device is online in the admin console and that your ACLs allow this device to reach it.\nTurning the switch off disconnects this device from the tailnet; the key stays saved (encrypted) for next time. Clearing the key and turning off removes the credential from this device.",
+      "Sign-in does nothing: get a fresh login link and open it again.\nWaiting for approval: approve this device under Machines.\nTimeout: get your proxy connected first, then tap Check now.\nA device does not respond: make sure it is online.\nTurning the switch off disconnects; next time no sign-in is needed.",
     ),
     "tailscaleGuideTroubleTitle": MessageLookupByLibrary.simpleMessage(
       "If it does not connect",
     ),
     "tailscaleGuideWhatBody": MessageLookupByLibrary.simpleMessage(
-      "This app can join your Tailscale network (tailnet) itself, with no separate Tailscale app. Turn the switch on and paste an auth key: your other devices become reachable by their tailnet addresses (100.x.x.x) and MagicDNS names (something.ts.net), while all other traffic keeps following your current proxy rules. It is off by default and nothing is sent anywhere until you turn it on. The auth key is stored encrypted on this device only, is never written into backups, and is masked in logs. If you already run the Tailscale app on this device, you do not need this: tailnet traffic already goes direct. Use one or the other, not both at once.",
+      "Join your own device network without installing the Tailscale app, and reach your other devices. Off by default; nothing is sent until you turn it on. Credentials stay encrypted on this device only, never in backups, masked in logs. If this device already runs the Tailscale app, use one or the other, not both.",
     ),
     "tailscaleGuideWhatTitle": MessageLookupByLibrary.simpleMessage(
       "What this does",
     ),
+    "tailscaleHealthWarning": MessageLookupByLibrary.simpleMessage("상태 경고"),
     "tailscaleHostname": MessageLookupByLibrary.simpleMessage("Device Name"),
-    "tailscaleHostnameDesc": m110,
+    "tailscaleHostnameAuto": MessageLookupByLibrary.simpleMessage("Automatic"),
+    "tailscaleHostnameDesc": m112,
+    "tailscaleIdleHint": MessageLookupByLibrary.simpleMessage(
+      "Tailscale is on but the proxy is not running yet. Start the proxy and this page will connect.",
+    ),
     "tailscaleInvalidControlUrl": MessageLookupByLibrary.simpleMessage(
       "Enter a full http(s) URL, or leave it empty for Tailscale.",
     ),
     "tailscaleInvalidHostname": MessageLookupByLibrary.simpleMessage(
       "Device names use letters, digits and hyphens, and cannot start or end with a hyphen.",
+    ),
+    "tailscaleLastDialFailure": m113,
+    "tailscaleLogin": MessageLookupByLibrary.simpleMessage("Log In"),
+    "tailscaleLoginFailed": MessageLookupByLibrary.simpleMessage(
+      "Could not get a login link. Check the network and try again, or copy the link into a browser.",
+    ),
+    "tailscaleLoginFrontPath": m114,
+    "tailscaleLoginHint": MessageLookupByLibrary.simpleMessage(
+      "Finish signing in in the browser and this page connects automatically. No auth key needed.",
+    ),
+    "tailscaleLoginKeyHint": MessageLookupByLibrary.simpleMessage(
+      "저장된 Auth Key로 로그인 중입니다. 로그인이 필요한 상태가 계속되면 키가 만료되었거나 취소되었을 수 있습니다. 브라우저로 로그인하거나 새 키를 붙여넣으세요.",
     ),
     "tailscaleLoginLink": MessageLookupByLibrary.simpleMessage(
       "Browser Login Link",
@@ -3145,14 +3248,75 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleLoginLinkDesc": MessageLookupByLibrary.simpleMessage(
       "Tap refresh to get a login link, then open it and sign in",
     ),
+    "tailscaleLoginLinkExpiredHint": MessageLookupByLibrary.simpleMessage(
+      "If the link has expired, tap Get a new link to fetch another one.",
+    ),
     "tailscaleLoginLinkGet": MessageLookupByLibrary.simpleMessage(
       "Get / re-get login link",
+    ),
+    "tailscaleLoginLinkNotReady": MessageLookupByLibrary.simpleMessage(
+      "아직 로그인 링크가 없습니다. 먼저 로그인을 눌러 링크를 기다린 뒤 복사하세요.",
     ),
     "tailscaleLoginLinkOpen": MessageLookupByLibrary.simpleMessage(
       "Open in browser and sign in",
     ),
-    "tailscaleMagicDnsSuffix": m111,
-    "tailscaleSelfIp": m112,
+    "tailscaleLoginLinkReady": MessageLookupByLibrary.simpleMessage(
+      "로그인 링크가 준비되었습니다. 복사하거나 로그인을 눌러 여세요.",
+    ),
+    "tailscaleLoginNewLink": MessageLookupByLibrary.simpleMessage(
+      "Get a new link",
+    ),
+    "tailscaleLogout": MessageLookupByLibrary.simpleMessage("Log Out"),
+    "tailscaleLogoutConfirm": MessageLookupByLibrary.simpleMessage(
+      "This device will leave the tailnet and you will need to sign in again to reconnect.",
+    ),
+    "tailscaleLogoutFailed": m115,
+    "tailscaleLogoutKeyWarn": MessageLookupByLibrary.simpleMessage(
+      "You signed in with an auth key on a non-ephemeral device: logging out will make that key stop working.",
+    ),
+    "tailscaleMagicDnsSuffix": m116,
+    "tailscaleOffHint": MessageLookupByLibrary.simpleMessage(
+      "Tailscale is off. Turn it on in settings to join your tailnet.",
+    ),
+    "tailscaleOfflineCount": m117,
+    "tailscaleOnlineCount": m118,
+    "tailscalePeerAddresses": MessageLookupByLibrary.simpleMessage("Addresses"),
+    "tailscalePeerDnsName": MessageLookupByLibrary.simpleMessage("Domain"),
+    "tailscalePeerKeyExpiry": MessageLookupByLibrary.simpleMessage(
+      "Key Expiry",
+    ),
+    "tailscalePeerLastSeen": MessageLookupByLibrary.simpleMessage("Last Seen"),
+    "tailscalePeerNotExit": MessageLookupByLibrary.simpleMessage(
+      "Not an exit node",
+    ),
+    "tailscalePeerOffline": MessageLookupByLibrary.simpleMessage("Offline"),
+    "tailscalePeerOnline": MessageLookupByLibrary.simpleMessage("Online"),
+    "tailscalePeerOs": MessageLookupByLibrary.simpleMessage("System"),
+    "tailscalePeerSubnetRoutes": MessageLookupByLibrary.simpleMessage(
+      "Subnet Routes",
+    ),
+    "tailscalePhaseFailed": MessageLookupByLibrary.simpleMessage(
+      "Connection failed",
+    ),
+    "tailscalePhaseIdle": MessageLookupByLibrary.simpleMessage("Not started"),
+    "tailscalePhaseNeedsApproval": MessageLookupByLibrary.simpleMessage(
+      "Waiting for approval",
+    ),
+    "tailscalePhaseNeedsLogin": MessageLookupByLibrary.simpleMessage(
+      "Needs login",
+    ),
+    "tailscalePingDerp": m119,
+    "tailscalePingDirect": m120,
+    "tailscalePingFailed": MessageLookupByLibrary.simpleMessage("Ping failed"),
+    "tailscalePingPeerRelay": m121,
+    "tailscalePinging": MessageLookupByLibrary.simpleMessage("Pinging..."),
+    "tailscaleReceived": MessageLookupByLibrary.simpleMessage("Received"),
+    "tailscaleRelogin": MessageLookupByLibrary.simpleMessage("다시 로그인"),
+    "tailscaleReloginConfirm": MessageLookupByLibrary.simpleMessage(
+      "이 기기를 로그아웃하고 브라우저로 새로 로그인합니다. 저장된 로그인이 더 이상 작동하지 않을 때(예: 키 취소) 사용하세요.",
+    ),
+    "tailscaleSelfIp": m122,
+    "tailscaleSent": MessageLookupByLibrary.simpleMessage("Sent"),
     "tailscaleStatus": MessageLookupByLibrary.simpleMessage("Status"),
     "tailscaleStatusCheck": MessageLookupByLibrary.simpleMessage("Check now"),
     "tailscaleStatusConnected": MessageLookupByLibrary.simpleMessage(
@@ -3173,6 +3337,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleStatusOff": MessageLookupByLibrary.simpleMessage("Off"),
     "tailscaleStatusUnreachable": MessageLookupByLibrary.simpleMessage(
       "Could not confirm the connection (timed out). Check the network and the auth key, then check again.",
+    ),
+    "tailscaleSubnetRoutesCount": m123,
+    "tailscaleTunOffNote": MessageLookupByLibrary.simpleMessage(
+      "TUN is off: tailnet addresses may not be reachable from other apps until TUN is turned on.",
+    ),
+    "tailscaleUseBrowserLogin": MessageLookupByLibrary.simpleMessage(
+      "Use browser login",
     ),
     "tcpConcurrent": MessageLookupByLibrary.simpleMessage("TCP 동시 연결"),
     "tcpConcurrentDesc": MessageLookupByLibrary.simpleMessage(
@@ -3225,6 +3396,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "toolsSectionDataPrivacy": MessageLookupByLibrary.simpleMessage(
       "데이터 및 개인정보",
     ),
+    "toolsSectionMesh": MessageLookupByLibrary.simpleMessage("메시 네트워킹"),
     "totalTraffic": MessageLookupByLibrary.simpleMessage("전체 전송량"),
     "tproxyGuideNotes": MessageLookupByLibrary.simpleMessage(
       "TPROXY와 VPN 모드는 절대 동시에 실행되지 않습니다. 모드 전환은 항상 완전한 중지를 거칩니다. 프록시를 중지하면 이 모드가 추가한 모든 ANGELA 체인, 규칙, 경로가 제거됩니다. 아무것도 남지 않습니다. LAN 및 사설 주소는 절대 캡처되지 않습니다.",
@@ -3391,11 +3563,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("제목 없음"),
     "unpin": MessageLookupByLibrary.simpleMessage("고정 해제"),
     "update": MessageLookupByLibrary.simpleMessage("업데이트"),
-    "updateDownloadFailedReason": m113,
+    "updateDownloadFailedReason": m124,
     "updateDownloading": MessageLookupByLibrary.simpleMessage("업데이트 다운로드 중"),
-    "updateInstallLaunchFailed": m114,
-    "updatePartialSummary": m115,
-    "updatePartialSummaryDetailed": m116,
+    "updateInstallLaunchFailed": m125,
+    "updatePartialSummary": m126,
+    "updatePartialSummaryDetailed": m127,
     "updatePaused": MessageLookupByLibrary.simpleMessage("일시 정지됨"),
     "updateTime": MessageLookupByLibrary.simpleMessage("업데이트 시간"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
@@ -3418,7 +3590,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("업로드 속도"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("URL 주소로 프로필 가져오기"),
-    "urlTip": m117,
+    "urlTip": m128,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("만료"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("잔여"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("사용량 스타일"),
@@ -3489,7 +3661,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "파일 시스템이 파일 capability(xattr)를 지원하지 않아 setuid로 대체했습니다",
     ),
-    "years": m118,
+    "years": m129,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage("Zygisk DNS 강화"),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
       "시스템 DNS를 앱별로 나누고 리졸버 캐시를 분리합니다. 루트와 강화 모듈이 설치된 Zygisk Next(또는 Magisk 내장 Zygisk)가 필요합니다.",
@@ -3513,74 +3685,5 @@ class MessageLookup extends MessageLookupByLibrary {
       "Zygisk가 감지되지 않음",
     ),
     "zygiskStatusOk": MessageLookupByLibrary.simpleMessage("Zygisk 감지됨"),
-    "tailscaleGroupSelf": MessageLookupByLibrary.simpleMessage("This Device"),
-    "tailscaleGroupRouting": MessageLookupByLibrary.simpleMessage("Routing"),
-    "tailscaleGroupLogin": MessageLookupByLibrary.simpleMessage("Login"),
-    "tailscalePhaseIdle": MessageLookupByLibrary.simpleMessage("Not started"),
-    "tailscalePhaseNeedsLogin": MessageLookupByLibrary.simpleMessage("Needs login"),
-    "tailscalePhaseNeedsApproval": MessageLookupByLibrary.simpleMessage("Waiting for approval"),
-    "tailscalePhaseFailed": MessageLookupByLibrary.simpleMessage("Connection failed"),
-    "tailscaleUseBrowserLogin": MessageLookupByLibrary.simpleMessage("Use browser login"),
-    "tailscaleHostnameAuto": MessageLookupByLibrary.simpleMessage("Automatic"),
-    "tailscaleLogout": MessageLookupByLibrary.simpleMessage("Log Out"),
-    "tailscaleLogoutConfirm": MessageLookupByLibrary.simpleMessage("This device will leave the tailnet and you will need to sign in again to reconnect."),
-    "tailscaleLogoutKeyWarn": MessageLookupByLibrary.simpleMessage("You signed in with an auth key on a non-ephemeral device: logging out will make that key stop working."),
-    "tailscaleLogoutFailed": m119,
-    "tailscaleLogin": MessageLookupByLibrary.simpleMessage("Log In"),
-    "tailscaleLoginNewLink": MessageLookupByLibrary.simpleMessage("Get a new link"),
-    "tailscaleLoginHint": MessageLookupByLibrary.simpleMessage("Finish signing in in the browser and this page connects automatically. No auth key needed."),
-    "tailscaleLoginFailed": MessageLookupByLibrary.simpleMessage("Could not get a login link. Check the network and try again, or copy the link into a browser."),
-    "tailscaleExitPausedDesc": MessageLookupByLibrary.simpleMessage("Exit node selected but Tailscale is not connected: internet traffic uses proxy routing for now and will go through the exit node once connected."),
-    "tailscaleFrontProxyAuto": MessageLookupByLibrary.simpleMessage("자동(기본 프록시 그룹)"),
-    "tailscaleLoginKeyHint": MessageLookupByLibrary.simpleMessage("저장된 Auth Key로 로그인 중입니다. 로그인이 필요한 상태가 계속되면 키가 만료되었거나 취소되었을 수 있습니다. 브라우저로 로그인하거나 새 키를 붙여넣으세요."),
-    "tailscaleLoginLinkNotReady": MessageLookupByLibrary.simpleMessage("아직 로그인 링크가 없습니다. 먼저 로그인을 눌러 링크를 기다린 뒤 복사하세요."),
-    "tailscaleLoginLinkReady": MessageLookupByLibrary.simpleMessage("로그인 링크가 준비되었습니다. 복사하거나 로그인을 눌러 여세요."),
-    "tailscaleControlOfflineHint": MessageLookupByLibrary.simpleMessage("제어 평면에 아직 도달하지 못해 이 기기는 실제로 연결되지 않았고 출구 노드도 적용되지 않았습니다. 인터넷 트래픽은 그동안 프록시 경로를 사용합니다. 회복되지 않으면 다시 로그인하세요."),
-    "tailscaleRelogin": MessageLookupByLibrary.simpleMessage("다시 로그인"),
-    "tailscaleReloginConfirm": MessageLookupByLibrary.simpleMessage("이 기기를 로그아웃하고 브라우저로 새로 로그인합니다. 저장된 로그인이 더 이상 작동하지 않을 때(예: 키 취소) 사용하세요."),
-    "tailscaleHealthWarning": MessageLookupByLibrary.simpleMessage("상태 경고"),
-    "tailscaleAuthKeyRetired": MessageLookupByLibrary.simpleMessage("저장된 Auth Key는 폐기되어 다시 전송되지 않습니다. 브라우저로 로그인하거나 키를 다시 저장하세요."),
-    "tailscaleLastDialFailure": m128,
-    "tailscaleLoginFrontPath": m127,
-    "tailscaleLoginLinkExpiredHint": MessageLookupByLibrary.simpleMessage("If the link has expired, tap Get a new link to fetch another one."),
-    "tailscaleIdleHint": MessageLookupByLibrary.simpleMessage("Tailscale is on but the proxy is not running yet. Start the proxy and this page will connect."),
-    "tailscaleOffHint": MessageLookupByLibrary.simpleMessage("Tailscale is off. Turn it on in settings to join your tailnet."),
-    "tailscaleConnectingHint": MessageLookupByLibrary.simpleMessage("Connecting to your tailnet..."),
-    "tailscaleReceived": MessageLookupByLibrary.simpleMessage("Received"),
-    "tailscaleSent": MessageLookupByLibrary.simpleMessage("Sent"),
-    "tailscaleExitNodeNoDevice": MessageLookupByLibrary.simpleMessage("No available device"),
-    "tailscaleExitNodeNoneReason": MessageLookupByLibrary.simpleMessage("No online device is approved as an exit node yet. Approve one in the Tailscale admin console (Machines, then Edit route settings, then Use as exit node), then check again."),
-    "tailscaleExitNodeNotConnected": MessageLookupByLibrary.simpleMessage("Connect first to see exit node devices"),
-    "tailscaleExitNodeSwitching": MessageLookupByLibrary.simpleMessage("Switching..."),
-    "tailscaleExitNodeMismatch": MessageLookupByLibrary.simpleMessage("The saved exit node is not the one currently in use."),
-    "tailscaleExitNodeClear": MessageLookupByLibrary.simpleMessage("Clear saved exit node"),
-    "tailscaleExitNodeManual": MessageLookupByLibrary.simpleMessage("Enter manually"),
-    "tailscaleExitNodeManualHint": MessageLookupByLibrary.simpleMessage("Device name or tailnet IP"),
-    "tailscaleCurrentExitNode": MessageLookupByLibrary.simpleMessage("Current exit node"),
-    "tailscaleCanExitNode": MessageLookupByLibrary.simpleMessage("Can be exit node"),
-    "tailscaleSubnetRoutesCount": m120,
-    "tailscaleOnlineCount": m121,
-    "tailscaleOfflineCount": m122,
-    "tailscalePeerOnline": MessageLookupByLibrary.simpleMessage("Online"),
-    "tailscalePeerOffline": MessageLookupByLibrary.simpleMessage("Offline"),
-    "tailscalePeerAddresses": MessageLookupByLibrary.simpleMessage("Addresses"),
-    "tailscalePeerDnsName": MessageLookupByLibrary.simpleMessage("Domain"),
-    "tailscalePeerOs": MessageLookupByLibrary.simpleMessage("System"),
-    "tailscalePeerSubnetRoutes": MessageLookupByLibrary.simpleMessage("Subnet Routes"),
-    "tailscalePeerLastSeen": MessageLookupByLibrary.simpleMessage("Last Seen"),
-    "tailscalePeerKeyExpiry": MessageLookupByLibrary.simpleMessage("Key Expiry"),
-    "tailscalePeerNotExit": MessageLookupByLibrary.simpleMessage("Not an exit node"),
-    "tailscalePingDirect": m123,
-    "tailscalePingDerp": m124,
-    "tailscalePingPeerRelay": m125,
-    "tailscalePingFailed": MessageLookupByLibrary.simpleMessage("Ping failed"),
-    "tailscalePinging": MessageLookupByLibrary.simpleMessage("Pinging..."),
-    "tailscaleChangeReconnectTitle": MessageLookupByLibrary.simpleMessage("Reconnect?"),
-    "tailscaleChangeReconnect": MessageLookupByLibrary.simpleMessage("Changing this setting will reconnect Tailscale."),
-    "tailscaleChangeRelogin": MessageLookupByLibrary.simpleMessage("Changing this setting will reconnect Tailscale and you will need to sign in again."),
-    "tailscaleDisableConfirmTitle": MessageLookupByLibrary.simpleMessage("Turn off Tailscale?"),
-    "tailscaleDisableConfirm": MessageLookupByLibrary.simpleMessage("This device will disconnect from the tailnet. Your settings and sign-in are kept for next time."),
-    "tailscaleTunOffNote": MessageLookupByLibrary.simpleMessage("TUN is off: tailnet addresses may not be reachable from other apps until TUN is turned on."),
-    "tailscaleAcceptRoutesConflictNote": MessageLookupByLibrary.simpleMessage("Accept Subnet Routes is on while Bypass Private Routes is also on: private subnet routes may be bypassed and stay unreachable."),
   };
 }

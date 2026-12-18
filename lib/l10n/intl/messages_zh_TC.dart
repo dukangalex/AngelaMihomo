@@ -20,24 +20,6 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'zh_TC';
 
-  static String m119(error) => "登出失敗：${error}";
-
-  static String m120(count) => "${count} 條子網路由";
-
-  static String m121(count) => "上線 ${count}";
-
-  static String m122(count) => "離線 ${count}";
-
-  static String m123(ms) => "直連 · ${ms} ms";
-
-  static String m124(region, ms) => "經 DERP ${region} 中繼 · ${ms} ms";
-
-  static String m125(ms) => "經 peer 中繼 · ${ms} ms";
-
-  static String m126(name) => "出口生效中：上網流量經 ${name} 出去，代理分流暫停，局域網直連；選「無」恢復代理分流";
-
-  static String m129(name) => "出口已選擇 ${name}，待驗證：開啟任意網頁，確認真經出口後這裡會顯示「出口生效中」。";
-
   static String m0(log) => "分析Angela Mihomo(Mihomo)日誌:${log}";
 
   static String m1(error) => "自動備份失敗：${error}";
@@ -276,30 +258,49 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m109(error) => "Tailscale 设置未能生效：${error}";
 
-  static String m110(name) => "留空 = 自動（${name}）";
+  static String m110(name) =>
+      "Exit active: internet traffic goes through ${name}; proxy routing is paused, LAN stays direct. Pick None to restore proxy routing";
 
-  static String m111(suffix) => "MagicDNS 名稱後綴：.${suffix}";
+  static String m111(name) => "出口已選擇 ${name}，待驗證：開啟任意網頁，確認真經出口後這裡會顯示「出口生效中」。";
 
-  static String m112(ip) => "本機位址：${ip}";
+  static String m112(name) => "留空 = 自動（${name}）";
 
-  static String m113(reason) =>
+  static String m113(detail) => "最近一次連線嘗試失敗：${detail}";
+
+  static String m114(front) => "Tailscale 自身連線目前經：${front}";
+
+  static String m115(error) => "Could not log out: ${error}";
+
+  static String m116(suffix) => "MagicDNS 名稱後綴：.${suffix}";
+
+  static String m117(count) => "Offline ${count}";
+
+  static String m118(count) => "Online ${count}";
+
+  static String m119(region, ms) => "Via DERP ${region} - ${ms} ms";
+
+  static String m120(ms) => "Direct - ${ms} ms";
+
+  static String m121(ms) => "Via peer relay - ${ms} ms";
+
+  static String m122(ip) => "本機位址：${ip}";
+
+  static String m123(count) => "${count} subnet routes";
+
+  static String m124(reason) =>
       "更新下載失敗。原因：${reason}。怎麼辦：檢查網路後，在檢查更新裡重試；若一直失敗，改從 GitHub 發布頁下載安裝包。";
 
-  static String m114(reason) =>
+  static String m125(reason) =>
       "安裝程式未能啟動。原因：${reason}。怎麼辦：到應用程式快取目錄裡手動打開已下載的檔案，或從 GitHub 發布頁下載安裝包手動安裝。";
 
-  static String m115(success, failed) => "更新完成：成功 ${success} 個，失敗 ${failed} 個";
+  static String m126(success, failed) => "更新完成：成功 ${success} 個，失敗 ${failed} 個";
 
-  static String m116(changed, verified, failed) =>
+  static String m127(changed, verified, failed) =>
       "更新完成：已更新 ${changed} 個，校驗為最新 ${verified} 個，失敗 ${failed} 個";
 
-  static String m117(label) => "${label}必須為 URL";
+  static String m128(label) => "${label}必須為 URL";
 
-  static String m118(count) => "${Intl.plural(count, other: '年')}";
-
-  static String m127(front) => "Tailscale 自身連線目前經：${front}";
-
-  static String m128(detail) => "最近一次連線嘗試失敗：${detail}";
+  static String m129(count) => "${Intl.plural(count, other: '年')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -836,9 +837,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "converterPreviewDroppedLabel": MessageLookupByLibrary.simpleMessage(
       "已丟棄的無效節點",
     ),
-    "converterPreviewFailClosedDialerLabel": MessageLookupByLibrary.simpleMessage(
-      "已阻斷的鏈式節點（入口缺失）",
-    ),
+    "converterPreviewFailClosedDialerLabel":
+        MessageLookupByLibrary.simpleMessage("已阻斷的鏈式節點（入口缺失）"),
     "converterPreviewGroupsLabel": MessageLookupByLibrary.simpleMessage("代理組"),
     "converterPreviewNodesLabel": MessageLookupByLibrary.simpleMessage("節點數"),
     "converterPreviewTitle": MessageLookupByLibrary.simpleMessage("轉換結果"),
@@ -2743,6 +2743,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "tab": MessageLookupByLibrary.simpleMessage("分頁"),
     "tailscale": MessageLookupByLibrary.simpleMessage("Tailscale"),
     "tailscaleAcceptRoutes": MessageLookupByLibrary.simpleMessage("接受子网路由"),
+    "tailscaleAcceptRoutesConflictNote": MessageLookupByLibrary.simpleMessage(
+      "已開啟「接受子網路由」，同時「繞過私有網路」也開著：私有子網路由可能被繞過而無法存取。",
+    ),
     "tailscaleAcceptRoutesDesc": MessageLookupByLibrary.simpleMessage(
       "访问其他 tailnet 设备广播的子网（局域网）",
     ),
@@ -2761,19 +2764,45 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleAuthKeyHint": MessageLookupByLibrary.simpleMessage(
       "貼上 auth key（tskey-auth-...）",
     ),
+    "tailscaleAuthKeyRetired": MessageLookupByLibrary.simpleMessage(
+      "保存的 Auth Key 已退役（已登入、已失效或已登出後自動停用），不會再被發送。用瀏覽器登入即可；要再用密鑰，重新儲存一次。",
+    ),
+    "tailscaleCanExitNode": MessageLookupByLibrary.simpleMessage("可作出口"),
+    "tailscaleChangeReconnect": MessageLookupByLibrary.simpleMessage(
+      "修改此設定將重新連接 Tailscale。",
+    ),
+    "tailscaleChangeReconnectTitle": MessageLookupByLibrary.simpleMessage(
+      "重新連接？",
+    ),
+    "tailscaleChangeRelogin": MessageLookupByLibrary.simpleMessage(
+      "修改此設定將重新連接 Tailscale，並需要重新登入。",
+    ),
+    "tailscaleConnectingHint": MessageLookupByLibrary.simpleMessage(
+      "正在連接你的 tailnet…",
+    ),
     "tailscaleControlCustom": MessageLookupByLibrary.simpleMessage(
-      "自訂",
+      "自定义（在下面填地址）",
     ),
     "tailscaleControlOfficial": MessageLookupByLibrary.simpleMessage(
       "官方（Tailscale）",
+    ),
+    "tailscaleControlOfflineHint": MessageLookupByLibrary.simpleMessage(
+      "還沒連上 Tailscale 控制面，本機其實未真正連接，出口也未生效；上網流量先經代理回落。若長時間不恢復，請重新登入。",
     ),
     "tailscaleControlServer": MessageLookupByLibrary.simpleMessage("控制服务器"),
     "tailscaleControlUrl": MessageLookupByLibrary.simpleMessage("控制伺服器位址"),
     "tailscaleControlUrlDesc": MessageLookupByLibrary.simpleMessage(
       "留空 = Tailscale 官方。仅自建控制服务器（如 Headscale）才填",
     ),
+    "tailscaleCurrentExitNode": MessageLookupByLibrary.simpleMessage("目前出口"),
     "tailscaleDesc": MessageLookupByLibrary.simpleMessage(
       "在应用内加入你的 tailnet：打开开关，在浏览器登录即可",
+    ),
+    "tailscaleDisableConfirm": MessageLookupByLibrary.simpleMessage(
+      "本機將斷開與 tailnet 的連接；設定與登入狀態會保留，下次打開直接恢復。",
+    ),
+    "tailscaleDisableConfirmTitle": MessageLookupByLibrary.simpleMessage(
+      "關閉 Tailscale？",
     ),
     "tailscaleEnable": MessageLookupByLibrary.simpleMessage("連接 Tailscale"),
     "tailscaleEnableDesc": MessageLookupByLibrary.simpleMessage(
@@ -2783,6 +2812,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleEphemeralDesc": MessageLookupByLibrary.simpleMessage(
       "设备离线后自动从 tailnet 移除",
     ),
+    "tailscaleExitActiveDesc": m110,
+    "tailscaleExitDialFailingDesc": MessageLookupByLibrary.simpleMessage(
+      "出口未生效：經出口的連接連續失敗，請檢查前置代理與網路，或選「無」恢復代理分流。",
+    ),
     "tailscaleExitNode": MessageLookupByLibrary.simpleMessage("出口節點"),
     "tailscaleExitNodeAllowLan": MessageLookupByLibrary.simpleMessage(
       "出口节点：允许局域网访问",
@@ -2790,69 +2823,112 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleExitNodeAllowLanDesc": MessageLookupByLibrary.simpleMessage(
       "使用出口节点时仍可访问本地网络",
     ),
-    "tailscaleExitActiveDesc": m126,
-    "tailscaleExitRelayUnreachableDesc":
-        MessageLookupByLibrary.simpleMessage("中繼不可達，出口未生效：請檢查前置代理與網路（換一個前置節點或網路後再看），中繼恢復後會自動經出口出去。"),
-    "tailscaleExitUnverifiedDesc": m129,
-    "tailscaleExitDialFailingDesc":
-        MessageLookupByLibrary.simpleMessage("出口未生效：經出口的連接連續失敗，請檢查前置代理與網路，或選「無」恢復代理分流。"),
-    "tailscaleExitNotGrantedDesc":
-        MessageLookupByLibrary.simpleMessage("出口未生效：tailnet 策略還沒授予本裝置經出口上網（缺 autogroup:internet），出口路由到不了本機。請在 Tailscale 管理後台確認出口裝置已開啟 Use as exit node，並在 Access controls 加一條目的地為 autogroup:internet 的 grant。授予後會自動生效；期間走代理分流。"),
+    "tailscaleExitNodeClear": MessageLookupByLibrary.simpleMessage(
+      "清除已儲存的出口節點",
+    ),
     "tailscaleExitNodeDesc": MessageLookupByLibrary.simpleMessage(
       "可选。让上网流量经你 tailnet 里的一台设备出去，而不是走代理",
     ),
+    "tailscaleExitNodeManual": MessageLookupByLibrary.simpleMessage("手動輸入"),
+    "tailscaleExitNodeManualHint": MessageLookupByLibrary.simpleMessage(
+      "裝置名稱或 tailnet 位址",
+    ),
+    "tailscaleExitNodeMismatch": MessageLookupByLibrary.simpleMessage(
+      "已儲存的出口節點與目前實際使用的不一致。",
+    ),
+    "tailscaleExitNodeNoDevice": MessageLookupByLibrary.simpleMessage("無可用裝置"),
     "tailscaleExitNodeNone": MessageLookupByLibrary.simpleMessage(
       "無（僅存取 tailnet）",
     ),
+    "tailscaleExitNodeNoneReason": MessageLookupByLibrary.simpleMessage(
+      "還沒有上線且已批准的出口裝置。在 Tailscale 管理後台批准一台（Machines -> Edit route settings -> Use as exit node）後回來再看。",
+    ),
+    "tailscaleExitNodeNotConnected": MessageLookupByLibrary.simpleMessage(
+      "先連接上才能看到出口裝置",
+    ),
+    "tailscaleExitNodeSwitching": MessageLookupByLibrary.simpleMessage("切換中…"),
+    "tailscaleExitNotGrantedDesc": MessageLookupByLibrary.simpleMessage(
+      "出口未生效：tailnet 策略還沒授予本裝置經出口上網（缺 autogroup:internet），出口路由到不了本機。請在 Tailscale 管理後台確認出口裝置已開啟 Use as exit node，並在 Access controls 加一條目的地為 autogroup:internet 的 grant。授予後會自動生效；期間走代理分流。",
+    ),
+    "tailscaleExitPausedDesc": MessageLookupByLibrary.simpleMessage(
+      "出口已選但 Tailscale 未連接：上網流量先走代理分流，連上後自動經出口出去。",
+    ),
+    "tailscaleExitRelayUnreachableDesc": MessageLookupByLibrary.simpleMessage(
+      "中繼不可達，出口未生效：請檢查前置代理與網路（換一個前置節點或網路後再看），中繼恢復後會自動經出口出去。",
+    ),
+    "tailscaleExitUnverifiedDesc": m111,
     "tailscaleFrontProxy": MessageLookupByLibrary.simpleMessage("前置代理"),
+    "tailscaleFrontProxyAuto": MessageLookupByLibrary.simpleMessage(
+      "自動（預設代理群組）",
+    ),
     "tailscaleFrontProxyDesc": MessageLookupByLibrary.simpleMessage(
-      "Tailscale 自身的連接經此代理，僅對目前配置生效，切換配置按各自的設定",
+      "Tailscale 自身连接经此代理或分组出去",
     ),
     "tailscaleFrontProxyDirect": MessageLookupByLibrary.simpleMessage(
       "直连（无前置代理）",
     ),
+    "tailscaleGroupLogin": MessageLookupByLibrary.simpleMessage("登入"),
+    "tailscaleGroupRouting": MessageLookupByLibrary.simpleMessage("路由"),
+    "tailscaleGroupSelf": MessageLookupByLibrary.simpleMessage("本機"),
     "tailscaleGuideCreateKeyBody": MessageLookupByLibrary.simpleMessage(
-      "1. 在任意设备打开 Tailscale 管理后台（login.tailscale.com）并登录。\n2. 进入 Settings -> Keys（或直接打开 login.tailscale.com/admin/settings/keys）。\n3. 点 Generate auth key。\n4. 推荐设置：Reusable（可复用）开——重装或第二台设备不用再建新密钥；Ephemeral（临时设备）关——这台设备离线时也留在设备列表里，和普通设备一样；过期时间按你放心程度选（通常最长 90 天；密钥只在首次登录时用，之后本机保持登录状态）。如果你的 tailnet 用了 tags 或设备批准，按 ACL 要求加上对应 tag，或等设备出现后手动批准。\n5. 点生成，复制密钥。它以 tskey-auth- 开头，只显示一次。",
+      "浏览器登录用不了时才用这个。1. 打开 login.tailscale.com 登录。2. Settings → Keys → Generate auth key。3. Reusable 开、Ephemeral 关，生成后复制（只显示一次）。4. 回本应用粘贴到 Auth Key。密钥只加密存本机。",
     ),
     "tailscaleGuideCreateKeyTitle": MessageLookupByLibrary.simpleMessage(
-      "第一步：创建 auth key",
+      "备选：用密钥登录（一般不用）",
     ),
     "tailscaleGuideExitNodeBody": MessageLookupByLibrary.simpleMessage(
-      "出口节点让你的上网流量经你自己的一台设备（比如家里的电脑）出去，而不是走代理。使用方法：先在那台设备上启用（那台设备的 Tailscale 应用里：Exit Node -> Run as exit node），再到管理后台批准（Machines -> 该设备 -> Edit route settings -> Use as exit node）。回到这里，已连接的出口节点会出现在「出口节点」列表里，选一个即可；保持「无」则仅访问 tailnet。注意：选了出口节点后，上网流量走它、不再走你的代理节点；想恢复正常代理分流，选回「无」。若你改過存取策略，還須在 Access controls 給本裝置授予 autogroup:internet，否則出口路由到不了本機。",
+      "想让上网流量经自己一台设备（比如家里电脑）出去：1. 那台设备开启「作为出口节点」。2. 后台 Machines 里批准它的 Use as exit node。3. 回这里在「出口节点」选它；选「无」恢复代理分流。\n若选了却提示未授权（你改过访问策略时才会）：后台 Access controls 里照抄加一条，只授权本设备：{\"src\": [\"本设备名\"], \"dst\": [\"autogroup:internet\"], \"ip\": [\"*\"]}，把「本设备名」换成本页显示的设备名，保存即可，不用改其他规则。",
     ),
     "tailscaleGuideExitNodeTitle": MessageLookupByLibrary.simpleMessage(
       "可选：出口节点",
     ),
     "tailscaleGuideMagicDnsBody": MessageLookupByLibrary.simpleMessage(
-      "tailnet 里开了 MagicDNS（管理后台 -> DNS -> MagicDNS）后，每台设备都有一个像 my-pc.example.ts.net 的名称。本应用通过 Tailscale 本身解析 *.ts.net 名称，所以没装 Tailscale 应用也能用这些名称。连接后状态行会显示你 tailnet 的后缀。名称解析不了时，检查管理后台里 MagicDNS 是否开启、那台设备是否在线。",
+      "连上后可用设备名字（如 my-pc.xxx.ts.net）访问，不用记地址。解析不了时检查后台 MagicDNS 是否开启、对方是否在线。",
     ),
     "tailscaleGuideMagicDnsTitle": MessageLookupByLibrary.simpleMessage(
-      "MagicDNS 名称",
+      "用名字访问设备",
     ),
     "tailscaleGuidePasteBody": MessageLookupByLibrary.simpleMessage(
-      "1. 回到本应用，打开 配置 -> Tailscale。\n2. 点 Auth Key，粘贴密钥。\n3. 打开「连接 Tailscale」开关。\n首次连接可能要几秒；状态行随后会显示已连接和本机的 tailnet 地址。设备名是自动的（可在高级里改）。分流也是自动的：tailnet 地址和 *.ts.net 名称走 Tailscale，其余不变。不用写任何规则。",
+      "1. 打开「连接 Tailscale」开关。2. 点「在浏览器打开并登录」，用你的 Tailscale 账号登录并确认。3. 回到本应用，等状态变成「已连接」。就这么简单：设备名、分流全自动，不用写规则。访问自己设备走 Tailscale，其余照旧走代理。",
     ),
     "tailscaleGuidePasteTitle": MessageLookupByLibrary.simpleMessage(
-      "第二步：粘贴到这里并打开",
+      "三步连上（推荐）",
     ),
     "tailscaleGuideTitle": MessageLookupByLibrary.simpleMessage("Tailscale 指引"),
     "tailscaleGuideTroubleBody": MessageLookupByLibrary.simpleMessage(
-      "auth key 被拒绝：密钥填错、过期、被撤销，或是一次性密钥已被用过。新建一个可复用密钥重新粘贴。\n等待批准：你的 tailnet 开了设备批准，到管理后台 Machines 里批准这台设备。\n超时：连不上控制服务器。检查网络（代理先连通会有帮助），再点「立即检查」。\n已连接但某台设备没回应：到管理后台确认那台设备在线，且你的 ACL 允许本机访问它。\n关掉开关即断开与 tailnet 的连接；密钥仍加密保存着，下次开不用重填。清空密钥并关闭，则把凭据从本机删除。",
+      "登录没反应：重新获取登录链接再打开。\n等待批准：后台 Machines 里批准这台设备。\n超时：先让代理连通，再点「立即检查」。\n某台设备没回应：确认它在线。\n关开关即断开；下次开不用重新登录。",
     ),
     "tailscaleGuideTroubleTitle": MessageLookupByLibrary.simpleMessage(
       "连不上时怎么办",
     ),
     "tailscaleGuideWhatBody": MessageLookupByLibrary.simpleMessage(
-      "本应用可以直接加入你的 Tailscale 网络（tailnet），不需要另装 Tailscale 应用。打开开关、粘贴 auth key 后，你的其他设备就能用 tailnet 地址（100.x.x.x）和 MagicDNS 名称（something.ts.net）访问；其余流量照旧走你现在的代理规则。默认关闭，你不开就什么都不会发出去。auth key 只加密保存在本机，不写进备份，日志里也会打码。如果你这台设备已经装了 Tailscale 应用，就不需要这个功能：tailnet 流量本来就直连。两者选一，不要同时开。",
+      "不用另装 Tailscale 应用，这台设备就能加入你自己的设备网络，访问家里的电脑等设备。默认关闭，不开什么都不发。登录凭据只加密存在本机，不进备份、日志打码。已装 Tailscale 应用的设备二选一，不要同时开。",
     ),
     "tailscaleGuideWhatTitle": MessageLookupByLibrary.simpleMessage("这是做什么的"),
+    "tailscaleHealthWarning": MessageLookupByLibrary.simpleMessage("健康警告"),
     "tailscaleHostname": MessageLookupByLibrary.simpleMessage("裝置名"),
-    "tailscaleHostnameDesc": m110,
+    "tailscaleHostnameAuto": MessageLookupByLibrary.simpleMessage("自動"),
+    "tailscaleHostnameDesc": m112,
+    "tailscaleIdleHint": MessageLookupByLibrary.simpleMessage(
+      "已啟用，但代理尚未啟動；啟動代理後本頁會自動連接。",
+    ),
     "tailscaleInvalidControlUrl": MessageLookupByLibrary.simpleMessage(
       "请输入完整的 http(s) 地址，或留空使用 Tailscale 官方。",
     ),
     "tailscaleInvalidHostname": MessageLookupByLibrary.simpleMessage(
       "设备名只能用字母、数字和连字符，且不能以连字符开头或结尾。",
+    ),
+    "tailscaleLastDialFailure": m113,
+    "tailscaleLogin": MessageLookupByLibrary.simpleMessage("登入"),
+    "tailscaleLoginFailed": MessageLookupByLibrary.simpleMessage(
+      "沒拿到登入連結，請檢查網絡後重試；也可以複製連結到瀏覽器開啟。",
+    ),
+    "tailscaleLoginFrontPath": m114,
+    "tailscaleLoginHint": MessageLookupByLibrary.simpleMessage(
+      "在瀏覽器完成登入後，本頁自動連上，無需填寫金鑰。",
+    ),
+    "tailscaleLoginKeyHint": MessageLookupByLibrary.simpleMessage(
+      "已儲存 Auth Key，正在用它登入。若長時間停在需要登入，密鑰可能已過期或被撤銷——請用瀏覽器登入，或換一個新密鑰。",
     ),
     "tailscaleLoginLink": MessageLookupByLibrary.simpleMessage("浏览器登录链接"),
     "tailscaleLoginLinkCopied": MessageLookupByLibrary.simpleMessage("登录链接已复制"),
@@ -2860,12 +2936,59 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleLoginLinkDesc": MessageLookupByLibrary.simpleMessage(
       "点刷新获取登录链接，再打开登录",
     ),
+    "tailscaleLoginLinkExpiredHint": MessageLookupByLibrary.simpleMessage(
+      "連結失效時點「取得新連結」重新取得。",
+    ),
     "tailscaleLoginLinkGet": MessageLookupByLibrary.simpleMessage(
       "获取 / 重新获取登录链接",
     ),
+    "tailscaleLoginLinkNotReady": MessageLookupByLibrary.simpleMessage(
+      "還沒拿到登入連結。先點「登入」等連結出來，再複製。",
+    ),
     "tailscaleLoginLinkOpen": MessageLookupByLibrary.simpleMessage("在浏览器打开并登录"),
-    "tailscaleMagicDnsSuffix": m111,
-    "tailscaleSelfIp": m112,
+    "tailscaleLoginLinkReady": MessageLookupByLibrary.simpleMessage(
+      "登入連結已就緒——可複製，或點「登入」直接開啟。",
+    ),
+    "tailscaleLoginNewLink": MessageLookupByLibrary.simpleMessage("取得新連結"),
+    "tailscaleLogout": MessageLookupByLibrary.simpleMessage("登出"),
+    "tailscaleLogoutConfirm": MessageLookupByLibrary.simpleMessage(
+      "登出後本機將離開 tailnet，需要重新登入才能連上。",
+    ),
+    "tailscaleLogoutFailed": m115,
+    "tailscaleLogoutKeyWarn": MessageLookupByLibrary.simpleMessage(
+      "你是用認證金鑰登入的非臨時裝置：登出後該金鑰將失效。",
+    ),
+    "tailscaleMagicDnsSuffix": m116,
+    "tailscaleOffHint": MessageLookupByLibrary.simpleMessage(
+      "Tailscale 未開啟，在設定裡打開開關即可加入你的 tailnet。",
+    ),
+    "tailscaleOfflineCount": m117,
+    "tailscaleOnlineCount": m118,
+    "tailscalePeerAddresses": MessageLookupByLibrary.simpleMessage("位址"),
+    "tailscalePeerDnsName": MessageLookupByLibrary.simpleMessage("域名"),
+    "tailscalePeerKeyExpiry": MessageLookupByLibrary.simpleMessage("金鑰到期"),
+    "tailscalePeerLastSeen": MessageLookupByLibrary.simpleMessage("最後上線"),
+    "tailscalePeerNotExit": MessageLookupByLibrary.simpleMessage("不能作出口"),
+    "tailscalePeerOffline": MessageLookupByLibrary.simpleMessage("離線"),
+    "tailscalePeerOnline": MessageLookupByLibrary.simpleMessage("上線"),
+    "tailscalePeerOs": MessageLookupByLibrary.simpleMessage("系統"),
+    "tailscalePeerSubnetRoutes": MessageLookupByLibrary.simpleMessage("子網路由"),
+    "tailscalePhaseFailed": MessageLookupByLibrary.simpleMessage("連接失敗"),
+    "tailscalePhaseIdle": MessageLookupByLibrary.simpleMessage("未啟動"),
+    "tailscalePhaseNeedsApproval": MessageLookupByLibrary.simpleMessage("等待批准"),
+    "tailscalePhaseNeedsLogin": MessageLookupByLibrary.simpleMessage("需要登入"),
+    "tailscalePingDerp": m119,
+    "tailscalePingDirect": m120,
+    "tailscalePingFailed": MessageLookupByLibrary.simpleMessage("Ping 失敗"),
+    "tailscalePingPeerRelay": m121,
+    "tailscalePinging": MessageLookupByLibrary.simpleMessage("正在 Ping…"),
+    "tailscaleReceived": MessageLookupByLibrary.simpleMessage("接收"),
+    "tailscaleRelogin": MessageLookupByLibrary.simpleMessage("重新登入"),
+    "tailscaleReloginConfirm": MessageLookupByLibrary.simpleMessage(
+      "將登出目前登入並重新走瀏覽器登入。儲存的登入已失效（例如密鑰被撤銷）時用它。",
+    ),
+    "tailscaleSelfIp": m122,
+    "tailscaleSent": MessageLookupByLibrary.simpleMessage("傳送"),
     "tailscaleStatus": MessageLookupByLibrary.simpleMessage("狀態"),
     "tailscaleStatusCheck": MessageLookupByLibrary.simpleMessage("立即檢查"),
     "tailscaleStatusConnected": MessageLookupByLibrary.simpleMessage("已連接"),
@@ -2883,6 +3006,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleStatusUnreachable": MessageLookupByLibrary.simpleMessage(
       "未能确认连接（超时）。请检查网络与 auth key 后再查一次。",
     ),
+    "tailscaleSubnetRoutesCount": m123,
+    "tailscaleTunOffNote": MessageLookupByLibrary.simpleMessage(
+      "TUN 未開啟：開啟 TUN 前，其他應用可能無法存取 tailnet 位址。",
+    ),
+    "tailscaleUseBrowserLogin": MessageLookupByLibrary.simpleMessage("使用瀏覽器登入"),
     "tcpConcurrent": MessageLookupByLibrary.simpleMessage("TCP 並發"),
     "tcpConcurrentDesc": MessageLookupByLibrary.simpleMessage("開啟後允許 TCP 併發連接"),
     "testUrl": MessageLookupByLibrary.simpleMessage("測試連結"),
@@ -2924,6 +3052,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "toolsSectionApp": MessageLookupByLibrary.simpleMessage("應用"),
     "toolsSectionAppearance": MessageLookupByLibrary.simpleMessage("外觀主題"),
     "toolsSectionDataPrivacy": MessageLookupByLibrary.simpleMessage("數據與隱私"),
+    "toolsSectionMesh": MessageLookupByLibrary.simpleMessage("組網"),
     "totalTraffic": MessageLookupByLibrary.simpleMessage("傳輸總量"),
     "tproxyGuideNotes": MessageLookupByLibrary.simpleMessage(
       "TPROXY 與 VPN 模式不會同時運行，切換模式必須先完整停止。停止代理時，本模式加的 ANGELA 鏈、規則與路由會被全部清掉，不留殘留。局域網與私有地址永遠不被接管。",
@@ -3072,11 +3201,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "unnamed": MessageLookupByLibrary.simpleMessage("未命名"),
     "unpin": MessageLookupByLibrary.simpleMessage("取消置頂"),
     "update": MessageLookupByLibrary.simpleMessage("更新"),
-    "updateDownloadFailedReason": m113,
+    "updateDownloadFailedReason": m124,
     "updateDownloading": MessageLookupByLibrary.simpleMessage("正在下載更新"),
-    "updateInstallLaunchFailed": m114,
-    "updatePartialSummary": m115,
-    "updatePartialSummaryDetailed": m116,
+    "updateInstallLaunchFailed": m125,
+    "updatePartialSummary": m126,
+    "updatePartialSummaryDetailed": m127,
     "updatePaused": MessageLookupByLibrary.simpleMessage("已暫停"),
     "updateTime": MessageLookupByLibrary.simpleMessage("更新時間"),
     "updateUnverifiedDownloadAnyway": MessageLookupByLibrary.simpleMessage(
@@ -3099,7 +3228,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "uploadSpeed": MessageLookupByLibrary.simpleMessage("上行速度"),
     "url": MessageLookupByLibrary.simpleMessage("URL"),
     "urlDesc": MessageLookupByLibrary.simpleMessage("透過 URL 獲取設定檔"),
-    "urlTip": m117,
+    "urlTip": m128,
     "usageExpiryLabel": MessageLookupByLibrary.simpleMessage("到期"),
     "usageRemainingLabel": MessageLookupByLibrary.simpleMessage("剩餘"),
     "usageStyle": MessageLookupByLibrary.simpleMessage("用量樣式"),
@@ -3162,7 +3291,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "xattrUnsupportedFallback": MessageLookupByLibrary.simpleMessage(
       "檔案系統不支援檔案能力（xattr），已回退到 setuid",
     ),
-    "years": m118,
+    "years": m129,
     "zygiskEnhance": MessageLookupByLibrary.simpleMessage("Zygisk DNS 增強"),
     "zygiskEnhanceDesc": MessageLookupByLibrary.simpleMessage(
       "按應用分流系統 DNS 並隔離解析快取。需要 Root 與 Zygisk Next（或 Magisk 自帶 Zygisk），並裝好增強模組。",
@@ -3184,74 +3313,5 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "zygiskStatusMissing": MessageLookupByLibrary.simpleMessage("未檢測到 Zygisk"),
     "zygiskStatusOk": MessageLookupByLibrary.simpleMessage("已檢測到 Zygisk"),
-    "tailscaleGroupSelf": MessageLookupByLibrary.simpleMessage("本機"),
-    "tailscaleGroupRouting": MessageLookupByLibrary.simpleMessage("路由"),
-    "tailscaleGroupLogin": MessageLookupByLibrary.simpleMessage("登入"),
-    "tailscalePhaseIdle": MessageLookupByLibrary.simpleMessage("未啟動"),
-    "tailscalePhaseNeedsLogin": MessageLookupByLibrary.simpleMessage("需要登入"),
-    "tailscalePhaseNeedsApproval": MessageLookupByLibrary.simpleMessage("等待批准"),
-    "tailscalePhaseFailed": MessageLookupByLibrary.simpleMessage("連接失敗"),
-    "tailscaleUseBrowserLogin": MessageLookupByLibrary.simpleMessage("使用瀏覽器登入"),
-    "tailscaleHostnameAuto": MessageLookupByLibrary.simpleMessage("自動"),
-    "tailscaleLogout": MessageLookupByLibrary.simpleMessage("登出"),
-    "tailscaleLogoutConfirm": MessageLookupByLibrary.simpleMessage("登出後本機將離開 tailnet，需要重新登入才能連上。"),
-    "tailscaleLogoutKeyWarn": MessageLookupByLibrary.simpleMessage("你是用認證金鑰登入的非臨時裝置：登出後該金鑰將失效。"),
-    "tailscaleLogoutFailed": m119,
-    "tailscaleLogin": MessageLookupByLibrary.simpleMessage("登入"),
-    "tailscaleLoginNewLink": MessageLookupByLibrary.simpleMessage("取得新連結"),
-    "tailscaleLoginHint": MessageLookupByLibrary.simpleMessage("在瀏覽器完成登入後，本頁自動連上，無需填寫金鑰。"),
-    "tailscaleLoginFailed": MessageLookupByLibrary.simpleMessage("沒拿到登入連結，請檢查網絡後重試；也可以複製連結到瀏覽器開啟。"),
-    "tailscaleExitPausedDesc": MessageLookupByLibrary.simpleMessage("出口已選但 Tailscale 未連接：上網流量先走代理分流，連上後自動經出口出去。"),
-    "tailscaleFrontProxyAuto": MessageLookupByLibrary.simpleMessage("自動（預設代理群組）"),
-    "tailscaleLoginKeyHint": MessageLookupByLibrary.simpleMessage("已儲存 Auth Key，正在用它登入。若長時間停在需要登入，密鑰可能已過期或被撤銷——請用瀏覽器登入，或換一個新密鑰。"),
-    "tailscaleLoginLinkNotReady": MessageLookupByLibrary.simpleMessage("還沒拿到登入連結。先點「登入」等連結出來，再複製。"),
-    "tailscaleLoginLinkReady": MessageLookupByLibrary.simpleMessage("登入連結已就緒——可複製，或點「登入」直接開啟。"),
-    "tailscaleControlOfflineHint": MessageLookupByLibrary.simpleMessage("還沒連上 Tailscale 控制面，本機其實未真正連接，出口也未生效；上網流量先經代理回落。若長時間不恢復，請重新登入。"),
-    "tailscaleRelogin": MessageLookupByLibrary.simpleMessage("重新登入"),
-    "tailscaleReloginConfirm": MessageLookupByLibrary.simpleMessage("將登出目前登入並重新走瀏覽器登入。儲存的登入已失效（例如密鑰被撤銷）時用它。"),
-    "tailscaleHealthWarning": MessageLookupByLibrary.simpleMessage("健康警告"),
-    "tailscaleAuthKeyRetired": MessageLookupByLibrary.simpleMessage("保存的 Auth Key 已退役（已登入、已失效或已登出後自動停用），不會再被發送。用瀏覽器登入即可；要再用密鑰，重新儲存一次。"),
-    "tailscaleLastDialFailure": m128,
-    "tailscaleLoginFrontPath": m127,
-    "tailscaleLoginLinkExpiredHint": MessageLookupByLibrary.simpleMessage("連結失效時點「取得新連結」重新取得。"),
-    "tailscaleIdleHint": MessageLookupByLibrary.simpleMessage("已啟用，但代理尚未啟動；啟動代理後本頁會自動連接。"),
-    "tailscaleOffHint": MessageLookupByLibrary.simpleMessage("Tailscale 未開啟，在設定裡打開開關即可加入你的 tailnet。"),
-    "tailscaleConnectingHint": MessageLookupByLibrary.simpleMessage("正在連接你的 tailnet…"),
-    "tailscaleReceived": MessageLookupByLibrary.simpleMessage("接收"),
-    "tailscaleSent": MessageLookupByLibrary.simpleMessage("傳送"),
-    "tailscaleExitNodeNoDevice": MessageLookupByLibrary.simpleMessage("無可用裝置"),
-    "tailscaleExitNodeNoneReason": MessageLookupByLibrary.simpleMessage("還沒有上線且已批准的出口裝置。在 Tailscale 管理後台批准一台（Machines -> Edit route settings -> Use as exit node）後回來再看。"),
-    "tailscaleExitNodeNotConnected": MessageLookupByLibrary.simpleMessage("先連接上才能看到出口裝置"),
-    "tailscaleExitNodeSwitching": MessageLookupByLibrary.simpleMessage("切換中…"),
-    "tailscaleExitNodeMismatch": MessageLookupByLibrary.simpleMessage("已儲存的出口節點與目前實際使用的不一致。"),
-    "tailscaleExitNodeClear": MessageLookupByLibrary.simpleMessage("清除已儲存的出口節點"),
-    "tailscaleExitNodeManual": MessageLookupByLibrary.simpleMessage("手動輸入"),
-    "tailscaleExitNodeManualHint": MessageLookupByLibrary.simpleMessage("裝置名稱或 tailnet 位址"),
-    "tailscaleCurrentExitNode": MessageLookupByLibrary.simpleMessage("目前出口"),
-    "tailscaleCanExitNode": MessageLookupByLibrary.simpleMessage("可作出口"),
-    "tailscaleSubnetRoutesCount": m120,
-    "tailscaleOnlineCount": m121,
-    "tailscaleOfflineCount": m122,
-    "tailscalePeerOnline": MessageLookupByLibrary.simpleMessage("上線"),
-    "tailscalePeerOffline": MessageLookupByLibrary.simpleMessage("離線"),
-    "tailscalePeerAddresses": MessageLookupByLibrary.simpleMessage("位址"),
-    "tailscalePeerDnsName": MessageLookupByLibrary.simpleMessage("域名"),
-    "tailscalePeerOs": MessageLookupByLibrary.simpleMessage("系統"),
-    "tailscalePeerSubnetRoutes": MessageLookupByLibrary.simpleMessage("子網路由"),
-    "tailscalePeerLastSeen": MessageLookupByLibrary.simpleMessage("最後上線"),
-    "tailscalePeerKeyExpiry": MessageLookupByLibrary.simpleMessage("金鑰到期"),
-    "tailscalePeerNotExit": MessageLookupByLibrary.simpleMessage("不能作出口"),
-    "tailscalePingDirect": m123,
-    "tailscalePingDerp": m124,
-    "tailscalePingPeerRelay": m125,
-    "tailscalePingFailed": MessageLookupByLibrary.simpleMessage("Ping 失敗"),
-    "tailscalePinging": MessageLookupByLibrary.simpleMessage("正在 Ping…"),
-    "tailscaleChangeReconnectTitle": MessageLookupByLibrary.simpleMessage("重新連接？"),
-    "tailscaleChangeReconnect": MessageLookupByLibrary.simpleMessage("修改此設定將重新連接 Tailscale。"),
-    "tailscaleChangeRelogin": MessageLookupByLibrary.simpleMessage("修改此設定將重新連接 Tailscale，並需要重新登入。"),
-    "tailscaleDisableConfirmTitle": MessageLookupByLibrary.simpleMessage("關閉 Tailscale？"),
-    "tailscaleDisableConfirm": MessageLookupByLibrary.simpleMessage("本機將斷開與 tailnet 的連接；設定與登入狀態會保留，下次打開直接恢復。"),
-    "tailscaleTunOffNote": MessageLookupByLibrary.simpleMessage("TUN 未開啟：開啟 TUN 前，其他應用可能無法存取 tailnet 位址。"),
-    "tailscaleAcceptRoutesConflictNote": MessageLookupByLibrary.simpleMessage("已開啟「接受子網路由」，同時「繞過私有網路」也開著：私有子網路由可能被繞過而無法存取。"),
   };
 }

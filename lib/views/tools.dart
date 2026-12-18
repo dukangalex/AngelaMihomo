@@ -16,6 +16,8 @@ import 'package:angelamihomo/views/config/general.dart';
 import 'package:angelamihomo/views/config/network.dart';
 import 'package:angelamihomo/views/config/ntp.dart';
 import 'package:angelamihomo/views/config/sniffer.dart';
+import 'package:angelamihomo/views/config/tailscale.dart';
+import 'package:angelamihomo/views/config/tailscale_common.dart';
 import 'package:angelamihomo/views/config/tunnel.dart';
 import 'package:angelamihomo/views/connection/connections.dart';
 import 'package:angelamihomo/views/hotkey.dart';
@@ -1529,6 +1531,26 @@ class _ToolViewState extends ConsumerState<ToolsView> {
                 ],
               ),
               _buildToolboxEntryRow(context),
+              if (tailscaleEntrySupported)
+                _buildDomainSection(
+                  context,
+                  title: appLocalizations.toolsSectionMesh,
+                  items: [
+                    ListItem.next(
+                      title: Text(appLocalizations.tailscale),
+                      subtitle: const TailscaleEntrySubtitle(),
+                      leading: TailscaleMarkIcon(
+                        size: 24,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      delegate: NextDelegate(
+                        title: appLocalizations.tailscale,
+                        builder: (_) => const TailscaleListView(),
+                        blur: false,
+                      ),
+                    ),
+                  ],
+                ),
               _buildDomainSection(
                 context,
                 title: appLocalizations.toolsSectionDataPrivacy,
@@ -1880,17 +1902,15 @@ class _HubHeader extends ConsumerWidget {
     // information any more, so the status line names the
     // current theme colour instead — representative colour
     // name plus its accent value, following the sign.
-    final colorName = (locale.languageCode == 'zh'
-            ? def.nameZh
-            : def.nameEn)
+    final colorName = (locale.languageCode == 'zh' ? def.nameZh : def.nameEn)
         .split('·')
         .last
         .trim();
     final accent = def.dark.accent;
     final hex =
         '#${(accent.r * 255).round().toRadixString(16).padLeft(2, '0')}'
-        '${(accent.g * 255).round().toRadixString(16).padLeft(2, '0')}'
-        '${(accent.b * 255).round().toRadixString(16).padLeft(2, '0')}'
+                '${(accent.g * 255).round().toRadixString(16).padLeft(2, '0')}'
+                '${(accent.b * 255).round().toRadixString(16).padLeft(2, '0')}'
             .toUpperCase();
     final modeLabel = '$colorName $hex';
     return Padding(
