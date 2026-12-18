@@ -75,6 +75,7 @@ type tailscaleStatusPayload struct {
 	ExitDialOKCount     int64  `json:"exit-dial-ok-count"`
 	ExitDialFailCount   int64  `json:"exit-dial-fail-count"`
 	LastExitProbeOKAt   string `json:"last-exit-probe-ok-at,omitempty"`
+	LastExitRxGrowthAt  string `json:"last-exit-rx-growth-at,omitempty"`
 	LastExitProbeFailAt string `json:"last-exit-probe-fail-at,omitempty"`
 	ExitProbeOKCount    int64  `json:"exit-probe-ok-count"`
 	ExitProbeFailCount  int64  `json:"exit-probe-fail-count"`
@@ -118,6 +119,7 @@ func tailscalePayloadFromStatus(status *outbound.TailscaleStatus) tailscaleStatu
 		ExitDialOKCount:     status.ExitDialOKCount,
 		ExitDialFailCount:   status.ExitDialFailCount,
 		LastExitProbeOKAt:   status.LastExitProbeOKAt,
+		LastExitRxGrowthAt:  status.LastExitRxGrowthAt,
 		LastExitProbeFailAt: status.LastExitProbeFailAt,
 		ExitProbeOKCount:    status.ExitProbeOKCount,
 		ExitProbeFailCount:  status.ExitProbeFailCount,

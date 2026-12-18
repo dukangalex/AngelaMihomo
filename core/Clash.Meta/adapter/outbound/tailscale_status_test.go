@@ -494,12 +494,12 @@ func TestExitGateNoProofNoCarry(t *testing.T) {
 	zero := time.Time{}
 
 	// Just selected, nothing proven: no carry, probe now.
-	carrying, probe := g.decide(now, false, zero, zero, 0)
+	carrying, probe := g.decide(now, false, zero, zero, 0, 0)
 	if carrying || !probe {
 		t.Fatalf("initial: carrying=%v probe=%v", carrying, probe)
 	}
 	// While the probe runs, ticks neither carry nor re-probe.
-	carrying, probe = g.decide(now.Add(2*time.Second), false, zero, zero, 0)
+	carrying, probe = g.decide(now.Add(2*time.Second), false, zero, zero, 0, 0)
 	if carrying || probe {
 		t.Fatalf("probing: carrying=%v probe=%v", carrying, probe)
 	}
@@ -507,12 +507,12 @@ func TestExitGateNoProofNoCarry(t *testing.T) {
 	if retry := g.probeDone(now.Add(12*time.Second), false); retry != 30*time.Second {
 		t.Fatalf("retry = %v, want 30s", retry)
 	}
-	carrying, probe = g.decide(now.Add(40*time.Second), false, zero, zero, 0)
+	carrying, probe = g.decide(now.Add(40*time.Second), false, zero, zero, 0, 0)
 	if carrying || probe {
 		t.Fatalf("backoff: carrying=%v probe=%v", carrying, probe)
 	}
 	// Backoff expiry: exactly one retry probe.
-	carrying, probe = g.decide(now.Add(43*time.Second), false, zero, zero, 0)
+	carrying, probe = g.decide(now.Add(43*time.Second), false, zero, zero, 0, 0)
 	if carrying || !probe {
 		t.Fatalf("retry: carrying=%v probe=%v", carrying, probe)
 	}
@@ -521,23 +521,23 @@ func TestExitGateNoProofNoCarry(t *testing.T) {
 		t.Fatalf("retry = %v, want 60s", retry)
 	}
 	// A landed probe is proof: carry, backoff cleared.
-	carrying, probe = g.decide(now.Add(116*time.Second), false, zero, zero, 0)
+	carrying, probe = g.decide(now.Add(116*time.Second), false, zero, zero, 0, 0)
 	if carrying || !probe {
 		t.Fatalf("second retry: carrying=%v probe=%v", carrying, probe)
 	}
 	g.probeDone(now.Add(118*time.Second), true)
-	carrying, probe = g.decide(now.Add(120*time.Second), false, zero, zero, 0)
+	carrying, probe = g.decide(now.Add(120*time.Second), false, zero, zero, 0, 0)
 	if !carrying || probe {
 		t.Fatalf("proven: carrying=%v probe=%v", carrying, probe)
 	}
 	// Idle carrying refresh-probes before proof expires,
 	// and a landed refresh keeps carrying without a gap.
-	carrying, probe = g.decide(now.Add(118*time.Second+61*time.Second), false, zero, zero, 0)
+	carrying, probe = g.decide(now.Add(118*time.Second+61*time.Second), false, zero, zero, 0, 0)
 	if !carrying || !probe {
 		t.Fatalf("refresh: carrying=%v probe=%v", carrying, probe)
 	}
 	g.probeDone(now.Add(118*time.Second+63*time.Second), true)
-	carrying, _ = g.decide(now.Add(118*time.Second+64*time.Second), false, zero, zero, 0)
+	carrying, _ = g.decide(now.Add(118*time.Second+64*time.Second), false, zero, zero, 0, 0)
 	if !carrying {
 		t.Fatal("after refresh: not carrying")
 	}
@@ -549,36 +549,36 @@ func TestExitGateStreakFallbackAndRetry(t *testing.T) {
 	zero := time.Time{}
 	dialOK := now
 	// Fresh dial proof carries.
-	if carrying, _ := g.decide(now, false, dialOK, zero, 0); !carrying {
+	if carrying, _ := g.decide(now, false, dialOK, zero, 0, 0); !carrying {
 		t.Fatal("fresh dial proof must carry")
 	}
 	// Short streak: still carrying, earns a re-probe.
 	failAt := now.Add(20 * time.Second)
-	carrying, probe := g.decide(failAt, false, dialOK, failAt, 3)
+	carrying, probe := g.decide(failAt, false, dialOK, failAt, 3, 0)
 	if !carrying || !probe {
 		t.Fatalf("streak 3: carrying=%v probe=%v", carrying, probe)
 	}
 	g.probeDone(now.Add(25*time.Second), true)
 	// Long streak: fall back into backoff at once.
 	failAt = now.Add(38 * time.Second)
-	carrying, probe = g.decide(failAt, false, dialOK, failAt, 5)
+	carrying, probe = g.decide(failAt, false, dialOK, failAt, 5, 0)
 	if carrying || probe {
 		t.Fatalf("streak 5: carrying=%v probe=%v", carrying, probe)
 	}
 	// The streak stays 5 on fallback; it must not re-arm
 	// the backoff, and the retry is a probe, not a flip-in
 	// of user traffic (the old blind-cooldown flap).
-	carrying, probe = g.decide(now.Add(60*time.Second), false, dialOK, failAt, 5)
+	carrying, probe = g.decide(now.Add(60*time.Second), false, dialOK, failAt, 5, 0)
 	if carrying || probe {
 		t.Fatalf("in backoff: carrying=%v probe=%v", carrying, probe)
 	}
-	carrying, probe = g.decide(now.Add(69*time.Second), false, dialOK, failAt, 5)
+	carrying, probe = g.decide(now.Add(69*time.Second), false, dialOK, failAt, 5, 0)
 	if carrying || !probe {
 		t.Fatalf("retry probe: carrying=%v probe=%v", carrying, probe)
 	}
 	// Probe lands: caller resets the streak, gate carries.
 	g.probeDone(now.Add(71*time.Second), true)
-	if carrying, _ := g.decide(now.Add(72*time.Second), false, dialOK, failAt, 0); !carrying {
+	if carrying, _ := g.decide(now.Add(72*time.Second), false, dialOK, failAt, 0, 0); !carrying {
 		t.Fatal("landed retry probe must carry")
 	}
 }
@@ -589,18 +589,18 @@ func TestExitGateRelayUnreachableNeedsProof(t *testing.T) {
 	zero := time.Time{}
 	// Relay down, no proof: no carry (probe may still try
 	// a direct path).
-	carrying, probe := g.decide(now, true, zero, zero, 0)
+	carrying, probe := g.decide(now, true, zero, zero, 0, 0)
 	if carrying || !probe {
 		t.Fatalf("relay down: carrying=%v probe=%v", carrying, probe)
 	}
 	// Relay down but dials demonstrably landing (direct
 	// path): keep carrying; UI names the relay problem.
 	g.probeDone(now.Add(5*time.Second), false)
-	if carrying, _ := g.decide(now.Add(6*time.Second), true, now.Add(6*time.Second), zero, 0); !carrying {
+	if carrying, _ := g.decide(now.Add(6*time.Second), true, now.Add(6*time.Second), zero, 0, 0); !carrying {
 		t.Fatal("fresh dial proof must carry despite relay warning")
 	}
 	// Proof expires: carrying ends, back to probing.
-	if carrying, _ := g.decide(now.Add(200*time.Second), true, now.Add(6*time.Second), zero, 0); carrying {
+	if carrying, _ := g.decide(now.Add(200*time.Second), true, now.Add(6*time.Second), zero, 0, 0); carrying {
 		t.Fatal("expired proof must not carry")
 	}
 }
@@ -816,5 +816,36 @@ func TestClassifyExitProbeError(t *testing.T) {
 		if got := classifyExitProbeError(tc.err); got != tc.want {
 			t.Errorf("classify(%v) = %q, want %q", tc.err, got, tc.want)
 		}
+	}
+}
+
+func TestExitGateRxGrowthMaintainsCarrying(t *testing.T) {
+	now := time.Unix(1700000000, 0)
+	var g exitGate
+	// Enter carrying on probe proof, rx baseline sampled.
+	g.probeDone(now, true)
+	if carrying, _ := g.decide(now, false, time.Time{}, time.Time{}, 0, 412); !carrying {
+		t.Fatal("probe proof should carry")
+	}
+	// Proof would expire at +90s; rx growth at +100s keeps it.
+	if carrying, _ := g.decide(now.Add(100*time.Second), false, time.Time{}, time.Time{}, 0, 576700); !carrying {
+		t.Fatal("rx growth while carrying must maintain")
+	}
+	// Failed probe + 5-streak cannot override fresh rx growth.
+	g.probeDone(now.Add(110*time.Second), false)
+	if carrying, _ := g.decide(now.Add(110*time.Second), false, time.Time{}, now.Add(110*time.Second), 5, 885400); !carrying {
+		t.Fatal("probe failure/streak must not flap out while rx grows")
+	}
+	// Rx stops: after freshness window it falls back honestly.
+	if carrying, _ := g.decide(now.Add(110*time.Second+100*time.Second), false, time.Time{}, now.Add(110*time.Second), 5, 885400); carrying {
+		t.Fatal("stale rx must not claim carrying")
+	}
+	// Rx growth alone never starts carrying from fallback.
+	var g2 exitGate
+	if carrying, _ := g2.decide(now, false, time.Time{}, time.Time{}, 0, 1000); carrying {
+		t.Fatal("rx alone must not start carrying")
+	}
+	if carrying, _ := g2.decide(now.Add(time.Second), false, time.Time{}, time.Time{}, 0, 900000); carrying {
+		t.Fatal("rx growth on fallback must not start carrying")
 	}
 }

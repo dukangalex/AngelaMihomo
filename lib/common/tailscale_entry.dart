@@ -373,6 +373,7 @@ class TailscaleStatus {
   /// probe) and re-tests a dead exit by probe on a
   /// backoff, never by flipping user traffic back in.
   final String lastExitProbeOkAt;
+  final String lastExitRxGrowthAt;
   final String lastExitProbeFailAt;
   final int exitProbeOkCount;
   final int exitProbeFailCount;
@@ -397,7 +398,9 @@ class TailscaleStatus {
   /// exit read "active" between mass dial timeouts while
   /// the selector flapped in and out). Evidence expires.
   bool get exitHasEvidence =>
-      _freshEvidence(lastExitDialOkAt) || _freshEvidence(lastExitProbeOkAt);
+      _freshEvidence(lastExitDialOkAt) ||
+      _freshEvidence(lastExitProbeOkAt) ||
+      _freshEvidence(lastExitRxGrowthAt);
 
   static bool _freshEvidence(String at) {
     final parsed = DateTime.tryParse(at);
@@ -428,7 +431,7 @@ class TailscaleStatus {
       exitPeer != null &&
       !relayUnreachable &&
       exitHasEvidence &&
-      exitDialFailStreak < 3;
+      (exitDialFailStreak < 3 || _freshEvidence(lastExitRxGrowthAt));
 
   const TailscaleStatus({
     required this.kind,
@@ -461,6 +464,7 @@ class TailscaleStatus {
     this.exitDialOkCount = 0,
     this.exitDialFailCount = 0,
     this.lastExitProbeOkAt = '',
+    this.lastExitRxGrowthAt = '',
     this.lastExitProbeFailAt = '',
     this.exitProbeOkCount = 0,
     this.exitProbeFailCount = 0,
@@ -539,6 +543,7 @@ class TailscaleStatus {
       exitDialOkCount: count(json['exit-dial-ok-count']),
       exitDialFailCount: count(json['exit-dial-fail-count']),
       lastExitProbeOkAt: text(json['last-exit-probe-ok-at']),
+      lastExitRxGrowthAt: text(json['last-exit-rx-growth-at']),
       lastExitProbeFailAt: text(json['last-exit-probe-fail-at']),
       exitProbeOkCount: count(json['exit-probe-ok-count']),
       exitProbeFailCount: count(json['exit-probe-fail-count']),

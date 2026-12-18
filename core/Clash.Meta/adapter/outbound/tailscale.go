@@ -1246,6 +1246,7 @@ type TailscaleStatus struct {
 	// connect through the exit (no payload), landed /
 	// failed times and totals.
 	LastExitProbeOKAt   string
+	LastExitRxGrowthAt  string
 	LastExitProbeFailAt string
 	ExitProbeOKCount    int64
 	ExitProbeFailCount  int64
@@ -1440,6 +1441,11 @@ func (t *Tailscale) Status(ctx context.Context) (*TailscaleStatus, error) {
 	out.RelayUnreachable = tailscaleRelayUnreachable(status.Health)
 	out.LastExitDialOKAt, out.LastExitDialFailAt, out.ExitDialFailStreak, out.ExitDialOKCount, out.ExitDialFailCount = t.exitDialEvidence()
 	out.LastExitProbeOKAt, out.LastExitProbeFailAt, out.ExitProbeOKCount, out.ExitProbeFailCount = t.exitProbeEvidence()
+	t.exitGateMu.Lock()
+	if !t.exitGate.lastRxGrowthAt.IsZero() {
+		out.LastExitRxGrowthAt = t.exitGate.lastRxGrowthAt.UTC().Format(time.RFC3339)
+	}
+	t.exitGateMu.Unlock()
 	return out, nil
 }
 
@@ -1800,9 +1806,11 @@ func (t *Tailscale) ExitEvidence(ctx context.Context) bool {
 		return false
 	}
 	rawOK := false
+	var exitRx int64
 	for _, peer := range status.Peer {
 		if peer != nil && peer.ExitNode && peer.Online {
 			rawOK = true
+			exitRx = peer.RxBytes
 			break
 		}
 	}
@@ -1816,7 +1824,7 @@ func (t *Tailscale) ExitEvidence(ctx context.Context) bool {
 	lastDialOK, lastDialFail := t.exitDialTimes()
 	now := time.Now()
 	t.exitGateMu.Lock()
-	carrying, startProbe := t.exitGate.decide(now, tailscaleRelayUnreachable(status.Health), lastDialOK, lastDialFail, streak)
+	carrying, startProbe := t.exitGate.decide(now, tailscaleRelayUnreachable(status.Health), lastDialOK, lastDialFail, streak, exitRx)
 	t.exitGateMu.Unlock()
 	if startProbe {
 		go t.runExitProbe()
@@ -1862,12 +1870,34 @@ type exitGate struct {
 	// while on fallback (no exit dials happen there) and
 	// must not re-arm the backoff before the retry probe.
 	streakBackoffFor time.Time
+	// Exit peer rx sampling: while carrying, real received
+	// bytes through the exit are the strongest proof the
+	// path lives — stronger than a probe to one anycast
+	// target. Real device 2026-12-17: rx grew 412B ->
+	// 885KB while the claim flapped active/inactive on
+	// proof expiry + a slow/failed refresh probe.
+	lastExitRx     int64
+	lastRxGrowthAt time.Time
 }
 
 // decide returns whether MATCH may ride the exit now, and
 // whether the caller should start a probe.
-func (g *exitGate) decide(now time.Time, relayUnreachable bool, lastDialOK, lastDialFail time.Time, streak int) (bool, bool) {
+func (g *exitGate) decide(now time.Time, relayUnreachable bool, lastDialOK, lastDialFail time.Time, streak int, exitRx int64) (bool, bool) {
+	// Rx growth maintains, never starts, carrying: on
+	// fallback the exit peer still sees probe/control
+	// bytes, so growth alone must not flip MATCH in. But
+	// once carrying, >=4KiB received since the last sample
+	// is data-plane proof no probe failure may override.
+	if g.carrying && g.lastExitRx > 0 && exitRx-g.lastExitRx >= 4096 {
+		g.lastRxGrowthAt = now
+	}
+	if exitRx > g.lastExitRx {
+		g.lastExitRx = exitRx
+	}
 	proofAt := lastDialOK
+	if g.lastRxGrowthAt.After(proofAt) {
+		proofAt = g.lastRxGrowthAt
+	}
 	if g.lastProbeOKAt.After(proofAt) {
 		proofAt = g.lastProbeOKAt
 	}
@@ -1876,12 +1906,13 @@ func (g *exitGate) decide(now time.Time, relayUnreachable bool, lastDialOK, last
 	// Real dials failing in a streak while carrying: the
 	// path died under traffic. Fall back now, retry by
 	// probe after backoff.
-	if streak >= 5 && !lastDialFail.Equal(g.streakBackoffFor) {
+	rxFresh := !g.lastRxGrowthAt.IsZero() && now.Sub(g.lastRxGrowthAt) <= exitProofFresh
+	if streak >= 5 && !rxFresh && !lastDialFail.Equal(g.streakBackoffFor) {
 		g.streakBackoffFor = lastDialFail
 		g.enterBackoff(now)
 		return false, false
 	}
-	if freshProof && streak < 5 {
+	if freshProof && (streak < 5 || rxFresh) {
 		// Proof in hand. A relay warning does not tear
 		// down a path that is demonstrably landing dials
 		// (direct peer path); the UI still names the
