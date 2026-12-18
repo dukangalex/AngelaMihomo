@@ -155,3 +155,5 @@ require (
 	gvisor.dev/gvisor v0.0.0-20261117040555-0303b2605d5e // indirect
 	tailscale.com v1.106.7 // indirect
 )
+
+replace tailscale.com => github.com/dukangalex/tailscale v1.106.7-angela.1
