@@ -15,11 +15,16 @@ package main
 // the shadow stays inert even if the env var is set.
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/netip"
 	"os"
+	"runtime"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/metacubex/mihomo/config"
@@ -109,7 +114,7 @@ func shadowProbes(rawRules []string) []shadowProbe {
 		}
 		seen[host] = true
 		probes = append(probes, shadowProbe{Host: host, DstPort: 443})
-		if len(probes) >= 2000 {
+		if len(probes) >= 600 {
 			break
 		}
 	}
@@ -192,7 +197,13 @@ func runRustRuleShadow(rawCfg *config.RawConfig, cfg *config.Config) rustShadowR
 	probes := shadowProbes(rawCfg.Rule)
 	rep.Probes = len(probes)
 	var goNs, rustNs []int64
-	for _, p := range probes {
+	for i, p := range probes {
+		// Yield regularly: shadow work must never starve the
+		// UI/core threads on device (navigation jank report).
+		if i > 0 && i%50 == 0 {
+			runtime.Gosched()
+			time.Sleep(2 * time.Millisecond)
+		}
 		qJSON, _ := json.Marshal(p)
 		t0 := time.Now()
 		goIdx, goTarget := goFirstHit(cfg.Rules, p)
@@ -233,28 +244,87 @@ func p50Us(ns []int64) float64 {
 	return float64(sorted[len(sorted)/2]) / 1000
 }
 
+// Shadow scheduling: delayed, single-flight, coalesced.
+// A config apply often coincides with the user navigating the
+// UI; running thousands of probe matches immediately (even on
+// a goroutine) contends for CPU/GC and shows up as navigation
+// jank. So: wait for an idle window, keep only the latest
+// config, and skip re-runs of an identical rule set.
+var (
+	shadowMu      sync.Mutex
+	shadowPending *shadowJob
+	shadowRunning bool
+	shadowLastKey atomic.Value // string
+)
+
+type shadowJob struct {
+	rawCfg *config.RawConfig
+	cfg    *config.Config
+	key    string
+}
+
+const shadowDelay = 8 * time.Second
+
+func shadowKey(rawCfg *config.RawConfig) string {
+	h := sha256.New()
+	for _, r := range rawCfg.Rule {
+		h.Write([]byte(r))
+		h.Write([]byte{0})
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
+
 // maybeRunRustRuleShadow is the setup-path hook: no-op unless
-// enabled; runs async so config apply is never delayed, and
-// only logs the differential summary (no hostnames, no rules).
+// enabled (one stat, sub-microsecond when off); never blocks
+// config apply, and only logs the differential summary.
 func maybeRunRustRuleShadow(rawCfg *config.RawConfig, cfg *config.Config) {
-	if !rustRuleShadowEnabled() {
+	if rawCfg == nil || cfg == nil || !rustRuleShadowEnabled() {
 		return
 	}
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				log.Warnln("[RUST-SHADOW] panic recovered, Go engine unaffected: %v", r)
-			}
-		}()
-		rep := runRustRuleShadow(rawCfg, cfg)
-		if !rep.Loaded {
-			log.Infoln("[RUST-SHADOW] whole-set fallback to Go engine: %s", rep.Fallback)
+	key := shadowKey(rawCfg)
+	if last, _ := shadowLastKey.Load().(string); last == key {
+		return
+	}
+	shadowMu.Lock()
+	shadowPending = &shadowJob{rawCfg: rawCfg, cfg: cfg, key: key}
+	if shadowRunning {
+		shadowMu.Unlock()
+		return
+	}
+	shadowRunning = true
+	shadowMu.Unlock()
+	go shadowWorker()
+}
+
+func shadowWorker() {
+	for {
+		time.Sleep(shadowDelay)
+		shadowMu.Lock()
+		job := shadowPending
+		shadowPending = nil
+		if job == nil {
+			shadowRunning = false
+			shadowMu.Unlock()
 			return
 		}
-		log.Infoln("[RUST-SHADOW] rules=%d probes=%d mismatches=%d load=%.1fms go-p50=%.2fus rust-p50=%.2fus",
-			rep.RuleCount, rep.Probes, rep.Mismatches, rep.LoadMs, rep.GoP50Us, rep.RustP50Us)
-		for _, d := range rep.Details {
-			log.Warnln("[RUST-SHADOW] mismatch %s", d)
-		}
-	}()
+		shadowMu.Unlock()
+		func() {
+			defer func() {
+				if r := recover(); r != nil {
+					log.Warnln("[RUST-SHADOW] panic recovered, Go engine unaffected: %v", r)
+				}
+			}()
+			rep := runRustRuleShadow(job.rawCfg, job.cfg)
+			shadowLastKey.Store(job.key)
+			if !rep.Loaded {
+				log.Infoln("[RUST-SHADOW] whole-set fallback to Go engine: %s", rep.Fallback)
+				return
+			}
+			log.Infoln("[RUST-SHADOW] rules=%d probes=%d mismatches=%d load=%.1fms go-p50=%.2fus rust-p50=%.2fus",
+				rep.RuleCount, rep.Probes, rep.Mismatches, rep.LoadMs, rep.GoP50Us, rep.RustP50Us)
+			for _, d := range rep.Details {
+				log.Warnln("[RUST-SHADOW] mismatch %s", d)
+			}
+		}()
+	}
 }

@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"testing"
+	"time"
 
 	"github.com/metacubex/mihomo/config"
 )
@@ -68,5 +69,24 @@ func TestRustRuleShadowWholeSetFallback(t *testing.T) {
 	}
 	if rep.Fallback == "" {
 		t.Fatal("fallback reason required")
+	}
+}
+
+// Hook must never block config apply: off = one stat; on =
+// enqueue only (delayed single-flight worker does the work).
+func TestRustRuleShadowHookNonBlocking(t *testing.T) {
+	raw := &config.RawConfig{Rule: []string{"MATCH,DIRECT"}}
+	cfg := &config.Config{}
+	start := time.Now()
+	for i := 0; i < 1000; i++ {
+		maybeRunRustRuleShadow(raw, cfg)
+	}
+	if d := time.Since(start); d > 200*time.Millisecond {
+		t.Fatalf("1000 hook calls took %v, want <200ms", d)
+	} else {
+		t.Logf("1000 hook calls: %v", d)
+	}
+	if n := len(shadowProbes(make([]string, 5000))); n > 600 {
+		t.Fatalf("probe cap exceeded: %d", n)
 	}
 }

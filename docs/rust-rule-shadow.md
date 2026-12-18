@@ -15,7 +15,7 @@ differential comparison and logging.
 2. Runtime: `ANGELA_RUST_RULE_SHADOW=1`. On each config apply the
    shadow loads the rule set, runs a deterministic probe set
    (fixed corpus + hosts derived from DOMAIN/DOMAIN-SUFFIX
-   payloads, capped at 2000) through both engines, and logs one
+   payloads, capped at 600) through both engines, and logs one
    summary line: rules, probes, mismatches, load ms, Go/Rust
    p50. Probe hostnames are never logged.
 
@@ -25,8 +25,11 @@ Whole-set only, never partial, never approximate: unsupported
 construct, non-inline rule-provider payload, missing GEO data,
 or unlinked FFI all log `whole-set fallback to Go engine` with
 the reason and stop. Rust panics are caught at the FFI boundary;
-the Go hook also recovers. Shadow runs async after config
-apply and cannot delay or alter routing.
+the Go hook also recovers. Shadow runs delayed (8s idle window), single-flight and
+coalesced (only the latest config, identical rule sets
+skipped), probes yield every 50, and cannot delay or alter
+routing. The apply-path hook is one stat when off
+(~2.3us/call measured, 1000 calls 2.29ms).
 
 ## A/B protocol (memory / latency / CPU / battery)
 
