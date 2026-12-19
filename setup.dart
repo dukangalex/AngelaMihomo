@@ -218,7 +218,7 @@ class Build {
       // for a cdylib, and the .dll is copied beside the core.
       await exec(
         [
-          'cargo', 'rustc', '--release', '--target', triple,
+          'cargo', 'rustc', '--lib', '--release', '--target', triple,
           '--crate-type', 'cdylib',
         ],
         name: 'build rust rule-match cdylib ($triple)',
