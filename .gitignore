@@ -100,3 +100,4 @@ app.*.map.json
 /third_party/bpf2socks/build/
 /third_party/hev-socks5-tunnel/obj/
 /third_party/hev-socks5-tunnel/libs/
+/core/rust-rule-match/target/
