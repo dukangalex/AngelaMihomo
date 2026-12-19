@@ -111,6 +111,12 @@ install(PROGRAMS "${CLASH_DIR}/AngelaMihomoHelperService.exe" DESTINATION "${INS
   CONFIGURATIONS Profile;Release
   COMPONENT Runtime)
 
+# Rust rule-match cdylib: must sit beside AngelaMihomoCore.exe,
+# which loads it by absolute path and verifies its SHA-256.
+install(FILES "${CLASH_DIR}/angelaclash_rule_match.dll" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+  CONFIGURATIONS Profile;Release
+  COMPONENT Runtime)
+
 install(FILES "AngelaMihomoLoopbackManager.exe" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
 
@@ -133,4 +139,4 @@ install(DIRECTORY "${PROJECT_BUILD_DIR}/${FLUTTER_ASSET_DIR_NAME}"
 install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   CONFIGURATIONS Profile;Release
   COMPONENT Runtime)
-
+

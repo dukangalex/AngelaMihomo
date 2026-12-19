@@ -1,4 +1,4 @@
-//go:build rustshadow && cgo
+//go:build rustshadow && cgo && !windows
 
 package main
 
