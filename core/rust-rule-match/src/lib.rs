@@ -3133,7 +3133,7 @@ mod tests {
     #[test]
     fn lan_semantics() {
         // 与 Go netip 实测一致：100.64/10 不是 private
-        assert!(!is_lan(ip("100.64.1.1")));
+        assert!(!is_lan(ip("100.64.0.1")));
         assert!(is_lan(ip("10.0.0.1")));
         assert!(is_lan(ip("172.16.0.1")));
         assert!(!is_lan(ip("172.32.0.1")));
