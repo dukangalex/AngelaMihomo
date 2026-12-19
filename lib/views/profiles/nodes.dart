@@ -449,7 +449,6 @@ class NodesBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final nodes = ref.watch(nodesProvider);
-    final isMobileView = ref.watch(isMobileViewProvider);
     if (nodes.isEmpty) {
       return NullStatus(
         label: appLocalizations.nullNodeDesc,
@@ -468,7 +467,7 @@ class NodesBody extends ConsumerWidget {
               top: 16 + rise,
               bottom:
                   88 +
-                  (isMobileView
+                  (FloatingBottomBarScope.has(context)
                       ? getFloatingBottomBarReserveHeight(context)
                       : 0),
             ),

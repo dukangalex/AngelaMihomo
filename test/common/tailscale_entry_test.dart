@@ -45,6 +45,45 @@ void main() {
       expect(params['front-proxy'], '');
     });
 
+    test('configured entry still starts off, setup preserved', () {
+      // 2026-12-19 ruling: default off every start, even
+      // when configured. A stored enabled:true (global and
+      // per-profile) is forced off at load; the key, device
+      // name, exit choice and advanced flags survive, so
+      // turning it on again reconnects as configured.
+      const setting = AppSettingProps(
+        tailscale: TailscaleProps(
+          enabled: true,
+          authKey: _exampleKey,
+          hostname: 'legacy',
+          exitNode: 'exit-a',
+        ),
+        tailscaleByProfile: {
+          'p1': TailscaleProps(
+            enabled: true,
+            authKey: _exampleKey,
+            hostname: 'own',
+            exitNode: 'exit-b',
+            acceptRoutes: true,
+          ),
+          'p2': TailscaleProps(enabled: false, hostname: 'idle'),
+        },
+      );
+      final off = tailscaleDefaultOff(setting);
+      expect(off.tailscale.enabled, isFalse);
+      expect(off.tailscale.authKey, _exampleKey);
+      expect(off.tailscale.hostname, 'legacy');
+      expect(off.tailscale.exitNode, 'exit-a');
+      expect(off.tailscaleByProfile['p1']!.enabled, isFalse);
+      expect(off.tailscaleByProfile['p1']!.authKey, _exampleKey);
+      expect(off.tailscaleByProfile['p1']!.hostname, 'own');
+      expect(off.tailscaleByProfile['p1']!.exitNode, 'exit-b');
+      expect(off.tailscaleByProfile['p1']!.acceptRoutes, isTrue);
+      expect(off.tailscaleByProfile['p2']!.hostname, 'idle');
+      // Already off: identical object back, no rewrite.
+      expect(identical(tailscaleDefaultOff(off), off), isTrue);
+    });
+
     test('per-profile scope overrides legacy global', () {
       const setting = AppSettingProps(
         tailscale: TailscaleProps(enabled: true, hostname: 'legacy'),

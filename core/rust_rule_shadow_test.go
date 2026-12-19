@@ -1,0 +1,527 @@
+package main
+
+import (
+	"net/netip"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/metacubex/mihomo/config"
+	C "github.com/metacubex/mihomo/constant"
+	P "github.com/metacubex/mihomo/constant/provider"
+	RP "github.com/metacubex/mihomo/rules/provider"
+	"github.com/metacubex/mihomo/tunnel"
+)
+
+// Differential self-check: synthetic rules, Go vs Rust first-hit.
+// Without the rustshadow tag the engine is unlinked and the
+// report must say whole-set fallback (never a silent pass).
+func TestRustRuleShadowDifferential(t *testing.T) {
+	raw, err := config.UnmarshalRawConfig([]byte(`
+dns:
+  enable: true
+  default-nameserver: [223.5.5.5]
+  nameserver: [223.5.5.5]
+proxy-groups:
+  - name: PROXY
+    type: select
+    proxies: [DIRECT]
+rules:
+  - DOMAIN-SUFFIX,example.com,DIRECT
+  - DOMAIN-KEYWORD,google,PROXY
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR6,fe80::/10,DIRECT,no-resolve
+  - DST-PORT,53,DIRECT
+  - MATCH,PROXY
+`))
+	if err != nil {
+		t.Fatalf("UnmarshalRawConfig: %v", err)
+	}
+	cfg, err := config.ParseRawConfig(raw)
+	if err != nil {
+		t.Fatalf("ParseRawConfig: %v", err)
+	}
+	rep, engine, _ := runRustRuleShadow(raw, cfg)
+	if engine != nil {
+		defer engine.close()
+	}
+	t.Logf("loaded=%v fallback=%q rules=%d probes=%d mismatches=%d load=%.1fms go-p50=%.2fus rust-p50=%.2fus details=%v",
+		rep.Loaded, rep.Fallback, rep.RuleCount, rep.Probes, rep.Mismatches,
+		rep.LoadMs, rep.GoP50Us, rep.RustP50Us, rep.Details)
+	if os.Getenv("ANGELA_RUST_SHADOW_EXPECT_LOADED") == "1" && !rep.Loaded {
+		t.Fatalf("expected Rust engine loaded, fallback: %s", rep.Fallback)
+	}
+	if rep.Loaded && rep.Mismatches != 0 {
+		t.Fatalf("differential mismatches: %v", rep.Details)
+	}
+	if !rep.Loaded && rep.Fallback == "" {
+		t.Fatal("unloaded shadow must report a fallback reason")
+	}
+}
+
+// Unsupported constructs must fall back whole-set, not approximate.
+func TestRustRuleShadowWholeSetFallback(t *testing.T) {
+	raw := &config.RawConfig{
+		Rule: []string{"RULE-SET,remote-set,PROXY", "MATCH,DIRECT"},
+		RuleProvider: map[string]map[string]any{
+			"remote-set": {"type": "http", "behavior": "domain", "url": "https://example.invalid/set.yaml"},
+		},
+		ProxyGroup: []map[string]any{
+			{"name": "PROXY", "type": "select", "proxies": []string{"DIRECT"}},
+		},
+	}
+	cfg := &config.Config{}
+	rep, engine, _ := runRustRuleShadow(raw, cfg)
+	if engine != nil {
+		defer engine.close()
+	}
+	if rep.Loaded {
+		t.Fatal("non-inline provider must not load partially")
+	}
+	if rep.Fallback == "" {
+		t.Fatal("fallback reason required")
+	}
+}
+
+// Default replacement: both switches on unless explicitly
+// killed via env "0" (disable files share the same resolver).
+func TestRustDefaultOnKillSwitch(t *testing.T) {
+	t.Setenv("ANGELA_RUST_RULE_SHADOW", "")
+	t.Setenv("ANGELA_RUST_RULE_HOT", "")
+	if _, err := os.Stat(C.Path.HomeDir() + "/rust-rule-shadow.disable"); err != nil {
+		if !rustRuleShadowEnabled() {
+			t.Fatal("shadow must default on")
+		}
+	}
+	if _, err := os.Stat(C.Path.HomeDir() + "/rust-rule-hot.disable"); err != nil {
+		if !rustRuleHotEnabled() {
+			t.Fatal("hot path must default on")
+		}
+	}
+	t.Setenv("ANGELA_RUST_RULE_SHADOW", "0")
+	t.Setenv("ANGELA_RUST_RULE_HOT", "0")
+	if rustRuleShadowEnabled() || rustRuleHotEnabled() {
+		t.Fatal("env 0 must kill both switches")
+	}
+	t.Setenv("ANGELA_RUST_RULE_SHADOW", "1")
+	t.Setenv("ANGELA_RUST_RULE_HOT", "1")
+	if !rustRuleShadowEnabled() || !rustRuleHotEnabled() {
+		t.Fatal("env 1 must enable both switches")
+	}
+}
+
+// Hook must never block config apply: off = hash + stat; on =
+// enqueue only (delayed single-flight worker does the work).
+func TestRustRuleShadowHookNonBlocking(t *testing.T) {
+	t.Setenv("ANGELA_RUST_RULE_SHADOW", "0")
+	t.Setenv("ANGELA_RUST_RULE_HOT", "0")
+	raw := &config.RawConfig{Rule: []string{"MATCH,DIRECT"}}
+	cfg := &config.Config{}
+	start := time.Now()
+	for i := 0; i < 1000; i++ {
+		maybeRunRustRuleShadow(raw, cfg)
+	}
+	if d := time.Since(start); d > 200*time.Millisecond {
+		t.Fatalf("1000 hook calls took %v, want <200ms", d)
+	} else {
+		t.Logf("1000 hook calls: %v", d)
+	}
+	if n := len(shadowProbes(make([]string, 5000), nil)); n > 800 {
+		t.Fatalf("probe cap exceeded: %d", n)
+	}
+}
+
+// GEOIP via host geoip.metadb (no GeoIP.dat): engine must load
+// and classify CN / non-CN IPs. Fixture dir via env so CI
+// without the file skips instead of failing.
+func TestRustGeoIPMetadb(t *testing.T) {
+	dir := os.Getenv("ANGELA_GEO_TEST_DIR")
+	if dir == "" {
+		t.Skip("ANGELA_GEO_TEST_DIR not set")
+	}
+	engine, errText := rustShadowLoad(`{"rules":["GEOIP,CN,DIRECT","MATCH,PROXY"],"dataDir":"` + dir + `"}`)
+	if engine == nil {
+		t.Fatalf("metadb GEOIP load fallback: %s", errText)
+	}
+	defer engine.close()
+	for ip, want := range map[string]int{"114.114.114.114": 0, "8.8.8.8": 1, "1.1.1.1": 1} {
+		idx, _, err := engine.matchFields(rustQuery{DstIP: ip, DstPort: 443})
+		if err != nil || idx != want {
+			t.Fatalf("ip %s idx=%d err=%v want %d", ip, idx, err, want)
+		}
+	}
+}
+
+// Hot path: installed engine decides, guard misses fall back.
+func TestRustHotMatch(t *testing.T) {
+	raw, err := config.UnmarshalRawConfig([]byte(`
+proxy-groups:
+  - name: PROXY
+    type: select
+    proxies: [DIRECT]
+rules:
+  - DOMAIN-SUFFIX,example.com,DIRECT
+  - MATCH,PROXY
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.ParseRawConfig(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rep, engine, snap := runRustRuleShadow(raw, cfg)
+	if !rep.Loaded || rep.Mismatches != 0 {
+		if engine != nil {
+			engine.close()
+		}
+		t.Skipf("engine unavailable: %s", rep.Fallback)
+	}
+	t.Setenv("ANGELA_RUST_RULE_HOT", "1")
+	hotSwitchChecked.Store(0)
+	installRustHot(&shadowJob{rawCfg: raw, cfg: cfg, key: "test-key"}, snap, engine)
+	defer clearRustHot("test done")
+	helper := C.RuleMatchHelper{ResolveIP: func() {}, FindProcess: func() {}}
+	ada, idx, ok := rustHotMatch(&C.Metadata{Host: "www.example.com", DstPort: 443}, helper)
+	if !ok || idx != 0 || ada != "DIRECT" {
+		t.Fatalf("hot decision ada=%s idx=%d ok=%v", ada, idx, ok)
+	}
+	ada, idx, ok = rustHotMatch(&C.Metadata{Host: "other.invalid", DstPort: 443}, helper)
+	if !ok || idx != 1 || ada != "PROXY" {
+		t.Fatalf("hot MATCH ada=%s idx=%d ok=%v", ada, idx, ok)
+	}
+}
+
+// Rule providers fed from loaded Go strategies: file-type
+// domain/ipcidr/classical providers (the http/mrs shape after
+// Initial) must load into Rust and probe clean, instead of the
+// old whole-set fallback for any non-inline provider.
+func TestRustRuleProviderSnapshot(t *testing.T) {
+	dir := t.TempDir()
+	previousHome := C.Path.HomeDir()
+	C.SetHomeDir(dir)
+	defer C.SetHomeDir(previousHome)
+	domFile := filepath.Join(dir, "dom.txt")
+	ipFile := filepath.Join(dir, "ip.txt")
+	clsFile := filepath.Join(dir, "cls.txt")
+	if err := os.WriteFile(domFile, []byte("+.example.com\nexact.example.org\n*.wild.example.net\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(ipFile, []byte("10.0.0.0/8\n2001:db8::/32\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(clsFile, []byte("DOMAIN-SUFFIX,classical.example,DIRECT\nIP-CIDR,172.16.0.0/12,no-resolve\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := config.UnmarshalRawConfig([]byte(`
+proxy-groups:
+  - name: PROXY
+    type: select
+    proxies: [DIRECT]
+rule-providers:
+  dom:
+    type: file
+    behavior: domain
+    format: text
+    path: ` + domFile + `
+  ips:
+    type: file
+    behavior: ipcidr
+    format: text
+    path: ` + ipFile + `
+  cls:
+    type: file
+    behavior: classical
+    format: text
+    path: ` + clsFile + `
+rules:
+  - RULE-SET,dom,DIRECT
+  - RULE-SET,ips,PROXY,no-resolve
+  - RULE-SET,cls,DIRECT
+  - MATCH,PROXY
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.ParseRawConfig(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, prov := range cfg.RuleProviders {
+		if err := prov.Initial(); err != nil {
+			t.Fatalf("provider %s initial: %v", name, err)
+		}
+	}
+	// Go RULE-SET rules resolve providers through the tunnel
+	// registry (installed by ApplyConfig in production).
+	oldRules, oldSub, oldProviders := tunnel.UpdateRules(cfg.Rules, cfg.SubRules, cfg.RuleProviders)
+	defer tunnel.UpdateRules(oldRules, oldSub, oldProviders)
+	rep, engine, snap := runRustRuleShadow(raw, cfg)
+	if engine != nil {
+		defer engine.close()
+	}
+	t.Logf("loaded=%v fallback=%q lines=%d probes=%d mismatches=%d firstResolve=%d details=%v",
+		rep.Loaded, rep.Fallback, rep.ProviderLines, rep.Probes, rep.Mismatches, rep.FirstResolve, rep.Details)
+	if os.Getenv("ANGELA_RUST_SHADOW_EXPECT_LOADED") == "1" && !rep.Loaded {
+		t.Fatalf("expected Rust engine loaded with providers, fallback: %s", rep.Fallback)
+	}
+	if !rep.Loaded {
+		t.Skipf("engine unavailable: %s", rep.Fallback)
+	}
+	if rep.Mismatches != 0 {
+		t.Fatalf("differential mismatches: %v", rep.Details)
+	}
+	if snap == nil || len(snap.refs) != 3 || rep.ProviderLines == 0 {
+		t.Fatalf("snapshot refs/lines wrong: %+v lines=%d", snap, rep.ProviderLines)
+	}
+	// dom=domain (no trigger), ips no-resolve, cls classical with
+	// only no-resolve IP rule: nothing may trigger resolution.
+	if rep.FirstResolve != -1 {
+		t.Fatalf("firstResolve=%d want -1", rep.FirstResolve)
+	}
+	for _, q := range []struct {
+		query rustQuery
+		want  int
+	}{
+		{rustQuery{Host: "www.example.com", DstPort: 443}, 0},
+		{rustQuery{Host: "exact.example.org", DstPort: 443}, 0},
+		{rustQuery{Host: "a.wild.example.net", DstPort: 443}, 0},
+		{rustQuery{DstIP: "10.1.2.3", DstPort: 443}, 1},
+		{rustQuery{Host: "www.classical.example", DstPort: 443}, 2},
+		{rustQuery{DstIP: "172.16.5.5", DstPort: 443}, 2},
+		{rustQuery{Host: "other.invalid", DstPort: 443}, 3},
+	} {
+		idx, _, err := engine.matchFields(q.query)
+		if err != nil || idx != q.want {
+			t.Fatalf("query %+v idx=%d err=%v want %d", q.query, idx, err, q.want)
+		}
+	}
+}
+
+// Two-stage evaluation: a hit before the first resolve-trigger
+// rule decides without resolving; a later hit resolves once
+// (as Go would at the trigger rule) and re-queries.
+func TestRustHotTwoStage(t *testing.T) {
+	raw, err := config.UnmarshalRawConfig([]byte(`
+proxy-groups:
+  - name: PROXY
+    type: select
+    proxies: [DIRECT]
+rules:
+  - DOMAIN-SUFFIX,example.com,DIRECT
+  - IP-CIDR,10.0.0.0/8,PROXY
+  - MATCH,DIRECT
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.ParseRawConfig(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rep, engine, snap := runRustRuleShadow(raw, cfg)
+	if !rep.Loaded || rep.Mismatches != 0 {
+		if engine != nil {
+			engine.close()
+		}
+		t.Skipf("engine unavailable: %s fallback=%s details=%v", rep.Fallback, rep.Fallback, rep.Details)
+	}
+	if rep.FirstResolve != 1 {
+		engine.close()
+		t.Fatalf("firstResolve=%d want 1", rep.FirstResolve)
+	}
+	t.Setenv("ANGELA_RUST_RULE_HOT", "1")
+	hotSwitchChecked.Store(0)
+	installRustHot(&shadowJob{rawCfg: raw, cfg: cfg, key: "two-stage"}, snap, engine)
+	defer clearRustHot("test done")
+
+	// Stage A: domain hit before trigger, resolver untouched.
+	resolved := false
+	md := &C.Metadata{Host: "www.example.com", DstPort: 443}
+	helper := C.RuleMatchHelper{ResolveIP: func() { resolved = true }, FindProcess: func() {}}
+	ada, idx, ok := rustHotMatch(md, helper)
+	if !ok || idx != 0 || ada != "DIRECT" || resolved {
+		t.Fatalf("stageA ada=%s idx=%d ok=%v resolved=%v", ada, idx, ok, resolved)
+	}
+
+	// Stage B: stage-A hit is MATCH (after trigger), so resolve
+	// once; resolved IP hits the IP-CIDR rule instead.
+	md = &C.Metadata{Host: "other.invalid", DstPort: 443}
+	helper = C.RuleMatchHelper{
+		ResolveIP:   func() { resolved = true; md.DstIP = netip.MustParseAddr("10.0.0.5") },
+		FindProcess: func() {},
+	}
+	ada, idx, ok = rustHotMatch(md, helper)
+	if !ok || idx != 1 || ada != "PROXY" || !resolved {
+		t.Fatalf("stageB ada=%s idx=%d ok=%v resolved=%v", ada, idx, ok, resolved)
+	}
+
+	// Resolution failure: IP rules miss, MATCH decides, as Go.
+	md = &C.Metadata{Host: "other.invalid", DstPort: 443}
+	helper = C.RuleMatchHelper{ResolveIP: func() {}, FindProcess: func() {}}
+	ada, idx, ok = rustHotMatch(md, helper)
+	if !ok || idx != 2 || ada != "DIRECT" {
+		t.Fatalf("stageB-fail ada=%s idx=%d ok=%v", ada, idx, ok)
+	}
+}
+
+// fake-ip-filter rule mode reuses the Rust engine under probe
+// guard; blacklist mode is left to the Go trie.
+func TestRustFakeIPRuleMode(t *testing.T) {
+	raw, err := config.UnmarshalRawConfig([]byte(`
+dns:
+  enable: true
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-filter-mode: rule
+  fake-ip-filter:
+    - DOMAIN-SUFFIX,example.com,real-ip
+    - DOMAIN,exact.example.org,real-ip
+    - DOMAIN-KEYWORD,tracker,real-ip
+    - DOMAIN-SUFFIX,a.example.net,fake-ip
+    - DOMAIN-SUFFIX,b.example.net,real-ip
+    - DOMAIN-SUFFIX,c.example.net,fake-ip
+    - DOMAIN-SUFFIX,d.example.net,real-ip
+    - DOMAIN-SUFFIX,e.example.net,fake-ip
+    - MATCH,fake-ip
+proxy-groups:
+  - name: PROXY
+    type: select
+    proxies: [DIRECT]
+rules:
+  - MATCH,PROXY
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.ParseRawConfig(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.DNS == nil || cfg.DNS.FakeIPSkipper == nil {
+		t.Fatal("fake-ip skipper not built")
+	}
+	snap, reason := exportProviders(raw, cfg)
+	if snap == nil {
+		t.Fatalf("exportProviders: %s", reason)
+	}
+	runRustFakeIP(&shadowJob{rawCfg: raw, cfg: cfg, key: "fakeip"}, snap)
+	skipper := cfg.DNS.FakeIPSkipper
+	if rustFake.Load() == nil {
+		if os.Getenv("ANGELA_RUST_SHADOW_EXPECT_LOADED") == "1" {
+			t.Fatal("expected Rust fake-ip engine installed")
+		}
+		t.Skip("engine unavailable (stub build)")
+	}
+	defer clearRustFakeIP("test done")
+	for host, wantSkip := range map[string]bool{
+		"www.example.com":     true,
+		"exact.example.org":   true,
+		"www.tracker.example": true,
+		"www.a.example.net":   false,
+		"www.b.example.net":   true,
+		"unrelated.invalid":   false,
+	} {
+		if got := skipper.ShouldSkipped(host); got != wantSkip {
+			t.Fatalf("ShouldSkipped(%s)=%v want %v", host, got, wantSkip)
+		}
+	}
+}
+
+// MRS-format providers (the default skeleton shape: http/mrs
+// domain + ipcidr sets) export through DumpMrs and probe clean.
+func TestRustMrsProviderSnapshot(t *testing.T) {
+	dir := t.TempDir()
+	previousHome := C.Path.HomeDir()
+	C.SetHomeDir(dir)
+	defer C.SetHomeDir(previousHome)
+	writeMrs := func(name string, behavior P.RuleBehavior, text string) string {
+		path := filepath.Join(dir, name)
+		f, err := os.Create(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := RP.ConvertToMrs([]byte(text), behavior, P.TextRule, f); err != nil {
+			t.Fatal(err)
+		}
+		if err := f.Close(); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	domMrs := writeMrs("dom.mrs", P.Domain, "+.example.com\nexact.example.org\n.subonly.example.net\n")
+	ipMrs := writeMrs("ip.mrs", P.IPCIDR, "10.0.0.0/8\n192.168.0.0/16\n2001:db8::/32\n")
+	raw, err := config.UnmarshalRawConfig([]byte(`
+proxy-groups:
+  - name: PROXY
+    type: select
+    proxies: [DIRECT]
+rule-providers:
+  dom:
+    type: file
+    behavior: domain
+    format: mrs
+    path: ` + domMrs + `
+  ips:
+    type: file
+    behavior: ipcidr
+    format: mrs
+    path: ` + ipMrs + `
+rules:
+  - RULE-SET,dom,DIRECT
+  - RULE-SET,ips,DIRECT
+  - MATCH,PROXY
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.ParseRawConfig(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, prov := range cfg.RuleProviders {
+		if err := prov.Initial(); err != nil {
+			t.Fatalf("provider %s initial: %v", name, err)
+		}
+	}
+	oldRules, oldSub, oldProviders := tunnel.UpdateRules(cfg.Rules, cfg.SubRules, cfg.RuleProviders)
+	defer tunnel.UpdateRules(oldRules, oldSub, oldProviders)
+	rep, engine, _ := runRustRuleShadow(raw, cfg)
+	if engine != nil {
+		defer engine.close()
+	}
+	t.Logf("mrs loaded=%v fallback=%q lines=%d probes=%d mismatches=%d firstResolve=%d details=%v",
+		rep.Loaded, rep.Fallback, rep.ProviderLines, rep.Probes, rep.Mismatches, rep.FirstResolve, rep.Details)
+	if os.Getenv("ANGELA_RUST_SHADOW_EXPECT_LOADED") == "1" && !rep.Loaded {
+		t.Fatalf("expected Rust engine loaded with mrs providers, fallback: %s", rep.Fallback)
+	}
+	if !rep.Loaded {
+		t.Skipf("engine unavailable: %s", rep.Fallback)
+	}
+	if rep.Mismatches != 0 {
+		t.Fatalf("differential mismatches: %v", rep.Details)
+	}
+	// ips RULE-SET without no-resolve is the resolve trigger.
+	if rep.FirstResolve != 1 {
+		t.Fatalf("firstResolve=%d want 1", rep.FirstResolve)
+	}
+	for _, q := range []struct {
+		query rustQuery
+		want  int
+	}{
+		{rustQuery{Host: "www.example.com", DstPort: 443}, 0},
+		{rustQuery{Host: "example.com", DstPort: 443}, 0},
+		{rustQuery{Host: "exact.example.org", DstPort: 443}, 0},
+		{rustQuery{Host: "www.subonly.example.net", DstPort: 443}, 0},
+		{rustQuery{Host: "subonly.example.net", DstPort: 443}, 2},
+		{rustQuery{DstIP: "192.168.1.1", DstPort: 443}, 1},
+		{rustQuery{DstIP: "2001:db8::1", DstPort: 443}, 1},
+		{rustQuery{DstIP: "8.8.8.8", DstPort: 443}, 2},
+	} {
+		idx, _, err := engine.matchFields(q.query)
+		if err != nil || idx != q.want {
+			t.Fatalf("query %+v idx=%d err=%v want %d", q.query, idx, err, q.want)
+		}
+	}
+}

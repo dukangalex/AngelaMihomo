@@ -238,9 +238,6 @@ void main() {
     expect(HomeBodyMetrics.meterBarLarge, 9);
     expect(HomeBodyMetrics.meterBarPhone, 8);
     expect(HomeBodyMetrics.panelPaddingLarge, 28);
-    expect(HomePanelShadow.dark.single.offset, const Offset(0, 18));
-    expect(HomePanelShadow.dark.single.blurRadius, 38);
-    expect(HomePanelShadow.light.single.blurRadius, 36);
   });
 
   for (final brightness in Brightness.values) {

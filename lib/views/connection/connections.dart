@@ -135,7 +135,7 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
   var _isScrolling = false;
 
   double get _bottomReserve =>
-      widget.embedded && ref.watch(isMobileViewProvider)
+      widget.embedded && FloatingBottomBarScope.has(context)
       ? getFloatingBottomBarReserveHeight(context)
       : 0;
   var _isTrackingRequests = false;

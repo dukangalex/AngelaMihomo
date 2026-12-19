@@ -22,6 +22,73 @@ func TestAlignGroupDefaults(t *testing.T) {
 	}
 }
 
+// The locally converted / managed profile shape: 默认代理 lists
+// 手动选择 among its members. Alignment must not prepend 默认代理
+// into 手动选择 (kernel: "loop is detected in ProxyGroup ...
+// [默认代理 手动选择]"), nor invent memberships for groups that
+// never listed 默认代理 (AdBlock). Strategy groups that do list
+// it still get it first.
+func TestAlignGroupDefaultsNoLoopOnConvertedShape(t *testing.T) {
+	raw := &config.RawConfig{ProxyGroup: []map[string]any{
+		{"name": "GLOBAL", "type": "select", "proxies": []any{"手动选择", "默认代理"}},
+		{"name": "默认代理", "type": "select", "proxies": []any{"自动选择", "香港", "手动选择", "负载均衡", "故障转移"}},
+		{"name": "手动选择", "type": "select", "proxies": []any{"hk1", "us1"}},
+		{"name": "自动选择", "type": "url-test", "proxies": []any{"hk1", "us1"}},
+		{"name": "香港", "type": "select", "proxies": []any{"香港-自动选择", "hk1"}},
+		{"name": "香港-自动选择", "type": "url-test", "proxies": []any{"hk1"}},
+		{"name": "YouTube", "type": "select", "proxies": []any{"手动选择", "默认代理"}},
+		{"name": "AdBlock", "type": "select", "proxies": []any{"REJECT", "REJECT-DROP", "PASS"}},
+		{"name": "漏网之鱼", "type": "select", "proxies": []any{"香港", "默认代理"}},
+	}}
+	alignGroupDefaults(raw, nil)
+	members := func(name string) []string {
+		for _, g := range raw.ProxyGroup {
+			if g["name"] == name {
+				out := []string{}
+				for _, m := range anyStrings(g["proxies"]) {
+					out = append(out, m.(string))
+				}
+				return out
+			}
+		}
+		t.Fatalf("group %s missing", name)
+		return nil
+	}
+	eq := func(name string, want ...string) {
+		got := members(name)
+		if len(got) != len(want) {
+			t.Fatalf("%s = %v, want %v", name, got, want)
+		}
+		for i := range want {
+			if got[i] != want[i] {
+				t.Fatalf("%s = %v, want %v", name, got, want)
+			}
+		}
+	}
+	eq("手动选择", "hk1", "us1")
+	eq("AdBlock", "REJECT", "REJECT-DROP", "PASS")
+	eq("YouTube", "默认代理", "手动选择")
+	eq("GLOBAL", "默认代理", "手动选择")
+	eq("漏网之鱼", "默认代理", "香港")
+	eq("默认代理", "自动选择", "香港", "手动选择", "负载均衡", "故障转移")
+}
+
+// A profile already carrying the back-edge (手动选择 listing
+// 默认代理) is repaired at alignment instead of failing the
+// switch with a group loop.
+func TestAlignGroupDefaultsBreaksAuthoredLoop(t *testing.T) {
+	raw := &config.RawConfig{ProxyGroup: []map[string]any{
+		{"name": "默认代理", "type": "select", "proxies": []any{"手动选择", "自动选择"}},
+		{"name": "手动选择", "type": "select", "proxies": []any{"默认代理", "hk1"}},
+		{"name": "自动选择", "type": "url-test", "proxies": []any{"hk1"}},
+	}}
+	alignGroupDefaults(raw, nil)
+	got := anyStrings(raw.ProxyGroup[1]["proxies"])
+	if len(got) != 1 || got[0] != "hk1" {
+		t.Fatalf("手动选择 = %v, want [hk1]", got)
+	}
+}
+
 func TestDropRulesWithUnknownTarget(t *testing.T) {
 	raw := &config.RawConfig{ProxyGroup: []map[string]any{{"name": "默认代理", "type": "select"}}}
 	got := dropRulesWithUnknownTarget(raw, []string{"DOMAIN,a.com,默认代理", "DOMAIN,b.com,不存在组", "MATCH,默认代理"})

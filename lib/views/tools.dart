@@ -1597,7 +1597,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
             padding: EdgeInsets.only(
               bottom:
                   20.0 +
-                  (isMobileView
+                  (FloatingBottomBarScope.has(context)
                       ? getFloatingBottomBarReserveHeight(context)
                       : 0),
               top: 8 + rise,

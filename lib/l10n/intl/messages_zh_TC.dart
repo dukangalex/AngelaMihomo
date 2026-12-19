@@ -2550,9 +2550,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "sidebarFlyout": MessageLookupByLibrary.simpleMessage("懸浮面板"),
     "sidebarFlyoutDelay": MessageLookupByLibrary.simpleMessage("觸發延遲"),
     "sidebarFlyoutDelayDesc": MessageLookupByLibrary.simpleMessage(
-      "指標在側欄上懸停多久後彈出浮層選單。",
+      "指標在導航上懸停多久後彈出浮層選單。",
     ),
-    "sidebarFlyoutDesc": MessageLookupByLibrary.simpleMessage("顯示側邊欄懸浮卡片設定"),
+    "sidebarFlyoutDesc": MessageLookupByLibrary.simpleMessage("顯示導航懸浮卡片設定"),
     "sidebarFlyoutEntries": MessageLookupByLibrary.simpleMessage("顯示入口"),
     "sidebarFlyoutOutsideTools": MessageLookupByLibrary.simpleMessage(
       "僅在非「更多」頁面展示",
@@ -2999,6 +2999,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tailscaleGuideMagicDnsTitle": MessageLookupByLibrary.simpleMessage(
       "用名字访问设备",
+    ),
+    "tailscaleGuideOverviewSubtitle": MessageLookupByLibrary.simpleMessage(
+      "三步連上 · 其餘照舊走代理 · 預設不用動",
+    ),
+    "tailscaleGuideOverviewTitle": MessageLookupByLibrary.simpleMessage(
+      "連上自己的裝置，不用另裝應用",
     ),
     "tailscaleGuidePasteBody": MessageLookupByLibrary.simpleMessage(
       "1. 打开「连接 Tailscale」开关。2. 点「在浏览器打开并登录」，用你的 Tailscale 账号登录并确认。3. 回到本应用，等状态变成「已连接」。就这么简单：设备名、分流全自动，不用写规则。访问自己设备走 Tailscale，其余照旧走代理。",

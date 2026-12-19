@@ -254,13 +254,12 @@ class _ProxiesViewState extends ConsumerState<ProxiesView>
     if (!_isTab || globalState.isAndroidTV) return null;
     return Consumer(
       builder: (_, ref, _) {
-        final isMobileView = ref.watch(isMobileViewProvider);
         final currentGroupName = ref.watch(
           proxiesTabControllerStateProvider.select((state) => state.b),
         );
         return Padding(
           padding: EdgeInsets.only(
-            bottom: isMobileView
+            bottom: FloatingBottomBarScope.has(context)
                 ? getFloatingBottomBarFABReserveHeight(context)
                 : 0,
           ),

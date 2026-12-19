@@ -16,6 +16,7 @@ import 'backup_recovery.dart';
 import 'failure_notice.dart';
 import 'path.dart';
 import 'print.dart';
+import 'tailscale_entry.dart';
 import 'utils.dart';
 
 /// T249 + T647 batch 5 (M7/M8): the config file at rest — and the
@@ -631,6 +632,25 @@ class Preferences {
         }
       }
       await preferences?.setBool(nodeLibraryMigratedKey, true);
+    }
+
+    // AngelaMihomo (2026-12-19 user ruling): Tailscale is
+    // default off on every start, even when fully configured
+    // and signed in. The switch is session-only; a stored
+    // enabled:true from a previous session is forced off
+    // here (global + every per-profile entry, all other
+    // fields and the sign-in preserved) and persisted by
+    // the save below, so neither the UI nor a tile/boot
+    // service start can resurrect the connection. Turning
+    // it on again is always the user's explicit act.
+    // reloadConfigFromDisk deliberately does not do this:
+    // it runs mid-session, where it must honour a switch
+    // the user just turned on.
+    if (selected != null) {
+      final appSetting = tailscaleDefaultOff(selected.appSetting);
+      if (!identical(appSetting, selected.appSetting)) {
+        selected = selected.copyWith(appSetting: appSetting);
+      }
     }
 
     if (selected != null && !identical(selected, fileConfig)) {

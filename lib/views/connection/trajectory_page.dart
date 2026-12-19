@@ -530,7 +530,7 @@ class _ChainPathTab extends ConsumerWidget {
         16,
         16,
         16 +
-            (ref.watch(isMobileViewProvider)
+            (FloatingBottomBarScope.has(context)
                 ? getFloatingBottomBarReserveHeight(context)
                 : 0),
       ),
@@ -543,7 +543,7 @@ class _ChainPathTab extends ConsumerWidget {
               16,
               16,
               16 +
-                  (ref.watch(isMobileViewProvider)
+                  (FloatingBottomBarScope.has(context)
                       ? getFloatingBottomBarReserveHeight(context)
                       : 0),
             ),

@@ -355,7 +355,7 @@ void main() {
           const Color(0xFF282132),
         ));
         expect(palette.moduleInsetAlpha, 0.56);
-        expect(palette.glazeOp, 0.09);
+        expect(palette.glazeOp, 0.12);
       } else {
         expect(palette.moduleGradient, (
           const Color(0xFFFAFAFA),

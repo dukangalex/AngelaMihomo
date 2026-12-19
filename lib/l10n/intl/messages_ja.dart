@@ -2826,10 +2826,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "sidebarFlyout": MessageLookupByLibrary.simpleMessage("ホバーパネル"),
     "sidebarFlyoutDelay": MessageLookupByLibrary.simpleMessage("表示までの遅延"),
     "sidebarFlyoutDelayDesc": MessageLookupByLibrary.simpleMessage(
-      "サイドバーにポインターを合わせてからフライアウトが開くまでの時間。",
+      "ナビゲーションにポインターを合わせてからフライアウトが開くまでの時間。",
     ),
     "sidebarFlyoutDesc": MessageLookupByLibrary.simpleMessage(
-      "サイドバーのホバーカードを表示",
+      "ナビゲーションのホバーカードを表示",
     ),
     "sidebarFlyoutEntries": MessageLookupByLibrary.simpleMessage("表示項目"),
     "sidebarFlyoutOutsideTools": MessageLookupByLibrary.simpleMessage(
@@ -3330,6 +3330,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tailscaleGuideMagicDnsTitle": MessageLookupByLibrary.simpleMessage(
       "Reach devices by name",
+    ),
+    "tailscaleGuideOverviewSubtitle": MessageLookupByLibrary.simpleMessage(
+      "3ステップで接続 · 他は今まで通りプロキシ · 初期設定のままでOK",
+    ),
+    "tailscaleGuideOverviewTitle": MessageLookupByLibrary.simpleMessage(
+      "自分のデバイスに接続、追加アプリ不要",
     ),
     "tailscaleGuidePasteBody": MessageLookupByLibrary.simpleMessage(
       "1. Turn on the Tailscale switch. 2. Tap \"Open in browser and sign in\", sign in with your Tailscale account and confirm. 3. Come back and wait for \"Connected\". Device name and routing are automatic; no rules to write. Your own devices go via Tailscale, everything else keeps using your proxy.",

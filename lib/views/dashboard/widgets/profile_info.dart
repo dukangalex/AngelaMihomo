@@ -684,13 +684,25 @@ class _UsageBar extends StatelessWidget {
 /// (↓down ↑up) under the total, as the approved
 /// desktop sample seats it.
 final todayTrafficProvider =
-    FutureProvider.autoDispose<({int total, int down, int up})?>((ref) async {
+    FutureProvider.autoDispose<
+      ({int total, int down, int up, List<double> hourly})?
+    >((ref) async {
       final now = DateTime.now();
       String two(int value) => value.toString().padLeft(2, '0');
       final day = '${now.year}-${two(now.month)}-${two(now.day)}';
       try {
         final result = await clashCore.getTrafficStats(start: day, end: day);
-        return (total: result.total, down: result.down, up: result.up);
+        return (
+          total: result.total,
+          down: result.down,
+          up: result.up,
+          // The desktop trend card's hourly totals ride the
+          // same query — no second fetch, no invented curve.
+          hourly: [
+            for (final point in result.series)
+              (point.up + point.down).toDouble(),
+          ],
+        );
       } catch (_) {
         return null;
       }

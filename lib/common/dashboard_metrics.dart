@@ -5,7 +5,19 @@ import 'package:material_ui/material_ui.dart';
 import 'num.dart';
 
 const double dashboardCellCrossAxisCount = 4;
-const double dashboardMaxGridWidth = 1120.0;
+// Desktop large-screen ruling (2026-12-19, user: the
+// sample is generous, the build "still hasn't changed"):
+// the old 1120 cap left a 1920 window's home panel at
+// ~1090 wide — a phone-proportioned island in empty
+// space. The same day's dock ruling removed the
+// desktop sidebar, so the content takes the full
+// window width: 1760 lets the panel stand ~1728 wide
+// inside a 1920 window with an 80 margin each side,
+// centred rather than stretched on wider screens;
+// narrower windows are unaffected (the cap only binds
+// above it) and the fit solver still buys one-screen
+// fit with scale alone.
+const double dashboardMaxGridWidth = 1760.0;
 const double baseUnitHeight = 84.0;
 const double maxUnitHeight = 100.0;
 const double minContentWidth = 560.0;

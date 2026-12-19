@@ -332,7 +332,10 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                   final int columns = isMobileView
                       ? 8
                       : DashboardGridBand.of(contentWidth).columns;
-                  final bottomReserve = isMobileView
+                  // The reserve follows the floating
+                  // bar itself (phone capsule / desktop
+                  // dock), not the view mode.
+                  final bottomReserve = FloatingBottomBarScope.has(context)
                       ? getFloatingBottomBarReserveHeight(context)
                       : 0.0;
                   final verticalPadding = 32.0 + bottomReserve;

@@ -67,8 +67,9 @@ class _ProxiesGuidePageState extends State<ProxiesGuidePage> {
       if (target != null && mounted) {
         Scrollable.ensureVisible(
           target,
-          duration: context.motionDuration(const Duration(milliseconds: 300)),
-          curve: AppCurves.standard,
+          // Land directly on the chapter: no scroll
+          // animation overlapping the route transition.
+          duration: Duration.zero,
           alignment: 0.02,
         );
       }
@@ -131,33 +132,40 @@ class _ProxiesGuidePageState extends State<ProxiesGuidePage> {
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
-          child: ListView(
+          // SingleChildScrollView + Column builds every
+          // chapter up front; a lazy ListView leaves far
+          // chapters unbuilt, so their GlobalKey has no
+          // context and the jump silently lands on top.
+          child: SingleChildScrollView(
             controller: _scrollController,
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-            children: [
-              for (final section in ProxiesGuideSection.values) ...[
-                Column(
-                  key: _keys[section],
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _sectionText(section).$1,
-                      style: context.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final section in ProxiesGuideSection.values) ...[
+                  Column(
+                    key: _keys[section],
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _sectionText(section).$1,
+                        style: context.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _sectionText(section).$2,
-                      style: context.textTheme.bodyMedium?.copyWith(
-                        height: 1.55,
+                      const SizedBox(height: 8),
+                      Text(
+                        _sectionText(section).$2,
+                        style: context.textTheme.bodyMedium?.copyWith(
+                          height: 1.55,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 26),
+                    ],
+                  ),
+                  const SizedBox(height: 26),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

@@ -3288,24 +3288,80 @@ func isRegionSelectGroup(group map[string]any, groups []map[string]any) bool {
 // default to 默认代理 (never a direct group); region groups default
 // to their paired auto-optimal subgroup. Reordering only sets the
 // default; a stored manual selection is untouched.
+//
+// Alignment must never invent a membership: a group that does not
+// already list the default target keeps its authored members. The
+// old insert-anywhere form prepended 默认代理 into 手动选择 — a
+// member of 默认代理 in every converted/managed profile — closing
+// a 默认代理 <-> 手动选择 cycle the kernel rejects at switch time
+// ("loop is detected in ProxyGroup"), and likewise turned AdBlock's
+// reject list into a proxy default. A group 默认代理 already
+// reaches (手动选择, region and base groups) can never default back
+// to 默认代理; an authored back-edge there is removed so a profile
+// carrying the cycle loads instead of failing the switch.
 func alignGroupDefaults(raw *config.RawConfig, policy *PatchChainPolicy) {
 	groups := raw.ProxyGroup
-	has := map[string]bool{}
+	byName := map[string]map[string]any{}
 	for _, g := range groups {
 		if n, _ := g["name"].(string); n != "" {
-			has[n] = true
+			byName[n] = g
 		}
 	}
-	chain := has[explicitChainGroup] || (policy != nil && policy.Enabled)
+	chain := byName[explicitChainGroup] != nil ||
+		(policy != nil && policy.Enabled)
+	// reaches reports whether group `from` transitively lists
+	// `target` among its members.
+	reaches := func(from, target string) bool {
+		seen := map[string]bool{}
+		var walk func(string) bool
+		walk = func(name string) bool {
+			if name == target {
+				return true
+			}
+			if seen[name] {
+				return false
+			}
+			seen[name] = true
+			g := byName[name]
+			if g == nil {
+				return false
+			}
+			for _, m := range anyStrings(g["proxies"]) {
+				if s, ok := m.(string); ok && walk(s) {
+					return true
+				}
+			}
+			return false
+		}
+		return walk(from)
+	}
+	// moveFirst reorders an existing member to the front; it
+	// never inserts a member the group did not already list.
 	moveFirst := func(g map[string]any, name string) {
 		members := anyStrings(g["proxies"])
-		out := []any{name}
+		out := make([]any, 0, len(members))
+		for _, m := range members {
+			if m == name {
+				out = append([]any{name}, out...)
+			} else {
+				out = append(out, m)
+			}
+		}
+		if len(out) > 0 && out[0] == name {
+			g["proxies"] = out
+		}
+	}
+	removeMember := func(g map[string]any, name string) {
+		members := anyStrings(g["proxies"])
+		out := make([]any, 0, len(members))
 		for _, m := range members {
 			if m != name {
 				out = append(out, m)
 			}
 		}
-		g["proxies"] = out
+		if len(out) != len(members) {
+			g["proxies"] = out
+		}
 	}
 	for _, g := range groups {
 		name, _ := g["name"].(string)
@@ -3314,15 +3370,44 @@ func alignGroupDefaults(raw *config.RawConfig, policy *PatchChainPolicy) {
 		}
 		switch {
 		case name == defaultProxyGroup:
-			if chain && has[explicitChainGroup] {
-				moveFirst(g, explicitChainGroup)
+			if chain && byName[explicitChainGroup] != nil {
+				if reaches(explicitChainGroup, defaultProxyGroup) {
+					// The landing group already routes back
+					// through 默认代理; listing it here would
+					// close a cycle.
+					removeMember(g, explicitChainGroup)
+				} else {
+					// Chain configured: the landing leads
+					// 默认代理, inserted when not yet listed
+					// directly (safe here: it does not route
+					// back through 默认代理).
+					listed := false
+					for _, m := range anyStrings(g["proxies"]) {
+						if m == explicitChainGroup {
+							listed = true
+						}
+					}
+					if listed {
+						moveFirst(g, explicitChainGroup)
+					} else {
+						g["proxies"] = append(
+							[]any{explicitChainGroup},
+							anyStrings(g["proxies"])...,
+						)
+					}
+				}
 			}
 		case name == explicitChainGroup || name == explicitChainEntryGroup:
 		case isRegionSelectGroup(g, groups):
 			moveFirst(g, name+"-自动选择")
 		case name == "直连" || name == "DIRECT":
 		default:
-			if has[defaultProxyGroup] {
+			if byName[defaultProxyGroup] == nil {
+				continue
+			}
+			if reaches(defaultProxyGroup, name) {
+				removeMember(g, defaultProxyGroup)
+			} else {
 				moveFirst(g, defaultProxyGroup)
 			}
 		}

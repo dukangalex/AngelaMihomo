@@ -475,7 +475,6 @@ class _ProxyGroupViewState extends ConsumerState<ProxyGroupView> {
   @override
   Widget build(BuildContext context) {
     ref.watch(themeSettingProvider.select((state) => state.textScale));
-    final isMobileView = ref.watch(isMobileViewProvider);
     final sortedProxies = ref.watch(
       sortedGroupProxiesProvider(ref.watch(queryProvider), widget.group.name),
     );
@@ -491,7 +490,7 @@ class _ProxyGroupViewState extends ConsumerState<ProxyGroupView> {
     // the button. The clearance is unconditional now: the FAB
     // is always present in tab mode, so its space always is.
     final baseBottom = 88.0;
-    final extra = isMobileView
+    final extra = FloatingBottomBarScope.has(context)
         ? getFloatingBottomBarReserveHeight(context)
         : 0.0;
     // T545: same watermark trap as the list view — the shell

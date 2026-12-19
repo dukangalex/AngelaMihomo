@@ -11,6 +11,11 @@ import (
 
 type classicalStrategy struct {
 	rules []C.Rule
+	// lines retains the accepted payload lines verbatim so a
+	// snapshot consumer (Rust rule-match engine) can rebuild the
+	// exact same classical set; reconstructing from parsed rules
+	// would lose params such as no-resolve/src.
+	lines []string
 	count int
 	parse common.ParseRuleFunc
 }
@@ -35,7 +40,13 @@ func (c *classicalStrategy) Count() int {
 
 func (c *classicalStrategy) Reset() {
 	c.rules = nil
+	c.lines = nil
 	c.count = 0
+}
+
+// DumpPayload emits the accepted classical payload lines verbatim.
+func (c *classicalStrategy) DumpPayload() []string {
+	return append([]string(nil), c.lines...)
 }
 
 func (c *classicalStrategy) Insert(rule string) {
@@ -44,6 +55,7 @@ func (c *classicalStrategy) Insert(rule string) {
 		log.Warnln("parse classical rule [%s] error: %s", rule, err.Error())
 	} else {
 		c.rules = append(c.rules, r)
+		c.lines = append(c.lines, rule)
 		c.count++
 	}
 }

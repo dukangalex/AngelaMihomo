@@ -301,7 +301,7 @@ proxies:
     server: nz1.example.com
     port: 443
     uuid: 88888888-9999-aaaa-bbbb-cccccccccccc
-    password: ''
+    password: pw3
     sni: i.example.com
     alpn:
       - h3

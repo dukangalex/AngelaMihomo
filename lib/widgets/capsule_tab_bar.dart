@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:angelamihomo/common/common.dart';
@@ -54,16 +55,42 @@ class CapsuleTabBar extends ConsumerWidget {
   final ValueChanged<int> onTabChange;
   final ValueChanged<int>? onTabReselect;
 
+  /// Caps the capsule's width instead of stretching it
+  /// across the whole shell. The desktop dock
+  /// (2026-12-19, user: 桌面导航做成手机那种，Mac
+  /// 感觉） seats the same capsule centred at a fixed
+  /// generous width on a wide window and lets it
+  /// shrink with a narrow one; the phone leaves this
+  /// null and the capsule spans the screen as before.
+  final double? maxWidth;
+
+  /// Larger faces for the desktop dock: taller bar,
+  /// bigger icon and label, same language. The phone
+  /// keeps the calibrated 62 / 21 / 10.5.
+  final bool largeFaces;
+
+  /// Reports pointer hover per face (desktop dock
+  /// only; the phone has no hover). The shell uses
+  /// it to raise the settings hover panel over the
+  /// dock, the successor of the sidebar flyout.
+  final void Function(int index, bool hovering)? onFaceHover;
+
   const CapsuleTabBar({
     super.key,
     required this.navigationItems,
     required this.selectedIndex,
     required this.onTabChange,
     this.onTabReselect,
+    this.maxWidth,
+    this.largeFaces = false,
+    this.onFaceHover,
   });
 
   /// Full capsule height (the sample's calibrated 62).
   static const double barHeight = 62;
+
+  /// Desktop dock capsule height.
+  static const double dockBarHeight = 68;
 
   /// Bottom gap between the capsule and the screen
   /// edge (before the safe-area inset is honoured).
@@ -77,6 +104,9 @@ class CapsuleTabBar extends ConsumerWidget {
       selectedIndex: selectedIndex,
       onTabChange: onTabChange,
       onTabReselect: onTabReselect,
+      maxWidth: maxWidth,
+      largeFaces: largeFaces,
+      onFaceHover: onFaceHover,
       minimized: scope?.minimized ?? false,
       onRestore: scope?.restore ?? () {},
       enableFeedback: ref.watch(
@@ -91,6 +121,9 @@ class _CapsuleBarBody extends StatefulWidget {
   final int selectedIndex;
   final ValueChanged<int> onTabChange;
   final ValueChanged<int>? onTabReselect;
+  final double? maxWidth;
+  final bool largeFaces;
+  final void Function(int index, bool hovering)? onFaceHover;
   final bool minimized;
   final VoidCallback onRestore;
   final bool enableFeedback;
@@ -100,6 +133,9 @@ class _CapsuleBarBody extends StatefulWidget {
     required this.selectedIndex,
     required this.onTabChange,
     required this.onTabReselect,
+    required this.maxWidth,
+    required this.largeFaces,
+    required this.onFaceHover,
     required this.minimized,
     required this.onRestore,
     required this.enableFeedback,
@@ -195,12 +231,18 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
       padding: EdgeInsets.only(bottom: bottomPad),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final fullWidth = constraints.maxWidth - 36;
+          final shellWidth = constraints.maxWidth - 36;
+          final fullWidth = widget.maxWidth == null
+              ? shellWidth
+              : math.min(shellWidth, widget.maxWidth!);
+          final barHeight = widget.largeFaces
+              ? CapsuleTabBar.dockBarHeight
+              : CapsuleTabBar.barHeight;
           return AnimatedBuilder(
             animation: _morph,
             builder: (context, _) {
               final t = _morph.value.clamp(0.0, 1.0);
-              final height = lerpDouble(CapsuleTabBar.barHeight, 44, t)!;
+              final height = lerpDouble(barHeight, 44, t)!;
               final width = lerpDouble(fullWidth, miniWidth, t)!;
               // Align with a height factor of 1 hugs
               // the capsule's own height: a plain
@@ -254,7 +296,7 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
                         left: 0,
                         right: 0,
                         top: 0,
-                        height: CapsuleTabBar.barHeight,
+                        height: barHeight,
                         child: Opacity(
                           opacity: 1 - t,
                           child: IgnorePointer(
@@ -275,7 +317,14 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
                                         ink: ink,
                                         idle: idle,
                                         dark: dark,
+                                        large: widget.largeFaces,
                                         onTap: () => tapFace(i),
+                                        onHover: widget.onFaceHover == null
+                                            ? null
+                                            : (hovering) => widget.onFaceHover!(
+                                                i,
+                                                hovering,
+                                              ),
                                       ),
                                     ),
                                 ],
@@ -385,7 +434,9 @@ class _CapsuleFace extends StatelessWidget {
   final Color ink;
   final Color idle;
   final bool dark;
+  final bool large;
   final VoidCallback onTap;
+  final ValueChanged<bool>? onHover;
 
   const _CapsuleFace({
     required this.icon,
@@ -395,12 +446,14 @@ class _CapsuleFace extends StatelessWidget {
     required this.ink,
     required this.idle,
     required this.dark,
+    required this.large,
     required this.onTap,
+    required this.onHover,
   });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    final face = InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(StarRailRadius.pill),
       child: Container(
@@ -434,14 +487,18 @@ class _CapsuleFace extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 21, color: selected ? selectedColor : idle),
-            const SizedBox(height: 1),
+            Icon(
+              icon,
+              size: large ? 24 : 21,
+              color: selected ? selectedColor : idle,
+            ),
+            SizedBox(height: large ? 2 : 1),
             Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 10.5,
+                fontSize: large ? 12.5 : 10.5,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 color: selected ? ink : idle,
               ),
@@ -449,6 +506,13 @@ class _CapsuleFace extends StatelessWidget {
           ],
         ),
       ),
+    );
+    if (onHover == null) return face;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => onHover!(true),
+      onExit: (_) => onHover!(false),
+      child: face,
     );
   }
 }

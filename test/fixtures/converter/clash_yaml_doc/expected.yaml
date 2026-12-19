@@ -293,6 +293,12 @@ proxies:
     port: 6160
     psk: psk1
     version: 3
+  - name: 节点-自动选择
+    type: ss
+    server: res1.example.com
+    port: 8388
+    cipher: aes-256-gcm
+    password: pw
   - name: 🇭🇰 香港 01
     type: ss
     server: dup1.example.com
@@ -538,6 +544,7 @@ proxy-groups:
     icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg
     hidden: true
     proxies:
+      - 节点-自动选择
       - 无地区节点
   - name: 其他节点
     type: select
@@ -549,6 +556,7 @@ proxy-groups:
     empty-fallback: REJECT
     proxies:
       - 其他节点-自动选择
+      - 节点-自动选择
       - 无地区节点
     icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/WorldMap.svg
   - interval: 600
@@ -638,6 +646,7 @@ proxy-groups:
     proxies:
       - 🇵🇹 葡萄牙 01
       - 🇵🇱 波兰 01
+      - 节点-自动选择
       - 🇭🇰 香港 01
       - 🇭🇰 香港 01-2
       - 🇹🇼 台灣 高雄 家庭寬帶
@@ -659,6 +668,7 @@ proxy-groups:
     proxies:
       - 🇵🇹 葡萄牙 01
       - 🇵🇱 波兰 01
+      - 节点-自动选择
       - 🇭🇰 香港 01
       - 🇭🇰 香港 01-2
       - 🇹🇼 台灣 高雄 家庭寬帶
@@ -680,6 +690,7 @@ proxy-groups:
     proxies:
       - 🇵🇹 葡萄牙 01
       - 🇵🇱 波兰 01
+      - 节点-自动选择
       - 🇭🇰 香港 01
       - 🇭🇰 香港 01-2
       - 🇹🇼 台灣 高雄 家庭寬帶
@@ -699,6 +710,7 @@ proxy-groups:
     proxies:
       - 🇵🇹 葡萄牙 01
       - 🇵🇱 波兰 01
+      - 节点-自动选择
       - 🇭🇰 香港 01
       - 🇭🇰 香港 01-2
       - 🇹🇼 台灣 高雄 家庭寬帶

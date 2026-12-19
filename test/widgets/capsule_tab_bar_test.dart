@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/l10n/l10n.dart';
 import 'package:angelamihomo/models/models.dart';
@@ -120,6 +122,62 @@ void main() {
     final idle = faceDecoration(PageLabel.proxies.localizedName);
     expect(idle.color, Colors.transparent);
     expect(idle.boxShadow, isNull);
+  });
+
+  testWidgets('desktop dock: capped width, large faces, hover reports', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1920, 1080);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final hovers = <(int, bool)>[];
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: ThemeData(brightness: Brightness.dark),
+          locale: const Locale('zh'),
+          localizationsDelegates: const [AppLocalizations.delegate],
+          home: Scaffold(
+            bottomNavigationBar: CapsuleTabBar(
+              navigationItems: items(),
+              selectedIndex: 0,
+              onTabChange: (_) {},
+              maxWidth: 780,
+              largeFaces: true,
+              onFaceHover: (index, hovering) => hovers.add((index, hovering)),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    // The capsule seats centred at its cap instead of
+    // stretching across the wide window, at dock
+    // height, with the large face label size.
+    final bar = tester.getSize(find.byType(CapsuleTabBar));
+    expect(bar.width, 1920);
+    final frost = find.byType(BackdropFilter);
+    expect(tester.getSize(frost).width, 780);
+    expect(tester.getSize(frost).height, CapsuleTabBar.dockBarHeight);
+    expect(tester.getCenter(frost).dx, closeTo(960, 1), reason: 'dock centred');
+    final dockLabel = find.byWidgetPredicate(
+      (w) =>
+          w is Text &&
+          w.data == PageLabel.tools.localizedName &&
+          w.style?.fontSize == 12.5,
+    );
+    expect(dockLabel, findsWidgets);
+    // Hovering a face reports enter and exit with its
+    // index (the shell raises the settings panel).
+    final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer(location: Offset.zero);
+    addTearDown(gesture.removePointer);
+    await gesture.moveTo(tester.getCenter(dockLabel.first));
+    await tester.pump();
+    expect(hovers, contains((4, true)));
+    await gesture.moveTo(const Offset(10, 10));
+    await tester.pump();
+    expect(hovers, contains((4, false)));
   });
 
   testWidgets('frost tint is half-strength in light too', (tester) async {

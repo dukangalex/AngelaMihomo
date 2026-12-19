@@ -74,11 +74,21 @@ Color contentFillFor(BuildContext context) {
         ? PorcelainSurface.highContrastFillFor(brightness)
         : PorcelainSurface.fillFor(brightness);
   }
-  return surface.withValues(
+  // No-shadow ruling (2026-12-19): float by lightness —
+  // the dark face steps up toward cream-white so the
+  // module lifts off the background with no shadow.
+  final face = brightness == Brightness.dark
+      ? Color.alphaBlend(const Color(0x14FFF0E1), surface)
+      : surface;
+  return face.withValues(
     alpha: systemHighContrastRequested(context)
         ? 0.94
         : brightness == Brightness.dark
-        ? 0.80
+        // Warm frosted ruling (2026-12-19): 0.80 read as a
+        // solid slab; 0.66 lets the warm backdrop glow
+        // through the module face (frosted glass) while
+        // cream ink keeps its contrast margin.
+        ? 0.66
         : 0.88,
   );
 }

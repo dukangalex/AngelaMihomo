@@ -3453,10 +3453,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Задержка появления",
     ),
     "sidebarFlyoutDelayDesc": MessageLookupByLibrary.simpleMessage(
-      "Сколько указатель должен находиться над боковой панелью, прежде чем откроется всплывающая панель.",
+      "Сколько указатель должен находиться над навигацией, прежде чем откроется всплывающая панель.",
     ),
     "sidebarFlyoutDesc": MessageLookupByLibrary.simpleMessage(
-      "Карточка настроек при наведении на панель",
+      "Карточка настроек при наведении на навигацию",
     ),
     "sidebarFlyoutEntries": MessageLookupByLibrary.simpleMessage(
       "Пункты панели",
@@ -4012,6 +4012,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tailscaleGuideMagicDnsTitle": MessageLookupByLibrary.simpleMessage(
       "Reach devices by name",
+    ),
+    "tailscaleGuideOverviewSubtitle": MessageLookupByLibrary.simpleMessage(
+      "Подключение в три шага · остальное идёт через прокси · настройки по умолчанию подходят",
+    ),
+    "tailscaleGuideOverviewTitle": MessageLookupByLibrary.simpleMessage(
+      "Ваши устройства без лишнего приложения",
     ),
     "tailscaleGuidePasteBody": MessageLookupByLibrary.simpleMessage(
       "1. Turn on the Tailscale switch. 2. Tap \"Open in browser and sign in\", sign in with your Tailscale account and confirm. 3. Come back and wait for \"Connected\". Device name and routing are automatic; no rules to write. Your own devices go via Tailscale, everything else keeps using your proxy.",

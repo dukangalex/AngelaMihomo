@@ -3331,10 +3331,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "sidebarFlyout": MessageLookupByLibrary.simpleMessage("پنل شناور"),
     "sidebarFlyoutDelay": MessageLookupByLibrary.simpleMessage("تأخیر نمایش"),
     "sidebarFlyoutDelayDesc": MessageLookupByLibrary.simpleMessage(
-      "نشانگر چه مدت باید روی نوار کناری بماند تا پانل شناور باز شود.",
+      "نشانگر چه مدت باید روی ناوبری بماند تا پانل شناور باز شود.",
     ),
     "sidebarFlyoutDesc": MessageLookupByLibrary.simpleMessage(
-      "نمایش کارت تنظیمات هنگام هاور نوار کناری",
+      "نمایش کارت تنظیمات هنگام هاور ناوبری",
     ),
     "sidebarFlyoutEntries": MessageLookupByLibrary.simpleMessage("موارد نمایش"),
     "sidebarFlyoutOutsideTools": MessageLookupByLibrary.simpleMessage(
@@ -3868,6 +3868,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tailscaleGuideMagicDnsTitle": MessageLookupByLibrary.simpleMessage(
       "Reach devices by name",
+    ),
+    "tailscaleGuideOverviewSubtitle": MessageLookupByLibrary.simpleMessage(
+      "اتصال در سه گام · بقیه ترافیک از پروکسی می‌گذرد · پیش‌فرض‌ها کافی‌اند",
+    ),
+    "tailscaleGuideOverviewTitle": MessageLookupByLibrary.simpleMessage(
+      "به دستگاه‌های خودتان وصل شوید، بدون برنامه اضافه",
     ),
     "tailscaleGuidePasteBody": MessageLookupByLibrary.simpleMessage(
       "1. Turn on the Tailscale switch. 2. Tap \"Open in browser and sign in\", sign in with your Tailscale account and confirm. 3. Come back and wait for \"Connected\". Device name and routing are automatic; no rules to write. Your own devices go via Tailscale, everything else keeps using your proxy.",

@@ -703,7 +703,12 @@ ConvNode? parseUri(String line) {
       return node;
     }
     if (scheme == 'tuic') {
-      final [uuid, pwd] = partition(user, ':');
+      // tuic://uuid:password@host — Uri.username is only
+      // the uuid; the password lives in Uri.password. The
+      // partition fallback covers a percent-encoded colon
+      // inside the userinfo (dual warehouse CF v1.1.46).
+      final [uuid, userPwd] = partition(user, ':');
+      final pwd = u.password.isNotEmpty ? safeDecode(u.password) : userPwd;
       final node = <String, dynamic>{
         'name': name,
         'type': 'tuic',
@@ -929,6 +934,54 @@ ConvNode? parseUri(String line) {
   return null;
 }
 
+/// isSbOutbound(): a sing-box outbound pasted on its own
+/// (or in a bare array) is told apart from a Clash node by
+/// its sing-box-only fields: server_port / tag / tls as an
+/// object / transport. A Clash node carries name/port and
+/// tls as a boolean, none of these. A WireGuard endpoint
+/// may carry peers with no server of its own. Mirrors the
+/// dual warehouse (CF v1.1.46).
+bool isSbOutbound(Map<String, dynamic> o) {
+  if (!jsTruthy(o['type'])) return false;
+  if (!jsTruthy(o['server']) &&
+      !(o['type'] == 'wireguard' && o['peers'] is List)) {
+    return false;
+  }
+  return o.containsKey('server_port') ||
+      o.containsKey('tag') ||
+      o['tls'] is Map ||
+      o.containsKey('transport');
+}
+
+ConvNode nodeOrSb(Map<String, dynamic> o) => isSbOutbound(o) ? sbToNode(o) : o;
+
+/// wsHostNormalize(): ws-opts headers arrive with a
+/// lowercase host key from some providers / pasted
+/// YAML+JSON; Mihomo keys on Host, so fold any case
+/// variant into Host in the gather funnel — the one layer
+/// every entrance (link / YAML / JSON) passes through.
+/// Mirrors the dual warehouse (CF v1.1.46).
+ConvNode wsHostNormalize(ConvNode node) {
+  final ws = node['ws-opts'];
+  if (ws is! Map) return node;
+  final headers = ws['headers'];
+  if (headers is! Map) return node;
+  final keys = [
+    for (final k in headers.keys)
+      if (k != 'Host' && k.toString().toLowerCase() == 'host') k,
+  ];
+  if (keys.isEmpty) return node;
+  final folded = Map<String, dynamic>.of(headers.cast<String, dynamic>());
+  folded['Host'] ??= folded[keys.first];
+  for (final k in keys) {
+    folded.remove(k);
+  }
+  return {
+    ...node,
+    'ws-opts': {...ws.cast<String, dynamic>(), 'headers': folded},
+  };
+}
+
 /// sbToNode(): a sing-box outbound -> the shared node IR.
 ConvNode sbToNode(Map<String, dynamic> o) {
   final t = o['type'];
@@ -963,7 +1016,13 @@ ConvNode sbToNode(Map<String, dynamic> o) {
     final ws = <String, dynamic>{};
     if (tr['path'] != null) ws['path'] = tr['path'];
     final headers = tr['headers'];
-    final host = headers is Map ? headers['Host'] : null;
+    final host = headers is Map
+        ? headers['Host'] ??
+              headers[headers.keys.firstWhere(
+                (k) => k.toString().toLowerCase() == 'host',
+                orElse: () => '',
+              )]
+        : null;
     if (host != null) ws['headers'] = {'Host': host};
     if (ws.isNotEmpty) node['ws-opts'] = ws;
   } else if (tr['type'] == 'grpc') {

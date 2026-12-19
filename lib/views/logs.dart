@@ -832,7 +832,7 @@ class _LogsConsoleState extends ConsumerState<LogsConsole> {
                 : SizedBox(
                     height:
                         16 +
-                        (widget.embedded && ref.watch(isMobileViewProvider)
+                        (widget.embedded && FloatingBottomBarScope.has(context)
                             ? getFloatingBottomBarReserveHeight(context)
                             : 0),
                   ),

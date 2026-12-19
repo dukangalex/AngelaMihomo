@@ -2812,9 +2812,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "sidebarFlyout": MessageLookupByLibrary.simpleMessage("호버 패널"),
     "sidebarFlyoutDelay": MessageLookupByLibrary.simpleMessage("표시 지연"),
     "sidebarFlyoutDelayDesc": MessageLookupByLibrary.simpleMessage(
-      "포인터가 사이드바 위에 머문 뒤 플라이아웃이 열리기까지의 시간.",
+      "포인터가 탐색 위에 머문 뒤 플라이아웃이 열리기까지의 시간.",
     ),
-    "sidebarFlyoutDesc": MessageLookupByLibrary.simpleMessage("사이드바 호버 카드 표시"),
+    "sidebarFlyoutDesc": MessageLookupByLibrary.simpleMessage("탐색 호버 카드 표시"),
     "sidebarFlyoutEntries": MessageLookupByLibrary.simpleMessage("표시 항목"),
     "sidebarFlyoutOutsideTools": MessageLookupByLibrary.simpleMessage(
       "“도구” 페이지 외에서만 표시",
@@ -3311,6 +3311,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tailscaleGuideMagicDnsTitle": MessageLookupByLibrary.simpleMessage(
       "Reach devices by name",
+    ),
+    "tailscaleGuideOverviewSubtitle": MessageLookupByLibrary.simpleMessage(
+      "3단계 연결 · 나머지는 기존 프록시 그대로 · 기본값 그대로 사용",
+    ),
+    "tailscaleGuideOverviewTitle": MessageLookupByLibrary.simpleMessage(
+      "내 장치에 연결, 추가 앱 불필요",
     ),
     "tailscaleGuidePasteBody": MessageLookupByLibrary.simpleMessage(
       "1. Turn on the Tailscale switch. 2. Tap \"Open in browser and sign in\", sign in with your Tailscale account and confirm. 3. Come back and wait for \"Connected\". Device name and routing are automatic; no rules to write. Your own devices go via Tailscale, everything else keeps using your proxy.",

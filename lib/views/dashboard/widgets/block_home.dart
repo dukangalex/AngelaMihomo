@@ -311,6 +311,16 @@ class BlockHomeData {
   final VoidCallback onConnections;
   final VoidCallback onSpeedTest;
 
+  /// Desktop wide bottom row (2026-12-19 sample): today's
+  /// traffic trend beside the theme card. [trendValues] are
+  /// the day's hourly totals (bytes, up+down); empty renders
+  /// the honest empty line, never an invented curve.
+  final String trendLabel;
+  final List<double> trendValues;
+  final String trendEmptyLabel;
+  final String trendNowLabel;
+  final VoidCallback? onTrendTap;
+
   const BlockHomeData({
     this.liveValues,
     this.modeSegments = const [],
@@ -402,6 +412,11 @@ class BlockHomeData {
     required this.onTodayTraffic,
     required this.onConnections,
     required this.onSpeedTest,
+    this.trendLabel = '',
+    this.trendValues = const [],
+    this.trendEmptyLabel = '',
+    this.trendNowLabel = '',
+    this.onTrendTap,
   });
 }
 
@@ -558,15 +573,6 @@ class BlockPalette {
     _BlockTier.zodiac => zodiacAlpha,
   };
 
-  /// T610 item 2: the two-layer drop shadow is a token
-  /// set now ([HomeBlockShadow] in design_tokens.dart) —
-  /// colour, alphas, offsets and CSS blurs all live
-  /// there, per brightness; the painter reads the set
-  /// through here. (Until T610 the colour/alphas were
-  /// fields of this palette and the offsets/blurs were
-  /// literals in the painter; the values are unchanged.)
-  HomeBlockShadowSet get shadow => HomeBlockShadow.of(brightness);
-
   // T565 (user amendment 2026-12-07, 模块再加点饱满）:
   // both palettes carry a touch more body than the
   // approved sample — tier fills a step denser, the
@@ -595,7 +601,7 @@ class BlockPalette {
     moduleGradient: (Color(0xFF35323D), Color(0xFF1C1823)),
     moduleInsetGradient: (Color(0xFF413B4C), Color(0xFF282132)),
     moduleInsetAlpha: 0.56,
-    glazeOp: 0.09,
+    glazeOp: 0.12,
     title: Color(0xFFF4F3F6),
     aux: Color(0xFFDDDBE1),
     off: Color(0xFF9A94A8),
@@ -717,6 +723,7 @@ enum BlockPiece {
   nodeLine,
   zodiac,
   subscription,
+  trend,
 }
 
 /// One tongue/groove on one edge of a piece.
@@ -1379,7 +1386,12 @@ _PanelLayout _duoLayout(double gapScale) {
   const tileGap = 8.0;
   final innerW = width - 2 * marginX;
   final tileW = (innerW - 5 * tileGap) / 6;
-  const sixH = 130.0;
+  // Desktop sample (2026-12-19): at narrow-desktop widths the
+  // six cards take the horizontal form (icon + title on one
+  // line, never folded two-glyphs-a-line) and the freed height
+  // goes to the theme card, whose keys stood too small under
+  // the watermark. 106 < 115 seats the horizontal form.
+  const sixH = 106.0;
   _PieceLayout tile(BlockPiece piece, int i) => _PieceLayout(
     piece,
     Rect.fromLTWH(lx + i * (tileW + tileGap), b2, tileW, sixH),
@@ -1737,9 +1749,21 @@ _PanelLayout _desktopLayout(double gapScale, {required bool subHasUsage}) {
   pieces.add(tile(BlockPiece.unlock, 4));
   pieces.add(tile(BlockPiece.toolbox, 5));
 
-  // Row 3 — theme card full width at the bottom.
+  // Row 3 — today's traffic trend and the theme card side by
+  // side, filling the width (desktop sample 2026-12-19:
+  // trend wider, theme keys enlarged in their half).
   const themeH = 340.0;
-  final zodiacRect = Rect.fromLTWH(0, row2Y + sixH + gap, width, themeH);
+  final row3Y = row2Y + sixH + gap;
+  final trendW = (width - gap) * 0.56;
+  final trendRect = Rect.fromLTWH(0, row3Y, trendW, themeH);
+  pieces.add(bare(BlockPiece.trend, trendRect, tier: _BlockTier.main));
+  shells.add(_ShellLayout(trendRect, radius: rPanel, tier: _BlockTier.main));
+  final zodiacRect = Rect.fromLTWH(
+    trendW + gap,
+    row3Y,
+    width - trendW - gap,
+    themeH,
+  );
   pieces.add(bare(BlockPiece.zodiac, zodiacRect, tier: _BlockTier.zodiac));
   shells.add(_ShellLayout(zodiacRect, radius: rPanel, tier: _BlockTier.zodiac));
 
@@ -1900,8 +1924,7 @@ solveBlockHomeFit({
   );
 }
 
-/// Paints every piece's surface: two-layer drop
-/// shadow, the translucent backing, the tier-alpha
+/// Paints every piece's surface: the translucent backing, the tier-alpha
 /// gradient, the main blocks' top glow, the outline
 /// stroke and the top/bottom rim light — the
 /// generator's layer order, in design units (the
@@ -1931,24 +1954,9 @@ class _BlockPainter extends CustomPainter {
     // canvas arrives at the panel's logical size.
     final s = size.width / designWidth;
     canvas.scale(s, s);
-    // T620 (user sample review): every drop shadow
-    // paints BEFORE every surface. The old order —
-    // shells, then pieces, each body carrying its own
-    // shadow — let the six tiles' far shadow fall
-    // ACROSS the theme card's top (the one shell
-    // seated under non-bare pieces), and the shadow
-    // clip's hard edge cut it off 16 units into the
-    // card: the uncoordinated horizontal band under
-    // the 主题 label. Shadows belong under all
-    // surfaces; they read only in the gaps and on
-    // the page background, never on a module face.
-    for (final shell in shells.where((sh) => !sh.cabin)) {
-      _paintShadow(canvas, shell.asPiece());
-    }
-    for (final piece in pieces) {
-      if (piece.bare) continue;
-      _paintShadow(canvas, piece);
-    }
+    // No-shadow ruling (2026-12-19, user: 不要阴影):
+    // modules float by lightness — crown/foot gradient
+    // plus glaze — no drop shadow is painted at all.
     // T605 batch 5: cluster shells paint first (the
     // merged cards under their bare pieces), cabins
     // as flat insets; then the pieces themselves —
@@ -2054,80 +2062,6 @@ class _BlockPainter extends CustomPainter {
     );
   }
 
-  void _paintShadow(Canvas canvas, _PieceLayout piece) {
-    final path = _piecePath(piece);
-    final rect = piece.rect;
-    // Far then near shadow (the generator's two
-    // drop-shadows, far first) — clipped to OUTSIDE
-    // the piece. T532 root cause of the "solid block"
-    // defect: unclipped, a silhouette shifted only
-    // 11/1 units with a soft blur still lies almost
-    // fully UNDER the piece's own fill, so the two
-    // shadow alphas (≈0.64 composite) stacked beneath
-    // the backing + gradient and pushed every block's
-    // real composite to ≈0.85–0.89 — the fill tokens
-    // said translucent, the pixels were solid. A drop
-    // shadow belongs outside the silhouette; the clip
-    // keeps the exterior depth cue pixel-identical and
-    // lets the interior composite be the fill's own.
-    // T620: the clip rect must out-reach the blur.
-    // At the old inflate (24 phone / 48 desktop)
-    // the plump far shadow (offset 14, sigma 16)
-    // still carried ~0.13 alpha at the clip's
-    // bottom edge, so the clip sliced it with a
-    // hard horizontal boundary wherever it fell
-    // across the card below. 72 / 144 puts the
-    // edge ~3.6 sigma past the silhouette, where
-    // the shadow has faded to nothing.
-    final shadowClip = Path.combine(
-      PathOperation.difference,
-      Path()..addRect(rect.inflate(desktop ? 168 : 84)),
-      path,
-    );
-    canvas.save();
-    canvas.clipPath(shadowClip);
-    canvas.save();
-    // T568: the plump families (sub tier) sit on a
-    // larger, softer far shadow — the sample's
-    // 14-unit drop with its wide blur — so the
-    // rounded solid lifts off the page; the other
-    // tiers keep the standing shadow.
-    // T610 item 2: both layers read the HomeBlockShadow
-    // token set (phone design units; the desktop design
-    // doubles them, the relation the old literals kept),
-    // and the MaskFilter sigma comes from the one
-    // conversion helper — the token stores CSS blur,
-    // never a sigma.
-    final plump = piece.tier == _BlockTier.sub;
-    final shadow = palette.shadow;
-    final far = plump ? shadow.e2Plump : shadow.e2;
-    final unit = desktop ? 2.0 : 1.0;
-    canvas.translate(0, far.offsetY * unit);
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = far.color.withValues(alpha: far.alpha)
-        ..maskFilter = MaskFilter.blur(
-          BlurStyle.normal,
-          HomeBlockShadow.blurSigma(far.blur * unit),
-        ),
-    );
-    canvas.restore();
-    canvas.save();
-    canvas.translate(0, shadow.e1.offsetY * unit);
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = shadow.e1.color.withValues(alpha: shadow.e1.alpha)
-        ..maskFilter = MaskFilter.blur(
-          BlurStyle.normal,
-          HomeBlockShadow.blurSigma(shadow.e1.blur * unit),
-        ),
-    );
-    canvas.restore();
-    canvas.restore();
-  }
-
   void _paintSurface(Canvas canvas, _PieceLayout piece) {
     final path = _piecePath(piece);
     final rect = piece.rect;
@@ -2176,7 +2110,7 @@ class _BlockPainter extends CustomPainter {
       canvas,
       path,
       rect,
-      strength: piece.tier == _BlockTier.sub ? 0.15 : 1,
+      strength: piece.tier == _BlockTier.sub ? 0.4 : 1,
     );
     if (piece.tier == _BlockTier.sub) {
       canvas.drawPath(
@@ -2197,7 +2131,7 @@ class _BlockPainter extends CustomPainter {
     // no outline stroke and no rim highlight line; the
     // module reads by its same-hue shade step against
     // the background, the crown/foot gradient and the
-    // soft shadow alone.
+    // lightness step alone.
   }
 
   @override
@@ -3501,6 +3435,7 @@ class BlockHomePanel extends StatelessWidget {
     BlockPiece.intranet => data.onIntranetIp,
     BlockPiece.connections => data.onConnections,
     BlockPiece.todayTraffic => data.onTodayTraffic,
+    BlockPiece.trend => data.onTrendTap,
     BlockPiece.memory => data.onMemory,
     BlockPiece.mode ||
     BlockPiece.tun ||
@@ -3531,6 +3466,66 @@ String? _loadedSwitchWord(bool on) {
   } catch (_) {
     return null;
   }
+}
+
+/// Smooth hourly-total curve for the desktop trend card:
+/// Catmull-Rom through the points, soft fill under, a dot on
+/// each hour. Pure paint, no interaction.
+class _TrendCurvePainter extends CustomPainter {
+  final List<double> values;
+  final Color color;
+
+  const _TrendCurvePainter({required this.values, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (values.length < 2 || size.isEmpty) return;
+    final maxV = values.reduce(math.max);
+    if (maxV <= 0) return;
+    final dx = size.width / (values.length - 1);
+    Offset point(int i) => Offset(
+      i * dx,
+      size.height -
+          (values[i] / maxV) * (size.height * 0.86) -
+          size.height * 0.04,
+    );
+    final path = Path()..moveTo(point(0).dx, point(0).dy);
+    for (var i = 0; i < values.length - 1; i++) {
+      final p0 = point(math.max(0, i - 1));
+      final p1 = point(i);
+      final p2 = point(i + 1);
+      final p3 = point(math.min(values.length - 1, i + 2));
+      path.cubicTo(
+        p1.dx + (p2.dx - p0.dx) / 6,
+        p1.dy + (p2.dy - p0.dy) / 6,
+        p2.dx - (p3.dx - p1.dx) / 6,
+        p2.dy - (p3.dy - p1.dy) / 6,
+        p2.dx,
+        p2.dy,
+      );
+    }
+    final fill = Path.from(path)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(fill, Paint()..color = color.withValues(alpha: 0.14));
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round,
+    );
+    final dot = Paint()..color = color;
+    for (var i = 0; i < values.length; i++) {
+      canvas.drawCircle(point(i), 4, dot);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TrendCurvePainter old) =>
+      old.values != values || old.color != color;
 }
 
 class _PieceContent extends StatelessWidget {
@@ -3747,6 +3742,7 @@ class _PieceContent extends StatelessWidget {
         builder: (held) => _nodeLine(held),
       ),
       BlockPiece.zodiac => _zodiac(context),
+      BlockPiece.trend => _trend(),
       BlockPiece.subscription => _subscription(context),
     };
   }
@@ -5406,6 +5402,62 @@ extension _PieceContentBlocks on _PieceContent {
     );
   }
 
+  /// Desktop wide bottom row (2026-12-19 sample): today's
+  /// traffic trend — the day's hourly totals as one smooth
+  /// line with dots, 00:00 to now. Empty data says so plainly.
+  Widget _trend() {
+    final values = data.trendValues;
+    final hasCurve = values.length > 1 && values.any((v) => v > 0);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(u(48), u(40), u(48), u(34)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: _fit(
+                  data.trendLabel,
+                  34,
+                  ink.title,
+                  weight: FontWeight.w700,
+                ),
+              ),
+              ink.iconWidget(Icons.chevron_right, 34, ink.off),
+            ],
+          ),
+          SizedBox(height: u(24)),
+          Expanded(
+            child: hasCurve
+                ? CustomPaint(
+                    size: Size.infinite,
+                    painter: _TrendCurvePainter(
+                      values: values,
+                      color: palette.valueColor,
+                    ),
+                  )
+                : Center(
+                    child: _fit(
+                      data.trendEmptyLabel,
+                      28,
+                      ink.aux,
+                      align: TextAlign.center,
+                    ),
+                  ),
+          ),
+          SizedBox(height: u(16)),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _fit('00:00', 24, ink.aux, figure: true),
+              _fit(data.trendNowLabel, 24, ink.aux),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _zodiacCentreLabel(
     BuildContext context,
     double glyphSize,
@@ -6211,8 +6263,11 @@ extension _PieceContentBlocks on _PieceContent {
     );
 
     if (wide) {
+      // Vertical pad 24, not 48: the ring stands
+      // size.height - 48 tall, so 48 top+bottom clipped
+      // its lowest keys against the card edge.
       return Padding(
-        padding: EdgeInsets.all(u(pad)),
+        padding: EdgeInsets.symmetric(horizontal: u(pad), vertical: u(24)),
         child: Row(
           key: const Key('t605-zodiac-card'),
           children: [
@@ -7835,6 +7890,13 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
       onIntranetIp: () => showIntranetIpInfoSheet(context),
       onTodayTraffic: () =>
           BaseNavigator.push(context, const TrafficStatsPage()),
+      trendLabel: '${l10n.todayTraffic}${l10n.trafficTrend}',
+      trendValues: todayTraffic?.hourly ?? const [],
+      trendEmptyLabel: l10n.noData,
+      trendNowLabel:
+          '${DateTime.now().hour.toString().padLeft(2, '0')}:'
+          '${DateTime.now().minute.toString().padLeft(2, '0')}',
+      onTrendTap: () => BaseNavigator.push(context, const TrafficStatsPage()),
       onConnections: () => showExtend(
         context,
         builder: (_, _) => const ConnectionsView(respectCurrentPage: false),

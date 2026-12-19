@@ -1,0 +1,1062 @@
+package main
+
+// Rust rule-match engine (default replacement for the Go scan).
+//
+// The Rust engine (core/rust-rule-match, vendored from
+// dukangalex/angelaclash-core) makes the real first-hit routing
+// decision by default, under guard: on each config apply it
+// first runs a differential probe against the Go engine, and
+// only a zero-mismatch probe for the current rule set installs
+// the hot path. Any Rust load failure (unsupported construct,
+// missing providers, FFI not linked), probe mismatch, or
+// per-decision validation mismatch falls back to Go for the
+// whole rule set — never partial, never approximate.
+//
+// Coverage:
+//   - Rule providers (http/file/mrs/inline) are fed from the
+//     already-loaded Go strategies as a snapshot (domain/ipcidr
+//     via DumpMrs, classical via retained payload lines). A
+//     provider content update bumps its Version and emits the
+//     tunnel rule-update callback; either signal invalidates
+//     the snapshot whole-set and re-probes. Per-connection
+//     version checks close the async-callback window.
+//   - Unresolved hosts use two-stage evaluation: Rust reports
+//     the first rule index whose evaluation may trigger DNS
+//     resolution (dst-IP rule without no-resolve, RULE-SET over
+//     ipcidr/classical likewise). A stage-A first hit below
+//     that index is final without resolving (identical to the
+//     Go scan, which would not have resolved yet either);
+//     otherwise the host resolves exactly once via the tunnel
+//     helper — as Go would at the trigger rule — and stage B
+//     re-queries with the resolved IP.
+//   - Queries cross the FFI field-wise (acrm_match_fields), no
+//     per-connection JSON.
+//   - fake-ip-filter in rule mode reuses the same engine under
+//     the same probe/version guards (blacklist/whitelist modes
+//     already run on a domain trie in Go and gain nothing).
+//
+// Switches: default ON. Kill switch per engine:
+// ANGELA_RUST_RULE_SHADOW=0 / ANGELA_RUST_RULE_HOT=0 /
+// ANGELA_RUST_FAKEIP=0, or files rust-rule-shadow.disable /
+// rust-rule-hot.disable / rust-fakeip.disable in the core home
+// dir. Builds without the `rustshadow` tag
+// (ANGELA_RUST_SHADOW_BUILD=0) link the stub, which
+// reports unavailable and Go decides everything, logged as
+// whole-set fallback — never a silent fake claim.
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"net/netip"
+	"os"
+	"runtime"
+	"sort"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/metacubex/mihomo/component/fakeip"
+	"github.com/metacubex/mihomo/config"
+	C "github.com/metacubex/mihomo/constant"
+	P "github.com/metacubex/mihomo/constant/provider"
+	"github.com/metacubex/mihomo/log"
+	"github.com/metacubex/mihomo/tunnel"
+)
+
+// rustSwitchEnabled resolves a default-on switch: env "0"
+// disables, env "1" enables, otherwise a <name>.disable file
+// in the core home dir disables and absence means on. The
+// legacy <name>.enable trial file is harmless if left behind.
+func rustSwitchEnabled(envName, fileBase string) bool {
+	switch os.Getenv(envName) {
+	case "0":
+		return false
+	case "1":
+		return true
+	}
+	_, err := os.Stat(C.Path.HomeDir() + "/" + fileBase + ".disable")
+	return err != nil
+}
+
+func rustRuleShadowEnabled() bool {
+	return rustSwitchEnabled("ANGELA_RUST_RULE_SHADOW", "rust-rule-shadow")
+}
+
+func rustRuleHotEnabled() bool {
+	return rustSwitchEnabled("ANGELA_RUST_RULE_HOT", "rust-rule-hot")
+}
+
+func rustFakeIPEnabled() bool {
+	return rustSwitchEnabled("ANGELA_RUST_FAKEIP", "rust-fakeip")
+}
+
+// rustQuery is the field-wise query crossing the FFI
+// (acrm_match_fields); no JSON per connection.
+type rustQuery struct {
+	Host        string
+	Process     string
+	ProcessPath string
+	InName      string
+	InUser      string
+	RematchName string
+	DstIP       string
+	SrcIP       string
+	DstPort     uint16
+	SrcPort     uint16
+	InPort      uint16
+	DSCP        uint8
+	UDP         bool
+	InType      uint8 // mihomo constant.Type order, mirrors Rust InType repr
+	UID         uint32
+}
+
+// rustShadowEngine is implemented by the FFI file (rustshadow
+// tag) or the stub (default). firstResolveIndex is the first
+// top-level rule whose evaluation may trigger DNS resolution,
+// or -1 when the whole set never triggers it.
+type rustShadowEngine interface {
+	matchFields(q rustQuery) (index int, target string, err error)
+	firstResolveIndex() int
+	ruleCount() int
+	close()
+}
+
+type rustShadowReport struct {
+	Loaded        bool
+	Fallback      string // reason when not loaded
+	RuleCount     int
+	Probes        int
+	Mismatches    int
+	LoadMs        float64
+	GoP50Us       float64
+	RustP50Us     float64
+	ProviderLines int
+	FirstResolve  int
+	Details       []string // first mismatches, hostnames redacted to rule index/target only
+}
+
+// ---------------------------------------------------------------------------
+// Rule-provider snapshot export
+// ---------------------------------------------------------------------------
+
+// providerRef pins one provider's content generation at export
+// time; a later Version bump means the Rust snapshot is stale.
+type providerRef struct {
+	name    string
+	version uint64
+	prov    P.RuleProvider
+}
+
+func providerVersion(prov P.RuleProvider) uint64 {
+	if v, ok := prov.(interface{ Version() uint64 }); ok {
+		return v.Version()
+	}
+	return 0
+}
+
+func (r providerRef) stale() bool {
+	return providerVersion(r.prov) != r.version
+}
+
+func anyStale(refs []providerRef) bool {
+	for _, r := range refs {
+		if r.stale() {
+			return true
+		}
+	}
+	return false
+}
+
+type providerSnapshot struct {
+	payload map[string]any // name -> {behavior, payload[]}
+	refs    []providerRef
+	lines   int
+	bytes   int
+}
+
+// Snapshot caps: beyond these the transient JSON + Rust copy
+// costs more memory than the hot path can justify on device;
+// whole-set fallback to Go, logged with the numbers.
+const (
+	maxProviderLines = 2_000_000
+	maxProviderBytes = 96 << 20
+)
+
+// referencedProviders extracts RULE-SET provider names from rule
+// lines (top-level, sub-rules, logic leaves, fake-ip-filter).
+// A missed name fails Rust load as unsupported -> whole-set
+// fallback, never a silent partial set.
+func referencedProviders(lineSets ...[]string) map[string]bool {
+	names := map[string]bool{}
+	for _, lines := range lineSets {
+		for _, line := range lines {
+			upper := strings.ToUpper(line)
+			for {
+				i := strings.Index(upper, "RULE-SET,")
+				if i < 0 {
+					break
+				}
+				rest := line[i+len("RULE-SET,"):]
+				upper = upper[i+len("RULE-SET,"):]
+				end := strings.IndexAny(rest, ",)")
+				name := rest
+				if end >= 0 {
+					name = rest[:end]
+				}
+				if name = strings.TrimSpace(name); name != "" {
+					names[name] = true
+				}
+			}
+		}
+	}
+	return names
+}
+
+// exportProviders snapshots the referenced providers from their
+// loaded Go strategies. Domain/ipcidr strategies dump their
+// merged set (DumpMrs, semantically the same set Go matches);
+// classical dumps its accepted payload lines verbatim (params
+// preserved). Whatever Go would match right now is what Rust
+// gets; later updates invalidate via Version/callback.
+func exportProviders(rawCfg *config.RawConfig, cfg *config.Config) (*providerSnapshot, string) {
+	lineSets := [][]string{rawCfg.Rule, rawCfg.DNS.FakeIPFilter}
+	for _, set := range rawCfg.SubRules {
+		lineSets = append(lineSets, set)
+	}
+	names := referencedProviders(lineSets...)
+	snap := &providerSnapshot{payload: map[string]any{}}
+	sorted := make([]string, 0, len(names))
+	for name := range names {
+		sorted = append(sorted, name)
+	}
+	sort.Strings(sorted)
+	for _, name := range sorted {
+		prov, ok := cfg.RuleProviders[name]
+		if !ok {
+			return nil, fmt.Sprintf("rule-provider %q not loaded", name)
+		}
+		var behavior string
+		switch prov.Behavior() {
+		case P.Domain:
+			behavior = "domain"
+		case P.IPCIDR:
+			behavior = "ipcidr"
+		case P.Classical:
+			behavior = "classical"
+		default:
+			return nil, fmt.Sprintf("rule-provider %q unknown behavior", name)
+		}
+		var lines []string
+		switch strat := prov.Strategy().(type) {
+		case interface{ DumpPayload() []string }:
+			lines = strat.DumpPayload()
+		case interface{ DumpMrs(func(string) bool) }:
+			strat.DumpMrs(func(key string) bool {
+				lines = append(lines, key)
+				return true
+			})
+		default:
+			return nil, fmt.Sprintf("rule-provider %q strategy not exportable", name)
+		}
+		if lines == nil {
+			lines = []string{}
+		}
+		snap.lines += len(lines)
+		for _, l := range lines {
+			snap.bytes += len(l) + 3 // quotes + comma in JSON
+		}
+		if snap.lines > maxProviderLines || snap.bytes > maxProviderBytes {
+			return nil, fmt.Sprintf("rule-provider snapshot too large: %d lines %d bytes (caps %d/%d)",
+				snap.lines, snap.bytes, maxProviderLines, maxProviderBytes)
+		}
+		snap.payload[name] = map[string]any{"behavior": behavior, "payload": lines}
+		snap.refs = append(snap.refs, providerRef{name: name, version: providerVersion(prov), prov: prov})
+	}
+	return snap, ""
+}
+
+// ---------------------------------------------------------------------------
+// Differential probe
+// ---------------------------------------------------------------------------
+
+// shadowProbes builds a deterministic probe set: fixed corpus
+// plus hosts/IPs derived from rule payloads and provider
+// payloads so the comparison exercises the user's actual rule
+// shapes, including stage-A (host, no IP) and stage-B
+// (host + resolved IP) forms. Probe hostnames are never logged
+// (privacy): mismatches report only rule index and target.
+func shadowProbes(rawRules []string, snap *providerSnapshot) []rustQuery {
+	probes := []rustQuery{
+		{Host: "www.example.com", DstPort: 443, InType: uint8(C.TUN)},
+		{Host: "example.com", DstPort: 80},
+		{Host: "nonexistent.invalid", DstPort: 443},
+		{Host: "localhost", DstPort: 53, UDP: true},
+		{Host: "www.example.com", DstIP: "93.184.216.34", DstPort: 443},
+		{Host: "www.example.com", DstIP: "10.0.0.1", DstPort: 443},
+		{DstIP: "1.1.1.1", DstPort: 443},
+		{DstIP: "8.8.8.8", DstPort: 53, UDP: true},
+		{DstIP: "192.168.1.1", DstPort: 80},
+		{DstIP: "10.0.0.1", DstPort: 22},
+		{DstIP: "172.16.0.1", DstPort: 443},
+		{DstIP: "127.0.0.1", DstPort: 7890},
+		{DstIP: "100.64.0.1", DstPort: 443},
+		{DstIP: "2606:4700:4700::1111", DstPort: 443},
+		{DstIP: "fe80::1", DstPort: 80},
+		{Host: "www.google.com", DstPort: 443},
+		{Host: "www.baidu.com", DstPort: 443},
+		{Host: "www.example.com", SrcIP: "192.168.1.2", SrcPort: 50000, DstPort: 443, InType: uint8(C.SOCKS5)},
+		{Host: "www.example.com", DstPort: 853, UDP: true, InType: uint8(C.TUN)},
+		{DstIP: "1.1.1.1", SrcIP: "10.0.0.2", DstPort: 443},
+	}
+	seen := map[string]bool{}
+	addHost := func(host string) {
+		if host == "" || seen[host] || len(probes) >= 800 {
+			return
+		}
+		seen[host] = true
+		probes = append(probes,
+			rustQuery{Host: host, DstPort: 443},
+			rustQuery{Host: host, DstIP: "93.184.216.34", DstPort: 443},
+		)
+	}
+	addIP := func(ip string) {
+		if ip == "" || seen["ip:"+ip] || len(probes) >= 800 {
+			return
+		}
+		seen["ip:"+ip] = true
+		probes = append(probes, rustQuery{DstIP: ip, DstPort: 443})
+	}
+	// Provider-derived probes first: RULE-SET coverage is the
+	// point of the snapshot, sample evenly across each payload.
+	if snap != nil {
+		for _, ref := range snap.refs {
+			entry := snap.payload[ref.name].(map[string]any)
+			lines := entry["payload"].([]string)
+			step := 1
+			if len(lines) > 60 {
+				step = len(lines) / 60
+			}
+			for i := 0; i < len(lines) && len(probes) < 800; i += step {
+				line := lines[i]
+				switch entry["behavior"] {
+				case "domain":
+					addHost(domainPatternProbeHost(line))
+				case "ipcidr":
+					addIP(prefixProbeIP(line))
+				case "classical":
+					parts := strings.Split(line, ",")
+					if len(parts) < 2 {
+						continue
+					}
+					switch strings.ToUpper(strings.TrimSpace(parts[0])) {
+					case "DOMAIN":
+						addHost(strings.TrimSpace(parts[1]))
+					case "DOMAIN-SUFFIX":
+						addHost("www." + strings.TrimPrefix(strings.TrimSpace(parts[1]), "."))
+					case "IP-CIDR", "IP-CIDR6":
+						addIP(prefixProbeIP(strings.TrimSpace(parts[1])))
+					}
+				}
+			}
+		}
+	}
+	for _, line := range rawRules {
+		parts := strings.Split(line, ",")
+		if len(parts) < 2 {
+			continue
+		}
+		switch strings.ToUpper(strings.TrimSpace(parts[0])) {
+		case "DOMAIN":
+			addHost(strings.TrimSpace(parts[1]))
+		case "DOMAIN-SUFFIX":
+			addHost("www." + strings.TrimPrefix(strings.TrimSpace(parts[1]), "."))
+		case "DOMAIN-KEYWORD":
+			addHost("www." + strings.TrimSpace(parts[1]) + ".example.com")
+		case "IP-CIDR", "IP-CIDR6":
+			addIP(prefixProbeIP(strings.TrimSpace(parts[1])))
+		}
+		if len(probes) >= 800 {
+			break
+		}
+	}
+	return probes
+}
+
+func domainPatternProbeHost(pattern string) string {
+	p := strings.TrimSpace(pattern)
+	switch {
+	case strings.HasPrefix(p, "+."):
+		return "www." + p[2:]
+	case strings.HasPrefix(p, "."):
+		return "www" + p
+	case strings.HasPrefix(p, "*."):
+		return "www." + p[2:]
+	case strings.Contains(p, "*"):
+		return ""
+	default:
+		return p
+	}
+}
+
+func prefixProbeIP(prefix string) string {
+	p, err := netip.ParsePrefix(prefix)
+	if err != nil {
+		if addr, err := netip.ParseAddr(prefix); err == nil {
+			return addr.String()
+		}
+		return ""
+	}
+	return p.Masked().Addr().String()
+}
+
+func goFirstHit(rules []C.Rule, q rustQuery) (int, string) {
+	md := &C.Metadata{
+		Host: q.Host, DstPort: q.DstPort, SrcPort: q.SrcPort, InPort: q.InPort,
+		Process: q.Process, ProcessPath: q.ProcessPath,
+		InName: q.InName, InUser: q.InUser, RematchName: q.RematchName,
+		DSCP: q.DSCP, Uid: q.UID, Type: C.Type(q.InType),
+	}
+	if q.DstIP != "" {
+		if addr, err := netip.ParseAddr(q.DstIP); err == nil {
+			md.DstIP = addr
+		}
+	}
+	if q.SrcIP != "" {
+		if addr, err := netip.ParseAddr(q.SrcIP); err == nil {
+			md.SrcIP = addr
+		}
+	}
+	if q.UDP {
+		md.NetWork = C.UDP
+	} else {
+		md.NetWork = C.TCP
+	}
+	// ResolveIP/FindProcess are no-ops: host-without-IP probes
+	// verify stage-A equivalence, host+IP probes stage B.
+	helper := C.RuleMatchHelper{ResolveIP: func() {}, FindProcess: func() {}}
+	for i, rule := range rules {
+		if matched, target := rule.Match(md, helper); matched {
+			return i, target
+		}
+	}
+	return -1, ""
+}
+
+// loadRustEngine marshals one rule set (+ provider snapshot)
+// into the Rust engine. Config JSON is once per apply; queries
+// are field-wise.
+func loadRustEngine(rules []string, subRules map[string][]string, snap *providerSnapshot) (rustShadowEngine, string) {
+	payload := map[string]any{
+		"rules":   rules,
+		"dataDir": C.Path.HomeDir(),
+	}
+	if len(subRules) > 0 {
+		payload["subRules"] = subRules
+	}
+	if snap != nil && len(snap.payload) > 0 {
+		payload["providers"] = snap.payload
+	}
+	configJSON, err := json.Marshal(payload)
+	if err != nil {
+		return nil, "marshal: " + err.Error()
+	}
+	return rustShadowLoad(string(configJSON))
+}
+
+// runRustRuleShadow loads the Rust engine for rawCfg and
+// differentially compares first-hit results against the Go
+// engine over the probe set. Pure observation: no routing
+// decision is affected. Returns a report for logging/tests.
+func runRustRuleShadow(rawCfg *config.RawConfig, cfg *config.Config) (rustShadowReport, rustShadowEngine, *providerSnapshot) {
+	var rep rustShadowReport
+	rep.FirstResolve = -1
+	if rawCfg == nil || cfg == nil {
+		rep.Fallback = "no config"
+		return rep, nil, nil
+	}
+	snap, reason := exportProviders(rawCfg, cfg)
+	if snap == nil {
+		rep.Fallback = reason
+		return rep, nil, nil
+	}
+	rep.ProviderLines = snap.lines
+	start := time.Now()
+	engine, errText := loadRustEngine(rawCfg.Rule, rawCfg.SubRules, snap)
+	rep.LoadMs = float64(time.Since(start).Microseconds()) / 1000
+	if engine == nil {
+		rep.Fallback = errText
+		return rep, nil, snap
+	}
+	rep.Loaded = true
+	rep.RuleCount = engine.ruleCount()
+	rep.FirstResolve = engine.firstResolveIndex()
+
+	probes := shadowProbes(rawCfg.Rule, snap)
+	rep.Probes = len(probes)
+	var goNs, rustNs []int64
+	for i, p := range probes {
+		// Yield regularly: shadow work must never starve the
+		// UI/core threads on device (navigation jank report).
+		if i > 0 && i%50 == 0 {
+			runtime.Gosched()
+			time.Sleep(2 * time.Millisecond)
+		}
+		t0 := time.Now()
+		goIdx, goTarget := goFirstHit(cfg.Rules, p)
+		goNs = append(goNs, time.Since(t0).Nanoseconds())
+		t0 = time.Now()
+		rustIdx, rustTarget, merr := engine.matchFields(p)
+		rustNs = append(rustNs, time.Since(t0).Nanoseconds())
+		if merr != nil {
+			rep.Mismatches++
+			if len(rep.Details) < 10 {
+				rep.Details = append(rep.Details, fmt.Sprintf("rust error go=%d/%s err=%v", goIdx, goTarget, merr))
+			}
+			continue
+		}
+		if goIdx != rustIdx || (goIdx >= 0 && goTarget != rustTarget) {
+			rep.Mismatches++
+			if len(rep.Details) < 10 {
+				rep.Details = append(rep.Details,
+					fmt.Sprintf("go=%d/%s rust=%d/%s", goIdx, goTarget, rustIdx, rustTarget))
+			}
+		}
+	}
+	rep.GoP50Us = p50Us(goNs)
+	rep.RustP50Us = p50Us(rustNs)
+	return rep, engine, snap
+}
+
+func p50Us(ns []int64) float64 {
+	if len(ns) == 0 {
+		return 0
+	}
+	sorted := append([]int64(nil), ns...)
+	for i := 1; i < len(sorted); i++ {
+		for j := i; j > 0 && sorted[j] < sorted[j-1]; j-- {
+			sorted[j], sorted[j-1] = sorted[j-1], sorted[j]
+		}
+	}
+	return float64(sorted[len(sorted)/2]) / 1000
+}
+
+// Shadow scheduling: delayed, single-flight, coalesced.
+// A config apply often coincides with the user navigating the
+// UI; running thousands of probe matches immediately (even on
+// a goroutine) contends for CPU/GC and shows up as navigation
+// jank. So: wait for an idle window, keep only the latest
+// config, and skip re-runs of an identical rule set.
+var (
+	shadowMu      sync.Mutex
+	shadowPending *shadowJob
+	shadowRunning bool
+	shadowLastKey atomic.Value // string
+	shadowGen     atomic.Uint64
+	lastRawCfg    *config.RawConfig
+	lastCfg       *config.Config
+)
+
+type shadowJob struct {
+	rawCfg *config.RawConfig
+	cfg    *config.Config
+	key    string
+	gen    uint64
+}
+
+const shadowDelay = 8 * time.Second
+
+// shadowKey covers rules, sub-rules, fake-ip-filter and the
+// referenced providers' content generations, so a provider
+// update alone re-probes even on an unchanged config.
+func shadowKey(rawCfg *config.RawConfig, cfg *config.Config) string {
+	h := sha256.New()
+	writeLines := func(lines []string) {
+		for _, r := range lines {
+			h.Write([]byte(r))
+			h.Write([]byte{0})
+		}
+		h.Write([]byte{1})
+	}
+	writeLines(rawCfg.Rule)
+	subNames := make([]string, 0, len(rawCfg.SubRules))
+	for name := range rawCfg.SubRules {
+		subNames = append(subNames, name)
+	}
+	sort.Strings(subNames)
+	for _, name := range subNames {
+		h.Write([]byte(name))
+		h.Write([]byte{0})
+		writeLines(rawCfg.SubRules[name])
+	}
+	h.Write([]byte{byte(rawCfg.DNS.FakeIPFilterMode)})
+	writeLines(rawCfg.DNS.FakeIPFilter)
+	if cfg != nil {
+		names := make([]string, 0, len(cfg.RuleProviders))
+		for name := range cfg.RuleProviders {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		for _, name := range names {
+			prov := cfg.RuleProviders[name]
+			fmt.Fprintf(h, "%s=%d/%d;", name, prov.Count(), providerVersion(prov))
+		}
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+var providerCallbackOnce sync.Once
+
+// registerProviderCallback invalidates Rust snapshots when a
+// rule provider's content is replaced outside a config apply
+// (interval pull, file watch, manual sync), then re-probes.
+func registerProviderCallback() {
+	providerCallbackOnce.Do(func() {
+		tunnel.Tunnel.RuleUpdateCallback().Register(func(prov P.RuleProvider) {
+			shadowGen.Add(1)
+			hot := rustHot.Load()
+			fake := rustFake.Load()
+			affected := false
+			if hot != nil {
+				for _, r := range hot.refs {
+					if r.name == prov.Name() {
+						affected = true
+					}
+				}
+			}
+			if fake != nil {
+				for _, r := range fake.refs {
+					if r.name == prov.Name() {
+						affected = true
+					}
+				}
+			}
+			if affected {
+				log.Infoln("[RUST-HOT] rule provider %s updated, snapshot invalidated, re-probing", prov.Name())
+				clearRustHot("rule provider updated")
+				clearRustFakeIP("rule provider updated")
+			}
+			shadowLastKey.Store("")
+			shadowMu.Lock()
+			raw, cfg := lastRawCfg, lastCfg
+			shadowMu.Unlock()
+			if raw != nil && cfg != nil {
+				enqueueShadow(raw, cfg)
+			}
+		})
+	})
+}
+
+func enqueueShadow(rawCfg *config.RawConfig, cfg *config.Config) {
+	key := shadowKey(rawCfg, cfg)
+	shadowMu.Lock()
+	lastRawCfg, lastCfg = rawCfg, cfg
+	shadowPending = &shadowJob{rawCfg: rawCfg, cfg: cfg, key: key, gen: shadowGen.Load()}
+	if shadowRunning {
+		shadowMu.Unlock()
+		return
+	}
+	shadowRunning = true
+	shadowMu.Unlock()
+	go shadowWorker()
+}
+
+// maybeRunRustRuleShadow is the setup-path hook: default on,
+// kill switch via rustSwitchEnabled; never blocks config apply
+// (probe runs delayed, single-flight, coalesced), and a config
+// change clears any hot engine built for the previous rule set
+// until the new probe passes — Go decides in between.
+func maybeRunRustRuleShadow(rawCfg *config.RawConfig, cfg *config.Config) {
+	if rawCfg == nil || cfg == nil {
+		return
+	}
+	registerProviderCallback()
+	key := shadowKey(rawCfg, cfg)
+	// A hot engine built for a previous rule set must never
+	// decide for the new one.
+	if hot := rustHot.Load(); hot != nil && hot.key != key {
+		shadowGen.Add(1)
+		clearRustHot("config changed")
+		clearRustFakeIP("config changed")
+	}
+	if !rustRuleShadowEnabled() && !rustRuleHotEnabled() && !rustFakeIPEnabled() {
+		clearRustHot("switch off")
+		clearRustFakeIP("switch off")
+		return
+	}
+	if last, _ := shadowLastKey.Load().(string); last == key {
+		return
+	}
+	enqueueShadow(rawCfg, cfg)
+}
+
+func shadowWorker() {
+	for {
+		time.Sleep(shadowDelay)
+		shadowMu.Lock()
+		job := shadowPending
+		shadowPending = nil
+		if job == nil {
+			shadowRunning = false
+			shadowMu.Unlock()
+			return
+		}
+		shadowMu.Unlock()
+		func() {
+			defer func() {
+				if r := recover(); r != nil {
+					log.Warnln("[RUST-SHADOW] panic recovered, Go engine unaffected: %v", r)
+				}
+			}()
+			rep, engine, snap := runRustRuleShadow(job.rawCfg, job.cfg)
+			stale := job.gen != shadowGen.Load() || (snap != nil && anyStale(snap.refs))
+			if stale {
+				// Provider/config moved under the probe: discard
+				// and re-probe the current state instead of
+				// installing a snapshot of the past.
+				if engine != nil {
+					engine.close()
+				}
+				shadowLastKey.Store("")
+				enqueueShadow(job.rawCfg, job.cfg)
+				return
+			}
+			shadowLastKey.Store(job.key)
+			if !rep.Loaded {
+				log.Infoln("[RUST-SHADOW] whole-set fallback to Go engine: %s", rep.Fallback)
+				clearRustHot("load fallback: " + rep.Fallback)
+			} else {
+				defer func() {
+					// Hot install takes ownership; otherwise close.
+					if engine != nil && (rustHot.Load() == nil || rustHot.Load().engine != engine) {
+						engine.close()
+					}
+				}()
+				log.Infoln("[RUST-SHADOW] rules=%d providers=%d lines=%d probes=%d mismatches=%d load=%.1fms go-p50=%.2fus rust-p50=%.2fus first-resolve=%d",
+					rep.RuleCount, len(snap.refs), rep.ProviderLines, rep.Probes, rep.Mismatches, rep.LoadMs, rep.GoP50Us, rep.RustP50Us, rep.FirstResolve)
+				for _, d := range rep.Details {
+					log.Warnln("[RUST-SHADOW] mismatch %s", d)
+				}
+				if rustRuleHotEnabled() {
+					if rep.Mismatches == 0 {
+						installRustHot(job, snap, engine)
+					} else {
+						clearRustHot("differential probe mismatches")
+					}
+				}
+			}
+			// fake-ip-filter rule mode: independent engine, same
+			// snapshot and guards; runs even if the main set fell
+			// back (e.g. SUB-RULE present only in main rules).
+			if rustFakeIPEnabled() && snap != nil {
+				runRustFakeIP(job, snap)
+			} else if !rustFakeIPEnabled() {
+				clearRustFakeIP("switch off")
+			}
+		}()
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Rust hot path (default): when enabled AND the differential probe
+// for the current rule set passed with zero mismatches, the Rust
+// engine makes the real first-hit decision via the tunnel
+// override hook. Default ON; kill switch ANGELA_RUST_RULE_HOT=0
+// or file rust-rule-hot.disable. Whole-set fallback to Go on: load
+// failure, probe mismatch, provider snapshot staleness, guard
+// misses (unknown process), or a validation mismatch (which also
+// disables the hot engine).
+// ---------------------------------------------------------------------------
+
+// Cached switch check for the per-connection path (1s TTL).
+var (
+	hotSwitchCache   atomic.Bool
+	hotSwitchChecked atomic.Int64
+)
+
+func rustRuleHotEnabledCached() bool {
+	now := time.Now().UnixNano()
+	if now-hotSwitchChecked.Load() > int64(time.Second) {
+		hotSwitchCache.Store(rustRuleHotEnabled())
+		hotSwitchChecked.Store(now)
+	}
+	return hotSwitchCache.Load()
+}
+
+type rustHotEngine struct {
+	engine       rustShadowEngine
+	rules        []C.Rule
+	key          string
+	refs         []providerRef
+	firstResolve int
+	needsProcess bool
+	decisions    atomic.Int64
+	stageA       atomic.Int64 // decided without resolving
+	resolved     atomic.Int64 // stage B after helper.ResolveIP
+	fallbacks    atomic.Int64
+}
+
+var rustHot atomic.Pointer[rustHotEngine]
+
+func scanHotFlags(rawCfg *config.RawConfig) (needsProcess, hotOK bool, why string) {
+	hotOK = true
+	scan := func(line string) {
+		u := strings.ToUpper(line)
+		if strings.Contains(u, "PROCESS-") || strings.Contains(u, "UID,") {
+			needsProcess = true
+		}
+		// SUB-RULE / REMATCH change which rule list decides; the
+		// override index contract is top-level only.
+		if strings.HasPrefix(u, "SUB-RULE,") || strings.Contains(u, "REMATCH") {
+			hotOK = false
+			why = "sub-rule/rematch present"
+		}
+	}
+	for _, r := range rawCfg.Rule {
+		scan(r)
+	}
+	for _, set := range rawCfg.SubRules {
+		for _, r := range set {
+			scan(r)
+		}
+	}
+	return
+}
+
+func installRustHot(job *shadowJob, snap *providerSnapshot, engine rustShadowEngine) {
+	needsProcess, hotOK, why := scanHotFlags(job.rawCfg)
+	if !hotOK {
+		engine.close()
+		clearRustHot("hot path not eligible: " + why)
+		return
+	}
+	old := rustHot.Swap(&rustHotEngine{
+		engine: engine, rules: job.cfg.Rules, key: job.key,
+		refs: snap.refs, firstResolve: engine.firstResolveIndex(),
+		needsProcess: needsProcess,
+	})
+	if old != nil {
+		old.engine.close()
+	}
+	tunnel.SetRuleMatchOverride(rustHotMatch)
+	log.Infoln("[RUST-HOT] active rules=%d first-resolve=%d (differential probe passed, Rust decides, Go fallback armed)",
+		len(job.cfg.Rules), engine.firstResolveIndex())
+}
+
+func clearRustHot(reason string) {
+	if old := rustHot.Swap(nil); old != nil {
+		old.engine.close()
+		tunnel.SetRuleMatchOverride(nil)
+		log.Infoln("[RUST-HOT] disabled, whole-set fallback to Go: %s (decisions=%d stageA=%d resolved=%d fallbacks=%d)",
+			reason, old.decisions.Load(), old.stageA.Load(), old.resolved.Load(), old.fallbacks.Load())
+	}
+}
+
+// rustHotMatch is the tunnel override. ok=false means the Go
+// scan decides this connection (guard miss or no Rust hit).
+func rustHotMatch(metadata *C.Metadata, helper C.RuleMatchHelper) (string, int, bool) {
+	hot := rustHot.Load()
+	if hot == nil || !rustRuleHotEnabledCached() {
+		return "", -1, false
+	}
+	// Snapshot staleness: a provider update the async callback
+	// has not processed yet must not let Rust decide on the old
+	// set while Go matches the new one.
+	if anyStale(hot.refs) {
+		clearRustHot("rule provider updated")
+		return "", -1, false
+	}
+	// Guard: process/uid rules need identity Go would look up
+	// lazily; without it Rust cannot reproduce the scan.
+	if hot.needsProcess && metadata.Process == "" && metadata.Uid == 0 {
+		hot.fallbacks.Add(1)
+		return "", -1, false
+	}
+	q := rustQuery{
+		Host: metadata.RuleHost(), DstPort: metadata.DstPort,
+		SrcPort: metadata.SrcPort, InPort: metadata.InPort,
+		Process: metadata.Process, ProcessPath: metadata.ProcessPath,
+		InName: metadata.InName, InUser: metadata.InUser,
+		RematchName: metadata.RematchName, InType: uint8(metadata.Type),
+		DSCP: metadata.DSCP, UID: metadata.Uid,
+		UDP: metadata.NetWork == C.UDP,
+	}
+	if metadata.SrcIP.IsValid() {
+		q.SrcIP = metadata.SrcIP.String()
+	}
+	validate := func(idx int, target string) (string, int, bool) {
+		if idx < 0 || idx >= len(hot.rules) {
+			hot.fallbacks.Add(1)
+			return "", -1, false
+		}
+		// Differential guard: the single Go rule Rust picked must
+		// agree. One rule check is cheap; disagreement disables
+		// the hot engine whole-set (never partial trust).
+		if matched, ada := hot.rules[idx].Match(metadata, helper); !matched || ada != target {
+			log.Warnln("[RUST-HOT] validation mismatch rule=%d rust-target=%s go-matched=%v go-target=%s", idx, target, matched, ada)
+			clearRustHot("validation mismatch")
+			return "", -1, false
+		}
+		n := hot.decisions.Add(1)
+		if n <= 10 || n%1000 == 0 {
+			log.Infoln("[RUST-HOT] decision #%d rule=%d target=%s stageA=%d resolved=%d fallbacks=%d",
+				n, idx, target, hot.stageA.Load(), hot.resolved.Load(), hot.fallbacks.Load())
+		}
+		return target, idx, true
+	}
+
+	if metadata.DstIP.IsValid() {
+		q.DstIP = metadata.DstIP.String()
+		idx, target, err := hot.engine.matchFields(q)
+		if err != nil {
+			hot.fallbacks.Add(1)
+			return "", -1, false
+		}
+		return validate(idx, target)
+	}
+
+	// Two-stage evaluation for unresolved hosts. Stage A queries
+	// without DstIP — exactly what Go evaluates until the first
+	// resolve-trigger rule. A hit before that index (or anywhere
+	// when the set never triggers) is final; Go would not have
+	// resolved before reaching it either.
+	idx, target, err := hot.engine.matchFields(q)
+	if err != nil {
+		hot.fallbacks.Add(1)
+		return "", -1, false
+	}
+	if idx >= 0 && (hot.firstResolve < 0 || idx < hot.firstResolve) {
+		hot.stageA.Add(1)
+		return validate(idx, target)
+	}
+	if hot.firstResolve < 0 || helper.ResolveIP == nil {
+		// No trigger rule (stage A already equals the Go scan,
+		// it just found no hit) or no resolver available.
+		hot.fallbacks.Add(1)
+		return "", -1, false
+	}
+	// Go would resolve at the trigger rule; do the same, once,
+	// then stage B with the resolved IP (still invalid when
+	// resolution failed — IP rules then miss, as in Go).
+	helper.ResolveIP()
+	hot.resolved.Add(1)
+	if metadata.DstIP.IsValid() {
+		q.DstIP = metadata.DstIP.String()
+	}
+	idx, target, err = hot.engine.matchFields(q)
+	if err != nil {
+		hot.fallbacks.Add(1)
+		return "", -1, false
+	}
+	return validate(idx, target)
+}
+
+// ---------------------------------------------------------------------------
+// fake-ip-filter rule mode on the Rust engine. The filter rules
+// are domain-only (DOMAIN*/GEOSITE/RULE-SET/MATCH, targets
+// fake-ip/real-ip) and Go scans them linearly per DNS query;
+// Rust indexes them. Same guards: differential probe against
+// the Go rules, provider-version staleness, whole-set fallback.
+// Blacklist/whitelist modes stay on Go's domain trie.
+// ---------------------------------------------------------------------------
+
+type rustFakeEngine struct {
+	engine    rustShadowEngine
+	skipper   *fakeip.Skipper
+	refs      []providerRef
+	decisions atomic.Int64
+	fallbacks atomic.Int64
+}
+
+var rustFake atomic.Pointer[rustFakeEngine]
+
+// Below this many filter rules the Go linear scan is already
+// cheaper than an FFI call; do not install.
+const minFakeIPRules = 8
+
+func clearRustFakeIP(reason string) {
+	if old := rustFake.Swap(nil); old != nil {
+		old.skipper.SetRustMatch(nil)
+		old.engine.close()
+		log.Infoln("[RUST-FAKEIP] disabled, Go filter scan decides: %s (decisions=%d fallbacks=%d)",
+			reason, old.decisions.Load(), old.fallbacks.Load())
+	}
+}
+
+func runRustFakeIP(job *shadowJob, snap *providerSnapshot) {
+	rawCfg, cfg := job.rawCfg, job.cfg
+	if rawCfg.DNS.FakeIPFilterMode != C.FilterRule {
+		return // blacklist/whitelist: Go trie already indexed
+	}
+	lines := rawCfg.DNS.FakeIPFilter
+	if len(lines) < minFakeIPRules || cfg.DNS == nil || cfg.DNS.FakeIPSkipper == nil {
+		return
+	}
+	skipper := cfg.DNS.FakeIPSkipper
+	if len(skipper.Rules) != len(lines) {
+		return
+	}
+	engine, errText := loadRustEngine(lines, nil, snap)
+	if engine == nil {
+		log.Infoln("[RUST-FAKEIP] whole-set fallback to Go filter scan: %s", errText)
+		clearRustFakeIP("load fallback")
+		return
+	}
+	// Differential probe against the Go filter rules.
+	probes := shadowProbes(lines, snap)
+	mismatches := 0
+	for _, p := range probes {
+		if p.Host == "" {
+			continue
+		}
+		goIdx, goTarget := goFirstHit(skipper.Rules, rustQuery{Host: p.Host})
+		rustIdx, rustTarget, err := engine.matchFields(rustQuery{Host: p.Host})
+		if err != nil || goIdx != rustIdx || (goIdx >= 0 && goTarget != rustTarget) {
+			mismatches++
+			if mismatches <= 5 {
+				log.Warnln("[RUST-FAKEIP] probe mismatch go=%d/%s rust=%d/%s err=%v", goIdx, goTarget, rustIdx, rustTarget, err)
+			}
+		}
+	}
+	if mismatches > 0 || anyStale(snap.refs) {
+		engine.close()
+		clearRustFakeIP("differential probe mismatches")
+		return
+	}
+	holder := &rustFakeEngine{engine: engine, skipper: skipper, refs: snap.refs}
+	old := rustFake.Swap(holder)
+	if old != nil {
+		old.skipper.SetRustMatch(nil)
+		old.engine.close()
+	}
+	skipper.SetRustMatch(func(domain string) (bool, bool) {
+		if rustFake.Load() != holder {
+			return false, false
+		}
+		if anyStale(holder.refs) {
+			clearRustFakeIP("rule provider updated")
+			return false, false
+		}
+		idx, target, err := holder.engine.matchFields(rustQuery{Host: domain})
+		if err != nil {
+			holder.fallbacks.Add(1)
+			return false, false
+		}
+		holder.decisions.Add(1)
+		if idx < 0 {
+			return false, true // no filter rule hit: use fake-ip, as Go
+		}
+		switch target {
+		case fakeip.UseRealIP:
+			return true, true
+		case fakeip.UseFakeIP:
+			return false, true
+		default:
+			holder.fallbacks.Add(1)
+			return false, false
+		}
+	})
+	log.Infoln("[RUST-FAKEIP] active filter-rules=%d probes=%d (Rust decides, Go fallback armed)", len(lines), len(probes))
+}

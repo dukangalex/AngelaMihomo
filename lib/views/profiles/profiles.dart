@@ -478,7 +478,6 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
               final profilesSelectorState = ref.watch(
                 profilesSelectorStateProvider,
               );
-              final isMobileView = ref.watch(isMobileViewProvider);
               final profiles = profilesSelectorState.profiles;
               if (profiles.isEmpty) {
                 // Lucian UX/UI Prompt #440 · MIT License — first-run
@@ -525,7 +524,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView>
                     top: 16 + rise,
                     bottom:
                         (topLevel % columns == 0 ? 88 : 16) +
-                        (isMobileView
+                        (FloatingBottomBarScope.has(context)
                             ? getFloatingBottomBarReserveHeight(context)
                             : 0),
                   );
@@ -2104,7 +2103,6 @@ class _ProfileItemState extends State<ProfileItem> {
               36 +
               (expandButton != null ? 22 : 0);
           final fitsOneLine = oneLineNeed <= constraints.maxWidth;
-
 
           if (fitsOneLine) {
             return Row(

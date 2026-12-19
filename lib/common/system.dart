@@ -27,7 +27,16 @@ class System {
     return _instance!;
   }
 
-  bool get isDesktop => isWindows || isMacOS || isLinux;
+  /// Widget tests cannot change the host OS that
+  /// [isDesktop] reads (the test host is Linux, so it
+  /// always reads desktop); setting this forces the
+  /// desktop branch on or off so both shells — the
+  /// desktop dock and the wide-tablet sidebar — can
+  /// be pump-tested. Production code never sets it.
+  static bool? debugDesktopOverride;
+
+  bool get isDesktop =>
+      debugDesktopOverride ?? (isWindows || isMacOS || isLinux);
 
   bool get isWindows => Platform.isWindows;
 

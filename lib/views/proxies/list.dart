@@ -178,7 +178,7 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
     final collapsedMax =
         top +
         groups.length * headerExtent +
-        _bottomPadding(ref.read(isMobileViewProvider)) -
+        _bottomPadding() -
         position.viewportDimension;
     return anchor.clamp(0.0, math.max(0.0, collapsedMax));
   }
@@ -196,9 +196,12 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
     );
   }
 
-  double _bottomPadding(bool isMobileView) {
+  double _bottomPadding() {
     final base =
-        16.0 + (isMobileView ? getFloatingBottomBarReserveHeight(context) : 0);
+        16.0 +
+        (FloatingBottomBarScope.has(context)
+            ? getFloatingBottomBarReserveHeight(context)
+            : 0);
     // T545: the shell guardian watermark floats over this list's
     // lower-right; unless the bottom padding reaches past the
     // watermark's top edge, the last group can never scroll clear of
@@ -409,7 +412,6 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
 
   @override
   Widget build(BuildContext context) {
-    final isMobileView = ref.watch(isMobileViewProvider);
     final autoStickyHeader = ref.watch(
       proxiesStyleSettingProvider.select((s) => s.autoStickyHeader),
     );
@@ -435,7 +437,7 @@ class _ProxyGroupsListState extends ConsumerState<_ProxyGroupsList>
                   autoStickyHeader,
                 ),
               SliverPadding(
-                padding: EdgeInsets.only(bottom: _bottomPadding(isMobileView)),
+                padding: EdgeInsets.only(bottom: _bottomPadding()),
               ),
             ],
           ),

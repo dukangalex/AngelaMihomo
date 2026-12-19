@@ -414,7 +414,10 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(RecoveryStrategy.compatible) RecoveryStrategy recoveryStrategy,
     @Default('') String backupPassword,
     @Default(false) bool enableHighPriority,
-    @Default(true) bool sidebarCollapsed,
+    // Desktop large-screen sample (2026-12-19): the sidebar
+    // stands expanded with labels by default; narrow windows
+    // auto-collapse in AppSidebarContainer regardless.
+    @Default(false) bool sidebarCollapsed,
     @Default(false) bool sidebarFlyout,
     @Default(false) bool sidebarFlyoutOutsideTools,
     @Default(SidebarFlyoutDelay.standard) SidebarFlyoutDelay sidebarFlyoutDelay,

@@ -77,8 +77,8 @@ class InfoHeader extends StatelessWidget {
   }
 }
 
-// T546 D7: the four shadow stacks live in the token layer
-// (StarRailShadow in design_tokens.dart), values unchanged.
+// No-shadow ruling (2026-12-19): modules float by
+// lightness — face step + sheen, never a drop shadow.
 
 /// The one corner radius for page-level cards (T328, user ruling
 /// 2026-11-27: the network-speed card is the reference — every card
@@ -270,7 +270,6 @@ class CommonCard extends StatelessWidget {
     }
 
     final isInteractive = onPressed != null || onLongPress != null;
-    final isLight = context.colorScheme.brightness == Brightness.light;
     final shape = RoundedSuperellipseBorder(
       borderRadius: BorderRadius.circular(actualRadius),
     );
@@ -297,20 +296,41 @@ class CommonCard extends StatelessWidget {
               ? null
               : MaterialTapTargetSize.shrinkWrap,
         ),
-        onPressed: onPressed == null ? null : () { AppHaptics.press(); onPressed!(); },
+        onPressed: onPressed == null
+            ? null
+            : () {
+                AppHaptics.press();
+                onPressed!();
+              },
         child: childWidget,
       );
 
-      final hasShadows = elevated || subtle; // emboss everywhere
-      if (hasShadows) {
-        final shadows = subtle
-            ? (isLight ? StarRailShadow.lightSubtle : StarRailShadow.darkSubtle)
-            : (isLight ? StarRailShadow.light : StarRailShadow.dark);
-        card = DecoratedBox(
-          decoration: ShapeDecoration(shape: shape, shadows: shadows),
-          child: card,
-        );
-      }
+      // Warm frosted sheen (2026-12-19 sample): a faint
+      // cream light falling from the top-left over the
+      // translucent face — glass, not a flat slab. Painted
+      // behind the button so content and ink are untouched;
+      // no border is drawn (borderless ruling).
+      card = Stack(
+        fit: StackFit.passthrough,
+        children: [
+          card,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(actualRadius),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0x21FFF0E1), Color(0x00FFF0E1)],
+                    stops: [0.0, 0.55],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
       return card;
     }
 
@@ -400,6 +420,7 @@ class SettingsBlock extends StatelessWidget {
         children: [
           InfoHeader(info: Info(label: title)),
           Card(
+            elevation: 0,
             // Same glass rule as CommonCard (T524): the
             // single-source PorcelainSurface token over the light
             // field, never the opaque composited tone. T529: the

@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/common/page_chain.dart';
 import 'package:angelamihomo/enum/enum.dart';
 import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
+import 'package:angelamihomo/views/nav_flyout.dart';
+import 'package:angelamihomo/views/tools.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
@@ -20,9 +24,85 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage>
+    with SingleTickerProviderStateMixin {
   final Map<int, FocusNode> _navFocusNodes = {};
   int _currentNavIndex = 0;
+
+  // Desktop dock settings hover panel (2026-12-19):
+  // the sidebar flyout's successor on the dock — the
+  // same setting, delay and entries, raised above
+  // the settings face instead of beside a sidebar
+  // item. Hover state is split face/panel so moving
+  // from the face up into the panel keeps it open.
+  final _dockFlyoutController = OverlayPortalController();
+  late final _dockFlyoutAnimationController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 150),
+    reverseDuration: const Duration(milliseconds: 100),
+  );
+  late final _dockFlyoutAnimation = CurvedAnimation(
+    parent: _dockFlyoutAnimationController,
+    curve: AppCurves.standard,
+  );
+  Timer? _dockFlyoutTimer;
+  // The dock's own focus: page switches unfocus the
+  // primary focus (see _toPageInner), so the dock
+  // reclaims it after a tap or the arrow keys die.
+  final _dockFocusNode = FocusNode(debugLabel: 'desktop dock');
+  bool _dockFaceHovering = false;
+  bool _dockPanelHovering = false;
+
+  void _dockFlyoutEnter(Duration delay) {
+    _dockFlyoutTimer?.cancel();
+    if (_dockFlyoutController.isShowing) {
+      _dockFlyoutAnimationController.forward();
+      return;
+    }
+    _dockFlyoutTimer = Timer(delay, () {
+      if (!mounted) return;
+      _dockFlyoutController.show();
+      _dockFlyoutAnimationController.forward();
+    });
+  }
+
+  void _dockFlyoutExit() {
+    _dockFlyoutTimer?.cancel();
+    _dockFlyoutTimer = Timer(const Duration(milliseconds: 100), () {
+      if (!_dockFaceHovering && !_dockPanelHovering) {
+        _hideDockFlyout();
+      }
+    });
+  }
+
+  void _hideDockFlyout() {
+    _dockFlyoutTimer?.cancel();
+    _dockFlyoutAnimationController.reverse().whenCompleteOrCancel(() {
+      if (mounted && _dockFlyoutAnimationController.isDismissed) {
+        _dockFlyoutController.hide();
+      }
+    });
+  }
+
+  void _reclaimDockFocus() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _dockFocusNode.requestFocus();
+    });
+  }
+
+  void _openDockShortcut(ToolsShortcut shortcut) {
+    _dockFlyoutTimer?.cancel();
+    _dockFlyoutAnimationController.value = 0;
+    _dockFlyoutController.hide();
+    if (shortcut.builder != null) {
+      globalState.appController.toPage(PageLabel.tools);
+    }
+    final navigatorContext = globalState.navigatorKey.currentContext;
+    if (navigatorContext == null) {
+      return;
+    }
+    shortcut.open(navigatorContext);
+  }
 
   FocusNode _getNavFocusNode(int index) {
     return _navFocusNodes.putIfAbsent(index, () => FocusNode());
@@ -50,10 +130,23 @@ class _HomePageState extends State<HomePage> {
     if (globalState.isAndroidTV) {
       _requestNavFocus(0);
     }
+    if (system.isDesktop) {
+      // Autofocus alone does not claim the dock's
+      // focus inside the shell stack; ask for it once
+      // the first frame is up so the arrow keys walk
+      // the faces from the start.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _dockFocusNode.requestFocus();
+      });
+    }
   }
 
   @override
   void dispose() {
+    _dockFlyoutTimer?.cancel();
+    _dockFocusNode.dispose();
+    _dockFlyoutAnimation.dispose();
+    _dockFlyoutAnimationController.dispose();
     for (final node in _navFocusNodes.values) {
       node.dispose();
     }
@@ -89,6 +182,37 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           );
+          // Desktop dock (2026-12-19, user: 把桌面版的
+          // 导航部分做成手机那种 / 有 Mac 的感觉）: a
+          // desktop window above the mobile width seats
+          // the phone's capsule bar as a centred
+          // floating dock — same faces, same language,
+          // larger faces, fixed generous width — and
+          // AppSidebarContainer no longer takes the
+          // sidebar's width out of the content. A
+          // narrow desktop window is already the
+          // mobile view and keeps the phone bar as-is.
+          final isDesktopShell =
+              !isMobile && system.isDesktop && !globalState.isAndroidTV;
+          final (flyoutEnabled, flyoutOutsideTools, flyoutDelay) = ref.watch(
+            appSettingProvider.select(
+              (state) => (
+                state.sidebarFlyout,
+                state.sidebarFlyoutOutsideTools,
+                state.sidebarFlyoutDelay,
+              ),
+            ),
+          );
+          final flyoutShortcuts = getToolsShortcuts(
+            ref.watch(
+              moreToolsSelectorStateProvider.select(
+                (state) => state.navigationItems,
+              ),
+            ),
+            ref.watch(
+              appSettingProvider.select((state) => state.sidebarFlyoutEntries),
+            ),
+          );
           final bottomNavigationBar = globalState.isAndroidTV
               ? _buildTVBottomNavBar(
                   context,
@@ -98,15 +222,45 @@ class _HomePageState extends State<HomePage> {
               : CapsuleTabBar(
                   navigationItems: navigationItems,
                   selectedIndex: currentIndex,
+                  maxWidth: isDesktopShell ? 780 : null,
+                  largeFaces: isDesktopShell,
+                  onFaceHover: isDesktopShell
+                      ? (index, hovering) {
+                          final eligible =
+                              flyoutEnabled &&
+                              navigationItems[index].label == PageLabel.tools &&
+                              !(flyoutOutsideTools && index == currentIndex);
+                          if (!eligible) return;
+                          _dockFaceHovering = hovering;
+                          if (hovering) {
+                            _dockFlyoutEnter(flyoutDelay.duration);
+                          } else {
+                            _dockFlyoutExit();
+                          }
+                        }
+                      : null,
                   onTabChange: (index) {
                     globalState.appController.toPage(
                       navigationItems[index].label,
                     );
+                    if (isDesktopShell) _reclaimDockFocus();
                   },
                   onTabReselect: (index) {
-                    globalState.appController.reselectPage(
-                      navigationItems[index].label,
-                    );
+                    final label = navigationItems[index].label;
+                    if (isDesktopShell) {
+                      // The retired sidebar's reselect:
+                      // pop the face's own stack back to
+                      // its root, else the page reselect.
+                      final pageContext = GlobalObjectKey(label).currentContext;
+                      final navigator = pageContext != null
+                          ? Navigator.of(pageContext)
+                          : null;
+                      if (navigator != null && navigator.canPop()) {
+                        navigator.popUntil((route) => route.isFirst);
+                        return;
+                      }
+                    }
+                    globalState.appController.reselectPage(label);
                   },
                 );
           if (child == null) {
@@ -180,6 +334,128 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ],
               ),
+            );
+          } else if (isDesktopShell) {
+            // The desktop dock shell: the mobile stack
+            // without the minimizer (a dock does not
+            // shrink away under the pointer) — content
+            // full-width under a centred floating
+            // capsule, FloatingBottomBarScope telling
+            // every list its bottom reserve so the
+            // last row scrolls clear of the dock.
+            final pageContent = MediaQuery.removePadding(
+              removeTop: false,
+              removeBottom: false,
+              removeLeft: true,
+              removeRight: true,
+              context: context,
+              child: FloatingBottomBarScope(child: child),
+            );
+            final navBar = MediaQuery.removePadding(
+              removeTop: true,
+              removeBottom: false,
+              removeLeft: true,
+              removeRight: true,
+              context: context,
+              child: bottomNavigationBar,
+            );
+            bodyWidget = Stack(
+              children: [
+                Positioned.fill(child: RepaintBoundary(child: pageContent)),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: RepaintBoundary(
+                    child: OverlayPortal(
+                      controller: _dockFlyoutController,
+                      overlayChildBuilder: (overlayContext) {
+                        final size = MediaQuery.sizeOf(overlayContext);
+                        final dockWidth = (size.width - 36).clamp(0.0, 780.0);
+                        return Positioned(
+                          right: (size.width - dockWidth) / 2,
+                          bottom:
+                              getFloatingBottomBarReserveHeight(
+                                overlayContext,
+                              ) +
+                              StarRailSpace.sm,
+                          child: MouseRegion(
+                            onEnter: (_) {
+                              _dockPanelHovering = true;
+                              _dockFlyoutEnter(Duration.zero);
+                            },
+                            onExit: (_) {
+                              _dockPanelHovering = false;
+                              _dockFlyoutExit();
+                            },
+                            child: FadeTransition(
+                              opacity: _dockFlyoutAnimation,
+                              child: SlideTransition(
+                                position: Tween<Offset>(
+                                  begin: const Offset(0, 0.04),
+                                  end: Offset.zero,
+                                ).animate(_dockFlyoutAnimation),
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    maxHeight:
+                                        size.height -
+                                        getFloatingBottomBarReserveHeight(
+                                          overlayContext,
+                                        ) -
+                                        kHeaderHeight -
+                                        32,
+                                  ),
+                                  child: NavFlyoutPanel(
+                                    title: appLocalizations.settings,
+                                    shortcuts: flyoutShortcuts,
+                                    onOpen: _openDockShortcut,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                      // The retired sidebar's arrow-key
+                      // travel, turned sideways for the
+                      // dock: left/right walk the faces
+                      // while the dock holds focus.
+                      child: CallbackShortcuts(
+                        bindings: <ShortcutActivator, VoidCallback>{
+                          const SingleActivator(
+                            LogicalKeyboardKey.arrowLeft,
+                          ): () {
+                            if (currentIndex > 0) {
+                              globalState.appController.toPage(
+                                navigationItems[currentIndex - 1].label,
+                              );
+                              _reclaimDockFocus();
+                            }
+                          },
+                          const SingleActivator(
+                            LogicalKeyboardKey.arrowRight,
+                          ): () {
+                            if (currentIndex < navigationItems.length - 1) {
+                              globalState.appController.toPage(
+                                navigationItems[currentIndex + 1].label,
+                              );
+                              _reclaimDockFocus();
+                            }
+                          },
+                        },
+                        child: Focus(
+                          focusNode: _dockFocusNode,
+                          autofocus: true,
+                          child: Listener(
+                            onPointerDown: (_) => _hideDockFlyout(),
+                            child: navBar,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             );
           }
           if (!(isMobile && !globalState.isAndroidTV)) {
@@ -307,9 +583,7 @@ class _HomePageState extends State<HomePage> {
                       // capsule bar, whose items are full
                       // pills; it takes the pill rung like
                       // the capsule does, not a literal.
-                      borderRadius: BorderRadius.circular(
-                        StarRailRadius.pill,
-                      ),
+                      borderRadius: BorderRadius.circular(StarRailRadius.pill),
                       onTap: () {
                         globalState.appController.toPage(item.label);
                       },
@@ -759,8 +1033,7 @@ class _HomePageViewState extends ConsumerState<_HomePageView>
 
   double _chainDrivenProgress() {
     if (!_pageController.hasClients) return 0;
-    return _chainCum.abs() /
-        _pageController.position.viewportDimension;
+    return _chainCum.abs() / _pageController.position.viewportDimension;
   }
 
   void _handleChainDragStart(DragStartDetails details) {
@@ -794,9 +1067,7 @@ class _HomePageViewState extends ConsumerState<_HomePageView>
       if (_chainDragMode == null && !_chainRoutePending) return;
     }
     if (_chainRoutePending) {
-      final reversed = _chainPendingForward
-          ? _chainCum > 0
-          : _chainCum < 0;
+      final reversed = _chainPendingForward ? _chainCum > 0 : _chainCum < 0;
       if (reversed) {
         // The drag changed its mind before any push: re-target
         // from the current travel, exactly as a fresh decide.
@@ -935,10 +1206,7 @@ class _HomePageViewState extends ConsumerState<_HomePageView>
             if (stagedFrom != null) {
               pageChain.stagePagerJump(stagedSection, stagedFrom);
             } else if (target != null) {
-              pageChain.clearStagedPagerJump(
-                stagedSection,
-                target.pagerIndex,
-              );
+              pageChain.clearStagedPagerJump(stagedSection, target.pagerIndex);
             }
           });
           _chainStagedSection = null;
@@ -998,9 +1266,7 @@ class _HomePageViewState extends ConsumerState<_HomePageView>
       final flung = _chainPendingForward
           ? velocity <= -kChainFlingVelocity
           : velocity >= kChainFlingVelocity;
-      if (target != null &&
-          progress >= kChainFlingMinProgress &&
-          flung) {
+      if (target != null && progress >= kChainFlingMinProgress && flung) {
         _chainPushCommitted = true;
         _chainDragMode = _ChainFaceDragMode.routePush;
         _chainGuest = BaseNavigator.pushChainStation(
@@ -1031,14 +1297,13 @@ class _HomePageViewState extends ConsumerState<_HomePageView>
         if (adapter == null || target == null) return;
         final startPage = _chainStartPagerPage.round();
         final progress = (adapter.page - startPage).abs();
-        final complete =
-            (target.pagerIndex > startPage
-                ? (velocity <= -kChainFlingVelocity &&
-                          progress >= kChainFlingMinProgress) ||
-                      (progress > 0.5 && velocity < kChainFlingVelocity)
-                : (velocity >= kChainFlingVelocity &&
-                          progress >= kChainFlingMinProgress) ||
-                      (progress > 0.5 && velocity > -kChainFlingVelocity));
+        final complete = (target.pagerIndex > startPage
+            ? (velocity <= -kChainFlingVelocity &&
+                      progress >= kChainFlingMinProgress) ||
+                  (progress > 0.5 && velocity < kChainFlingVelocity)
+            : (velocity >= kChainFlingVelocity &&
+                      progress >= kChainFlingMinProgress) ||
+                  (progress > 0.5 && velocity > -kChainFlingVelocity));
         adapter.settleTo(complete ? target.pagerIndex : startPage);
       case _ChainFaceDragMode.face:
         if (target == null) return;
@@ -1046,14 +1311,13 @@ class _HomePageViewState extends ConsumerState<_HomePageView>
         final targetSlot = _slotForLabel(target.section);
         final current = _pageController.page ?? startSlot.toDouble();
         final progress = (current - startSlot).abs();
-        final complete =
-            (targetSlot > startSlot
-                ? (velocity <= -kChainFlingVelocity &&
-                          progress >= kChainFlingMinProgress) ||
-                      (progress > 0.5 && velocity < kChainFlingVelocity)
-                : (velocity >= kChainFlingVelocity &&
-                          progress >= kChainFlingMinProgress) ||
-                      (progress > 0.5 && velocity > -kChainFlingVelocity));
+        final complete = (targetSlot > startSlot
+            ? (velocity <= -kChainFlingVelocity &&
+                      progress >= kChainFlingMinProgress) ||
+                  (progress > 0.5 && velocity < kChainFlingVelocity)
+            : (velocity >= kChainFlingVelocity &&
+                      progress >= kChainFlingMinProgress) ||
+                  (progress > 0.5 && velocity > -kChainFlingVelocity));
         final settle = _pageController.animateToPage(
           complete ? targetSlot : startSlot,
           duration: kTabScrollDuration,
@@ -1066,10 +1330,7 @@ class _HomePageViewState extends ConsumerState<_HomePageView>
             if (stagedFrom != null) {
               pageChain.stagePagerJump(stagedSection, stagedFrom);
             } else {
-              pageChain.clearStagedPagerJump(
-                stagedSection,
-                target.pagerIndex,
-              );
+              pageChain.clearStagedPagerJump(stagedSection, target.pagerIndex);
             }
           });
         }
@@ -1175,55 +1436,55 @@ class _HomePageViewState extends ConsumerState<_HomePageView>
         ref.watch(isMobileViewProvider) && !globalState.isAndroidTV;
     _chainSwipeActive = swipeable;
     final pageView = PageView.builder(
-        controller: _pageController,
-        // T590: the chain recognizer owns horizontal drags on the
-        // mobile shell (it walks pagers and station pages too,
-        // which a plain PageView scroll cannot), so the PageView
-        // itself no longer scrolls — its position is driven by the
-        // chain layer and by the existing programmatic moves.
-        physics: const NeverScrollableScrollPhysics(),
-        onPageChanged: swipeable ? _handlePageChanged : null,
-        scrollBehavior: ScrollConfiguration.of(
-          context,
-        ).copyWith(scrollbars: false),
-        itemCount: widget.navigationItems.length,
-        findChildIndexCallback: (key) {
-          if (key is! ValueKey<PageLabel>) {
-            return null;
-          }
-          final index = widget.navigationItems.indexWhere(
-            (item) => item.label == key.value,
-          );
-          if (index == -1) {
-            return null;
-          }
-          return _order?.indexOf(index) ?? index;
-        },
-        itemBuilder: (context, index) {
-          final page = widget.pageBuilder(context, _order?[index] ?? index);
-          // Frame-cache each face as its own layer: without a
-          // boundary per page, the shell's single boundary
-          // re-rasters both faces (every card's emboss shadow,
-          // the backdrop gradients, the watermark blur) on
-          // every frame of a tab slide — the navigation jank.
-          // With it, a slide is layer-translation compositing;
-          // a face re-rasters only when its own content does.
-          if (!swipeable) return RepaintBoundary(child: page);
-          // T614 C: one watermark overlay per page, inside
-          // the page's own stack — it translates with the
-          // page during station swipes instead of hanging
-          // screen-fixed over the moving cards (the old
-          // shell overlay's ghost). At rest exactly one
-          // page is on screen, so exactly one trio paints,
-          // at the same unified anchor as before.
-          return RepaintBoundary(
-            child: Stack(
-              fit: StackFit.expand,
-              children: [page, const ZodiacWatermarkOverlay()],
-            ),
-          );
-        },
-      );
+      controller: _pageController,
+      // T590: the chain recognizer owns horizontal drags on the
+      // mobile shell (it walks pagers and station pages too,
+      // which a plain PageView scroll cannot), so the PageView
+      // itself no longer scrolls — its position is driven by the
+      // chain layer and by the existing programmatic moves.
+      physics: const NeverScrollableScrollPhysics(),
+      onPageChanged: swipeable ? _handlePageChanged : null,
+      scrollBehavior: ScrollConfiguration.of(
+        context,
+      ).copyWith(scrollbars: false),
+      itemCount: widget.navigationItems.length,
+      findChildIndexCallback: (key) {
+        if (key is! ValueKey<PageLabel>) {
+          return null;
+        }
+        final index = widget.navigationItems.indexWhere(
+          (item) => item.label == key.value,
+        );
+        if (index == -1) {
+          return null;
+        }
+        return _order?.indexOf(index) ?? index;
+      },
+      itemBuilder: (context, index) {
+        final page = widget.pageBuilder(context, _order?[index] ?? index);
+        // Frame-cache each face as its own layer: without a
+        // boundary per page, the shell's single boundary
+        // re-rasters both faces (every card's emboss shadow,
+        // the backdrop gradients, the watermark blur) on
+        // every frame of a tab slide — the navigation jank.
+        // With it, a slide is layer-translation compositing;
+        // a face re-rasters only when its own content does.
+        if (!swipeable) return RepaintBoundary(child: page);
+        // T614 C: one watermark overlay per page, inside
+        // the page's own stack — it translates with the
+        // page during station swipes instead of hanging
+        // screen-fixed over the moving cards (the old
+        // shell overlay's ghost). At rest exactly one
+        // page is on screen, so exactly one trio paints,
+        // at the same unified anchor as before.
+        return RepaintBoundary(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [page, const ZodiacWatermarkOverlay()],
+          ),
+        );
+      },
+    );
     return _ActivePageLabelsScope(
       activeLabels: _activeLabels,
       child: swipeable

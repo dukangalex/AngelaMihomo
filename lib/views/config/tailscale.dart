@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:angelamihomo/clash/clash.dart';
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/enum/enum.dart' show CommonCardType;
 import 'package:angelamihomo/models/common.dart' show redactSensitiveText;
 import 'package:angelamihomo/models/config.dart';
 import 'package:angelamihomo/providers/providers.dart';
@@ -75,11 +76,34 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
     );
   }
 
+  /// The info mark hugs the row title (sample 2026-12-19):
+  /// it no longer owns a trailing column, so long values
+  /// cannot crush the title/subtitle column. Tapping it
+  /// lands directly on the matching guide chapter.
   Widget _infoButton(TailscaleGuideSection section) {
-    return IconButton(
-      icon: const Icon(Icons.info_outline, size: 20),
-      tooltip: appLocalizations.tailscaleGuideTitle,
-      onPressed: () => _openGuide(section),
+    return Tooltip(
+      message: appLocalizations.tailscaleGuideTitle,
+      child: Semantics(
+        button: true,
+        label: appLocalizations.tailscaleGuideTitle,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () {
+            AppHaptics.press();
+            _openGuide(section);
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(5),
+            child: Icon(
+              Icons.info_outline_rounded,
+              size: 17,
+              color: Theme.of(
+                context,
+              ).colorScheme.primary.withValues(alpha: 0.75),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -246,6 +270,40 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
     }
   }
 
+  Future<void> _pickFrontProxy(
+    List<String> options,
+    String value,
+    String Function(String) textBuilder,
+  ) async {
+    final picked = await globalState.showAdaptiveSheet<String>(
+      child: OptionsDialog<String>(
+        title: appLocalizations.tailscaleFrontProxy,
+        options: options,
+        textBuilder: textBuilder,
+        value: value,
+      ),
+    );
+    if (picked == null || picked == value || !mounted) return;
+    await _commit(_props.copyWith(frontProxy: picked));
+  }
+
+  Future<void> _editHostname() async {
+    final props = _props;
+    final value = await globalState.showCommonDialog<String>(
+      child: InputDialog(
+        title: appLocalizations.tailscaleHostname,
+        value: props.hostname,
+        hintText: tailscaleAutoHostname(),
+        validator: (value) => tailscaleHostnameValid(value ?? '')
+            ? null
+            : appLocalizations.tailscaleInvalidHostname,
+      ),
+    );
+    if (value == null || !mounted) return;
+    if (value.trim() == props.hostname.trim()) return;
+    await _commit(_props.copyWith(hostname: value.trim()), identity: true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final profileId = ref.watch(currentProfileIdProvider);
@@ -293,254 +351,711 @@ class _TailscaleListViewState extends ConsumerState<TailscaleListView> {
       coreRunning: ref.watch(runTimeProvider) != null,
       kind: _status?.kind,
     );
-
-    Widget valueTrailing(String value) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Flexible(child: Text(value)),
-        const SizedBox(width: 4),
-        const Icon(Icons.chevron_right_rounded, size: 20),
-      ],
-    );
+    final frontMode = tailscaleFrontModeOf(props.frontProxy);
+    String frontText(String value) => switch (tailscaleFrontModeOf(value)) {
+      TailscaleFrontMode.directFirst => l10n.tailscaleFrontProxyDirectFirst,
+      TailscaleFrontMode.auto => l10n.tailscaleFrontProxyAuto,
+      TailscaleFrontMode.direct => l10n.tailscaleFrontProxyDirect,
+      TailscaleFrontMode.named => value,
+    };
+    // The pill carries its own default badge, so the value
+    // drops the trailing "(default)" the option list keeps.
+    final frontPill = frontMode == TailscaleFrontMode.directFirst
+        ? frontText(frontValue).replaceAll(RegExp(r'\s*[（(][^）)]*[）)]\s*$'), '')
+        : frontText(frontValue);
 
     Widget footnote(String text) => Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-      child: Text(text, style: Theme.of(context).textTheme.bodySmall),
+      padding: const EdgeInsets.fromLTRB(20, 2, 20, 6),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          height: 1.4,
+        ),
+      ),
     );
+
+    final connectionGroup = _TsGroup(
+      title: l10n.connections,
+      children: [
+        _TsRow(
+          icon: Icons.alt_route_rounded,
+          title: l10n.tailscaleFrontProxy,
+          subtitle: l10n.tailscaleFrontProxyDesc,
+          info: _infoButton(TailscaleGuideSection.frontProxy),
+          value: frontPill,
+          isDefault: frontMode == TailscaleFrontMode.directFirst,
+          onTap: () =>
+              unawaited(_pickFrontProxy(frontOptions, frontValue, frontText)),
+        ),
+      ],
+    );
+    final selfGroup = _TsGroup(
+      title: l10n.tailscaleGroupSelf,
+      children: [
+        _TsRow(
+          icon: Icons.devices_rounded,
+          title: l10n.tailscaleHostname,
+          subtitle: l10n.tailscaleHostnameDesc(tailscaleAutoHostname()),
+          info: _infoButton(TailscaleGuideSection.hostname),
+          value: props.hostname.trim().isEmpty
+              ? '${l10n.tailscaleHostnameAuto} · ${tailscaleAutoHostname()}'
+              : props.hostname.trim(),
+          isDefault: props.hostname.trim().isEmpty,
+          onTap: () => unawaited(_editHostname()),
+        ),
+        _TsRow(
+          icon: Icons.schedule_rounded,
+          title: l10n.tailscaleEphemeral,
+          subtitle: l10n.tailscaleEphemeralDesc,
+          info: _infoButton(TailscaleGuideSection.ephemeral),
+          defaultBadge: _defaultSwitchBadge(false),
+          switchValue: props.ephemeral,
+          onSwitch: (value) => unawaited(
+            _commit(_props.copyWith(ephemeral: value), identity: true),
+          ),
+        ),
+      ],
+    );
+    final routingGroup = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _TsGroup(
+          title: l10n.tailscaleGroupRouting,
+          children: [
+            _TsRow(
+              icon: Icons.lan_rounded,
+              title: l10n.tailscaleAcceptRoutes,
+              subtitle: l10n.tailscaleAcceptRoutesDesc,
+              info: _infoButton(TailscaleGuideSection.acceptRoutes),
+              defaultBadge: _defaultSwitchBadge(false),
+              switchValue: props.acceptRoutes,
+              onSwitch: (value) =>
+                  unawaited(_commit(_props.copyWith(acceptRoutes: value))),
+            ),
+            _TsRow(
+              icon: Icons.exit_to_app_rounded,
+              title: l10n.tailscaleExitNodeAllowLan,
+              subtitle: l10n.tailscaleExitNodeAllowLanDesc,
+              info: _infoButton(TailscaleGuideSection.exitNodeAllowLan),
+              defaultBadge: _defaultSwitchBadge(true),
+              switchValue: props.exitNodeAllowLan,
+              onSwitch: (value) =>
+                  unawaited(_commit(_props.copyWith(exitNodeAllowLan: value))),
+            ),
+          ],
+        ),
+        if (props.acceptRoutes && bypassPrivateRoute)
+          footnote(l10n.tailscaleAcceptRoutesConflictNote),
+      ],
+    );
+    final loginGroup = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _TsGroup(
+          title: l10n.tailscaleGroupLogin,
+          children: [
+            _TsRow(
+              icon: Icons.dns_rounded,
+              title: l10n.tailscaleControlServer,
+              subtitle: l10n.tailscaleControlUrlDesc,
+              info: _infoButton(TailscaleGuideSection.controlServer),
+              value: props.controlUrl.trim().isEmpty
+                  ? l10n.tailscaleControlOfficial
+                  : l10n.tailscaleControlCustom,
+              isDefault: props.controlUrl.trim().isEmpty,
+              onTap: () => unawaited(_editControlServer()),
+            ),
+            _TsRow(
+              icon: Icons.vpn_key_rounded,
+              title: l10n.tailscaleAuthKey,
+              subtitle: l10n.tailscaleAuthKeyDesc,
+              info: _infoButton(TailscaleGuideSection.createKey),
+              value: props.authKey.trim().isEmpty
+                  ? l10n.tailscaleUseBrowserLogin
+                  : '••••••',
+              onTap: () => unawaited(_editAuthKey()),
+            ),
+          ],
+        ),
+        if (_status?.authKeyRetired == true)
+          footnote(l10n.tailscaleAuthKeyRetired),
+        if (props.enabled && !tunEnable) footnote(l10n.tailscaleTunOffNote),
+      ],
+    );
+    final logoutCard = phase == TailscalePhase.connected
+        ? Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: CommonCard(
+              type: CommonCardType.filled,
+              child: InkWell(
+                onTap: _loggingOut
+                    ? null
+                    : () {
+                        AppHaptics.press();
+                        unawaited(_logout());
+                      },
+                child: Padding(
+                  // Title starts on the rows' text column
+                  // (tile 40 + gap 12 + card padding 16).
+                  padding: const EdgeInsets.fromLTRB(68, 16, 16, 16),
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          l10n.tailscaleLogout,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                      ),
+                      _infoButton(TailscaleGuideSection.logout),
+                      const Spacer(),
+                      if (_loggingOut)
+                        const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      else
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 20,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          )
+        : const SizedBox.shrink();
 
     return generateListView([
       ...generateSection(
+        plain: true,
+        separated: false,
         items: [
-          ListItem.switchItem(
-            title: Text(l10n.tailscaleEnable),
-            subtitle: Text(l10n.tailscaleEnableDesc),
-            trailing: _infoButton(TailscaleGuideSection.what),
-            delegate: SwitchDelegate(
-              value: props.enabled,
-              onChanged: (value) => unawaited(_setEnabled(value)),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: StarRailSpace.groupInset,
             ),
-          ),
-          if (props.enabled)
-            ListItem(
-              title: Text(l10n.tailscaleStatus),
-              subtitle: _applyError.isEmpty
-                  ? null
-                  : Text(
-                      _applyError,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                // Desktop uses its width (sample note): wide
+                // windows lay the groups out in two columns
+                // under a full-width hero; narrower widths
+                // keep one centred column, never stretched.
+                final twoColumns = constraints.maxWidth >= 980;
+                final content = Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: _guidePill(),
                     ),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    tailscalePhaseText(phase),
-                    style: TextStyle(
-                      color: tailscalePhaseColor(context, phase),
+                    const SizedBox(height: 8),
+                    _heroCard(props, phase),
+                    const SizedBox(height: 18),
+                    if (twoColumns)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                connectionGroup,
+                                const SizedBox(height: 18),
+                                selfGroup,
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 18),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                routingGroup,
+                                const SizedBox(height: 18),
+                                loginGroup,
+                              ],
+                            ),
+                          ),
+                        ],
+                      )
+                    else ...[
+                      connectionGroup,
+                      const SizedBox(height: 18),
+                      selfGroup,
+                      const SizedBox(height: 18),
+                      routingGroup,
+                      const SizedBox(height: 18),
+                      loginGroup,
+                    ],
+                    logoutCard,
+                  ],
+                );
+                return Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: twoColumns ? 1180 : 760,
                     ),
-                  ),
-                  _infoButton(TailscaleGuideSection.status),
-                  const Icon(Icons.chevron_right_rounded, size: 20),
-                ],
-              ),
-              onTap: () => unawaited(_openStatusDetail()),
-            ),
-        ],
-      ),
-      ...generateSection(
-        items: [
-          ListItem.options(
-            title: Text(l10n.tailscaleFrontProxy),
-            subtitle: Text(l10n.tailscaleFrontProxyDesc),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _infoButton(TailscaleGuideSection.frontProxy),
-                valueTrailing(switch (tailscaleFrontModeOf(props.frontProxy)) {
-                  TailscaleFrontMode.directFirst =>
-                    l10n.tailscaleFrontProxyDirectFirst,
-                  TailscaleFrontMode.auto => l10n.tailscaleFrontProxyAuto,
-                  TailscaleFrontMode.direct => l10n.tailscaleFrontProxyDirect,
-                  TailscaleFrontMode.named => props.frontProxy.trim(),
-                }),
-              ],
-            ),
-            delegate: OptionsDelegate<String>(
-              title: l10n.tailscaleFrontProxy,
-              options: frontOptions,
-              value: frontValue,
-              textBuilder: (value) => switch (tailscaleFrontModeOf(value)) {
-                TailscaleFrontMode.directFirst =>
-                  l10n.tailscaleFrontProxyDirectFirst,
-                TailscaleFrontMode.auto => l10n.tailscaleFrontProxyAuto,
-                TailscaleFrontMode.direct => l10n.tailscaleFrontProxyDirect,
-                TailscaleFrontMode.named => value,
-              },
-              onChanged: (value) {
-                if (value == null || value == frontValue) {
-                  return;
-                }
-                unawaited(_commit(_props.copyWith(frontProxy: value)));
-              },
-            ),
-          ),
-        ],
-      ),
-      ...generateSection(
-        title: l10n.tailscaleGroupSelf,
-        items: [
-          ListItem.input(
-            title: Text(l10n.tailscaleHostname),
-            subtitle: Text(l10n.tailscaleHostnameDesc(tailscaleAutoHostname())),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _infoButton(TailscaleGuideSection.hostname),
-                valueTrailing(
-                  props.hostname.trim().isEmpty
-                      ? l10n.tailscaleHostnameAuto
-                      : props.hostname.trim(),
-                ),
-              ],
-            ),
-            delegate: InputDelegate(
-              title: l10n.tailscaleHostname,
-              value: props.hostname,
-              hintText: tailscaleAutoHostname(),
-              validator: (value) => tailscaleHostnameValid(value ?? '')
-                  ? null
-                  : l10n.tailscaleInvalidHostname,
-              onChanged: (value) {
-                if (value == null || value.trim() == props.hostname.trim()) {
-                  return;
-                }
-                unawaited(
-                  _commit(
-                    _props.copyWith(hostname: value.trim()),
-                    identity: true,
+                    child: content,
                   ),
                 );
               },
             ),
           ),
-          ListItem.switchItem(
-            title: Text(l10n.tailscaleEphemeral),
-            subtitle: Text(l10n.tailscaleEphemeralDesc),
-            trailing: _infoButton(TailscaleGuideSection.ephemeral),
-            delegate: SwitchDelegate(
-              value: props.ephemeral,
-              onChanged: (value) => unawaited(
-                _commit(_props.copyWith(ephemeral: value), identity: true),
-              ),
-            ),
-          ),
         ],
       ),
-      ...generateSection(
-        title: l10n.tailscaleGroupRouting,
-        items: [
-          ListItem.switchItem(
-            title: Text(l10n.tailscaleAcceptRoutes),
-            subtitle: Text(l10n.tailscaleAcceptRoutesDesc),
-            trailing: _infoButton(TailscaleGuideSection.acceptRoutes),
-            delegate: SwitchDelegate(
-              value: props.acceptRoutes,
-              onChanged: (value) =>
-                  unawaited(_commit(_props.copyWith(acceptRoutes: value))),
-            ),
-          ),
-          ListItem.switchItem(
-            title: Text(l10n.tailscaleExitNodeAllowLan),
-            subtitle: Text(l10n.tailscaleExitNodeAllowLanDesc),
-            trailing: _infoButton(TailscaleGuideSection.exitNodeAllowLan),
-            delegate: SwitchDelegate(
-              value: props.exitNodeAllowLan,
-              onChanged: (value) =>
-                  unawaited(_commit(_props.copyWith(exitNodeAllowLan: value))),
-            ),
-          ),
-        ],
+    ]);
+  }
+
+  String _defaultSwitchBadge(bool defaultOn) {
+    final l10n = appLocalizations;
+    return '${l10n.defaultText}: ${defaultOn ? l10n.homeSwitchOn : l10n.homeSwitchOff}';
+  }
+
+  Widget _guidePill() {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+      shape: StadiumBorder(
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6)),
       ),
-      if (props.acceptRoutes && bypassPrivateRoute)
-        ...generateSection(
-          plain: true,
-          separated: false,
-          items: [footnote(l10n.tailscaleAcceptRoutesConflictNote)],
-        ),
-      ...generateSection(
-        title: l10n.tailscaleGroupLogin,
-        items: [
-          ListItem(
-            title: Text(l10n.tailscaleControlServer),
-            subtitle: Text(l10n.tailscaleControlUrlDesc),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _infoButton(TailscaleGuideSection.controlServer),
-                valueTrailing(
-                  props.controlUrl.trim().isEmpty
-                      ? l10n.tailscaleControlOfficial
-                      : l10n.tailscaleControlCustom,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () {
+          AppHaptics.press();
+          _openGuide(TailscaleGuideSection.what);
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.info_outline_rounded, size: 17, color: scheme.primary),
+              const SizedBox(width: 6),
+              Text(
+                appLocalizations.tailscaleGuideTitle,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
                 ),
-              ],
-            ),
-            onTap: () => unawaited(_editControlServer()),
-          ),
-          ListItem(
-            title: Text(l10n.tailscaleAuthKey),
-            subtitle: Text(l10n.tailscaleAuthKeyDesc),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  props.authKey.trim().isEmpty
-                      ? l10n.tailscaleUseBrowserLogin
-                      : '••••••',
-                ),
-                _infoButton(TailscaleGuideSection.createKey),
-              ],
-            ),
-            onTap: () => unawaited(_editAuthKey()),
-          ),
-        ],
-      ),
-      if (_status?.authKeyRetired == true)
-        ...generateSection(
-          plain: true,
-          separated: false,
-          items: [footnote(l10n.tailscaleAuthKeyRetired)],
-        ),
-      if (props.enabled && !tunEnable)
-        ...generateSection(
-          plain: true,
-          separated: false,
-          items: [footnote(l10n.tailscaleTunOffNote)],
-        ),
-      if (phase == TailscalePhase.connected)
-        ...generateSection(
-          items: [
-            ListItem(
-              title: Text(
-                l10n.tailscaleLogout,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Status hero (sample 2026-12-19): the nine-dot mark,
+  /// the phase as the headline, one plain line under it,
+  /// and the connect switch on the right — switch and
+  /// status in one card instead of two stacked rows.
+  /// Tapping the card (not the switch) opens the status
+  /// detail while enabled, as the old status row did.
+  Widget _heroCard(TailscaleProps props, TailscalePhase phase) {
+    final l10n = appLocalizations;
+    final scheme = Theme.of(context).colorScheme;
+    final connected = phase == TailscalePhase.connected;
+    final markColor = switch (phase) {
+      TailscalePhase.connected => const Color(0xFF3E9B4F),
+      TailscalePhase.needsLogin ||
+      TailscalePhase.needsApproval ||
+      TailscalePhase.connecting ||
+      TailscalePhase.idle => const Color(0xFFE0A100),
+      TailscalePhase.failed => scheme.error,
+      TailscalePhase.off => scheme.onSurface,
+    };
+    final online = _status?.peers.where((peer) => peer.online).length ?? 0;
+    final badge = switch (phase) {
+      TailscalePhase.off => _defaultSwitchBadge(false),
+      TailscalePhase.connected when online > 0 => l10n.tailscaleOnlineCount(
+        online,
+      ),
+      _ => null,
+    };
+    final lines = <String>[
+      if (_applyError.isNotEmpty)
+        _applyError
+      else if (!props.enabled) ...[
+        l10n.tailscaleEnableDesc,
+        l10n.tailscaleDesc,
+      ] else if (connected) ...[
+        '${l10n.tailscaleExitNode}: '
+            '${_status?.currentExitNode.trim().isNotEmpty == true ? _status!.currentExitNode.trim() : l10n.tailscaleExitNodeNone}',
+      ] else
+        switch (phase) {
+          TailscalePhase.idle => l10n.tailscaleIdleHint,
+          TailscalePhase.connecting => l10n.tailscaleConnectingHint,
+          TailscalePhase.needsLogin => l10n.tailscaleLoginHint,
+          _ => l10n.tailscaleEnableDesc,
+        },
+    ];
+    return CommonCard(
+      type: CommonCardType.filled,
+      isSelected: connected,
+      child: InkWell(
+        onTap: props.enabled
+            ? () {
+                AppHaptics.press();
+                unawaited(_openStatusDetail());
+              }
+            : null,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 16, 18),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: TailscaleMarkIcon(size: 46, color: markColor),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            tailscalePhaseText(phase),
+                            maxLines: 1,
+                            softWrap: false,
+                            style: TextStyle(
+                              fontSize: 21,
+                              fontWeight: FontWeight.w700,
+                              color: connected
+                                  ? const Color(0xFF3E9B4F)
+                                  : tailscalePhaseColor(context, phase),
+                            ),
+                          ),
+                        ),
+                        if (badge != null) ...[
+                          const SizedBox(width: 10),
+                          _TsBadge(
+                            text: badge,
+                            tone: connected
+                                ? const Color(0xFF3E9B4F)
+                                : scheme.onSurfaceVariant,
+                          ),
+                        ],
+                        _infoButton(TailscaleGuideSection.status),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    for (final line in lines)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 2),
+                        child: Text(
+                          line,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            height: 1.4,
+                            color: _applyError.isNotEmpty
+                                ? scheme.error
+                                : scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Column(
                 children: [
-                  _infoButton(TailscaleGuideSection.logout),
-                  if (_loggingOut)
-                    const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                  Switch(
+                    value: props.enabled,
+                    onChanged: (value) {
+                      AppHaptics.toggle();
+                      unawaited(_setEnabled(value));
+                    },
+                  ),
+                  Text(
+                    l10n.connections,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  if (props.enabled)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                 ],
               ),
-              onTap: _loggingOut ? null : () => unawaited(_logout()),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One settings group: label row over a single floating
+/// card whose rows are split by dividers inset to the
+/// text column (sample 2026-12-19).
+class _TsGroup extends StatelessWidget {
+  final String title;
+  final List<Widget> children;
+
+  const _TsGroup({required this.title, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.4,
+              color: scheme.onSurfaceVariant,
             ),
+          ),
+        ),
+        CommonCard(
+          type: CommonCardType.filled,
+          child: Column(
+            children: [
+              for (var i = 0; i < children.length; i++) ...[
+                children[i],
+                if (i != children.length - 1)
+                  Divider(
+                    height: 1,
+                    thickness: 0.6,
+                    // Card padding 16 + tile 40 + gap 12.
+                    indent: 68,
+                    endIndent: 16,
+                    color: scheme.outlineVariant.withValues(alpha: 0.35),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Professional row grammar (sample 2026-12-19):
+/// icon tile | title + info mark / full-width subtitle,
+/// then either a default badge (switch rows) or the
+/// current value as a full-width pill (option rows).
+/// Long values shrink to fit whole — never ellipsised,
+/// never crushing the text column into a strip.
+class _TsRow extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Widget info;
+  final String? value;
+  final bool isDefault;
+  final String? defaultBadge;
+  final bool? switchValue;
+  final ValueChanged<bool>? onSwitch;
+  final VoidCallback? onTap;
+
+  const _TsRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.info,
+    this.value,
+    this.isDefault = false,
+    this.defaultBadge,
+    this.switchValue,
+    this.onSwitch,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final isSwitch = switchValue != null;
+    return InkWell(
+      onTap: isSwitch
+          ? () {
+              AppHaptics.toggle();
+              onSwitch!(!switchValue!);
+            }
+          : onTap == null
+          ? null
+          : () {
+              AppHaptics.press();
+              onTap!();
+            },
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: scheme.primary.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: scheme.primary.withValues(alpha: 0.22),
+                ),
+              ),
+              child: Icon(icon, size: 20, color: scheme.primary),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      info,
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.35,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  if (value != null) ...[
+                    const SizedBox(height: 10),
+                    _valuePill(context),
+                  ] else if (defaultBadge != null) ...[
+                    const SizedBox(height: 8),
+                    _TsBadge(
+                      text: defaultBadge!,
+                      tone: const Color(0xFF3E9B4F),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (isSwitch) ...[
+              const SizedBox(width: 8),
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Switch(
+                  value: switchValue!,
+                  onChanged: (value) {
+                    AppHaptics.toggle();
+                    onSwitch!(value);
+                  },
+                ),
+              ),
+            ],
           ],
         ),
-    ]);
+      ),
+    );
+  }
+
+  Widget _valuePill(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      constraints: const BoxConstraints(minHeight: 44),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.55),
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                value!,
+                maxLines: 1,
+                softWrap: false,
+                style: const TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+          if (isDefault) ...[
+            const SizedBox(width: 10),
+            _TsBadge(
+              text: appLocalizations.defaultText,
+              tone: const Color(0xFF3E9B4F),
+            ),
+          ],
+          const SizedBox(width: 6),
+          Icon(
+            Icons.chevron_right_rounded,
+            size: 20,
+            color: scheme.onSurfaceVariant,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TsBadge extends StatelessWidget {
+  final String text;
+  final Color tone;
+
+  const _TsBadge({required this.text, required this.tone});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+      decoration: BoxDecoration(
+        color: tone.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: tone.withValues(alpha: 0.45)),
+      ),
+      child: Text(
+        text,
+        maxLines: 1,
+        softWrap: false,
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w600,
+          color: tone,
+        ),
+      ),
+    );
   }
 }

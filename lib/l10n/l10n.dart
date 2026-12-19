@@ -790,10 +790,10 @@ class AppLocalizations {
     );
   }
 
-  /// `How long the pointer hovers over the sidebar before the flyout opens.`
+  /// `How long the pointer hovers over the navigation before the flyout opens.`
   String get sidebarFlyoutDelayDesc {
     return Intl.message(
-      'How long the pointer hovers over the sidebar before the flyout opens.',
+      'How long the pointer hovers over the navigation before the flyout opens.',
       name: 'sidebarFlyoutDelayDesc',
       desc: '',
       args: [],
@@ -2930,10 +2930,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Show sidebar settings hover card`
+  /// `Show navigation settings hover card`
   String get sidebarFlyoutDesc {
     return Intl.message(
-      'Show sidebar settings hover card',
+      'Show navigation settings hover card',
       name: 'sidebarFlyoutDesc',
       desc: '',
       args: [],
@@ -16403,6 +16403,26 @@ class AppLocalizations {
     return Intl.message(
       'Tailscale Guide',
       name: 'tailscaleGuideTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reach your own devices, no extra app`
+  String get tailscaleGuideOverviewTitle {
+    return Intl.message(
+      'Reach your own devices, no extra app',
+      name: 'tailscaleGuideOverviewTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Three steps to connect · everything else keeps your proxy · defaults just work`
+  String get tailscaleGuideOverviewSubtitle {
+    return Intl.message(
+      'Three steps to connect · everything else keeps your proxy · defaults just work',
+      name: 'tailscaleGuideOverviewSubtitle',
       desc: '',
       args: [],
     );

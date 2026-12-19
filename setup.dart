@@ -2,6 +2,7 @@
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:args/command_runner.dart';
 import 'package:crypto/crypto.dart';
@@ -133,16 +134,320 @@ class Build {
     return 'gcc';
   }
 
-  static String getTags(BuildItem buildItem, {bool lite = false}) {
-    if (lite) {
-      return 'no_easytier,no_tailscale,no_zerotier,no_fake_tcp,with_low_memory';
+  // Rust rule-match is the default first-hit engine on every
+  // platform, lite included. Android/Linux/macOS link the Rust
+  // static library via cgo; Windows stays CGO-free and loads
+  // the MSVC cdylib by absolute path with a build-time SHA-256
+  // self-check (core/rust_rule_shadow_windows.go).
+  // ANGELA_RUST_SHADOW_BUILD=0 opts a build out explicitly.
+  static bool rustRuleMatchEnabled(BuildItem buildItem, {bool lite = false}) {
+    return Platform.environment['ANGELA_RUST_SHADOW_BUILD'] != '0';
+  }
+
+  static String? _rustTargetTriple(BuildItem buildItem) {
+    switch ((buildItem.target, buildItem.arch)) {
+      case (Target.android, Arch.arm64):
+        return 'aarch64-linux-android';
+      case (Target.android, Arch.arm):
+        return 'armv7-linux-androideabi';
+      case (Target.android, Arch.amd64):
+        return 'x86_64-linux-android';
+      case (Target.linux, Arch.amd64):
+        return 'x86_64-unknown-linux-gnu';
+      case (Target.linux, Arch.arm64):
+        return 'aarch64-unknown-linux-gnu';
+      case (Target.macos, Arch.arm64):
+        return 'aarch64-apple-darwin';
+      case (Target.macos, Arch.amd64):
+        return 'x86_64-apple-darwin';
+      case (Target.windows, Arch.amd64):
+        return 'x86_64-pc-windows-msvc';
+      case (Target.windows, Arch.arm64):
+        return 'aarch64-pc-windows-msvc';
+      default:
+        return null;
     }
-    final baseTags = 'with_gvisor';
+  }
+
+  static String getTags(
+    BuildItem buildItem, {
+    bool lite = false,
+    bool coreExec = false,
+  }) {
+    final rustShadow = rustRuleMatchEnabled(buildItem, lite: lite)
+        ? ',rustshadow'
+        : '';
+    // coreexec marks desktop executable builds so the real main
+    // (core/main.go) wins over the empty c-shared main.
+    final execTag = coreExec ? ',coreexec' : '';
+    if (lite) {
+      return 'no_easytier,no_tailscale,no_zerotier,no_fake_tcp,'
+          'with_low_memory$rustShadow$execTag';
+    }
+    final baseTags = 'with_gvisor$rustShadow$execTag';
     if (buildItem.target == Target.android &&
         buildItem.archName == 'armeabi-v7a') {
       return '$baseTags,with_low_memory';
     }
     return baseTags;
+  }
+
+  // Build the Rust rule-match static library for this item.
+  // Fails the build loudly when cargo or the target is missing:
+  // a default-replacement engine must never silently ship as
+  // the Go stub. Opt out with ANGELA_RUST_SHADOW_BUILD=0.
+  // Returns the Windows cdylib SHA-256 (injected into the core
+  // via -ldflags for the runtime self-check), null elsewhere.
+  static Future<String?> _buildRustRuleMatch(BuildItem buildItem) async {
+    final triple = _rustTargetTriple(buildItem);
+    if (triple == null) {
+      throw 'no Rust target triple for ${buildItem.target} ${buildItem.arch}';
+    }
+    final env = <String, String>{};
+    if (buildItem.target == Target.android) {
+      // Link with the same NDK clang (API 21) the Go cgo build
+      // uses, independent of any ~/.cargo/config.toml.
+      final linkerKey =
+          'CARGO_TARGET_${triple.toUpperCase().replaceAll('-', '_')}_LINKER';
+      env[linkerKey] = _getCc(buildItem);
+    }
+    if (buildItem.target == Target.windows) {
+      // Temporary crate-type override: Cargo.toml stays
+      // static-only (a cdylib beside the .a caused the Android
+      // DT_NEEDED accident); only this Windows build asks cargo
+      // for a cdylib, and the .dll is copied beside the core.
+      await exec(
+        [
+          'cargo', 'rustc', '--lib', '--release', '--target', triple,
+          '--crate-type', 'cdylib',
+        ],
+        name: 'build rust rule-match cdylib ($triple)',
+        environment: env,
+        workingDirectory: join(_coreDir, 'rust-rule-match'),
+      );
+      final dll = File(
+        join(
+          _coreDir, 'rust-rule-match', 'target', triple, 'release',
+          'angelaclash_rule_match.dll',
+        ),
+      );
+      if (!dll.existsSync() || dll.lengthSync() == 0) {
+        throw 'rust rule-match cdylib missing: ${dll.path}';
+      }
+      print('rust rule-match dll: ${dll.lengthSync()} bytes');
+      return _fileSha256(dll);
+    }
+    await exec(
+      ['cargo', 'build', '--release', '--target', triple],
+      name: 'build rust rule-match ($triple)',
+      environment: env,
+      workingDirectory: join(_coreDir, 'rust-rule-match'),
+    );
+    final lib = File(
+      join(
+        _coreDir,
+        'rust-rule-match',
+        'target',
+        triple,
+        'release',
+        'libangelaclash_rule_match.a',
+      ),
+    );
+    if (!lib.existsSync() || lib.lengthSync() == 0) {
+      throw 'rust rule-match static library missing: ${lib.path}';
+    }
+    // A stale shared library from an earlier cdylib build would
+    // still win cgo's -l lookup over the .a and reintroduce the
+    // unpackaged DT_NEEDED. Remove it so linking is static-only.
+    for (final ext in ['.so', '.dylib']) {
+      final stale = File(
+        join(
+          _coreDir,
+          'rust-rule-match',
+          'target',
+          triple,
+          'release',
+          'libangelaclash_rule_match$ext',
+        ),
+      );
+      if (stale.existsSync()) {
+        print('removing stale shared rust library: ${stale.path}');
+        stale.deleteSync();
+      }
+    }
+    print('rust rule-match staticlib: ${lib.lengthSync()} bytes');
+    return null;
+  }
+
+  // Android system libraries libmeta.so may legitimately need.
+  // Anything else in DT_NEEDED is a library the APK does not
+  // package, which only surfaces as a dlopen failure on device.
+  static const _androidSystemLibs = {
+    'libc.so',
+    'libm.so',
+    'libdl.so',
+    'liblog.so',
+    'libandroid.so',
+    'libjnigraphics.so',
+    'libEGL.so',
+    'libGLESv1_CM.so',
+    'libGLESv2.so',
+    'libGLESv3.so',
+    'libz.so',
+    'libstdc++.so',
+    'libcompiler_rt.so',
+    'libmediandk.so',
+    'libaaudio.so',
+    'libOpenSLES.so',
+    'libvulkan.so',
+    'libnativewindow.so',
+    'libsync.so',
+  };
+
+  // Packaging gate: fail the build when the Android core carries
+  // a DT_NEEDED on a non-system (hence unpackaged) library.
+  static void verifyAndroidCoreDeps(String path) {
+    final needed = elfNeededLibraries(File(path).readAsBytesSync());
+    final unpackaged = needed
+        .where((name) => !_androidSystemLibs.contains(name))
+        .toList();
+    if (unpackaged.isNotEmpty) {
+      throw 'libmeta.so needs unpackaged libraries $unpackaged '
+          '(DT_NEEDED: $needed); link them statically or package them';
+    }
+    print('libmeta.so DT_NEEDED ok: $needed');
+  }
+
+  // glibc floor gate for the Linux core: the newest GLIBC_x.y
+  // symbol version the binary requires must not exceed the
+  // build runner's glibc (amd64 ubuntu-22.04 = 2.35, arm64
+  // ubuntu-24.04-arm = 2.39), or the core would refuse to start
+  // on systems at that floor. Prints the measured maximum.
+  static void verifyLinuxGlibcFloor(String path, Arch? arch) {
+    final floor = arch == Arch.arm64 ? (2, 39) : (2, 35);
+    final text = String.fromCharCodes(File(path).readAsBytesSync());
+    var maxVer = (0, 0);
+    for (final m in RegExp(r'GLIBC_(\d+)\.(\d+)').allMatches(text)) {
+      final v = (int.parse(m.group(1)!), int.parse(m.group(2)!));
+      if (v.$1 > maxVer.$1 || (v.$1 == maxVer.$1 && v.$2 > maxVer.$2)) {
+        maxVer = v;
+      }
+    }
+    print('linux core max GLIBC symbol: ${maxVer.$1}.${maxVer.$2} '
+        '(floor ${floor.$1}.${floor.$2})');
+    if (maxVer.$1 > floor.$1 ||
+        (maxVer.$1 == floor.$1 && maxVer.$2 > floor.$2)) {
+      throw 'linux core requires GLIBC_${maxVer.$1}.${maxVer.$2}, '
+          'above the ${floor.$1}.${floor.$2} floor';
+    }
+  }
+
+  // Desktop core startup smoke: a core whose empty c-shared
+  // main won over the real entry point exits 0 silently; the
+  // real main prints "Arguments error" and exits 1 with no
+  // argument. Runs only when the built core matches the host.
+  static Future<void> smokeDesktopCore(String outPath, BuildItem item) async {
+    if (!item.target.same) {
+      print('core smoke skipped (cross target ${item.target.name})');
+      return;
+    }
+    String? hostArch;
+    if (Platform.isWindows) {
+      hostArch = Platform.environment['PROCESSOR_ARCHITECTURE'];
+    } else {
+      final r = await Process.run('uname', ['-m']);
+      hostArch = r.stdout.toString().trim();
+    }
+    final normalized = switch (hostArch?.toLowerCase()) {
+      'amd64' || 'x86_64' || 'x64' => 'amd64',
+      'arm64' || 'aarch64' => 'arm64',
+      _ => null,
+    };
+    if (normalized != item.arch?.name) {
+      print('core smoke skipped (host $hostArch != ${item.arch?.name})');
+      return;
+    }
+    final result = await Process.run(outPath, const []);
+    final out = '${result.stdout}${result.stderr}';
+    if (result.exitCode != 1 || !out.contains('Arguments error')) {
+      throw 'desktop core smoke failed: exit=${result.exitCode} '
+          'output=$out (empty main regression?)';
+    }
+    print('desktop core smoke ok: exit 1, Arguments error');
+  }
+
+  // DT_NEEDED entries of a little-endian ELF (32- or 64-bit).
+  static List<String> elfNeededLibraries(Uint8List bytes) {
+    final data = ByteData.sublistView(bytes);
+    if (bytes.length < 64 ||
+        bytes[0] != 0x7f ||
+        bytes[1] != 0x45 || // E
+        bytes[2] != 0x4c || // L
+        bytes[3] != 0x46) {
+      // F
+      throw 'not an ELF file';
+    }
+    final is64 = bytes[4] == 2;
+    if (bytes[5] != 1) throw 'only little-endian ELF is supported';
+    int u16(int o) => data.getUint16(o, Endian.little);
+    int u32(int o) => data.getUint32(o, Endian.little);
+    int word(int o) =>
+        is64 ? data.getUint64(o, Endian.little) : u32(o);
+    final phoff = is64 ? word(0x20) : u32(0x1c);
+    final phentsize = u16(is64 ? 0x36 : 0x2a);
+    final phnum = u16(is64 ? 0x38 : 0x2c);
+    int? dynamicOffset;
+    int? dynamicSize;
+    final loads = <(int, int, int)>[]; // (vaddr, offset, filesz)
+    for (var i = 0; i < phnum; i++) {
+      final ph = phoff + i * phentsize;
+      final type = u32(ph);
+      final offset = word(ph + (is64 ? 0x08 : 0x04));
+      final vaddr = word(ph + (is64 ? 0x10 : 0x08));
+      final filesz = word(ph + (is64 ? 0x20 : 0x10));
+      if (type == 1) loads.add((vaddr, offset, filesz)); // PT_LOAD
+      if (type == 2) {
+        // PT_DYNAMIC
+        dynamicOffset = offset;
+        dynamicSize = filesz;
+      }
+    }
+    if (dynamicOffset == null) return const [];
+    final entrySize = is64 ? 16 : 8;
+    final neededOffsets = <int>[];
+    int? strtabVaddr;
+    for (
+      var o = dynamicOffset;
+      o + entrySize <= dynamicOffset + (dynamicSize ?? 0);
+      o += entrySize
+    ) {
+      final tag = is64
+          ? data.getInt64(o, Endian.little)
+          : data.getInt32(o, Endian.little);
+      final value = word(o + (is64 ? 8 : 4));
+      if (tag == 0) break; // DT_NULL
+      if (tag == 1) neededOffsets.add(value); // DT_NEEDED
+      if (tag == 5) strtabVaddr = value; // DT_STRTAB
+    }
+    if (neededOffsets.isEmpty || strtabVaddr == null) return const [];
+    int? strtabOffset;
+    for (final (vaddr, offset, filesz) in loads) {
+      if (strtabVaddr >= vaddr && strtabVaddr < vaddr + filesz) {
+        strtabOffset = offset + (strtabVaddr - vaddr);
+      }
+    }
+    if (strtabOffset == null) throw 'DT_STRTAB outside PT_LOAD segments';
+    String readString(int start) {
+      var end = start;
+      while (end < bytes.length && bytes[end] != 0) {
+        end++;
+      }
+      return String.fromCharCodes(bytes.sublist(start, end));
+    }
+
+    return [
+      for (final o in neededOffsets) readString(strtabOffset + o),
+    ];
   }
 
   static String tagsMarkerPath(BuildItem buildItem) => join(
@@ -278,15 +583,28 @@ class Build {
           (item.target == Target.windows || item.target == Target.linux)) {
         env['GOAMD64'] = compatible ? 'v1' : 'v3';
       }
+      final rustRuleMatch = rustRuleMatchEnabled(item, lite: lite);
       if (isLib) {
         env['CGO_ENABLED'] = '1';
         env['CC'] = _getCc(item);
         env['CFLAGS'] = '-O3 -Werror';
+      } else if (rustRuleMatch && item.target != Target.windows) {
+        // Linux/macOS core links the Rust static library via
+        // cgo. Windows core stays CGO-free (LazyDLL cdylib).
+        env['CGO_ENABLED'] = '1';
+        env['CC'] = item.target == Target.macos
+            ? 'clang -arch ${item.arch == Arch.arm64 ? 'arm64' : 'x86_64'}'
+            : 'gcc';
       } else {
         env['CGO_ENABLED'] = '0';
       }
 
-      final buildTags = getTags(item, lite: lite);
+      final buildTags = getTags(item, lite: lite, coreExec: !isLib);
+
+      String? rustDllHash;
+      if (rustRuleMatch) {
+        rustDllHash = await _buildRustRuleMatch(item);
+      }
 
       await exec(
         ['go', 'mod', 'tidy'],
@@ -302,6 +620,7 @@ class Build {
         if (item.target == Target.android &&
             (item.arch == Arch.arm64 || item.arch == Arch.amd64))
           '-extldflags "-Wl,-z,max-page-size=16384"',
+        if (rustDllHash != null) '-X main.rustRuleDLLHash=$rustDllHash',
       ].join(' ');
 
       final execLines = [
@@ -320,6 +639,41 @@ class Build {
         environment: env,
         workingDirectory: _coreDir,
       );
+      if (isLib && item.target == Target.android) {
+        verifyAndroidCoreDeps(outPath);
+      }
+      if (rustDllHash != null) {
+        // Package the cdylib beside the core executable; the
+        // core loads it by absolute path and verifies this hash.
+        final triple = _rustTargetTriple(item)!;
+        final dllSrc = File(
+          join(
+            _coreDir, 'rust-rule-match', 'target', triple, 'release',
+            'angelaclash_rule_match.dll',
+          ),
+        );
+        final dllDst = join(outFileDir, 'angelaclash_rule_match.dll');
+        dllSrc.copySync(dllDst);
+        if (_fileSha256(File(dllDst)) != rustDllHash) {
+          throw 'packaged rust dll hash mismatch: $dllDst';
+        }
+        print('rust dll packaged: $dllDst sha256=$rustDllHash');
+        // Gate: the injected hash must be present in the core
+        // binary, or the runtime self-check would (correctly)
+        // fall back whole-set to Go and Windows would silently
+        // never use the Rust engine.
+        final coreBytes = File(outPath).readAsBytesSync();
+        if (!String.fromCharCodes(coreBytes).contains(rustDllHash)) {
+          throw 'rust dll hash not injected into core binary: $outPath';
+        }
+        print('rust dll hash injection verified in core binary');
+      }
+      if (!isLib && item.target == Target.linux) {
+        verifyLinuxGlibcFloor(outPath, item.arch);
+      }
+      if (!isLib) {
+        await smokeDesktopCore(outPath, item);
+      }
       final marker = File(tagsMarkerPath(item));
       marker.parent.createSync(recursive: true);
       marker.writeAsStringSync(buildTags);
@@ -885,7 +1239,8 @@ class BuildCommand extends Command {
         .every((item) {
           final marker = File(Build.tagsMarkerPath(item));
           return marker.existsSync() &&
-              marker.readAsStringSync() == Build.getTags(item, lite: lite);
+              marker.readAsStringSync() ==
+                Build.getTags(item, lite: lite, coreExec: target != Target.android);
         });
     if (!tagsMatch) {
       return false;

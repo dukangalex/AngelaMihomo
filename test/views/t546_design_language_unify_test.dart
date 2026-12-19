@@ -26,8 +26,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// 2. The side sheet route can no longer fall back to the
 ///    retired black26 barrier: its barrier is the resolved
 ///    colour it was constructed with.
-/// 3. Bench captures: the desktop shell (sidebar expanded and
-///    collapsed, window header actions) and the phone capsule
+/// 3. Bench captures: the wide-tablet shell (sidebar expanded
+///    and collapsed — the desktop shell is the dock since
+///    2026-12-19), window header actions and the phone capsule
 ///    bar, in both brightnesses — one language, two forms.
 final _outDir = '${Directory.systemTemp.path}/t546_unify';
 
@@ -86,11 +87,7 @@ void _seedGlobalState(Brightness brightness, {required Size size}) {
     themeProps: defaultThemeProps,
     currentProfileId: 'p',
     profiles: const [
-      Profile(
-        id: 'p',
-        label: 'p',
-        autoUpdateDuration: Duration(days: 1),
-      ),
+      Profile(id: 'p', label: 'p', autoUpdateDuration: Duration(days: 1)),
     ],
   );
 }
@@ -145,32 +142,10 @@ void main() {
   });
 
   group('token layer carries the retired literals (D1/D2/D3/D4/D7)', () {
-    test('shadow ladder values are the shipped card stacks', () {
-      expect(StarRailShadow.light, const [
-        BoxShadow(color: Color(0x0D000000), offset: Offset(0, 0.5)),
-        BoxShadow(color: Color(0x0A000000), offset: Offset(0, 2), blurRadius: 4),
-        BoxShadow(
-          color: Color(0x14000000),
-          offset: Offset(0, 10),
-          blurRadius: 26,
-          spreadRadius: -6,
-        ),
-      ]);
-      expect(StarRailShadow.dark, const [
-        BoxShadow(color: Color(0x80000000), offset: Offset(0, 1)),
-        BoxShadow(
-          color: Color(0x80000000),
-          offset: Offset(0, 8),
-          blurRadius: 22,
-          spreadRadius: -6,
-        ),
-      ]);
-      expect(StarRailShadow.lightSubtle, const [
-        BoxShadow(color: Color(0x0E000000), offset: Offset(0, 1.5), blurRadius: 3),
-      ]);
-      expect(StarRailShadow.darkSubtle, const [
-        BoxShadow(color: Color(0x30000000), offset: Offset(0, 1.5), blurRadius: 3.5),
-      ]);
+    test('no module shadow ladder remains (2026-12-19 ruling)', () {
+      // Modules float by lightness; only the CTA glow
+      // token survives in StarRailShadow.
+      expect(StarRailShadow.ctaGlow(const Color(0xFF000000)), hasLength(1));
     });
 
     test('sidebar and flyout geometry rungs pin the shipped values', () {
@@ -211,7 +186,14 @@ void main() {
     for (final brightness in Brightness.values) {
       final tag = brightness.name;
 
-      testWidgets('desktop shell — sidebar expanded ($tag)', (tester) async {
+      testWidgets('wide-tablet shell — sidebar expanded ($tag)', (
+        tester,
+      ) async {
+        // The test host reads as desktop, whose shell is
+        // the dock; force the non-desktop branch so the
+        // wide-tablet sidebar is what pumps.
+        System.debugDesktopOverride = false;
+        addTearDown(() => System.debugDesktopOverride = null);
         await _loadFonts(tester);
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -252,16 +234,21 @@ void main() {
           ),
         );
         await tester.pump();
-        // The sidebar items ride the 44 token floor now: at
-        // least the four main entries size their rows to it.
+        // The sidebar items ride the generous 54 row
+        // (desktop sample 2026-12-19): at least the
+        // four main entries size their rows to it.
         final floorRows = find.byWidgetPredicate(
-          (w) => w is SizedBox && w.height == StarRailSpace.minRowHeight,
+          (w) => w is SizedBox && w.height == 54.0,
         );
         expect(floorRows, findsAtLeast(4));
         await _capture(tester, key, 'shell-sidebar-expanded-$tag');
       });
 
-      testWidgets('desktop shell — sidebar collapsed ($tag)', (tester) async {
+      testWidgets('wide-tablet shell — sidebar collapsed ($tag)', (
+        tester,
+      ) async {
+        System.debugDesktopOverride = false;
+        addTearDown(() => System.debugDesktopOverride = null);
         await _loadFonts(tester);
         tester.view.physicalSize = const Size(1280, 800);
         tester.view.devicePixelRatio = 1.0;

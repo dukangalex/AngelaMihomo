@@ -90,6 +90,39 @@ bool get tailscaleEntrySupported => !AppIdentity.isLite;
 bool tailscaleEntryActive(TailscaleProps props) =>
     tailscaleEntrySupported && props.enabled;
 
+/// Default off, every start (user ruling 2026-12-19): even a
+/// fully configured, signed-in entry starts off. The switch
+/// is session-only — turning it on is an explicit act each
+/// launch, and a stored `enabled: true` from a previous
+/// session must never resurrect the connection on its own.
+/// Everything else (auth key, device name, exit choice,
+/// front proxy, advanced flags) is preserved untouched, so
+/// turning it on again reconnects with the saved setup and
+/// sign-in. Applied once at config load (preferences
+/// getConfig, which both the UI and the Android service
+/// isolate run at engine start); a mid-session service
+/// reload deliberately does not re-apply it, or a switch
+/// the user just turned on would be undone by the VPN
+/// rebuild that honours it.
+AppSettingProps tailscaleDefaultOff(AppSettingProps setting) {
+  var changed = setting.tailscale.enabled;
+  final globalOff = changed
+      ? setting.tailscale.copyWith(enabled: false)
+      : setting.tailscale;
+  var byProfile = setting.tailscaleByProfile;
+  if (byProfile.values.any((props) => props.enabled)) {
+    changed = true;
+    byProfile = {
+      for (final entry in byProfile.entries)
+        entry.key: entry.value.enabled
+            ? entry.value.copyWith(enabled: false)
+            : entry.value,
+    };
+  }
+  if (!changed) return setting;
+  return setting.copyWith(tailscale: globalOff, tailscaleByProfile: byProfile);
+}
+
 /// Per-profile scope: the profile's own entry when present,
 /// otherwise the legacy global setting (pre-per-profile
 /// installs keep working on their current profile).

@@ -1,0 +1,24 @@
+[package]
+name = "angelaclash-rule-match"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-only"
+description = "Rule matching module: mihomo-compatible semantics, golden-corpus verified (vendored from dukangalex/angelaclash-core)"
+
+[lib]
+name = "angelaclash_rule_match"
+# No cdylib: with .a and .so side by side, cgo -l prefers the
+# shared library, leaving libmeta.so with a DT_NEEDED on a
+# libangelaclash_rule_match.so that is never packaged (dlopen
+# failure on device, 2026-12-20). Static-only keeps the Rust
+# engine inside libmeta.so.
+crate-type = ["rlib", "staticlib"]
+
+[dependencies]
+regex = "1.10"
+aho-corasick = "1.1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

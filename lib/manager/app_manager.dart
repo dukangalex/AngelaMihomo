@@ -9,6 +9,7 @@ import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/plugins/app.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
+import 'package:angelamihomo/views/nav_flyout.dart';
 import 'package:angelamihomo/views/tools.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/physics.dart';
@@ -245,14 +246,21 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
 // (T546 D1), like every other travelling surface in the app.
 const _sidebarAnimDuration = Duration(milliseconds: 200);
 const _sidebarAnimCurve = AppCurves.standard;
-const double _sidebarExpandedWidth = 132.0;
-const double _sidebarCollapsedWidth = 56.0;
+const double _sidebarExpandedWidth = 264.0;
+// Below this window width the sidebar auto-collapses to the
+// icon rail (desktop sample 2026-12-19: narrow window, rail;
+// wide window, expanded with labels). The stored preference
+// governs at and above it.
+const double _sidebarAutoCollapseWidth = 1150.0;
+const double _sidebarCollapsedWidth = 76.0;
 const double _sidebarHeaderHeight = 46.0;
-// T546 D1: the item height takes the token ladder's touch
-// floor (StarRailSpace.minRowHeight, 44) — the sidebar shipped
-// 38, below the floor every other tappable row honours.
-const double _sidebarItemHeight = StarRailSpace.minRowHeight;
-const double _sidebarIconSize = 21.0;
+// Desktop large-screen ruling (2026-12-19): the expanded
+// sidebar stands generous like the approved sample —
+// 264 wide, 54 rows, 24 icons, 17 labels — not the old
+// 208/44/21/15 that read as unchanged beside it. The
+// collapsed rail keeps the same row height.
+const double _sidebarItemHeight = 54.0;
+const double _sidebarIconSize = 24.0;
 const double _sidebarItemRadius = StarRailRadius.navItem;
 const double _sidebarToggleTouchSlack = 12.0;
 
@@ -579,7 +587,7 @@ class AppSidebarContainer extends ConsumerWidget {
   ) {
     final textStyle = (context.textTheme.labelLarge ?? const TextStyle())
         .copyWith(
-          fontSize: 14,
+          fontSize: 17,
           letterSpacing: 0.2,
           fontWeight: FontWeight.w600,
         );
@@ -604,13 +612,13 @@ class AppSidebarContainer extends ConsumerWidget {
         _sidebarItemHeight +
         maxTextWidth +
         StarRailSpace.panelInset;
-    final itemsWidth = requiredWidth <= 110.0
-        ? 118.0
-        : requiredWidth <= 120.0
-        ? 132.0
-        : requiredWidth <= 136.0
-        ? 148.0
-        : math.max(156.0, (requiredWidth + 8.0).ceilToDouble());
+    // Desktop sample (2026-12-19): the expanded sidebar is
+    // generous — a 208 floor, wider only when a long locale
+    // label truly needs it.
+    final itemsWidth = math.max(
+      _sidebarExpandedWidth,
+      (requiredWidth + 24.0).ceilToDouble(),
+    );
     if (system.isMacOS) return itemsWidth;
     final brandPainter = TextPainter(
       text: TextSpan(
@@ -634,7 +642,7 @@ class AppSidebarContainer extends ConsumerWidget {
   TextStyle? _brandTextStyle(BuildContext context) {
     return context.textTheme.titleMedium?.copyWith(
       fontWeight: FontWeight.bold,
-      fontSize: 15,
+      fontSize: 17,
       letterSpacing: 0.3,
     );
   }
@@ -698,10 +706,7 @@ class AppSidebarContainer extends ConsumerWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  _SidebarToggleButton(
-                    onTap: onToggle,
-                    progress: 1 - expandT,
-                  ),
+                  _SidebarToggleButton(onTap: onToggle, progress: 1 - expandT),
                 ],
               ),
             ),
@@ -784,12 +789,26 @@ class AppSidebarContainer extends ConsumerWidget {
     if (isMobileView) {
       return child;
     }
+    // Desktop dock (2026-12-19, user: 把桌面版的导航
+    // 部分做成手机那种 / 很好，有 Mac 的感觉）: the
+    // desktop shell carries no sidebar — HomePage
+    // seats the phone's capsule bar as a centred
+    // floating dock and the content takes the full
+    // window width. The sidebar remains the
+    // wide-tablet shell (non-desktop, above the
+    // mobile width), where it still earns its keep.
+    if (system.isDesktop) {
+      return child;
+    }
     final expandedWidth = _calculateExpandedWidth(context, navigationItems);
     final needSafeArea = !system.isDesktop;
     final leftInset = needSafeArea ? MediaQuery.paddingOf(context).left : 0.0;
-    final isCollapsed = ref.watch(
+    final storedCollapsed = ref.watch(
       appSettingProvider.select((s) => s.sidebarCollapsed),
     );
+    final isCollapsed =
+        MediaQuery.sizeOf(context).width < _sidebarAutoCollapseWidth ||
+        storedCollapsed;
     final (sidebarFlyout, sidebarFlyoutOutsideTools) = ref.watch(
       appSettingProvider.select(
         (s) => (s.sidebarFlyout, s.sidebarFlyoutOutsideTools),
@@ -854,140 +873,143 @@ class AppSidebarContainer extends ConsumerWidget {
           child: _SidebarExpandScope(
             collapsed: isCollapsed,
             builder: (context, expandT) => Stack(
-            children: [
-              Row(
-                children: [
-                  RepaintBoundary(
-                    child: Stack(
-                      alignment: Alignment.topRight,
-                      children: [
-                        _buildBackground(
-                          context: context,
-                          expandT: expandT,
-                          expandedWidth: expandedWidth,
-                          leftInset: leftInset,
-                          child: SafeArea(
-                            left: true,
-                            top: needSafeArea,
-                            right: false,
-                            bottom: needSafeArea,
-                            child: Column(
-                              children: [
-                                SizedBox(height: _headerHeight),
-                                Expanded(
-                                  child: ScrollConfiguration(
-                                    behavior: HiddenBarScrollBehavior(),
-                                    child: CallbackShortcuts(
-                                      bindings: <ShortcutActivator, VoidCallback>{
-                                        const SingleActivator(
-                                          LogicalKeyboardKey.arrowUp,
-                                        ): () {
-                                          if (currentIndex > 0) {
-                                            globalState.appController.toPage(
-                                              navigationItems[currentIndex - 1]
-                                                  .label,
-                                            );
-                                          }
+              children: [
+                Row(
+                  children: [
+                    RepaintBoundary(
+                      child: Stack(
+                        alignment: Alignment.topRight,
+                        children: [
+                          _buildBackground(
+                            context: context,
+                            expandT: expandT,
+                            expandedWidth: expandedWidth,
+                            leftInset: leftInset,
+                            child: SafeArea(
+                              left: true,
+                              top: needSafeArea,
+                              right: false,
+                              bottom: needSafeArea,
+                              child: Column(
+                                children: [
+                                  SizedBox(height: _headerHeight),
+                                  Expanded(
+                                    child: ScrollConfiguration(
+                                      behavior: HiddenBarScrollBehavior(),
+                                      child: CallbackShortcuts(
+                                        bindings: <ShortcutActivator, VoidCallback>{
+                                          const SingleActivator(
+                                            LogicalKeyboardKey.arrowUp,
+                                          ): () {
+                                            if (currentIndex > 0) {
+                                              globalState.appController.toPage(
+                                                navigationItems[currentIndex -
+                                                        1]
+                                                    .label,
+                                              );
+                                            }
+                                          },
+                                          const SingleActivator(
+                                            LogicalKeyboardKey.arrowDown,
+                                          ): () {
+                                            if (currentIndex <
+                                                navigationItems.length - 1) {
+                                              globalState.appController.toPage(
+                                                navigationItems[currentIndex +
+                                                        1]
+                                                    .label,
+                                              );
+                                            }
+                                          },
+                                          const SingleActivator(
+                                            LogicalKeyboardKey.select,
+                                          ): () {},
+                                          const SingleActivator(
+                                            LogicalKeyboardKey.enter,
+                                          ): () {},
                                         },
-                                        const SingleActivator(
-                                          LogicalKeyboardKey.arrowDown,
-                                        ): () {
-                                          if (currentIndex <
-                                              navigationItems.length - 1) {
-                                            globalState.appController.toPage(
-                                              navigationItems[currentIndex + 1]
-                                                  .label,
-                                            );
-                                          }
-                                        },
-                                        const SingleActivator(
-                                          LogicalKeyboardKey.select,
-                                        ): () {},
-                                        const SingleActivator(
-                                          LogicalKeyboardKey.enter,
-                                        ): () {},
-                                      },
-                                      child: Focus(
-                                        autofocus: true,
-                                        child: ListView.separated(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: StarRailSpace.navInset,
-                                            vertical: StarRailSpace.xs,
+                                        child: Focus(
+                                          autofocus: true,
+                                          child: ListView.separated(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal:
+                                                  StarRailSpace.navInset,
+                                              vertical: StarRailSpace.xs,
+                                            ),
+                                            itemCount: hasBottomItem
+                                                ? navigationItems.length - 1
+                                                : navigationItems.length,
+                                            separatorBuilder: (_, _) =>
+                                                const SizedBox(
+                                                  height:
+                                                      StarRailSpace.navItemGap,
+                                                ),
+                                            itemBuilder: (_, index) =>
+                                                buildItem(index),
                                           ),
-                                          itemCount: hasBottomItem
-                                              ? navigationItems.length - 1
-                                              : navigationItems.length,
-                                          separatorBuilder: (_, _) =>
-                                              const SizedBox(
-                                                height:
-                                                    StarRailSpace.navItemGap,
-                                              ),
-                                          itemBuilder: (_, index) =>
-                                              buildItem(index),
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
-                                if (hasBottomItem)
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: StarRailSpace.navInset,
-                                      vertical: StarRailSpace.xs,
+                                  if (hasBottomItem)
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: StarRailSpace.navInset,
+                                        vertical: StarRailSpace.xs,
+                                      ),
+                                      child: buildItem(
+                                        navigationItems.length - 1,
+                                      ),
                                     ),
-                                    child: buildItem(
-                                      navigationItems.length - 1,
-                                    ),
-                                  ),
-                                const SizedBox(height: StarRailSpace.sm),
-                              ],
+                                  const SizedBox(height: StarRailSpace.sm),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                        _buildLoading(
-                          isCollapsed: isCollapsed,
-                          needSafeArea: needSafeArea,
-                        ),
-                      ],
+                          _buildLoading(
+                            isCollapsed: isCollapsed,
+                            needSafeArea: needSafeArea,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  Expanded(
-                    flex: 1,
-                    child: RepaintBoundary(
-                      child: ClipRect(
-                        child: MediaQuery.removePadding(
-                          context: context,
-                          removeLeft: true,
-                          removeTop: system.isMacOS,
-                          child: child,
+                    Expanded(
+                      flex: 1,
+                      child: RepaintBoundary(
+                        child: ClipRect(
+                          child: MediaQuery.removePadding(
+                            context: context,
+                            removeLeft: true,
+                            removeTop: system.isMacOS,
+                            child: child,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-              Positioned(
-                top: 0,
-                left: 0,
-                width: expandedWidth + leftInset,
-                height:
-                    _headerHeight +
-                    (needSafeArea ? MediaQuery.paddingOf(context).top : 0),
-                child: RepaintBoundary(
-                  child: SafeArea(
-                    left: true,
-                    top: needSafeArea,
-                    right: false,
-                    bottom: false,
-                    child: _buildHeader(
-                      context,
-                      onToggle: onToggle,
-                      expandT: expandT,
+                  ],
+                ),
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  width: expandedWidth + leftInset,
+                  height:
+                      _headerHeight +
+                      (needSafeArea ? MediaQuery.paddingOf(context).top : 0),
+                  child: RepaintBoundary(
+                    child: SafeArea(
+                      left: true,
+                      top: needSafeArea,
+                      right: false,
+                      bottom: false,
+                      child: _buildHeader(
+                        context,
+                        onToggle: onToggle,
+                        expandT: expandT,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
             ),
           ),
         ),
@@ -1091,7 +1113,9 @@ class _SidebarItemState extends State<_SidebarItem> {
               ),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.only(right: StarRailSpace.panelInset),
+                  padding: const EdgeInsets.only(
+                    right: StarRailSpace.panelInset,
+                  ),
                   child: AnimatedOpacity(
                     duration: const Duration(milliseconds: 150),
                     opacity: isCollapsed ? 0.0 : 1.0,
@@ -1106,7 +1130,7 @@ class _SidebarItemState extends State<_SidebarItem> {
                         fontWeight: isSelected
                             ? FontWeight.w600
                             : FontWeight.w500,
-                        fontSize: 14,
+                        fontSize: 17,
                         letterSpacing: 0.2,
                       ),
                     ),
@@ -1223,55 +1247,6 @@ class _SidebarFlyoutState extends ConsumerState<_SidebarFlyout>
     shortcut.open(navigatorContext);
   }
 
-  Widget _buildItem(BuildContext context, ToolsShortcut shortcut) {
-    final colorScheme = context.colorScheme;
-    final subtitle = shortcut.subtitle;
-    return InkWell(
-      borderRadius: BorderRadius.circular(_sidebarItemRadius),
-      onTap: () => _handleOpen(shortcut),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: StarRailSpace.panelInset,
-          vertical: StarRailSpace.panelItemPadV,
-        ),
-        child: Row(
-          children: [
-            IconTheme(
-              data: IconThemeData(
-                color: colorScheme.onSurfaceVariant,
-                size: _sidebarIconSize,
-              ),
-              child: shortcut.icon,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    shortcut.title,
-                    maxLines: 2,
-                    style: context.textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurface,
-                    ),
-                  ),
-                  if (subtitle != null)
-                    Text(
-                      subtitle,
-                      maxLines: 2,
-                      style: context.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildPanel(BuildContext context, List<ToolsShortcut> shortcuts) {
     final itemBox = this.context.findRenderObject();
     final overlayBox = Overlay.of(this.context).context.findRenderObject();
@@ -1281,8 +1256,6 @@ class _SidebarFlyoutState extends ConsumerState<_SidebarFlyout>
     final left = itemBox
         .localToGlobal(Offset(itemBox.size.width, 0), ancestor: overlayBox)
         .dx;
-    final colorScheme = context.colorScheme;
-    final isLight = colorScheme.brightness == Brightness.light;
     final viewPadding = system.isDesktop
         ? EdgeInsets.zero
         : MediaQuery.paddingOf(context);
@@ -1305,62 +1278,10 @@ class _SidebarFlyoutState extends ConsumerState<_SidebarFlyout>
                 begin: const Offset(-0.04, 0),
                 end: Offset.zero,
               ).animate(_animation),
-              child: Material(
-                // T529: the flyout panel takes the one
-                // PorcelainSurface token, not a solid scheme tone.
-                // T539+T542: the flyout floats over the page, so
-                // it takes the token's sheet tier.
-                color: floatingFillFor(context),
-                elevation: 6,
-                shadowColor: Colors.black.withValues(
-                  alpha: isLight ? 0.35 : 0.6,
-                ),
-                shape: RoundedSuperellipseBorder(
-                  borderRadius: BorderRadius.circular(StarRailRadius.menu),
-                  side: BorderSide(
-                    color: colorScheme.outlineVariant.withValues(
-                      alpha: isLight ? 0.6 : 0.5,
-                    ),
-                  ),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minWidth: 168,
-                    maxWidth: 280,
-                  ),
-                  child: IntrinsicWidth(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(
-                        StarRailSpace.panelInset,
-                        StarRailSpace.panelInset,
-                        StarRailSpace.panelInsetEnd,
-                        StarRailSpace.panelInset,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(
-                              StarRailSpace.panelInset,
-                              StarRailSpace.panelInset,
-                              StarRailSpace.panelInset,
-                              StarRailSpace.smMd,
-                            ),
-                            child: Text(
-                              widget.title,
-                              style: context.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          for (final shortcut in shortcuts)
-                            _buildItem(context, shortcut),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+              child: NavFlyoutPanel(
+                title: widget.title,
+                shortcuts: shortcuts,
+                onOpen: _handleOpen,
               ),
             ),
           ),

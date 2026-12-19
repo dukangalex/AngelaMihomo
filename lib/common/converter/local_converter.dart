@@ -389,6 +389,12 @@ _regionPlan(List<String> names) {
 
 bool _keepPlainNode(String name) {
   if (_strongInfo.hasMatch(name)) return false;
+  // An exact reserved group name (e.g. a node literally
+  // named 自动选择, whose 选择 trips the exclude filter)
+  // is a real node, not an info notice: keep it and let
+  // _preparePlainNodes rename it to 节点-<name> like
+  // 默认代理 / GLOBAL (dual warehouse CF v1.1.46).
+  if (_reservedNames.contains(name)) return true;
   if (_matchedRegions(name).geo.isNotEmpty) return true;
   return !_excludeFilter.hasMatch(name);
 }
@@ -526,7 +532,138 @@ class LocalConverter {
     ];
   }
 
+  // Dedent retries for a YAML fragment copied out of an
+  // indented config (e.g. the lines under proxies:). The
+  // paste path trims the whole item, which strips the
+  // first line's indent but leaves the rest, so besides
+  // the plain common-prefix dedent we also rebuild the
+  // alignment the trim destroyed: shift the remaining
+  // lines left so list items / mapping keys line up with
+  // the first line again. Mirrors the dual warehouse
+  // dedentCandidates (CF v1.1.46).
+  List<String> _dedentCandidates(String text) {
+    final lines = text.split(RegExp(r'\r\n|\r|\n'));
+    final nonEmpty = [
+      for (final l in lines)
+        if (l.trim().isNotEmpty) l,
+    ];
+    if (nonEmpty.length < 2) return [];
+    String indentOf(String l) => RegExp(r'^[ \t]*').firstMatch(l)!.group(0)!;
+    String commonPrefix(List<String> arr) {
+      var pre = indentOf(arr.first);
+      for (final l in arr.skip(1)) {
+        final ind = indentOf(l);
+        var i = 0;
+        while (i < pre.length && i < ind.length && pre[i] == ind[i]) {
+          i++;
+        }
+        pre = pre.substring(0, i);
+        if (pre.isEmpty) break;
+      }
+      return pre;
+    }
+
+    final out = <String>[];
+    void push(String cand) {
+      if (cand.isNotEmpty && cand != text && !out.contains(cand)) {
+        out.add(cand);
+      }
+    }
+
+    final pre = commonPrefix(nonEmpty);
+    if (pre.isNotEmpty) {
+      push(
+        lines
+            .map((l) => l.startsWith(pre) ? l.substring(pre.length) : l)
+            .join('\n'),
+      );
+    }
+    final firstIdx = lines.indexWhere((l) => l.trim().isNotEmpty);
+    final rest = [
+      for (final l in lines.skip(firstIdx + 1))
+        if (l.trim().isNotEmpty) l,
+    ];
+    if (rest.isNotEmpty) {
+      final restPre = commonPrefix(rest);
+      final first = lines[firstIdx].trimLeft();
+      var shift = 0;
+      if (RegExp(r'^-(\s|$)').hasMatch(first)) {
+        final dashAtCommon = rest.any(
+          (l) =>
+              indentOf(l) == restPre &&
+              RegExp(r'^-(\s|$)').hasMatch(l.trimLeft()),
+        );
+        shift = dashAtCommon ? restPre.length : restPre.length - 2;
+      } else if (RegExp(r'^[^:\s][^:]*:(\s|$)').hasMatch(first)) {
+        shift = restPre.length;
+      }
+      if (shift > 0 && rest.every((l) => indentOf(l).length >= shift)) {
+        push(
+          [
+            for (var i = 0; i < lines.length; i++)
+              if (i <= firstIdx || lines[i].trim().isEmpty)
+                lines[i]
+              else
+                lines[i].substring(shift),
+          ].join('\n'),
+        );
+      }
+    }
+    return out;
+  }
+
+  Future<List<ConvNode>> _classifyYaml(String text, int depth) async {
+    final doc = yamlLoadPlain(text);
+    if (doc is List) {
+      // A bare node list — the `proxies:` payload without
+      // its header (T587), or a bare sing-box outbound
+      // array. Entries are the same node maps a full
+      // document carries; sing-box shapes convert.
+      _sawStructuredDoc = true;
+      final items = [
+        for (final o in doc)
+          if (o is Map<String, dynamic> &&
+              jsTruthy(o['type']) &&
+              (jsTruthy(o['server']) || isSbOutbound(o)))
+            nodeOrSb(o),
+      ];
+      if (items.isNotEmpty) return items;
+    }
+    if (doc is Map<String, dynamic>) {
+      _sawStructuredDoc = true;
+      // Single pasted node YAML, no proxies: wrapper
+      // (converter v1.1.38) — or one sing-box outbound,
+      // which nodeOrSb converts (CF v1.1.46).
+      if (jsTruthy(doc['type']) &&
+          (jsTruthy(doc['server']) || isSbOutbound(doc))) {
+        return [nodeOrSb(doc)];
+      }
+      final proxies = doc['proxies'];
+      if (proxies is List && proxies.isNotEmpty) {
+        return [
+          for (final p in proxies)
+            if (p is Map<String, dynamic>) nodeOrSb(p),
+        ];
+      }
+      final providers = doc['proxy-providers'];
+      if (providers is Map<String, dynamic> &&
+          providers.isNotEmpty &&
+          depth < 2) {
+        final nodes = <ConvNode>[];
+        for (final pv in providers.values) {
+          final url = pv is Map ? pv['url'] : null;
+          if (jsTruthy(url)) {
+            nodes.addAll(await _nodesFromUrl(jsStr(url), depth + 1, null));
+          }
+        }
+        if (nodes.isNotEmpty) return nodes;
+      }
+    }
+    return [];
+  }
+
   Future<List<ConvNode>> _classifyText(String text, int depth) async {
+    final original = text;
     text = text.trim();
     if (text.isEmpty) return [];
     // Whole WireGuard .conf (wg-quick / wgcf profile):
@@ -544,10 +681,13 @@ class LocalConverter {
         final doc = jsonDecode(text);
         if (doc is Map) {
           _sawStructuredDoc = true;
-          // Single pasted node JSON (converter v1.1.38): all
-          // fields retained as-is.
-          if (jsTruthy(doc['type']) && jsTruthy(doc['server'])) {
-            return [doc.cast<String, dynamic>()];
+          // Single pasted node JSON (converter v1.1.38),
+          // or one sing-box outbound, which nodeOrSb
+          // converts (CF v1.1.46).
+          final single = doc.cast<String, dynamic>();
+          if (jsTruthy(single['type']) &&
+              (jsTruthy(single['server']) || isSbOutbound(single))) {
+            return [nodeOrSb(single)];
           }
           if (doc['outbounds'] is List || doc['endpoints'] is List) {
             final nodes = _sbOutbounds(
@@ -567,68 +707,31 @@ class LocalConverter {
           // reference's document form wraps these in an
           // object; the array alone carries the same nodes.
           _sawStructuredDoc = true;
-          final raw = [
+          final items = [
             for (final o in doc)
               if (o is Map &&
                   jsTruthy(o['type']) &&
-                  jsTruthy(o['server']) &&
-                  jsTruthy(o['name']))
-                o.cast<String, dynamic>(),
+                  (jsTruthy(o['server']) ||
+                      isSbOutbound(o.cast<String, dynamic>())))
+                nodeOrSb(o.cast<String, dynamic>()),
           ];
-          if (raw.isNotEmpty) return raw;
-          return _sbOutbounds(doc);
+          if (items.isNotEmpty) return items;
         }
       } catch (_) {
         // Fall through to the YAML attempt.
       }
     }
-    try {
-      final doc = yamlLoadPlain(text);
-      if (doc is List) {
-        // A bare node list — the `proxies:` payload without
-        // its header (T587). Providers hand these out as
-        // fragments; the entries are the same node maps a
-        // full document carries.
-        _sawStructuredDoc = true;
-        final fragment = [
-          for (final p in doc)
-            if (p is Map<String, dynamic> &&
-                jsTruthy(p['type']) &&
-                jsTruthy(p['server']))
-              p,
-        ];
-        if (fragment.isNotEmpty) return fragment;
+    for (final cand in <String>{
+      text,
+      ..._dedentCandidates(original),
+      ..._dedentCandidates(text),
+    }) {
+      try {
+        final nodes = await _classifyYaml(cand, depth);
+        if (nodes.isNotEmpty) return nodes;
+      } catch (_) {
+        // Fall through to the next candidate / format.
       }
-      if (doc is Map<String, dynamic>) {
-        _sawStructuredDoc = true;
-        // Single pasted node YAML, no proxies: wrapper
-        // (converter v1.1.38): all fields retained.
-        if (jsTruthy(doc['type']) && jsTruthy(doc['server'])) {
-          return [doc];
-        }
-        final proxies = doc['proxies'];
-        if (proxies is List && proxies.isNotEmpty) {
-          return [
-            for (final p in proxies)
-              if (p is Map<String, dynamic>) p,
-          ];
-        }
-        final providers = doc['proxy-providers'];
-        if (providers is Map<String, dynamic> &&
-            providers.isNotEmpty &&
-            depth < 2) {
-          final nodes = <ConvNode>[];
-          for (final pv in providers.values) {
-            final url = pv is Map ? pv['url'] : null;
-            if (jsTruthy(url)) {
-              nodes.addAll(await _nodesFromUrl(jsStr(url), depth + 1, null));
-            }
-          }
-          if (nodes.isNotEmpty) return nodes;
-        }
-      }
-    } catch (_) {
-      // Fall through.
     }
     try {
       final decoded = b64ToText(text);
@@ -739,7 +842,7 @@ class LocalConverter {
           _droppedNodeCount++;
           continue;
         }
-        n = normalized;
+        n = wsHostNormalize(normalized);
         // Batch B: structured-doc snell nodes (YAML/sing-box)
         // meet the same kernel-validity guard as URI nodes.
         if (jsStr(n['type']).toLowerCase() == 'snell' &&
