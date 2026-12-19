@@ -52,3 +52,30 @@ Promotion gate (all required): differential mismatches = 0 on
 real-scale rule sets, memory or latency improvement is
 qualitative (multi-fold, not single-digit percent), stable on
 device across rounds. Only then discuss moving the hot path.
+
+## Trial package note (2026-12-18 red screen)
+
+The v2 debug trial package showed a Flutter red screen:
+`framework.dart` failed assertion `_dependents.isEmpty`
+(`InheritedElement.debugDeactivated`). Investigation:
+
+- The shadow branch diff against the chain.36 base
+  (`459130c`) contains zero Dart UI changes (only
+  `setup.dart` build-tag plumbing plus Go/Rust core files),
+  so the assertion is not introduced by the shadow code; it
+  is a baseline debug-only assertion in the existing
+  page/theme InheritedWidget tree, surfaced because trial
+  packages were debug (JIT) builds. Host widget tests for
+  page switching (`t590_chain_test.dart`, 23 tests) pass
+  without reproducing it; no stack trace was available from
+  the device screenshot to pinpoint the exact scope.
+- Fix for trials: ship profile (AOT) packages instead of
+  debug. Assertions are compiled out, and AOT also removes
+  the debug-JIT navigation jank confound from A/B results.
+  v3 profile package: same package id
+  (`app.angelamihomo.arm64preview`) and same trial signing
+  certificate as v2, overlays in place; `libapp.so` AOT,
+  no `kernel_blob.bin`, shadow `libmeta.so` unchanged.
+- The underlying baseline assertion should still be chased
+  on the formal line with a device stack trace; it does not
+  block shadow A/B measurement in profile builds.
