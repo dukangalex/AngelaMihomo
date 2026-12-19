@@ -15,8 +15,8 @@ package main
 // Switches: default ON. Kill switch per engine:
 // ANGELA_RUST_RULE_SHADOW=0 / ANGELA_RUST_RULE_HOT=0, or files
 // rust-rule-shadow.disable / rust-rule-hot.disable in the core
-// home dir. Builds without the `rustshadow` tag (Windows core,
-// lite, or ANGELA_RUST_SHADOW_BUILD=0) link the stub, which
+// home dir. Builds without the `rustshadow` tag
+// (ANGELA_RUST_SHADOW_BUILD=0) link the stub, which
 // reports unavailable and Go decides everything, logged as
 // whole-set fallback — never a silent fake claim.
 
