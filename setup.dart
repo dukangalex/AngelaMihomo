@@ -620,6 +620,7 @@ class Build {
         if (item.target == Target.android &&
             (item.arch == Arch.arm64 || item.arch == Arch.amd64))
           '-extldflags "-Wl,-z,max-page-size=16384"',
+        if (rustDllHash != null) '-X main.rustRuleDLLHash=$rustDllHash',
       ].join(' ');
 
       final execLines = [
@@ -657,6 +658,15 @@ class Build {
           throw 'packaged rust dll hash mismatch: $dllDst';
         }
         print('rust dll packaged: $dllDst sha256=$rustDllHash');
+        // Gate: the injected hash must be present in the core
+        // binary, or the runtime self-check would (correctly)
+        // fall back whole-set to Go and Windows would silently
+        // never use the Rust engine.
+        final coreBytes = File(outPath).readAsBytesSync();
+        if (!String.fromCharCodes(coreBytes).contains(rustDllHash)) {
+          throw 'rust dll hash not injected into core binary: $outPath';
+        }
+        print('rust dll hash injection verified in core binary');
       }
       if (!isLib && item.target == Target.linux) {
         verifyLinuxGlibcFloor(outPath, item.arch);
