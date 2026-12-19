@@ -210,8 +210,8 @@ func Rules() []C.Rule {
 }
 
 // RuleMatchOverride is an optional first-hit matcher injected by
-// the host (Rust rule-match hot path trial, default nil = Go
-// engine decides everything exactly as before). Returning
+// the host (Rust rule-match hot path, default replacement for
+// the Go scan; nil = Go engine decides everything). Returning
 // ok=false falls back to the Go rule scan for that connection.
 // The returned index refers to the top-level rules slice.
 type RuleMatchOverride func(metadata *C.Metadata, helper C.RuleMatchHelper) (adapter string, ruleIndex int, ok bool)

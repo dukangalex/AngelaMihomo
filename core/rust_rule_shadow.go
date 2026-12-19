@@ -1,18 +1,24 @@
 package main
 
-// Rust rule-match shadow bypass.
+// Rust rule-match engine (default replacement for the Go scan).
 //
 // The Rust engine (core/rust-rule-match, vendored from
-// dukangalex/angelaclash-core) runs beside the Go engine for
-// differential verification only. It never decides routing:
-// every connection is still matched by the Go engine, and any
-// Rust load failure (unsupported construct, missing providers,
-// FFI not linked) falls back to Go for the whole rule set.
+// dukangalex/angelaclash-core) makes the real first-hit routing
+// decision by default, under guard: on each config apply it
+// first runs a differential probe against the Go engine, and
+// only a zero-mismatch probe for the current rule set installs
+// the hot path. Any Rust load failure (unsupported construct,
+// missing providers, FFI not linked), probe mismatch, or
+// per-decision validation mismatch falls back to Go for the
+// whole rule set — never partial, never approximate.
 //
-// Switch: default OFF. Enable with ANGELA_RUST_RULE_SHADOW=1 in
-// builds compiled with the `rustshadow` tag (static library
-// linked). Without the tag the FFI stub reports unavailable and
-// the shadow stays inert even if the env var is set.
+// Switches: default ON. Kill switch per engine:
+// ANGELA_RUST_RULE_SHADOW=0 / ANGELA_RUST_RULE_HOT=0, or files
+// rust-rule-shadow.disable / rust-rule-hot.disable in the core
+// home dir. Builds without the `rustshadow` tag (Windows core,
+// lite, or ANGELA_RUST_SHADOW_BUILD=0) link the stub, which
+// reports unavailable and Go decides everything, logged as
+// whole-set fallback — never a silent fake claim.
 
 import (
 	"crypto/sha256"
@@ -33,14 +39,23 @@ import (
 	"github.com/metacubex/mihomo/tunnel"
 )
 
-func rustRuleShadowEnabled() bool {
-	if os.Getenv("ANGELA_RUST_RULE_SHADOW") == "1" {
+// rustSwitchEnabled resolves a default-on switch: env "0"
+// disables, env "1" enables, otherwise a <name>.disable file
+// in the core home dir disables and absence means on. The
+// legacy <name>.enable trial file is harmless if left behind.
+func rustSwitchEnabled(envName, fileBase string) bool {
+	switch os.Getenv(envName) {
+	case "0":
+		return false
+	case "1":
 		return true
 	}
-	// Device trial toggle: debug builds can `run-as <pkg> touch
-	// files/rust-rule-shadow.enable`; absence means off.
-	_, err := os.Stat(C.Path.HomeDir() + "/rust-rule-shadow.enable")
-	return err == nil
+	_, err := os.Stat(C.Path.HomeDir() + "/" + fileBase + ".disable")
+	return err != nil
+}
+
+func rustRuleShadowEnabled() bool {
+	return rustSwitchEnabled("ANGELA_RUST_RULE_SHADOW", "rust-rule-shadow")
 }
 
 // rustShadowHandle is implemented by the FFI file (rustshadow
@@ -274,9 +289,11 @@ func shadowKey(rawCfg *config.RawConfig) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-// maybeRunRustRuleShadow is the setup-path hook: no-op unless
-// enabled (one stat, sub-microsecond when off); never blocks
-// config apply, and only logs the differential summary.
+// maybeRunRustRuleShadow is the setup-path hook: default on,
+// kill switch via rustSwitchEnabled; never blocks config apply
+// (probe runs delayed, single-flight, coalesced), and a config
+// change clears any hot engine built for the previous rule set
+// until the new probe passes — Go decides in between.
 func maybeRunRustRuleShadow(rawCfg *config.RawConfig, cfg *config.Config) {
 	if rawCfg == nil || cfg == nil {
 		return
@@ -353,22 +370,18 @@ func shadowWorker() {
 }
 
 // ---------------------------------------------------------------------------
-// Rust hot path (trial): when enabled AND the differential probe
+// Rust hot path (default): when enabled AND the differential probe
 // for the current rule set passed with zero mismatches, the Rust
 // engine makes the real first-hit decision via the tunnel
-// override hook. Default OFF (ANGELA_RUST_RULE_HOT=1 or file
-// rust-rule-hot.enable). Whole-set fallback to Go on: load
+// override hook. Default ON; kill switch ANGELA_RUST_RULE_HOT=0
+// or file rust-rule-hot.disable. Whole-set fallback to Go on: load
 // failure, probe mismatch, unsupported guard flags, per-connection
 // guard misses (unresolved IP rules, unknown process), or a
 // validation mismatch (which also disables the hot engine).
 // ---------------------------------------------------------------------------
 
 func rustRuleHotEnabled() bool {
-	if os.Getenv("ANGELA_RUST_RULE_HOT") == "1" {
-		return true
-	}
-	_, err := os.Stat(C.Path.HomeDir() + "/rust-rule-hot.enable")
-	return err == nil
+	return rustSwitchEnabled("ANGELA_RUST_RULE_HOT", "rust-rule-hot")
 }
 
 // Cached switch check for the per-connection path (1s TTL).

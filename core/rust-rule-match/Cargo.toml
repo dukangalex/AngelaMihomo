@@ -7,7 +7,12 @@ description = "Rule matching module: mihomo-compatible semantics, golden-corpus 
 
 [lib]
 name = "angelaclash_rule_match"
-crate-type = ["rlib", "staticlib", "cdylib"]
+# No cdylib: with .a and .so side by side, cgo -l prefers the
+# shared library, leaving libmeta.so with a DT_NEEDED on a
+# libangelaclash_rule_match.so that is never packaged (dlopen
+# failure on device, 2026-12-20). Static-only keeps the Rust
+# engine inside libmeta.so.
+crate-type = ["rlib", "staticlib"]
 
 [dependencies]
 regex = "1.10"

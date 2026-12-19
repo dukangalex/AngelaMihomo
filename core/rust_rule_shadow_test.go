@@ -79,9 +79,38 @@ func TestRustRuleShadowWholeSetFallback(t *testing.T) {
 	}
 }
 
-// Hook must never block config apply: off = one stat; on =
+// Default replacement: both switches on unless explicitly
+// killed via env "0" (disable files share the same resolver).
+func TestRustDefaultOnKillSwitch(t *testing.T) {
+	t.Setenv("ANGELA_RUST_RULE_SHADOW", "")
+	t.Setenv("ANGELA_RUST_RULE_HOT", "")
+	if _, err := os.Stat(C.Path.HomeDir() + "/rust-rule-shadow.disable"); err != nil {
+		if !rustRuleShadowEnabled() {
+			t.Fatal("shadow must default on")
+		}
+	}
+	if _, err := os.Stat(C.Path.HomeDir() + "/rust-rule-hot.disable"); err != nil {
+		if !rustRuleHotEnabled() {
+			t.Fatal("hot path must default on")
+		}
+	}
+	t.Setenv("ANGELA_RUST_RULE_SHADOW", "0")
+	t.Setenv("ANGELA_RUST_RULE_HOT", "0")
+	if rustRuleShadowEnabled() || rustRuleHotEnabled() {
+		t.Fatal("env 0 must kill both switches")
+	}
+	t.Setenv("ANGELA_RUST_RULE_SHADOW", "1")
+	t.Setenv("ANGELA_RUST_RULE_HOT", "1")
+	if !rustRuleShadowEnabled() || !rustRuleHotEnabled() {
+		t.Fatal("env 1 must enable both switches")
+	}
+}
+
+// Hook must never block config apply: off = hash + stat; on =
 // enqueue only (delayed single-flight worker does the work).
 func TestRustRuleShadowHookNonBlocking(t *testing.T) {
+	t.Setenv("ANGELA_RUST_RULE_SHADOW", "0")
+	t.Setenv("ANGELA_RUST_RULE_HOT", "0")
 	raw := &config.RawConfig{Rule: []string{"MATCH,DIRECT"}}
 	cfg := &config.Config{}
 	start := time.Now()
