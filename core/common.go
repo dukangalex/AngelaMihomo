@@ -791,8 +791,8 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, appli
 	// the app must treat as fail-closed (T628).
 	applied = true
 	hub.ApplyConfig(currentConfig)
-	// Rust rule-match shadow bypass: default off, observation
-	// only, never affects routing (see rust_rule_shadow.go).
+	// Rust rule-match: default replacement for the Go scan,
+	// probe-guarded with whole-set Go fallback (rust_rule_shadow.go).
 	maybeRunRustRuleShadow(prepared.rawCfg, currentConfig)
 	closeIdleOutbounds(oldProxies, oldProviders)
 	closeStaleWireGuardOutbounds(oldProxies, oldProviders, tunnel.Proxies(), tunnel.Providers())

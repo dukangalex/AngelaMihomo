@@ -133,13 +133,46 @@ class Build {
     return 'gcc';
   }
 
+  // Rust rule-match is the default first-hit engine: every
+  // non-lite build links the static library (built below) and
+  // carries the rustshadow tag, except Windows — Go cgo there
+  // needs a mingw toolchain and the Rust MSVC staticlib cannot
+  // link into it, so the Windows core keeps the Go scan with a
+  // logged whole-set fallback until a DLL loading route lands.
+  // ANGELA_RUST_SHADOW_BUILD=0 opts a build out explicitly.
+  static bool rustRuleMatchEnabled(BuildItem buildItem, {bool lite = false}) {
+    if (lite || buildItem.target == Target.windows) {
+      return false;
+    }
+    return Platform.environment['ANGELA_RUST_SHADOW_BUILD'] != '0';
+  }
+
+  static String? _rustTargetTriple(BuildItem buildItem) {
+    switch ((buildItem.target, buildItem.arch)) {
+      case (Target.android, Arch.arm64):
+        return 'aarch64-linux-android';
+      case (Target.android, Arch.arm):
+        return 'armv7-linux-androideabi';
+      case (Target.android, Arch.amd64):
+        return 'x86_64-linux-android';
+      case (Target.linux, Arch.amd64):
+        return 'x86_64-unknown-linux-gnu';
+      case (Target.linux, Arch.arm64):
+        return 'aarch64-unknown-linux-gnu';
+      case (Target.macos, Arch.arm64):
+        return 'aarch64-apple-darwin';
+      case (Target.macos, Arch.amd64):
+        return 'x86_64-apple-darwin';
+      default:
+        return null;
+    }
+  }
+
   static String getTags(BuildItem buildItem, {bool lite = false}) {
     if (lite) {
       return 'no_easytier,no_tailscale,no_zerotier,no_fake_tcp,with_low_memory';
     }
-    // Rust rule-match shadow trial builds opt in via env; the
-    // static library must be prebuilt (core/rust-rule-match).
-    final rustShadow = Platform.environment['ANGELA_RUST_SHADOW_BUILD'] == '1'
+    final rustShadow = rustRuleMatchEnabled(buildItem, lite: lite)
         ? ',rustshadow'
         : '';
     final baseTags = 'with_gvisor$rustShadow';
@@ -148,6 +181,44 @@ class Build {
       return '$baseTags,with_low_memory';
     }
     return baseTags;
+  }
+
+  // Build the Rust rule-match static library for this item.
+  // Fails the build loudly when cargo or the target is missing:
+  // a default-replacement engine must never silently ship as
+  // the Go stub. Opt out with ANGELA_RUST_SHADOW_BUILD=0.
+  static Future<void> _buildRustRuleMatch(BuildItem buildItem) async {
+    final triple = _rustTargetTriple(buildItem);
+    if (triple == null) {
+      throw 'no Rust target triple for ${buildItem.target} ${buildItem.arch}';
+    }
+    final env = <String, String>{};
+    if (buildItem.target == Target.android) {
+      // Link with the same NDK clang (API 21) the Go cgo build
+      // uses, independent of any ~/.cargo/config.toml.
+      final linkerKey =
+          'CARGO_TARGET_${triple.toUpperCase().replaceAll('-', '_')}_LINKER';
+      env[linkerKey] = _getCc(buildItem);
+    }
+    await exec(
+      ['cargo', 'build', '--release', '--target', triple],
+      name: 'build rust rule-match ($triple)',
+      environment: env,
+      workingDirectory: join(_coreDir, 'rust-rule-match'),
+    );
+    final lib = File(
+      join(
+        _coreDir,
+        'rust-rule-match',
+        'target',
+        triple,
+        'release',
+        'libangelaclash_rule_match.a',
+      ),
+    );
+    if (!lib.existsSync() || lib.lengthSync() == 0) {
+      throw 'rust rule-match static library missing: ${lib.path}';
+    }
   }
 
   static String tagsMarkerPath(BuildItem buildItem) => join(
@@ -283,15 +354,26 @@ class Build {
           (item.target == Target.windows || item.target == Target.linux)) {
         env['GOAMD64'] = compatible ? 'v1' : 'v3';
       }
+      final rustRuleMatch = rustRuleMatchEnabled(item, lite: lite);
       if (isLib) {
         env['CGO_ENABLED'] = '1';
         env['CC'] = _getCc(item);
         env['CFLAGS'] = '-O3 -Werror';
+      } else if (rustRuleMatch) {
+        // Desktop core links the Rust static library via cgo.
+        env['CGO_ENABLED'] = '1';
+        env['CC'] = item.target == Target.macos
+            ? 'clang -arch ${item.arch == Arch.arm64 ? 'arm64' : 'x86_64'}'
+            : 'gcc';
       } else {
         env['CGO_ENABLED'] = '0';
       }
 
       final buildTags = getTags(item, lite: lite);
+
+      if (rustRuleMatch) {
+        await _buildRustRuleMatch(item);
+      }
 
       await exec(
         ['go', 'mod', 'tidy'],
