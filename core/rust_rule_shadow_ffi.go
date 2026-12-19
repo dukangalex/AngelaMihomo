@@ -7,8 +7,8 @@ package main
 #cgo android,arm64 LDFLAGS: -L${SRCDIR}/rust-rule-match/target/aarch64-linux-android/release -langelaclash_rule_match -lm -ldl
 #cgo android,arm LDFLAGS: -L${SRCDIR}/rust-rule-match/target/armv7-linux-androideabi/release -langelaclash_rule_match -lm -ldl
 #cgo android,amd64 LDFLAGS: -L${SRCDIR}/rust-rule-match/target/x86_64-linux-android/release -langelaclash_rule_match -lm -ldl
-#cgo linux,amd64 LDFLAGS: -L${SRCDIR}/rust-rule-match/target/x86_64-unknown-linux-gnu/release -langelaclash_rule_match -lm -ldl -lpthread
-#cgo linux,arm64 LDFLAGS: -L${SRCDIR}/rust-rule-match/target/aarch64-unknown-linux-gnu/release -langelaclash_rule_match -lm -ldl -lpthread
+#cgo linux,!android,amd64 LDFLAGS: -L${SRCDIR}/rust-rule-match/target/x86_64-unknown-linux-gnu/release -langelaclash_rule_match -lm -ldl -lpthread
+#cgo linux,!android,arm64 LDFLAGS: -L${SRCDIR}/rust-rule-match/target/aarch64-unknown-linux-gnu/release -langelaclash_rule_match -lm -ldl -lpthread
 #cgo darwin,arm64 LDFLAGS: -L${SRCDIR}/rust-rule-match/target/aarch64-apple-darwin/release -langelaclash_rule_match -lm -ldl
 #cgo darwin,amd64 LDFLAGS: -L${SRCDIR}/rust-rule-match/target/x86_64-apple-darwin/release -langelaclash_rule_match -lm -ldl
 #include <stdlib.h>
