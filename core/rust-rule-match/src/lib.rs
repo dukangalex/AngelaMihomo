@@ -1330,27 +1330,52 @@ fn load_geosite(data_dir: &Path, payload: &str) -> Res<GeoSiteMatcher> {
     })
 }
 
-struct GeoIpMatcher {
-    negate: bool,
-    v4: IntervalSet<u32>,
-    v6: IntervalSet<u128>,
+enum GeoIpMatcher {
+    /// GeoIP.dat (geodata-mode) interval sets.
+    Ranges {
+        negate: bool,
+        v4: IntervalSet<u32>,
+        v6: IntervalSet<u128>,
+    },
+    /// geoip.metadb (default MMDB mode, same source as Go):
+    /// country-code lookup, file-backed, zero extra volume.
+    Mmdb {
+        negate: bool,
+        code: String,
+        db: std::sync::Arc<mmdb::CountryDb>,
+    },
 }
 
 impl GeoIpMatcher {
     fn matches(&self, ip: Ip) -> bool {
-        let hit = match ip.fam {
-            4 => self.v4.contains(ip.v as u32),
-            6 => self.v6.contains(ip.v),
-            _ => false,
-        };
-        hit != self.negate
+        match self {
+            GeoIpMatcher::Ranges { negate, v4, v6 } => {
+                let hit = match ip.fam {
+                    4 => v4.contains(ip.v as u32),
+                    6 => v6.contains(ip.v),
+                    _ => false,
+                };
+                hit != *negate
+            }
+            GeoIpMatcher::Mmdb { negate, code, db } => {
+                if ip.fam == 0 {
+                    return false;
+                }
+                let hit = db.lookup_codes(ip).iter().any(|c| c == code);
+                hit != *negate
+            }
+        }
     }
 }
 
 /// 解析 GEOIP payload（已小写、非 "lan"）并加载 matcher。
 /// Go 语义：[!]country，取反在 matcher 外层；dat 中 reverse_match 字段
 /// 被 mihomo 忽略，这里同样忽略。
-fn load_geoip(data_dir: &Path, payload_lower: &str) -> Res<GeoIpMatcher> {
+fn load_geoip(
+    data_dir: &Path,
+    payload_lower: &str,
+    country_db: &mut Option<std::sync::Arc<mmdb::CountryDb>>,
+) -> Res<GeoIpMatcher> {
     if payload_lower.is_empty() {
         return err("geoip: country code could not be empty");
     }
@@ -1362,6 +1387,32 @@ fn load_geoip(data_dir: &Path, payload_lower: &str) -> Res<GeoIpMatcher> {
         return err("geoip: country code could not be empty");
     }
     let path = geo_file_path(data_dir, "GeoIP.dat", "geoip.dat");
+    if !path.exists() {
+        // No GeoIP.dat: host runs MMDB mode (geodata-mode off, the
+        // default) with geoip.metadb already on disk. Read the same
+        // file Go reads instead of whole-set fallback.
+        let metadb = geo_file_path(data_dir, "geoip.metadb", "GeoIP.metadb");
+        if metadb.exists() {
+            let db = match country_db {
+                Some(db) => db.clone(),
+                None => {
+                    let db = std::sync::Arc::new(mmdb::CountryDb::load(&metadb)?);
+                    *country_db = Some(db.clone());
+                    db
+                }
+            };
+            // Mirror Go MMDB mode exactly: it compares the raw
+            // payload (including any '!') against lookup codes,
+            // so GEOIP,!cn never matches there. Negation only
+            // exists in geodata-mode (GeoIP.dat path above).
+            let _ = negate;
+            return Ok(GeoIpMatcher::Mmdb {
+                negate: false,
+                code: payload_lower.to_string(),
+                db,
+            });
+        }
+    }
     let entry = load_geo_entry(&path, code)?;
     let mut v4_ranges: Vec<(u32, u32)> = Vec::new();
     let mut v6_ranges: Vec<(u128, u128)> = Vec::new();
@@ -1396,7 +1447,7 @@ fn load_geoip(data_dir: &Path, payload_lower: &str) -> Res<GeoIpMatcher> {
         }
         Ok(())
     })?;
-    Ok(GeoIpMatcher {
+    Ok(GeoIpMatcher::Ranges {
         negate,
         v4: <IntervalSet<u32>>::build(v4_ranges),
         v6: <IntervalSet<u128>>::build(v6_ranges),
@@ -1720,6 +1771,7 @@ struct GeoRegistry {
     geosite_ids: HashMap<String, usize>,
     geoips: Vec<GeoIpMatcher>,
     geoip_ids: HashMap<String, usize>,
+    country_db: Option<std::sync::Arc<mmdb::CountryDb>>,
 }
 
 impl GeoRegistry {
@@ -1729,6 +1781,7 @@ impl GeoRegistry {
             geosite_ids: HashMap::new(),
             geoips: Vec::new(),
             geoip_ids: HashMap::new(),
+            country_db: None,
         }
     }
     fn geosite(&mut self, data_dir: &Path, payload: &str) -> Res<usize> {
@@ -1750,7 +1803,7 @@ impl GeoRegistry {
         if let Some(&id) = self.geoip_ids.get(&lowered) {
             return Ok(GeoIpRef::Matcher(id));
         }
-        let m = load_geoip(data_dir, &lowered)?;
+        let m = load_geoip(data_dir, &lowered, &mut self.country_db)?;
         let id = self.geoips.len();
         self.geoips.push(m);
         self.geoip_ids.insert(lowered, id);
@@ -3290,12 +3343,12 @@ mod tests {
         assert!(!m.matches(b"www.example.cn"));
         assert!(m.matches(b"www.other.org"));
 
-        let g = load_geoip(&dir, "cn").unwrap();
+        let g = load_geoip(&dir, "cn", &mut None).unwrap();
         assert!(g.matches(ip("1.0.0.99")));
         assert!(!g.matches(ip("1.0.1.1")));
         assert!(g.matches(ip("2001:db8::1")));
         assert!(!g.matches(ip("::ffff:1.0.0.99"))); // v4 区间不含 4in6
-        let g = load_geoip(&dir, "!cn").unwrap();
+        let g = load_geoip(&dir, "!cn", &mut None).unwrap();
         assert!(!g.matches(ip("1.0.0.99")));
         assert!(g.matches(ip("8.8.8.8")));
 

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/metacubex/mihomo/config"
+	C "github.com/metacubex/mihomo/constant"
 )
 
 // Differential self-check: synthetic rules, Go vs Rust first-hit.
@@ -36,7 +37,10 @@ rules:
 	if err != nil {
 		t.Fatalf("ParseRawConfig: %v", err)
 	}
-	rep := runRustRuleShadow(raw, cfg)
+	rep, engine := runRustRuleShadow(raw, cfg)
+	if engine != nil {
+		defer engine.close()
+	}
 	t.Logf("loaded=%v fallback=%q rules=%d probes=%d mismatches=%d load=%.1fms go-p50=%.2fus rust-p50=%.2fus details=%v",
 		rep.Loaded, rep.Fallback, rep.RuleCount, rep.Probes, rep.Mismatches,
 		rep.LoadMs, rep.GoP50Us, rep.RustP50Us, rep.Details)
@@ -63,7 +67,10 @@ func TestRustRuleShadowWholeSetFallback(t *testing.T) {
 		},
 	}
 	cfg := &config.Config{}
-	rep := runRustRuleShadow(raw, cfg)
+	rep, engine := runRustRuleShadow(raw, cfg)
+	if engine != nil {
+		defer engine.close()
+	}
 	if rep.Loaded {
 		t.Fatal("non-inline provider must not load partially")
 	}
@@ -88,5 +95,66 @@ func TestRustRuleShadowHookNonBlocking(t *testing.T) {
 	}
 	if n := len(shadowProbes(make([]string, 5000))); n > 600 {
 		t.Fatalf("probe cap exceeded: %d", n)
+	}
+}
+
+// GEOIP via host geoip.metadb (no GeoIP.dat): engine must load
+// and classify CN / non-CN IPs. Fixture dir via env so CI
+// without the file skips instead of failing.
+func TestRustGeoIPMetadb(t *testing.T) {
+	dir := os.Getenv("ANGELA_GEO_TEST_DIR")
+	if dir == "" {
+		t.Skip("ANGELA_GEO_TEST_DIR not set")
+	}
+	engine, errText := rustShadowLoad(`{"rules":["GEOIP,CN,DIRECT","MATCH,PROXY"],"dataDir":"` + dir + `"}`)
+	if engine == nil {
+		t.Fatalf("metadb GEOIP load fallback: %s", errText)
+	}
+	defer engine.close()
+	for ip, want := range map[string]int{"114.114.114.114": 0, "8.8.8.8": 1, "1.1.1.1": 1} {
+		idx, _, err := engine.match(`{"dstIp":"` + ip + `","dstPort":443}`)
+		if err != nil || idx != want {
+			t.Fatalf("ip %s idx=%d err=%v want %d", ip, idx, err, want)
+		}
+	}
+}
+
+// Hot path: installed engine decides, guard misses fall back.
+func TestRustHotMatch(t *testing.T) {
+	raw, err := config.UnmarshalRawConfig([]byte(`
+proxy-groups:
+  - name: PROXY
+    type: select
+    proxies: [DIRECT]
+rules:
+  - DOMAIN-SUFFIX,example.com,DIRECT
+  - MATCH,PROXY
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.ParseRawConfig(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rep, engine := runRustRuleShadow(raw, cfg)
+	if !rep.Loaded || rep.Mismatches != 0 {
+		if engine != nil {
+			engine.close()
+		}
+		t.Skipf("engine unavailable: %s", rep.Fallback)
+	}
+	t.Setenv("ANGELA_RUST_RULE_HOT", "1")
+	hotSwitchChecked.Store(0)
+	installRustHot(raw, cfg, "test-key", engine)
+	defer clearRustHot("test done")
+	helper := C.RuleMatchHelper{ResolveIP: func() {}, FindProcess: func() {}}
+	ada, idx, ok := rustHotMatch(&C.Metadata{Host: "www.example.com", DstPort: 443}, helper)
+	if !ok || idx != 0 || ada != "DIRECT" {
+		t.Fatalf("hot decision ada=%s idx=%d ok=%v", ada, idx, ok)
+	}
+	ada, idx, ok = rustHotMatch(&C.Metadata{Host: "other.invalid", DstPort: 443}, helper)
+	if !ok || idx != 1 || ada != "PROXY" {
+		t.Fatalf("hot MATCH ada=%s idx=%d ok=%v", ada, idx, ok)
 	}
 }

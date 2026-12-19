@@ -209,6 +209,26 @@ func Rules() []C.Rule {
 	return rules
 }
 
+// RuleMatchOverride is an optional first-hit matcher injected by
+// the host (Rust rule-match hot path trial, default nil = Go
+// engine decides everything exactly as before). Returning
+// ok=false falls back to the Go rule scan for that connection.
+// The returned index refers to the top-level rules slice.
+type RuleMatchOverride func(metadata *C.Metadata, helper C.RuleMatchHelper) (adapter string, ruleIndex int, ok bool)
+
+var ruleMatchOverride atomic.Pointer[RuleMatchOverride]
+
+// SetRuleMatchOverride installs (or clears, with nil) the
+// first-hit override. Host is responsible for whole-set
+// fallback semantics and differential guarding.
+func SetRuleMatchOverride(fn RuleMatchOverride) {
+	if fn == nil {
+		ruleMatchOverride.Store(nil)
+		return
+	}
+	ruleMatchOverride.Store(&fn)
+}
+
 func Listeners() map[string]C.InboundListener {
 	return listeners
 }
@@ -713,6 +733,28 @@ func logMetadataProxy(metadata *C.Metadata, rule C.Rule, proxy C.Proxy) {
 func match(metadata *C.Metadata, helper C.RuleMatchHelper) (C.Proxy, C.Rule, error) {
 	configMux.RLock()
 	defer configMux.RUnlock()
+
+	if metadata.SpecialRules == "" {
+		if fn := ruleMatchOverride.Load(); fn != nil {
+			if ada, idx, ok := (*fn)(metadata, helper); ok && idx >= 0 && idx < len(rules) {
+				if adapter, exists := proxies[ada]; exists {
+					usable := true
+					for a := adapter; a != nil; a = a.Unwrap(metadata, false) {
+						if a.Type() == C.Pass || a.Type() == C.Rematch {
+							usable = false
+							break
+						}
+					}
+					if usable && metadata.NetWork == C.UDP && !adapter.SupportUDP() {
+						usable = false
+					}
+					if usable {
+						return adapter, rules[idx], nil
+					}
+				}
+			}
+		}
+	}
 
 	var rematchChain []string
 	for {

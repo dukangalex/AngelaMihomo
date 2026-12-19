@@ -1,8 +1,10 @@
 # Rust rule-match shadow bypass
 
-Status: trial / verification only. Routing decisions always come
-from the Go engine; the Rust engine runs beside it for
-differential comparison and logging.
+Status: trial / verification only. Default routing decisions
+come from the Go engine; the Rust engine runs beside it for
+differential comparison and logging. With the hot switch on
+(below) and a zero-mismatch differential probe for the current
+rule set, Rust makes the real first-hit decision under guard.
 
 ## Switches (both required, default off)
 
@@ -12,7 +14,8 @@ differential comparison and logging.
    `ANGELA_RUST_SHADOW_BUILD=1 dart run setup.dart android`
    (adds the `rustshadow` Go tag). Default builds link the stub
    and behave exactly as before.
-2. Runtime: `ANGELA_RUST_RULE_SHADOW=1`. On each config apply the
+2. Runtime shadow: `ANGELA_RUST_RULE_SHADOW=1` (or file
+   `rust-rule-shadow.enable` in the core home dir). On each config apply the
    shadow loads the rule set, runs a deterministic probe set
    (fixed corpus + hosts derived from DOMAIN/DOMAIN-SUFFIX
    payloads, capped at 600) through both engines, and logs one
@@ -53,29 +56,26 @@ real-scale rule sets, memory or latency improvement is
 qualitative (multi-fold, not single-digit percent), stable on
 device across rounds. Only then discuss moving the hot path.
 
-## Trial package note (2026-12-18 red screen)
+## GEOIP supply
 
-The v2 debug trial package showed a Flutter red screen:
-`framework.dart` failed assertion `_dependents.isEmpty`
-(`InheritedElement.debugDeactivated`). Investigation:
+GEOIP rules read the host's existing `geoip.metadb` (MMDB,
+file-backed pread + lookup cache, zero extra volume) when no
+`GeoIP.dat` is present — the same source Go uses in default
+MMDB mode, including its `::/96` IPv4-in-IPv6 tree walk and
+record layouts (sing-geoip / Meta-geoip0 / MaxMind). With
+`GeoIP.dat` present (geodata-mode) the interval-set path is
+used as before. Missing both still whole-set falls back.
 
-- The shadow branch diff against the chain.36 base
-  (`459130c`) contains zero Dart UI changes (only
-  `setup.dart` build-tag plumbing plus Go/Rust core files),
-  so the assertion is not introduced by the shadow code; it
-  is a baseline debug-only assertion in the existing
-  page/theme InheritedWidget tree, surfaced because trial
-  packages were debug (JIT) builds. Host widget tests for
-  page switching (`t590_chain_test.dart`, 23 tests) pass
-  without reproducing it; no stack trace was available from
-  the device screenshot to pinpoint the exact scope.
-- Fix for trials: ship profile (AOT) packages instead of
-  debug. Assertions are compiled out, and AOT also removes
-  the debug-JIT navigation jank confound from A/B results.
-  v3 profile package: same package id
-  (`app.angelamihomo.arm64preview`) and same trial signing
-  certificate as v2, overlays in place; `libapp.so` AOT,
-  no `kernel_blob.bin`, shadow `libmeta.so` unchanged.
-- The underlying baseline assertion should still be chased
-  on the formal line with a device stack trace; it does not
-  block shadow A/B measurement in profile builds.
+## Hot path (trial, default off)
+
+Runtime: `ANGELA_RUST_RULE_HOT=1` or file
+`rust-rule-hot.enable`. The differential probe must pass with
+zero mismatches for the current rule set before Rust decides;
+config change, load fallback, probe mismatch, or a per-decision
+validation mismatch (the single Go rule Rust picked must agree)
+disables the hot engine whole-set and Go decides. Per-connection
+guard misses fall back to the Go scan for that connection:
+unresolved host with IP rules present, unknown process with
+process/uid rules present, sub-rule/rematch rule sets (hot
+ineligible), Pass/Rematch/UDP-unsupported adapters. Decisions
+log rule index + target only (first 10, then every 1000).
