@@ -13,11 +13,11 @@ import (
 	"time"
 
 	"github.com/metacubex/mihomo/component/resolver"
-	"github.com/metacubex/tailscale/ipn"
-	"github.com/metacubex/tailscale/ipn/ipnstate"
-	"github.com/metacubex/tailscale/tailcfg"
-	"github.com/metacubex/tailscale/types/key"
-	"github.com/metacubex/tailscale/types/views"
+	"tailscale.com/ipn"
+	"tailscale.com/ipn/ipnstate"
+	"tailscale.com/tailcfg"
+	"tailscale.com/types/key"
+	"tailscale.com/types/views"
 	D "github.com/miekg/dns"
 )
 
@@ -1037,5 +1037,19 @@ func TestSystemDialDirectFirstDERPLazyRecordsPath(t *testing.T) {
 	}
 	if got := ts.frontPath(); got != "proxy" {
 		t.Fatalf("frontPath = %q, want proxy (fallback leg landed)", got)
+	}
+}
+
+func TestEnlargeTailscaleUDPBuffersKeepsConnUsable(t *testing.T) {
+	pc, err := net.ListenPacket("udp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pc.Close()
+	enlargeTailscaleUDPBuffers(pc)
+	// Non-UDP conns are a no-op, never a panic.
+	enlargeTailscaleUDPBuffers(nil)
+	if pc.LocalAddr() == nil {
+		t.Fatal("conn lost its local address")
 	}
 }

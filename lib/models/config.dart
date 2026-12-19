@@ -549,8 +549,11 @@ abstract class AccessControl with _$AccessControl {
     @JsonKey(unknownEnumValue: AccessSortType.none)
     @Default(AccessSortType.none)
     AccessSortType sort,
-    @Default(false) bool isFilterSystemApp,
-    @Default(false) bool isFilterNonInternetApp,
+    // New installs hide system / non-internet apps by default
+    // (clean list out of the box). Stored configs always carry
+    // both booleans in JSON, so existing choices are preserved.
+    @Default(true) bool isFilterSystemApp,
+    @Default(true) bool isFilterNonInternetApp,
   }) = _AccessControl;
 
   factory AccessControl.fromJson(Map<String, Object?> json) =>
@@ -852,6 +855,15 @@ abstract class Config with _$Config {
     @Default([]) List<ProxyNode> nodes,
     @Default('') String nodeExcludeFilter,
     @Default(5000) int healthCheckTimeout,
+    // Upstream Bettbox v1.20.5 parity (advanced settings):
+    // null keeps each auto group's own interval/tolerance —
+    // the standing defaults (interval as generated, tolerance
+    // 200) are untouched until the user picks a value.
+    int? testInterval,
+    int? testTolerance,
+    // Historical node health recording, off by default; the
+    // switch lives on the health page (delay_history.dart).
+    @Default(false) bool delayHistoryEnabled,
   }) = _Config;
 
   factory Config.fromJson(Map<String, Object?> json) => _$ConfigFromJson(json);
@@ -1133,6 +1145,9 @@ abstract class Config with _$Config {
         FormatException('expected a number, got ${rawTimeout.runtimeType}'),
       );
     }
+    final rawTestInterval = json['testInterval'];
+    final rawTestTolerance = json['testTolerance'];
+    final rawDelayHistory = json['delayHistoryEnabled'];
     final rawExclude = json['nodeExcludeFilter'];
     if (rawExclude != null && rawExclude is! String) {
       report(
@@ -1210,6 +1225,9 @@ abstract class Config with _$Config {
       nodes: nodes(),
       nodeExcludeFilter: rawExclude is String ? rawExclude : '',
       healthCheckTimeout: rawTimeout is num ? rawTimeout.toInt() : 5000,
+      testInterval: rawTestInterval is num ? rawTestInterval.toInt() : null,
+      testTolerance: rawTestTolerance is num ? rawTestTolerance.toInt() : null,
+      delayHistoryEnabled: rawDelayHistory is bool ? rawDelayHistory : false,
     );
   }
 }

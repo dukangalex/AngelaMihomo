@@ -29,15 +29,15 @@ import (
 	"github.com/metacubex/mihomo/dns"
 	"github.com/metacubex/mihomo/log"
 
-	ts "github.com/metacubex/tailscale"
-	"github.com/metacubex/tailscale/envknob"
-	"github.com/metacubex/tailscale/hostinfo"
-	"github.com/metacubex/tailscale/ipn"
-	"github.com/metacubex/tailscale/ipn/ipnstate"
-	"github.com/metacubex/tailscale/net/netmon"
-	"github.com/metacubex/tailscale/net/tsaddr"
-	"github.com/metacubex/tailscale/tailcfg"
-	"github.com/metacubex/tailscale/tsnet"
+	ts "tailscale.com"
+	"tailscale.com/envknob"
+	"tailscale.com/hostinfo"
+	"tailscale.com/ipn"
+	"tailscale.com/ipn/ipnstate"
+	"tailscale.com/net/netmon"
+	"tailscale.com/net/tsaddr"
+	"tailscale.com/tailcfg"
+	"tailscale.com/tsnet"
 	D "github.com/miekg/dns"
 	"github.com/samber/lo"
 )
@@ -343,6 +343,9 @@ func NewTailscale(option TailscaleOption) (*Tailscale, error) {
 			// Control/DERP TCP still uses the front proxy via
 			// SystemDialer above.
 			pc, err := dialer.NewDialer(outbound.DialOptions()...).ListenPacket(ctx, network, address, rAddrPort)
+			if err == nil {
+				enlargeTailscaleUDPBuffers(pc)
+			}
 			log.Debugln("[Tailscale](%s) SystemPacketListener: finish listen %s %s, err: %v", option.Name, network, address, err)
 			return pc, err
 		},
@@ -1661,6 +1664,26 @@ func (t *Tailscale) shouldRequestLogin(now time.Time) bool {
 	return true
 }
 
+// enlargeTailscaleUDPBuffers raises the magicsock UDP
+// socket buffers above the OS default. The embedded path
+// terminates TCP in the gVisor netstack, so a burst of
+// WireGuard datagrams arriving faster than the userspace
+// stack drains them overflows the default receive buffer
+// and the loss is paid back as TCP retransmits on a
+// ~283ms RTT exit path. The official client forwards IP
+// packets through its TUN and does not pay this. Best
+// effort: the kernel caps the request at its own maximum,
+// and a failure here must never block connecting.
+func enlargeTailscaleUDPBuffers(pc net.PacketConn) {
+	const bufSize = 4 << 20 // 4MiB
+	uc, ok := pc.(*net.UDPConn)
+	if !ok {
+		return
+	}
+	_ = uc.SetReadBuffer(bufSize)
+	_ = uc.SetWriteBuffer(bufSize)
+}
+
 // tailscaleFrontLabel names the effective front path for
 // display and shape logs: the dialer-proxy name, or DIRECT.
 func tailscaleFrontLabel(dialerProxy string) string {
@@ -1813,7 +1836,7 @@ func (t *Tailscale) Ping(ctx context.Context, ip string) (*TailscalePingResult, 
 	return &TailscalePingResult{
 		LatencyMs:      result.LatencySeconds * 1000,
 		Endpoint:       result.Endpoint,
-		DERPRegionID:   result.DERPRegionID,
+		DERPRegionID:   int(result.DERPRegionID),
 		DERPRegionCode: result.DERPRegionCode,
 		PeerRelay:      result.PeerRelay,
 		Error:          result.Err,

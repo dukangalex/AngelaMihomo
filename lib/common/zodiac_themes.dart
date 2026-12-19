@@ -653,7 +653,11 @@ class ZodiacBackdrop extends StatelessWidget {
   const ZodiacBackdrop({super.key, this.showGuardian = true});
 
   @override
-  Widget build(BuildContext context) => const _ZodiacBackdropField();
+  Widget build(BuildContext context) =>
+      // Static per theme (gradient + glow spots): cache it as
+      // its own layer so page slides/fades composite it
+      // instead of re-rastering full-screen gradients.
+      const RepaintBoundary(child: _ZodiacBackdropField());
 }
 
 /// The painted backdrop itself — see [ZodiacBackdrop].

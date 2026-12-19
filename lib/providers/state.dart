@@ -495,6 +495,50 @@ List<int> sortOrderByDelay(List<int> values) {
   return _sortOrder(values.length, (a, b) => values[a].compareTo(values[b]));
 }
 
+/// Health sort keys (see healthSortValueOf), healthiest first;
+/// no-history nodes (0) sink to the end in original order.
+List<int> sortOrderByHealth(List<int> values) {
+  return _sortOrder(values.length, (a, b) => values[b].compareTo(values[a]));
+}
+
+List<int> _healthSortValues(
+  List<Proxy> proxies,
+  int? Function(String proxyName)? healthOf,
+) {
+  return [for (final proxy in proxies) healthOf?.call(proxy.name) ?? 0];
+}
+
+/// Resolves a proxy entry (group entries follow their current
+/// selection, exactly like the delay lookup) to its health
+/// sort key from a stats snapshot.
+int Function(String proxyName) createHealthLookup({
+  required List<Group> groups,
+  required SelectedMap selectedMap,
+  required Map<String, DelayHealthStats> statsMap,
+}) {
+  final cache = <String, int>{};
+  return (proxyName) => cache.putIfAbsent(proxyName, () {
+    final state = resolveProxyCardState(
+      groups,
+      selectedMap,
+      ProxyCardState(proxyName: proxyName),
+    );
+    return healthSortValueOf(statsMap[state.proxyName]);
+  });
+}
+
+/// Historical-health stats snapshot for the by-health sort.
+/// Reloads whenever the sort generation bumps (delay tests
+/// finishing), so fresh samples re-order the list; empty
+/// while loading or when recording has no data yet, which
+/// leaves the original order untouched.
+final delayHealthStatsSnapshotProvider =
+    FutureProvider<Map<String, DelayHealthStats>>((ref) async {
+      ref.watch(sortNumProvider);
+      final stats = await DelayHistoryStore.instance.allStats();
+      return {for (final item in stats) item.name: item};
+    });
+
 List<String> _nameSortKeys(List<Proxy> proxies) {
   return [for (final proxy in proxies) utils.getPinyin(proxy.name)];
 }
@@ -525,6 +569,7 @@ List<Proxy> sortProxies(
   List<Proxy> proxies,
   ProxiesSortType sortType, {
   int? Function(String proxyName)? delayOf,
+  int? Function(String proxyName)? healthOf,
   bool pinChainLanding = false,
 }) {
   final order = switch (sortType) {
@@ -532,6 +577,9 @@ List<Proxy> sortProxies(
     ProxiesSortType.name => sortOrderByName(_nameSortKeys(proxies)),
     ProxiesSortType.delay => sortOrderByDelay(
       _delaySortValues(proxies, delayOf),
+    ),
+    ProxiesSortType.health => sortOrderByHealth(
+      _healthSortValues(proxies, healthOf),
     ),
   };
   final sorted = order == null
@@ -736,6 +784,17 @@ class SortedGroupProxies extends _$SortedGroupProxies {
     }
 
     int? Function(String proxyName)? delayOf;
+    int? Function(String proxyName)? healthOf;
+    if (sortType == ProxiesSortType.health) {
+      final statsMap =
+          ref.watch(delayHealthStatsSnapshotProvider).asData?.value ??
+          const <String, DelayHealthStats>{};
+      healthOf = createHealthLookup(
+        groups: ref.read(groupsProvider),
+        selectedMap: ref.read(selectedMapProvider),
+        statsMap: statsMap,
+      );
+    }
     if (sortType == ProxiesSortType.delay) {
       final lookup = createDelayLookup(
         groups: ref.read(groupsProvider),
@@ -752,6 +811,7 @@ class SortedGroupProxies extends _$SortedGroupProxies {
         proxies,
         sortType,
         delayOf: delayOf,
+        healthOf: healthOf,
         pinChainLanding: pinChainLanding,
       );
     }
@@ -764,15 +824,21 @@ class SortedGroupProxies extends _$SortedGroupProxies {
         proxies,
         sortType,
         delayOf: delayOf,
+        healthOf: healthOf,
         pinChainLanding: pinChainLanding,
       );
     }
 
     var active = true;
     ref.onDispose(() => active = false);
-    final order = sortType == ProxiesSortType.name
-        ? compute(sortOrderByName, _nameSortKeys(proxies))
-        : compute(sortOrderByDelay, _delaySortValues(proxies, delayOf));
+    final order = switch (sortType) {
+      ProxiesSortType.name => compute(sortOrderByName, _nameSortKeys(proxies)),
+      ProxiesSortType.health => compute(
+        sortOrderByHealth,
+        _healthSortValues(proxies, healthOf),
+      ),
+      _ => compute(sortOrderByDelay, _delaySortValues(proxies, delayOf)),
+    };
     order.then(
       (order) {
         if (!active) return;
@@ -788,6 +854,7 @@ class SortedGroupProxies extends _$SortedGroupProxies {
             proxies,
             sortType,
             delayOf: delayOf,
+            healthOf: healthOf,
             pinChainLanding: pinChainLanding,
           ),
         );

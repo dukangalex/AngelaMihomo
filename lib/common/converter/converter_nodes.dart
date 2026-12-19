@@ -239,6 +239,344 @@ bool snellNodeKernelValid(ConvNode node) {
   return true;
 }
 
+/// wgReserved(): port of the dual-warehouse converter's
+/// Reserved parsing — a 3-byte list, a "209,98,59" /
+/// "209/98/59" triple, or base64 of exactly 3 bytes (the
+/// WARP client_id form). Anything else is absence, never
+/// invented as [0,0,0].
+List<int>? wgReserved(Object? v) {
+  if (v is List) {
+    final a = [for (final x in v) intOr(x, -1)];
+    return a.length == 3 && a.every((x) => x >= 0 && x <= 255) ? a : null;
+  }
+  if (v is num) return null;
+  final t = jsStr(v ?? '').trim();
+  if (t.isEmpty) return null;
+  if (RegExp(r'^\d+\s*[,/]\s*\d+\s*[,/]\s*\d+$').hasMatch(t)) {
+    return wgReserved(t.split(RegExp(r'[,/]')));
+  }
+  try {
+    final b = b64ToBytes(t);
+    if (b.length == 3) return [b[0], b[1], b[2]];
+  } catch (_) {
+    // Not base64.
+  }
+  return null;
+}
+
+/// wgAddrPrivate(): whether an interface address is
+/// private / ULA / CGNAT / link-local, ported verbatim
+/// from the dual-warehouse converter. Multi-Address
+/// .conf files (ULA + public /64 side by side) must not
+/// let a private address win the single-value fields
+/// (mihomo ip/ipv6): the public address is the exit
+/// source, private only fills in when it is the sole
+/// address of its family.
+bool wgAddrPrivate(String a) {
+  final bare = a.split('/').first.trim().toLowerCase();
+  if (bare.contains(':')) {
+    final h = int.tryParse(bare.split(':').first, radix: 16) ?? 0;
+    return (h & 0xfe00) == 0xfc00 || // fc00::/7 ULA
+        (h & 0xffc0) == 0xfe80 || // fe80::/10 link-local
+        bare == '::1';
+  }
+  final parts = bare.split('.').map(int.tryParse).toList();
+  if (parts.length != 4 || parts.any((x) => x == null)) return false;
+  final a0 = parts[0]!, a1 = parts[1]!;
+  return a0 == 10 ||
+      a0 == 127 ||
+      (a0 == 172 && a1 >= 16 && a1 <= 31) ||
+      (a0 == 192 && a1 == 168) ||
+      (a0 == 100 && a1 >= 64 && a1 <= 127) ||
+      (a0 == 169 && a1 == 254);
+}
+
+/// wgPeersOf(): the node's peer list in mihomo form, with
+/// the dual-warehouse allowed-ips default: the route
+/// families follow the interface addresses — an IPv6-only
+/// interface (AllowedIPs ::/0, pure-IPv6 exit) must not
+/// invent a 0.0.0.0/0 route it has no IPv4 source for.
+List<ConvNode> wgPeersOf(ConvNode node) {
+  final raw = node['peers'];
+  final list = (raw is List && raw.isNotEmpty) ? raw : [node];
+  return [
+    for (final pr in list)
+      if (pr is Map)
+        () {
+          final peer = <String, dynamic>{
+            'server': pr['server'],
+            'port': toPort(pr['port'], 51820),
+            'public-key': pr['public-key'] ?? '',
+          };
+          final psk = pr['pre-shared-key'] ?? pr['presharedkey'];
+          if (jsTruthy(psk)) peer['pre-shared-key'] = psk;
+          final allowed = pr['allowed-ips'] ?? node['allowed-ips'];
+          peer['allowed-ips'] = (allowed is List && allowed.isNotEmpty)
+              ? [for (final x in allowed) jsStr(x)]
+              : [
+                  if (jsTruthy(node['ip']) || !jsTruthy(node['ipv6']))
+                    '0.0.0.0/0',
+                  if (jsTruthy(node['ipv6'])) '::/0',
+                ];
+          final res = wgReserved(pr['reserved'] ?? node['reserved']);
+          if (res != null) peer['reserved'] = res;
+          final ka = intOr(
+            pr['persistent-keepalive'] ?? node['persistent-keepalive'],
+            0,
+          );
+          if (ka > 0) peer['persistent-keepalive'] = ka;
+          return peer;
+        }(),
+  ];
+}
+
+/// wgNormalize(): port of the dual-warehouse converter's
+/// WireGuard normalization, applied in the gather funnel
+/// so the .conf, share-link, Clash YAML and sing-box JSON
+/// entrances share one rule. Internal shape is the Mihomo
+/// form plus two internal-only fields clashEmit strips:
+/// _addresses (CIDR list) and _dns. With several Address
+/// entries the public address per family wins (see
+/// [wgAddrPrivate]); a preset ip/ipv6 from a YAML node
+/// is kept as written.
+ConvNode wgNormalize(ConvNode node) {
+  final t = jsStr(node['type'] ?? '').toLowerCase();
+  if (t == 'masque') {
+    node['udp'] ??= true;
+    if (node['mtu'] != null) node['mtu'] = intOr(node['mtu'], 1280);
+    return node;
+  }
+  if (t != 'wireguard') return node;
+  node['udp'] ??= true;
+  String bare(Object? v) => jsStr(v).split('/').first.trim();
+  final rawAddrs = node['_addresses'];
+  if (rawAddrs is! List || rawAddrs.isEmpty) {
+    final addrs = <String>[];
+    if (jsTruthy(node['ip'])) {
+      final ip = jsStr(node['ip']);
+      addrs.add(ip.contains('/') ? ip : '$ip/32');
+    }
+    if (jsTruthy(node['ipv6'])) {
+      final ip6 = jsStr(node['ipv6']);
+      addrs.add(ip6.contains('/') ? ip6 : '$ip6/128');
+    }
+    if (addrs.isNotEmpty) node['_addresses'] = addrs;
+  }
+  if (jsTruthy(node['ip'])) node['ip'] = bare(node['ip']);
+  if (jsTruthy(node['ipv6'])) node['ipv6'] = bare(node['ipv6']);
+  final addrs = node['_addresses'];
+  if (addrs is List && addrs.length > 1) {
+    // Public before private within each family, family
+    // order of first appearance preserved; the
+    // single-value fields below pick the family head.
+    final famRank = <int, int>{};
+    for (final a in addrs) {
+      final f = jsStr(a).contains(':') ? 6 : 4;
+      famRank.putIfAbsent(f, () => famRank.length);
+    }
+    final indexed = [
+      for (var i = 0; i < addrs.length; i++) (jsStr(addrs[i]), i),
+    ];
+    indexed.sort((x, y) {
+      final fx = famRank[x.$1.contains(':') ? 6 : 4]!;
+      final fy = famRank[y.$1.contains(':') ? 6 : 4]!;
+      if (fx != fy) return fx - fy;
+      final px = wgAddrPrivate(x.$1) ? 1 : 0;
+      final py = wgAddrPrivate(y.$1) ? 1 : 0;
+      if (px != py) return px - py;
+      return x.$2 - y.$2;
+    });
+    node['_addresses'] = [for (final e in indexed) e.$1];
+  }
+  final sorted = node['_addresses'];
+  if (sorted is List) {
+    for (final a in sorted) {
+      final addr = jsStr(a);
+      if (addr.contains(':') && !jsTruthy(node['ipv6'])) {
+        node['ipv6'] = bare(addr);
+      }
+      if (!addr.contains(':') && !jsTruthy(node['ip'])) {
+        node['ip'] = bare(addr);
+      }
+    }
+  }
+  final dns = node['_dns'] ?? node['dns'];
+  if (dns is List && dns.isNotEmpty) {
+    node['_dns'] = [for (final x in dns) jsStr(x)];
+    node['dns'] = node['_dns'];
+    node['remote-dns-resolve'] ??= true;
+  }
+  final peers = wgPeersOf(node);
+  node['peers'] = peers;
+  if (peers.isNotEmpty) {
+    final first = peers.first;
+    node['server'] = first['server'];
+    node['port'] = first['port'];
+    node['public-key'] = first['public-key'];
+    if (jsTruthy(first['pre-shared-key'])) {
+      node['pre-shared-key'] = first['pre-shared-key'];
+    }
+    node['allowed-ips'] = first['allowed-ips'];
+    if (first['reserved'] != null) {
+      node['reserved'] = first['reserved'];
+    } else {
+      node.remove('reserved');
+    }
+    if (first['persistent-keepalive'] != null) {
+      node['persistent-keepalive'] = first['persistent-keepalive'];
+    }
+  }
+  if (node['mtu'] != null) node['mtu'] = intOr(node['mtu'], 1280);
+  return node;
+}
+
+/// parseWgConf(): whole wg-quick / wgcf .conf text -> one
+/// node per [Peer], ported from the dual-warehouse
+/// converter. WARP profiles from wgcf carry no Reserved
+/// (it lives in the register API's client_id); a
+/// nonstandard Reserved line is honored when present,
+/// absence stays absence.
+List<ConvNode> parseWgConf(String text, [String? nameHint]) {
+  final iface = <String, dynamic>{'Address': <String>[], 'DNS': <String>[]};
+  final peers = <Map<String, dynamic>>[];
+  Map<String, dynamic>? cur;
+  for (final rawLine in text.split(RegExp(r'\r\n|\r|\n'))) {
+    final line = rawLine.trim();
+    if (line.isEmpty || line.startsWith('#') || line.startsWith(';')) {
+      continue;
+    }
+    final sec = RegExp(r'^\[([^\]]+)\]$').firstMatch(line);
+    if (sec != null) {
+      final name = sec.group(1)!.trim().toLowerCase();
+      cur = name == 'peer'
+          ? <String, dynamic>{}
+          : name == 'interface'
+          ? iface
+          : null;
+      if (cur != null && !identical(cur, iface)) peers.add(cur);
+      continue;
+    }
+    final eq = line.indexOf('=');
+    if (cur == null || eq < 0) continue;
+    final key = line.substring(0, eq).trim();
+    final val = line.substring(eq + 1).trim();
+    if (identical(cur, iface) && (key == 'Address' || key == 'DNS')) {
+      (iface[key] as List<String>).addAll(
+        val.split(',').map((x) => x.trim()).where((x) => x.isNotEmpty),
+      );
+    } else if (identical(cur, iface)) {
+      iface[key] = val;
+    } else if (key == 'AllowedIPs') {
+      cur['AllowedIPs'] = [
+        ...?(cur['AllowedIPs'] as List<String>?),
+        ...val.split(',').map((x) => x.trim()).where((x) => x.isNotEmpty),
+      ];
+    } else {
+      cur[key] = val;
+    }
+  }
+  if (!jsTruthy(iface['PrivateKey']) || peers.isEmpty) return [];
+  final out = <ConvNode>[];
+  for (final pr in peers) {
+    if (!jsTruthy(pr['PublicKey']) || !jsTruthy(pr['Endpoint'])) continue;
+    var host = jsStr(pr['Endpoint']);
+    var port = 51820;
+    final m6 = RegExp(r'^\[(.+)\]:(\d+)$').firstMatch(host);
+    final m4 = RegExp(r'^(.+):(\d+)$').firstMatch(host);
+    if (m6 != null) {
+      host = m6.group(1)!;
+      port = int.parse(m6.group(2)!);
+    } else if (m4 != null) {
+      host = m4.group(1)!;
+      port = int.parse(m4.group(2)!);
+    }
+    final warp = RegExp(
+      r'cloudflareclient\.com$',
+      caseSensitive: false,
+    ).hasMatch(host);
+    final node = <String, dynamic>{
+      'name': nameHint ?? (warp ? 'WARP' : 'WireGuard'),
+      'type': 'wireguard',
+      'server': host,
+      'port': port,
+      'private-key': iface['PrivateKey'],
+      'public-key': pr['PublicKey'],
+      '_addresses': iface['Address'],
+    };
+    if (jsTruthy(pr['PresharedKey'])) {
+      node['pre-shared-key'] = pr['PresharedKey'];
+    }
+    final allowed = pr['AllowedIPs'];
+    if (allowed is List && allowed.isNotEmpty) {
+      node['allowed-ips'] = allowed;
+    }
+    final res = wgReserved(pr['Reserved'] ?? iface['Reserved']);
+    if (res != null) node['reserved'] = res;
+    if (jsTruthy(iface['MTU'])) node['mtu'] = intOr(iface['MTU'], 1280);
+    final dns = iface['DNS'] as List<String>;
+    if (dns.isNotEmpty) node['_dns'] = dns;
+    final ka = intOr(pr['PersistentKeepalive'], 0);
+    if (ka > 0) node['persistent-keepalive'] = ka;
+    out.add(wgNormalize(node));
+  }
+  return out;
+}
+
+/// obfsNormalize(): port of the dual-warehouse converter's
+/// obfuscation normalization (CF v1.1.44), applied in the
+/// gather funnel so the share-link, Clash YAML and sing-box
+/// JSON entrances share one rule. Providers hand out
+/// obfs=none (any case) for "no obfuscation"; Mihomo treats
+/// any obfs value as enabled and then demands an obfs
+/// password, so one such node rejects the whole config
+/// ("missing obfs password"). none/empty therefore strips
+/// obfs + obfs-password + obfs-opts. A real obfs type
+/// (salamander) without a password can never connect and
+/// would poison every output format, so the node is dropped
+/// (null) like other unusable nodes. Snell obfs-opts mode
+/// none strips the same way; http/tls stay.
+ConvNode? obfsNormalize(ConvNode node) {
+  final t = jsStr(node['type'] ?? '').toLowerCase();
+  bool off(Object? v) {
+    final x = (v == null ? '' : jsStr(v)).trim().toLowerCase();
+    return x == '' || x == 'none' || x == 'null';
+  }
+
+  if (t == 'hysteria2' || t == 'hy2') {
+    var obfs = node['obfs'];
+    var pw = node['obfs-password'];
+    if (obfs is Map) {
+      pw ??= obfs['password'];
+      obfs = obfs['type'];
+    }
+    if (off(obfs)) {
+      node.remove('obfs');
+      node.remove('obfs-password');
+      node.remove('obfs-opts');
+      return node;
+    }
+    if (pw == null || jsStr(pw) == '') return null;
+    node['obfs'] = jsStr(obfs).trim().toLowerCase();
+    node['obfs-password'] = pw;
+    node.remove('obfs-opts');
+    return node;
+  }
+  if (t == 'snell') {
+    final rawOpts = node['obfs-opts'];
+    final opts = rawOpts is Map ? rawOpts.cast<String, dynamic>() : null;
+    final mode = opts != null ? opts['mode'] : node['obfs'];
+    if (off(mode)) {
+      node.remove('obfs');
+      node.remove('obfs-opts');
+      return node;
+    }
+    node['obfs-opts'] = {...?opts, 'mode': jsStr(mode).trim().toLowerCase()};
+    node.remove('obfs');
+    return node;
+  }
+  return node;
+}
+
 /// parseUri(): one share-link line -> node, or null.
 /// Mirrors the reference, including its try/catch -> null
 /// behaviour for malformed input.
@@ -429,10 +767,15 @@ ConvNode? parseUri(String line) {
         if (oh != null) oo['host'] = oh;
         node['obfs-opts'] = oo;
       }
+      // Dual-warehouse obfs口径 first: obfs=none strips
+      // here too, so the kernel guard below does not refuse
+      // it as an invalid mode (the gather funnel re-runs
+      // obfsNormalize idempotently).
+      final normalized = obfsNormalize(node)!;
       // Batch B: an invalid snell combination drops this one
       // node (counted by the gather funnel) instead of failing
       // the whole converted config in the kernel.
-      return snellNodeKernelValid(node) ? node : null;
+      return snellNodeKernelValid(normalized) ? normalized : null;
     }
     const gostFlags = <String, Map<String, bool>>{
       'gost-relay': {},
@@ -486,6 +829,78 @@ ConvNode? parseUri(String line) {
       final ins = q1(q, 'insecure') ?? q1(q, 'allowInsecure');
       if (ins == '1' || ins == 'true') node['skip-cert-verify'] = true;
       return node;
+    }
+    if (scheme == 'wireguard' || scheme == 'wg') {
+      // Community share-link form (no formal spec): private
+      // key in userinfo, publickey/address/reserved/mtu/dns/
+      // presharedkey/keepalive in the query — the parameter
+      // set Surge, v2rayN and friends accept. A second form
+      // carries the whole .conf base64-encoded
+      // (Amnezia-style); tell them apart by the absence of
+      // "@" and "?". Mirrors the dual-warehouse converter.
+      final bareRest = rest.split('#')[0];
+      if (!bareRest.contains('@') && !bareRest.contains('?')) {
+        final confNodes = parseWgConf(
+          b64ToText(bareRest),
+          name != scheme ? name : null,
+        );
+        if (confNodes.isEmpty) return null;
+        final node = confNodes.first;
+        if (confNodes.length > 1) {
+          node['peers'] = [for (final n in confNodes) ...wgPeersOf(n)];
+          wgNormalize(node);
+        }
+        return node;
+      }
+      final qn = <String, String>{};
+      for (final e in q.entries) {
+        qn[e.key.toLowerCase().replaceAll(RegExp(r'[-_]'), '')] = e.value.first;
+      }
+      String qv(List<String> keys) {
+        for (final k in keys) {
+          if (jsTruthy(qn[k])) return qn[k]!;
+        }
+        return '';
+      }
+
+      final priv = user.isNotEmpty ? user : qv(['privatekey', 'secretkey']);
+      final pub = qv(['publickey', 'peerpublickey']);
+      if (priv.isEmpty || pub.isEmpty || host == null) return null;
+      List<String> csv(String v) =>
+          v.split(',').map((x) => x.trim()).where((x) => x.isNotEmpty).toList();
+      final addrs = csv(qv(['address', 'addresses', 'localaddress']));
+      final ipQ = qv(['ip']);
+      final ip6Q = qv(['ipv6']);
+      if (ipQ.isNotEmpty) addrs.add(ipQ.contains('/') ? ipQ : '$ipQ/32');
+      if (ip6Q.isNotEmpty) {
+        addrs.add(ip6Q.contains('/') ? ip6Q : '$ip6Q/128');
+      }
+      final warp = RegExp(
+        r'cloudflareclient\.com$',
+        caseSensitive: false,
+      ).hasMatch(host);
+      final node = <String, dynamic>{
+        'name': name != scheme ? name : (warp ? 'WARP' : 'WireGuard'),
+        'type': 'wireguard',
+        'server': host,
+        'port': portOr(51820),
+        'private-key': priv,
+        'public-key': pub,
+        '_addresses': addrs,
+      };
+      final psk = qv(['presharedkey']);
+      if (psk.isNotEmpty) node['pre-shared-key'] = psk;
+      final allowed = csv(qv(['allowedips']));
+      if (allowed.isNotEmpty) node['allowed-ips'] = allowed;
+      final res = wgReserved(qv(['reserved']));
+      if (res != null) node['reserved'] = res;
+      final mtu = intOr(qv(['mtu']), 0);
+      if (mtu > 0) node['mtu'] = mtu;
+      final dns = csv(qv(['dns']));
+      if (dns.isNotEmpty) node['_dns'] = dns;
+      final ka = intOr(qv(['keepalive', 'persistentkeepalive']), 0);
+      if (ka > 0) node['persistent-keepalive'] = ka;
+      return wgNormalize(node);
     }
     if (scheme == 'http' || scheme == 'https') {
       // Only the strict endpoint shape counts (explicit
@@ -581,67 +996,60 @@ ConvNode sbToNode(Map<String, dynamic> o) {
   if (t == 'hysteria2') {
     node['password'] = jsTruthy(o['password']) ? o['password'] : o['auth'];
     final obfs = o['obfs'];
-    if (obfs is Map && jsTruthy(obfs['password'])) {
+    if (obfs is Map && obfs.isNotEmpty) {
+      // Keep type/password verbatim (incl. type none and a
+      // missing password); obfsNormalize in the gather
+      // funnel strips or drops, as in the dual warehouse.
       node['obfs'] = jsTruthy(obfs['type']) ? obfs['type'] : 'salamander';
-      node['obfs-password'] = obfs['password'];
+      if (jsTruthy(obfs['password'])) {
+        node['obfs-password'] = obfs['password'];
+      }
+    } else if (obfs is String && obfs.isNotEmpty) {
+      node['obfs'] = obfs;
     }
   }
   if (t == 'wireguard') {
-    // sing-box carries WireGuard as an endpoint (address /
-    // private_key / peers[]) or, in older documents, as an
-    // outbound (server / local_address / peer_public_key).
-    // Neither shape has the server/server_port pair the
-    // generic mapping above reads, so without this branch
-    // the node reached the gather funnel server-less and
-    // was silently dropped. Map onto mihomo's WG fields
-    // (core WireGuardOption / WireGuardPeerOption).
-    if (o['private_key'] != null) node['private-key'] = o['private_key'];
-    final addresses = o['address'] ?? o['local_address'];
-    if (addresses is List) {
-      for (final raw in addresses) {
-        final addr = jsStr(raw).split('/').first.trim();
-        if (addr.isEmpty) continue;
-        if (addr.contains(':')) {
-          node['ipv6'] ??= addr;
-        } else {
-          node['ip'] ??= addr;
-        }
-      }
-    }
-    if (o['mtu'] != null) node['mtu'] = o['mtu'];
-    Map<String, dynamic> peerOf(Map peer) => {
-      if (peer['address'] != null) 'server': peer['address'],
-      if (peer['port'] != null) 'port': peer['port'],
-      if (peer['public_key'] != null) 'public-key': peer['public_key'],
-      if (peer['pre_shared_key'] != null)
-        'pre-shared-key': peer['pre_shared_key'],
-      if (peer['allowed_ips'] is List) 'allowed-ips': peer['allowed_ips'],
-      if (peer['reserved'] is List) 'reserved': peer['reserved'],
+    // sing-box endpoint form (peers[]) and the legacy
+    // outbound form (peer_public_key) both land on the
+    // Mihomo node shape, then wgNormalize settles
+    // ip/ipv6 (public address preferred), allowed-ips
+    // defaults and the flat peer mirrors — the same
+    // shape the dual-warehouse converter emits.
+    final wg = <String, dynamic>{
+      'name': jsTruthy(o['tag']) ? o['tag'] : 'WireGuard',
+      'type': 'wireguard',
+      'private-key': o['private_key'] ?? '',
+      '_addresses': o['address'] ?? o['local_address'] ?? <dynamic>[],
     };
+    if (jsTruthy(o['mtu'])) wg['mtu'] = o['mtu'];
     final peersRaw = o['peers'];
-    final peers = [
-      if (peersRaw is List)
-        for (final peer in peersRaw)
-          if (peer is Map) peerOf(peer.cast<String, dynamic>()),
-    ];
-    if (peers.isNotEmpty) {
-      // The first peer also fills the flat fields: the gather
-      // funnel keys node survival on server/type, and mihomo
-      // reads the flat peer when no peers list is present.
-      node.addAll(peers.first);
-      if (peers.length > 1) node['peers'] = peers;
-      final keepalive = (peersRaw as List)
-          .whereType<Map>()
-          .firstOrNull?['persistent_keepalive_interval'];
-      if (keepalive != null) node['persistent-keepalive'] = keepalive;
-    } else if (o['peer_public_key'] != null) {
-      node['public-key'] = o['peer_public_key'];
-      if (o['pre_shared_key'] != null) {
-        node['pre-shared-key'] = o['pre_shared_key'];
+    if (peersRaw is List && peersRaw.isNotEmpty) {
+      wg['peers'] = [
+        for (final pr in peersRaw)
+          if (pr is Map)
+            <String, dynamic>{
+              'server': pr['address'],
+              'port': jsTruthy(pr['port']) ? pr['port'] : 51820,
+              'public-key': pr['public_key'] ?? '',
+              'allowed-ips': pr['allowed_ips'] ?? <dynamic>[],
+              if (jsTruthy(pr['pre_shared_key']))
+                'pre-shared-key': pr['pre_shared_key'],
+              if (jsTruthy(pr['reserved'])) 'reserved': pr['reserved'],
+              if (jsTruthy(pr['persistent_keepalive_interval']))
+                'persistent-keepalive': pr['persistent_keepalive_interval'],
+            },
+      ];
+    } else {
+      wg['server'] = o['server'];
+      wg['port'] = jsTruthy(o['server_port']) ? o['server_port'] : 51820;
+      wg['public-key'] = o['peer_public_key'] ?? '';
+      if (jsTruthy(o['pre_shared_key'])) {
+        wg['pre-shared-key'] = o['pre_shared_key'];
       }
-      if (o['reserved'] is List) node['reserved'] = o['reserved'];
+      if (jsTruthy(o['reserved'])) wg['reserved'] = o['reserved'];
     }
-    node['udp'] = true;
+    if (jsTruthy(o['detour'])) wg['dialer-proxy'] = o['detour'];
+    return wgNormalize(wg);
   }
   // sing-box chain entry: detour names the outbound this one
   // dials through — mihomo's dialer-proxy. Dropping it would
@@ -650,12 +1058,35 @@ ConvNode sbToNode(Map<String, dynamic> o) {
   return node;
 }
 
-/// clashEmit(): drop null fields; ss nodes without a
-/// cipher get the reference default.
+/// clashEmit(): drop null and internal (_-prefixed)
+/// fields; ss nodes without a cipher get the reference
+/// default. WireGuard multi-peer form drops the flat
+/// peer mirrors (mihomo ignores them when peers[] is
+/// present — the output says one thing once); single-peer
+/// form drops the peers list. Mirrors the dual warehouse.
 ConvNode clashEmit(ConvNode node) {
   final p = <String, dynamic>{};
   for (final e in node.entries) {
+    if (e.key.startsWith('_')) continue;
     if (e.value != null) p[e.key] = e.value;
+  }
+  if (jsStr(p['type'] ?? '').toLowerCase() == 'wireguard') {
+    final peers = p['peers'];
+    if (peers is List && peers.length > 1) {
+      for (final k in [
+        'server',
+        'port',
+        'public-key',
+        'pre-shared-key',
+        'allowed-ips',
+        'reserved',
+        'persistent-keepalive',
+      ]) {
+        p.remove(k);
+      }
+    } else {
+      p.remove('peers');
+    }
   }
   if (jsStr(p['type'] ?? '').toLowerCase() == 'ss' &&
       !p.containsKey('cipher')) {

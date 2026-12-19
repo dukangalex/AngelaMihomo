@@ -82,10 +82,80 @@ class _AccessViewState extends ConsumerState<AccessView>
   bool _isCheckingPermissionOrLoading = false;
   bool _packageListPermissionDenied = false;
 
+  // Pending-reconnect baseline: the effective access-control
+  // fields (switch / mode / lists — sort and filters never need
+  // a reconnect) as of page entry or the last tunnel (re)start
+  // seen from this page. Edits still land in config instantly;
+  // while the tunnel runs with a different baseline, the page
+  // says so and offers one-tap reconnect instead of pretending
+  // the change is already live in the VpnService builder.
+  AccessControl? _appliedAccessControl;
+  bool _reconnecting = false;
+
+  static bool _sameEffectiveAccess(AccessControl a, AccessControl b) {
+    bool sameSet(List<String> x, List<String> y) =>
+        x.length == y.length && x.toSet().containsAll(y);
+    return a.enable == b.enable &&
+        a.mode == b.mode &&
+        sameSet(a.acceptList, b.acceptList) &&
+        sameSet(a.rejectList, b.rejectList);
+  }
+
+  Future<void> _reconnectForAccessChange() async {
+    if (_reconnecting) return;
+    setState(() => _reconnecting = true);
+    try {
+      await globalState.appController.restartCore();
+      if (!mounted) return;
+      setState(() {
+        _appliedAccessControl = globalState.config.vpnProps.accessControl;
+      });
+    } catch (_) {
+      // restartCore already surfaces the failure; the pending
+      // bar stays because the baseline was not advanced.
+    } finally {
+      if (mounted) setState(() => _reconnecting = false);
+    }
+  }
+
+  Widget _buildPendingReconnectBar() {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: CommonCard(
+        type: CommonCardType.filled,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+          child: Row(
+            children: [
+              Icon(
+                Icons.sync_problem_outlined,
+                size: 20,
+                color: colorScheme.primary,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  appLocalizations.accessPendingReconnect,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ),
+              TextButton(
+                onPressed: _reconnecting ? null : _reconnectForAccessChange,
+                child: Text(appLocalizations.accessReconnectNow),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
     _updateInitList();
+    _appliedAccessControl = globalState.config.vpnProps.accessControl;
     _controller = ScrollController();
     WidgetsBinding.instance.addObserver(this);
     _prefetchPackages();
@@ -518,9 +588,27 @@ class _AccessViewState extends ConsumerState<AccessView>
 
   @override
   Widget build(BuildContext context) {
+    // A tunnel (re)start applies whatever config holds at that
+    // moment, so it also advances the pending-reconnect baseline.
+    ref.listen(runTimeProvider, (prev, next) {
+      if (prev == null && next != null) {
+        _appliedAccessControl = globalState.config.vpnProps.accessControl;
+      }
+    });
+    final isRunning = ref.watch(
+      runTimeProvider.select((state) => state != null),
+    );
     final state = ref.watch(packageListSelectorStateProvider);
     final accessControl = state.accessControl;
     final accessControlMode = accessControl.mode;
+    final showPendingReconnect =
+        isRunning &&
+        _appliedAccessControl != null &&
+        !_sameEffectiveAccess(_appliedAccessControl!, accessControl);
+    // Selected-first ordering uses the snapshot taken on page
+    // entry (acceptList / rejectList above), so ticking apps
+    // never makes rows jump; leaving and re-entering refreshes
+    // the pinned set. Checkbox state itself stays live.
     final packages = state.getSortList(
       accessControlMode == AccessControlMode.acceptSelected
           ? acceptList
@@ -576,6 +664,7 @@ class _AccessViewState extends ConsumerState<AccessView>
             ),
           ),
         ),
+        if (showPendingReconnect) _buildPendingReconnectBar(),
         const SizedBox(height: 12),
         Flexible(
           child: DisabledMask(
@@ -883,10 +972,17 @@ class _PackagePickerPanelState extends ConsumerState<PackagePickerPanel> {
   bool _denied = false;
   String _query = '';
   final _queryController = TextEditingController();
+  // Pinned selected set from panel entry: selected-first
+  // ordering must not reshuffle while the panel is open.
+  late final List<String> _pinnedAcceptList;
+  late final List<String> _pinnedRejectList;
 
   @override
   void initState() {
     super.initState();
+    final accessControl = globalState.config.vpnProps.accessControl;
+    _pinnedAcceptList = accessControl.acceptList;
+    _pinnedRejectList = accessControl.rejectList;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.afterRouteTransition(_load);
@@ -984,7 +1080,8 @@ class _PackagePickerPanelState extends ConsumerState<PackagePickerPanel> {
     final active = accessControl.enable;
     final currentList = accessControl.currentList;
     final currentSet = currentList.toSet();
-    final all = state.getSortList(active ? currentList : const []);
+    final pinnedList = isAccept ? _pinnedAcceptList : _pinnedRejectList;
+    final all = state.getSortList(active ? pinnedList : const []);
     final query = _query.trim().toLowerCase();
     final packages = query.isEmpty
         ? all
@@ -1053,7 +1150,15 @@ class _PackagePickerPanelState extends ConsumerState<PackagePickerPanel> {
                 ? NullStatus(label: appLocalizations.noData)
                 : ListView.builder(
                     itemCount: packages.length,
-                    itemExtent: 72,
+                    // Full-display audit: two text lines must
+                    // follow the system text scale, a fixed
+                    // 72 clipped them at large scales.
+                    itemExtent:
+                        28 +
+                        44 *
+                            MediaQuery.textScalerOf(
+                              context,
+                            ).scale(1).clamp(1.0, 1.6),
                     padding: const EdgeInsets.only(bottom: 24),
                     itemBuilder: (context, index) {
                       final package = packages[index];
@@ -1065,19 +1170,26 @@ class _PackagePickerPanelState extends ConsumerState<PackagePickerPanel> {
                           leading: PackageIcon(
                             packageName: package.packageName,
                           ),
-                          title: EmojiText(
-                            package.label,
-                            style: const TextStyle(
-                              overflow: TextOverflow.ellipsis,
+                          // Full-display audit: long-press
+                          // reveals the full label/package,
+                          // matching the checkbox list above.
+                          title: TooltipText(
+                            text: EmojiText(
+                              package.label,
+                              style: const TextStyle(
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              maxLines: 1,
                             ),
-                            maxLines: 1,
                           ),
-                          subtitle: Text(
-                            package.packageName,
-                            style: const TextStyle(
-                              overflow: TextOverflow.ellipsis,
+                          subtitle: TooltipText(
+                            text: Text(
+                              package.packageName,
+                              style: const TextStyle(
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              maxLines: 1,
                             ),
-                            maxLines: 1,
                           ),
                           trailing: inList
                               ? Icon(
@@ -1213,7 +1325,9 @@ class AccessControlSearchDelegate extends SearchDelegate {
           status: !isAccessControl,
           child: ListView.builder(
             itemCount: queryPackages.length,
-            itemExtent: 72,
+            itemExtent:
+                28 +
+                44 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6),
             itemBuilder: (_, index) {
               final package = queryPackages[index];
               return PackageListItem(

@@ -2555,6 +2555,16 @@ class AppLocalizations {
     return Intl.message('Sort by Name', name: 'nameSort', desc: '', args: []);
   }
 
+  /// `Sort by Health`
+  String get healthSort {
+    return Intl.message(
+      'Sort by Health',
+      name: 'healthSort',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Please upload a file`
   String get pleaseUploadFile {
     return Intl.message(
@@ -2650,6 +2660,26 @@ class AppLocalizations {
     );
   }
 
+  /// `Changes take effect after reconnecting`
+  String get accessPendingReconnect {
+    return Intl.message(
+      'Changes take effect after reconnecting',
+      name: 'accessPendingReconnect',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reconnect now`
+  String get accessReconnectNow {
+    return Intl.message(
+      'Reconnect now',
+      name: 'accessReconnectNow',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Per-App Routing Guide`
   String get accessGuideTitle {
     return Intl.message(
@@ -2670,10 +2700,10 @@ class AppLocalizations {
     );
   }
 
-  /// `Per-app routing lets you choose, app by app, whether an app's traffic goes through the proxy or connects directly. Turn on App Access Control, pick a mode — Allow list (only the apps you select use the VPN tunnel) or Block list (every app except the ones you select) — then tick the apps. Apps you do not select follow the mode's default.`
+  /// `Per-app routing lets you choose, app by app, whether an app's traffic goes through the proxy or connects directly. Turn on App Access Control, pick a mode — Allow list (only the apps you select use the VPN tunnel) or Block list (every app except the ones you select) — then tick the apps. Apps you do not select follow the mode's default. If the VPN is already running, changes to the switch, mode or lists take effect only after you reconnect — the page shows a reminder with a one-tap reconnect.`
   String get accessGuideWhatBody {
     return Intl.message(
-      'Per-app routing lets you choose, app by app, whether an app\'s traffic goes through the proxy or connects directly. Turn on App Access Control, pick a mode — Allow list (only the apps you select use the VPN tunnel) or Block list (every app except the ones you select) — then tick the apps. Apps you do not select follow the mode\'s default.',
+      'Per-app routing lets you choose, app by app, whether an app\'s traffic goes through the proxy or connects directly. Turn on App Access Control, pick a mode — Allow list (only the apps you select use the VPN tunnel) or Block list (every app except the ones you select) — then tick the apps. Apps you do not select follow the mode\'s default. If the VPN is already running, changes to the switch, mode or lists take effect only after you reconnect — the page shows a reminder with a one-tap reconnect.',
       name: 'accessGuideWhatBody',
       desc: '',
       args: [],
@@ -4113,6 +4143,11 @@ class AppLocalizations {
   /// `Delay`
   String get delay {
     return Intl.message('Delay', name: 'delay', desc: '', args: []);
+  }
+
+  /// `Health`
+  String get health {
+    return Intl.message('Health', name: 'health', desc: '', args: []);
   }
 
   /// `Style`
@@ -16493,6 +16528,26 @@ class AppLocalizations {
     );
   }
 
+  /// `Everyday uses: local AI, files, remote desktop, home LAN`
+  String get tailscaleGuideUsesTitle {
+    return Intl.message(
+      'Everyday uses: local AI, files, remote desktop, home LAN',
+      name: 'tailscaleGuideUsesTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `First, two different things: reaching your own computer needs no exit node — once connected, just use its device name or address. Choosing an exit node sends all your internet traffic out through that device. Tap a device on the status detail page to see its name and address; if the name fails, try the address.\n1. Use a local AI model on your computer: start Ollama, LM Studio, or similar on the computer and allow access from other devices in its settings (listening only on 127.0.0.1 means the phone cannot reach it); allow it in the firewall prompt. On the phone, enter http://computer-name:11434 (Ollama), or http://computer-name:11434/v1 for an OpenAI-compatible API. LM Studio commonly uses port 1234 — follow what its window shows. The model runs on the computer; the phone only sends questions and receives answers, nothing goes to a cloud service.\n2. Files: share a folder on the computer (Windows: right-click folder → Properties → Sharing; Mac: System Settings → General → Sharing → File Sharing), then in the phone's file manager choose SMB/network storage and enter smb://computer-name/share-name with the computer account and password. A NAS works the same way with its device name.\n3. Remote desktop: enable Remote Desktop in Windows Pro settings, install a remote desktop app on the phone, enter the computer name, and sign in with the computer account. On a Mac, turn on Screen Sharing and connect with a VNC app. Keep the computer awake.\n4. Home LAN devices: for a router, printer, camera, or NAS behind the computer, have the computer share its subnet route, then turn on "Accept subnet routes" here (see that chapter) and use their usual LAN addresses.\n5. Prefer a nearby exit node: pick a device that is close, reliably online, and ideally wired, such as the computer beside you. Even if the final exit IP is the same as a far-away server's, the short first leg makes it faster and smoother. Keep far servers as backup. For the fastest everyday browsing, choose "None" to restore proxy routing.\n6. More: preview a website you are developing at http://computer-name:port; SSH into the computer, join a home game server, or back up photos to a NAS — just replace the address with the device name.\nSafety: connect only your own devices; use strong passwords for sharing and remote desktop and turn off shares you no longer use; never port-forward these services to the public internet — Tailscale access is enough.\nIf it won't open, check in order: both devices online → service running and allowing other devices → firewall allows it → correct port → try the address instead of the name.`
+  String get tailscaleGuideUsesBody {
+    return Intl.message(
+      'First, two different things: reaching your own computer needs no exit node — once connected, just use its device name or address. Choosing an exit node sends all your internet traffic out through that device. Tap a device on the status detail page to see its name and address; if the name fails, try the address.\n1. Use a local AI model on your computer: start Ollama, LM Studio, or similar on the computer and allow access from other devices in its settings (listening only on 127.0.0.1 means the phone cannot reach it); allow it in the firewall prompt. On the phone, enter http://computer-name:11434 (Ollama), or http://computer-name:11434/v1 for an OpenAI-compatible API. LM Studio commonly uses port 1234 — follow what its window shows. The model runs on the computer; the phone only sends questions and receives answers, nothing goes to a cloud service.\n2. Files: share a folder on the computer (Windows: right-click folder → Properties → Sharing; Mac: System Settings → General → Sharing → File Sharing), then in the phone\'s file manager choose SMB/network storage and enter smb://computer-name/share-name with the computer account and password. A NAS works the same way with its device name.\n3. Remote desktop: enable Remote Desktop in Windows Pro settings, install a remote desktop app on the phone, enter the computer name, and sign in with the computer account. On a Mac, turn on Screen Sharing and connect with a VNC app. Keep the computer awake.\n4. Home LAN devices: for a router, printer, camera, or NAS behind the computer, have the computer share its subnet route, then turn on "Accept subnet routes" here (see that chapter) and use their usual LAN addresses.\n5. Prefer a nearby exit node: pick a device that is close, reliably online, and ideally wired, such as the computer beside you. Even if the final exit IP is the same as a far-away server\'s, the short first leg makes it faster and smoother. Keep far servers as backup. For the fastest everyday browsing, choose "None" to restore proxy routing.\n6. More: preview a website you are developing at http://computer-name:port; SSH into the computer, join a home game server, or back up photos to a NAS — just replace the address with the device name.\nSafety: connect only your own devices; use strong passwords for sharing and remote desktop and turn off shares you no longer use; never port-forward these services to the public internet — Tailscale access is enough.\nIf it won\'t open, check in order: both devices online → service running and allowing other devices → firewall allows it → correct port → try the address instead of the name.',
+      name: 'tailscaleGuideUsesBody',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `What it is: signs this device out of your device network. The row only appears while connected.\nDefault: nothing to set; you stay signed in across restarts.\nHow to use it: tap Log Out and confirm. To come back, turn the switch on and sign in with the browser again.\nWhat changes: this device disconnects and other devices can no longer reach it. Your settings here are kept. A saved auth key is retired on logout, so it cannot silently sign the device back in.\nCommon issues: logging out is not needed to disconnect temporarily — the main switch does that and keeps the sign-in. Use Log Out when switching accounts or handing the device to someone else.`
   String get tailscaleGuideLogoutBody {
     return Intl.message(
@@ -17538,6 +17593,406 @@ class AppLocalizations {
     return Intl.message(
       'The saved Auth Key is retired (spent after sign-in, failure, or logout) and will not be sent again. Sign in with the browser, or save a key again to use one.',
       name: 'tailscaleAuthKeyRetired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Test Interval`
+  String get testInterval {
+    return Intl.message(
+      'Test Interval',
+      name: 'testInterval',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `How often auto groups re-test their nodes`
+  String get testIntervalDesc {
+    return Intl.message(
+      'How often auto groups re-test their nodes',
+      name: 'testIntervalDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delay Tolerance`
+  String get testTolerance {
+    return Intl.message(
+      'Delay Tolerance',
+      name: 'testTolerance',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Switch only when another node is this much faster`
+  String get testToleranceDesc {
+    return Intl.message(
+      'Switch only when another node is this much faster',
+      name: 'testToleranceDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `History Health`
+  String get historyHealth {
+    return Intl.message(
+      'History Health',
+      name: 'historyHealth',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Record Delay History`
+  String get recordDelayHistory {
+    return Intl.message(
+      'Record Delay History',
+      name: 'recordDelayHistory',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Keep the last 7 days of test results on this device only`
+  String get recordDelayHistoryDesc {
+    return Intl.message(
+      'Keep the last 7 days of test results on this device only',
+      name: 'recordDelayHistoryDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Recording is off`
+  String get delayHistoryOff {
+    return Intl.message(
+      'Recording is off',
+      name: 'delayHistoryOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Turn it on and every delay test from now on is kept locally for 7 days, so you can see which nodes stay fast and stable. Nothing leaves this device.`
+  String get delayHistoryOffDesc {
+    return Intl.message(
+      'Turn it on and every delay test from now on is kept locally for 7 days, so you can see which nodes stay fast and stable. Nothing leaves this device.',
+      name: 'delayHistoryOffDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No records yet. Run a delay test and the results will appear here.`
+  String get delayHistoryEmpty {
+    return Intl.message(
+      'No records yet. Run a delay test and the results will appear here.',
+      name: 'delayHistoryEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Clear History`
+  String get clearDelayHistory {
+    return Intl.message(
+      'Clear History',
+      name: 'clearDelayHistory',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delete all recorded delay history on this device? This cannot be undone.`
+  String get clearDelayHistoryTip {
+    return Intl.message(
+      'Delete all recorded delay history on this device? This cannot be undone.',
+      name: 'clearDelayHistoryTip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{size} · {count} records · {nodes} nodes`
+  String delayHistoryUsage(Object size, Object count, Object nodes) {
+    return Intl.message(
+      '$size · $count records · $nodes nodes',
+      name: 'delayHistoryUsage',
+      desc: '',
+      args: [size, count, nodes],
+    );
+  }
+
+  /// `Health score`
+  String get healthScore {
+    return Intl.message(
+      'Health score',
+      name: 'healthScore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Availability`
+  String get healthAvailability {
+    return Intl.message(
+      'Availability',
+      name: 'healthAvailability',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Median delay`
+  String get healthMedian {
+    return Intl.message(
+      'Median delay',
+      name: 'healthMedian',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count} tests`
+  String healthSamples(Object count) {
+    return Intl.message(
+      '$count tests',
+      name: 'healthSamples',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Not enough data yet`
+  String get healthInsufficient {
+    return Intl.message(
+      'Not enough data yet',
+      name: 'healthInsufficient',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Turn on recording`
+  String get enableRecording {
+    return Intl.message(
+      'Turn on recording',
+      name: 'enableRecording',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Proxies Guide`
+  String get proxiesGuideTitle {
+    return Intl.message(
+      'Proxies Guide',
+      name: 'proxiesGuideTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Node Exclusion`
+  String get guideNodeExclusionTitle {
+    return Intl.message(
+      'Node Exclusion',
+      name: 'guideNodeExclusionTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: nodes whose names match this pattern are removed from every group. Default: empty, nothing excluded. Touch it only if your subscription carries nodes you never want used (for example a region you avoid). Changing it reapplies the profile; a group left empty refuses traffic instead of going direct.`
+  String get guideNodeExclusionBody {
+    return Intl.message(
+      'What: nodes whose names match this pattern are removed from every group. Default: empty, nothing excluded. Touch it only if your subscription carries nodes you never want used (for example a region you avoid). Changing it reapplies the profile; a group left empty refuses traffic instead of going direct.',
+      name: 'guideNodeExclusionBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Concurrency Limit`
+  String get guideConcurrencyTitle {
+    return Intl.message(
+      'Concurrency Limit',
+      name: 'guideConcurrencyTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: how many nodes a delay test measures at the same time. Default: maximum. Lower it if tests disturb your connection or your router struggles; higher is faster but bursts more traffic. It only affects testing, never normal use.`
+  String get guideConcurrencyBody {
+    return Intl.message(
+      'What: how many nodes a delay test measures at the same time. Default: maximum. Lower it if tests disturb your connection or your router struggles; higher is faster but bursts more traffic. It only affects testing, never normal use.',
+      name: 'guideConcurrencyBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Timeout`
+  String get guideTimeoutTitle {
+    return Intl.message(
+      'Timeout',
+      name: 'guideTimeoutTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: a node that does not answer within this time counts as failed. Default: 5 seconds. Shorten it for quicker tests on good networks; lengthen it if slow-but-usable nodes keep showing as timed out.`
+  String get guideTimeoutBody {
+    return Intl.message(
+      'What: a node that does not answer within this time counts as failed. Default: 5 seconds. Shorten it for quicker tests on good networks; lengthen it if slow-but-usable nodes keep showing as timed out.',
+      name: 'guideTimeoutBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Test Interval`
+  String get guideIntervalTitle {
+    return Intl.message(
+      'Test Interval',
+      name: 'guideIntervalTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: how often auto-select groups re-measure their nodes in the background. Default: each group's own setting (generated groups use 3 minutes). Shorter reacts faster to a dead node but costs more traffic and battery; longer is quieter. Chain entry/exit auto groups keep their protective minimum either way.`
+  String get guideIntervalBody {
+    return Intl.message(
+      'What: how often auto-select groups re-measure their nodes in the background. Default: each group\'s own setting (generated groups use 3 minutes). Shorter reacts faster to a dead node but costs more traffic and battery; longer is quieter. Chain entry/exit auto groups keep their protective minimum either way.',
+      name: 'guideIntervalBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delay Tolerance`
+  String get guideToleranceTitle {
+    return Intl.message(
+      'Delay Tolerance',
+      name: 'guideToleranceTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: an auto group switches only when another node beats the current one by more than this. Default: each group's own setting (generated groups use 200 ms, which stops needless flapping). Smaller chases the fastest node and switches more often; larger stays put. Chain entry/exit auto groups keep their protective 200 ms floor.`
+  String get guideToleranceBody {
+    return Intl.message(
+      'What: an auto group switches only when another node beats the current one by more than this. Default: each group\'s own setting (generated groups use 200 ms, which stops needless flapping). Smaller chases the fastest node and switches more often; larger stays put. Chain entry/exit auto groups keep their protective 200 ms floor.',
+      name: 'guideToleranceBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Delay Animation`
+  String get guideDelayAnimationTitle {
+    return Intl.message(
+      'Delay Animation',
+      name: 'guideDelayAnimationTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: how the delay number animates while a test runs. Default: pulse, synced. Purely visual — it changes nothing about testing or switching.`
+  String get guideDelayAnimationBody {
+    return Intl.message(
+      'What: how the delay number animates while a test runs. Default: pulse, synced. Purely visual — it changes nothing about testing or switching.',
+      name: 'guideDelayAnimationBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Icon Configuration`
+  String get guideIconTitle {
+    return Intl.message(
+      'Icon Configuration',
+      name: 'guideIconTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: assign icons to groups by name pattern. Default: built-in rules. Purely visual; clearing the icon cache only forces icons to download again.`
+  String get guideIconBody {
+    return Intl.message(
+      'What: assign icons to groups by name pattern. Default: built-in rules. Purely visual; clearing the icon cache only forces icons to download again.',
+      name: 'guideIconBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `History Health`
+  String get guideHistoryHealthTitle {
+    return Intl.message(
+      'History Health',
+      name: 'guideHistoryHealthTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: a 7-day record of your own delay-test results, summarised per node as a health score, availability and median delay. Tap a node to see its trend. The score needs at least 3 tests; availability counts most, then typical speed, then stability. Records stay on this device and are never uploaded. This feature follows upstream Bettbox's delay-stability design (GPL-3.0).`
+  String get guideHistoryHealthBody {
+    return Intl.message(
+      'What: a 7-day record of your own delay-test results, summarised per node as a health score, availability and median delay. Tap a node to see its trend. The score needs at least 3 tests; availability counts most, then typical speed, then stability. Records stay on this device and are never uploaded. This feature follows upstream Bettbox\'s delay-stability design (GPL-3.0).',
+      name: 'guideHistoryHealthBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Record Delay History`
+  String get guideRecordHealthTitle {
+    return Intl.message(
+      'Record Delay History',
+      name: 'guideRecordHealthTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: the switch that starts keeping test results. Default: off, nothing is recorded. Turning it on records manual, group, global and switch-triggered tests from that moment; older tests are not backfilled. Turning it off stops recording but keeps existing records until you clear them or they age out after 7 days.`
+  String get guideRecordHealthBody {
+    return Intl.message(
+      'What: the switch that starts keeping test results. Default: off, nothing is recorded. Turning it on records manual, group, global and switch-triggered tests from that moment; older tests are not backfilled. Turning it off stops recording but keeps existing records until you clear them or they age out after 7 days.',
+      name: 'guideRecordHealthBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Clear History`
+  String get guideClearHealthTitle {
+    return Intl.message(
+      'Clear History',
+      name: 'guideClearHealthTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: deletes every recorded sample and the local history file. Use it when you change subscription or simply want a clean slate. It does not affect nodes, settings or the current connection.`
+  String get guideClearHealthBody {
+    return Intl.message(
+      'What: deletes every recorded sample and the local history file. Use it when you change subscription or simply want a clean slate. It does not affect nodes, settings or the current connection.',
+      name: 'guideClearHealthBody',
       desc: '',
       args: [],
     );

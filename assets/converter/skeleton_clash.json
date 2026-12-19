@@ -464,7 +464,7 @@
       "proxies": [
         "@EXITS@"
       ],
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg"
     },
     {
       "interval": 600,
@@ -496,7 +496,7 @@
       "proxies": [
         "@EXITS@"
       ],
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg"
     },
     {
       "interval": 600,
@@ -573,7 +573,7 @@
         "⛓ 出口优选"
       ],
       "default-selected": "美国",
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Proxy.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Claude.svg"
     },
     {
       "interval": 600,
@@ -612,7 +612,7 @@
         "故障转移",
         "⛓ 出口优选"
       ],
-      "icon": "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/GitHub.svg"
+      "icon": "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/GitHub.svg"
     },
     {
       "interval": 600,

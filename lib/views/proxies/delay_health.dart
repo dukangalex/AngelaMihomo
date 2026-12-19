@@ -1,0 +1,498 @@
+import 'dart:math' as math;
+
+import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/providers/providers.dart';
+import 'package:angelamihomo/state.dart';
+import 'package:angelamihomo/widgets/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'proxies_guide.dart';
+
+/// Historical node health page. Absorbed from upstream
+/// Bettbox v1.20.5's delay-stability feature (GPL-3.0, same
+/// licence — credit in the guide chapter); the samples are
+/// recorded Dart-side from the app's own delay-test results
+/// (see delay_history.dart), so no kernel change is needed.
+/// Recording is off by default and its switch lives here.
+/// Smart takeover (auto-switching by health) is deliberately
+/// not part of this batch, so no such switch is shown.
+Future<void> showDelayHealth(BuildContext context) {
+  return showExtend(
+    context,
+    builder: (_, type) {
+      return AdaptiveSheetScaffold(
+        type: type,
+        body: const DelayHealthView(),
+        title: appLocalizations.historyHealth,
+        actions: const [
+          ProxiesGuideInfoButton(ProxiesGuideSection.historyHealth),
+        ],
+      );
+    },
+  );
+}
+
+const _warnColor = Color(0xFFC57F0A);
+
+Color _scoreColor(int score, ColorScheme colorScheme) {
+  if (score < 0) return colorScheme.onSurfaceVariant;
+  if (score >= 85) return Colors.green;
+  if (score >= 70) return colorScheme.primary;
+  if (score >= 50) return _warnColor;
+  return colorScheme.error;
+}
+
+class DelayHealthView extends ConsumerStatefulWidget {
+  const DelayHealthView({super.key});
+
+  @override
+  ConsumerState<DelayHealthView> createState() => _DelayHealthViewState();
+}
+
+class _DelayHealthViewState extends ConsumerState<DelayHealthView> {
+  List<DelayHealthStats> _stats = const [];
+  DelayHistoryUsage _usage = const DelayHistoryUsage();
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final store = DelayHistoryStore.instance;
+    final stats = await store.allStats();
+    final usage = await store.usage();
+    if (!mounted) return;
+    setState(() {
+      _stats = stats;
+      _usage = usage;
+      _loading = false;
+    });
+  }
+
+  Future<void> _clear() async {
+    AppHaptics.warning();
+    final res = await globalState.showMessage(
+      title: appLocalizations.clearDelayHistory,
+      message: TextSpan(text: appLocalizations.clearDelayHistoryTip),
+    );
+    if (res != true) return;
+    await DelayHistoryStore.instance.clear();
+    AppHaptics.success();
+    await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = ref.watch(delayHistoryEnabledProvider);
+    final l10n = appLocalizations;
+    return ScrollEdgeRise(
+      builder: (_, rise) => ListView(
+        padding: EdgeInsets.only(top: 8 + rise, bottom: 24),
+        children: [
+          ...generateSection(
+            items: [
+              ListItem.switchItem(
+                leading: const Icon(Icons.monitor_heart_outlined),
+                title: Text(l10n.recordDelayHistory),
+                subtitle: Text(l10n.recordDelayHistoryDesc),
+                trailing: const ProxiesGuideInfoButton(
+                  ProxiesGuideSection.recordHealth,
+                ),
+                delegate: SwitchDelegate(
+                  value: enabled,
+                  onChanged: (value) {
+                    AppHaptics.toggle();
+                    ref.read(delayHistoryEnabledProvider.notifier).value =
+                        value;
+                  },
+                ),
+              ),
+              ListItem(
+                leading: const Icon(Icons.delete_outline),
+                title: Text(l10n.clearDelayHistory),
+                subtitle: Text(
+                  l10n.delayHistoryUsage(
+                    delayHistorySizeText(_usage.bytes),
+                    _usage.sampleCount,
+                    _usage.nodeCount,
+                  ),
+                ),
+                trailing: const ProxiesGuideInfoButton(
+                  ProxiesGuideSection.clearHealth,
+                ),
+                onTap: _usage.sampleCount == 0 ? null : _clear,
+              ),
+            ],
+          ),
+          if (_loading)
+            const Padding(
+              padding: EdgeInsets.all(32),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (!enabled && _stats.isEmpty)
+            _EmptyState(
+              icon: Icons.monitor_heart_outlined,
+              title: l10n.delayHistoryOff,
+              body: l10n.delayHistoryOffDesc,
+              actionLabel: l10n.enableRecording,
+              onAction: () {
+                AppHaptics.toggle();
+                ref.read(delayHistoryEnabledProvider.notifier).value = true;
+              },
+            )
+          else if (_stats.isEmpty)
+            _EmptyState(
+              icon: Icons.query_stats_outlined,
+              title: l10n.historyHealth,
+              body: l10n.delayHistoryEmpty,
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Column(
+                children: [
+                  for (final stats in _stats) ...[
+                    _NodeHealthCard(
+                      stats: stats,
+                      onTap: () => _showTrend(stats),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _showTrend(DelayHealthStats stats) {
+    showSheet<void>(
+      context: context,
+      props: const SheetProps(maxWidth: 480, initialFraction: 0.72),
+      builder: (_, type) => AdaptiveSheetScaffold(
+        type: type,
+        title: stats.name,
+        body: _TrendView(stats: stats),
+      ),
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String body;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  const _EmptyState({
+    required this.icon,
+    required this.title,
+    required this.body,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 40, 32, 24),
+      child: Column(
+        children: [
+          Icon(icon, size: 44, color: context.colorScheme.onSurfaceVariant),
+          const SizedBox(height: 14),
+          Text(title, style: context.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Text(
+            body,
+            textAlign: TextAlign.center,
+            style: context.textTheme.bodyMedium?.copyWith(height: 1.5),
+          ),
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(height: 18),
+            FilledButton.tonal(onPressed: onAction, child: Text(actionLabel!)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _NodeHealthCard extends StatelessWidget {
+  final DelayHealthStats stats;
+  final VoidCallback onTap;
+
+  const _NodeHealthCard({required this.stats, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = appLocalizations;
+    final colorScheme = context.colorScheme;
+    final score = stats.score;
+    final scoreColor = _scoreColor(score, colorScheme);
+    return CommonCard(
+      onPressed: onTap,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 52,
+            child: Column(
+              children: [
+                Text(
+                  score < 0 ? '—' : '$score',
+                  style: context.textTheme.headlineSmall?.copyWith(
+                    color: scoreColor,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  l10n.healthScore,
+                  style: context.textTheme.labelSmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  stats.name,
+                  style: context.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  score < 0
+                      ? '${l10n.healthInsufficient} · ${l10n.healthSamples(stats.total)}'
+                      : '${l10n.healthAvailability} ${(stats.availability * 100).round()}%'
+                            ' · ${l10n.healthMedian} ${stats.median}ms'
+                            ' · ${l10n.healthSamples(stats.total)}',
+                  style: context.textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                SizedBox(
+                  height: 26,
+                  child: CustomPaint(
+                    size: Size.infinite,
+                    painter: _TrendPainter(
+                      samples: thinDelaySamples(stats.samples, 60),
+                      color: scoreColor,
+                      failColor: colorScheme.error,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Icon(Icons.chevron_right, color: colorScheme.onSurfaceVariant),
+        ],
+      ),
+    );
+  }
+}
+
+class _TrendView extends StatelessWidget {
+  final DelayHealthStats stats;
+
+  const _TrendView({required this.stats});
+
+  String _timeText(DateTime time) {
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${two(time.month)}-${two(time.day)} ${two(time.hour)}:${two(time.minute)}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = appLocalizations;
+    final colorScheme = context.colorScheme;
+    final score = stats.score;
+    final first = stats.samples.isEmpty
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(stats.samples.first.time * 1000);
+    final last = stats.lastTime;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      children: [
+        CommonCard(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    score < 0 ? '—' : '$score',
+                    style: context.textTheme.displaySmall?.copyWith(
+                      color: _scoreColor(score, colorScheme),
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      score < 0
+                          ? l10n.healthInsufficient
+                          : '${l10n.healthScore} · ${l10n.healthAvailability} '
+                                '${(stats.availability * 100).round()}% · '
+                                '${l10n.healthMedian} ${stats.median}ms · '
+                                'p90 ${stats.p90}ms · '
+                                '${l10n.healthSamples(stats.total)}',
+                      style: context.textTheme.bodyMedium?.copyWith(
+                        height: 1.45,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                height: 160,
+                child: CustomPaint(
+                  size: Size.infinite,
+                  painter: _TrendPainter(
+                    samples: thinDelaySamples(stats.samples, 180),
+                    color: _scoreColor(score, colorScheme),
+                    failColor: colorScheme.error,
+                    gridColor: colorScheme.outlineVariant,
+                    filled: true,
+                  ),
+                ),
+              ),
+              if (first != null && last != null) ...[
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      _timeText(first),
+                      style: context.textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    Text(
+                      _timeText(last),
+                      style: context.textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Delay trend: successful samples as a line (lower is
+/// faster), failures as ticks along the bottom.
+class _TrendPainter extends CustomPainter {
+  final List<DelaySample> samples;
+  final Color color;
+  final Color failColor;
+  final Color? gridColor;
+  final bool filled;
+
+  const _TrendPainter({
+    required this.samples,
+    required this.color,
+    required this.failColor,
+    this.gridColor,
+    this.filled = false,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (samples.isEmpty || size.isEmpty) return;
+    final okDelays = [
+      for (final s in samples)
+        if (s.ok) s.delay,
+    ];
+    final maxDelay = okDelays.isEmpty
+        ? 1000.0
+        : math.max(200.0, okDelays.reduce(math.max) * 1.15);
+    double x(int i) => samples.length == 1
+        ? size.width / 2
+        : size.width * i / (samples.length - 1);
+    double y(int delay) =>
+        size.height -
+        (delay / maxDelay).clamp(0.0, 1.0) * (size.height - 4) -
+        2;
+
+    final grid = gridColor;
+    if (grid != null) {
+      final gridPaint = Paint()
+        ..color = grid.withValues(alpha: 0.5)
+        ..strokeWidth = 0.7;
+      for (final f in [0.25, 0.5, 0.75]) {
+        final gy = size.height * f;
+        canvas.drawLine(Offset(0, gy), Offset(size.width, gy), gridPaint);
+      }
+    }
+
+    final line = Path();
+    var started = false;
+    for (var i = 0; i < samples.length; i++) {
+      final s = samples[i];
+      if (!s.ok) {
+        started = false;
+        continue;
+      }
+      final point = Offset(x(i), y(s.delay));
+      if (!started) {
+        line.moveTo(point.dx, point.dy);
+        started = true;
+      } else {
+        line.lineTo(point.dx, point.dy);
+      }
+    }
+    if (filled && okDelays.length > 1) {
+      final fill = Path.from(line)
+        ..lineTo(x(samples.length - 1), size.height)
+        ..lineTo(x(0), size.height)
+        ..close();
+      canvas.drawPath(fill, Paint()..color = color.withValues(alpha: 0.14));
+    }
+    canvas.drawPath(
+      line,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.8
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round,
+    );
+
+    final failPaint = Paint()
+      ..color = failColor
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < samples.length; i++) {
+      if (samples[i].ok) continue;
+      canvas.drawLine(
+        Offset(x(i), size.height - 7),
+        Offset(x(i), size.height - 1),
+        failPaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TrendPainter old) =>
+      old.samples != samples || old.color != color || old.filled != filled;
+}

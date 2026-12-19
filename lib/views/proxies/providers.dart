@@ -627,12 +627,15 @@ class _ProviderItemState extends State<ProviderItem> {
           const SizedBox(width: 6),
           Text('·', style: context.textTheme.labelMedium?.toLightFor(context)),
           const SizedBox(width: 6),
-          Text(
-            subtitleText,
-            // T543: the provider reading — secondary tier.
-            style: context.textTheme.labelMedium,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          // Full-display audit: expiry reading wraps
+          // instead of ellipsising (it is a date the
+          // user acts on).
+          Flexible(
+            child: Text(
+              subtitleText,
+              // T543: the provider reading — secondary tier.
+              style: context.textTheme.labelMedium,
+            ),
           ),
         ],
       ],

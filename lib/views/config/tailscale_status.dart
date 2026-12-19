@@ -756,8 +756,9 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
                               )
                             : Text(
                                 exitValue,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                                // Full-display audit: device
+                                // names wrap, never ellipsise.
+                                maxLines: 2,
                                 textAlign: TextAlign.end,
                                 style: Theme.of(context).textTheme.bodyMedium,
                               ),

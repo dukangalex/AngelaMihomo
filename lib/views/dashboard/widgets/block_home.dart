@@ -6599,22 +6599,45 @@ extension _PieceContentBlocks on _PieceContent {
     // readout and tap keeps its existing path.
     final hasUsage = data.remainingValue != null;
     final expiry = data.expiryValue;
-    Widget rate(String arrow, String? value, {required bool isDown}) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _fit(arrow, 11, ink.aux, weight: FontWeight.w600),
-        SizedBox(width: u(3)),
-        if (value != null)
-          _liveFit(
-            (live) => isDown ? live.downRate : live.upRate,
-            value,
-            12,
-            ink.title,
-            weight: FontWeight.w700,
-            figure: true,
+    // No usage data (user 2026-12-18): the rates row
+    // grows to fill the seat the remaining/bar rows
+    // vacated — label over a large value, centred in
+    // the free band — instead of a small line stranded
+    // at the card's foot under blank space.
+    Widget rate(String arrow, String? value, {required bool isDown}) {
+      final row = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _fit(arrow, hasUsage ? 11 : 19, ink.aux, weight: FontWeight.w600),
+          SizedBox(width: u(hasUsage ? 3 : 6)),
+          if (value != null)
+            _liveFit(
+              (live) => isDown ? live.downRate : live.upRate,
+              value,
+              hasUsage ? 12 : 24,
+              ink.title,
+              weight: FontWeight.w700,
+              figure: true,
+            ),
+        ],
+      );
+      if (hasUsage) return row;
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _fit(
+            isDown ? data.downLabel : data.upLabel,
+            11,
+            ink.off,
+            weight: FontWeight.w500,
           ),
-      ],
-    );
+          SizedBox(height: u(4)),
+          row,
+        ],
+      );
+    }
+
     return Padding(
       padding: EdgeInsets.fromLTRB(u(18), u(8), u(18), u(7)),
       child: Column(
@@ -6742,9 +6765,10 @@ extension _PieceContentBlocks on _PieceContent {
           ],
           const Spacer(),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               rate('↓', data.downRate, isDown: true),
-              SizedBox(width: u(12)),
+              SizedBox(width: u(hasUsage ? 12 : 28)),
               rate('↑', data.upRate, isDown: false),
               const Spacer(),
               if (expiry != null) ...[
@@ -6770,6 +6794,9 @@ extension _PieceContentBlocks on _PieceContent {
               ],
             ],
           ),
+          // No usage: a matching spacer below centres
+          // the enlarged rates in the free band.
+          if (!hasUsage) const Spacer(),
         ],
       ),
     );
@@ -6812,24 +6839,44 @@ extension _PieceContentBlocks on _PieceContent {
     // rates+expiry; group and node rows close the card.
     final hasUsage = data.remainingValue != null;
     final expiry = data.expiryValue;
-    Widget rate(String arrow, String? value, {required bool isDown}) => Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        _fit(arrow, 30, ink.aux, weight: FontWeight.w600),
-        SizedBox(width: u(10)),
-        if (value != null)
-          _liveFit(
-            (live) => isDown ? live.downRate : live.upRate,
-            value,
-            34,
-            ink.title,
-            weight: FontWeight.w700,
-            figure: true,
+    // No usage data: enlarged labelled rates fill the
+    // vacated seat (same ruling as the phone form).
+    Widget rate(String arrow, String? value, {required bool isDown}) {
+      final row = Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          _fit(arrow, hasUsage ? 30 : 44, ink.aux, weight: FontWeight.w600),
+          SizedBox(width: u(hasUsage ? 10 : 14)),
+          if (value != null)
+            _liveFit(
+              (live) => isDown ? live.downRate : live.upRate,
+              value,
+              hasUsage ? 34 : 58,
+              ink.title,
+              weight: FontWeight.w700,
+              figure: true,
+            ),
+        ],
+      );
+      if (hasUsage) return row;
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _fit(
+            isDown ? data.downLabel : data.upLabel,
+            28,
+            ink.off,
+            weight: FontWeight.w500,
           ),
-      ],
-    );
+          SizedBox(height: u(8)),
+          row,
+        ],
+      );
+    }
+
     return Padding(
       padding: EdgeInsets.fromLTRB(u(52), u(26), u(52), u(24)),
       child: Column(
@@ -6946,9 +6993,10 @@ extension _PieceContentBlocks on _PieceContent {
           ],
           const Spacer(),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               rate('↓', data.downRate, isDown: true),
-              SizedBox(width: u(40)),
+              SizedBox(width: u(hasUsage ? 40 : 72)),
               rate('↑', data.upRate, isDown: false),
               const Spacer(),
               if (expiry != null) ...[
@@ -6969,6 +7017,7 @@ extension _PieceContentBlocks on _PieceContent {
               ],
             ],
           ),
+          if (!hasUsage) const Spacer(),
         ],
       ),
     );

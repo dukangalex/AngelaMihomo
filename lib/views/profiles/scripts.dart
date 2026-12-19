@@ -403,8 +403,6 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
                 children: [
                   Text(
                     appLocalizations.managedMode,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: context.textTheme.titleMedium,
                   ),
                   Padding(

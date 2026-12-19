@@ -51,6 +51,7 @@ class ProxiesSetting extends StatelessWidget {
     return switch (type) {
       ProxiesSortType.none => Icons.sort,
       ProxiesSortType.delay => Icons.network_ping,
+      ProxiesSortType.health => Icons.monitor_heart_outlined,
       ProxiesSortType.name => Icons.sort_by_alpha,
     };
   }
@@ -59,6 +60,7 @@ class ProxiesSetting extends StatelessWidget {
     return switch (type) {
       ProxiesSortType.none => appLocalizations.defaultText,
       ProxiesSortType.delay => appLocalizations.delay,
+      ProxiesSortType.health => appLocalizations.health,
       ProxiesSortType.name => appLocalizations.name,
     };
   }
@@ -471,17 +473,24 @@ class _SampleNode {
   final String name;
   final String type;
   final int delay;
+  final int health;
   final bool selected;
-  const _SampleNode(this.name, this.type, this.delay, {this.selected = false});
+  const _SampleNode(
+    this.name,
+    this.type,
+    this.delay, {
+    this.health = 0,
+    this.selected = false,
+  });
 }
 
 const _sampleNodes = [
-  _SampleNode('JP 02', 'Vless', 86),
-  _SampleNode('US 01', 'Shadowsocks', 167, selected: true),
-  _SampleNode('DE 04', 'Trojan', 142),
-  _SampleNode('SG 03', 'Hysteria2', 118),
-  _SampleNode('HK 05', 'AnyTLS', 64),
-  _SampleNode('GB 06', 'Vless', 203),
+  _SampleNode('JP 02', 'Vless', 86, health: 92),
+  _SampleNode('US 01', 'Shadowsocks', 167, health: 78, selected: true),
+  _SampleNode('DE 04', 'Trojan', 142, health: 85),
+  _SampleNode('SG 03', 'Hysteria2', 118, health: 88),
+  _SampleNode('HK 05', 'AnyTLS', 64, health: 95),
+  _SampleNode('GB 06', 'Vless', 203, health: 70),
 ];
 
 List<_SampleNode> _sortedSampleNodes(ProxiesSortType sortType) {
@@ -491,6 +500,8 @@ List<_SampleNode> _sortedSampleNodes(ProxiesSortType sortType) {
       break;
     case ProxiesSortType.delay:
       nodes.sort((a, b) => a.delay.compareTo(b.delay));
+    case ProxiesSortType.health:
+      nodes.sort((a, b) => b.health.compareTo(a.health));
     case ProxiesSortType.name:
       nodes.sort((a, b) => a.name.compareTo(b.name));
   }

@@ -120,13 +120,18 @@ class TrackerInfoItem extends ConsumerWidget {
           spacing: 8,
           children: [
             Flexible(
-              child: Text(
-                trackerInfo.desc,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.textTheme.bodyLarge?.copyWith(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w500,
+              // Full-display audit: the row height is fixed
+              // by the list extent, so the full host is a
+              // long-press away instead of a silent cut.
+              child: TooltipText(
+                text: Text(
+                  trackerInfo.desc,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.textTheme.bodyLarge?.copyWith(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ),

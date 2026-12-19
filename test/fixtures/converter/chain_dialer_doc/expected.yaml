@@ -333,7 +333,7 @@ proxy-groups:
     empty-fallback: REJECT
     tolerance: 50
     exclude-type: DIRECT
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg
     hidden: true
     proxies:
       - 🇭🇰 入口 香港 01
@@ -358,7 +358,7 @@ proxy-groups:
     empty-fallback: REJECT
     tolerance: 50
     exclude-type: DIRECT
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg
     hidden: true
     proxies:
       - 🇹🇼 直连节点 台湾 01
@@ -383,7 +383,7 @@ proxy-groups:
     empty-fallback: REJECT
     tolerance: 50
     exclude-type: DIRECT
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg
     hidden: true
     proxies:
       - 🇯🇵 出口 日本 01
@@ -408,7 +408,7 @@ proxy-groups:
     empty-fallback: REJECT
     tolerance: 50
     exclude-type: DIRECT
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg
     hidden: true
     proxies:
       - 🇺🇸 出口 美國 01
@@ -517,7 +517,7 @@ proxy-groups:
       - 🇺🇸 出口 美國 01
       - 🇯🇵 出口 日本 01
       - 🇹🇼 直连节点 台湾 01
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -549,7 +549,7 @@ proxy-groups:
       - 🇺🇸 出口 美國 01
       - 🇯🇵 出口 日本 01
       - 🇹🇼 直连节点 台湾 01
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -626,7 +626,7 @@ proxy-groups:
       - 日本
       - 美国
     default-selected: 美国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Proxy.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Claude.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -665,7 +665,7 @@ proxy-groups:
       - 台湾
       - 日本
       - 美国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/GitHub.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/GitHub.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html

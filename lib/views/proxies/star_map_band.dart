@@ -457,6 +457,7 @@ class _ProxiesToolRowState extends ConsumerState<ProxiesToolRow> {
     return switch (type) {
       ProxiesSortType.none => appLocalizations.defaultText,
       ProxiesSortType.delay => appLocalizations.delaySort,
+      ProxiesSortType.health => appLocalizations.healthSort,
       ProxiesSortType.name => appLocalizations.nameSort,
     };
   }

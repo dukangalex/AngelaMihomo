@@ -1250,8 +1250,7 @@ class _SidebarFlyoutState extends ConsumerState<_SidebarFlyout>
                 children: [
                   Text(
                     shortcut.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    maxLines: 2,
                     style: context.textTheme.bodyMedium?.copyWith(
                       color: colorScheme.onSurface,
                     ),
@@ -1259,8 +1258,7 @@ class _SidebarFlyoutState extends ConsumerState<_SidebarFlyout>
                   if (subtitle != null)
                     Text(
                       subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      maxLines: 2,
                       style: context.textTheme.bodySmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),

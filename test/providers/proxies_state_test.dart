@@ -54,6 +54,31 @@ void main() {
       expect(sorted.map((proxy) => proxy.name), ['a', 'b', 'c', 'd', 'e']);
     });
 
+    test('按健康度排序，健康分高在前，无历史靠后保持原序', () {
+      final health = {'c': 300, 'a': 0, 'b': 900, 'd': 0, 'e': 500};
+      final sorted = sortProxies(
+        proxies,
+        ProxiesSortType.health,
+        healthOf: (name) => health[name],
+      );
+      expect(sorted.map((proxy) => proxy.name), ['b', 'e', 'c', 'a', 'd']);
+    });
+
+    test('健康度排序键：有分 > 样本不足 > 无历史', () {
+      DelayHealthStats stats(List<int> delays) => delayHealthStatsOf('x', [
+        for (var i = 0; i < delays.length; i++) DelaySample(i, delays[i]),
+      ]);
+      final scored = healthSortValueOf(stats([100, 110, 120]));
+      final unscored = healthSortValueOf(stats([100]));
+      expect(scored, greaterThan(unscored));
+      expect(unscored, greaterThan(0));
+      expect(healthSortValueOf(null), 0);
+      expect(
+        healthSortValueOf(stats([100, 110, 120])),
+        greaterThan(healthSortValueOf(stats([900, 950, 1000]))),
+      );
+    });
+
     group('链式落地置顶（T34）', () {
       final withChain = [
         _proxy('c'),
@@ -677,10 +702,7 @@ void main() {
         'https://group',
       );
       expect(
-        delayTestUrlFor(
-          resolvedTestUrl: '',
-          fallbackTestUrl: 'https://global',
-        ),
+        delayTestUrlFor(resolvedTestUrl: '', fallbackTestUrl: 'https://global'),
         'https://global',
       );
     });

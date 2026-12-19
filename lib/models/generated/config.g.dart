@@ -373,8 +373,8 @@ _AccessControl _$AccessControlFromJson(Map<String, dynamic> json) =>
             unknownValue: AccessSortType.none,
           ) ??
           AccessSortType.none,
-      isFilterSystemApp: json['isFilterSystemApp'] as bool? ?? false,
-      isFilterNonInternetApp: json['isFilterNonInternetApp'] as bool? ?? false,
+      isFilterSystemApp: json['isFilterSystemApp'] as bool? ?? true,
+      isFilterNonInternetApp: json['isFilterNonInternetApp'] as bool? ?? true,
     );
 
 Map<String, dynamic> _$AccessControlToJson(_AccessControl instance) =>
@@ -579,6 +579,7 @@ const _$ProxiesTypeEnumMap = {ProxiesType.tab: 'tab', ProxiesType.list: 'list'};
 const _$ProxiesSortTypeEnumMap = {
   ProxiesSortType.none: 'none',
   ProxiesSortType.delay: 'delay',
+  ProxiesSortType.health: 'health',
   ProxiesSortType.name: 'name',
 };
 
@@ -843,6 +844,9 @@ _Config _$ConfigFromJson(Map<String, dynamic> json) => _Config(
       const [],
   nodeExcludeFilter: json['nodeExcludeFilter'] as String? ?? '',
   healthCheckTimeout: (json['healthCheckTimeout'] as num?)?.toInt() ?? 5000,
+  testInterval: (json['testInterval'] as num?)?.toInt(),
+  testTolerance: (json['testTolerance'] as num?)?.toInt(),
+  delayHistoryEnabled: json['delayHistoryEnabled'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$ConfigToJson(_Config instance) => <String, dynamic>{
@@ -868,4 +872,7 @@ Map<String, dynamic> _$ConfigToJson(_Config instance) => <String, dynamic>{
   'nodes': instance.nodes,
   'nodeExcludeFilter': instance.nodeExcludeFilter,
   'healthCheckTimeout': instance.healthCheckTimeout,
+  'testInterval': instance.testInterval,
+  'testTolerance': instance.testTolerance,
+  'delayHistoryEnabled': instance.delayHistoryEnabled,
 };

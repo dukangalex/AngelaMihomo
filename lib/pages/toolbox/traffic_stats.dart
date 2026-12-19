@@ -496,8 +496,14 @@ class _RuleHits extends StatelessWidget {
         child: _NoData(),
       );
     }
+    // Card content worst case: padding 22 + ring 56 + gaps 12
+    // + payload 2 lines + type 1 line + hit line 2 lines.
+    // Fixed 140 clipped the hit line's second line (e.g.
+    // "3720 次 · 428.86 MB"); size for full display and
+    // follow the system text scale.
+    final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.5);
     return SizedBox(
-      height: 140,
+      height: 92 + 84 * textScale,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
@@ -566,15 +572,22 @@ class _RuleCard extends StatelessWidget {
               // T492: rule payloads and their hit line get two
               // lines in full.
               maxLines: 2,
+              textAlign: TextAlign.center,
               style: context.textTheme.bodySmall?.copyWith(
                 fontWeight: FontWeight.w600,
               ),
             ),
-            Text(payload.isEmpty ? ' ' : type, maxLines: 1, style: muted),
+            Text(
+              payload.isEmpty ? ' ' : type,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              style: muted,
+            ),
             const SizedBox(height: 4),
             Text(
               '${appLocalizations.hitCount(rule.hits)} · ${_bytes(rule.total)}',
               maxLines: 2,
+              textAlign: TextAlign.center,
               style: muted,
             ),
           ],
@@ -640,14 +653,15 @@ class _TrendChartState extends State<_TrendChart> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Full-display audit: the readout wraps instead of
+        // ellipsising inside a fixed 18dp slot (large text
+        // scales clipped it vertically too).
         SizedBox(
-          height: 18,
+          height: point == null ? 18 : null,
           child: point == null
               ? null
               : Text(
                   '${_title(point)}   ↑ ${_bytes(point.up)}   ↓ ${_bytes(point.down)}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: muted?.copyWith(
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),

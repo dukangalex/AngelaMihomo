@@ -13,13 +13,17 @@ import 'package:material_ui/material_ui.dart';
 /// accept-routes on [acceptRoutes], LAN access on
 /// [exitNodeAllowLan], control server on [controlServer],
 /// auth key on [createKey], log out on [logout]). The
-/// remaining chapters ([paste], [exitNode], [magicDns],
-/// [trouble]) are read in flow. Each item chapter covers
+/// remaining chapters ([paste], [uses], [exitNode],
+/// [magicDns], [trouble]) are read in flow. [uses] covers
+/// everyday playbook uses (local AI models, file sharing,
+/// remote desktop, home LAN devices, preferring a nearby
+/// exit node). Each item chapter covers
 /// what it is, the default, how to operate it, what
 /// changing it does, and common issues.
 enum TailscaleGuideSection {
   what,
   paste,
+  uses,
   status,
   frontProxy,
   hostname,
@@ -129,6 +133,10 @@ class _TailscaleGuidePageState extends State<TailscaleGuidePage> {
       TailscaleGuideSection.paste => (
         l10n.tailscaleGuidePasteTitle,
         l10n.tailscaleGuidePasteBody,
+      ),
+      TailscaleGuideSection.uses => (
+        l10n.tailscaleGuideUsesTitle,
+        l10n.tailscaleGuideUsesBody,
       ),
       TailscaleGuideSection.exitNode => (
         l10n.tailscaleGuideExitNodeTitle,

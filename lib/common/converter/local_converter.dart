@@ -260,14 +260,18 @@ ConverterUsage? _usageFromSink(
   final total = manualTotal != 0 ? manualTotal : used;
   final expire = manualExpire;
   if (total == 0 && used == 0 && expire == 0) return null;
-  return ConverterUsage(upload: 0, download: used, total: total, expire: expire);
+  return ConverterUsage(
+    upload: 0,
+    download: used,
+    total: total,
+    expire: expire,
+  );
 }
 
 // ------------------------------------------------------------ regions
 
 final _regionRes = [
-  for (final d in kConverterRegions)
-    RegExp(d.pattern, caseSensitive: false),
+  for (final d in kConverterRegions) RegExp(d.pattern, caseSensitive: false),
 ];
 final _extraRes = [
   for (final d in kConverterExtras) RegExp(d.pattern, caseSensitive: false),
@@ -323,7 +327,10 @@ void clearConverterCaches() => _matchedRegionsCache.clear();
       if (len > best) best = len;
     }
   }
-  final geo = [for (final (i, len) in hits) if (len == best) i];
+  final geo = [
+    for (final (i, len) in hits)
+      if (len == best) i,
+  ];
   final extras = [
     for (var i = 0; i < _extraRes.length; i++)
       if (_extraRes[i].hasMatch(text)) i,
@@ -392,19 +399,54 @@ String _normalizePlainName(String name) {
   var rest = flag != null ? clean.replaceFirst(flag, '') : clean;
   rest = rest.replaceAll(RegExp(r'\s+'), ' ').trim();
   final geo = _matchedRegions(clean).geo;
-  final regionFlag = flag ?? (geo.isNotEmpty ? kConverterRegions[geo[0]].flag : null);
+  final regionFlag =
+      flag ?? (geo.isNotEmpty ? kConverterRegions[geo[0]].flag : null);
   return regionFlag != null ? '$regionFlag $rest' : rest;
 }
 
 final _reservedNames = <String>{
-  '默认代理', 'GLOBAL', '手动选择', '自动选择', '负载均衡', '故障转移',
-  '直连', '漏网之鱼', '远控工具', 'AdBlock', 'FCM', 'YouTube', 'Google',
-  'Claude', 'ClaudeAI', 'GitHub', 'AI', 'Microsoft', 'Apple', 'Telegram',
-  'Steam', 'TikTok', 'Twitter', 'Meta', 'Line', 'Netflix', 'Emby',
-  'PikPak', 'Spotify', 'Crypto', 'EHentai', '链式中转', '其他节点',
-  'REJECT', 'REJECT-DROP', 'PASS', 'DIRECT',
-  '🇨🇳 直连 | 双栈', '🇨🇳 直连 | IPv4优先', '🇨🇳 直连 | IPv6优先',
-  '🇨🇳 直连 | 仅IPv4', '🇨🇳 直连 | 仅IPv6',
+  '默认代理',
+  'GLOBAL',
+  '手动选择',
+  '自动选择',
+  '负载均衡',
+  '故障转移',
+  '直连',
+  '漏网之鱼',
+  '远控工具',
+  'AdBlock',
+  'FCM',
+  'YouTube',
+  'Google',
+  'Claude',
+  'ClaudeAI',
+  'GitHub',
+  'AI',
+  'Microsoft',
+  'Apple',
+  'Telegram',
+  'Steam',
+  'TikTok',
+  'Twitter',
+  'Meta',
+  'Line',
+  'Netflix',
+  'Emby',
+  'PikPak',
+  'Spotify',
+  'Crypto',
+  'EHentai',
+  '链式中转',
+  '其他节点',
+  'REJECT',
+  'REJECT-DROP',
+  'PASS',
+  'DIRECT',
+  '🇨🇳 直连 | 双栈',
+  '🇨🇳 直连 | IPv4优先',
+  '🇨🇳 直连 | IPv6优先',
+  '🇨🇳 直连 | 仅IPv4',
+  '🇨🇳 直连 | 仅IPv6',
   for (final d in kConverterRegions) d.name,
   for (final d in kConverterRegions) '${d.name}-自动选择',
   for (final d in kConverterExtras) d.name,
@@ -487,6 +529,16 @@ class LocalConverter {
   Future<List<ConvNode>> _classifyText(String text, int depth) async {
     text = text.trim();
     if (text.isEmpty) return [];
+    // Whole WireGuard .conf (wg-quick / wgcf profile):
+    // recognized before the JSON/YAML attempts, which
+    // would only mangle the INI sections. Same gate as
+    // the dual-warehouse converter.
+    if (RegExp(r'\[interface\]', caseSensitive: false).hasMatch(text) &&
+        RegExp(r'privatekey\s*=', caseSensitive: false).hasMatch(text)) {
+      _sawStructuredDoc = true;
+      final confNodes = parseWgConf(text);
+      if (confNodes.isNotEmpty) return confNodes;
+    }
     if (text.startsWith('{') || text.startsWith('[')) {
       try {
         final doc = jsonDecode(text);
@@ -583,6 +635,7 @@ class LocalConverter {
       final decodedHead = decoded.trimLeft();
       if (decoded.contains('://') ||
           decoded.contains('proxies:') ||
+          RegExp(r'\[interface\]', caseSensitive: false).hasMatch(decoded) ||
           decodedHead.startsWith('-') ||
           decodedHead.startsWith('[') ||
           decodedHead.startsWith('{')) {
@@ -670,6 +723,23 @@ class LocalConverter {
       }
       for (var n in found) {
         if (!jsTruthy(n['server']) || !jsTruthy(n['type'])) continue;
+        // Dual-warehouse WireGuard口径: every entrance
+        // (.conf, share link, Clash YAML, sing-box JSON)
+        // settles ip/ipv6 (public Address preferred),
+        // allowed-ips defaults (::/0 pure-IPv6 exits stay
+        // pure) and peer mirrors in one place.
+        n = wgNormalize(n);
+        // Dual-warehouse obfs口径 (CF v1.1.44): obfs=none
+        // strips, a real obfs type without a password drops
+        // the node (counted for the result preview). Runs
+        // before the snell guard so a stripped mode-none
+        // snell node is not refused as an invalid mode.
+        final normalized = obfsNormalize(n);
+        if (normalized == null) {
+          _droppedNodeCount++;
+          continue;
+        }
+        n = normalized;
         // Batch B: structured-doc snell nodes (YAML/sing-box)
         // meet the same kernel-validity guard as URI nodes.
         if (jsStr(n['type']).toLowerCase() == 'snell' &&
@@ -961,9 +1031,7 @@ ConverterResult buildFromGathered(
   }
   for (final g in groups) {
     final members = g['proxies'];
-    if (g['name'] == '默认代理' &&
-        members is List &&
-        members.contains('自动选择')) {
+    if (g['name'] == '默认代理' && members is List && members.contains('自动选择')) {
       g['proxies'] = [
         '自动选择',
         for (final m in members)

@@ -1,4 +1,5 @@
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/widgets/text.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// T334 batch 4: the trajectory timeline for the connections page
@@ -152,8 +153,10 @@ class TrajectoryGroupHeader extends StatelessWidget {
       color: tokens.textSecondary,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
+    // Full-display audit: title + detail lines follow
+    // the text scale; fixed 56 clipped at large scales.
     return SizedBox(
-      height: 56,
+      height: 56 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.5),
       child: Stack(
         children: [
           Positioned(
@@ -183,20 +186,26 @@ class TrajectoryGroupHeader extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
+                      // Full-display audit: long process
+                      // names are a long-press away.
+                      TooltipText(
+                        text: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                       if (detail.isNotEmpty)
-                        Text(
-                          detail,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: secondaryStyle,
+                        TooltipText(
+                          text: Text(
+                            detail,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: secondaryStyle,
+                          ),
                         ),
                     ],
                   ),

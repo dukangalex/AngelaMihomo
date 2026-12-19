@@ -357,7 +357,7 @@ proxy-groups:
     empty-fallback: REJECT
     tolerance: 50
     exclude-type: DIRECT
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg
     hidden: true
     proxies:
       - 🇭🇰 香港 01
@@ -384,7 +384,7 @@ proxy-groups:
     empty-fallback: REJECT
     tolerance: 50
     exclude-type: DIRECT
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg
     hidden: true
     proxies:
       - 🇹🇼 台灣 高雄 家庭寬帶
@@ -409,7 +409,7 @@ proxy-groups:
     empty-fallback: REJECT
     tolerance: 50
     exclude-type: DIRECT
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg
     hidden: true
     proxies:
       - 🇺🇸 美国 洛杉矶 2倍
@@ -434,7 +434,7 @@ proxy-groups:
     empty-fallback: REJECT
     tolerance: 50
     exclude-type: DIRECT
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg
     hidden: true
     proxies:
       - 🇹🇷 土耳其 01
@@ -459,7 +459,7 @@ proxy-groups:
     empty-fallback: REJECT
     tolerance: 50
     exclude-type: DIRECT
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg
     hidden: true
     proxies:
       - 🇵🇱 波兰 01
@@ -484,7 +484,7 @@ proxy-groups:
     empty-fallback: REJECT
     tolerance: 50
     exclude-type: DIRECT
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg
     hidden: true
     proxies:
       - 🇵🇹 葡萄牙 01
@@ -509,7 +509,7 @@ proxy-groups:
     empty-fallback: REJECT
     tolerance: 50
     exclude-type: DIRECT
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg
     hidden: true
     proxies:
       - 🇺🇸 美国 洛杉矶 2倍
@@ -524,7 +524,7 @@ proxy-groups:
     proxies:
       - 高倍率节点-自动选择
       - 🇺🇸 美国 洛杉矶 2倍
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Airport.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Airport.svg
   - name: 其他节点-自动选择
     type: url-test
     interval: 600
@@ -535,7 +535,7 @@ proxy-groups:
     empty-fallback: REJECT
     tolerance: 50
     exclude-type: DIRECT
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg
     hidden: true
     proxies:
       - 无地区节点
@@ -665,7 +665,7 @@ proxy-groups:
       - 🇺🇸 美国 洛杉矶 2倍
       - 无地区节点
       - 🇹🇷 土耳其 01
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -705,7 +705,7 @@ proxy-groups:
       - 🇺🇸 美国 洛杉矶 2倍
       - 无地区节点
       - 🇹🇷 土耳其 01
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Auto.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -798,7 +798,7 @@ proxy-groups:
       - 高倍率节点
       - 其他节点
     default-selected: 美国
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Proxy.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Claude.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html
@@ -845,7 +845,7 @@ proxy-groups:
       - 葡萄牙
       - 高倍率节点
       - 其他节点
-    icon: https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/GitHub.svg
+    icon: https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/GitHub.svg
   - interval: 600
     timeout: 3000
     url: https://www.apple.com/library/test/success.html

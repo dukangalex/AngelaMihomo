@@ -81,6 +81,21 @@ class DelayTestRequestPool {
     }
 
     final request = action();
+    // Historical health recording (off by default): this pool
+    // is the single funnel every delay test passes through
+    // exactly once, so recording here covers manual, group,
+    // global and switch-triggered tests without double
+    // counting shared requests. Local file only.
+    if (globalState.config.delayHistoryEnabled) {
+      unawaited(
+        request.then((delay) {
+          final value = delay.value ?? -1;
+          if (value != 0) {
+            DelayHistoryStore.instance.record(delay.name, value);
+          }
+        }, onError: (_) {}),
+      );
+    }
     _pendingRequests[target] = request;
     return request.whenComplete(() {
       if (identical(_pendingRequests[target], request)) {

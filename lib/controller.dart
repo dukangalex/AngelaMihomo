@@ -2695,6 +2695,10 @@ class AppController {
         config.nodeExcludeFilter;
     _ref.read(healthCheckTimeoutProvider.notifier).value =
         config.healthCheckTimeout;
+    _ref.read(testIntervalProvider.notifier).value = config.testInterval;
+    _ref.read(testToleranceProvider.notifier).value = config.testTolerance;
+    _ref.read(delayHistoryEnabledProvider.notifier).value =
+        config.delayHistoryEnabled;
     await savePreferences();
   }
 
@@ -3718,6 +3722,17 @@ class AppController {
     required ProxiesSortType sortType,
     String? testUrl,
   }) {
+    if (sortType == ProxiesSortType.health) {
+      // Synchronous callers (tray, actions) use whatever
+      // history is already loaded; the proxies page itself
+      // watches the async snapshot provider.
+      final healthOf = createHealthLookup(
+        groups: _ref.read(groupsProvider),
+        selectedMap: _ref.read(selectedMapProvider),
+        statsMap: DelayHistoryStore.instance.cachedStats(),
+      );
+      return sortProxies(proxies, sortType, healthOf: healthOf);
+    }
     if (sortType != ProxiesSortType.delay) {
       return sortProxies(proxies, sortType);
     }
@@ -4946,6 +4961,10 @@ class AppController {
           config.nodeExcludeFilter;
       _ref.read(healthCheckTimeoutProvider.notifier).value =
           config.healthCheckTimeout;
+      _ref.read(testIntervalProvider.notifier).value = config.testInterval;
+      _ref.read(testToleranceProvider.notifier).value = config.testTolerance;
+      _ref.read(delayHistoryEnabledProvider.notifier).value =
+          config.delayHistoryEnabled;
     }
 
     // Ensure current profile exists

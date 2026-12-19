@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.net.ProxyInfo
 import android.net.VpnService
 import android.os.Binder
@@ -140,14 +141,26 @@ class AngelaMihomoVpnService : VpnService(), BaseServiceInterface {
 
         // Android allows either an allowlist or a denylist, never both. Resolve
         // conflicts at UID granularity because Android routes a shared UID as one.
-        // An unknown package or an empty intersection must not become full-tunnel.
+        // An empty intersection must not become full-tunnel; unknown packages
+        // in the user's own lists are skipped (uninstalled apps), while
+        // subscription include/exclude entries stay strict.
         val selection = runCatching {
             val acl = options.accessControl
             PackageRouting.resolve(
                 options.includePackage, options.excludePackage,
                 acl.enable, acl.mode == AccessControlMode.acceptSelected,
                 acl.acceptList, acl.rejectList, packageName,
-            ) { pkg -> packageManager.getApplicationInfo(pkg, 0).uid }
+                uidOf = { pkg ->
+                    try {
+                        packageManager.getApplicationInfo(pkg, 0).uid
+                    } catch (_: PackageManager.NameNotFoundException) {
+                        null
+                    }
+                },
+                onSkip = { pkg ->
+                    Log.w(TAG, "Skipping unknown package in access control list: $pkg")
+                },
+            )
         }.getOrElse { error ->
             Log.e(TAG, "Cannot apply VPN package rules", error)
             return@with -1

@@ -1547,8 +1547,6 @@ class _ResultGrid extends StatelessWidget {
                     ),
                   ],
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: context.textTheme.titleMedium,
               ),
             ),

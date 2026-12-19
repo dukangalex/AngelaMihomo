@@ -1201,7 +1201,14 @@ class _HomePageViewState extends ConsumerState<_HomePageView>
         },
         itemBuilder: (context, index) {
           final page = widget.pageBuilder(context, _order?[index] ?? index);
-          if (!swipeable) return page;
+          // Frame-cache each face as its own layer: without a
+          // boundary per page, the shell's single boundary
+          // re-rasters both faces (every card's emboss shadow,
+          // the backdrop gradients, the watermark blur) on
+          // every frame of a tab slide — the navigation jank.
+          // With it, a slide is layer-translation compositing;
+          // a face re-rasters only when its own content does.
+          if (!swipeable) return RepaintBoundary(child: page);
           // T614 C: one watermark overlay per page, inside
           // the page's own stack — it translates with the
           // page during station swipes instead of hanging
@@ -1209,9 +1216,11 @@ class _HomePageViewState extends ConsumerState<_HomePageView>
           // shell overlay's ghost). At rest exactly one
           // page is on screen, so exactly one trio paints,
           // at the same unified anchor as before.
-          return Stack(
-            fit: StackFit.expand,
-            children: [page, const ZodiacWatermarkOverlay()],
+          return RepaintBoundary(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [page, const ZodiacWatermarkOverlay()],
+            ),
           );
         },
       );

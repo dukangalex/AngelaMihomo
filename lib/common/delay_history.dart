@@ -1,0 +1,373 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:path/path.dart' as p;
+
+import 'path.dart';
+import 'print.dart';
+
+/// Historical node health, absorbed from upstream Bettbox
+/// v1.20.5's delay-stability feature (GPL-3.0, same licence;
+/// see the credit note in the health page guide). Upstream
+/// keeps the samples in the core (bbolt, 7 days); here the
+/// same job is done Dart-side from the delay-test results the
+/// app already receives, so the kernel and its dial paths are
+/// untouched. Samples live only in one local JSON file in the
+/// app data directory — never uploaded, never synced — are
+/// pruned to the last [DelayHistoryStore.retention], and the
+/// whole file can be cleared from the health page. Recording
+/// is off by default; the switch lives on the health page.
+class DelaySample {
+  /// Epoch seconds of the measurement.
+  final int time;
+
+  /// Measured delay in ms; negative means the probe failed
+  /// (timeout / unreachable), matching the core's convention.
+  final int delay;
+
+  const DelaySample(this.time, this.delay);
+
+  bool get ok => delay > 0;
+}
+
+/// Aggregated health of one node over its retained samples.
+class DelayHealthStats {
+  final String name;
+  final List<DelaySample> samples;
+  final int okCount;
+
+  /// Median of the successful delays, ms; -1 when none.
+  final int median;
+
+  /// 90th percentile of the successful delays, ms; -1 when none.
+  final int p90;
+
+  const DelayHealthStats({
+    required this.name,
+    required this.samples,
+    required this.okCount,
+    required this.median,
+    required this.p90,
+  });
+
+  int get total => samples.length;
+
+  /// Successful share, 0..1.
+  double get availability => total == 0 ? 0 : okCount / total;
+
+  /// Spread between the typical and the bad tail, ms.
+  int get swing => median < 0 || p90 < 0 ? -1 : p90 - median;
+
+  /// 0..100, or -1 when there are too few samples to judge
+  /// (fewer than [DelayHistoryStore.minScoreSamples]).
+  /// Availability dominates (60%), then typical latency (25%:
+  /// 100 ms or faster scores full, 1000 ms scores zero), then
+  /// stability (15%: a p90 more than 300 ms above the median
+  /// scores zero).
+  int get score {
+    if (total < DelayHistoryStore.minScoreSamples) return -1;
+    final avail = availability * 60;
+    final latency = median < 0
+        ? 0.0
+        : (1 - ((median - 100) / 900)).clamp(0.0, 1.0) * 25;
+    final stability = swing < 0
+        ? 0.0
+        : (1 - (swing / 300)).clamp(0.0, 1.0) * 15;
+    return (avail + latency + stability).round().clamp(0, 100);
+  }
+
+  DateTime? get lastTime => samples.isEmpty
+      ? null
+      : DateTime.fromMillisecondsSinceEpoch(samples.last.time * 1000);
+}
+
+/// Sort key for the proxies "by health" order, larger first:
+/// scored nodes (health score, then availability, then sample
+/// count) ahead of unscored-but-sampled nodes (availability,
+/// then count), ahead of nodes with no history at all (0,
+/// keeping their original relative order).
+int healthSortValueOf(DelayHealthStats? stats) {
+  if (stats == null || stats.total == 0) return 0;
+  final availPermille = (stats.availability * 1000).round();
+  final count = stats.total > 9999 ? 9999 : stats.total;
+  final tail = availPermille * 10000 + count;
+  final score = stats.score;
+  if (score < 0) return 1000000000 + tail;
+  return 2000000000 + score * 20000000 + tail;
+}
+
+DelayHealthStats delayHealthStatsOf(String name, List<DelaySample> samples) {
+  final ok = [
+    for (final s in samples)
+      if (s.ok) s.delay,
+  ]..sort();
+  int percentile(double q) {
+    if (ok.isEmpty) return -1;
+    final idx = (q * (ok.length - 1)).round().clamp(0, ok.length - 1);
+    return ok[idx];
+  }
+
+  return DelayHealthStats(
+    name: name,
+    samples: samples,
+    okCount: ok.length,
+    median: percentile(0.5),
+    p90: percentile(0.9),
+  );
+}
+
+class DelayHistoryUsage {
+  final int bytes;
+  final int sampleCount;
+  final int nodeCount;
+
+  const DelayHistoryUsage({
+    this.bytes = 0,
+    this.sampleCount = 0,
+    this.nodeCount = 0,
+  });
+}
+
+/// The local sample store. One instance ([instance]) serves
+/// the app; tests construct their own over a temp file.
+class DelayHistoryStore {
+  static const retention = Duration(days: 7);
+  static const minScoreSamples = 3;
+
+  /// Per-node cap so a node tested every minute for a week
+  /// cannot grow the file without bound (7 days of the app's
+  /// own 60 s auto-test cadence is ~10k; the cap keeps the
+  /// newest 4000, still far denser than the chart can show).
+  static const maxSamplesPerNode = 4000;
+
+  static final DelayHistoryStore instance = DelayHistoryStore();
+
+  final Future<File> Function() _fileOf;
+  Map<String, List<DelaySample>>? _cache;
+  Future<void>? _loading;
+  Timer? _flushTimer;
+  bool _dirty = false;
+
+  DelayHistoryStore({Future<File> Function()? fileOf})
+    : _fileOf =
+          fileOf ??
+          (() async =>
+              File(p.join(await appPath.homeDirPath, 'delay_history.json')));
+
+  Future<Map<String, List<DelaySample>>> _load() async {
+    final cached = _cache;
+    if (cached != null) return cached;
+    final loading = _loading;
+    if (loading != null) {
+      await loading;
+      return _cache ??= {};
+    }
+    final completer = Completer<void>();
+    _loading = completer.future;
+    try {
+      final file = await _fileOf();
+      var data = <String, List<DelaySample>>{};
+      if (await file.exists()) {
+        try {
+          final decoded = jsonDecode(await file.readAsString());
+          if (decoded is Map) {
+            for (final entry in decoded.entries) {
+              final raw = entry.value;
+              if (entry.key is! String || raw is! List) continue;
+              final samples = <DelaySample>[];
+              for (final item in raw) {
+                if (item is List && item.length == 2) {
+                  final t = item[0];
+                  final d = item[1];
+                  if (t is num && d is num) {
+                    samples.add(DelaySample(t.toInt(), d.toInt()));
+                  }
+                }
+              }
+              if (samples.isNotEmpty) data[entry.key as String] = samples;
+            }
+          }
+        } catch (e) {
+          // A damaged history file loses only the history.
+          commonPrint.warn('Delay history unreadable, starting fresh: $e');
+          data = {};
+        }
+      }
+      _prune(data, DateTime.now());
+      _cache = data;
+      return data;
+    } finally {
+      completer.complete();
+      _loading = null;
+    }
+  }
+
+  void _prune(Map<String, List<DelaySample>> data, DateTime now) {
+    final cutoff = now.subtract(retention).millisecondsSinceEpoch ~/ 1000;
+    data.removeWhere((_, samples) {
+      samples.removeWhere((s) => s.time < cutoff);
+      if (samples.length > maxSamplesPerNode) {
+        samples.removeRange(0, samples.length - maxSamplesPerNode);
+      }
+      return samples.isEmpty;
+    });
+  }
+
+  /// Records one measured result. Fire-and-forget from the
+  /// delay-test funnel; writes are coalesced so a batch test
+  /// of hundreds of nodes lands as one file write.
+  void record(String name, int delay, {DateTime? at}) {
+    if (name.isEmpty || delay == 0) return;
+    unawaited(() async {
+      try {
+        final data = await _load();
+        final now = at ?? DateTime.now();
+        final samples = data.putIfAbsent(name, () => []);
+        samples.add(DelaySample(now.millisecondsSinceEpoch ~/ 1000, delay));
+        _prune(data, now);
+        _dirty = true;
+        _flushTimer?.cancel();
+        _flushTimer = Timer(const Duration(seconds: 2), () {
+          unawaited(flush());
+        });
+      } catch (e) {
+        commonPrint.warn('Delay history record failed: $e');
+      }
+    }());
+  }
+
+  Future<void> flush() async {
+    if (!_dirty) return;
+    _dirty = false;
+    try {
+      final data = await _load();
+      final file = await _fileOf();
+      final encoded = jsonEncode({
+        for (final entry in data.entries)
+          entry.key: [
+            for (final s in entry.value) [s.time, s.delay],
+          ],
+      });
+      // Write-then-rename so a crash mid-write cannot leave a
+      // torn file behind.
+      final tmp = File('${file.path}.tmp');
+      await tmp.writeAsString(encoded, flush: true);
+      await tmp.rename(file.path);
+    } catch (e) {
+      commonPrint.warn('Delay history flush failed: $e');
+    }
+  }
+
+  /// All retained nodes' stats, healthiest first (unscored
+  /// nodes last, then by sample count).
+  Future<List<DelayHealthStats>> allStats() async {
+    final data = await _load();
+    _prune(data, DateTime.now());
+    final stats = [
+      for (final entry in data.entries)
+        delayHealthStatsOf(entry.key, List.unmodifiable(entry.value)),
+    ];
+    stats.sort((a, b) {
+      final byScore = b.score.compareTo(a.score);
+      if (byScore != 0) return byScore;
+      return b.total.compareTo(a.total);
+    });
+    return stats;
+  }
+
+  Future<DelayHealthStats?> statsOf(String name) async {
+    final data = await _load();
+    final samples = data[name];
+    if (samples == null || samples.isEmpty) return null;
+    return delayHealthStatsOf(name, List.unmodifiable(samples));
+  }
+
+  Future<DelayHistoryUsage> usage() async {
+    final data = await _load();
+    var bytes = 0;
+    try {
+      final file = await _fileOf();
+      if (await file.exists()) bytes = await file.length();
+    } catch (_) {}
+    return DelayHistoryUsage(
+      bytes: bytes,
+      sampleCount: data.values.fold(0, (sum, s) => sum + s.length),
+      nodeCount: data.length,
+    );
+  }
+
+  /// Drops every sample and deletes the file.
+  Future<void> clear() async {
+    _flushTimer?.cancel();
+    _dirty = false;
+    _cache = {};
+    try {
+      final file = await _fileOf();
+      if (await file.exists()) await file.delete();
+      final tmp = File('${file.path}.tmp');
+      if (await tmp.exists()) await tmp.delete();
+    } catch (e) {
+      commonPrint.warn('Delay history clear failed: $e');
+    }
+  }
+
+  /// Synchronous snapshot of whatever is already loaded, for
+  /// callers that cannot await (tray menu); empty until the
+  /// first load lands, and kicks that load off.
+  Map<String, DelayHealthStats> cachedStats() {
+    final data = _cache;
+    if (data == null) {
+      unawaited(allStats());
+      return const {};
+    }
+    return {
+      for (final entry in data.entries)
+        entry.key: delayHealthStatsOf(
+          entry.key,
+          List.unmodifiable(entry.value),
+        ),
+    };
+  }
+
+  /// Test seam: forget the in-memory cache (file untouched).
+  void resetCacheForTest() {
+    _flushTimer?.cancel();
+    _cache = null;
+    _dirty = false;
+  }
+}
+
+/// Bytes to a short human size for the usage line.
+String delayHistorySizeText(int bytes) {
+  if (bytes < 1024) return '$bytes B';
+  if (bytes < 1024 * 1024) {
+    return '${(bytes / 1024).toStringAsFixed(1)} KB';
+  }
+  return '${(bytes / (1024 * 1024)).toStringAsFixed(2)} MB';
+}
+
+/// Chart-ready thinning: at most [maxPoints] points, keeping
+/// failures visible (a bucket with any failure keeps one).
+List<DelaySample> thinDelaySamples(List<DelaySample> samples, int maxPoints) {
+  if (samples.length <= maxPoints) return samples;
+  final bucket = samples.length / maxPoints;
+  final out = <DelaySample>[];
+  for (var i = 0; i < maxPoints; i++) {
+    final start = (i * bucket).floor();
+    final end = math.min(samples.length, ((i + 1) * bucket).ceil());
+    if (start >= end) continue;
+    final slice = samples.sublist(start, end);
+    final ok = [
+      for (final s in slice)
+        if (s.ok) s.delay,
+    ]..sort();
+    if (ok.isEmpty) {
+      out.add(slice.last);
+    } else {
+      out.add(DelaySample(slice.last.time, ok[ok.length ~/ 2]));
+    }
+  }
+  return out;
+}

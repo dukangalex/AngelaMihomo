@@ -554,21 +554,27 @@ class ZodiacWatermarkOverlay extends ConsumerWidget {
     if (active == null) return const SizedBox.shrink();
     // No scrim behind the watermark (T536): it read as a
     // dark smudge halo on the real phone.
-    return IgnorePointer(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          // T624: lower-right anchor, side margin and
-          // reserve-line bottom edge.
-          Positioned(
-            right: 0,
-            bottom: getFloatingBottomBarReserveHeight(context),
-            child: Padding(
-              padding: const EdgeInsets.only(right: kWatermarkSideMargin),
-              child: ZodiacGuardianWatermark(themeId: active.guardian.themeId),
+    // Static line art with a blur: cached layer, slides with
+    // its page without re-rastering.
+    return RepaintBoundary(
+      child: IgnorePointer(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // T624: lower-right anchor, side margin and
+            // reserve-line bottom edge.
+            Positioned(
+              right: 0,
+              bottom: getFloatingBottomBarReserveHeight(context),
+              child: Padding(
+                padding: const EdgeInsets.only(right: kWatermarkSideMargin),
+                child: ZodiacGuardianWatermark(
+                  themeId: active.guardian.themeId,
+                ),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

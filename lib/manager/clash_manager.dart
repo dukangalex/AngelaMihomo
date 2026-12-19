@@ -151,6 +151,7 @@ class _ClashContainerState extends ConsumerState<ClashManager>
     if (!mounted || delayTestCoordinator.isTesting) return;
     final proxiesStyle = ref.read(proxiesStyleSettingProvider);
     if (proxiesStyle.sortType != ProxiesSortType.delay &&
+        proxiesStyle.sortType != ProxiesSortType.health &&
         !proxiesStyle.hideTimeoutProxies) {
       return;
     }
