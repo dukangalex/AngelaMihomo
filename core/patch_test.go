@@ -2221,7 +2221,10 @@ rules:
 func TestApplyPatchHugeRuleSet(t *testing.T) {
 	const total = 20000
 	var sb strings.Builder
-	sb.WriteString("rules:\n")
+	// A real PROXY group: override rules pointing at an unknown
+	// group are dropped by design (26f354c3), and DIRECT targets
+	// retarget to this default proxy path instead of REJECT.
+	sb.WriteString("proxies:\n  - {name: P1, type: ss, server: 127.0.0.1, port: 8388, cipher: aes-128-gcm, password: x}\nproxy-groups:\n  - {name: PROXY, type: select, proxies: [P1]}\nrules:\n")
 	for i := 0; i < total-1; i++ {
 		fmt.Fprintf(&sb, "  - DOMAIN-SUFFIX,site-%d.com,DIRECT\n", i)
 	}
@@ -2236,22 +2239,21 @@ func TestApplyPatchHugeRuleSet(t *testing.T) {
 	if len(rules) != total+6 {
 		t.Fatalf("merged rule count = %d, want %d", len(rules), total+6)
 	}
-	// T601 (F2-4): the fixture defines no proxy-capable group, so
-	// every DIRECT target fails closed to REJECT; the merge order
-	// and count this test guards are unchanged.
-	if rules[0] != "DOMAIN-SUFFIX,ts.net,DIRECT" || rules[3] != "DOMAIN,vip.com,PROXY" || rules[4] != "DOMAIN,cdn.com,REJECT" {
+	// DIRECT targets retarget to the PROXY default path; the
+	// merge order and count this test guards are unchanged.
+	if rules[0] != "DOMAIN-SUFFIX,ts.net,DIRECT" || rules[3] != "DOMAIN,vip.com,PROXY" || rules[4] != "DOMAIN,cdn.com,PROXY" {
 		t.Errorf("intranet/prepend rules not first: %q, %q, %q", rules[0], rules[3], rules[4])
 	}
 	if rules[5] != "DOMAIN-KEYWORD,google,PROXY" {
 		t.Errorf("override rule not after prepend: %q", rules[5])
 	}
-	if rules[6] != "DOMAIN-SUFFIX,site-0.com,REJECT" {
+	if rules[6] != "DOMAIN-SUFFIX,site-0.com,PROXY" {
 		t.Errorf("first profile rule displaced: %q", rules[6])
 	}
-	if rules[len(rules)-2] != fmt.Sprintf("DOMAIN-SUFFIX,site-%d.com,REJECT", total-2) {
+	if rules[len(rules)-2] != fmt.Sprintf("DOMAIN-SUFFIX,site-%d.com,PROXY", total-2) {
 		t.Errorf("last profile rule displaced: %q", rules[len(rules)-2])
 	}
-	if rules[len(rules)-1] != "MATCH,REJECT" {
+	if rules[len(rules)-1] != "MATCH,PROXY" {
 		t.Errorf("MATCH not last: %q", rules[len(rules)-1])
 	}
 }

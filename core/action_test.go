@@ -34,6 +34,9 @@ func TestActionResultJson(t *testing.T) {
 		{"map", map[string]string{"k": "v"}, 0, false, `{"k":"v"}`},
 		{"nil", nil, 0, false, "null"},
 		{"error", errors.New("boom"), -1, true, "boom"},
+		// Go 1.27 marshals the coerced U+FFFD literally instead of
+		// the \ufffd escape; both are the same JSON string, so this
+		// case compares decoded (see below).
 		{"invalid utf8", "a\xffb", 0, false, `"a\ufffdb"`},
 		{"nul byte", "a\x00b", 0, false, `"a\u0000b"`},
 	}
@@ -50,7 +53,12 @@ func TestActionResultJson(t *testing.T) {
 			if header.Raw != c.raw {
 				t.Fatalf("raw = %v, want %v", header.Raw, c.raw)
 			}
-			if payload != c.payload {
+			if c.name == "invalid utf8" {
+				var decoded string
+				if err := json.Unmarshal([]byte(payload), &decoded); err != nil || decoded != "a\ufffdb" {
+					t.Fatalf("payload = %q decoded %q err %v, want coerced U+FFFD", payload, decoded, err)
+				}
+			} else if payload != c.payload {
 				t.Fatalf("payload = %q, want %q", payload, c.payload)
 			}
 		})
