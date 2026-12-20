@@ -215,14 +215,14 @@ func TestTailscaleStatusAbsentIsPlain(t *testing.T) {
 func TestSetupSkipUnhealthyWhenTailscaleOutboundMissing(t *testing.T) {
 	runLock.Lock()
 	previous := currentConfig
-	previousRunning := isRunning
-	isRunning = false
+	previousRunning := isRunning.Load()
+	isRunning.Store(false)
 	currentConfig = &config.Config{General: &config.General{}}
 	runLock.Unlock()
 	defer func() {
 		runLock.Lock()
 		currentConfig = previous
-		isRunning = previousRunning
+		isRunning.Store(previousRunning)
 		runLock.Unlock()
 	}()
 	params := &SetupParams{Patch: patchParams(t, tailscalePatchParamsJSON)}

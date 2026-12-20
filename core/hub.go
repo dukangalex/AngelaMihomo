@@ -75,7 +75,7 @@ func init() {
 		State: func() (bool, *config.Config, *config.RawConfig) {
 			runLock.Lock()
 			defer runLock.Unlock()
-			return isRunning, currentConfig, currentRawConfig
+			return isRunning.Load(), currentConfig, currentRawConfig
 		},
 		AgeLock: &ageMutex,
 	})
@@ -106,9 +106,9 @@ func handleInitClash(paramsString string) bool {
 func handleStartListener() bool {
 	runLock.Lock()
 	defer runLock.Unlock()
-	isRunning = true
+	isRunning.Store(true)
 	if err := updateListeners(); err != nil {
-		isRunning = false
+		isRunning.Store(false)
 		listener.StopListener()
 		log.Errorln("[APP] listener start failed: %v", err)
 		return false
@@ -123,7 +123,7 @@ var stopReclaimInFlight atomic.Bool
 
 func handleStopListener() bool {
 	runLock.Lock()
-	isRunning = false
+	isRunning.Store(false)
 	listener.StopListener()
 	toolbox.FlushTrafficStats()
 	runLock.Unlock()
@@ -139,7 +139,7 @@ func handleStopListener() bool {
 		go func() {
 			defer stopReclaimInFlight.Store(false)
 			runLock.Lock()
-			running := isRunning
+			running := isRunning.Load()
 			runLock.Unlock()
 			if running {
 				return

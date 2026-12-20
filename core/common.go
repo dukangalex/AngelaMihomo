@@ -14,6 +14,7 @@ import (
 	"runtime/debug"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/metacubex/mihomo/adapter"
@@ -44,7 +45,7 @@ var (
 	currentConfig    *config.Config
 	currentRawConfig *config.RawConfig
 	version          = 0
-	isRunning        = false
+	isRunning        atomic.Bool
 	runLock          sync.Mutex
 	mBatch, _        = batch.New[bool](context.Background(), batch.WithConcurrencyNum[bool](50))
 )
@@ -138,7 +139,7 @@ func sideUpdateExternalProvider(p cp.Provider, bytes []byte) error {
 }
 
 func updateListeners() error {
-	if !isRunning {
+	if !isRunning.Load() {
 		return nil
 	}
 	if currentConfig == nil {
@@ -876,7 +877,7 @@ func setupSkipHealthy(params *SetupParams) bool {
 	// the normal flow and startListener raises listeners from
 	// the applied config. The dead-runtime case is claiming
 	// to run while the TUN does not exist.
-	if isRunning && currentConfig.General.Tun.Enable {
+	if isRunning.Load() && currentConfig.General.Tun.Enable {
 		if platformTunRunning != nil {
 			if !platformTunRunning() {
 				return false
@@ -943,7 +944,7 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, appli
 				maybeRunRustRuleShadow(currentRawConfig, currentConfig)
 				return lastAppliedSetupGlobal, nil, true, true, nil
 			}
-			log.Warnln("[APP] setup config unchanged but runtime unhealthy (running=%v), re-applying instead of skipping (reason: %s)", isRunning, reason)
+			log.Warnln("[APP] setup config unchanged but runtime unhealthy (running=%v), re-applying instead of skipping (reason: %s)", isRunning.Load(), reason)
 		}
 	}
 	cancelDelayBatches()

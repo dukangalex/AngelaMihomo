@@ -70,7 +70,7 @@ func startIPv6Monitor() {
 func ensureRunningTunInet6() {
 	runLock.Lock()
 	defer runLock.Unlock()
-	if !isRunning || currentConfig == nil {
+	if !isRunning.Load() || currentConfig == nil {
 		return
 	}
 	general := currentConfig.General
