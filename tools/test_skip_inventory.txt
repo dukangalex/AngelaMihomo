@@ -23,3 +23,6 @@ core/rust_rule_shadow_test.go: t.Skip -- hot-path test needs the rustshadow buil
 core/rust_rule_shadow_test.go: t.Skip -- hot-path test needs the rustshadow build tag with the Rust static library linked; default CI build links the stub
 core/rust_rule_shadow_test.go: t.Skip -- hot-path test needs the rustshadow build tag with the Rust static library linked; default CI build links the stub
 core/rust_rule_shadow_test.go: t.Skip -- hot-path test needs the rustshadow build tag with the Rust static library linked; default CI build links the stub
+test/common/managed_quic_option_keys_test.dart: skip: nativeLib.existsSync( -- script-engine native library is not built in the Linux CI legs; end-to-end managed-script cases run where the library is built
+core/toolbox/mrs_lookup_test.go: t.Skip -- needs MRS_REAL=1 with a real extracted MRS bundle; opt-in local verification only
+core/toolbox/mrs_lookup_test.go: t.Skip -- needs MRS_DIR pointing at an extracted asn bundle; opt-in local verification only
