@@ -2,9 +2,11 @@ package updater
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/metacubex/mihomo/component/geodata"
@@ -46,7 +48,77 @@ func downloadGeoForBytes(url string) ([]byte, error) {
 	return data, nil
 }
 
+// downloadRetryDelays bounds the retry of a geo/UI download.
+// A single attempt used to surface a bare EOF whenever the
+// tunnel connection to GitHub was cut mid-handshake (manual geo
+// sync, 2026-12-19: MMDB/GeoSite/manifest-signature all EOF in
+// one sitting while the payload next to them succeeded). The
+// app-side geo channel already retries; the core path now does
+// the same for transient transport failures only.
+var downloadRetryDelays = []time.Duration{800 * time.Millisecond, 2 * time.Second}
+
+type downloadHTTPError struct {
+	url  string
+	code int
+}
+
+func (e *downloadHTTPError) Error() string {
+	return fmt.Sprintf("download %s: HTTP %d", e.url, e.code)
+}
+
+// isTransientDownloadError reports whether err is a transport
+// failure a fresh connection can plausibly survive: the peer or
+// the tunnel closed the connection (EOF/reset), a handshake or
+// dial timeout, or a retryable HTTP status. Deterministic
+// failures (4xx, oversize, signature) never retry.
+func isTransientDownloadError(err error) bool {
+	if err == nil {
+		return false
+	}
+	var httpErr *downloadHTTPError
+	if errors.As(err, &httpErr) {
+		return httpErr.code == 429 || httpErr.code >= 500
+	}
+	if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+		return true
+	}
+	text := strings.ToLower(err.Error())
+	for _, marker := range []string{
+		"eof",
+		"connection reset",
+		"connection refused",
+		"broken pipe",
+		"server closed idle connection",
+		"tls handshake timeout",
+		"i/o timeout",
+	} {
+		if strings.Contains(text, marker) {
+			return true
+		}
+	}
+	return false
+}
+
+func retryDownload(fetch func() ([]byte, error), delays []time.Duration) ([]byte, error) {
+	data, err := fetch()
+	for _, delay := range delays {
+		if err == nil || !isTransientDownloadError(err) {
+			return data, err
+		}
+		log.Warnln("[GEO] download interrupted (%s), retrying in %s", err, delay)
+		time.Sleep(delay)
+		data, err = fetch()
+	}
+	return data, err
+}
+
 func downloadForBytesWithOptions(url string, options ...mihomoHttp.Option) ([]byte, error) {
+	return retryDownload(func() ([]byte, error) {
+		return downloadForBytesOnce(url, options...)
+	}, downloadRetryDelays)
+}
+
+func downloadForBytesOnce(url string, options ...mihomoHttp.Option) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), defaultHttpTimeout)
 	defer cancel()
 	resp, err := mihomoHttp.HttpRequest(ctx, url, http.MethodGet, nil, nil, options...)
@@ -58,7 +130,7 @@ func downloadForBytesWithOptions(url string, options ...mihomoHttp.Option) ([]by
 	// and an unbounded read lets a hostile/broken source exhaust
 	// memory. Geo files and the external UI are far below the cap.
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("download %s: HTTP %d", url, resp.StatusCode)
+		return nil, &downloadHTTPError{url: url, code: resp.StatusCode}
 	}
 	data, err := io.ReadAll(io.LimitReader(resp.Body, maxDownloadBytes+1))
 	if err != nil {

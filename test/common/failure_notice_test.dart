@@ -293,4 +293,25 @@ void main() {
       expect(notice, contains('connection refused'));
     });
   });
+
+  group('connection interrupted notices (geo download EOF)', () {
+    test('bare EOF from the core is classified, not unidentified', () {
+      const raw =
+          'can\'t download MMDB database file: Get "https://***/***": EOF';
+      expect(isConnectionInterrupted(raw), isTrue);
+      final parts = failureNoticePartsOf(raw);
+      expect(parts.summary, contains('连接失败'));
+      expect(parts.summary, isNot(contains('原因未能识别')));
+      expect(parts.detail, contains('EOF'));
+      expect(failureNoticeOf(raw), startsWith('连接失败'));
+    });
+
+    test('unrelated errors are not claimed as interrupted', () {
+      expect(isConnectionInterrupted('invalid format'), isFalse);
+      expect(
+        isConnectionInterrupted('geo manifest signature verification failed'),
+        isFalse,
+      );
+    });
+  });
 }

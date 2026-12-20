@@ -4,12 +4,14 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/metacubex/mihomo/config"
 	C "github.com/metacubex/mihomo/constant"
 	P "github.com/metacubex/mihomo/constant/provider"
+	"github.com/metacubex/mihomo/log"
 	RP "github.com/metacubex/mihomo/rules/provider"
 	"github.com/metacubex/mihomo/tunnel"
 )
@@ -523,5 +525,74 @@ rules:
 		if err != nil || idx != q.want {
 			t.Fatalf("query %+v idx=%d err=%v want %d", q.query, idx, err, q.want)
 		}
+	}
+}
+
+// Inactive reasons must be visible at Warn level (desktop
+// default hides Info), deduplicated per scope+reason, and
+// re-warned after an activation. A never-installed engine
+// clearing must not be silent.
+func TestRustInactiveReasonVisible(t *testing.T) {
+	sub := log.Subscribe()
+	defer log.UnSubscribe(sub)
+	collect := func(marker string, wait time.Duration) []log.Event {
+		var got []log.Event
+		deadline := time.After(wait)
+		for {
+			select {
+			case ev := <-sub:
+				if strings.Contains(ev.Payload, marker) {
+					got = append(got, ev)
+				}
+			case <-deadline:
+				return got
+			}
+		}
+	}
+
+	reportRustActive("RUST-TEST")
+	reportRustInactive("RUST-TEST", "dll sha256 mismatch marker-a")
+	reportRustInactive("RUST-TEST", "dll sha256 mismatch marker-a") // deduped
+	got := collect("marker-a", 500*time.Millisecond)
+	if len(got) != 1 {
+		t.Fatalf("want exactly 1 deduped warn, got %d: %v", len(got), got)
+	}
+	if got[0].LogLevel != log.WARNING {
+		t.Fatalf("inactive reason must be Warn, got %v", got[0].LogLevel)
+	}
+	if !strings.Contains(got[0].Payload, "NOT active") ||
+		!strings.Contains(got[0].Payload, "whole-set fallback to Go") {
+		t.Fatalf("warn must state inactive + Go fallback: %q", got[0].Payload)
+	}
+
+	// Activation resets dedupe: same reason warns again.
+	reportRustActive("RUST-TEST")
+	reportRustInactive("RUST-TEST", "dll sha256 mismatch marker-a")
+	if got := collect("marker-a", 500*time.Millisecond); len(got) != 1 {
+		t.Fatalf("after activation want re-warn, got %d", len(got))
+	}
+	reportRustActive("RUST-TEST")
+
+	// Never-installed clear is not silent; transient clear is.
+	clearRustHot("load fallback: marker-b")
+	if got := collect("marker-b", 500*time.Millisecond); len(got) != 1 || got[0].LogLevel != log.WARNING {
+		t.Fatalf("never-installed clear must warn once, got %v", got)
+	}
+	reportRustActive("RUST-HOT")
+	clearRustHot("config changed")
+	if got := collect("config changed", 200*time.Millisecond); len(got) != 0 {
+		t.Fatalf("transient clear of inactive engine must stay silent, got %v", got)
+	}
+
+	// Sanitization: URLs redacted, single line, capped.
+	s := sanitizeRustReason("load https://example.invalid/sub?token=x failed\nnext")
+	if strings.Contains(s, "example.invalid") || strings.Contains(s, "\n") {
+		t.Fatalf("reason not sanitized: %q", s)
+	}
+	if s := sanitizeRustReason(strings.Repeat("a", 400)); len(s) > 303 {
+		t.Fatalf("reason not capped: %d chars", len(s))
+	}
+	if s := sanitizeRustReason("  "); s != "unknown" {
+		t.Fatalf("empty reason = %q, want unknown", s)
 	}
 }

@@ -159,6 +159,29 @@ bool isTunStartFailure(Object error) {
 String? tunStartFailureNoticeOf(Object error) =>
     isTunStartFailure(error) ? appLocalizations.tunStartFailed : null;
 
+/// Whether [error] is a download connection cut mid-flight:
+/// the core reports a bare `EOF` (or reset) when the tunnel
+/// connection to the download source dies during the handshake
+/// or transfer (manual geo sync, 2026-12-19). That is a
+/// connection failure with a known remedy — check the proxy
+/// connection or switch node and retry — not an unidentified
+/// cause.
+bool isConnectionInterrupted(Object error) {
+  final text = error.toString().toLowerCase();
+  return text.contains(': eof') ||
+      text.endsWith(' eof') ||
+      text.contains('unexpected eof') ||
+      text.contains('connection reset') ||
+      text.contains('server closed idle connection');
+}
+
+/// The dedicated notice for a cut download connection, otherwise
+/// null.
+String? connectionInterruptedNoticeOf(Object error) =>
+    isConnectionInterrupted(error)
+    ? appLocalizations.coreNodeConnectFailed
+    : null;
+
 /// The error's own message with credentials masked out.
 String redactedReasonOf(Object error) => redactSensitiveText(error.formatError);
 
@@ -176,6 +199,11 @@ String failureNoticeOf(Object error) {
       missingRuleSetNoticeOf(error) ??
       ruleSetFileMismatchNoticeOf(error);
   if (dedicated != null) return dedicated;
+  final interrupted = connectionInterruptedNoticeOf(error);
+  if (interrupted != null) {
+    return '$interrupted\n'
+        '${redactDialTargets(redactedReasonOf(error))}';
+  }
   // T630 M4: the unclassified fallback used to be the raw (redacted)
   // English reason alone. Lead with the localised summary; the
   // original follows as detail with dial targets masked, since
@@ -315,6 +343,8 @@ FailureNoticeParts coreErrorNoticeParts(String payload) {
       lower.contains('timed out') ||
       lower.contains('timeout')) {
     summary = appLocalizations.coreNodeConnectTimeout;
+  } else if (isConnectionInterrupted(payload)) {
+    summary = appLocalizations.coreNodeConnectFailed;
   } else if (lower.contains('connection refused')) {
     summary = appLocalizations.coreNodeConnectRefused;
   } else if (lower.contains('tls') ||
@@ -347,8 +377,45 @@ FailureNoticeParts failureNoticePartsOf(Object error) {
       missingRuleSetNoticeOf(error) ??
       ruleSetFileMismatchNoticeOf(error);
   if (dedicated != null) return FailureNoticeParts(dedicated);
+  final interrupted = connectionInterruptedNoticeOf(error);
+  if (interrupted != null) {
+    return FailureNoticeParts(
+      interrupted,
+      redactDialTargets(redactedReasonOf(error)),
+    );
+  }
   return FailureNoticeParts(
     appLocalizations.operationFailedDetail,
     redactDialTargets(redactedReasonOf(error)),
   );
+}
+
+/// Summary + detail for a failed profile import. The import dialog
+/// used to dump the raw exception — a DioException's multi-line
+/// English text, subscription URL included — as its whole body.
+/// Now it follows the same one-sentence rule as every other
+/// failure surface: a localised summary first (the HTTP-status
+/// wording when the server answered with an error status, the
+/// plain import-failed sentence otherwise, a dedicated notice
+/// when the failure class has one), and the original text folded
+/// away as detail with credentials and dial targets masked.
+FailureNoticeParts profileImportFailurePartsOf(Object error) {
+  final dedicated =
+      tunStartFailureNoticeOf(error) ??
+      chainStaleNoticeOf(error) ??
+      chainLoadFailureNoticeOf(error) ??
+      missingRuleSetNoticeOf(error) ??
+      ruleSetFileMismatchNoticeOf(error);
+  if (dedicated != null) return FailureNoticeParts(dedicated);
+  final detail = redactDialTargets(redactSensitiveText(error.toString()));
+  final statusCode = RegExp(r'status code of (\d+)')
+      .firstMatch(error.toString())
+      ?.group(1);
+  if (statusCode != null) {
+    return FailureNoticeParts(
+      appLocalizations.profileImportFailed(statusCode),
+      detail,
+    );
+  }
+  return FailureNoticeParts(appLocalizations.importFailed, detail);
 }

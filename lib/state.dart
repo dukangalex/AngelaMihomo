@@ -633,6 +633,7 @@ class GlobalState {
     required InlineSpan message,
     String? confirmText,
     bool cancelable = true,
+    String? detail,
   }) async {
     return await showCommonDialog<bool>(
       child: Builder(
@@ -658,14 +659,25 @@ class GlobalState {
               width: 300,
               constraints: const BoxConstraints(maxHeight: 240),
               child: SingleChildScrollView(
-                child: SelectableText.rich(
-                  TextSpan(
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodyLarge?.copyWith(fontSize: 15, height: 1.5),
-                    children: [message],
-                  ),
-                  style: const TextStyle(overflow: TextOverflow.visible),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SelectableText.rich(
+                      TextSpan(
+                        style: Theme.of(context).textTheme.bodyLarge
+                            ?.copyWith(fontSize: 15, height: 1.5),
+                        children: [message],
+                      ),
+                      style: const TextStyle(overflow: TextOverflow.visible),
+                    ),
+                    // One-sentence rule: the summary above is the
+                    // message; the original failure text stays
+                    // folded until asked for, same as the toast's
+                    // detail affordance.
+                    if (detail != null && detail.isNotEmpty)
+                      _MessageDetail(detail: detail),
+                  ],
                 ),
               ),
             ),
@@ -1669,6 +1681,101 @@ class GlobalState {
         snippet: true,
       ),
     };
+  }
+}
+
+/// Folded original failure text inside [GlobalState.showMessage]:
+/// collapsed by default, expandable to read and copy — the dialog
+/// twin of the toast's detail affordance (same wording).
+class _MessageDetail extends StatefulWidget {
+  final String detail;
+
+  const _MessageDetail({required this.detail});
+
+  @override
+  State<_MessageDetail> createState() => _MessageDetailState();
+}
+
+class _MessageDetailState extends State<_MessageDetail> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextButton(
+              onPressed: () => setState(() => _open = !_open),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, 28),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                padding: EdgeInsets.zero,
+                foregroundColor: colorScheme.onSurfaceVariant,
+                textStyle: Theme.of(context).textTheme.labelMedium
+                    ?.copyWith(fontSize: 12, fontWeight: FontWeight.w600),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _open
+                        ? appLocalizations.toastHideDetail
+                        : appLocalizations.toastViewDetail,
+                  ),
+                  Icon(_open ? Icons.expand_less : Icons.expand_more, size: 16),
+                ],
+              ),
+            ),
+            const SizedBox(width: 4),
+            IconButton(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: widget.detail));
+              },
+              iconSize: 14,
+              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+              padding: EdgeInsets.zero,
+              color: colorScheme.onSurfaceVariant,
+              tooltip: appLocalizations.copy,
+              icon: const Icon(Icons.copy_outlined),
+            ),
+          ],
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 250),
+          alignment: Alignment.topCenter,
+          child: !_open
+              ? const SizedBox(width: double.infinity)
+              : Container(
+                  width: double.infinity,
+                  constraints: const BoxConstraints(maxHeight: 180),
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerHighest.withValues(
+                      alpha: 0.55,
+                    ),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: SingleChildScrollView(
+                    child: SelectionArea(
+                      child: Text(
+                        widget.detail,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                          fontSize: 12,
+                          height: 1.45,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+        ),
+      ],
+    );
   }
 }
 

@@ -93,6 +93,82 @@ func rustFakeIPEnabled() bool {
 	return rustSwitchEnabled("ANGELA_RUST_FAKEIP", "rust-fakeip")
 }
 
+// ---------------------------------------------------------------------------
+// Inactive-reason visibility. Every path that leaves a Rust
+// engine inactive (load fallback, hash mismatch, provider
+// snapshot failure, probe mismatch, ineligibility, switch off)
+// must say so at Warn level with the reason: the desktop
+// default log level hides Info, and a never-installed engine
+// previously cleared silently, so "DLL not loaded" was
+// indistinguishable from "working". Warns are deduplicated per
+// scope+reason so a persistent fallback does not spam every
+// config apply; activation resets the dedupe so a later
+// fallback warns again. Reasons are sanitized (single line,
+// length-capped, URL tokens redacted) and never carry
+// subscription or node credentials.
+// ---------------------------------------------------------------------------
+
+var (
+	rustInactiveMu     sync.Mutex
+	rustInactiveLogged = map[string]string{} // scope -> last reason warned
+)
+
+func sanitizeRustReason(reason string) string {
+	fields := strings.Fields(reason)
+	for i, f := range fields {
+		if strings.Contains(f, "://") {
+			fields[i] = "[url]"
+		}
+	}
+	reason = strings.Join(fields, " ")
+	if len(reason) > 300 {
+		reason = reason[:300] + "..."
+	}
+	if reason == "" {
+		reason = "unknown"
+	}
+	return reason
+}
+
+// reportRustInactive warns once per distinct reason per scope
+// that the Rust engine is not deciding and Go carries the
+// whole set. Never claim activity that did not happen.
+func reportRustInactive(scope, reason string) {
+	reason = sanitizeRustReason(reason)
+	rustInactiveMu.Lock()
+	if rustInactiveLogged[scope] == reason {
+		rustInactiveMu.Unlock()
+		return
+	}
+	rustInactiveLogged[scope] = reason
+	rustInactiveMu.Unlock()
+	log.Warnln("[%s] Rust engine NOT active, whole-set fallback to Go: %s", scope, reason)
+}
+
+// reportRustActive resets the inactive dedupe for a scope so
+// the next fallback warns again even with the same reason.
+func reportRustActive(scope string) {
+	rustInactiveMu.Lock()
+	delete(rustInactiveLogged, scope)
+	rustInactiveMu.Unlock()
+}
+
+// rustReasonTransient marks reasons that are a normal
+// hand-off (a re-probe is already queued) or a by-design
+// non-applicability, as opposed to a failure. Transient
+// clears of a never-active engine stay silent; the queued
+// probe reports the real outcome. Transient clears of an
+// active engine log Info with counters, as before.
+func rustReasonTransient(reason string) bool {
+	switch reason {
+	case "config changed", "rule provider updated",
+		"fake-ip-filter not in rule mode",
+		"fake-ip-filter below threshold":
+		return true
+	}
+	return false
+}
+
 // rustQuery is the field-wise query crossing the FFI
 // (acrm_match_fields); no JSON per connection.
 type rustQuery struct {
@@ -708,6 +784,8 @@ func shadowWorker() {
 			defer func() {
 				if r := recover(); r != nil {
 					log.Warnln("[RUST-SHADOW] panic recovered, Go engine unaffected: %v", r)
+					shadowLastKey.Store("")
+					reportRustInactive("RUST-SHADOW", "differential probe panic")
 				}
 			}()
 			rep, engine, snap := runRustRuleShadow(job.rawCfg, job.cfg)
@@ -723,11 +801,22 @@ func shadowWorker() {
 				enqueueShadow(job.rawCfg, job.cfg)
 				return
 			}
-			shadowLastKey.Store(job.key)
 			if !rep.Loaded {
-				log.Infoln("[RUST-SHADOW] whole-set fallback to Go engine: %s", rep.Fallback)
+				// Do not pin shadowLastKey on a load fallback:
+				// causes can be transient (provider not yet
+				// loaded, DLL briefly unavailable), and pinning
+				// made the fallback permanent for this config
+				// until a config/provider change. The next
+				// setup re-probes; Warn dedupe prevents spam.
+				shadowLastKey.Store("")
+				reportRustInactive("RUST-SHADOW", rep.Fallback)
 				clearRustHot("load fallback: " + rep.Fallback)
+				if rustFakeIPEnabled() && snap == nil {
+					reportRustInactive("RUST-FAKEIP", "provider snapshot unavailable: "+rep.Fallback)
+				}
 			} else {
+				shadowLastKey.Store(job.key)
+				reportRustActive("RUST-SHADOW")
 				defer func() {
 					// Hot install takes ownership; otherwise close.
 					if engine != nil && (rustHot.Load() == nil || rustHot.Load().engine != engine) {
@@ -745,6 +834,8 @@ func shadowWorker() {
 					} else {
 						clearRustHot("differential probe mismatches")
 					}
+				} else {
+					clearRustHot("switch off (ANGELA_RUST_RULE_HOT=0 or rust-rule-hot.disable)")
 				}
 			}
 			// fake-ip-filter rule mode: independent engine, same
@@ -841,17 +932,30 @@ func installRustHot(job *shadowJob, snap *providerSnapshot, engine rustShadowEng
 		old.engine.close()
 	}
 	tunnel.SetRuleMatchOverride(rustHotMatch)
+	reportRustActive("RUST-HOT")
 	log.Infoln("[RUST-HOT] active rules=%d first-resolve=%d (differential probe passed, Rust decides, Go fallback armed)",
 		len(job.cfg.Rules), engine.firstResolveIndex())
 }
 
+// clearRustHot uninstalls the hot engine (if any) and makes
+// the inactive state visible: non-transient reasons warn even
+// when no engine was ever installed (the previous silent
+// case); transient hand-offs log Info only if an engine was
+// actually running.
 func clearRustHot(reason string) {
-	if old := rustHot.Swap(nil); old != nil {
+	old := rustHot.Swap(nil)
+	if old != nil {
 		old.engine.close()
 		tunnel.SetRuleMatchOverride(nil)
-		log.Infoln("[RUST-HOT] disabled, whole-set fallback to Go: %s (decisions=%d stageA=%d resolved=%d fallbacks=%d)",
-			reason, old.decisions.Load(), old.stageA.Load(), old.resolved.Load(), old.fallbacks.Load())
 	}
+	if rustReasonTransient(reason) {
+		if old != nil {
+			log.Infoln("[RUST-HOT] disabled, whole-set fallback to Go: %s (decisions=%d stageA=%d resolved=%d fallbacks=%d)",
+				reason, old.decisions.Load(), old.stageA.Load(), old.resolved.Load(), old.fallbacks.Load())
+		}
+		return
+	}
+	reportRustInactive("RUST-HOT", reason)
 }
 
 // rustHotMatch is the tunnel override. ok=false means the Go
@@ -976,32 +1080,45 @@ var rustFake atomic.Pointer[rustFakeEngine]
 // cheaper than an FFI call; do not install.
 const minFakeIPRules = 8
 
+// clearRustFakeIP mirrors clearRustHot: non-transient
+// reasons warn even when no engine was ever installed.
 func clearRustFakeIP(reason string) {
-	if old := rustFake.Swap(nil); old != nil {
+	old := rustFake.Swap(nil)
+	if old != nil {
 		old.skipper.SetRustMatch(nil)
 		old.engine.close()
-		log.Infoln("[RUST-FAKEIP] disabled, Go filter scan decides: %s (decisions=%d fallbacks=%d)",
-			reason, old.decisions.Load(), old.fallbacks.Load())
 	}
+	if rustReasonTransient(reason) {
+		if old != nil {
+			log.Infoln("[RUST-FAKEIP] disabled, Go filter scan decides: %s (decisions=%d fallbacks=%d)",
+				reason, old.decisions.Load(), old.fallbacks.Load())
+		}
+		return
+	}
+	reportRustInactive("RUST-FAKEIP", reason)
 }
 
 func runRustFakeIP(job *shadowJob, snap *providerSnapshot) {
 	rawCfg, cfg := job.rawCfg, job.cfg
 	if rawCfg.DNS.FakeIPFilterMode != C.FilterRule {
-		return // blacklist/whitelist: Go trie already indexed
+		// blacklist/whitelist: Go trie already indexed; drop
+		// any stale engine from a previous rule-mode config.
+		clearRustFakeIP("fake-ip-filter not in rule mode")
+		return
 	}
 	lines := rawCfg.DNS.FakeIPFilter
 	if len(lines) < minFakeIPRules || cfg.DNS == nil || cfg.DNS.FakeIPSkipper == nil {
+		clearRustFakeIP("fake-ip-filter below threshold")
 		return
 	}
 	skipper := cfg.DNS.FakeIPSkipper
 	if len(skipper.Rules) != len(lines) {
+		clearRustFakeIP("fake-ip-filter rule count mismatch between raw and parsed config")
 		return
 	}
 	engine, errText := loadRustEngine(lines, nil, snap)
 	if engine == nil {
-		log.Infoln("[RUST-FAKEIP] whole-set fallback to Go filter scan: %s", errText)
-		clearRustFakeIP("load fallback")
+		clearRustFakeIP("load fallback: " + errText)
 		return
 	}
 	// Differential probe against the Go filter rules.
@@ -1031,6 +1148,7 @@ func runRustFakeIP(job *shadowJob, snap *providerSnapshot) {
 		old.skipper.SetRustMatch(nil)
 		old.engine.close()
 	}
+	reportRustActive("RUST-FAKEIP")
 	skipper.SetRustMatch(func(domain string) (bool, bool) {
 		if rustFake.Load() != holder {
 			return false, false

@@ -5835,6 +5835,14 @@ extension _PieceContentBlocks on _PieceContent {
   /// filled; a right-edge band stays empty for the
   /// guardian watermark figure.
   Widget _zodiacCompact(BuildContext context) {
+    // Phone form at every seat (2026-12-19 user ruling:
+    // desktop theme card takes the phone layout too):
+    // the compact metrics scale by the seat's ratio to
+    // the phone seat (387x118), capped by whichever
+    // dimension binds, so wide/duo seats fill instead
+    // of centring phone-sized content in a big card.
+    final f = math.min(size.width / 387, size.height / 118).clamp(1.0, 3.0);
+    double m(double v) => v * f;
     final locale = Localizations.localeOf(context);
     final def = resolveZodiacTheme(data.activeZodiac);
     final glaze = (locale.languageCode == 'zh' ? def.nameZh : def.nameEn)
@@ -5857,33 +5865,38 @@ extension _PieceContentBlocks on _PieceContent {
               maxLines: 1,
               softWrap: false,
               style: ink.style(
-                11,
+                m(11),
                 ink.aux,
                 weight: FontWeight.w600,
-                letterSpacing: u(2),
+                letterSpacing: u(m(2)),
               ),
             ),
-            SizedBox(width: u(8)),
+            SizedBox(width: u(m(8))),
             Flexible(
-              child: _fit('· $glaze', 11.5, ink.aux, weight: FontWeight.w500),
+              child: _fit(
+                '· $glaze',
+                m(11.5),
+                ink.aux,
+                weight: FontWeight.w500,
+              ),
             ),
           ],
         ),
-        SizedBox(height: u(4)),
+        SizedBox(height: u(m(4))),
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Flexible(
               child: _fit(
                 zodiacGuardianSignName(data.activeZodiac, locale),
-                26,
+                m(26),
                 ink.title,
                 weight: FontWeight.w800,
               ),
             ),
-            SizedBox(width: u(7)),
+            SizedBox(width: u(m(7))),
             CustomPaint(
-              size: Size.square(u(26 * 1.35)),
+              size: Size.square(u(m(26) * 1.35)),
               painter: _ZodiacGlyphPainter(
                 signId: data.activeZodiac,
                 color: palette.valueColor,
@@ -5891,17 +5904,20 @@ extension _PieceContentBlocks on _PieceContent {
             ),
           ],
         ),
-        SizedBox(height: u(6)),
+        SizedBox(height: u(m(6))),
         Container(
           key: const Key('t649-zodiac-capsule'),
-          padding: EdgeInsets.symmetric(horizontal: u(11), vertical: u(4)),
+          padding: EdgeInsets.symmetric(
+            horizontal: u(m(11)),
+            vertical: u(m(4)),
+          ),
           decoration: BoxDecoration(
             color: ink.aux.withValues(alpha: 0.16),
             borderRadius: BorderRadius.circular(u(999)),
           ),
           child: _fit(
             capsuleText,
-            12,
+            m(12),
             ink.title,
             weight: FontWeight.w700,
             figure: true,
@@ -5919,15 +5935,15 @@ extension _PieceContentBlocks on _PieceContent {
             // Wider tap cells around the same discs:
             // key spacing grows, no mis-taps, card
             // height unchanged (2026-12-17).
-            cellD: 40,
-            selD: 30,
-            halo: 3,
-            glyphD: 29,
+            cellD: m(40),
+            selD: m(30),
+            halo: m(3),
+            glyphD: m(29),
           ),
       ],
     );
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: u(18)),
+      padding: EdgeInsets.symmetric(horizontal: u(m(18))),
       child: Row(
         key: const Key('t605-zodiac-card'),
         children: [
@@ -5938,13 +5954,13 @@ extension _PieceContentBlocks on _PieceContent {
             mainAxisSize: MainAxisSize.min,
             children: [
               orbRow(0),
-              SizedBox(height: u(8)),
+              SizedBox(height: u(m(8))),
               orbRow(6),
             ],
           ),
           // Watermark band: the guardian figure rides
           // the card's right edge, clear of the orbs.
-          SizedBox(width: u(14)),
+          SizedBox(width: u(m(14))),
         ],
       ),
     );
@@ -6090,221 +6106,11 @@ extension _PieceContentBlocks on _PieceContent {
     );
   }
 
-  /// 2026-12-12: the theme card at the start card's
-  /// size (wide 1100x589, duo 357x262 design units).
-  /// 2026-12-12 user revision: no twelve-sign date
-  /// table — the freed space goes to a bigger star
-  /// disc. Info column (label, name, date capsule,
-  /// glaze) at the left, the enlarged ring (the
-  /// selector) filling the block height at the
-  /// right; ring taps keep their path.
-  Widget _zodiacBlock(BuildContext context) {
-    final locale = Localizations.localeOf(context);
-    final wide = kind == HomeLayoutKind.wide;
-    final pad = wide ? 48.0 : 18.0;
-    final labelSize = wide ? 26.0 : 11.0;
-    final nameSize = wide ? 56.0 : 26.0;
-    final capsuleSize = wide ? 26.0 : 13.0;
-    final glazeSize = wide ? 28.0 : 11.5;
-    final ringD = wide ? (size.height - 48).clamp(280.0, 493.0) : 196.0;
-    final orbD = wide ? ringD * 0.178 : 37.0;
-    final selD = wide ? ringD * 0.158 : 32.0;
-    final halo = wide ? 8.0 : 3.0;
-
-    final def = resolveZodiacTheme(data.activeZodiac);
-    final glaze = (locale.languageCode == 'zh' ? def.nameZh : def.nameEn)
-        .split('·')
-        .last
-        .trim();
-    final capsuleText = zodiacDateRangeLabel(
-      data.activeZodiac,
-      locale,
-    ).replaceAll(' - ', ' – ');
-    String shortDate(String id) {
-      final r = zodiacDateRanges[id]!;
-      return '${r.$1}.${r.$2}–${r.$3}.${r.$4}';
-    }
-
-    final info = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          data.zodiacLabel,
-          maxLines: 1,
-          softWrap: false,
-          style: ink.style(
-            labelSize,
-            ink.aux,
-            weight: FontWeight.w600,
-            letterSpacing: u(wide ? 6 : 2),
-          ),
-        ),
-        SizedBox(height: u(wide ? 10 : 4)),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: _fit(
-                zodiacGuardianSignName(data.activeZodiac, locale),
-                nameSize,
-                ink.title,
-                weight: FontWeight.w800,
-              ),
-            ),
-            SizedBox(width: u(wide ? 16 : 7)),
-            CustomPaint(
-              size: Size.square(u(nameSize * 1.35)),
-              painter: _ZodiacGlyphPainter(
-                signId: data.activeZodiac,
-                color: palette.valueColor,
-              ),
-            ),
-          ],
-        ),
-        SizedBox(height: u(wide ? 14 : 6)),
-        Container(
-          key: const Key('t649-zodiac-capsule'),
-          padding: EdgeInsets.symmetric(
-            horizontal: u(wide ? 24 : 11),
-            vertical: u(wide ? 9 : 4),
-          ),
-          decoration: BoxDecoration(
-            color: ink.aux.withValues(alpha: 0.16),
-            borderRadius: BorderRadius.circular(u(999)),
-          ),
-          child: _fit(
-            capsuleText,
-            capsuleSize,
-            ink.title,
-            weight: FontWeight.w700,
-            figure: true,
-          ),
-        ),
-        SizedBox(height: u(wide ? 14 : 6)),
-        _fit(glaze, glazeSize, ink.aux, weight: FontWeight.w500),
-      ],
-    );
-
-    final extent = math.max(orbD / 2, selD / 2 + halo);
-    final orbit = ringD / 2 - extent;
-    final ring = SizedBox(
-      width: u(ringD),
-      height: u(ringD),
-      child: Stack(
-        children: [
-          Positioned(
-            left: u(ringD / 2 - orbit),
-            top: u(ringD / 2 - orbit),
-            child: Container(
-              key: const Key('t607-zodiac-track'),
-              width: u(2 * orbit),
-              height: u(2 * orbit),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: ink.aux.withValues(alpha: 0.14),
-                  width: u(wide ? 2 : 1),
-                ),
-              ),
-            ),
-          ),
-          for (var i = 0; i < 12; i++)
-            Positioned(
-              left: u(
-                ringD / 2 +
-                    orbit * math.cos((-90 + 30 * i) * math.pi / 180) -
-                    orbD / 2,
-              ),
-              top: u(
-                ringD / 2 +
-                    orbit * math.sin((-90 + 30 * i) * math.pi / 180) -
-                    orbD / 2,
-              ),
-              child: _orb(
-                context,
-                i,
-                cellD: orbD,
-                selD: selD,
-                halo: halo,
-                glyphD: orbD * 0.98,
-              ),
-            ),
-          Positioned.fill(
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CustomPaint(
-                    size: Size.square(u(wide ? 112 : 48)),
-                    painter: _ZodiacGlyphPainter(
-                      signId: data.activeZodiac,
-                      color: palette.valueColor,
-                    ),
-                  ),
-                  SizedBox(height: u(wide ? 8 : 2)),
-                  Text(
-                    shortDate(data.activeZodiac),
-                    maxLines: 1,
-                    softWrap: false,
-                    style: ink.style(
-                      wide ? 28 : 12,
-                      ink.aux,
-                      weight: FontWeight.w600,
-                      figure: true,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-
-    if (wide) {
-      // Vertical pad 24, not 48: the ring stands
-      // size.height - 48 tall, so 48 top+bottom clipped
-      // its lowest keys against the card edge.
-      return Padding(
-        padding: EdgeInsets.symmetric(horizontal: u(pad), vertical: u(24)),
-        child: Row(
-          key: const Key('t605-zodiac-card'),
-          children: [
-            Expanded(
-              child: Align(alignment: Alignment.centerLeft, child: info),
-            ),
-            SizedBox(width: u(32)),
-            ring,
-          ],
-        ),
-      );
-    }
-    return Padding(
-      padding: EdgeInsets.all(u(pad)),
-      child: Row(
-        key: const Key('t605-zodiac-card'),
-        children: [
-          Expanded(
-            child: Align(alignment: Alignment.centerLeft, child: info),
-          ),
-          SizedBox(width: u(8)),
-          ring,
-        ],
-      ),
-    );
-  }
-
   Widget _zodiac(BuildContext context) {
-    // Theme card full width at the bottom (user ruling
-    // 2026-12-17): the wide/duo seat is now a short
-    // full-width band, so it takes the band form (info
-    // | ring | date table); a tall seat keeps the
-    // block form. Trio capsule band; phone stack
-    // full-width theme takes the arc.
-    if (kind == HomeLayoutKind.wide) return _zodiacBlock(context);
-    if (kind == HomeLayoutKind.duo) {
-      return size.height >= 170 ? _zodiacBlock(context) : _zodiacBand(context);
+    // Desktop (wide/duo) takes the phone compact form
+    // too (2026-12-19 user ruling), scaled to its seat.
+    if (kind == HomeLayoutKind.wide || kind == HomeLayoutKind.duo) {
+      return _zodiacCompact(context);
     }
     if (kind != HomeLayoutKind.stack) return _zodiacBand(context);
     if (size.width < 250) return _zodiacElevator(context);

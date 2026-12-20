@@ -314,3 +314,22 @@ silently truncated chunked payloads past 128 MiB. Both paths
 now reject non-2xx and oversize payloads; the manifest fetch
 checks status too. Tests: `TestDownloadToPathHTTPErrorLeavesNoFile`,
 `TestDownloadToPathOversizeRejected`.
+
+### Geo download EOF retry (2026-12-19)
+
+Manual geo sync surfaced a bare `EOF` for MMDB, GeoSite and the
+ASN manifest signature in one sitting: a single attempt per
+download, so a tunnel connection cut mid-handshake failed the
+whole item while neighbouring downloads succeeded.
+
+- `component/updater/utils.go` — `downloadForBytesWithOptions`
+  retries transient transport failures (EOF/reset/broken pipe,
+  handshake or dial timeout, HTTP 429/5xx) up to three attempts
+  with 0.8s/2s backoff; deterministic failures (4xx, oversize,
+  signature) never retry. Covers the manual geo path, the
+  manifest fetches and the external-UI download.
+- `component/resource/vehicle.go` — `HTTPVehicle.Read` applies
+  the same transient-only retry, covering the kernel auto geo
+  update and rule/proxy provider fetches.
+- Tests: `component/updater/utils_test.go`,
+  `component/resource/vehicle_retry_test.go`.

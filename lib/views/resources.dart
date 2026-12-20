@@ -547,8 +547,10 @@ class _GeoDataListItemState extends ConsumerState<GeoDataListItem> {
                     final (info, geoState) = snapshot.data!;
                     final checkedAt =
                         geoState.kernelCheckedAt ?? geoState.checkedAt;
-                    return SizedBox(
-                      height: height,
+                    // Meta line wraps fully: fixed one-line height
+                    // clipped the checked-age on narrow screens.
+                    return ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: height),
                       child: Text(
                         info == null
                             ? appLocalizations.geoDataNotDownloaded
@@ -855,8 +857,8 @@ class _CityDataListItemState extends ConsumerState<CityDataListItem> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(
-                    height: height,
+                  ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: height),
                     child: Text(
                       meta == null
                           ? appLocalizations.geoDataNotDownloaded
@@ -1160,8 +1162,8 @@ class _ManagedScriptChannelListItemState
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(
-                    height: height,
+                  ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: height),
                     child: Text(
                       [
                         if (effective != null) 'v$effective',
@@ -1249,8 +1251,8 @@ class _DataIntegrityListItemState extends State<DataIntegrityListItem> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(
-                    height: height,
+                  ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: height),
                     child: Text(
                       [
                         if (status.checkedAt != null)

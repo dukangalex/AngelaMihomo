@@ -402,10 +402,12 @@ void main() {
           '128 ms',
           '射手座',
           '11月22日 – 12月21日',
-          '皇家紫',
         ]) {
           expect(find.text(text), findsWidgets, reason: text);
         }
+        // Phone compact form: colour rides the label line
+        // (主题 · 皇家紫), one text seat.
+        expect(find.textContaining('皇家紫'), findsWidgets);
         // The VPN row: full name on the wide grid,
         // the compact VPN form in the reflows.
         expect(
@@ -428,9 +430,10 @@ void main() {
           );
         }
         expect(find.text('10.24–11.21'), findsNothing);
-        if (tier.kind != HomeLayoutKind.trio) {
-          expect(find.text('11.22–12.21'), findsWidgets);
-        }
+        // Phone compact form on desktop too (2026-12-19):
+        // no ring-centre short date anywhere; the capsule
+        // carries the full date alone, as on the phone.
+        expect(find.text('11.22–12.21'), findsNothing);
 
         if (tier.name == 'wide-desktop-1920x1080') {
           // The panel fills the wide window (2026-12-19:

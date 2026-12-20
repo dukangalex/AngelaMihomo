@@ -182,7 +182,11 @@ Future<void> testSwitchedGroupDelay(String groupName) async {
   if (currentGroups.getGroup(groupName) == null) return;
   final state = appController.getProxyCardState(groupName);
   final leafName = state.proxyName;
-  if (leafName.isEmpty || _isNonTestableProxyName(leafName)) return;
+  if (leafName.isEmpty ||
+      _isNonTestableProxyName(leafName) ||
+      (currentGroups.getGroup(leafName) == null && isInfoNodeName(leafName))) {
+    return;
+  }
   if (currentGroups.getGroup(leafName) == null &&
       currentGroups.getRematchProxy(leafName) != null) {
     return;
@@ -227,7 +231,9 @@ Future<void> proxyDelayTest(Proxy proxy, [String? testUrl]) async {
     resolvedTestUrl: state.testUrl.getSafeValue(testUrl ?? ''),
     fallbackTestUrl: appController.getRealTestUrl(''),
   );
-  if (state.proxyName.isEmpty) {
+  if (state.proxyName.isEmpty ||
+      (appController.getCurrentGroups().getGroup(state.proxyName) == null &&
+          isInfoNodeName(state.proxyName))) {
     return;
   }
   await _testProxyDelay(DelayTestTarget(name: state.proxyName, url: url));
@@ -350,8 +356,15 @@ bool _isNonTestableProxyType(String proxyType) {
 }
 
 bool _isNonTestableProxy(Proxy proxy) {
-  return _isNonTestableProxyName(proxy.name) ||
-      _isNonTestableProxyType(proxy.type);
+  if (_isNonTestableProxyName(proxy.name) ||
+      _isNonTestableProxyType(proxy.type)) {
+    return true;
+  }
+  // Info nodes （剩余流量/套餐到期 notices) have no server to dial:
+  // measuring one only manufactures a timeout failure. Group
+  // entries are containers — their landing leaf is judged where
+  // the target is resolved, not here.
+  return isInfoNode(proxy.name, proxy.type);
 }
 
 /// Resolves [proxies] to the concrete delay-test targets used by every
@@ -380,7 +393,8 @@ Set<DelayTestTarget> buildDelayTestTargets(
     if (name.isEmpty ||
         _isNonTestableProxyName(name) ||
         (currentGroups.getGroup(name) == null &&
-            currentGroups.getRematchProxy(name) != null)) {
+            (currentGroups.getRematchProxy(name) != null ||
+                isInfoNodeName(name)))) {
       continue;
     }
     targets.add(DelayTestTarget(name: name, url: url));

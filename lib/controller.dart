@@ -3609,9 +3609,13 @@ class AppController {
       toProfiles();
       await addProfile(profile);
     } on Object catch (e) {
+      // One sentence first, original folded: never the raw
+      // DioException text as the dialog body.
+      final parts = profileImportFailurePartsOf(e);
       await globalState.showMessage(
         title: appLocalizations.add,
-        message: TextSpan(text: e.formatError),
+        message: TextSpan(text: parts.summary),
+        detail: parts.detail,
         cancelable: false,
       );
     } finally {
@@ -3667,9 +3671,11 @@ class AppController {
         } on Object catch (e) {
           skippedCount++;
           if (!context.mounted) break;
+          final parts = profileImportFailurePartsOf(e);
           await globalState.showMessage(
             title: '${platformFile.name} (${appLocalizations.add})',
-            message: TextSpan(text: failureNoticeOf(e)),
+            message: TextSpan(text: parts.summary),
+            detail: parts.detail,
             cancelable: false,
           );
         }
@@ -4995,7 +5001,6 @@ class AppController {
       return res;
     } on Object catch (e) {
       commonPrint.error(e.formatErrorLog);
-      final errorMessage = failureNoticeOf(e);
       final errorParts = failureNoticePartsOf(e);
       if (needLoading) {
         _ref.read(loadingProvider.notifier).value = false;
@@ -5010,7 +5015,8 @@ class AppController {
         try {
           await globalState.showMessage(
             title: title ?? appLocalizations.tip,
-            message: TextSpan(text: errorMessage),
+            message: TextSpan(text: errorParts.summary),
+            detail: errorParts.detail,
             cancelable: false,
           );
         } catch (_) {

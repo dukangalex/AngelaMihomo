@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'info_node.dart';
+
 /// T647 batch 4 (fake actions): pure decision helpers so the
 /// honesty rules are unit-testable without a running core.
 ///
@@ -91,10 +93,10 @@ AllSyncOutcome allSyncOutcome({
 
 /// Batch B: whether a group delay test has anything to
 /// measure. Mirrors the non-testable filter in
-/// buildDelayTestTargets (REJECT/REJECT-DROP/PASS names and
-/// REMATCH plumbing): a group that is gone, empty, or holds
-/// only plumbing must produce visible feedback instead of a
-/// silent no-op tap.
+/// buildDelayTestTargets (REJECT/REJECT-DROP/PASS names,
+/// REMATCH plumbing and info nodes): a group that is gone,
+/// empty, or holds only plumbing must produce visible
+/// feedback instead of a silent no-op tap.
 bool delayTestHasTargets(Iterable<({String name, String type})> members) {
   for (final member in members) {
     final name = member.name.toUpperCase();
@@ -105,6 +107,9 @@ bool delayTestHasTargets(Iterable<({String name, String type})> members) {
       continue;
     }
     if (member.type.toUpperCase() == 'REMATCH') continue;
+    if (isInfoNode(member.name, member.type)) {
+      continue;
+    }
     return true;
   }
   return false;

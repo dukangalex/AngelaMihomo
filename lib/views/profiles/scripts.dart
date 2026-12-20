@@ -813,8 +813,10 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
         _handleToEditor(initialContent: res.data, url: url);
       }
     } catch (e) {
+      final parts = profileImportFailurePartsOf(e);
       globalState.showMessage(
-        message: TextSpan(text: '${appLocalizations.importFailed}: $e'),
+        message: TextSpan(text: parts.summary),
+        detail: parts.detail,
         cancelable: false,
       );
     }
@@ -839,8 +841,10 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
     try {
       content = utf8.decode(bytes);
     } catch (e) {
+      final parts = profileImportFailurePartsOf(e);
       globalState.showMessage(
-        message: TextSpan(text: '${appLocalizations.importFailed}: $e'),
+        message: TextSpan(text: parts.summary),
+        detail: parts.detail,
         cancelable: false,
       );
       return;

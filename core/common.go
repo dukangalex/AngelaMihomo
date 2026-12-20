@@ -772,6 +772,12 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, appli
 			appliedSetupKey(params, buf) == lastAppliedSetupKey {
 			if setupSkipHealthy(params) {
 				log.Infoln("[APP] setup config skipped (unchanged, reason: %s)", reason)
+				// A transient Rust load fallback is not pinned
+				// (rust_rule_shadow.go), so re-offer the probe
+				// here: dedupe makes it a no-op when the engine
+				// is active or already probed, and a skipped
+				// setup must not strand the fallback forever.
+				maybeRunRustRuleShadow(currentRawConfig, currentConfig)
 				return lastAppliedSetupGlobal, nil, true, true, nil
 			}
 			log.Warnln("[APP] setup config unchanged but runtime unhealthy (running=%v), re-applying instead of skipping (reason: %s)", isRunning, reason)

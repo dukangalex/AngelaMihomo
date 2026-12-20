@@ -704,19 +704,52 @@ extension GroupExt on Group {
   String get realNow => now ?? '';
 
   String getCurrentSelectedName(String proxyName) {
+    final String candidate;
     if (type.isComputedSelected) {
-      return realNow.isNotEmpty ? realNow : proxyName;
+      candidate = realNow.isNotEmpty ? realNow : proxyName;
+    } else {
+      // T574 (F3): a stored selection that names a member the group no
+      // longer has (a subscription update renamed or removed it) must
+      // not be presented as current — the core has already landed the
+      // group somewhere safe, and realNow names that landing. When the
+      // member list is unavailable the stored name cannot be judged, so
+      // it is kept as before.
+      final storedIsMember =
+          proxyName.isNotEmpty &&
+          (all.isEmpty || all.any((proxy) => proxy.name == proxyName));
+      candidate = storedIsMember ? proxyName : realNow;
     }
-    // T574 (F3): a stored selection that names a member the group no
-    // longer has (a subscription update renamed or removed it) must
-    // not be presented as current — the core has already landed the
-    // group somewhere safe, and realNow names that landing. When the
-    // member list is unavailable the stored name cannot be judged, so
-    // it is kept as before.
-    final storedIsMember =
-        proxyName.isNotEmpty &&
-        (all.isEmpty || all.any((proxy) => proxy.name == proxyName));
-    return storedIsMember ? proxyName : realNow;
+    // An info node （剩余流量/套餐到期/官网 notices a provider injects
+    // into the member list) is never the current node. Right after a
+    // restart the core still reports it as the group's landing — it
+    // sits first in the list and no health check or selection restore
+    // has moved the group yet — so the home node line flashed the
+    // notice before settling on the real node. Present the stored
+    // selection when it names a real member, else the first real
+    // member; a group holding only info nodes keeps the candidate,
+    // there is nothing truer to show. Group members are containers,
+    // never info nodes, whatever they are named.
+    bool isInfoMember(String memberName) {
+      if (!isInfoNodeName(memberName)) return false;
+      for (final proxy in all) {
+        if (proxy.name == memberName) {
+          return isInfoNode(proxy.name, proxy.type);
+        }
+      }
+      return true;
+    }
+
+    if (!isInfoMember(candidate)) return candidate;
+    if (proxyName.isNotEmpty &&
+        proxyName != candidate &&
+        !isInfoMember(proxyName) &&
+        (all.isEmpty || all.any((proxy) => proxy.name == proxyName))) {
+      return proxyName;
+    }
+    for (final proxy in all) {
+      if (!isInfoMember(proxy.name)) return proxy.name;
+    }
+    return candidate;
   }
 }
 
