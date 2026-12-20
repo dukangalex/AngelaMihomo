@@ -1768,6 +1768,10 @@ enum SubRule {
     Network {
         udp: bool,
     },
+    RuleSet {
+        name: Box<str>,
+        src: bool,
+    },
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -1978,7 +1982,14 @@ fn parse_sub_rule(text: &str, data_dir: &Path, geo: &mut GeoRegistry) -> Res<(Lo
         return err(format!("missing subsequent parameters: {tp}"));
     }
     let payload: &str = &parsed.payload;
-    let may_trigger = tp_may_trigger_resolve(tp, &parsed.params);
+    // RULE-SET leaf: provider behavior is unknown at parse time,
+    // so conservatively may trigger resolve unless src/no-resolve
+    // (same stance as a SUB-RULE condition).
+    let may_trigger = if tp == "RULE-SET" {
+        !params_is_src(&parsed.params) && !params_no_resolve(&parsed.params)
+    } else {
+        tp_may_trigger_resolve(tp, &parsed.params)
+    };
     let leaf = match tp {
         "AND" | "OR" | "NOT" => return parse_logic(tp, payload, data_dir, geo),
         "DOMAIN" => SubRule::Domain(lower_string(payload).into()),
@@ -2081,6 +2092,10 @@ fn parse_sub_rule(text: &str, data_dir: &Path, geo: &mut GeoRegistry) -> Res<(Lo
             };
             SubRule::Network { udp }
         }
+        "RULE-SET" => SubRule::RuleSet {
+            name: payload.into(),
+            src: params_is_src(&parsed.params),
+        },
         _ => return err(format!("unsupported rule type: {tp}")),
     };
     Ok((LogicNode::Leaf(leaf), may_trigger))
@@ -2490,6 +2505,19 @@ impl EngineBuilder {
 /// 子规则集逐条节点：与 add_rule 同源解析，保证语义一致。
 /// SUB-RULE 条件：mihomo 要求 "(条件规则)" 一层括号，内层恰一条规则
 /// （可以是 AND/OR/NOT 逻辑规则）。
+fn collect_rule_set_names<'a>(node: &'a LogicNode, out: &mut Vec<&'a str>) {
+    match node {
+        LogicNode::And(children) | LogicNode::Or(children) => {
+            for child in children {
+                collect_rule_set_names(child, out);
+            }
+        }
+        LogicNode::Not(child) => collect_rule_set_names(child, out),
+        LogicNode::Leaf(SubRule::RuleSet { name, .. }) => out.push(name),
+        LogicNode::Leaf(_) => {}
+    }
+}
+
 fn parse_sub_rule_condition(
     payload: &str,
     data_dir: &Path,
@@ -2697,6 +2725,18 @@ impl RuleSet {
             SubRule::InName { names } => names.iter().any(|n| n.as_ref() == ctx.in_name),
             SubRule::RematchName { names } => names.iter().any(|n| n.as_ref() == ctx.rematch_name),
             SubRule::Network { udp } => *udp == ctx.udp,
+            SubRule::RuleSet { name, src } => {
+                match self.providers.iter().find(|(n, _)| n == name) {
+                    Some((_, provider)) => {
+                        if *src {
+                            provider.matches(&ctx.swapped())
+                        } else {
+                            provider.matches(ctx)
+                        }
+                    }
+                    None => false,
+                }
+            }
         }
     }
 
@@ -3068,6 +3108,35 @@ impl RuleSet {
         // 本模块按 Unsupported 整集回退，绝不静默错配。
         for (_, name, _) in &self.rule_set_rules {
             if !self.providers.iter().any(|(n, _)| n == name) {
+                return unsupported(format!("rule provider {name:?} not supplied by host"));
+            }
+        }
+        // Providers referenced only inside logic rules / SUB-RULE
+        // conditions get the same whole-set fallback, never a
+        // silent miss.
+        let mut logic_names: Vec<&str> = Vec::new();
+        for (_, node) in &self.logic_rules {
+            collect_rule_set_names(node, &mut logic_names);
+        }
+        for (_, leaf) in &self.leaf_rules {
+            if let SubRule::RuleSet { name, .. } = leaf {
+                logic_names.push(name);
+            }
+        }
+        for (_, cond, _) in &self.sub_rule_rules {
+            collect_rule_set_names(cond, &mut logic_names);
+        }
+        for node in &self.linear {
+            match node {
+                LinearRule::Node(n) => collect_rule_set_names(n, &mut logic_names),
+                LinearRule::SubRule(cond, _) => {
+                    collect_rule_set_names(cond, &mut logic_names)
+                }
+                _ => {}
+            }
+        }
+        for name in logic_names {
+            if !self.providers.iter().any(|(n, _)| n.as_ref() == name) {
                 return unsupported(format!("rule provider {name:?} not supplied by host"));
             }
         }
@@ -3680,5 +3749,64 @@ mod tests {
             let set = RuleSet::load(&rules, &opts).unwrap();
             assert_eq!(set.first_resolve_trigger(), want);
         }
+    }
+
+    #[test]
+    fn logic_rule_set_leaf() {
+        // QUIC-block shape: RULE-SET leaves inside AND/NOT/OR.
+        let rules: Vec<String> = vec![
+            "AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn),(RULE-SET,cn_ip,no-resolve)))))),REJECT".into(),
+            "AND,((PROCESS-NAME-WILDCARD,*ChatApp*),(OR,((RULE-SET,cn),(RULE-SET,cn_ip,no-resolve)))),DIRECT".into(),
+            "MATCH,PROXY".into(),
+        ];
+        let opts = LoadOptions {
+            providers: vec![
+                (
+                    "cn".into(),
+                    ProviderSpec {
+                        behavior: ProviderBehavior::Domain,
+                        payload: vec!["+.example.cn".into()],
+                    },
+                ),
+                (
+                    "cn_ip".into(),
+                    ProviderSpec {
+                        behavior: ProviderBehavior::IpCidr,
+                        payload: vec!["10.0.0.0/8".into()],
+                    },
+                ),
+            ],
+            ..Default::default()
+        };
+        let set = RuleSet::load(&rules, &opts).unwrap();
+        let q = |host: &'static str, udp: bool, port: u16, proc: &'static str| Query {
+            host,
+            udp,
+            dst_port: port,
+            process: proc,
+            ..Default::default()
+        };
+        // UDP/443 to non-cn host: QUIC block hits.
+        assert_eq!(
+            set.match_query(&q("www.example.com", true, 443, "")).map(|m| m.index),
+            Some(0)
+        );
+        // UDP/443 to cn host: NOT(OR(...)) false, falls to MATCH.
+        assert_eq!(
+            set.match_query(&q("www.example.cn", true, 443, "")).map(|m| m.index),
+            Some(2)
+        );
+        // Chat process to cn host: direct rule hits.
+        assert_eq!(
+            set.match_query(&q("www.example.cn", false, 443, "ChatApp.exe")).map(|m| m.index),
+            Some(1)
+        );
+        // Missing provider referenced only inside logic: whole-set
+        // unsupported, never a silent miss.
+        let bad: Vec<String> = vec![
+            "AND,((NETWORK,UDP),(RULE-SET,missing)),REJECT".into(),
+            "MATCH,PROXY".into(),
+        ];
+        assert!(RuleSet::load(&bad, &LoadOptions::default()).is_err());
     }
 }
