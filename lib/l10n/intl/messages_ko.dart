@@ -443,6 +443,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "allowBypassDesc": MessageLookupByLibrary.simpleMessage(
       "특정 앱의 VPN 우회 연결 허용",
     ),
+    "allowDirectQuic": MessageLookupByLibrary.simpleMessage("직접 QUIC 허용"),
+    "allowDirectQuicDesc": MessageLookupByLibrary.simpleMessage(
+      "QUIC 비활성화 시 LAN 등 직접 트래픽은 허용하고 프록시 경유 해외 QUIC만 차단",
+    ),
     "allowLan": MessageLookupByLibrary.simpleMessage("LAN 허용"),
     "allowLanDesc": MessageLookupByLibrary.simpleMessage(
       "로컬 네트워크(LAN)를 통한 프록시 접속 허용",
@@ -672,6 +676,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainIssueUnavailable": MessageLookupByLibrary.simpleMessage(
       "선택한 프록시, 그룹 또는 프로필을 사용할 수 없습니다. 다시 선택하세요.",
     ),
+    "chainLivePaths": MessageLookupByLibrary.simpleMessage("현재 실제 경로"),
+    "chainLocalDevice": MessageLookupByLibrary.simpleMessage("이 기기"),
+    "chainNoActive": MessageLookupByLibrary.simpleMessage("활성 연결 없음"),
     "chainNoEntry": MessageLookupByLibrary.simpleMessage("입구 선택지가 없습니다"),
     "chainNoEntryDesc": MessageLookupByLibrary.simpleMessage(
       "현재 프로필에 사용할 수 있는 프록시나 그룹이 없습니다.",
@@ -689,6 +696,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainNoOtherProfilesDesc": MessageLookupByLibrary.simpleMessage(
       "출구는 다른 프로필에서 가져와야 합니다. 프로필을 추가한 뒤 설정하세요.",
     ),
+    "chainNoRecent": MessageLookupByLibrary.simpleMessage("아직 기록 없음"),
     "chainNotInProfile": MessageLookupByLibrary.simpleMessage(
       "이 프로필에서 찾을 수 없음",
     ),
@@ -702,6 +710,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainPublicNat64Desc": MessageLookupByLibrary.simpleMessage(
       "Off by default. When a pure-IPv6 chain exit has no NAT64 of its own, turning this on sends IPv4 destinations through third-party public NAT64 gateways (nat64.net and others), still entirely via the chain exit; the gateway can see the destination IPv4 address and the exit IPv6 address and may keep logs. Leave it off if that matters; IPv4 destinations then stay unreachable.",
     ),
+    "chainRecentRecords": MessageLookupByLibrary.simpleMessage("최근 기록"),
     "chainSettingsLoadFailed": MessageLookupByLibrary.simpleMessage(
       "저장된 체인 설정을 읽을 수 없습니다(저장된 데이터가 손상되었을 수 있음). 따라서 체인 랜딩이 현재 적용되지 않았습니다. 해결 방법: 체인 설정에서 입구와 출구를 다시 선택하거나, 체인 설정을 지우고 다시 시도하세요.",
     ),
@@ -717,6 +726,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainStaleExitTarget": MessageLookupByLibrary.simpleMessage(
       "체인 출구로 선택한 그룹 또는 노드가 출구 프로필에 더 이상 없습니다. 체인 설정에서 출구를 다시 선택하세요.",
     ),
+    "chainTarget": MessageLookupByLibrary.simpleMessage("대상"),
     "chainTargetGroup": MessageLookupByLibrary.simpleMessage("그룹"),
     "chainTargetProxy": MessageLookupByLibrary.simpleMessage("프록시"),
     "chainTitle": MessageLookupByLibrary.simpleMessage("체인"),
@@ -1391,6 +1401,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "fullRestartDesc": MessageLookupByLibrary.simpleMessage(
       "코어를 완전히 재시작하여 메모리를 더 확실하게 해제",
     ),
+    "gcStats": MessageLookupByLibrary.simpleMessage("GC 횟수 / CPU"),
     "general": MessageLookupByLibrary.simpleMessage("일반"),
     "generalDesc": MessageLookupByLibrary.simpleMessage("글로벌 일반 설정 변경"),
     "generate": MessageLookupByLibrary.simpleMessage("생성"),
@@ -1844,6 +1855,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "list": MessageLookupByLibrary.simpleMessage("목록"),
     "listen": MessageLookupByLibrary.simpleMessage("수신"),
+    "liveHeap": MessageLookupByLibrary.simpleMessage("라이브 힙"),
     "loadingFailed": MessageLookupByLibrary.simpleMessage(
       "불러오지 못했습니다. 다시 시도해 주세요.",
     ),

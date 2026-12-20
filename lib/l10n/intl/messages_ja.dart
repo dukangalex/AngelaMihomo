@@ -439,6 +439,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "allocatedMemory": MessageLookupByLibrary.simpleMessage("割当済"),
     "allowBypass": MessageLookupByLibrary.simpleMessage("VPN迂回を許可"),
     "allowBypassDesc": MessageLookupByLibrary.simpleMessage("特定アプリのVPN迂回接続を許可"),
+    "allowDirectQuic": MessageLookupByLibrary.simpleMessage("直接QUICを許可"),
+    "allowDirectQuicDesc": MessageLookupByLibrary.simpleMessage(
+      "QUIC無効時にLAN等の直接通信を許可し、プロキシ経由の海外QUICのみ遮断",
+    ),
     "allowLan": MessageLookupByLibrary.simpleMessage("LAN共有"),
     "allowLanDesc": MessageLookupByLibrary.simpleMessage("LAN経由でのプロキシ接続を許可"),
     "alreadyInWhitelist": MessageLookupByLibrary.simpleMessage(
@@ -670,6 +674,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainIssueUnavailable": MessageLookupByLibrary.simpleMessage(
       "選択したプロキシ、グループ、またはプロファイルが利用できません。選び直してください。",
     ),
+    "chainLivePaths": MessageLookupByLibrary.simpleMessage("現在の実際の経路"),
+    "chainLocalDevice": MessageLookupByLibrary.simpleMessage("このデバイス"),
+    "chainNoActive": MessageLookupByLibrary.simpleMessage("アクティブな接続はありません"),
     "chainNoEntry": MessageLookupByLibrary.simpleMessage("入口の選択肢がありません"),
     "chainNoEntryDesc": MessageLookupByLibrary.simpleMessage(
       "現在のプロファイルには利用できるプロキシやグループがありません。",
@@ -687,6 +694,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainNoOtherProfilesDesc": MessageLookupByLibrary.simpleMessage(
       "出口は別のプロファイルから選ぶ必要があります。プロファイルを追加してから設定してください。",
     ),
+    "chainNoRecent": MessageLookupByLibrary.simpleMessage("記録はまだありません"),
     "chainNotInProfile": MessageLookupByLibrary.simpleMessage(
       "このプロファイルに見つかりません",
     ),
@@ -700,6 +708,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainPublicNat64Desc": MessageLookupByLibrary.simpleMessage(
       "Off by default. When a pure-IPv6 chain exit has no NAT64 of its own, turning this on sends IPv4 destinations through third-party public NAT64 gateways (nat64.net and others), still entirely via the chain exit; the gateway can see the destination IPv4 address and the exit IPv6 address and may keep logs. Leave it off if that matters; IPv4 destinations then stay unreachable.",
     ),
+    "chainRecentRecords": MessageLookupByLibrary.simpleMessage("最近の記録"),
     "chainSettingsLoadFailed": MessageLookupByLibrary.simpleMessage(
       "保存されたチェーン設定を読み取れませんでした（保存データが破損している可能性があります）。そのためチェーンランディングは現在有効になっていません。対処法：チェーン設定で入口と出口を選び直すか、チェーン設定をクリアしてから再試行してください。",
     ),
@@ -715,6 +724,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainStaleExitTarget": MessageLookupByLibrary.simpleMessage(
       "チェーンの出口に選択したグループまたはノードは、出口プロファイルにもう存在しません。チェーン設定で出口を選び直してください。",
     ),
+    "chainTarget": MessageLookupByLibrary.simpleMessage("宛先"),
     "chainTargetGroup": MessageLookupByLibrary.simpleMessage("グループ"),
     "chainTargetProxy": MessageLookupByLibrary.simpleMessage("プロキシ"),
     "chainTitle": MessageLookupByLibrary.simpleMessage("チェーン"),
@@ -1393,6 +1403,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "fullRestartDesc": MessageLookupByLibrary.simpleMessage(
       "カーネルを完全に再起動し、メモリをより確実に解放",
     ),
+    "gcStats": MessageLookupByLibrary.simpleMessage("GC 回数 / CPU"),
     "general": MessageLookupByLibrary.simpleMessage("一般"),
     "generalDesc": MessageLookupByLibrary.simpleMessage("全般設定を変更"),
     "generate": MessageLookupByLibrary.simpleMessage("生成"),
@@ -1850,6 +1861,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "list": MessageLookupByLibrary.simpleMessage("リスト"),
     "listen": MessageLookupByLibrary.simpleMessage("リスニング"),
+    "liveHeap": MessageLookupByLibrary.simpleMessage("ライブヒープ"),
     "loadingFailed": MessageLookupByLibrary.simpleMessage(
       "読み込みに失敗しました。もう一度お試しください。",
     ),

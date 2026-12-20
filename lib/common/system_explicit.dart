@@ -77,6 +77,39 @@ bool quicBlockExemptsChina({
   required bool isRussian,
 }) => !isRussian && (vpnExcludeChina || chinaDirect);
 
+/// The prepend REJECT rule for the QUIC block. Tailnet QUIC is always
+/// exempt (T633). With [allowDirectQuic] on (default), direct-class
+/// destinations are exempt too — private/LAN space and private domains —
+/// so the block only hits QUIC that would ride the proxy; foreign proxy
+/// QUIC is still rejected and falls back to TCP. China exemption follows
+/// [quicBlockExemptsChina].
+String quicBlockRule({
+  required bool exemptChina,
+  required bool allowDirectQuic,
+}) {
+  final exempt = <String>[
+    if (exemptChina) ...['(GEOSITE,geolocation-cn)', '(GEOIP,CN,no-resolve)'],
+    '(DOMAIN-SUFFIX,ts.net)',
+    '(IP-CIDR,100.64.0.0/10,no-resolve)',
+    if (allowDirectQuic) ...[
+      '(GEOSITE,private)',
+      '(GEOIP,private,no-resolve)',
+      '(IP-CIDR,10.0.0.0/8,no-resolve)',
+      '(IP-CIDR,172.16.0.0/12,no-resolve)',
+      '(IP-CIDR,192.168.0.0/16,no-resolve)',
+      '(IP-CIDR,169.254.0.0/16,no-resolve)',
+      '(IP-CIDR,127.0.0.0/8,no-resolve)',
+      '(IP-CIDR6,::1/128,no-resolve)',
+      '(IP-CIDR6,fc00::/7,no-resolve)',
+      '(IP-CIDR6,fe80::/10,no-resolve)',
+      '(DOMAIN-SUFFIX,local)',
+      '(DOMAIN-SUFFIX,lan)',
+      '(DOMAIN-SUFFIX,home.arpa)',
+    ],
+  ];
+  return 'AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,(${exempt.join(',')})))))),REJECT';
+}
+
 /// Runtime policy applied after the profile, the script, and the built-in
 /// network overrides. Off by default so existing profiles keep their behavior.
 class SystemExplicitOptions {

@@ -502,6 +502,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "allowBypassDesc": MessageLookupByLibrary.simpleMessage(
       "Некоторые приложения смогут обходить VPN",
     ),
+    "allowDirectQuic": MessageLookupByLibrary.simpleMessage(
+      "Разрешить прямой QUIC",
+    ),
+    "allowDirectQuicDesc": MessageLookupByLibrary.simpleMessage(
+      "При отключённом QUIC пропускать прямой трафик (LAN и т.п.), блокировать только зарубежный QUIC через прокси",
+    ),
     "allowLan": MessageLookupByLibrary.simpleMessage("LAN доступ"),
     "allowLanDesc": MessageLookupByLibrary.simpleMessage(
       "Разрешить доступ из локальной сети",
@@ -791,6 +797,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainIssueUnavailable": MessageLookupByLibrary.simpleMessage(
       "Выбранный прокси, группа или профиль недоступны. Выберите заново.",
     ),
+    "chainLivePaths": MessageLookupByLibrary.simpleMessage("Текущие маршруты"),
+    "chainLocalDevice": MessageLookupByLibrary.simpleMessage("Это устройство"),
+    "chainNoActive": MessageLookupByLibrary.simpleMessage(
+      "Нет активных соединений",
+    ),
     "chainNoEntry": MessageLookupByLibrary.simpleMessage("Нет вариантов входа"),
     "chainNoEntryDesc": MessageLookupByLibrary.simpleMessage(
       "В текущем профиле нет доступных прокси или групп.",
@@ -810,6 +821,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainNoOtherProfilesDesc": MessageLookupByLibrary.simpleMessage(
       "Выход должен быть из другого профиля. Добавьте профиль, чтобы это настроить.",
     ),
+    "chainNoRecent": MessageLookupByLibrary.simpleMessage("Записей пока нет"),
     "chainNotInProfile": MessageLookupByLibrary.simpleMessage(
       "не найдено в этом профиле",
     ),
@@ -822,6 +834,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "chainPublicNat64Desc": MessageLookupByLibrary.simpleMessage(
       "Off by default. When a pure-IPv6 chain exit has no NAT64 of its own, turning this on sends IPv4 destinations through third-party public NAT64 gateways (nat64.net and others), still entirely via the chain exit; the gateway can see the destination IPv4 address and the exit IPv6 address and may keep logs. Leave it off if that matters; IPv4 destinations then stay unreachable.",
+    ),
+    "chainRecentRecords": MessageLookupByLibrary.simpleMessage(
+      "Недавние записи",
     ),
     "chainSettingsLoadFailed": MessageLookupByLibrary.simpleMessage(
       "Сохранённые настройки цепочки не удалось прочитать (сохранённые данные могут быть повреждены), поэтому цепная посадка сейчас НЕ действует. Что делать: выберите вход и выход заново в настройках цепочки или очистите настройки цепочки и попробуйте снова.",
@@ -838,6 +853,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainStaleExitTarget": MessageLookupByLibrary.simpleMessage(
       "Группа или узел, выбранные в качестве выхода цепочки, больше не входят в профиль выхода. Выберите выход заново в настройках цепочки.",
     ),
+    "chainTarget": MessageLookupByLibrary.simpleMessage("Цель"),
     "chainTargetGroup": MessageLookupByLibrary.simpleMessage("Группа"),
     "chainTargetProxy": MessageLookupByLibrary.simpleMessage("Прокси"),
     "chainTitle": MessageLookupByLibrary.simpleMessage("Цепочка"),
@@ -1646,6 +1662,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "fullRestartDesc": MessageLookupByLibrary.simpleMessage(
       "Ядро полностью перезапускается, память освобождается полнее",
     ),
+    "gcStats": MessageLookupByLibrary.simpleMessage("Сборок GC / CPU"),
     "general": MessageLookupByLibrary.simpleMessage("Общие"),
     "generalDesc": MessageLookupByLibrary.simpleMessage(
       "Изменить глобальные настройки",
@@ -2235,6 +2252,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "list": MessageLookupByLibrary.simpleMessage("Список"),
     "listen": MessageLookupByLibrary.simpleMessage("Прослушивание"),
+    "liveHeap": MessageLookupByLibrary.simpleMessage("Живая куча"),
     "loadingFailed": MessageLookupByLibrary.simpleMessage(
       "Не удалось загрузить. Попробуйте ещё раз.",
     ),

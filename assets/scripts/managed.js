@@ -130,6 +130,7 @@ const ruleOptionsEnable = {
   过滤高倍率节点: false, // 是否过滤高倍率节点
   过滤非地区节点: true, // 是否过滤非地区节点
   屏蔽国外QUIC: true, // 是否屏蔽国外QUIC流量
+  放行直连QUIC: true, // 屏蔽国外QUIC时是否放行直连类（局域网/私有地址）QUIC
   屏蔽WebRTC: true, // 是否屏蔽 WebRTC STUN 端口；关闭后 Zoom/Teams/Discord 等通话可 UDP 直连，但可能暴露真实 IP
   强制TUN: true, // 是否强制开启 TUN（含 strict-route / auto-redirect）；关闭后保留订阅或客户端自带的 tun 配置，适用于无管理员权限、Linux 缺少 iptables/nftables 或自行管理 TUN 的环境
   代理IPV4优先: false, // 是否将订阅节点统一为 IPv4 优先（与“代理IPV6优先”同时开启时不生效）
@@ -307,6 +308,10 @@ const blockWebRtcStun = [
 // @shared:begin blockForeignQuic — 由 Script/shared/blockForeignQuic.js 同步，请勿在此直接修改
 const blockForeignQuic = [
   'AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn),(RULE-SET,cn_ip,no-resolve)))))),REJECT',
+];
+// 放行直连QUIC开启时：直连类（私有地址）豁免，只拦走代理的国外 QUIC。
+const blockForeignQuicAllowDirect = [
+  'AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))))),REJECT',
 ];
 // @shared:end blockForeignQuic
 
@@ -3609,7 +3614,11 @@ function main(config, context) {
     ...prefixRules,
     ...processDirectRules,
     ...(activeRuleOptions.屏蔽WebRTC ? blockWebRtcStun : []),
-    ...(activeRuleOptions.屏蔽国外QUIC ? blockForeignQuic : []),
+    ...(activeRuleOptions.屏蔽国外QUIC
+      ? activeRuleOptions.放行直连QUIC
+        ? blockForeignQuicAllowDirect
+        : blockForeignQuic
+      : []),
     ...customRoutes.rules,
     ...functionalRules,
 

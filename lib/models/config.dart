@@ -599,6 +599,7 @@ abstract class VpnProps with _$VpnProps {
     @Default(false) bool networkFix,
     @Default(false) bool loopbackProtection,
     @Default(false) bool disableQuic,
+    @Default(true) bool allowDirectQuic,
     @Default(false) bool highPriorityNotification,
     @Default(false) bool networkSpeedNotification,
     @Default(false) bool trayEnhancement,

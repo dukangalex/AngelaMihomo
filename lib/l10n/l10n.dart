@@ -1550,6 +1550,26 @@ class AppLocalizations {
     );
   }
 
+  /// `Allow direct QUIC`
+  String get allowDirectQuic {
+    return Intl.message(
+      'Allow direct QUIC',
+      name: 'allowDirectQuic',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `When QUIC is disabled, let direct traffic such as LAN pass; only block foreign QUIC via proxy`
+  String get allowDirectQuicDesc {
+    return Intl.message(
+      'When QUIC is disabled, let direct traffic such as LAN pass; only block foreign QUIC via proxy',
+      name: 'allowDirectQuicDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `High Priority`
   String get notificationHighPriority {
     return Intl.message(
@@ -8027,6 +8047,16 @@ class AppLocalizations {
       desc: '',
       args: [],
     );
+  }
+
+  /// `Live Heap`
+  String get liveHeap {
+    return Intl.message('Live Heap', name: 'liveHeap', desc: '', args: []);
+  }
+
+  /// `GC Runs / CPU`
+  String get gcStats {
+    return Intl.message('GC Runs / CPU', name: 'gcStats', desc: '', args: []);
   }
 
   /// `Freed {size}`
@@ -16081,6 +16111,61 @@ class AppLocalizations {
   /// `Chain Path`
   String get chainPath {
     return Intl.message('Chain Path', name: 'chainPath', desc: '', args: []);
+  }
+
+  /// `Live paths`
+  String get chainLivePaths {
+    return Intl.message(
+      'Live paths',
+      name: 'chainLivePaths',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Recent records`
+  String get chainRecentRecords {
+    return Intl.message(
+      'Recent records',
+      name: 'chainRecentRecords',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No active connections`
+  String get chainNoActive {
+    return Intl.message(
+      'No active connections',
+      name: 'chainNoActive',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No records yet`
+  String get chainNoRecent {
+    return Intl.message(
+      'No records yet',
+      name: 'chainNoRecent',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This device`
+  String get chainLocalDevice {
+    return Intl.message(
+      'This device',
+      name: 'chainLocalDevice',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Target`
+  String get chainTarget {
+    return Intl.message('Target', name: 'chainTarget', desc: '', args: []);
   }
 
   /// `Tailscale`

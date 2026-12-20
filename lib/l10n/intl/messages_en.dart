@@ -483,6 +483,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "allowBypassDesc": MessageLookupByLibrary.simpleMessage(
       "Allow specific apps to bypass VPN",
     ),
+    "allowDirectQuic": MessageLookupByLibrary.simpleMessage(
+      "Allow direct QUIC",
+    ),
+    "allowDirectQuicDesc": MessageLookupByLibrary.simpleMessage(
+      "When QUIC is disabled, let direct traffic such as LAN pass; only block foreign QUIC via proxy",
+    ),
     "allowLan": MessageLookupByLibrary.simpleMessage("Allow LAN"),
     "allowLanDesc": MessageLookupByLibrary.simpleMessage(
       "Allow LAN access to proxy",
@@ -752,6 +758,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainIssueUnavailable": MessageLookupByLibrary.simpleMessage(
       "A selected proxy, group, or profile is unavailable. Choose again.",
     ),
+    "chainLivePaths": MessageLookupByLibrary.simpleMessage("Live paths"),
+    "chainLocalDevice": MessageLookupByLibrary.simpleMessage("This device"),
+    "chainNoActive": MessageLookupByLibrary.simpleMessage(
+      "No active connections",
+    ),
     "chainNoEntry": MessageLookupByLibrary.simpleMessage("No entry choices"),
     "chainNoEntryDesc": MessageLookupByLibrary.simpleMessage(
       "The current profile has no available proxies or groups.",
@@ -771,6 +782,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainNoOtherProfilesDesc": MessageLookupByLibrary.simpleMessage(
       "The exit must come from another profile. Add one to configure it.",
     ),
+    "chainNoRecent": MessageLookupByLibrary.simpleMessage("No records yet"),
     "chainNotInProfile": MessageLookupByLibrary.simpleMessage(
       "not found in this profile",
     ),
@@ -783,6 +795,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "chainPublicNat64Desc": MessageLookupByLibrary.simpleMessage(
       "Off by default. When a pure-IPv6 chain exit has no NAT64 of its own, turning this on sends IPv4 destinations through third-party public NAT64 gateways (nat64.net and others), still entirely via the chain exit; the gateway can see the destination IPv4 address and the exit IPv6 address and may keep logs. Leave it off if that matters; IPv4 destinations then stay unreachable.",
+    ),
+    "chainRecentRecords": MessageLookupByLibrary.simpleMessage(
+      "Recent records",
     ),
     "chainSettingsLoadFailed": MessageLookupByLibrary.simpleMessage(
       "The saved chain settings could not be read (the stored data may be corrupted), so chain landing is NOT in effect. What to do: reselect the entry and exit in the chain settings, or clear the chain settings and try again.",
@@ -799,6 +814,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainStaleExitTarget": MessageLookupByLibrary.simpleMessage(
       "The group or node chosen as the chain exit is no longer in the exit profile. Please reselect the exit in the chain settings.",
     ),
+    "chainTarget": MessageLookupByLibrary.simpleMessage("Target"),
     "chainTargetGroup": MessageLookupByLibrary.simpleMessage("Group"),
     "chainTargetProxy": MessageLookupByLibrary.simpleMessage("Proxy"),
     "chainTitle": MessageLookupByLibrary.simpleMessage("Chain"),
@@ -1587,6 +1603,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "fullRestartDesc": MessageLookupByLibrary.simpleMessage(
       "Fully restarts the core for more thorough memory release",
     ),
+    "gcStats": MessageLookupByLibrary.simpleMessage("GC Runs / CPU"),
     "general": MessageLookupByLibrary.simpleMessage("General"),
     "generalDesc": MessageLookupByLibrary.simpleMessage(
       "Modify global settings",
@@ -2132,6 +2149,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "list": MessageLookupByLibrary.simpleMessage("List"),
     "listen": MessageLookupByLibrary.simpleMessage("Listen"),
+    "liveHeap": MessageLookupByLibrary.simpleMessage("Live Heap"),
     "loadingFailed": MessageLookupByLibrary.simpleMessage(
       "Couldn\'t load. Please try again.",
     ),

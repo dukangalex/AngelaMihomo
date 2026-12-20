@@ -421,6 +421,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "allocatedMemory": MessageLookupByLibrary.simpleMessage("已分配"),
     "allowBypass": MessageLookupByLibrary.simpleMessage("允許繞過 VPN"),
     "allowBypassDesc": MessageLookupByLibrary.simpleMessage("開啟後部分應用可繞過 VPN"),
+    "allowDirectQuic": MessageLookupByLibrary.simpleMessage("放行直連QUIC"),
+    "allowDirectQuicDesc": MessageLookupByLibrary.simpleMessage(
+      "禁用QUIC時放行區域網路等直連流量，只攔走代理的國外QUIC",
+    ),
     "allowLan": MessageLookupByLibrary.simpleMessage("區域網路代理"),
     "allowLanDesc": MessageLookupByLibrary.simpleMessage("允許透過區域網路存取代理"),
     "alreadyInWhitelist": MessageLookupByLibrary.simpleMessage("目前應用程式已在白名單內"),
@@ -626,6 +630,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainIssueUnavailable": MessageLookupByLibrary.simpleMessage(
       "所选节点、策略组或配置已不可用，请重新选择。",
     ),
+    "chainLivePaths": MessageLookupByLibrary.simpleMessage("當前實際路徑"),
+    "chainLocalDevice": MessageLookupByLibrary.simpleMessage("本機"),
+    "chainNoActive": MessageLookupByLibrary.simpleMessage("暫無活動連接"),
     "chainNoEntry": MessageLookupByLibrary.simpleMessage("当前配置没有可选项"),
     "chainNoEntryDesc": MessageLookupByLibrary.simpleMessage("当前配置没有可用节点或策略组。"),
     "chainNoExitChoices": MessageLookupByLibrary.simpleMessage("出口配置没有可选项"),
@@ -637,6 +644,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainNoOtherProfilesDesc": MessageLookupByLibrary.simpleMessage(
       "出口必须来自其它配置；先添加另一份配置后再选择。",
     ),
+    "chainNoRecent": MessageLookupByLibrary.simpleMessage("暫無記錄"),
     "chainNotInProfile": MessageLookupByLibrary.simpleMessage("当前配置中已不存在"),
     "chainNotInSelectedProfile": MessageLookupByLibrary.simpleMessage(
       "所选配置中已不存在",
@@ -648,6 +656,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainPublicNat64Desc": MessageLookupByLibrary.simpleMessage(
       "預設關閉。純 IPv6 鏈式出口沒有自帶 NAT64 時，開啟後 IPv4 目的地會經第三方公共 NAT64 閘道（nat64.net 等）翻譯，仍全程走鏈式出口；閘道能看到目的地 IPv4 位址與出口 IPv6 位址，可能留日誌。介意就保持關閉，此時 IPv4 目的地無法存取。",
     ),
+    "chainRecentRecords": MessageLookupByLibrary.simpleMessage("最近記錄"),
     "chainSettingsLoadFailed": MessageLookupByLibrary.simpleMessage(
       "儲存的鏈式設定無法讀取（儲存資料可能已損壞），鏈式落地目前未生效。怎麼辦：到鏈式設定重新選擇入口和出口，或清除鏈式設定後重試。",
     ),
@@ -663,6 +672,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainStaleExitTarget": MessageLookupByLibrary.simpleMessage(
       "鏈式出口所選的分組或節點已不在出口配置中。請到鏈式設定重新選擇出口。",
     ),
+    "chainTarget": MessageLookupByLibrary.simpleMessage("目標"),
     "chainTargetGroup": MessageLookupByLibrary.simpleMessage("策略组"),
     "chainTargetProxy": MessageLookupByLibrary.simpleMessage("节点"),
     "chainTitle": MessageLookupByLibrary.simpleMessage("链式代理"),
@@ -1277,6 +1287,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "fruitSaladScheme": MessageLookupByLibrary.simpleMessage("果繽紛"),
     "fullRestart": MessageLookupByLibrary.simpleMessage("冷重啟"),
     "fullRestartDesc": MessageLookupByLibrary.simpleMessage("完整重啟內核，記憶體釋放更加徹底"),
+    "gcStats": MessageLookupByLibrary.simpleMessage("GC 次數 / CPU"),
     "general": MessageLookupByLibrary.simpleMessage("一般"),
     "generalDesc": MessageLookupByLibrary.simpleMessage("修改全域一般設定"),
     "generate": MessageLookupByLibrary.simpleMessage("生成"),
@@ -1680,6 +1691,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "linkOpenFailed": MessageLookupByLibrary.simpleMessage("連結打不開，可複製後到瀏覽器打開。"),
     "list": MessageLookupByLibrary.simpleMessage("清單"),
     "listen": MessageLookupByLibrary.simpleMessage("監聽"),
+    "liveHeap": MessageLookupByLibrary.simpleMessage("活集堆"),
     "loadingFailed": MessageLookupByLibrary.simpleMessage("載入失敗，請重試。"),
     "loadingTimedOut": MessageLookupByLibrary.simpleMessage("載入逾時，請檢查連線後重試。"),
     "local": MessageLookupByLibrary.simpleMessage("本機"),

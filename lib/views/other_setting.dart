@@ -441,6 +441,47 @@ class DisableQuicSection extends ConsumerWidget {
   }
 }
 
+class AllowDirectQuicSection extends ConsumerWidget {
+  const AllowDirectQuicSection({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isManaged = ref.watch(
+      currentProfileProvider.select((profile) => profile?.isManaged ?? false),
+    );
+    final allowDirectQuic = ref.watch(
+      vpnSettingProvider.select((state) => state.allowDirectQuic),
+    );
+    final managedOptions = ref.watch(
+      managedSettingProvider.select((state) => state.options),
+    );
+    final enabled = isManaged
+        ? (managedOptions['放行直连QUIC流量'] ?? true)
+        : allowDirectQuic;
+
+    return ListItem.switchItem(
+      title: Text(appLocalizations.allowDirectQuic),
+      subtitle: Text(appLocalizations.allowDirectQuicDesc),
+      delegate: SwitchDelegate(
+        value: enabled,
+        onChanged: (bool value) async {
+          ref
+              .read(vpnSettingProvider.notifier)
+              .updateState((state) => state.copyWith(allowDirectQuic: value));
+          if (isManaged) {
+            globalState.appController.updateManagedSetting(
+              (state) => state.copyWith(
+                options: {...state.options, '放行直连QUIC流量': value},
+              ),
+            );
+          }
+          globalState.appController.setupClashConfigDebounce();
+        },
+      ),
+    );
+  }
+}
+
 class HighPriorityNotificationItem extends ConsumerWidget {
   const HighPriorityNotificationItem({super.key});
 
@@ -795,6 +836,7 @@ class _OtherSettingViewState extends State<OtherSettingView>
       if (system.isAndroid) const StoreFixItem(),
       const LoopbackProtectionItem(),
       const DisableQuicSection(),
+      const AllowDirectQuicSection(),
       if (system.isAndroid) const HighPriorityNotificationItem(),
       if (system.isAndroid) const NetworkSpeedNotificationItem(),
       if (!system.isAndroid) const TraySection(),

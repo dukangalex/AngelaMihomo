@@ -287,6 +287,18 @@ void main() {
       isFalse,
     );
   });
+  test('QUIC block exempts direct-class only when allowDirectQuic on', () {
+    final on = quicBlockRule(exemptChina: true, allowDirectQuic: true);
+    expect(on, contains('(GEOIP,private,no-resolve)'));
+    expect(on, contains('(IP-CIDR,192.168.0.0/16,no-resolve)'));
+    expect(on, contains('(GEOSITE,geolocation-cn)'));
+    expect(on, contains('(DOMAIN-SUFFIX,ts.net)'));
+    expect(on, endsWith(',REJECT'));
+    final off = quicBlockRule(exemptChina: false, allowDirectQuic: false);
+    expect(off, isNot(contains('private')));
+    expect(off, isNot(contains('192.168')));
+    expect(off, contains('(DOMAIN-SUFFIX,ts.net)'));
+  });
   test('port protections precede direct routing exceptions', () {
     final rules = SystemExplicitOptions(
       chinaDirect: true,

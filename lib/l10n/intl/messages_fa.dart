@@ -478,6 +478,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "allowBypassDesc": MessageLookupByLibrary.simpleMessage(
       "اجازه به برخی برنامه‌ها برای عبور مستقیم بدون VPN",
     ),
+    "allowDirectQuic": MessageLookupByLibrary.simpleMessage(
+      "اجازه QUIC مستقیم",
+    ),
+    "allowDirectQuicDesc": MessageLookupByLibrary.simpleMessage(
+      "هنگام غیرفعال بودن QUIC، ترافیک مستقیم مانند شبکه محلی عبور کند و فقط QUIC خارجی از طریق پروکسی مسدود شود",
+    ),
     "allowLan": MessageLookupByLibrary.simpleMessage("دسترسی شبکه محلی"),
     "allowLanDesc": MessageLookupByLibrary.simpleMessage(
       "اجازه دسترسی به پروکسی از شبکه محلی (LAN)",
@@ -757,6 +763,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainIssueUnavailable": MessageLookupByLibrary.simpleMessage(
       "یک پروکسی، گروه یا پروفایل انتخاب‌شده در دسترس نیست. دوباره انتخاب کنید.",
     ),
+    "chainLivePaths": MessageLookupByLibrary.simpleMessage("مسیرهای زنده"),
+    "chainLocalDevice": MessageLookupByLibrary.simpleMessage("این دستگاه"),
+    "chainNoActive": MessageLookupByLibrary.simpleMessage("اتصال فعالی نیست"),
     "chainNoEntry": MessageLookupByLibrary.simpleMessage(
       "گزینه‌ای برای ورودی نیست",
     ),
@@ -778,6 +787,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainNoOtherProfilesDesc": MessageLookupByLibrary.simpleMessage(
       "خروجی باید از پروفایل دیگری بیاید. برای پیکربندی آن، یک پروفایل اضافه کنید.",
     ),
+    "chainNoRecent": MessageLookupByLibrary.simpleMessage("هنوز سابقه‌ای نیست"),
     "chainNotInProfile": MessageLookupByLibrary.simpleMessage(
       "در این پروفایل یافت نشد",
     ),
@@ -791,6 +801,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainPublicNat64Desc": MessageLookupByLibrary.simpleMessage(
       "Off by default. When a pure-IPv6 chain exit has no NAT64 of its own, turning this on sends IPv4 destinations through third-party public NAT64 gateways (nat64.net and others), still entirely via the chain exit; the gateway can see the destination IPv4 address and the exit IPv6 address and may keep logs. Leave it off if that matters; IPv4 destinations then stay unreachable.",
     ),
+    "chainRecentRecords": MessageLookupByLibrary.simpleMessage("سوابق اخیر"),
     "chainSettingsLoadFailed": MessageLookupByLibrary.simpleMessage(
       "تنظیمات ذخیره‌شده زنجیره خوانده نشد (ممکن است داده‌های ذخیره‌شده خراب شده باشد)، بنابراین فرود زنجیره‌ای در حال حاضر فعال نیست. راه‌حل: ورودی و خروجی را در تنظیمات زنجیره دوباره انتخاب کنید، یا تنظیمات زنجیره را پاک کرده و دوباره تلاش کنید.",
     ),
@@ -806,6 +817,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "chainStaleExitTarget": MessageLookupByLibrary.simpleMessage(
       "گروه یا گره انتخاب‌شده به‌عنوان خروجی زنجیره دیگر در نمایه خروجی نیست. لطفاً خروجی را در تنظیمات زنجیره دوباره انتخاب کنید.",
     ),
+    "chainTarget": MessageLookupByLibrary.simpleMessage("مقصد"),
     "chainTargetGroup": MessageLookupByLibrary.simpleMessage("گروه"),
     "chainTargetProxy": MessageLookupByLibrary.simpleMessage("پروکسی"),
     "chainTitle": MessageLookupByLibrary.simpleMessage("زنجیره"),
@@ -1594,6 +1606,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "fullRestartDesc": MessageLookupByLibrary.simpleMessage(
       "راه‌اندازی مجدد کامل هسته و آزادسازی کامل‌تر حافظه",
     ),
+    "gcStats": MessageLookupByLibrary.simpleMessage("دفعات GC / CPU"),
     "general": MessageLookupByLibrary.simpleMessage("عمومی"),
     "generalDesc": MessageLookupByLibrary.simpleMessage("تغییر تنظیمات عمومی"),
     "generate": MessageLookupByLibrary.simpleMessage("ساخت"),
@@ -2143,6 +2156,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "list": MessageLookupByLibrary.simpleMessage("فهرست"),
     "listen": MessageLookupByLibrary.simpleMessage("شنود"),
+    "liveHeap": MessageLookupByLibrary.simpleMessage("هیپ زنده"),
     "loadingFailed": MessageLookupByLibrary.simpleMessage(
       "بارگذاری ناموفق بود. دوباره تلاش کنید.",
     ),

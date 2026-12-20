@@ -512,6 +512,15 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
     final heapObjectsText = status != null
         ? _formatCount(status.heapObjects)
         : '-';
+    // Live set against the collector's next target, and GC
+    // pressure: run count plus the share of CPU spent collecting.
+    final liveHeapText = status != null
+        ? '${_formatBytes(status.heapAlloc)} / ${_formatBytes(status.nextGC)}'
+        : '-';
+    final gcStatsText = status != null
+        ? '${_formatCount(status.numGC)} · '
+              '${(status.gcCpuPermille / 10).toStringAsFixed(1)}%'
+        : '-';
     final ruleProvidersText = status != null
         ? _formatCount(status.ruleProviders)
         : '-';
@@ -593,6 +602,28 @@ class _CoreStatusDialogState extends State<CoreStatusDialog> {
                   iconColor: context.colorScheme.tertiary,
                   label: appLocalizations.heapObjects,
                   value: heapObjectsText,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: _buildMiniStatCard(
+                  icon: Icons.memory_rounded,
+                  iconColor: context.colorScheme.secondary,
+                  label: appLocalizations.liveHeap,
+                  value: liveHeapText,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildMiniStatCard(
+                  icon: Icons.recycling_rounded,
+                  iconColor: context.colorScheme.primary,
+                  label: appLocalizations.gcStats,
+                  value: gcStatsText,
                 ),
               ),
             ],

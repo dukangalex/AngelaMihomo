@@ -864,6 +864,10 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, appli
 	oldProxies, oldProviders := tunnel.Proxies(), tunnel.Providers()
 	currentConfig = prepared.cfg
 	currentRawConfig = residentRawConfig(prepared.rawCfg)
+	// The cached external-provider map describes the previous
+	// configuration; clear it so closed providers are not
+	// pinned until the next provider read refreshes it.
+	externalProviders = nil
 	// From here the new configuration is being installed; a
 	// failure past this point may leave partial state, which
 	// the app must treat as fail-closed (T628).
@@ -871,7 +875,14 @@ func setupConfig(params *SetupParams) (global string, report *patchReport, appli
 	hub.ApplyConfig(currentConfig)
 	// Rust rule-match: default replacement for the Go scan,
 	// probe-guarded with whole-set Go fallback (rust_rule_shadow.go).
-	maybeRunRustRuleShadow(prepared.rawCfg, currentConfig)
+	// Hand it the resident copy, not prepared.rawCfg: the shadow
+	// keeps its raw config pinned for re-probes (lastRawCfg) and
+	// only reads Rule/SubRules/DNS.FakeIPFilter, so passing the
+	// full raw config would pin every proxy/group map — node
+	// credentials included — for the life of the process. The
+	// resident copy is the same object currentRawConfig holds,
+	// so this adds no extra retention (same as the skip path).
+	maybeRunRustRuleShadow(currentRawConfig, currentConfig)
 	closeIdleOutbounds(oldProxies, oldProviders)
 	closeStaleWireGuardOutbounds(oldProxies, oldProviders, tunnel.Proxies(), tunnel.Providers())
 	resetGroupShapes()

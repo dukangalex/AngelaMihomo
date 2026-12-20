@@ -117,12 +117,37 @@ func handleStartListener() bool {
 	return true
 }
 
+// stopReclaimInFlight guards the asynchronous post-stop memory
+// reclaim so repeated stops cannot stack concurrent forced GCs.
+var stopReclaimInFlight atomic.Bool
+
 func handleStopListener() bool {
 	runLock.Lock()
-	defer runLock.Unlock()
 	isRunning = false
 	listener.StopListener()
 	toolbox.FlushTrafficStats()
+	runLock.Unlock()
+	// Stopping the listener drops the connection working set,
+	// but the freed heap pages stay resident until the next GC
+	// cycle or suspend — on a phone that idle PSS is what the
+	// system reclaims by killing the process. Return it now,
+	// asynchronously so the stop itself stays fast, with the
+	// same FreeOSMemory+purge pairing the suspend path uses.
+	// A restart that lands first cancels the reclaim: forcing
+	// a GC into fresh startup work would only add jank.
+	if stopReclaimInFlight.CompareAndSwap(false, true) {
+		go func() {
+			defer stopReclaimInFlight.Store(false)
+			runLock.Lock()
+			running := isRunning
+			runLock.Unlock()
+			if running {
+				return
+			}
+			debug.FreeOSMemory()
+			purgeNativeMemory()
+		}()
+	}
 	return true
 }
 
@@ -165,6 +190,11 @@ func handleShutdown() bool {
 	runLock.Lock()
 	lastAppliedSetupKey = ""
 	lastAppliedSetupGlobal = ""
+	// Drop the cached provider map with the configuration it
+	// described; every reader refreshes from the live tunnel
+	// maps before use, so nothing may keep the closed
+	// providers (and their rule/proxy payloads) pinned.
+	externalProviders = nil
 	runLock.Unlock()
 	isInit = false
 	return true
@@ -791,6 +821,11 @@ func handleSideLoadExternalProvider(providerName string, data []byte, fn func(va
 	go func() {
 		runLock.Lock()
 		defer runLock.Unlock()
+		// Refresh from the live tunnel maps first (same T647 M3
+		// discipline as the other provider handlers): the cached
+		// map is cleared on setup/shutdown and can otherwise name
+		// a provider a config switch already closed.
+		externalProviders = getExternalProvidersRaw()
 		externalProvider, exist := externalProviders[providerName]
 		if !exist {
 			fn("external provider is not exist")
@@ -895,7 +930,13 @@ func recordLogHistory(entry logEntry) {
 	logHistoryLock.Lock()
 	defer logHistoryLock.Unlock()
 	if len(logHistory) >= maxLogHistory {
-		logHistory = logHistory[1:]
+		// Shift in place and clear the tail slot instead of
+		// reslicing [1:]: a reslice keeps every evicted entry
+		// (payload strings included) pinned by the backing
+		// array until the next growth reallocates it.
+		copy(logHistory, logHistory[1:])
+		logHistory[len(logHistory)-1] = logEntry{}
+		logHistory = logHistory[:len(logHistory)-1]
 	}
 	logHistory = append(logHistory, entry)
 }
@@ -1150,12 +1191,20 @@ func handleGetCoreStatus(fn func(value string)) {
 		}
 
 		status := map[string]any{
-			"physical":        physical,
-			"in-use":          inUse,
-			"reclaimable":     retainedIdle,
-			"goroutines":      runtime.NumGoroutine(),
-			"heap-objects":    m.HeapObjects,
-			"last-gc":         m.LastGC / 1000000,
+			"physical":     physical,
+			"in-use":       inUse,
+			"reclaimable":  retainedIdle,
+			"goroutines":   runtime.NumGoroutine(),
+			"heap-objects": m.HeapObjects,
+			"last-gc":      m.LastGC / 1000000,
+			// Live-set and GC-pressure gauges: HeapAlloc is the
+			// bytes actually reachable (vs HeapInuse spans),
+			// NextGC the heap target the collector aims at, and
+			// the permille keeps GCCPUFraction exact over JSON.
+			"heap-alloc":      m.HeapAlloc,
+			"next-gc":         m.NextGC,
+			"num-gc":          m.NumGC,
+			"gc-cpu-permille": int(m.GCCPUFraction * 1000),
 			"rules":           len(tunnel.Rules()),
 			"proxies":         len(proxyNames),
 			"proxy-groups":    proxyGroupsCount,
@@ -1606,7 +1655,13 @@ func recordRequestHistory(info *statistic.TrackerInfo) {
 	requestHistoryLock.Lock()
 	defer requestHistoryLock.Unlock()
 	if len(requestHistory) >= maxRequestHistory {
-		requestHistory = requestHistory[1:]
+		// Shift in place and clear the tail slot instead of
+		// reslicing [1:]: a reslice keeps every evicted
+		// TrackerInfo pinned by the backing array until the
+		// next growth reallocates it.
+		copy(requestHistory, requestHistory[1:])
+		requestHistory[len(requestHistory)-1] = nil
+		requestHistory = requestHistory[:len(requestHistory)-1]
 	}
 	requestHistory = append(requestHistory, info)
 }

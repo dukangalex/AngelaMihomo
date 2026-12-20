@@ -1,4 +1,5 @@
 import 'package:angelamihomo/common/common.dart';
+import 'package:angelamihomo/models/models.dart';
 import 'package:angelamihomo/widgets/text.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -270,4 +271,125 @@ class TrajectoryRailRow extends StatelessWidget {
       ],
     );
   }
+}
+
+/// One real path actually in use right now, aggregated from the
+/// live tracker records that share it. The core reports
+/// [TrackerInfo.chains] leaf-first (leaf node, then each wrapping
+/// group outward); [path] reverses that into travel order:
+/// outermost group first, leaf node last.
+class ChainPathGroup {
+  final List<String> path;
+  final int count;
+  final int upload;
+  final int download;
+  final int uploadSpeed;
+  final int downloadSpeed;
+  final DateTime latestStart;
+  final List<String> targets;
+  final List<String> processes;
+  final List<String> rules;
+
+  const ChainPathGroup({
+    required this.path,
+    required this.count,
+    required this.upload,
+    required this.download,
+    required this.uploadSpeed,
+    required this.downloadSpeed,
+    required this.latestStart,
+    required this.targets,
+    required this.processes,
+    required this.rules,
+  });
+}
+
+/// Travel-order path of one tracker record. Empty chains (the
+/// core did not attribute an outbound) stay empty — the page
+/// shows its honest empty label instead of inventing a route.
+List<String> chainPathOf(TrackerInfo info) =>
+    info.chains.reversed.toList(growable: false);
+
+String _chainTargetOf(TrackerInfo info) {
+  final host = info.metadata.host.isNotEmpty
+      ? info.metadata.host
+      : info.metadata.destinationIP;
+  if (host.isEmpty) return '';
+  final port = info.metadata.destinationPort;
+  return port.isEmpty ? host : '$host:$port';
+}
+
+String _chainRuleOf(TrackerInfo info) {
+  if (info.rule.isEmpty) return '';
+  return info.rulePayload.isEmpty
+      ? info.rule
+      : '${info.rule}(${info.rulePayload})';
+}
+
+/// Aggregates live tracker records by their real path. Every
+/// record counts — direct, single-node, group and true-chain
+/// traffic alike; nothing here reads the configured group
+/// selections, so what shows is what is actually carrying.
+/// Sorted by current speed, then total traffic, then newest.
+List<ChainPathGroup> aggregateChainPaths(List<TrackerInfo> infos) {
+  final byKey = <String, List<TrackerInfo>>{};
+  final order = <String>[];
+  for (final info in infos) {
+    final key = chainPathOf(info).join('\u0000');
+    final bucket = byKey[key];
+    if (bucket == null) {
+      byKey[key] = [info];
+      order.add(key);
+    } else {
+      bucket.add(info);
+    }
+  }
+  List<String> samples(Iterable<String> values) {
+    final seen = <String>{};
+    final out = <String>[];
+    for (final value in values) {
+      if (value.isEmpty || !seen.add(value)) continue;
+      out.add(value);
+      if (out.length == 3) break;
+    }
+    return out;
+  }
+
+  final groups = [
+    for (final key in order)
+      () {
+        final items = byKey[key]!;
+        var upload = 0, download = 0, upSpeed = 0, downSpeed = 0;
+        var latest = items.first.start;
+        for (final item in items) {
+          upload += item.upload;
+          download += item.download;
+          upSpeed += item.uploadSpeed ?? 0;
+          downSpeed += item.downloadSpeed ?? 0;
+          if (item.start.isAfter(latest)) latest = item.start;
+        }
+        return ChainPathGroup(
+          path: chainPathOf(items.first),
+          count: items.length,
+          upload: upload,
+          download: download,
+          uploadSpeed: upSpeed,
+          downloadSpeed: downSpeed,
+          latestStart: latest,
+          targets: samples(items.map(_chainTargetOf)),
+          processes: samples(items.map((e) => e.metadata.process)),
+          rules: samples(items.map(_chainRuleOf)),
+        );
+      }(),
+  ];
+  groups.sort((a, b) {
+    final bySpeed = (b.uploadSpeed + b.downloadSpeed).compareTo(
+      a.uploadSpeed + a.downloadSpeed,
+    );
+    if (bySpeed != 0) return bySpeed;
+    final byTraffic = (b.upload + b.download).compareTo(a.upload + a.download);
+    if (byTraffic != 0) return byTraffic;
+    return b.latestStart.compareTo(a.latestStart);
+  });
+  return groups;
 }

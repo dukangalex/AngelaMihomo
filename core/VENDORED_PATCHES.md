@@ -15,6 +15,34 @@ upstream commit noted in its place.
 
 ## Entries
 
+### Memory-opt — geosite raw list release + streaming geo verify (2026-12-20)
+
+Memory audit follow-up on `feat/memory-opt`; both changes are in
+`component/geodata/utils.go`:
+
+- `loadGeoSiteMatcherListSF` no longer stores its result. The raw
+  `[]*router.Domain` of a large list (CN ≈ 240k domains, ~14–16MB of
+  heap objects) was pinned for the process lifetime even though the
+  succinct/mph matchers copy what they need. Concurrent variant
+  builds still share one in-flight decode; a later `@attr` variant or
+  a rebuild after `ClearGeoSiteCache` re-decodes from disk. Built
+  matchers stay cached; matching behavior unchanged.
+- `verifyGeoDataStream` (T612) walks the protobuf wire format
+  streaming and schema-aware — every tag, wire type and
+  length-delimited boundary down to Domain/Attribute/CIDR, payload
+  bytes skipped — instead of reading the whole file and fully
+  decoding it at every process start. Transient peak drops from
+  file-plus-object-graph (tens of MB) to one 32KiB buffer.
+  Structural truncation/corruption detection is unchanged (the
+  entry-boundary boundary case from T612 still applies); the one
+  check dropped is UTF-8 validity inside string payloads, which the
+  loader still enforces when a list is actually decoded.
+- Tests: `component/geodata/utils_test.go`
+  (`TestGeoSiteRawListNotRetained`,
+  `TestVerifyGeoDataStreamStreamingTruncationSweep`,
+  `TestVerifyGeoDataStreamStreamingCorruption`) plus the existing
+  T612 tests in `init_test.go`.
+
 ### T654 — dependency security floors in vendored go.mod (2026-12-17)
 
 govulncheck showed 14 reachable (symbol-level) findings against the

@@ -665,8 +665,10 @@ class GlobalState {
                   children: [
                     SelectableText.rich(
                       TextSpan(
-                        style: Theme.of(context).textTheme.bodyLarge
-                            ?.copyWith(fontSize: 15, height: 1.5),
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          fontSize: 15,
+                          height: 1.5,
+                        ),
                         children: [message],
                       ),
                       style: const TextStyle(overflow: TextOverflow.visible),
@@ -1523,19 +1525,17 @@ class GlobalState {
             'AND,((DST-PORT,853),(IP-CIDR,198.51.100.0/30,no-resolve)),REJECT',
         ],
         if (config.vpnProps.disableQuic && !profile.isManaged)
-          quicBlockExemptsChina(
-                // Upstream v1.19.8 dropped VpnProps.excludeChina (and its
-                // toggle); its chain.13 default was false. The retained
-                // trigger is the system-explicit chinaDirect option.
-                vpnExcludeChina: false,
-                chinaDirect: SystemExplicitStore.instance.value.chinaDirect,
-                isRussian: isRussian,
-              )
-              // T633: intranet (tailnet) QUIC is always exempt —
-              // it rides the user's own overlay direct, like China
-              // direct traffic, and must not be rejected here.
-              ? 'AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((GEOSITE,geolocation-cn),(GEOIP,CN,no-resolve),(DOMAIN-SUFFIX,ts.net),(IP-CIDR,100.64.0.0/10,no-resolve)))))),REJECT'
-              : 'AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((DOMAIN-SUFFIX,ts.net),(IP-CIDR,100.64.0.0/10,no-resolve)))))),REJECT',
+          quicBlockRule(
+            exemptChina: quicBlockExemptsChina(
+              // Upstream v1.19.8 dropped VpnProps.excludeChina (and its
+              // toggle); its chain.13 default was false. The retained
+              // trigger is the system-explicit chinaDirect option.
+              vpnExcludeChina: false,
+              chinaDirect: SystemExplicitStore.instance.value.chinaDirect,
+              isRussian: isRussian,
+            ),
+            allowDirectQuic: config.vpnProps.allowDirectQuic,
+          ),
       ],
       // AngelaMihomo fork: the remaining SystemExplicitStore.apply /
       // ProfileChainStore.apply mutations are applied Go-side in
@@ -1716,8 +1716,10 @@ class _MessageDetailState extends State<_MessageDetail> {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 padding: EdgeInsets.zero,
                 foregroundColor: colorScheme.onSurfaceVariant,
-                textStyle: Theme.of(context).textTheme.labelMedium
-                    ?.copyWith(fontSize: 12, fontWeight: FontWeight.w600),
+                textStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,

@@ -4947,7 +4947,7 @@ as int,
 /// @nodoc
 mixin _$CoreStatus {
 
- int get physical;@JsonKey(name: 'in-use') int get inUse; int get reclaimable; int get goroutines;@JsonKey(name: 'heap-objects') int get heapObjects;@JsonKey(name: 'last-gc') int get lastGC; int get rules; int get proxies;@JsonKey(name: 'proxy-groups') int get proxyGroups;@JsonKey(name: 'rule-providers') int get ruleProviders;@JsonKey(name: 'proxy-providers') int get proxyProviders;@JsonKey(name: 'geodata-use') String get geodataUse; String get version;
+ int get physical;@JsonKey(name: 'in-use') int get inUse; int get reclaimable; int get goroutines;@JsonKey(name: 'heap-objects') int get heapObjects;@JsonKey(name: 'last-gc') int get lastGC;@JsonKey(name: 'heap-alloc') int get heapAlloc;@JsonKey(name: 'next-gc') int get nextGC;@JsonKey(name: 'num-gc') int get numGC;@JsonKey(name: 'gc-cpu-permille') int get gcCpuPermille; int get rules; int get proxies;@JsonKey(name: 'proxy-groups') int get proxyGroups;@JsonKey(name: 'rule-providers') int get ruleProviders;@JsonKey(name: 'proxy-providers') int get proxyProviders;@JsonKey(name: 'geodata-use') String get geodataUse; String get version;
 /// Create a copy of CoreStatus
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -4961,20 +4961,20 @@ $CoreStatusCopyWith<CoreStatus> get copyWith => _$CoreStatusCopyWithImpl<CoreSta
 @override
 bool operator ==(Object other) {
   final _this = this as CoreStatus;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CoreStatus&&(identical(other.physical, _this.physical) || other.physical == _this.physical)&&(identical(other.inUse, _this.inUse) || other.inUse == _this.inUse)&&(identical(other.reclaimable, _this.reclaimable) || other.reclaimable == _this.reclaimable)&&(identical(other.goroutines, _this.goroutines) || other.goroutines == _this.goroutines)&&(identical(other.heapObjects, _this.heapObjects) || other.heapObjects == _this.heapObjects)&&(identical(other.lastGC, _this.lastGC) || other.lastGC == _this.lastGC)&&(identical(other.rules, _this.rules) || other.rules == _this.rules)&&(identical(other.proxies, _this.proxies) || other.proxies == _this.proxies)&&(identical(other.proxyGroups, _this.proxyGroups) || other.proxyGroups == _this.proxyGroups)&&(identical(other.ruleProviders, _this.ruleProviders) || other.ruleProviders == _this.ruleProviders)&&(identical(other.proxyProviders, _this.proxyProviders) || other.proxyProviders == _this.proxyProviders)&&(identical(other.geodataUse, _this.geodataUse) || other.geodataUse == _this.geodataUse)&&(identical(other.version, _this.version) || other.version == _this.version));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CoreStatus&&(identical(other.physical, _this.physical) || other.physical == _this.physical)&&(identical(other.inUse, _this.inUse) || other.inUse == _this.inUse)&&(identical(other.reclaimable, _this.reclaimable) || other.reclaimable == _this.reclaimable)&&(identical(other.goroutines, _this.goroutines) || other.goroutines == _this.goroutines)&&(identical(other.heapObjects, _this.heapObjects) || other.heapObjects == _this.heapObjects)&&(identical(other.lastGC, _this.lastGC) || other.lastGC == _this.lastGC)&&(identical(other.heapAlloc, _this.heapAlloc) || other.heapAlloc == _this.heapAlloc)&&(identical(other.nextGC, _this.nextGC) || other.nextGC == _this.nextGC)&&(identical(other.numGC, _this.numGC) || other.numGC == _this.numGC)&&(identical(other.gcCpuPermille, _this.gcCpuPermille) || other.gcCpuPermille == _this.gcCpuPermille)&&(identical(other.rules, _this.rules) || other.rules == _this.rules)&&(identical(other.proxies, _this.proxies) || other.proxies == _this.proxies)&&(identical(other.proxyGroups, _this.proxyGroups) || other.proxyGroups == _this.proxyGroups)&&(identical(other.ruleProviders, _this.ruleProviders) || other.ruleProviders == _this.ruleProviders)&&(identical(other.proxyProviders, _this.proxyProviders) || other.proxyProviders == _this.proxyProviders)&&(identical(other.geodataUse, _this.geodataUse) || other.geodataUse == _this.geodataUse)&&(identical(other.version, _this.version) || other.version == _this.version));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as CoreStatus;
-  return Object.hash(runtimeType,_this.physical,_this.inUse,_this.reclaimable,_this.goroutines,_this.heapObjects,_this.lastGC,_this.rules,_this.proxies,_this.proxyGroups,_this.ruleProviders,_this.proxyProviders,_this.geodataUse,_this.version);
+  return Object.hash(runtimeType,_this.physical,_this.inUse,_this.reclaimable,_this.goroutines,_this.heapObjects,_this.lastGC,_this.heapAlloc,_this.nextGC,_this.numGC,_this.gcCpuPermille,_this.rules,_this.proxies,_this.proxyGroups,_this.ruleProviders,_this.proxyProviders,_this.geodataUse,_this.version);
 }
 
 @override
 String toString() {
   final _this = this as CoreStatus;
-  return 'CoreStatus(physical: ${_this.physical}, inUse: ${_this.inUse}, reclaimable: ${_this.reclaimable}, goroutines: ${_this.goroutines}, heapObjects: ${_this.heapObjects}, lastGC: ${_this.lastGC}, rules: ${_this.rules}, proxies: ${_this.proxies}, proxyGroups: ${_this.proxyGroups}, ruleProviders: ${_this.ruleProviders}, proxyProviders: ${_this.proxyProviders}, geodataUse: ${_this.geodataUse}, version: ${_this.version})';
+  return 'CoreStatus(physical: ${_this.physical}, inUse: ${_this.inUse}, reclaimable: ${_this.reclaimable}, goroutines: ${_this.goroutines}, heapObjects: ${_this.heapObjects}, lastGC: ${_this.lastGC}, heapAlloc: ${_this.heapAlloc}, nextGC: ${_this.nextGC}, numGC: ${_this.numGC}, gcCpuPermille: ${_this.gcCpuPermille}, rules: ${_this.rules}, proxies: ${_this.proxies}, proxyGroups: ${_this.proxyGroups}, ruleProviders: ${_this.ruleProviders}, proxyProviders: ${_this.proxyProviders}, geodataUse: ${_this.geodataUse}, version: ${_this.version})';
 }
 
 
@@ -4985,7 +4985,7 @@ abstract mixin class $CoreStatusCopyWith<$Res>  {
   factory $CoreStatusCopyWith(CoreStatus value, $Res Function(CoreStatus) _then) = _$CoreStatusCopyWithImpl;
 @useResult
 $Res call({
- int physical,@JsonKey(name: 'in-use') int inUse, int reclaimable, int goroutines,@JsonKey(name: 'heap-objects') int heapObjects,@JsonKey(name: 'last-gc') int lastGC, int rules, int proxies,@JsonKey(name: 'proxy-groups') int proxyGroups,@JsonKey(name: 'rule-providers') int ruleProviders,@JsonKey(name: 'proxy-providers') int proxyProviders,@JsonKey(name: 'geodata-use') String geodataUse, String version
+ int physical,@JsonKey(name: 'in-use') int inUse, int reclaimable, int goroutines,@JsonKey(name: 'heap-objects') int heapObjects,@JsonKey(name: 'last-gc') int lastGC,@JsonKey(name: 'heap-alloc') int heapAlloc,@JsonKey(name: 'next-gc') int nextGC,@JsonKey(name: 'num-gc') int numGC,@JsonKey(name: 'gc-cpu-permille') int gcCpuPermille, int rules, int proxies,@JsonKey(name: 'proxy-groups') int proxyGroups,@JsonKey(name: 'rule-providers') int ruleProviders,@JsonKey(name: 'proxy-providers') int proxyProviders,@JsonKey(name: 'geodata-use') String geodataUse, String version
 });
 
 
@@ -5002,7 +5002,7 @@ class _$CoreStatusCopyWithImpl<$Res>
 
 /// Create a copy of CoreStatus
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? physical = null,Object? inUse = null,Object? reclaimable = null,Object? goroutines = null,Object? heapObjects = null,Object? lastGC = null,Object? rules = null,Object? proxies = null,Object? proxyGroups = null,Object? ruleProviders = null,Object? proxyProviders = null,Object? geodataUse = null,Object? version = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? physical = null,Object? inUse = null,Object? reclaimable = null,Object? goroutines = null,Object? heapObjects = null,Object? lastGC = null,Object? heapAlloc = null,Object? nextGC = null,Object? numGC = null,Object? gcCpuPermille = null,Object? rules = null,Object? proxies = null,Object? proxyGroups = null,Object? ruleProviders = null,Object? proxyProviders = null,Object? geodataUse = null,Object? version = null,}) {
   return _then(CoreStatus(
 physical: null == physical ? _self.physical : physical // ignore: cast_nullable_to_non_nullable
 as int,inUse: null == inUse ? _self.inUse : inUse // ignore: cast_nullable_to_non_nullable
@@ -5010,6 +5010,10 @@ as int,reclaimable: null == reclaimable ? _self.reclaimable : reclaimable // ign
 as int,goroutines: null == goroutines ? _self.goroutines : goroutines // ignore: cast_nullable_to_non_nullable
 as int,heapObjects: null == heapObjects ? _self.heapObjects : heapObjects // ignore: cast_nullable_to_non_nullable
 as int,lastGC: null == lastGC ? _self.lastGC : lastGC // ignore: cast_nullable_to_non_nullable
+as int,heapAlloc: null == heapAlloc ? _self.heapAlloc : heapAlloc // ignore: cast_nullable_to_non_nullable
+as int,nextGC: null == nextGC ? _self.nextGC : nextGC // ignore: cast_nullable_to_non_nullable
+as int,numGC: null == numGC ? _self.numGC : numGC // ignore: cast_nullable_to_non_nullable
+as int,gcCpuPermille: null == gcCpuPermille ? _self.gcCpuPermille : gcCpuPermille // ignore: cast_nullable_to_non_nullable
 as int,rules: null == rules ? _self.rules : rules // ignore: cast_nullable_to_non_nullable
 as int,proxies: null == proxies ? _self.proxies : proxies // ignore: cast_nullable_to_non_nullable
 as int,proxyGroups: null == proxyGroups ? _self.proxyGroups : proxyGroups // ignore: cast_nullable_to_non_nullable
@@ -5102,10 +5106,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int physical, @JsonKey(name: 'in-use')  int inUse,  int reclaimable,  int goroutines, @JsonKey(name: 'heap-objects')  int heapObjects, @JsonKey(name: 'last-gc')  int lastGC,  int rules,  int proxies, @JsonKey(name: 'proxy-groups')  int proxyGroups, @JsonKey(name: 'rule-providers')  int ruleProviders, @JsonKey(name: 'proxy-providers')  int proxyProviders, @JsonKey(name: 'geodata-use')  String geodataUse,  String version)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int physical, @JsonKey(name: 'in-use')  int inUse,  int reclaimable,  int goroutines, @JsonKey(name: 'heap-objects')  int heapObjects, @JsonKey(name: 'last-gc')  int lastGC, @JsonKey(name: 'heap-alloc')  int heapAlloc, @JsonKey(name: 'next-gc')  int nextGC, @JsonKey(name: 'num-gc')  int numGC, @JsonKey(name: 'gc-cpu-permille')  int gcCpuPermille,  int rules,  int proxies, @JsonKey(name: 'proxy-groups')  int proxyGroups, @JsonKey(name: 'rule-providers')  int ruleProviders, @JsonKey(name: 'proxy-providers')  int proxyProviders, @JsonKey(name: 'geodata-use')  String geodataUse,  String version)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CoreStatus() when $default != null:
-return $default(_that.physical,_that.inUse,_that.reclaimable,_that.goroutines,_that.heapObjects,_that.lastGC,_that.rules,_that.proxies,_that.proxyGroups,_that.ruleProviders,_that.proxyProviders,_that.geodataUse,_that.version);case _:
+return $default(_that.physical,_that.inUse,_that.reclaimable,_that.goroutines,_that.heapObjects,_that.lastGC,_that.heapAlloc,_that.nextGC,_that.numGC,_that.gcCpuPermille,_that.rules,_that.proxies,_that.proxyGroups,_that.ruleProviders,_that.proxyProviders,_that.geodataUse,_that.version);case _:
   return orElse();
 
 }
@@ -5123,10 +5127,10 @@ return $default(_that.physical,_that.inUse,_that.reclaimable,_that.goroutines,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int physical, @JsonKey(name: 'in-use')  int inUse,  int reclaimable,  int goroutines, @JsonKey(name: 'heap-objects')  int heapObjects, @JsonKey(name: 'last-gc')  int lastGC,  int rules,  int proxies, @JsonKey(name: 'proxy-groups')  int proxyGroups, @JsonKey(name: 'rule-providers')  int ruleProviders, @JsonKey(name: 'proxy-providers')  int proxyProviders, @JsonKey(name: 'geodata-use')  String geodataUse,  String version)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int physical, @JsonKey(name: 'in-use')  int inUse,  int reclaimable,  int goroutines, @JsonKey(name: 'heap-objects')  int heapObjects, @JsonKey(name: 'last-gc')  int lastGC, @JsonKey(name: 'heap-alloc')  int heapAlloc, @JsonKey(name: 'next-gc')  int nextGC, @JsonKey(name: 'num-gc')  int numGC, @JsonKey(name: 'gc-cpu-permille')  int gcCpuPermille,  int rules,  int proxies, @JsonKey(name: 'proxy-groups')  int proxyGroups, @JsonKey(name: 'rule-providers')  int ruleProviders, @JsonKey(name: 'proxy-providers')  int proxyProviders, @JsonKey(name: 'geodata-use')  String geodataUse,  String version)  $default,) {final _that = this;
 switch (_that) {
 case _CoreStatus():
-return $default(_that.physical,_that.inUse,_that.reclaimable,_that.goroutines,_that.heapObjects,_that.lastGC,_that.rules,_that.proxies,_that.proxyGroups,_that.ruleProviders,_that.proxyProviders,_that.geodataUse,_that.version);case _:
+return $default(_that.physical,_that.inUse,_that.reclaimable,_that.goroutines,_that.heapObjects,_that.lastGC,_that.heapAlloc,_that.nextGC,_that.numGC,_that.gcCpuPermille,_that.rules,_that.proxies,_that.proxyGroups,_that.ruleProviders,_that.proxyProviders,_that.geodataUse,_that.version);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -5143,10 +5147,10 @@ return $default(_that.physical,_that.inUse,_that.reclaimable,_that.goroutines,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int physical, @JsonKey(name: 'in-use')  int inUse,  int reclaimable,  int goroutines, @JsonKey(name: 'heap-objects')  int heapObjects, @JsonKey(name: 'last-gc')  int lastGC,  int rules,  int proxies, @JsonKey(name: 'proxy-groups')  int proxyGroups, @JsonKey(name: 'rule-providers')  int ruleProviders, @JsonKey(name: 'proxy-providers')  int proxyProviders, @JsonKey(name: 'geodata-use')  String geodataUse,  String version)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int physical, @JsonKey(name: 'in-use')  int inUse,  int reclaimable,  int goroutines, @JsonKey(name: 'heap-objects')  int heapObjects, @JsonKey(name: 'last-gc')  int lastGC, @JsonKey(name: 'heap-alloc')  int heapAlloc, @JsonKey(name: 'next-gc')  int nextGC, @JsonKey(name: 'num-gc')  int numGC, @JsonKey(name: 'gc-cpu-permille')  int gcCpuPermille,  int rules,  int proxies, @JsonKey(name: 'proxy-groups')  int proxyGroups, @JsonKey(name: 'rule-providers')  int ruleProviders, @JsonKey(name: 'proxy-providers')  int proxyProviders, @JsonKey(name: 'geodata-use')  String geodataUse,  String version)?  $default,) {final _that = this;
 switch (_that) {
 case _CoreStatus() when $default != null:
-return $default(_that.physical,_that.inUse,_that.reclaimable,_that.goroutines,_that.heapObjects,_that.lastGC,_that.rules,_that.proxies,_that.proxyGroups,_that.ruleProviders,_that.proxyProviders,_that.geodataUse,_that.version);case _:
+return $default(_that.physical,_that.inUse,_that.reclaimable,_that.goroutines,_that.heapObjects,_that.lastGC,_that.heapAlloc,_that.nextGC,_that.numGC,_that.gcCpuPermille,_that.rules,_that.proxies,_that.proxyGroups,_that.ruleProviders,_that.proxyProviders,_that.geodataUse,_that.version);case _:
   return null;
 
 }
@@ -5158,7 +5162,7 @@ return $default(_that.physical,_that.inUse,_that.reclaimable,_that.goroutines,_t
 @JsonSerializable()
 
 class _CoreStatus implements CoreStatus {
-  const _CoreStatus({this.physical = 0, @JsonKey(name: 'in-use') this.inUse = 0, this.reclaimable = 0, this.goroutines = 0, @JsonKey(name: 'heap-objects') this.heapObjects = 0, @JsonKey(name: 'last-gc') this.lastGC = 0, this.rules = 0, this.proxies = 0, @JsonKey(name: 'proxy-groups') this.proxyGroups = 0, @JsonKey(name: 'rule-providers') this.ruleProviders = 0, @JsonKey(name: 'proxy-providers') this.proxyProviders = 0, @JsonKey(name: 'geodata-use') this.geodataUse = 'None', this.version = ''});
+  const _CoreStatus({this.physical = 0, @JsonKey(name: 'in-use') this.inUse = 0, this.reclaimable = 0, this.goroutines = 0, @JsonKey(name: 'heap-objects') this.heapObjects = 0, @JsonKey(name: 'last-gc') this.lastGC = 0, @JsonKey(name: 'heap-alloc') this.heapAlloc = 0, @JsonKey(name: 'next-gc') this.nextGC = 0, @JsonKey(name: 'num-gc') this.numGC = 0, @JsonKey(name: 'gc-cpu-permille') this.gcCpuPermille = 0, this.rules = 0, this.proxies = 0, @JsonKey(name: 'proxy-groups') this.proxyGroups = 0, @JsonKey(name: 'rule-providers') this.ruleProviders = 0, @JsonKey(name: 'proxy-providers') this.proxyProviders = 0, @JsonKey(name: 'geodata-use') this.geodataUse = 'None', this.version = ''});
   factory _CoreStatus.fromJson(Map<String, dynamic> json) => _$CoreStatusFromJson(json);
 
 @override@JsonKey() final  int physical;
@@ -5167,6 +5171,10 @@ class _CoreStatus implements CoreStatus {
 @override@JsonKey() final  int goroutines;
 @override@JsonKey(name: 'heap-objects') final  int heapObjects;
 @override@JsonKey(name: 'last-gc') final  int lastGC;
+@override@JsonKey(name: 'heap-alloc') final  int heapAlloc;
+@override@JsonKey(name: 'next-gc') final  int nextGC;
+@override@JsonKey(name: 'num-gc') final  int numGC;
+@override@JsonKey(name: 'gc-cpu-permille') final  int gcCpuPermille;
 @override@JsonKey() final  int rules;
 @override@JsonKey() final  int proxies;
 @override@JsonKey(name: 'proxy-groups') final  int proxyGroups;
@@ -5188,18 +5196,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CoreStatus&&(identical(other.physical, physical) || other.physical == physical)&&(identical(other.inUse, inUse) || other.inUse == inUse)&&(identical(other.reclaimable, reclaimable) || other.reclaimable == reclaimable)&&(identical(other.goroutines, goroutines) || other.goroutines == goroutines)&&(identical(other.heapObjects, heapObjects) || other.heapObjects == heapObjects)&&(identical(other.lastGC, lastGC) || other.lastGC == lastGC)&&(identical(other.rules, rules) || other.rules == rules)&&(identical(other.proxies, proxies) || other.proxies == proxies)&&(identical(other.proxyGroups, proxyGroups) || other.proxyGroups == proxyGroups)&&(identical(other.ruleProviders, ruleProviders) || other.ruleProviders == ruleProviders)&&(identical(other.proxyProviders, proxyProviders) || other.proxyProviders == proxyProviders)&&(identical(other.geodataUse, geodataUse) || other.geodataUse == geodataUse)&&(identical(other.version, version) || other.version == version));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CoreStatus&&(identical(other.physical, physical) || other.physical == physical)&&(identical(other.inUse, inUse) || other.inUse == inUse)&&(identical(other.reclaimable, reclaimable) || other.reclaimable == reclaimable)&&(identical(other.goroutines, goroutines) || other.goroutines == goroutines)&&(identical(other.heapObjects, heapObjects) || other.heapObjects == heapObjects)&&(identical(other.lastGC, lastGC) || other.lastGC == lastGC)&&(identical(other.heapAlloc, heapAlloc) || other.heapAlloc == heapAlloc)&&(identical(other.nextGC, nextGC) || other.nextGC == nextGC)&&(identical(other.numGC, numGC) || other.numGC == numGC)&&(identical(other.gcCpuPermille, gcCpuPermille) || other.gcCpuPermille == gcCpuPermille)&&(identical(other.rules, rules) || other.rules == rules)&&(identical(other.proxies, proxies) || other.proxies == proxies)&&(identical(other.proxyGroups, proxyGroups) || other.proxyGroups == proxyGroups)&&(identical(other.ruleProviders, ruleProviders) || other.ruleProviders == ruleProviders)&&(identical(other.proxyProviders, proxyProviders) || other.proxyProviders == proxyProviders)&&(identical(other.geodataUse, geodataUse) || other.geodataUse == geodataUse)&&(identical(other.version, version) || other.version == version));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,physical,inUse,reclaimable,goroutines,heapObjects,lastGC,rules,proxies,proxyGroups,ruleProviders,proxyProviders,geodataUse,version);
+    return Object.hash(runtimeType,physical,inUse,reclaimable,goroutines,heapObjects,lastGC,heapAlloc,nextGC,numGC,gcCpuPermille,rules,proxies,proxyGroups,ruleProviders,proxyProviders,geodataUse,version);
 }
 
 @override
 String toString() {
-    return 'CoreStatus(physical: $physical, inUse: $inUse, reclaimable: $reclaimable, goroutines: $goroutines, heapObjects: $heapObjects, lastGC: $lastGC, rules: $rules, proxies: $proxies, proxyGroups: $proxyGroups, ruleProviders: $ruleProviders, proxyProviders: $proxyProviders, geodataUse: $geodataUse, version: $version)';
+    return 'CoreStatus(physical: $physical, inUse: $inUse, reclaimable: $reclaimable, goroutines: $goroutines, heapObjects: $heapObjects, lastGC: $lastGC, heapAlloc: $heapAlloc, nextGC: $nextGC, numGC: $numGC, gcCpuPermille: $gcCpuPermille, rules: $rules, proxies: $proxies, proxyGroups: $proxyGroups, ruleProviders: $ruleProviders, proxyProviders: $proxyProviders, geodataUse: $geodataUse, version: $version)';
 }
 
 
@@ -5210,7 +5218,7 @@ abstract mixin class _$CoreStatusCopyWith<$Res> implements $CoreStatusCopyWith<$
   factory _$CoreStatusCopyWith(_CoreStatus value, $Res Function(_CoreStatus) _then) = __$CoreStatusCopyWithImpl;
 @override @useResult
 $Res call({
- int physical,@JsonKey(name: 'in-use') int inUse, int reclaimable, int goroutines,@JsonKey(name: 'heap-objects') int heapObjects,@JsonKey(name: 'last-gc') int lastGC, int rules, int proxies,@JsonKey(name: 'proxy-groups') int proxyGroups,@JsonKey(name: 'rule-providers') int ruleProviders,@JsonKey(name: 'proxy-providers') int proxyProviders,@JsonKey(name: 'geodata-use') String geodataUse, String version
+ int physical,@JsonKey(name: 'in-use') int inUse, int reclaimable, int goroutines,@JsonKey(name: 'heap-objects') int heapObjects,@JsonKey(name: 'last-gc') int lastGC,@JsonKey(name: 'heap-alloc') int heapAlloc,@JsonKey(name: 'next-gc') int nextGC,@JsonKey(name: 'num-gc') int numGC,@JsonKey(name: 'gc-cpu-permille') int gcCpuPermille, int rules, int proxies,@JsonKey(name: 'proxy-groups') int proxyGroups,@JsonKey(name: 'rule-providers') int ruleProviders,@JsonKey(name: 'proxy-providers') int proxyProviders,@JsonKey(name: 'geodata-use') String geodataUse, String version
 });
 
 
@@ -5227,7 +5235,7 @@ class __$CoreStatusCopyWithImpl<$Res>
 
 /// Create a copy of CoreStatus
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? physical = null,Object? inUse = null,Object? reclaimable = null,Object? goroutines = null,Object? heapObjects = null,Object? lastGC = null,Object? rules = null,Object? proxies = null,Object? proxyGroups = null,Object? ruleProviders = null,Object? proxyProviders = null,Object? geodataUse = null,Object? version = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? physical = null,Object? inUse = null,Object? reclaimable = null,Object? goroutines = null,Object? heapObjects = null,Object? lastGC = null,Object? heapAlloc = null,Object? nextGC = null,Object? numGC = null,Object? gcCpuPermille = null,Object? rules = null,Object? proxies = null,Object? proxyGroups = null,Object? ruleProviders = null,Object? proxyProviders = null,Object? geodataUse = null,Object? version = null,}) {
   return _then(_CoreStatus(
 physical: null == physical ? _self.physical : physical // ignore: cast_nullable_to_non_nullable
 as int,inUse: null == inUse ? _self.inUse : inUse // ignore: cast_nullable_to_non_nullable
@@ -5235,6 +5243,10 @@ as int,reclaimable: null == reclaimable ? _self.reclaimable : reclaimable // ign
 as int,goroutines: null == goroutines ? _self.goroutines : goroutines // ignore: cast_nullable_to_non_nullable
 as int,heapObjects: null == heapObjects ? _self.heapObjects : heapObjects // ignore: cast_nullable_to_non_nullable
 as int,lastGC: null == lastGC ? _self.lastGC : lastGC // ignore: cast_nullable_to_non_nullable
+as int,heapAlloc: null == heapAlloc ? _self.heapAlloc : heapAlloc // ignore: cast_nullable_to_non_nullable
+as int,nextGC: null == nextGC ? _self.nextGC : nextGC // ignore: cast_nullable_to_non_nullable
+as int,numGC: null == numGC ? _self.numGC : numGC // ignore: cast_nullable_to_non_nullable
+as int,gcCpuPermille: null == gcCpuPermille ? _self.gcCpuPermille : gcCpuPermille // ignore: cast_nullable_to_non_nullable
 as int,rules: null == rules ? _self.rules : rules // ignore: cast_nullable_to_non_nullable
 as int,proxies: null == proxies ? _self.proxies : proxies // ignore: cast_nullable_to_non_nullable
 as int,proxyGroups: null == proxyGroups ? _self.proxyGroups : proxyGroups // ignore: cast_nullable_to_non_nullable

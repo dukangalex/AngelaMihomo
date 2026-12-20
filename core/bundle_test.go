@@ -397,3 +397,39 @@ func TestPreloadBundledRuleSetsLedgerIsNotTrustAnchor(t *testing.T) {
 		t.Fatalf("restored = %d, want 1 integrity restore", restored)
 	}
 }
+
+// The compact bundle-name set guards reclaim deletions, so
+// membership must stay exact: prefixes, suffixes and near-miss
+// names must not match, duplicates collapse, and the empty set
+// matches nothing.
+func TestBundleEntryNamesExactMembership(t *testing.T) {
+	set := newBundleEntryNames([]string{
+		"google.mrs", "apple.mrs", "google.mrs", "zebra.mrs",
+		"apple-music.mrs", "a.mrs",
+	})
+	for _, name := range []string{"a.mrs", "apple.mrs", "apple-music.mrs", "google.mrs", "zebra.mrs"} {
+		if !set.contains(name) {
+			t.Fatalf("contains(%q) = false, want true", name)
+		}
+	}
+	for _, name := range []string{
+		"", "apple", "apple.mr", "apple.mrs.bak", "pple.mrs",
+		"google.mrs ", " google.mrs", "zebra.mrs.mrs", "b.mrs",
+		"APPLE.mrs",
+	} {
+		if set.contains(name) {
+			t.Fatalf("contains(%q) = true, want false (exact match only)", name)
+		}
+	}
+	if got := len(set.offsets) - 1; got != 5 {
+		t.Fatalf("deduplicated entries = %d, want 5", got)
+	}
+	empty := newBundleEntryNames(nil)
+	if empty.contains("apple.mrs") || empty.contains("") {
+		t.Fatal("empty set must match nothing")
+	}
+	var nilSet *bundleEntryNames
+	if nilSet.contains("apple.mrs") {
+		t.Fatal("nil set must match nothing")
+	}
+}

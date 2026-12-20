@@ -523,74 +523,162 @@ class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
   }
 }
 
-/// Chain path tab: entry -> exit as currently selected, resolved
-/// through group selections to leaf nodes. Read-only presentation
-/// over groupsProvider/selectedMapProvider.
+/// Chain path tab: the real paths traffic is actually taking,
+/// recorded live from the tracker — not the configured group
+/// selections. Active connections aggregate by their true path
+/// (direct, single-node, group and true-chain alike); closed
+/// connections follow as recent records. Both sources are the
+/// same providers the connections tab reads, refreshed by its
+/// 1s timer while this page is showing.
 class _ChainPathTab extends ConsumerWidget {
   const _ChainPathTab();
 
+  String _pathText(List<String> path) {
+    final hops = [
+      appLocalizations.chainLocalDevice,
+      for (final hop in path)
+        hop == 'DIRECT'
+            ? appLocalizations.direct
+            : collapseRepeatedLeadingFlag(hop),
+      appLocalizations.chainTarget,
+    ];
+    return hops.join('  \u2192  ');
+  }
+
+  String _trafficText(int download, int upload) =>
+      '\u2193 ${TrafficValue(value: download).show}  '
+      '\u2191 ${TrafficValue(value: upload).show}';
+
+  Widget _sectionTitle(BuildContext context, String text) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Text(
+      text,
+      style: context.textTheme.titleSmall?.copyWith(
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+  );
+
+  Widget _emptyCard(BuildContext context, String text) => CommonCard(
+    type: CommonCardType.filled,
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Text(text, style: context.textTheme.bodyMedium),
+    ),
+  );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final groups = ref.watch(groupsProvider);
-    final selected = ref.watch(selectedMapProvider);
-    String resolve(String name, [int depth = 0]) {
-      if (depth > 8) return name;
-      final group = groups.getGroup(name);
-      if (group == null) return name;
-      final now = group.getCurrentSelectedName(selected[name] ?? '');
-      if (now.isEmpty || now == name) return name;
-      return resolve(now, depth + 1);
-    }
-
-    String? sel(String name) =>
-        groups.getGroup(name) == null ? null : resolve(name);
-    final entry = sel('链式入口');
-    final landing = sel('链式落地');
-    final def = sel('默认代理');
-    final rows = <(String, String?)>[
-      ('默认代理', def),
-      ('链式入口', entry),
-      ('链式落地', landing),
+    final active = ref.watch(connectionsProvider);
+    final closedIds = {
+      for (final item in ref.watch(requestsProvider.select((s) => s.list)))
+        item.id,
+    };
+    final live = [
+      for (final item in active)
+        if (!closedIds.contains(item.id)) item,
     ];
-    final path = ['本机', ?entry, ?landing, '目标'].join('  →  ');
+    final paths = aggregateChainPaths(live);
+    final recent = ref.watch(requestsProvider.select((s) => s.list));
+    final tokens =
+        context.starRail ??
+        StarRailTokens.forBrightness(Theme.of(context).brightness);
+    final secondaryStyle = context.textTheme.bodySmall?.copyWith(
+      color: tokens.textSecondary,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final bottomReserve = FloatingBottomBarScope.has(context)
+        ? getFloatingBottomBarReserveHeight(context)
+        : 0.0;
     return ListView(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        16,
-        16,
-        16 +
-            (FloatingBottomBarScope.has(context)
-                ? getFloatingBottomBarReserveHeight(context)
-                : 0),
-      ),
+      padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottomReserve),
       children: [
-        CommonCard(
-          type: CommonCardType.filled,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              16,
-              16,
-              16 +
-                  (FloatingBottomBarScope.has(context)
-                      ? getFloatingBottomBarReserveHeight(context)
-                      : 0),
+        _sectionTitle(context, appLocalizations.chainLivePaths),
+        if (paths.isEmpty)
+          _emptyCard(context, appLocalizations.chainNoActive)
+        else
+          for (final group in paths)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: CommonCard(
+                type: CommonCardType.filled,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _pathText(group.path),
+                        style: context.textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${appLocalizations.connectionsActive} '
+                        '${group.count}  \u00b7  '
+                        '${_trafficText(group.download, group.upload)}'
+                        '${group.downloadSpeed + group.uploadSpeed > 0 ? '  \u00b7  \u2193 ${TrafficValue(value: group.downloadSpeed).show}/s  \u2191 ${TrafficValue(value: group.uploadSpeed).show}/s' : ''}',
+                        style: secondaryStyle,
+                      ),
+                      if (group.targets.isNotEmpty)
+                        Text(
+                          group.targets.join('  \u00b7  '),
+                          style: secondaryStyle,
+                        ),
+                      if (group.rules.isNotEmpty)
+                        Text(
+                          group.rules.join('  \u00b7  '),
+                          style: secondaryStyle,
+                        ),
+                      if (group.processes.isNotEmpty)
+                        Text(
+                          group.processes.join('  \u00b7  '),
+                          style: secondaryStyle,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
             ),
-            child: Text(
-              landing == null ? '未配置链式落地' : path,
-              style: context.textTheme.titleMedium,
-            ),
-          ),
-        ),
         const SizedBox(height: 14),
-        for (final (label, value) in rows)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: CommonCard(
-              type: CommonCardType.filled,
-              child: ListTile(title: Text(label), subtitle: Text(value ?? '—')),
+        _sectionTitle(context, appLocalizations.chainRecentRecords),
+        if (recent.isEmpty)
+          _emptyCard(context, appLocalizations.chainNoRecent)
+        else
+          for (final item in recent.reversed.take(50))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: CommonCard(
+                type: CommonCardType.filled,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _pathText(chainPathOf(item)),
+                        style: context.textTheme.bodyLarge,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${item.start.hour.toString().padLeft(2, '0')}:'
+                        '${item.start.minute.toString().padLeft(2, '0')}:'
+                        '${item.start.second.toString().padLeft(2, '0')}'
+                        '  \u00b7  ${_trafficText(item.download, item.upload)}',
+                        style: secondaryStyle,
+                      ),
+                      if (item.metadata.host.isNotEmpty ||
+                          item.metadata.destinationIP.isNotEmpty)
+                        Text(
+                          item.metadata.host.isNotEmpty
+                              ? item.metadata.host
+                              : item.metadata.destinationIP,
+                          style: secondaryStyle,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
             ),
-          ),
       ],
     );
   }
