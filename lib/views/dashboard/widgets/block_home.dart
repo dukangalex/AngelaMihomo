@@ -6444,16 +6444,20 @@ extension _PieceContentBlocks on _PieceContent {
     // the free band — instead of a small line stranded
     // at the card's foot under blank space.
     Widget rate(String arrow, String? value, {required bool isDown}) {
+      // User 2026-12-19: with usage data the rates read
+      // larger again (12 -> 15, arrow 11 -> 13.5); the
+      // expiry beside them keeps its size, and the
+      // no-usage enlarged form is unchanged.
       final row = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _fit(arrow, hasUsage ? 11 : 19, ink.aux, weight: FontWeight.w600),
+          _fit(arrow, hasUsage ? 13.5 : 19, ink.aux, weight: FontWeight.w600),
           SizedBox(width: u(hasUsage ? 3 : 6)),
           if (value != null)
             _liveFit(
               (live) => isDown ? live.downRate : live.upRate,
               value,
-              hasUsage ? 12 : 24,
+              hasUsage ? 15 : 24,
               ink.title,
               weight: FontWeight.w700,
               figure: true,
@@ -6681,18 +6685,21 @@ extension _PieceContentBlocks on _PieceContent {
     // No usage data: enlarged labelled rates fill the
     // vacated seat (same ruling as the phone form).
     Widget rate(String arrow, String? value, {required bool isDown}) {
+      // User 2026-12-19: same enlargement as the phone
+      // form (34 -> 42, arrow 30 -> 37); expiry keeps
+      // its size, no-usage form unchanged.
       final row = Row(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.baseline,
         textBaseline: TextBaseline.alphabetic,
         children: [
-          _fit(arrow, hasUsage ? 30 : 44, ink.aux, weight: FontWeight.w600),
+          _fit(arrow, hasUsage ? 37 : 44, ink.aux, weight: FontWeight.w600),
           SizedBox(width: u(hasUsage ? 10 : 14)),
           if (value != null)
             _liveFit(
               (live) => isDown ? live.downRate : live.upRate,
               value,
-              hasUsage ? 34 : 58,
+              hasUsage ? 42 : 58,
               ink.title,
               weight: FontWeight.w700,
               figure: true,

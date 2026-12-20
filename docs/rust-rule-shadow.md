@@ -13,16 +13,20 @@ approximate, always logged.
 
 ## Switches (default on, kill switch only)
 
-1. Build: `setup.dart` builds the static library with cargo
-   for every non-lite target except Windows and adds the
+1. Build: `setup.dart` builds the Rust engine with cargo
+   for every target, lite builds included, and adds the
    `rustshadow` Go tag; a missing cargo/target fails the
    build loudly instead of silently shipping the Go stub.
    Opt a build out with `ANGELA_RUST_SHADOW_BUILD=0`.
-   Windows core exception: Go cgo there needs a mingw
-   toolchain and the Rust MSVC staticlib cannot link into
-   it, so Windows keeps the Go scan with a logged
-   `whole-set fallback to Go engine: rust engine not linked`
-   until a DLL loading route lands. Lite builds likewise.
+   Android/Linux/macOS link the Rust static library via
+   cgo. Windows loads the Rust cdylib (DLL) at runtime
+   instead — Go cgo there needs a mingw toolchain and the
+   Rust MSVC staticlib cannot link into it — with the
+   packaged DLL's SHA-256 injected into the core binary
+   at build time and verified before load
+   (`core/rust_rule_shadow_windows.go`); a missing or
+   mismatched DLL logs the reason and falls back whole-set
+   to Go, like every other inactive path.
 2. Runtime: shadow probe and hot path are both on by
    default. Kill switches: `ANGELA_RUST_RULE_SHADOW=0` /
    `ANGELA_RUST_RULE_HOT=0`, or files

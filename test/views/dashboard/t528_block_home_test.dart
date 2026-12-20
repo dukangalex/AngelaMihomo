@@ -461,7 +461,10 @@ void main() {
     final taps = _Taps();
     await pumpPanel(tester, _fixture(taps));
 
-    await tester.tap(find.byIcon(Icons.power_settings_new));
+    // Three-row start card: the power mark is the
+    // painted PowerButtonWell (no material power icon);
+    // tapping it (the hero piece) starts/stops.
+    await tester.tap(find.byType(PowerButtonWell));
     expect(taps.power, 1, reason: 'hero block starts/stops');
     await tester.tap(find.text('规则'));
     expect(taps.mode, 1, reason: 'mode block opens the mode sheet');

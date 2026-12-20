@@ -33,10 +33,10 @@
 - **Chained proxying**: the entry hop may be a proxy group; the generated chain-landing group lists every landing with manual selection and an automatic best-pick entry; if the entry dies, the whole chain goes down with it — traffic never falls back to a direct connection around the entry.
 - **No direct connection once a proxy is chosen**: in rule mode, China traffic goes direct and everything else goes through the proxy, guaranteed by app-injected rules that subscription rules cannot pierce; WebRTC blocking, China public-DNS direct routing, ad blocking and the other explicit rules stay in force in rule, global and direct modes alike.
 - **DNS arbitration**: with override on, the app's DNS settings win globally; with it off, the subscription profile's own DNS applies. Exactly one rule set is in charge at any moment.
-- **Local subscription conversion**: the toolbox converter runs entirely on the device, and the subscription content never leaves it; input may be subscription content, a YAML fragment, a sing-box node array or base64-wrapped content; node and group counts are previewed before a profile is generated.
+- **Local subscription conversion**: the toolbox converter runs entirely on the device, and the subscription content never leaves it; input may be a single-node link, subscription content, a YAML fragment, a sing-box node array, base64-wrapped content or a WireGuard `.conf` file; node and group counts are previewed before a profile is generated, and information nodes in a subscription are shown as information only, never landing in any proxy group.
 - **Managed mode**: turn managed mode on for a profile and the bundled script generates its proxy groups and rules; it is never enabled by default and is strictly opt-in per profile, and the script content stays customizable.
-- **Twelve constellation themes**: the Starry Sea family now keeps one series, the Twelve Constellations — twelve themes sharing one design language, each with light and dark variants that follow the system appearance or a manual choice; Sagittarius · Indigo Night Arrow is the default; home-screen values and the VPN and system-proxy switch colours follow the active theme.
-- **Self-hosted runtime data**: GEO rules, the city database, ASN data, icons, the rule bundle, the built-in script and the dashboard assets are all distributed from this project's own repositories; sources are official releases only, every file carries a SHA-256 manifest and an Ed25519 signature verified before install, and the app checks for data updates daily, independent of app releases.
+- **Twelve constellation themes**: the Starry Sea family now keeps one series, the Twelve Constellations — twelve themes sharing one design language, dark only, with no light variants; Sagittarius · Indigo Night Arrow is the default; home-screen values and the VPN and system-proxy switch colours follow the active theme.
+- **Self-hosted runtime data**: GEO rules, the city database, ASN data, icons, the rule bundle, the built-in script and the dashboard assets are all distributed from this project's own repositories; sources are official releases only, every file carries a SHA-256 manifest and an Ed25519 signature verified before install; GEO data syncs daily and the app checks the rest for updates daily, independent of app releases.
 - **Local-first privacy**: the exit IP's country, region, ASN and carrier are resolved from a local database with zero outbound queries; no ads, no telemetry; update checks point only at this project's repositories.
 - **Toolbox**: fourteen tools (speed test, traceroute, full IP lookup, MRS quick lookup, DNS query, NAT check, local ping, iPerf3, Age encryption, traffic statistics, INFO, FCM, online dashboard, subscription converter) in a two-column grid that fits one screen, with drag-to-reorder.
 - **Page navigation**: every page accepts a horizontal swipe starting anywhere to switch pages, and secondary pages support a full-width swipe back (pages guarded by an unsaved-changes confirmation keep their confirmation flow).
@@ -45,6 +45,20 @@
 - **Independent package identity**: the Android application id is `app.angelamihomo`, so the app installs alongside other clients.
 
 The project rests on six foundation pillars of equal rank, and no trade-off may sacrifice one to serve another: privacy, data security, efficiency, stability, explicit capabilities, and out-of-the-box usability. Privacy details: [PRIVACY-GUIDELINES.md](../PRIVACY-GUIDELINES.md).
+
+### chain.36 trial highlights (in acceptance, not yet released)
+
+chain.36 is in trial acceptance and has no formal release tag yet; the topmost release on the Releases page remains the formal one. What this build carries:
+
+- **Tailscale networking**: a built-in entry (self-maintained from official Tailscale 1.106.7) joins your own device network without installing the Tailscale app. Off by default and forced off at every launch until you turn it on; direct connection first, with automatic proxy racing fallback if direct has not landed in about 800 ms. Operation is a switch plus pasting an auth key or browser sign-in; rules and the device name are generated automatically. Every setting carries a guide — tap ⓘ to land on its section — and the exit-node authorisation text is copyable. Keys stay on the device only, never enter subscription exports, and are masked in logs.
+- **Rust rule matching by default on every platform**: Android, Windows, macOS, Linux and the lite builds alike run first-hit rule decisions on the Rust engine by default. After each config apply, a differential probe runs against the Go engine; only a zero-mismatch probe installs Rust as the hot decider. Any guard trip or probe mismatch falls back whole-set to Go with the reason logged — never partial, never approximate. See [docs/rust-rule-shadow.md](../docs/rust-rule-shadow.md).
+- **Twelve constellation dark themes**: dark only, no light variants (a previously chosen light variant migrates to the matching constellation's dark theme); warm frosted-glass surfaces, borderless and shadowless modules separated by lightness.
+- **Phone-style bottom bar on desktop, adaptive full display**: desktop navigation matches the phone's bottom bar with full-width content; layouts reflow per screen, the home screen fits one screen, and text is never clipped or hidden — long names shrink and wrap in full.
+- **Three-row start card**: status, runtime and switches each in place, with multilingual labels shown whole.
+- **Health and advanced settings**: per-node historical health (score, availability, median delay, stored only on-device), sort-by-health, and advanced settings gathered in one place, each item explained.
+- **Daily GEO sync**: GEO data follows the official daily cadence, distributed signed through the project's own data repository, with generation and verification state shown on the in-app resources page.
+- **Local conversion, every form**: single-node links, subscriptions, YAML fragments, sing-box node arrays, base64-wrapped content and WireGuard `.conf` file imports all run through the same on-device converter; information nodes in a subscription (traffic/expiry announcement lines) are shown as information only and never land in any proxy group.
+- **Privacy scan**: release artifacts pass a full-tree privacy scan; private accounts, tokens, subscription content and private domains never enter public packages.
 
 ## Download
 
@@ -88,7 +102,7 @@ const Compatible_With_AngelaMihomo = {
 
 ## Build from source
 
-The toolchain matches the repository workflows: Flutter 3.47.7 and Go 1.25.x, plus Rust for the Code Forge editor component.
+The toolchain matches the repository workflows: Flutter 3.47.7 and Go 1.27.x, plus Rust for the rule-match engine and the Code Forge editor component.
 
 ```bash
 flutter pub get

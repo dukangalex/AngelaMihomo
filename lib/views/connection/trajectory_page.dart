@@ -373,8 +373,9 @@ class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
     );
   }
 
-  /// Footer filter row (concept: pinned at the page foot): search
-  /// plus the proxy-only / direct-only facet. Search writes the
+  /// Filter block under the chips row: a compact search
+  /// box, with the proxy-only / direct-only facet on the
+  /// row below it. Search writes the
   /// same connectionsSearchProvider the app-bar search writes; the
   /// facet writes connectionsRouteFilterProvider, which the
   /// embedded connections view applies.
@@ -393,40 +394,68 @@ class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
           });
         }
         final filter = ref.watch(connectionsRouteFilterProvider);
+        // User 2026-12-19: the search box was too wide
+        // sharing its row with the facet buttons. It now
+        // sits smaller on its own row (about 62% of the
+        // width, capped on wide screens) and the
+        // Proxy / direct facet moves down to the row
+        // below. Same providers, same taps; the block is
+        // in-flow header content, so the extra row only
+        // pushes the list down — nothing slides under
+        // the floating bottom bar.
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Expanded(
-                child: TextField(
-                  controller: _footerSearchController,
-                  focusNode: _footerSearchFocusNode,
-                  onChanged: (value) =>
-                      ref.read(connectionsSearchProvider.notifier).state =
-                          value,
-                  decoration: InputDecoration(
-                    isDense: true,
-                    hintText: appLocalizations.search,
-                    prefixIcon: const Icon(Icons.search, size: 18),
-                    border: const OutlineInputBorder(
-                      borderRadius: BorderRadius.all(Radius.circular(20)),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final width = constraints.maxWidth * 0.62 > 420
+                      ? 420.0
+                      : constraints.maxWidth * 0.62;
+                  return SizedBox(
+                    width: width,
+                    child: TextField(
+                      controller: _footerSearchController,
+                      focusNode: _footerSearchFocusNode,
+                      onChanged: (value) =>
+                          ref.read(connectionsSearchProvider.notifier).state =
+                              value,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        hintText: appLocalizations.search,
+                        prefixIcon: const Icon(Icons.search, size: 18),
+                        border: const OutlineInputBorder(
+                          borderRadius: BorderRadius.all(Radius.circular(20)),
+                        ),
+                      ),
                     ),
+                  );
+                },
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SegmentButton(
+                    label: 'Proxy',
+                    selected: filter == ConnectionsRouteFilter.proxyOnly,
+                    onTap: () =>
+                        _toggleRouteFilter(ConnectionsRouteFilter.proxyOnly),
                   ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              SegmentButton(
-                label: 'Proxy',
-                selected: filter == ConnectionsRouteFilter.proxyOnly,
-                onTap: () =>
-                    _toggleRouteFilter(ConnectionsRouteFilter.proxyOnly),
-              ),
-              const SizedBox(width: 2),
-              SegmentButton(
-                label: appLocalizations.direct,
-                selected: filter == ConnectionsRouteFilter.directOnly,
-                onTap: () =>
-                    _toggleRouteFilter(ConnectionsRouteFilter.directOnly),
+                  const SizedBox(width: 2),
+                  SegmentButton(
+                    label: appLocalizations.direct,
+                    selected: filter == ConnectionsRouteFilter.directOnly,
+                    onTap: () =>
+                        _toggleRouteFilter(ConnectionsRouteFilter.directOnly),
+                  ),
+                ],
               ),
             ],
           ),

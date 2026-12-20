@@ -159,10 +159,7 @@ void main() {
     );
     final speed = find.text('↑ 12.00MB/s   ↓ 34.00MB/s');
     expect(speed, findsOneWidget);
-    expect(
-      tester.getCenter(speed).dy,
-      greaterThan(tester.getCenter(label).dy),
-    );
+    expect(tester.getCenter(speed).dy, greaterThan(tester.getCenter(label).dy));
   });
 
   testWidgets('band: quiet case stays on one line', (tester) async {
@@ -180,6 +177,38 @@ void main() {
       lessThan(4),
     );
   });
+
+  testWidgets(
+    'filter block: compact search, Proxy/direct facet on the row below',
+    (tester) async {
+      // User 2026-12-19: the search box shared its row with the
+      // facet buttons and read too wide. It now sits smaller on
+      // its own row; Proxy / direct move down one row.
+      seedState(totalUp: 0, totalDown: 0, liveSpeed: false);
+      await pumpPage(tester, count: 2, width: 400, textScale: 1.0);
+      expect(tester.takeException(), isNull);
+      final search = find.byType(TextField);
+      expect(search, findsOneWidget);
+      final searchRect = tester.getRect(search);
+      // About 62% of the padded width, never the full row.
+      expect(searchRect.width, lessThan((400 - 32) * 0.7));
+      expect(searchRect.width, greaterThan((400 - 32) * 0.5));
+      final proxy = find.text('Proxy');
+      final direct = find.text(appLocalizations.direct);
+      expect(proxy, findsOneWidget);
+      expect(direct, findsWidgets);
+      // Both facet buttons sit below the search box, on one row.
+      // ('direct' also labels other controls on the page, so
+      // pick the instance sharing Proxy's row.)
+      expect(tester.getRect(proxy).top, greaterThan(searchRect.bottom));
+      final proxyDy = tester.getCenter(proxy).dy;
+      final sameRow = direct.evaluate().where(
+        (e) =>
+            (tester.getCenter(find.byWidget(e.widget)).dy - proxyDy).abs() < 4,
+      );
+      expect(sameRow, isNotEmpty);
+    },
+  );
 
   testWidgets('connection row chips collapse the doubled leading flag', (
     tester,
