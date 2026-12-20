@@ -413,10 +413,7 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
                     Stack(
                       clipBehavior: Clip.none,
                       children: [
-                        TailscaleMarkIcon(
-                          size: 20,
-                          color: dotColor,
-                        ),
+                        TailscaleMarkIcon(size: 20, color: dotColor),
                         Positioned(
                           right: -2,
                           top: -2,
@@ -438,15 +435,41 @@ class _TailscaleHomeSwitchState extends ConsumerState<TailscaleHomeSwitch> {
                       ],
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      tailscalePhaseText(phase),
-                      maxLines: 1,
-                      softWrap: false,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: dotColor,
-                      ),
+                    // Name over phase word (2026-12-20):
+                    // the bare phase word beside an
+                    // unlabelled switch was mistaken for
+                    // the core start switch once the home
+                    // page had scrolled the start card
+                    // out of sight. Stacking the name
+                    // keeps the header nearly as narrow
+                    // as before on small screens.
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          appLocalizations.tailscale,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            fontSize: 11,
+                            height: 1.15,
+                            fontWeight: FontWeight.w700,
+                            color: dotColor,
+                          ),
+                        ),
+                        Text(
+                          tailscalePhaseText(phase),
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            height: 1.15,
+                            fontWeight: FontWeight.w600,
+                            color: dotColor,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
