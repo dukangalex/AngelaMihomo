@@ -631,3 +631,20 @@ func TestRustMainSnapshotIgnoresFakeIPOnlyProvider(t *testing.T) {
 		t.Fatal("fake-ip snapshot must report the missing provider")
 	}
 }
+
+// Regression: a logic rule with a process wildcard before two
+// RULE-SET leaves must extract exactly the two provider names,
+// not a bogus name sliced from earlier in the line.
+func TestRustReferencedProvidersLogicRule(t *testing.T) {
+	names := referencedProviders([]string{
+		"AND,((PROCESS-NAME-WILDCARD,*ChatApp*),(OR,((RULE-SET,geolocation-cn),(RULE-SET,cn_ip,no-resolve),(RULE-SET,private_ip,no-resolve)))),DIRECT",
+	})
+	for _, want := range []string{"geolocation-cn", "cn_ip", "private_ip"} {
+		if !names[want] {
+			t.Fatalf("referencedProviders missing %q: %v", want, names)
+		}
+	}
+	if len(names) != 3 {
+		t.Fatalf("referencedProviders = %v, want exactly 3", names)
+	}
+}

@@ -269,14 +269,21 @@ func referencedProviders(lineSets ...[]string) map[string]bool {
 	names := map[string]bool{}
 	for _, lines := range lineSets {
 		for _, line := range lines {
+			// RULE-SET,<name> references (top-level and logic
+			// leaves). The scan offset must advance in the
+			// original line: slicing the search string but
+			// indexing the full line extracted a bogus provider
+			// name from earlier in the rule (a process wildcard)
+			// on the second RULE-SET leaf, which then failed
+			// the whole snapshot as "not loaded".
 			upper := strings.ToUpper(line)
-			for {
-				i := strings.Index(upper, "RULE-SET,")
+			for off := 0; ; {
+				i := strings.Index(upper[off:], "RULE-SET,")
 				if i < 0 {
 					break
 				}
-				rest := line[i+len("RULE-SET,"):]
-				upper = upper[i+len("RULE-SET,"):]
+				rest := line[off+i+len("RULE-SET,"):]
+				off += i + len("RULE-SET,")
 				end := strings.IndexAny(rest, ",)")
 				name := rest
 				if end >= 0 {
@@ -289,13 +296,13 @@ func referencedProviders(lineSets ...[]string) map[string]bool {
 			// fake-ip-filter / nameserver-policy style entries
 			// reference providers as rule-set:<name> instead.
 			lower := strings.ToLower(line)
-			for {
-				i := strings.Index(lower, "rule-set:")
+			for off := 0; ; {
+				i := strings.Index(lower[off:], "rule-set:")
 				if i < 0 {
 					break
 				}
-				rest := line[i+len("rule-set:"):]
-				lower = lower[i+len("rule-set:"):]
+				rest := line[off+i+len("rule-set:"):]
+				off += i + len("rule-set:")
 				end := strings.IndexAny(rest, ",) \t")
 				name := rest
 				if end >= 0 {
@@ -310,12 +317,6 @@ func referencedProviders(lineSets ...[]string) map[string]bool {
 	return names
 }
 
-// exportProviders snapshots the referenced providers from their
-// loaded Go strategies. Domain/ipcidr strategies dump their
-// merged set (DumpMrs, semantically the same set Go matches);
-// classical dumps its accepted payload lines verbatim (params
-// preserved). Whatever Go would match right now is what Rust
-// gets; later updates invalidate via Version/callback.
 // exportProviders snapshots the providers the main rule set
 // (top-level + sub-rules) references. The fake-ip-filter gets
 // its own snapshot (exportFakeIPProviders): a filter-only
