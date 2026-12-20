@@ -95,13 +95,13 @@ func print(data Event) {
 
 	switch data.LogLevel {
 	case INFO:
-		log.Infoln(data.Payload)
+		log.Infoln("%s", data.Payload)
 	case WARNING:
-		log.Warnln(data.Payload)
+		log.Warnln("%s", data.Payload)
 	case ERROR:
-		log.Errorln(data.Payload)
+		log.Errorln("%s", data.Payload)
 	case DEBUG:
-		log.Debugln(data.Payload)
+		log.Debugln("%s", data.Payload)
 	}
 }
 
