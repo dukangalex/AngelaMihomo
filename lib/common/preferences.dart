@@ -775,6 +775,38 @@ class Preferences {
     return true;
   }
 
+  /// The per-app access baseline: the effective access
+  /// control the running tunnel was actually built with.
+  /// Persisted so leaving and re-entering the access page
+  /// cannot wash away a pending-reconnect warning while
+  /// the tunnel still runs the old list. Advanced only
+  /// when a tunnel (re)start applies the current config
+  /// (see GlobalState.handleStart) or the access page's
+  /// own reconnect succeeds.
+  static const accessBaselineKey = 'accessAppliedBaseline.v1';
+
+  Future<AccessControl?> getAccessBaseline() async {
+    try {
+      final prefs = await sharedPreferencesCompleter.future;
+      final raw = prefs?.getString(accessBaselineKey);
+      if (raw == null) return null;
+      return decodeAccessBaseline(raw);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> setAccessBaseline(AccessControl value) async {
+    try {
+      final prefs = await sharedPreferencesCompleter.future;
+      await prefs?.setString(accessBaselineKey, encodeAccessBaseline(value));
+    } catch (_) {
+      // Best-effort bookkeeping: a failed write only means
+      // the pending warning may need one reconnect to
+      // re-sync; it must never break a tunnel start.
+    }
+  }
+
   Future<void> clearClashConfig() async {
     final preferences = await sharedPreferencesCompleter.future;
     preferences?.remove(clashConfigKey);
@@ -881,4 +913,46 @@ class _FilePreferencesStore extends SharedPreferencesStorePlatform {
     data.removeWhere((key, _) => !_matches(key, parameters.filter));
     return data;
   }
+}
+
+/// Effective-field encoding of the access baseline: only
+/// the fields that need a reconnect to take effect
+/// (switch / mode / lists), never sort or filters.
+String encodeAccessBaseline(AccessControl value) => json.encode({
+  'enable': value.enable,
+  'mode': value.mode.name,
+  'acceptList': value.acceptList,
+  'rejectList': value.rejectList,
+});
+
+AccessControl? decodeAccessBaseline(String raw) {
+  try {
+    final map = json.decode(raw);
+    if (map is! Map) return null;
+    List<String> strings(Object? v) => [
+      for (final e in (v as List? ?? const [])) e.toString(),
+    ];
+    return AccessControl(
+      enable: map['enable'] == true,
+      mode: AccessControlMode.values.firstWhere(
+        (m) => m.name == map['mode'],
+        orElse: () => AccessControlMode.rejectSelected,
+      ),
+      acceptList: strings(map['acceptList']),
+      rejectList: strings(map['rejectList']),
+    );
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Whether two access controls are effectively the same
+/// for the running tunnel (list order does not matter).
+bool sameEffectiveAccess(AccessControl a, AccessControl b) {
+  bool sameSet(List<String> x, List<String> y) =>
+      x.length == y.length && x.toSet().containsAll(y);
+  return a.enable == b.enable &&
+      a.mode == b.mode &&
+      sameSet(a.acceptList, b.acceptList) &&
+      sameSet(a.rejectList, b.rejectList);
 }

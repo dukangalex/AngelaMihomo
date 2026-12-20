@@ -58,15 +58,17 @@ chain.36 正在试用验收，尚未打正式版标签；正式发布以 Release
 - **健康度与进阶设置**：节点历史健康度（健康分、可用率、中位延迟，只存本机）、按健康度排序，以及进阶设置集中收纳，每项带说明。
 - **GEO 每日同步**：GEO 数据跟上官方每日节奏，经自有数据仓签名分发，App 内资源页显示世代与校验状态。
 - **本地转换全形式**：单节点链接、订阅、YAML 片段、sing-box 节点数组、base64 包裹与 WireGuard `.conf` 文件导入都走同一本地转换；订阅里的信息节点（流量、到期等公告行）只作信息展示，不落入任何代理组。
+- **QUIC 开关**：「放行直连 QUIC」开关默认开，国外 QUIC 流量可直连；关掉后恢复拦截。局域网与私有地址的 QUIC 不拦截。
+- **日志脱敏**：导出与复制日志时，节点名、组名、订阅名与凭据一律遮蔽后再离开设备。
 - **隐私扫描**：发布产物经全树隐私扫描，私人账号、令牌、订阅原文与私人域名不进公开包。
 
 ## 下载
 
-四平台同版；最新版本以本仓库 [Releases](https://github.com/dukangalex/AngelaMihomo/releases) 页面置顶的正式版为准（本页不写死版本号，以免过期）。全部安装包只通过该页面分发，未上架应用商店。
+四平台同版，正式版资产共 20 件（18 个安装包，含 Android lite 精简版 1 件，另加 `sha256sums.txt` 校验清单与其签名文件）；最新版本以本仓库 [Releases](https://github.com/dukangalex/AngelaMihomo/releases) 页面置顶的正式版为准（本页不写死版本号，以免过期）。全部安装包只通过该页面分发，未上架应用商店。
 
 | 平台 | 安装包 | 说明 |
 | --- | --- | --- |
-| Android | arm64-v8a / universal / armv7 / x86_64 APK | Android 8.0 及以上；多数手机选 arm64-v8a，universal 为全架构包；Android TV 可选 armv7 |
+| Android | arm64-v8a / universal / armv7 / x86_64 APK，另有 lite 精简版 arm64-v8a APK（文件名含 `lite`） | Android 8.0 及以上；多数手机选 arm64-v8a，universal 为全架构包，Android TV 可选 armv7；lite 精简版不含 Tailscale 组网入口、虚拟网卡栈固定为 mips，其余代理功能与正式版一致 |
 | Windows | amd64 / amd64-compatible / arm64 均有 setup 安装版；portable 免安装版仅 amd64-compatible 提供 | Windows 8.1 及以上；旧 CPU 选 compatible；安装包未做商业代码签名 |
 | macOS | arm64 / amd64 dmg | macOS 12.0 及以上；未经 Apple 公证，首次打开请在访达中右键点击图标选择「打开」 |
 | Linux | amd64 / amd64-compatible 的 AppImage、deb、rpm；arm64 deb | Linux 内核 5.4 及以上 |

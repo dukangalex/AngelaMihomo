@@ -6,6 +6,7 @@ import 'package:angelamihomo/models/config.dart';
 import 'package:angelamihomo/providers/providers.dart';
 import 'package:angelamihomo/state.dart';
 import 'package:angelamihomo/views/config/tailscale_common.dart';
+import 'package:angelamihomo/views/tailscale_guide.dart';
 import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -222,6 +223,21 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
     }
     await _check();
     if (mounted) await _login();
+  }
+
+  /// The exit row's ⓘ and the not-granted action both land
+  /// on the guide's exit-node chapter, where the copyable
+  /// grant already carries this device's name; copying it
+  /// there confirms with a toast. The grant stays narrow:
+  /// only this device, only autogroup:internet.
+  void _openExitGuide(String deviceName) {
+    BaseNavigator.push(
+      context,
+      TailscaleGuidePage(
+        initialSection: TailscaleGuideSection.exitNode,
+        deviceName: deviceName,
+      ),
+    );
   }
 
   Future<void> _commitExitNode(String value) async {
@@ -670,6 +686,29 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
       onTap: () => unawaited(tailscaleCopyValue(value)),
     );
 
+    // "Exit active" is an evidence claim: relay
+    // unreachable, unverified and dial-failing each say
+    // plainly that the exit is not in effect (or not proven
+    // yet) and what to do, instead of the old
+    // selection-based claim.
+    final exitState = tailscaleExitState(savedExit: savedExit, status: status);
+    final exitAlarming =
+        exitState == TailscaleExitState.relayUnreachable ||
+        exitState == TailscaleExitState.notGranted ||
+        exitState == TailscaleExitState.dialFailing;
+    final exitDescription = switch (exitState) {
+      TailscaleExitState.none => l10n.tailscaleExitNodeDesc,
+      TailscaleExitState.active => l10n.tailscaleExitActiveDesc(exitValue),
+      TailscaleExitState.relayUnreachable =>
+        l10n.tailscaleExitRelayUnreachableDesc,
+      TailscaleExitState.unverified => l10n.tailscaleExitUnverifiedDesc(
+        exitValue,
+      ),
+      TailscaleExitState.notGranted => l10n.tailscaleExitNotGrantedDesc,
+      TailscaleExitState.dialFailing => l10n.tailscaleExitDialFailingDesc,
+      TailscaleExitState.paused => l10n.tailscaleExitPausedDesc,
+    };
+
     return generateListView([
       ...generateSection(
         items: [
@@ -713,116 +752,15 @@ class _TailscaleStatusViewState extends ConsumerState<TailscaleStatusView> {
       ),
       ...generateSection(
         items: [
-          // The exit row is not a ListItem: its
-          // description is a full sentence, and as a
-          // ListTile subtitle it shared the row with
-          // the trailing value — the trailing Row's
-          // Flexible claimed half the tile and squeezed
-          // the sentence into a narrow vertical column.
-          // Title + value share the first line; the
-          // description takes the whole row width
-          // below and wraps normally.
-          InkWell(
-            onTap: _exitPending ? null : () => unawaited(_pickExitNode(status)),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: StarRailSpace.md,
-                vertical: 12,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        l10n.tailscaleExitNode,
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _exitPending
-                            ? const Align(
-                                alignment: Alignment.centerRight,
-                                child: SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                ),
-                              )
-                            : Text(
-                                exitValue,
-                                // Full-display audit: device
-                                // names wrap, never ellipsise.
-                                maxLines: 2,
-                                textAlign: TextAlign.end,
-                                style: Theme.of(context).textTheme.bodyMedium,
-                              ),
-                      ),
-                      const SizedBox(width: 4),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: 20,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Builder(
-                    builder: (context) {
-                      // "Exit active" is an evidence claim:
-                      // relay unreachable, unverified and
-                      // dial-failing each say plainly that
-                      // the exit is not in effect (or not
-                      // proven yet) and what to do, instead
-                      // of the old selection-based claim.
-                      final exitState = tailscaleExitState(
-                        savedExit: savedExit,
-                        status: status,
-                      );
-                      final alarming =
-                          exitState == TailscaleExitState.relayUnreachable ||
-                          exitState == TailscaleExitState.notGranted ||
-                          exitState == TailscaleExitState.dialFailing;
-                      return Text(
-                        switch (exitState) {
-                          TailscaleExitState.none => l10n.tailscaleExitNodeDesc,
-                          TailscaleExitState.active =>
-                            l10n.tailscaleExitActiveDesc(exitValue),
-                          TailscaleExitState.relayUnreachable =>
-                            l10n.tailscaleExitRelayUnreachableDesc,
-                          TailscaleExitState.unverified =>
-                            l10n.tailscaleExitUnverifiedDesc(exitValue),
-                          TailscaleExitState.notGranted =>
-                            l10n.tailscaleExitNotGrantedDesc,
-                          TailscaleExitState.dialFailing =>
-                            l10n.tailscaleExitDialFailingDesc,
-                          TailscaleExitState.paused =>
-                            l10n.tailscaleExitPausedDesc,
-                        },
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontSize: 13,
-                          color: alarming
-                              ? tailscalePhaseColor(
-                                  context,
-                                  TailscalePhase.needsLogin,
-                                )
-                              : zodiacSubtitleColor(
-                                  Theme.of(context).colorScheme,
-                                  context.zodiac?.variant,
-                                ),
-                          height: 1.35,
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
+          TailscaleExitNodeRow(
+            exitValue: exitValue,
+            description: exitDescription,
+            alarming: exitAlarming,
+            pending: _exitPending,
+            showGrantAction: exitState == TailscaleExitState.notGranted,
+            onTap: () => unawaited(_pickExitNode(status)),
+            onInfo: () => _openExitGuide(selfName),
+            onGrantAction: () => _openExitGuide(selfName),
           ),
           if (mismatch)
             ListItem(
@@ -1112,5 +1050,127 @@ class _TailscalePeerDetailState extends State<_TailscalePeerDetail> {
           ],
         ),
     ]);
+  }
+}
+
+/// The exit node row. Not a ListItem: its description is a
+/// full sentence, and as a ListTile subtitle it shared the
+/// row with the trailing value — the trailing Row's
+/// Flexible claimed half the tile and squeezed the sentence
+/// into a narrow vertical column. Title + ⓘ + value share
+/// the first line; the description takes the whole row
+/// width below and wraps normally. When the exit is not
+/// granted, a button under the description jumps straight
+/// to the guide's grant-copy block.
+class TailscaleExitNodeRow extends StatelessWidget {
+  final String exitValue;
+  final String description;
+  final bool alarming;
+  final bool pending;
+  final bool showGrantAction;
+  final VoidCallback onTap;
+  final VoidCallback onInfo;
+  final VoidCallback onGrantAction;
+
+  const TailscaleExitNodeRow({
+    super.key,
+    required this.exitValue,
+    required this.description,
+    required this.alarming,
+    required this.pending,
+    required this.showGrantAction,
+    required this.onTap,
+    required this.onInfo,
+    required this.onGrantAction,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = appLocalizations;
+    return InkWell(
+      onTap: pending ? null : onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: StarRailSpace.md,
+          vertical: 12,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    l10n.tailscaleExitNode,
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+                GuideInfoButton(
+                  tooltip: l10n.tailscaleGuideTitle,
+                  onTap: onInfo,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: pending
+                      ? const Align(
+                          alignment: Alignment.centerRight,
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        )
+                      : Text(
+                          exitValue,
+                          // Full-display audit: device
+                          // names wrap, never ellipsise.
+                          maxLines: 2,
+                          textAlign: TextAlign.end,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                ),
+                const SizedBox(width: 4),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              description,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontSize: 13,
+                color: alarming
+                    ? tailscalePhaseColor(context, TailscalePhase.needsLogin)
+                    : zodiacSubtitleColor(
+                        Theme.of(context).colorScheme,
+                        context.zodiac?.variant,
+                      ),
+                height: 1.35,
+              ),
+            ),
+            if (showGrantAction) ...[
+              const SizedBox(height: 8),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: FilledButton.tonalIcon(
+                  onPressed: () {
+                    AppHaptics.press();
+                    onGrantAction();
+                  },
+                  icon: const Icon(Icons.copy_outlined, size: 16),
+                  label: Text(l10n.tailscaleExitGrantGuideAction),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 }

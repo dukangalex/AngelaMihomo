@@ -490,6 +490,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "backupEncryptedTip": MessageLookupByLibrary.simpleMessage(
       "已使用 AES-256 加密备份",
     ),
+    "backupExportAnyway": MessageLookupByLibrary.simpleMessage("仍要导出"),
     "backupPassword": MessageLookupByLibrary.simpleMessage("备份密码"),
     "backupPasswordDesc": MessageLookupByLibrary.simpleMessage(
       "使用 AES-256 加密备份，留空则不加密",
@@ -507,6 +508,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "备份密码不正确。请核对密码后重试；没有创建备份时设置的密码，这份备份无法恢复。",
     ),
     "backupSuccess": MessageLookupByLibrary.simpleMessage("备份成功"),
+    "backupUnencryptedLocalWarning": MessageLookupByLibrary.simpleMessage(
+      "未设置备份口令，本次导出的备份文件将不加密。备份中包含你的订阅地址与账号凭据，任何能读到该文件的人都能读到它们。若该文件可能离开本机、或存放在不完全可信的位置，请取消并先设置备份口令。",
+    ),
     "backupUnencryptedTip": MessageLookupByLibrary.simpleMessage(
       "本次备份未加密（未设置备份口令）",
     ),
@@ -647,6 +651,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "所选配置中已不存在",
     ),
     "chainPath": MessageLookupByLibrary.simpleMessage("链路"),
+    "chainPathUnknown": MessageLookupByLibrary.simpleMessage("路径未知"),
     "chainPublicNat64": MessageLookupByLibrary.simpleMessage(
       "IPv4 经公共 NAT64 网关",
     ),
@@ -934,6 +939,27 @@ class MessageLookup extends MessageLookupByLibrary {
     "crashTest": MessageLookupByLibrary.simpleMessage("崩溃测试"),
     "create": MessageLookupByLibrary.simpleMessage("创建"),
     "creationTime": MessageLookupByLibrary.simpleMessage("创建时间"),
+    "creditRoleCityData": MessageLookupByLibrary.simpleMessage(
+      "城市级 IP 地理与 ASN 数据",
+    ),
+    "creditRoleCore": MessageLookupByLibrary.simpleMessage("核心引擎"),
+    "creditRoleFonts": MessageLookupByLibrary.simpleMessage("随包字体"),
+    "creditRoleGeoData": MessageLookupByLibrary.simpleMessage("GEO 规则数据的官方源头"),
+    "creditRoleIcons": MessageLookupByLibrary.simpleMessage("路由与服务图标；真实旗帜图样"),
+    "creditRoleInspiration": MessageLookupByLibrary.simpleMessage("启发与使用参考"),
+    "creditRoleManagedScript": MessageLookupByLibrary.simpleMessage(
+      "内置托管脚本的来源",
+    ),
+    "creditRoleOrigin": MessageLookupByLibrary.simpleMessage("谱系起源"),
+    "creditRoleRiskData": MessageLookupByLibrary.simpleMessage("IP 风险检测的数据参考"),
+    "creditRoleTunHelper": MessageLookupByLibrary.simpleMessage(
+      "内置 TUN 助手（MIT）",
+    ),
+    "creditRoleUpstream": MessageLookupByLibrary.simpleMessage("本项目代码谱系的源头"),
+    "creditsIntro": MessageLookupByLibrary.simpleMessage(
+      "本项目站在开源社区的肩膀上，感谢以下项目与作者：",
+    ),
+    "creditsTitle": MessageLookupByLibrary.simpleMessage("致谢"),
     "cubeGrid": MessageLookupByLibrary.simpleMessage("九宫烁影"),
     "currentNode": MessageLookupByLibrary.simpleMessage("当前节点"),
     "currentNodeAvailable": MessageLookupByLibrary.simpleMessage("当前节点可用"),
@@ -1355,7 +1381,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "guideDelayAnimationTitle": MessageLookupByLibrary.simpleMessage("延迟动画"),
     "guideHistoryHealthBody": MessageLookupByLibrary.simpleMessage(
-      "是什么：把你自己的测速结果留 7 天，按节点汇总成健康分、可用率和中位延迟，点节点看走势。健康分至少要 3 次测速；可用率权重最高，其次典型速度，再次稳定性。记录只存在本机，永不上传。本功能借鉴上游 Bettbox 的延迟稳定性设计（GPL-3.0）。",
+      "是什么：把你自己的测速结果留 7 天，按节点汇总成健康分、可用率和中位延迟，点节点看走势。健康分至少要 3 次测速；可用率权重最高，其次典型速度，再次稳定性。记录只存在本机，永不上传。",
     ),
     "guideHistoryHealthTitle": MessageLookupByLibrary.simpleMessage("历史健康度"),
     "guideIconBody": MessageLookupByLibrary.simpleMessage(
@@ -2203,6 +2229,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "preferH3Desc": MessageLookupByLibrary.simpleMessage("优先使用 DoH 的 HTTP/3"),
     "pressKeyboard": MessageLookupByLibrary.simpleMessage("请按下按键"),
     "preview": MessageLookupByLibrary.simpleMessage("预览"),
+    "privacyPermInstallBody": MessageLookupByLibrary.simpleMessage(
+      "本应用声明 Android 的 REQUEST_INSTALL_PACKAGES 权限，只为在你选择应用内更新时，把已下载并校验通过的更新包交给系统安装器。它绝不静默安装任何东西：Android 会弹出自己的确认，你可以拒绝。此权限不会用来安装其他任何软件包。",
+    ),
+    "privacyPermInstallTitle": MessageLookupByLibrary.simpleMessage(
+      "安装更新（Android）",
+    ),
+    "privacyPermLocalNetworkBody": MessageLookupByLibrary.simpleMessage(
+      "本应用声明 Android 的 ACCESS_LOCAL_NETWORK 权限，是为了让核心能到达你自己本地网络里的设备——例如家里的路由器、NAS、打印机，或你 tailnet 里的另一台设备——当你的规则让这类流量直连、或经内置 Tailscale 入口时。它不用于扫描或盘点你的网络，你本地设备的信息也不会被上传，或写进备份与日志。",
+    ),
+    "privacyPermLocalNetworkTitle": MessageLookupByLibrary.simpleMessage(
+      "本地网络访问（Android）",
+    ),
+    "privacyPermissionsTitle": MessageLookupByLibrary.simpleMessage("权限说明"),
     "privateIp": MessageLookupByLibrary.simpleMessage("私有 / 局域网 IP 地址"),
     "process": MessageLookupByLibrary.simpleMessage("进程"),
     "processPath": MessageLookupByLibrary.simpleMessage("进程路径"),
@@ -2275,6 +2314,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "proxiesCount": MessageLookupByLibrary.simpleMessage("代理节点"),
     "proxiesGuideTitle": MessageLookupByLibrary.simpleMessage("代理页指引"),
     "proxiesSetting": MessageLookupByLibrary.simpleMessage("代理设置"),
+    "proxy": MessageLookupByLibrary.simpleMessage("代理"),
     "proxyChains": MessageLookupByLibrary.simpleMessage("代理链"),
     "proxyGroup": MessageLookupByLibrary.simpleMessage("代理组"),
     "proxyGroupsCount": MessageLookupByLibrary.simpleMessage("代理组"),
@@ -2508,6 +2548,23 @@ class MessageLookup extends MessageLookupByLibrary {
     "runTime": MessageLookupByLibrary.simpleMessage("启动时间"),
     "runningMode": MessageLookupByLibrary.simpleMessage("运行模式"),
     "runtimeConfig": MessageLookupByLibrary.simpleMessage("运行时配置"),
+    "rustEngineGuideBody": MessageLookupByLibrary.simpleMessage(
+      "是什么：决定每条连接走哪个节点的规则匹配，默认由更快的 Rust 引擎做；Go 引擎始终在旁校验。\n默认：开启，不用动。每次配置加载后先做探针校验：Rust 与 Go 的判定逐条一致（零不一致）才由 Rust 决定；有任何不一致或引擎不可用，整套自动回退 Go，日志会写明原因。\n怎么操作：1. 在增强工具页找到「Rust 规则引擎」开关。2. 关掉它即回纯 Go；再打开即恢复默认替代。3. 切换后核心自动重载，数秒内生效，不用重启应用。\n动了会怎样：关掉后分流结果不变，只是匹配回到 Go 的速度；打开后同样先探针校验、通过才生效。已建立的连接不受影响，新连接按新状态判定。\n常见问题：日志出现 Rust 回退警告时，先看警告里的原因；想彻底不用 Rust 就关掉本开关。开关状态保存在本机，备份恢复不会替你打开它。",
+    ),
+    "rustEngineGuideTitle": MessageLookupByLibrary.simpleMessage("Rust 规则引擎说明"),
+    "rustEngineSwitch": MessageLookupByLibrary.simpleMessage("Rust 规则引擎"),
+    "rustEngineSwitchDesc": MessageLookupByLibrary.simpleMessage(
+      "默认开：规则匹配由 Rust 引擎决定（探针校验通过才生效，不过自动回退）。关掉则全部回纯 Go。切换后核心自动重载生效。",
+    ),
+    "rustEngineSwitchFailed": MessageLookupByLibrary.simpleMessage(
+      "Rust 引擎开关未能保存，状态未改变。",
+    ),
+    "rustEngineSwitchOffToast": MessageLookupByLibrary.simpleMessage(
+      "已关闭：核心重载后全部由纯 Go 决定。",
+    ),
+    "rustEngineSwitchOnToast": MessageLookupByLibrary.simpleMessage(
+      "已开启：核心重载后先探针校验，零不一致才由 Rust 决定；校验不过自动回退 Go。",
+    ),
     "save": MessageLookupByLibrary.simpleMessage("保存"),
     "saveChanges": MessageLookupByLibrary.simpleMessage("是否保存更改？"),
     "saveTip": MessageLookupByLibrary.simpleMessage("确定要保存吗？"),
@@ -2886,6 +2943,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleExitDialFailingDesc": MessageLookupByLibrary.simpleMessage(
       "出口未生效：经出口的连接连续失败，请检查前置代理与网络，或选「无」恢复代理分流。",
     ),
+    "tailscaleExitGrantGuideAction": MessageLookupByLibrary.simpleMessage(
+      "去复制授权（已填本设备名）",
+    ),
     "tailscaleExitNode": MessageLookupByLibrary.simpleMessage("出口节点"),
     "tailscaleExitNodeAllowLan": MessageLookupByLibrary.simpleMessage(
       "出口节点：允许局域网访问",
@@ -2974,7 +3034,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "出口节点：允许局域网访问",
     ),
     "tailscaleGuideExitNodeBody": MessageLookupByLibrary.simpleMessage(
-      "想让上网流量经自己一台设备（比如家里电脑）出去：1. 那台设备开启「作为出口节点」。2. 后台 Machines 里批准它的 Use as exit node。3. 回这里在「出口节点」选它；选「无」恢复代理分流。\n若选了却提示未授权（你改过访问策略时才会）：后台 Access controls 里照抄加一条，只授权本设备：{\"src\": [\"本设备名\"], \"dst\": [\"autogroup:internet\"], \"ip\": [\"*\"]}，把「本设备名」换成本页显示的设备名，保存即可，不用改其他规则。",
+      "想让上网流量经自己一台设备（比如家里电脑）出去：1. 那台设备开启「作为出口节点」。2. 后台 Machines 里批准它的 Use as exit node。3. 回这里在「出口节点」选它；选「无」恢复代理分流。\n若选了却提示未授权（你改过访问策略时才会）：后台 Access controls 里照抄加一条，只授权本设备：{\"src\": [\"本设备名\"], \"dst\": [\"autogroup:internet\"], \"ip\": [\"*\"]}，把「本设备名」换成本页显示的设备名，保存即可，不用改其他规则。\n数据流向：选了出口后，应用会定期经出口向公共 anycast 解析地址（如 1.1.1.1、8.8.8.8）发无载荷的 TCP 连接探活，确认出口真的能通；对方只看到出口设备的地址，不带你的流量内容和域名。不选出口就不探。",
     ),
     "tailscaleGuideExitNodeTitle": MessageLookupByLibrary.simpleMessage(
       "可选：出口节点",

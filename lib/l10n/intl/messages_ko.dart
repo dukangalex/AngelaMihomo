@@ -525,6 +525,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "backupEncryptedTip": MessageLookupByLibrary.simpleMessage(
       "AES-256으로 백업을 암호화했습니다",
     ),
+    "backupExportAnyway": MessageLookupByLibrary.simpleMessage("그래도 내보내기"),
     "backupPassword": MessageLookupByLibrary.simpleMessage("백업 비밀번호"),
     "backupPasswordDesc": MessageLookupByLibrary.simpleMessage(
       "AES-256 암호화 (비워두면 미적용)",
@@ -542,6 +543,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "백업 비밀번호가 올바르지 않습니다. 비밀번호를 확인한 뒤 다시 시도하세요. 백업을 만들 때 설정한 비밀번호가 없으면 복원할 수 없습니다.",
     ),
     "backupSuccess": MessageLookupByLibrary.simpleMessage("백업 성공"),
+    "backupUnencryptedLocalWarning": MessageLookupByLibrary.simpleMessage(
+      "백업 비밀번호가 설정되어 있지 않아 이 백업 파일은 암호화되지 않습니다. 백업에는 구독 주소와 계정 자격 정보가 포함되어 있어 파일을 읽을 수 있는 사람은 누구나 이를 읽을 수 있습니다. 파일이 이 기기를 벗어날 수 있거나 완전히 신뢰할 수 없는 곳에 저장될 수 있다면 취소하고 먼저 백업 비밀번호를 설정하세요.",
+    ),
     "backupUnencryptedTip": MessageLookupByLibrary.simpleMessage(
       "이 백업은 암호화되지 않았습니다(백업 비밀번호 미설정)",
     ),
@@ -704,6 +708,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "선택한 프로필에서 찾을 수 없음",
     ),
     "chainPath": MessageLookupByLibrary.simpleMessage("체인 경로"),
+    "chainPathUnknown": MessageLookupByLibrary.simpleMessage("경로 알 수 없음"),
     "chainPublicNat64": MessageLookupByLibrary.simpleMessage(
       "IPv4 via public NAT64 gateways",
     ),
@@ -1027,6 +1032,33 @@ class MessageLookup extends MessageLookupByLibrary {
     "crashTest": MessageLookupByLibrary.simpleMessage("크래시 테스트"),
     "create": MessageLookupByLibrary.simpleMessage("생성"),
     "creationTime": MessageLookupByLibrary.simpleMessage("생성 시간"),
+    "creditRoleCityData": MessageLookupByLibrary.simpleMessage(
+      "도시 단위 IP 위치·ASN 데이터",
+    ),
+    "creditRoleCore": MessageLookupByLibrary.simpleMessage("코어 엔진"),
+    "creditRoleFonts": MessageLookupByLibrary.simpleMessage("번들 글꼴"),
+    "creditRoleGeoData": MessageLookupByLibrary.simpleMessage(
+      "GEO 규칙 데이터의 공식 출처",
+    ),
+    "creditRoleIcons": MessageLookupByLibrary.simpleMessage(
+      "라우팅·서비스 아이콘, 실제 국기 그림",
+    ),
+    "creditRoleInspiration": MessageLookupByLibrary.simpleMessage("영감과 사용 참고"),
+    "creditRoleManagedScript": MessageLookupByLibrary.simpleMessage(
+      "내장 관리 스크립트의 출처",
+    ),
+    "creditRoleOrigin": MessageLookupByLibrary.simpleMessage("계보의 기원"),
+    "creditRoleRiskData": MessageLookupByLibrary.simpleMessage(
+      "IP 위험 검사 데이터 참고",
+    ),
+    "creditRoleTunHelper": MessageLookupByLibrary.simpleMessage(
+      "번들 TUN 도우미 (MIT)",
+    ),
+    "creditRoleUpstream": MessageLookupByLibrary.simpleMessage("이 프로젝트 코드의 원천"),
+    "creditsIntro": MessageLookupByLibrary.simpleMessage(
+      "이 프로젝트는 오픈 소스의 어깨 위에 서 있습니다. 다음 프로젝트와 제작자 여러분께 감사드립니다:",
+    ),
+    "creditsTitle": MessageLookupByLibrary.simpleMessage("감사"),
     "cubeGrid": MessageLookupByLibrary.simpleMessage("큐브 그리드"),
     "currentNode": MessageLookupByLibrary.simpleMessage("현재 노드"),
     "currentNodeAvailable": MessageLookupByLibrary.simpleMessage("현재 노드 사용 가능"),
@@ -1484,7 +1516,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "지연 애니메이션",
     ),
     "guideHistoryHealthBody": MessageLookupByLibrary.simpleMessage(
-      "내용: 내 지연 테스트 결과를 7일간 보관해 노드별 건강 점수·가용률·중앙값 지연으로 요약합니다. 노드를 누르면 추이를 볼 수 있습니다. 점수에는 최소 3회 테스트가 필요합니다. 기록은 기기 안에만 있으며 업로드되지 않습니다. 이 기능은 업스트림 Bettbox의 지연 안정성 설계(GPL-3.0)를 따릅니다.",
+      "내용: 내 지연 테스트 결과를 7일간 보관해 노드별 건강 점수·가용률·중앙값 지연으로 요약합니다. 노드를 누르면 추이를 볼 수 있습니다. 점수에는 최소 3회 테스트가 필요합니다. 기록은 기기 안에만 있으며 업로드되지 않습니다.",
     ),
     "guideHistoryHealthTitle": MessageLookupByLibrary.simpleMessage("기록 건강도"),
     "guideIconBody": MessageLookupByLibrary.simpleMessage(
@@ -2444,6 +2476,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "preferH3Desc": MessageLookupByLibrary.simpleMessage("DoH에서 HTTP/3 우선 사용"),
     "pressKeyboard": MessageLookupByLibrary.simpleMessage("키를 누르세요"),
     "preview": MessageLookupByLibrary.simpleMessage("미리보기"),
+    "privacyPermInstallBody": MessageLookupByLibrary.simpleMessage(
+      "이 앱은 Android의 REQUEST_INSTALL_PACKAGES 권한을, 앱 내 업데이트를 선택했을 때 다운로드하고 검증한 업데이트 패키지를 시스템 설치 프로그램에 넘기기 위해서만 선언합니다. 어떤 것도 몰래 설치하지 않습니다. Android 자체 확인 창이 표시되며 거부할 수 있습니다. 이 권한으로 다른 패키지를 설치하지 않습니다.",
+    ),
+    "privacyPermInstallTitle": MessageLookupByLibrary.simpleMessage(
+      "업데이트 설치(Android)",
+    ),
+    "privacyPermLocalNetworkBody": MessageLookupByLibrary.simpleMessage(
+      "이 앱은 Android의 ACCESS_LOCAL_NETWORK 권한을, 규칙이 해당 트래픽을 직접 연결하거나 내장 Tailscale 입구로 보낼 때 가정용 라우터, NAS, 프린터 또는 tailnet의 다른 기기처럼 자신의 로컬 네트워크에 있는 기기에 코어가 도달할 수 있도록 선언합니다. 네트워크를 스캔하거나 목록화하는 데 쓰지 않으며, 로컬 기기에 관한 정보는 업로드되거나 백업·로그에 기록되지 않습니다.",
+    ),
+    "privacyPermLocalNetworkTitle": MessageLookupByLibrary.simpleMessage(
+      "로컬 네트워크 접근(Android)",
+    ),
+    "privacyPermissionsTitle": MessageLookupByLibrary.simpleMessage("권한 안내"),
     "privateIp": MessageLookupByLibrary.simpleMessage("사설 / LAN IP 주소"),
     "process": MessageLookupByLibrary.simpleMessage("프로세스"),
     "processPath": MessageLookupByLibrary.simpleMessage("프로세스 경로"),
@@ -2518,6 +2563,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "proxiesCount": MessageLookupByLibrary.simpleMessage("프록시 노드"),
     "proxiesGuideTitle": MessageLookupByLibrary.simpleMessage("프록시 안내"),
     "proxiesSetting": MessageLookupByLibrary.simpleMessage("프록시 설정"),
+    "proxy": MessageLookupByLibrary.simpleMessage("프록시"),
     "proxyChains": MessageLookupByLibrary.simpleMessage("프록시 체인"),
     "proxyGroup": MessageLookupByLibrary.simpleMessage("프록시 그룹"),
     "proxyGroupsCount": MessageLookupByLibrary.simpleMessage("프록시 그룹"),
@@ -2779,6 +2825,25 @@ class MessageLookup extends MessageLookupByLibrary {
     "runTime": MessageLookupByLibrary.simpleMessage("실행 시간"),
     "runningMode": MessageLookupByLibrary.simpleMessage("실행 모드"),
     "runtimeConfig": MessageLookupByLibrary.simpleMessage("런타임 설정"),
+    "rustEngineGuideBody": MessageLookupByLibrary.simpleMessage(
+      "무엇: 각 연결이 어느 노드를 쓸지 정하는 규칙 판정을 기본적으로 더 빠른 Rust 엔진이 맡고, Go 엔진이 항상 옆에서 검증합니다.\n기본값: 켜짐. 그대로 두세요. 설정을 불러올 때마다 먼저 프로브 검사를 하며, Rust와 Go의 판정이 완전히 일치(불일치 0)할 때만 Rust가 판정합니다. 불일치가 있거나 엔진을 쓸 수 없으면 전체가 자동으로 Go로 돌아가고 이유가 로그에 남습니다.\n방법: 1. 고급 도구 페이지에서 Rust 규칙 엔진 스위치를 찾으세요. 2. 끄면 순수 Go, 다시 켜면 기본 대체로 돌아갑니다. 3. 전환 후 코어가 자동으로 재로드되어 몇 초 안에 적용됩니다. 앱 재시작은 필요 없습니다.\n바꾸면: 꺼도 분배 결과는 같고 판정 속도만 Go로 돌아갑니다. 켜면 프로브 검사를 다시 통과한 뒤에야 적용됩니다. 기존 연결은 그대로이고 새 연결부터 새 상태로 판정합니다.\n자주 묻는 문제: 로그에 Rust 폴백 경고가 보이면 경고 속 이유를 먼저 확인하세요. Rust를 완전히 끄려면 이 스위치를 끄세요. 스위치 상태는 이 기기에 저장되며 백업 복원이 임의로 켜지 않습니다.",
+    ),
+    "rustEngineGuideTitle": MessageLookupByLibrary.simpleMessage(
+      "Rust 규칙 엔진 안내",
+    ),
+    "rustEngineSwitch": MessageLookupByLibrary.simpleMessage("Rust 규칙 엔진"),
+    "rustEngineSwitchDesc": MessageLookupByLibrary.simpleMessage(
+      "기본 켜짐: 규칙 판정은 Rust 엔진이 합니다(프로브 검사를 통과한 경우에만 적용, 실패 시 자동 복귀). 끄면 전부 순수 Go로 돌아갑니다. 전환 후 코어가 자동으로 다시 로드됩니다.",
+    ),
+    "rustEngineSwitchFailed": MessageLookupByLibrary.simpleMessage(
+      "Rust 엔진 스위치를 저장하지 못했습니다. 상태는 바뀌지 않았습니다.",
+    ),
+    "rustEngineSwitchOffToast": MessageLookupByLibrary.simpleMessage(
+      "꺼졌습니다: 코어 재로드 후 전부 순수 Go가 판정합니다.",
+    ),
+    "rustEngineSwitchOnToast": MessageLookupByLibrary.simpleMessage(
+      "켜졌습니다: 코어 재로드 후 먼저 프로브 검사를 하며, 불일치가 0일 때만 Rust가 판정합니다. 실패하면 자동으로 Go로 돌아갑니다.",
+    ),
     "save": MessageLookupByLibrary.simpleMessage("저장"),
     "saveChanges": MessageLookupByLibrary.simpleMessage("변경사항을 저장하시겠습니까?"),
     "saveTip": MessageLookupByLibrary.simpleMessage("저장하시겠습니까?"),
@@ -3201,6 +3266,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleExitDialFailingDesc": MessageLookupByLibrary.simpleMessage(
       "출구가 적용되지 않았습니다: 출구를 거치는 연결이 계속 실패합니다. 프런트 프록시와 네트워크를 확인하거나, 없음을 선택해 프록시 라우팅으로 돌아가세요.",
     ),
+    "tailscaleExitGrantGuideAction": MessageLookupByLibrary.simpleMessage(
+      "권한 복사하기 (기기 이름 입력됨)",
+    ),
     "tailscaleExitNode": MessageLookupByLibrary.simpleMessage("Exit Node"),
     "tailscaleExitNodeAllowLan": MessageLookupByLibrary.simpleMessage(
       "Exit Node: Allow LAN Access",
@@ -3295,7 +3363,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Exit Node: Allow LAN Access",
     ),
     "tailscaleGuideExitNodeBody": MessageLookupByLibrary.simpleMessage(
-      "To send internet traffic out through one of your own devices: 1. Enable \"Run as exit node\" on that device. 2. Approve Use as exit node for it under Machines in the admin console. 3. Pick it under Exit Node here; pick None to return to proxy routing.\nIf it says not authorized (only when you customized access policy): in Access controls add exactly this, authorizing only this device: {\"src\": [\"this-device-name\"], \"dst\": [\"autogroup:internet\"], \"ip\": [\"*\"]} — replace the name with the device name shown on this page and save. Nothing else changes.",
+      "To send internet traffic out through one of your own devices: 1. Enable \"Run as exit node\" on that device. 2. Approve Use as exit node for it under Machines in the admin console. 3. Pick it under Exit Node here; pick None to return to proxy routing.\nIf it says not authorized (only when you customized access policy): in Access controls add exactly this, authorizing only this device: {\"src\": [\"this-device-name\"], \"dst\": [\"autogroup:internet\"], \"ip\": [\"*\"]} — replace the name with the device name shown on this page and save. Nothing else changes.\n데이터 흐름: 출구 노드를 선택하면 앱이 출구를 통해 공용 anycast 리졸버 주소(예: 1.1.1.1, 8.8.8.8)로 페이로드 없는 TCP 연결을 주기적으로 시도해 출구가 실제로 통하는지 확인합니다. 상대에게는 출구 기기의 주소만 보이고 트래픽 내용이나 도메인은 포함되지 않습니다. 출구를 선택하지 않으면 탐지하지 않습니다.",
     ),
     "tailscaleGuideExitNodeTitle": MessageLookupByLibrary.simpleMessage(
       "Optional: exit node",

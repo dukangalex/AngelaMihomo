@@ -547,6 +547,10 @@ class GlobalState {
     startTime ??= DateTime.now();
     final prefs = await preferences.sharedPreferencesCompleter.future;
     await prefs?.setBool('is_vpn_running', true);
+    // The tunnel was just built with the current per-app
+    // access list: advance the persisted pending-reconnect
+    // baseline to match, wherever the start came from.
+    await preferences.setAccessBaseline(config.vpnProps.accessControl);
 
     if (system.isAndroid) {
       await service?.setHighPriorityNotification(
@@ -1736,7 +1740,11 @@ class _MessageDetailState extends State<_MessageDetail> {
             const SizedBox(width: 4),
             IconButton(
               onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: widget.detail));
+                // Same sharing-surface scrub as the toast detail copy
+                // and log export.
+                await Clipboard.setData(
+                  ClipboardData(text: redactLogForExport(widget.detail)),
+                );
               },
               iconSize: 14,
               constraints: const BoxConstraints(minWidth: 28, minHeight: 28),

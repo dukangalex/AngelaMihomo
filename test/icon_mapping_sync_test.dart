@@ -23,9 +23,11 @@ void main() {
       return m!.group(1)!;
     }
 
-    final skeleton = jsonDecode(
-      File('assets/converter/skeleton_clash.json').readAsStringSync(),
-    ) as Map<String, dynamic>;
+    final skeleton =
+        jsonDecode(
+              File('assets/converter/skeleton_clash.json').readAsStringSync(),
+            )
+            as Map<String, dynamic>;
     final groups = {
       for (final g in skeleton['proxy-groups'] as List)
         (g as Map)['name'] as String: g['icon'] as String?,
@@ -36,6 +38,14 @@ void main() {
     expect(managedIcon('GitHub'), '${ownBase}GitHub.svg');
     expect(groups['GitHub'], managedIcon('GitHub'));
     expect(groups['自动选择'], '${ownBase}Auto.svg');
+    // 远控工具： former divergence (skeleton exported
+    // TeamViewer.svg while managed pointed at Remote.svg,
+    // because Remote.svg was missing from the icons repo and
+    // its export URL 404'd) resolved 2026-12-20 — the icons
+    // repo gained common/Remote.svg (commit 84c78daa, HEAD
+    // 200), so skeleton and managed unify on Remote.svg.
+    expect(managedIcon('远控工具'), '${ownBase}Remote.svg');
+    expect(groups['远控工具'], managedIcon('远控工具'));
     expect(kConverterAutoIcon, '${ownBase}Auto.svg');
 
     final extras = {for (final e in kConverterExtras) e.name: e.icon};

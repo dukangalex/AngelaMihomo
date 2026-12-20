@@ -28,8 +28,8 @@ import 'google_bottom_nav_bar.dart';
 /// tone instead of competing with the labels, while
 /// the bar still breathes. Only the selected pill
 /// carries the thick, round, floating treatment
-/// (denser fill, hairline, soft shadow), matching
-/// the homepage modules' texture.
+/// (denser fill, hairline, no shadow — hierarchy by
+/// lightness), matching the homepage modules' texture.
 ///
 /// After five seconds with no user interaction the
 /// capsule minimises to a small pill carrying only the
@@ -359,16 +359,6 @@ class _CapsuleBarBodyState extends State<_CapsuleBarBody>
                                               Colors.white)
                                           .withValues(alpha: dark ? 0.28 : 0.6),
                                 ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: selectedColor.withValues(
-                                      alpha: dark ? 0.35 : 0.28,
-                                    ),
-                                    blurRadius: 16,
-                                    offset: const Offset(0, 5),
-                                    spreadRadius: -4,
-                                  ),
-                                ],
                               ),
                               child: InkWell(
                                 onTap: widget.onRestore,
@@ -461,8 +451,8 @@ class _CapsuleFace extends StatelessWidget {
           // The selected pill sits directly on the
           // background (no bar frame since 2026-12-16),
           // so it carries the whole thick/round/floating
-          // treatment: denser fill, hairline, soft
-          // shadow in its own tint.
+          // treatment: denser fill and hairline, hierarchy
+          // by lightness — no shadow (design ruling).
           color: selected
               ? selectedColor.withValues(alpha: dark ? 0.38 : 0.22)
               : Colors.transparent,
@@ -472,16 +462,6 @@ class _CapsuleFace extends StatelessWidget {
                   color: (context.starRail?.glowLine ?? Colors.white)
                       .withValues(alpha: dark ? 0.28 : 0.6),
                 )
-              : null,
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: selectedColor.withValues(alpha: dark ? 0.35 : 0.28),
-                    blurRadius: 16,
-                    offset: const Offset(0, 5),
-                    spreadRadius: -4,
-                  ),
-                ]
               : null,
         ),
         child: Column(
@@ -493,14 +473,22 @@ class _CapsuleFace extends StatelessWidget {
               color: selected ? selectedColor : idle,
             ),
             SizedBox(height: large ? 2 : 1),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: large ? 12.5 : 10.5,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected ? ink : idle,
+            // Full display: long locales shrink to the
+            // face instead of ellipsising.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    fontSize: large ? 12.5 : 10.5,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected ? ink : idle,
+                  ),
+                ),
               ),
             ),
           ],

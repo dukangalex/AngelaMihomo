@@ -591,6 +591,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "backupEncryptedTip": MessageLookupByLibrary.simpleMessage(
       "Backup encrypted with AES-256",
     ),
+    "backupExportAnyway": MessageLookupByLibrary.simpleMessage("Export Anyway"),
     "backupPassword": MessageLookupByLibrary.simpleMessage("Backup Password"),
     "backupPasswordDesc": MessageLookupByLibrary.simpleMessage(
       "AES-256 encrypted, leave blank for none",
@@ -608,6 +609,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Incorrect backup password. Check the password and try again; without the password set when the backup was created, it cannot be restored.",
     ),
     "backupSuccess": MessageLookupByLibrary.simpleMessage("Backup Successful"),
+    "backupUnencryptedLocalWarning": MessageLookupByLibrary.simpleMessage(
+      "No backup password is set, so this backup file will not be encrypted. The backup contains your subscription URLs and account credentials — anyone who can read the file can read them. If the file may leave this device or be stored somewhere not fully trusted, cancel and set a backup password first.",
+    ),
     "backupUnencryptedTip": MessageLookupByLibrary.simpleMessage(
       "This backup was not encrypted (no backup password set)",
     ),
@@ -790,6 +794,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "not found in the selected profile",
     ),
     "chainPath": MessageLookupByLibrary.simpleMessage("Chain Path"),
+    "chainPathUnknown": MessageLookupByLibrary.simpleMessage("Path unknown"),
     "chainPublicNat64": MessageLookupByLibrary.simpleMessage(
       "IPv4 via public NAT64 gateways",
     ),
@@ -1173,6 +1178,39 @@ class MessageLookup extends MessageLookupByLibrary {
     "crashTest": MessageLookupByLibrary.simpleMessage("Crash Test"),
     "create": MessageLookupByLibrary.simpleMessage("Create"),
     "creationTime": MessageLookupByLibrary.simpleMessage("Creation Time"),
+    "creditRoleCityData": MessageLookupByLibrary.simpleMessage(
+      "City-level IP geolocation and ASN data",
+    ),
+    "creditRoleCore": MessageLookupByLibrary.simpleMessage("Core engine"),
+    "creditRoleFonts": MessageLookupByLibrary.simpleMessage("Bundled fonts"),
+    "creditRoleGeoData": MessageLookupByLibrary.simpleMessage(
+      "Official source of GEO rule data",
+    ),
+    "creditRoleIcons": MessageLookupByLibrary.simpleMessage(
+      "Routing and service icons; real flag artwork",
+    ),
+    "creditRoleInspiration": MessageLookupByLibrary.simpleMessage(
+      "Inspiration and usage references",
+    ),
+    "creditRoleManagedScript": MessageLookupByLibrary.simpleMessage(
+      "Source of the built-in managed script",
+    ),
+    "creditRoleOrigin": MessageLookupByLibrary.simpleMessage(
+      "Where the lineage began",
+    ),
+    "creditRoleRiskData": MessageLookupByLibrary.simpleMessage(
+      "IP risk-check data reference",
+    ),
+    "creditRoleTunHelper": MessageLookupByLibrary.simpleMessage(
+      "Bundled TUN helper (MIT)",
+    ),
+    "creditRoleUpstream": MessageLookupByLibrary.simpleMessage(
+      "Origin of this project’s codebase",
+    ),
+    "creditsIntro": MessageLookupByLibrary.simpleMessage(
+      "This project stands on the shoulders of open source. Thanks to these projects and their authors:",
+    ),
+    "creditsTitle": MessageLookupByLibrary.simpleMessage("Credits"),
     "cubeGrid": MessageLookupByLibrary.simpleMessage("Cube Grid"),
     "currentNode": MessageLookupByLibrary.simpleMessage("Current Node"),
     "currentNodeAvailable": MessageLookupByLibrary.simpleMessage(
@@ -1704,7 +1742,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Delay Animation",
     ),
     "guideHistoryHealthBody": MessageLookupByLibrary.simpleMessage(
-      "What: a 7-day record of your own delay-test results, summarised per node as a health score, availability and median delay. Tap a node to see its trend. The score needs at least 3 tests; availability counts most, then typical speed, then stability. Records stay on this device and are never uploaded. This feature follows upstream Bettbox\'s delay-stability design (GPL-3.0).",
+      "What: a 7-day record of your own delay-test results, summarised per node as a health score, availability and median delay. Tap a node to see its trend. The score needs at least 3 tests; availability counts most, then typical speed, then stability. Records stay on this device and are never uploaded.",
     ),
     "guideHistoryHealthTitle": MessageLookupByLibrary.simpleMessage(
       "History Health",
@@ -2842,6 +2880,21 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "pressKeyboard": MessageLookupByLibrary.simpleMessage("Press a key"),
     "preview": MessageLookupByLibrary.simpleMessage("Preview"),
+    "privacyPermInstallBody": MessageLookupByLibrary.simpleMessage(
+      "This app declares Android\'s REQUEST_INSTALL_PACKAGES permission only so it can hand a downloaded, verified update package to the system installer when you choose to update in the app. It never installs anything silently: Android shows its own confirmation, and you can decline. No other package is installed by this permission.",
+    ),
+    "privacyPermInstallTitle": MessageLookupByLibrary.simpleMessage(
+      "Install updates (Android)",
+    ),
+    "privacyPermLocalNetworkBody": MessageLookupByLibrary.simpleMessage(
+      "This app declares Android\'s ACCESS_LOCAL_NETWORK permission so the core can reach devices on your own local network — for example a home router, NAS, printer or another device on your tailnet — when your rules send that traffic direct or through the built-in Tailscale entry. It is not used to scan or inventory your network, and nothing about your local devices is uploaded or written into backups or logs.",
+    ),
+    "privacyPermLocalNetworkTitle": MessageLookupByLibrary.simpleMessage(
+      "Local network access (Android)",
+    ),
+    "privacyPermissionsTitle": MessageLookupByLibrary.simpleMessage(
+      "Permissions",
+    ),
     "privateIp": MessageLookupByLibrary.simpleMessage(
       "Private / LAN IP Address",
     ),
@@ -2920,6 +2973,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "proxiesCount": MessageLookupByLibrary.simpleMessage("Proxies"),
     "proxiesGuideTitle": MessageLookupByLibrary.simpleMessage("Proxies Guide"),
     "proxiesSetting": MessageLookupByLibrary.simpleMessage("Proxy Settings"),
+    "proxy": MessageLookupByLibrary.simpleMessage("Proxy"),
     "proxyChains": MessageLookupByLibrary.simpleMessage("Proxy Chains"),
     "proxyGroup": MessageLookupByLibrary.simpleMessage("Proxy Group"),
     "proxyGroupsCount": MessageLookupByLibrary.simpleMessage("Proxy Groups"),
@@ -3249,6 +3303,27 @@ class MessageLookup extends MessageLookupByLibrary {
     "runTime": MessageLookupByLibrary.simpleMessage("Uptime"),
     "runningMode": MessageLookupByLibrary.simpleMessage("Running Mode"),
     "runtimeConfig": MessageLookupByLibrary.simpleMessage("Runtime Config"),
+    "rustEngineGuideBody": MessageLookupByLibrary.simpleMessage(
+      "What: rule matching — deciding which node each connection uses — is done by the faster Rust engine by default, with the Go engine always checking beside it.\nDefault: on; leave it alone. After each config load a probe check runs first: Rust decides only when its decisions match Go exactly (zero mismatches); any mismatch or an unavailable engine falls the whole set back to Go, with the reason in the log.\nHow: 1. Find the Rust Rule Engine switch on the Enhanced Tools page. 2. Turn it off for pure Go; turn it back on to restore the default replacement. 3. The core reloads automatically and the change applies within seconds; no app restart needed.\nEffect: turning it off does not change routing results, matching just returns to Go speed; turning it on re-runs the probe check before Rust decides. Existing connections are untouched; new ones follow the new state.\nTrouble: if the log shows a Rust fallback warning, read the reason in the warning first; to stop using Rust entirely, turn this switch off. The switch state is stored on this device; restoring a backup will not turn it on for you.",
+    ),
+    "rustEngineGuideTitle": MessageLookupByLibrary.simpleMessage(
+      "Rust Rule Engine Guide",
+    ),
+    "rustEngineSwitch": MessageLookupByLibrary.simpleMessage(
+      "Rust Rule Engine",
+    ),
+    "rustEngineSwitchDesc": MessageLookupByLibrary.simpleMessage(
+      "On by default: Rust decides rule matching (only after the probe check passes; otherwise it falls back automatically). Off returns everything to pure Go. The core reloads automatically after switching.",
+    ),
+    "rustEngineSwitchFailed": MessageLookupByLibrary.simpleMessage(
+      "The Rust engine switch could not be saved; nothing changed.",
+    ),
+    "rustEngineSwitchOffToast": MessageLookupByLibrary.simpleMessage(
+      "Off: after the core reloads, pure Go decides everything.",
+    ),
+    "rustEngineSwitchOnToast": MessageLookupByLibrary.simpleMessage(
+      "On: after the core reloads, a probe check runs first; Rust decides only with zero mismatches, otherwise Go takes over automatically.",
+    ),
     "save": MessageLookupByLibrary.simpleMessage("Save"),
     "saveChanges": MessageLookupByLibrary.simpleMessage("Save changes?"),
     "saveTip": MessageLookupByLibrary.simpleMessage(
@@ -3727,6 +3802,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleExitDialFailingDesc": MessageLookupByLibrary.simpleMessage(
       "Exit not in effect: connections through the exit keep failing. Check the front proxy and network, or pick None to restore proxy routing.",
     ),
+    "tailscaleExitGrantGuideAction": MessageLookupByLibrary.simpleMessage(
+      "Copy the grant (device name filled in)",
+    ),
     "tailscaleExitNode": MessageLookupByLibrary.simpleMessage("Exit Node"),
     "tailscaleExitNodeAllowLan": MessageLookupByLibrary.simpleMessage(
       "Exit Node: Allow LAN Access",
@@ -3821,7 +3899,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Exit Node: Allow LAN Access",
     ),
     "tailscaleGuideExitNodeBody": MessageLookupByLibrary.simpleMessage(
-      "To send internet traffic out through one of your own devices: 1. Enable \"Run as exit node\" on that device. 2. Approve Use as exit node for it under Machines in the admin console. 3. Pick it under Exit Node here; pick None to return to proxy routing.\nIf it says not authorized (only when you customized access policy): in Access controls add exactly this, authorizing only this device: {\"src\": [\"this-device-name\"], \"dst\": [\"autogroup:internet\"], \"ip\": [\"*\"]} — replace the name with the device name shown on this page and save. Nothing else changes.",
+      "To send internet traffic out through one of your own devices: 1. Enable \"Run as exit node\" on that device. 2. Approve Use as exit node for it under Machines in the admin console. 3. Pick it under Exit Node here; pick None to return to proxy routing.\nIf it says not authorized (only when you customized access policy): in Access controls add exactly this, authorizing only this device: {\"src\": [\"this-device-name\"], \"dst\": [\"autogroup:internet\"], \"ip\": [\"*\"]} — replace the name with the device name shown on this page and save. Nothing else changes.\nData flow: once an exit node is selected, the app periodically makes payload-free TCP connects through the exit to public anycast resolver addresses (such as 1.1.1.1 and 8.8.8.8) to confirm the exit really carries traffic; the other side only sees the exit device\'s address, never your traffic content or domain names. No exit selected, no probes.",
     ),
     "tailscaleGuideExitNodeTitle": MessageLookupByLibrary.simpleMessage(
       "Optional: exit node",

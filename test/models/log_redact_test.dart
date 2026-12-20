@@ -88,7 +88,9 @@ void main() {
       expect(bearer, contains('Bearer ***'));
       expect(bearer, isNot(contains('abcdef0123456789')));
 
-      final basic = redactSensitiveText('Proxy-Authorization: Basic dXNlcjpwYXNz');
+      final basic = redactSensitiveText(
+        'Proxy-Authorization: Basic dXNlcjpwYXNz',
+      );
       expect(basic, contains('Basic ***'));
       expect(basic, isNot(contains('dXNlcjpwYXNz')));
     });
@@ -137,6 +139,56 @@ void main() {
       expect(out, contains('/home/***/.config/app'));
       expect(out, contains(r'C:\Users\***\AppData'));
       expect(redactSensitiveText(out), out);
+    });
+
+    test('Cookie 每一对的值都打码，键名与标志保留', () {
+      final out = redactSensitiveText(
+        'Cookie: session=synth-session-1; theme=synth-theme; '
+        'prefs=synth-prefs\n'
+        'Set-Cookie: id=synth-id-2; Path=/synth; HttpOnly; Secure',
+      );
+      expect(out, isNot(contains('synth-session-1')));
+      expect(out, isNot(contains('synth-theme')));
+      expect(out, isNot(contains('synth-prefs')));
+      expect(out, isNot(contains('synth-id-2')));
+      expect(out, contains('session=***'));
+      expect(out, contains('theme=***'));
+      expect(out, contains('HttpOnly'));
+      expect(redactSensitiveText(out), out);
+    });
+
+    test('Digest 全部凭据字段打码，算法与形状保留', () {
+      final out = redactSensitiveText(
+        'Authorization: Digest username="synth-user", '
+        'realm="synth-realm", nonce="synth-nonce", '
+        'uri="/synth/path", response="synth-response", '
+        'opaque="synth-opaque", cnonce="synth-cnonce", '
+        'qop=auth, nc=00000001, algorithm=MD5',
+      );
+      for (final secret in [
+        'synth-user',
+        'synth-realm',
+        'synth-nonce',
+        'synth/path',
+        'synth-response',
+        'synth-opaque',
+        'synth-cnonce',
+      ]) {
+        expect(out, isNot(contains(secret)), reason: secret);
+      }
+      expect(out, contains('username=***'));
+      expect(out, contains('algorithm=MD5'));
+      expect(redactSensitiveText(out), out);
+    });
+
+    test('age 私钥与 Token scheme 打码', () {
+      final out = redactSensitiveText(
+        'key AGE-SECRET-KEY-1SYNTHSYNTHSYNTH header '
+        'Authorization: Token synth-token-abcdef',
+      );
+      expect(out, isNot(contains('SYNTHSYNTH')));
+      expect(out, isNot(contains('synth-token-abcdef')));
+      expect(out, contains('Token ***'));
     });
 
     test('幂等：二次脱敏结果不变', () {
@@ -248,6 +300,97 @@ void main() {
       expect(out, contains('RuleSet/google'));
       expect(out, contains('profile 1793192592372'));
       expect(out, contains('apply profile (reason: debounced-apply)'));
+      expect(redactLogForExport(out), out);
+    });
+
+    test('切换被拒/测速失败/健康检查等行形的组名节点名打码', () {
+      const raw =
+          '[Proxy] Switch My Group to HK Node 01 refused by core: not found\n'
+          'node switch refused for group My Group; selection rolled back\n'
+          'Delay test failed for HK Node 01: timeout after 5s\n'
+          'bundle member My Subscription: HTTP error code: 503\n'
+          'Health Checking, proxy: HK Node 01, url: https://example.com/generate_204\n'
+          'because My Group failed multiple times, activate health check\n'
+          'ProxyGroup: My Group failed count: 3\n'
+          'The group [My Group] with dialer-proxy configuration is not allowed\n'
+          '[Rule] rematch cycle detected on HK Node 01\n'
+          'Start initial provider My Subscription\n'
+          'TCP 198.18.0.1:1234 --> www.example.com:443 match Match using My Group\n'
+          'TCP 198.18.0.1:1234 --> www.example.com:80 match Match using DIRECT';
+      final out = redactLogForExport(raw);
+      expect(out, isNot(contains('My Group')));
+      expect(out, isNot(contains('HK Node')));
+      expect(out, isNot(contains('My Subscription')));
+      expect(out, contains('Switch *** to *** refused by core: not found'));
+      expect(out, contains('Delay test failed for ***: timeout'));
+      expect(out, contains('using DIRECT'));
+      expect(redactLogForExport(out), out);
+    });
+
+    test('合成样本导出残留为零，DIRECT/REJECT/规则名/错误形状保留', () {
+      // Synthetic identifiers only — no real subscription, node,
+      // group, domain or credential shapes from any user.
+      const identifiers = [
+        'Synth Group Alpha',
+        'Synth Node 01',
+        'Synth Subscription',
+        'synth-node.example.invalid',
+        'www.synth-site.example.invalid',
+        '203.0.113.7',
+        '2001:db8:abcd::9',
+        'synth-token-123456',
+        'synth-password-123456',
+        'b831381d-6324-4d53-ad4f-8cda48b30811',
+        'SynthSub-backup',
+        'com.synth.messenger',
+      ];
+      const raw =
+          '2026-12-20T01:02:03 warning [TCP] 198.18.0.1:45150(com.synth.messenger) '
+          '--> www.synth-site.example.invalid:443 match RuleSet/google '
+          'using Synth Group Alpha[Synth Node 01]\n'
+          '[TCP] dial Synth Group Alpha[Synth Node 01] (match RuleSet/google) '
+          '198.18.0.1:45151 --> 203.0.113.7:443 error: dial tcp 203.0.113.7:443: '
+          'connect: connection refused\n'
+          '[Proxy] Switch Synth Group Alpha to Synth Node 01 refused by core: '
+          'proxy not found\n'
+          'Delay test failed for Synth Node 01: timeout\n'
+          'auto update failed for profile Synth Subscription: '
+          'https://synth-node.example.invalid/sub?token=<redacted>\n'
+          'password: synth-password-123456 uuid: '
+          'b831381d-6324-4d53-ad4f-8cda48b30811 peer [2001:db8:abcd::9]:443\n'
+          'saved /home/synthuser/Downloads/SynthSub-backup.zip\n'
+          'TCP 198.18.0.1:1 --> www.synth-site.example.invalid:80 '
+          'match Match using DIRECT\n'
+          'TCP 198.18.0.1:2 --> www.synth-site.example.invalid:443 '
+          'match RuleSet/ads using REJECT[REJECT]';
+      final out = redactLogForExport(raw);
+      final residual = [
+        for (final id in identifiers)
+          if (out.contains(id)) id,
+      ];
+      expect(residual, isEmpty, reason: 'export residual: $residual\n$out');
+      expect(out, contains('using DIRECT'));
+      expect(out, contains('using REJECT[REJECT]'));
+      expect(out, contains('RuleSet/google'));
+      expect(out, contains('connection refused'));
+      expect(out, contains('01:02:03'));
+      expect(redactLogForExport(out), out);
+    });
+
+    test('路径掩码到文件名级，裸文件名与规则名保留', () {
+      const raw =
+          'open /home/synthuser/Downloads/SynthSub-backup.zip and '
+          r'C:\Users\synthuser\Documents\SynthSub-profile.yaml and '
+          'profiles/1793192592372.yaml load config.yaml libmeta.so '
+          'match RuleSet/google';
+      final out = redactLogForExport(raw);
+      expect(out, isNot(contains('SynthSub')));
+      expect(out, isNot(contains('1793192592372')));
+      expect(out, contains('***.zip'));
+      expect(out, contains('***.yaml'));
+      expect(out, contains('config.yaml'));
+      expect(out, contains('libmeta.so'));
+      expect(out, contains('RuleSet/google'));
       expect(redactLogForExport(out), out);
     });
 

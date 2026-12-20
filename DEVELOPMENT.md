@@ -127,5 +127,6 @@ bash tools/check-regressions.sh core     # Go 普通/race/vet/with_gvisor
 2. 占位符清零：`.github/release_template.md`（或预览版模板）与 `.github/release_highlights.txt` 中的 `TODO_FILL_` 必须全部换成本版文案——构建流水线会检查成稿，残留占位符直接失败，不许绕过。
 3. 频道公告稿同步起草：`release_highlights.txt` 按模板口径（看点 ≤5 条＋行为变更一行）从 Release 正文裁剪，不另写一套说法。
 4. 数据流门槛：本版行为变更已同步进 DATA-FLOW.md 并逐项核对与代码实情一致（T245）；README 中的版本与下载口径与本版实际资产一致（Windows portable 仅 amd64-compatible，见 README 下载表）。
-5. 版本一致：pubspec 版本、tag、发布说明标题三者一致（版本门禁见 build.yaml 的 version-guard）。
-6. 发布后回读：Release 发布后重新打开本页正文回读一遍，核对分组、下载链接与资产列表（链接指向本版实际资产、文件名逐字一致），发现错漏当场修正正文并留痕。
+5. 版本一致：pubspec 版本、tag、发布说明标题三者一致（版本门禁见 build.yaml 的 version-guard）；build 号须为发版日期口径（YYYYMMDDNN）且大于上一正式版，version-guard 机器拦截未递增；发布说明正文与频道公告稿必须写明本版 chain 号，流水线断言拦截旧版文案。
+6. 资产实数：正式版共 20 件——18 个安装包（Android 5，含 lite 精简版 arm64-v8a 1 件，文件名含 `lite`；Windows 4；macOS 2；Linux 7）加 `sha256sums.txt` 与其 `.sig` 签名；逐件核对文件名与哈希，lite 件须实数在列。验收清单自带每个待验包的 SHA-256，取包后先对哈希再装机。
+7. 发布后回读：Release 发布后重新打开本页正文回读一遍，核对分组、下载链接与资产列表（链接指向本版实际资产、文件名逐字一致），发现错漏当场修正正文并留痕。

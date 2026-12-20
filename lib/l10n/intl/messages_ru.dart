@@ -614,6 +614,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "backupEncryptedTip": MessageLookupByLibrary.simpleMessage(
       "Резервная копия зашифрована AES-256",
     ),
+    "backupExportAnyway": MessageLookupByLibrary.simpleMessage(
+      "Всё равно экспортировать",
+    ),
     "backupPassword": MessageLookupByLibrary.simpleMessage(
       "Пароль резервной копии",
     ),
@@ -634,6 +637,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "backupSuccess": MessageLookupByLibrary.simpleMessage(
       "Резервное копирование успешно",
+    ),
+    "backupUnencryptedLocalWarning": MessageLookupByLibrary.simpleMessage(
+      "Пароль резервной копии не задан, поэтому этот файл резервной копии не будет зашифрован. Он содержит адреса подписок и учётные данные — любой, кто сможет прочитать файл, сможет прочитать и их. Если файл может покинуть это устройство или храниться в не полностью доверенном месте, отмените и сначала задайте пароль резервной копии.",
     ),
     "backupUnencryptedTip": MessageLookupByLibrary.simpleMessage(
       "Эта резервная копия не зашифрована (пароль не задан)",
@@ -829,6 +835,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "не найдено в выбранном профиле",
     ),
     "chainPath": MessageLookupByLibrary.simpleMessage("Цепочка"),
+    "chainPathUnknown": MessageLookupByLibrary.simpleMessage("Путь неизвестен"),
     "chainPublicNat64": MessageLookupByLibrary.simpleMessage(
       "IPv4 via public NAT64 gateways",
     ),
@@ -1216,6 +1223,41 @@ class MessageLookup extends MessageLookupByLibrary {
     "crashTest": MessageLookupByLibrary.simpleMessage("Тест сбоя"),
     "create": MessageLookupByLibrary.simpleMessage("Создать"),
     "creationTime": MessageLookupByLibrary.simpleMessage("Время создания"),
+    "creditRoleCityData": MessageLookupByLibrary.simpleMessage(
+      "Городская IP-геолокация и данные ASN",
+    ),
+    "creditRoleCore": MessageLookupByLibrary.simpleMessage("Ядро"),
+    "creditRoleFonts": MessageLookupByLibrary.simpleMessage(
+      "Встроенные шрифты",
+    ),
+    "creditRoleGeoData": MessageLookupByLibrary.simpleMessage(
+      "Официальный источник данных GEO-правил",
+    ),
+    "creditRoleIcons": MessageLookupByLibrary.simpleMessage(
+      "Иконки маршрутизации и сервисов; настоящие флаги",
+    ),
+    "creditRoleInspiration": MessageLookupByLibrary.simpleMessage(
+      "Вдохновение и справочные проекты",
+    ),
+    "creditRoleManagedScript": MessageLookupByLibrary.simpleMessage(
+      "Источник встроенного управляемого скрипта",
+    ),
+    "creditRoleOrigin": MessageLookupByLibrary.simpleMessage(
+      "Начало родословной",
+    ),
+    "creditRoleRiskData": MessageLookupByLibrary.simpleMessage(
+      "Справочные данные проверки IP-рисков",
+    ),
+    "creditRoleTunHelper": MessageLookupByLibrary.simpleMessage(
+      "Встроенный TUN-помощник (MIT)",
+    ),
+    "creditRoleUpstream": MessageLookupByLibrary.simpleMessage(
+      "Источник кодовой базы проекта",
+    ),
+    "creditsIntro": MessageLookupByLibrary.simpleMessage(
+      "Этот проект стоит на плечах открытого исходного кода. Спасибо этим проектам и их авторам:",
+    ),
+    "creditsTitle": MessageLookupByLibrary.simpleMessage("Благодарности"),
     "cubeGrid": MessageLookupByLibrary.simpleMessage("Сетка кубов"),
     "currentNode": MessageLookupByLibrary.simpleMessage("Текущий узел"),
     "currentNodeAvailable": MessageLookupByLibrary.simpleMessage(
@@ -1769,7 +1811,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Анимация задержки",
     ),
     "guideHistoryHealthBody": MessageLookupByLibrary.simpleMessage(
-      "Что: 7-дневная запись ваших тестов задержки, сведённая по узлам в оценку здоровья, доступность и медианную задержку. Нажмите узел, чтобы увидеть график. Для оценки нужно минимум 3 теста. Записи хранятся только на устройстве и никуда не отправляются. Функция следует дизайну стабильности задержек upstream Bettbox (GPL-3.0).",
+      "Что: 7-дневная запись ваших тестов задержки, сведённая по узлам в оценку здоровья, доступность и медианную задержку. Нажмите узел, чтобы увидеть график. Для оценки нужно минимум 3 теста. Записи хранятся только на устройстве и никуда не отправляются.",
     ),
     "guideHistoryHealthTitle": MessageLookupByLibrary.simpleMessage(
       "История здоровья",
@@ -2981,6 +3023,21 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "pressKeyboard": MessageLookupByLibrary.simpleMessage("Нажмите клавиши"),
     "preview": MessageLookupByLibrary.simpleMessage("Предпросмотр"),
+    "privacyPermInstallBody": MessageLookupByLibrary.simpleMessage(
+      "Это приложение заявляет разрешение Android REQUEST_INSTALL_PACKAGES только для того, чтобы при выбранном вами обновлении внутри приложения передать загруженный и проверенный пакет обновления системному установщику. Оно никогда ничего не устанавливает молча: Android показывает собственное подтверждение, и вы можете отказаться. Никакой другой пакет через это разрешение не устанавливается.",
+    ),
+    "privacyPermInstallTitle": MessageLookupByLibrary.simpleMessage(
+      "Установка обновлений (Android)",
+    ),
+    "privacyPermLocalNetworkBody": MessageLookupByLibrary.simpleMessage(
+      "Это приложение заявляет разрешение Android ACCESS_LOCAL_NETWORK, чтобы ядро могло достигать устройств в вашей собственной локальной сети — например домашнего роутера, NAS, принтера или другого устройства в вашем tailnet, — когда ваши правила направляют такой трафик напрямую или через встроенный вход Tailscale. Оно не используется для сканирования или инвентаризации сети, а сведения о ваших локальных устройствах не отправляются и не записываются в резервные копии или журналы.",
+    ),
+    "privacyPermLocalNetworkTitle": MessageLookupByLibrary.simpleMessage(
+      "Доступ к локальной сети (Android)",
+    ),
+    "privacyPermissionsTitle": MessageLookupByLibrary.simpleMessage(
+      "Разрешения",
+    ),
     "privateIp": MessageLookupByLibrary.simpleMessage(
       "Частный / локальный IP-адрес",
     ),
@@ -3067,6 +3124,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Руководство по прокси",
     ),
     "proxiesSetting": MessageLookupByLibrary.simpleMessage("Настройки прокси"),
+    "proxy": MessageLookupByLibrary.simpleMessage("Прокси"),
     "proxyChains": MessageLookupByLibrary.simpleMessage("Цепочка прокси"),
     "proxyGroup": MessageLookupByLibrary.simpleMessage("Группа прокси"),
     "proxyGroupsCount": MessageLookupByLibrary.simpleMessage("Группы"),
@@ -3411,6 +3469,27 @@ class MessageLookup extends MessageLookupByLibrary {
     "runningMode": MessageLookupByLibrary.simpleMessage("Режим работы"),
     "runtimeConfig": MessageLookupByLibrary.simpleMessage(
       "Рантайм-конфигурация",
+    ),
+    "rustEngineGuideBody": MessageLookupByLibrary.simpleMessage(
+      "Что: сопоставление правил — выбор узла для каждого соединения — по умолчанию выполняет более быстрый движок Rust, а движок Go всегда проверяет рядом.\nПо умолчанию: включён, трогать не нужно. После каждой загрузки конфигурации сначала выполняется пробная проверка: Rust решает только при полном совпадении с Go (ноль расхождений); любое расхождение или недоступность движка откатывает весь набор на Go, причина пишется в журнал.\nКак: 1. Найдите переключатель «Движок правил Rust» на странице расширенных инструментов. 2. Выключите для чистого Go; включите обратно для замены по умолчанию. 3. Ядро перезагружается автоматически, изменение действует через несколько секунд; перезапуск приложения не нужен.\nЭффект: выключение не меняет результаты маршрутизации, скорость сопоставления просто возвращается к Go; включение снова проходит пробную проверку, прежде чем Rust начнёт решать. Существующие соединения не трогаются; новые следуют новому состоянию.\nПроблемы: если в журнале есть предупреждение об откате Rust, сначала прочитайте причину в предупреждении; чтобы полностью отказаться от Rust, выключите этот переключатель. Состояние хранится на этом устройстве; восстановление резервной копии не включит его за вас.",
+    ),
+    "rustEngineGuideTitle": MessageLookupByLibrary.simpleMessage(
+      "Справка: движок правил Rust",
+    ),
+    "rustEngineSwitch": MessageLookupByLibrary.simpleMessage(
+      "Движок правил Rust",
+    ),
+    "rustEngineSwitchDesc": MessageLookupByLibrary.simpleMessage(
+      "Включён по умолчанию: сопоставление правил выполняет Rust (только после успешной пробной проверки; иначе автоматический откат). Выключение возвращает всё на чистый Go. После переключения ядро перезагружается автоматически.",
+    ),
+    "rustEngineSwitchFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось сохранить переключатель движка Rust; состояние не изменилось.",
+    ),
+    "rustEngineSwitchOffToast": MessageLookupByLibrary.simpleMessage(
+      "Выключено: после перезагрузки ядра всё решает чистый Go.",
+    ),
+    "rustEngineSwitchOnToast": MessageLookupByLibrary.simpleMessage(
+      "Включено: после перезагрузки ядра сначала выполняется пробная проверка; Rust решает только при нуле расхождений, иначе автоматически берёт верх Go.",
     ),
     "save": MessageLookupByLibrary.simpleMessage("Сохранить"),
     "saveChanges": MessageLookupByLibrary.simpleMessage("Сохранить изменения?"),
@@ -3908,6 +3987,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleExitDialFailingDesc": MessageLookupByLibrary.simpleMessage(
       "Выход не действует: соединения через выход постоянно завершаются ошибкой. Проверьте передний прокси и сеть или выберите «Нет», чтобы вернуть прокси-маршрутизацию.",
     ),
+    "tailscaleExitGrantGuideAction": MessageLookupByLibrary.simpleMessage(
+      "Скопировать разрешение (имя устройства подставлено)",
+    ),
     "tailscaleExitNode": MessageLookupByLibrary.simpleMessage("Exit Node"),
     "tailscaleExitNodeAllowLan": MessageLookupByLibrary.simpleMessage(
       "Exit Node: Allow LAN Access",
@@ -4002,7 +4084,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Exit Node: Allow LAN Access",
     ),
     "tailscaleGuideExitNodeBody": MessageLookupByLibrary.simpleMessage(
-      "To send internet traffic out through one of your own devices: 1. Enable \"Run as exit node\" on that device. 2. Approve Use as exit node for it under Machines in the admin console. 3. Pick it under Exit Node here; pick None to return to proxy routing.\nIf it says not authorized (only when you customized access policy): in Access controls add exactly this, authorizing only this device: {\"src\": [\"this-device-name\"], \"dst\": [\"autogroup:internet\"], \"ip\": [\"*\"]} — replace the name with the device name shown on this page and save. Nothing else changes.",
+      "To send internet traffic out through one of your own devices: 1. Enable \"Run as exit node\" on that device. 2. Approve Use as exit node for it under Machines in the admin console. 3. Pick it under Exit Node here; pick None to return to proxy routing.\nIf it says not authorized (only when you customized access policy): in Access controls add exactly this, authorizing only this device: {\"src\": [\"this-device-name\"], \"dst\": [\"autogroup:internet\"], \"ip\": [\"*\"]} — replace the name with the device name shown on this page and save. Nothing else changes.\nПоток данных: после выбора выходного узла приложение периодически делает TCP-подключения без полезной нагрузки через выход к публичным anycast-адресам резолверов (например, 1.1.1.1 и 8.8.8.8), чтобы подтвердить, что выход действительно пропускает трафик; другая сторона видит только адрес выходного устройства, никогда содержимое вашего трафика или домены. Нет выбранного выхода — нет проверок.",
     ),
     "tailscaleGuideExitNodeTitle": MessageLookupByLibrary.simpleMessage(
       "Optional: exit node",

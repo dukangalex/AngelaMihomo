@@ -533,8 +533,11 @@ List<ConvNode> parseWgConf(String text, [String? nameHint]) {
 /// obfs + obfs-password + obfs-opts. A real obfs type
 /// (salamander) without a password can never connect and
 /// would poison every output format, so the node is dropped
-/// (null) like other unusable nodes. Snell obfs-opts mode
-/// none strips the same way; http/tls stay.
+/// (null) like other unusable nodes. An unknown obfs type
+/// is dropped the same way even with a password: the kernel
+/// only accepts salamander/gecko and rejects the whole
+/// config on anything else ("unknown obfs type"). Snell
+/// obfs-opts mode none strips the same way; http/tls stay.
 ConvNode? obfsNormalize(ConvNode node) {
   final t = jsStr(node['type'] ?? '').toLowerCase();
   bool off(Object? v) {
@@ -555,8 +558,10 @@ ConvNode? obfsNormalize(ConvNode node) {
       node.remove('obfs-opts');
       return node;
     }
+    final obfsType = jsStr(obfs).trim().toLowerCase();
+    if (obfsType != 'salamander' && obfsType != 'gecko') return null;
     if (pw == null || jsStr(pw) == '') return null;
-    node['obfs'] = jsStr(obfs).trim().toLowerCase();
+    node['obfs'] = obfsType;
     node['obfs-password'] = pw;
     node.remove('obfs-opts');
     return node;

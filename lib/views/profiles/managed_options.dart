@@ -434,7 +434,7 @@ class _ManagedOptionsSheetState extends ConsumerState<ManagedOptionsSheet> {
 
   void _persist() {
     final saved = ref.read(managedSettingProvider).order;
-    final options = Map<String, bool>.from(_options);
+    final options = migrateManagedOptions(_options);
     final routes = _routes;
     final removed = [..._removed];
     final order = _reordered || saved.isNotEmpty ? _order : const <String>[];
@@ -473,19 +473,26 @@ class _ManagedOptionsSheetState extends ConsumerState<ManagedOptionsSheet> {
       icons: _icons,
       onSave: (values) async {
         if (!mounted) return;
-        if (values.containsKey('禁用内核QUIC流量') ||
-            values.containsKey('屏蔽内核QUIC流量')) {
-          final quic = values['禁用内核QUIC流量'] ?? values['屏蔽内核QUIC流量'] ?? true;
+        // Keep the non-managed switches in step with the
+        // managed options so switching profile kind does not
+        // resurrect a stale QUIC state on either surface.
+        final quic = managedQuicOptionValue(values, managedQuicBlockOption);
+        final allowDirect = managedQuicOptionValue(
+          values,
+          managedQuicAllowDirectOption,
+        );
+        if (quic != null || allowDirect != null) {
           ref
               .read(vpnSettingProvider.notifier)
-              .updateState((state) => state.copyWith(disableQuic: quic));
+              .updateState(
+                (state) => state.copyWith(
+                  disableQuic: quic ?? state.disableQuic,
+                  allowDirectQuic: allowDirect ?? state.allowDirectQuic,
+                ),
+              );
         }
         setState(() {
-          _options.addAll(values);
-          if (_options.containsKey('屏蔽内核QUIC流量')) {
-            _options['禁用内核QUIC流量'] ??= _options['屏蔽内核QUIC流量']!;
-            _options.remove('屏蔽内核QUIC流量');
-          }
+          _options = migrateManagedOptions({..._options, ...values});
           _persist();
         });
       },

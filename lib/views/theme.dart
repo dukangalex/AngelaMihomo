@@ -355,18 +355,8 @@ class _ZodiacRingPicker extends StatelessWidget {
               color: isSelected
                   ? tokens.glowLine
                   : tokens.textSecondary.withValues(alpha: 0.75),
-              border: isSelected
-                  ? null
-                  : Border.all(color: tokens.glowLine.withValues(alpha: 0.35)),
-              boxShadow: isSelected
-                  ? [
-                      BoxShadow(
-                        color: tokens.secondary.withValues(alpha: 0.65),
-                        blurRadius: 12,
-                        spreadRadius: 2,
-                      ),
-                    ]
-                  : null,
+              // No border or glow shadow: the selected dot
+              // reads by size and lightness alone.
             ),
           ),
         ),
@@ -484,7 +474,6 @@ class _ZodiacRingPicker extends StatelessWidget {
       ),
     );
   }
-
 }
 
 class _BuiltinFontItem extends ConsumerWidget {

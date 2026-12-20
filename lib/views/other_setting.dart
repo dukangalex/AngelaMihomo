@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:angelamihomo/common/common.dart';
 import 'package:angelamihomo/common/network_matcher.dart';
 import 'package:angelamihomo/enum/enum.dart';
@@ -10,6 +12,7 @@ import 'package:angelamihomo/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'rust_engine_guide.dart';
 import 'system_explicit.dart';
 
 class SmartAutoStopSection extends ConsumerWidget {
@@ -414,7 +417,7 @@ class DisableQuicSection extends ConsumerWidget {
       managedSettingProvider.select((state) => state.options),
     );
     final managedQuic =
-        managedOptions['禁用内核QUIC流量'] ?? managedOptions['屏蔽内核QUIC流量'] ?? true;
+        managedQuicOptionValue(managedOptions, managedQuicBlockOption) ?? true;
     final enabled = isManaged ? managedQuic : disableQuic;
 
     return ListItem.switchItem(
@@ -429,8 +432,10 @@ class DisableQuicSection extends ConsumerWidget {
           if (isManaged) {
             globalState.appController.updateManagedSetting(
               (state) => state.copyWith(
-                options: {...state.options, '禁用内核QUIC流量': value}
-                  ..remove('屏蔽内核QUIC流量'),
+                options: {
+                  ...migrateManagedOptions(state.options),
+                  managedQuicBlockOption: value,
+                },
               ),
             );
           }
@@ -456,7 +461,11 @@ class AllowDirectQuicSection extends ConsumerWidget {
       managedSettingProvider.select((state) => state.options),
     );
     final enabled = isManaged
-        ? (managedOptions['放行直连QUIC流量'] ?? true)
+        ? (managedQuicOptionValue(
+                managedOptions,
+                managedQuicAllowDirectOption,
+              ) ??
+              true)
         : allowDirectQuic;
 
     return ListItem.switchItem(
@@ -471,7 +480,10 @@ class AllowDirectQuicSection extends ConsumerWidget {
           if (isManaged) {
             globalState.appController.updateManagedSetting(
               (state) => state.copyWith(
-                options: {...state.options, '放行直连QUIC流量': value},
+                options: {
+                  ...migrateManagedOptions(state.options),
+                  managedQuicAllowDirectOption: value,
+                },
               ),
             );
           }
@@ -766,6 +778,95 @@ class _TrayClickBehaviorDialogState extends State<_TrayClickBehaviorDialog> {
   }
 }
 
+/// The Rust rule engine switch: default on (default
+/// replacement, probe-gated), off = pure Go. State is the
+/// core's own disable files (RustEngineSwitch), so what the
+/// switch shows is what the core reads. Toggling re-applies
+/// the config: off clears the hot engine at once, on
+/// re-probes and only activates on zero mismatches. The ⓘ
+/// lands on the guide chapter.
+class RustEngineSection extends StatefulWidget {
+  const RustEngineSection({super.key});
+
+  @override
+  State<RustEngineSection> createState() => _RustEngineSectionState();
+}
+
+class _RustEngineSectionState extends State<RustEngineSection> {
+  bool? _enabled;
+  var _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<Directory> get _homeDir async => Directory(await appPath.homeDirPath);
+
+  Future<void> _load() async {
+    try {
+      final enabled = await RustEngineSwitch.readEnabled(await _homeDir);
+      if (mounted) setState(() => _enabled = enabled);
+    } on Object catch (e) {
+      commonPrint.warn('Rust engine switch read error: $e');
+      if (mounted) setState(() => _enabled = true);
+    }
+  }
+
+  Future<void> _toggle(bool value) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await RustEngineSwitch.writeEnabled(await _homeDir, value);
+      if (!mounted) return;
+      setState(() => _enabled = value);
+      // Core reload: off clears the hot engine now; on
+      // re-probes before anything activates.
+      globalState.appController.setupClashConfigDebounce();
+      context.showSnackBar(
+        value
+            ? appLocalizations.rustEngineSwitchOnToast
+            : appLocalizations.rustEngineSwitchOffToast,
+      );
+    } on Object catch (e) {
+      commonPrint.warn('Rust engine switch write error: $e');
+      if (mounted) {
+        context.showSnackBar(
+          appLocalizations.rustEngineSwitchFailed,
+          kind: ToastKind.error,
+          detail: redactSensitiveText('$e'),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = _enabled;
+    return ListItem.switchItem(
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: Text(appLocalizations.rustEngineSwitch)),
+          GuideInfoButton(
+            tooltip: appLocalizations.rustEngineGuideTitle,
+            onTap: () =>
+                BaseNavigator.push(context, const RustEngineGuidePage()),
+          ),
+        ],
+      ),
+      subtitle: Text(appLocalizations.rustEngineSwitchDesc),
+      delegate: SwitchDelegate(
+        value: enabled ?? true,
+        onChanged: enabled == null || _busy ? null : _toggle,
+      ),
+    );
+  }
+}
+
 class OtherSettingView extends StatefulWidget {
   const OtherSettingView({super.key});
 
@@ -837,6 +938,7 @@ class _OtherSettingViewState extends State<OtherSettingView>
       const LoopbackProtectionItem(),
       const DisableQuicSection(),
       const AllowDirectQuicSection(),
+      const RustEngineSection(),
       if (system.isAndroid) const HighPriorityNotificationItem(),
       if (system.isAndroid) const NetworkSpeedNotificationItem(),
       if (!system.isAndroid) const TraySection(),

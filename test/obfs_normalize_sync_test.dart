@@ -67,6 +67,40 @@ void main() {
       expect(n['obfs-password'], 'opw');
     });
 
+    test('hy2 unknown obfs type drops even with a password', () {
+      // The kernel only accepts salamander/gecko; anything else
+      // rejects the whole config ("unknown obfs type"), so the
+      // converter must drop just this node, counted.
+      for (final bad in ['bogus', 'Salamander2', 'tls', 'x']) {
+        expect(
+          obfsNormalize({
+            'type': 'hysteria2',
+            'server': 'a.example.com',
+            'obfs': bad,
+            'obfs-password': 'opw',
+          }),
+          isNull,
+          reason: 'obfs=$bad',
+        );
+      }
+      expect(
+        obfsNormalize({
+          'type': 'hysteria2',
+          'server': 'a.example.com',
+          'obfs': {'type': 'bogus', 'password': 'opw'},
+        }),
+        isNull,
+      );
+      final gecko = obfsNormalize({
+        'type': 'hysteria2',
+        'server': 'a.example.com',
+        'obfs': 'Gecko',
+        'obfs-password': 'opw',
+      });
+      expect(gecko!['obfs'], 'gecko');
+      expect(gecko['obfs-password'], 'opw');
+    });
+
     test('snell mode none strips, http stays lowercased', () {
       final stripped = obfsNormalize({
         'type': 'snell',
@@ -156,6 +190,18 @@ proxies:
       expect(r.nodeCount, 1);
       expect(r.droppedNodeCount, 1);
       expect(r.yaml.contains('SB坏节点'), isFalse);
+    });
+
+    test('hy2 uri unknown obfs drops counted, gecko kept', () async {
+      final r = await converter().convert(
+        'hysteria2://pw@a.example.com:443?obfs=bogus&obfs-password=opw#坏节点'
+        '|hysteria2://pw@b.example.com:443?obfs=gecko&obfs-password=opw#好节点',
+      );
+      expect(r.nodeCount, 1);
+      expect(r.droppedNodeCount, 1);
+      expect(r.yaml.contains('obfs: gecko'), isTrue);
+      expect(r.yaml.contains('坏节点'), isFalse);
+      expect(r.yaml.contains('bogus'), isFalse);
     });
 
     test('snell uri obfs=none kept, mode stripped', () async {

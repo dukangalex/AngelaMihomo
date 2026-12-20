@@ -84,21 +84,36 @@ class _AccessViewState extends ConsumerState<AccessView>
 
   // Pending-reconnect baseline: the effective access-control
   // fields (switch / mode / lists — sort and filters never need
-  // a reconnect) as of page entry or the last tunnel (re)start
-  // seen from this page. Edits still land in config instantly;
-  // while the tunnel runs with a different baseline, the page
-  // says so and offers one-tap reconnect instead of pretending
-  // the change is already live in the VpnService builder.
+  // a reconnect) the running tunnel was built with, persisted
+  // across page entries (Preferences access baseline) and
+  // advanced only by a tunnel (re)start. Edits still land in
+  // config instantly; while the tunnel runs with a different
+  // baseline, the page says so and offers one-tap reconnect
+  // instead of pretending the change is already live in the
+  // VpnService builder — leaving and re-entering the page no
+  // longer washes the warning away.
   AccessControl? _appliedAccessControl;
   bool _reconnecting = false;
 
-  static bool _sameEffectiveAccess(AccessControl a, AccessControl b) {
-    bool sameSet(List<String> x, List<String> y) =>
-        x.length == y.length && x.toSet().containsAll(y);
-    return a.enable == b.enable &&
-        a.mode == b.mode &&
-        sameSet(a.acceptList, b.acceptList) &&
-        sameSet(a.rejectList, b.rejectList);
+  void _advanceBaseline() {
+    final current = globalState.config.vpnProps.accessControl;
+    _appliedAccessControl = current;
+    preferences.setAccessBaseline(current);
+  }
+
+  Future<void> _loadBaseline() async {
+    final persisted = await preferences.getAccessBaseline();
+    if (!mounted || _appliedAccessControl != null) return;
+    setState(() {
+      // No persisted baseline yet (first run / upgrade):
+      // assume the current config is what any running
+      // tunnel was built with, and record it.
+      _appliedAccessControl =
+          persisted ?? globalState.config.vpnProps.accessControl;
+    });
+    if (persisted == null) {
+      preferences.setAccessBaseline(_appliedAccessControl!);
+    }
   }
 
   Future<void> _reconnectForAccessChange() async {
@@ -107,9 +122,7 @@ class _AccessViewState extends ConsumerState<AccessView>
     try {
       await globalState.appController.restartCore();
       if (!mounted) return;
-      setState(() {
-        _appliedAccessControl = globalState.config.vpnProps.accessControl;
-      });
+      setState(_advanceBaseline);
     } catch (_) {
       // restartCore already surfaces the failure; the pending
       // bar stays because the baseline was not advanced.
@@ -155,7 +168,7 @@ class _AccessViewState extends ConsumerState<AccessView>
   void initState() {
     super.initState();
     _updateInitList();
-    _appliedAccessControl = globalState.config.vpnProps.accessControl;
+    _loadBaseline();
     _controller = ScrollController();
     WidgetsBinding.instance.addObserver(this);
     _prefetchPackages();
@@ -592,7 +605,7 @@ class _AccessViewState extends ConsumerState<AccessView>
     // moment, so it also advances the pending-reconnect baseline.
     ref.listen(runTimeProvider, (prev, next) {
       if (prev == null && next != null) {
-        _appliedAccessControl = globalState.config.vpnProps.accessControl;
+        _advanceBaseline();
       }
     });
     final isRunning = ref.watch(
@@ -604,7 +617,7 @@ class _AccessViewState extends ConsumerState<AccessView>
     final showPendingReconnect =
         isRunning &&
         _appliedAccessControl != null &&
-        !_sameEffectiveAccess(_appliedAccessControl!, accessControl);
+        !sameEffectiveAccess(_appliedAccessControl!, accessControl);
     // Selected-first ordering uses the snapshot taken on page
     // entry (acceptList / rejectList above), so ticking apps
     // never makes rows jump; leaving and re-entering refreshes

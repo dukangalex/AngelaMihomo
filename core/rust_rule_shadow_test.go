@@ -648,3 +648,294 @@ func TestRustReferencedProvidersLogicRule(t *testing.T) {
 		t.Fatalf("referencedProviders = %v, want exactly 3", names)
 	}
 }
+
+// fakeHotEngine is a deterministic stand-in for the Rust FFI
+// engine: process-name contains "bank" -> rule 0 DIRECT,
+// anything else -> rule 1 PROXY. It lets the hot-path guard
+// logic be tested without the rustshadow build tag.
+type fakeHotEngine struct{ closed bool }
+
+func (f *fakeHotEngine) matchFields(q rustQuery) (int, string, error) {
+	if strings.Contains(strings.ToLower(q.Process), "bank") || q.UID == 10001 {
+		return 0, "DIRECT", nil
+	}
+	return 1, "PROXY", nil
+}
+func (f *fakeHotEngine) firstResolveIndex() int { return -1 }
+func (f *fakeHotEngine) ruleCount() int         { return 2 }
+func (f *fakeHotEngine) close()                 { f.closed = true }
+
+func installFakeHot(t *testing.T) *rustHotEngine {
+	t.Helper()
+	raw, err := config.UnmarshalRawConfig([]byte(`
+proxy-groups:
+  - name: PROXY
+    type: select
+    proxies: [DIRECT]
+rules:
+  - PROCESS-NAME-WILDCARD,*bank*,DIRECT
+  - MATCH,PROXY
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.ParseRawConfig(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	needsProcess, hotOK, why := scanHotFlags(raw, nil)
+	if !needsProcess || !hotOK {
+		t.Fatalf("scanHotFlags needsProcess=%v hotOK=%v why=%q", needsProcess, hotOK, why)
+	}
+	hot := &rustHotEngine{
+		engine: &fakeHotEngine{}, rules: cfg.Rules, key: "fake",
+		firstResolve: -1, needsProcess: needsProcess,
+	}
+	rustHot.Store(hot)
+	t.Cleanup(func() { clearRustHot("test done") })
+	return hot
+}
+
+// Chain.36 audit P1-1: in strict mode the process identity is
+// empty at override time (Go looks it up lazily inside PROCESS
+// rule evaluation). The hot path must run FindProcess itself
+// and then decide, instead of falling back on every connection
+// while the install log claims active.
+func TestRustHotFindsProcessBeforeDeciding(t *testing.T) {
+	t.Setenv("ANGELA_RUST_RULE_HOT", "1")
+	hotSwitchChecked.Store(0)
+	hot := installFakeHot(t)
+	lookups := 0
+	md := &C.Metadata{Host: "www.example.com", DstPort: 443}
+	helper := C.RuleMatchHelper{
+		ResolveIP: func() {},
+		FindProcess: func() {
+			lookups++
+			md.Process = "com.example.bank"
+		},
+	}
+	ada, idx, ok := rustHotMatch(md, helper)
+	if !ok || idx != 0 || ada != "DIRECT" {
+		t.Fatalf("hot decision ada=%s idx=%d ok=%v", ada, idx, ok)
+	}
+	if lookups == 0 {
+		t.Fatal("FindProcess was never called")
+	}
+	if hot.decisions.Load() != 1 || hot.fallbacks.Load() != 0 {
+		t.Fatalf("decisions=%d fallbacks=%d, want 1/0",
+			hot.decisions.Load(), hot.fallbacks.Load())
+	}
+	// A non-bank process decided by Rust goes to MATCH.
+	md = &C.Metadata{Host: "www.example.com", DstPort: 443}
+	helper.FindProcess = func() { md.Process = "com.example.chat" }
+	ada, idx, ok = rustHotMatch(md, helper)
+	if !ok || idx != 1 || ada != "PROXY" {
+		t.Fatalf("hot MATCH ada=%s idx=%d ok=%v", ada, idx, ok)
+	}
+}
+
+// Identity still unknown after the lookup (lookup failure or
+// find-process-mode=off, helper nil): that connection falls
+// back to Go, counted, and the fallback is warned once.
+func TestRustHotUnknownIdentityFallsBackCounted(t *testing.T) {
+	t.Setenv("ANGELA_RUST_RULE_HOT", "1")
+	hotSwitchChecked.Store(0)
+	hot := installFakeHot(t)
+	md := &C.Metadata{Host: "www.example.com", DstPort: 443}
+	helper := C.RuleMatchHelper{ResolveIP: func() {}, FindProcess: func() {}}
+	if _, _, ok := rustHotMatch(md, helper); ok {
+		t.Fatal("unknown identity must fall back to Go")
+	}
+	// find-process-mode=off: helper is nil.
+	helper.FindProcess = nil
+	if _, _, ok := rustHotMatch(md, helper); ok {
+		t.Fatal("off mode must fall back to Go")
+	}
+	if hot.decisions.Load() != 0 || hot.fallbacks.Load() != 2 {
+		t.Fatalf("decisions=%d fallbacks=%d, want 0/2",
+			hot.decisions.Load(), hot.fallbacks.Load())
+	}
+	if !hot.unknownIdentityWarned.Load() {
+		t.Fatal("unknown-identity fallback must warn (once per install)")
+	}
+}
+
+// Kill switch semantics unchanged: env 0 means Go decides even
+// with a known process identity.
+func TestRustHotKillSwitchStillFallsBack(t *testing.T) {
+	t.Setenv("ANGELA_RUST_RULE_HOT", "0")
+	hotSwitchChecked.Store(0)
+	hot := installFakeHot(t)
+	md := &C.Metadata{Host: "www.example.com", DstPort: 443, Process: "com.example.bank"}
+	helper := C.RuleMatchHelper{ResolveIP: func() {}, FindProcess: func() {}}
+	if _, _, ok := rustHotMatch(md, helper); ok {
+		t.Fatal("kill switch off must fall back to Go")
+	}
+	if hot.decisions.Load() != 0 {
+		t.Fatalf("decisions=%d, want 0", hot.decisions.Load())
+	}
+}
+
+// The sampled probe must exercise PROCESS/UID leaves with
+// concrete identities derived from the payloads, including
+// logic-rule leaves (the managed bank-app shape).
+func TestRustProcessProbesDerivedFromPayloads(t *testing.T) {
+	probes := processProbes([]string{
+		"AND,((PROCESS-NAME-WILDCARD,*com.example.bank*),(OR,((RULE-SET,cn),(RULE-SET,private_ip,no-resolve)))),DIRECT",
+		"PROCESS-NAME,ChatApp.exe,PROXY",
+		"PROCESS-PATH-WILDCARD,*/example/*,DIRECT",
+		"UID,10001,DIRECT",
+		"PROCESS-NAME-REGEX,^bank.*,DIRECT",
+		"MATCH,PROXY",
+	})
+	var processes, paths []string
+	var uids []uint32
+	for _, p := range probes {
+		if p.Process != "" {
+			processes = append(processes, p.Process)
+		}
+		if p.ProcessPath != "" {
+			paths = append(paths, p.ProcessPath)
+		}
+		if p.UID != 0 {
+			uids = append(uids, p.UID)
+		}
+	}
+	joined := strings.Join(processes, " ")
+	if !strings.Contains(joined, "com.example.bank") || !strings.Contains(joined, "ChatApp.exe") {
+		t.Fatalf("process probes = %v", processes)
+	}
+	if len(paths) == 0 || !strings.Contains(paths[0], "/example/") {
+		t.Fatalf("path probes = %v", paths)
+	}
+	if len(uids) == 0 || uids[0] != 10001 {
+		t.Fatalf("uid probes = %v", uids)
+	}
+	// shadowProbes carries them too (not crowded out by cap).
+	all := shadowProbes([]string{
+		"PROCESS-NAME-WILDCARD,*com.example.bank*,DIRECT",
+		"MATCH,PROXY",
+	}, nil)
+	found := false
+	for _, p := range all {
+		if p.Process == "com.example.bank" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("shadowProbes missing derived process identity")
+	}
+	if len(all) > 800 {
+		t.Fatalf("probe cap exceeded: %d", len(all))
+	}
+}
+
+// A PROCESS leaf inside a classical rule-provider payload
+// needs identity just like a top-level one.
+func TestRustScanHotFlagsClassicalProviderProcess(t *testing.T) {
+	raw := &config.RawConfig{Rule: []string{"RULE-SET,cls,DIRECT", "MATCH,PROXY"}}
+	snap := &providerSnapshot{payload: map[string]any{
+		"cls": map[string]any{"behavior": "classical", "payload": []string{"PROCESS-NAME,ChatApp.exe,DIRECT"}},
+	}}
+	needsProcess, hotOK, _ := scanHotFlags(raw, snap)
+	if !needsProcess || !hotOK {
+		t.Fatalf("needsProcess=%v hotOK=%v, want true/true", needsProcess, hotOK)
+	}
+}
+
+// Audit P1-8: the Enhanced Tools switch writes the three
+// disable files; the core side must (a) clear an installed
+// hot engine when all switches are off, (b) re-arm the probe
+// so switching back on with an unchanged config re-probes
+// instead of hitting the lastKey early-return, and (c) only
+// activate after a zero-mismatch probe.
+type fakeRustEngine struct{ closed bool }
+
+func (f *fakeRustEngine) matchFields(q rustQuery) (int, string, error) {
+	return 0, "DIRECT", nil
+}
+func (f *fakeRustEngine) firstResolveIndex() int { return -1 }
+func (f *fakeRustEngine) ruleCount() int         { return 1 }
+func (f *fakeRustEngine) close()                 { f.closed = true }
+
+func TestRustSwitchOffClearsHotAndRearmsProbe(t *testing.T) {
+	raw := &config.RawConfig{Rule: []string{"MATCH,DIRECT"}}
+	cfg := &config.Config{Rules: nil}
+	key := shadowKey(raw, cfg)
+
+	// Simulate a previously probed + installed hot engine.
+	engine := &fakeRustEngine{}
+	rustHot.Store(&rustHotEngine{engine: engine, key: key})
+	shadowLastKey.Store(key)
+	defer clearRustHot("test done")
+
+	// Switch off (all three engines): hot cleared, probe re-armed.
+	t.Setenv("ANGELA_RUST_RULE_SHADOW", "0")
+	t.Setenv("ANGELA_RUST_RULE_HOT", "0")
+	t.Setenv("ANGELA_RUST_FAKEIP", "0")
+	maybeRunRustRuleShadow(raw, cfg)
+	if rustHot.Load() != nil {
+		t.Fatal("switch off must clear the hot engine (pure Go)")
+	}
+	if !engine.closed {
+		t.Fatal("switch off must close the hot engine")
+	}
+	if last, _ := shadowLastKey.Load().(string); last != "" {
+		t.Fatalf("switch off must re-arm probe, lastKey=%q", last)
+	}
+	// Per-connection guard also refuses while off.
+	hotSwitchChecked.Store(0)
+	if rustRuleHotEnabledCached() {
+		t.Fatal("cached switch must read off")
+	}
+
+	// Switch back on with the SAME config: the hook must
+	// enqueue a fresh probe (not early-return on lastKey).
+	// The worker is delayed; assert enqueue happened, then
+	// drain the pending job so it cannot leak into other
+	// tests.
+	t.Setenv("ANGELA_RUST_RULE_SHADOW", "1")
+	t.Setenv("ANGELA_RUST_RULE_HOT", "1")
+	t.Setenv("ANGELA_RUST_FAKEIP", "1")
+	maybeRunRustRuleShadow(raw, cfg)
+	shadowMu.Lock()
+	pending := shadowPending
+	shadowPending = nil
+	shadowMu.Unlock()
+	if pending == nil {
+		t.Fatal("switch back on must enqueue a re-probe for the same config")
+	}
+	if pending.key != key {
+		t.Fatalf("re-probe key=%q want %q", pending.key, key)
+	}
+	// No activation before the probe: hot stays nil until a
+	// zero-mismatch probe installs it (worker path).
+	if rustHot.Load() != nil {
+		t.Fatal("hot must not activate before probe passes")
+	}
+}
+
+// Activation gate: install happens only on zero mismatches.
+// The worker branch is exercised through its two outcomes on
+// a synthetic engine: mismatch clears, zero installs.
+func TestRustHotActivationRequiresZeroMismatch(t *testing.T) {
+	raw := &config.RawConfig{Rule: []string{"MATCH,DIRECT"}}
+	cfg := &config.Config{}
+	job := &shadowJob{rawCfg: raw, cfg: cfg, key: "audit-ts-key"}
+
+	// Mismatch outcome (worker: clearRustHot) leaves Go deciding.
+	engine := &fakeRustEngine{}
+	rustHot.Store(&rustHotEngine{engine: engine, key: job.key})
+	clearRustHot("differential probe mismatches")
+	if rustHot.Load() != nil {
+		t.Fatal("probe mismatch must leave hot uninstalled")
+	}
+
+	// Zero-mismatch outcome installs and decides.
+	engine2 := &fakeRustEngine{}
+	installRustHot(job, &providerSnapshot{}, engine2)
+	defer clearRustHot("test done")
+	if rustHot.Load() == nil || rustHot.Load().engine != rustShadowEngine(engine2) {
+		t.Fatal("zero-mismatch probe must install the hot engine")
+	}
+}

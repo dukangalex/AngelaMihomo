@@ -2461,14 +2461,9 @@ class _BlockSwitch extends StatelessWidget {
             height: knob,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
+              // No knob shadow: lightness separates knob
+              // from track (design ruling).
               color: on ? palette.switchThumb : const Color(0xFFFFFFFF),
-              boxShadow: [
-                BoxShadow(
-                  color: Color(0x33000000),
-                  blurRadius: 3,
-                  offset: Offset(0, 1),
-                ),
-              ],
             ),
           ),
         ),
@@ -5397,8 +5392,7 @@ extension _PieceContentBlocks on _PieceContent {
   /// T605 batch 5 (item 2): one zodiac orb. The
   /// unselected form is the bare vector glyph in a
   /// [cellD] seat; the selected form is the filled
-  /// disc ([selD]) in the sign's own colour with
-  /// its halo ring ([halo] of 25% sign colour). The
+  /// disc ([selD]) in the sign's own colour. The
   /// disc carries the t605 key so the containment
   /// test can measure it in every selected position.
   Widget _orb(
@@ -5406,7 +5400,6 @@ extension _PieceContentBlocks on _PieceContent {
     int i, {
     required double cellD,
     required double selD,
-    required double halo,
     required double glyphD,
   }) {
     final (id, _) = kZodiacSigns[i];
@@ -5420,7 +5413,8 @@ extension _PieceContentBlocks on _PieceContent {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               // Go-stone: radial highlight upper-left,
-              // deep edge, contact shadow.
+              // deep edge — lightness only, no contact
+              // shadow or halo (design ruling).
               gradient: RadialGradient(
                 center: const Alignment(-0.35, -0.45),
                 radius: 0.95,
@@ -5431,17 +5425,6 @@ extension _PieceContentBlocks on _PieceContent {
                 ],
                 stops: const [0, 0.55, 1],
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: color.withValues(alpha: 0.25),
-                  spreadRadius: u(halo),
-                ),
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.45),
-                  offset: Offset(0, u(3)),
-                  blurRadius: u(5),
-                ),
-              ],
             ),
             child: CustomPaint(
               size: Size.square(u(selD)),
@@ -5466,17 +5449,6 @@ extension _PieceContentBlocks on _PieceContent {
                   ink.title.withValues(alpha: 0.02),
                 ],
                 stops: const [0, 0.55, 1],
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.35),
-                  offset: Offset(0, u(2.5)),
-                  blurRadius: u(4),
-                ),
-              ],
-              border: Border.all(
-                color: ink.title.withValues(alpha: 0.09),
-                width: u(1),
               ),
             ),
             child: CustomPaint(
@@ -5606,7 +5578,7 @@ extension _PieceContentBlocks on _PieceContent {
   ///   top:   pivotY - R - selExtent = 17.5
   ///   foot:  pivotY - R * cos(40deg) + orbR <= H - 27
   ///          (the footer watermark's reserved line)
-  /// with selExtent = 13 (disc 20/2 + halo 3) and
+  /// with selExtent = 13 (disc 20/2 + 3 margin) and
   /// orbR = 18 (unselected symbol 36/2) at the sealed
   /// sample height. Angles are the sample's:
   /// -40deg..+40deg in 80/11 steps, scorpio at
@@ -5701,7 +5673,6 @@ extension _PieceContentBlocks on _PieceContent {
                 i,
                 cellD: 39.6 * s,
                 selD: 22 * s,
-                halo: 3 * s,
                 glyphD: 20.9 * s,
               ),
             ),
@@ -5895,7 +5866,6 @@ extension _PieceContentBlocks on _PieceContent {
                 i,
                 cellD: orbD,
                 selD: selD,
-                halo: halo,
                 glyphD: orbD * 0.98,
               ),
             ),
@@ -6072,7 +6042,6 @@ extension _PieceContentBlocks on _PieceContent {
             // (0.80 vs the phone's 0.75).
             cellD: desktopSeat ? cell : m(40),
             selD: desktopSeat ? cell * 0.80 : m(30),
-            halo: desktopSeat ? cell * 0.075 : m(3),
             glyphD: desktopSeat ? cell * 0.77 : m(29),
           ),
       ],
@@ -6137,8 +6106,8 @@ extension _PieceContentBlocks on _PieceContent {
       // name text — the name lives in the header and
       // in the semantics label. Circular Apple-style
       // elevator button matching the desktop disc:
-      // quiet hairline disc unselected, filled theme
-      // colour with halo selected.
+      // quiet disc unselected, filled theme colour
+      // selected — lightness only, no border or halo.
       return Semantics(
         button: true,
         selected: selected,
@@ -6154,18 +6123,6 @@ extension _PieceContentBlocks on _PieceContent {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: selected ? color : ink.title.withValues(alpha: 0.05),
-                border: Border.all(
-                  color: selected ? color : ink.title.withValues(alpha: 0.09),
-                  width: u(1),
-                ),
-                boxShadow: selected
-                    ? [
-                        BoxShadow(
-                          color: color.withValues(alpha: 0.25),
-                          spreadRadius: u(3),
-                        ),
-                      ]
-                    : null,
               ),
               child: CustomPaint(
                 size: Size.square(u(34)),
@@ -7792,11 +7749,14 @@ class _BlockHomeHeroState extends ConsumerState<BlockHomeHero> {
         Theme.of(context).brightness,
       ),
       customBackgroundActive: homeBackgroundName != null,
+      // P0-4 (chain.36 spare device): a power tap during init /
+      // apply / restart used to be silently dropped, which reads
+      // exactly like a failed connection. Say it is starting.
       onPower: hasNoProfile
           ? _handleShowAddProfile
           : canPress
           ? _handleStart
-          : () {},
+          : () => globalState.showNotifier(appLocalizations.startVpn),
       onPowerLongPress: _handleLongPress,
       onSelectNode: groupName == null
           ? () {}

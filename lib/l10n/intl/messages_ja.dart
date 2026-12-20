@@ -519,6 +519,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "backupEncryptedTip": MessageLookupByLibrary.simpleMessage(
       "AES-256 でバックアップを暗号化しました",
     ),
+    "backupExportAnyway": MessageLookupByLibrary.simpleMessage("そのままエクスポート"),
     "backupPassword": MessageLookupByLibrary.simpleMessage("バックアップパスワード"),
     "backupPasswordDesc": MessageLookupByLibrary.simpleMessage(
       "AES-256で暗号化（空欄で暗号化なし）",
@@ -536,6 +537,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "バックアップのパスワードが正しくありません。パスワードを確認して再試行してください。作成時に設定したパスワードがないと、このバックアップは復元できません。",
     ),
     "backupSuccess": MessageLookupByLibrary.simpleMessage("バックアップ成功"),
+    "backupUnencryptedLocalWarning": MessageLookupByLibrary.simpleMessage(
+      "バックアップパスワードが設定されていないため、このバックアップファイルは暗号化されません。バックアップには購読URLとアカウント資格情報が含まれており、ファイルを読める人は誰でもそれらを読めます。ファイルがこのデバイスの外に出る可能性がある場合や、完全に信頼できない場所に保存する場合は、キャンセルして先にバックアップパスワードを設定してください。",
+    ),
     "backupUnencryptedTip": MessageLookupByLibrary.simpleMessage(
       "このバックアップは暗号化されていません（バックアップパスワード未設定）",
     ),
@@ -702,6 +706,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "選択したプロファイルに見つかりません",
     ),
     "chainPath": MessageLookupByLibrary.simpleMessage("チェーン経路"),
+    "chainPathUnknown": MessageLookupByLibrary.simpleMessage("経路不明"),
     "chainPublicNat64": MessageLookupByLibrary.simpleMessage(
       "IPv4 via public NAT64 gateways",
     ),
@@ -1031,6 +1036,35 @@ class MessageLookup extends MessageLookupByLibrary {
     "crashTest": MessageLookupByLibrary.simpleMessage("クラッシュテスト"),
     "create": MessageLookupByLibrary.simpleMessage("作成"),
     "creationTime": MessageLookupByLibrary.simpleMessage("作成日時"),
+    "creditRoleCityData": MessageLookupByLibrary.simpleMessage(
+      "都市レベルの IP 地理・ASN データ",
+    ),
+    "creditRoleCore": MessageLookupByLibrary.simpleMessage("コアエンジン"),
+    "creditRoleFonts": MessageLookupByLibrary.simpleMessage("同梱フォント"),
+    "creditRoleGeoData": MessageLookupByLibrary.simpleMessage("GEO ルールデータの公式源"),
+    "creditRoleIcons": MessageLookupByLibrary.simpleMessage(
+      "ルーティング／サービスアイコン、実物の旗",
+    ),
+    "creditRoleInspiration": MessageLookupByLibrary.simpleMessage(
+      "インスピレーションと利用参考",
+    ),
+    "creditRoleManagedScript": MessageLookupByLibrary.simpleMessage(
+      "内蔵マネージドスクリプトの来源",
+    ),
+    "creditRoleOrigin": MessageLookupByLibrary.simpleMessage("系譜の起源"),
+    "creditRoleRiskData": MessageLookupByLibrary.simpleMessage(
+      "IP リスク判定のデータ参考",
+    ),
+    "creditRoleTunHelper": MessageLookupByLibrary.simpleMessage(
+      "同梱 TUN ヘルパー（MIT）",
+    ),
+    "creditRoleUpstream": MessageLookupByLibrary.simpleMessage(
+      "本プロジェクトのコードの源流",
+    ),
+    "creditsIntro": MessageLookupByLibrary.simpleMessage(
+      "本プロジェクトはオープンソースの肩の上に立っています。以下のプロジェクトと作者の皆さまに感謝します：",
+    ),
+    "creditsTitle": MessageLookupByLibrary.simpleMessage("謝辞"),
     "cubeGrid": MessageLookupByLibrary.simpleMessage("キューブグリッド"),
     "currentNode": MessageLookupByLibrary.simpleMessage("現在のノード"),
     "currentNodeAvailable": MessageLookupByLibrary.simpleMessage("現在のノードは利用可能"),
@@ -1482,7 +1516,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "遅延アニメーション",
     ),
     "guideHistoryHealthBody": MessageLookupByLibrary.simpleMessage(
-      "内容：自分の遅延テスト結果を7日間保持し、ノードごとに健全性スコア・可用率・中央値遅延に集計します。ノードをタップすると推移が見られます。スコアには3回以上のテストが必要です。記録は端末内のみで、アップロードされません。本機能は上流 Bettbox の遅延安定性設計（GPL-3.0）に倣っています。",
+      "内容：自分の遅延テスト結果を7日間保持し、ノードごとに健全性スコア・可用率・中央値遅延に集計します。ノードをタップすると推移が見られます。スコアには3回以上のテストが必要です。記録は端末内のみで、アップロードされません。",
     ),
     "guideHistoryHealthTitle": MessageLookupByLibrary.simpleMessage("履歴の健全性"),
     "guideIconBody": MessageLookupByLibrary.simpleMessage(
@@ -2452,6 +2486,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "preferH3Desc": MessageLookupByLibrary.simpleMessage("DoHでHTTP/3を優先使用"),
     "pressKeyboard": MessageLookupByLibrary.simpleMessage("キーを入力してください"),
     "preview": MessageLookupByLibrary.simpleMessage("プレビュー"),
+    "privacyPermInstallBody": MessageLookupByLibrary.simpleMessage(
+      "このアプリは Android の REQUEST_INSTALL_PACKAGES 権限を、アプリ内でアップデートを選んだときにダウンロード済みで検証済みの更新パッケージをシステムインストーラーに渡すためだけに宣言しています。何かを黙ってインストールすることは決してありません：Android 自身の確認が表示され、拒否できます。この権限で他のパッケージをインストールすることはありません。",
+    ),
+    "privacyPermInstallTitle": MessageLookupByLibrary.simpleMessage(
+      "アップデートのインストール（Android）",
+    ),
+    "privacyPermLocalNetworkBody": MessageLookupByLibrary.simpleMessage(
+      "このアプリは Android の ACCESS_LOCAL_NETWORK 権限を、ルールで直接接続や内蔵 Tailscale 入口に振り分けられたときに、家庭用ルーター、NAS、プリンター、tailnet 内の別のデバイスなど、自分のローカルネットワーク内のデバイスへコアが到達できるよう宣言しています。ネットワークのスキャンや棚卸しには使わず、ローカルデバイスに関する情報がアップロードされたり、バックアップやログに書かれたりすることはありません。",
+    ),
+    "privacyPermLocalNetworkTitle": MessageLookupByLibrary.simpleMessage(
+      "ローカルネットワークへのアクセス（Android）",
+    ),
+    "privacyPermissionsTitle": MessageLookupByLibrary.simpleMessage("権限について"),
     "privateIp": MessageLookupByLibrary.simpleMessage("プライベート / LAN IP アドレス"),
     "process": MessageLookupByLibrary.simpleMessage("プロセス"),
     "processPath": MessageLookupByLibrary.simpleMessage("プロセスパス"),
@@ -2526,6 +2573,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "proxiesCount": MessageLookupByLibrary.simpleMessage("プロキシノード"),
     "proxiesGuideTitle": MessageLookupByLibrary.simpleMessage("プロキシガイド"),
     "proxiesSetting": MessageLookupByLibrary.simpleMessage("プロキシ設定"),
+    "proxy": MessageLookupByLibrary.simpleMessage("プロキシ"),
     "proxyChains": MessageLookupByLibrary.simpleMessage("プロキシチェーン"),
     "proxyGroup": MessageLookupByLibrary.simpleMessage("プロキシグループ"),
     "proxyGroupsCount": MessageLookupByLibrary.simpleMessage("プロキシグループ"),
@@ -2789,6 +2837,25 @@ class MessageLookup extends MessageLookupByLibrary {
     "runTime": MessageLookupByLibrary.simpleMessage("稼働時間"),
     "runningMode": MessageLookupByLibrary.simpleMessage("実行モード"),
     "runtimeConfig": MessageLookupByLibrary.simpleMessage("ランタイム設定"),
+    "rustEngineGuideBody": MessageLookupByLibrary.simpleMessage(
+      "何か：各接続がどのノードを使うかを決めるルール判定を、デフォルトで高速な Rust エンジンが行い、Go エンジンが常に横で検証します。\nデフォルト：オン。そのままで大丈夫です。設定の読み込みごとにまずプローブ検証を行い、Rust と Go の判定が完全に一致（不一致ゼロ）した場合のみ Rust が判定します。不一致やエンジン利用不可の場合は全体が自動で Go に戻り、理由がログに残ります。\n操作：1. 拡張ツールページで「Rust ルールエンジン」スイッチを見つけます。2. オフで純 Go、オンでデフォルトの置き換えに戻ります。3. 切替後はコアが自動で再読み込みされ、数秒で有効になります。アプリの再起動は不要です。\n変更すると：オフにしても振り分け結果は変わらず、判定速度が Go に戻るだけです。オンにすると再度プローブ検証を通ってから有効になります。既存の接続には影響せず、新しい接続から新しい状態で判定します。\nよくある問題：ログに Rust フォールバック警告が出たら、まず警告内の理由を確認してください。Rust を完全に止めたい場合はこのスイッチをオフにしてください。スイッチ状態はこのデバイスに保存され、バックアップ復元で勝手にオンになることはありません。",
+    ),
+    "rustEngineGuideTitle": MessageLookupByLibrary.simpleMessage(
+      "Rust ルールエンジンの説明",
+    ),
+    "rustEngineSwitch": MessageLookupByLibrary.simpleMessage("Rust ルールエンジン"),
+    "rustEngineSwitchDesc": MessageLookupByLibrary.simpleMessage(
+      "デフォルトでオン：ルール判定は Rust エンジンが行います（プローブ検証に合格した場合のみ有効、不合格なら自動で戻ります）。オフにすると全て純 Go に戻ります。切替後はコアが自動で再読み込みされます。",
+    ),
+    "rustEngineSwitchFailed": MessageLookupByLibrary.simpleMessage(
+      "Rust エンジンのスイッチを保存できませんでした。状態は変わっていません。",
+    ),
+    "rustEngineSwitchOffToast": MessageLookupByLibrary.simpleMessage(
+      "オフにしました：コア再読み込み後は全て純 Go が判定します。",
+    ),
+    "rustEngineSwitchOnToast": MessageLookupByLibrary.simpleMessage(
+      "オンにしました：コア再読み込み後にまずプローブ検証を行い、不一致ゼロの場合のみ Rust が判定します。不合格なら自動で Go に戻ります。",
+    ),
     "save": MessageLookupByLibrary.simpleMessage("保存"),
     "saveChanges": MessageLookupByLibrary.simpleMessage("変更を保存しますか？"),
     "saveTip": MessageLookupByLibrary.simpleMessage("保存してもよろしいですか？"),
@@ -3220,6 +3287,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleExitDialFailingDesc": MessageLookupByLibrary.simpleMessage(
       "出口は有効になっていません：出口経由の接続が連続して失敗しています。前段プロキシとネットワークを確認するか、「なし」を選んでプロキシ振り分けに戻してください。",
     ),
+    "tailscaleExitGrantGuideAction": MessageLookupByLibrary.simpleMessage(
+      "許可をコピー（デバイス名入力済み）",
+    ),
     "tailscaleExitNode": MessageLookupByLibrary.simpleMessage("Exit Node"),
     "tailscaleExitNodeAllowLan": MessageLookupByLibrary.simpleMessage(
       "Exit Node: Allow LAN Access",
@@ -3314,7 +3384,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Exit Node: Allow LAN Access",
     ),
     "tailscaleGuideExitNodeBody": MessageLookupByLibrary.simpleMessage(
-      "To send internet traffic out through one of your own devices: 1. Enable \"Run as exit node\" on that device. 2. Approve Use as exit node for it under Machines in the admin console. 3. Pick it under Exit Node here; pick None to return to proxy routing.\nIf it says not authorized (only when you customized access policy): in Access controls add exactly this, authorizing only this device: {\"src\": [\"this-device-name\"], \"dst\": [\"autogroup:internet\"], \"ip\": [\"*\"]} — replace the name with the device name shown on this page and save. Nothing else changes.",
+      "To send internet traffic out through one of your own devices: 1. Enable \"Run as exit node\" on that device. 2. Approve Use as exit node for it under Machines in the admin console. 3. Pick it under Exit Node here; pick None to return to proxy routing.\nIf it says not authorized (only when you customized access policy): in Access controls add exactly this, authorizing only this device: {\"src\": [\"this-device-name\"], \"dst\": [\"autogroup:internet\"], \"ip\": [\"*\"]} — replace the name with the device name shown on this page and save. Nothing else changes.\nデータの流れ：出口ノードを選ぶと、アプリは出口経由で公共 anycast リゾルバアドレス（1.1.1.1、8.8.8.8 など）へペイロードなしの TCP 接続を定期的に行い、出口が実際に通るか確認します。相手に見えるのは出口デバイスのアドレスだけで、通信内容やドメイン名は含まれません。出口を選ばなければ探査しません。",
     ),
     "tailscaleGuideExitNodeTitle": MessageLookupByLibrary.simpleMessage(
       "Optional: exit node",

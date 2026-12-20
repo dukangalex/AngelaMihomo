@@ -2750,6 +2750,56 @@ class AppLocalizations {
     );
   }
 
+  /// `Permissions`
+  String get privacyPermissionsTitle {
+    return Intl.message(
+      'Permissions',
+      name: 'privacyPermissionsTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Install updates (Android)`
+  String get privacyPermInstallTitle {
+    return Intl.message(
+      'Install updates (Android)',
+      name: 'privacyPermInstallTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This app declares Android's REQUEST_INSTALL_PACKAGES permission only so it can hand a downloaded, verified update package to the system installer when you choose to update in the app. It never installs anything silently: Android shows its own confirmation, and you can decline. No other package is installed by this permission.`
+  String get privacyPermInstallBody {
+    return Intl.message(
+      'This app declares Android\'s REQUEST_INSTALL_PACKAGES permission only so it can hand a downloaded, verified update package to the system installer when you choose to update in the app. It never installs anything silently: Android shows its own confirmation, and you can decline. No other package is installed by this permission.',
+      name: 'privacyPermInstallBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Local network access (Android)`
+  String get privacyPermLocalNetworkTitle {
+    return Intl.message(
+      'Local network access (Android)',
+      name: 'privacyPermLocalNetworkTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This app declares Android's ACCESS_LOCAL_NETWORK permission so the core can reach devices on your own local network — for example a home router, NAS, printer or another device on your tailnet — when your rules send that traffic direct or through the built-in Tailscale entry. It is not used to scan or inventory your network, and nothing about your local devices is uploaded or written into backups or logs.`
+  String get privacyPermLocalNetworkBody {
+    return Intl.message(
+      'This app declares Android\'s ACCESS_LOCAL_NETWORK permission so the core can reach devices on your own local network — for example a home router, NAS, printer or another device on your tailnet — when your rules send that traffic direct or through the built-in Tailscale entry. It is not used to scan or inventory your network, and nothing about your local devices is uploaded or written into backups or logs.',
+      name: 'privacyPermLocalNetworkBody',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Only route selected apps through VPN`
   String get accessControlAllowDesc {
     return Intl.message(
@@ -3415,6 +3465,26 @@ class AppLocalizations {
     return Intl.message(
       'Enable Anyway',
       name: 'backupEnableAnyway',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Export Anyway`
+  String get backupExportAnyway {
+    return Intl.message(
+      'Export Anyway',
+      name: 'backupExportAnyway',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No backup password is set, so this backup file will not be encrypted. The backup contains your subscription URLs and account credentials — anyone who can read the file can read them. If the file may leave this device or be stored somewhere not fully trusted, cancel and set a backup password first.`
+  String get backupUnencryptedLocalWarning {
+    return Intl.message(
+      'No backup password is set, so this backup file will not be encrypted. The backup contains your subscription URLs and account credentials — anyone who can read the file can read them. If the file may leave this device or be stored somewhere not fully trusted, cancel and set a backup password first.',
+      name: 'backupUnencryptedLocalWarning',
       desc: '',
       args: [],
     );
@@ -16583,10 +16653,10 @@ class AppLocalizations {
     );
   }
 
-  /// `To send internet traffic out through one of your own devices: 1. Enable "Run as exit node" on that device. 2. Approve Use as exit node for it under Machines in the admin console. 3. Pick it under Exit Node here; pick None to return to proxy routing.\nIf it says not authorized (only when you customized access policy): in Access controls add exactly this, authorizing only this device: {"src": ["this-device-name"], "dst": ["autogroup:internet"], "ip": ["*"]} — replace the name with the device name shown on this page and save. Nothing else changes.`
+  /// `To send internet traffic out through one of your own devices: 1. Enable "Run as exit node" on that device. 2. Approve Use as exit node for it under Machines in the admin console. 3. Pick it under Exit Node here; pick None to return to proxy routing.\nIf it says not authorized (only when you customized access policy): in Access controls add exactly this, authorizing only this device: {"src": ["this-device-name"], "dst": ["autogroup:internet"], "ip": ["*"]} — replace the name with the device name shown on this page and save. Nothing else changes.\nData flow: once an exit node is selected, the app periodically makes payload-free TCP connects through the exit to public anycast resolver addresses (such as 1.1.1.1 and 8.8.8.8) to confirm the exit really carries traffic; the other side only sees the exit device's address, never your traffic content or domain names. No exit selected, no probes.`
   String get tailscaleGuideExitNodeBody {
     return Intl.message(
-      'To send internet traffic out through one of your own devices: 1. Enable "Run as exit node" on that device. 2. Approve Use as exit node for it under Machines in the admin console. 3. Pick it under Exit Node here; pick None to return to proxy routing.\nIf it says not authorized (only when you customized access policy): in Access controls add exactly this, authorizing only this device: {"src": ["this-device-name"], "dst": ["autogroup:internet"], "ip": ["*"]} — replace the name with the device name shown on this page and save. Nothing else changes.',
+      'To send internet traffic out through one of your own devices: 1. Enable "Run as exit node" on that device. 2. Approve Use as exit node for it under Machines in the admin console. 3. Pick it under Exit Node here; pick None to return to proxy routing.\nIf it says not authorized (only when you customized access policy): in Access controls add exactly this, authorizing only this device: {"src": ["this-device-name"], "dst": ["autogroup:internet"], "ip": ["*"]} — replace the name with the device name shown on this page and save. Nothing else changes.\nData flow: once an exit node is selected, the app periodically makes payload-free TCP connects through the exit to public anycast resolver addresses (such as 1.1.1.1 and 8.8.8.8) to confirm the exit really carries traffic; the other side only sees the exit device\'s address, never your traffic content or domain names. No exit selected, no probes.',
       name: 'tailscaleGuideExitNodeBody',
       desc: '',
       args: [],
@@ -18053,10 +18123,10 @@ class AppLocalizations {
     );
   }
 
-  /// `What: a 7-day record of your own delay-test results, summarised per node as a health score, availability and median delay. Tap a node to see its trend. The score needs at least 3 tests; availability counts most, then typical speed, then stability. Records stay on this device and are never uploaded. This feature follows upstream Bettbox's delay-stability design (GPL-3.0).`
+  /// `What: a 7-day record of your own delay-test results, summarised per node as a health score, availability and median delay. Tap a node to see its trend. The score needs at least 3 tests; availability counts most, then typical speed, then stability. Records stay on this device and are never uploaded.`
   String get guideHistoryHealthBody {
     return Intl.message(
-      'What: a 7-day record of your own delay-test results, summarised per node as a health score, availability and median delay. Tap a node to see its trend. The score needs at least 3 tests; availability counts most, then typical speed, then stability. Records stay on this device and are never uploaded. This feature follows upstream Bettbox\'s delay-stability design (GPL-3.0).',
+      'What: a 7-day record of your own delay-test results, summarised per node as a health score, availability and median delay. Tap a node to see its trend. The score needs at least 3 tests; availability counts most, then typical speed, then stability. Records stay on this device and are never uploaded.',
       name: 'guideHistoryHealthBody',
       desc: '',
       args: [],
@@ -18098,6 +18168,226 @@ class AppLocalizations {
     return Intl.message(
       'What: deletes every recorded sample and the local history file. Use it when you change subscription or simply want a clean slate. It does not affect nodes, settings or the current connection.',
       name: 'guideClearHealthBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rust Rule Engine`
+  String get rustEngineSwitch {
+    return Intl.message(
+      'Rust Rule Engine',
+      name: 'rustEngineSwitch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `On by default: Rust decides rule matching (only after the probe check passes; otherwise it falls back automatically). Off returns everything to pure Go. The core reloads automatically after switching.`
+  String get rustEngineSwitchDesc {
+    return Intl.message(
+      'On by default: Rust decides rule matching (only after the probe check passes; otherwise it falls back automatically). Off returns everything to pure Go. The core reloads automatically after switching.',
+      name: 'rustEngineSwitchDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `On: after the core reloads, a probe check runs first; Rust decides only with zero mismatches, otherwise Go takes over automatically.`
+  String get rustEngineSwitchOnToast {
+    return Intl.message(
+      'On: after the core reloads, a probe check runs first; Rust decides only with zero mismatches, otherwise Go takes over automatically.',
+      name: 'rustEngineSwitchOnToast',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Off: after the core reloads, pure Go decides everything.`
+  String get rustEngineSwitchOffToast {
+    return Intl.message(
+      'Off: after the core reloads, pure Go decides everything.',
+      name: 'rustEngineSwitchOffToast',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The Rust engine switch could not be saved; nothing changed.`
+  String get rustEngineSwitchFailed {
+    return Intl.message(
+      'The Rust engine switch could not be saved; nothing changed.',
+      name: 'rustEngineSwitchFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rust Rule Engine Guide`
+  String get rustEngineGuideTitle {
+    return Intl.message(
+      'Rust Rule Engine Guide',
+      name: 'rustEngineGuideTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What: rule matching — deciding which node each connection uses — is done by the faster Rust engine by default, with the Go engine always checking beside it.\nDefault: on; leave it alone. After each config load a probe check runs first: Rust decides only when its decisions match Go exactly (zero mismatches); any mismatch or an unavailable engine falls the whole set back to Go, with the reason in the log.\nHow: 1. Find the Rust Rule Engine switch on the Enhanced Tools page. 2. Turn it off for pure Go; turn it back on to restore the default replacement. 3. The core reloads automatically and the change applies within seconds; no app restart needed.\nEffect: turning it off does not change routing results, matching just returns to Go speed; turning it on re-runs the probe check before Rust decides. Existing connections are untouched; new ones follow the new state.\nTrouble: if the log shows a Rust fallback warning, read the reason in the warning first; to stop using Rust entirely, turn this switch off. The switch state is stored on this device; restoring a backup will not turn it on for you.`
+  String get rustEngineGuideBody {
+    return Intl.message(
+      'What: rule matching — deciding which node each connection uses — is done by the faster Rust engine by default, with the Go engine always checking beside it.\nDefault: on; leave it alone. After each config load a probe check runs first: Rust decides only when its decisions match Go exactly (zero mismatches); any mismatch or an unavailable engine falls the whole set back to Go, with the reason in the log.\nHow: 1. Find the Rust Rule Engine switch on the Enhanced Tools page. 2. Turn it off for pure Go; turn it back on to restore the default replacement. 3. The core reloads automatically and the change applies within seconds; no app restart needed.\nEffect: turning it off does not change routing results, matching just returns to Go speed; turning it on re-runs the probe check before Rust decides. Existing connections are untouched; new ones follow the new state.\nTrouble: if the log shows a Rust fallback warning, read the reason in the warning first; to stop using Rust entirely, turn this switch off. The switch state is stored on this device; restoring a backup will not turn it on for you.',
+      name: 'rustEngineGuideBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Copy the grant (device name filled in)`
+  String get tailscaleExitGrantGuideAction {
+    return Intl.message(
+      'Copy the grant (device name filled in)',
+      name: 'tailscaleExitGrantGuideAction',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Credits`
+  String get creditsTitle {
+    return Intl.message('Credits', name: 'creditsTitle', desc: '', args: []);
+  }
+
+  /// `This project stands on the shoulders of open source. Thanks to these projects and their authors:`
+  String get creditsIntro {
+    return Intl.message(
+      'This project stands on the shoulders of open source. Thanks to these projects and their authors:',
+      name: 'creditsIntro',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Origin of this project’s codebase`
+  String get creditRoleUpstream {
+    return Intl.message(
+      'Origin of this project’s codebase',
+      name: 'creditRoleUpstream',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Where the lineage began`
+  String get creditRoleOrigin {
+    return Intl.message(
+      'Where the lineage began',
+      name: 'creditRoleOrigin',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Core engine`
+  String get creditRoleCore {
+    return Intl.message(
+      'Core engine',
+      name: 'creditRoleCore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Source of the built-in managed script`
+  String get creditRoleManagedScript {
+    return Intl.message(
+      'Source of the built-in managed script',
+      name: 'creditRoleManagedScript',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Routing and service icons; real flag artwork`
+  String get creditRoleIcons {
+    return Intl.message(
+      'Routing and service icons; real flag artwork',
+      name: 'creditRoleIcons',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Official source of GEO rule data`
+  String get creditRoleGeoData {
+    return Intl.message(
+      'Official source of GEO rule data',
+      name: 'creditRoleGeoData',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `City-level IP geolocation and ASN data`
+  String get creditRoleCityData {
+    return Intl.message(
+      'City-level IP geolocation and ASN data',
+      name: 'creditRoleCityData',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `IP risk-check data reference`
+  String get creditRoleRiskData {
+    return Intl.message(
+      'IP risk-check data reference',
+      name: 'creditRoleRiskData',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Bundled TUN helper (MIT)`
+  String get creditRoleTunHelper {
+    return Intl.message(
+      'Bundled TUN helper (MIT)',
+      name: 'creditRoleTunHelper',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Bundled fonts`
+  String get creditRoleFonts {
+    return Intl.message(
+      'Bundled fonts',
+      name: 'creditRoleFonts',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Inspiration and usage references`
+  String get creditRoleInspiration {
+    return Intl.message(
+      'Inspiration and usage references',
+      name: 'creditRoleInspiration',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Proxy`
+  String get proxy {
+    return Intl.message('Proxy', name: 'proxy', desc: '', args: []);
+  }
+
+  /// `Path unknown`
+  String get chainPathUnknown {
+    return Intl.message(
+      'Path unknown',
+      name: 'chainPathUnknown',
       desc: '',
       args: [],
     );

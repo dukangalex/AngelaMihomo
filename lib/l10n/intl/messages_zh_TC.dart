@@ -493,6 +493,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "backupEncryptedTip": MessageLookupByLibrary.simpleMessage(
       "已使用 AES-256 加密備份",
     ),
+    "backupExportAnyway": MessageLookupByLibrary.simpleMessage("仍要匯出"),
     "backupPassword": MessageLookupByLibrary.simpleMessage("備份密碼"),
     "backupPasswordDesc": MessageLookupByLibrary.simpleMessage(
       "使用 AES-256 加密備份，留空則不加密",
@@ -510,6 +511,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "備份密碼不正確。請核對密碼後重試；沒有建立備份時設定的密碼，這份備份無法還原。",
     ),
     "backupSuccess": MessageLookupByLibrary.simpleMessage("備份成功"),
+    "backupUnencryptedLocalWarning": MessageLookupByLibrary.simpleMessage(
+      "未設定備份密碼，本次匯出的備份檔案將不加密。備份中包含你的訂閱位址與帳號憑據，任何能讀到該檔案的人都能讀到它們。若該檔案可能離開本機、或存放在不完全可信的位置，請取消並先設定備份密碼。",
+    ),
     "backupUnencryptedTip": MessageLookupByLibrary.simpleMessage(
       "本次備份未加密（未設定備份口令）",
     ),
@@ -650,6 +654,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "所选配置中已不存在",
     ),
     "chainPath": MessageLookupByLibrary.simpleMessage("鏈路"),
+    "chainPathUnknown": MessageLookupByLibrary.simpleMessage("路徑未知"),
     "chainPublicNat64": MessageLookupByLibrary.simpleMessage(
       "IPv4 經公共 NAT64 閘道",
     ),
@@ -937,6 +942,27 @@ class MessageLookup extends MessageLookupByLibrary {
     "crashTest": MessageLookupByLibrary.simpleMessage("崩潰測試"),
     "create": MessageLookupByLibrary.simpleMessage("建立"),
     "creationTime": MessageLookupByLibrary.simpleMessage("建立時間"),
+    "creditRoleCityData": MessageLookupByLibrary.simpleMessage(
+      "城市級 IP 地理與 ASN 資料",
+    ),
+    "creditRoleCore": MessageLookupByLibrary.simpleMessage("核心引擎"),
+    "creditRoleFonts": MessageLookupByLibrary.simpleMessage("隨包字體"),
+    "creditRoleGeoData": MessageLookupByLibrary.simpleMessage("GEO 規則資料的官方源頭"),
+    "creditRoleIcons": MessageLookupByLibrary.simpleMessage("路由與服務圖示；真實旗幟圖樣"),
+    "creditRoleInspiration": MessageLookupByLibrary.simpleMessage("啟發與使用參考"),
+    "creditRoleManagedScript": MessageLookupByLibrary.simpleMessage(
+      "內置託管腳本的來源",
+    ),
+    "creditRoleOrigin": MessageLookupByLibrary.simpleMessage("譜系起源"),
+    "creditRoleRiskData": MessageLookupByLibrary.simpleMessage("IP 風險檢測的資料參考"),
+    "creditRoleTunHelper": MessageLookupByLibrary.simpleMessage(
+      "內置 TUN 助手（MIT）",
+    ),
+    "creditRoleUpstream": MessageLookupByLibrary.simpleMessage("本專案程式碼譜系的源頭"),
+    "creditsIntro": MessageLookupByLibrary.simpleMessage(
+      "本專案站在開源社群的肩膀上，感謝以下專案與作者：",
+    ),
+    "creditsTitle": MessageLookupByLibrary.simpleMessage("致謝"),
     "cubeGrid": MessageLookupByLibrary.simpleMessage("九宮爍影"),
     "currentNode": MessageLookupByLibrary.simpleMessage("當前節點"),
     "currentNodeAvailable": MessageLookupByLibrary.simpleMessage("當前節點可用"),
@@ -1360,7 +1386,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "guideDelayAnimationTitle": MessageLookupByLibrary.simpleMessage("延遲動畫"),
     "guideHistoryHealthBody": MessageLookupByLibrary.simpleMessage(
-      "是什麼：把你自己的測速結果留 7 天，按節點彙總成健康分、可用率和中位延遲，點節點看走勢。健康分至少要 3 次測速；可用率權重最高，其次典型速度，再次穩定性。記錄只存在本機，永不上傳。本功能借鑑上游 Bettbox 的延遲穩定性設計（GPL-3.0）。",
+      "是什麼：把你自己的測速結果留 7 天，按節點彙總成健康分、可用率和中位延遲，點節點看走勢。健康分至少要 3 次測速；可用率權重最高，其次典型速度，再次穩定性。記錄只存在本機，永不上傳。",
     ),
     "guideHistoryHealthTitle": MessageLookupByLibrary.simpleMessage("歷史健康度"),
     "guideIconBody": MessageLookupByLibrary.simpleMessage(
@@ -2214,6 +2240,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "preferH3Desc": MessageLookupByLibrary.simpleMessage("優先使用 DoH 的 HTTP/3"),
     "pressKeyboard": MessageLookupByLibrary.simpleMessage("請按下按鍵"),
     "preview": MessageLookupByLibrary.simpleMessage("預覽"),
+    "privacyPermInstallBody": MessageLookupByLibrary.simpleMessage(
+      "本應用程式宣告 Android 的 REQUEST_INSTALL_PACKAGES 權限，只為在你選擇應用程式內更新時，把已下載並驗證通過的更新包交給系統安裝程式。它絕不靜默安裝任何東西：Android 會跳出自己的確認，你可以拒絕。此權限不會用來安裝其他任何套件。",
+    ),
+    "privacyPermInstallTitle": MessageLookupByLibrary.simpleMessage(
+      "安裝更新（Android）",
+    ),
+    "privacyPermLocalNetworkBody": MessageLookupByLibrary.simpleMessage(
+      "本應用程式宣告 Android 的 ACCESS_LOCAL_NETWORK 權限，是為了讓核心能到達你自己本地網路裡的裝置——例如家裡的路由器、NAS、印表機，或你 tailnet 裡的另一台裝置——當你的規則讓這類流量直連、或經內建 Tailscale 入口時。它不用於掃描或盤點你的網路，你本地裝置的資訊也不會被上傳，或寫進備份與日誌。",
+    ),
+    "privacyPermLocalNetworkTitle": MessageLookupByLibrary.simpleMessage(
+      "本地網路存取（Android）",
+    ),
+    "privacyPermissionsTitle": MessageLookupByLibrary.simpleMessage("權限說明"),
     "privateIp": MessageLookupByLibrary.simpleMessage("私有 / 區域網路 IP 位址"),
     "process": MessageLookupByLibrary.simpleMessage("進程"),
     "processPath": MessageLookupByLibrary.simpleMessage("處理程序路徑"),
@@ -2286,6 +2325,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "proxiesCount": MessageLookupByLibrary.simpleMessage("代理節點"),
     "proxiesGuideTitle": MessageLookupByLibrary.simpleMessage("代理頁指引"),
     "proxiesSetting": MessageLookupByLibrary.simpleMessage("代理設定"),
+    "proxy": MessageLookupByLibrary.simpleMessage("代理"),
     "proxyChains": MessageLookupByLibrary.simpleMessage("代理鏈"),
     "proxyGroup": MessageLookupByLibrary.simpleMessage("代理群組"),
     "proxyGroupsCount": MessageLookupByLibrary.simpleMessage("代理組"),
@@ -2521,6 +2561,23 @@ class MessageLookup extends MessageLookupByLibrary {
     "runTime": MessageLookupByLibrary.simpleMessage("啟動時間"),
     "runningMode": MessageLookupByLibrary.simpleMessage("運行模式"),
     "runtimeConfig": MessageLookupByLibrary.simpleMessage("執行時配置"),
+    "rustEngineGuideBody": MessageLookupByLibrary.simpleMessage(
+      "是什麼：決定每條連線走哪個節點的規則匹配，預設由更快的 Rust 引擎做；Go 引擎始終在旁校驗。\n預設：開啟，不用動。每次設定載入後先做探針校驗：Rust 與 Go 的判定逐條一致（零不一致）才由 Rust 決定；有任何不一致或引擎不可用，整套自動回退 Go，日誌會寫明原因。\n怎麼操作：1. 在增強工具頁找到「Rust 規則引擎」開關。2. 關掉它即回純 Go；再打開即恢復預設替代。3. 切換後核心自動重載，數秒內生效，不用重啟應用。\n動了會怎樣：關掉後分流結果不變，只是匹配回到 Go 的速度；打開後同樣先探針校驗、通過才生效。已建立的連線不受影響，新連線按新狀態判定。\n常見問題：日誌出現 Rust 回退警告時，先看警告裡的原因；想徹底不用 Rust 就關掉本開關。開關狀態保存在本機，備份還原不會替你打開它。",
+    ),
+    "rustEngineGuideTitle": MessageLookupByLibrary.simpleMessage("Rust 規則引擎說明"),
+    "rustEngineSwitch": MessageLookupByLibrary.simpleMessage("Rust 規則引擎"),
+    "rustEngineSwitchDesc": MessageLookupByLibrary.simpleMessage(
+      "預設開：規則匹配由 Rust 引擎決定（探針校驗通過才生效，不過自動回退）。關掉則全部回純 Go。切換後核心自動重載生效。",
+    ),
+    "rustEngineSwitchFailed": MessageLookupByLibrary.simpleMessage(
+      "Rust 引擎開關未能儲存，狀態未改變。",
+    ),
+    "rustEngineSwitchOffToast": MessageLookupByLibrary.simpleMessage(
+      "已關閉：核心重載後全部由純 Go 決定。",
+    ),
+    "rustEngineSwitchOnToast": MessageLookupByLibrary.simpleMessage(
+      "已開啟：核心重載後先探針校驗，零不一致才由 Rust 決定；校驗不過自動回退 Go。",
+    ),
     "save": MessageLookupByLibrary.simpleMessage("儲存"),
     "saveChanges": MessageLookupByLibrary.simpleMessage("是否儲存更改？"),
     "saveTip": MessageLookupByLibrary.simpleMessage("確定要儲存嗎？"),
@@ -2899,6 +2956,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleExitDialFailingDesc": MessageLookupByLibrary.simpleMessage(
       "出口未生效：經出口的連接連續失敗，請檢查前置代理與網路，或選「無」恢復代理分流。",
     ),
+    "tailscaleExitGrantGuideAction": MessageLookupByLibrary.simpleMessage(
+      "去複製授權（已填本裝置名）",
+    ),
     "tailscaleExitNode": MessageLookupByLibrary.simpleMessage("出口節點"),
     "tailscaleExitNodeAllowLan": MessageLookupByLibrary.simpleMessage(
       "出口节点：允许局域网访问",
@@ -2987,7 +3047,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "出口節點：允許區域網路存取",
     ),
     "tailscaleGuideExitNodeBody": MessageLookupByLibrary.simpleMessage(
-      "想让上网流量经自己一台设备（比如家里电脑）出去：1. 那台设备开启「作为出口节点」。2. 后台 Machines 里批准它的 Use as exit node。3. 回这里在「出口节点」选它；选「无」恢复代理分流。\n若选了却提示未授权（你改过访问策略时才会）：后台 Access controls 里照抄加一条，只授权本设备：{\"src\": [\"本设备名\"], \"dst\": [\"autogroup:internet\"], \"ip\": [\"*\"]}，把「本设备名」换成本页显示的设备名，保存即可，不用改其他规则。",
+      "想让上网流量经自己一台设备（比如家里电脑）出去：1. 那台设备开启「作为出口节点」。2. 后台 Machines 里批准它的 Use as exit node。3. 回这里在「出口节点」选它；选「无」恢复代理分流。\n若选了却提示未授权（你改过访问策略时才会）：后台 Access controls 里照抄加一条，只授权本设备：{\"src\": [\"本设备名\"], \"dst\": [\"autogroup:internet\"], \"ip\": [\"*\"]}，把「本设备名」换成本页显示的设备名，保存即可，不用改其他规则。\n資料流向：選了出口後，應用會定期經出口向公共 anycast 解析位址（如 1.1.1.1、8.8.8.8）發無載荷的 TCP 連線探活，確認出口真的能通；對方只看到出口裝置的位址，不帶你的流量內容和網域。不選出口就不探。",
     ),
     "tailscaleGuideExitNodeTitle": MessageLookupByLibrary.simpleMessage(
       "可选：出口节点",

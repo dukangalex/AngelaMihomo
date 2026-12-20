@@ -1053,3 +1053,79 @@ func TestEnlargeTailscaleUDPBuffersKeepsConnUsable(t *testing.T) {
 		t.Fatal("conn lost its local address")
 	}
 }
+
+// Audit P2: switching exit peers must reset the rx baseline.
+// The old peer's counter must neither hide the new peer's
+// growth (baseline above the new counter) nor fake proof
+// (new counter already far above the old baseline).
+func TestExitGateRxBaselineResetsOnExitSwitch(t *testing.T) {
+	now := time.Unix(1700000000, 0)
+	var g exitGate
+	g.probeDone(now, true)
+	g.noteExitPeer("peer-a", 900000)
+	if carrying, _ := g.decide(now, false, time.Time{}, time.Time{}, 0, 900000); !carrying {
+		t.Fatal("probe proof should carry")
+	}
+	// Switch to peer-b whose counter is far lower. Its
+	// growth must count from its own baseline, not wait to
+	// climb past peer-a's 900000.
+	g.noteExitPeer("peer-b", 1000)
+	if g.lastExitRx != 1000 || !g.lastRxGrowthAt.IsZero() {
+		t.Fatalf("baseline not reset: rx=%d growthAt=%v", g.lastExitRx, g.lastRxGrowthAt)
+	}
+	if carrying, _ := g.decide(now.Add(100*time.Second), false, time.Time{}, time.Time{}, 0, 6000); !carrying {
+		t.Fatal("new exit rx growth must maintain carrying from its own baseline")
+	}
+
+	// Switching to a peer with a huge counter must not fake
+	// rx-growth proof for the new exit.
+	var g2 exitGate
+	g2.probeDone(now, true)
+	g2.noteExitPeer("peer-a", 1000)
+	if carrying, _ := g2.decide(now, false, time.Time{}, time.Time{}, 0, 1000); !carrying {
+		t.Fatal("probe proof should carry")
+	}
+	g2.noteExitPeer("peer-c", 5000000)
+	// Probe proof expired, no growth on peer-c yet: no claim.
+	if carrying, _ := g2.decide(now.Add(100*time.Second), false, time.Time{}, time.Time{}, 0, 5000000); carrying {
+		t.Fatal("new exit counter level must not fake growth proof")
+	}
+
+	// Same peer, counter reset (restart): re-baseline.
+	var g3 exitGate
+	g3.probeDone(now, true)
+	g3.noteExitPeer("peer-a", 900000)
+	if carrying, _ := g3.decide(now, false, time.Time{}, time.Time{}, 0, 900000); !carrying {
+		t.Fatal("probe proof should carry")
+	}
+	// Reset lands while probe proof is still fresh.
+	if carrying, _ := g3.decide(now.Add(50*time.Second), false, time.Time{}, time.Time{}, 0, 2000); !carrying {
+		t.Fatal("fresh probe proof should still carry at counter reset")
+	}
+	if g3.lastExitRx != 2000 {
+		t.Fatalf("counter reset must re-baseline, got %d", g3.lastExitRx)
+	}
+	// Growth from the new baseline maintains past proof expiry.
+	if carrying, _ := g3.decide(now.Add(110*time.Second), false, time.Time{}, time.Time{}, 0, 8000); !carrying {
+		t.Fatal("growth after counter reset must maintain carrying")
+	}
+}
+
+// Stop/reclaim: isClosed flips exactly when Close claims the
+// backend, which is what start() stage checks rely on.
+func TestTailscaleIsClosedAfterClose(t *testing.T) {
+	ts := &Tailscale{refs: 1, backendInitCh: make(chan struct{})}
+	if ts.isClosed() {
+		t.Fatal("fresh outbound must not be closed")
+	}
+	if err := ts.Close(); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+	if !ts.isClosed() {
+		t.Fatal("closed outbound must report closed")
+	}
+	// Second Close is a no-op, still closed.
+	if err := ts.Close(); err != nil || !ts.isClosed() {
+		t.Fatalf("second Close: err=%v closed=%v", err, ts.isClosed())
+	}
+}

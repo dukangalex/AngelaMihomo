@@ -321,6 +321,77 @@ void main() {
     });
   });
 
+  group('backup restore (P1-7)', () {
+    test('old backup enabled+authKey is stripped before restore', () {
+      // A backup written before export stripped the key (or
+      // hand-edited) carries enabled:true plus a live key,
+      // globally and per profile. Restore must import
+      // neither; non-credential fields stay in the map.
+      final decoded = <String, dynamic>{
+        'appSetting': {
+          'tailscale': {
+            'enabled': true,
+            'authKey': _exampleKey,
+            'hostname': 'synth-device',
+            'exitNode': 'synth-exit',
+          },
+          'tailscaleByProfile': {
+            'p1': {'enabled': true, 'authKey': _exampleKey},
+            'p2': {'enabled': true, 'auth-key': _exampleKey},
+          },
+        },
+      };
+      stripBackupTailscaleSecrets(decoded);
+      final appSetting = decoded['appSetting'] as Map;
+      final global = appSetting['tailscale'] as Map;
+      expect(global['enabled'], isFalse);
+      expect(global.containsKey('authKey'), isFalse);
+      expect(global['hostname'], 'synth-device');
+      expect(global['exitNode'], 'synth-exit');
+      final byProfile = appSetting['tailscaleByProfile'] as Map;
+      for (final entry in byProfile.values) {
+        final map = entry as Map;
+        expect(map['enabled'], isFalse);
+        expect(map.containsKey('authKey'), isFalse);
+        expect(map.containsKey('auth-key'), isFalse);
+      }
+      expect(json.encode(decoded), isNot(contains(_exampleKey)));
+    });
+
+    test('restore forces default off, local config preserved', () {
+      // The restore entry applies tailscaleDefaultOff to the
+      // merged setting (local entry kept whole): even a
+      // currently-on entry ends the restore off, with key,
+      // device name and exit choice intact for a manual
+      // turn-on. The key reaches disk only ENC2-protected
+      // (covered by the secret-handling group above).
+      const merged = AppSettingProps(
+        tailscale: TailscaleProps(
+          enabled: true,
+          authKey: _exampleKey,
+          hostname: 'synth-device',
+          exitNode: 'synth-exit',
+        ),
+        tailscaleByProfile: {
+          'p1': TailscaleProps(enabled: true, authKey: _exampleKey),
+        },
+      );
+      final restored = tailscaleDefaultOff(merged);
+      expect(restored.tailscale.enabled, isFalse);
+      expect(restored.tailscale.authKey, _exampleKey);
+      expect(restored.tailscale.hostname, 'synth-device');
+      expect(restored.tailscale.exitNode, 'synth-exit');
+      expect(restored.tailscaleByProfile['p1']!.enabled, isFalse);
+      expect(tailscalePatchParams(restored.tailscale), isNull);
+    });
+
+    test('strip tolerates a backup without the entry', () {
+      final decoded = <String, dynamic>{'appSetting': <String, dynamic>{}};
+      stripBackupTailscaleSecrets(decoded);
+      stripBackupTailscaleSecrets(<String, dynamic>{});
+    });
+  });
+
   group('core action routing', () {
     // Regression: getTailscaleStatus was added to ActionMethod
     // without regenerating the enum map, so encoding the action

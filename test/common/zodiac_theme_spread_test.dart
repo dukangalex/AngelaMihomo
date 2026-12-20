@@ -28,22 +28,9 @@
 //     homepage's dynamic values ride the accent slot, so
 //     identical accents would mean identical numbers.
 
-import 'dart:math' as math;
-
 import 'package:angelamihomo/common/zodiac_themes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-double _luminance(Color c) {
-  double f(double v) {
-    final s = v / 255.0;
-    return s <= 0.04045
-        ? s / 12.92
-        : math.pow((s + 0.055) / 1.055, 2.4).toDouble();
-  }
-
-  return 0.2126 * f(c.r * 255) + 0.7152 * f(c.g * 255) + 0.0722 * f(c.b * 255);
-}
 
 double _hueDelta(double a, double b) {
   final d = (a - b).abs() % 360.0;

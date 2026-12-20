@@ -21,6 +21,7 @@ import (
 	"github.com/metacubex/mihomo/adapter/outboundgroup"
 	"github.com/metacubex/mihomo/adapter/provider"
 	"github.com/metacubex/mihomo/common/batch"
+	"github.com/metacubex/mihomo/common/orderedmap"
 	"github.com/metacubex/mihomo/component/dialer"
 	"github.com/metacubex/mihomo/component/geodata"
 	"github.com/metacubex/mihomo/component/mmdb"
@@ -596,6 +597,26 @@ func tryUnloadGeoData() {
 	}
 }
 
+// residentRawConfig is the copy kept for the life of the
+// running core (currentRawConfig). It must not pin
+// credentials in memory beyond what its readers actually
+// use (chain.36 audit P2): geo-usage checks read
+// DNS.Enable/Fallback length/FallbackFilter/NameServerPolicy
+// keys and the sniffer lists; the Rust rule engine reads
+// Rule/SubRules/DNS.FakeIPFilter; bundled rule-set seeding
+// reads each rule provider's type/path/path-in-bundle (and
+// url only to derive the target path when path is empty);
+// provider counts read the provider maps' lengths; inline
+// provider content reads that provider's payload, which is
+// node credentials by definition and is the one deliberate
+// retention — the app shows it back to its owner on demand.
+// Everything else credential-bearing is dropped here:
+// inbound authentication, the controller secret, ss/vmess
+// inbound configs, listeners, tunnels, tuic-server tokens
+// and keys, TLS private keys, provider urls/headers (when
+// not needed above), and DNS server lists (DoH endpoints
+// can carry tokens). The source config is never mutated:
+// scrubbed maps/slices are copies.
 func residentRawConfig(raw *config.RawConfig) *config.RawConfig {
 	if raw == nil {
 		return nil
@@ -603,6 +624,86 @@ func residentRawConfig(raw *config.RawConfig) *config.RawConfig {
 	resident := *raw
 	resident.Proxy = nil
 	resident.ProxyGroup = nil
+	resident.Authentication = nil
+	resident.ShadowSocksConfig = ""
+	resident.VmessConfig = ""
+	resident.Secret = ""
+	resident.ExternalUIURL = ""
+	resident.Listeners = nil
+	resident.Tunnels = nil
+	resident.Hosts = nil
+	resident.TuicServer.Token = nil
+	resident.TuicServer.Users = nil
+	resident.TuicServer.Certificate = ""
+	resident.TuicServer.PrivateKey = ""
+	resident.TLS.Certificate = ""
+	resident.TLS.PrivateKey = ""
+	resident.TLS.ClientAuthCert = ""
+	resident.TLS.EchKey = ""
+	resident.TLS.CustomTrustCert = nil
+	resident.GeoXUrl = config.RawGeoXUrl{}
+	if raw.ProxyProvider != nil {
+		providers := make(map[string]map[string]any, len(raw.ProxyProvider))
+		for name, provider := range raw.ProxyProvider {
+			kept := map[string]any{}
+			if typ, ok := provider["type"]; ok {
+				kept["type"] = typ
+			}
+			// Inline payload is retained for the provider
+			// content view (see above); url/header of
+			// fetched providers are subscription
+			// credentials and are not read from resident.
+			if payload, ok := provider["payload"]; ok {
+				kept["payload"] = payload
+			}
+			providers[name] = kept
+		}
+		resident.ProxyProvider = providers
+	}
+	if raw.RuleProvider != nil {
+		providers := make(map[string]map[string]any, len(raw.RuleProvider))
+		for name, provider := range raw.RuleProvider {
+			kept := map[string]any{}
+			for _, key := range []string{"type", "path", "path-in-bundle"} {
+				if value, ok := provider[key]; ok {
+					kept[key] = value
+				}
+			}
+			// The url is read only to derive the on-disk
+			// target when path is empty
+			// (collectBundledRuleSetTargets); with a path
+			// present it is a credential-shaped value
+			// nothing resident needs.
+			if path, _ := provider["path"].(string); path == "" {
+				if url, ok := provider["url"]; ok {
+					kept["url"] = url
+				}
+			}
+			providers[name] = kept
+		}
+		resident.RuleProvider = providers
+	}
+	dns := raw.DNS
+	// Only length is read from Fallback; server values
+	// (DoH endpoints may carry tokens) are not retained.
+	if dns.Fallback != nil {
+		dns.Fallback = make([]string, len(dns.Fallback))
+	}
+	dns.NameServer = nil
+	dns.DefaultNameserver = nil
+	dns.ProxyServerNameserver = nil
+	dns.DirectNameServer = nil
+	// Policy keys drive geo-usage checks; the values are
+	// nameserver lists and are dropped.
+	if dns.NameServerPolicy != nil {
+		policy := orderedmap.New[string, any]()
+		for pair := dns.NameServerPolicy.Oldest(); pair != nil; pair = pair.Next() {
+			policy.Set(pair.Key, nil)
+		}
+		dns.NameServerPolicy = policy
+	}
+	dns.ProxyServerNameserverPolicy = nil
+	resident.DNS = dns
 	return &resident
 }
 

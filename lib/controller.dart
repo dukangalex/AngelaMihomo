@@ -445,6 +445,7 @@ class AppController {
     final currentProfile = _ref.read(currentProfileProvider);
     if (currentProfile == null) {
       commonPrint.warn('Fast start aborted: No active profile configured.');
+      appEventLog.record('service', 'start aborted: no active profile');
       // T647 M7: say why nothing started instead of leaving the
       // tap looking like a successful start that reverted.
       globalState.showNotifier(
@@ -516,6 +517,7 @@ class AppController {
       final setupResult = await _quickSetupConfig();
       if (setupResult != true) {
         commonPrint.error('Fast start aborted: setupConfig failed');
+        appEventLog.record('service', 'start aborted: setup config failed');
         return;
       }
     }
@@ -1370,7 +1372,13 @@ class AppController {
           commonPrint.error(
             '[Bundle] Failed to update ${target.id}: ${e.formatErrorLog}',
           );
-          failures[member.id] = e.formatError.split('\n').first;
+          // Redacted at capture: the failure text is persisted
+          // in the profile and shown in a copyable toast detail,
+          // so a subscription URL/token in the raw error must
+          // never ride along (chain.36 audit P2).
+          failures[member.id] = redactSensitiveText(
+            e.formatError.split('\n').first,
+          );
         }
       }
     }
@@ -1412,7 +1420,7 @@ class AppController {
         } catch (e) {
           failures.putIfAbsent(
             member.id,
-            () => e.formatError.split('\n').first,
+            () => redactSensitiveText(e.formatError.split('\n').first),
           );
         }
       }
@@ -1420,7 +1428,7 @@ class AppController {
         if (failures.isEmpty) throw appLocalizations.bundleNoMembers;
         throw [
           for (final entry in failures.entries)
-            '${profiles.getProfile(entry.key)?.label ?? entry.key}: ${entry.value}',
+            'bundle member ${profiles.getProfile(entry.key)?.label ?? entry.key}: ${entry.value}',
         ].join('\n');
       }
       final previousContent = await _storedProfileContent(profile.id);
@@ -1436,7 +1444,7 @@ class AppController {
           kind: ToastKind.error,
           detail: [
             for (final entry in failures.entries)
-              '${profiles.getProfile(entry.key)?.label ?? entry.key}: '
+              'bundle member ${profiles.getProfile(entry.key)?.label ?? entry.key}: '
                   '${entry.value}',
           ].join('\n'),
         );
@@ -1731,13 +1739,42 @@ class AppController {
       ),
     );
     appEventLog.record('apply', 'apply profile (reason: $reason)');
-    final configured = await _setupCoreConfig(reason: reason);
-    if (!configured) return false;
-    _ref.read(delayDataSourceProvider.notifier).clear();
-    _setProviders(await clashCore.getExternalProviders());
-    await _updateGroups();
-    scheduleIdleGc();
-    return true;
+    // P0-4 (chain.36 spare device): the first start after an
+    // upgrade appeared to fail twice, then succeeded with no
+    // config change — and the exported log held only the apply
+    // start line, no completion or failure, so a slow apply
+    // holding the lifecycle lock was indistinguishable from a
+    // dead core. Record how every apply ends and how long it
+    // took; the app event log persists at every log level.
+    final applyWatch = Stopwatch()..start();
+    try {
+      final configured = await _setupCoreConfig(reason: reason);
+      if (!configured) {
+        appEventLog.record(
+          'apply',
+          'apply profile not configured (reason: $reason, '
+              '${applyWatch.elapsedMilliseconds}ms)',
+        );
+        return false;
+      }
+      _ref.read(delayDataSourceProvider.notifier).clear();
+      _setProviders(await clashCore.getExternalProviders());
+      await _updateGroups();
+      scheduleIdleGc();
+      appEventLog.record(
+        'apply',
+        'apply profile done (reason: $reason, '
+            '${applyWatch.elapsedMilliseconds}ms)',
+      );
+      return true;
+    } catch (e) {
+      appEventLog.record(
+        'apply',
+        'apply profile failed (reason: $reason, '
+            '${applyWatch.elapsedMilliseconds}ms): ${e.formatErrorLog}',
+      );
+      rethrow;
+    }
   }
 
   /// Rebuild the profile and report whether a configuration was actually applied.
@@ -4018,7 +4055,8 @@ class AppController {
       // subscription names are masked (credentials were already
       // stripped at write time). The header states the scrub so
       // the user can share the file without re-checking it.
-      const header = '===== Desensitized log export: credentials, '
+      const header =
+          '===== Desensitized log export: credentials, '
           'domains, IPs, app packages and node/group/subscription '
           'names are masked =====\n';
       return utf8.encode(header + redactLogForExport(logsRawString));
@@ -4505,6 +4543,11 @@ class AppController {
       davPasswordWasEncrypted =
           password is String && password.startsWith('ENC2~');
     }
+    // P1-7: an old/hand-edited backup can carry a live
+    // Tailscale auth key with enabled:true. Strip it before
+    // anything is decrypted or parsed, so restore can never
+    // import the credential or resurrect the entry.
+    stripBackupTailscaleSecrets(decoded);
     await unprotectConfigSecrets(decoded);
     final config = Config.compatibleFromJson(decoded);
     final davCredentialsLost =
@@ -4873,20 +4916,27 @@ class AppController {
       final backupAppSetting = config.appSetting;
       final currentAppSetting = _ref.read(appSettingProvider);
 
-      _ref.read(appSettingProvider.notifier).value = backupAppSetting.copyWith(
-        backupPassword: currentAppSetting.backupPassword,
-        // Tailscale entry is device-local: a backup never
-        // carries the auth key, and restoring one must neither
-        // wipe this device's key nor import another device's
-        // entry state. Keep the local setting whole.
-        tailscale: currentAppSetting.tailscale,
-        tailscaleByProfile: currentAppSetting.tailscaleByProfile,
-        recoveryStrategy: currentAppSetting.recoveryStrategy,
-        mobileDashboardWidgets: backupAppSetting.mobileDashboardWidgets,
-        desktopDashboardWidgets: backupAppSetting.desktopDashboardWidgets,
-        dashboardWidgets: system.isAndroid
-            ? backupAppSetting.mobileDashboardWidgets
-            : backupAppSetting.desktopDashboardWidgets,
+      // P1-7: default-off applies at restore exactly as at
+      // startup. The local entry (key, device name, exit
+      // choice) is preserved whole below, but forced off:
+      // reconnecting after a restore is the user's explicit
+      // act, never a side effect of the restore itself.
+      _ref.read(appSettingProvider.notifier).value = tailscaleDefaultOff(
+        backupAppSetting.copyWith(
+          backupPassword: currentAppSetting.backupPassword,
+          // Tailscale entry is device-local: a backup never
+          // carries the auth key, and restoring one must neither
+          // wipe this device's key nor import another device's
+          // entry state. Keep the local setting whole.
+          tailscale: currentAppSetting.tailscale,
+          tailscaleByProfile: currentAppSetting.tailscaleByProfile,
+          recoveryStrategy: currentAppSetting.recoveryStrategy,
+          mobileDashboardWidgets: backupAppSetting.mobileDashboardWidgets,
+          desktopDashboardWidgets: backupAppSetting.desktopDashboardWidgets,
+          dashboardWidgets: system.isAndroid
+              ? backupAppSetting.mobileDashboardWidgets
+              : backupAppSetting.desktopDashboardWidgets,
+        ),
       );
 
       // 3. Restore current profile ID

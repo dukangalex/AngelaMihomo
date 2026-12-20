@@ -588,6 +588,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "backupEncryptedTip": MessageLookupByLibrary.simpleMessage(
       "پشتیبان با AES-256 رمزگذاری شد",
     ),
+    "backupExportAnyway": MessageLookupByLibrary.simpleMessage(
+      "همین‌طور صادر کن",
+    ),
     "backupPassword": MessageLookupByLibrary.simpleMessage("رمز عبور پشتیبان"),
     "backupPasswordDesc": MessageLookupByLibrary.simpleMessage(
       "رمزنگاری AES-256 (خالی برای بدون رمز)",
@@ -606,6 +609,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "backupSuccess": MessageLookupByLibrary.simpleMessage(
       "پشتیبان‌گیری با موفقیت انجام شد",
+    ),
+    "backupUnencryptedLocalWarning": MessageLookupByLibrary.simpleMessage(
+      "هیچ گذرواژه‌ای برای پشتیبان‌گیری تنظیم نشده است، بنابراین این فایل پشتیبان رمزنگاری نخواهد شد. این فایل شامل نشانی‌های اشتراک و اطلاعات حساب شماست و هر کسی که بتواند فایل را بخواند، می‌تواند آن‌ها را بخواند. اگر ممکن است فایل از این دستگاه خارج شود یا در جایی که کاملاً قابل اعتماد نیست ذخیره شود، لغو کنید و ابتدا گذرواژهٔ پشتیبان‌گیری تنظیم کنید.",
     ),
     "backupUnencryptedTip": MessageLookupByLibrary.simpleMessage(
       "این پشتیبان‌گیری رمزنگاری نشده است (گذرواژه‌ای تنظیم نشده)",
@@ -795,6 +801,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "در پروفایل انتخاب‌شده یافت نشد",
     ),
     "chainPath": MessageLookupByLibrary.simpleMessage("مسیر زنجیره"),
+    "chainPathUnknown": MessageLookupByLibrary.simpleMessage("مسیر نامشخص"),
     "chainPublicNat64": MessageLookupByLibrary.simpleMessage(
       "IPv4 via public NAT64 gateways",
     ),
@@ -1176,6 +1183,37 @@ class MessageLookup extends MessageLookupByLibrary {
     "crashTest": MessageLookupByLibrary.simpleMessage("تست خرابی"),
     "create": MessageLookupByLibrary.simpleMessage("ایجاد"),
     "creationTime": MessageLookupByLibrary.simpleMessage("زمان ایجاد"),
+    "creditRoleCityData": MessageLookupByLibrary.simpleMessage(
+      "دادهٔ مکان‌یابی IP در سطح شهر و ASN",
+    ),
+    "creditRoleCore": MessageLookupByLibrary.simpleMessage("موتور هسته"),
+    "creditRoleFonts": MessageLookupByLibrary.simpleMessage("فونت‌های همراه"),
+    "creditRoleGeoData": MessageLookupByLibrary.simpleMessage(
+      "منبع رسمی داده‌های قواعد GEO",
+    ),
+    "creditRoleIcons": MessageLookupByLibrary.simpleMessage(
+      "نمادهای مسیریابی و سرویس؛ پرچم‌های واقعی",
+    ),
+    "creditRoleInspiration": MessageLookupByLibrary.simpleMessage(
+      "الهام و مرجع‌های استفاده",
+    ),
+    "creditRoleManagedScript": MessageLookupByLibrary.simpleMessage(
+      "منبع اسکریپت مدیریت‌شدهٔ داخلی",
+    ),
+    "creditRoleOrigin": MessageLookupByLibrary.simpleMessage("آغاز این تبار"),
+    "creditRoleRiskData": MessageLookupByLibrary.simpleMessage(
+      "مرجع دادهٔ بررسی ریسک IP",
+    ),
+    "creditRoleTunHelper": MessageLookupByLibrary.simpleMessage(
+      "دستیار TUN همراه (MIT)",
+    ),
+    "creditRoleUpstream": MessageLookupByLibrary.simpleMessage(
+      "سرچشمهٔ کد این پروژه",
+    ),
+    "creditsIntro": MessageLookupByLibrary.simpleMessage(
+      "این پروژه بر شانه‌های متن‌باز ایستاده است. از این پروژه‌ها و نویسندگانشان سپاسگزاریم:",
+    ),
+    "creditsTitle": MessageLookupByLibrary.simpleMessage("سپاسگزاری"),
     "cubeGrid": MessageLookupByLibrary.simpleMessage("شبکه مکعب‌ها"),
     "currentNode": MessageLookupByLibrary.simpleMessage("گره فعلی"),
     "currentNodeAvailable": MessageLookupByLibrary.simpleMessage(
@@ -1711,7 +1749,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "انیمیشن تأخیر",
     ),
     "guideHistoryHealthBody": MessageLookupByLibrary.simpleMessage(
-      "چیست: رکورد ۷روزهٔ تست‌های تأخیر خودتان که برای هر گره به امتیاز سلامت، دسترس‌پذیری و تأخیر میانه خلاصه می‌شود. روی گره بزنید تا روندش را ببینید. امتیاز دست‌کم ۳ تست می‌خواهد. رکوردها فقط روی دستگاه می‌مانند و هرگز بارگذاری نمی‌شوند. این قابلیت از طراحی پایداری تأخیر Bettbox بالادستی (GPL-3.0) پیروی می‌کند.",
+      "چیست: رکورد ۷روزهٔ تست‌های تأخیر خودتان که برای هر گره به امتیاز سلامت، دسترس‌پذیری و تأخیر میانه خلاصه می‌شود. روی گره بزنید تا روندش را ببینید. امتیاز دست‌کم ۳ تست می‌خواهد. رکوردها فقط روی دستگاه می‌مانند و هرگز بارگذاری نمی‌شوند.",
     ),
     "guideHistoryHealthTitle": MessageLookupByLibrary.simpleMessage(
       "سلامت تاریخچه",
@@ -2863,6 +2901,19 @@ class MessageLookup extends MessageLookupByLibrary {
       "لطفاً کلید را فشار دهید",
     ),
     "preview": MessageLookupByLibrary.simpleMessage("پیش‌نمایش"),
+    "privacyPermInstallBody": MessageLookupByLibrary.simpleMessage(
+      "این برنامه مجوز REQUEST_INSTALL_PACKAGES اندروید را فقط برای این اعلام می‌کند که وقتی به‌روزرسانی درون‌برنامه‌ای را انتخاب می‌کنید، بستهٔ به‌روزرسانی دانلودشده و تأییدشده را به نصب‌کنندهٔ سیستم تحویل دهد. هرگز چیزی را بی‌صدا نصب نمی‌کند: خود Android تأییدیه‌اش را نشان می‌دهد و می‌توانید رد کنید. هیچ بستهٔ دیگری با این مجوز نصب نمی‌شود.",
+    ),
+    "privacyPermInstallTitle": MessageLookupByLibrary.simpleMessage(
+      "نصب به‌روزرسانی (Android)",
+    ),
+    "privacyPermLocalNetworkBody": MessageLookupByLibrary.simpleMessage(
+      "این برنامه مجوز ACCESS_LOCAL_NETWORK اندروید را اعلام می‌کند تا هسته بتواند به دستگاه‌های شبکهٔ محلی خودتان برسد — برای نمونه روتر خانگی، NAS، چاپگر یا دستگاه دیگری در tailnet شما — وقتی قوانین شما آن ترافیک را مستقیم یا از ورودی داخلی Tailscale می‌فرستند. برای اسکن یا فهرست‌برداری از شبکهٔ شما به کار نمی‌رود و هیچ اطلاعاتی دربارهٔ دستگاه‌های محلی شما بارگذاری نمی‌شود یا در پشتیبان‌گیری‌ها و گزارش‌ها نوشته نمی‌شود.",
+    ),
+    "privacyPermLocalNetworkTitle": MessageLookupByLibrary.simpleMessage(
+      "دسترسی به شبکهٔ محلی (Android)",
+    ),
+    "privacyPermissionsTitle": MessageLookupByLibrary.simpleMessage("مجوزها"),
     "privateIp": MessageLookupByLibrary.simpleMessage(
       "آدرس IP خصوصی / شبکه محلی",
     ),
@@ -2945,6 +2996,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "proxiesCount": MessageLookupByLibrary.simpleMessage("گره‌های پروکسی"),
     "proxiesGuideTitle": MessageLookupByLibrary.simpleMessage("راهنمای پروکسی"),
     "proxiesSetting": MessageLookupByLibrary.simpleMessage("تنظیمات پروکسی"),
+    "proxy": MessageLookupByLibrary.simpleMessage("پروکسی"),
     "proxyChains": MessageLookupByLibrary.simpleMessage("زنجیره پروکسی"),
     "proxyGroup": MessageLookupByLibrary.simpleMessage("گروه پروکسی"),
     "proxyGroupsCount": MessageLookupByLibrary.simpleMessage("گروه‌های پروکسی"),
@@ -3286,6 +3338,27 @@ class MessageLookup extends MessageLookupByLibrary {
     "runTime": MessageLookupByLibrary.simpleMessage("مدت زمان اجرا"),
     "runningMode": MessageLookupByLibrary.simpleMessage("حالت اجرا"),
     "runtimeConfig": MessageLookupByLibrary.simpleMessage("پیکربندی زمان اجرا"),
+    "rustEngineGuideBody": MessageLookupByLibrary.simpleMessage(
+      "چیست: تطبیق قوانین — اینکه هر اتصال از کدام گره برود — به‌طور پیش‌فرض با موتور سریع‌تر Rust انجام می‌شود و موتور Go همیشه کنار آن بررسی می‌کند.\nپیش‌فرض: روشن؛ دست نزنید. پس از هر بارگذاری پیکربندی ابتدا بررسی آزمایشی انجام می‌شود: Rust فقط وقتی تصمیم می‌گیرد که تصمیم‌هایش دقیقاً با Go یکی باشد (صفر ناهماهنگی)؛ هر ناهماهنگی یا در دسترس نبودن موتور، کل مجموعه را خودکار به Go برمی‌گرداند و دلیل در گزارش نوشته می‌شود.\nچطور: ۱. کلید «موتور قوانین Rust» را در صفحه ابزارهای پیشرفته پیدا کنید. ۲. برای Go خالص خاموشش کنید؛ برای بازگشت به جایگزینی پیش‌فرض دوباره روشنش کنید. ۳. هسته خودکار دوباره بارگذاری می‌شود و تغییر ظرف چند ثانیه اعمال می‌شود؛ راه‌اندازی دوباره برنامه لازم نیست.\nاثر: خاموش کردن نتیجه مسیریابی را عوض نمی‌کند، فقط سرعت تطبیق به Go برمی‌گردد؛ روشن کردن دوباره بررسی آزمایشی را می‌گذراند تا Rust تصمیم بگیرد. اتصال‌های موجود دست نمی‌خورند؛ اتصال‌های تازه از وضعیت جدید پیروی می‌کنند.\nمشکلات: اگر در گزارش هشدار بازگشت Rust دیدید، اول دلیل داخل هشدار را بخوانید؛ برای کنار گذاشتن کامل Rust این کلید را خاموش کنید. وضعیت کلید روی همین دستگاه ذخیره می‌شود؛ بازیابی پشتیبان آن را برای شما روشن نمی‌کند.",
+    ),
+    "rustEngineGuideTitle": MessageLookupByLibrary.simpleMessage(
+      "راهنمای موتور قوانین Rust",
+    ),
+    "rustEngineSwitch": MessageLookupByLibrary.simpleMessage(
+      "موتور قوانین Rust",
+    ),
+    "rustEngineSwitchDesc": MessageLookupByLibrary.simpleMessage(
+      "به‌طور پیش‌فرض روشن: تطبیق قوانین را موتور Rust انجام می‌دهد (فقط پس از قبولی بررسی آزمایشی؛ در غیر این صورت خودکار برمی‌گردد). خاموش کردن همه‌چیز را به Go خالص برمی‌گرداند. پس از تغییر، هسته خودکار دوباره بارگذاری می‌شود.",
+    ),
+    "rustEngineSwitchFailed": MessageLookupByLibrary.simpleMessage(
+      "کلید موتور Rust ذخیره نشد؛ وضعیت تغییر نکرد.",
+    ),
+    "rustEngineSwitchOffToast": MessageLookupByLibrary.simpleMessage(
+      "خاموش شد: پس از بارگذاری دوباره هسته، همه‌چیز را Go خالص تصمیم می‌گیرد.",
+    ),
+    "rustEngineSwitchOnToast": MessageLookupByLibrary.simpleMessage(
+      "روشن شد: پس از بارگذاری دوباره هسته، ابتدا بررسی آزمایشی انجام می‌شود؛ Rust فقط با صفر ناهماهنگی تصمیم می‌گیرد، وگرنه Go خودکار جای آن را می‌گیرد.",
+    ),
     "save": MessageLookupByLibrary.simpleMessage("ذخیره"),
     "saveChanges": MessageLookupByLibrary.simpleMessage(
       "آیا تغییرات ذخیره شوند؟",
@@ -3760,6 +3833,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "tailscaleExitDialFailingDesc": MessageLookupByLibrary.simpleMessage(
       "خروجی فعال نشده است: اتصال‌ها از طریق خروجی پی‌درپی ناموفق‌اند. پروکسی جلویی و شبکه را بررسی کنید یا «هیچ‌کدام» را برای بازگشت به مسیریابی پروکسی انتخاب کنید.",
     ),
+    "tailscaleExitGrantGuideAction": MessageLookupByLibrary.simpleMessage(
+      "کپی مجوز (نام دستگاه پر شده است)",
+    ),
     "tailscaleExitNode": MessageLookupByLibrary.simpleMessage("Exit Node"),
     "tailscaleExitNodeAllowLan": MessageLookupByLibrary.simpleMessage(
       "Exit Node: Allow LAN Access",
@@ -3854,7 +3930,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Exit Node: Allow LAN Access",
     ),
     "tailscaleGuideExitNodeBody": MessageLookupByLibrary.simpleMessage(
-      "To send internet traffic out through one of your own devices: 1. Enable \"Run as exit node\" on that device. 2. Approve Use as exit node for it under Machines in the admin console. 3. Pick it under Exit Node here; pick None to return to proxy routing.\nIf it says not authorized (only when you customized access policy): in Access controls add exactly this, authorizing only this device: {\"src\": [\"this-device-name\"], \"dst\": [\"autogroup:internet\"], \"ip\": [\"*\"]} — replace the name with the device name shown on this page and save. Nothing else changes.",
+      "To send internet traffic out through one of your own devices: 1. Enable \"Run as exit node\" on that device. 2. Approve Use as exit node for it under Machines in the admin console. 3. Pick it under Exit Node here; pick None to return to proxy routing.\nIf it says not authorized (only when you customized access policy): in Access controls add exactly this, authorizing only this device: {\"src\": [\"this-device-name\"], \"dst\": [\"autogroup:internet\"], \"ip\": [\"*\"]} — replace the name with the device name shown on this page and save. Nothing else changes.\nData flow: once an exit node is selected, the app periodically makes payload-free TCP connects through the exit to public anycast resolver addresses (such as 1.1.1.1 and 8.8.8.8) to confirm the exit really carries traffic; the other side only sees the exit device\'s address, never your traffic content or domain names. No exit selected, no probes.",
     ),
     "tailscaleGuideExitNodeTitle": MessageLookupByLibrary.simpleMessage(
       "Optional: exit node",

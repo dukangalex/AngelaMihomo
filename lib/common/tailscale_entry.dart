@@ -123,6 +123,38 @@ AppSettingProps tailscaleDefaultOff(AppSettingProps setting) {
   return setting.copyWith(tailscale: globalOff, tailscaleByProfile: byProfile);
 }
 
+/// Strip Tailscale credentials from a decoded backup config
+/// before it is parsed or restored (chain.36 audit P1-7).
+/// Current backups never carry the auth key (export removes
+/// it and forces `enabled` off), but a backup written before
+/// that rule — or hand-edited — can carry `enabled: true`
+/// plus a live auth key. Restore must never import either:
+/// the entry is device-local, default-off applies at the
+/// restore entry exactly as at startup, and the key must not
+/// reach disk in any form. Non-credential fields (device
+/// name, exit choice) are left in the map; the restore path
+/// still keeps this device's own entry whole.
+void stripBackupTailscaleSecrets(Map<String, dynamic> decodedConfig) {
+  final appSetting = decodedConfig['appSetting'];
+  if (appSetting is! Map) return;
+  void stripEntry(Object? entry) {
+    if (entry is Map) {
+      entry.remove('authKey');
+      entry.remove('auth-key');
+      entry.remove('auth_key');
+      entry['enabled'] = false;
+    }
+  }
+
+  stripEntry(appSetting['tailscale']);
+  final byProfile = appSetting['tailscaleByProfile'];
+  if (byProfile is Map) {
+    for (final entry in byProfile.values) {
+      stripEntry(entry);
+    }
+  }
+}
+
 /// Per-profile scope: the profile's own entry when present,
 /// otherwise the legacy global setting (pre-per-profile
 /// installs keep working on their current profile).

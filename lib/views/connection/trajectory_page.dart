@@ -446,7 +446,7 @@ class _TrajectoryPageState extends ConsumerState<TrajectoryPage>
           mainAxisSize: MainAxisSize.min,
           children: [
             SegmentButton(
-              label: 'Proxy',
+              label: appLocalizations.proxy,
               selected: filter == ConnectionsRouteFilter.proxyOnly,
               onTap: () => _toggleRouteFilter(ConnectionsRouteFilter.proxyOnly),
             ),
@@ -534,6 +534,9 @@ class _ChainPathTab extends ConsumerWidget {
   const _ChainPathTab();
 
   String _pathText(List<String> path) {
+    // An empty recorded path means the hops are unknown —
+    // never dress it up as a direct device-to-target route.
+    if (path.isEmpty) return appLocalizations.chainPathUnknown;
     final hops = [
       appLocalizations.chainLocalDevice,
       for (final hop in path)

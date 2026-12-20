@@ -37,7 +37,8 @@ const _optionIcons = {
   '过滤低倍率节点': Icons.trending_down,
   '过滤高倍率节点': Icons.trending_up,
   '过滤非地区节点': Icons.public_off,
-  '禁用内核QUIC流量': Icons.block,
+  managedQuicBlockOption: Icons.block,
+  managedQuicAllowDirectOption: Icons.block,
   '优先国内DNS加速': Icons.dns_outlined,
   '优先连接IPv6节点': Icons.looks_6_outlined,
 };
@@ -66,10 +67,10 @@ processScriptOptions(Map<String, dynamic> data, Script script) {
     });
   }
   if (script.customOptions != null) {
-    script.customOptions!.forEach((k, v) {
-      if (k == '屏蔽内核QUIC流量' && options.containsKey('禁用内核QUIC流量')) {
-        options['禁用内核QUIC流量'] = v;
-      } else if (options.containsKey(k)) {
+    // Stored legacy QUIC spellings fold onto the script's
+    // current keys before matching (managed_script.dart).
+    migrateManagedOptions(script.customOptions!).forEach((k, v) {
+      if (options.containsKey(k)) {
         options[k] = v;
       }
     });

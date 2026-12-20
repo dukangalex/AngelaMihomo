@@ -528,10 +528,15 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
         ).length;
         final udpOnly = ref.watch(connectionsUdpOnlyProvider);
         const tabs = _ConnectionsTab.values;
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
+        // Filter row wraps instead of scrolling sideways:
+        // every chip stays reachable and fully shown on
+        // narrow screens and long locales alike.
+        return Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-          child: Row(
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Row(
                 spacing: 2,
@@ -552,7 +557,6 @@ class _ConnectionsViewState extends ConsumerState<ConnectionsView>
                     ),
                 ],
               ),
-              const SizedBox(width: 8),
               SegmentButton(
                 selected: udpOnly,
                 leading: const Icon(Icons.stream_rounded),

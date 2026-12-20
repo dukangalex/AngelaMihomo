@@ -3453,7 +3453,7 @@ function applyGroupOrder(groups) {
 
 // --- 主入口 ---
 
-// 客户端（Clash Verge Rev / Mihomo Party / FlClash 等）会注入自己的端口与控制器地址。
+// 其他客户端会注入自己的端口与控制器地址。
 // 仅当端口合法、控制器为回环地址时才保留；非回环地址一律回落到安全基线，不放宽安全边界。
 // @shared:begin isValidPort — 由 Script/shared/isValidPort.js 同步，请勿在此直接修改
 function isValidPort(value) {

@@ -701,7 +701,13 @@ class _ToastCardState extends State<_ToastCard> with TickerProviderStateMixin {
             const SizedBox(width: 4),
             IconButton(
               onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: detail));
+                // Copying is a sharing surface: same scrub as log
+                // export, so a pasted detail never carries
+                // domains, IPs or node/group/subscription names
+                // (the on-screen detail stays diagnosable).
+                await Clipboard.setData(
+                  ClipboardData(text: redactLogForExport(detail)),
+                );
               },
               iconSize: 14,
               constraints: const BoxConstraints(minWidth: 28, minHeight: 28),

@@ -58,15 +58,17 @@ chain.36 is in trial acceptance and has no formal release tag yet; the topmost r
 - **Health and advanced settings**: per-node historical health (score, availability, median delay, stored only on-device), sort-by-health, and advanced settings gathered in one place, each item explained.
 - **Daily GEO sync**: GEO data follows the official daily cadence, distributed signed through the project's own data repository, with generation and verification state shown on the in-app resources page.
 - **Local conversion, every form**: single-node links, subscriptions, YAML fragments, sing-box node arrays, base64-wrapped content and WireGuard `.conf` file imports all run through the same on-device converter; information nodes in a subscription (traffic/expiry announcement lines) are shown as information only and never land in any proxy group.
+- **QUIC switch**: "Allow direct QUIC" is on by default, letting overseas QUIC traffic go direct; turning it off restores blocking. QUIC to LAN and private addresses is never blocked.
+- **Log redaction**: node names, group names, subscription names and credentials are masked before logs are exported or copied off the device.
 - **Privacy scan**: release artifacts pass a full-tree privacy scan; private accounts, tokens, subscription content and private domains never enter public packages.
 
 ## Download
 
-One version ships across all four platforms; the latest version is the topmost release on this repository's [Releases](https://github.com/dukangalex/AngelaMihomo/releases) page (no version number is pinned here, so this page cannot go stale). Packages are distributed only through that page; the app is not listed in any app store.
+One version ships across all four platforms, with 20 release assets in total (18 installers including one Android lite build, plus the `sha256sums.txt` checksum manifest and its signature); the latest version is the topmost release on this repository's [Releases](https://github.com/dukangalex/AngelaMihomo/releases) page (no version number is pinned here, so this page cannot go stale). Packages are distributed only through that page; the app is not listed in any app store.
 
 | Platform | Packages | Notes |
 | --- | --- | --- |
-| Android | arm64-v8a / universal / armv7 / x86_64 APK | Android 8.0+; most phones use arm64-v8a, universal covers all architectures; armv7 suits Android TV |
+| Android | arm64-v8a / universal / armv7 / x86_64 APK, plus a lite arm64-v8a APK (file name contains `lite`) | Android 8.0+; most phones use arm64-v8a, universal covers all architectures, armv7 suits Android TV; the lite build omits the Tailscale networking entry and fixes the TUN stack to mips, with all other proxy features identical to the full build |
 | Windows | setup installers for amd64 / amd64-compatible / arm64; a portable build is offered for amd64-compatible only | Windows 8.1+; pick compatible for older CPUs; the installer is not commercially code-signed |
 | macOS | arm64 / amd64 dmg | macOS 12.0+; not notarized by Apple — on first launch, right-click the icon in Finder and choose Open |
 | Linux | AppImage, deb and rpm for amd64 / amd64-compatible; deb for arm64 | Linux kernel 5.4+ |

@@ -87,6 +87,56 @@ Profile profileWithScriptChoice(Profile profile, String? choice) {
   );
 }
 
+/// Managed-script QUIC option keys — the single source of truth.
+///
+/// These are the keys the bundled managed script declares in
+/// `ruleOptionsEnable` (assets/scripts/managed.js) and the only
+/// spellings that may be written into [ManagedProps.options]:
+/// the script rejects unknown custom-option keys outright, so a
+/// drifted spelling does not merely no-op, it fails generation.
+/// The settings page once wrote `禁用内核QUIC流量` /
+/// `放行直连QUIC流量` (and an earlier build `屏蔽内核QUIC流量`),
+/// which the script never recognised — both QUIC switches were
+/// dead in managed mode and the two surfaces disagreed.
+/// [migrateManagedOptions] folds those stored legacy spellings
+/// onto the current keys; every read/write of managed options
+/// goes through it (or these constants) so the drift cannot
+/// return. A machine test pins the constants against the
+/// script's declared keys.
+const managedQuicBlockOption = '屏蔽国外QUIC';
+const managedQuicAllowDirectOption = '放行直连QUIC';
+
+/// Legacy spellings of [managedQuicBlockOption], newest first:
+/// when several are stored, the newest spelling the user last
+/// toggled wins over older ones, and the current key wins over
+/// all legacy spellings.
+const legacyManagedQuicBlockOptions = ['禁用内核QUIC流量', '屏蔽内核QUIC流量'];
+const legacyManagedQuicAllowDirectOptions = ['放行直连QUIC流量'];
+
+/// Returns [options] with every legacy QUIC spelling folded
+/// onto its current key and removed. Other options pass
+/// through untouched; the input map is not modified.
+Map<String, bool> migrateManagedOptions(Map<String, bool> options) {
+  final migrated = Map<String, bool>.of(options);
+  void fold(String current, List<String> legacy) {
+    bool? value = migrated[current];
+    for (final key in legacy) {
+      value ??= migrated[key];
+      migrated.remove(key);
+    }
+    if (value != null) migrated[current] = value;
+  }
+
+  fold(managedQuicBlockOption, legacyManagedQuicBlockOptions);
+  fold(managedQuicAllowDirectOption, legacyManagedQuicAllowDirectOptions);
+  return migrated;
+}
+
+/// The stored value of a QUIC option under any spelling,
+/// or null when the user never set it (script default applies).
+bool? managedQuicOptionValue(Map<String, bool> options, String current) =>
+    migrateManagedOptions(options)[current];
+
 const _managedScriptAsset = 'assets/scripts/managed.js';
 const _routeCatalogAsset = 'assets/scripts/routing.json';
 const _routeIconBaseUrl =
@@ -619,7 +669,11 @@ class ManagedScript {
       id: managedScriptId,
       label: managedScriptId,
       content: content,
-      customOptions: props.options,
+      // Legacy QUIC spellings stored by older builds fold onto
+      // the script's current keys here, at the one place the
+      // options cross into the script (which rejects unknown
+      // keys), so stored state self-heals on the next save.
+      customOptions: migrateManagedOptions(props.options),
       digest: content.toMd5(),
       volatile: volatileScriptPattern.hasMatch(source),
     );

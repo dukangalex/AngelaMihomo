@@ -67,10 +67,15 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
   /// backup archive contains every subscription URL and the WebDAV
   /// credentials; with no backup password set it is a plaintext zip.
   /// Returns true only when the user explicitly proceeds anyway.
-  Future<bool> _confirmUnencryptedBackup({required String confirmText}) async {
+  Future<bool> _confirmUnencryptedBackup({
+    required String confirmText,
+    String? warning,
+  }) async {
     final res = await globalState.showMessage(
       title: appLocalizations.backupUnencryptedTitle,
-      message: TextSpan(text: appLocalizations.backupUnencryptedWarning),
+      message: TextSpan(
+        text: warning ?? appLocalizations.backupUnencryptedWarning,
+      ),
       confirmText: confirmText,
     );
     return res == true;
@@ -171,6 +176,18 @@ class _BackupAndRecoveryState extends ConsumerState<BackupAndRecovery> {
       ),
     );
     if (password == null || !context.mounted) return;
+    // Same gate as WebDAV (chain.36 audit P2): a local export
+    // with an empty password is a plaintext archive carrying
+    // every subscription URL and credential, so it needs the
+    // same explicit confirmation before the file is written.
+    if (password.isEmpty &&
+        !await _confirmUnencryptedBackup(
+          confirmText: appLocalizations.backupExportAnyway,
+          warning: appLocalizations.backupUnencryptedLocalWarning,
+        )) {
+      return;
+    }
+    if (!context.mounted) return;
     final res = await globalState.appController.safeRun<bool>(() async {
       final backupData = await globalState.appController.backupData(
         password: password,

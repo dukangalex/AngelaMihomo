@@ -29,17 +29,38 @@ package main
 //     otherwise the host resolves exactly once via the tunnel
 //     helper — as Go would at the trigger rule — and stage B
 //     re-queries with the resolved IP.
+//   - Process/UID rules: the hot path runs the tunnel's
+//     FindProcess helper itself before querying (strict mode
+//     only looks the process up lazily when a PROCESS rule is
+//     evaluated, so without this every connection under a
+//     PROCESS-NAME-bearing set — the managed script always
+//     ships dozens — fell back to Go while the install log
+//     claimed active). Identity still unknown after the lookup
+//     (lookup failure, find-process-mode=off) falls back to Go
+//     for that connection, counted and warned once per install.
+//   - The differential probe is sampled equivalence, not an
+//     exhaustive proof: a bounded probe set (fixed corpus plus
+//     rule/provider-derived hosts, IPs and process names) must
+//     agree with Go before install, and every hot decision is
+//     additionally validated against the single Go rule Rust
+//     picked. Logs say "sampled probe" accordingly.
 //   - Queries cross the FFI field-wise (acrm_match_fields), no
 //     per-connection JSON.
 //   - fake-ip-filter in rule mode reuses the same engine under
 //     the same probe/version guards (blacklist/whitelist modes
 //     already run on a domain trie in Go and gain nothing).
 //
-// Switches: default ON. Kill switch per engine:
+// Switches: default ON. The user-facing kill switch is the
+// Rust engine switch on the Enhanced Tools page: it writes /
+// removes all three disable files below in the core home dir
+// and re-applies the config, so turning it off returns every
+// engine to pure Go and turning it back on re-probes before
+// anything activates. Per-engine overrides for advanced use:
 // ANGELA_RUST_RULE_SHADOW=0 / ANGELA_RUST_RULE_HOT=0 /
 // ANGELA_RUST_FAKEIP=0, or files rust-rule-shadow.disable /
 // rust-rule-hot.disable / rust-fakeip.disable in the core home
-// dir. Builds without the `rustshadow` tag
+// dir (env "1"/"0" wins over the files). Builds without the
+// `rustshadow` tag
 // (ANGELA_RUST_SHADOW_BUILD=0) link the stub, which
 // reports unavailable and Go decides everything, logged as
 // whole-set fallback — never a silent fake claim.
@@ -142,7 +163,12 @@ func reportRustInactive(scope, reason string) {
 	}
 	rustInactiveLogged[scope] = reason
 	rustInactiveMu.Unlock()
-	log.Warnln("[%s] Rust engine NOT active, whole-set fallback to Go: %s", scope, reason)
+	// Point at the user-facing switch: a fallback Warn is
+	// exactly when a user may want pure Go, and the switch
+	// (Enhanced Tools page) must be findable from the log
+	// alone — env vars and home-dir files are not reachable
+	// for ordinary users (audit P1-8).
+	log.Warnln("[%s] Rust engine NOT active, whole-set fallback to Go: %s (Rust engine switch: Enhanced Tools page; off = pure Go, on = re-probe then activate)", scope, reason)
 }
 
 // reportRustActive resets the inactive dedupe for a scope so
@@ -420,6 +446,13 @@ func shadowProbes(rawRules []string, snap *providerSnapshot) []rustQuery {
 		{Host: "www.example.com", DstPort: 853, UDP: true, InType: uint8(C.TUN)},
 		{DstIP: "1.1.1.1", SrcIP: "10.0.0.2", DstPort: 443},
 	}
+	// Process/UID probes derived from the rule payloads
+	// themselves (top-level and logic leaves): without these
+	// the sampled probe never exercised a PROCESS leaf with a
+	// real identity, yet the hot path decides exactly those
+	// connections. Each identity gets a foreign-IP and a
+	// CN-IP form so AND(process, cn/private) shapes can hit.
+	probes = append(probes, processProbes(rawRules)...)
 	seen := map[string]bool{}
 	addHost := func(host string) {
 		if host == "" || seen[host] || len(probes) >= 800 {
@@ -488,6 +521,89 @@ func shadowProbes(rawRules []string, snap *providerSnapshot) []rustQuery {
 			addIP(prefixProbeIP(strings.TrimSpace(parts[1])))
 		}
 		if len(probes) >= 800 {
+			break
+		}
+	}
+	return probes
+}
+
+// processProbes synthesizes concrete identities from
+// PROCESS-NAME / PROCESS-PATH (exact and wildcard) and UID
+// payloads anywhere in the rule lines, logic leaves included.
+// Regex payloads are skipped: no concrete identity can be
+// synthesized reliably, and the sampled probe stays honest
+// about that gap (per-decision Go validation still guards
+// those rules on the hot path). Bounded so a process-heavy
+// set cannot crowd out host/IP coverage.
+func processProbes(rawRules []string) []rustQuery {
+	const maxIdentities = 48
+	var probes []rustQuery
+	seen := map[string]bool{}
+	add := func(q rustQuery) {
+		key := q.Process + "\x00" + q.ProcessPath + "\x00" + fmt.Sprint(q.UID)
+		if seen[key] || len(seen) >= maxIdentities {
+			return
+		}
+		seen[key] = true
+		for _, dst := range []string{"93.184.216.34", "223.5.5.5"} {
+			probe := q
+			probe.Host = "www.example.com"
+			probe.DstIP = dst
+			probe.DstPort = 443
+			probes = append(probes, probe)
+		}
+	}
+	payloadAfter := func(line, marker string) (string, bool) {
+		i := strings.Index(strings.ToUpper(line), marker)
+		if i < 0 {
+			return "", false
+		}
+		rest := line[i+len(marker):]
+		if end := strings.IndexAny(rest, ",)"); end >= 0 {
+			rest = rest[:end]
+		}
+		return strings.TrimSpace(rest), true
+	}
+	for _, line := range rawRules {
+		upper := strings.ToUpper(line)
+		// Wildcard first: its marker contains the exact marker
+		// as a prefix, so order decides which payload is read.
+		for _, spec := range []struct {
+			marker   string
+			wildcard bool
+			path     bool
+		}{
+			{"PROCESS-NAME-WILDCARD,", true, false},
+			{"PROCESS-PATH-WILDCARD,", true, true},
+			{"PROCESS-NAME,", false, false},
+			{"PROCESS-PATH,", false, true},
+		} {
+			if !strings.Contains(upper, spec.marker) {
+				continue
+			}
+			payload, ok := payloadAfter(line, spec.marker)
+			if !ok || payload == "" {
+				continue
+			}
+			if spec.wildcard {
+				payload = strings.ReplaceAll(payload, "*", "")
+				if payload == "" {
+					payload = "example"
+				}
+			}
+			if spec.path {
+				add(rustQuery{ProcessPath: payload})
+			} else {
+				add(rustQuery{Process: payload})
+			}
+		}
+		if payload, ok := payloadAfter(line, "UID,"); ok {
+			var uid uint32
+			if _, err := fmt.Sscanf(payload, "%d", &uid); err == nil && uid != 0 {
+				add(rustQuery{UID: uid})
+			}
+		}
+		if len(seen) >= maxIdentities {
 			break
 		}
 	}
@@ -795,6 +911,12 @@ func maybeRunRustRuleShadow(rawCfg *config.RawConfig, cfg *config.Config) {
 	if !rustRuleShadowEnabled() && !rustRuleHotEnabled() && !rustFakeIPEnabled() {
 		clearRustHot("switch off")
 		clearRustFakeIP("switch off")
+		// Re-arm the probe: without this, turning the switch
+		// back on with an unchanged config hit the lastKey
+		// early-return below and the hot path never
+		// reinstalled until the config changed — the switch
+		// looked on but Rust stayed off.
+		shadowLastKey.Store("")
 		return
 	}
 	if last, _ := shadowLastKey.Load().(string); last == key {
@@ -823,6 +945,15 @@ func shadowWorker() {
 					reportRustInactive("RUST-SHADOW", "differential probe panic")
 				}
 			}()
+			// Switch turned off while this probe was queued:
+			// do not run it, do not pin lastKey — re-enabling
+			// must re-probe from scratch.
+			if !rustRuleShadowEnabled() && !rustRuleHotEnabled() && !rustFakeIPEnabled() {
+				clearRustHot("switch off")
+				clearRustFakeIP("switch off")
+				shadowLastKey.Store("")
+				return
+			}
 			rep, engine, snap := runRustRuleShadow(job.rawCfg, job.cfg)
 			stale := job.gen != shadowGen.Load() || (snap != nil && anyStale(snap.refs))
 			if stale {
@@ -855,7 +986,7 @@ func shadowWorker() {
 						engine.close()
 					}
 				}()
-				log.Infoln("[RUST-SHADOW] rules=%d providers=%d lines=%d probes=%d mismatches=%d load=%.1fms go-p50=%.2fus rust-p50=%.2fus first-resolve=%d",
+				log.Infoln("[RUST-SHADOW] rules=%d providers=%d lines=%d sampled-probes=%d mismatches=%d load=%.1fms go-p50=%.2fus rust-p50=%.2fus first-resolve=%d (sampled differential probe, not exhaustive; per-decision Go validation remains armed)",
 					rep.RuleCount, len(snap.refs), rep.ProviderLines, rep.Probes, rep.Mismatches, rep.LoadMs, rep.GoP50Us, rep.RustP50Us, rep.FirstResolve)
 				for _, d := range rep.Details {
 					log.Warnln("[RUST-SHADOW] mismatch %s", d)
@@ -924,11 +1055,19 @@ type rustHotEngine struct {
 	stageA       atomic.Int64 // decided without resolving
 	resolved     atomic.Int64 // stage B after helper.ResolveIP
 	fallbacks    atomic.Int64
+	// unknownIdentityWarned: the per-connection process-identity
+	// fallback warns once per install, not once per connection.
+	unknownIdentityWarned atomic.Bool
 }
 
 var rustHot atomic.Pointer[rustHotEngine]
 
-func scanHotFlags(rawCfg *config.RawConfig) (needsProcess, hotOK bool, why string) {
+// scanHotFlags decides hot-path eligibility and whether the
+// set needs process identity. Classical rule-provider payloads
+// are scanned too: a PROCESS leaf inside a RULE-SET needs the
+// same identity as a top-level one, and missing it would let
+// Rust decide those connections with an empty process.
+func scanHotFlags(rawCfg *config.RawConfig, snap *providerSnapshot) (needsProcess, hotOK bool, why string) {
 	hotOK = true
 	scan := func(line string) {
 		u := strings.ToUpper(line)
@@ -950,11 +1089,24 @@ func scanHotFlags(rawCfg *config.RawConfig) (needsProcess, hotOK bool, why strin
 			scan(r)
 		}
 	}
+	if snap != nil {
+		for _, entry := range snap.payload {
+			m, ok := entry.(map[string]any)
+			if !ok || m["behavior"] != "classical" {
+				continue
+			}
+			if lines, ok := m["payload"].([]string); ok {
+				for _, r := range lines {
+					scan(r)
+				}
+			}
+		}
+	}
 	return
 }
 
 func installRustHot(job *shadowJob, snap *providerSnapshot, engine rustShadowEngine) {
-	needsProcess, hotOK, why := scanHotFlags(job.rawCfg)
+	needsProcess, hotOK, why := scanHotFlags(job.rawCfg, snap)
 	if !hotOK {
 		engine.close()
 		clearRustHot("hot path not eligible: " + why)
@@ -970,8 +1122,8 @@ func installRustHot(job *shadowJob, snap *providerSnapshot, engine rustShadowEng
 	}
 	tunnel.SetRuleMatchOverride(rustHotMatch)
 	reportRustActive("RUST-HOT")
-	log.Infoln("[RUST-HOT] active rules=%d first-resolve=%d (differential probe passed, Rust decides, Go fallback armed)",
-		len(job.cfg.Rules), engine.firstResolveIndex())
+	log.Infoln("[RUST-HOT] active rules=%d first-resolve=%d needs-process=%v (sampled differential probe passed, Rust decides, Go fallback armed; connections whose process identity stays unknown fall back to Go and are counted)",
+		len(job.cfg.Rules), engine.firstResolveIndex(), needsProcess)
 }
 
 // clearRustHot uninstalls the hot engine (if any) and makes
@@ -1009,11 +1161,29 @@ func rustHotMatch(metadata *C.Metadata, helper C.RuleMatchHelper) (string, int, 
 		clearRustHot("rule provider updated")
 		return "", -1, false
 	}
-	// Guard: process/uid rules need identity Go would look up
-	// lazily; without it Rust cannot reproduce the scan.
+	// Process/uid rules need identity. In strict mode Go looks
+	// it up lazily, only when a PROCESS rule is evaluated, so
+	// at override time it is normally still empty: run the
+	// tunnel's FindProcess helper ourselves first (it is
+	// one-shot; the Go scan reusing it afterwards is a no-op,
+	// and on Android it resolves the package name). Only when
+	// identity stays unknown — lookup failed, or
+	// find-process-mode=off leaves the helper nil — does this
+	// connection fall back to Go, counted and warned once per
+	// install so "active" never silently means "decides
+	// nothing" (the chain.36 audit finding).
 	if hot.needsProcess && metadata.Process == "" && metadata.Uid == 0 {
-		hot.fallbacks.Add(1)
-		return "", -1, false
+		if helper.FindProcess != nil {
+			helper.FindProcess()
+		}
+		if metadata.Process == "" && metadata.Uid == 0 {
+			hot.fallbacks.Add(1)
+			if hot.unknownIdentityWarned.CompareAndSwap(false, true) {
+				log.Warnln("[RUST-HOT] process identity unavailable for some connections (lookup failed or find-process-mode=off); those connections fall back to Go, Rust decides the rest (fallbacks=%d decisions=%d)",
+					hot.fallbacks.Load(), hot.decisions.Load())
+			}
+			return "", -1, false
+		}
 	}
 	q := rustQuery{
 		Host: metadata.RuleHost(), DstPort: metadata.DstPort,

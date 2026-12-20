@@ -272,9 +272,7 @@ void main() {
                                 horizontal: 16,
                               ),
                               child: Stack(
-                                children: [
-                                  BlockHomePanel(data: _fixture()),
-                                ],
+                                children: [BlockHomePanel(data: _fixture())],
                               ),
                             ),
                             const SizedBox(height: 12),
@@ -381,28 +379,44 @@ void main() {
       }
 
       // The selected disc: filled with the sign's own
-      // colour, halo ring as a soft shadow, no border;
-      // the unselected signs carry no filled disc.
-      final selectedDisc = find.byWidgetPredicate((w) {
-        if (w is! Container) return false;
-        final d = w.decoration;
-        if (d is! BoxDecoration) return false;
-        // Elevator button (symbol-only, 2026-12-12):
-        // circular disc filled with the sign colour,
-        // halo shadow, matching hairline border.
-        return d.color == zodiacSignColor('sagittarius', brightness) &&
-            d.shape == BoxShape.circle &&
-            d.boxShadow != null &&
-            d.border != null;
-      });
+      // colour, no border and no shadow (lightness
+      // ruling); unselected signs carry no filled disc.
+      // Both seats are accepted: the elevator button's
+      // flat fill and the orb's gradient disc.
+      final selectedKey = find.byKey(
+        const ValueKey('t605-zodiac-disc-sagittarius'),
+      );
+      expect(selectedKey, findsOneWidget);
+      final discContainers = tester
+          .widgetList<Container>(
+            find.descendant(of: selectedKey, matching: find.byType(Container)),
+          )
+          .where((c) => c.decoration is BoxDecoration)
+          .toList();
+      final keyWidget = tester.widget(selectedKey);
+      if (keyWidget is Container && keyWidget.decoration is BoxDecoration) {
+        discContainers.add(keyWidget);
+      }
+      final signColor = zodiacSignColor('sagittarius', brightness);
+      final selectedDisc = discContainers.where((c) {
+        final d = c.decoration! as BoxDecoration;
+        final filled =
+            d.color == signColor ||
+            (d.gradient is RadialGradient &&
+                (d.gradient! as RadialGradient).colors.contains(signColor));
+        return d.shape == BoxShape.circle &&
+            filled &&
+            d.boxShadow == null &&
+            d.border == null;
+      }).toList();
       expect(
         selectedDisc,
-        findsOneWidget,
-        reason: 'selected disc: sign colour fill + halo ring',
+        hasLength(1),
+        reason: 'selected disc: sign colour fill, no shadow/border',
       );
       final selectedOrb = tester.widget<CustomPaint>(
         find.descendant(
-          of: selectedDisc,
+          of: find.byWidget(selectedDisc.single),
           matching: find.byWidgetPredicate(
             (w) =>
                 w is CustomPaint &&

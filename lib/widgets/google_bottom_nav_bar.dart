@@ -471,14 +471,22 @@ class _GoogleBottomNavBarState extends ConsumerState<GoogleBottomNavBar>
                                         child: item.icon,
                                       ),
                                       const SizedBox(height: 2),
-                                      Text(
-                                        localizedLabels[index],
-                                        style: itemTextStyle.copyWith(
-                                          color: itemColor,
-                                          fontWeight: itemWeight,
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 2,
                                         ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(
+                                            localizedLabels[index],
+                                            style: itemTextStyle.copyWith(
+                                              color: itemColor,
+                                              fontWeight: itemWeight,
+                                            ),
+                                            maxLines: 1,
+                                            softWrap: false,
+                                          ),
+                                        ),
                                       ),
                                     ],
                                   ),

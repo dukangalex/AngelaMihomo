@@ -232,7 +232,7 @@ class ConverterExtraDef {
 }
 
 const List<ConverterExtraDef> kConverterExtras = [
-  ConverterExtraDef("低倍率节点", "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/Available.svg", "^(?!.*(?:剩|期)).*(?:(?<!\\d)0\\.[0-5]|(?<=[ \\[\\(|｜丨∣┃\\-‐–—−－﹣])0[*×✕✖⨯⨉x倍])|(?:(?<=[ \\[\\(|｜丨∣┃\\-‐–—−－﹣])[*×✕✖⨯⨉x]0(?=[ \\)\\]]|倍|\$))|^(?!.*(?:客户端|软件)).*下载|低倍|免费|(?<![A-Za-z])free(?![A-Za-z])"),
+  ConverterExtraDef("低倍率节点", "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Available.svg", "^(?!.*(?:剩|期)).*(?:(?<!\\d)0\\.[0-5]|(?<=[ \\[\\(|｜丨∣┃\\-‐–—−－﹣])0[*×✕✖⨯⨉x倍])|(?:(?<=[ \\[\\(|｜丨∣┃\\-‐–—−－﹣])[*×✕✖⨯⨉x]0(?=[ \\)\\]]|倍|\$))|^(?!.*(?:客户端|软件)).*下载|低倍|免费|(?<![A-Za-z])free(?![A-Za-z])"),
   ConverterExtraDef("高倍率节点", "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Airport.svg", "(?<=[ \\[\\(|｜丨∣┃\\-‐–—−－﹣])((?:[*×✕✖⨯⨉x]\\s*(?:[2-9]\\d*|[1-9]\\d+)(?:\\.\\d+)?)|(?:(?<![\\d.])(?:[2-9]\\d*|[1-9]\\d+)(?:\\.\\d+)?\\s*(?:倍|[*×✕✖⨯⨉x])))"),
   ConverterExtraDef("家宽节点", "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Server.svg", "家宽|住宅|原生\\s*IP|家庭宽带|\\bISP\\b|\\bRES\\b|residential"),
 ];
@@ -273,4 +273,4 @@ const Map<String, String> kConverterTrad2Simp = {
 };
 
 const String kConverterAutoIcon = "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/Auto.svg";
-const String kConverterOtherIcon = "https://fastly.jsdelivr.net/gh/dukangalex/HiClash@assets-v1/Icons/svg/WorldMap.svg";
+const String kConverterOtherIcon = "https://raw.githubusercontent.com/dukangalex/angelamihomo-icons/main/icon/svg/common/WorldMap.svg";

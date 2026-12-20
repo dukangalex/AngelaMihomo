@@ -702,6 +702,20 @@ func copyTailscaleStateFile(src, dst string) error {
 	return out.Close()
 }
 
+// isClosed reports whether Close has claimed the backend.
+// start() checks it at each stage boundary: a stop that
+// lands mid-start (config re-apply replacing this instance)
+// must not leave start grinding through prefs/watcher setup
+// while Close blocks on startOnce — that stall is the
+// stop/reclaim jank. Close still waits for the Once (tsnet
+// Server.Close must not run concurrently with Start), but
+// the wait shrinks to the current stage.
+func (t *Tailscale) isClosed() bool {
+	t.refsMu.Lock()
+	defer t.refsMu.Unlock()
+	return t.closed
+}
+
 func (t *Tailscale) start() error {
 	t.startOnce.Do(func() {
 		t.loginMu.Lock()
@@ -715,6 +729,14 @@ func (t *Tailscale) start() error {
 		dirLock := tailscaleStateDirLock(t.option.StateDir)
 		dirLock.Lock()
 		defer dirLock.Unlock()
+		if t.isClosed() {
+			// Stopped before we ever claimed the dir:
+			// do not evict the live owner or start tsnet
+			// for a backend nobody will use.
+			t.startErr = errors.New("tailscale outbound closed")
+			t.setBackendInitialized(t.startErr)
+			return
+		}
 		t.claimStateDir()
 		migrateTailscaleStateDir(t.option.StateDir)
 		t.applyAuthKeyRetirement()
@@ -724,6 +746,14 @@ func (t *Tailscale) start() error {
 			return
 		}
 		t.serverStarted = true
+		if t.isClosed() {
+			// Stopped while tsnet was starting: skip prefs
+			// and the watcher; Close (blocked on startOnce)
+			// closes the server as soon as we return.
+			t.startErr = errors.New("tailscale outbound closed")
+			t.setBackendInitialized(t.startErr)
+			return
+		}
 		ctx, cancel := context.WithTimeout(t.ctx, 30*time.Second)
 		defer cancel()
 		if err := t.applyPrefs(ctx); err != nil {
@@ -1935,10 +1965,12 @@ func (t *Tailscale) ExitEvidence(ctx context.Context) bool {
 	}
 	rawOK := false
 	var exitRx int64
+	exitPeerID := ""
 	for _, peer := range status.Peer {
 		if peer != nil && peer.ExitNode && peer.Online {
 			rawOK = true
 			exitRx = peer.RxBytes
+			exitPeerID = string(peer.ID)
 			break
 		}
 	}
@@ -1952,6 +1984,7 @@ func (t *Tailscale) ExitEvidence(ctx context.Context) bool {
 	lastDialOK, lastDialFail := t.exitDialTimes()
 	now := time.Now()
 	t.exitGateMu.Lock()
+	t.exitGate.noteExitPeer(exitPeerID, exitRx)
 	carrying, startProbe := t.exitGate.decide(now, tailscaleRelayUnreachable(status.Health), lastDialOK, lastDialFail, streak, exitRx)
 	t.exitGateMu.Unlock()
 	if startProbe {
@@ -2006,6 +2039,26 @@ type exitGate struct {
 	// proof expiry + a slow/failed refresh probe.
 	lastExitRx     int64
 	lastRxGrowthAt time.Time
+	// lastExitPeerID is the exit peer the rx baseline
+	// belongs to. RxBytes is a per-peer counter: switching
+	// exit peers without resetting the baseline either
+	// hides real growth (new counter below the old
+	// baseline, proof never refreshes, brief flap) or
+	// fakes it (new counter already far above).
+	lastExitPeerID string
+}
+
+// noteExitPeer records which exit peer the rx samples come
+// from. A different peer resets the baseline to its current
+// counter and drops rx-growth proof earned through the old
+// exit; the new exit must prove itself (dial/probe/growth).
+func (g *exitGate) noteExitPeer(peerID string, exitRx int64) {
+	if peerID == "" || peerID == g.lastExitPeerID {
+		return
+	}
+	g.lastExitPeerID = peerID
+	g.lastExitRx = exitRx
+	g.lastRxGrowthAt = time.Time{}
 }
 
 // decide returns whether MATCH may ride the exit now, and
@@ -2019,7 +2072,14 @@ func (g *exitGate) decide(now time.Time, relayUnreachable bool, lastDialOK, last
 	if g.carrying && g.lastExitRx > 0 && exitRx-g.lastExitRx >= 4096 {
 		g.lastRxGrowthAt = now
 	}
-	if exitRx > g.lastExitRx {
+	if exitRx < g.lastExitRx {
+		// Counter went backwards: same peer restarted or
+		// its session reset. Re-baseline instead of
+		// waiting for the counter to climb past the old
+		// high-water mark before growth counts again.
+		g.lastExitRx = exitRx
+		g.lastRxGrowthAt = time.Time{}
+	} else if exitRx > g.lastExitRx {
 		g.lastExitRx = exitRx
 	}
 	proofAt := lastDialOK

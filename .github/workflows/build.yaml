@@ -54,6 +54,20 @@ jobs:
             exit 1
           fi
           echo "Tag ${GITHUB_REF_NAME} matches pubspec version ${ver}."
+          build="$(grep -E '^version:' pubspec.yaml | head -1 | sed 's/.*+//')"
+          case "$build" in
+            ''|*[!0-9]*)
+              echo "::error::pubspec build number '${build}' is not numeric; use a YYYYMMDDNN build number."
+              exit 1 ;;
+          esac
+          # chain.35 shipped build 2026121401; every later release must
+          # exceed it so Android versionCode always increases and trial
+          # packages stay distinguishable from the formal release.
+          if [ "$build" -le 2026121401 ]; then
+            echo "::error::pubspec build number ${build} does not exceed chain.35 build 2026121401; bump it to the release date (YYYYMMDDNN) before tagging."
+            exit 1
+          fi
+          echo "Build number ${build} exceeds chain.35 build 2026121401."
 
   prepare:
     runs-on: ubuntu-24.04
@@ -747,6 +761,13 @@ jobs:
             sed -e '/^<!--$/,/^-->$/d' -e "s|BASE_VERSION|$base_version|g" -e "s|VERSION|$version|g" ./.github/release_template_pre.md >> release.md
           else
             sed -e '/^<!--$/,/^-->$/d' -e "s|BASE_VERSION|$base_version|g" -e "s|VERSION|$version|g" ./.github/release_template.md >> release.md
+          fi
+          chain="$(echo "$version" | grep -o 'chain\.[0-9]*' || true)"
+          if [ -n "$chain" ]; then
+            if ! grep -q "$chain" ./.github/release_template.md || ! grep -q "$chain" ./.github/release_highlights.txt; then
+              echo "::error::Release copy does not mention ${chain}; .github/release_template.md and .github/release_highlights.txt still carry a previous release's text. Fill in this release's copy before tagging."
+              exit 1
+            fi
           fi
           if grep -q 'TODO_FILL_' release.md || grep -q 'TODO_FILL_' ./.github/release_highlights.txt; then
             echo "::error::Release copy still contains TODO_FILL_ placeholders; fill in .github/release_template.md and .github/release_highlights.txt for this release before tagging."

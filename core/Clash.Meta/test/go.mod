@@ -1,6 +1,6 @@
 module mihomo-test
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/docker/docker v20.10.21+incompatible

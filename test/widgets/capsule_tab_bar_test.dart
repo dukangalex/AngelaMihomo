@@ -107,8 +107,9 @@ void main() {
       ),
     );
     expect(frost.color.a, closeTo(0.50, 0.001), reason: 'dark frost alpha');
-    // The selected face's pill carries fill + soft
-    // shadow; an idle face carries neither.
+    // The selected face's pill carries fill only —
+    // no shadow (lightness ruling); an idle face
+    // carries neither.
     BoxDecoration faceDecoration(String name) => tester
         .widgetList<Container>(
           find.ancestor(of: itemLabel(name), matching: find.byType(Container)),
@@ -118,7 +119,7 @@ void main() {
         .first;
     final selected = faceDecoration(PageLabel.dashboard.localizedName);
     expect(selected.color, isNot(Colors.transparent));
-    expect(selected.boxShadow, isNotEmpty);
+    expect(selected.boxShadow, isNull);
     final idle = faceDecoration(PageLabel.proxies.localizedName);
     expect(idle.color, Colors.transparent);
     expect(idle.boxShadow, isNull);
@@ -239,6 +240,61 @@ void main() {
     expect(opacityOf(pill), 1);
     expect(opacityOf(itemLabel(PageLabel.proxies.localizedName)), 0);
     expect(opacityOf(itemLabel(PageLabel.dashboard.localizedName)), 0);
+  });
+
+  testWidgets('narrow bar: longest locales fully shown, no ellipsis', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    for (final locale in [
+      const Locale('en'),
+      const Locale('ru'),
+      const Locale('fa'),
+    ]) {
+      await AppLocalizations.load(locale);
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: ThemeData(brightness: Brightness.dark),
+            locale: locale,
+            localizationsDelegates: const [AppLocalizations.delegate],
+            home: Scaffold(
+              bottomNavigationBar: CapsuleTabBar(
+                navigationItems: items(),
+                selectedIndex: 0,
+                onTabChange: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull, reason: '$locale');
+      for (final label in labels) {
+        final finder = itemLabel(label.localizedName);
+        expect(finder, findsOneWidget, reason: '$locale $label');
+        final text = tester.widget<Text>(finder);
+        expect(
+          text.overflow,
+          isNot(TextOverflow.ellipsis),
+          reason: '$locale $label must not ellipsise',
+        );
+        // Six faces in 320px: the shrunk label fits its
+        // slot whole instead of truncating. (The Text
+        // itself lays out at natural size inside the
+        // FittedBox; the box is the rendered size.)
+        final box = find.ancestor(of: finder, matching: find.byType(FittedBox));
+        expect(box, findsOneWidget, reason: '$locale $label fitted');
+        expect(
+          tester.getSize(box).width,
+          lessThanOrEqualTo(320 / 6),
+          reason: '$locale $label fits its face',
+        );
+      }
+    }
+    await AppLocalizations.load(const Locale('zh'));
   });
 
   testWidgets('dwell minimises and interaction restores through the scope', (

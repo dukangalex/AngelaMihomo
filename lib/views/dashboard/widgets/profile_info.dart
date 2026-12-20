@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:angelamihomo/clash/clash.dart';
@@ -683,15 +684,61 @@ class _UsageBar extends StatelessWidget {
 /// today-traffic tile's footnote reads the split
 /// (↓down ↑up) under the total, as the approved
 /// desktop sample seats it.
+///
+/// The readout re-queries on a timer while it is watched.
+/// A one-shot fetch froze whatever the first homepage build
+/// saw — typically 0.00 B fetched right at connect, before
+/// any traffic was recorded — for the whole session, and
+/// never rolled over at midnight. Each re-query also makes
+/// the core sample live connections, so long-lived flows
+/// land in the day total without waiting for them to close
+/// or for the collector's flush tick.
+/// Clock seam for [todayTrafficProvider] so tests can cross
+/// midnight without waiting for it.
+final todayTrafficClockProvider = Provider<DateTime Function()>(
+  (ref) => DateTime.now,
+);
+
+/// Fetch seam for [todayTrafficProvider] so tests can script
+/// the core's answers (first read 0, second read non-zero).
+final todayTrafficFetcherProvider =
+    Provider<
+      Future<TrafficStatsResult> Function({
+        required String start,
+        required String end,
+        required int top,
+      })
+    >(
+      (ref) =>
+          ({required start, required end, required top}) =>
+              clashCore.getTrafficStats(start: start, end: end, top: top),
+    );
+
 final todayTrafficProvider =
     FutureProvider.autoDispose<
       ({int total, int down, int up, List<double> hourly})?
     >((ref) async {
-      final now = DateTime.now();
+      // Schedule the next read only after this one settles,
+      // so a slow core answer can never stack up re-queries.
+      Timer? timer;
+      ref.onDispose(() => timer?.cancel());
+      void scheduleRefresh() {
+        timer = Timer(const Duration(seconds: 15), ref.invalidateSelf);
+      }
+
+      final now = ref.read(todayTrafficClockProvider)();
       String two(int value) => value.toString().padLeft(2, '0');
       final day = '${now.year}-${two(now.month)}-${two(now.day)}';
       try {
-        final result = await clashCore.getTrafficStats(start: day, end: day);
+        // Only the totals and the hourly series are read
+        // here; top: 1 keeps the core from building the
+        // full per-host breakdown for a homepage tile.
+        final result = await ref.read(todayTrafficFetcherProvider)(
+          start: day,
+          end: day,
+          top: 1,
+        );
+        scheduleRefresh();
         return (
           total: result.total,
           down: result.down,
@@ -704,6 +751,10 @@ final todayTrafficProvider =
           ],
         );
       } catch (_) {
+        // Core not up yet (first build can race core init):
+        // show the dash and retry on the same cadence
+        // instead of pinning the dash for the session.
+        scheduleRefresh();
         return null;
       }
     });

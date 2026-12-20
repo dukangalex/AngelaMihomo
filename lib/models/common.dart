@@ -145,6 +145,28 @@ final _logModuleRegExp = RegExp(
 String redactSensitiveText(String input) {
   if (input.isEmpty) return input;
   var text = input;
+  // Cookie/Set-Cookie headers first: every pair's value is masked,
+  // not only the first (the key/value pass below stops at the
+  // first ';'). Pair names and valueless flags (HttpOnly, Secure)
+  // survive so the header shape stays diagnosable.
+  text = text.replaceAllMapped(_cookieHeaderRegExp, (m) {
+    final pairs = m[3]!.split(';').map((pair) {
+      final eq = pair.indexOf('=');
+      if (eq == -1) return pair;
+      return '${pair.substring(0, eq + 1)}***';
+    });
+    return '${m[1]}${m[2]}${pairs.join(';')}';
+  });
+  // Digest auth: mask every credential-bearing field value
+  // (username/realm/nonce/uri/response/opaque/cnonce); the
+  // generic Bearer/Basic/Digest pass below only reaches the
+  // first token after the scheme word.
+  text = text.replaceAllMapped(_digestFieldRegExp, (m) => '${m[1]}${m[2]}***');
+  text = text.replaceAllMapped(
+    _digestUriFieldRegExp,
+    (m) => '${m[1]}${m[2]}***',
+  );
+  text = text.replaceAll(_ageSecretKeyRegExp, 'AGE-SECRET-KEY-***');
   text = text.replaceAllMapped(_proxyShareLinkRegExp, (m) => '${m[1]}://***');
   text = text.replaceAllMapped(_httpUrlRegExp, _redactHttpUrlMatch);
   text = text.replaceAll(_jwtRegExp, '***');
@@ -156,7 +178,15 @@ String redactSensitiveText(String input) {
   );
   text = text.replaceAllMapped(_secretKeyValueRegExp, (m) {
     final value = m[3]!;
-    if (value == 'Bearer' || value == 'Basic') {
+    final key = m[1]!.toLowerCase();
+    if (key == 'cookie' || key == 'set-cookie') {
+      // Already masked pair by pair above; keep the pair names.
+      return m[0]!;
+    }
+    if (value == 'Bearer' ||
+        value == 'Basic' ||
+        value == 'Digest' ||
+        value == 'Token') {
       // Scheme word of an Authorization header: the credential
       // after it is masked by the Bearer/Basic pass below.
       return m[0]!;
@@ -240,6 +270,14 @@ String redactLogForExport(String input) {
     }
     return '${m[1]}using ***';
   });
+  // Dial outcome with the matched rule named:
+  // `dial GROUP[NODE] (match RuleSet/google) SRC --> DST`.
+  // Mask the outcome only; the rule name stays diagnosable.
+  text = text.replaceAllMapped(_dialMatchOutcomeRegExp, (m) {
+    final outcome = m[1]!.trim();
+    if (_exportPreservedOutcomes.contains(outcome)) return m[0]!;
+    return 'dial *** (match ${m[3]}) ${m[4]} -->';
+  });
   // Dial outcome: `dial GROUP[NODE] -->` / `dial NODE -->`.
   text = text.replaceAllMapped(_dialOutcomeRegExp, (m) {
     final outcome = m[1]!.trim();
@@ -259,10 +297,55 @@ String redactLogForExport(String input) {
     if (RegExp(r'^\d+$').hasMatch(label)) return m[0]!;
     return '${m[1]}***:';
   });
+  text = text.replaceAllMapped(_failedUpdateLabelRegExp, (m) => '${m[1]}***:');
+  // App event lines that name a group/node directly (chain.36
+  // audit P1-6): a refused node switch (both the log line and
+  // the persisted event-log line), a failed delay test, and the
+  // bundle-member failure detail behind the toast copy button.
+  // Names may carry spaces/emoji, so each pattern anchors on
+  // the fixed wording around the name, never on whitespace.
   text = text.replaceAllMapped(
-    _failedUpdateLabelRegExp,
-    (m) => '${m[1]}***:',
+    _switchRefusedRegExp,
+    (m) => '${m[1]}***${m[2]}***${m[3]}',
   );
+  text = text.replaceAllMapped(
+    _switchRefusedGroupRegExp,
+    (m) => '${m[1]}***${m[2]}',
+  );
+  text = text.replaceAllMapped(
+    _delayTestFailedRegExp,
+    (m) => '${m[1]}***${m[2]}',
+  );
+  text = text.replaceAllMapped(
+    _bundleMemberLabelRegExp,
+    (m) => '${m[1]}***${m[2]}',
+  );
+  // Core health-check / group-health lines naming a proxy or
+  // group, and provider start lines naming the provider (a
+  // subscription label for proxy providers).
+  text = text.replaceAllMapped(
+    _healthCheckProxyRegExp,
+    (m) => '${m[1]}***${m[2]}',
+  );
+  text = text.replaceAllMapped(
+    _groupHealthRegExp,
+    (m) => '${m[1] ?? m[3]}***${m[2] ?? m[4]}',
+  );
+  text = text.replaceAllMapped(_groupBracketRegExp, (m) => '${m[1]}***${m[2]}');
+  text = text.replaceAllMapped(_rematchProxyRegExp, (m) => '${m[1]}***${m[2]}');
+  text = text.replaceAllMapped(_providerStartRegExp, (m) => '${m[1]}***');
+  // Bare outcome at end of line, name may carry spaces:
+  // `... --> host:443 match Match using My Group`. The generic
+  // bare-outcome pass above only reaches the first token.
+  text = text.replaceAllMapped(_usingEndOfLineRegExp, (m) {
+    final outcome = m[2]!.trim();
+    if (_exportPreservedOutcomes.contains(outcome) ||
+        outcome.startsWith('***') ||
+        outcome.contains('[')) {
+      return m[0]!;
+    }
+    return '${m[1]}***';
+  });
   // URL authorities first (scheme survives, host does not).
   text = text.replaceAllMapped(
     RegExp(r'(https?://)[^/\s"<>\]\)}]+', caseSensitive: false),
@@ -307,6 +390,35 @@ String redactLogForExport(String input) {
     RegExp(r'\b(?:\d{1,3}\.){3}\d{1,3}(:\d{1,5})?\b'),
     '***',
   );
+  // File paths down to the file-name level: a backup/profile
+  // file name routinely carries the subscription label
+  // (`/home/***/Downloads/MySub-backup.zip`), so the final
+  // segment's stem is masked and only the extension survives.
+  // Bare file names (config.yaml, libmeta.so) and one-slash
+  // rule names (RuleSet/google) are untouched below.
+  text = text.replaceAllMapped(_exportPathRegExp, (m) {
+    final path = m[0]!;
+    final sep = path.contains('\\') ? '\\' : '/';
+    final cut = path.lastIndexOf(sep);
+    if (cut == -1) return path;
+    final dir = path.substring(0, cut + 1);
+    final name = path.substring(cut + 1);
+    if (name.isEmpty || name.startsWith('***')) return path;
+    final dot = name.lastIndexOf('.');
+    if (dot > 0) {
+      final ext = name.substring(dot + 1).toLowerCase();
+      if (_logExportPreservedExtensions.contains(ext)) {
+        return '$dir***${name.substring(dot)}';
+      }
+      return path;
+    }
+    // No extension: only mask when the path is deep enough to
+    // be a real file path, never a date or a rule name.
+    final segments = path.split(sep).where((s) => s.isNotEmpty).length;
+    final allNumeric = RegExp(r'^[\d/\\:.-]+$').hasMatch(path);
+    if (segments >= 3 && !allNumeric) return '$dir***';
+    return path;
+  });
   // Domain / package names, TLD-independent: any dotted label
   // sequence whose final label starts with a letter is masked,
   // whatever the suffix (.sb, .zzz, .messenger all count — a TLD
@@ -395,12 +507,44 @@ final _httpUrlRegExp = RegExp(
 );
 
 final _secretKeyValueRegExp = RegExp(
-  r'''\b(token|api[-_]?key|password|passwd|pwd|passphrase|secret|auth|authorization|auth[-_]?key|auth[-_]?str|uuid|psk|user[-_]?key|private[-_]?key|pre[-_]?shared[-_]?key|short[-_]?id|seed|tls[-_]?auth|tls[-_]?crypt(?:[-_]?v2)?|username|certificate|obfs[-_]?param|protocol[-_]?param|cookie|set-cookie|session|key|url|[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*[-_](?:key|secret|password|token))(\s*["']?\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s&"',;}\]]+)''',
+  r'''\b(token|api[-_]?key|password|passwd|pwd|passphrase|secret|signature|auth|authorization|auth[-_]?key|auth[-_]?str|uuid|psk|user[-_]?key|private[-_]?key|pre[-_]?shared[-_]?key|short[-_]?id|seed|tls[-_]?auth|tls[-_]?crypt(?:[-_]?v2)?|username|certificate|obfs[-_]?param|protocol[-_]?param|cookie|set-cookie|session|key|url|[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*[-_](?:key|secret|password|token))(\s*["']?\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s&"',;}\]]+)''',
   caseSensitive: false,
 );
 
 final _bearerCredentialRegExp = RegExp(
-  r'\b(Bearer|Basic|Digest)\s+[A-Za-z0-9._~+/=-]{4,}',
+  // The lookahead spares an already-masked Digest field
+  // (`Digest username=***, ...`) from being eaten as the
+  // credential token.
+  r'\b(Bearer|Basic|Digest|Token)\s+(?![A-Za-z][A-Za-z0-9_-]*=\*\*\*)[A-Za-z0-9._~+/=-]{4,}',
+  caseSensitive: false,
+);
+
+/// Cookie/Set-Cookie header: name, separator, then every pair
+/// to end of line (values masked pair by pair by the caller).
+final _cookieHeaderRegExp = RegExp(
+  // Pair-shaped only, so log text after the header on the
+  // same line is not swallowed into the last pair's value.
+  r"\b(Cookie|Set-Cookie)(\s*:\s*)((?:[A-Za-z0-9!#$%&'*+.^_`|~-]+(?:=[^;\s]*)?;\s*)*[A-Za-z0-9!#$%&'*+.^_`|~-]+(?:=[^;\s]*)?)",
+  caseSensitive: false,
+);
+
+/// Digest-auth credential fields (quoted or bare values).
+final _digestFieldRegExp = RegExp(
+  r'''\b(username|realm|nonce|response|opaque|cnonce)(\s*=\s*)("[^"]*"|'[^']*'|[^\s,;]+)''',
+  caseSensitive: false,
+);
+
+/// Digest `uri="..."` — quoted only, so ordinary `uri:` log
+/// fields keep their (already URL-scrubbed) value.
+final _digestUriFieldRegExp = RegExp(
+  r'''\b(uri)(\s*=\s*)("[^"]*")''',
+  caseSensitive: false,
+);
+
+/// age secret keys (`AGE-SECRET-KEY-1...`) are credentials
+/// wherever they appear bare.
+final _ageSecretKeyRegExp = RegExp(
+  r'\bAGE-SECRET-KEY-1[0-9A-Z]+',
   caseSensitive: false,
 );
 
@@ -432,16 +576,75 @@ final _usingBareOutcomeRegExp = RegExp(
   r'(\bmatch (?:(?!\susing\s)[^\n])*? )using (\S+)',
 );
 
-final _dialOutcomeRegExp = RegExp(
-  r'\bdial ([^\[\n]+?)(?:\[([^\]]*)\])? -->',
-);
+final _dialOutcomeRegExp = RegExp(r'\bdial ([^\[\n]+?)(?:\[([^\]]*)\])? -->');
 
 final _profileLabelRegExp = RegExp(
   r'((?:for profile|profile) )([^\s:(][^:(\n]*?):(?=\s)',
 );
 
-final _failedUpdateLabelRegExp = RegExp(
-  r'(Failed to update )[^:\n]+?:(?=\s)',
+final _failedUpdateLabelRegExp = RegExp(r'(Failed to update )[^:\n]+?:(?=\s)');
+
+/// `[Proxy] Switch GROUP to NODE refused by core: ...`
+final _switchRefusedRegExp = RegExp(
+  r'(\bSwitch )[^\n]+?( to )[^\n]+?( refused by core:)',
+);
+
+/// `node switch refused for group GROUP; selection rolled back`
+final _switchRefusedGroupRegExp = RegExp(
+  r'(\bnode switch refused for group )[^\n;]+?(; selection rolled back)',
+);
+
+/// `Delay test failed for NODE: ...`
+final _delayTestFailedRegExp = RegExp(
+  r'(\bDelay test failed for )[^\n]+?(:\s)',
+);
+
+/// Bundle-member failure detail line: `bundle member LABEL: ...`
+final _bundleMemberLabelRegExp = RegExp(r'(\bbundle member )[^\n]+?(:\s)');
+
+/// `Health Checking, proxy: NODE, url: ...` and the Checked twin.
+final _healthCheckProxyRegExp = RegExp(
+  r'(\bHealth Check(?:ing|ed), proxy: )[^\n]+?(, url:)',
+);
+
+/// `because GROUP failed multiple times, activate health check`
+/// and `ProxyGroup: GROUP failed count: N`.
+final _groupHealthRegExp = RegExp(
+  r'(\bbecause )[^\n]+?( failed multiple times)|\b(ProxyGroup: )[^\n]+?( failed count:)',
+);
+
+/// `The group [GROUP] with ... configuration ...`
+final _groupBracketRegExp = RegExp(r'(\bThe group \[)[^\]\n]+?(\] with )');
+
+/// `[Rule] rematch cycle detected on NODE` /
+/// `[Rule] rematch proxy NODE failed to update metadata: ...`
+final _rematchProxyRegExp = RegExp(
+  r'(\brematch (?:cycle detected on |proxy ))[^\n]+?( failed to update metadata:|$)',
+  multiLine: true,
+);
+
+/// `Start initial provider NAME` at end of line.
+final _providerStartRegExp = RegExp(
+  r'(\bStart initial provider )[^\n]+$',
+  multiLine: true,
+);
+
+/// `... --> DST ... using NAME WITH SPACES` at end of line.
+final _usingEndOfLineRegExp = RegExp(
+  r'(-->[^\n]*?\busing )([^\n\[]+)$',
+  multiLine: true,
+);
+
+/// `dial GROUP[NODE] (match RULE) SRC -->` — groups: outcome,
+/// bracketed node, rule, source.
+final _dialMatchOutcomeRegExp = RegExp(
+  r'\bdial ([^\[\n]+?)(?:\[([^\]]*)\])? \(match ([^)\n]+)\) ([^\n]*?) -->',
+);
+
+/// Unix/Windows file paths with at least two separators, or a
+/// relative path ending in a file name with an extension.
+final _exportPathRegExp = RegExp(
+  r'''(?:[A-Za-z]:)?(?:[/\\][^\s/\\:"<>|]+){2,}|(?:[^\s/\\:"<>|]+[/\\])+[^\s/\\:"<>|]+\.[A-Za-z0-9]{1,10}''',
 );
 
 final _uuidRegExp = RegExp(

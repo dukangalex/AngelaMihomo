@@ -18,6 +18,12 @@
 // colour. Dark only (user ruling 2026-12-17: 去掉浅态，只留深色);
 // the light set is removed, stored light selections migrate to
 // the same sign's dark variant.
+// 2026-12-20 micro-tune (audit zero-out): gemini/virgo/pisces
+// lightest background stops scaled down proportionally (hue
+// kept) so the value green clears its 3:1 large-text gate
+// (was 2.86/2.98/2.99, now 3.05/3.03/3.04); gemini primary/
+// accent green channel +1 (hue 47.25 -> 48.0) so the
+// gemini/leo near-hue pair clears its 10-degree step (10.5).
 
 part of 'zodiac_themes.dart';
 
@@ -144,12 +150,12 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
       ],
     ),
     dark: ZodiacVariant(
-      background: ZodiacPaint.gradient([Color(0xFF716640), Color(0xFF635939)]),
+      background: ZodiacPaint.gradient([Color(0xFF6C623D), Color(0xFF635939)]),
       surface: Color(0xFF342E21),
       surfaceVariant: Color(0xFF443D2C),
-      primary: Color(0xFFD7C687),
+      primary: Color(0xFFD7C787),
       secondary: Color(0xFFBBCF8C),
-      accent: Color(0xFFD7C687),
+      accent: Color(0xFFD7C787),
       onPrimary: Color(0xFF201E13),
       textPrimary: Color(0xFFF8F4F0),
       textSecondary: Color(0xFFEAE7E0),
@@ -286,7 +292,7 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
       ],
     ),
     dark: ZodiacVariant(
-      background: ZodiacPaint.gradient([Color(0xFF6A6447), Color(0xFF5D573F)]),
+      background: ZodiacPaint.gradient([Color(0xFF696346), Color(0xFF5D573F)]),
       surface: Color(0xFF322E23),
       surfaceVariant: Color(0xFF423D2E),
       primary: Color(0xFFCDC491),
@@ -600,7 +606,7 @@ const List<ZodiacThemeDef> zodiacThemeDefs = [
       ],
     ),
     dark: ZodiacVariant(
-      background: ZodiacPaint.gradient([Color(0xFF4A6A5F), Color(0xFF415C53)]),
+      background: ZodiacPaint.gradient([Color(0xFF49695E), Color(0xFF415C53)]),
       surface: Color(0xFF27312C),
       surfaceVariant: Color(0xFF31413A),
       primary: Color(0xFF92CFBE),
