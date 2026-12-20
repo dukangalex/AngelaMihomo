@@ -954,7 +954,13 @@ func ensureLogSubscriber() {
 			entry := logEntry{Event: logData, Time: time.Now().UnixMilli()}
 			recordLogHistory(entry)
 			if !isStreamingLogs.Load() {
-				if logData.LogLevel != log.ERROR {
+				// Warning and above always reach the app (and
+				// its persisted runtime log), streaming or not:
+				// the 512-entry history is evicted by connection
+				// Info logs within minutes, so a Warn emitted at
+				// setup time (e.g. Rust whole-set fallback) was
+				// lost before the logs page ever opened.
+				if logData.LogLevel < log.WARNING {
 					continue
 				}
 			}

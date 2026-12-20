@@ -596,3 +596,38 @@ func TestRustInactiveReasonVisible(t *testing.T) {
 		t.Fatalf("empty reason = %q, want unknown", s)
 	}
 }
+
+// fake-ip-filter entries reference providers as rule-set:<name>;
+// those names must be recognised, and a filter-only provider
+// problem must not break the main snapshot (split snapshots).
+func TestRustReferencedProvidersRuleSetToken(t *testing.T) {
+	names := referencedProviders([]string{
+		"rule-set:private",
+		"RULE-SET,cn,DIRECT",
+		"AND,((RULE-SET,ads),(NETWORK,UDP)),REJECT",
+		"DOMAIN-SUFFIX,example.com,DIRECT",
+	})
+	for _, want := range []string{"private", "cn", "ads"} {
+		if !names[want] {
+			t.Fatalf("referencedProviders missing %q: %v", want, names)
+		}
+	}
+	if len(names) != 3 {
+		t.Fatalf("referencedProviders = %v, want exactly 3", names)
+	}
+}
+
+func TestRustMainSnapshotIgnoresFakeIPOnlyProvider(t *testing.T) {
+	raw := &config.RawConfig{
+		Rule: []string{"MATCH,PROXY"},
+	}
+	raw.DNS.FakeIPFilter = []string{"rule-set:missing-filter-provider"}
+	cfg := &config.Config{}
+	snap, reason := exportProviders(raw, cfg)
+	if snap == nil {
+		t.Fatalf("main snapshot must not fail on filter-only provider: %s", reason)
+	}
+	if _, reason := exportFakeIPProviders(raw, cfg); reason == "" {
+		t.Fatal("fake-ip snapshot must report the missing provider")
+	}
+}

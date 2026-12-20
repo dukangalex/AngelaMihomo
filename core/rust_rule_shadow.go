@@ -286,6 +286,25 @@ func referencedProviders(lineSets ...[]string) map[string]bool {
 					names[name] = true
 				}
 			}
+			// fake-ip-filter / nameserver-policy style entries
+			// reference providers as rule-set:<name> instead.
+			lower := strings.ToLower(line)
+			for {
+				i := strings.Index(lower, "rule-set:")
+				if i < 0 {
+					break
+				}
+				rest := line[i+len("rule-set:"):]
+				lower = lower[i+len("rule-set:"):]
+				end := strings.IndexAny(rest, ",) \t")
+				name := rest
+				if end >= 0 {
+					name = rest[:end]
+				}
+				if name = strings.TrimSpace(name); name != "" {
+					names[name] = true
+				}
+			}
 		}
 	}
 	return names
@@ -297,11 +316,24 @@ func referencedProviders(lineSets ...[]string) map[string]bool {
 // classical dumps its accepted payload lines verbatim (params
 // preserved). Whatever Go would match right now is what Rust
 // gets; later updates invalidate via Version/callback.
+// exportProviders snapshots the providers the main rule set
+// (top-level + sub-rules) references. The fake-ip-filter gets
+// its own snapshot (exportFakeIPProviders): a filter-only
+// provider that is missing or unexportable must not take the
+// main hot path down with it, and vice versa.
 func exportProviders(rawCfg *config.RawConfig, cfg *config.Config) (*providerSnapshot, string) {
-	lineSets := [][]string{rawCfg.Rule, rawCfg.DNS.FakeIPFilter}
+	lineSets := [][]string{rawCfg.Rule}
 	for _, set := range rawCfg.SubRules {
 		lineSets = append(lineSets, set)
 	}
+	return exportProvidersFor(lineSets, cfg)
+}
+
+func exportFakeIPProviders(rawCfg *config.RawConfig, cfg *config.Config) (*providerSnapshot, string) {
+	return exportProvidersFor([][]string{rawCfg.DNS.FakeIPFilter}, cfg)
+}
+
+func exportProvidersFor(lineSets [][]string, cfg *config.Config) (*providerSnapshot, string) {
 	names := referencedProviders(lineSets...)
 	snap := &providerSnapshot{payload: map[string]any{}}
 	sorted := make([]string, 0, len(names))
@@ -553,11 +585,13 @@ func runRustRuleShadow(rawCfg *config.RawConfig, cfg *config.Config) (rustShadow
 		rep.Fallback = "no config"
 		return rep, nil, nil
 	}
+	log.Infoln("[RUST-SHADOW] probe start rules=%d sub-rule-sets=%d", len(rawCfg.Rule), len(rawCfg.SubRules))
 	snap, reason := exportProviders(rawCfg, cfg)
 	if snap == nil {
 		rep.Fallback = reason
 		return rep, nil, nil
 	}
+	log.Infoln("[RUST-SHADOW] provider snapshot providers=%d lines=%d bytes=%d", len(snap.refs), snap.lines, snap.bytes)
 	rep.ProviderLines = snap.lines
 	start := time.Now()
 	engine, errText := loadRustEngine(rawCfg.Rule, rawCfg.SubRules, snap)
@@ -811,9 +845,6 @@ func shadowWorker() {
 				shadowLastKey.Store("")
 				reportRustInactive("RUST-SHADOW", rep.Fallback)
 				clearRustHot("load fallback: " + rep.Fallback)
-				if rustFakeIPEnabled() && snap == nil {
-					reportRustInactive("RUST-FAKEIP", "provider snapshot unavailable: "+rep.Fallback)
-				}
 			} else {
 				shadowLastKey.Store(job.key)
 				reportRustActive("RUST-SHADOW")
@@ -838,11 +869,16 @@ func shadowWorker() {
 					clearRustHot("switch off (ANGELA_RUST_RULE_HOT=0 or rust-rule-hot.disable)")
 				}
 			}
-			// fake-ip-filter rule mode: independent engine, same
-			// snapshot and guards; runs even if the main set fell
-			// back (e.g. SUB-RULE present only in main rules).
-			if rustFakeIPEnabled() && snap != nil {
-				runRustFakeIP(job, snap)
+			// fake-ip-filter rule mode: independent engine with
+			// its own provider snapshot; runs even if the main
+			// set fell back (e.g. SUB-RULE present only in main
+			// rules, or a main-only provider unexportable).
+			if rustFakeIPEnabled() {
+				if fakeSnap, reason := exportFakeIPProviders(job.rawCfg, job.cfg); fakeSnap != nil {
+					runRustFakeIP(job, fakeSnap)
+				} else {
+					clearRustFakeIP("provider snapshot unavailable: " + reason)
+				}
 			} else if !rustFakeIPEnabled() {
 				clearRustFakeIP("switch off")
 			}
